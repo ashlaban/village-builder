@@ -135,10 +135,13 @@ tools/village-shot.js` (one generated village on a really tiny island, to judge 
   `medium-y5` and `medium-ref`).
 - Statistics page: `node tools/stats.js --runs DIR [--out OUTDIR] [--source TEXT]` describes a run set (seed-N-yK.json.gz saves and seed-N-years.json or logs, one run a seed) with painted maps, timelines and distributions, and a probe year run after each save (accounts and hours, kept beside the saves). `docs/stats/` is committed (the main menu's Stats); remake it from a new run set, which runs on GitHub (long runs).
 - Land cover: `node tools/cover.js [--map M] [--seeds 7,11,42]` prints each biome's share of a generated island's land; the thresholds are `COVER` in `src/gen.ts`.
-- Token use: `node tools/usage-page.js [--dir DIR] [--out FILE] [--changes FILE] [--json]` writes `docs/usage.html` (derived, never committed; the Pages
-  workflow makes it): the weighted cost of each task from the runs in `docs/agents/usage`, by size and model, by kind of token, by turns (model calls) and turns against cost, and the
+- Token use: `node tools/usage-page.js [--dir DIR] [--threads FILE] [--out FILE] [--changes FILE] [--json]` writes `docs/usage.html` (derived, never committed; the Pages
+  workflow makes it): each project thread's totals from `docs/agents/threads.json`, with its PRs and tasks; the weighted cost of each task from the runs in `docs/agents/usage`, by size and model, by kind of token, by turns (model calls) and turns against cost, and the
   sessions that belong to no one task (orchestrators, and work outside a task) apart; the cost of tasks over time with the rows of
   `docs/agents/changes.md` marked, and their periods compared (VB-1615). Its model is checked by `tests/usage-page.js`.
+- Token use per thread: `node tools/thread-usage.js [--json]` lists the threads, costliest first; `--put` adds or replaces rows of
+  `docs/agents/threads.json`. The numbers can only be read inside a Claude session (`get_session`), so a session brings the file up to
+  date by hand, by the steps in the tool's `--help`. Checked by `tests/thread-usage.js`.
 - Skills and agents: `node tools/agents-page.js [--dir DIR] [--out FILE] [--json]` writes `docs/agents.html` (derived, never committed; the
   Pages workflow makes it; the main menu links it): each skill of `.claude/skills/` and agent of `.claude/agents/`, how it is started (its
   `argument-hint` or `prompt-hint`) and its parameters, the first bullet list under its arguments or parameters heading, or else after its

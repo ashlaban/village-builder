@@ -21,6 +21,22 @@ section; a Proposed row here changes nothing. Begun 27 November 2026 from the re
 | Off-map trade goes through a town | Goods leave for and arrive from the world off the map only through a town; a village reaches it by trading in the town | Decided, 27 Nov (Kim); the mechanism Proposed (below) |
 | Salt is scarce | Salt is an import the villages must trade for, the bottleneck for keeping fish, meat and butter. A single salt spring in the whole archipelago stays as a small local source, boiled as today (VB-700; World and scale, Ground). The generator keeps exactly one spring a map, picked by the seed (VB-1925), and until a town exists that spring is the only salt; a saved world keeps the springs it has | Decided, 27 Nov (Kim) |
 
+### Natural landmarks (Kim, 19 December 2026)
+
+Named natural features that give a bonus the player plans around (`docs/future/landmarks/`).
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Few, and from three sources | Only a few landmarks per archipelago; the generator places them, the editor adds and removes them, and some arise in play (an oak spared for generations becomes a giant oak) | Decided, 19 Dec (Kim) |
+| Removing one | Possible, as basic actions stay available, but only as a large project | Decided, 19 Dec (Kim) |
+| Strength | A bonus on the milder scale that is still worth planning around, always a trade-off (an oak may stand a bit too far from good farmland) | Decided, 19 Dec (Kim) |
+| Giant oak | Within one step a gathering trip brings home 1.5 times as much; talks within two steps tie people 1.5 times as fast; stands only south of the oak line | Decided, 19–20 Dec (Kim); numbers Proposed |
+| Erratic boulder | A cairn beside it marks the border for good; an heir on a farm within six steps may carve the memorial stone on it, one to a boulder, with 1.5 times the standing | Decided, 19 Dec (Kim); numbers Proposed |
+| Seal skerry | Fishing within three steps brings home 1.5 times as much | Decided, 20 Dec (Kim); numbers Proposed |
+| Never-freezing spring | In a deep valley; the ground round it has no snow and a longer growing season, by its warmth | Decided, 19–20 Dec (Kim); numbers Proposed |
+| Where they stand | Nothing is built, farmed or settled on a landmark's own tile; the generator draws the boulder, the skerry and the spring towards country where farms will lie | Proposed, 21 Dec |
+| Further kinds | Hazel grove and bird cliff recorded; the esker set aside for its look (Kim, 19 Dec) | Proposed, 19 Dec |
+
 ### Proposed (from the research of 27 November 2026)
 
 Mechanics the research suggests (`docs/research/towns-and-crafts-900-1500.md`, section 9). None is built or accepted;

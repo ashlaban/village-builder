@@ -84,7 +84,9 @@ assert.deepStrictEqual(
     Infinity,
     Infinity,
     hh.herds.length ? VB['sim/saltpan'].SALT.stock : 0,
-    VB['sim/ironwork'].mendingNeed(st, hh),
+    // the mending's, and a bloom for a smithy's anvil while its head wants one (VB-2220)
+    VB['sim/ironwork'].mendingNeed(st, hh) +
+      (VB['sim/ironwork'].smithyWanted(st, hh) ? VB['sim/ironwork'].SMITHY.iron : 0),
   ],
   'a review compiles each target to its need',
 );

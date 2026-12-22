@@ -152,7 +152,7 @@ const HINTS = {
   'sim/skip': { from: 'local' },
   'sim/strip': { from: 'local' },
   'sim/agents': { g: 'agent', stay: 'st.away[]' },
-  'sim/selling': { left: 'local', S: 'local' }, // S: a stay's round (st.away[].sell), a load as sim/journeys' gift g is
+  'sim/selling': { left: 'local', S: 'local', j: 'st.away[]' }, // S: a stay's round (st.away[].sell), a load as sim/journeys' gift g is
   'sim/journeys': { g: 'local', rest: 'local', stay: 'st.away[]' },
   'sim/cottageplan': { k: 'plan.steps[]' }, // a cottage stage, a plot's or a site's (stageBuilt)
   'sim/expansion': { walls: 'plan.steps[]', tr: 'plan.steps[]' }, // tr: a new farm's tile, a plot's or a site's (workTile)

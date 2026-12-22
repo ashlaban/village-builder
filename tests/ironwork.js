@@ -134,7 +134,13 @@ check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in
 hh.ore.bog = I.oreLoads('bog');
 hh.goods.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
+const MI = VB['sim/targets'].MADE.get('metal/iron');
+check(MI.most(st, hh, f, 100) === 0, 'no bloomery: no iron made beyond the need, so none made to order');
 const bloomery = Records.seedOn(st, f, 'furnace/bloomery');
+check(
+  MI.most(st, hh, f, 100) > 0,
+  'a bloomery standing: iron made beyond the need, to order (the facility read by its kind)',
+);
 Records.seedOn(st, f, 'smithy'); // the farm's own forge: its mending goes to whole (the hearth's patching is checked below)
 check(
   bloomery.owner === null && bloomery.farm === f.id && bloomery.tile === f.house,
@@ -290,6 +296,7 @@ hh.metal.iron = 0;
   for (let d = 0; d < 20 && !fac(h2); d++) {
     h2.ore.bog = Math.max(h2.ore.bog || 0, I.oreLoads('bog'));
     h3.tools = 1;
+    h3.metal.iron = Math.max(h3.metal.iron || 0, 1); // a bloom held, should its head want a smithy's anvil (VB-2220)
     h4.ore.bog = Math.min(h4.ore.bog || 0, I.oreLoads('bog') - 1);
     Sim.advance(st2, Sim.DAY);
   }
@@ -430,8 +437,58 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       near(b.tools, 0.9) && near(b.metal.iron, 1 - TOOLS.mendIron),
       `mended by the smith: ${b.tools}, iron ${b.metal.iron}`,
     );
-    check(near(gb - G(b), SMITHY.fee) && near(G(a) - ga, SMITHY.fee), `the fee paid in grain: ${gb - G(b)}`);
-    check(near(VB['sim/yields'].of(a).tally.deals - earned, SMITHY.fee), 'the fee is income of its craft (VB-2218)');
+    const price = I.mendPrice(),
+      landHour = VB['sim/crops'].landRate();
+    check(
+      price >= SMITHY.fee - 1e-9 && price <= TOOLS.mendHours * Math.max(landHour, SMITHY.fee / TOOLS.mendHours) + 1e-9,
+      `the price between the fee and the hours' worth at land work (VB-2220): ${price}`,
+    );
+    check(near(gb - G(b), price) && near(G(a) - ga, price), `the price paid in grain: ${gb - G(b)}`);
+    check(near(VB['sim/yields'].of(a).tally.deals - earned, price), 'the price is income of its craft (VB-2218)');
+    // a second smithy (VB-2220): wanted where the forge in reach is full
+    st.t += Sim.DAY;
+    const full = SMITHY.full;
+    check(
+      !/full/.test(I.smithyWantedNow(st, b) || ''),
+      `a forge with room: no second smithy wanted (${I.smithyWantedNow(st, b)})`,
+    );
+    SMITHY.full = -1;
+    for (const id of b.members) st.pawns[id].skills = { smithing: { level: 1, at: st.t } }; // the best smith of the forge's clients
+    st.t += Sim.DAY;
+    check(
+      /full/.test(I.smithyWantedNow(st, b) || ''),
+      `the forge full: a second smithy wanted (${I.smithyWantedNow(st, b)})`,
+    );
+    for (const o of hs)
+      if (o !== b && o.farmstead !== null && I.forgeOf(st, o) === fa)
+        for (const id of o.members) st.pawns[id].skills = { smithing: { level: 0.5, at: st.t } };
+    for (const id of b.members) st.pawns[id].skills = { smithing: { level: 0.1, at: st.t } };
+    const rivals = SMITHY.rivals;
+    SMITHY.rivals = 1;
+    check(!I.smithyWantedNow(st, b), 'a better smith among its fellow clients (one may want it): not this head');
+    SMITHY.rivals = rivals;
+    SMITHY.full = full;
+    for (const o of hs) for (const id of o.members) delete st.pawns[id].skills;
+    // chosen by value (VB-2220): a second forge within reach whose smith is a master wins over a novice's, the walk alike or not
+    const d = hs.find((x) => x !== a && x !== b && far(b, x) <= SMITHY.reach && x.members.length);
+    check(d !== undefined, 'a second farm within reach to check');
+    if (d) {
+      const fd = st.farmsteads[d.farmstead],
+        set = (hh, level) => {
+          for (const id of hh.members) st.pawns[id].skills = { smithing: { level, at: st.t } };
+        };
+      Records.seedOn(st, fd, 'smithy');
+      set(a, 0);
+      set(d, 1);
+      const cost = (f) => I.forgeCost(st, fb, f, I.walkHours(st, fb, f));
+      st.t += Sim.DAY; // the forge is chosen once a game day
+      check(cost(fd) < cost(fa), `the master's mending costs less by its worth: ${cost(fd)} vs ${cost(fa)}`);
+      check(I.forgeOf(st, b) === fd, "the neighbour takes its tools to the master's forge, not the nearest");
+      set(a, 1);
+      set(d, 0);
+      st.t += Sim.DAY;
+      check(I.forgeOf(st, b) === fa, 'and back to the first when the master is there');
+    }
   }
   if (c) check(I.forgeOf(st, c) === null, 'a farm beyond reach has no forge');
 }

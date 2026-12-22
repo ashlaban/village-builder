@@ -12,7 +12,7 @@ const { issue } = VB['sim/commands'],
   { floorOf, dailyNeed } = VB['sim/hunger'],
   { HELP } = VB['sim/rules'];
 const fresh = () => {
-  const st = scenario('founders');
+  const st = scenario('founders', 1); // seed 1 (7 until the natural landmarks, 22 Dec 2026: the two also talked on the way)
   const [a, b] = st.households.filter((h) => !h.dissolved && h.holder !== null);
   for (const h of [a, b]) st.pawns[h.holder].standing = VB['sim/ties'].SOCIAL.standing.base; // strangers of a member's standing (VB-706)
   return { st, a, b };

@@ -11,6 +11,7 @@ import * as M_gen_cliffs from './gen/cliffs.ts';
 import * as M_gen_downs from './gen/downs.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
+import * as M_gen_landmarks from './gen/landmarks.ts';
 import * as M_gen_water from './gen/water.ts';
 import * as M_gen_cover from './gen/cover.ts';
 import { layersOf, slopeOf, coastal, julyOf } from './world/terrain.ts';
@@ -424,6 +425,21 @@ function regionCell(L: Lattice, aq: number, ar: number, fa: number, fb: number) 
   if (best === null) throw new Error(`no region of radius ${RR} covers tile (${aq}, ${ar})`);
   return best;
 }
+// ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
+function layStones(
+  { N, nb, biome, hx, hy }: { N: number; nb: Int32Array; biome: Uint8Array; hx: Float32Array; hy: Float32Array },
+  macro: Float32Array,
+  csample: (arr: Float32Array, x: number, y: number) => number,
+  seed: number,
+) {
+  const stones = new Uint8Array(N),
+    hillDist = hillSteps(N, nb, biome);
+  for (let i = 0; i < N; i++) {
+    if (biome[i] !== B.MEADOW) continue;
+    stones[i] = M_gen_cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
+  }
+  return stones;
+}
 // The map's outline and grid (Kim, 19 Dec 2026): a rectangle of the asked cols by rows, or a hexagon on a taller grid with that
 // rectangle's area inside it (world/grid hexGrid). landShare: the asked rectangle's share of the grid, which the share of land is of,
 // so that a hexagon holds the same land mass as the rectangle.
@@ -670,13 +686,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
 
   const { trees, treesMax } = layTrees(N, biome, seed);
 
-  // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
-  const stones = new Uint8Array(N),
-    hillDist = hillSteps(N, nb, biome);
-  for (let i = 0; i < N; i++) {
-    if (biome[i] !== B.MEADOW) continue;
-    stones[i] = M_gen_cover.meadowStones(seed, i, csample(macro, hx[i], hy[i]), hillDist[i]);
-  }
+  const stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
   const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
@@ -715,6 +725,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
 
   const name = mapName(rand);
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed, chalk });
+  const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax },
+    marksOn = { ...grown, N, COLS, nb, water, ocean, hm, hp, he, metres, seed },
+    landmark = M_gen_landmarks.lay(marksOn);
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
   // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
@@ -799,6 +812,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     trees,
     treesMax,
     stones,
+    landmark,
     ...rivers,
     ...M_gen_cliffs.lay({ N, nb, he, water, level, hx, hy, R, river: rivers.river }, metres, opt.cliffs),
     ...ground,

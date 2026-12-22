@@ -162,4 +162,16 @@ function tiles(w: TempsWorld) {
   return { tJan, tJul, gdd, hold };
 }
 
-export { NORMAL, curve, rowLat, lapse, julyAt, seaHold, localWarmth, growDegrees, tiles };
+// What is worked out once a world from its tiles' normal (w.tJan, w.tJul, w.gdd) is kept in a normalCache, so that a normal laid anew
+// (the editor's hand, a save put back: world/landmarks layNormal) drops it: forgetNormal.
+const caches: WeakMap<World, unknown>[] = []; // lint-allow: closure the caches themselves, derived from worlds
+function normalCache<T>() {
+  const m = new WeakMap<World, T>();
+  caches.push(m);
+  return m;
+}
+const forgetNormal = (w: World) => {
+  for (const m of caches) m.delete(w);
+};
+
+export { normalCache, forgetNormal, NORMAL, curve, rowLat, lapse, julyAt, seaHold, localWarmth, growDegrees, tiles };

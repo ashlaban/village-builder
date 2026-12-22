@@ -173,6 +173,14 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       await page.locator(`.u2-anch.place .u2-fact[data-k="${k}"]`).dispatchEvent('click');
       await tab(k);
     }
+    // a landmark's own tile opens on its landmark (page/ui2place placeMark)
+    const mark = await page.evaluate(() => {
+      const w = window.__fieldTest.st.w;
+      return w.landmark.findIndex((k, i) => k && !w.water[i]);
+    });
+    assert(mark >= 0, 'a landmark on the land');
+    await page.evaluate((i) => window.__fieldTest.open(i), mark);
+    await tab('mark');
     // winter rye wears the snow, from the north band's frost as the map shows it (VB-083: a band at a time, a frame each)
     const look = await page.evaluate(async () => {
       const T = window.__fieldTest,

@@ -3,6 +3,7 @@ import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FISH, DAY } from './rules.ts';
 import { reachTiles } from './walking.ts';
+import { fishBonus } from '../world/landmarks.ts';
 // closed form, and a house's fishing ground: the nearest bank within reach whose water holds fish
 
 // Fresh stocks for a world: every water full; the settlement generator calls it, and a load of a save made before fishing.
@@ -47,7 +48,8 @@ function stock(st: State, i: number) {
   const w = st.w;
   return runsDown(w, i) ? Math.min(1, w.fish[i] + FISH.recover * (today(st) - w.fishDay[i])) : 1;
 }
-// A trip's catch at water tile i, in rations: FISH.trip times its stock; the stock falls by FISH.take (not the sea's nor a large lake's).
+// A trip's catch at water tile i, in rations: FISH.trip times its stock, more by a seal skerry (world/landmarks BONUS.fish); the stock
+// falls by FISH.take (not the sea's nor a large lake's).
 function landCatch(st: State, i: number, frac = 1) {
   const w = st.w,
     s = stock(st, i);
@@ -55,17 +57,19 @@ function landCatch(st: State, i: number, frac = 1) {
     w.fish[i] = Math.max(0, s - FISH.take * frac);
     w.fishDay[i] = today(st);
   }
-  return FISH.trip * s * frac;
+  return FISH.trip * s * frac * fishBonus(w, i);
 }
 VB.counter(
   'fishGround',
   'Tiles within reach of a house searched for its fishing ground, when its fishing is asked for (sim/fish; VB-117)',
 );
-// The fishing ground of a house: the nearest bank (walkable land, not a river, next to water) within FISH.reach walking steps whose
-// richest neighbouring water holds at least FISH.least; ties by the search's order. {shore, water}, or null.
+// The fishing ground of a house: within FISH.reach walking steps, the nearest bank (walkable land, not a river, next to water) whose
+// richest neighbouring water holds at least FISH.least and lies by a seal skerry (world/landmarks BONUS.fish), else the nearest bank whose
+// water holds that much; ties by the search's order. {shore, water}, or null.
 function ground(st: State, house: number) {
   const w = st.w,
     tiles = reachTiles(w, house, FISH.reach);
+  let first = null;
   for (let n = 0; n < tiles.length; n++) {
     const t = tiles[n];
     VB.count.fishGround++;
@@ -82,8 +86,10 @@ function ground(st: State, house: number) {
         top = s;
       }
     }
-    if (best >= 0) return { shore: t, water: best };
+    if (best < 0) continue;
+    if (fishBonus(w, best) > 1) return { shore: t, water: best };
+    if (!first) first = { shore: t, water: best };
   }
-  return null;
+  return first;
 }
 export { initFish, lakeSizes, isWater, runsDown, stock, landCatch, ground };

@@ -1,5 +1,6 @@
 // @sys sim/byhand [kernel]: what is placed by hand on a settlement generator: the editor's farm, field or green on a very tile; the market town's packed plots
 import type { World, Farmstead } from '../types.ts';
+import { kindAt } from '../world/landmarks.ts';
 import { SETTLE } from './rules.ts';
 import type { TESTBED as TestbedRule } from './rules.ts';
 import type { settlementGenerator } from './layout.ts';
@@ -19,11 +20,11 @@ type Gen = ReturnType<typeof settlementGenerator>;
 // the nearest of them within SETTLE.centreApart steps as its centre from the start, so that the farms placed after it are measured
 // from the green they will gather round (a village placed in the editor is kept as its houses and its green: page/editplace). A placed
 // green nearer the house than any village's centre is a new village's, so a village laid close by another keeps its farms.
-// bend (the editor; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile", the rest warnings, handWarnings):
-// the house stands on any land not taken, beside another or with no room for fields as it may.
+// bend (the editor; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile", a natural
+// landmark among them; the rest warnings, handWarnings): the house stands on any land not taken, beside another or with no room for fields as it may.
 function farmAt(w: World, gen: Gen, house: number, greens: number[] = [], bend = false) {
   const { used, farmsteads, villages, fieldsAt, yards } = gen;
-  if (w.water[house] || w.river[house] || used.has(house)) return null;
+  if (w.water[house] || w.river[house] || kindAt(w, house) || used.has(house)) return null;
   if (!bend && (!clearable(w, house) || yards.has(house))) return null;
   let v = null,
     vd = SETTLE.centreApart + 1;
@@ -61,7 +62,7 @@ function farmAt(w: World, gen: Gen, house: number, greens: number[] = [], bend =
 // bend: with no such village near, the green is a village of its own, which the farms placed near it join (farmAt's greens).
 function greenAt(w: World, gen: Gen, tile: number, bend = false) {
   const { used, villages, yards } = gen;
-  if (w.water[tile] || w.river[tile] || used.has(tile)) return false;
+  if (w.water[tile] || w.river[tile] || kindAt(w, tile) || used.has(tile)) return false;
   let v = null,
     vd = SETTLE.centreApart + 1;
   for (const u of villages) {
@@ -96,7 +97,7 @@ function barrenZero(f: Farmstead) {
   if (fd && !Number.isFinite(fd.inherent)) fd.inherent = 0;
 }
 function fieldAt(w: World, gen: Gen, tile: number, of = -1, bend = false) {
-  if (w.water[tile] || w.river[tile] || gen.used.has(tile)) return false;
+  if (w.water[tile] || w.river[tile] || kindAt(w, tile) || gen.used.has(tile)) return false;
   if (of >= 0) {
     const g = gen.farmsteads.find((x) => x.house === of);
     if (!g || (!bend && !clearable(w, tile))) return false;
@@ -184,7 +185,13 @@ function rowGreen(w: World, line: number[], taken: Set<number>, greens: number[]
   let green = -1;
   if (greens.some((g) => hexSteps(w, g, mid) <= ROW.greenApart)) return green;
   for (const t of line)
-    if (!w.water[t] && !w.river[t] && !taken.has(t) && (green < 0 || hexSteps(w, t, mid) < hexSteps(w, green, mid)))
+    if (
+      !w.water[t] &&
+      !w.river[t] &&
+      !kindAt(w, t) &&
+      !taken.has(t) &&
+      (green < 0 || hexSteps(w, t, mid) < hexSteps(w, green, mid))
+    )
       green = t;
   return green;
 }

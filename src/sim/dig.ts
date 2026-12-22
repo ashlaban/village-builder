@@ -43,8 +43,8 @@ export interface DigAt {
 // Proposed (VB-359, 11 Nov), until slice 6's plan gives the goods a use: hours a load; reach, walking steps from the house; stock,
 // the loads of each good a household keeps (the default of its head's target, VB-698); regrow, the loads a worked bog iron tile regains
 // a year, up to its first amount; urgency, the job's weight in a bid (MATCH.urgency's scale): the house's upkeep's, so that it is
-// done in the household's slack.
-const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5 };
+// done in the household's slack; blooms, the most blooms' ore a household keeps for its iron target (22 Dec 2026, Proposed).
+const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5, blooms: 3 };
 // @tunable MINE: rock ore dug from a found vein by fire-setting (VB-736; Proposed, the plan of VB-702): a load takes `hours` and `wood`
 // units of firewood from the household's pile (the pile's unit, a third of a back load, as a firing of pots takes one) at the surface,
 // `deepHours` and `deepWood` once the tile holds less than `deep` of what it began with (the pit goes down).
@@ -95,7 +95,10 @@ const rockWanted = (st: State, hh: Household, g: Good) =>
 // (with what it placed of others' orders, sim/asks: 21 Dec 2026, makers kept one bloom's ore and smelted short of their orders)
 const bloomsShort = (st: State, hh: Household, g: Good) =>
   g === 'ore/bog' || g === 'ore/iron'
-    ? Math.max(1, Math.ceil(Targets.target(st, hh, 'metal/iron') - Stores.heldOf(hh, 'metal/iron') - 1e-9))
+    ? Math.min(
+        DIG.blooms,
+        Math.max(1, Math.ceil(Targets.target(st, hh, 'metal/iron') - Stores.heldOf(hh, 'metal/iron') - 1e-9)),
+      )
     : 1;
 // The loads of good g a household keeps: a smelting's loads of rock ore (sim/goods ORE: one over its richness), else DIG.stock.
 const stockOf = (g: Good) => {

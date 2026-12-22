@@ -7,7 +7,7 @@ import { DAY, SEASON_DAYS, YEAR_DAYS } from './rules.ts';
 import * as Walk from './walking.ts';
 import { groundChanged } from './routes.ts';
 import { log } from './records.ts';
-import { NORMAL, curve } from '../world/climate.ts';
+import { NORMAL, curve, normalCache } from '../world/climate.ts';
 import { hexAt } from '../world/grid.ts';
 // curve of the year's temperature (its normal, w.tJan and w.tJul) and its winter's dates, worked out once a winter on autumn day 1 from
 // the curve and the winter's warmth and fallen a day at a time; the hearth's fire by the curve; and how far a world's growing year lies
@@ -198,6 +198,7 @@ function refDegrees() {
 const PER_DEG = (FIRE.year - FIRE.cook * YEAR_DAYS) / refDegrees();
 // A tile's curve [mean, amp] (its normal, w.tJan and w.tJul); tile -1, or a world with no normal kept, the world's middle row at sea
 // level, inland (curve at its latitude).
+// @reads w.tJan, w.tJul: the tile's normal, read per tile in every reckoning of its curve (world/landmarks springWarmth raises it by a spring)
 function tileCurve(w: World, tile: number) {
   if (tile < 0 || !w.tJan) return curve(latOf(w));
   const jan = w.tJan[tile],
@@ -213,7 +214,7 @@ function fireOn(w: World, tile: number, doy: number, warmth: number) {
 }
 // The normal use of a cottage's hearth on `tile` (a normal winter), a day of each season [spring, summer, autumn, winter], the mean over
 // its days: what a head plans by (principle "The future is someone's estimate"). Kept a tile, once a world: a pure function of the world.
-const SEASON_USE = new WeakMap<World, Map<number, readonly number[]>>(); // lint-allow: closure derived from the world alone; holds nothing of a run
+const SEASON_USE = normalCache<Map<number, readonly number[]>>(); // lint-allow: closure derived from the world alone; holds nothing of a run
 function fireUse(w: World, tile: number): readonly number[] {
   let m = SEASON_USE.get(w);
   if (!m) SEASON_USE.set(w, (m = new Map()));
@@ -351,7 +352,7 @@ interface TileDates {
   dates: Uint8Array;
   byDay: Int32Array[];
 }
-const TILE_DATES = new WeakMap<World, Map<number, TileDates>>(); // lint-allow: closure derived from the world and a warmth; holds nothing of a run
+const TILE_DATES = normalCache<Map<number, TileDates>>(); // lint-allow: closure derived from the world and a warmth; holds nothing of a run
 function tileDates(w: World, warmth: number): TileDates {
   let m = TILE_DATES.get(w);
   if (!m) TILE_DATES.set(w, (m = new Map()));

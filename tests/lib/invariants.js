@@ -260,13 +260,13 @@ function checkState(st) {
     // dug loads (VB-359): whole loads, and no more than the stock a household digs to; its digging ground's tiles on the map
     if (!Number.isInteger(h.goods.clay) || h.goods.clay < 0 || h.goods.clay > globalThis.VB['sim/dig'].DIG.stock)
       bad.push(`households[${h.id}]: clay is ${h.goods.clay}`);
-    // the ore heap by kind (VB-736): whole loads of a kind of ore, none negative; bog ore no more than the stock dug to
+    // the ore heap by kind (VB-736): whole loads of a kind of ore, none negative; bog ore no more than the stock dug to, for DIG.blooms
     for (const k in h.ore || {})
       if (
         !globalThis.VB['sim/goods'].kindRow('ore', k) ||
         !Number.isInteger(h.ore[k]) ||
         h.ore[k] < 0 ||
-        (k === 'bog' && h.ore[k] > globalThis.VB['sim/dig'].DIG.stock)
+        (k === 'bog' && h.ore[k] > globalThis.VB['sim/dig'].DIG.stock * globalThis.VB['sim/dig'].DIG.blooms)
       )
         bad.push(`households[${h.id}]: ore ${k} is ${h.ore[k]}`);
     // salt (VB-700): measures held, none or a finite amount; its spring, when searched, a tile of the map or -1

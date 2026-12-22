@@ -194,9 +194,38 @@ assert.ok(
 );
 const out = path.join(tmp, 'usage.html');
 fs.writeFileSync(path.join(tmp, 'changes.md'), '| 2026-11-02T12:00Z | A change | x |\n');
-execFileSync(process.execPath, [tool, '--dir', tmp, '--out', out, '--changes', path.join(tmp, 'changes.md')], {
-  encoding: 'utf8',
-});
+fs.writeFileSync(
+  path.join(tmp, 'threads.txt'),
+  JSON.stringify([
+    {
+      id: 'session_t1',
+      title: 'A thread',
+      created: '2026-11-02T10:00Z',
+      last: '2026-11-03T10:00Z',
+      model: 'claude-opus-5-5',
+      cacheRead: 100,
+      cacheWrite: 0,
+      input: 5,
+      output: 2,
+      cost: 1.5,
+    },
+  ]),
+);
+execFileSync(
+  process.execPath,
+  [
+    tool,
+    '--dir',
+    tmp,
+    '--threads',
+    path.join(tmp, 'threads.txt'),
+    '--out',
+    out,
+    '--changes',
+    path.join(tmp, 'changes.md'),
+  ],
+  { encoding: 'utf8' },
+);
 const page = fs.readFileSync(out, 'utf8');
 assert.ok(
   !page.includes('/*DATA*/') && page.includes('"VB-001"') && page.includes('orch0000'),
@@ -205,6 +234,10 @@ assert.ok(
 assert.ok(
   page.includes('"change":"A change"') && page.includes('"periods":[') && page.includes('id="per"'),
   'the page carries the changes and the periods',
+);
+assert.ok(
+  page.includes('"title":"A thread"') && page.includes('"w":25') && page.includes('id="thr"'),
+  'the page carries the threads, with their weighted cost',
 );
 const script = page.slice(page.indexOf('<script>') + 8, page.lastIndexOf('</script>'));
 assert.doesNotThrow(() => new Function(script), 'the page script parses');

@@ -450,6 +450,15 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await raised();
   await page.waitForFunction(() => !/pass/.test(document.getElementById('edErosion').innerText));
   if (!(await tileIs(MARSH, IRON))) fail('the land raised again after erosion lost what was painted');
+  // the landmark brushes (world/landmarks): a never-freezing spring laid on a tile warms the tiles round it (springWarmth)
+  await unfold();
+  for (const k of [1, 2, 3, 4])
+    if (!(await page.locator(`#edBrushes [data-landmark="${k}"]`).count())) fail(`no brush for landmark ${k}`);
+  await page.click('#edBrushes [data-landmark="4"]');
+  await unfold();
+  await page.mouse.click(at.x, at.y);
+  const spring = await page.evaluate((i) => ({ k: window.__ed.w.landmark[i], jan: window.__ed.w.tJan[i] }), at.i);
+  if (spring.k !== 4 || !(spring.jan >= 4.5)) fail(`the spring brush: ${JSON.stringify(spring)}`);
   // Esc, one rule for the editor's tools: it puts down the brush held; with none, Esc is the main menu, and Esc there comes back
   await page.keyboard.press('Escape');
   if ((await page.getAttribute('#edBrushes [data-brush="none"]', 'aria-pressed')) !== 'true')
