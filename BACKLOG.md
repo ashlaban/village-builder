@@ -121,7 +121,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2184](backlog/VB-2184.md)<a id="VB-2184"></a> | Spread out the fair days: rites anywhere in their season, a district's yearly gathering on days of its own | town | 3 | S | Kim, 7 Dec (fair merchant): all gatherings spread out a bit so merchants can travel between them; rite days drawn over the whole season, and each district's yearly gathering on 3 days of its own within winter, as a custom. |
 | [VB-2216](backlog/VB-2216.md)<a id="VB-2216"></a> | Cooking needs a pot: the cooking pot as its own good | mill | 3 | M | Cooking needs a cooking pot (clay, soapstone, sheet iron, cast bronze) that breaks by its kind; with none, the household eats uncooked. |
 | [VB-2221](backlog/VB-2221.md)<a id="VB-2221"></a> | Finer local goods give a little standing | mill | 3 | M | Which goods count and the cap, so the well-off buy good work |
-| [VB-2225](backlog/VB-2225.md)<a id="VB-2225"></a> | The timmerman: building work goes to the best builder in reach | mill | 3 | M | a head who builds orders the work from the builder whose skill makes it cheapest in hours, not whoever has most free time; skill gives speed only |
 
 </details>
 
