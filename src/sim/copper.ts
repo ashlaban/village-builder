@@ -22,6 +22,7 @@ import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
 import * as Norms from './norms.ts';
 import * as Iron from './ironwork.ts';
+import * as Pottery from './pottery.ts';
 import * as Workmanship from './workmanship.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
@@ -127,6 +128,8 @@ function inUse(st: State, hh: Household) {
 const kettlesHeld = (st: State, hh: Household) =>
   Math.max(0, kettlesOf(hh) - (hh.kettle && hh.kettle.end <= st.t ? 1 : 0));
 const hasKettle = (st: State, hh: Household) => kettlesHeld(st, hh) >= 1;
+// It cooks the meals too: a household with a kettle needs no clay pot (VB-2228)
+Pottery.cooksIn(hasKettle);
 // ---- brewing with a kettle (sim/chores' brew asks here) ----
 // The brewing household hh does now: with a kettle in use and the grain of KETTLE.barrels barrels above its floor (`spare`), KETTLE.barrels
 // in KETTLE.brewHours; else a barrel in BREW.hours.
@@ -144,12 +147,14 @@ function brewed(st: State, hh: Household, n: number) {
 }
 // What a kettle is worth to household hh, in rations, by its head's reckoning (design 08: by what it saves, over its life): the barrels
 // it brews a year (last year's, or this year's so far where that is more) each brewed in KETTLE.brewHours / KETTLE.barrels hours instead
-// of BREW.hours, at the food an hour of land work brings (sim/crops landRate), over the kettle's life. A household with no year of
+// of BREW.hours, at the food an hour of land work brings (sim/crops landRate), and what it saves as the cooking pot (sim/pottery
+// vesselSaves), over the kettle's life. A household with no year of
 // brewing to reckon by goes by custom: the kettle's customary worth.
 function kettleWorth(st: State, hh: Household) {
   const B = hh.brews ? Math.max(hh.brews[1], hh.brews[2]) : 0;
   if (!(B > 0)) return Norms.norm('worth', GOOD);
-  return B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() * (KETTLE.life / YEAR);
+  const year = B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() + Pottery.vesselSaves(st, hh);
+  return year * (KETTLE.life / YEAR);
 }
 // Whether a kettle pays household hh: worth more to it than custom's worth of one, the opening ask at a door and at the fair.
 const kettlePays = (st: State, hh: Household) => kettleWorth(st, hh) > Norms.norm('worth', GOOD);

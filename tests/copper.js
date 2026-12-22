@@ -51,7 +51,10 @@ const uncompiled = (who) => {
       x.what.target.level = VB['sim/targets'].need(st, who, x.what.target.good);
 };
 uncompiled(hh);
-const saves = 3 * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * VB['sim/crops'].landRate() * (KETTLE.life / YEAR);
+const saves =
+  (3 * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * VB['sim/crops'].landRate() +
+    VB['sim/pottery'].vesselSaves(st, hh)) *
+  (KETTLE.life / YEAR);
 check(near(C.kettleWorth(st, hh), saves), `three barrels a year: worth ${saves.toFixed(1)} rations over its life`);
 check(C.kettlePays(st, hh), 'and so it pays');
 check(

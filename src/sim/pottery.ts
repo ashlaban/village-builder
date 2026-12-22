@@ -112,20 +112,32 @@ VB.counter(
   'cookpotsBroken',
   'Cooking pots broken in use, read in closed form when the pot is next asked for (sim/pottery; VB-2216)',
 );
+// Other vessels a household cooks in, registered at load by their module (sim/copper: the kettle in use, VB-2228): each (st, hh) => whether
+// it has one. With one it has a pot whatever its clay ones do.
+const VESSELS: ((st: State, hh: Household) => boolean)[] = [];
+function cooksIn(fn: (st: State, hh: Household) => boolean) {
+  Rules.atLoad();
+  VESSELS.push(fn);
+}
+const hasVessel = (st: State, hh: Household) => VESSELS.some((fn) => fn(st, hh));
 // Whether household hh has a pot to cook in now, read with no draw and no change (a pot past its end has broken; a spare would take its
 // place; a household never read has its start's pot). The heads' reviews, the need and the page read it; the cooking and the firing
 // settle the pot with potInUse.
 const hasPot = (st: State, hh: Household) =>
-  hh.cookpot === undefined || (hh.cookpot !== null && hh.cookpot.end > st.t) || spares(hh) >= 1;
+  hasVessel(st, hh) || hh.cookpot === undefined || (hh.cookpot !== null && hh.cookpot.end > st.t) || spares(hh) >= 1;
 // Whether household hh has no cooking pot and cooks improvised (design.md, The cooking pot).
 const improvised = (st: State, hh: Household) => !hasPot(st, hh);
+// Whether the clay pot in use is whole
+const clayWhole = (st: State, hh: Household) =>
+  hh.cookpot === undefined || (hh.cookpot !== null && hh.cookpot.end > st.t);
+// The clay cooking pots household hh means to have: one in use and COOKPOT.spare besides; with a kettle none new, only the one it still has
+const potsDue = (st: State, hh: Household) => (hasVessel(st, hh) ? (clayWhole(st, hh) ? 1 : 0) : 1 + COOKPOT.spare);
 // The cooking pots household hh lacks: one in use and COOKPOT.spare besides, less what it holds.
 // The pot in use (unbroken, or the start's) and the spares; read with no change: a broken pot's spare takes its place, the same count.
 function potsHeld(st: State, hh: Household) {
-  const alive = hh.cookpot === undefined || (hh.cookpot !== null && hh.cookpot.end > st.t);
-  return (alive ? 1 : 0) + spares(hh);
+  return (clayWhole(st, hh) ? 1 : 0) + spares(hh);
 }
-const potsLacking = (st: State, hh: Household) => Math.max(0, 1 + COOKPOT.spare - potsHeld(st, hh));
+const potsLacking = (st: State, hh: Household) => Math.max(0, potsDue(st, hh) - potsHeld(st, hh));
 // The cooking pots household hh holds, the one in use with its spares, and the most it may hold: its head's target (sim/targets: its
 // own need, one in use and a spare, and beyond it what the head reckons it can place of the asks it read, sim/asks: Kim, 21 Dec, a
 // household with clay fires for sale).
@@ -159,13 +171,19 @@ Rules.contribute({
     if (!c.good) throw new Error('need of cooking pots read without a good');
     if (c.good.id !== 'cookpot' || !c.hh) return 0;
     const has = potsHeld(st, c.hh),
-      due = 1 + COOKPOT.spare,
+      due = potsDue(st, c.hh),
       to = Math.max(0, has + c.n);
     let v = 0;
     for (let i = Math.min(has, to); i < Math.min(due, Math.max(has, to)); i++) v += potWorth(st, c.hh, i);
     return c.n >= 0 ? v : -v;
   },
 });
+// What another vessel to cook in saves household hh a year, in rations: the clay pots it wears out, at custom's worth; for one with no
+// clay pot now, a year of what improvised cooking wastes (daySaving) (VB-2228; Proposed)
+const vesselSaves = (st: State, hh: Household) =>
+  clayWhole(st, hh) || spares(hh) >= 1
+    ? (Norms.norm('worth', 'cookpot') * YEAR) / COOKPOT.life
+    : (YEAR / DAY) * daySaving(st, hh);
 // A pot's worth by its grade, against a sound one: as many meals as it lasts (Kim, 21 Dec: the price follows what it saves)
 const worthOfGrade = (g: number) => COOKPOT.grades[g];
 // What household hh's best hand at pottery makes is worth on average, against a sound piece: whom an asker orders from (sim/asks); `lift`:
@@ -268,7 +286,7 @@ Targets.made({
   good: 'cookpot',
   unit: 'pot',
   whole: true,
-  need: () => 1 + COOKPOT.spare,
+  need: potsDue,
   most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
     f && inReach(hh, f, 'clay') ? Math.floor(spare * pace(st, f)) : 0,
   held: (st: State, hh: Household) => potsHeld(st, hh),
@@ -325,6 +343,7 @@ function cookpotView(st: State, hhId: number) {
     inUse = hasPot(st, hh);
   return {
     inUse,
+    lasting: hasVessel(st, hh),
     grade: p ? p.grade : inUse ? 1 : -1,
     spares: Math.max(0, potsHeld(st, hh) - 1),
     lacking: potsLacking(st, hh),
@@ -345,6 +364,9 @@ export {
   liftOf,
   cookpotsWanted,
   fireUrgency,
+  cooksIn,
+  vesselSaves,
+  hasPot,
   potsMade,
   KINDS,
   saved,
