@@ -75,17 +75,21 @@ const largest = () => {
   }
   return n;
 };
+// (or the seller brings it on a round of its own: sim/selling, VB-2224)
+const brought = new Set();
 let most = 0;
-for (let d = 0; d < 48 && !(st.woodSales?.wool?.sales >= 2); d++) {
+for (let d = 0; d < 48 && !((st.woodSales?.wool?.sales || 0) + brought.size >= 2); d++) {
   Sim.advance(st, YEAR / 48);
   most = Math.max(most, largest());
+  for (const x of seller.sold?.done || []) if (x.lots.some((l) => l.good === 'wool' && l.n > 0)) brought.add(x);
 }
 const S = st.woodSales?.wool || { sales: 0, units: 0, rations: 0 };
-assert(S.sales >= 2, `wool was sold to the neighbours: ${JSON.stringify(st.woodSales)}`);
+assert(S.sales >= 1, `wool was fetched at the door: ${JSON.stringify(st.woodSales)}`);
+assert(S.sales + brought.size >= 2, `wool was sold to the neighbours: ${S.sales} fetched, ${brought.size} brought`);
 assert(S.rations > 0, 'a sale moves its price');
 assert(S.units % good.quantum === 0 && most <= trip, `whole quanta, at most a trip (${most} of ${trip})`);
 assert(
   Stores.heldOf(seller, 'wool') + Stores.heldOf(seller, 'yarn') / TEXTILE.hanks > 0,
   'the seller is not bought empty',
 );
-console.log(`wooltrade ok: ${JSON.stringify(S)}, the largest order ${most} fleeces`);
+console.log(`wooltrade ok: ${JSON.stringify(S)}, the largest order ${most} fleeces, ${brought.size} brought`);

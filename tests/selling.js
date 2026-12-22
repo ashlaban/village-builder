@@ -159,4 +159,43 @@ assert(
   Asks.ordersOf(few.st, few.maker).some((o) => o.ask.household === few.buyers[1].id),
   'the order it was bringing stands',
 );
+
+// a maker not played weighs a round of its own (Kim, 27 Nov 2026: whatever a player can do, a pawn can): the doors worth their walk are on
+// it, one that is not is left out; none is planned by a head on its own commands, for less than the walk is worth, or while one is planned
+const own = setting([1, 1, 1], 3),
+  planned = () => (S.salePlanOf(own.st, own.maker.id) || { stops: [] }).stops.map((s) => s.household),
+  asks = own.st.asks.open.cookpot;
+for (const b of own.buyers) Stores.put(own.st, b, 'grain', 400, { kind: 'plot' }, { barley: 400 });
+S.ownRound(own.st, own.maker);
+assert.deepStrictEqual(planned(), [], 'a head on its own commands decides itself');
+attach(own.st, own.maker.holder).auto = true;
+for (const a of asks) a.price = 0.01;
+S.ownRound(own.st, own.maker);
+assert.deepStrictEqual(planned(), [], 'not for less than the walk is worth');
+asks[0].price = asks[1].price = 12;
+// orders still to be made that pay well keep it at its work
+const plan = own.st.plans.households.get(own.maker.id),
+  placed = plan.placed;
+plan.placed = { year: 0, goods: { cookpot: 50 }, pay: { cookpot: 5000 }, heard: 3 }; // lint-allow: owner a test places orders
+S.ownRound(own.st, own.maker);
+assert.deepStrictEqual(planned(), [], 'not while its hours pay more at the kiln');
+plan.placed = placed; // lint-allow: owner a test takes them back
+S.ownRound(own.st, own.maker);
+assert.deepStrictEqual([...planned()].sort(), [own.buyers[0].id, own.buyers[1].id].sort(), 'the doors worth the walk');
+for (const a of asks) a.price = 100;
+S.ownRound(own.st, own.maker);
+assert.strictEqual(planned().length, 2, 'one round at a time');
+assert.strictEqual(
+  command(own.st, {
+    actor: own.maker.holder,
+    verb: 'sell',
+    target: own.maker.holder,
+    args: { stops: [] },
+    source: 'player',
+  }),
+  true,
+);
+S.ownRound(own.st, own.maker);
+assert.strictEqual(planned().length, 3, 'the far door too, where it pays');
+steady(own.st);
 console.log('selling ok: three buyers on one round, paying in grain, debt and goodwill');

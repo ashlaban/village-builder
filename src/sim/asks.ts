@@ -98,7 +98,9 @@ function close(st: State, good: string, i: number, how: 'met' | 'lapsed') {
   tally(st, good)[how]++;
 }
 // An ask still open: its household live, not a year old
-const stale = (st: State, a: AskOpen) => !live(st, a.household) || a.made + YEAR <= st.t;
+const stale = (st: State, a: AskOpen) => !live(st, a.household) || lapsesAt(a) <= st.t;
+// The game hour an ask lapses at, unmet
+const lapsesAt = (a: AskOpen) => a.made + YEAR;
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
 // lacks and cannot make, one ask a good, up to ASKS.cap. A few reads a made good.
 function review(st: State, hh: Household) {
@@ -391,6 +393,12 @@ function untilGathering(st: State, v: number) {
   }
   return YEAR;
 }
+// How much sooner ask a of a maker in village v is paid now than at the gathering, as a share of its price: the part of a year the
+// gathering is off, as a buyer weighs its fetching (fetchGain); all of it where the ask lapses before then
+function sooner(st: State, v: number, a: AskOpen) {
+  const until = untilGathering(st, v);
+  return lapsesAt(a) < st.t + until ? 1 : Math.min(1, until / YEAR);
+}
 // The walk from household hh's house to household m's and back, in hours: over land between their villages, at least the crow's between
 // the houses (Infinity by no land route)
 function fetchWalk(st: State, hh: Household, m: Household) {
@@ -491,6 +499,20 @@ on('fairPacks', 'sim/asks', (st, d) => {
 });
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
 const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
+// What an hour at the orders household hh has placed and not yet made pays at best, in rations: the price agreed, by its own work's grade,
+// over the hours a unit takes; 0 with none left to make, or none whose hours a maker declares
+function orderHour(st: State, hh: Household) {
+  const placed = st.plans.households.get(hh.id)?.placed;
+  let top = 0;
+  for (const good of Object.keys(placed?.goods || {})) {
+    const M = Targets.MADE.get(good),
+      n = placed.goods[good];
+    if (!M.hours || heldOf(st, hh, good) - needOf(st, hh, good) >= n - TOLERANCE) continue;
+    const pays = (placed.pay[good] / n) * (M.skilled ? M.skilled(st, hh) : 1);
+    top = Math.max(top, pays / Math.max(TOLERANCE, M.hours(st, hh)));
+  }
+  return top;
+}
 VB.reviewStage({
   at: 160,
   owner: 'sim/asks',
@@ -515,7 +537,8 @@ export {
   handed,
   readAgain,
   ordersOf,
-  untilGathering,
+  orderHour,
+  sooner,
   BARGAIN,
   costOf,
   priceOf,
