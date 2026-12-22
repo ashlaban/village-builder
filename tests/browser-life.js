@@ -96,6 +96,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     assert.strictEqual(await page.evaluate(() => __lifeTest.speed), 2, 'OK: the game goes on at the speed it had');
     // deaths turned off in the game: a badge's card has a bell, which opens the panel of which events are told (Kim, 22 Dec); the card
     // under it stays as it was, and the choice is kept
+    await unfold();
     await page.locator('#u2Acol [data-life-badge]').first().click();
     await page.locator('#u2Life [data-life-set]').click();
     const box = page.locator('#u2LifeSet [data-life-kind="death"]'),
@@ -112,9 +113,11 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     );
     await page.locator('[data-life-ok]').click();
     // its badge's card still opens, though its kind is off
+    await unfold();
     await page.locator('#u2Acol [data-life-badge]').first().click();
     assert.ok(/has died/.test(await page.locator('#u2Life').textContent()), 'a badge of a kind turned off opens');
     await page.locator('[data-life-ok]').click();
+    await page.click(BOOK); // folded again
     // then no card, no pause, the alert stays
     const dead2 = await kill(0);
     await page.waitForTimeout(1500);
