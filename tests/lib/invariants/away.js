@@ -154,16 +154,29 @@ module.exports = function check(st, bad, $) {
             (visiting && j.to !== st.villages[j.village].center))
         )
           bad.push(`${at}: a visit to village ${j.village}, to ${j.to}, stay ${j.stay}, back ${j.back}`);
+        // VB-2224: a maker's round: goods for each buyer still to see, the grain paid in hand by its crops; homeward with none to see
+        const S = j.sell;
+        if ((j.why === 'sell' && !j.back) !== !!(S && S.stops.length) || (S && j.why !== 'sell'))
+          bad.push(`${at}: a round with ${S && S.stops.length} buyers to see, back ${j.back}, why ${j.why}`);
+        if (S) {
+          const lots = [...S.stops.flatMap((x) => x.lots), ...S.unsold],
+            sum = Object.values(S.parts).reduce((x, y) => x + y, 0);
+          if (S.stops.some((x) => !x.lots.length) || lots.some((x) => !(x.n > 0)) || !(S.grain >= 0))
+            bad.push(`${at}: a round's load ${JSON.stringify(S)}`);
+          if (Math.abs(sum - S.grain) > 1e-6 * Math.max(1, S.grain))
+            bad.push(`${at}: a round's grain ${S.grain}, by crops ${sum}`);
+        }
         if (
           !bearing &&
           !visiting &&
+          !S &&
           !g &&
           p &&
           p.household !== null &&
           st.farmsteads[st.households[p.household].farmstead].house !== j.to
         )
           bad.push(`${at}: to ${j.to}, not its household's house`);
-        if (!['move', 'carry', 'fetch', 'haul', 'visit'].includes(j.why) || 'due' in j)
+        if (!['move', 'carry', 'fetch', 'haul', 'visit', 'sell'].includes(j.why) || 'due' in j)
           bad.push(`${at}: why ${j.why}, due ${j.due}`);
         const ph = st.agents[j.pawn] && st.agents[j.pawn].journey;
         if (ph !== 'walk' && ph !== 'rest') bad.push(`${at}: its pawn is on no journey (${ph})`);

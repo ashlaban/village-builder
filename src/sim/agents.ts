@@ -760,6 +760,10 @@ function describe(st: State, id: number) {
     if (fetched(g) && g.haul)
       return g.held > 0 ? 'Carrying grain to the store' : `Going for grain for the store at ${g.stops[0].name}`;
     if (fetched(g)) return g.held > 0 ? `Carrying grain home from ${g.from}` : `Going for grain at ${g.stops[0].name}`;
+    if (j.sell && !j.back && j.sell.stops.length) {
+      const f = st.farmsteads[st.households[j.sell.stops[0].household].farmstead];
+      return `Out selling, on the way to ${f.name}`;
+    }
     // a suitor's visit (VB-289)
     if (j.why === 'visit' && j.village !== undefined && (j.guest || !j.back)) {
       const name = st.villages[j.village].name;

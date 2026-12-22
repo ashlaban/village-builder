@@ -215,7 +215,8 @@ function place(st: State, plan: HouseholdPlan, hh: Household, year: number) {
       }
       if (a.maker !== hh.id) continue;
       // in whole quanta, as it is handed over (21 Dec 2026: a third of a bloom ordered was placed as a third, and no whole bloom made)
-      want += Math.ceil(a.n / Goods.goodOf(good).quantum - TOLERANCE) * Goods.goodOf(good).quantum;
+      const n = a.n - onTheWay(st, hh, good, a.household);
+      want += Math.ceil(n / Goods.goodOf(good).quantum - TOLERANCE) * Goods.goodOf(good).quantum;
       heard++;
     }
     if (want <= TOLERANCE) continue;
@@ -274,6 +275,14 @@ VB.counter('ordersFetched', "Orders fetched by their asker at the maker's door (
 VB.counter('orderWalk', 'Walking hours, there and back, of the orders fetched (sim/asks)');
 // ---- an order fetched on any day (Kim, 22 Dec 2026: ordered goods change hands on any day, "the trade-off is time lost to making other
 // things"; VB-2224) ----
+// The units of a good that one of household m carries to household `to` now, on its round (sim/selling): ordered still, until it is there
+function onTheWay(st: State, m: Household, good: string, to: number) {
+  let n = 0;
+  for (const j of st.away)
+    if (j.sell && j.sell.seller === m.id)
+      for (const s of j.sell.stops) if (s.household === to) for (const x of s.lots) if (x.good === good) n += x.n;
+  return n;
+}
 // The whole quanta of a good that maker m has ready beyond its own need for ask a
 function ready(st: State, m: Household, good: string, a: AskOpen) {
   const q = Goods.goodOf(good).quantum;
@@ -281,7 +290,7 @@ function ready(st: State, m: Household, good: string, a: AskOpen) {
     0,
     Math.min(
       Math.floor((Targets.MADE.get(good).held(st, m) - needOf(st, m, good)) / q + TOLERANCE),
-      Math.ceil(a.n / q - TOLERANCE),
+      Math.ceil((a.n - onTheWay(st, m, good, a.household)) / q - TOLERANCE),
     ) * q,
   );
 }
@@ -340,17 +349,33 @@ function fetchOrders(st: State, hh: Household) {
   let due = 0;
   for (const [good, ask, n] of by.get(best.id)!) {
     due += handAtDoor(st, best, hh, good, n);
-    const L = listOf(st, good),
-      i = L.indexOf(ask),
-      a = L[i];
-    if (n >= a.n - TOLERANCE) close(st, good, i, 'met');
-    else a.n -= n;
+    handed(st, good, ask, n);
     VB.count.ordersFetched++;
   }
   VB.count.orderWalk += fetchWalk(st, hh, best);
   settle(st, best, hh, due);
-  const plan = st.plans.households.get(best.id);
-  if (plan && plan.placed) place(st, plan, best, plan.placed.year); // what is fetched is made no second time
+  readAgain(st, best);
+}
+// n units of an ask handed over: it is met, or lacks that much less
+function handed(st: State, good: string, ask: AskOpen, n: number) {
+  const L = listOf(st, good),
+    i = L.indexOf(ask),
+    a = L[i];
+  if (n >= a.n - TOLERANCE) close(st, good, i, 'met');
+  else a.n -= n;
+}
+// The orders of a maker that has read them this year, read again: what was handed over is made no second time
+function readAgain(st: State, m: Household) {
+  const plan = st.plans.households.get(m.id);
+  if (plan && plan.placed) place(st, plan, m, plan.placed.year);
+}
+// The orders made of household m, open now: [{good, ask}], for its round (sim/selling) and the page
+function ordersOf(st: State, m: Household) {
+  const out: { good: string; ask: AskOpen }[] = [];
+  if (st.asks)
+    for (const good of Object.keys(st.asks.open))
+      for (const ask of st.asks.open[good]) if (ask.maker === m.id && !stale(st, ask)) out.push({ good, ask });
+  return out;
 }
 // n units of a good set aside at maker m's house for household hh, the best pieces first, each grade by itself; what they cost, by grade
 function handAtDoor(st: State, m: Household, hh: Household, good: string, n: number) {
@@ -393,4 +418,19 @@ VB.reviewStage({
 });
 // The open asks of a good, live ones (for the page and the measures); allocates.
 const openOf = (st: State, good: string) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
-export { ASKS, fetchOrders, fetchGain, review, read, placedOf, openOf, dealsWith, roomOf, carried };
+export {
+  ASKS,
+  fetchOrders,
+  fetchGain,
+  handed,
+  readAgain,
+  ordersOf,
+  untilGathering,
+  review,
+  read,
+  placedOf,
+  openOf,
+  dealsWith,
+  roomOf,
+  carried,
+};

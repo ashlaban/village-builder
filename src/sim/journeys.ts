@@ -13,6 +13,7 @@ import type {
   Job,
   Booth,
   VerbArgs,
+  SaleRound,
 } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH } from './rules.ts';
@@ -56,6 +57,9 @@ declare module './events.ts' {
   interface EventData {
     leftDay: { pawn: number; why?: string }; // why: the stay's, when a stay opened (open)
     lodged: Stay;
+    // a maker on its round stands at a buyer's door (sim/selling hands over, and sets stay.to to the next, or home)
+    sellerArrives: { stay: Stay };
+    sellerHome: { stay: Stay }; // the round is over: what was paid and what is unsold go into the seller's stores
     packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/journeys' carry)
   }
 }
@@ -793,6 +797,30 @@ function visit(st: State, a: Agent, v: number) {
   open(st, j);
   startLeg(st, a, j);
 }
+// Pawn a sets out on a round with `sell` (sim/selling, its only caller) to the tile `to`, its first buyer's, `hours` of walking in all: a
+// ration a day away from its household's grain above the seed.
+function sellRound(st: State, a: Agent, sell: SaleRound, to: number, hours: number) {
+  const hh = homeOf(st, a.id),
+    f = st.farmsteads[hh.farmstead],
+    j: Stay = {
+      id: nextStay(st),
+      pawn: a.id,
+      why: 'sell',
+      bed: null,
+      roof: 'none',
+      food: 0,
+      from: f.id,
+      to,
+      back: false,
+      sell,
+    };
+  setDown(st, a);
+  provide(st, j, [hh], Math.max(1, Math.ceil(hours / TRAVEL.dayWalk)) * rationOf(st, st.pawns[a.id]));
+  personEvent(st, a.id, 'setOut', `Set out from ${f.name} to sell, ${Math.round(hours)} hours' walk`, false);
+  stop(st, a);
+  open(st, j);
+  startLeg(st, a, j);
+}
 // The visitor arrives at the other village's green: the visit is his (sim/visits writes pawn.visited), and he rests there, its guest,
 // until he walks home.
 function visited(st: State, a: Agent, j: Stay) {
@@ -1150,6 +1178,33 @@ const JOURNEYS: Record<string, JourneyKind> = {
   },
   fetch: { ...fetching, arrive: (st, a, j) => !!j.gift && (fetchStop(st, a, j), true) },
   haul: { ...fetching, arrive: (st, a, j) => !!j.gift && (haulStop(st, a, j), true) },
+  // a maker's round with ordered goods (sim/selling): from buyer to buyer, and back to the farm it left, whatever its own home is by then
+  sell: {
+    arrive: (st, a, j) => {
+      if (!j.sell) return false;
+      if (!j.back) {
+        emit(st, 'sellerArrives', { stay: j });
+        startLeg(st, a, j);
+        return true;
+      }
+      emit(st, 'sellerHome', { stay: j });
+      delete j.sell;
+      const home = st.farmsteads[homeOf(st, a.id).farmstead].house;
+      if (home === j.to) return false;
+      j.to = home;
+      startLeg(st, a, j);
+      return true;
+    },
+    // what he carried lies where he fell, his household's
+    fall: (st, a, j) => {
+      const s = j.sell;
+      if (!s) return;
+      for (const x of [...s.stops.flatMap((q) => q.lots), ...s.unsold])
+        layGift(st, a, x.n, {}, s.seller, undefined, x.good);
+      if (s.grain > 1e-9) layGift(st, a, s.grain, s.parts, s.seller);
+    },
+    rehome: (st, a, j) => !!j.sell,
+  },
   visit: {
     // he arrives at the village he visits; later, a guest of a house, at his host's door (VB-1151), where he rests
     arrive: (st, a, j) => {
@@ -1316,6 +1371,8 @@ export {
   bear,
   visit,
   visitDays,
+  sellRound,
+  walkHours,
   AWAY,
   feedAway,
   dayAway,
