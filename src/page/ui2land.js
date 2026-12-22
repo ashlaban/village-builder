@@ -899,6 +899,7 @@ function landMarks(id, hh, f) {
       })(),
     });
   pinRow(marks, f.house);
+  marks.push(...marketPins()); // the gatherings ahead (page/ui2market)
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
   ui.pins = marks.map(({ id: mark, tile, cls, html, why, task, badge }) => ({
     mark,

@@ -764,6 +764,28 @@ const inheritance = (st, yes) => {
   );
 }
 {
+  // a maker plans a round with an ordered pot it has ready (VB-2224)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+    P = VB['sim/pottery'];
+  const st = tinyState(
+    tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }),
+    [{ at: [6, 4], farms: 2, sizes: [5, 5] }],
+    {
+      seed: 7,
+    },
+  );
+  const [maker, buyer] = st.households;
+  for (const hh of [maker, buyer]) {
+    fill(st, hh, 3000);
+    P.potInUse(st, hh);
+  }
+  for (let i = P.potsHeld(st, maker); i < 4; i++) VB['sim/stores'].put(st, maker, 'cookpot', 1, { kind: 'plot' });
+  const ask = { household: buyer.id, n: 1, made: st.t, basis: 'swap', maker: maker.id, sought: 0 };
+  st.asks = { open: { cookpot: [ask] }, tally: { cookpot: { asked: 1, met: 0, lapsed: 0 } } };
+  const stops = [{ household: buyer.id, pay: 'grain' }];
+  first(st, 'sell', [{ actor: maker.holder, target: maker.holder, args: { stops }, source: 'player' }]);
+}
+{
   // the alderman gives leave to hunt, under a culture whose rule of hunting is `leave` (VB-713)
   const { tinyWorld, tinyState } = require('./lib/tiny.js');
   const st = tinyState(tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }), [{ at: [6, 4], farms: 1, sizes: [5] }], {

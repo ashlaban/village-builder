@@ -63,7 +63,8 @@ const U2_PANEL_Z = 1; // the zoom at which an anchored panel shows at its own si
 // a field's pin (a round mark, page/ui2kit roundIcon) has a set size on the landscape too (Kim): its own size at this zoom, where a
 // hex is about 36 px across its corner, as the game opens on a phone; zoomed out until a hex is under U2_PIN_HEX px it is not drawn
 const U2_PIN_Z = 1.3,
-  U2_PIN_HEX = 24;
+  U2_PIN_HEX = 24,
+  U2_MARKET_MIN = 0.85; // the least scale of a gathering's mark and market
 function u2Marks(list) {
   const seen = new Set();
   for (const m of list) {
@@ -101,7 +102,9 @@ function u2Place() {
   if (!needsDraw('place', key)) return;
   const hex = w.R * cam.z; // a tile's radius on the screen
   u2.pins.classList.toggle('far', hex < U2_PIN_HEX); // too small to read: the pins go (ui2.css)
-  const pin = ` scale(${(cam.z / U2_PIN_Z).toFixed(3)})`;
+  const pin = ` scale(${(cam.z / U2_PIN_Z).toFixed(3)})`,
+    // a gathering's mark and its market stay readable with the map far out, where its whole catchment shows (page/ui2market)
+    far = ` scale(${Math.max(U2_MARKET_MIN, cam.z / U2_PIN_Z).toFixed(3)})`;
   // a tile's ring of acts (page/ui2land placeMarks): the hexagon it lies on a little inside the tile's neighbours' centres
   for (const a of u2Anchor.values())
     if (a.el.classList.contains('u2-ring'))
@@ -113,9 +116,11 @@ function u2Place() {
     // a tile's ring of acts has a fixed size on the landscape (Kim): scaled with the map about the tile's centre
     const ring = a.el.classList.contains('u2-ring')
       ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})`
-      : a.el.classList.contains('u2-round') || a.el.classList.contains('u2-ylab')
-        ? pin // a pin (or a yield label, page/yields), scaled with the map about its centre
-        : '';
+      : a.el.classList.contains('market')
+        ? far
+        : a.el.classList.contains('u2-round') || a.el.classList.contains('u2-ylab')
+          ? pin // a pin (or a yield label, page/yields), scaled with the map about its centre
+          : '';
     // a mark set off its tile's centre (the gauges under the house, the build-up pin beside it) is set off by a distance on the
     // landscape, so that it stays at its tile as the map is zoomed out (Kim: marks drawn on the wrong tile)
     if (a.off) {
@@ -146,7 +151,9 @@ function u2Place() {
     // a set size in the world (Kim, 29-30 Nov): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out and larger as it is
     // zoomed in, without a cap; scaled about the point at its anchor
     // a tile's panel a little smaller where a mouse points (Kim, 15 Dec: too large on the desktop)
-    const s = (cam.z / U2_PANEL_Z) * (a.el.classList.contains('place') && U2_FINE.matches ? U2_PLACE_FINE : 1);
+    const s = a.el.classList.contains('market')
+      ? Math.max(U2_MARKET_MIN, cam.z / U2_PANEL_Z)
+      : (cam.z / U2_PANEL_Z) * (a.el.classList.contains('place') && U2_FINE.matches ? U2_PLACE_FINE : 1);
     a.el.style.transformOrigin = '0 0';
     a.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)}) translate(-50%, ${down ? '0' : '-100%'})`;
   }
@@ -176,6 +183,7 @@ function u2Init() {
     <div class="u2-facewrap" id="u2Facewrap" hidden>
       <button type="button" class="u2-corner u2-face" id="u2Face" data-hud="face" aria-expanded="false"></button>
       <div class="u2-abody down u2-facep" id="u2Facep" role="group" hidden></div></div>
+    <button type="button" class="u2-job" id="u2Job" data-hud="selljob" hidden></button>
     <div class="u2-dbgwrap" id="u2Dbgwrap">
       <button type="button" class="u2-corner u2-dbg" id="u2Dbg" aria-expanded="false" aria-label="Debug" title="Debug">
         ${ICON.bug}</button></div>

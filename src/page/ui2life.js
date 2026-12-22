@@ -23,6 +23,7 @@ const LIFE_KINDS = {
   land: { label: 'Land and farms', icon: () => goodIcon('field') },
   match: { label: 'Matches and courting', icon: () => goodIcon('courting') },
   people: { label: 'People joining your household', icon: () => goodIcon('people') },
+  sale: { label: 'Home from selling', icon: () => actIcon('purse') }, // a round with ordered goods is over (page/ui2sell)
   debt: { label: 'Debts and help', icon: () => goodIcon('grain') },
   bond: { label: 'Friends, quarrels and talk', icon: () => goodIcon('friend') },
   // a Decision the played pawn takes: a card that pauses (Kim, 11 Dec); and the old toasts' news (VB-2190; Kim, 11 Dec: info alerts),
@@ -59,7 +60,7 @@ try {
   /* no storage: every kind on */
 }
 /** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
- *   note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number,
+ *   html?: string, note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number,
  *   n?: number, mkey?: string | null, first?: string, village?: number}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
 /** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
@@ -116,6 +117,7 @@ function lifeRow(ev, me, hhs) {
       note: `${Math.floor((ev.t - p.born) / Sim.YEAR)} winters`,
     };
   }
+  if (k === 'sold' && hhs.has(ev.household)) return sellHomeRow(ev);
   if (k === 'decided' && ev.pawn === me) {
     const other = ev.other !== undefined && ev.other !== null && ev.other >= 0 ? [ev.other] : [];
     return { kind: 'decision', ev, faces: [me, ...other], title: String(ev.text || 'A Decision taken') };
@@ -442,6 +444,7 @@ function lifeCardHTML(c, cls) {
         (chips.length
           ? `<div class="u2-lifechips">${chips.map((x) => `<span class="u2-lifechip">${x}</span>`).join('')}</div>`
           : '') +
+        (r.html || '') +
         (words.length
           ? `<details class="u2-lifewhy"><summary>▸ ···</summary>${words.map((w) => `<p>${esc(w)}</p>`).join('')}</details>`
           : '') +
@@ -486,7 +489,14 @@ function lifeDraw() {
         chronOpen(); // the card stays under it
       else if (t && t.closest('[data-hud="lifeset"]'))
         lifeSetOpen(); // and here
-      else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
+      else if (t && t.closest('[data-life-debts]')) {
+        // who owes you: the card goes, the portrait's Obligations tab opens
+        lifeClose(true);
+        ui.face = null;
+        u2Fold('face');
+        ui.ftab = 'debts';
+        redraw('facep');
+      } else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
     document.body.appendChild(el);
   }
@@ -519,6 +529,7 @@ const LIFE_TINT = {
   land: 'l',
   match: 'm',
   people: 'b',
+  sale: 'l',
   debt: 'v',
   bond: 'f',
   decision: 's',

@@ -108,6 +108,25 @@ function settle(st: State, seller: Household, buyer: Household, n: number) {
   Yields.dealt(buyer, -paid);
   return { paid, promised: owing(st, seller, buyer, n - paid) };
 }
+// As settle, but the grain is put in the seller's own hands, who stands at the buyer's door (sim/selling): at most `room` rations of it, by
+// crop into `parts`, which the seller carries home; the rest owing.
+function payInHand(
+  st: State,
+  seller: Household,
+  buyer: Household,
+  n: number,
+  room: number,
+  parts: Record<string, number>,
+) {
+  const grain = Math.min(n, room, payable(st, buyer)),
+    paid =
+      grain > TOLERANCE
+        ? Stores.takeSpare(st, buyer, grain, { kind: 'sale', to: st.farmsteads[seller.farmstead].name }, parts)
+        : 0;
+  Yields.dealt(seller, paid);
+  Yields.dealt(buyer, -paid);
+  return { paid, promised: owing(st, seller, buyer, n - paid) };
+}
 // The grain buyer can pay at the door now (settle's grain: what it holds above its floor).
 const payable = (st: State, buyer: Household) => Math.max(0, Stores.grainOf(buyer) - floorOf(st, buyer));
-export { LOAN, CREDIT, settle, payable, owing, creditOf, trusts, ownedFields };
+export { LOAN, CREDIT, settle, payInHand, payable, owing, creditOf, trusts, ownedFields };
