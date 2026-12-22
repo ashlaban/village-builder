@@ -1,7 +1,9 @@
-// Token use: writes docs/usage.html, the page of what each backlog task cost in tokens, from the runs measured in docs/agents/usage.
+// Token use: writes docs/usage.html, the page of what each project thread cost in tokens (docs/agents/threads.json, kept by
+// tools/thread-usage.js) and, before threads, each backlog task, from the runs measured in docs/agents/usage.
 // The Pages workflow runs it before its Jekyll step; the page is derived and never committed (as index.html and the roadmap are not).
-// Usage: node tools/usage-page.js [--dir DIR] [--out FILE] [--json]
+// Usage: node tools/usage-page.js [--dir DIR] [--threads FILE] [--out FILE] [--json]
 //   --dir DIR   the measured runs, one JSON file each as tools/agent-usage.js --out writes them (default docs/agents/usage)
+//   --threads FILE  the threads' totals (default docs/agents/threads.json)
 //   --out FILE  the page to write (default docs/usage.html)
 //   --json      print the data the page is drawn from, and write nothing
 //   --changes FILE  the log of changes that may move token use (default docs/agents/changes.md): its rows are marked on the chart over
@@ -21,6 +23,7 @@ require('./help.js')(__filename);
 const fs = require('fs'),
   path = require('path'),
   { execFileSync } = require('child_process');
+const { readThreads, gitWork, withWork } = require('./thread-usage.js');
 
 const SHARE = 2 / 3,
   AFTER = 5 * 60000;
@@ -340,6 +343,10 @@ if (require.main === module) {
     commits: gitCommits(root, first && new Date(Date.parse(first) - 864e5).toISOString()),
     taskInfo: taskInfoOf(root),
   });
+  data.threads = withWork(
+    readThreads(path.resolve(root, opt('--threads', 'docs/agents/threads.json'))),
+    gitWork(root),
+  ).map((t) => ({ ...t, model: family(t.model), w: weighted(t) }));
   const log = path.resolve(root, opt('--changes', 'docs/agents/changes.md'));
   if (fs.existsSync(log)) {
     const { changes, compared } = comparePeriods(root, data, log);
@@ -362,7 +369,7 @@ if (require.main === module) {
         out,
       )}: ${data.tasks.length} tasks from ${data.runs} runs, weighted ${k(sum(data.tasks))}; apart, ${data.sessions.length} sessions, ${k(
         sum(data.sessions),
-      )}`,
+      )}; ${data.threads.length} threads`,
     );
   }
 }
