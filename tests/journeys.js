@@ -305,7 +305,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   const need = VB['sim/ages'].rationOf(s, s.pawns[id]);
   VB['sim/journeys'].feedAway(s);
   const ate = 25 - j.gift.n;
-  assert.ok(Math.abs(ate - need * s.ECON.uncooked) < 1e-9, `a day's ration eaten from the gift, uncooked (${ate})`);
+  assert.ok(Math.abs(ate - need / s.ECON.uncooked) < 1e-9, `a day's ration eaten from the gift, uncooked (${ate})`);
   assert.ok(Math.abs(j.gift.parts.barley - j.gift.n) < 1e-9, 'its crops in their mix');
   const log = s.pawns[id].hungerLog;
   assert.strictEqual(log[log.length - 1], 0, 'and the carrier is fed');
@@ -314,6 +314,19 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     'the giver is told',
   );
   assert.deepStrictEqual(checkState(s), [], 'invariants after a meal from the load');
+  // a load too small for the day's meal: all of it is eaten, and feeds ECON.uncooked of its weight
+  j.gift.n = j.gift.parts.barley = need / 2;
+  VB['sim/journeys'].feedAway(s);
+  assert.ok(j.gift.n < 1e-9, 'the small load is eaten up');
+  assert.ok(
+    Math.abs(log[log.length - 1] - (1 - s.ECON.uncooked / 2)) < 1e-9,
+    `and the carrier goes short of the rest (${log[log.length - 1]})`,
+  );
+  // a load that is not grain is no meal
+  Object.assign(j.gift, { n: 3, parts: {}, good: 'salt' });
+  VB['sim/journeys'].feedAway(s);
+  assert.strictEqual(j.gift.n, 3, 'salt carried is not eaten');
+  assert.strictEqual(log[log.length - 1], 1, 'and the carrier goes hungry');
 }
 // ---- repayments fetched from a far farm (playtest 21 Dec 2026): fed at home for each trip there and back, given a drink at each house,
 // and once worn below FETCH.rest he stays home and what is left lies for his household's hands; before, such a fetcher walked on hungry

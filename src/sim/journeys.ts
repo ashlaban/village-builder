@@ -1095,14 +1095,14 @@ function eatFromLoad(
   { stay: j, need, give }: { stay: Stay; need: number; give: (rations: number) => void },
 ) {
   const g = j.gift;
-  if (!g) return;
+  if (!g || (g.good ?? 'grain') !== 'grain') return; // salt, pots and other goods are no meal
   const held = fetched(g) ? g.held : g.n,
-    grain = Math.min(held, need * st.ECON.uncooked);
+    grain = Math.min(held, need / st.ECON.uncooked);
   if (!(grain > 1e-9)) return;
   for (const c in g.parts) g.parts[c] -= (g.parts[c] * grain) / held;
   if (fetched(g)) g.held -= grain;
   else g.n -= grain;
-  give(grain / st.ECON.uncooked);
+  give(grain * st.ECON.uncooked);
   if (fetched(g) && !(g.held > 1e-9)) eatenUp(st, j, g);
   const gave = j.from === null ? null : st.farmsteads[j.from].household,
     head = gave === null ? null : st.households[gave].holder;
