@@ -29,7 +29,13 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   'ore/copper': 4.5,
   'ore/tin': 4.5,
   'ore/leadSilver': 4.5,
-  iron: 30, // a bloom smelted from bog ore (VB-701; VB-364's Proposed worth): it mends a farm's tools whole
+  'metal/iron': 30, // a bloom smelted from bog ore (VB-701; VB-364's Proposed worth): it mends a farm's tools whole
+  // the furnace's metals (VB-738; Kim, 21 Dec 2026: worth by labour plus scarcity, a bar about 10 kg; Proposed): copper and tin by a
+  // bar's labour (docs/mocks/metals/results.md), lead cheap, bronze as six parts copper and one of tin
+  'metal/copper': 40,
+  'metal/tin': 55,
+  'metal/lead': 10,
+  'metal/bronze': 42,
   salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
   pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)
   cookpot: 3, // a clay cooking pot, fired as the crock (VB-2216; Proposed, until its worth follows what it saves)

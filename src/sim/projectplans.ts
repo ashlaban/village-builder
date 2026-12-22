@@ -22,6 +22,7 @@ import { log } from './records.ts';
 import * as Projects from './projects.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import { wordOf } from './goods.ts';
 import type { PartyKind } from './party.ts';
 // reserved, its open step advanced as done, reviewed when a store or a right of its holder changes, handed on, and dropped (its timber
 // left where it was carried); their record and reads are sim/projects'
@@ -147,7 +148,7 @@ function impossible(st: State, plan: ProjectPlan) {
   if (s.stake && (!c || c.why !== s.stake)) return 'its claim on the land is lost';
   for (const good in plan.reasons)
     if (plan.reasons[good] === 'build' && plan.reserved[good] > Stores.heldOf(h, good) + 1e-9)
-      return `its ${good} is gone`;
+      return `its ${wordOf(good)} is gone`;
   return null;
 }
 // How a plan dropped for `why` is told: [text, the event's place].

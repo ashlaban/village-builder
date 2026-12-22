@@ -107,7 +107,7 @@ const LEND = Object.freeze({
     'wood',
     'timber',
     'tar',
-    'iron',
+    'metal/iron',
     'salt',
     'butter',
     'salt meat',

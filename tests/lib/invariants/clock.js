@@ -207,7 +207,7 @@ module.exports = function check(st, bad, $) {
             'hide',
             'shoes',
             'salt',
-            'iron',
+            'metal',
             'pot',
             'cookpot',
             'crockery/clay',
