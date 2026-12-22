@@ -16,7 +16,7 @@ import * as VB from '../vb.ts';
 import { kind, jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
-import { inReach, clayHours } from './dig.ts';
+import { inReach, clayHours, clayKept } from './dig.ts';
 import { landRate } from './crops.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
@@ -224,7 +224,8 @@ function pieceHours(st: State, hh: Household, n: number) {
     (n / (kiln ? POTTERY.pieces : POTS.load)) * POTS.wood
   );
 }
-const canFire = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
+const canFire = (st: State, hh: Household) =>
+  Stores.heldOf(hh, 'clay') - clayKept(st, hh) >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
   const n = held(hh);

@@ -103,26 +103,10 @@ const wantsStone = (st: State, hh: Household) =>
   wantsQuern(st, hh) ||
   Whet.wantsCut(st, hh) ||
   Whet.wantsHew(st, hh) ||
-  bloomStone(st, hh) ||
+  M_sim_ironwork.bloomStone(st, hh) ||
   M_sim_ironwork.smithyStone(st, hh) ||
   Potter.wantsStone(st, hh) ||
   Memorial.wantsLoad(st, hh);
-// Whether household hh gathers stone for a bloomery (sim/ironwork BLOOM.gather, Proposed): on a farm of its own with none standing or
-// under way, holding the ore of a bloom and wanting iron (its tools worn by half a mending, or a target above the mending's need, as
-// sim/ironwork's own test to begin one), with less stone free than a bloomery takes.
-function bloomStone(st: State, hh: Household) {
-  const I = M_sim_ironwork;
-  if (!I.BLOOM.gather || hh.dissolved || hh.farmstead === null || I.smeltOre(hh) === null) return false;
-  const f = st.farmsteads[hh.farmstead];
-  if (
-    f.household !== hh.id ||
-    Fac.standing(st, f, 'furnace/bloomery') ||
-    Projects.underWay(st, hh.id, 'furnace/bloomery')
-  )
-    return false;
-  if (Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= I.BLOOM.stone || !I.wants(st, hh)) return false;
-  return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'metal/iron') > I.mendingNeed(st, hh) + 1e-9;
-}
 // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's, else a memorial
 // stone's (sim/memorial carvable); null for none.
 const hewTest = (st: State, hh: Household) =>

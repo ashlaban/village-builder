@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (clay fetched for a bloomery) | 22 December 2026 | Project thread "Add cooking pots and household crockery", 22 December (Kim: look at why iron is short far from clay). Goods, production and animals, **Iron** row: a household with ore and no clay near fetches its bloomery's clay from up to a day's walk (Proposed). Task VB-2233 |
 | 0.4 (a little extra for the road) | 22 December 2026 | Kim, project thread "Check how much travellers eat", 22 December. Inheritance, expansion and other bodies, Between villages, **Provisions and the season**: a traveller packs a little extra (Decided; one day, Proposed) |
 | 0.4 (a smithy without clay) | 22 December 2026 | Kim, project thread "Add cooking pots and household crockery", 22 December. Goods, production and animals, **Iron** row: what a smithy costs, and that it takes no clay. Task VB-2231 |
 | 0.4 (the iron cooking pot) | 22 December 2026 | Project thread "Add cooking pots and household crockery", 22 December (Kim: a household may buy the bloom; the copper kettle does not cook; no iron or copper crockery for now). Goods, production and animals: **The cooking pot's kinds** says how the iron pot is made and wanted (numbers Proposed); **Household crockery**: iron and copper wait. Task VB-2229 |
