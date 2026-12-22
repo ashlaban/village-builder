@@ -15,7 +15,11 @@ const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__mobile = { get st() { return st; }, get speed() { return speed; }, ' +
     'get cam() { return { ...cam }; }, ' +
-    'play: (id) => playAs(id), village() { app.ticker.maxFPS = 12; stopIntro(); const i = st.villages[0].center; cam.x = w.hx[i]; cam.y = w.hy[i]; cam.z = zt = 0.8; vel.x = vel.y = 0; } };',
+    'play: (id) => playAs(id), lines: () => { drawLens(); return lens.getLocalBounds().width > 0; }, ' +
+    'houseRow: () => { const h = playedHouse().f.house; return [...u2Anchor].filter(([k, a]) => a.tile === h && !a.anchor).map(([k, a]) => [k, a.off]); }, ' +
+    'later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
+    'faceNow: () => faceOf(st.player.pawn) === document.querySelector("#u2Face img").src, ' +
+    'village() { app.ticker.maxFPS = 12; stopIntro(); const i = st.villages[0].center; cam.x = w.hx[i]; cam.y = w.hy[i]; cam.z = zt = 0.8; vel.x = vel.y = 0; } };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__mobile'), 'page hook exists');
@@ -46,6 +50,36 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     );
     await page.goto('https://village.test/', { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => !document.getElementById('landing').hidden);
+    // Saves, Options and the guide look as the menu that opens them does (Kim, 22 Dec 2026): glass over the start screen, paper over a game
+    const looks = async () => {
+      const seen = [];
+      for (const [open, screen] of [
+        ['landLoad', 'saves'],
+        ['landOptions', 'options'],
+        ['landGuide', 'guide'],
+      ]) {
+        await page.click(`#${open}`);
+        await page.waitForSelector(`#${screen}Screen:not([hidden])`);
+        seen.push(
+          await page.evaluate((k) => {
+            const panel = document.querySelector(`#${k}Screen > .panel`),
+              r = panel.getBoundingClientRect();
+            return {
+              k,
+              paper: getComputedStyle(panel).backgroundColor === 'rgb(247, 240, 223)',
+              fits: r.left >= 0 && r.right <= innerWidth && panel.scrollWidth <= panel.clientWidth,
+            };
+          }, screen),
+        );
+        await page.click(`#${screen}Close`);
+      }
+      return seen;
+    };
+    const glass = await looks();
+    assert(
+      glass.every((x) => !x.paper && x.fits),
+      `glass over the start screen: ${JSON.stringify(glass)}`,
+    );
     await page.click('#landNew');
     await page.selectOption('#genSize', 't');
     await page.click('[data-sc="founders"]');
@@ -154,6 +188,29 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     console.log('mobile: gestures passed');
     // a pawn played from the main menu's game: the dock and the bottom corners
     await mainMenu(page);
+    // the menu over an open game (Kim, 22 Dec 2026): what leads to a game above the line, the game open first, and the rest under it
+    const menu = await page.evaluate(() =>
+      [...document.querySelectorAll('#landCard > :is(h1, button, hr)')]
+        .map((e) => ({ id: e.id || 'logo', r: e.getBoundingClientRect() }))
+        .filter((x) => x.r.width > 0)
+        .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)
+        .map((x) => `${x.id}@${Math.round(x.r.top)}`),
+    );
+    assert.deepStrictEqual(
+      menu.map((x) => x.split('@')[0]),
+      ['logo', 'landBack', 'landNew', 'landQuick', 'landEdit', 'landLoad', 'landRule', 'landGuide', 'landOptions'],
+      `the menu's order: ${menu}`,
+    );
+    const top = (id) => menu.find((x) => x.startsWith(`${id}@`)).split('@')[1];
+    assert(
+      top('landQuick') === top('landEdit') && top('landGuide') === top('landOptions'),
+      `two pairs share a row: ${menu}`,
+    );
+    const paper = await looks();
+    assert(
+      paper.every((x) => x.paper && x.fits),
+      `paper over an open game: ${JSON.stringify(paper)}`,
+    );
     await page.click('#landBack');
     await page.evaluate(() => {
       const st = window.__mobile.st,
@@ -194,7 +251,59 @@ assert(html.includes('window.__mobile'), 'page hook exists');
         await page.click(btn);
       }
     }
+    // build mode's settings leave the lens corner on a phone's screen, and the debug corner keeps off the year unfolded
     await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#u2Mode');
+    await page.click('#u2Modes [data-mode="build"]');
+    await page.waitForSelector('#u2Msets:visible');
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(300);
+      await fits('#u2Bottom');
+      await fits('#u2LensBtn');
+      await targets('#u2Bottom');
+    }
+    await page.click('#u2Cal');
+    assert(!(await page.locator('#u2Dbg').isVisible()), 'the debug corner steps aside for the year');
+    await page.click('#u2Cal');
+    // a quiet map (Kim, 22 Dec 2026): the farm's marks in one row under its house, and the lines to the people the pawn knows only while
+    // its panel is open on its relations
+    const row = await page.evaluate(() => window.__mobile.houseRow());
+    assert(
+      row.some(([k]) => k === 'house') && row.every(([k, off]) => k === 'house' || (off && off[1] === 27)),
+      `the marks at the house in a row: ${JSON.stringify(row)}`,
+    );
+    assert(!(await page.evaluate(() => window.__mobile.lines())), 'no lines between people on the plain map');
+    await page.click('#u2Face');
+    await page.click('.u2-ftab[data-k="rel"]');
+    await page.waitForFunction(() => window.__mobile.lines(), null, { timeout: 10000 });
+    await page.click('#u2Facep .u2-fpt');
+    await page.waitForFunction(() => !window.__mobile.lines(), null, { timeout: 10000 });
+    // the portrait's corner is the pawn's picture of today: it takes the winter hood off with the season
+    await page.evaluate(() => window.__mobile.later(31));
+    await page.waitForFunction(() => window.__mobile.faceNow(), null, { timeout: 10000 });
+    await page.setViewportSize({ width: 390, height: 844 });
+    // the plan strip (Kim, 22 Dec 2026): bars tall enough for a finger, and a clash's "!" small, on the bar's upper edge, off the middle
+    // of the icon under it
+    await page.click('#u2Mode');
+    await page.click('#u2Modes [data-mode="plan"]');
+    await page.click('#u2Modes .u2-moderow:has([data-mode="plan"]) [data-sub]');
+    await page.waitForSelector('.u2-ahead .u2-lbar:not(.side) svg');
+    await fits('.u2-ahead');
+    const strip = await page.evaluate(() => {
+      const bar = [...document.querySelectorAll('.u2-ahead .u2-lbar:not(.side)')].find((b) => b.querySelector('svg')),
+        mark = document.createElement('button');
+      mark.className = 'u2-lrisk';
+      mark.style.left = bar.style.left;
+      bar.parentElement.append(mark);
+      const [b, m, i] = [bar, mark, bar.querySelector('svg')].map((e) => e.getBoundingClientRect());
+      mark.remove();
+      return { bar: b.height, mark: m.width, clear: i.top + i.height / 2 - m.bottom };
+    });
+    assert(
+      strip.bar >= 28 && strip.mark <= 14 && strip.clear >= 0,
+      `bars of 28 px, the mark off the icon: ${JSON.stringify(strip)}`,
+    );
     assert.deepStrictEqual(errors, [], 'no console or page errors');
     console.log(
       'browser-mobile: whom to play on a phone, drag/pinch and a tap that keeps the map still, the corners at six sizes with 44 px targets',

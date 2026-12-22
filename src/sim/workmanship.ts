@@ -49,9 +49,10 @@ function meanAt(s: number, row: (g: number) => number) {
   for (let g = 0; g < N; g++) m += oddsAt(s, g) * row(g);
   return m;
 }
-// The grade of a piece pawn id makes at a craft: one draw of the stream `making` (a test forces a grade with `fix`).
-function draw(st: State, id: number, craft: string) {
-  const s = skillFor(st, id, craft),
+// The grade of a piece pawn id makes at a craft: one draw of the stream `making` (a test forces a grade with `fix`). `lift`: the skill a
+// workshop's tools add (sim/potter: the wheel).
+function draw(st: State, id: number, craft: string, lift = 0) {
+  const s = clamp01(skillFor(st, id, craft) + lift),
     u = rnd(st.rng.making);
   let acc = 0;
   for (let g = 0; g < N - 1; g++) if (u < (acc += oddsAt(s, g))) return g;

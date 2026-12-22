@@ -42,6 +42,11 @@ type MadeSpec = {
   skilled?: (st: State, hh: Household) => number;
   // what a piece of a grade is worth against a sound one, where the good is kept by grade (sim/stores GRADED); absent: all alike
   gradeWorth?: (grade: number) => number;
+  // the hours a unit of the household's own making takes, its stuffs brought home with it: what a head weighs against a better maker's
+  // price (sim/asks, VB-2219); absent: made at home wherever it can be
+  hours?: (st: State, hh: Household) => number;
+  // of its need, the units a household that buys can wait for till the gathering (a pot's spare): the rest it makes itself when short
+  waits?: number;
 };
 const MADE = new Map();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
@@ -181,7 +186,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
     tier: 0,
     stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'metal/iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),
   }),
-  drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale']) }),
+  drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale', 'kettle', 'metal/copper', 'ore/copper']) }),
 });
 let BY_STORE: Map<string, string> | null = null;
 // The need the target of `store` orders, or null (a means: fields, the cow).

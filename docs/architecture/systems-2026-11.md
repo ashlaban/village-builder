@@ -82,7 +82,7 @@ text and the code disagree, the code is right.
   its reach lists if passability changed. `src/sim/villagehours.ts` maintains the symmetric travel-time table `st.villageHours` (VB-286)
   through the route search, and the winter table `st.winterHours` over a normal winter's ground (VB-808), and supplies the
   village-to-village distance queries (the winter table while ice bears in the asking village's band). `src/sim/paths.ts` counts and fades worn paths
-  (`w.wear`, `w.worn`) and wears in generated villages; `src/draw/paths.ts` draws them into the map chunks. `src/sim/trails.ts` holds the
+  (`w.wear`, `w.worn`) and wears in generated villages; `src/draw/roads.ts` makes a road network of them, which `src/draw/paths.ts` paints into the map chunks. `src/sim/trails.ts` holds the
   verb `blaze` (VB-447): a trail is its blazer's project plan, a job a wooded tile on the route `trailStep` makes, worked by the blazer's
   household; a tile blazed is set to a path's count through `sim/paths` (`blazeTile`), and nothing else of it is kept.
 - `Sim.seed(w, seed, scenario)` (`src/sim/scenarios.ts`) makes the state `st`; `Sim.advance(st, hours)` (`src/sim/clock.ts`) runs it, by whole 6-minute steps only: any other number of hours is refused with an error (VB-244); the page keeps the part of a step and draws the pawns between steps.
@@ -423,10 +423,8 @@ text and the code disagree, the code is right.
 - Saves in the page (VB-214) are `src/page/saves.js`: `{build, savedAt, label, save: Sim.save(st)}`, gzipped, in IndexedDB (an auto slot and
   three by hand for each archipelago) or a file; the build id is written by `build.py`, and a save of another build is refused by the
   page, not by `Sim.load`. The landing page and the loader (`src/page/loader.js`) lead to it; it keeps nothing in `st`.
-- The interface's theme (VB-1161) is `src/page/options.js`: the main menu's Options screen, and `glass` (the default, the stylesheet as it
-  stands) or `mural`, set as `data-theme` on the page's root and kept in localStorage (`vb.theme`), never in `st` or a save. A theme is a
-  block of tokens under `[data-theme="..."]` and its styling of the pieces in its stylesheet (`src/styles/`); the meter gives its fill's start and end as `--lo` and `--hi`, so a
-  theme can draw a level another way than as a bar's width.
+- The main menu's Options screen is `src/page/options.js`: how many decorations the map draws, kept in localStorage (`vb.decor`), never in
+  `st` or a save, and the life events shown (`src/page/ui2life.js`). The interface has one theme, Glass (`src/styles/panels.css`).
   With no game open, the loader raises a tiny showcase island behind the menu screens, on one of a pool of seeds (VB-307; `demo`, page state): a run of its own at 3x,
   never saved and never a game to go back to; `build` drops it.
 - The page script (`src/page/*.js`) draws and only reads `st`. It writes to `st` through the `Sim` API and three flags:

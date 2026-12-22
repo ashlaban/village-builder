@@ -1536,17 +1536,16 @@ img.pf.on {
 }
 /* under 390px the date has no room beside the clock's five buttons: it takes a line of its own over them */
 
-/* ---- Options (VB-1161): the themes as cards, each with a sample of its own look. A sample carries its theme's data-theme, and the
-   theme blocks apply to any element with the attribute, so it shows its theme whatever theme is on (VB-1531). ---- */
+/* ---- Options (VB-1161): a choice as a row of cards ---- */
 .options .menu-label {
   margin: 0;
 }
-.themes {
+.choices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
-.theme {
+.choice {
   display: grid;
   align-content: start;
   gap: 4px;
@@ -1555,28 +1554,28 @@ img.pf.on {
   background: var(--node);
   text-align: left;
 }
-.theme[aria-checked='true'] {
+.choice[aria-checked='true'] {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
 }
-.theme-name {
+.choice-name {
   display: flex;
   align-items: center;
   gap: 6px;
   font-weight: 700;
 }
-.theme-name::before {
+.choice-name::before {
   content: '';
   width: 12px;
   height: 12px;
   border-radius: 50%;
   border: 1.5px solid var(--muted);
 }
-.theme[aria-checked='true'] .theme-name::before {
+.choice[aria-checked='true'] .choice-name::before {
   border-color: var(--accent);
   background: radial-gradient(var(--accent) 45%, transparent 50%);
 }
-.theme small {
+.choice small {
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
@@ -1660,49 +1659,45 @@ img.pf.on {
     min-height: 44px;
   }
 }
-.theme-pv {
-  display: grid;
-  place-items: center;
-  height: 64px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #7da35f 0 46%, #d8c078 46% 68%, #5f93a8 68%);
+/* Saves, Options and the guide over an open game: paper, ink and lines as the menu they open from (.landing.ingame), in dark mode too.
+   Over the start screen, whose menu is still glass, they are glass as well */
+body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel {
+  --ink2: #1f2a26;
+  --paper: #f7f0df;
+  --ink: var(--ink2);
+  --muted: #55605a;
+  --edge: rgba(31, 42, 38, 0.35);
+  --accent: #2f6b4f;
+  --bad: #a8392b;
+  --node: var(--paper);
+  gap: 12px;
+  padding: 16px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 14px;
+  background: var(--paper);
+  backdrop-filter: none;
+  color: var(--ink2);
+  color-scheme: light;
 }
-/* the sample: a panel with a head, an unpressed and a pressed button, each drawn from the tokens of the theme the sample carries */
-.theme-pv > .panel {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 9px 7px 9px 10px;
-  border-radius: var(--r-1);
-  color: var(--ink);
-  font-family: var(--body);
+body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel button {
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink2);
+  font-weight: 700;
 }
-.theme-pv b {
-  font-size: 15px;
+/* the choice made and the tab open: filled, as a pressed button in the game */
+body:not(:has(#landing:not([hidden]) > .landing:not(.ingame)))
+  .saves-screen
+  > .panel
+  button:is([aria-checked='true'], [aria-selected='true']) {
+  background: var(--ink2);
+  color: var(--paper);
 }
-.theme-pv i {
-  width: 20px;
-  height: 20px;
-  background: var(--btn-ground);
-  border: var(--btn-border);
-  border-radius: 999px;
+body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel [aria-checked='true'] small {
+  color: inherit;
 }
-.theme-pv i.on {
-  background: var(--accent);
-  border-color: var(--btn-on-edge);
-}
-
-/* Options: a switch for each kind of life event (page/ui2life) */
-.life-kinds {
-  display: grid;
-  gap: 6px;
-}
-.life-kind {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.life-kind .life-ico svg {
-  width: 22px;
-  height: 22px;
+body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel .choice-name::before {
+  display: none;
 }

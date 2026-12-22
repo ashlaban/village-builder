@@ -4,7 +4,7 @@ const svgIcon = (w, h, body, attrs = '') =>
 const ICON_STROKE =
   ' fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
 // The icon sets (VB-1162, VB-1533): a set is a way of drawing the interface's icons, and a theme names the set it shows (page/options,
-// THEMES' icons, put on the root as data-icons). Each drawing an icon has is in its markup under its set's name, data-set="<name>", and
+// the root's data-icons, unset since Mural went). Each drawing an icon has is in its markup under its set's name, data-set="<name>", and
 // src/styles/icons.css shows the root's set by one rule a set, so a change of theme redraws nothing. line is the drawing every icon has, the
 // SVG as svgIcon makes it, and the one shown where an icon has no drawing of the set asked for. The others are drawn on a 24 box and
 // scaled to their icon's. A third set: docs/architecture/modules.md, Adding things.
@@ -181,6 +181,22 @@ const ICON = {
     '<path d="M2.5 6.5L10 3l7.5 3.5L10 10ZM2.5 10l7.5 3.5 7.5-3.5M2.5 13.5L10 17l7.5-3.5"/>',
     ICON_STROKE,
   ),
+  // the main menu's: a disk, an open book, two sliders, a bolt, a pencil
+  save: svgIcon(20, 20, '<path d="M3.5 3.5h10l3 3v10h-13Z"/><path d="M6.5 3.5v4h6v-4M6.5 16.5v-5h7v5"/>', ICON_STROKE),
+  book: svgIcon(
+    20,
+    20,
+    '<path d="M2.5 4.5c2.5-1.3 5-1.3 7.5 0v11.5c-2.5-1.3-5-1.3-7.5 0z"/><path d="M10 4.5c2.5-1.3 5-1.3 7.5 0v11.5c-2.5-1.3-5-1.3-7.5 0z"/>',
+    ICON_STROKE,
+  ),
+  sliders: svgIcon(
+    20,
+    20,
+    '<path d="M3 6.5h7M14 6.5h3M3 13.5h3M10 13.5h7"/><circle cx="12" cy="6.5" r="2"/><circle cx="8" cy="13.5" r="2"/>',
+    ICON_STROKE,
+  ),
+  quick: svgIcon(20, 20, '<path d="M11 2.5L4.5 11.5H9L8.5 17.5L15.5 8.5H11Z"/>', ICON_STROKE),
+  edit: svgIcon(20, 20, '<path d="M3.5 16.5l.8-3.5L13.5 3.8l2.7 2.7L7 15.7Z"/>', ICON_STROKE),
   bell: svgIcon(
     20,
     20,
@@ -331,6 +347,12 @@ const ICON_STEN = {
     '<circle cx="7.5" cy="16" r="4"/><circle cx="16.5" cy="16" r="4"/><path class="l" d="M12 12V3.5M12 7.5l4.5-2.5"/>',
   wear: '<path class="l" d="M4.5 21c2.5-5 8.5-3.5 8.5-8.5s5-6 6.5-9.5"/><circle cx="9" cy="20" r="1.3"/><circle cx="14.5" cy="16" r="1.3"/>',
   layers: '<path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path class="l" d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+  save: '<path fill-rule="evenodd" d="M3.5 3.5h13l4 4v13h-17zM7.5 5v4.5h8V5zM7 13v6h10v-6z"/>',
+  book: '<path d="M2 5c3.2-1.6 6.2-1.6 9.3 0v14.5c-3.1-1.6-6.1-1.6-9.3 0z"/><path d="M12.7 5c3.1-1.6 6.1-1.6 9.3 0v14.5c-3.2-1.6-6.2-1.6-9.3 0z"/>',
+  sliders:
+    '<path d="M3 6.8h8v2.4H3zM18 6.8h3v2.4h-3zM3 14.8h3v2.4H3zM13 14.8h8v2.4h-8z"/><circle cx="14.5" cy="8" r="2.7"/><circle cx="9.5" cy="16" r="2.7"/>',
+  quick: '<path d="M13.5 2L4.5 14h6l-1 8L19.5 10h-6z"/>',
+  edit: '<path d="M3.5 20.5l1.2-5L14.3 6l3.7 3.7-9.5 9.6zM15.4 4.9l1.9-1.9L21 6.7l-1.9 1.9z"/>',
   bell: '<path d="M6 16.5v-6a6 6 0 0 1 12 0v6l2 2H4z"/><circle cx="12" cy="20.8" r="1.6"/>',
   minimap: '<path d="M3 6l6-2.5 6 2.5 6-2.5V18l-6 2.5L9 18l-6 2.5z"/><path class="c" d="M9 3.5V18M15 6v14.5"/>',
   close: '<path class="l" d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',

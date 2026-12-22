@@ -27,7 +27,8 @@ import * as Customs from './customs.ts';
 import * as Norms from './norms.ts';
 import { cal, DAY, WORK, TICKS, SEASON_DAYS, YEAR_DAYS, GOODWILL, ASK } from './rules.ts';
 import { VALUE, foodDays } from './value.ts';
-import { CROPS } from './crops.ts';
+import { CROPS, landRate } from './crops.ts';
+import { HANDS } from './hands.ts';
 import { CHILD, MATCH } from './roles.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -600,6 +601,13 @@ function plannedHelp(st: State, hh: Household, c: Cal) {
 function servantYear(st: State, hh: Household) {
   const plan = st.plans && st.plans.households.get(hh.id);
   return plan && plan.fit && plan.fit.servant !== undefined ? plan.fit.servant : null;
+}
+// What an hour is worth to household hh, in rations (VB-2219): the food an hour of its land work brings in a season its hands fall short
+// of (plan.fit), the customary wage when they do not (what an idle hand could earn): the two ends sim/hands' project wage settles between.
+function hourWorth(st: State, hh: Household) {
+  const wage = HANDS.wage / HANDS.day,
+    fit = st.plans.households.get(hh.id)?.fit;
+  return fit && fit.short > 0 ? Math.max(landRate(), wage) : wage;
 }
 const WEEK = SEASON_DAYS / 3;
 // The levy hours a day member p brings its household's season plan, times its hands: its levy (levyOf); for the head pair, not levied
@@ -2079,4 +2087,5 @@ export {
   demands,
   plannedHelp,
   servantYear,
+  hourWorth,
 };

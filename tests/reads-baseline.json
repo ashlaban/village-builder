@@ -25,7 +25,7 @@
   "sim/climate": 2,
   "sim/clock": 13,
   "sim/walking": 3,
-  "draw/paths": 2,
+  "draw/paths": 1,
   "sim/entrances": 1,
   "sim/trails": 1,
   "sim/layout": 1,

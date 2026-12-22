@@ -916,6 +916,8 @@ function loadUp(g: FetchedGift) {
   g.parts = takeUp(g, g.held);
   if (s.good !== undefined) g.good = s.good;
   else delete g.good;
+  if (s.grade !== undefined) g.grade = s.grade;
+  else delete g.grade;
   if (!(s.left > 1e-9)) g.stops.shift();
   return s;
 }
@@ -1004,7 +1006,11 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     at,
     g.good ?? 'grain',
     g.held,
-    { kind: g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift', from: g.from },
+    {
+      kind: g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift',
+      from: g.from,
+      ...(g.grade === undefined ? {} : { grade: g.grade }),
+    },
     g.parts,
   );
   dropped(st, a, j, g, to, house);

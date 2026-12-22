@@ -1,9 +1,8 @@
 {
  "src/sim/attitudes.ts:driftPerson": 61,
  "src/culture.ts:cultureYear": 84,
- "src/draw/paths.ts:segments": 89,
  "src/draw/bake.ts:bakeChunk": 135,
- "src/draw/bake.ts:decorateChunk": 92,
+ "src/draw/bake.ts:decorateChunk": 88,
  "src/gen/geology.ts:lay": 179,
  "src/gen.ts:generate": 322,
  "src/sim/territory.ts:claimOutland": 69,

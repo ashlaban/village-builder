@@ -1,7 +1,6 @@
 // @sys draw/rivers [presentation]: rivers drawn on the map, each river tile a curve from joint to joint, its banks, springs and reeds
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
-import * as M_draw_paths from './paths.ts';
 import { SEA, LAKE } from './pigments.ts';
 import { KIND } from '../world/rivers.ts';
 import type { hexLocator } from '../world/grid.ts';
@@ -27,10 +26,18 @@ type TileLooks = Uint8Array | null;
 // catchment, 8 where a brook ends (world/rivers KIND.brook) and 16 where a stream does (KIND.stream), the names' drawn widths at R = 28.
 const WIDE = 8 / (Math.sqrt(KIND.stream) - Math.sqrt(KIND.brook));
 const width = (w: World, i: number) => Math.min(0.5 * w.HW, 8 + WIDE * (Math.sqrt(w.river[i]) - Math.sqrt(KIND.brook)));
+// A fixed point near tile i's centre, at most `reach` R from it, its angle and distance hashed from i with the caller's own salt and
+// multiplier (the salts are the bends' own).
+function offsetIn(w: World, i: number, salt: number, mul: number, reach: number): [number, number] {
+  const h = Math.imul(i ^ salt, mul) >>> 0,
+    a = ((h & 1023) / 1024) * 2 * Math.PI,
+    d = (((h >>> 10) & 1023) / 1024) * reach * w.R;
+  return [w.hx[i] + Math.cos(a) * d, w.hy[i] + Math.sin(a) * d];
+}
 // Where the river bends in tile i: near the centre on land (a fixed offset by tile, up to 0.2 R), the centre on water.
 function bend(w: World, i: number): Vec2 {
   if (w.water[i]) return [w.hx[i], w.hy[i]];
-  return M_draw_paths.offsetIn(w, i, 0x5bd1e995, 2654435761, 0.2);
+  return offsetIn(w, i, 0x5bd1e995, 2654435761, 0.2);
 }
 // Smooth value noise in [-1, 1] on a unit lattice, seeded by the world and s; it bends the courses and roughens the banks.
 function noise(w: World, x: number, y: number, s: number) {
@@ -250,6 +257,111 @@ function chevrons(ctx: Ctx, all: Line[]) {
     ctx.lineTo(p[0], p[1]);
     ctx.lineTo(p[0] - tx * a + ty * a, p[1] - ty * a - tx * a);
   }
+  ctx.stroke();
+}
+// White water where the river drops steeply (Kim, 22 Dec 2026): from `rapid` metres down a tile's course broken water between boulders,
+// from `fall` metres a fall, a white sill over a pool of foam. Not under ice.
+const WHITE = { rapid: 8, fall: 20 };
+function dropOf(w: World, i: number) {
+  const j = w.riverTo[i];
+  return (w.he[i] - (w.water[j] ? (w.level ? w.level[j] : 0) : w.he[j])) * w.metres;
+}
+// What tile i's river shows of it: 0 none (a brook never does), 1 rapids, 2 a fall.
+function whiteOf(w: World, i: number) {
+  const drop = w.river[i] >= KIND.brook && !w.water[i] ? dropOf(w, i) : 0;
+  return drop >= WHITE.fall ? 2 : drop >= WHITE.rapid ? 1 : 0;
+}
+function whiteWater(w: World, ctx: Ctx, courses: Course[], all: Line[], full: boolean) {
+  const lw = full ? 1 : 1.8;
+  all.forEach((pts, n) => {
+    const white = whiteOf(w, pts.tile);
+    if (courses[n].ice || pts.trib || !white) return;
+    const across = (s: number, u: number, ahead: number): Vec2 => {
+      const p = pts[s],
+        o = pts[s - 1],
+        q = pts[s + 1],
+        l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1,
+        tx = (q[0] - o[0]) / l,
+        ty = (q[1] - o[1]) / l;
+      return [p[0] - ty * u + tx * ahead, p[1] + tx * u + ty * ahead];
+    };
+    for (let s = 1; s < 10; s++) {
+      if (pts[s][3] < 1) continue;
+      const hw = pts[s][2] / 2 - 0.4,
+        r = (k: number) => dot(w, pts[s][0], pts[s][1], 60 + k);
+      // broken water: short crests bowed downstream, unevenly across
+      for (let k = 0; k < 3; k++) {
+        const u = (k - 1) * hw * 0.62 + (r(k) - 0.5) * hw * 0.5,
+          d = hw * (0.2 + 0.16 * r(k + 3)),
+          a = across(s, u - d, (r(k + 6) - 0.5) * 5),
+          b = across(s, u + d, (r(k + 6) - 0.5) * 5),
+          m = across(s, u, (r(k + 6) - 0.5) * 5 + 2.2);
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.quadraticCurveTo(m[0], m[1], b[0], b[1]);
+        ctx.strokeStyle = 'rgba(246,250,248,0.92)';
+        ctx.lineWidth = (0.9 + 0.7 * r(k + 9)) * lw;
+        ctx.stroke();
+      }
+      if (s % 3 === 1) {
+        const [x, y] = across(s, (r(13) < 0.5 ? -1 : 1) * hw * (0.55 + 0.5 * r(14)), 0);
+        boulder(ctx, x, y, 1.5 + 1.1 * r(15), lw);
+      }
+    }
+    if (white === 2) sill(ctx, across, pts, lw);
+  });
+}
+function boulder(ctx: Ctx, x: number, y: number, r: number, lw: number) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 1.1, r * 0.85, 0, 0, 7);
+  ctx.fillStyle = 'rgb(176,166,154)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,46,40,0.85)';
+  ctx.lineWidth = 0.6 * lw;
+  ctx.stroke();
+}
+// A fall at the middle of the tile: a dark lip across the course, white water combed down from it, and foam where it lands.
+function sill(ctx: Ctx, across: (s: number, u: number, ahead: number) => Vec2, pts: Line, lw: number) {
+  const s = 5,
+    hw = pts[s][2] / 2 - 0.3,
+    long = 5 + pts[s][2] * 0.25,
+    n = Math.max(5, Math.round(hw * 1.1));
+  const side = (ahead: number, rev: boolean) =>
+    Array.from({ length: n + 1 }, (_, k) => {
+      const v = (k / n) * 2 - 1;
+      return across(s, (rev ? -v : v) * hw, ahead + 1.6 * (1 - v * v));
+    });
+  const fill = (ring: Vec2[], css: string) => {
+    ctx.beginPath();
+    ring.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fillStyle = css;
+    ctx.fill();
+  };
+  fill([...side(0, false), ...side(long, true)], 'rgb(240,246,246)');
+  ctx.strokeStyle = 'rgba(112,152,162,0.85)';
+  ctx.lineWidth = 0.7 * lw;
+  ctx.beginPath();
+  for (let k = 1; k < n; k++) {
+    const u = ((k / n) * 2 - 1) * hw,
+      a = across(s, u, 1.5),
+      b = across(s, u, long * (k % 2 ? 0.95 : 0.7));
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+  }
+  ctx.stroke();
+  for (let k = 0; k <= n; k++) {
+    const [x, y] = across(s, ((k / n) * 2 - 1) * hw * 0.95, long + 1.2 + (k % 2));
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5 + (k % 3) * 0.35, 0, 7);
+    ctx.fillStyle = 'rgba(248,252,250,0.95)';
+    ctx.fill();
+  }
+  const lip = side(0, false);
+  ctx.beginPath();
+  lip.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.strokeStyle = 'rgba(70,84,88,0.9)';
+  ctx.lineWidth = 1.1 * lw;
   ctx.stroke();
 }
 // Fords at the two closest zooms: a riffle of pale gravel across the main course at the middle of the tile, and stepping stones on it.
@@ -478,6 +590,7 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: 
   if (!far) {
     crossings(w, ctx, all);
     details(w, ctx, all, full);
+    whiteWater(w, ctx, courses, all, full);
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -527,4 +640,4 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { width, lines, drawChunk, thin };
+export { width, lines, dropOf, whiteOf, drawChunk, thin };

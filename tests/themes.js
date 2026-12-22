@@ -1,7 +1,7 @@
 // @suite fast
-// Every theme defines every token (VB-1532): the list of theme tokens at the head of the stylesheet (VB-1530), the themes of
-// THEMES in src/page/options.js, and each theme's token block in the stylesheets of src/styles.json. A theme is safe to add: one that misses a token, or a
-// block whose theme is not in THEMES, fails with the theme and the token named.
+// Every theme defines every token (VB-1532): the list of theme tokens at the head of the stylesheet (VB-1530), the theme
+// the root carries in src/head.html, and each theme's token block in the stylesheets of src/styles.json. A theme is safe to add: one that misses a token, or a
+// block of any other theme, fails with the theme and the token named.
 // A theme's token block is a rule outside any @media whose selector has a part that is the themed element itself (`:root[data-theme="x"]`,
 // `[data-theme="x"]`, `.theme-pv[data-theme="x"]`: one compound, no combinator) and that sets a custom property; one under a media
 // query (Glass dark) is an override and may set some of them. A `var(--x)` of the stylesheet that no theme sets must be defined by a
@@ -122,7 +122,7 @@ function themeOf(selector) {
   return keys;
 }
 
-// The check: what is wrong, one line each. css the stylesheet, themes the keys of THEMES, defined the custom properties set
+// The check: what is wrong, one line each. css the stylesheet, themes the themes' keys, defined the custom properties set
 // outside the stylesheet (the page's markup and script).
 function check(css, themes, defined = new Set()) {
   const errors = [];
@@ -146,7 +146,7 @@ function check(css, themes, defined = new Set()) {
         errors.push(`--${t} is set by a theme (line ${r.line}, ${r.selector}) but is not in the list of theme tokens`);
     }
     for (const k of keys) {
-      if (!themes.includes(k)) errors.push(`a token block for "${k}" (line ${r.line}), a theme not in THEMES`);
+      if (!themes.includes(k)) errors.push(`a token block for "${k}" (line ${r.line}), a theme the page does not have`);
       if (r.media.length) continue; // an override, as Glass dark's
       if (!full.has(k)) full.set(k, []);
       full.get(k).push({ line: r.line, sets: new Set(sets) });
@@ -181,10 +181,11 @@ function check(css, themes, defined = new Set()) {
   return errors;
 }
 
-function themeKeys(src) {
-  const m = src.match(/const THEMES = (\{[\s\S]*?\n\});/);
-  if (!m) throw new Error('THEMES not found in src/page/options.js');
-  return Object.keys(new Function(`return ${m[1]}`)());
+// The themes there are: the one the page's root carries in the markup (the choice of another went, Kim, 22 Dec 2026).
+function themeKeys(html) {
+  const m = html.match(/<html[^>]* data-theme="([\w-]+)"/);
+  if (!m) throw new Error('no data-theme on the root in src/head.html');
+  return [m[1]];
 }
 
 // The page's one stylesheet: the files of src/styles.json joined in their order, as build.js splices them (VB-1948); `at` names a line
@@ -249,11 +250,11 @@ expect(
 );
 expect(
   check(good, ['a', 'b', 'c']).some((e) => /"c" has no token block/.test(e)),
-  'a theme of THEMES with no block should fail',
+  'a theme with no block should fail',
 );
 expect(
-  check(good, ['a']).some((e) => /"b".*not in THEMES/.test(e)),
-  'a block of a theme not in THEMES should fail',
+  check(good, ['a']).some((e) => /"b".*does not have/.test(e)),
+  'a block of another theme should fail',
 );
 const stray = good.replace('margin: var(--gap)', 'margin: var(--gutter)');
 expect(
@@ -282,7 +283,7 @@ expect(
 
 // The repository.
 const { css, at } = stylesheet();
-const themes = themeKeys(readSource('src/page/options.js'));
+const themes = themeKeys(readSource('src/head.html'));
 const errors = check(css, themes, pageDefined());
 for (const e of errors)
   expect(

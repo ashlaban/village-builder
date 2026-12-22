@@ -391,6 +391,7 @@ const UI_CLICKS = {
     ui.ftab = d.k; // a tab of the pawn's panel (page/ui2pawn)
     ui.finfo = null;
   },
+  lifeset: () => lifeSetOpen(), // the bell: which life events are told (page/ui2life)
   wholetree: (d) => openWholeTree(+d.pawn), // the family records' tree, full screen (page/ui2dynasty)
   faceof: (d) => {
     // a person's row in a list: the portrait becomes theirs, its panel open (Kim: one panel, reused for every pawn)
@@ -521,6 +522,18 @@ const UI_CLICKS = {
         source: 'player',
       }),
       `A torp is begun for ${st.pawns[+d.heir].given}.`,
+    ),
+  // the pottery's alert (page/ui2cookpot): the head's project of a workshop (the verb project)
+  pottery: (d, b, id) =>
+    sayResult(
+      Sim.command(st, {
+        actor: id,
+        verb: 'project',
+        target: st.pawns[id].household,
+        args: { what: 'pottery' },
+        source: 'player',
+      }),
+      'A pottery is begun.',
     ),
   // a defaulted loan owed to the household, brought to the debtor's village meeting (page/ui2pawn faceDebts; the verb press)
   press: (d, b, id) =>

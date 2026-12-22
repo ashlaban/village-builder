@@ -1805,7 +1805,7 @@ body:not(.ui2) .u2 {
 .u2-ahead {
   width: min(560px, calc(100vw - 16px));
   box-sizing: border-box;
-  max-height: min(34vh, 232px);
+  max-height: min(36vh, 304px);
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 3px 8px 5px;
@@ -1868,6 +1868,7 @@ body:not(.ui2) .u2 {
   position: relative;
   display: grid;
   gap: 2px;
+  padding-top: 3px; /* room for the first lane's "!" */
 }
 /* the grid behind the lanes (Kim, 2 Dec): gray lines, major at each day's turn (a day's span: every three hours), minor weaker */
 .u2-lbody > i {
@@ -1946,23 +1947,23 @@ body:not(.ui2) .u2 {
   position: absolute;
   left: 0;
   right: 0;
-  top: 12px;
+  top: 16px;
   height: 1px;
   background: rgba(120, 120, 120, 0.5);
   pointer-events: none;
 }
 .u2-lrow {
   position: relative;
-  height: 30px;
+  height: 38px;
 }
 .u2 .u2-lbar,
 .u2 .u2-lgap {
   position: absolute;
   top: 2px;
-  height: 21px;
+  height: 28px;
   box-sizing: border-box;
   min-width: 22px;
-  padding: 0 0 0 2px;
+  padding: 0 0 0 1px;
   border: 1.5px solid var(--ink2);
   border-radius: 6px;
   display: flex;
@@ -1980,7 +1981,7 @@ body:not(.ui2) .u2 {
 }
 /* a background task (Kim, 3 Dec): thin, just below the ordinary tasks of its lane; its icon behind a tap */
 .u2 .u2-lbar.side {
-  top: 24px;
+  top: 32px;
   height: 6px;
   min-width: 6px;
   padding: 0;
@@ -2003,7 +2004,7 @@ body:not(.ui2) .u2 {
 .u2-lover {
   position: absolute;
   top: 2px;
-  height: 21px;
+  height: 28px;
   background: rgba(214, 52, 36, 0.7);
   mix-blend-mode: multiply; /* the bars' icons stay dark under it */
   border-radius: 3px;
@@ -2037,8 +2038,8 @@ body:not(.ui2) .u2 {
 }
 .u2-lbar svg,
 .u2-lgap svg {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 .u2 .u2-lgap {
@@ -2116,17 +2117,23 @@ body:not(.ui2) .u2 {
 }
 .u2 .u2-lrisk {
   position: absolute;
-  top: -2px;
-  width: 18px;
-  height: 18px;
-  margin-left: -9px;
+  top: -4px;
+  width: 13px;
+  height: 13px;
+  margin-left: -7px;
   padding: 0;
   border-radius: 50%;
-  border: 1.5px solid var(--ink2);
+  border: 1px solid var(--ink2);
   background: var(--red);
   color: #fff7ec;
-  font: 800 12px/14px var(--body);
+  font: 800 9.5px/11px var(--body);
   z-index: 3;
+}
+/* the mark is small so the bar's icon stays in sight; what a finger can hit is larger */
+.u2 .u2-lrisk::after {
+  content: '';
+  position: absolute;
+  inset: -7px -7px -3px;
 }
 .u2-planbar {
   min-width: 0;
@@ -3298,7 +3305,7 @@ p.u2-pinfo {
 }
 .u2-facep header {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: 10px;
   align-items: center;
 }
@@ -4018,6 +4025,15 @@ p.u2-pinfo {
   background: var(--ink2);
   color: var(--paper);
 }
+/* on a phone the plan's Projects steps aside for them, so that the lens corner stays on the screen; they narrow on the smallest */
+@media (max-width: 440px) {
+  .u2-bottom:has(#u2Msets:not([hidden])) > .u2-cornerwrap:has(#u2ProjBtn) {
+    display: none;
+  }
+  .u2 .u2-mset {
+    width: clamp(36px, calc((100vw - 212px) / 3), 48px);
+  }
+}
 .u2-mset .u2-badge.n {
   background: var(--ink2);
   width: 18px;
@@ -4144,9 +4160,9 @@ p.u2-pinfo {
 .u2-lwho {
   position: absolute;
   left: -26px;
-  top: 1px;
-  width: 22px;
-  height: 22px;
+  top: 4px;
+  width: 23px;
+  height: 23px;
   border-radius: 50%;
   overflow: hidden;
   border: 1.5px solid var(--ink2);
@@ -4349,8 +4365,8 @@ p.u2-pinfo {
   box-shadow: 0 3px 8px rgba(31, 42, 38, 0.35);
 }
 .u2 .u2-lbar.other svg {
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
 }
 /* the strip's span (Kim, 2 Dec): a small button at the header's right end, a day, a week or the season */
 .u2 .u2-lspan {
@@ -4401,6 +4417,12 @@ p.u2-pinfo {
 .u2 .u2-ahead.big :is(.u2-lbar, .u2-lgap):not(.side) {
   height: 34px;
   min-width: 34px;
+}
+.u2-ahead.big .u2-lover {
+  height: 34px;
+}
+.u2 .u2-ahead.big .u2-lbar.side {
+  top: 38px;
 }
 .u2-ahead.big :is(.u2-lbar, .u2-lgap):not(.side) svg {
   width: 24px;
@@ -4607,6 +4629,10 @@ p.u2-pinfo {
   display: block;
   font-size: 18px;
   margin: 4px 0 2px;
+}
+/* an event with no faces: its title starts below the chronicle's button in the corner */
+.u2-lifefaces:empty + .u2-lifet {
+  margin-top: 18px;
 }
 .u2-lifechips {
   display: flex;
@@ -4905,6 +4931,15 @@ p.u2-pinfo {
   color: var(--paper);
   font: 700 12px/1.4 var(--body);
 }
+/* the life events' badges, unfolded beside the column's book (page/ui2life lifePanel) */
+.u2 .u2-abody.u2-lifefold {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 8px;
+  width: max-content;
+  max-width: min(270px, calc(100vw - 100px));
+  padding: 10px 10px 16px;
+}
 /* an alert's words and act unfold beside it, the beige pointer at its mark */
 .u2-ypanel.side {
   top: 50%;
@@ -5094,6 +5129,7 @@ p.u2-pinfo {
   left: 8px;
   width: 36px;
   height: 36px;
+  padding: 0;
   display: grid;
   place-items: center;
   background: transparent;
@@ -5105,6 +5141,91 @@ p.u2-pinfo {
 .u2-chtop svg {
   width: 22px;
   height: 22px;
+}
+/* the bell to which events are told: at the card's other corner, and at the top right of the pawn's panel */
+.u2-lifebook.u2-lifeset {
+  left: auto;
+  right: 8px;
+}
+.u2 .u2-fbell {
+  align-self: start;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1.5px solid rgba(31, 42, 38, 0.35);
+  border-radius: 10px;
+  color: #1f2a26;
+}
+.u2 .u2-fbell svg {
+  width: 22px;
+  height: 22px;
+}
+/* which life events are told: a row a kind, over the card or the chronicle it was opened from (page/ui2life) */
+#u2LifeSet {
+  z-index: 1002;
+  align-items: center;
+  padding: 16px 10px;
+}
+.u2-lifesetp {
+  max-height: 100%;
+}
+.u2-lifesetp .u2-chclose {
+  top: 5px;
+}
+.u2-lifekinds {
+  overflow-y: auto;
+  padding: 4px 16px 10px;
+}
+.u2-lifekinds label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.u2-lifekinds label + label {
+  border-top: 1px solid rgba(31, 42, 38, 0.14);
+}
+.u2-lifekinds svg {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+.u2-lifekinds span {
+  flex: 1;
+}
+.u2-lifekinds input {
+  appearance: none;
+  flex: 0 0 auto;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 1.5px solid #1f2a26;
+  border-radius: 999px;
+  background: #e2d8c0;
+  cursor: pointer;
+}
+.u2-lifekinds input::after {
+  content: '';
+  position: absolute;
+  top: 2.5px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1f2a26;
+}
+.u2-lifekinds input:checked {
+  background: #2f6b4f;
+}
+.u2-lifekinds input:checked::after {
+  left: 20px;
+  background: #fff;
 }
 .u2-chronlay {
   position: fixed;
@@ -5308,6 +5429,15 @@ p.u2-pinfo {
 /* the lens list (12 rows since the 11 overlays) reaches the debug corner on a phone: the corner steps aside while it is open (playtest round 5) */
 .u2:has(#u2Lenses:not([hidden])) > .u2-dbgwrap {
   visibility: hidden;
+}
+/* on a phone the year, the Decisions and the pawn's panel unfold under it: it steps aside for them too, and stands below the site's tabs */
+@media (max-width: 720px) {
+  .u2:is(:has(#u2Calp:not([hidden])), :has(#u2Decp:not([hidden])), :has(#u2Facep:not([hidden]))) > .u2-dbgwrap {
+    visibility: hidden;
+  }
+  .u2:has(#u2Lens:not([hidden])) > .u2-dbgwrap {
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 112px);
+  }
 }
 .u2 .u2-dbg[aria-expanded='true'] {
   background: var(--ink2);

@@ -57,11 +57,12 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   ctx.putImageData(img, 0, 0);
   yield 1;
   Rivers.drawChunk(wd, ctx, LV[l], cx, cy, l === 0, look);
-  Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look);
-  Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l);
+  Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look); // over the rivers: a road crosses at a ford, on top of the water
+  Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l, decorShare());
+  yield 1;
   if (out) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look);
   yield 1;
-  Bake.decorateChunk(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look);
+  Bake.decorateChunk(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare());
 }
 // ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a tile at a time ----
 // The page shows each tile in a look (seasonShown, draw/season's codes) and paints its chunks in it. The looks are worked out again when
@@ -156,6 +157,11 @@ function staleChunk(k) {
   if (ch) ch.stale = true;
   if (job && job.k === k) job.again = true;
 }
+// The close levels painted again, as the player chose more or fewer decorations (page/options); the overview shows none.
+function redecorate() {
+  for (const k of chunks.keys()) if (k < 2e6) staleChunk(k);
+  if (job && job.l < 2) job.again = true;
+}
 function dropChunk(k) {
   const ch = chunks.get(k);
   if (!ch) return;
@@ -198,16 +204,18 @@ function repaintTiles(near, far) {
 // The world's painted overview (stagePainted.over, page/loader): the picture a world set aside comes back with.
 // A repaint puts its canvas there when done; one left stale when the world is swapped out is marked stale again when it comes back.
 const overOf = (cx, cy) => stagePainted && stagePainted.over.find((o) => o.cx === cx && o.cy === cy);
-// Repaint worn paths whose stage changed (sim/paths): the close levels around them are marked stale and painted again on demand,
-// within the frame budget, and shown until then; the overview shows no paths.
+// Repaint the roads that changed since they were last painted (draw/roads network: the wear, a house, a gate): the close levels over
+// them are marked stale and painted again on demand, within the frame budget, and shown until then; the overview shows no roads. Asked
+// when a tile's stage changed (sim/paths) and once a game hour.
+let roadsShown = null,
+  roadsFor = null;
 function refreshPaths() {
-  const reach = 5 * w.R; // a tile's stage changes the trails of the tiles within two steps of it (draw/paths)
-  for (const tile of st.pathDirty)
-    for (const l of [0, 1]) {
-      const [a, b, c, d] = rangeIn(l, [w.hx[tile] - reach, w.hy[tile] - reach, w.hx[tile] + reach, w.hy[tile] + reach]);
-      for (let cy = b; cy <= d; cy++) for (let cx = a; cx <= c; cx++) staleChunk(ckey(l, cx, cy));
-    }
   st.pathDirty.clear();
+  const now = Roads.network(w),
+    was = roadsShown;
+  roadsShown = now;
+  if (roadsFor === w) repaintTiles(Roads.changed(was, now), []);
+  roadsFor = w;
 }
 function wantedList() {
   const out = [],

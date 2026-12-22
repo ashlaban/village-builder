@@ -967,10 +967,11 @@ export interface GiftStop {
   loan?: boolean;
   keep?: boolean;
   start?: boolean;
-  as?: 'rent' | 'share'; // what the grain is booked as when fetched in (VB-1960, VB-1175)
+  as?: 'rent' | 'share' | 'sale'; // what the load is booked as when fetched in (VB-1960, VB-1175; a sale: sim/tradeparty)
   stake?: number; // a pawn's stake fetched to its home: the pawn (VB-1696)
   farm?: number; // with stake: the farmstead it lay at
   good?: string; // the good that lies there, absent for grain (sim/deal: every deal's goods are handed over alike)
+  grade?: number; // its workmanship, a graded good's (sim/asks: a pot ordered keeps its potter's)
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {
@@ -992,9 +993,10 @@ export interface FetchedGift {
   keep?: boolean;
   start?: boolean;
   loan?: boolean;
-  as?: 'rent' | 'share';
+  as?: 'rent' | 'share' | 'sale';
   stake?: number; // a load of a pawn's stake (VB-1696)
   good?: string; // the good of the load in hand, absent for grain
+  grade?: number; // its workmanship, a graded good's
 }
 export type Gift = CarriedGift | FetchedGift;
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
@@ -1144,6 +1146,8 @@ export interface HouseholdPlan extends PlanBase {
   weighed: Record<string, number> | null;
   grants: HouseholdGrants | null;
   placed: any;
+  /** the goods its head buys though it could make them, weighed once a season (sim/asks, @state plan.bought) */
+  bought: { at: number; goods: string[] } | null;
   want: CowWant | null;
   /** timber or firewood the household means to buy (sim/woodsale) */
   buy: import('./sim/woodsale.ts').WoodBuy | null;

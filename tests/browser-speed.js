@@ -11,8 +11,8 @@ const pixi = fs.readFileSync(path.join(root, 'node_modules/pixi.js/dist/pixi.min
 const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__speedTest = { get st() { return st; }, get speed() { return speed; }, ' +
-    'get rigs() { return rigs; }, between() { return { drawX, drawY }; }, village() { app.ticker.maxFPS = 12; stopIntro(); const tile = st.villages[0].center; ' +
-    'cam.x = w.hx[tile]; cam.y = w.hy[tile]; cam.z = zt = 0.8; vel.x = vel.y = 0; } };',
+    'get rigs() { return rigs; }, between() { return { drawX, drawY }; }, village(z = 0.8) { app.ticker.maxFPS = 12; stopIntro(); const tile = st.villages[0].center; ' +
+    'cam.x = w.hx[tile]; cam.y = w.hy[tile]; cam.z = zt = z; vel.x = vel.y = 0; } };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__speedTest'), 'page hook exists');
@@ -117,6 +117,14 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
       await setPace(page, 0);
     }
     assert(positionsChecked > 0, 'the picture check covers visible pawns');
+    // zoomed out no pawn is drawn, and zoomed in again they are back (page/talk PAWN_Z)
+    const drawnAt = async (z) => {
+      await page.evaluate((z) => window.__speedTest.village(z), z);
+      await page.waitForTimeout(300);
+      return page.evaluate(() => window.__speedTest.rigs.filter((r) => r.root.visible).length);
+    };
+    assert.strictEqual(await drawnAt(0.6), 0, 'no pawn is drawn zoomed out');
+    assert((await drawnAt(0.8)) > 0, 'pawns are drawn zoomed in again');
     await page.locator('body').click({ position: { x: 700, y: 650 } });
     await page.keyboard.press('5');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed === Infinity), true);

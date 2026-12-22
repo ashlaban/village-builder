@@ -62,7 +62,9 @@ function drawFace(p, married, winter) {
     put('tunic', cloth, 0, -27);
     put('belt', null, 0, -11);
   }
+  if (winter && p.age >= CLOAK_AGE) put('cloak', rgb(look.cloth2, 0.92), -2, -27.5);
   if (p.sex === 'f' && !married) put('braid', rgb(aged.hair, 0.9), hx - 9, hy - 16);
+  put('neck', rgb(look.skin, 0.94), hx, hy - 4.5);
   put('head', rgb(look.skin), hx, hy, 0.46, 1);
   if (aged.grey >= 2) {
     // the old have lines in the face, which a hood or a headcloth does not hide: under the eye and by the mouth, and across the brow
@@ -82,7 +84,7 @@ function drawFace(p, married, winter) {
     g.stroke();
   }
   if (p.sex === 'm') {
-    if (aged.beard) put('beard', rgb(aged.hair, 0.95), hx + 3, hy - 9);
+    if (aged.beard) put('beard', rgb(aged.hair, 0.95), hx + 3.1, hy - 12.2);
     if (look.hood || winter) put('hood', rgb(look.hoodCol), hx, hy + 7, 0.47, 1);
     else put('hair', rgb(aged.hair), hx, hy - 2.5, 0.46, 1);
   } else if (married) put('headcloth', rgb(LINEN), hx, hy + 5, 0.46, 1);

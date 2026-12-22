@@ -148,6 +148,39 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
       c = await panel();
       assert(/Tilth/.test(c.reckon) && /×1\.1\d/.test(c.reckon), `the reckoning has tilth: ${c.reckon}`);
     }
+    // any other tile's panel holds its information in tabs, the land's open at first; a tap opens another in its place (page/ui2place placeTabs)
+    const wood = await page.evaluate(() => {
+      const st = window.__fieldTest.st,
+        taken = new Set(st.farmsteads.flatMap((f) => [f.house, ...f.fields.map((q) => q.tile)]));
+      return Array.from({ length: st.w.N }, (_, i) => i).find(
+        (i) => !taken.has(i) && st.w.trees[i] >= 1 && VB['sim/crops'].farmable(st.w, i),
+      );
+    });
+    assert(wood >= 0, 'a wood that can be cleared');
+    await page.evaluate((i) => window.__fieldTest.open(i), wood);
+    const tab = (k) =>
+      page.waitForFunction(
+        (k) => {
+          const on = [...document.querySelectorAll('.u2-anch.place .u2-fact[aria-pressed="true"]')],
+            seg = document.querySelector('.u2-anch.place .u2-aseg');
+          return on.length === 1 && on[0].getAttribute('data-k') === k && !!seg;
+        },
+        k,
+        { timeout: 5000 },
+      );
+    await tab('land');
+    for (const k of ['stone', 'wild', 'land']) {
+      await page.locator(`.u2-anch.place .u2-fact[data-k="${k}"]`).dispatchEvent('click');
+      await tab(k);
+    }
+    // a landmark's own tile opens on its landmark (page/ui2place placeMark)
+    const mark = await page.evaluate(() => {
+      const w = window.__fieldTest.st.w;
+      return w.landmark.findIndex((k, i) => k && !w.water[i]);
+    });
+    assert(mark >= 0, 'a landmark on the land');
+    await page.evaluate((i) => window.__fieldTest.open(i), mark);
+    await tab('mark');
     // winter rye wears the snow, from the north band's frost as the map shows it (VB-083: a band at a time, a frame each)
     const look = await page.evaluate(async () => {
       const T = window.__fieldTest,

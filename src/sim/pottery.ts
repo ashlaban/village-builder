@@ -15,7 +15,8 @@ import * as Stores from './stores.ts';
 import * as VB from '../vb.ts';
 import { kind, jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
-import { inReach } from './dig.ts';
+import * as Records from './facilityrecords.ts';
+import { inReach, clayHours } from './dig.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). A cooking pot has its potter's grade and
@@ -23,8 +24,9 @@ import { inReach } from './dig.ts';
 
 // @tunable POTS: pots (VB-366; Proposed, slice 6's plan of 11 Nov, for the tuning run). load: pots a firing gives, from a load of clay and
 // one of wood; hours: a firing's work by one hand; want: pots a household fires up to; per: rations of grain in store a pot covers;
-// save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's.
-const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5 };
+// save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's;
+// wood: the hours a firing's unit of firewood took to fell and cut (a third of sim/wood's WOOD_HOURS), as the head reckons a pot's cost.
+const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5, wood: 0.5 };
 // @tunable COOKPOT: the cooking pot (VB-2216; design.md, The cooking pot, A pot's grade and worth: Decided, Kim 21 Dec; the numbers
 //   Proposed). life: a clay pot's mean life in use, game hours (a game year); shape: the gamma's shape its life is drawn from (3: breaking
 //   at a fairly regular age, not memoryless); grades: its life by workmanship grade, shoddy to masterwork (wider than the common row:
@@ -39,6 +41,29 @@ const COOKPOT = Object.freeze({
   hours: 1.5,
   waste: 0.9,
 });
+// @tunable POTTERY: the potter's workshop (VB-2217; design.md, The pottery: Decided, Kim 21 Dec, cheaper than a smithy, about 25 rations;
+//   the numbers Proposed): a shed with a kick wheel and a small kiln at the house, raised in one stage of `hours` taking `timber`, `stone`
+//   and `clay` loads; wear, upkeep: as a bloomery's, lighter; pieces: the most a firing holds; base, per: a firing's hours, `base` and
+//   `per` a piece; pack: the pieces a load of clay gives there; lift: the skill the wheel adds to the potter's; repay: the years within
+//   which a head wants it repaid (sim/potter).
+const POTTERY = Object.freeze({
+  hours: 16,
+  timber: 2,
+  stone: 2,
+  clay: 2,
+  wear: 0.1,
+  upkeep: 8,
+  pieces: 12,
+  base: 2,
+  per: 1 / 3,
+  pack: 6,
+  lift: 0.25,
+  repay: 3,
+});
+// Whether farm f has its pottery standing, and the pieces an hour of firing gives household work there (at the pit, POTS'; a full kiln's)
+const workshop = (st: State, f: Farmstead | null) => !!f && !!Records.standing(st, f, 'pottery');
+const pace = (st: State, f: Farmstead | null) =>
+  workshop(st, f) ? POTTERY.pieces / (POTTERY.base + POTTERY.per * POTTERY.pieces) : POTS.load / POTS.hours;
 // The household fields this module owns (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -142,13 +167,27 @@ Rules.contribute({
 });
 // A pot's worth by its grade, against a sound one: as many meals as it lasts (Kim, 21 Dec: the price follows what it saves)
 const worthOfGrade = (g: number) => COOKPOT.grades[g];
-// What household hh's best hand at pottery makes is worth on average, against a sound piece: whom an asker orders from (sim/asks)
-function bestHand(st: State, hh: Household) {
+// What household hh's best hand at pottery makes is worth on average, against a sound piece: whom an asker orders from (sim/asks); `lift`:
+// the skill its wheel adds (its farm's pottery)
+const liftOf = (st: State, hh: Household) =>
+  hh.farmstead !== null && workshop(st, st.farmsteads[hh.farmstead]) ? POTTERY.lift : 0;
+function bestHand(st: State, hh: Household, lift = liftOf(st, hh)) {
   let top = 0;
   for (const id of hh.members)
     if (isHand(st, st.pawns[id]))
-      top = Math.max(top, Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery'), worthOfGrade));
+      top = Math.max(top, Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery') + lift, worthOfGrade));
   return top;
+}
+// The hours n pieces take household hh to make, their stuffs brought home with them: at its pottery a full kiln's share of the firing, the
+// clay and the wood; at the pit a load of clay and a unit of wood (POTS.wood) for POTS.load pieces
+function pieceHours(st: State, hh: Household, n: number) {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+    kiln = workshop(st, f);
+  return (
+    n / pace(st, f) +
+    (n / (kiln ? POTTERY.pack : POTS.load)) * clayHours(st, hh) +
+    (n / (kiln ? POTTERY.pieces : POTS.load)) * POTS.wood
+  );
 }
 const canFire = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
@@ -166,15 +205,19 @@ function fired(st: State, hh: Household, by: number | null = null) {
   Stores.take(st, hh, 'clay', 1, 'fire');
   Stores.take(st, hh, 'wood', 1, 'fire');
   potInUse(st, hh); // settled before the pieces are shared
-  const cook = Math.min(POTS.load, Math.max(potsLacking(st, hh), potsToFire(st, hh)));
-  for (let i = 0; i < cook; i++) {
-    const g = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'pottery');
-    if (hh.cookpot === null) useNew(st, hh, g);
-    else if (hh.cookpot) {
-      Stores.put(st, hh, 'cookpot', 1, { kind: 'fire', grade: g });
-    }
-  }
+  const cook = Math.min(POTS.load, cookpotsWanted(st, hh));
+  potsMade(st, hh, cook, by);
   return cook + Stores.put(st, hh, 'pot', POTS.load - cook, 'fire');
+}
+// The cooking pots a firing of household hh is wanted to give, its pot in use settled
+const cookpotsWanted = (st: State, hh: Household) => Math.max(improvised(st, hh) ? 1 : 0, potsToFire(st, hh));
+// n cooking pots made by `by`, the first put to use where there is none; `lift`: the wheel's (sim/potter)
+function potsMade(st: State, hh: Household, n: number, by: number | null, lift = 0) {
+  for (let i = 0; i < n; i++) {
+    const g = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'pottery', lift);
+    if (hh.cookpot === null) useNew(st, hh, g);
+    else if (hh.cookpot) Stores.put(st, hh, 'cookpot', 1, { kind: 'fire', grade: g });
+  }
 }
 // The year's breakage, every live household: POTS.breakage of its pots, rounded up (a lone pot breaks in the end).
 function breakAll(st: State) {
@@ -226,10 +269,12 @@ Targets.made({
   whole: true,
   need: () => 1 + COOKPOT.spare,
   most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
-    f && inReach(hh, f, 'clay') ? Math.floor((spare / POTS.hours) * POTS.load) : 0,
+    f && inReach(hh, f, 'clay') ? Math.floor(spare * pace(st, f)) : 0,
   held: (st: State, hh: Household) => potsHeld(st, hh),
-  skilled: bestHand,
+  skilled: (st: State, hh: Household) => bestHand(st, hh),
   gradeWorth: worthOfGrade,
+  hours: (st: State, hh: Household) => pieceHours(st, hh, 1),
+  waits: COOKPOT.spare,
 });
 const KINDS: Record<string, JobKind> = {
   fire: kind({
@@ -253,9 +298,9 @@ const KINDS: Record<string, JobKind> = {
       craft: 'pottery',
     },
     find: {
-      // while the household holds a load of clay and one of wood and fewer than POTS.want pots
+      // while the household holds a load of clay and one of wood and fewer than POTS.want pots, and has no pottery (sim/potter's firing)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (wants(st, hh) && canFire(st, hh)) post(`fire:h${hh.id}`, f.house, { farm: f });
+        if (wants(st, hh) && canFire(st, hh) && !workshop(st, f)) post(`fire:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
@@ -291,6 +336,12 @@ export {
   potsToFire,
   POTS,
   COOKPOT,
+  POTTERY,
+  workshop,
+  pace,
+  liftOf,
+  cookpotsWanted,
+  potsMade,
   KINDS,
   saved,
   fired,
@@ -303,5 +354,6 @@ export {
   drawLife,
   bestHand,
   worthOfGrade,
+  pieceHours,
   canFire,
 };

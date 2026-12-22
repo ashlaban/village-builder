@@ -373,7 +373,12 @@ function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
       // beyond the need, what the head reckons it can place of the asks it read (sim/asks, VB-699: plan.placed)
       level =
         (n === undefined || n === null ? Targets.levelOf(st, hh, good) : n) +
-        ((plan.placed && plan.placed.goods[good]) || 0) +
+        ((plan.placed && plan.placed.goods[good]) || 0) -
+        // @reads plan.bought: sim/asks makes the targets again as it writes it, and stands above this module
+        // less what its head buys and can wait for (sim/asks, VB-2219: plan.bought); a level the head chose stands
+        ((n === undefined || n === null) && plan.bought && plan.bought.goods.includes(good)
+          ? Targets.MADE.get(good).waits || 0
+          : 0) +
         // and, for dried fish, what its head took for the fair as a project of its own surplus (sim/projectmenu, VB-644)
         (good === 'dried fish' && plan.aim && plan.aim.fair ? plan.aim.fair : 0),
       G = targetOf(plan, good);

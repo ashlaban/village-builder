@@ -303,6 +303,8 @@ const KIND_ICON = {
   roof: 'roof',
   mend: 'fence',
   smelt: 'furnace',
+  smeltcopper: 'furnace',
+  kettle: 'anvil',
   mendtools: 'anvil',
   poles: 'chop',
   cobble: 'build',
@@ -328,6 +330,7 @@ const KIND_ICON = {
   sweep: 'well', // the well's sweep, its long lifting pole
   fire: 'flame',
   fireware: 'crockery',
+  kilnfire: 'flame',
   carve: 'crockery',
   blaze: 'chop', // a trail blazed: marks cut in the trees
   forge: 'anvil',
