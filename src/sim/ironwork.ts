@@ -24,6 +24,7 @@ import { hoursBetween } from './villagehours.ts';
 import { kind, jobs } from './tasks.ts';
 import { atLeast } from './ages.ts';
 import { landRate } from './crops.ts';
+import { distantClay } from './dig.ts';
 import { hexSteps } from './hex.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
@@ -409,6 +410,21 @@ VB.reviewStage({
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'furnace/bloomery' }, source: 'pawn' });
   },
 });
+// Whether household hh is to have a bloomery it has no means for yet: on a farm of its own with none standing or under way, holding the ore
+// of a bloom and wanting iron (as its head's own test to begin one). It gathers the stone (BLOOM.gather, Proposed; sim/building
+// wantsStone), and with no clay in its digging ground fetches the clay from up to a day's walk (sim/dig distantClay, VB-2233).
+function bloomeryWanted(st: State, hh: Household) {
+  if (!BLOOM.gather || hh.dissolved || hh.farmstead === null || smeltOre(hh) === null) return false;
+  const f = st.farmsteads[hh.farmstead];
+  return (
+    f.household === hh.id &&
+    !Records.standing(st, f, 'furnace/bloomery') &&
+    !Projects.underWay(st, hh.id, 'furnace/bloomery') &&
+    ironWanted(st, hh)
+  );
+}
+const bloomStone = (st: State, hh: Household) => bloomeryWanted(st, hh) && freeOf(st, hh, 'stone') < BLOOM.stone;
+distantClay((st: State, hh: Household) => (bloomeryWanted(st, hh) ? BLOOM.clay : 0));
 const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true])));
 // @state household.tools: the condition of the household's tools, 0 (worn out: wood and stone) to 1 (sound), undefined for sound (a new
 //   household's first set is its own, made of what its members brought); written only here
@@ -855,6 +871,8 @@ export {
   smithyWhy,
   smithyWanted,
   smithyStone,
+  bloomeryWanted,
+  bloomStone,
   smithyWantedNow,
   wantSmithy,
   alsoTakes,

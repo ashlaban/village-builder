@@ -336,23 +336,36 @@ function renderSell(hh, f) {
 }
 // The Trade tab opened, or changed by a tap: once it is laid, the map slides just enough to show the panel whole between the status icon
 // and the plan strip, its foot first where it is taller than that (Kim, 22 Dec 2026: the one tap that may move the map)
-const SELL_FIT_MS = 120;
+const SELL_FIT_MS = 120,
+  SELL_TOP = 76; // the foot of the top bar, and a little air
+// A panel's box on the screen as it is laid, not as its unfolding shows it on the way: the frame round it does not unfold
+function panelBox(body) {
+  const frame = body.offsetParent,
+    r = frame.getBoundingClientRect(),
+    z = r.width / frame.offsetWidth,
+    left = r.left + z * body.offsetLeft,
+    top = r.top + z * body.offsetTop;
+  return { left, top, right: left + z * body.offsetWidth, bottom: top + z * body.offsetHeight, z };
+}
 function sellFit(f) {
   if (!ui.sell.fit || performance.now() < ui.sell.fit + SELL_FIT_MS) return;
   ui.sell.fit = 0;
   const seg =
     ui.at === f.house
       ? document.querySelector('.u2-anch.place .u2-abody :is([data-seg="orders"], [data-seg="buyers"])')
-      : ui.panel && ui.panel.kind === 'market' && document.querySelector('.u2-anch.market .u2-abody');
+      : ui.panel &&
+        /^(market|want)$/.test(ui.panel.kind) &&
+        document.querySelector('.u2-anch:is(.market, .want) .u2-abody');
   if (!seg) return;
-  const box = seg.closest('.u2-abody').getBoundingClientRect(),
-    top = u2.job.hidden ? 76 : u2.job.getBoundingClientRect().bottom + 8,
+  const box = panelBox(seg.closest('.u2-abody')),
+    top = u2.job.hidden ? SELL_TOP : u2.job.getBoundingClientRect().bottom + 8,
     foot = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - (ui.at === f.house ? 12 : 40), // a mark under it
     dy = box.bottom > foot ? foot - box.bottom : Math.min(Math.max(0, top - box.top), foot - box.bottom),
     room = innerWidth - 8 - box.right,
     // beside the status icon where it is too tall to stand under it
     side = !u2.job.hidden && box.top + dy < top ? u2.job.lastElementChild.getBoundingClientRect().right + 6 : 8,
     dx = box.left < side ? Math.max(8 - box.left, Math.min(side - box.left, room)) : Math.min(0, room);
+  if (marketShorter((box.bottom - box.top - (foot - SELL_TOP)) / box.z)) return; // laid again with fewer rows, then fitted
   if (Math.abs(dy) < 1 && Math.abs(dx) < 1) return;
   stopIntro();
   vel.x = vel.y = 0;

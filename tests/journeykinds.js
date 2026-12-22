@@ -11,7 +11,8 @@ const { setOut, visit } = VB['sim/journeys'],
 const { emit } = VB['sim/events'];
 const { stayOf } = VB['sim/pose'];
 const { issue } = VB['sim/commands'];
-const Stores = VB['sim/stores'];
+const Stores = VB['sim/stores'],
+  Road = VB['sim/roadpots'];
 const { DAY, TRAVEL } = VB['sim/rules'];
 const Sim = VB.sim;
 
@@ -124,20 +125,20 @@ for (const kind of ['move', 'carry', 'fetch', 'haul', 'visit']) {
 // ---- a death away: a bearer's grain lies where he fell, what lies at the stops goes back ----
 for (const kind of ['move', 'visit']) {
   const { st, a } = journey(kind),
-    pack = stayOf(st, a.id).food / st.ECON.uncooked;
+    pack = stayOf(st, a.id).food / Road.packRate(st, stayOf(st, a.id));
   die(st, a);
   assert.ok(st.away.length === 0 && Math.abs(lyingGrain(st) - pack) < 1e-9, `a ${kind}'s pawn lays down only his pack`);
 }
 {
   const { st, a, j } = journey('carry'),
-    pack = j.food / st.ECON.uncooked;
+    pack = j.food / Road.packRate(st, j);
   die(st, a);
   assert.ok(Math.abs(lyingGrain(st) - pack - 5) < 1e-9, 'a carrier not yet back lays down the gift and his pack');
 }
 {
   const { st, a, j } = journey('carry');
   arrive(st, a);
-  const pack = j.food / st.ECON.uncooked;
+  const pack = j.food / Road.packRate(st, j);
   die(st, a);
   assert.ok(Math.abs(lyingGrain(st) - pack) < 1e-9, 'a carrier who has delivered lays down only his pack');
 }
@@ -146,7 +147,7 @@ for (const kind of ['fetch', 'haul']) {
     const { st, a, j, hh, other } = journey(kind),
       giver = kind === 'fetch' ? other : hh;
     if (held) arrive(st, a);
-    const pack = j.food / st.ECON.uncooked,
+    const pack = j.food / Road.packRate(st, j),
       grain0 = Stores.grainOf(giver);
     die(st, a);
     assert.ok(
@@ -212,7 +213,7 @@ for (const kind of ['fetch', 'haul']) {
   // out at the day's work (the day calls its idle members; Kim, 11 Dec), it packs at its house first
   for (let n = 0; n < 60 && !stayOf(st, id); n++) Sim.advance(st, 0.1);
   const s = stayOf(st, id),
-    pack = s.food / st.ECON.uncooked;
+    pack = s.food / Road.packRate(st, s);
   assert.ok(s.why === 'visit' && s.jobs && s.village === undefined, "a lodger's stay with the caller's word 'visit'");
   die(st, st.agents[id]);
   assert.ok(

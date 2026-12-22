@@ -59,11 +59,13 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
       Sim.advance(st, 30); // past the founding's first morning, which gives every household its things
       P.potInUse(st, hh);
       const spare = P.potsHeld(st, hh);
-      for (let i = spare; i < 6; i++) Stores.put(st, hh, 'cookpot', 1, { kind: 'plot', grade: i === 5 ? 3 : 1 });
+      const all = 6 + P.COOKPOT.spare - 1; // four to sell beyond the pots it keeps (up to four, Kim 22 Dec 2026)
+      for (let i = spare; i < all; i++)
+        Stores.put(st, hh, 'cookpot', 1, { kind: 'plot', grade: i === all - 1 ? 3 : 1 });
       Stores.put(st, near[0], 'grain', 200, { kind: 'plot' }, { barley: 200 });
       // they lack what they ordered: one pot in use and no spare, the second of them none at all
       near.forEach((h, i) => {
-        h.cookpots = [0, 0, 0, 0, 0];
+        h.cookpots = [0, P.COOKPOT.spare - 1, 0, 0, 0]; // the spares beyond the order's (up to four pots)
         h.cookpot = i === 1 ? null : { grade: 1, end: st.t + 2 * Sim.YEAR };
       });
       st.asks = { open: {}, tally: {} };

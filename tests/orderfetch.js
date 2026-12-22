@@ -31,7 +31,9 @@ function setting(v, lacks, hour) {
   const maker = of(0)[0],
     asker = of(v).find((h) => h !== maker);
   P.potInUse(st, maker);
-  for (const grade of [1, 3, 0]) Stores.put(st, maker, 'cookpot', 1, { kind: 'plot', grade });
+  // its spares (up to four pots, Kim 22 Dec 2026) and the two made to order
+  for (const grade of [...Array(P.COOKPOT.spare).fill(1), 3, 0])
+    Stores.put(st, maker, 'cookpot', 1, { kind: 'plot', grade });
   P.potInUse(st, asker);
   asker.cookpot.end = lacks === 2 ? st.t - 1 : st.t + 2 * YEAR; // lint-allow: owner a test breaks the pot
   P.potInUse(st, asker);
@@ -48,7 +50,7 @@ assert(P.improvised(st, asker), 'the asker cooks improvised');
 assert(Asks.fetchGain(st, asker, maker, [['cookpot', ask, 2]]) > 0, 'the pots are worth the walk');
 Asks.fetchOrders(st, asker);
 assert.strictEqual(VB.count.ordersFetched, 1, 'the order is fetched');
-assert.strictEqual(P.potsHeld(st, maker), 2, 'the maker keeps its own two');
+assert.strictEqual(P.potsHeld(st, maker), 1 + P.COOKPOT.spare, 'the maker keeps its own and its spares');
 assert.strictEqual(Stores.heldOf(asker, 'cookpot'), 0, 'nothing teleports: the pots are not home yet');
 assert.deepStrictEqual([st.asks.open.cookpot.length, st.asks.tally.cookpot.met], [0, 1], 'the order is met');
 const stay = st.away.find((j) => j.why === 'fetch' && j.gift && j.gift.to === asker.id);
@@ -86,7 +88,8 @@ const paid = (price) => {
   Stores.put(s.st, s.asker, Stores.grainGood('barley'), 5000, 'harvest');
   const had = Stores.grainOf(s.asker);
   Asks.fetchOrders(s.st, s.asker);
-  const pack = s.st.away.find((j) => j.why === 'fetch').food / s.st.ECON.uncooked; // the fetcher's food, no part of the price
+  const j = s.st.away.find((x) => x.why === 'fetch'),
+    pack = j.food / VB['sim/roadpots'].packRate(s.st, j); // the fetcher's food (cooked on the road), no part of the price
   return had - Stores.grainOf(s.asker) - pack;
 };
 const [cheap, dear] = [paid(1), paid(3)];

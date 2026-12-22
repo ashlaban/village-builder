@@ -111,6 +111,7 @@ Targets.made({
     return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), gradeWorth);
   },
   gradeWorth,
+  wish: (st: State, hh: Household) => Pottery.hasPot(st, hh), // a clay one cooks as well
 });
 Rules.contribute({
   rule: 'need',
