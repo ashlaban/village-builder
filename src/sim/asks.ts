@@ -266,7 +266,8 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
         continue;
       }
       if (a.maker !== hh.id) continue;
-      want += a.n;
+      // in whole quanta, as it is handed over (21 Dec 2026: a third of a bloom ordered was placed as a third, and no whole bloom made)
+      want += Math.ceil(a.n / Goods.goodOf(good).quantum - TOLERANCE) * Goods.goodOf(good).quantum;
       heard++;
     }
     if (want <= TOLERANCE) continue;

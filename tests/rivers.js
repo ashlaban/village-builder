@@ -211,6 +211,13 @@ for (const seed of EXT ? [7, 42] : [10, 15]) {
       );
     }
   }
+  // white water by the drop to the next tile: none under 8 m or on a brook, rapids from 8 m, a fall from 20 m (Kim, 22 Dec 2026)
+  for (let i = 0; i < w.N; i++) {
+    if (!w.river[i]) continue;
+    const drop = Dr.dropOf(w, i),
+      want = w.river[i] < Flow.KIND.brook || drop < 8 ? 0 : drop < 20 ? 1 : 2;
+    check(Dr.whiteOf(w, i) === want, `seed ${seed}: river tile ${i} drops ${drop} m and shows white water ${want}`);
+  }
   // decorations: an item in the middle of a river line goes, one well away from any river stays
   const t = sources[0],
     b = Dr.lines(w, t)[0][5],

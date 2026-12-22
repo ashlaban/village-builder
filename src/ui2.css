@@ -4018,6 +4018,15 @@ p.u2-pinfo {
   background: var(--ink2);
   color: var(--paper);
 }
+/* on a phone the plan's Projects steps aside for them, so that the lens corner stays on the screen; they narrow on the smallest */
+@media (max-width: 440px) {
+  .u2-bottom:has(#u2Msets:not([hidden])) > .u2-cornerwrap:has(#u2ProjBtn) {
+    display: none;
+  }
+  .u2 .u2-mset {
+    width: clamp(36px, calc((100vw - 212px) / 3), 48px);
+  }
+}
 .u2-mset .u2-badge.n {
   background: var(--ink2);
   width: 18px;
@@ -4608,6 +4617,10 @@ p.u2-pinfo {
   font-size: 18px;
   margin: 4px 0 2px;
 }
+/* an event with no faces: its title starts below the chronicle's button in the corner */
+.u2-lifefaces:empty + .u2-lifet {
+  margin-top: 18px;
+}
 .u2-lifechips {
   display: flex;
   flex-wrap: wrap;
@@ -5094,6 +5107,7 @@ p.u2-pinfo {
   left: 8px;
   width: 36px;
   height: 36px;
+  padding: 0;
   display: grid;
   place-items: center;
   background: transparent;
@@ -5308,6 +5322,15 @@ p.u2-pinfo {
 /* the lens list (12 rows since the 11 overlays) reaches the debug corner on a phone: the corner steps aside while it is open (playtest round 5) */
 .u2:has(#u2Lenses:not([hidden])) > .u2-dbgwrap {
   visibility: hidden;
+}
+/* on a phone the year, the Decisions and the pawn's panel unfold under it: it steps aside for them too, and stands below the site's tabs */
+@media (max-width: 720px) {
+  .u2:is(:has(#u2Calp:not([hidden])), :has(#u2Decp:not([hidden])), :has(#u2Facep:not([hidden]))) > .u2-dbgwrap {
+    visibility: hidden;
+  }
+  .u2:has(#u2Lens:not([hidden])) > .u2-dbgwrap {
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 112px);
+  }
 }
 .u2 .u2-dbg[aria-expanded='true'] {
   background: var(--ink2);
