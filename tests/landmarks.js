@@ -175,6 +175,12 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
     },
     summer = run.season * VB['sim/rules'].SEASON_DAYS;
   check(from(summer + run.from) > from(summer), 'farms in reach fish the rapids while the salmon run');
+  // the calendar's row: for the farms that can fish the rapids, and only for them
+  const reached = st.farmsteads.filter((f) => Fi.salmonInReach(m, f.house));
+  check(
+    reached.length >= from(summer + run.from) && reached.length < st.farmsteads.length,
+    `${reached.length} in reach`,
+  );
   st.t = (summer + run.from) * DAY + 8;
   const n = Fi.expected(st, at);
   check(n === VB['sim/rules'].FISH.trip * L.BONUS.salmon && Fi.landCatch(st, at) === n, `a trip brings ${n}`);

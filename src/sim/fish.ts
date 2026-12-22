@@ -3,7 +3,7 @@ import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { FISH, DAY, cal } from './rules.ts';
 import { reachTiles } from './walking.ts';
-import { fishBonus, salmonRun } from '../world/landmarks.ts';
+import { LANDMARK, BONUS, near, fishBonus, salmonRun } from '../world/landmarks.ts';
 // closed form, and a house's fishing ground: the nearest bank within reach whose water holds fish
 
 // Fresh stocks for a world: every water full; the settlement generator calls it, and a load of a save made before fishing.
@@ -99,4 +99,15 @@ function ground(st: State, house: number) {
   }
   return first;
 }
-export { initFish, lakeSizes, isWater, runsDown, stock, expected, landCatch, ground };
+// Whether a house has a bank by salmon rapids within FISH.reach walking steps, to fish while the salmon run (the page's calendar).
+function salmonInReach(w: World, house: number) {
+  for (const t of reachTiles(w, house, FISH.reach)) {
+    if (w.river[t] || w.water[t]) continue;
+    for (let k = 0; k < 6; k++) {
+      const j = w.nb[t * 6 + k];
+      if (j >= 0 && w.river[j] > 0 && near(w, j, LANDMARK.RAPIDS, BONUS.salmonRing)) return true;
+    }
+  }
+  return false;
+}
+export { salmonInReach, initFish, lakeSizes, isWater, runsDown, stock, expected, landCatch, ground };

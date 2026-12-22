@@ -28,7 +28,8 @@ function u2CalButton(c) {
 // The rows: [{k, icon, label, segs: [{a, b, kind}]}], a and b game days of the year (0 to 47), b inclusive, never across the year's end.
 // Every task's window is read from the land year's table (sim/windows, Kim 30 Nov: the calendar shows every task window): a crop's
 // ploughing and sowing window, its harvest from the first day it can be ripe to the day its reaping window closes (the frost the
-// head expects; a crop that is lost standing, rye, the day before it is lost), the haymaking, the frost.
+// head expects; a crop that is lost standing, rye, the day before it is lost), the haymaking, the frost; and for a farm with salmon rapids in
+// reach the week the salmon run (Kim, 22 Dec 2026).
 function u2CalRows(hh) {
   const CROPS = VB['sim/crops'].CROPS,
     Win = VB['sim/windows'],
@@ -61,6 +62,16 @@ function u2CalRows(hh) {
     label: 'hay',
     segs: [{ a: Win.HAYING[0], b: Win.HAYING[1], kind: 'cut' }],
   });
+  const farm = st.farmsteads[hh.farmstead ?? -1],
+    Marks = VB['world/landmarks'],
+    run = Marks.BONUS.run;
+  if (farm && VB['sim/fish'].salmonInReach(w, farm.house))
+    rows.push({
+      k: 'salmon',
+      icon: goodIcon('rapids'),
+      label: 'salmon',
+      segs: [{ a: run.season * S + run.from, b: run.season * S + run.to, kind: 'cut' }],
+    });
   rows.push({
     k: 'frost',
     icon: goodIcon('cold'),
@@ -73,11 +84,12 @@ function u2CalRows(hh) {
   });
   return rows;
 }
+const U2_ROW_ICON = { hay: () => actIcon('mow'), salmon: () => goodIcon('fish') }; // a row's own icon on its bar, else by the bar's kind
 const U2_SEG_ICON = { sow: () => actIcon('sow'), cut: () => goodIcon('sheaves'), frost: () => goodIcon('cold') };
 function renderCal() {
   const hh = playedHouse().hh || { grain: {} }; // watching: every crop
   const c = Sim.cal(st.t),
-    key = `${c.year}|${c.doy}|${Object.keys(hh.grain || {}).join()}|${u2CalTap ? `${u2CalTap.k}${u2CalTap.kind}${u2CalTap.info}` : ''}`;
+    key = `${c.year}|${c.doy}|${hh.id}|${Object.keys(hh.grain || {}).join()}|${u2CalTap ? `${u2CalTap.k}${u2CalTap.kind}${u2CalTap.info}` : ''}`;
   if (!needsDraw('cal', key)) return;
   const N = Sim.YEAR_DAYS,
     pct = (d) => `${((d / N) * 100).toFixed(3)}%`,
@@ -116,7 +128,8 @@ function renderCal() {
     }
     for (const g of shown) {
       const sel = u2CalTap && u2CalTap.k === r.k && u2CalTap.kind === g.kind,
-        icon = g.b - g.a < 2 ? '' : r.k === 'hay' ? actIcon('mow') : U2_SEG_ICON[g.kind] ? U2_SEG_ICON[g.kind]() : '';
+        icon =
+          g.b - g.a < 2 ? '' : U2_ROW_ICON[r.k] ? U2_ROW_ICON[r.k]() : U2_SEG_ICON[g.kind] ? U2_SEG_ICON[g.kind]() : '';
       h +=
         `<button type="button" class="u2-seg ${g.kind}${sel ? ' sel' : ''}" data-cal="${r.k}" data-kind="${g.kind}" data-a="${g.sa}" ` +
         `style="left:${pct(g.a)};width:${pct(g.b - g.a + 1)}" aria-label="${esc(`${label}: ${u2SegName(r.k, g.kind)}`)}">${icon}</button>`;
@@ -130,6 +143,7 @@ function renderCal() {
 function u2SegName(k, kind) {
   if (k === 'frost') return kind === 'risk' ? 'frost likely' : 'frost';
   if (k === 'hay') return 'haymaking';
+  if (k === 'salmon') return 'the salmon run';
   return { sow: 'sowing', grow: 'growing', cut: 'harvest' }[kind];
 }
 // The panel a tapped bar unfolds: what the bar does not show already, as icons; words behind its i.
@@ -151,6 +165,10 @@ function u2CalPop(t) {
   } else if (t.k === 'hay') {
     line = q(goodIcon('meadow')) + pl + q(actIcon('mow')) + ar + q(goodIcon('hay'), undefined, 'out');
     words = 'Meadows are mown from the start of summer to early autumn. Hay feeds the animals through the winter.';
+  } else if (t.k === 'salmon') {
+    const much = VB['world/landmarks'].BONUS.salmon;
+    line = q(goodIcon('rapids')) + pl + q(goodIcon('fish')) + ar + q(goodIcon('meals'), `×${much}`, 'out');
+    words = `The salmon run up the river. A fishing trip to the rapids brings home ${much} times as much, but hands there are missed in the hay.`;
   } else if (t.kind === 'sow') {
     line = q(goodIcon('field')) + pl + q(u2CropIcon(t.k), C.seed) + ar + q(u2CropIcon(t.k), C.yield, 'out');
     words = `A ploughed field sown with ${C.seed} of seed gives about ${C.yield} of ${t.k} in a fair year.`;
