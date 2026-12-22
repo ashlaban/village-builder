@@ -46,6 +46,12 @@ function setTheme(k) {
   if (on) on.focus();
 }
 applyTheme();
+// The chosen card of a radio group takes the focus, as its cards are drawn anew.
+function focusChosen(id) {
+  /** @type {HTMLElement} */ ($(id).querySelector('[aria-checked="true"]')).focus();
+}
+// The element that matches sel at or above where an event fell.
+const under = (e, sel) => /** @type {HTMLElement} */ (e.target).closest(sel);
 // ---- options: the map's decorations (Kim, 22 Dec 2026) ----
 // How many of the trees, bushes, flowers, stones and loose cliff rocks the map draws (draw/bake fewer, draw/cliffs). It only changes the
 // picture: the trees that stand in the wood are the simulation's. Kept as the theme is.
@@ -82,7 +88,7 @@ function setDecor(k) {
   }
   redecorate();
   drawDecor();
-  $('decorList').querySelector('[aria-checked="true"]').focus();
+  focusChosen('decorList');
 }
 // Opened from the main menu, it takes the menu card's place, as Saves does, and closes back to it.
 function showOptions(on) {
@@ -96,11 +102,11 @@ function showOptions(on) {
 $('landOptions').addEventListener('click', () => showOptions(true));
 $('optionsClose').addEventListener('click', () => showOptions(false));
 $('themeList').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-theme-choice]');
+  const b = under(e, '[data-theme-choice]');
   if (b) setTheme(b.dataset.themeChoice);
 });
 $('decorList').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-decor]');
+  const b = under(e, '[data-decor]');
   if (b) setDecor(b.dataset.decor);
 });
 $('optionsScreen').addEventListener('keydown', (e) => {
@@ -111,8 +117,8 @@ $('optionsScreen').addEventListener('keydown', (e) => {
   }
   // a radio group: the arrows move the choice
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  const inDecor = !!e.target.closest('#decorList');
-  if (!step || !(inDecor || e.target.closest('#themeList'))) return;
+  const inDecor = !!under(e, '#decorList');
+  if (!step || !(inDecor || under(e, '#themeList'))) return;
   e.preventDefault();
   const next = (keys, at) => keys[(keys.indexOf(at) + step + keys.length) % keys.length];
   if (inDecor) setDecor(next(Object.keys(DECOR), decor));
