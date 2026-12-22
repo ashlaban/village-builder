@@ -14,6 +14,7 @@ import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
 import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
+import * as Rules from './registry.ts';
 import { jobs, goals } from './tasks.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
@@ -38,14 +39,16 @@ export interface DigAt {
   'ore/copper': number;
   peat: number;
   far: boolean;
+  distant?: number;
 }
 
 // Proposed (VB-359, 11 Nov), until slice 6's plan gives the goods a use: hours a load; reach, walking steps from the house; stock,
 // the loads of each good a household keeps (the default of its head's target, VB-698); regrow, the loads a worked bog iron tile regains
 // a year, up to its first amount; urgency, the job's weight in a bid (MATCH.urgency's scale): the house's upkeep's, so that it is
 // done in the household's slack; blooms, the most blooms' ore a household keeps for its iron target (22 Dec 2026, Proposed); bare, the
-// weight of the first load of clay of a household with no pot to cook in (VB-2227).
-const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5, blooms: 3, bare: 2 };
+// weight of the first load of clay of a household with no pot to cook in (VB-2227); distant, the walking steps (a day's walk, there and
+// back) a household with no clay in reach goes for the few loads a lasting thing takes (distantClay; VB-2233, Proposed).
+const DIG = { hours: 3, reach: 12, stock: 4, regrow: 1, urgency: 0.5, blooms: 3, bare: 2, distant: 27 };
 // @tunable MINE: rock ore dug from a found vein by fire-setting (VB-736; Proposed, the plan of VB-702): a load takes `hours` and `wood`
 // units of firewood from the household's pile (the pile's unit, a third of a back load, as a firing of pots takes one) at the surface,
 // `deepHours` and `deepWood` once the tile holds less than `deep` of what it began with (the pit goes down).
@@ -202,7 +205,7 @@ VB.counter(
   'digGround',
   'Tiles within reach of a house searched for its digging ground, when its want opens, at most once a year (sim/dig; VB-359)',
 );
-// @state household.digAt: {house, year, clay, 'ore/bog', 'ore/iron', 'ore/copper', peat, far} or undefined: the household's digging ground, searched
+// @state household.digAt: {house, year, clay, 'ore/bog', 'ore/iron', 'ore/copper', peat, far, distant} or undefined: the household's digging ground, searched
 //   from its house in the game year named, for each good the nearest tile it may dig within DIG.reach walking steps (-1 with none). Searched
 //   when the want opens and kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f: Farmstead): DigAt {
@@ -248,6 +251,32 @@ function nearestDig(
   }
   if (best) best.loads = loads;
   return best;
+}
+// ---- clay from a day's walk away (VB-2233): for the few loads of a lasting thing (a bloomery's), never for pots, which a household with
+// no clay in reach orders of a neighbour who has it ----
+// What wants such clay, registered at load by its module: each (st, hh) => the loads it takes, or 0
+const DISTANT: ((st: State, hh: Household) => number)[] = [];
+function distantClay(fn: (st: State, hh: Household) => number) {
+  Rules.atLoad();
+  DISTANT.push(fn);
+}
+// The loads of clay household hh keeps for them, having none in its digging ground as last searched
+const clayKept = (st: State, hh: Household) =>
+  hh.digAt && hh.digAt.clay < 0 ? DISTANT.reduce((n, fn) => n + fn(st, hh), 0) : 0;
+// The nearest clay within DIG.distant walking steps household hh may dig, or -1; searched once a digging ground (household.digAt distant)
+function distantTile(st: State, hh: Household, f: Farmstead) {
+  const at = hh.digAt!;
+  if (at.distant === undefined || (at.distant >= 0 && !diggable(st, hh, f, at.distant, 'clay'))) {
+    at.distant = -1;
+    const { dist } = bfs(st.w, f.house, DIG.distant, walkable(st.w));
+    VB.count.digGround += dist.size;
+    for (const t of dist.keys())
+      if (diggable(st, hh, f, t, 'clay')) {
+        at.distant = t;
+        break;
+      }
+  }
+  return at.distant;
 }
 // The tile the household would dig next, and its good, or null: the good it holds fewer loads of among those it wants and has in reach.
 function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: Good } | null {
@@ -368,6 +397,10 @@ const KIND = {
     const at = digSite(st, hh, f);
     if (at && Stores.freeOf(st, hh, 'wood') >= cost(st, at.tile).wood)
       post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good, hours: cost(st, at.tile).hours });
+    if (Stores.heldOf(hh, 'clay') < clayKept(st, hh)) {
+      const t = distantTile(st, hh, f);
+      if (t >= 0) post(`dig:h${hh.id}:${t}`, t, { farm: f, good: 'clay', hours: DIG.hours });
+    }
   },
 };
 // the trips that make their good at the work go on from the world (VB-1749: sim/methods trip)
@@ -394,6 +427,8 @@ jobs('sim/dig', { dig: KIND }, { dig: [500, ['farmAfterPlans', 150]] });
 export {
   inReach,
   clayHours,
+  distantClay,
+  clayKept,
   found,
   DIG,
   MINE,
