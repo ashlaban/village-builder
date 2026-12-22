@@ -86,6 +86,19 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     await page.waitForFunction(
       () => document.querySelector('.u2-anch.market .u2-abody').getBoundingClientRect().top >= 76,
     );
+    const whole = async (what) => {
+      await page.waitForFunction(
+        () =>
+          window.__mkt('ui.sell.fit === 0') &&
+          !document.querySelector('.u2-anch.market .u2-abody').getAnimations().length,
+      );
+      const b = await panel.boundingBox(),
+        foot = await run('u2.ahead.getBoundingClientRect().top');
+      assert(
+        b.y >= 76 && b.y + b.height <= foot,
+        `${what}: between the top bar and the plan: ${JSON.stringify(b)}, ${foot}`,
+      );
+    };
     await page.waitForTimeout(400); // the taps that soon after are not the panel's
     const box = await panel.boundingBox();
     assert(
@@ -105,6 +118,7 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     if (M.wants.length > seen.length) {
       await panel.locator('[data-hud="mktmore"]').tap();
       await page.waitForTimeout(100);
+      await whole('the goods after the first');
       seen.push(...(await rows()));
     }
     assert.deepStrictEqual(
@@ -121,9 +135,11 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       M.wants.find((x) => x.good === 'cookpot').buyers.length,
       'its buyers',
     );
+    await whole('a good unfolded');
     await shot('buyers');
     await panel.locator('.u2-fact[data-k="spare"]').tap();
     await panel.getByText('To spare').first().waitFor();
+    await whole('what they have to spare');
     await shot('spare');
     await panel.locator('.u2-fact[data-k="mfarms"]').tap();
     await shot('farms');
