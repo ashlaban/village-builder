@@ -53,6 +53,7 @@ const U2_LENSES = [
   { k: 'wildfood', name: 'Wild food', icon: 'wildfood' },
   { k: 'walks', name: 'Walks', icon: 'walks', under: 'wear' },
   { k: 'freshwater', name: 'Water', icon: 'freshwater' },
+  { k: 'wanted', name: 'Wanted', icon: 'land', svg: () => goodIcon(wantIcon()) },
   // how the land was made (page/biomemap, page/edmaps; the editor's first, Kim 16 Dec 2026; the game's too, Kim 17 Dec)
   { k: 'biomemap', name: 'Biomes', icon: 'land' },
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
@@ -75,6 +76,7 @@ const U2_LENS_GROUPS = [
   { k: 'about', name: 'Getting about', icon: () => ICON.walks, lenses: ['reach', 'wear'] },
   { k: 'grow', name: 'Growing', icon: () => goodIcon('grain'), lenses: ['edsoil', 'edwarmth', 'yields', 'grazing'] },
   { k: 'gather', name: 'Gathering', icon: () => goodIcon('gathered'), lenses: ['woodland', 'wildfood', 'ground'] },
+  { k: 'trade', name: 'Trade', icon: () => actIcon('purse'), lenses: ['wanted'] },
   {
     k: 'weather',
     name: 'Weather',
@@ -89,7 +91,7 @@ const U2_LENS_GROUPS = [
   },
 ];
 // the lenses the archipelago editor leaves out: each reads a run (House sites reads the editor's run, or the bare world: Kim, 20 Dec 2026)
-const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'wear', 'walks']);
+const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'wear', 'walks', 'wanted']);
 // whether lens l is offered in the editor (editing) or in the game
 const u2LensFor = (l, editing) => !editing || !ED_LENS_OFF.has(l.k);
 // The lenses offered where the map is now: the editor's, or the game's.
@@ -122,7 +124,7 @@ function renderModes() {
     sub = u2SubNow(mode),
     lens = overlayOn ? overlayOn.id : '',
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
-    key = `${mode}|${sub}|${lens}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2LensGroup}|${u2Editing}`;
+    key = `${mode}|${sub}|${lens}|${wantIcon()}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2LensGroup}|${u2Editing}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
   renderKey();
   if (!needsDraw('modes', key)) return;

@@ -76,9 +76,9 @@ assert.ok(
   'one journey to her new home',
 );
 assert.strictEqual(a.journey, 'walk', 'at 15:00 she sets out at once');
-assert.ok(Math.abs(j.food - days) < 1e-9, `provisions for ${days} days: ${j.food}`);
+assert.ok(Math.abs(j.food - days - TRAVEL.spare) < 1e-9, `provisions for ${days} days and the spare: ${j.food}`);
 assert.ok(
-  Math.abs(grain0 - Stores.grainOf(left) - days / st.ECON.uncooked) < 1e-9,
+  Math.abs(grain0 - Stores.grainOf(left) - (days + TRAVEL.spare) / st.ECON.uncooked) < 1e-9,
   'taken from the household she leaves',
 );
 assert.ok(
@@ -263,8 +263,9 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   assert.ok(g0 - Stores.grainOf(giv) >= 25 - 1e-9, 'the grain left the giver at the start');
   assert.strictEqual(Stores.grainOf(rec), r0, 'the receiver has not got it yet');
   assert.ok(
-    Math.abs(j.food - 2 * Math.ceil(VB['sim/villagehours'].hoursBetween(s, 1, 0) / TRAVEL.dayWalk)) < 1e-9,
-    'provisions for there and back',
+    Math.abs(j.food - TRAVEL.spare - 2 * Math.ceil(VB['sim/villagehours'].hoursBetween(s, 1, 0) / TRAVEL.dayWalk)) <
+      1e-9,
+    'provisions for there and back, and the spare',
   );
   assert.strictEqual(s.pawns[id].household, giv.id, "the carrier stays his household's");
   let arrived = false;
@@ -305,7 +306,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   const need = VB['sim/ages'].rationOf(s, s.pawns[id]);
   VB['sim/journeys'].feedAway(s);
   const ate = 25 - j.gift.n;
-  assert.ok(Math.abs(ate - need * s.ECON.uncooked) < 1e-9, `a day's ration eaten from the gift, uncooked (${ate})`);
+  assert.ok(Math.abs(ate - need / s.ECON.uncooked) < 1e-9, `a day's ration eaten from the gift, uncooked (${ate})`);
   assert.ok(Math.abs(j.gift.parts.barley - j.gift.n) < 1e-9, 'its crops in their mix');
   const log = s.pawns[id].hungerLog;
   assert.strictEqual(log[log.length - 1], 0, 'and the carrier is fed');
@@ -314,6 +315,19 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     'the giver is told',
   );
   assert.deepStrictEqual(checkState(s), [], 'invariants after a meal from the load');
+  // a load too small for the day's meal: all of it is eaten, and feeds ECON.uncooked of its weight
+  j.gift.n = j.gift.parts.barley = need / 2;
+  VB['sim/journeys'].feedAway(s);
+  assert.ok(j.gift.n < 1e-9, 'the small load is eaten up');
+  assert.ok(
+    Math.abs(log[log.length - 1] - (1 - s.ECON.uncooked / 2)) < 1e-9,
+    `and the carrier goes short of the rest (${log[log.length - 1]})`,
+  );
+  // a load that is not grain is no meal
+  Object.assign(j.gift, { n: 3, parts: {}, good: 'salt' });
+  VB['sim/journeys'].feedAway(s);
+  assert.strictEqual(j.gift.n, 3, 'salt carried is not eaten');
+  assert.strictEqual(log[log.length - 1], 1, 'and the carrier goes hungry');
 }
 // ---- repayments fetched from a far farm (playtest 21 Dec 2026): fed at home for each trip there and back, given a drink at each house,
 // and once worn below FETCH.rest he stays home and what is left lies for his household's hands; before, such a fetcher walked on hungry
@@ -338,7 +352,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   for (let d = 0; d < 64; d++) {
     Sim.advance(s, DAY / 4);
     const k = s.away.find((x) => x.pawn === id);
-    if (k && k.food > was + 1e-9 && k.food >= trip - 1e-9) fedAgain = true;
+    if (k && k.food > was + 1e-9 && k.food >= trip + TRAVEL.spare - 1e-9) fedAgain = true;
     if (k) was = k.food;
     low = Math.min(low, s.pawns[id].health);
   }
@@ -517,8 +531,14 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     'at 6:00 of his winter day he sets out for the green of B',
   );
   assert.ok(!s.visits.some((e) => e.pawn === man), 'the plan is taken from the queue');
-  assert.ok(Math.abs(j.food - days) < 1e-9 && days === 5, `a ration a day away, ${days} days: ${j.food}`);
-  assert.ok(Math.abs(g0 - Stores.grainOf(A) - days / s.ECON.uncooked) < 1e-6, "from his household's grain");
+  assert.ok(
+    Math.abs(j.food - days - TRAVEL.spare) < 1e-9 && days === 5,
+    `a ration a day away, ${days} days, and the spare: ${j.food}`,
+  );
+  assert.ok(
+    Math.abs(g0 - Stores.grainOf(A) - (days + TRAVEL.spare) / s.ECON.uncooked) < 1e-6,
+    "from his household's grain",
+  );
   assert.strictEqual(a.journey, 'walk', 'he walks');
   let onRoad = null,
     guest = 0,

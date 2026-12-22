@@ -86,10 +86,11 @@ const paid = (price) => {
   Stores.put(s.st, s.asker, Stores.grainGood('barley'), 5000, 'harvest');
   const had = Stores.grainOf(s.asker);
   Asks.fetchOrders(s.st, s.asker);
-  return had - Stores.grainOf(s.asker);
+  const pack = s.st.away.find((j) => j.why === 'fetch').food / s.st.ECON.uncooked; // the fetcher's food, no part of the price
+  return had - Stores.grainOf(s.asker) - pack;
 };
 const [cheap, dear] = [paid(1), paid(3)];
-assert(cheap > 0 && dear > 2 * cheap, `the price agreed is paid at the door (${cheap}, ${dear})`);
+assert(cheap > 0 && Math.abs(dear - 3 * cheap) < 1e-6, `the price agreed is paid at the door (${cheap}, ${dear})`);
 // a pot left behind by a tired fetcher at a maker's house whose household is no more: a village's store holds grain alone, so it lies there
 const gone = setting(1, 2, spring);
 Asks.fetchOrders(gone.st, gone.asker);
