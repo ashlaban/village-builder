@@ -452,12 +452,19 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       `a forge with room: no second smithy wanted (${I.smithyWantedNow(st, b)})`,
     );
     SMITHY.full = -1;
+    for (const id of b.members) st.pawns[id].skills = { smithing: { level: 1, at: st.t } }; // the best smith of the forge's clients
     st.t += Sim.DAY;
     check(
       /full/.test(I.smithyWantedNow(st, b) || ''),
       `the forge full: a second smithy wanted (${I.smithyWantedNow(st, b)})`,
     );
+    for (const o of hs)
+      if (o !== b && o.farmstead !== null && I.forgeOf(st, o) === fa)
+        for (const id of o.members) st.pawns[id].skills = { smithing: { level: 0.5, at: st.t } };
+    for (const id of b.members) st.pawns[id].skills = { smithing: { level: 0.1, at: st.t } };
+    check(!I.smithyWantedNow(st, b), 'a better smith among its fellow clients: not this head');
     SMITHY.full = full;
+    for (const o of hs) for (const id of o.members) delete st.pawns[id].skills;
     // chosen by value (VB-2220): a second forge within reach whose smith is a master wins over a novice's, the walk alike or not
     const d = hs.find((x) => x !== a && x !== b && far(b, x) <= SMITHY.reach && x.members.length);
     check(d !== undefined, 'a second farm within reach to check');

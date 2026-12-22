@@ -286,10 +286,10 @@ function wantSmithy(fn: (st: State, hh: Household, f: Farmstead) => boolean) {
   Rules.atLoad();
   WANTS.push(fn);
 }
-// Whether household hh's smith is the one its neighbours would go to: of the households within SMITHY.reach steps of farm f with no forge
-// in reach and none under way, its best hand at smithing is the most skilled (the lowest id of equals), so that one head, not each,
-// keeps a bloom for an anvil where no forge stands.
-function firstSmith(st: State, hh: Household, f: Farmstead) {
+// Whether household hh's smith is the one its neighbours would go to: of the households within SMITHY.reach steps of farm f that go to
+// the same forge g (or to none) and have no smithy under way, its best hand at smithing is the most skilled (the lowest id of equals), so
+// that one head, not each, keeps a bloom for an anvil.
+function firstSmith(st: State, hh: Household, f: Farmstead, g: Farmstead | null) {
   const skill = (o: Household) => {
     const id = smithOf(st, o);
     return id === null ? -1 : Workmanship.skillFor(st, id, 'smithing');
@@ -299,7 +299,7 @@ function firstSmith(st: State, hh: Household, f: Farmstead) {
   for (const id of st.liveHouseholds || []) {
     const o = st.households[id];
     if (o === hh || o.dissolved || o.farmstead === null || o.holder === null) continue;
-    if (hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house) > SMITHY.reach || forgeOf(st, o)) continue;
+    if (hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house) > SMITHY.reach || forgeOf(st, o) !== g) continue;
     if (Projects.underWay(st, o.id, 'smithy')) return false;
     const s = skill(o);
     if (s > mine + 1e-9 || (Math.abs(s - mine) <= 1e-9 && o.id < hh.id)) return false;
@@ -314,15 +314,17 @@ function smithyWantedNow(st: State, hh: Household): string | null {
   const f = st.farmsteads[hh.farmstead];
   if (f.household !== hh.id || Records.standing(st, f, 'smithy') || Projects.underWay(st, hh.id, 'smithy')) return null;
   let why: string | null = null;
+  const g = forgeOf(st, hh);
   if (ironPays(st, hh)) {
-    const g = forgeOf(st, hh);
-    if (!g) why = firstSmith(st, hh, f) ? 'no forge within reach' : null;
+    if (!g) why = 'no forge within reach';
     else if (forgeHours(st, g) > SMITHY.full) why = `the smith at ${g.name} is full`;
     else if (mendingsOf(st, hh) * forgeCost(st, f, g, walkHours(st, f, g)) > ownYear())
       why = `the smith at ${g.name} is too dear`;
   }
   if (!why && WANTS.some((fn) => fn(st, hh, f))) why = 'others want what a smith makes';
-  return why;
+  // one head of the neighbours that go to the same forge (or to none), not each (22 Dec 2026: every household with no forge kept a
+  // bloom for an anvil, and their tools fell)
+  return why && firstSmith(st, hh, f, g) ? why : null;
 }
 // @state household.smithyWant: why its head wants a smithy (smithyWantedNow), as reckoned at its planning day's review (stage 41), or
 //   absent for none; written only here
