@@ -25,8 +25,9 @@ import { inReach, clayHours } from './dig.ts';
 // @tunable POTS: pots (VB-366; Proposed, slice 6's plan of 11 Nov, for the tuning run). load: pots a firing gives, from a load of clay and
 // one of wood; hours: a firing's work by one hand; want: pots a household fires up to; per: rations of grain in store a pot covers;
 // save: the part of the store's yearly loss a covering pot saves; breakage: the share of pots that break a year; urgency: a side craft's;
+// bare: the urgency of a firing, and of the clay for it, while the household has no pot to cook in (as its only bowls', CROCKERY.urgency.wood);
 // wood: the hours a firing's unit of firewood took to fell and cut (a third of sim/wood's WOOD_HOURS), as the head reckons a pot's cost.
-const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5, wood: 0.5 };
+const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, urgency: 0.5, bare: 2, wood: 0.5 };
 // @tunable COOKPOT: the cooking pot (VB-2216; design.md, The cooking pot, A pot's grade and worth: Decided, Kim 21 Dec; the numbers
 //   Proposed). life: a clay pot's mean life in use, game hours (a game year); shape: the gamma's shape its life is drawn from (3: breaking
 //   at a fairly regular age, not memoryless); grades: its life by workmanship grade, shoddy to masterwork (wider than the common row:
@@ -276,6 +277,8 @@ Targets.made({
   hours: (st: State, hh: Household) => pieceHours(st, hh, 1),
   waits: COOKPOT.spare,
 });
+// A firing's urgency for the job's household: the first pot is no side craft (VB-2227)
+const fireUrgency = (st: State, j: Job) => (improvised(st, st.households[j.farm.household]) ? POTS.bare : POTS.urgency);
 const KINDS: Record<string, JobKind> = {
   fire: kind({
     words: {
@@ -304,7 +307,7 @@ const KINDS: Record<string, JobKind> = {
       },
     },
     value: {
-      urgency: () => POTS.urgency,
+      urgency: fireUrgency,
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by?: number) => {
@@ -341,6 +344,7 @@ export {
   pace,
   liftOf,
   cookpotsWanted,
+  fireUrgency,
   potsMade,
   KINDS,
   saved,
