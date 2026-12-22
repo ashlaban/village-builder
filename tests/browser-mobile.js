@@ -15,7 +15,9 @@ const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__mobile = { get st() { return st; }, get speed() { return speed; }, ' +
     'get cam() { return { ...cam }; }, ' +
-    'play: (id) => playAs(id), village() { app.ticker.maxFPS = 12; stopIntro(); const i = st.villages[0].center; cam.x = w.hx[i]; cam.y = w.hy[i]; cam.z = zt = 0.8; vel.x = vel.y = 0; } };',
+    'play: (id) => playAs(id), later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
+    'faceNow: () => faceOf(st.player.pawn) === document.querySelector("#u2Face img").src, ' +
+    'village() { app.ticker.maxFPS = 12; stopIntro(); const i = st.villages[0].center; cam.x = w.hx[i]; cam.y = w.hy[i]; cam.z = zt = 0.8; vel.x = vel.y = 0; } };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__mobile'), 'page hook exists');
@@ -194,6 +196,24 @@ assert(html.includes('window.__mobile'), 'page hook exists');
         await page.click(btn);
       }
     }
+    // build mode's settings leave the lens corner on a phone's screen, and the debug corner keeps off the year unfolded
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.click('#u2Mode');
+    await page.click('#u2Modes [data-mode="build"]');
+    await page.waitForSelector('#u2Msets:visible');
+    for (const width of [390, 360]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForTimeout(300);
+      await fits('#u2Bottom');
+      await fits('#u2LensBtn');
+      await targets('#u2Bottom');
+    }
+    await page.click('#u2Cal');
+    assert(!(await page.locator('#u2Dbg').isVisible()), 'the debug corner steps aside for the year');
+    await page.click('#u2Cal');
+    // the portrait's corner is the pawn's picture of today: it takes the winter hood off with the season
+    await page.evaluate(() => window.__mobile.later(31));
+    await page.waitForFunction(() => window.__mobile.faceNow(), null, { timeout: 10000 });
     await page.setViewportSize({ width: 390, height: 844 });
     assert.deepStrictEqual(errors, [], 'no console or page errors');
     console.log(
