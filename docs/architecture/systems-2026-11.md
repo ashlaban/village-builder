@@ -82,7 +82,7 @@ text and the code disagree, the code is right.
   its reach lists if passability changed. `src/sim/villagehours.ts` maintains the symmetric travel-time table `st.villageHours` (VB-286)
   through the route search, and the winter table `st.winterHours` over a normal winter's ground (VB-808), and supplies the
   village-to-village distance queries (the winter table while ice bears in the asking village's band). `src/sim/paths.ts` counts and fades worn paths
-  (`w.wear`, `w.worn`) and wears in generated villages; `src/draw/paths.ts` draws them into the map chunks. `src/sim/trails.ts` holds the
+  (`w.wear`, `w.worn`) and wears in generated villages; `src/draw/roads.ts` makes a road network of them, which `src/draw/paths.ts` paints into the map chunks. `src/sim/trails.ts` holds the
   verb `blaze` (VB-447): a trail is its blazer's project plan, a job a wooded tile on the route `trailStep` makes, worked by the blazer's
   household; a tile blazed is set to a path's count through `sim/paths` (`blazeTile`), and nothing else of it is kept.
 - `Sim.seed(w, seed, scenario)` (`src/sim/scenarios.ts`) makes the state `st`; `Sim.advance(st, hours)` (`src/sim/clock.ts`) runs it, by whole 6-minute steps only: any other number of hours is refused with an error (VB-244); the page keeps the part of a step and draws the pawns between steps.
