@@ -10,6 +10,7 @@ import * as Norms from './norms.ts';
 import * as Targets from './targets.ts';
 import { agreed, openOf } from './asks.ts';
 import { payable } from './credit.ts';
+import { needValue } from './deal.ts';
 import { FAIR, spare } from './fair.ts';
 import { district, whenHeld } from './gathering.ts';
 import { walkHours } from './journeys.ts';
@@ -33,6 +34,17 @@ export interface MarketSpare {
   n: number;
   price: number;
   lack: number;
+}
+/** What a household wants of a good, anywhere on the map: n whole pieces (ordered, else lacked), how badly (level: 0 goes without, 1
+ *  running low, 2 would like it), and who makes it: the household it is ordered of, null where none has room; own: not ordered, since
+ *  the household makes its own. */
+export interface VillageWant {
+  household: number;
+  village: number;
+  n: number;
+  level: 0 | 1 | 2;
+  maker: number | null;
+  own: boolean;
 }
 VB.counter('marketFarm', "A farm's goods read for the market round a gathering, a panel's view (sim/market, VB-2224)");
 const TOLERANCE = 1e-9;
@@ -81,6 +93,49 @@ function marketRound(st: State, hh: Household, host: number) {
   spares.sort((a, b) => b.n * b.price - a.n * a.price);
   return { villages, farms: farms.length, pay: farms.reduce((s, x) => s + payable(st, x.h), 0), wants, spares };
 }
+// How badly household hh wants a good (Kim, 22 Dec 2026: the alerts' three levels): 0 it goes without, 1 it is running low, 2 it would
+// like it, having something else that does its work (another food, a wooden bowl: sim/targets `wish`)
+function wantLevel(st: State, hh: Household, good: string): 0 | 1 | 2 {
+  const M = Targets.MADE.get(good);
+  if (Goods.goodOf(good).rations > 0 || M.wish?.(st, hh)) return 2;
+  return M.held(st, hh) > TOLERANCE ? 1 : 0;
+}
+// Whether household hh would buy a piece of a good it would like ("only if they would actually buy", Kim, 22 Dec 2026): it is worth more
+// to it than its price, and it has the grain to pay
+function wouldBuy(st: State, hh: Household, good: string) {
+  const price = Norms.norm('worth', good);
+  return payable(st, hh) >= price && needValue(st, hh, good, 1) > price + TOLERANCE;
+}
+VB.counter(
+  'wantRead',
+  "A farm's want of one good read for the map of wants, a view of the page's (sim/market, VB-2224)",
+);
+// Who wants a good on the whole map, a household each. A good ordered is wanted whatever its buyer can pay, so that a maker's orders
+// count the same here as on its farm.
+function villageWants(st: State, good: string) {
+  const out: VillageWant[] = [],
+    q = Goods.goodOf(good).quantum,
+    asks = new Map(openOf(st, good).map((a) => [a.household, a]));
+  if (!Targets.isMade(good)) return out;
+  for (const f of st.farmsteads) {
+    const hh = f.household === null ? null : st.households[f.household];
+    if (!hh || hh.dissolved || hh.holder === null) continue;
+    VB.count.wantRead++;
+    const ask = asks.get(hh.id),
+      n = ask ? ask.n / q : finite(lackOf(st, hh, good));
+    if (n <= TOLERANCE) continue;
+    const level = wantLevel(st, hh, good);
+    if (!ask && level === 2 && !wouldBuy(st, hh, good)) continue;
+    out.push({ household: hh.id, village: f.village, n, level, maker: ask ? ask.maker : null, own: !ask });
+  }
+  return out;
+}
+// The goods of the fair anyone on the map wants, in the fair's order, foods last
+function wantedGoods(st: State) {
+  const goods = FAIR.goods.filter((good) => Targets.isMade(good) && villageWants(st, good).length > 0),
+    food = (good: string) => Goods.goodOf(good).rations > 0;
+  return [...goods.filter((g) => !food(g)), ...goods.filter(food)];
+}
 // The hours household hh walks to the gathering at village `host`, one way: from its house to its own village's green, else between the
 // villages over the winter's ground, as its going is planned (sim/gathering). Infinity where no way leads there.
 function marketWalk(st: State, hh: Household, host: number) {
@@ -98,5 +153,5 @@ function marketWhen(st: State, host: number) {
   return { start: next[0], end: next[1] };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['marketRound', 'marketWhen', 'marketWalk'] as const;
-export { X_PAGE as PAGE, marketRound, marketWhen, marketWalk };
+const X_PAGE = ['marketRound', 'marketWhen', 'marketWalk', 'villageWants', 'wantedGoods'] as const;
+export { X_PAGE as PAGE, marketRound, marketWhen, marketWalk, villageWants, wantedGoods };

@@ -1,7 +1,7 @@
 // @suite integration
 // VB-2224: the market round a gathering (sim/market; Kim, 22 Dec 2026). On a tiny world of two villages that meet at the first's green:
 // the orders of a good by whom they are made of, at the price agreed; what is lacked and not ordered; what lies to spare beyond each
-// farm's need; the asking household's own goods and a village of another gathering left out; the days of the next gathering. Read only.
+// farm's need; the asking household's own goods and a village of another gathering left out; the days of the next gathering; the map of wants. Read only.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -62,6 +62,47 @@ assert.strictEqual(spare(), 0, 'none beyond need');
 for (let i = P.potsHeld(st, c); i < 4; i++) Stores.put(st, c, 'cookpot', 1, { kind: 'plot' });
 for (let i = 0; i < 5; i++) Stores.put(st, me, 'cookpot', 1, { kind: 'plot' });
 assert.strictEqual(spare(), 2, 'what c holds beyond its need');
+// ---- the map of wants: every household's want of a good, how badly, and who makes it (Kim, 22 Dec 2026: the three levels) ----
+const wants = () => Sim.villageWants(st, 'cookpot'),
+  of = (hh, good = 'cookpot') => Sim.villageWants(st, good).find((x) => x.household === hh.id);
+{
+  const seen = wants();
+  assert.deepStrictEqual(
+    [of(a).maker, of(a).own, of(a).village, of(b).maker, of(b).own],
+    [me.id, false, 0, null, false],
+    'ordered of a maker, and of nobody yet',
+  );
+  assert(!of(c), 'one that holds its need wants none');
+  assert.strictEqual(of(far).maker, me.id, 'a farm of another gathering is on the map too');
+  st.asks.open.cookpot = st.asks.open.cookpot.filter((x) => x.household !== far.id);
+  assert.deepStrictEqual(
+    [of(far).maker, of(far).own],
+    [null, true],
+    'what it lacks and has not ordered it makes itself',
+  );
+  assert.strictEqual(of(far).level, 1, 'one pot in use and no spare: running low');
+  far.cookpot = null; // a test's write: its only pot broken
+  assert.strictEqual(of(far).level, 0, 'no pot at all: goes without');
+  assert(Sim.wantedGoods(st).includes('cookpot'), 'a good wanted');
+  assert.strictEqual(seen.length, new Set(seen.map((x) => x.household)).size, 'a household once');
+}
+// a clay set is a wish while there is wood to eat from, shown only where the household would buy it: it can pay the price
+{
+  const C = VB['sim/crockery'],
+    grain = far.grain;
+  far.grain = { ...grain };
+  C.inUse(st, far);
+  far.crockery.clay = null;
+  far.claysets = undefined;
+  assert.strictEqual(C.eatsFrom(st, far), 'wood', 'it eats from wood');
+  Stores.put(st, far, Stores.grainGood('barley'), 500, 'harvest');
+  assert.strictEqual(of(far, 'crockery/clay').level, 2, 'it would like one, and would buy it');
+  far.grain = {};
+  assert(!of(far, 'crockery/clay'), 'one that cannot pay is not shown');
+  far.crockery.wood = null;
+  assert.strictEqual(of(far, 'crockery/clay').level, 0, 'nothing to eat from: goes without, whatever it can pay');
+  far.grain = grain;
+}
 // the walk there: from one's own house to one's own green, or between the villages
 assert(Sim.marketWalk(st, me, 0) < 1, 'its own green is near');
 assert(Sim.marketWalk(st, c, 0) > Sim.marketWalk(st, me, 0), 'further from the next village');

@@ -18,6 +18,7 @@ function anchorTarget(pin, i, f) {
   if (pin && pin.mark.startsWith('occ')) return { kind: 'occ', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // a gathering's mark (page/ui2occ)
   if (pin && pin.mark.startsWith('mkt'))
     return { kind: 'market', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // page/ui2market
+  if (pin && pin.mark.startsWith('want')) return { kind: 'want', tile: pin.tile, over: pin.mark }; // page/ui2want
   if (pin) return null; // another mark: its tile's callout, as before
   // the farmstead's hex: its place panel and act ring (page/ui2land placeView), with the farm's chips (Kim, 2 Dec: one panel, not two)
   if (i === f.house) return null;
@@ -35,6 +36,7 @@ function anchorTap(pin, i, f) {
     ui.ainfo = 'want'; // its first tab open
     ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
   }
+  if (ui.panel && ui.panel.kind === 'want') ui.sell.fit = performance.now();
   ui.at = -1; // one thing open on the map at a time
   ui.swap = null;
   ui.band = null;
@@ -91,7 +93,9 @@ function anchorMark(hh, f) {
               ? anchorCrop(f, P.id)
               : P.kind === 'market'
                 ? anchorMarket(P.id)
-                : anchorGreen(st.villages[P.id]);
+                : P.kind === 'want'
+                  ? anchorWant(P.over)
+                  : anchorGreen(st.villages[P.id]);
   if (!body) {
     ui.panel = null;
     return null;

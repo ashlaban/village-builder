@@ -65,6 +65,8 @@ const U2_PANEL_Z = 1; // the zoom at which an anchored panel shows at its own si
 const U2_PIN_Z = 1.3,
   U2_PIN_HEX = 24,
   U2_MARKET_MIN = 0.85; // the least scale of a gathering's mark and market
+// the panels, and the gathering's mark, that keep that least scale
+const u2Steady = (el) => el.classList.contains('market') || el.classList.contains('want');
 function u2Marks(list) {
   const seen = new Set();
   for (const m of list) {
@@ -116,7 +118,7 @@ function u2Place() {
     // a tile's ring of acts has a fixed size on the landscape (Kim): scaled with the map about the tile's centre
     const ring = a.el.classList.contains('u2-ring')
       ? ` scale(${(cam.z / U2_PANEL_Z).toFixed(3)})`
-      : a.el.classList.contains('market')
+      : u2Steady(a.el)
         ? far
         : a.el.classList.contains('u2-round') || a.el.classList.contains('u2-ylab')
           ? pin // a pin (or a yield label, page/yields), scaled with the map about its centre
@@ -151,7 +153,7 @@ function u2Place() {
     // a set size in the world (Kim, 29-30 Nov): its size at the zoom of U2_PANEL_Z, smaller as the map is zoomed out and larger as it is
     // zoomed in, without a cap; scaled about the point at its anchor
     // a tile's panel a little smaller where a mouse points (Kim, 15 Dec: too large on the desktop)
-    const s = a.el.classList.contains('market')
+    const s = u2Steady(a.el)
       ? Math.max(U2_MARKET_MIN, cam.z / U2_PANEL_Z)
       : (cam.z / U2_PANEL_Z) * (a.el.classList.contains('place') && U2_FINE.matches ? U2_PLACE_FINE : 1);
     a.el.style.transformOrigin = '0 0';
@@ -195,6 +197,7 @@ function u2Init() {
     <div class="u2-sitebar" id="u2SiteCard" aria-live="polite" hidden></div>
     <section class="u2-sheet u2-card" id="u2Sheet" aria-live="polite" hidden></section>
     <div class="u2-dock" id="u2Dock" hidden>
+      <div class="u2-wantgoods" id="u2Wantgoods" role="group" aria-label="The good shown" hidden></div>
       <div class="u2-pcard u2-card" id="u2Pcard" aria-live="polite" hidden></div>
       <div class="u2-days" id="u2Days" role="group" aria-label="The days ahead by the hour" hidden></div>
       <div class="u2-ahead" id="u2Ahead" role="group" aria-label="The days ahead: the plan's tasks against their deadlines" hidden></div>

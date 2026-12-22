@@ -68,7 +68,13 @@ function renderKey() {
     top = L ? u2LensTop(L.k) : null,
     views = top ? u2LensViews(top) : [],
     body = o.keyEl.innerHTML;
-  if (!needsDraw('lenskey', `${o.id}|${body.length}|${body.slice(-200)}|${u2Editing}`)) return;
+  if (
+    !needsDraw(
+      'lenskey',
+      `${o.id}|${icon.length}|${o.id === 'wanted' ? wantIcon() : ''}|${body.length}|${body.slice(-200)}|${u2Editing}`,
+    )
+  )
+    return;
   const sw = keySwatches(o.keyEl);
   u2.keybtn.innerHTML = `<b>${icon}</b>${sw.join('')}${sw.length ? '' : keyRamp(o.keyEl)}`;
   u2.keybtn.setAttribute('aria-label', `The key: ${o.name}`);
