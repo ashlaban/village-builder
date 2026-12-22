@@ -51,6 +51,7 @@ const WANT = {
   'whetstone/sandstone': 1,
   grindstone: 8,
   memorial: 10,
+  'crockery/clay': 12, // a set of clay crockery (VB-2226; Proposed)
   cookpot: 3, // a clay cooking pot (VB-2216; Proposed)
   timber: 1.5, // a back load, sold at home or where felled (Kim, 11 Dec 2026)
   wood: 2.25, // firewood, likewise

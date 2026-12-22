@@ -353,6 +353,17 @@ const QUANTITIES = [
     none: 'no spare: once the pot in use breaks the household cooks improvised (sim/pottery, VB-2216)',
   },
   {
+    id: 'crockery',
+    of: 'household',
+    name: 'spare clay crockery',
+    unit: 'sets, by grade',
+    fields: ['household.claysets'],
+    good: 'crockery/clay',
+    holder: 'household',
+    kinds: ['fireware', 'breakware', 'fair'],
+    none: 'no spare: once the clay set in use breaks the household eats from wood, with no variety (sim/crockery, VB-2226)',
+  },
+  {
     id: 'cloth',
     of: 'household',
     name: 'cloth',

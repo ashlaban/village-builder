@@ -198,6 +198,19 @@ for (const seed of EXT ? [7, 42] : [10, 15]) {
     site >= 0 && RIVER.site[steps] > 0 && Math.abs(withRiver - without - RIVER.site[steps]) < 1e-9,
     `seed ${seed}: site ${site}, ${steps} steps from a river, gains ${withRiver - without}`,
   );
+  // a mouth and a lake's outlet pass through the middle of their hex side and leave some of it on both hands (Kim, 22 Dec 2026)
+  for (let i = 0; i < w.N; i++) {
+    if (!w.river[i] || !w.water[w.riverTo[i]]) continue;
+    const to = w.riverTo[i],
+      side = [(w.hx[i] + w.hx[to]) / 2, (w.hy[i] + w.hy[to]) / 2];
+    for (const line of Dr.lines(w, i)) {
+      const p = line.findLast((q) => q[3] === 1);
+      check(
+        Math.hypot(p[0] - side[0], p[1] - side[1]) < 0.01 && p[2] < 0.8 * w.R,
+        `seed ${seed}: the mouth of river tile ${i} is ${p[2]} wide at ${p[0]}, ${p[1]}, off its hex side`,
+      );
+    }
+  }
   // decorations: an item in the middle of a river line goes, one well away from any river stays
   const t = sources[0],
     b = Dr.lines(w, t)[0][5],
