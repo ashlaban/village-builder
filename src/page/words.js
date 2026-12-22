@@ -75,7 +75,7 @@ const part = (v) => {
   return r === 0 ? '0' : `${r < 0 ? '−' : '+'}${Math.abs(r)}`;
 };
 function pawnAt(x, y) {
-  if (!st || cam.z <= 0.28) return -1;
+  if (!st || cam.z < PAWN_Z) return -1;
   let best = -1,
     bd = 1e9;
   for (const a of st.agents) {
