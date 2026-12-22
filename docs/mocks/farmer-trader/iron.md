@@ -94,3 +94,39 @@ Reading. The share with sound tools passes the slice's target of six in ten. The
 at 0.7: many households now sit between half and 0.7 instead of below half, while those near a smith reach whole. Smelting nearly
 doubles, but a third of what is smelted lies in stores: the smelters make more than their neighbours fetch. Two islands raise no
 smithy in ten years: a head needs a bloom to spare beyond its own mending, and on those islands few hold one.
+
+## Step 6 measured: the trading party for iron (21 Dec 2026)
+
+The Decision "Send a trading party" (Kim, 20 Dec 2026): a head whose household wants iron and finds none within a day's walk sends a
+member up to three days' walk to a household that spares some, buys for two years of its wear, and waits ten game weeks from the
+return. Same four islands and ten game years, against step 4 (the smithy).
+
+| | Smithy | With trading parties |
+| --- | --- | --- |
+| Trading parties sent | 0 | 169 (19 to 66 an island) |
+| Households with tools above half | 243 of 384 (63%) | 287 of 377 (76%) |
+| Mean tool condition | 0.62 | 0.64 |
+| Blooms bought into a village | 161 | 244 |
+| Blooms lying in stores at the end | 189 | 151 |
+| People living at the end | 1,713 | 1,683 |
+
+Reading. Parties carry the smelters' surplus to the households beyond a day's walk: three in four households keep sound tools, and
+less iron lies idle. Living falls 1.8%, most on seed 11 (399 to 376); whether the members' days away cost food or this is the run's
+noise (living moved 1,713 to 1,737 between earlier arms) is not yet known.
+
+### The dip in living (21 Dec 2026, Kim chose to check it first)
+
+Eight islands (populous, small map, seeds 1 to 8), ten game years, trading parties off against on (`dip.js`). As first built,
+parties cost lives: on seed 6, 38 parties spent 884 member-days on the road, 20 members died away and 28 people starved. The cause:
+a seller was chosen by steps as the crow flies, so parties were sent to farms across water with no land route, and walked for weeks.
+Fixed: a party goes only where the villages are joined over land within three days' walk (sim/villagehours).
+
+| Seeds 1 to 8 | No parties | Parties as first built | Parties, by land only |
+| --- | --- | --- | --- |
+| Living at the end | 3,327 | 3,292 | 3,336 |
+| Deaths | 734 | 759 | 746 |
+| Starved | 6 | 41 | 11 |
+| Hungry household-days | 625 | 1,029 | 658 |
+| Parties sent | 0 | 181 | 135 |
+| Member-days away on a party | 0 | 1,244 | 289 |
+| Members who died away | 0 | 21 | 1 |
