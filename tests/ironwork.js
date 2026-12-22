@@ -114,8 +114,8 @@ const posted = (K, season) => {
 const Records = VB['sim/facilityrecords'],
   Fac = VB['sim/facilities'],
   B = I.BLOOM,
-  M2 = VB['sim/makings'].makingOf('bloomery');
-const BF = Records.FACILITY.bloomery;
+  M2 = VB['sim/makings'].makingOf('furnace/bloomery');
+const BF = Records.FACILITY['furnace/bloomery'];
 check(
   BF &&
     BF.farm &&
@@ -134,7 +134,7 @@ check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in
 hh.ore.bog = I.oreLoads('bog');
 hh.goods.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
-const bloomery = Records.seedOn(st, f, 'bloomery');
+const bloomery = Records.seedOn(st, f, 'furnace/bloomery');
 Records.seedOn(st, f, 'smithy'); // the farm's own forge: its mending goes to whole (the hearth's patching is checked below)
 check(
   bloomery.owner === null && bloomery.farm === f.id && bloomery.tile === f.house,
@@ -285,8 +285,8 @@ hh.metal.iron = 0;
   const fac = (h) =>
     Records.onFarm(st2, st2.farmsteads[h.farmstead])
       .map((id) => st2.facilities[id])
-      .find((x) => x.kind === 'bloomery');
-  const begun = (h) => VB['sim/projects'].projectsOf(st2, 'household', h.id).some((x) => x.what === 'bloomery');
+      .find((x) => x.kind === 'furnace/bloomery');
+  const begun = (h) => VB['sim/projects'].projectsOf(st2, 'household', h.id).some((x) => x.what === 'furnace/bloomery');
   for (let d = 0; d < 20 && !fac(h2); d++) {
     h2.ore.bog = Math.max(h2.ore.bog || 0, I.oreLoads('bog'));
     h3.tools = 1;
