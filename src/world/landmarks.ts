@@ -5,14 +5,15 @@
 import type { World } from '../types.ts';
 import { COVER } from '../gen/biomes.ts';
 import { growDegrees, tiles, forgetNormal } from './climate.ts';
+import { KIND } from './rivers.ts';
 
 // @state w.landmark: Uint8Array per tile; the landmark standing there, a LANDMARK code (0 none); laid by gen/landmarks and the editor's
 //   Landmark tool (setLandmark), kept by a save
 // @notstock w.landmark: the generated world
 // A landmark's kind, w.landmark's codes: none, a giant oak, an erratic boulder (a stone the ice left), a seal skerry (a bare rock out at
 // sea where the grey seals haul out), a never-freezing spring (ground water welling up warm enough that the ground round it never
-// freezes, in a deep valley).
-const LANDMARK = Object.freeze({ NONE: 0, OAK: 1, BOULDER: 2, SEAL: 3, SPRING: 4 });
+// freezes, in a deep valley), salmon rapids (white water the salmon climb from the sea in summer, to be caught as they gather below it).
+const LANDMARK = Object.freeze({ NONE: 0, OAK: 1, BOULDER: 2, SEAL: 3, SPRING: 4, RAPIDS: 5 });
 // By code: key, the name of the kind, a line on what it is (the tile panel's tooltip), and the names a map gives its landmarks of the kind.
 const LANDMARKS = [
   { key: 'none', name: '', say: '', names: [] as string[] },
@@ -40,6 +41,12 @@ const LANDMARKS = [
     say: 'A spring that never freezes; the ground round it stays green all winter',
     names: ['Heliga källan', 'Olofs källa', 'Trefaldighetskällan', 'Varmkällan', 'Källsprånget', 'Sankta Annas källa'],
   },
+  {
+    key: 'rapids',
+    name: 'Salmon rapids',
+    say: 'White water where the salmon gather in summer on their way up from the sea',
+    names: ['Laxforsen', 'Storforsen', 'Kungsforsen', 'Laxhoppet', 'Klockarforsen', 'Laxströmmen'],
+  },
 ];
 // The name of the landmark on tile i (none: ''): one of its kind's names, picked by the world's seed and the tile, and, where two of a kind
 // on one map would share it, the one first in tile order keeps it and the next takes the following name.
@@ -55,16 +62,17 @@ function nameOf(w: Pick<World, 'landmark' | 'seed'>, i: number) {
 // The kind of landmark on tile i, a LANDMARK code (0 none, and none on a world made without them: a test's constructed world).
 const kindAt = (w: Pick<World, 'landmark'>, i: number) => (w.landmark ? w.landmark[i] : 0);
 // Tile i's landmark set to kind k (LANDMARK.NONE takes it away): false on water, for a giant oak north of the oak line (growing
-// degree-days w.gdd below COVER.oakGdd: Kim, 20 Dec 2026, the generator's rule too), for a seal skerry with no water beside it, or if it
-// already stood there.
+// degree-days w.gdd below COVER.oakGdd: Kim, 20 Dec 2026, the generator's rule too), for a seal skerry with no water beside it, for salmon
+// rapids off a river or on a brook, or if it already stood there.
 function setLandmark(
-  w: Pick<World, 'landmark' | 'water'> & { gdd?: Float32Array; nb?: Int32Array },
+  w: Pick<World, 'landmark' | 'water'> & { gdd?: Float32Array; nb?: Int32Array; river?: Uint16Array },
   i: number,
   k: number,
 ) {
   if (w.water[i] || w.landmark[i] === k) return false;
   if (k === LANDMARK.OAK && w.gdd && w.gdd[i] < COVER.oakGdd) return false;
   if (k === LANDMARK.SEAL && w.nb && !w.nb.slice(i * 6, i * 6 + 6).some((j) => j >= 0 && w.water[j])) return false;
+  if (k === LANDMARK.RAPIDS && w.river && w.river[i] < KIND.brook) return false;
   w.landmark[i] = k;
   relist(w);
   return true;
@@ -89,7 +97,10 @@ function landmarks(w: Pick<World, 'landmark'>) {
 // have a January mean of at least `springJan` °C (w.tJan, and w.gdd from it), so no snow lies there even in the hardest winter
 // (sim/climate CLIMATE.swing and its days' spread), and the growing season is longer (sim/climate, sim/weather read the tile's
 // curve); the spring's own tile is never a field. Sowing stays in its season's window
-// (year-round windows would be new winter rules: Kim's call).
+// (year-round windows would be new winter rules: Kim's call). Salmon rapids (Kim, 22 Dec 2026): while the salmon run (`run`: a season and
+// its first and last day, summer's second week, in the middle of the haymaking, so that the hands at the river are missed in the
+// meadow; history: June to August) a trip to the river within `salmonRing` steps of them brings home `salmon` times as much, and a house
+// with such a bank in reach fishes there first; the rest of the year they are a river like another.
 const BONUS = {
   forage: 1.5,
   forageRing: 1,
@@ -102,6 +113,9 @@ const BONUS = {
   fishRing: 3,
   springJan: 4.5,
   springRing: 1,
+  salmon: 3,
+  salmonRing: 1,
+  run: { season: 1, from: 4, to: 7 },
 };
 // The few landmark tiles kept per w.landmark array, listed again when setLandmark changes one.
 const listed = new WeakMap<Uint8Array, number[]>();
@@ -131,9 +145,15 @@ function near(w: Pick<World, 'landmark' | 'COLS'>, i: number, k: number, r: numb
 // A gathering trip's take on tile i, as a share of an ordinary one: BONUS.forage by a giant oak, else 1.
 const forageBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
   near(w, i, LANDMARK.OAK, BONUS.forageRing) ? BONUS.forage : 1;
-// A fishing trip's catch from water tile i, as a share of an ordinary one: BONUS.fish by a seal skerry, else 1.
-const fishBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
-  near(w, i, LANDMARK.SEAL, BONUS.fishRing) ? BONUS.fish : 1;
+// Whether the salmon run on a day of the year.
+const salmonRun = (c: { season: number; sday: number }) =>
+  c.season === BONUS.run.season && c.sday >= BONUS.run.from && c.sday <= BONUS.run.to;
+// A fishing trip's catch from water tile i, as a share of an ordinary one: BONUS.fish by a seal skerry, BONUS.salmon in the river by
+// salmon rapids while the salmon run (`run`), else 1.
+function fishBonus(w: Pick<World, 'landmark' | 'COLS' | 'river'>, i: number, run: boolean) {
+  if (run && w.river[i] > 0 && near(w, i, LANDMARK.RAPIDS, BONUS.salmonRing)) return BONUS.salmon;
+  return near(w, i, LANDMARK.SEAL, BONUS.fishRing) ? BONUS.fish : 1;
+}
 // A talk's tie on tile i, as a share of an ordinary one: BONUS.talk by a giant oak, else 1.
 const talkBonus = (w: Pick<World, 'landmark' | 'COLS'>, i: number) =>
   near(w, i, LANDMARK.OAK, BONUS.talkRing) ? BONUS.talk : 1;
@@ -177,6 +197,7 @@ function layNormal(w: World, spots: number[]) {
 function effects(w: World, i: number) {
   const x = (n: number) => `×${n}`,
     B = BONUS,
+    run = `Summer ${['I', 'II', 'III'][(B.run.from / 4) | 0]}`, // the game week of it, as the calendar names it
     out: { tile: number; kind: number; name: string; much: string; say: string }[] = [];
   const all: [number, number, string, string, string][] = [
     [LANDMARK.OAK, B.forageRing, 'Foraging', x(B.forage), 'Food gathered on these tiles, against ordinary woods'],
@@ -190,12 +211,15 @@ function effects(w: World, i: number) {
       `An heir on a farm within ${B.stoneReach} steps can carve the memorial stone here: no stone to fetch, and more standing`,
     ],
     [LANDMARK.SEAL, B.fishRing, 'Fishing', x(B.fish), 'The catch in the water here, against ordinary water'],
+    [LANDMARK.RAPIDS, B.salmonRing, 'Salmon', x(B.salmon), 'The catch in the river here while the salmon run'],
+    [LANDMARK.RAPIDS, B.salmonRing, 'Salmon run', run, 'When the salmon come up from the sea: haymaking time'],
     [LANDMARK.SPRING, B.springRing, 'Winter', 'no snow', 'The ground stays warm: no snow, and a longer growing season'],
   ];
   for (const tile of landmarks(w))
     for (const [kind, r, name, much, say] of all) {
       if (w.landmark[tile] !== kind || stepsFrom(w.COLS, axialOf(w.COLS, i), (i / w.COLS) | 0, tile) > r) continue;
       if (tile !== i && kind === LANDMARK.SEAL && !w.water[i]) continue; // the catch is the water's
+      if (tile !== i && kind === LANDMARK.RAPIDS && !w.river[i]) continue; // and the river's
       out.push({ tile, kind, name, much, say });
     }
   return out;
@@ -214,6 +238,7 @@ export {
   landmarks,
   near,
   forageBonus,
+  salmonRun,
   fishBonus,
   springWarmth,
   layNormal,

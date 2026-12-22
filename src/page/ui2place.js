@@ -547,7 +547,7 @@ function placeList(i) {
 }
 // The natural landmark on tile i (world/landmarks; Kim, 19 Dec 2026), first: its kind's icon and name, and its own name,
 // then what it gives (world/landmarks effects); on a tile near one too, where its effect reaches.
-const MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water' };
+const MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water', rapids: 'rapids' };
 const EFFECT_ICON = {
   Foraging: () => ICON.wildfood,
   Talks: () => goodIcon('friend'),
@@ -555,6 +555,8 @@ const EFFECT_ICON = {
   'Rune stone': () => goodIcon('memorial'),
   Fishing: () => goodIcon('fish'),
   Winter: () => seasonIcon(3),
+  Salmon: () => goodIcon('fish'),
+  'Salmon run': () => seasonIcon(1),
 };
 const markIcon = (kind) => goodIcon(MARK_ICON[VB['world/landmarks'].LANDMARKS[kind].key] || 'stone');
 function placeMark(i) {
@@ -748,11 +750,15 @@ function placeWild(i) {
       meals(Math.round(more * rationsLeft(st ? Fo.stock(st, i) : 1, Fo.FORAGE))),
       'Rations of berries, mushrooms and nuts left this year',
     );
+  // more by salmon rapids while the salmon run
+  const fishMore = VB['world/landmarks'].fishBonus(w, i, !!st && VB['world/landmarks'].salmonRun(Sim.cal(st.t)));
   if (w.fish && Fi.isWater(w, i))
     rows += placeRow(
       goodIcon('fish'),
       'Fish',
-      Fi.runsDown(w, i) ? meals(rationsLeft(st ? Fi.stock(st, i) : 1, VB['sim/rules'].FISH)) : '∞',
+      Fi.runsDown(w, i)
+        ? meals(Math.round(fishMore * rationsLeft(st ? Fi.stock(st, i) : 1, VB['sim/rules'].FISH)))
+        : '∞',
       'Rations of fish to catch now; the stock grows back',
     );
   // the roe deer of the tile's region (sim/deer: counted a region, not a tile; Kim, 14 Dec 2026: option A), on a forest edge where

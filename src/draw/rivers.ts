@@ -2,7 +2,8 @@
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 import { SEA, LAKE } from './pigments.ts';
-import { KIND } from '../world/rivers.ts';
+import { KIND, whiteOf } from '../world/rivers.ts';
+import { LANDMARK, kindAt } from '../world/landmarks.ts';
 import type { hexLocator } from '../world/grid.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
@@ -259,32 +260,25 @@ function chevrons(ctx: Ctx, all: Line[]) {
   }
   ctx.stroke();
 }
-// White water where the river drops steeply (Kim, 22 Dec 2026): from `rapid` metres down a tile's course broken water between boulders,
-// from `fall` metres a fall, a white sill over a pool of foam. Not under ice.
-const WHITE = { rapid: 8, fall: 20 };
-function dropOf(w: World, i: number) {
-  const j = w.riverTo[i];
-  return (w.he[i] - (w.water[j] ? (w.level ? w.level[j] : 0) : w.he[j])) * w.metres;
+// White water where the river drops steeply (world/rivers whiteOf): rapids, broken water between boulders; a fall, a white sill over a
+// pool of foam. Not under ice. Salmon rapids (world/landmarks) run white whatever their drop.
+// The point u to the side of a line's point s, and `ahead` down its course.
+function acrossOf(pts: Line, s: number, u: number, ahead: number): Vec2 {
+  const p = pts[s],
+    o = pts[s - 1],
+    q = pts[s + 1],
+    l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1,
+    tx = (q[0] - o[0]) / l,
+    ty = (q[1] - o[1]) / l;
+  return [p[0] - ty * u + tx * ahead, p[1] + tx * u + ty * ahead];
 }
-// What tile i's river shows of it: 0 none (a brook never does), 1 rapids, 2 a fall.
-function whiteOf(w: World, i: number) {
-  const drop = w.river[i] >= KIND.brook && !w.water[i] ? dropOf(w, i) : 0;
-  return drop >= WHITE.fall ? 2 : drop >= WHITE.rapid ? 1 : 0;
-}
+const isSalmon = (w: World, i: number) => kindAt(w, i) === LANDMARK.RAPIDS;
 function whiteWater(w: World, ctx: Ctx, courses: Course[], all: Line[], full: boolean) {
   const lw = full ? 1 : 1.8;
   all.forEach((pts, n) => {
-    const white = whiteOf(w, pts.tile);
+    const white = whiteOf(w, pts.tile) || (isSalmon(w, pts.tile) ? 1 : 0);
     if (courses[n].ice || pts.trib || !white) return;
-    const across = (s: number, u: number, ahead: number): Vec2 => {
-      const p = pts[s],
-        o = pts[s - 1],
-        q = pts[s + 1],
-        l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1,
-        tx = (q[0] - o[0]) / l,
-        ty = (q[1] - o[1]) / l;
-      return [p[0] - ty * u + tx * ahead, p[1] + tx * u + ty * ahead];
-    };
+    const across = (s: number, u: number, ahead: number) => acrossOf(pts, s, u, ahead);
     for (let s = 1; s < 10; s++) {
       if (pts[s][3] < 1) continue;
       const hw = pts[s][2] / 2 - 0.4,
@@ -318,6 +312,72 @@ function boulder(ctx: Ctx, x: number, y: number, r: number, lw: number) {
   ctx.fill();
   ctx.strokeStyle = 'rgba(60,46,40,0.85)';
   ctx.lineWidth = 0.6 * lw;
+  ctx.stroke();
+}
+// Salmon rapids (world/landmarks; Kim, 22 Dec 2026): great boulders in the white water and along its banks, seen under the ice too, and
+// in the summer's look salmon leaping up between them. [point of the line, side in half widths, radius] of each boulder; [point, side,
+// half its length] of each fish.
+const SILL_STONES = [
+  [2, -1.25, 3.6],
+  [3, 0.5, 2.2],
+  [4, 1.4, 4.4],
+  [6, -1.35, 4],
+  [6, -0.1, 2.4],
+  [8, 1.2, 3.4],
+  [8, -0.9, 2.3],
+];
+const LEAPS = [
+  [3, 0, 7],
+  [7, 0.1, 7.5],
+];
+function salmonRapids(w: World, ctx: Ctx, courses: Course[], all: Line[], look: TileLooks, lw: number) {
+  all.forEach((pts, n) => {
+    if (pts.trib || !isSalmon(w, pts.tile)) return;
+    const hw = pts[5][2] / 2,
+      tint = look ? M_draw_season.tintOf(look[pts.tile]) : M_draw_season.TINT.summer,
+      snow = tint === M_draw_season.TINT.snow;
+    for (const [s, u, r] of SILL_STONES) {
+      const [x, y] = acrossOf(pts, s, u * hw, 0);
+      boulder(ctx, x, y, r, lw);
+      ctx.beginPath(); // its lit crown, or the snow on it
+      ctx.ellipse(x - r * 0.2, y - r * 0.32, r * 0.72, r * 0.4, 0, 0, 7);
+      ctx.fillStyle = snow ? 'rgb(246,249,252)' : 'rgb(208,199,186)';
+      ctx.fill();
+    }
+    if (courses[n].ice || tint !== M_draw_season.TINT.summer) return;
+    const way = pts[8][0] < pts[2][0] ? 1 : -1; // they leap up the river
+    for (const [s, u, half] of LEAPS) salmon(ctx, acrossOf(pts, s, u * hw, 0), half, way, lw);
+  });
+}
+// One salmon in its leap, over the foam it left: a silver body bent like a bow, a dark back, a forked tail; way 1 faces right.
+function salmon(ctx: Ctx, [x, y]: Vec2, half: number, way: number, lw: number) {
+  const P = (dx: number, dy: number): Vec2 => [x + dx * half * way, y - 2 + dy * half],
+    curve = (from: Vec2, over: Vec2, to: Vec2) => {
+      ctx.lineTo(...from);
+      ctx.quadraticCurveTo(...over, ...to);
+    };
+  ctx.strokeStyle = 'rgba(246,250,248,0.95)';
+  ctx.lineWidth = 1.1 * lw;
+  ctx.beginPath();
+  ctx.ellipse(...P(-0.8, 0.95), half * 0.55, half * 0.2, 0, 0, 7);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(...P(-0.86, 0.5));
+  curve(P(-0.86, 0.5), P(-0.35, -1), P(1, -0.72));
+  curve(P(1, -0.62), P(0.35, 0.36), P(-0.72, 0.66));
+  curve(P(-0.72, 0.62), P(-0.9, 0.8), P(-0.8, 1.05));
+  curve(P(-1, 0.72), P(-1.2, 0.6), P(-1.34, 0.56));
+  ctx.closePath();
+  ctx.strokeStyle = 'rgba(44,32,28,0.9)';
+  ctx.lineWidth = 1.1 * lw;
+  ctx.stroke();
+  ctx.fillStyle = 'rgb(232,206,196)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(...P(-0.74, 0.36));
+  ctx.quadraticCurveTo(...P(-0.3, -0.72), ...P(0.86, -0.64));
+  ctx.strokeStyle = 'rgb(104,124,138)';
+  ctx.lineWidth = half * 0.2;
   ctx.stroke();
 }
 // A fall at the middle of the tile: a dark lip across the course, white water combed down from it, and foam where it lands.
@@ -591,6 +651,7 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: 
     crossings(w, ctx, all);
     details(w, ctx, all, full);
     whiteWater(w, ctx, courses, all, full);
+    salmonRapids(w, ctx, courses, all, look, full ? 1 : 1.6);
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -640,4 +701,4 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { width, lines, dropOf, whiteOf, drawChunk, thin };
+export { width, lines, drawChunk, thin };

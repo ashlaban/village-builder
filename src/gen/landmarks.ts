@@ -1,5 +1,5 @@
 // @sys gen/landmarks [kernel]: the natural landmarks a generated world starts with (Kim, 19 Dec 2026): a few giant oaks, erratic
-// boulders and seal skerries and a never-freezing spring, each where its kind would stand, far apart
+// boulders and seal skerries, a never-freezing spring and salmon rapids, each where its kind would stand, far apart
 // design.md section 17, Natural landmarks. The codes and names are world/landmarks'. Listed before gen.ts, which calls lay.
 import type { World } from '../types.ts';
 import { SOIL, VEG, forestType } from '../world/terrain.ts';
@@ -7,6 +7,8 @@ import { B } from '../world/biomes.ts';
 import { COVER } from './biomes.ts';
 import { rewood } from './cover.ts';
 import { LANDMARK, springWarmth } from '../world/landmarks.ts';
+import { KIND, dropOf, whiteOf } from '../world/rivers.ts';
+import type { Course } from '../world/rivers.ts';
 import { mulberry32 as rng } from './noise.ts';
 import * as Skerry from './skerry.ts';
 
@@ -14,7 +16,8 @@ import * as Skerry from './skerry.ts';
 // for every `per` land tiles, at least `least` and at most `most` (seal skerries at most `seals`: Kim 20 Dec, a few); no two landmarks
 // within `apart` steps of each other; a seal skerry an island of at most `skerry` tiles; a never-freezing spring at most `springs` (one) in
 // a deep valley: a tile at least `valley` metres below the mean of the land within three steps, with at least `ringFields` tiles round it a
-// farmer could break. home, by kind: a boulder, a skerry and a spring
+// farmer could break; salmon rapids at most `rapids` (one), where the river
+// drops `steep` metres or more over its tile (one in a hundred, as the great salmon rapids do). home, by kind: a boulder, a skerry, a spring and the rapids
 // are drawn to country where farms will lie, near enough to matter (Kim, 21 Dec 2026): their weight is times (`far` + the share of open
 // till within `reach` steps, as far as each kind's bonus is walked to) to the power `pull`, a boulder's the weakest, since it is the
 // easiest to be near; `far` leaves them a place where no such country lies. The first seal skerry is raised (gen/skerry; Kim, 22 Dec 2026)
@@ -25,6 +28,8 @@ const PLACING = {
   most: 3,
   seals: 2,
   springs: 1,
+  rapids: 1,
+  steep: 1.5,
   apart: 12,
   skerry: 3,
   valley: 25,
@@ -35,6 +40,7 @@ const PLACING = {
     [LANDMARK.BOULDER]: { reach: 6, pull: 1 },
     [LANDMARK.SEAL]: { reach: 9, pull: 2 },
     [LANDMARK.SPRING]: { reach: 6, pull: 2 },
+    [LANDMARK.RAPIDS]: { reach: 6, pull: 4 },
   } as Record<number, { reach: number; pull: number }>,
 };
 
@@ -60,7 +66,8 @@ type Land = Pick<
   | 'trees'
   | 'treesMax'
 > &
-  Skerry.Sea;
+  Skerry.Sea &
+  Course;
 // Whether land tile i touches water.
 const shore = (w: Land, i: number) => {
   for (let d = 0; d < 6; d++) {
@@ -108,6 +115,14 @@ function wellspring(w: Land, i: number) {
       fields++;
   }
   return fields >= PLACING.ringFields ? deep * fields : 0;
+}
+// Salmon rapids' weight on tile i: the root of its river's catchment where it drops PLACING.steep metres or more, no brook, and neither
+// there nor on its course to the sea a fall (world/rivers whiteOf), which salmon cannot climb; 0 elsewhere.
+function salmonWater(w: Land, i: number) {
+  if (w.water[i] || w.river[i] < KIND.brook || dropOf(w, i) < PLACING.steep) return 0;
+  let j = i;
+  for (let n = 0; j >= 0 && !w.ocean[j]; j = w.riverTo[j]) if (whiteOf(w, j) === 2 || n++ > w.N) return 0;
+  return j >= 0 ? Math.sqrt(w.river[i]) : 0;
 }
 // How deep a valley tile i lies in: the metres it lies below the mean height of the land within three steps of it.
 function valley(w: Land, i: number) {
@@ -157,6 +172,7 @@ function homely(w: Land, i: number, reach: number) {
 function weight(w: Land, i: number, k: number) {
   if (k === LANDMARK.SEAL) return skerry(w, i);
   if (k === LANDMARK.SPRING) return wellspring(w, i);
+  if (k === LANDMARK.RAPIDS) return salmonWater(w, i);
   if (w.water[i] || w.river[i] || shore(w, i)) return 0;
   const s = w.soil[i],
     v = w.veg[i];
@@ -210,9 +226,13 @@ function lay(w: Land) {
       ring = next;
     }
   };
-  const most = (k: number) =>
-    k === LANDMARK.SEAL ? Math.min(count, PLACING.seals) : k === LANDMARK.SPRING ? PLACING.springs : count;
-  for (const k of [LANDMARK.OAK, LANDMARK.BOULDER, LANDMARK.SEAL, LANDMARK.SPRING]) {
+  const caps: Record<number, number> = {
+    [LANDMARK.SEAL]: PLACING.seals,
+    [LANDMARK.SPRING]: PLACING.springs,
+    [LANDMARK.RAPIDS]: PLACING.rapids,
+  };
+  const most = (k: number) => Math.min(count, caps[k] ?? count);
+  for (const k of [LANDMARK.OAK, LANDMARK.BOULDER, LANDMARK.SEAL, LANDMARK.SPRING, LANDMARK.RAPIDS]) {
     const wt = new Float32Array(w.N),
       home = PLACING.home[k];
     for (let i = 0; i < w.N; i++) {
