@@ -45,13 +45,14 @@ const COPPER = {
   seasons: [2, 3],
   urgency: 0.5,
 };
-// @tunable KETTLE (VB-739; Proposed but `copper`, Kim's one bar, 21 Dec 2026): copper, the bars a kettle takes; hours, the smith's work
-//   beating one at the smithy (half VB-739's 16 hours for two bars, now that it takes one); life, game hours from new to worn through, of
-//   a sound one (Kim, 22 Dec: about 30 years; one game year a real year), times its grade's (sim/workmanship WORKMANSHIP.life);
-//   barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives a barrel for
-//   BREW.hours); orders, the households within a smithy's reach (sim/ironwork SMITHY.reach) that want a kettle and have none, that
-//   move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper).
-const KETTLE = { copper: 1, hours: 8, life: 30 * YEAR, barrels: 2, brewHours: 6, orders: 3 };
+// @tunable KETTLE (VB-739; `copper`, `hours` and `standing` Kim's, 22 Dec 2026: the kettle precious, dearer to make and a sign of a
+//   well-off house): copper, the bars a kettle takes; hours, the smith's work beating one at the smithy (twice the one bar's 8); life, game
+//   hours from new to worn through, of a sound one (Kim, 22 Dec: about 30 years; one game year a real year), times its grade's (sim/workmanship
+//   WORKMANSHIP.life); barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives
+//   a barrel for BREW.hours); orders, the households within a smithy's reach (sim/ironwork SMITHY.reach) that want a kettle and have none,
+//   that move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper); standing, the holder's
+//   and the spouse's standing from a kettle in use (sim/society standingParts; as clay on the table, sim/crockery CROCKERY.standing).
+const KETTLE = { copper: 3, hours: 16, life: 30 * YEAR, barrels: 2, brewHours: 6, orders: 3, standing: 0.05 };
 const BAR = 'metal/copper';
 const GOOD = 'kettle';
 // The household fields this module owns (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -153,6 +154,9 @@ function kettleWorth(st: State, hh: Household) {
 }
 // Whether a kettle pays household hh: worth more to it than custom's worth of one, the opening ask at a door and at the fair.
 const kettlePays = (st: State, hh: Household) => kettleWorth(st, hh) > Norms.norm('worth', GOOD);
+// The standing a holder and the spouse have of a kettle in use (sim/society standingParts), read with no change
+const standing = (st: State, hh: Household) =>
+  hh.kettle && hh.kettle.end > st.t && Stores.holdsGrade(hh, GOOD, hh.kettle.grade) ? KETTLE.standing : 0;
 // ---- who beats a kettle ----
 // The farm whose smithy household hh's own smith works at: its own farm's, or null.
 const ownForge = (st: State, hh: Household) => {
@@ -426,6 +430,7 @@ export {
   brewed,
   kettleWorth,
   kettlePays,
+  standing,
   ownForge,
   unserved,
   beaten,

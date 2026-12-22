@@ -43,7 +43,10 @@ check(Norms.norm('worth', 'kettle') > Norms.norm('worth', 'metal/copper'), 'a ke
 
 // --- the head's estimate: by custom with no year of brewing, by the hours it saves over its life with one
 check(C.kettleWorth(st, hh) === Norms.norm('worth', 'kettle') && !C.kettlePays(st, hh), 'no brewing reckoned: custom');
-hh.brews = [Math.floor(st.t / YEAR), 3, 0];
+// a large brewer: enough barrels a year that the hours saved pay the precious kettle's price (Kim, 22 Dec 2026)
+const perBarrel = (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * VB['sim/crops'].landRate() * (KETTLE.life / YEAR),
+  BIG = Math.ceil(Norms.norm('worth', 'kettle') / perBarrel) + 1;
+hh.brews = [Math.floor(st.t / YEAR), BIG, 0];
 // (the head's review compiled its targets before it brewed; compiled again here to the need now)
 const uncompiled = (who) => {
   for (const x of st.plans.households.get(who.id).season)
@@ -51,8 +54,8 @@ const uncompiled = (who) => {
       x.what.target.level = VB['sim/targets'].need(st, who, x.what.target.good);
 };
 uncompiled(hh);
-const saves = 3 * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * VB['sim/crops'].landRate() * (KETTLE.life / YEAR);
-check(near(C.kettleWorth(st, hh), saves), `three barrels a year: worth ${saves.toFixed(1)} rations over its life`);
+const saves = BIG * perBarrel;
+check(near(C.kettleWorth(st, hh), saves), `${BIG} barrels a year: worth ${saves.toFixed(1)} rations over its life`);
 check(C.kettlePays(st, hh), 'and so it pays');
 check(
   VB['sim/deal'].needValue(st, hh, 'kettle', 1) > Norms.norm('worth', 'kettle'),
@@ -133,9 +136,9 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
   check(o !== undefined, 'a neighbour within reach to check');
   if (o) {
     const fo = st.farmsteads[o.farmstead];
-    o.brews = [Math.floor(st.t / YEAR), 3, 0];
+    o.brews = [Math.floor(st.t / YEAR), BIG, 0];
     uncompiled(o);
-    o.metal.copper = 1;
+    o.metal.copper = KETTLE.copper;
     Stores.put(st, o, 'grain', 50, 'harvest', { barley: 50 });
     check(posted(KINDS.kettle, o, fo, 3).length === 0, 'the neighbour beats nothing itself');
     const keys = posted(KINDS.kettle, hh, f, 3);
@@ -149,6 +152,7 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
     check(o.kettle && Number.isInteger(o.kettle.grade), "graded by the smith's skill");
     check(Stores.heldOf(o, 'kettle') === 1 && !o.metal.copper && C.inUse(st, o), 'its bar is its kettle, in use');
     check(near(Stores.grainOf(hh) - g, I.SMITHY.fee), "the smith's household paid the fee");
+    check(C.standing(st, o) === KETTLE.standing, 'a kettle in use gives its house a little standing');
   }
 }
 check(checkState(st).length === 0, 'the state holds: ' + checkState(st).slice(0, 3).join('; '));
