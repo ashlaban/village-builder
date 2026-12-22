@@ -200,8 +200,28 @@ function walkHours(st: State, f: Farmstead, g: Farmstead) {
 // The price of a mending at another's forge, in rations: its hours at a rate between the fee's (the opening ask) and the food an hour of
 // land work brings, SMITHY.share of the way (design 09: between the two worths of an hour; VB-2220).
 function mendPrice() {
+  return TOOLS.mendHours * smithRate();
+}
+// A smith's rate an hour for another's work: SMITHY.share of the way from the fee's rate (its rations over a mending's hours) to the food
+// an hour of land work brings.
+function smithRate() {
   const lo = SMITHY.fee / TOOLS.mendHours;
-  return TOOLS.mendHours * (lo + SMITHY.share * Math.max(0, landRate() - lo));
+  return lo + SMITHY.share * Math.max(0, landRate() - lo);
+}
+// The price of a forging of the set anew at another's forge, in rations: its hours (TOOLS.forgeHours) at the smith's rate, as a mending's
+// (VB-2220: mending and forging both paid; the client brings the iron).
+const forgePrice = () => TOOLS.forgeHours * smithRate();
+// Household hh pays the smith's household of forge g n rations of grain for its work, as far as its spare grain goes: the smith's craft
+// income and the client's spending (sim/yields dealt, VB-2218).
+function paySmith(st: State, hh: Household, g: Farmstead, n: number) {
+  if (g.household === null || g.household === hh.id) return;
+  const parts = {},
+    paid = Stores.takeSpare(st, hh, n, 'smithing', parts);
+  if (paid <= 1e-12) return;
+  const smith = st.households[g.household];
+  Stores.put(st, smith, 'grain', paid, 'smithing', parts);
+  Yields.dealt(smith, paid);
+  Yields.dealt(hh, -paid);
 }
 // What a mending at forge g costs household hh of farm f, in rations a sound mending's worth: the price and the walk there and back at
 // land work's rate, over what the forge's smith's work is worth against a sound one (sim/workmanship expectedWorth: a better smith's
@@ -532,16 +552,7 @@ function mended(st: State, hh: Household) {
   } else above = 0;
   if (free + above <= 1e-12) return 0;
   hh.tools = Math.min(1, c + free + above);
-  if (above > 1e-12 && forge && forge.household !== null && forge.household !== hh.id) {
-    const parts = {},
-      paid = Stores.takeSpare(st, hh, mendPrice(), 'smithing', parts);
-    if (paid > 1e-12) {
-      const smith = st.households[forge.household];
-      Stores.put(st, smith, 'grain', paid, 'smithing', parts);
-      Yields.dealt(smith, paid);
-      Yields.dealt(hh, -paid);
-    }
-  }
+  if (above > 1e-12 && forge) paySmith(st, hh, forge, mendPrice());
   return 1;
 }
 // ---- forging the set anew (VB-762) ----
@@ -579,6 +590,8 @@ function forged(st: State, hh: Household, by: number) {
   hh.tools = 1;
   hh.toolGrade = Workmanship.draw(st, by, 'smithing');
   hh.forged = Math.floor(st.t / YEAR);
+  const forge = forgeOf(st, hh);
+  if (forge) paySmith(st, hh, forge, forgePrice()); // at another's forge, the price of the work (VB-2220)
   return 1;
 }
 // Worn by more than half a mending below its ceiling; in autumn only while below TOOLS.autumnBelow too (VB-121).
@@ -818,6 +831,7 @@ export {
   SMITHY,
   forgeOf,
   mendPrice,
+  forgePrice,
   forgeCost,
   walkHours,
   clientsOf,

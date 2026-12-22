@@ -56,7 +56,7 @@ body:not(.ui2) .u2 {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  overflow: hidden;
+  overflow: clip; /* not hidden: a mark brought to focus scrolled them all off their tiles */
 }
 .u2 [hidden] {
   display: none !important;
@@ -786,7 +786,7 @@ body:not(.ui2) .u2 {
   border-style: dashed;
   opacity: 0.85;
 }
-.u2 .far > .u2-mark.u2-round {
+.u2 .far > .u2-mark.u2-round:not(.market) {
   display: none;
 } /* zoomed out past reading, the pins go (page/ui2 u2Place); their size scales with the map */
 .u2-round b .u2-unit {
@@ -7047,4 +7047,451 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .ed-warns h3 .u2-afix {
   position: static;
+}
+
+/* the Trade tab (page/ui2sell; Kim, 22 Dec 2026): a good ordered a row, who ordered it, and how much of it is ready */
+.u2-alist.u2-sell li {
+  display: block;
+  padding: 0;
+}
+.u2 .u2-sellrow > button {
+  display: grid;
+  grid-template-columns: 22px 1fr 54px 34px;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.u2-sellrow b {
+  text-align: right;
+}
+.u2-sellfaces {
+  display: flex;
+  gap: 2px;
+}
+.u2-sellbar {
+  height: 7px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink2) 18%, transparent);
+}
+.u2-sellbar u {
+  display: block;
+  height: 100%;
+  background: var(--pine);
+}
+.u2-alist.u2-sell li.u2-sellwho {
+  display: grid;
+  grid-template-columns: 26px 1fr auto 24px;
+  gap: 6px;
+  align-items: center;
+  padding-left: 14px;
+}
+.u2-sellwho small {
+  color: var(--soft);
+}
+.u2-sellacts {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  padding: 5px 0 3px;
+}
+.u2 .u2-sellacts .u2-chip.go {
+  background: var(--ink2);
+  color: var(--paper);
+  --ico-bg: var(--ink2);
+}
+.u2-sellacts .u2-anone,
+.u2-sellgo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.u2-sellgo {
+  padding: 6px 0 2px;
+}
+.u2-sellgo > span {
+  flex: 1;
+  font-size: 15px;
+}
+.u2-sellgo svg,
+.u2-sellacts svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-sellgo .u2-aface img,
+.u2-sellb .u2-aface img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.u2-sellgo .u2-aface,
+.u2-sellb .u2-aface {
+  overflow: hidden;
+}
+/* the round: its buyers and who goes, a face each */
+.u2-sellbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px 0;
+}
+.u2 .u2-sellb {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  min-width: 50px;
+  min-height: 44px;
+  height: auto;
+  padding: 4px;
+  border: 1.5px solid transparent;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  font: 700 11px/1.1 var(--body);
+}
+.u2 .u2-sellb.on {
+  border-color: var(--ink2);
+  background: color-mix(in srgb, var(--ink2) 7%, transparent);
+}
+.u2 .u2-sellb.off {
+  opacity: 0.45;
+}
+.u2-sellb em,
+.u2-sellb em span,
+.u2-sellsum,
+.u2-sellsum span,
+.u2-sellhome em {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-style: normal;
+}
+.u2-sellb em svg {
+  width: 14px;
+  height: 14px;
+}
+.u2-sellsum,
+.u2-sellb em {
+  gap: 5px;
+}
+.u2-sellsum svg,
+.u2-sellhome em svg {
+  width: 16px;
+  height: 16px;
+}
+.u2-sellpay {
+  display: flex;
+  gap: 4px;
+}
+.u2 .u2-sellpay .u2-chip {
+  flex: 1;
+  justify-content: center;
+  padding: 0 4px;
+  gap: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.u2 .u2-sellpay .u2-chip[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+  --ico-bg: var(--ink2);
+}
+/* the round in a line: who goes, then what it costs */
+.u2-selltrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.u2-selltrip .u2-sellcost {
+  flex: 1;
+  font-size: 14px;
+}
+.u2-selltrip .u2-sellgoers {
+  gap: 3px;
+}
+/* who goes, small faces in a line; the round's cost, icons with a number */
+.u2-sellgoers,
+.u2-sellcost {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+.u2 .u2-sellgoers button {
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  background: none;
+  opacity: 0.55;
+}
+.u2 .u2-sellgoers button[aria-pressed='true'] {
+  border-color: var(--ink2);
+  background: none;
+  opacity: 1;
+}
+.u2-sellgoers .u2-aface {
+  width: 100%;
+  height: 100%;
+}
+.u2-sellgoers .u2-aface img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.u2-sellcost {
+  justify-content: space-between;
+}
+.u2-sellcost > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.u2-sellcost > span svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-sellcost.brings > span {
+  font-weight: 500;
+}
+/* its bar in the plan: the player's own act, in the colour of a task in time */
+.u2 .u2-lbar.other.sale {
+  --bar: #cfe0cd;
+  border-color: var(--ink2);
+}
+/* the job's status icon beside the portrait: its ring the way gone (dark), then what is ready (light); its mark the step */
+.u2 > .u2-job {
+  --gone: 0%;
+  --ready: 0%;
+  position: absolute;
+  left: calc(max(8px, env(safe-area-inset-left, 0px)) + 62px);
+  top: calc(max(8px, env(safe-area-inset-top, 0px)) + 63px);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  background: conic-gradient(var(--pine) 0 var(--gone), #a9cba0 var(--gone) var(--ready), #d9d2be var(--ready));
+  box-shadow:
+    0 0 0 1.5px var(--ink2),
+    var(--lift);
+}
+.u2 > .u2-job[hidden] {
+  display: none;
+}
+.u2-job i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink2);
+}
+.u2-job i svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-job b {
+  position: absolute;
+  right: -12px;
+  top: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 10px;
+  background: var(--ink2);
+  color: var(--paper);
+  font: 800 11.5px/1 var(--body);
+}
+.u2-job b.go {
+  background: var(--pine);
+}
+.u2-job b svg {
+  width: 14px;
+  height: 14px;
+}
+/* home from selling: who took what and gave what, on the life-event card (page/ui2life) */
+.u2-alist.u2-sellhome {
+  width: 100%;
+  text-align: left;
+}
+.u2-alist.u2-sellhome li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+}
+.u2-liferow > .u2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.u2-liferow > .u2-chip svg {
+  width: 18px;
+  height: 18px;
+}
+/* the market round a gathering (page/ui2market): a good a row, its bar by who makes it */
+.u2-round.occ.work {
+  background: var(--ink2);
+}
+.u2-sellcost.u2-mktwhen {
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 0 0 6px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.u2-anch.market .u2-abody,
+.u2-anch.occ .u2-abody:has(.u2-mkt) {
+  width: 300px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+.u2-alist.u2-mkt li {
+  display: block;
+  padding: 0;
+}
+.u2 .u2-mktrow > :is(button, div) {
+  display: grid;
+  grid-template-columns: 22px 76px 1fr 28px 44px;
+  gap: 7px;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: 600 14px/1.1 var(--body);
+  text-align: left;
+}
+.u2 .u2-mktrow.spare > div {
+  grid-template-columns: 22px auto 1fr 28px 44px;
+}
+.u2 .u2-mktrow.more > button {
+  display: block;
+  padding-left: 29px;
+  color: var(--soft);
+}
+.u2-mktrow b {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+.u2-mktrow b svg {
+  width: 15px;
+  height: 15px;
+}
+.u2-mktrow em {
+  color: var(--pine);
+  font: 700 12px/1 var(--body);
+}
+.u2-mktbar {
+  display: flex;
+  gap: 1.5px;
+  height: 12px;
+}
+.u2-mktbar u {
+  min-width: 4px;
+  border-radius: 3px;
+}
+:is(.u2-mktbar, .u2-mktkey) u.you {
+  background: var(--pine);
+}
+:is(.u2-mktbar, .u2-mktkey) u.others {
+  background: #b9b19b;
+}
+:is(.u2-mktbar, .u2-mktkey) u.none {
+  background: #e0a326;
+}
+:is(.u2-mktbar, .u2-mktkey) u.own {
+  box-shadow: inset 0 0 0 1.5px #b9b19b;
+}
+.u2-abody .u2-mktkey {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0 2px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.u2-mktkey span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.u2-mktkey u {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.u2-alist.u2-mkt .u2-mktwho {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 7px;
+  align-items: center;
+  padding: 3px 0 3px 29px;
+  font-size: 13px;
+}
+.u2-mktwho > span:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.u2 .u2-mktwho button {
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.u2-mktlack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u2-mktlack span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border: 1.5px dashed rgba(31, 42, 38, 0.4);
+  border-radius: 9px;
+  font: 800 13px/1 var(--body);
+}
+.u2-mktlack svg {
+  width: 17px;
+  height: 17px;
 }

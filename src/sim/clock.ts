@@ -69,6 +69,7 @@ import { refreshJobs } from './jobs.ts';
 import * as M_sim_drinking from './drinking.ts';
 import { ownRung } from './upgrade.ts';
 import { visitsDue } from './visits.ts';
+import { salesDue, anyPlanned } from './selling.ts';
 import { takeIn } from './service.ts';
 import { dailyLife, dailyDeaths } from './lifecycle.ts';
 import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.ts';
@@ -557,6 +558,14 @@ const CALENDAR: Entry[] = [
     owner: 'sim/visits',
     note: "the visits due set out: a suitor's winter journey to a village beyond a day's walk (VB-289)",
     run: (st: State) => visitsDue(st),
+  },
+  {
+    every: 'day',
+    at: { hour: WORK[0] },
+    when: anyPlanned,
+    owner: 'sim/selling',
+    note: 'the makers whose round with ordered goods is due set out (VB-2224)',
+    run: (st: State) => salesDue(st),
   },
   {
     every: 'day',

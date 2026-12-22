@@ -1,0 +1,394 @@
+// @sys sim/selling [agency]: a maker's round with ordered goods (VB-2224; Kim, 22 Dec 2026: ordered goods change hands on any day, "the
+//   trade-off is time lost to making other things"): a head plans that one of its household carries what is finished of the orders made of
+//   it (sim/asks) from buyer to buyer, and how each pays: in the grain it can spare, on credit, or with goodwill for a gift (the verb
+//   `sell`). The plan waits in st.sales for the next morning (salesDue); the goods leave the store as the seller does, those named first
+//   served first, are handed over at each door and paid into the seller's own hands (sim/credit payInHand), and what was paid and what
+//   nobody took come home with it (sim/journeys, the kind `sell`). saleTrip reckons a round before it is planned: its hours, its food, its
+//   load and what it brings.
+import type { Household, SaleDone, SaleLot, SalePay, SaleRound, SaleStop, State, Stay } from '../types.ts';
+import * as VB from '../vb.ts';
+import * as M_sim_eventkinds from './eventkinds.ts';
+import { DAY, TRAVEL, WORK } from './rules.ts';
+import { on } from './events.ts';
+import { register } from './commands.ts';
+import { atLeast, rationOf } from './ages.ts';
+import { fullName, leaves, living, personEvent } from './records.ts';
+import * as Goods from './goods.ts';
+import * as Lying from './lying.ts';
+import * as Stores from './stores.ts';
+import * as Targets from './targets.ts';
+import { agreed, handed, ordersOf, readAgain, type AskOpen } from './asks.ts';
+import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
+import { inForce } from './customs.ts';
+import { FAIR } from './fair.ts';
+import { sellRound, walkHours, walkOn } from './journeys.ts';
+import { book } from './relations.ts';
+import { hasRoute } from './routes.ts';
+
+/** A round planned and not yet set out (sim/selling, @state st.sales): the selling household, who goes, the game hour it sets out, and
+ *  the buyers in the order they are seen, each with how it is to pay. */
+export interface SalePlan {
+  household: number;
+  pawn: number;
+  due: number;
+  stops: { household: number; pay: SalePay }[];
+}
+/** A household's last round (sim/selling, @state household.sold): who went, the game hours it left and came home, what each buyer took
+ *  and gave, and what came home unsold. */
+export interface SaleReport {
+  pawn: number;
+  out: number;
+  home: number;
+  done: SaleDone[];
+  unsold: SaleLot[];
+}
+// The fields this module owns, declared beside their code (the shared records are in src/types.ts; TypeScript merges them).
+declare module '../types.ts' {
+  interface State {
+    sales?: SalePlan[];
+  }
+  interface Household {
+    sold?: SaleReport;
+  }
+  interface VerbArgs {
+    sell: { stops?: { household: number; pay: SalePay }[] };
+  }
+}
+// @state st.sales: absent until the first, else the rounds planned (SalePlan), at most one a household, in the order planned; one leaves
+//   the list as it sets out, or as it falls through. Written only here.
+// @state household.sold: absent until its first, else its last round (SaleReport), overwritten by the next. Written only here.
+// @notstock household.sold: an account of goods handed over, none of them held
+M_sim_eventkinds.eventKinds('sim/selling', {
+  sold: { keep: 'short' }, // a maker's round with ordered goods is over
+  saleOff: { keep: 'short' }, // a planned round fell through
+});
+VB.counter('saleRounds', 'Rounds set out with ordered goods, from buyer to buyer (sim/selling)');
+VB.counter('saleStops', 'Buyers dealt with on a round with ordered goods (sim/selling)');
+
+const TOLERANCE = 1e-9;
+const PAYS: readonly SalePay[] = ['grain', 'debt', 'gift'];
+const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
+const weightOf = (x: SaleLot) => (x.n / Goods.goodOf(x.good).quantum) * FAIR.weight[Goods.goodOf(x.good).lump];
+const weigh = (lots: SaleLot[]) => lots.reduce((w, x) => w + weightOf(x), 0);
+// What a lot costs its buyer, in rations: the price agreed, by the grade of its work where the good has grades (as sim/asks at the door)
+function priceOf(x: SaleLot) {
+  const by = Targets.MADE.get(x.good).gradeWorth;
+  return (x.n / Goods.goodOf(x.good).quantum) * x.price * (by && x.grade !== undefined ? by(x.grade) : 1);
+}
+const price = (lots: SaleLot[]) => lots.reduce((w, x) => w + priceOf(x), 0);
+// The goods maker m has ready for orders now: what it holds beyond its own need, as given out to one buyer after another; nothing is
+// written. `lots(ask)`: the whole quanta of an order still to be had, the best pieces first, one lot a grade; they are then given out.
+function stockOf(st: State, m: Household) {
+  const spare = new Map<string, number>(),
+    grades = new Map<string, number[]>();
+  return (good: string, a: AskOpen): SaleLot[] => {
+    const q = Goods.goodOf(good).quantum,
+      price = agreed(good, a),
+      field = Object.hasOwn(Stores.GRADED, good) ? Stores.GRADED[good as keyof typeof Stores.GRADED] : null;
+    if (!spare.has(good)) {
+      spare.set(good, Math.floor((Targets.MADE.get(good).held(st, m) - Targets.need(st, m, good)) / q + TOLERANCE));
+      if (field) grades.set(good, [...(m[field] || [])]);
+    }
+    let left = Math.min(spare.get(good)!, Math.ceil(a.n / q - TOLERANCE));
+    if (left <= 0) return [];
+    const out: SaleLot[] = [],
+      by = grades.get(good);
+    if (by)
+      for (let g = by.length - 1; g >= 0 && left > 0; g--) {
+        const n = Math.min(by[g], left);
+        if (n <= 0) continue;
+        by[g] -= n;
+        left -= n;
+        out.push({ good, n: n * q, price, grade: g });
+      }
+    else {
+      out.push({ good, n: left * q, price });
+      left = 0;
+    }
+    spare.set(good, spare.get(good)! - out.reduce((s, x) => s + x.n / q, 0));
+    return out;
+  };
+}
+/** A round reckoned: each buyer's lots, what they cost, how it pays, and the walking hours from home to its door; and the round's hours,
+ *  the days they take, the rations eaten on the way, the weight set out with, and the grain, debt and goodwill it brings. */
+export interface SaleTrip {
+  stops: { household: number; pay: SalePay; lots: SaleLot[]; at: number; grain: number; debt: number; gift: number }[];
+  hours: number;
+  days: number;
+  food: number;
+  load: number;
+  grain: number;
+  debt: number;
+  gift: number;
+}
+// The round of maker m to `stops`, in their order, with pawn `who`, as it would be if it set out now: what each buyer would get (those
+// first served first) and give. Read-only; the hours are Infinity where no way leads. A debt is what the buyer will owe, custom's
+// addition with it; what a seller does not trust the buyer for is goodwill.
+function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']): SaleTrip {
+  const give = stockOf(st, m),
+    orders = ordersOf(st, m),
+    T: SaleTrip = { stops: [], hours: 0, days: 0, food: 0, load: 0, grain: 0, debt: 0, gift: 0 };
+  let at = houseOf(st, m);
+  const walk = (to: number) => {
+    T.hours += hasRoute(st, at, to) ? walkHours(st, at, to) : Infinity;
+    at = to;
+  };
+  for (const s of stops) {
+    const b = st.households[s.household],
+      lots = orders.filter((o) => o.ask.household === b.id).flatMap((o) => give(o.good, o.ask));
+    walk(houseOf(st, b));
+    T.load += weigh(lots);
+    T.stops.push({ household: b.id, pay: s.pay, lots, at: T.hours, grain: 0, debt: 0, gift: 0 });
+  }
+  let left = T.load;
+  for (const x of T.stops) {
+    const b = st.households[x.household],
+      due = price(x.lots);
+    left -= weigh(x.lots);
+    if (x.pay === 'grain') x.grain = Math.min(due, payable(st, b), Math.max(0, TRAVEL.load - left - T.grain));
+    const rest = due - x.grain,
+      trust = x.pay === 'gift' ? 0 : trusts(st, m, b),
+      lent = trust >= CREDIT.least ? Math.min(rest, trust) : 0;
+    x.debt = lent * (1 + LOAN.adds[inForce(st, 'loans', st.farmsteads[b.farmstead].village)]);
+    x.gift = rest - lent;
+    T.grain += x.grain;
+    T.debt += x.debt;
+    T.gift += x.gift;
+  }
+  if (stops.length) walk(houseOf(st, m));
+  T.days = Math.max(1, Math.ceil(T.hours / TRAVEL.dayWalk));
+  T.food = T.days * rationOf(st, st.pawns[who]);
+  return T;
+}
+// The households that have orders with maker m, each once, in the order a round from its house would see them: the nearest door each time
+function buyersOf(st: State, m: Household) {
+  const left = [...new Set(ordersOf(st, m).map((o) => o.ask.household))].filter(
+      (id) => st.households[id].farmstead !== null && st.households[id].farmstead !== m.farmstead,
+    ),
+    out: number[] = [];
+  let at = houseOf(st, m);
+  while (left.length) {
+    let best = 0,
+      near = Infinity;
+    for (let i = 0; i < left.length; i++) {
+      const to = houseOf(st, st.households[left[i]]),
+        h = hasRoute(st, at, to) ? walkHours(st, at, to) : Infinity;
+      if (h < near) {
+        near = h;
+        best = i;
+      }
+    }
+    const [id] = left.splice(best, 1);
+    out.push(id);
+    at = houseOf(st, st.households[id]);
+  }
+  return out;
+}
+// The household pawn id is the head of, with a farm, or null
+function headOf(st: State, id: number) {
+  const h = st.pawns[id].household,
+    hh = h === null ? null : st.households[h];
+  return hh && !hh.dissolved && hh.holder === id && hh.farmstead !== null ? hh : null;
+}
+// The members of household m who could go on a round: 14 or more, and none a small child would be left alone by (sim/records leaves)
+const sellersOf = (st: State, m: Household) =>
+  m.members.filter((id) => st.pawns[id].alive && atLeast(st, st.pawns[id], 'youth') && leaves(st, id));
+const farmName = (st: State, id: number) => st.farmsteads[st.households[id].farmstead].name;
+// Why the round (household m, pawn `who`, stops) cannot be made as things stand, or null
+function roundWhy(st: State, m: Household, who: number, stops: SalePlan['stops']) {
+  if (!sellersOf(st, m).includes(who))
+    return `${st.pawns[who] ? fullName(st.pawns[who]) : `Pawn ${who}`} cannot go from ${st.farmsteads[m.farmstead].name}`;
+  for (const s of stops) {
+    const b = st.households[s.household];
+    if (!b || b.dissolved || b.farmstead === null || b.id === m.id) return 'there is no such buyer';
+  }
+  const T = saleTrip(st, m, who, stops),
+    none = T.stops.find((s) => !s.lots.length);
+  if (none) return `nothing ordered is ready for ${farmName(st, none.household)}`;
+  if (!Number.isFinite(T.hours)) return 'no way by land leads there now';
+  if (T.load > TRAVEL.load + TOLERANCE) return 'it is more than one can carry';
+  const spare = Stores.grainOf(m) - Stores.reserved(st, m, 'grain');
+  if (spare * st.ECON.uncooked + TOLERANCE < T.food) return 'there is no food to spare for the way';
+  return null;
+}
+// Why head `actor` cannot plan the round (the verb `sell`'s check), or null
+function sellWhy(st: State, actor: number, who: number, stops: SalePlan['stops'] | undefined) {
+  const m = headOf(st, actor);
+  if (!m) return `${fullName(st.pawns[actor])} heads no household with a farm`;
+  if (!Array.isArray(stops)) return 'the round names no buyers';
+  if (!stops.length) return planOf(st, m.id) ? null : 'no round is planned';
+  if (stops.some((s) => !s || !PAYS.includes(s.pay))) return 'a buyer pays in grain, on credit, or with goodwill';
+  if (new Set(stops.map((s) => s.household)).size < stops.length) return 'a buyer is seen once a round';
+  if (outOf(st, m.id)) return 'one of the household is out selling';
+  return roundWhy(st, m, who, stops);
+}
+// The round household id has planned, and the stay of its member out on one (for the page too)
+const planOf = (st: State, id: number) => (st.sales || []).find((x) => x.household === id);
+const outOf = (st: State, id: number) => st.away.find((j) => j.sell && j.sell.seller === id);
+// The round is planned in place of any the household had: it sets out the next morning; with no buyers, the one planned is called off.
+function planRound(st: State, actor: number, who: number, stops: SalePlan['stops']) {
+  const m = headOf(st, actor)!;
+  if (!st.sales) st.sales = [];
+  const i = st.sales.findIndex((x) => x.household === m.id);
+  if (i >= 0) st.sales.splice(i, 1);
+  if (stops.length) {
+    const day = Math.floor(st.t / DAY) * DAY + WORK[0];
+    st.sales.push({
+      household: m.id,
+      pawn: who,
+      due: day > st.t ? day : day + DAY,
+      stops: stops.map((s) => ({ household: s.household, pay: s.pay })),
+    });
+  }
+  return true;
+}
+// Whether any household has a round planned
+const anyPlanned = (st: State) => !!st.sales && st.sales.length > 0;
+// Daily at 6:00: the rounds due set out (sim/clock). A buyer gone, or with nothing ready for it any more, is left out; a round that can no
+// longer be made falls through, and its seller's life says so; one whose seller is away waits for the next morning.
+function salesDue(st: State) {
+  const wait: SalePlan[] = [];
+  for (const e of st.sales || []) {
+    const m = st.households[e.household],
+      p = st.pawns[e.pawn],
+      a = st.agents[e.pawn];
+    if (m.dissolved || m.farmstead === null || !p.alive || p.household !== m.id) continue;
+    if (e.due > st.t || !a || a.away !== undefined) {
+      wait.push(e);
+      continue;
+    }
+    const known = new Set(buyersOf(st, m)),
+      stops = saleTrip(
+        st,
+        m,
+        e.pawn,
+        e.stops.filter((s) => known.has(s.household)),
+      ).stops.filter((s) => s.lots.length);
+    const why = stops.length ? roundWhy(st, m, e.pawn, stops) : 'nothing ordered is ready';
+    if (why) {
+      personEvent(st, e.pawn, 'saleOff', `Stayed at home and sold nothing: ${why}`);
+      continue;
+    }
+    setOutSelling(st, m, e.pawn, stops);
+  }
+  st.sales = wait;
+}
+// Pawn `who` of household m takes the goods of the round out of the store and leaves with them
+function setOutSelling(st: State, m: Household, who: number, stops: SalePlan['stops']) {
+  const T = saleTrip(st, m, who, stops),
+    to = (s: { household: number }) => farmName(st, s.household);
+  for (const s of T.stops)
+    for (const x of s.lots) Stores.take(st, m, x.good, x.n, { kind: 'sale', to: to(s), ...gradeOf(x) });
+  const sell: SaleRound = {
+    seller: m.id,
+    out: st.t,
+    hours: T.hours,
+    stops: T.stops.map((s): SaleStop => ({ household: s.household, pay: s.pay, lots: s.lots })),
+    done: [],
+    grain: 0,
+    parts: {},
+    unsold: [],
+  };
+  VB.count.saleRounds++;
+  sellRound(st, st.agents[who], sell, houseOf(st, st.households[stops[0].household]), T.hours);
+}
+const gradeOf = (x: SaleLot) => (x.grade === undefined ? {} : { grade: x.grade });
+// The seller stands at a buyer's door: the goods it still wants are handed over, each piece with its grade, and paid for the way the head
+// chose; what it no longer wants goes on. Then the way leads to the next buyer's door, or home.
+on('sellerArrives', 'sim/selling', (st: State, { stay: j }) => {
+  const S = j.sell!,
+    m = st.households[S.seller],
+    s = S.stops.shift()!,
+    b = st.households[s.household];
+  if (b.dissolved || b.farmstead === null || m.dissolved) S.unsold.push(...s.lots);
+  else sellAt(st, S, m, b, s);
+  const next = S.stops.find((x) => !st.households[x.household].dissolved);
+  while (S.stops.length && S.stops[0] !== next) S.unsold.push(...S.stops.shift()!.lots);
+  walkOn(j, houseOf(st, next ? st.households[next.household] : m), !next);
+});
+// The hand-over at buyer b's door, of what its orders with the seller still lack
+function sellAt(st: State, S: SaleRound, m: Household, b: Household, s: SaleStop) {
+  const took: SaleLot[] = [];
+  for (const x of s.lots) {
+    const q = Goods.goodOf(x.good).quantum,
+      ask = ordersOf(st, m).find((o) => o.good === x.good && o.ask.household === b.id)?.ask,
+      n = ask ? Math.min(x.n, Math.ceil(ask.n / q - TOLERANCE) * q) : 0;
+    if (n < x.n - TOLERANCE) S.unsold.push({ ...x, n: x.n - n });
+    if (!ask || n <= TOLERANCE) continue;
+    Stores.put(st, b, x.good, n, { kind: 'sale', from: st.farmsteads[m.farmstead].name, ...gradeOf(x) });
+    handed(st, x.good, ask, n);
+    took.push({ ...x, n });
+  }
+  if (!took.length) return;
+  const due = price(took),
+    room = TRAVEL.load - S.grain - weigh(S.unsold) - S.stops.reduce((w, x) => w + weigh(x.lots), 0);
+  let paid = 0,
+    lent = 0;
+  if (s.pay === 'grain') {
+    const got = payInHand(st, m, b, due, Math.max(0, room), S.parts);
+    paid = got.paid;
+    lent = got.promised;
+    S.grain += paid;
+  } else if (s.pay === 'debt') lent = owing(st, m, b, due);
+  else if (m.holder !== null && b.holder !== null) book(st, m.holder, b.holder, due);
+  S.done.push({ household: b.id, lots: took, grain: paid, debt: lent, gift: Math.max(0, due - paid - lent) });
+  VB.count.saleStops++;
+  readAgain(st, m); // what is handed over is made no second time
+}
+// The seller is home: the grain paid and what nobody took go into its household's store (left at the house for the village, if the
+// household is no more), and the round is told.
+on('sellerHome', 'sim/selling', (st: State, { stay: j }) => {
+  const S = j.sell!,
+    m = st.households[S.seller];
+  if (m.dissolved) {
+    const owner = { type: 'village' as const, id: st.farmsteads[m.farmstead].village };
+    if (S.grain > TOLERANCE) Lying.leave(st, 'leftGrain', S.grain, houseOf(st, m), owner, { of: { parts: S.parts } });
+    for (const x of S.unsold) Lying.leave(st, x.good, x.n, houseOf(st, m), owner);
+    return;
+  }
+  if (S.grain > TOLERANCE) Stores.put(st, m, 'grain', S.grain, { kind: 'sale' }, S.parts);
+  for (const x of S.unsold) Stores.put(st, m, x.good, x.n, { kind: 'sale', ...gradeOf(x) });
+  m.sold = { pawn: j.pawn, out: S.out, home: st.t, done: S.done, unsold: S.unsold };
+  const n = S.done.length;
+  personEvent(
+    st,
+    j.pawn,
+    'sold',
+    n ? `Came home from selling to ${n === 1 ? farmName(st, S.done[0].household) : `${n} farms`}` : 'Came home unsold',
+    { household: m.id },
+  );
+});
+// A seller whose pack is short eats of the grain it was paid (as a carrier of a gift does: sim/journeys eatFromLoad)
+on(
+  'packShort',
+  'sim/selling',
+  (st: State, { stay: j, need, give }: { stay: Stay; need: number; give: (n: number) => void }) => {
+    const S = j.sell;
+    if (!S || !(S.grain > TOLERANCE)) return;
+    const n = Math.min(S.grain, need / st.ECON.uncooked);
+    for (const c in S.parts) S.parts[c] -= (S.parts[c] * n) / S.grain;
+    S.grain -= n;
+    give(n * st.ECON.uncooked);
+  },
+);
+// sell(target: who goes; args.stops: the buyers in turn, each {household, pay: 'grain' | 'debt' | 'gift'}): a head plans a round with its
+// ordered goods for the next morning, or, with no buyers named, calls off the one planned
+register('sell', {
+  name: 'Sell ordered goods',
+  does: 'A head sends one of the household round to its buyers with the goods they ordered, the next morning.',
+  check: (st: State, c) => living(st, c.actor) || sellWhy(st, c.actor, c.target ?? c.actor, c.args && c.args.stops),
+  run: (st: State, c) => planRound(st, c.actor, c.target ?? c.actor, c.args.stops!),
+});
+// PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
+const X_PAGE = ['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'] as const;
+export {
+  X_PAGE as PAGE,
+  saleTrip,
+  buyersOf,
+  sellersOf,
+  sellWhy,
+  planOf as salePlanOf,
+  outOf as saleOutOf,
+  salesDue,
+  anyPlanned,
+};

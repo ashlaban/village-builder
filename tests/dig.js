@@ -38,7 +38,7 @@ check(
   'dig: upkeep, 1 hand, 3 hours, carried home',
 );
 check(
-  K.urgency(null, { good: 'clay' }, null, MATCH.urgency) === MATCH.urgency.repair,
+  K.urgency(null, { good: 'ore/bog' }, null, MATCH.urgency) === MATCH.urgency.repair,
   "dig weighs as the house's upkeep: done in the slack",
 );
 check(

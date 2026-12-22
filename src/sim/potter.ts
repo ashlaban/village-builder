@@ -164,7 +164,7 @@ const KINDS: Record<string, JobKind> = {
       },
     },
     value: {
-      urgency: () => POTS.urgency,
+      urgency: Pottery.fireUrgency,
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by?: number) => kilnFired(st, hh, j, by),
