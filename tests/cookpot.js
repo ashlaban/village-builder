@@ -91,6 +91,21 @@ check(
   `improvised takes more grain (${grainUsedImp.toFixed(2)} vs ${grainUsed.toFixed(2)})`,
 );
 
+// a household with no pot weighs the firing, and the first load of clay for it, above a side craft (VB-2227)
+{
+  const j = { farm: f, good: 'clay' },
+    fire = () => KINDS.fire.urgency(st, j),
+    dig = () => KINDS.dig.urgency(st, j);
+  hh.goods.clay = 0;
+  const bare = [fire(), dig()];
+  hh.goods.clay = 1;
+  check(dig() < bare[1], 'with a load of clay at home the next is a side craft again');
+  Stores.put(st, hh, 'cookpot', 1, 'plot');
+  hh.goods.clay = 0;
+  check(fire() < bare[0] && dig() < bare[1], 'a pot at home: both are side crafts');
+  Stores.take(st, hh, 'cookpot', 1, 'plot');
+}
+
 // a firing makes the lacking cooking pots first: one into use, a spare, then crocks
 hh.goods.clay = 1;
 const pots0 = Stores.heldOf(hh, 'pot');
