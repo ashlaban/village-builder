@@ -181,7 +181,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
     tier: 0,
     stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'metal/iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),
   }),
-  drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale']) }),
+  drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale', 'kettle', 'metal/copper', 'ore/copper']) }),
 });
 let BY_STORE: Map<string, string> | null = null;
 // The need the target of `store` orders, or null (a means: fields, the cow).

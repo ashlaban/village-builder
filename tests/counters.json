@@ -44,6 +44,7 @@
   "cowSeek": 0.04805811679240011,
   "creditRations": 0.17882089969265158,
   "creditSales": 0.008941044984632579,
+  "kettlesWorn": 0,
   "crockeryWorn": 0.003352891869237217,
   "crowdScan": 0.003352891869237217,
   "dailyDay": 2.4006705783738473,
@@ -91,6 +92,7 @@
   "fairPack": 0,
   "fairWeigh": 0,
   "faithBroken": 0,
+  "farmRents": 0,
   "farmsForeclosed": 0,
   "farmsReclaimed": 0,
   "feastServed": 0,
@@ -274,6 +276,7 @@
   "tenanciesEnded": 0,
   "tenanciesLet": 0,
   "tenanciesPassed": 0,
+  "tenanciesProposed": 0,
   "tenanciesRefused": 0,
   "tenanciesWeighedAtHandover": 0,
   "tenanciesWeighedAtRound": 0,
@@ -310,7 +313,5 @@
   "woodSeek": 0.6202849958088852,
   "workReckon": 1.791561888795753,
   "workdayHolders": 0,
-  "roundRank": 0.03464654931545124,
-  "farmRents": 0,
-  "tenanciesProposed": 0
+  "roundRank": 0.03464654931545124
 }

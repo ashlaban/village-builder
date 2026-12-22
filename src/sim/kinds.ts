@@ -244,6 +244,10 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   cloth: { name: 'cloth', good: 'cloth' },
   loom: { name: 'a loom' },
   bloomery: { name: 'a bloomery' }, // VB-364: where bog ore is smelted (sim/ironwork)
+  'copper ore': { name: 'copper ore' },
+  copper: { name: 'copper', good: 'metal/copper' },
+  'copper furnace': { name: 'a copper furnace' }, // VB-738: where copper ore is smelted (sim/copper)
+  kettle: { name: 'a copper kettle', good: 'kettle' },
   cattle: { name: 'cattle', good: 'cattle/cow' },
   sheep: { name: 'sheep', good: 'sheep' },
   quern: { name: 'a hand quern', good: 'quern' },
