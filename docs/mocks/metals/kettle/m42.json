@@ -1,0 +1,1 @@
+{"seed":42,"years":15,"map":"small","households":123,"living":509,"flows":{"ale:brew":3249,"ore:dig":515,"metal:smelt":67},"furnaces":{"copper":0,"bloomery":13,"smithy":0},"copperOreInReach":0,"copperHeld":0,"kettlesHeld":0,"withKettle":0,"withKettleByYear":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"wantKettle":0,"kettleWorthMedian":null,"asks":{"kettle":null,"copper":null}}

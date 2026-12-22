@@ -48,9 +48,9 @@ export interface AskOpen {
 }
 
 // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
-//   seven such goods today: tar, dried fish, salt, iron, cooking pots, clay crockery and wool); season, the season from whose first
-//   review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
-const ASKS = Object.freeze({ cap: 7, season: 2 });
+//   nine such goods today: tar, dried fish, salt, iron, copper, kettles, cooking pots, clay crockery and wool); season, the season from
+//   whose first review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
+const ASKS = Object.freeze({ cap: 9, season: 2 });
 // @state plan.bought (a household's standing plan): null until its head first weighs making against buying, else {at (the season it did,
 //   counted from the start), goods (those it could make and buys)}, read by sim/seasonal's goodTargets. Written only here.
 // @tunable BARGAIN (VB-2219; Proposed): gain, the least part of its own cost a household must save to buy what it could make; share, how far

@@ -15,7 +15,9 @@ const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__mobile = { get st() { return st; }, get speed() { return speed; }, ' +
     'get cam() { return { ...cam }; }, ' +
-    'play: (id) => playAs(id), later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
+    'play: (id) => playAs(id), lines: () => { drawLens(); return lens.getLocalBounds().width > 0; }, ' +
+    'houseRow: () => { const h = playedHouse().f.house; return [...u2Anchor].filter(([k, a]) => a.tile === h && !a.anchor).map(([k, a]) => [k, a.off]); }, ' +
+    'later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
     'faceNow: () => faceOf(st.player.pawn) === document.querySelector("#u2Face img").src, ' +
     'village() { app.ticker.maxFPS = 12; stopIntro(); const i = st.villages[0].center; cam.x = w.hx[i]; cam.y = w.hy[i]; cam.z = zt = 0.8; vel.x = vel.y = 0; } };',
 );
@@ -156,6 +158,24 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     console.log('mobile: gestures passed');
     // a pawn played from the main menu's game: the dock and the bottom corners
     await mainMenu(page);
+    // the menu over an open game (Kim, 22 Dec 2026): what leads to a game above the line, the game open first, and the rest under it
+    const menu = await page.evaluate(() =>
+      [...document.querySelectorAll('#landCard > :is(h1, button, hr)')]
+        .map((e) => ({ id: e.id || 'logo', r: e.getBoundingClientRect() }))
+        .filter((x) => x.r.width > 0)
+        .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)
+        .map((x) => `${x.id}@${Math.round(x.r.top)}`),
+    );
+    assert.deepStrictEqual(
+      menu.map((x) => x.split('@')[0]),
+      ['logo', 'landBack', 'landNew', 'landQuick', 'landEdit', 'landLoad', 'landRule', 'landGuide', 'landOptions'],
+      `the menu's order: ${menu}`,
+    );
+    const top = (id) => menu.find((x) => x.startsWith(`${id}@`)).split('@')[1];
+    assert(
+      top('landQuick') === top('landEdit') && top('landGuide') === top('landOptions'),
+      `two pairs share a row: ${menu}`,
+    );
     await page.click('#landBack');
     await page.evaluate(() => {
       const st = window.__mobile.st,
@@ -211,6 +231,19 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     await page.click('#u2Cal');
     assert(!(await page.locator('#u2Dbg').isVisible()), 'the debug corner steps aside for the year');
     await page.click('#u2Cal');
+    // a quiet map (Kim, 22 Dec 2026): the farm's marks in one row under its house, and the lines to the people the pawn knows only while
+    // its panel is open on its relations
+    const row = await page.evaluate(() => window.__mobile.houseRow());
+    assert(
+      row.some(([k]) => k === 'house') && row.every(([k, off]) => k === 'house' || (off && off[1] === 27)),
+      `the marks at the house in a row: ${JSON.stringify(row)}`,
+    );
+    assert(!(await page.evaluate(() => window.__mobile.lines())), 'no lines between people on the plain map');
+    await page.click('#u2Face');
+    await page.click('.u2-ftab[data-k="rel"]');
+    await page.waitForFunction(() => window.__mobile.lines(), null, { timeout: 10000 });
+    await page.click('#u2Facep .u2-fpt');
+    await page.waitForFunction(() => !window.__mobile.lines(), null, { timeout: 10000 });
     // the portrait's corner is the pawn's picture of today: it takes the winter hood off with the season
     await page.evaluate(() => window.__mobile.later(31));
     await page.waitForFunction(() => window.__mobile.faceNow(), null, { timeout: 10000 });

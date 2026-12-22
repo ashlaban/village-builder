@@ -58,6 +58,13 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     await page.waitForFunction(() => !document.getElementById('u2').hidden && __lifeTest.played() !== null);
     await page.evaluate(() => __lifeTest.setSpeed(2));
     await page.waitForTimeout(500);
+    // the column's one entry for the life events, a book with their number whose name lists them; a tap unfolds their badges (Kim, 22 Dec)
+    const BOOK = '#u2Acol [data-k="alert-life"]',
+      unfold = async () => {
+        await page.waitForSelector(BOOK);
+        if ((await page.getAttribute(BOOK, 'aria-pressed')) === 'false') await page.click(BOOK);
+        await page.waitForSelector('#u2Acol .u2-lifefold [data-life-badge]');
+      };
     // a member of the played household dies: a card, paused, an alert
     const kill = (pick) =>
       page.evaluate((pick) => {
@@ -75,7 +82,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const card = await page.evaluate(() => ({
       text: document.querySelector('#u2Life').textContent,
       speed: __lifeTest.speed,
-      alert: !!document.querySelector('#u2Acol [data-life-badge]'),
+      alert: !!document.querySelector('#u2Acol [data-k="alert-life"]'),
     }));
     const name1 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead1);
     assert.ok(card.text.includes(`${name1} has died`), `the card tells the death: ${card.text}`);
@@ -94,9 +101,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const off = await page.evaluate(() => ({
       shown: !document.getElementById('u2Life').hidden,
       speed: __lifeTest.speed,
-      alert: [...document.querySelectorAll('#u2Acol [data-life-badge]')]
-        .map((b) => b.getAttribute('aria-label'))
-        .join('; '),
+      alert: document.querySelector('#u2Acol [data-k="alert-life"]')?.getAttribute('aria-label') || '',
     }));
     const name2 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead2);
     assert.ok(!off.shown && off.speed === 2, 'a kind turned off shows no card and does not pause');
@@ -125,9 +130,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const quarrel = await page.evaluate(() => ({
       shown: !document.getElementById('u2Life').hidden,
       speed: __lifeTest.speed,
-      badges: [...document.querySelectorAll('#u2Acol [data-life-badge]')]
-        .map((b) => b.getAttribute('aria-label'))
-        .join('; '),
+      badges: document.querySelector('#u2Acol [data-k="alert-life"]')?.getAttribute('aria-label') || '',
     }));
     assert.ok(!quarrel.shown && quarrel.speed === 2, 'a quarrel does not pause');
     assert.ok(/A quarrel with/.test(quarrel.badges), `a quarrel is a badge: ${quarrel.badges}`);
@@ -202,8 +205,11 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     await dismissLife(page);
     await page.waitForTimeout(300);
     await shot('life-badge');
+    assert.strictEqual(await page.locator('#u2Acol [data-life-badge]').count(), 0, 'the badges are folded in the book');
+    await unfold();
     const badges = page.locator('#u2Acol [data-life-badge]'),
       n = await badges.count();
+    assert.strictEqual(await page.textContent(`${BOOK} b`), String(n), 'the book says how many');
     assert.ok(n >= 4, `the badges stay after 5 game days, one an event: ${n}`);
     await page.locator('#u2Acol [data-life-badge][aria-label^="You are"]').click();
     await page.waitForSelector('#u2Life:not([hidden]) [data-life-dismiss]');
@@ -220,6 +226,7 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     await page.locator('#u2Life [data-life-dismiss]').click();
     await page.waitForFunction(() => document.getElementById('u2Life').hidden);
     await page.waitForTimeout(800);
+    await unfold();
     assert.strictEqual(await badges.count(), n - 1, 'Dismiss takes its badge away');
     await badges.first().click({ button: 'right' });
     await page.waitForTimeout(500);
@@ -262,8 +269,8 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     assert.ok(village.n === 2, `two holders to die: ${JSON.stringify(village)}`);
     await page.waitForFunction(
       (name) =>
-        [...document.querySelectorAll('#u2Acol [data-life-badge]')].some((b) =>
-          (b.getAttribute('aria-label') || '').includes(`2 deaths in ${name}`),
+        (document.querySelector('#u2Acol [data-k="alert-life"]')?.getAttribute('aria-label') || '').includes(
+          `2 deaths in ${name}`,
         ),
       village.name,
     );

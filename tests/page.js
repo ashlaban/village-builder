@@ -322,7 +322,7 @@ async function main() {
     link.remove();
     click($('guideClose'), 'Close the guide');
   }
-  click($('landBack'), 'Back to game');
+  click($('landBack'), 'Resume');
   tick(30);
   console.log('chunks asked for by level:', P.baked.join(', '), '| left blank', P.blank);
   console.log(`page ok: ${days} days run, ${nodes} in the tree; built in ${built} ms, ${Date.now() - t0} ms in all`);
