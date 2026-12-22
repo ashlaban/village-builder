@@ -779,7 +779,8 @@ const inheritance = (st, yes) => {
     fill(st, hh, 3000);
     P.potInUse(st, hh);
   }
-  for (let i = P.potsHeld(st, maker); i < 4; i++) VB['sim/stores'].put(st, maker, 'cookpot', 1, { kind: 'plot' });
+  for (let i = P.potsHeld(st, maker); i < 2 + P.COOKPOT.spare; i++)
+    VB['sim/stores'].put(st, maker, 'cookpot', 1, { kind: 'plot' }); // its own and spares, and one to sell
   const ask = { household: buyer.id, n: 1, made: st.t, basis: 'swap', maker: maker.id, sought: 0 };
   st.asks = { open: { cookpot: [ask] }, tally: { cookpot: { asked: 1, met: 0, lapsed: 0 } } };
   const stops = [{ household: buyer.id, pay: 'grain' }];
