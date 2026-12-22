@@ -8,7 +8,8 @@ import * as VB from '../vb.ts';
 import * as Goods from './goods.ts';
 import * as Norms from './norms.ts';
 import * as Targets from './targets.ts';
-import { agreed, openOf } from './asks.ts';
+import type { AskOpen } from './asks.ts';
+import { agreed, canMake, openOf } from './asks.ts';
 import { payable } from './credit.ts';
 import { needValue } from './deal.ts';
 import { FAIR, spare } from './fair.ts';
@@ -36,13 +37,13 @@ export interface MarketSpare {
   lack: number;
 }
 /** What a household wants of a good, anywhere on the map: n whole pieces (ordered, else lacked), how badly (level: 0 goes without, 1
- *  running low, 2 would like it), and who makes it: the household it is ordered of, null where none has room; own: not ordered, since
- *  the household makes its own. */
+ *  running low, 2 would like it and would buy it, 3 has ordered it but would not buy it now), and who makes it: the household it is
+ *  ordered of, null where it has none; own: not ordered, and the household can make its own. */
 export interface VillageWant {
   household: number;
   village: number;
   n: number;
-  level: 0 | 1 | 2;
+  level: 0 | 1 | 2 | 3;
   maker: number | null;
   own: boolean;
 }
@@ -74,13 +75,14 @@ function marketRound(st: State, hh: Household, host: number) {
     let over = 0,
       paid = 0;
     for (const { h, village } of farms) {
-      const ask = asks.find((a) => a.household === h.id);
-      if (ask) {
-        const n = ask.n / q;
-        W[ask.maker === hh.id ? 'you' : ask.maker === null ? 'none' : 'others'] += n;
-        paid += n * agreed(good, ask);
+      const ask = asks.find((a) => a.household === h.id),
+        x = wantOf(st, h, village, good, ask);
+      if (x && x.own) W.own += x.n;
+      else if (x) {
+        W[x.maker === hh.id ? 'you' : x.maker === null ? 'none' : 'others'] += x.n;
+        paid += x.n * (ask ? agreed(good, ask) : worth);
         W.buyers.push({ household: h.id, village });
-      } else if (made) W.own += finite(lackOf(st, h, good));
+      }
       over += Math.floor(finite(made ? -lackOf(st, h, good) : spare(st, h, good) / q) + TOLERANCE);
     }
     const asked = W.you + W.others + W.none;
@@ -110,23 +112,35 @@ VB.counter(
   'wantRead',
   "A farm's want of one good read for the map of wants, a view of the page's (sim/market, VB-2224)",
 );
-// Who wants a good on the whole map, a household each. A good ordered is wanted whatever its buyer can pay, so that a maker's orders
-// count the same here as on its farm.
+// What household hh wants of a good, given its open ask, or null: the one reckoning of the map and of a gathering's market. An order
+// counts whatever its buyer can pay, so that a maker's orders are the same here as on its farm; one it would not buy now is level 3.
+function wantOf(st: State, hh: Household, village: number, good: string, ask?: AskOpen): VillageWant | null {
+  if (!Targets.isMade(good)) return null;
+  const n = ask ? ask.n / Goods.goodOf(good).quantum : finite(lackOf(st, hh, good));
+  if (n <= TOLERANCE) return null;
+  const like = wantLevel(st, hh, good),
+    buys = like < 2 || wouldBuy(st, hh, good);
+  if (!ask && !buys) return null;
+  return {
+    household: hh.id,
+    village,
+    n,
+    level: buys ? like : 3,
+    maker: ask ? ask.maker : null,
+    own: !ask && canMake(st, hh, good),
+  };
+}
+// Who wants a good on the whole map, a household each
 function villageWants(st: State, good: string) {
   const out: VillageWant[] = [],
-    q = Goods.goodOf(good).quantum,
     asks = new Map(openOf(st, good).map((a) => [a.household, a]));
   if (!Targets.isMade(good)) return out;
   for (const f of st.farmsteads) {
     const hh = f.household === null ? null : st.households[f.household];
     if (!hh || hh.dissolved || hh.holder === null) continue;
     VB.count.wantRead++;
-    const ask = asks.get(hh.id),
-      n = ask ? ask.n / q : finite(lackOf(st, hh, good));
-    if (n <= TOLERANCE) continue;
-    const level = wantLevel(st, hh, good);
-    if (!ask && level === 2 && !wouldBuy(st, hh, good)) continue;
-    out.push({ household: hh.id, village: f.village, n, level, maker: ask ? ask.maker : null, own: !ask });
+    const x = wantOf(st, hh, f.village, good, asks.get(hh.id));
+    if (x) out.push(x);
   }
   return out;
 }

@@ -7542,6 +7542,10 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   background: #dce7e0;
   color: #1f2a26;
 }
+:is(.u2-want, .u2-wantli) > .k3 {
+  background: var(--paper);
+  color: var(--soft);
+}
 :is(.u2-want, .u2-wantli) > .maker {
   background: var(--pine);
   color: #fff;

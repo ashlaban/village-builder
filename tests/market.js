@@ -99,9 +99,41 @@ const wants = () => Sim.villageWants(st, 'cookpot'),
   assert.strictEqual(of(far, 'crockery/clay').level, 2, 'it would like one, and would buy it');
   far.grain = {};
   assert(!of(far, 'crockery/clay'), 'one that cannot pay is not shown');
+  st.asks.open['crockery/clay'] = [order(far, 1, null)];
+  assert.strictEqual(of(far, 'crockery/clay').level, 3, 'ordered, but it would not buy it now: not said to');
+  delete st.asks.open['crockery/clay'];
   far.crockery.wood = null;
   assert.strictEqual(of(far, 'crockery/clay').level, 0, 'nothing to eat from: goes without, whatever it can pay');
   far.grain = grain;
+}
+// what is not ordered is made at home only where it can be
+{
+  const T = VB['sim/targets'].MADE.get('tar');
+  far.goods.tar = 0;
+  assert.strictEqual(T.most(st, far, st.farmsteads[far.farmstead], 1000), 0, 'no pine: no tar');
+  assert.deepStrictEqual([of(far, 'tar').own, of(far, 'tar').maker], [false, null], 'no maker for it yet');
+}
+// an iron pot is a wish beside a clay one, a want with no pot at all (its want is read with an order out)
+{
+  st.asks.open['cookpot/iron'] = [order(far, 1, null)];
+  assert.strictEqual(of(far, 'cookpot/iron').level, 0, 'no pot of any kind');
+  delete st.asks.open['cookpot/iron'];
+}
+// the panel of the gathering and the map count alike
+{
+  const M = round();
+  for (const good of ['cookpot', 'crockery/clay', 'tar']) {
+    const map = Sim.villageWants(st, good).filter((x) => M.villages.includes(x.village) && x.household !== me.id),
+      row = M.wants.find((x) => x.good === good),
+      sum = (L) => L.reduce((s, x) => s + x.n, 0);
+    if (row)
+      assert.deepStrictEqual(
+        [row.own, row.none],
+        [sum(map.filter((x) => x.own)), sum(map.filter((x) => !x.own && x.maker === null))],
+        good,
+      );
+    else assert(!map.some((x) => !x.own), `${good}: no row, nothing to order`);
+  }
 }
 // the walk there: from one's own house to one's own green, or between the villages
 assert(Sim.marketWalk(st, me, 0) < 1, 'its own green is near');

@@ -10,6 +10,7 @@ const WANT_Z = 0.6, // zoomed in past this the houses have marks of their own
     { word: 'without', say: 'goes without', color: 0xb3352a },
     { word: 'low', say: 'running low', color: 0xe0a326 },
     { word: 'would buy', say: 'would like it, and would buy it', color: 0x9fb8ab },
+    { word: '', say: 'ordered, but would not buy it now', color: 0 }, // no shade, no swatch: a plain mark
   ],
   WANT_MAKER = 0x1f5a43,
   WANT_HALO = 0xf7f0df;
@@ -25,7 +26,7 @@ const wantHouse = (hid) => st.farmsteads[st.households[hid].farmstead].house;
 const wantVillage = (hid) => st.farmsteads[st.households[hid].farmstead].village;
 const wantPieces = (list) => list.reduce((s, x) => s + x.n, 0);
 const wantWorst = (list) => Math.min(...list.map((x) => x.level));
-// ordered, or meant to be, and no maker has room for it
+// no maker for it: none has room for the order, or it is not ordered yet and cannot be made at home
 const wantUnserved = (x) => x.maker === null && !x.own;
 // The good shown: the one chosen, else the one most ordered of the played household, else cooking pots, else the first wanted
 function wantGood(goods) {
@@ -104,7 +105,7 @@ function drawWant() {
           }
       if (any) wantG.fill({ color, alpha: 0.5 });
     };
-  WANT_LEVELS.forEach((l, k) =>
+  WANT_LEVELS.slice(0, 3).forEach((l, k) =>
     shade(
       want.list.filter((x) => x.level === k).map((x) => wantHouse(x.household)),
       l.color,
@@ -240,12 +241,12 @@ u2.wantgoods.addEventListener('click', (e) => {
 });
 $('wantedKey').innerHTML =
   '<ul>' +
-  WANT_LEVELS.map(
-    (l) => `<li data-word="${l.word}"><i class="rock" style="background:${hex6(l.color)}"></i> ${l.say}</li>`,
-  ).join('') +
-  '<li data-word="no maker"><i class="dash" style="border-color:#1f2a26"></i> ordered, and no maker has room for it</li>' +
+  WANT_LEVELS.slice(0, 3)
+    .map((l) => `<li data-word="${l.word}"><i class="rock" style="background:${hex6(l.color)}"></i> ${l.say}</li>`)
+    .join('') +
+  '<li data-word="no maker"><i class="dash" style="border-color:#1f2a26"></i> no maker for it yet</li>' +
   `<li data-word="maker"><i class="rock" style="background:${hex6(WANT_MAKER)}"></i> a maker, and what is ordered of it</li></ul>` +
-  '<p>The lines are the ways from maker to buyer, wider where more goes.</p>';
+  '<p>The lines are the ways from maker to buyer, wider where more goes. A plain mark: ordered, but the buyer would not buy it now.</p>';
 registerOverlay({
   id: 'wanted',
   name: 'Wanted',
