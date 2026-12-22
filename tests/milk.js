@@ -174,7 +174,9 @@ check(churned / (fresh + churned) <= HD.butter + 1e-6, `butter share ${churned /
 // the meal drinks the day's milk first: across a summer midnight the milk goes and grain and meals fall by the rest of the need
 const s2 = Sim.seed(world(4), 4, 'founders', null, { spring: true });
 Sim.advance(s2, 15 * Sim.DAY + 22 - s2.t); // day 15 (summer), 22:00: the evening's loads are in (one of 8 rye came at 20:30)
-const h2 = s2.households.find((h) => L.larderOf(h, 'milk') > 0);
+// everyone at home: one on the road eats from its pack, not of the meal (sim/hunger)
+const home = (h) => h.members.every((id) => !s2.agents.find((a) => a.id === id).away),
+  h2 = s2.households.find((h) => L.larderOf(h, 'milk') > 0 && home(h));
 check(h2, 'no household with milk in the larder on a summer evening');
 if (h2) {
   const m0 = L.larderOf(h2, 'milk'),
