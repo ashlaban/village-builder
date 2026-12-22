@@ -111,6 +111,7 @@ for (const k of [
   'sitescore',
   'wear',
   'walks',
+  'wanted',
   'land',
   'grid',
   'regions',
@@ -147,6 +148,7 @@ L.woodland.visible =
 L.grazing.visible = L.yields.visible = L.sitescore.visible = false;
 L.wear.visible = false;
 L.walks.visible = false;
+L.wanted.visible = false;
 
 // ---- static textures ----
 let SPR = null; // the trees and shrubs the chunks are decorated with: landSprites (page/farmart), made at the first chunk

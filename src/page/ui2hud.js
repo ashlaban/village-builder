@@ -16,10 +16,12 @@ const ui = {
   rk: null,
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
-  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'up' | 'crop', tile: number, over: string | null,
+  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'up' | 'crop', tile: number, over: string | null,
    *   down?: boolean, id?: number, good?: string | null, more?: boolean} | null}
    * the panel anchored in the world (page/ui2anchor) */
   panel: null,
+  /** @type {string | null} the good the Wanted lens shows (page/ui2want), null until one is chosen */
+  want: null,
   /** @type {number | null} the pawn the portrait shows (null: the played one) */
   face: null,
   /** @type {string | null} what is being placed on the map (page/ui2build) */
@@ -313,6 +315,7 @@ function renderHud() {
   renderDec(); // the Decisions button and its list (page/ui2dec)
   faceRender(id);
   renderMarket(); // the catchment of the gathering whose market is open (page/ui2market)
+  renderWant(); // the goods of the Wanted lens (page/ui2want)
   renderSell(hh, f); // the status icon of the orders (page/ui2sell)
   // the season shows in the calendar button all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every
   // game opens in a calm winter); a tab over it or placing a building empties it, and the button keeps its size
