@@ -14,6 +14,7 @@ import { settle } from './credit.ts';
 import { unplanned } from './records.ts';
 import * as Norms from './norms.ts';
 import { goodTargets } from './seasonal.ts';
+import { hourWorth } from './levies.ts';
 import { larderFood } from './stores.ts';
 import * as Stores from './stores.ts';
 import { needValue } from './deal.ts';
@@ -32,10 +33,12 @@ import { BUY } from './woodsale.ts';
 // and the next best gets those it has no room for.
 // @state st.asks: absent until the first ask, else {open ({[good]: [{household, n (units wanted), made (game hours), basis ('swap' or
 //   'gift'), maker (the household it is ordered from, null while none has room), sought (the season it last looked for one, counted from
-//   the start)}]}: the open asks indexed by good, at most ASKS.cap a household, none older than a year once its asker or a reader has looked;
+//   the start), price (rations a quantum of a sound piece, agreed as it is ordered)}]}: the open asks
+//   indexed by good, at most ASKS.cap a household, none older than a year once its asker or a reader has looked;
 //   tally ({[good]: {asked, met, lapsed}}: counts since the start)}. Written only here; plain data, saved.
 // @state plan.placed (a household's standing plan): absent until its head first reads the asks, else {year (the year it read them), goods
-//   ({[good]: n}: what the head reckons it can place beyond its need, read by sim/seasonal's goodTargets), heard (orders made of it)}.
+//   ({[good]: n}: what the head reckons it can place beyond its need, read by sim/seasonal's goodTargets), pay ({[good]: rations}: what those
+//   orders pay for sound pieces, read by sim/potter), heard (orders made of it)}.
 
 /** An ask open for a good (sim/asks, @state st.asks.open): the household asking, its lack in units, the hour made, the basis it is met
  *  on, the maker it is ordered from and the season it last looked for one. */
@@ -46,13 +49,24 @@ export interface AskOpen {
   basis: string;
   maker: number | null;
   sought: number;
+  /** the price agreed, rations a quantum of a sound piece (absent: custom's worth) */
+  price?: number;
 }
 
 // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
-//   seven such goods today: tar, dried fish, salt, iron, cooking pots, clay crockery and wool); season, the season from whose first
-//   review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
-const ASKS = Object.freeze({ cap: 7, season: 2 });
+//   nine such goods today: tar, dried fish, salt, iron, copper, kettles, cooking pots, clay crockery and wool); season, the season from
+//   whose first review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
+const ASKS = Object.freeze({ cap: 9, season: 2 });
+// @state plan.bought (a household's standing plan): null until its head first weighs making against buying, else {at (the season it did,
+//   counted from the start), goods (those it could make and buys)}, read by sim/seasonal's goodTargets. Written only here.
+// @tunable BARGAIN (VB-2219; Proposed): gain, the least part of its own cost a household must save to buy what it could make; share, how far
+//   from the maker's cost to the buyer's the price goes at most, where custom's worth asks more (0.5, as sim/hands HIRE.share);
+//   from, the season from which it orders what it could make (summer: the gathering of winter hands it over; what it still lacks in spring,
+//   most of a year before the next, it makes itself).
+const BARGAIN = Object.freeze({ gain: 0.1, share: 0.5, from: 1 });
 const TOLERANCE = 1e-9;
+// The price ask a is met at: rations a quantum of a sound piece, as agreed, or custom's worth
+const agreed = (good: string, a: AskOpen) => a.price ?? Norms.norm('worth', good);
 const farmOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
 const villageOf = (st: State, hh: Household) => {
   const f = farmOf(st, hh);
@@ -110,18 +124,75 @@ function review(st: State, hh: Household) {
         }
       }
   }
+  weigh(st, hh, asked);
   for (const good of Targets.MADE.keys()) {
     if (!traded(good) || asked.has(good) || mine >= ASKS.cap) continue;
     const need = needOf(st, hh, good);
     if (!Number.isFinite(need) || need <= 0) continue;
     const lack = need - heldOf(st, hh, good);
-    if (lack <= TOLERANCE || canMake(st, hh, good)) continue;
+    const makes = canMake(st, hh, good);
+    if (lack <= TOLERANCE || (makes && !buys(st, hh, good))) continue;
     const a: AskOpen = { household: hh.id, n: lack, made: st.t, basis: basisOf(st, hh), maker: null, sought: -1 };
     order(st, hh, good, a);
+    if (makes && a.maker === null) continue; // none with room for it now: it makes its own next season
     listOf(st, good).push(a);
     tally(st, good).asked++;
     mine++;
   }
+}
+// What a unit of good costs household hh to make, in rations a sound piece's worth: its hours at what an hour is worth to it, over what
+// its best hand's piece is worth; 0 for a good whose hours no maker declares
+function costOf(st: State, hh: Household, good: string) {
+  const M = Targets.MADE.get(good);
+  if (!M.hours) return 0;
+  return (
+    (M.hours(st, hh) * Goods.goodOf(good).quantum * hourWorth(st, hh)) /
+    Math.max(TOLERANCE, M.skilled ? M.skilled(st, hh) : 1)
+  );
+}
+// The price of a sound piece between a maker whose cost is `lo` and a buyer whose own is `hi` (Infinity: it cannot make it), or null
+// where buying saves it too little: custom's worth is the opening ask, moved into the range where it lies outside
+function priceOf(good: string, lo: number, hi: number) {
+  const ask = Math.max(lo, Norms.norm('worth', good));
+  if (hi === Infinity) return ask;
+  return lo > hi * (1 - BARGAIN.gain) ? null : Math.min(ask, lo + BARGAIN.share * (hi - lo));
+}
+// Whether household hh buys a good it could make
+const buys = (st: State, hh: Household, good: string) => {
+  const B = st.plans.households.get(hh.id)?.bought;
+  return !!B && B.goods.includes(good);
+};
+VB.counter('makeOrBuy', 'Goods a head weighed making against buying, once a season each (sim/asks, VB-2219)');
+// Once a season the head of household hh weighs, for each good it can make whose hours are known, making its own against the best maker's
+// price (order), and buys where that saves it enough: it then makes only what it cannot wait for (sim/targets waits). A household others
+// have ordered the good from makes its own, one with an order out stands by it, and a head played or on its own commands decides itself.
+function weigh(st: State, hh: Household, asked: Set<string>) {
+  const plan = st.plans.households.get(hh.id);
+  if (!plan || (plan.bought && plan.bought.at === seasonNo(st))) return;
+  const goods: string[] = [];
+  const waits = seasonNo(st) % 4 >= BARGAIN.from;
+  if (waits && hh.holder !== null && !unplanned(st, hh.holder))
+    for (const [good, M] of Targets.MADE) {
+      if (!M.hours || !traded(good) || !canMake(st, hh, good)) continue;
+      VB.count.makeOrBuy++;
+      if (listOf(st, good).some((a) => a.maker === hh.id)) continue;
+      let a = asked.has(good) ? listOf(st, good).find((x) => x.household === hh.id) : undefined;
+      if (!a) {
+        a = { household: hh.id, n: M.waits || 0, made: st.t, basis: 'swap', maker: null, sought: -1 };
+        order(st, hh, good, a);
+      }
+      if (a.maker !== null) goods.push(good);
+    }
+  // an order not met by the spring is withdrawn where the household makes its own again, but for one on its way
+  if (!waits)
+    for (const good of asked)
+      if (Targets.MADE.get(good).hours && canMake(st, hh, good)) {
+        const L = listOf(st, good),
+          i = L.findIndex((x) => x.household === hh.id);
+        if (!brings(st, L[i].maker, hh.id)) close(st, good, i, 'lapsed');
+      }
+  plan.bought = { at: seasonNo(st), goods };
+  goodTargets(st, plan, hh);
 }
 // The basis an ask is met on: a swap where the household has something to carry to the fair, else a gift.
 function basisOf(st: State, hh: Household) {
@@ -148,6 +219,7 @@ function carried(good: string) {
 }
 // Whether maker `id` is on its way to household `to`, or has a round planned that sees it (sim/selling): it waits for the maker then, and
 // neither fetches its order nor orders elsewhere
+// @reads st.sales: the rounds planned (sim/selling, which reads this module's orders)
 const brings = (st: State, id: number | null, to: number) =>
   (st.sales !== undefined && st.sales.some((x) => x.household === id && x.stops.some((s) => s.household === to))) ||
   st.away.some((j) => !!j.sell && j.sell.seller === id && j.sell.stops.some((s) => s.household === to));
@@ -168,12 +240,14 @@ VB.counter(
 );
 // Ask a of household hh for a good is ordered from the maker that serves it best among the households it deals with (dealsWith) that can
 // make the good and have room for the order: the one whose work is worth most (the made good's `skilled`; 1 for a good of no grade), the
-// nearest of equals, then the first. The walk weighs only between equals: the good is fetched where all gather. None with room: null.
+// nearest of equals, then the first. A household that could make its own orders only where the price saves it enough (priceOf), and no
+// maker that buys the good itself is asked. The walk weighs only between equals: the good is fetched where all gather. None with room: null.
 function order(st: State, hh: Household, good: string, a: AskOpen) {
   const M = Targets.MADE.get(good),
     f = farmOf(st, hh),
     booked = new Map<number, number>();
   a.maker = null;
+  const own = M.hours && canMake(st, hh, good) ? costOf(st, hh, good) : Infinity;
   a.sought = seasonNo(st);
   if (!f) return;
   for (const x of listOf(st, good))
@@ -188,12 +262,15 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
       VB.count.makersWeighed++;
       const room = roomOf(st, o, good);
       if (room <= 0 || (booked.get(o.id) || 0) + a.n > room + TOLERANCE) continue;
+      const price = buys(st, o, good) ? null : priceOf(good, costOf(st, o, good), own);
+      if (price === null) continue;
       const w = M.skilled ? M.skilled(st, o) : 1,
         d = hexSteps(st.w, f.house, g.house);
       if (w < top || (w === top && d >= near)) continue;
       top = w;
       near = d;
       a.maker = o.id;
+      a.price = price;
     }
 }
 VB.counter('asksRead', 'Open asks for a good passed by a head reading them, once a year a head (sim/asks, VB-699)');
@@ -206,12 +283,14 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
 }
 // The orders made of household hh as they stand, placed in its plan for `year`: at its yearly reading, and again when one is fetched
 function place(st: State, plan: HouseholdPlan, hh: Household, year: number) {
-  const goods: Record<string, number> = {};
+  const goods: Record<string, number> = {},
+    pay: Record<string, number> = {};
   let heard = 0;
   for (const good of Targets.MADE.keys()) {
     if (!traded(good) || !st.asks || !st.asks.open[good] || !canMake(st, hh, good)) continue;
     const L = st.asks.open[good];
-    let want = 0;
+    let want = 0,
+      due = 0;
     for (let i = L.length - 1; i >= 0; i--) {
       VB.count.asksRead++;
       const a = L[i];
@@ -223,20 +302,24 @@ function place(st: State, plan: HouseholdPlan, hh: Household, year: number) {
       // in whole quanta, as it is handed over (21 Dec 2026: a third of a bloom ordered was placed as a third, and no whole bloom made)
       const n = a.n - onTheWay(st, hh, good, a.household);
       want += Math.ceil(n / Goods.goodOf(good).quantum - TOLERANCE) * Goods.goodOf(good).quantum;
+      due += (a.n / Goods.goodOf(good).quantum) * agreed(good, a);
       heard++;
     }
     if (want <= TOLERANCE) continue;
     let n = Math.min(want, roomOf(st, hh, good));
     n = Targets.MADE.get(good).whole ? Math.floor(n + TOLERANCE) : Math.round(n * 10) / 10;
-    if (n > 0) goods[good] = n;
+    if (n > 0) {
+      goods[good] = n;
+      pay[good] = (due * n) / want;
+    }
   }
-  plan.placed = { year, goods, heard };
+  plan.placed = { year, goods, pay, heard };
   goodTargets(st, plan, hh);
 }
 VB.counter('ordersHanded', 'Orders handed over by a maker to its asker at the gathering (sim/asks)');
 // The orders are handed over at the gathering (Kim, 21 Dec: crafted goods change hands there, so the buyer's walk is shared): each hour of
 // the fair, a maker's dealer gives the asker's household, if a member of it stands there, what it ordered, in whole quanta, as far as the
-// load goes. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at customary worth,
+// load goes. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at the price agreed (priceOf),
 // times what the piece's grade is worth (the made good's `gradeWorth`), the rest on credit or
 // goodwill. A household whose holder is played deals for itself (the swap's dialog).
 function handOver(st: State, d: { dealers: number[] }) {
@@ -266,8 +349,7 @@ function handOver(st: State, d: { dealers: number[] }) {
         due = 0;
       for (const x of Fair.handTo(st, dealer, taker, good, n)) {
         got += x.n;
-        due +=
-          (x.n / q) * Norms.norm('worth', good) * (M.gradeWorth && x.grade !== undefined ? M.gradeWorth(x.grade) : 1);
+        due += (x.n / q) * agreed(good, a) * (M.gradeWorth && x.grade !== undefined ? M.gradeWorth(x.grade) : 1);
       }
       settle(st, from, hh, due);
       VB.count.ordersHanded++;
@@ -354,7 +436,7 @@ function fetchOrders(st: State, hh: Household) {
   if (!best || fetcherOf(st, hh) < 0) return;
   let due = 0;
   for (const [good, ask, n] of by.get(best.id)!) {
-    due += handAtDoor(st, best, hh, good, n);
+    due += handAtDoor(st, best, hh, good, n, agreed(good, ask));
     handed(st, good, ask, n);
     VB.count.ordersFetched++;
   }
@@ -383,10 +465,11 @@ function ordersOf(st: State, m: Household) {
       for (const ask of st.asks.open[good]) if (ask.maker === m.id && !stale(st, ask)) out.push({ good, ask });
   return out;
 }
-// n units of a good set aside at maker m's house for household hh, the best pieces first, each grade by itself; what they cost, by grade
-function handAtDoor(st: State, m: Household, hh: Household, good: string, n: number) {
+// n units of a good set aside at maker m's house for household hh, the best pieces first, each grade by itself; what they cost, by grade,
+// at `ask` rations a quantum of a sound piece (the price agreed, priceOf)
+function handAtDoor(st: State, m: Household, hh: Household, good: string, n: number, ask: number) {
   const M = Targets.MADE.get(good),
-    price = Norms.norm('worth', good) / Goods.goodOf(good).quantum;
+    price = ask / Goods.goodOf(good).quantum;
   if (!M.gradeWorth) {
     setAside(st, m, hh, n, 'sale', good);
     return n * price;
@@ -428,10 +511,15 @@ export {
   ASKS,
   fetchOrders,
   fetchGain,
+  agreed,
   handed,
   readAgain,
   ordersOf,
   untilGathering,
+  BARGAIN,
+  costOf,
+  priceOf,
+  buys,
   review,
   read,
   placedOf,

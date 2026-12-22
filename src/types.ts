@@ -999,10 +999,11 @@ export interface FetchedGift {
 export type Gift = CarriedGift | FetchedGift;
 // How a buyer pays a maker on its round (sim/selling): its spare grain (the rest as a debt), a debt, or goodwill for a gift.
 export type SalePay = 'grain' | 'debt' | 'gift';
-// Pieces of one good for a buyer, of one grade where the good has grades
+// Pieces of one good for a buyer, of one grade where the good has grades, at the price agreed (rations a quantum of a sound piece)
 export interface SaleLot {
   good: string;
   n: number;
+  price: number;
   grade?: number;
 }
 // A buyer on a maker's round: what is for it, and how it is to pay
@@ -1179,6 +1180,8 @@ export interface HouseholdPlan extends PlanBase {
   weighed: Record<string, number> | null;
   grants: HouseholdGrants | null;
   placed: any;
+  /** the goods its head buys though it could make them, weighed once a season (sim/asks, @state plan.bought) */
+  bought: { at: number; goods: string[] } | null;
   want: CowWant | null;
   /** timber or firewood the household means to buy (sim/woodsale) */
   buy: import('./sim/woodsale.ts').WoodBuy | null;

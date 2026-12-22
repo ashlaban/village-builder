@@ -7349,3 +7349,12 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   gap: 10px;
   align-items: center;
 }
+.u2-liferow > .u2-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.u2-liferow > .u2-chip svg {
+  width: 18px;
+  height: 18px;
+}

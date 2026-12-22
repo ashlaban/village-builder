@@ -166,6 +166,7 @@ const HOUSEHOLD_EMPTY = {
   weighed: null,
   grants: null,
   placed: null,
+  bought: null,
   want: null,
   buy: null,
   sold: 0,

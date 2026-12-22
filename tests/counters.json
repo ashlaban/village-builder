@@ -185,6 +185,7 @@
   "loansMade": 0.0011176306230790724,
   "lyingAt": 0.6985191394244202,
   "lyingDecay": 0.0044705224923162895,
+  "makeOrBuy": 0.013411567476948869,
   "makersWeighed": 0.27270187203129365,
   "matchDayWalk": 0.9991617770326907,
   "meetingWalk": 0,

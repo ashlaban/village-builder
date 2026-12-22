@@ -15,10 +15,9 @@ import { atLeast, rationOf } from './ages.ts';
 import { fullName, leaves, living, personEvent } from './records.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
-import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
-import { handed, ordersOf, readAgain, type AskOpen } from './asks.ts';
+import { agreed, handed, ordersOf, readAgain, type AskOpen } from './asks.ts';
 import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
@@ -71,12 +70,10 @@ const PAYS: readonly SalePay[] = ['grain', 'debt', 'gift'];
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
 const weightOf = (x: SaleLot) => (x.n / Goods.goodOf(x.good).quantum) * FAIR.weight[Goods.goodOf(x.good).lump];
 const weigh = (lots: SaleLot[]) => lots.reduce((w, x) => w + weightOf(x), 0);
-// What a lot costs its buyer, in rations: custom's worth, by the grade of its work where the good has grades (as sim/asks at the door)
+// What a lot costs its buyer, in rations: the price agreed, by the grade of its work where the good has grades (as sim/asks at the door)
 function priceOf(x: SaleLot) {
   const by = Targets.MADE.get(x.good).gradeWorth;
-  return (
-    (x.n / Goods.goodOf(x.good).quantum) * Norms.norm('worth', x.good) * (by && x.grade !== undefined ? by(x.grade) : 1)
-  );
+  return (x.n / Goods.goodOf(x.good).quantum) * x.price * (by && x.grade !== undefined ? by(x.grade) : 1);
 }
 const price = (lots: SaleLot[]) => lots.reduce((w, x) => w + priceOf(x), 0);
 // The goods maker m has ready for orders now: what it holds beyond its own need, as given out to one buyer after another; nothing is
@@ -86,6 +83,7 @@ function stockOf(st: State, m: Household) {
     grades = new Map<string, number[]>();
   return (good: string, a: AskOpen): SaleLot[] => {
     const q = Goods.goodOf(good).quantum,
+      price = agreed(good, a),
       field = Object.hasOwn(Stores.GRADED, good) ? Stores.GRADED[good as keyof typeof Stores.GRADED] : null;
     if (!spare.has(good)) {
       spare.set(good, Math.floor((Targets.MADE.get(good).held(st, m) - Targets.need(st, m, good)) / q + TOLERANCE));
@@ -101,10 +99,10 @@ function stockOf(st: State, m: Household) {
         if (n <= 0) continue;
         by[g] -= n;
         left -= n;
-        out.push({ good, n: n * q, grade: g });
+        out.push({ good, n: n * q, price, grade: g });
       }
     else {
-      out.push({ good, n: left * q });
+      out.push({ good, n: left * q, price });
       left = 0;
     }
     spare.set(good, spare.get(good)! - out.reduce((s, x) => s + x.n / q, 0));

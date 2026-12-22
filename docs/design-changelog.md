@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (make or buy, built) | 22 December 2026 | Project thread "Review trade to support town growth": Exchange, goodwill and obligations, **Made goods and mending by the hour** says how the comparison is built for the cooking pot and clay crockery; its numbers Proposed |
 | 0.4 (the copper kettle) | 22 December 2026 | Kim, project thread "Investigate how the game values metals", 22 December: the smith beats the kettle to order; it wears through in about 30 years and is handed down; a household with no copper gets one at the door. Goods, production and animals: **The kettle** and **Made goods at the door** rows |
 | 0.4 (the pottery built) | 22 December 2026 | Project thread "Add cooking pots and household crockery", 22 December (Kim: the pottery workshop next). Goods, production and animals: **The pottery** as built: one firing for pots and crockery together, its hours and clay by the piece, begun when a year's orders repay it in three years (numbers Proposed). Task VB-2217 |
 | 0.4 (one furnace with kinds) | 22 December 2026 | Kim, project thread "Investigate how the game values metals", 21 December: one facility, the furnace, with kinds. Goods, production and animals, **Smelting** row: the bloomery is the furnace for iron, beside the furnace for copper |

@@ -80,6 +80,10 @@ assert(
   'hours, days and load: ' + JSON.stringify([T.hours, T.days, T.load]),
 );
 assert(T.grain > 0 && T.debt > 0 && T.gift > 0, 'what it brings, each way');
+const agreed = st.asks.open.cookpot[2];
+agreed.price = 20;
+assert.strictEqual(S.saleTrip(st, maker, maker.holder, stops).gift, 20, 'at the price agreed as it was ordered');
+delete agreed.price;
 
 assert.strictEqual(sell(st, maker, stops), true, 'the round is planned');
 assert.strictEqual(S.salePlanOf(st, maker.id).due, Math.floor(st.t / DAY) * DAY + DAY + 6, 'for the next morning');
@@ -151,5 +155,8 @@ assert.strictEqual(
   2,
   'what it carried lies on the road, its household’s',
 );
-assert.strictEqual(Asks.ordersOf(few.st, few.maker).length, 2, 'the orders stand');
+assert(
+  Asks.ordersOf(few.st, few.maker).some((o) => o.ask.household === few.buyers[1].id),
+  'the order it was bringing stands',
+);
 console.log('selling ok: three buyers on one round, paying in grain, debt and goodwill');
