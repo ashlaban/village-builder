@@ -170,7 +170,7 @@ function drawCarts(show) {
     let home = 0;
     for (const c of hh.carts) {
       const a = c.by === null ? null : st.agents[c.by],
-        away = a && !a.inside && Carts.out(st, c) && rigs[a.id].root.visible,
+        away = a && !a.inside && Carts.out(st, c) && rigs[a.id].out,
         e = cartSprite(n++),
         worn = c.cond < Carts.CART.mendAt ? 1 : 0;
       for (const o of e.oxen) o.visible = false;
@@ -406,10 +406,13 @@ function updateSettlement(dt) {
     show = cam.z > 0.28,
     winter = c.season === 3;
   placePawns();
+  const [vx0, vy0, vx1, vy1] = viewRect(60);
   for (const a of st.agents) {
     const R = rigs[a.id];
     const pp = st.pawns[a.id];
-    R.root.visible = show && !a.inside && pp.died === null;
+    // out: on the map to be seen; one outside the view is neither posed nor drawn, and what follows it (its cart) asks `out`
+    R.out = show && !a.inside && pp.died === null;
+    R.root.visible = R.out && drawX[a.id] > vx0 && drawX[a.id] < vx1 && drawY[a.id] > vy0 && drawY[a.id] < vy1;
     if (!R.root.visible) continue;
     ageRig(R, pp); // hair greys and a beard comes with the years (VB-1029)
     const k = sizeAt(pp.age);
@@ -435,12 +438,16 @@ function updateSettlement(dt) {
     // a pawn with a cart pushes or draws it: the load is on the cart, and both hands are on the shafts (VB-410)
     const cart = Carts.cartOf(st, st.households[pp.household], a.id);
     pose(R, cart ? { ...a, carry: null } : a, time, winter, drawStride[a.id]);
-    if (cart) R.armF.rotation = R.armB.rotation = -0.9;
+    if (cart) {
+      R.armF.rotation = R.armB.rotation = -0.9;
+      R.tool.visible = false; // an old pawn leans on the cart, not on its stick
+    }
     // a dealer with its load for the fair (sim/fair's pawn.load) carries it on the road in a basket on its back, while it carries
     // nothing else; on the green it is set out (page/gathering, VB-303)
     else if (pp.load && a.path && !a.carry && !R.back.visible) {
       R.back.texture = atlas.basket;
       R.back.visible = true;
+      R.cloak.visible = false;
     }
   }
   drawTeams(show);
