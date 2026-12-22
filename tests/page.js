@@ -287,6 +287,17 @@ async function main() {
         if (q(sel) && !q(sel).querySelector(':scope > [data-set="stencil"]'))
           fail(`an icon has no stencil for the mural theme (VB-1162, VB-1163): ${sel}`);
     }
+    // the map's decorations: three choices, kept, and back to full
+    for (const k of ['half', 'few', 'full']) {
+      click(q(`[data-decor="${k}"]`), `${k} decorations`);
+      if (
+        qa('#decorList [aria-checked="true"]')
+          .map((b) => b.dataset.decor)
+          .join() !== k
+      )
+        fail(`${k} decorations were not chosen`);
+      if (kept() !== undefined && win.localStorage.getItem('vb.decor') !== k) fail(`${k} decorations were not kept`);
+    }
     click($('optionsClose'), 'Close');
     if (shown('optionsScreen') || !shown('landing')) fail('Options did not close back to the main menu');
   }
