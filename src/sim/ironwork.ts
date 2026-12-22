@@ -89,10 +89,10 @@ const TOOLS = {
 const POLES = { hours: 4, n: 4, keep: 8, seasons: [3], patch: 0.9 };
 // @tunable IRON: smelting iron ore in a pit at the farm (VB-701; Proposed, VB-364's numbers for the pit, which its bloomery betters): the
 // loads of ore a bloom takes are its kind's (sim/goods ORE richness: bog ore 4, rock iron ore 3, VB-736; oreLoads); wood, the loads of
-// firewood burnt (charcoal and the pit's fire); hours, the work by all hands at it; hands, how many may work it; seasons, autumn and
-// winter (after the harvest, the ore dug in the slack of summer); urgency: a side craft's (MATCH.urgency's scale), as digging's, tar's and
+// firewood burnt (charcoal and the pit's fire); hours, the work by all hands at it; hands, how many may work it, any day of
+// the year (Kim, 22 Dec 2026); urgency: a side craft's (MATCH.urgency's scale), as digging's, tar's and
 // salt's.
-const IRON = { wood: 6, hours: 10, hands: 2, seasons: [2, 3], urgency: 0.5 };
+const IRON = { wood: 6, hours: 10, hands: 2, urgency: 0.5 };
 // The iron ores a farm smelts, the richer first, and the loads of each a bloom takes: one over its richness (sim/goods ORE).
 const IRON_ORES = ['iron', 'bog'] as const;
 type IronOre = (typeof IRON_ORES)[number];
@@ -686,9 +686,8 @@ const KINDS: Record<string, JobKind> = {
       craft: 'smelting',
     },
     find: {
-      // in autumn and winter, while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore and the wood for a
-      // bloom
-      when: (st: State, hh: Household, c: Cal) => IRON.seasons.includes(c.season),
+      // any day of the year (Kim, 22 Dec 2026), while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore
+      // and the wood for a bloom
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'furnace/bloomery'))
           post(`smelt:h${hh.id}`, f.house, { farm: f });

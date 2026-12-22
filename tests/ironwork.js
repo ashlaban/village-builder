@@ -130,7 +130,7 @@ check(M2 && M2.small, 'begun as a small making');
 hh.goods.clay = 0;
 VB['sim/stores'].put(st, hh, 'stone/granite', B.stone, 'start');
 check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in the stores');
-// --- smelting: at the farm's standing bloomery, needs the ore and the wood, in autumn and winter, while iron is wanted
+// --- smelting: at the farm's standing bloomery, needs the ore and the wood, any day of the year, while iron is wanted
 hh.ore.bog = I.oreLoads('bog');
 hh.goods.wood = 50;
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
@@ -157,7 +157,10 @@ check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
 hh.ore.bog = I.oreLoads('bog') - 1;
 check(posted(S, 2).length === 0, 'too little ore: no smelting');
 hh.ore.bog = I.oreLoads('bog');
-check(posted(S, 0).length === 0, 'no smelting in spring');
+check(
+  [0, 1, 2, 3].every((s) => posted(S, s).length === 1),
+  'smelting in every season',
+);
 const p = posted(S, 2);
 check(
   p.length === 1 && p[0].site === f.house && p[0].key === `smelt:h${hh.id}`,

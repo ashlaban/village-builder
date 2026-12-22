@@ -31,8 +31,8 @@ import { isHand } from './ages.ts';
 
 // @tunable COPPER: the furnace for copper (VB-738; Proposed, the plan of VB-702): a furnace of stone lined with clay at the house, raised in
 //   one stage of `hours` taking `stone` and `clay` loads; wear and upkeep as the bloomery's. A smelting takes `wood` units of firewood and
-//   the ore of a bar (one over copper ore's richness, sim/goods ORE: 4 loads), `smelt` hours by up to `hands` hands, in autumn and winter
-//   (`seasons`, after the harvest, as iron's), at a side craft's urgency; a bar of copper (about 10 kg) out.
+//   the ore of a bar (one over copper ore's richness, sim/goods ORE: 4 loads), `smelt` hours by up to `hands` hands, any day of the
+//   year (as iron's; Kim, 22 Dec 2026), at a side craft's urgency; a bar of copper (about 10 kg) out.
 const COPPER = {
   hours: 40,
   stone: 3,
@@ -42,7 +42,6 @@ const COPPER = {
   wood: 8,
   smelt: 12,
   hands: 2,
-  seasons: [2, 3],
   urgency: 0.5,
 };
 // @tunable KETTLE (VB-739; `copper`, `hours` and `standing` Kim's, 22 Dec 2026: the kettle precious, dearer to make and a sign of a
@@ -390,8 +389,7 @@ const KINDS: Record<string, JobKind> = {
       craft: 'smelting',
     },
     find: {
-      // in autumn and winter, while its farm's copper furnace stands and the household wants copper and holds the ore and the wood
-      when: (st: State, hh: Household, c: Cal) => COPPER.seasons.includes(c.season),
+      // any day of the year, while its farm's copper furnace stands and the household wants copper and holds the ore and the wood
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (copperWanted(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'furnace/copper'))
           post(`smeltcopper:h${hh.id}`, f.house, { farm: f });
