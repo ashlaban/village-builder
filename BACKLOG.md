@@ -133,6 +133,7 @@ Status `needs-review`: each file lists the questions Kim must answer first, and 
 
 | ID | Name | Arch | Pri | Size | Summary |
 |----|------|------|-----|------|---------|
+| [VB-2234](backlog/VB-2234.md)<a id="VB-2234"></a> | A let field goes to a household that wants it, and a tenant may give it back | debt | 3 | M | Fields nobody needs stay tilled: a field let go goes to the villager with most spare hands, wanted or not, and a tenant cannot return it |
 
 </details>
 
