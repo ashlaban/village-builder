@@ -258,6 +258,9 @@ function crag(ctx: Ctx, it: Extract<Mark, { t: 'crag' }>, lw: number) {
   ctx.stroke();
 }
 
+// Whether the q-th of a row of things stays when only `share` of them are drawn: evenly along the row, from its own phase (0 to 1).
+const kept = (q: number, share: number, phase: number) =>
+  Math.floor((q + 1) * share + phase) > Math.floor(q * share + phase);
 // Draws items ({t, x, y, ...}, sorted by y) on a context already set to map units. S: the sprites of trees and shrubs (page/farmart's
 // landSprites); rng(seed): gen's generator, for the items that scatter their own parts.
 const BROAD_SET = [null, 'broadSpring', 'broadAutumn', 'bare', 'bare'];
@@ -298,5 +301,5 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
     else if (it.t === 'crag') crag(ctx, it, lw);
   }
 }
-export { draw };
+export { draw, kept };
 export type { Ctx, Mark, Sprites };

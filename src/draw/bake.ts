@@ -409,10 +409,56 @@ function fellOn(w: World, i: number, snow: boolean, rnd: () => number, spot: Spo
     items.push({ t: 'crag', x, y: y + w.R * 0.3, wd, h: wd * (1.25 + rnd() * 0.35), snow, v: rnd() });
   }
 }
+// A meadow: here and there a lone tree or bush, and close up its flowers and stones.
+function meadowOn(w: World, i: number, tint: number, full: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+  const snow = tint === Season.TINT.snow;
+  const u = rnd();
+  if (u < 0.07) {
+    const [x, y] = spot(0.4);
+    items.push({ t: 'broad', x, y, sc: 0.95, v: (rnd() * 10) | 0, k: tint });
+  } else if (u < 0.13) {
+    const [x, y] = spot(0.5);
+    items.push({ t: 'shrub', snow, x, y, v: (rnd() * 4) | 0 });
+  }
+  const s = (rnd() * 1e9) >>> 0; // drawn whether or not the flowers are out, so the stones fall alike in every season
+  if (full && tint <= Season.TINT.spring) items.push({ t: 'flowers', x: w.hx[i], y: w.hy[i], s });
+  if (full && w.stones) {
+    for (let k = Math.ceil(w.stones[i] / 70); k > 0; k--) {
+      const [x, y] = spot(0.6);
+      items.push({ t: 'stone', snow, x, y, r: 1.8 + rnd() * 2 });
+    }
+  }
+}
+// Fewer decorations (Kim, 22 Dec 2026; page/options): of what tile i has added to items from `from` on, only `share` of each kind stays,
+// spread evenly over the kind's own, the same in every chunk and season. What tells the ground (humps, crags, marsh) always stays.
+const STAYS = new Set<Mark['t']>(['hump', 'crag', 'marsh']);
+function fewer(items: Mark[], from: number, i: number, share: number) {
+  if (share >= 1) return;
+  const phase = ((i * 2654435761) >>> 0) / 4294967296,
+    count: Partial<Record<Mark['t'], number>> = {};
+  let n = from;
+  for (let k = from; k < items.length; k++) {
+    const it = items[k],
+      q = count[it.t] ?? 0;
+    count[it.t] = q + 1;
+    if (STAYS.has(it.t) || M_draw_marks.kept(q, share, phase)) items[n++] = it;
+  }
+  items.length = n;
+}
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
-function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S: Sprites, look: Looks = null) {
+// share: the share of the decorations drawn, 1 for all of them (fewer).
+function decorateChunk(
+  w: World,
+  ctx: Ctx,
+  l: number,
+  cx: number,
+  cy: number,
+  S: Sprites,
+  look: Looks = null,
+  share = 1,
+) {
   if (l >= 2) return;
   const { R, HW, AP, COLS, ROWS, hx, hy, biome, seed } = w;
   const lv = LV[l],
@@ -436,7 +482,8 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
       const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
         tint = look ? Season.tintOf(look[i]) : 0,
-        snow = tint === Season.TINT.snow;
+        snow = tint === Season.TINT.snow,
+        from = items.length;
       const spot = (rr: number) => {
         const a = rnd() * Math.PI * 2,
           d = Math.sqrt(rnd()) * rr * R;
@@ -445,22 +492,7 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
       if (b === B.FOREST || b === B.PINE) {
         woodOn(w, i, b === B.PINE, tint, rnd, spot, items);
       } else if (b === B.MEADOW) {
-        const u = rnd();
-        if (u < 0.07) {
-          const [x, y] = spot(0.4);
-          items.push({ t: 'broad', x, y, sc: 0.95, v: (rnd() * 10) | 0, k: tint });
-        } else if (u < 0.13) {
-          const [x, y] = spot(0.5);
-          items.push({ t: 'shrub', snow, x, y, v: (rnd() * 4) | 0 });
-        }
-        const s = (rnd() * 1e9) >>> 0; // drawn whether or not the flowers are out, so the stones fall alike in every season
-        if (full && tint <= Season.TINT.spring) items.push({ t: 'flowers', x: hx[i], y: hy[i], s });
-        if (full && w.stones) {
-          for (let k = Math.ceil(w.stones[i] / 70); k > 0; k--) {
-            const [x, y] = spot(0.6);
-            items.push({ t: 'stone', snow, x, y, r: 1.8 + rnd() * 2 });
-          }
-        }
+        meadowOn(w, i, tint, full, rnd, spot, items);
       } else if (b === B.HEATH) {
         const n = 2 + ((rnd() * 2) | 0);
         for (let k = 0; k < n; k++) {
@@ -499,6 +531,7 @@ function decorateChunk(w: World, ctx: Ctx, l: number, cx: number, cy: number, S:
           items.push({ t: 'stone', snow, x, y, r: b === B.ROCKS ? 2.5 + rnd() * 3 : 1.8 + rnd() * 2 });
         }
       }
+      fewer(items, from, i, share);
     }
   M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w)).sort(byY); // none on rivers or paths
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
