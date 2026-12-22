@@ -50,6 +50,36 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     );
     await page.goto('https://village.test/', { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => !document.getElementById('landing').hidden);
+    // Saves, Options and the guide look as the menu that opens them does (Kim, 22 Dec 2026): glass over the start screen, paper over a game
+    const looks = async () => {
+      const seen = [];
+      for (const [open, screen] of [
+        ['landLoad', 'saves'],
+        ['landOptions', 'options'],
+        ['landGuide', 'guide'],
+      ]) {
+        await page.click(`#${open}`);
+        await page.waitForSelector(`#${screen}Screen:not([hidden])`);
+        seen.push(
+          await page.evaluate((k) => {
+            const panel = document.querySelector(`#${k}Screen > .panel`),
+              r = panel.getBoundingClientRect();
+            return {
+              k,
+              paper: getComputedStyle(panel).backgroundColor === 'rgb(247, 240, 223)',
+              fits: r.left >= 0 && r.right <= innerWidth && panel.scrollWidth <= panel.clientWidth,
+            };
+          }, screen),
+        );
+        await page.click(`#${screen}Close`);
+      }
+      return seen;
+    };
+    const glass = await looks();
+    assert(
+      glass.every((x) => !x.paper && x.fits),
+      `glass over the start screen: ${JSON.stringify(glass)}`,
+    );
     await page.click('#landNew');
     await page.selectOption('#genSize', 't');
     await page.click('[data-sc="founders"]');
@@ -175,6 +205,11 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     assert(
       top('landQuick') === top('landEdit') && top('landGuide') === top('landOptions'),
       `two pairs share a row: ${menu}`,
+    );
+    const paper = await looks();
+    assert(
+      paper.every((x) => x.paper && x.fits),
+      `paper over an open game: ${JSON.stringify(paper)}`,
     );
     await page.click('#landBack');
     await page.evaluate(() => {
