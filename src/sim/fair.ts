@@ -83,6 +83,7 @@ const WEIGHT: Record<string, number> = {
   bloom: 5,
   bar: 5,
   kettle: 3,
+  cauldron: 3,
   whetstone: 1,
   pot: 3,
   fleeces: 3,
@@ -102,6 +103,7 @@ const FAIR = {
     'metal/iron',
     'metal/copper', // a bar of the copper furnace (VB-738)
     'kettle', // a copper kettle (VB-739; Kim, 22 Dec 2026: a household with no copper gets one at the door)
+    'cookpot/iron', // a smith's iron cooking pot (VB-2229)
     'whetstone/slate',
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
@@ -186,6 +188,8 @@ function takeOut(l: Load, good: string, n: number) {
   l.lots = l.lots.filter((x) => x.n > TOLERANCE);
   return out;
 }
+// The goods of which a household keeps its own need and spares the rest
+const NEEDED = new Set(['cookpot', 'cookpot/iron', 'crockery/clay', 'wool', 'kettle', 'metal/copper']);
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
 function spare(st: State, hh: Household, good: string) {
   if (good === 'grain') return Stores.grainOf(hh) - floorOf(st, hh);
@@ -198,10 +202,10 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
   // smelted from bog ore (VB-701): beyond what its own tools' mending needs (21 Dec 2026: an order took a maker's own)
   if (good === 'metal/iron') return Math.max(0, Stores.heldOf(hh, 'metal/iron') - Targets.need(st, hh, 'metal/iron'));
+  // the smith's wares and copper beyond the household's own need (VB-2229: read as larder food, they were never packed)
   // cooking pots and crockery beyond the household's need (VB-2216): one in use, or its spare, is not for the fair;
   // nor is the wool its people's dress takes (VB-1976)
-  if (good === 'cookpot' || good === 'crockery/clay' || good === 'wool')
-    return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
+  if (NEEDED.has(good)) return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }

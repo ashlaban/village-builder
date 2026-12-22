@@ -67,6 +67,7 @@ declare module '../types.ts' {
     cookpots?: number[];
     claysets?: number[];
     kettles?: number[];
+    ironpots?: number[];
     peatCut?: any;
   }
 }
@@ -153,6 +154,7 @@ KINDS.push('smelt', 'mendtools');
 KINDS.push('forge'); // VB-762: the iron a forging of the set takes, and the old ironwork's scrap (sim/ironwork)
 KINDS.push('fireware', 'carve', 'breakware'); // VB-2226: crockery fired, bowls carved, a spare clay set put to use (sim/crockery)
 KINDS.push('smeltcopper', 'beatkettle', 'wornthrough'); // VB-738, VB-739: copper smelted, a kettle beaten, a kettle worn through (sim/copper)
+KINDS.push('beatpot'); // VB-2229: an iron cooking pot made of a bloom (sim/ironpot)
 KINDS.push('fire', 'breakpots'); // VB-366: pots fired at the household's pit, and the share that break a year (sim/pottery)
 KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)
 KINDS.push('leather'); // VB-911: a hide cut into shoes or harness at home (sim/leather)
@@ -456,17 +458,19 @@ function takeHay(st: State, hh: Household, why: Why) {
 // @state household.cookpots: spare cooking pots by grade (VB-2223: a pot keeps its potter's grade when it changes hands)
 // @state household.claysets: spare sets of clay crockery by grade (VB-2226)
 // @state household.kettles: copper kettles by grade, the one in use among them (VB-739)
+// @state household.ironpots: iron cooking pots by grade, the one in use among them (VB-2229)
 const GRADED = Object.freeze({
   cloth: 'cloth',
   cookpot: 'cookpots',
   'crockery/clay': 'claysets',
   kettle: 'kettles',
+  'cookpot/iron': 'ironpots',
 } as const);
 type GradedField = (typeof GRADED)[keyof typeof GRADED];
 const gradedField = (good: string): GradedField | undefined =>
   Object.hasOwn(GRADED, good) ? GRADED[good as keyof typeof GRADED] : undefined;
 const isGraded = (k: string): k is GradedField =>
-  k === 'cloth' || k === 'cookpots' || k === 'claysets' || k === 'kettles';
+  k === 'cloth' || k === 'cookpots' || k === 'claysets' || k === 'kettles' || k === 'ironpots';
 function gradedHeld(hh: Household, k: GradedField) {
   const c = hh[k];
   return c ? c[0] + c[1] + c[2] + c[3] + c[4] : 0;
@@ -482,6 +486,9 @@ function addGrade(hh: Household, k: GradedField, g: number, n: number) {
   } else if (k === 'kettles') {
     if (!hh.kettles) hh.kettles = [0, 0, 0, 0, 0];
     hh.kettles[g] += n;
+  } else if (k === 'ironpots') {
+    if (!hh.ironpots) hh.ironpots = [0, 0, 0, 0, 0];
+    hh.ironpots[g] += n;
   } else {
     if (!hh.cookpots) hh.cookpots = [0, 0, 0, 0, 0];
     hh.cookpots[g] += n;

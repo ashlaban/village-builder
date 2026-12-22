@@ -17,6 +17,7 @@ import { kind, jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
 import { inReach, clayHours } from './dig.ts';
+import { landRate } from './crops.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). A cooking pot has its potter's grade and
@@ -33,7 +34,8 @@ const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, u
 //   at a fairly regular age, not memoryless); grades: its life by workmanship grade, shoddy to masterwork (wider than the common row:
 //   breakage is a pot's only property); spare: spares the head keeps besides the pot in use; hours, waste: cooking without a pot,
 //   improvised (flatbread on the hearth stone, stones in a wooden trough), takes `hours` times the cook's hours and its meals go `waste`
-//   as far, its variety counting for nothing.
+//   as far, its variety counting for nothing; without: the share of a year a household with no clay in reach reckons it would have no clay
+//   pot (measured 22 Dec: 0.27 of its days, eight seeds), what a pot that lasts spares it.
 const COOKPOT = Object.freeze({
   life: YEAR,
   shape: 3,
@@ -41,6 +43,7 @@ const COOKPOT = Object.freeze({
   spare: 1,
   hours: 1.5,
   waste: 0.9,
+  without: 0.25,
 });
 // @tunable POTTERY: the potter's workshop (VB-2217; design.md, The pottery: Decided, Kim 21 Dec, cheaper than a smithy, about 25 rations;
 //   the numbers Proposed): a shed with a kick wheel and a small kiln at the house, raised in one stage of `hours` taking `timber`, `stone`
@@ -112,14 +115,24 @@ VB.counter(
   'cookpotsBroken',
   'Cooking pots broken in use, read in closed form when the pot is next asked for (sim/pottery; VB-2216)',
 );
-// Other vessels a household cooks in, registered at load by their module (sim/copper: the kettle in use, VB-2228): each (st, hh) => whether
-// it has one. With one it has a pot whatever its clay ones do.
-const VESSELS: ((st: State, hh: Household) => boolean)[] = [];
-function cooksIn(fn: (st: State, hh: Household) => boolean) {
+// Other vessels a household cooks in, registered at load by their module (sim/ironpot: the iron pot, VB-2229): `has`: whether household hh
+// has one (read with no change), `settle`: a worn one taken out and the next put to use. With one it has a pot whatever its clay ones do.
+type Vessel = {
+  has: (st: State, hh: Household) => boolean;
+  settle: (st: State, hh: Household) => boolean;
+};
+const VESSELS: Vessel[] = [];
+function cooksIn(v: Vessel) {
   Rules.atLoad();
-  VESSELS.push(fn);
+  VESSELS.push(v);
 }
-const hasVessel = (st: State, hh: Household) => VESSELS.some((fn) => fn(st, hh));
+const hasVessel = (st: State, hh: Household) => VESSELS.some((v) => v.has(st, hh));
+// Whether household hh cooks its meal in a pot now, every vessel settled
+function cooking(st: State, hh: Household) {
+  potInUse(st, hh);
+  for (const v of VESSELS) v.settle(st, hh);
+  return hasPot(st, hh);
+}
 // Whether household hh has a pot to cook in now, read with no draw and no change (a pot past its end has broken; a spare would take its
 // place; a household never read has its start's pot). The heads' reviews, the need and the page read it; the cooking and the firing
 // settle the pot with potInUse.
@@ -130,7 +143,7 @@ const improvised = (st: State, hh: Household) => !hasPot(st, hh);
 // Whether the clay pot in use is whole
 const clayWhole = (st: State, hh: Household) =>
   hh.cookpot === undefined || (hh.cookpot !== null && hh.cookpot.end > st.t);
-// The clay cooking pots household hh means to have: one in use and COOKPOT.spare besides; with a kettle none new, only the one it still has
+// The clay cooking pots household hh means to have: one in use and COOKPOT.spare besides; with a vessel that lasts none new, only the one it still has
 const potsDue = (st: State, hh: Household) => (hasVessel(st, hh) ? (clayWhole(st, hh) ? 1 : 0) : 1 + COOKPOT.spare);
 // The cooking pots household hh lacks: one in use and COOKPOT.spare besides, less what it holds.
 // The pot in use (unbroken, or the start's) and the spares; read with no change: a broken pot's spare takes its place, the same count.
@@ -178,12 +191,15 @@ Rules.contribute({
     return c.n >= 0 ? v : -v;
   },
 });
-// What another vessel to cook in saves household hh a year, in rations: the clay pots it wears out, at custom's worth; for one with no
-// clay pot now, a year of what improvised cooking wastes (daySaving) (VB-2228; Proposed)
-const vesselSaves = (st: State, hh: Household) =>
-  clayWhole(st, hh) || spares(hh) >= 1
-    ? (Norms.norm('worth', 'cookpot') * YEAR) / COOKPOT.life
-    : (YEAR / DAY) * daySaving(st, hh);
+// What a vessel that lasts saves household hh a year, in rations: the clay pot it wears out, at the hours it takes to fire where its ground
+// has clay, else at custom's worth and COOKPOT.without of a year of what improvised cooking wastes (VB-2229; Proposed)
+function clayYear(st: State, hh: Household) {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+    pots = YEAR / COOKPOT.life,
+    custom = Norms.norm('worth', 'cookpot');
+  if (f && inReach(hh, f, 'clay')) return pots * Math.min(custom, pieceHours(st, hh, 1) * landRate());
+  return pots * custom + COOKPOT.without * (YEAR / DAY) * daySaving(st, hh);
+}
 // A pot's worth by its grade, against a sound one: as many meals as it lasts (Kim, 21 Dec: the price follows what it saves)
 const worthOfGrade = (g: number) => COOKPOT.grades[g];
 // What household hh's best hand at pottery makes is worth on average, against a sound piece: whom an asker orders from (sim/asks); `lift`:
@@ -365,7 +381,8 @@ export {
   cookpotsWanted,
   fireUrgency,
   cooksIn,
-  vesselSaves,
+  cooking,
+  clayYear,
   hasPot,
   potsMade,
   KINDS,

@@ -118,23 +118,26 @@ check(
 );
 check(!P.improvised(st, hh), 'it cooks in a pot again');
 
-// a copper kettle cooks too (VB-2228): with one in use the household has a pot, and wants no more clay ones
+// an iron pot cooks too (VB-2229): with one in use the household has a pot, and wants no more clay ones
 {
   const T = VB['sim/targets'],
     was = hh.cookpot,
     spare = Stores.heldOf(hh, 'cookpot');
   Stores.take(st, hh, 'cookpot', spare, 'plot');
   hh.cookpot = null;
-  check(P.improvised(st, hh), 'no pot and no kettle: improvised');
-  const bare = P.vesselSaves(st, hh);
+  check(P.improvised(st, hh), 'no pot of clay or iron: improvised');
   Stores.put(st, hh, 'kettle', 1, { kind: 'plot', grade: 1 });
-  check(!P.improvised(st, hh) && P.hasPot(st, hh), 'with a kettle it has a pot to cook in');
+  check(P.improvised(st, hh), 'a copper kettle is no cooking pot (Kim, 22 Dec 2026)');
+  Stores.take(st, hh, 'kettle', 1, { kind: 'plot', grade: 1 });
+  Stores.put(st, hh, 'cookpot/iron', 1, { kind: 'plot', grade: 1 });
+  check(P.cooking(st, hh) && hh.ironpot && !P.improvised(st, hh), 'with an iron pot it has a pot, put to use');
   check(P.potsLacking(st, hh) === 0 && T.need(st, hh, 'cookpot') === 0, 'and needs no clay pot');
   check(Sim.cookpotView(st, hh.id).lasting && Sim.cookpotView(st, hh.id).lacking === 0, 'the page reads it');
   hh.cookpot = was;
   check(T.need(st, hh, 'cookpot') === 1, 'the clay pot in use is kept, not sold');
-  check(P.vesselSaves(st, hh) < bare, 'a kettle saves one with no pot at all most');
-  Stores.take(st, hh, 'kettle', 1, { kind: 'plot', grade: 1 });
+  hh.ironpot.end = st.t - 1;
+  P.cooking(st, hh);
+  check(!hh.ironpot && Stores.heldOf(hh, 'cookpot/iron') === 0, 'rusted through, it is taken out');
   Stores.put(st, hh, 'cookpot', spare, 'plot');
 }
 

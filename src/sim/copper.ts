@@ -22,7 +22,6 @@ import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
 import * as Norms from './norms.ts';
 import * as Iron from './ironwork.ts';
-import * as Pottery from './pottery.ts';
 import * as Workmanship from './workmanship.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
@@ -128,8 +127,6 @@ function inUse(st: State, hh: Household) {
 const kettlesHeld = (st: State, hh: Household) =>
   Math.max(0, kettlesOf(hh) - (hh.kettle && hh.kettle.end <= st.t ? 1 : 0));
 const hasKettle = (st: State, hh: Household) => kettlesHeld(st, hh) >= 1;
-// It cooks the meals too: a household with a kettle needs no clay pot (VB-2228)
-Pottery.cooksIn(hasKettle);
 // ---- brewing with a kettle (sim/chores' brew asks here) ----
 // The brewing household hh does now: with a kettle in use and the grain of KETTLE.barrels barrels above its floor (`spare`), KETTLE.barrels
 // in KETTLE.brewHours; else a barrel in BREW.hours.
@@ -147,14 +144,12 @@ function brewed(st: State, hh: Household, n: number) {
 }
 // What a kettle is worth to household hh, in rations, by its head's reckoning (design 08: by what it saves, over its life): the barrels
 // it brews a year (last year's, or this year's so far where that is more) each brewed in KETTLE.brewHours / KETTLE.barrels hours instead
-// of BREW.hours, at the food an hour of land work brings (sim/crops landRate), and what it saves as the cooking pot (sim/pottery
-// vesselSaves), over the kettle's life. A household with no year of
+// of BREW.hours, at the food an hour of land work brings (sim/crops landRate), over the kettle's life. A household with no year of
 // brewing to reckon by goes by custom: the kettle's customary worth.
 function kettleWorth(st: State, hh: Household) {
   const B = hh.brews ? Math.max(hh.brews[1], hh.brews[2]) : 0;
   if (!(B > 0)) return Norms.norm('worth', GOOD);
-  const year = B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() + Pottery.vesselSaves(st, hh);
-  return year * (KETTLE.life / YEAR);
+  return B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() * (KETTLE.life / YEAR);
 }
 // Whether a kettle pays household hh: worth more to it than custom's worth of one, the opening ask at a door and at the fair.
 const kettlePays = (st: State, hh: Household) => kettleWorth(st, hh) > Norms.norm('worth', GOOD);
@@ -222,21 +217,24 @@ Rules.contribute({
   value: Targets.lackWorth(BAR, copperOf),
 });
 // ---- a smithy raised for the kettles asked (Proposed, 22 Dec 2026) ----
-// The households within SMITHY.reach steps of farm f's house (its own among them) that want a kettle and hold none: no smith serves them,
-// for a smithy in reach would. Walks the island's households, only for a head that has the smithy's means and no forge in reach.
-function unserved(st: State, f: Farmstead) {
+// The households within SMITHY.reach steps of farm f's house (its own among them) that lack a thing a smith makes (`lacks`: a kettle, or
+// sim/ironpot's pot): no smith serves them, for a smithy in reach would. Walks the island's households, only for a head that has the
+// smithy's means and no forge in reach.
+const lacksKettle = (st: State, o: Household) => kettlesHeld(st, o) < Targets.target(st, o, GOOD);
+function unserved(st: State, f: Farmstead, lacks: (st: State, o: Household) => boolean) {
   let n = 0;
   for (const id of st.liveHouseholds || []) {
     const o = st.households[id],
       g = o.farmstead === null ? null : st.farmsteads[o.farmstead];
-    if (g && hexSteps(st.w, f.house, g.house) <= Iron.SMITHY.reach && kettlesHeld(st, o) < Targets.target(st, o, GOOD))
-      n++;
+    if (g && hexSteps(st.w, f.house, g.house) <= Iron.SMITHY.reach && lacks(st, o)) n++;
   }
   return n;
 }
 // A head wants a smithy where KETTLE.orders households or more within reach want a kettle no smith serves (sim/ironwork smithyWanted:
 // it then keeps a bloom for the anvil, and begins one at its stage when the means are free, as one whom iron pays does).
-Iron.wantSmithy((st: State, hh: Household, f: Farmstead) => !Iron.forgeOf(st, hh) && unserved(st, f) >= KETTLE.orders);
+Iron.wantSmithy(
+  (st: State, hh: Household, f: Farmstead) => !Iron.forgeOf(st, hh) && unserved(st, f, lacksKettle) >= KETTLE.orders,
+);
 // ---- the furnace for copper (VB-738): a farm's facility, as the bloomery is ----
 const oreLoads = () => {
   const r = Goods.kindRow('ore', 'copper')?.richness;
@@ -428,6 +426,8 @@ export {
   brewed,
   kettleWorth,
   kettlePays,
+  ownForge,
+  unserved,
   beaten,
   smelted,
   kettleView,

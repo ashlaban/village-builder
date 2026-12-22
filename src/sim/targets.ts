@@ -176,7 +176,7 @@ const TIERS = Object.freeze(['survival', 'comfort', 'status']);
 const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }>> = Object.freeze({
   food: Object.freeze({
     tier: 0,
-    stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt', 'cookpot', 'crockery/clay']),
+    stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt', 'cookpot', 'cookpot/iron', 'crockery/clay']),
   }),
   warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
   fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
