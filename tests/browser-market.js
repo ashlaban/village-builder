@@ -113,7 +113,8 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     );
     const M = await run(`JSON.stringify(Sim.marketRound(st, playedHouse().hh, ${host}))`).then(JSON.parse);
     const rows = () => panel.locator('[data-hud="mktgood"]').evaluateAll((L) => L.map((b) => b.dataset.good)),
-      seen = await rows();
+      first = await rows(),
+      seen = [...first];
     await shot('want');
     if (M.wants.length > seen.length) {
       await panel.locator('[data-hud="mktmore"]').tap();
@@ -141,9 +142,17 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     await panel.getByText('To spare').first().waitFor();
     await whole('what they have to spare');
     await shot('spare');
+    await run('marketShorter(20)'); // too tall by what no goods of it make up
     await panel.locator('.u2-fact[data-k="mfarms"]').tap();
     await shot('farms');
     await panel.locator('.u2-fact[data-k="want"]').tap();
+    await panel.locator('[data-good="cookpot"]').tap(); // folded again
+    await whole('what they want again');
+    assert.deepStrictEqual(await rows(), first, 'as many goods as before another list was open');
+    // round to the first goods again, then less room: the first of them still shown
+    await run(`ui.panel.rows = 8, ui.panel.more = 2, ui.sell.fit = performance.now(), redraw('marks')`);
+    await whole('a list too long for its room');
+    assert.strictEqual((await rows())[0], first[0], 'shortened from the goods that were shown');
     await panel.locator('[data-hud="selljob"]').tap();
     await page.waitForSelector('[data-seg="buyers"]');
     assert(

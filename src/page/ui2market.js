@@ -36,18 +36,18 @@ function marketRows(rows) {
     left = rows.length - (at + 1) * n;
   return (
     rows.slice(at * n, (at + 1) * n).join('') +
-    `<li class="u2-mktrow more"><button type="button" data-hud="mktmore">${left > 0 ? `${left} more` : 'The first again'}</button></li>`
+    `<li class="u2-mktrow more"><button type="button" data-hud="mktmore" data-first="${at * n}">${left > 0 ? `${left} more` : 'The first again'}</button></li>`
   );
 }
 // The market panel stands `over` pixels, as laid, taller than its room (page/ui2sell sellFit): its lists show fewer rows, the first of
 // those now shown still among them. True when they do.
 function marketShorter(over) {
   const P = ui.panel,
-    row = /** @type {HTMLElement | null} */ (document.querySelector('.u2-anch.market .u2-mktrow')),
-    n = (P && P.rows) || MARKET_ROWS;
-  if (over < 1 || !P || P.kind !== 'market' || P.good || !row || n <= MARKET_FEW) return false;
-  P.rows = Math.max(MARKET_FEW, n - Math.ceil(over / row.offsetHeight));
-  P.more = Math.floor(((P.more || 0) * n) / P.rows);
+    rows = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.u2-anch.market .u2-mktrow:not(.more)')),
+    next = /** @type {HTMLElement | null} */ (document.querySelector('.u2-anch.market .u2-mktrow.more button'));
+  if (over < 1 || !P || P.kind !== 'market' || P.good || rows.length <= MARKET_FEW) return false;
+  P.rows = Math.max(MARKET_FEW, rows.length - Math.ceil(over / rows[0].offsetHeight));
+  P.more = Math.floor((next ? +next.dataset.first : 0) / P.rows);
   ui.sell.fit = performance.now();
   redraw('marks');
   return true;
