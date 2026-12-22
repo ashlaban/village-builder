@@ -4,11 +4,12 @@
 // pawn or of its child, a child moving out (not by marriage, which its marriage tells), and a death in the played household. Each
 // pauses the game with a card over the map (Kim: a birth pauses too); the events of one game day share one card (Kim). The played
 // pawn's own death shows two cards stacked, its death and the succession (page/play lineNews), and pauses (Kim, 5 Dec 22:57). Every
-// kind can be turned off in Options (Kim: a setting per kind): off, it shows no card and does not pause, and its badge stays. Every
+// kind can be turned off in the game (Kim: a setting per kind; the panel at the foot of this file): off, it shows no card and does not
+// pause, and its badge stays; asked when the event is read, so that a card already shown stays as it is. Every
 // event is also a badge in the alert column at the left edge (Kim: they also appear as alerts, badges at the edge; page/ui2alerts).
 // The page only reads st.
 const LIFE_OFF_KEY = 'vb.lifeOff';
-// The kinds, in the order Options lists them: label and icon.
+// The kinds, in the order their panel lists them: label and icon.
 const LIFE_KINDS = {
   birth: { label: 'Births', icon: () => goodIcon('child') },
   marriage: { label: 'Marriages', icon: () => goodIcon('married') },
@@ -377,18 +378,18 @@ function lifeTick() {
     life.recent.push(row);
     if (row.self && lineNews && lineNews.dead === row.ev.pawn) {
       // the played pawn's death: its card and the succession's, stacked, each its own kind's switch
-      life.cards.push({ day: -1, rows: [row], stack: true });
+      if (!lifeOff.has('death')) life.cards.push({ day: -1, rows: [row], stack: true });
       const next = lifeSuccessionRow(row.ev);
       life.recent.push(next);
-      life.cards.push({ day: -1, rows: [next], stack: true });
+      if (!lifeOff.has('succession')) life.cards.push({ day: -1, rows: [next], stack: true });
       continue;
     }
+    if (lifeOff.has(row.kind)) continue; // its badge alone
     const day = Math.floor(row.ev.t / Sim.DAY),
       card = [life.open, ...life.cards].find((c) => c && c.day === day && !c.stack);
     if (card) card.rows.push(row);
     else life.cards.push({ day, rows: [row] });
   }
-  life.cards = life.cards.filter((c) => c.rows.some((r) => !lifeOff.has(r.kind)));
   if (life.open) lifeDraw();
   else lifeNext();
 }
@@ -421,8 +422,8 @@ function lifeNext() {
   lifeDraw();
 }
 function lifeCardHTML(c, cls) {
-  const rows = c.view !== undefined ? c.rows : c.rows.filter((r) => !lifeOff.has(r.kind));
-  const r0 = rows[0],
+  const rows = c.rows,
+    r0 = rows[0],
     cal = Sim.cal(r0.ev.t),
     when = `${seasonIcon(cal.season)}<span>${cap(Sim.SEASONS[cal.season])} ${U2_WEEK[Math.floor(cal.doy / 4) % 3]} · year ${u2Year(cal)}</span>`;
   const body = rows
@@ -456,6 +457,7 @@ function lifeCardHTML(c, cls) {
     (cls
       ? ''
       : `<button type="button" class="u2-lifebook" data-life-chron aria-label="Chronicle" title="Chronicle">${CHRON_BOOK}</button>` +
+        lifeSetButton('u2-lifebook u2-lifeset') +
         `<button type="button" class="u2-lifeok u2-lifedis" data-life-ok>Keep</button> ` +
         `<button type="button" class="u2-lifeok" data-life-dismiss>Dismiss</button>`) +
     '</div>'
@@ -477,23 +479,20 @@ function lifeDraw() {
       if (x instanceof HTMLElement && life.open) {
         // Dismiss takes away the badges of what the card (and the one under it) showed
         const o = life.open,
-          shown = [...o.rows, ...(o.under ? o.under.rows : [])].filter(
-            (r) => o.view !== undefined || !lifeOff.has(r.kind),
-          );
+          shown = [...o.rows, ...(o.under ? o.under.rows : [])];
         life.recent = life.recent.filter((r) => !shown.includes(r));
         lifeClose(o.view === undefined);
       } else if (t && t.closest('[data-life-chron]'))
         chronOpen(); // the card stays under it
+      else if (t && t.closest('[data-hud="lifeset"]'))
+        lifeSetOpen(); // and here
       else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
     document.body.appendChild(el);
   }
-  const under = life.open.under && life.open.under.rows.some((r) => !lifeOff.has(r.kind)),
-    top = life.open.rows.some((r) => !lifeOff.has(r.kind));
   // the stacked pair: the death's card under the succession's, offset, both read at once (Kim: stacked on top of each other)
   el.innerHTML =
-    (top && under ? lifeCardHTML(life.open, ' under') + lifeCardHTML(life.open.under, '') : '') ||
-    (top ? lifeCardHTML(life.open, '') : lifeCardHTML(life.open.under, ''));
+    (life.open.under ? lifeCardHTML(life.open, ' under') : '') + lifeCardHTML(life.open.under || life.open, '');
   el.hidden = false;
 }
 // OK: the card goes; the next waits its turn; with none left the game goes on at the speed it had.
@@ -580,29 +579,65 @@ function lifeAge(ms) {
     redraw('year'); // the column, which reads the game again only per quarter game hour or player act (page/ui2kit needsRead)
   }
 }
-// Options: a switch a kind (Kim: every kind can be turned off), kept in this browser as the theme is.
-function drawLifeOptions() {
-  const box = $('lifeKinds');
-  if (!box) return;
-  box.innerHTML = Object.entries(LIFE_KINDS)
-    .map(
-      ([k, d]) =>
-        `<label class="life-kind"><input type="checkbox" data-life-kind="${k}"${lifeOff.has(k) ? '' : ' checked'}>` +
-        `<span class="life-ico" aria-hidden="true">${d.icon()}</span><span>${esc(d.label)}</span></label>`,
-    )
-    .join('');
+// ---- which events are told: a switch a kind (Kim: every kind can be turned off), in the game (Kim, 22 Dec 2026) ----
+// A bell on every life card and at the top right of the pawn's panel (page/ui2pawn; Kim, 22 Dec), so always at hand, opens the panel over
+// the map. The choice is the page's, kept in this browser, never in st or a save; it holds from the next event on, and for
+// the cards that still wait their turn.
+const LIFE_BELL = svgIcon(
+  24,
+  24,
+  '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0M12 5V3"/>',
+  ICON_STROKE,
+);
+const lifeSetButton = (cls) =>
+  `<button type="button" class="${cls}" data-hud="lifeset" aria-label="Which events to show" title="Which events to show">${LIFE_BELL}</button>`;
+function lifeSetOpen() {
+  let el = $('u2LifeSet');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'u2LifeSet';
+    el.className = 'u2-chronlay';
+    el.addEventListener('click', (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (t && (t.closest('[data-lifeset-close]') || t === el)) lifeSetClose();
+    });
+    el.addEventListener('change', (e) => {
+      const b = e.target instanceof HTMLInputElement ? e.target : null;
+      if (b && b.dataset.lifeKind) lifeSwitch(b.dataset.lifeKind, b.checked);
+    });
+    el.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // the game's keys wait
+      if (e.key === 'Escape') lifeSetClose();
+    });
+    document.body.appendChild(el);
+  }
+  el.innerHTML =
+    `<div class="u2-chpanel u2-lifesetp" role="dialog" aria-modal="true" aria-labelledby="u2LifeSetT">` +
+    `<button type="button" class="u2-chclose" data-lifeset-close aria-label="Close">${ICON.close}</button>` +
+    `<div class="u2-chtop">${LIFE_BELL}<b id="u2LifeSetT">Life events</b></div><div class="u2-lifekinds">` +
+    Object.entries(LIFE_KINDS)
+      .map(
+        ([k, d]) =>
+          `<label>${d.icon()}<span>${esc(d.label)}</span>` +
+          `<input type="checkbox" role="switch" data-life-kind="${k}"${lifeOff.has(k) ? '' : ' checked'}></label>`,
+      )
+      .join('') +
+    '</div></div>';
+  el.hidden = false;
+  /** @type {HTMLElement} */ (el.querySelector('[data-lifeset-close]')).focus();
 }
-if ($('lifeKinds')) {
-  $('lifeKinds').addEventListener('change', (e) => {
-    const b = e.target instanceof Element ? e.target.closest('[data-life-kind]') : null;
-    if (!(b instanceof HTMLInputElement) || !b.dataset.lifeKind) return;
-    if (b.checked) lifeOff.delete(b.dataset.lifeKind);
-    else lifeOff.add(b.dataset.lifeKind);
-    try {
-      localStorage.setItem(LIFE_OFF_KEY, JSON.stringify([...lifeOff]));
-    } catch (err) {
-      /* no storage: the choice holds until the page is closed */
-    }
-  });
-  $('landOptions').addEventListener('click', drawLifeOptions);
+function lifeSetClose() {
+  $('u2LifeSet').hidden = true;
+}
+function lifeSwitch(k, on) {
+  if (on) lifeOff.delete(k);
+  else lifeOff.add(k);
+  life.cards = life.cards
+    .map((c) => ({ ...c, rows: c.rows.filter((r) => !lifeOff.has(r.kind)) }))
+    .filter((c) => c.rows.length);
+  try {
+    localStorage.setItem(LIFE_OFF_KEY, JSON.stringify([...lifeOff]));
+  } catch (err) {
+    /* no storage: the choice holds until the page is closed */
+  }
 }

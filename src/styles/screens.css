@@ -1659,17 +1659,3 @@ img.pf.on {
     min-height: 44px;
   }
 }
-/* Options: a switch for each kind of life event (page/ui2life) */
-.life-kinds {
-  display: grid;
-  gap: 6px;
-}
-.life-kind {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.life-kind .life-ico svg {
-  width: 22px;
-  height: 22px;
-}
