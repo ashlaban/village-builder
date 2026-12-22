@@ -1,6 +1,6 @@
 // @suite extended
 // The line's life events (page/ui2life; Kim, 5 Dec 2026): a death in the played household pauses the game with a card over the map and
-// shows an info alert in the top bar; OK closes the card and the game goes on at the speed it had; a kind turned off in Options shows no
+// shows an info alert in the top bar; OK closes the card and the game goes on at the speed it had; a kind turned off (the bell on a card, and in the pawn's panel) shows no
 // card and does not pause, and its alert stays; the played pawn's own death shows its card and the succession's, stacked, and pauses;
 // the badge stays until dismissed (Kim, 6 Dec), and a tap on it opens its card again (Kim, 7 Dec); a quarrel is a badge alone and a
 // match offered a card that pauses (Kim, 7 Dec).
@@ -94,8 +94,31 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     await page.locator('[data-life-ok]').click();
     await page.waitForFunction(() => document.getElementById('u2Life').hidden);
     assert.strictEqual(await page.evaluate(() => __lifeTest.speed), 2, 'OK: the game goes on at the speed it had');
-    // deaths turned off: no card, no pause, the alert stays
-    await page.evaluate(() => __lifeTest.off('death'));
+    // deaths turned off in the game: a badge's card has a bell, which opens the panel of which events are told (Kim, 22 Dec); the card
+    // under it stays as it was, and the choice is kept
+    await unfold();
+    await page.locator('#u2Acol [data-life-badge]').first().click();
+    await page.locator('#u2Life [data-hud="lifeset"]').click();
+    const box = page.locator('#u2LifeSet [data-life-kind="death"]'),
+      keptOff = () => page.evaluate(() => localStorage.getItem('vb.lifeOff'));
+    assert.ok(await box.isChecked(), 'deaths are on at first');
+    await box.click();
+    await shot('life-set');
+    assert.strictEqual(await keptOff(), '["death"]', 'the choice is kept');
+    await page.locator('[data-lifeset-close]').click();
+    assert.ok(
+      (await page.locator('#u2LifeSet').evaluate((e) => e.hidden)) &&
+        /has died/.test(await page.locator('#u2Life').textContent()),
+      'the panel closes back to the card',
+    );
+    await page.locator('[data-life-ok]').click();
+    // its badge's card still opens, though its kind is off
+    await unfold();
+    await page.locator('#u2Acol [data-life-badge]').first().click();
+    assert.ok(/has died/.test(await page.locator('#u2Life').textContent()), 'a badge of a kind turned off opens');
+    await page.locator('[data-life-ok]').click();
+    await page.click(BOOK); // folded again
+    // then no card, no pause, the alert stays
     const dead2 = await kill(0);
     await page.waitForTimeout(1500);
     const off = await page.evaluate(() => ({
@@ -106,7 +129,16 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     const name2 = await page.evaluate((id) => __lifeTest.st.pawns[id].given, dead2);
     assert.ok(!off.shown && off.speed === 2, 'a kind turned off shows no card and does not pause');
     assert.ok(off.alert.includes(`${name2} has died`), `its alert stays: ${off.alert}`);
-    await page.evaluate(() => __lifeTest.on('death'));
+    // on again, by the bell at the top right of the pawn's panel, always at hand
+    await page.locator('#u2Face').click();
+    await page.locator('#u2Facep header [data-hud="lifeset"]').click();
+    await shot('life-set-pawn');
+    await box.click();
+    assert.strictEqual(await keptOff(), '[]', 'on again');
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('#u2LifeSet').evaluate((e) => e.hidden), 'Esc closes the panel');
+    assert.ok(await page.locator('#u2Facep').isVisible(), 'back to the panel of the pawn');
+    await page.locator('#u2Facep .u2-fpt').click();
     // the groups added on 7 Dec (Kim): a quarrel of the played pawn is a badge alone; a match offered to it pauses with a card
     const other = await page.evaluate(() => {
       const T = __lifeTest,

@@ -3298,7 +3298,7 @@ p.u2-pinfo {
 }
 .u2-facep header {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   gap: 10px;
   align-items: center;
 }
@@ -5128,6 +5128,91 @@ p.u2-pinfo {
 .u2-chtop svg {
   width: 22px;
   height: 22px;
+}
+/* the bell to which events are told: at the card's other corner, and at the top right of the pawn's panel */
+.u2-lifebook.u2-lifeset {
+  left: auto;
+  right: 8px;
+}
+.u2 .u2-fbell {
+  align-self: start;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1.5px solid rgba(31, 42, 38, 0.35);
+  border-radius: 10px;
+  color: #1f2a26;
+}
+.u2 .u2-fbell svg {
+  width: 22px;
+  height: 22px;
+}
+/* which life events are told: a row a kind, over the card or the chronicle it was opened from (page/ui2life) */
+#u2LifeSet {
+  z-index: 1002;
+  align-items: center;
+  padding: 16px 10px;
+}
+.u2-lifesetp {
+  max-height: 100%;
+}
+.u2-lifesetp .u2-chclose {
+  top: 5px;
+}
+.u2-lifekinds {
+  overflow-y: auto;
+  padding: 4px 16px 10px;
+}
+.u2-lifekinds label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.u2-lifekinds label + label {
+  border-top: 1px solid rgba(31, 42, 38, 0.14);
+}
+.u2-lifekinds svg {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+.u2-lifekinds span {
+  flex: 1;
+}
+.u2-lifekinds input {
+  appearance: none;
+  flex: 0 0 auto;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 1.5px solid #1f2a26;
+  border-radius: 999px;
+  background: #e2d8c0;
+  cursor: pointer;
+}
+.u2-lifekinds input::after {
+  content: '';
+  position: absolute;
+  top: 2.5px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1f2a26;
+}
+.u2-lifekinds input:checked {
+  background: #2f6b4f;
+}
+.u2-lifekinds input:checked::after {
+  left: 20px;
+  background: #fff;
 }
 .u2-chronlay {
   position: fixed;
