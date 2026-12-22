@@ -30,6 +30,7 @@ import * as Offers from './offers.ts';
 import { KINDS, isOpen, carriedOn, dutyTypes } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
+import * as Builders from './builders.ts';
 import { eligible } from './eligibility.ts';
 import { unbound, atWork, tileAt, travelling, tileHere } from './pose.ts';
 import * as Pastimes from './pastimes.ts';
@@ -1187,7 +1188,7 @@ function allotDays(st: State, ids: Iterable<number>, c: Cal) {
   // then hands hired for projects, paid in grain (Kim, 13 Dec 2026: grain buys hours)
   if (ask)
     for (const id of [...ids].sort((x, y) => x - y))
-      if (st.households[id] && !st.households[id].dissolved) Hands.hireForProject(st, st.households[id]);
+      if (st.households[id] && !st.households[id].dissolved) Builders.hire(st, st.households[id]);
 }
 VB.counter(
   'eveningAsk',

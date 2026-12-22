@@ -1108,3 +1108,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2219](backlog/VB-2219.md) | A household makes or buys by comparing hours | mill | 2 | M | Own hours against a maker's price and walk, for the goods made to order |
 | [VB-2217](backlog/VB-2217.md) | The pottery: a potter's workshop with wheel and kiln | mill | 3 | M | A pottery workshop (cheaper than a smithy) fires 12 pieces from 2 clay + 1 wood with grades as from a quarter more skill. |
 | [VB-2220](backlog/VB-2220.md) | A household chooses its smith by price, skill and walk | mill | 2 | M | Forge chosen by value, mending and forging priced by the hour; smith's limit measured |
+| [VB-2225](backlog/VB-2225.md) | The timmerman: building work goes to the best builder in reach | mill | 3 | M | a head who builds orders the work from the builder whose skill makes it cheapest in hours, not whoever has most free time; skill gives speed only |

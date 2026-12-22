@@ -10,6 +10,7 @@ const VB = require('../src/load.js'),
 const { eligible } = VB['sim/eligibility'],
   Jobs = VB['sim/jobs'],
   Hands = VB['sim/hands'],
+  Builders = VB['sim/builders'],
   Obligations = VB['sim/obligations'];
 const { age } = VB['sim/records'],
   { MATCH } = VB['sim/roles'],
@@ -122,6 +123,7 @@ const make = () => {
     { emit } = VB['sim/events'],
     tile = st.farmsteads[B.farmstead].house;
   // a project of its own under way (as sim/projectplans makes one on projectBegun): one step of building work at the farm
+  st.plans.projects.household.delete(B.id); // its meadow, begun first
   emit(st, 'projectBegun', {
     type: 'household',
     id: B.id,
@@ -130,18 +132,23 @@ const make = () => {
   const plan = Projects.ownOf(st, B.id),
     step = plan.steps[plan.open];
   st.handsToday = undefined;
-  Hands.hireForProject(st, B); // grain at a year's need: nothing to spare beyond the means
+  Builders.hire(st, B); // grain at a year's need: nothing to spare beyond the means
   assert.ok(!st.handsToday || !Object.values(st.handsToday.by).some((e) => e[5]), 'no surplus, no hire');
   Stores.put(st, B, Stores.grainGood('barley'), 3000, 'harvest');
-  Hands.hireForProject(st, B);
+  Builders.hire(st, B);
+  assert.ok(!st.handsToday || !Object.values(st.handsToday.by).some((e) => e[5]), 'nothing to do yet, no hire');
+  const pj = Jobs.post(st, `${step.kind}:test`, step.kind, { type: 'household', id: B.id }, step.place, {});
+  Builders.hire(st, B);
   const hired = Object.entries(st.handsToday.by).filter(([, e]) => e[5]);
   assert.ok(hired.length >= 1 && hired.length <= Hands.HIRE.most, `hired for the project ${hired.length}`);
   const id = +hired[0][0];
   assert.ok(Hands.forProject(st, id) && st.pawns[id].household === A.id);
-  const pj = Jobs.post(st, `${step.kind}:test`, step.kind, { type: 'household', id: B.id }, step.place, {});
   assert.strictEqual(eligible(st, pj, st.pawns[id]), 'hired', 'the hand works the project step');
   const fB = st.farmsteads[B.farmstead],
-    fd = fB.fields[0];
+    fd = fB.fields[0],
+    trip = { owner: { type: 'household', id: B.id }, kind: 'timber', site: tile, key: `timber:b${fB.id}.${plan.id}` };
+  assert.strictEqual(eligible(st, trip, st.pawns[id]), 'hired', 'and fetches the timber the project waits for');
+  assert.strictEqual(eligible(st, { ...trip, key: 'timber:o1' }, st.pawns[id]), null, "not another building's");
   assert.strictEqual(
     eligible(st, { owner: { type: 'household', id: B.id }, kind: 'plow', site: fd.tile }, st.pawns[id]),
     null,
@@ -154,6 +161,80 @@ const make = () => {
   Hands.release(st, id);
   const paid = before - Stores.grainOf(B);
   assert.ok(paid > 3 && paid < 8, `a day's project wage ${paid}`);
+}
+// ---- the best builder in reach is hired, for what it gets done an hour (VB-2225) ----
+{
+  const { st, A, B } = make();
+  const { landRate } = VB['sim/crops'],
+    Skills = VB['sim/skills'],
+    tile = st.farmsteads[B.farmstead].house;
+  st.plans.projects.household.delete(B.id); // its meadow, begun first
+  VB['sim/events'].emit(st, 'projectBegun', {
+    type: 'household',
+    id: B.id,
+    project: { what: 'house', steps: [{ kind: 'timberframe', place: tile, hours: 40 }] },
+  });
+  Jobs.post(st, 'timberframe:test', 'timberframe', { type: 'household', id: B.id }, tile, { hours: 40 });
+  Stores.put(st, B, Stores.grainGood('barley'), 3000, 'harvest');
+  for (const p of st.pawns) delete p.skills;
+  st.handsToday = undefined;
+  const barley = Stores.grainGood('barley'),
+    [x, y] = st.demand;
+  // a household neither landless nor poor, with a day's free hours for two: x the whole day, y a shorter one
+  const rich = (id) => {
+    st.demand = [];
+    Stores.put(st, A, barley, 2 * VB['sim/fieldplans'].yearlyRations(st, A), 'harvest');
+    st.pawns[id].age = 45; // past a saver's age: it works for a wage only where that beats its other work
+  };
+  rich(x);
+  rich(y);
+  const day = st.plans.households.get(A.id).day,
+    whole = VB['sim/roles'].MATCH.day.horizon * 12;
+  day.made = st.t;
+  day.free = { [x]: whole, [y]: whole / 2 };
+  assert.deepStrictEqual(
+    Hands.spareOf(st, A).map((h) => h[0]),
+    [x, y],
+    'both are free, x the longer',
+  );
+  assert.deepStrictEqual(
+    Builders.handsFor(st, B, 'building'),
+    [],
+    'no better than its own hands: not asked away from home',
+  );
+  st.pawns[y].skills = { building: { level: 0.8, at: st.t } };
+  const sought = Builders.handsFor(st, B, 'building');
+  assert.deepStrictEqual(
+    sought.map((h) => h.id),
+    [y],
+    'the skilled builder is asked, though its household wants for nothing',
+  );
+  assert(sought[0].rate > Hands.CUSTOM, 'for a wage that beats its other work');
+  assert.deepStrictEqual(Builders.handsFor(st, B, undefined), [], 'its skill is nothing to work of no craft');
+  st.demand = [x];
+  assert.deepStrictEqual(
+    Builders.handsFor(st, B, 'building').map((h) => h.id),
+    [y, x],
+    'the better builder before the one with more free hours',
+  );
+  st.pawns[B.holder].skills = { building: { level: 1, at: st.t } };
+  assert(
+    Builders.handsFor(st, B, 'building').every((h) => h.id !== y),
+    'nor by one who builds better itself',
+  );
+  delete st.pawns[B.holder].skills;
+  assert(
+    Builders.handsFor(st, B, 'building', 3).every((h) => h.hours === 3),
+    'for no more hours than there is work',
+  );
+  Builders.hire(st, B);
+  assert(Hands.forProject(st, y), 'it is hired');
+  const before = Stores.grainOf(B),
+    e = st.handsToday.by[y];
+  e[2] = 4;
+  Hands.release(st, y);
+  assert.strictEqual(before - Stores.grainOf(B), Math.ceil(4 * sought[0].rate), 'and paid the wage agreed');
+  assert(sought[0].rate < landRate() * (Skills.craftRate(0.8) / Skills.craftRate(0)), 'below what its work is worth');
 }
 console.log(
   'hired ok: hands hired after the asks, the wage paid at the day end, a project hand works the project for grain',

@@ -999,6 +999,41 @@ export interface FetchedGift {
   grade?: number; // its workmanship, a graded good's
 }
 export type Gift = CarriedGift | FetchedGift;
+// How a buyer pays a maker on its round (sim/selling): its spare grain (the rest as a debt), a debt, or goodwill for a gift.
+export type SalePay = 'grain' | 'debt' | 'gift';
+// Pieces of one good for a buyer, of one grade where the good has grades, at the price agreed (rations a quantum of a sound piece)
+export interface SaleLot {
+  good: string;
+  n: number;
+  price: number;
+  grade?: number;
+}
+// A buyer on a maker's round: what is for it, and how it is to pay
+export interface SaleStop {
+  household: number;
+  pay: SalePay;
+  lots: SaleLot[];
+}
+// What a buyer took and gave, in rations: the grain in the seller's hands, the debt promised (before what custom adds), the goodwill
+export interface SaleDone {
+  household: number;
+  lots: SaleLot[];
+  grain: number;
+  debt: number;
+  gift: number;
+}
+// A maker's round under way: the selling household, the buyers still to see, what is done, the grain in hand by crop, and what comes
+// home unsold.
+export interface SaleRound {
+  seller: number;
+  out: number; // the game hour it left
+  hours: number; // the walking hours reckoned for it
+  stops: SaleStop[];
+  done: SaleDone[];
+  grain: number;
+  parts: Record<string, number>;
+  unsold: SaleLot[];
+}
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
 export interface Stay {
   id: number;
@@ -1021,6 +1056,7 @@ export interface Stay {
   noWater?: number;
   until?: number;
   carry?: Record<string, number>;
+  sell?: SaleRound; // a maker's round with ordered goods (sim/selling)
   /** a save's before VB-473, deleted at load (sim/agents) */
   due?: unknown;
 }

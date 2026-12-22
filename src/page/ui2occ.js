@@ -93,6 +93,7 @@ function anchorOcc(id) {
           list: occDealers(sides),
         }
       : null,
+    ...(o.kind === 'gathering' ? marketFacts(o.village) : []),
   ].filter(Boolean);
   return { title: occTitle(o), facts };
 }

@@ -461,6 +461,9 @@ function laneHTML(A, P) {
   // out of the overlaps: the day lays the other work round the chores' hours (sim/daylist layAround). Today's is left
   // to the plan's task of it, when it has one, and to the day's own bar.
   laneChores(S, H, day, P, own).forEach((c) => lanes.set(c.lane, (lanes.get(c.lane) || '') + c.html));
+  // a round with ordered goods, planned or under way (page/ui2sell)
+  const sale = sellBar(S);
+  if (sale) lanes.set(sale.who, (lanes.get(sale.who) || '') + sale.html);
   // the other lanes' bars no longer in their day's timetable: done, their pins let go (a later one of the same kind is pinned anew)
   for (const id of [...pins.map.keys()]) if (id.startsWith('o:') && !pins.drawn.has(id)) pins.map.delete(id);
   // the plan's tasks finished today: shrunk to their finish, all done, to the day's end
