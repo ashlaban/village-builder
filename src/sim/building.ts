@@ -98,12 +98,13 @@ export type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: num
 const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
-// grindstone's, a bloomery's, a pottery's, a memorial stone's (any rock: sim/memorial); `hewable` tells whether a rock is one it can be had of.
+// grindstone's, a bloomery's, a smithy's, a pottery's, a memorial stone's (any rock: sim/memorial); `hewable` tells whether a rock is one it can be had of.
 const wantsStone = (st: State, hh: Household) =>
   wantsQuern(st, hh) ||
   Whet.wantsCut(st, hh) ||
   Whet.wantsHew(st, hh) ||
   bloomStone(st, hh) ||
+  M_sim_ironwork.smithyStone(st, hh) ||
   Potter.wantsStone(st, hh) ||
   Memorial.wantsLoad(st, hh);
 // Whether household hh gathers stone for a bloomery (sim/ironwork BLOOM.gather, Proposed): on a farm of its own with none standing or

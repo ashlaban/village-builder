@@ -1112,3 +1112,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2220](backlog/VB-2220.md) | A household chooses its smith by price, skill and walk | mill | 2 | M | Forge chosen by value, mending and forging priced by the hour; smith's limit measured |
 | [VB-2227](backlog/VB-2227.md) | A household with no pot fires its first before the side crafts | mill | 2 | S | The firing of a household's first cooking pot, and the clay for it, weigh as its only bowls do |
 | [VB-2229](backlog/VB-2229.md) | The iron cooking pot, made by the smith to order | mill | 2 | M | A smith's sheet cauldron that lasts about 20 years, for households far from clay |
+| [VB-2230](backlog/VB-2230.md) | A head who wants a smithy gathers its stone | mill | 2 | S | Stone fetched for a smithy once the anvil's iron is held |
