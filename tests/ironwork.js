@@ -462,7 +462,10 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       if (o !== b && o.farmstead !== null && I.forgeOf(st, o) === fa)
         for (const id of o.members) st.pawns[id].skills = { smithing: { level: 0.5, at: st.t } };
     for (const id of b.members) st.pawns[id].skills = { smithing: { level: 0.1, at: st.t } };
-    check(!I.smithyWantedNow(st, b), 'a better smith among its fellow clients: not this head');
+    const rivals = SMITHY.rivals;
+    SMITHY.rivals = 1;
+    check(!I.smithyWantedNow(st, b), 'a better smith among its fellow clients (one may want it): not this head');
+    SMITHY.rivals = rivals;
     SMITHY.full = full;
     for (const o of hs) for (const id of o.members) delete st.pawns[id].skills;
     // chosen by value (VB-2220): a second forge within reach whose smith is a master wins over a novice's, the walk alike or not

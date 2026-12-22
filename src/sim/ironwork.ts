@@ -155,7 +155,8 @@ declareMaking('furnace/bloomery', {
 // share: how far the price of a mending settles from the fee's worth of an hour toward the food an hour of land work brings (design 09,
 // Made goods and mending by the hour: between the two worths of an hour; halfway as a hired hand's project wage, VB-2220, Proposed);
 // full: the hours a year a smith spares for others' mending, beyond which a second smithy may be begun in its reach (VB-2220,
-// Proposed: the craft-market model's 600, some 75 households).
+// Proposed: the craft-market model's 600, some 75 households); rivals: how many heads of the neighbours going to the same forge (or to
+// none) may want a smithy at once, the best smiths first (22 Dec 2026, Proposed: one alone rarely had the bloom, each kept tools short).
 const SMITHY = {
   hours: 40,
   stone: 4,
@@ -169,6 +170,7 @@ const SMITHY = {
   fee: 2,
   share: 0.5,
   full: 600,
+  rivals: 3,
 };
 // A farm's own, as its bloomery is: it goes with the farm to whoever holds it next, and one a farm.
 Records.declareFacility('smithy', {
@@ -287,8 +289,8 @@ function wantSmithy(fn: (st: State, hh: Household, f: Farmstead) => boolean) {
   WANTS.push(fn);
 }
 // Whether household hh's smith is the one its neighbours would go to: of the households within SMITHY.reach steps of farm f that go to
-// the same forge g (or to none) and have no smithy under way, its best hand at smithing is the most skilled (the lowest id of equals), so
-// that one head, not each, keeps a bloom for an anvil.
+// the same forge g (or to none) and have no smithy under way, its best hand at smithing is among the SMITHY.rivals most skilled (the
+// lower id first of equals), so that a few heads, not each, keep a bloom for an anvil.
 function firstSmith(st: State, hh: Household, f: Farmstead, g: Farmstead | null) {
   const skill = (o: Household) => {
     const id = smithOf(st, o);
@@ -296,13 +298,14 @@ function firstSmith(st: State, hh: Household, f: Farmstead, g: Farmstead | null)
   };
   const mine = skill(hh);
   if (mine < 0) return false;
+  let ahead = 0;
   for (const id of st.liveHouseholds || []) {
     const o = st.households[id];
     if (o === hh || o.dissolved || o.farmstead === null || o.holder === null) continue;
     if (hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house) > SMITHY.reach || forgeOf(st, o) !== g) continue;
     if (Projects.underWay(st, o.id, 'smithy')) return false;
     const s = skill(o);
-    if (s > mine + 1e-9 || (Math.abs(s - mine) <= 1e-9 && o.id < hh.id)) return false;
+    if ((s > mine + 1e-9 || (Math.abs(s - mine) <= 1e-9 && o.id < hh.id)) && ++ahead >= SMITHY.rivals) return false;
   }
   return true;
 }
