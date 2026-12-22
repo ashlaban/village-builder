@@ -3,7 +3,7 @@ import type { World } from '../types.ts';
 import { hexLocator } from '../world/grid.ts';
 import * as Rivers from './rivers.ts';
 // ===== The road network (Kim, 22 Dec 2026). The simulation wears tiles (sim/paths); drawn from tile centre to tile centre they made
-// spokes and stubs. So the lanes are read as one network: joined into ways, each way run on through its junctions, straightened and rounded. =====
+// spokes and stubs. So the lanes are read as one network: joined into ways, run on through junctions, eased into one curve, over a river once. =====
 
 // A piece of a way: a quadratic curve [x0, y0, cx, cy, x1, y1] in map units and its width.
 type Curve = [number, number, number, number, number, number, number];
