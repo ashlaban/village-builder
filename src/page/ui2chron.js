@@ -177,7 +177,8 @@ function chronicleLadder(id) {
     })
     .join('');
   return (
-    `<div class="u2-chron" data-chron-of="${id}"><div class="u2-chtop">${CHRON_BOOK}<b>${esc(home ? home.name : Sim.fullName(st.pawns[id]))}</b></div>` +
+    `<div class="u2-chron" data-chron-of="${id}"><div class="u2-chtop">${CHRON_BOOK}` +
+    `<b>${esc(home ? home.name : Sim.fullName(st.pawns[id]))}</b></div>` +
     `<ol class="u2-chladder">${rows}</ol></div>`
   );
 }
