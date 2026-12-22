@@ -151,6 +151,7 @@ KINDS.push('saltboil');
 KINDS.push('smelt', 'mendtools');
 KINDS.push('forge'); // VB-762: the iron a forging of the set takes, and the old ironwork's scrap (sim/ironwork)
 KINDS.push('fireware', 'carve', 'breakware'); // VB-2226: crockery fired, bowls carved, a spare clay set put to use (sim/crockery)
+KINDS.push('smeltcopper', 'beatkettle', 'wornthrough'); // VB-738, VB-739: copper smelted, a kettle beaten, a kettle worn through (sim/copper)
 KINDS.push('fire', 'breakpots'); // VB-366: pots fired at the household's pit, and the share that break a year (sim/pottery)
 KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)
 KINDS.push('leather'); // VB-911: a hide cut into shoes or harness at home (sim/leather)

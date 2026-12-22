@@ -698,6 +698,8 @@ export {
   BLOOM,
   SMITHY,
   forgeOf,
+  clientsOf,
+  clientOf,
   POLES,
   condition,
   wearOf,

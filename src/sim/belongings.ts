@@ -89,6 +89,10 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     ...facility(),
     from: 'sim/ironwork BLOOM.wear (its own, the same 10 years), sim/facilities FACILITIES.mend',
   }),
+  'furnace/copper': row({
+    ...facility(),
+    from: 'sim/copper COPPER.wear (as the bloomery, 10 years), sim/facilities FACILITIES.mend',
+  }),
   smithy: row({
     ...facility(),
     from: 'sim/ironwork SMITHY.wear (its own, 20 years), sim/facilities FACILITIES.mend',
@@ -296,6 +300,17 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     mend: null,
     graded: true,
     from: 'sim/crockery CROCKERY.life (VB-2226): a clay set a year, a wooden one half, at an age drawn when put to use; spare clay sets in the store',
+  }),
+  kettle: row({
+    group: 'implement',
+    owner: 'body',
+    fixed: false,
+    at: ['household.kettle', 'household.goods.kettle'],
+    years: 30,
+    uses: null,
+    mend: null,
+    graded: false,
+    from: 'sim/copper KETTLE.life (VB-739; Kim, 22 Dec 2026: wears through after about 30 years, handed down): the one in use in closed form; not graded yet',
   }),
   // ---- wares ----
   pots: row({

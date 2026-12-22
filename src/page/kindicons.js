@@ -303,6 +303,8 @@ const KIND_ICON = {
   roof: 'roof',
   mend: 'fence',
   smelt: 'furnace',
+  smeltcopper: 'furnace',
+  kettle: 'anvil',
   mendtools: 'anvil',
   poles: 'chop',
   cobble: 'build',

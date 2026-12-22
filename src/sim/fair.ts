@@ -81,6 +81,8 @@ const WEIGHT: Record<string, number> = {
   barrel: 15,
   hide: 5,
   bloom: 5,
+  bar: 5,
+  kettle: 3,
   whetstone: 1,
   pot: 3,
   crockery: 6,
@@ -97,6 +99,8 @@ const FAIR = {
     'hide',
     'salt',
     'metal/iron',
+    'metal/copper', // a bar of the copper furnace (VB-738)
+    'kettle', // a copper kettle (VB-739; Kim, 22 Dec 2026: a household with no copper gets one at the door)
     'whetstone/slate',
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load

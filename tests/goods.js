@@ -41,6 +41,8 @@ const WANT = {
   hide: 6,
   salt: 20,
   'metal/iron': 30,
+  'metal/copper': 40, // a bar of copper (VB-738; Proposed)
+  kettle: 50, // a copper kettle (VB-739; Proposed)
   pot: 3,
   stone: 2,
   yarn: 3,
@@ -77,6 +79,8 @@ assert.deepStrictEqual(
     'dried fish',
     'grindstone',
     'hide',
+    'kettle',
+    'metal/copper',
     'metal/iron',
     'pot',
     'quern',

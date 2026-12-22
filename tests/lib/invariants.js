@@ -223,6 +223,9 @@ function checkState(st) {
       x === null || (x && Number.isInteger(x.grade) && x.grade >= 0 && x.grade <= 4 && Number.isFinite(x.end));
     if (h.crockery !== undefined && !(h.crockery && okWare(h.crockery.wood) && okWare(h.crockery.clay)))
       bad.push(`households[${h.id}]: crockery ${JSON.stringify(h.crockery)}`);
+    // the copper kettle in use (VB-739): absent, or the game hour it wears through, with a kettle held in the store
+    if (h.kettle !== undefined && !(Number.isFinite(h.kettle) && (h.goods.kettle || 0) >= 1))
+      bad.push(`households[${h.id}]: kettle ${h.kettle} with ${h.goods.kettle || 0} held`);
     // the whetstone in use and the grindstone (VB-743): null, or {kind of the good, grade 0 to 4, made not after now}; the spares whole counts by kind
     for (const [f, good] of [
       ['whetstone', 'whetstone'],

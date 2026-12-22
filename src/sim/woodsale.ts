@@ -64,7 +64,7 @@ const BUY = Object.freeze({
   orders: 24,
   most: 12,
   lapse: 12 * 24,
-  goods: Object.freeze(['tar', 'metal/iron', 'salt']),
+  goods: Object.freeze(['tar', 'metal/iron', 'salt', 'kettle']),
   goodsLapse: YEAR,
 });
 const isGood = (good: string) => good !== 'wood' && good !== 'timber';

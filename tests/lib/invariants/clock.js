@@ -211,6 +211,7 @@ module.exports = function check(st, bad, $) {
             'pot',
             'cookpot',
             'crockery/clay',
+            'kettle',
             'poles',
             'whetstone',
             'wool',

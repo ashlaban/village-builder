@@ -35,6 +35,7 @@ export interface DigAt {
   clay: number;
   'ore/bog': number;
   'ore/iron': number;
+  'ore/copper': number;
   peat: number;
   far: boolean;
 }
@@ -60,10 +61,10 @@ const GOODS = {
   [DEPOSIT.PEAT]: 'peat',
 } as const;
 type Dug = (typeof GOODS)[keyof typeof GOODS];
-// The goods a head wants dug, each to the stock its use takes: clay, bog ore and rock iron ore, which the farm's smelting takes, and peat
-// last. Copper, tin and lead-silver ore wait for the furnace (VB-738): with no one to smelt them none is wanted, though a task of the plan
+// The goods a head wants dug, each to the stock its use takes: clay, bog ore, rock iron ore and copper ore, which the farm's smelting takes,
+// and peat last. Tin and lead-silver ore wait for their furnace (VB-738): with no one to smelt them none is wanted, though a task of the plan
 // digs them (the act is always there; the want is the head's).
-const DUG = ['clay', 'ore/bog', 'ore/iron', 'peat'] as const;
+const DUG = ['clay', 'ore/bog', 'ore/iron', 'ore/copper', 'peat'] as const;
 type Good = (typeof DUG)[number];
 const wanted = (g: string | undefined): g is Good => DUG.some((d) => d === g);
 const dugGood = (g: string | undefined): g is Dug => Object.values(GOODS).some((d) => d === g);
@@ -83,10 +84,17 @@ function cost(st: State, i: number) {
 // iron pays). Rock iron ore is dug only for a smelting that would take it: with no iron wanted, none (VB-736).
 const ironWanted = (st: State, hh: Household) =>
   Stores.heldOf(hh, 'metal/iron') < Targets.target(st, hh, 'metal/iron') - 1e-9;
-// The loads of good g a household keeps: a bloom's loads of rock iron ore (sim/goods ORE: one over its richness), else DIG.stock.
+// Copper ore likewise only for a smelting that would take it: while the household holds less copper than its target (sim/copper: the
+// bars of the kettles it means to have beaten).
+const copperWanted = (st: State, hh: Household) =>
+  Stores.heldOf(hh, 'metal/copper') < Targets.target(st, hh, 'metal/copper') - 1e-9;
+// Whether the head wants rock ore of good g dug at all now
+const rockWanted = (st: State, hh: Household, g: Good) =>
+  g === 'ore/iron' ? ironWanted(st, hh) : g === 'ore/copper' ? copperWanted(st, hh) : true;
+// The loads of good g a household keeps: a smelting's loads of rock ore (sim/goods ORE: one over its richness), else DIG.stock.
 const stockOf = (g: Good) => {
-  if (g !== 'ore/iron') return DIG.stock;
-  const r = Goods.kindRow('ore', 'iron')?.richness;
+  if (g !== 'ore/iron' && g !== 'ore/copper') return DIG.stock;
+  const r = Goods.kindRow('ore', g.slice(4))?.richness;
   return typeof r === 'number' ? Math.round(1 / r) : DIG.stock;
 };
 const today = (st: State) => Math.floor(st.t / DAY);
@@ -154,6 +162,11 @@ function wants(st: State, hh: Household, good: Good) {
 // The dug goods as made goods: clay and bog iron by DIG.stock loads, peat by the fuel pile; beyond that, what the household's spare
 // hours dig (a trip of peat brings ECON.woodPerTrip units), where its digging ground has the good (as last searched: the view reads
 // no new search; a ground not yet searched is taken to have it).
+// Whether household hh's digging ground, as last searched from its house, has good `good`: unlike inReach, a ground not searched has none.
+const found = (st: State, hh: Household, good: Good) => {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+  return !!f && !!hh.digAt && hh.digAt.house === f.house && hh.digAt[good] >= 0;
+};
 const inReach = (hh: Household, f: Farmstead, good: Good) =>
   !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt[good] >= 0;
 for (const good of DUG)
@@ -161,8 +174,7 @@ for (const good of DUG)
     good,
     unit: good === 'peat' ? 'unit' : 'load',
     whole: good !== 'peat',
-    need: (st: State, hh: Household) =>
-      good === 'peat' ? Infinity : good === 'ore/iron' && !ironWanted(st, hh) ? 0 : stockOf(good),
+    need: (st: State, hh: Household) => (good === 'peat' ? Infinity : !rockWanted(st, hh, good) ? 0 : stockOf(good)),
     most: (st: State, hh: Household, f: Farmstead, spare: number) =>
       inReach(hh, f, good)
         ? Math.floor(spare / (isRock(good) ? MINE.hours : DIG.hours)) * (good === 'peat' ? st.ECON.woodPerTrip : 1)
@@ -173,7 +185,7 @@ VB.counter(
   'digGround',
   'Tiles within reach of a house searched for its digging ground, when its want opens, at most once a year (sim/dig; VB-359)',
 );
-// @state household.digAt: {house, year, clay, 'ore/bog', 'ore/iron', peat, far} or undefined: the household's digging ground, searched
+// @state household.digAt: {house, year, clay, 'ore/bog', 'ore/iron', 'ore/copper', peat, far} or undefined: the household's digging ground, searched
 //   from its house in the game year named, for each good the nearest tile it may dig within DIG.reach walking steps (-1 with none). Searched
 //   when the want opens and kept (rule 4): again only for a new house, a new year with a good not found, or a tile no longer to be dug.
 function search(st: State, hh: Household, f: Farmstead): DigAt {
@@ -185,6 +197,7 @@ function search(st: State, hh: Household, f: Farmstead): DigAt {
       clay: -1,
       'ore/bog': -1,
       'ore/iron': -1,
+      'ore/copper': -1,
       peat: -1,
       far: false,
     };
@@ -349,15 +362,17 @@ M_sim_methods.trip(KIND, 'earth', {
     if (j.key === digKey(hh.id, j.site)) goalGot(st, hh.id, 'digging', j.site); // a load of a digging task counted on it
   },
 });
-// A save from before VB-736 kept its digging ground under the old goods' names: it is searched again at the household's next want.
+// A save from before VB-736 (or before copper ore was dug, 22 Dec 2026) kept its digging ground under old goods' names: it is searched
+// again at the household's next want.
 VB.migration(62, (st: State) => {
-  for (const hh of st.households) if (hh.digAt && !('ore/iron' in hh.digAt)) hh.digAt = undefined;
+  for (const hh of st.households) if (hh.digAt && !('ore/copper' in hh.digAt)) hh.digAt = undefined;
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = [['depositLeftNow', 'left']] as const;
 jobs('sim/dig', { dig: KIND }, { dig: [500, ['farmAfterPlans', 150]] });
 export {
   inReach,
+  found,
   DIG,
   MINE,
   cost,

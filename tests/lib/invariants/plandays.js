@@ -511,9 +511,14 @@ module.exports = function check(st, bad, $) {
           if (type === 'household')
             for (const p of list) {
               // a facility's upkeep is small too (sim/facilities upkeep), one a facility
-              if (p.small && !['cart', 'boat', 'tarpit', 'well', 'loom', 'furnace/bloomery', 'upkeep'].includes(p.what))
+              if (
+                p.small &&
+                !['cart', 'boat', 'tarpit', 'well', 'loom', 'furnace/bloomery', 'furnace/copper', 'upkeep'].includes(
+                  p.what,
+                )
+              )
                 bad.push(`plans: household ${id}'s ${p.what} is marked small`);
-              if (!p.small && ['cart', 'boat', 'tarpit', 'well', 'furnace/bloomery'].includes(p.what))
+              if (!p.small && ['cart', 'boat', 'tarpit', 'well', 'furnace/bloomery', 'furnace/copper'].includes(p.what))
                 bad.push(`plans: household ${id}'s ${p.what} is not marked small`);
               if (p.small && list.filter((q) => q.what === p.what && q.facility === p.facility).length > 1)
                 bad.push(`plans: household ${id} has two ${p.what} plans`);
