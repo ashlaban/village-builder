@@ -426,6 +426,27 @@ function regionCell(L: Lattice, aq: number, ar: number, fa: number, fb: number) 
   if (best === null) throw new Error(`no region of radius ${RR} covers tile (${aq}, ${ar})`);
   return best;
 }
+// The steps from every tile to the nearest land (w.landDist): 0 on land, 999 where there is none.
+function landSteps(N: number, nb: Int32Array, water: Uint8Array) {
+  const landDist = new Int16Array(N).fill(999),
+    q2: number[] = [];
+  for (let i = 0; i < N; i++)
+    if (!water[i]) {
+      landDist[i] = 0;
+      q2.push(i);
+    }
+  for (let h = 0; h < q2.length; h++) {
+    const i = q2[h];
+    for (let d = 0; d < 6; d++) {
+      const j = nb[i * 6 + d];
+      if (j >= 0 && landDist[j] > landDist[i] + 1) {
+        landDist[j] = landDist[i] + 1;
+        q2.push(j);
+      }
+    }
+  }
+  return landDist;
+}
 // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
 function layStones(
   { N, nb, biome, hx, hy }: { N: number; nb: Int32Array; biome: Uint8Array; hx: Float32Array; hy: Float32Array },
@@ -649,23 +670,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     { ...pool, STEP, CW, CH },
     offLimits,
   );
-  const landDist = new Int16Array(N).fill(999),
-    q2: number[] = [];
-  for (let i = 0; i < N; i++)
-    if (!water[i]) {
-      landDist[i] = 0;
-      q2.push(i);
-    }
-  for (let h = 0; h < q2.length; h++) {
-    const i = q2[h];
-    for (let d = 0; d < 6; d++) {
-      const j = nb[i * 6 + d];
-      if (j >= 0 && landDist[j] > landDist[i] + 1) {
-        landDist[j] = landDist[i] + 1;
-        q2.push(j);
-      }
-    }
-  }
+  const landDist = landSteps(N, nb, water);
   const landIdx: number[] = [],
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
@@ -691,7 +696,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
   const stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
   const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
   const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax, landDist, rain: climate.rain, offLimits },
-    landmark = M_gen_landmarks.lay({ ...grown, N, COLS, nb, water, ocean, hm, hp, he, metres, seed }); // may raise an islet
+    grid = { elev, STEP, CW, CH, hx, hy, R },
+    landmark = M_gen_landmarks.lay({ ...grown, ...grid, N, COLS, nb, water, ocean, hm, hp, he, metres, seed }); // may raise an islet
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
   const v1q = RR + 1,

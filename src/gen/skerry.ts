@@ -7,8 +7,9 @@ import { layersOf } from '../world/terrain.ts';
 
 // @tunable RAISED: the raised islet (Proposed, 22 Dec 2026): its seal tile `off` steps from the nearest land, so that the water off that
 // coast is within the seals' fishing ring and a sound of open water stays between; its second tile no nearer land; `river` the steps kept
-// from a river's mouth, so that none is stopped; `height` metres above the sea; `moist` its ground, of 0 to 1.
-const RAISED = { off: 3, river: 4, height: 3, moist: 0.3 };
+// from a river's mouth, so that none is stopped; `height` metres above the sea; the sea floor falls away from it by `fall` metres a tile's
+// circumradius (87 m), shoaling the sea as far as `shoal` of them; `moist` its ground, of 0 to 1.
+const RAISED = { off: 3, river: 4, height: 3, fall: 6, shoal: 4, moist: 0.3 };
 
 type Sea = Pick<
   World,
@@ -26,6 +27,13 @@ type Sea = Pick<
   | 'biome'
   | 'soil'
   | 'veg'
+  | 'elev'
+  | 'STEP'
+  | 'CW'
+  | 'CH'
+  | 'hx'
+  | 'hy'
+  | 'R'
 > & { offLimits: (i: number) => boolean }; // the sea along the map's border, where no land lies (gen.ts BORDER)
 // The kind of open sea `far` steps from the nearest land.
 const seaOf = (far: number) => (far <= 2 ? B.SHALLOW : far <= 12 ? B.SEA : B.DEEP);
@@ -55,6 +63,22 @@ function site(g: Sea, i: number) {
       two = j;
   return two;
 }
+// The islet's height at a distance of `far` circumradii from the middle of one of its tiles, in units of w.he: its top, then the sea floor
+// falling away from it.
+const slope = (g: Sea, far: number) => (far <= 0.8 ? RAISED.height : (0.8 - far) * RAISED.fall) / g.metres;
+// The height grid and the sea floor of the tiles raised to that round tile t, so that the sea is shoal there.
+function lift(g: Sea, t: number) {
+  const far = (x: number, y: number) => Math.hypot(x - g.hx[t], y - g.hy[t]) / g.R,
+    from = (at: number) => Math.max(0, Math.ceil((at - RAISED.shoal * g.R) / g.STEP)),
+    to = (at: number, cells: number) => Math.min(cells - 1, Math.floor((at + RAISED.shoal * g.R) / g.STEP));
+  for (let y = from(g.hy[t]); y <= to(g.hy[t], g.CH); y++)
+    for (let x = from(g.hx[t]); x <= to(g.hx[t], g.CW); x++) {
+      const d = far(x * g.STEP, y * g.STEP),
+        k = y * g.CW + x;
+      if (d <= RAISED.shoal) g.elev[k] = Math.max(g.elev[k], slope(g, d));
+    }
+  for (const j of around(g, t, 2) ?? []) if (g.ocean[j]) g.he[j] = Math.max(g.he[j], slope(g, far(g.hx[j], g.hy[j])));
+}
 // The islet of tiles i and two raised in place: bare rock a little above the sea, the lowest of the land, with the rain of the nearest
 // coast, and the sea's distance to land and its kind laid again round it.
 function raise(g: Sea, i: number, two: number) {
@@ -70,6 +94,7 @@ function raise(g: Sea, i: number, two: number) {
     [g.soil[t], g.veg[t]] = layersOf(B.ROCKS, false);
     g.landDist[t] = 0;
   }
+  for (const t of isle) lift(g, t);
   for (let h = 0; h < isle.length; h++)
     for (let d = 0; d < 6; d++) {
       const j = g.nb[isle[h] * 6 + d];

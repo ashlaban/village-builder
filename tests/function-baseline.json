@@ -4,7 +4,7 @@
  "src/draw/bake.ts:bakeChunk": 135,
  "src/draw/bake.ts:decorateChunk": 88,
  "src/gen/geology.ts:lay": 179,
- "src/gen.ts:generate": 322,
+ "src/gen.ts:generate": 307,
  "src/sim/territory.ts:claimOutland": 69,
  "src/sim/herds.ts:spring": 89,
  "src/sim/hunger.ts:feedHousehold": 97,
