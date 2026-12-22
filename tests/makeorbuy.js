@@ -73,7 +73,7 @@ plan.fit.short = 0;
 // alike in skill and hours: it fires its own
 skill(hh, 0);
 skill(master, 0);
-fresh(5);
+fresh(5 + SEASON_DAYS);
 A.review(st, hh);
 assert(
   !A.buys(st, hh, 'cookpot') && !A.openOf(st, 'cookpot').length,
@@ -83,7 +83,10 @@ assert.strictEqual(T.target(st, hh, 'cookpot'), 1 + COOKPOT.spare, 'up to its ne
 
 // a skilled neighbour: it orders its spare of it, though it has clay, and fires only for want of any pot
 skill(master, 1);
-fresh(5 + SEASON_DAYS);
+fresh(5 + 4 * SEASON_DAYS);
+A.review(st, hh);
+assert(!A.buys(st, hh, 'cookpot'), 'in spring, most of a year before the gathering, it makes its own');
+fresh(5 + 5 * SEASON_DAYS);
 const own = A.costOf(st, hh, 'cookpot'),
   cost = A.costOf(st, master, 'cookpot');
 assert(cost < own, "a skilled hand's pot costs less for what it lasts");
@@ -105,8 +108,14 @@ assert(!A.buys(st, master, 'cookpot'), 'the maker buys none');
 const weighed = VB.count.makeOrBuy;
 A.review(st, hh);
 assert.strictEqual(VB.count.makeOrBuy, weighed, 'weighed once a season');
+// an order unmet by the spring is withdrawn: it makes its own again
+hh.cookpot = { kind: 'clay', grade: 1, end: st.t + 4 * YEAR };
+at(5 + 8 * SEASON_DAYS);
+A.review(st, hh);
+assert(!A.openOf(st, 'cookpot').some((x) => x.household === hh.id), 'the order is withdrawn');
+assert.strictEqual(T.target(st, hh, 'cookpot'), 1 + COOKPOT.spare, 'and it fires its spare');
 // a head on its own commands decides itself
-fresh(5 + 2 * SEASON_DAYS);
+fresh(5 + 9 * SEASON_DAYS);
 st.pawns[hh.holder].control = { auto: false, queue: [] }; // lint-allow: owner a test plays the head
 A.review(st, hh);
 assert(!A.buys(st, hh, 'cookpot'), 'a played head is not decided for');
