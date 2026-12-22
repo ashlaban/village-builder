@@ -6,7 +6,7 @@
 <title>Village builder token use</title>
 <!-- The template of docs/usage.html: tools/usage-page.js puts the data in place of the DATA comment. The page is derived; edit this. -->
 <style>
-/* Layout: the roadmap page's own tokens and panels; summary tiles, then spread, then the costliest, then the full table. */
+/* Layout: the roadmap page's own tokens and panels; summary tiles, then spread, then the costliest, then the full table. The project's threads come first; the tasks measured before them follow. */
 :root{
   --bg:#f7f5f0; --panel:#fcfcfb; --ink:#0b0b0b; --ink2:#52514e; --grid:#e8e5de; --line:#e2ddd2;
   --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --mark:#8a8478;
@@ -47,14 +47,25 @@ td:nth-child(-n+5),th:nth-child(-n+5){text-align:left} #ses td:nth-child(5),#ses
 th{position:sticky;top:0;background:var(--panel)} th button{font:inherit;font-weight:600;color:var(--ink2);background:none;border:0;padding:0;cursor:pointer}
 th button[aria-sort]::after{content:" ▾"} th button[aria-sort="ascending"]::after{content:" ▴"}
 .tbl{max-height:640px;overflow:auto;padding:0 10px 10px}
-#per td:nth-child(n+4),#per th:nth-child(n+4){text-align:right} #per tr.few td{color:var(--ink2)} #per td.c{white-space:normal;min-width:14em;max-width:26em}
+#per td:nth-child(n+4),#per th:nth-child(n+4){text-align:right} #thr td{vertical-align:top} #thr td:nth-child(2),#thr th:nth-child(2),#thr td:nth-child(5),#thr th:nth-child(5){text-align:right}
+#thr td:nth-child(n+10),#thr th:nth-child(n+10){text-align:left} #thr td:nth-child(n+10){white-space:normal;min-width:5em;max-width:18em} #thr summary{cursor:pointer}
+#per tr.few td{color:var(--ink2)} #per td.c{white-space:normal;min-width:14em;max-width:26em}
 </style>
 </head>
 <body>
 <main>
-<h1>Token use per task</h1>
-<p class="sub" id="sub"></p>
+<h1>Token use</h1>
 <p class="note"><a href="../index.html">The game</a> · <a href="roadmap.html">Roadmap</a> · <a href="../BACKLOG.html">Backlog</a></p>
+
+<h2>Per project thread</h2>
+<p class="sub" id="thrSub"></p>
+<div class="tiles" id="thrTiles"></div>
+<div class="tools"><label for="tq">Find</label><input id="tq" type="search" placeholder="plan, VB-2219, #1076…"><span id="thrCount"></span></div>
+<div class="panel tbl"><table id="thr"><thead></thead><tbody></tbody></table></div>
+<p class="note">A thread's totals are its whole session's, sub-agents and restarts included, as they stood on its last day here. The cost is what the tokens would cost at list price: a yardstick to compare threads by, not a bill. The model is the thread's own; its sub-agents may run on another, which the cost counts and the weighted number does not. The PRs and tasks are those of the commits that name the thread's session; a task may be named by several threads, so a thread's cost is not split over its tasks.</p>
+
+<h2>Per backlog task, as measured before</h2>
+<p class="sub" id="sub"></p>
 <div class="tiles" id="tiles"></div>
 
 <h2>Cost of a task over time, and the changes</h2>
@@ -117,9 +128,32 @@ const sessionCard = (s) => `<b>${esc(s.id)}</b> ${KIND[s.kind]}<br>${esc(s.label
 const card = (t) => `<b>${t.id}</b> ${esc(t.name)}<br>${t.size} · ${esc(t.model)} · ${how(t)} · ${t.date}<br>weighted ${k(t.w)} · ${t.calls} turns · ${t.runs} run${t.runs > 1 ? 's' : ''}<br>`
   + `cache reads ${k(t.cr)} · writes ${k(t.cw)} · output ${k(t.o)}${t.arm ? `<br>review: ${t.arm}${t.rw ? `, the reviewer ${k(t.rw)}` : ''}${t.vw ? `, the revision ${k(t.vw)}` : ''}` : ''}`;
 
+// ---- the project's threads
+(() => {
+  const H = D.threads || [], usd = (n) => '$' + (n >= 100 ? Math.round(n).toLocaleString('en-US') : n.toFixed(2)), day = (s) => s.slice(0, 10), of = (f) => H.reduce((a, t) => a + f(t), 0);
+  if (!H.length) { $('thrSub').textContent = 'No threads recorded yet.'; return; }
+  $('thrSub').textContent = `${H.length} threads, ${H.map((t) => day(t.created)).sort()[0]} to ${H.map((t) => day(t.last)).sort().pop()}, their totals read from Claude Code.`;
+  $('thrTiles').innerHTML = [[usd(of((t) => t.cost)), 'all threads, at list price'], [usd(median(H.map((t) => t.cost))), 'median thread'], [k(of((t) => t.output)), 'output tokens'],
+    [(of((t) => t.cacheRead) / 1e9).toFixed(1) + 'B', 'tokens read from the cache'], [String(new Set(H.flatMap((t) => t.prs)).size), 'pull requests']].map(([b, s]) => `<div class="tile"><b>${b}</b><span>${s}</span></div>`).join('');
+  const TC = [['Thread', 'title'], ['List cost', 'cost'], ['Days', 'created'], ['Model', 'model'], ['Output', 'output'], ['Cache reads', 'cacheRead'], ['Cache writes', 'cacheWrite'], ['Input', 'input'], ['Weighted', 'w'], ['PRs', 'prs'], ['Tasks named', 'tasks']];
+  const fold = (xs, link) => (xs.length > 2 ? `<details><summary>${xs.length}</summary>${xs.map(link).join(' ')}</details>` : xs.map(link).join(' ') || '-');
+  let key = 'cost', up = false; const val = (t) => (Array.isArray(t[key]) ? t[key].length : t[key]);
+  const show = () => {
+    const q = $('tq').value.trim().toLowerCase(), rows = H.filter((t) => !q || [t.title, t.model, ...t.tasks, ...t.prs.map((p) => '#' + p)].join(' ').toLowerCase().includes(q));
+    rows.sort((a, b) => (typeof val(a) === 'number' ? val(a) - val(b) : val(a).localeCompare(val(b))) * (up ? 1 : -1));
+    $('thr').tHead.innerHTML = '<tr>' + TC.map(([n, c]) => `<th><button data-k="${c}"${c === key ? ` aria-sort="${up ? 'ascending' : 'descending'}"` : ''}>${n}</button></th>`).join('') + '</tr>';
+    $('thr').tBodies[0].innerHTML = rows.map((t) => `<tr><td class="n">${esc(t.title)}</td><td><b>${usd(t.cost)}</b></td><td>${day(t.created)}${day(t.last) === day(t.created) ? '' : ` to ${day(t.last).slice(5)}`}</td><td>${esc(t.model)}</td>`
+      + `<td>${k(t.output)}</td><td>${k(t.cacheRead)}</td><td>${k(t.cacheWrite)}</td><td>${k(t.input)}</td><td>${k(t.w)}</td>`
+      + `<td>${fold(t.prs, (p) => `<a href="https://github.com/ashlaban/village-builder/pull/${p}">#${p}</a>`)}</td><td>${fold(t.tasks, (v) => `<a href="../backlog/${v}.html">${v}</a>`)}</td></tr>`).join('');
+    $('thrCount').textContent = `${rows.length} of ${H.length} threads, ${usd(rows.reduce((a, t) => a + t.cost, 0))}`;
+  };
+  $('thr').tHead.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (key === b.dataset.k) up = !up; else { key = b.dataset.k; up = typeof val(H[0]) !== 'number'; } show(); });
+  $('tq').addEventListener('input', show); show();
+})();
+
 // ---- the head and the tiles
 const total = sum((t) => t.w), days = [...new Set(T.map((t) => t.date))].sort();
-$('sub').textContent = T.length ? `${T.length} tasks measured from the agents' transcripts in ${D.runs} runs, ${days[0]} to ${days[days.length - 1]}. Cost is one weighted number, in fresh-input tokens.` : 'No measured runs yet.';
+$('sub').textContent = T.length ? `${T.length} tasks measured from the agents' transcripts in ${D.runs} runs, ${days[0]} to ${days[days.length - 1]}. Cost is one weighted number, in fresh-input tokens. Runs made in a thread are counted in that thread too.` : 'No measured runs yet.';
 const grp = (f) => T.filter(f).map((t) => t.w);
 const tiles = [[k(total), 'weighted tokens, all measured tasks'], [k(median(T.map((t) => t.w))), 'median task'],
   [k(median(grp((t) => t.size === 'S'))), `median size S (${grp((t) => t.size === 'S').length})`], [k(median(grp((t) => t.size === 'M'))), `median size M (${grp((t) => t.size === 'M').length})`],
