@@ -179,13 +179,8 @@ function pool(w: World, ctx: Ctx, x: number, y: number, r: number) {
   }
   ctx.closePath();
 }
-// A tuft of reeds' two colours: green, and withered to straw in the cold half of the year.
-const REED = [
-  ['rgba(138,140,70,0.9)', 'rgba(96,104,50,0.9)'],
-  ['rgb(206,178,112)', 'rgb(158,126,72)'],
-];
 // Close-zoom life on the water: glints along the current of streams and rivers and, at full detail, reeds on lowland banks.
-function details(w: World, ctx: Ctx, all: Line[], full: boolean, look: TileLooks) {
+function details(w: World, ctx: Ctx, all: Line[], full: boolean) {
   ctx.lineCap = 'round';
   chevrons(ctx, all);
   for (const pts of all)
@@ -222,7 +217,7 @@ function details(w: World, ctx: Ctx, all: Line[], full: boolean, look: TileLooks
           const lean = (dot(w, bx, by, 40 + k) - 0.5) * 3,
             h = 3 + 2.5 * dot(w, bx, by, 44 + k),
             fx = bx + (k - 1.5) * 0.9;
-          ctx.strokeStyle = REED[M_draw_season.withered(look, pts.tile) ? 1 : 0][k % 2];
+          ctx.strokeStyle = k % 2 ? 'rgba(96,104,50,0.9)' : 'rgba(138,140,70,0.9)';
           ctx.lineWidth = 0.7;
           ctx.beginPath();
           ctx.moveTo(fx, by);
@@ -264,11 +259,16 @@ function dropOf(w: World, i: number) {
   const j = w.riverTo[i];
   return (w.he[i] - (w.water[j] ? (w.level ? w.level[j] : 0) : w.he[j])) * w.metres;
 }
+// What tile i's river shows of it: 0 none (a brook never does), 1 rapids, 2 a fall.
+function whiteOf(w: World, i: number) {
+  const drop = w.river[i] >= KIND.brook && !w.water[i] ? dropOf(w, i) : 0;
+  return drop >= WHITE.fall ? 2 : drop >= WHITE.rapid ? 1 : 0;
+}
 function whiteWater(w: World, ctx: Ctx, courses: Course[], all: Line[], full: boolean) {
   const lw = full ? 1 : 1.8;
   all.forEach((pts, n) => {
-    const drop = dropOf(w, pts.tile);
-    if (courses[n].ice || pts.trib || w.river[pts.tile] < KIND.brook || drop < WHITE.rapid) return;
+    const white = whiteOf(w, pts.tile);
+    if (courses[n].ice || pts.trib || !white) return;
     const across = (s: number, u: number, ahead: number): Vec2 => {
       const p = pts[s],
         o = pts[s - 1],
@@ -278,7 +278,6 @@ function whiteWater(w: World, ctx: Ctx, courses: Course[], all: Line[], full: bo
         ty = (q[1] - o[1]) / l;
       return [p[0] - ty * u + tx * ahead, p[1] + tx * u + ty * ahead];
     };
-    const fall = drop >= WHITE.fall;
     for (let s = 1; s < 10; s++) {
       if (pts[s][3] < 1) continue;
       const hw = pts[s][2] / 2 - 0.4,
@@ -302,7 +301,7 @@ function whiteWater(w: World, ctx: Ctx, courses: Course[], all: Line[], full: bo
         boulder(ctx, x, y, 1.5 + 1.1 * r(15), lw);
       }
     }
-    if (fall) sill(ctx, across, pts, lw);
+    if (white === 2) sill(ctx, across, pts, lw);
   });
 }
 function boulder(ctx: Ctx, x: number, y: number, r: number, lw: number) {
@@ -583,7 +582,7 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: 
   for (const { css, reach } of layers) if (css === WATER) fadeOut(ctx, courses, reach, far ? 12 : 11);
   if (!far) {
     crossings(w, ctx, all);
-    details(w, ctx, all, full, look);
+    details(w, ctx, all, full);
     whiteWater(w, ctx, courses, all, full);
   }
   ctx.globalCompositeOperation = 'source-over';
@@ -634,4 +633,4 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { width, lines, drawChunk, thin };
+export { width, lines, dropOf, whiteOf, drawChunk, thin };

@@ -109,8 +109,6 @@ for (let b = B.BEACH; b <= B.ROCKS; b++)
   MIX[TINT.snow][b] = toward(SNOW, b === B.PINE ? 0.62 : b === B.FOREST ? 0.74 : 0.84);
 // The ice: that which bears is white and solid, that which does not is a thin blue-grey with pale streaks and cracks; the same on a lake, a river and
 // the sea (principle "Like is shown alike"), and the key says which is which (page/chunks).
-// Whether the reeds on tile i stand withered to straw: from the first frost until the thaw.
-const withered = (look: Uint8Array | null, i: number) => !!look && tintOf(look[i]) >= TINT.autumn;
 const ICE_RGB = Object.freeze([null, [148, 174, 184], [226, 234, 240]]);
 const ICE_STREAK = Object.freeze([null, [206, 220, 226], [204, 216, 226]]);
 const ICE_CSS = Object.freeze(['', 'rgb(148,174,184)', 'rgb(226,234,240)']);
@@ -136,6 +134,5 @@ export {
   ICE_RGB,
   ICE_STREAK,
   ICE_CSS,
-  withered,
   TRODDEN,
 };
