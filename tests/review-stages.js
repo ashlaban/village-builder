@@ -27,6 +27,7 @@ const ORDER = [
   '140 sim/loans household day,store',
   '150 sim/enforcement household day',
   '160 sim/asks household every',
+  '165 sim/selling household every',
   '170 sim/estimate household every',
   '180 sim/levies household every',
   '190 sim/levies household every',
