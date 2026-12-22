@@ -63,7 +63,10 @@ check(
 const spare = 10 * BREW.grain;
 check(C.brewing(st, hh, spare).barrels === 1 && C.brewing(st, hh, spare).hours === BREW.hours, 'no kettle: a barrel');
 Stores.put(st, hh, 'kettle', 1, 'plot');
-check(C.inUse(st, hh) && hh.kettle === st.t + KETTLE.life, 'a kettle held is put to use, to wear through in its life');
+check(
+  C.inUse(st, hh) && hh.kettle.end === st.t + KETTLE.life && hh.kettle.grade === 1,
+  'a sound kettle held is put to use, to wear through in its life',
+);
 const B = C.brewing(st, hh, spare);
 check(B.barrels === KETTLE.barrels && B.hours === KETTLE.brewHours, 'a kettle: two barrels in six hours');
 check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, a barrel");
@@ -80,15 +83,16 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
 
 // --- wear: worn through, it is taken out; the next held takes its place from the hour the first wore through
 {
-  Stores.put(st, hh, 'kettle', 1, 'plot');
+  Stores.put(st, hh, 'kettle', 1, { kind: 'plot', grade: 3 });
   const end = st.t - 10;
-  hh.kettle = end;
+  hh.kettle.end = end;
   check(C.hasKettle(st, hh) && C.kettlesHeld(st, hh) === 1, 'one worn through and one behind it: still a kettle');
+  const life3 = KETTLE.life * VB['sim/workmanship'].WORKMANSHIP.life[3];
   check(
-    C.inUse(st, hh) && hh.kettle === end + KETTLE.life && Stores.heldOf(hh, 'kettle') === 1,
-    'the next takes its place',
+    C.inUse(st, hh) && hh.kettle.grade === 3 && hh.kettle.end === end + life3 && Stores.heldOf(hh, 'kettle') === 1,
+    'the next takes its place, a finer one lasting longer',
   );
-  hh.kettle = end;
+  hh.kettle.end = end;
   check(
     !C.inUse(st, hh) && hh.kettle === undefined && Stores.heldOf(hh, 'kettle') === 0,
     'the last worn through: none',
@@ -134,7 +138,8 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
     );
     check(posted(KINDS.kettle, hh, f, 1).length === 0, "in summer the smith's season is out");
     const g = Stores.grainOf(hh);
-    KINDS.kettle.done(st, { client: o.id }, hh);
+    KINDS.kettle.done(st, { client: o.id }, hh, {}, hh.holder);
+    check(o.kettle && Number.isInteger(o.kettle.grade), "graded by the smith's skill");
     check(Stores.heldOf(o, 'kettle') === 1 && !o.metal.copper && C.inUse(st, o), 'its bar is its kettle, in use');
     check(near(Stores.grainOf(hh) - g, I.SMITHY.fee), "the smith's household paid the fee");
   }

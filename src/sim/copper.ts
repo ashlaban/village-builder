@@ -22,6 +22,7 @@ import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
 import * as Norms from './norms.ts';
 import * as Iron from './ironwork.ts';
+import * as Workmanship from './workmanship.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
 import { found } from './dig.ts';
@@ -43,7 +44,8 @@ const COPPER = {
   urgency: 0.5,
 };
 // @tunable KETTLE (VB-739; Proposed but `copper`, Kim's one bar, 21 Dec 2026): copper, the bars a kettle takes; hours, the smith's work
-//   beating one at the smithy; life, game hours from new to worn through (Kim, 22 Dec: about 30 years; one game year a real year);
+//   beating one at the smithy (half VB-739's 16 hours for two bars, now that it takes one); life, game hours from new to worn through, of
+//   a sound one (Kim, 22 Dec: about 30 years; one game year a real year), times its grade's (sim/workmanship WORKMANSHIP.life);
 //   barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives a barrel for
 //   BREW.hours).
 const KETTLE = { copper: 1, hours: 8, life: 30 * YEAR, barrels: 2, brewHours: 6 };
@@ -52,21 +54,21 @@ const GOOD = 'kettle';
 // The household fields this module owns (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
-    kettle?: number;
+    kettle?: { grade: number; end: number };
     brews?: [number, number, number];
   }
 }
 // @state household.brews: [game year, barrels brewed in it so far, barrels of the year before]: what the head reckons a kettle saves by;
 //   written only here
 // @notstock household.brews: barrels brewed, a tally the head reckons by, no quantity of a good
-// @state household.kettle: the game hour the kettle in use wears through, absent while none is in use. The kettles are the store's good
-//   'kettle' (household.goods.kettle), the one in use among them: worn through, it is taken from the store and the next put to use (a
-//   kettle handed on with a dying household's estate starts its life anew where it is put to use; Proposed). Written only here.
-// @notstock household.kettle: the hour the kettle in use wears through; the kettles are the store's good 'kettle'
+// @state household.kettle: the kettle in use, {grade (0 to 4, its smith's), end (the game hour it wears through)}, absent while none is in
+//   use. The kettles are the store's good 'kettle' by grade (sim/stores, household.kettles), the one in use among them: worn through, it is
+//   taken from the store and the best held put to use (a kettle handed on with a dying household's estate starts its life anew where it is
+//   put to use; Proposed). Written only here.
+// @notstock household.kettle: the kettle in use; the kettles are the store's good 'kettle'
 Goods.declareGood({
   id: GOOD,
   kind: GOOD,
-  store: 'goods',
   whole: true,
   class: 'wares',
   unit: 'kettle',
@@ -76,7 +78,7 @@ Goods.declareGood({
   weight: 2,
   perish: null,
   keeping: true,
-}); // a copper kettle (VB-739): it wears only in use, so a spare one keeps
+}); // a copper kettle (VB-739), kept by grade: it wears only in use, so a spare one keeps
 // Copper, a bar of the furnace (VB-738): a good of the fair, its own id as iron's bloom is (sim/goods: metal by its kind)
 Goods.declareGood({
   id: BAR,
@@ -95,25 +97,33 @@ VB.counter('kettlesWorn', 'Copper kettles worn through, read in closed form when
 const kettlesOf = (hh: Household) => Stores.heldOf(hh, GOOD);
 const copperOf = (hh: Household) => Stores.heldOf(hh, BAR);
 const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
-// Whether household hh brews with a kettle now, settled: a kettle past its hour is taken from the store as worn through, and the next
-// held is put to use.
+// What a kettle of a grade is worth against a sound one: its life's share (it is worth what it saves over its life)
+const gradeWorth = (g: number) => Workmanship.WORKMANSHIP.life[g];
+const lifeOf = (grade: number) => KETTLE.life * Workmanship.WORKMANSHIP.life[grade];
+// The best kettle held put to use from game hour `from`, or none held: none in use.
+function putToUse(st: State, hh: Household, from: number) {
+  const grade = Stores.bestGrade(hh, GOOD);
+  if (grade < 0) delete hh.kettle;
+  else hh.kettle = { grade, end: from + lifeOf(grade) };
+}
+// Whether household hh brews with a kettle now, settled: a kettle past its hour is taken from the store as worn through, and the best
+// held put to use; one given away meanwhile (none of its grade held) is no longer in use.
 function inUse(st: State, hh: Household) {
   let from = st.t;
-  while (hh.kettle !== undefined && hh.kettle <= st.t) {
-    from = hh.kettle;
-    Stores.take(st, hh, GOOD, 1, 'wornthrough');
+  if (hh.kettle && !Stores.holdsGrade(hh, GOOD, hh.kettle.grade)) delete hh.kettle;
+  while (hh.kettle && hh.kettle.end <= st.t) {
+    from = hh.kettle.end;
+    Stores.take(st, hh, GOOD, 1, { kind: 'wornthrough', grade: hh.kettle.grade });
     VB.count.kettlesWorn++;
-    hh.kettle = kettlesOf(hh) >= 1 ? from + KETTLE.life : undefined;
+    putToUse(st, hh, from);
   }
-  if (hh.kettle === undefined && kettlesOf(hh) >= 1) hh.kettle = from + KETTLE.life;
+  if (!hh.kettle && kettlesOf(hh) >= 1) putToUse(st, hh, from);
   return hh.kettle !== undefined;
 }
-// The same read with no change (the heads' reviews and the page): a kettle held that is not worn through, or a second behind it.
-const hasKettle = (st: State, hh: Household) =>
-  kettlesOf(hh) >= 2 || (kettlesOf(hh) >= 1 && (hh.kettle === undefined || hh.kettle > st.t));
-// The kettles household hh holds that are not worn through
+// The kettles household hh holds that are not worn through (read with no change: the heads' reviews and the page)
 const kettlesHeld = (st: State, hh: Household) =>
-  Math.max(0, kettlesOf(hh) - (hh.kettle !== undefined && hh.kettle <= st.t ? 1 : 0));
+  Math.max(0, kettlesOf(hh) - (hh.kettle && hh.kettle.end <= st.t ? 1 : 0));
+const hasKettle = (st: State, hh: Household) => kettlesHeld(st, hh) >= 1;
 // ---- brewing with a kettle (sim/chores' brew asks here) ----
 // The brewing household hh does now: with a kettle in use and the grain of KETTLE.barrels barrels above its floor (`spare`), KETTLE.barrels
 // in KETTLE.brewHours; else a barrel in BREW.hours.
@@ -162,6 +172,12 @@ Targets.made({
   most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
     f && beats(st, hh) ? Math.floor(spare / KETTLE.hours) : 0,
   held: kettlesHeld,
+  skilled: (st: State, hh: Household) => {
+    const f = ownForge(st, hh),
+      smith = f ? Iron.smithOf(st, hh) : null;
+    return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), gradeWorth);
+  },
+  gradeWorth,
 });
 // Copper as a made good: its need the kettles' to beat; beyond it what the spare hours smelt where its digging ground has copper ore (as
 // last searched, sim/dig: unlike bog ore, a ground not searched is not taken to have it, the veins being few).
@@ -254,12 +270,14 @@ function smelted(st: State, hh: Household) {
 // Whether household o wants a kettle beaten of its own copper: fewer than its target, and a kettle's bars free.
 const wantsBeaten = (st: State, o: Household) =>
   kettlesHeld(st, o) < Targets.target(st, o, GOOD) && freeOf(st, o, BAR) >= KETTLE.copper;
-// A kettle beaten for household hh (its own, or a client's at the smith's household's forge): its bar taken, the kettle in its store
-// and put to use where none is; at another's forge it pays the smith's household SMITHY.fee rations of grain, as a mending does.
-function beaten(st: State, hh: Household, smith: Household) {
+// A kettle beaten by pawn `by` for household hh (its own, or a client's at the smith's household's forge): its bar taken, the kettle in
+// its store at the grade the smith's skill draws (sound with no smith named) and put to use where none is; at another's forge it pays
+// the smith's household SMITHY.fee rations of grain, as a mending does.
+function beaten(st: State, hh: Household, smith: Household, by?: number) {
   if (freeOf(st, hh, BAR) < KETTLE.copper) return 0;
   Stores.take(st, hh, BAR, KETTLE.copper, 'beatkettle');
-  Stores.put(st, hh, GOOD, 1, 'beatkettle');
+  const grade = by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, 'smithing');
+  Stores.put(st, hh, GOOD, 1, { kind: 'beatkettle', grade });
   inUse(st, hh);
   if (smith !== hh) {
     const parts = {},
@@ -345,9 +363,9 @@ const KINDS: Record<string, JobKind> = {
       urgency: () => COPPER.urgency,
     },
     ends: {
-      done: (st: State, j: Job, hh: Household) => {
+      done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
         const who = Iron.clientOf(st, j, hh);
-        if (who) beaten(st, who, hh);
+        if (who) beaten(st, who, hh, by);
       },
     },
   }),
@@ -363,7 +381,8 @@ function kettleView(st: State, hhId: number) {
   const hh = st.households[hhId];
   return {
     has: hasKettle(st, hh),
-    until: hh.kettle ?? null,
+    until: hh.kettle ? hh.kettle.end : null,
+    grade: hh.kettle ? hh.kettle.grade : null,
     held: kettlesHeld(st, hh),
     worth: kettleWorth(st, hh),
   };

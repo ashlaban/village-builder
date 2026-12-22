@@ -305,12 +305,12 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     group: 'implement',
     owner: 'body',
     fixed: false,
-    at: ['household.kettle', 'household.goods.kettle'],
+    at: ['household.kettle', 'household.kettles'],
     years: 30,
     uses: null,
     mend: null,
-    graded: false,
-    from: 'sim/copper KETTLE.life (VB-739; Kim, 22 Dec 2026: wears through after about 30 years, handed down): the one in use in closed form; not graded yet',
+    graded: true,
+    from: 'sim/copper KETTLE.life (VB-739; Kim, 22 Dec 2026: wears through after about 30 years, handed down): the one in use in closed form, by grade',
   }),
   // ---- wares ----
   pots: row({
