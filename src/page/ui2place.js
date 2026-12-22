@@ -359,7 +359,7 @@ function placeMarks(P, i) {
   /** @type {any[]} the debug menu's engine data a chip of its own (Kim, 15 Dec) */
   const facts = ui.engine ? [...P.facts, engineFact(i)] : P.facts;
   // no line after an act (Kim: remove the green text); a refusal still says why
-  const listed = facts.find((x) => x && x.list && x.k === ui.cinfo), // a chip whose tap opens a list (the household's people)
+  const listed = facts.find((x) => x && x.list && factOpen(x, 'cinfo')), // a chip whose tap opens a list (the household's people), or the tab open
     html = panelHTML({
       title: P.name,
       aside: P.aside || '',
@@ -544,6 +544,30 @@ function fieldReckoning(fd) {
 const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
 function placeList(i) {
   return placeLand(i) + placeClimate(i) + placeStone(i) + placeWild(i); // wood, then wild food
+}
+// In play the sections are tabs in the panel's bar, as the farmstead's are (page/ui2anchor houseTabs; Kim, 22 Dec 2026: the information
+// in tabs, the look and feel kept): the land, the climate, the stone, and what grows and lives there. One stands open as the tile opens
+// (`open`: the land, on a water its fish), but on a field, whose own section is in the panel's body.
+function placeTabs(i, open) {
+  const trees = w.treesMax && w.treesMax[i] > 0,
+    tabs = [
+      { k: 'land', icon: goodIcon('soil'), label: 'The land', html: placeLand(i) },
+      { k: 'climate', icon: ICON.temp, label: 'The climate', html: placeClimate(i) },
+      { k: 'stone', icon: goodIcon('stone'), label: 'The stone', html: placeStone(i) },
+      {
+        k: 'wild',
+        icon: trees ? goodIcon('tree') : ICON.wildfood,
+        label: trees ? 'Wood and wild food' : 'Wild food',
+        html: placeWild(i),
+      },
+    ].filter((t) => t.html),
+    first = tabs.find((t) => t.k === 'land') || tabs.find((t) => t.k === 'wild') || tabs[0];
+  return tabs.map(({ html, ...t }) => ({
+    ...t,
+    n: '',
+    open: open && t.k === first.k,
+    list: `<div class="u2-atab">${html}</div>`,
+  }));
 }
 // The tile's climate (Kim, 17 Dec 2026), as the overlays read it (page/edmaps): its height above the sea in metres (land only), the
 // climate's normal temperature as "<degrees> <winter icon> / <degrees> <summer icon>" (Kim, 17 Dec), as on the Temperature overlay's
