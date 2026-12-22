@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (make or buy, built) | 22 December 2026 | Project thread "Review trade to support town growth": Exchange, goodwill and obligations, **Made goods and mending by the hour** says how the comparison is built for the cooking pot and clay crockery; its numbers Proposed |
 | 0.4 (one furnace with kinds) | 22 December 2026 | Kim, project thread "Investigate how the game values metals", 21 December: one facility, the furnace, with kinds. Goods, production and animals, **Smelting** row: the bloomery is the furnace for iron, beside the furnace for copper |
 | 0.4 (household crockery) | 21 December 2026 | Kim, project threads "Investigate how craftsmen judge the market" and "Investigate clay, iron and copper cooking pots", 21 December. Goods, production and animals gains **Household crockery** (Decided: a good beside the cooking pot, of wood, clay, iron or copper; clay lasts longer and alone gives variety, a small standing and a small health bonus; numbers Proposed). The pottery keeps its proposed cost of about 25 rations (Kim, 21 Dec). Tasks VB-2226 (built: wood and clay), VB-2217 |
 | 0.4 (iron a kind of metal) | 21 December 2026 | Kim, project thread "Investigate how the game values metals", 21 December: iron goes under the kinds umbrella. Goods, production and animals, the table of goods by purpose: **Metal** row (iron a bloom; copper, tin, lead and bronze a bar each) |

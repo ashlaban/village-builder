@@ -5,10 +5,10 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { DEPOSIT, ENDLESS } from '../world/geology.ts';
-import { YEAR_DAYS, DAY, PEAT, cal } from './rules.ts';
+import { YEAR_DAYS, DAY, PEAT, SPEED, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { targetOf, plansIn, taskAt, goalGot } from './steps.ts';
-import { bfs } from './hex.ts';
+import { bfs, hexSteps } from './hex.ts';
 import { walkable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
@@ -154,6 +154,12 @@ function wants(st: State, hh: Household, good: Good) {
 // The dug goods as made goods: clay and bog iron by DIG.stock loads, peat by the fuel pile; beyond that, what the household's spare
 // hours dig (a trip of peat brings ECON.woodPerTrip units), where its digging ground has the good (as last searched: the view reads
 // no new search; a ground not yet searched is taken to have it).
+// The hours a load of clay takes household hh to bring home: the digging, and the walk to its nearest and back (none known yet: no walk)
+function clayHours(st: State, hh: Household) {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+    t = hh.digAt ? hh.digAt.clay : -1;
+  return DIG.hours + (f && t >= 0 ? (2 * hexSteps(st.w, f.house, t)) / SPEED : 0);
+}
 const inReach = (hh: Household, f: Farmstead, good: Good) =>
   !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt[good] >= 0;
 for (const good of DUG)
@@ -358,6 +364,7 @@ const X_PAGE = [['depositLeftNow', 'left']] as const;
 jobs('sim/dig', { dig: KIND }, { dig: [500, ['farmAfterPlans', 150]] });
 export {
   inReach,
+  clayHours,
   DIG,
   MINE,
   cost,
