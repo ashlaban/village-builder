@@ -15,7 +15,8 @@ const SELL_PAY = {
 // The work that makes a good ordered, open at the house (page/ui2cookpot houseJobFix)
 const SELL_WORK = { cookpot: ['fire', 'kilnfire'], 'crockery/clay': ['fireware', 'kilnfire'] };
 const sellQuantum = (good) => VB['sim/goods'].goodOf(good).quantum;
-const sellName = (good) => STORE_NAMES[good] || { cookpot: 'Pots', 'crockery/clay': 'Crockery' }[good] || cap(good);
+const sellName = (good) =>
+  STORE_NAMES[good] || { cookpot: 'Pots', 'crockery/clay': 'Crockery' }[good] || cap(good.split('/')[0]);
 const sellN = (n) => (n > 0 && n < 1 ? '<1' : String(Math.round(n)));
 const sellFace = (hid, cls = '') => {
   const url = faceOf(st.households[hid].holder);
@@ -339,17 +340,24 @@ const SELL_FIT_MS = 120;
 function sellFit(f) {
   if (!ui.sell.fit || performance.now() < ui.sell.fit + SELL_FIT_MS) return;
   ui.sell.fit = 0;
-  const seg = document.querySelector('.u2-anch.place .u2-abody :is([data-seg="orders"], [data-seg="buyers"])');
-  if (!seg || ui.at !== f.house) return;
+  const seg =
+    ui.at === f.house
+      ? document.querySelector('.u2-anch.place .u2-abody :is([data-seg="orders"], [data-seg="buyers"])')
+      : ui.panel && ui.panel.kind === 'market' && document.querySelector('.u2-anch.market .u2-abody');
+  if (!seg) return;
   const box = seg.closest('.u2-abody').getBoundingClientRect(),
-    top = u2.job.getBoundingClientRect().bottom + 8,
-    foot = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - 12,
-    by = Math.min(Math.max(0, top - box.top), foot - box.bottom) || 0,
-    move = box.bottom > foot ? foot - box.bottom : by;
-  if (Math.abs(move) < 1) return;
+    top = u2.job.hidden ? 76 : u2.job.getBoundingClientRect().bottom + 8,
+    foot = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - (ui.at === f.house ? 12 : 40), // a mark under it
+    dy = box.bottom > foot ? foot - box.bottom : Math.min(Math.max(0, top - box.top), foot - box.bottom),
+    room = innerWidth - 8 - box.right,
+    // beside the status icon where it is too tall to stand under it
+    side = !u2.job.hidden && box.top + dy < top ? u2.job.lastElementChild.getBoundingClientRect().right + 6 : 8,
+    dx = box.left < side ? Math.max(8 - box.left, Math.min(side - box.left, room)) : Math.min(0, room);
+  if (Math.abs(dy) < 1 && Math.abs(dx) < 1) return;
   stopIntro();
   vel.x = vel.y = 0;
-  cam.y -= move / cam.z;
+  cam.x -= dx / cam.z;
+  cam.y -= dy / cam.z;
 }
 // ---- home again: the card of what came in, a row of page/ui2life ----
 function sellHomeRow(ev) {
@@ -427,6 +435,7 @@ Object.assign(UI_CLICKS, {
   // the status icon: the Trade tab at its step, on the farm, or away again
   selljob: (d) => {
     const { f } = playedHouse();
+    ui.panel = null;
     if (ui.at === f.house && ui.cinfo === 'sell') {
       ui.at = -1;
       ui.cinfo = null;
@@ -434,6 +443,7 @@ Object.assign(UI_CLICKS, {
     }
     u2Fold(null);
     UI_CLICKS.gotile({ tile: f.house });
+    if (cam.z < U2_PANEL_Z) cam.z = zt = U2_PANEL_Z; // from the map far out: near enough to read the panel
     ui.cinfo = 'sell';
     Object.assign(ui.sell, {
       view: d.k === 'sell' ? 'sell' : 'orders',

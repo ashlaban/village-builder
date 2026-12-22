@@ -16,6 +16,8 @@ function anchorTarget(pin, i, f) {
   // a field's crop mark: the crop, where the field is in its rotation, and the crops it may take next (Kim, 15 Dec)
   if (pin && /^f\d+$/.test(pin.mark)) return { kind: 'crop', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(1) };
   if (pin && pin.mark.startsWith('occ')) return { kind: 'occ', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // a gathering's mark (page/ui2occ)
+  if (pin && pin.mark.startsWith('mkt'))
+    return { kind: 'market', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // page/ui2market
   if (pin) return null; // another mark: its tile's callout, as before
   // the farmstead's hex: its place panel and act ring (page/ui2land placeView), with the farm's chips (Kim, 2 Dec: one panel, not two)
   if (i === f.house) return null;
@@ -29,6 +31,10 @@ function anchorTap(pin, i, f) {
   if (!t && !cur) return false;
   ui.panel = !t || (cur && cur.kind === t.kind && cur.tile === t.tile) ? null : t; // the same again, or elsewhere: shut
   ui.ainfo = ui.yard = null;
+  if (ui.panel && ui.panel.kind === 'market') {
+    ui.ainfo = 'want'; // its first tab open
+    ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
+  }
   ui.at = -1; // one thing open on the map at a time
   ui.swap = null;
   ui.band = null;
@@ -83,7 +89,9 @@ function anchorMark(hh, f) {
             ? anchorUp(f)
             : P.kind === 'crop'
               ? anchorCrop(f, P.id)
-              : anchorGreen(st.villages[P.id]);
+              : P.kind === 'market'
+                ? anchorMarket(P.id)
+                : anchorGreen(st.villages[P.id]);
   if (!body) {
     ui.panel = null;
     return null;
@@ -93,6 +101,7 @@ function anchorMark(hh, f) {
     ? panelHTML({ title: body.title, body: body.html, down: P.down, words: '' })
     : panelHTML({
         title: body.title,
+        aside: body.aside,
         facts: body.facts || [],
         slot: 'ainfo',
         words: listed ? listed.list : undefined,
