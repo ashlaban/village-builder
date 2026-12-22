@@ -2,6 +2,7 @@
 import { fireSeason } from './climate.ts';
 import type {
   Household,
+  Village,
   State,
   Agent,
   Stay,
@@ -864,6 +865,21 @@ function startLeg(st: State, a: Agent, j: Stay) {
   if (h >= WORK[0] && h < WORK[1] - 2) return walkLeg(st, a, j.to);
   restOnRoad(st, a);
 }
+// n of a gift's good `x` put into the store of `at`, by its grade; a village stores grain alone, so that another good, whose household is
+// gone, is left lying at tile `tile` for the village's hands
+function putBack(
+  st: State,
+  at: Household | Village,
+  x: { good?: string; grade?: number },
+  n: number,
+  tile: number,
+  why: { kind: string; [detail: string]: any },
+  parts?: Record<string, number>,
+) {
+  if (x.good !== undefined && x.good !== 'grain' && !('members' in at))
+    Lying.leave(st, x.good, n, tile, { type: 'village', id: at.id });
+  else Stores.put(st, at, x.good ?? 'grain', n, x.grade === undefined ? why : { ...why, grade: x.grade }, parts);
+}
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
 // grain lies there for the one it is owed to (VB-312, VB-1732).
 function unfetched(st: State, g: FetchedGift) {
@@ -890,14 +906,7 @@ function unfetched(st: State, g: FetchedGift) {
       Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'household', id: g.to }, { of: { parts: s.parts } });
       continue;
     }
-    Stores.put(
-      st,
-      hh && !hh.dissolved ? hh : st.villages[s.village ?? villageOf(st, hh)],
-      s.good ?? 'grain',
-      s.left,
-      why,
-      s.parts,
-    );
+    putBack(st, hh && !hh.dissolved ? hh : st.villages[s.village ?? villageOf(st, hh)], s, s.left, s.at, why, s.parts);
   }
   g.stops = [];
 }
@@ -1034,18 +1043,8 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     return dropped(st, a, j, g, to, house);
   }
   const at = to.dissolved ? st.villages[st.farmsteads[to.farmstead].village] : to;
-  Stores.put(
-    st,
-    at,
-    g.good ?? 'grain',
-    g.held,
-    {
-      kind: g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift',
-      from: g.from,
-      ...(g.grade === undefined ? {} : { grade: g.grade }),
-    },
-    g.parts,
-  );
+  const kind = g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift';
+  putBack(st, at, g, g.held, house, { kind, from: g.from }, g.parts);
   dropped(st, a, j, g, to, house);
 }
 // A pawn's household changed again on the road (a death at home, a handover): it walks to the new home, turning back if need be.

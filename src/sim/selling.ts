@@ -8,20 +8,23 @@
 import type { Household, SaleDone, SaleLot, SalePay, SaleRound, SaleStop, State, Stay } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, TRAVEL, WORK } from './rules.ts';
+import { DAY, SPEED, TRAVEL, WORK, YEAR } from './rules.ts';
 import { on } from './events.ts';
-import { register } from './commands.ts';
+import { issue, register } from './commands.ts';
 import { atLeast, rationOf } from './ages.ts';
-import { fullName, leaves, living, personEvent } from './records.ts';
+import { fullName, leaves, living, personEvent, unplanned } from './records.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
-import { agreed, handed, ordersOf, readAgain, type AskOpen } from './asks.ts';
+import { agreed, handed, lapsesAt, ordersOf, readAgain, untilGathering, type AskOpen } from './asks.ts';
 import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
+import { fetcherOf } from './gifts.ts';
+import { hexSteps } from './hex.ts';
 import { sellRound, walkHours, walkOn } from './journeys.ts';
+import { hourWorth } from './levies.ts';
 import { book } from './relations.ts';
 import { hasRoute } from './routes.ts';
 
@@ -242,6 +245,109 @@ function planRound(st: State, actor: number, who: number, stops: SalePlan['stops
   }
   return true;
 }
+// ---- a round of a maker's own, no player's (Kim, 27 Nov 2026: whatever a player can do, a pawn can) ----
+VB.counter(
+  'roundsWeighed',
+  'A round with ordered goods weighed by a maker not played, a set of buyers each (sim/selling, VB-2224)',
+);
+// How much sooner an order is paid by a round now than at the gathering, as a share of its price: the part of a year the gathering is
+// off, as a buyer weighs its fetching (sim/asks fetchGain); all of it where the order lapses before then
+const sooner = (st: State, until: number, a: AskOpen) => (lapsesAt(a) < st.t + until ? 1 : Math.min(1, until / YEAR));
+// What an hour of maker m's is worth to it now, in rations: at least what an hour of the season is (sim/levies hourWorth: little in a slack
+// one), and while orders it has placed are still to be made, what an hour at those pays, at the price agreed and by its own work's grade
+// (Kim, 22 Dec 2026: "the trade-off is time lost to making other things")
+function makerHour(st: State, m: Household) {
+  let top = hourWorth(st, m);
+  const placed = st.plans.households.get(m.id)?.placed;
+  if (!placed) return top;
+  for (const [good, n] of Object.entries<number>(placed.goods)) {
+    const M = Targets.MADE.get(good);
+    if (!M.hours || M.held(st, m) - Targets.need(st, m, good) >= n - TOLERANCE) continue;
+    const pays = (placed.pay[good] / n) * (M.skilled ? M.skilled(st, m) : 1);
+    top = Math.max(top, pays / Math.max(TOLERANCE, M.hours(st, m)));
+  }
+  return top;
+}
+// What the round `stops` brings maker m over waiting for the gathering, in rations: each buyer's grain and debt, as much sooner as its
+// orders are paid, less the walking hours at what an hour is worth to m now (makerHour). What a
+// buyer can neither pay nor owe is goodwill, which it would have at the gathering too, and counts for nothing here.
+function roundGain(
+  st: State,
+  m: Household,
+  who: number,
+  stops: SalePlan['stops'],
+  share: Map<number, number>,
+  hour: number,
+) {
+  VB.count.roundsWeighed++;
+  const T = saleTrip(st, m, who, stops);
+  if (!Number.isFinite(T.hours) || T.load > TRAVEL.load + TOLERANCE) return { gain: -Infinity, T };
+  return {
+    gain: T.stops.reduce((s, x) => s + (x.grain + x.debt) * share.get(x.household)!, 0) - T.hours * hour,
+    T,
+  };
+}
+// At maker m's review: with ordered goods ready it weighs a round to its buyers, the nearest door next, and leaves out, one by one, a
+// buyer the round is worth more without; one that brings more than its hours are worth is planned for the next morning (the verb `sell`),
+// each to pay in grain, what is missing on credit.
+function ownRound(st: State, m: Household) {
+  if (m.farmstead === null || m.holder === null || unplanned(st, m.holder) || planOf(st, m.id) || outOf(st, m.id))
+    return;
+  const orders = ordersOf(st, m);
+  if (!orders.length) return;
+  const until = untilGathering(st, st.farmsteads[m.farmstead].village),
+    give = stockOf(st, m),
+    share = new Map<number, number>();
+  let most = 0; // what the ready goods would bring at best: with less than the nearest door's walk, no way is looked for
+  for (const { good, ask } of orders) {
+    const b = st.households[ask.household],
+      due = b.farmstead === null || b.farmstead === m.farmstead ? 0 : price(give(good, ask));
+    if (!due) continue;
+    share.set(b.id, Math.max(share.get(b.id) || 0, sooner(st, until, ask)));
+    most += due * share.get(b.id)!;
+  }
+  const near = Math.min(
+    ...[...share.keys()].map((id) => hexSteps(st.w, houseOf(st, m), houseOf(st, st.households[id]))),
+  );
+  if (!share.size) return;
+  const hour = makerHour(st, m);
+  if (most <= ((2 * near) / SPEED) * hour) return;
+  const who = fetcherOf(st, m);
+  if (who < 0 || st.agents[who].away !== undefined || !sellersOf(st, m).includes(who)) return;
+  let stops = buyersOf(st, m)
+      .filter((id) => share.has(id))
+      .map((household) => ({ household, pay: 'grain' as SalePay })),
+    best = roundGain(st, m, who, stops, share, hour);
+  while (stops.length > 1) {
+    let top = best,
+      left = stops;
+    for (const s of stops) {
+      const rest = stops.filter((x) => x !== s),
+        g = roundGain(st, m, who, rest, share, hour);
+      if (g.gain > top.gain) [top, left] = [g, rest];
+    }
+    if (left === stops) {
+      if (best.gain > -Infinity) break;
+      left = stops.slice(0, -1); // too heavy, or a door with no way there: the furthest is left out
+      top = roundGain(st, m, who, left, share, hour);
+    }
+    [best, stops] = [top, left];
+  }
+  if (best.gain <= 0 || roundWhy(st, m, who, stops)) return;
+  VB.count.roundsOwn++;
+  issue(st, { actor: m.holder, verb: 'sell', target: who, args: { stops }, source: 'pawn' });
+}
+VB.counter('roundsOwn', 'Rounds with ordered goods planned by a maker not played (sim/selling, VB-2224)');
+VB.reviewStage({
+  at: 165,
+  owner: 'sim/selling',
+  note: 'round planned with ordered goods',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const m = st.households[d.plan.holder.id];
+    if (m && !m.dissolved) ownRound(st, m);
+  },
+});
 // Whether any household has a round planned
 const anyPlanned = (st: State) => !!st.sales && st.sales.length > 0;
 // Daily at 6:00: the rounds due set out (sim/clock). A buyer gone, or with nothing ready for it any more, is left out; a round that can no
@@ -391,4 +497,5 @@ export {
   outOf as saleOutOf,
   salesDue,
   anyPlanned,
+  ownRound,
 };

@@ -98,7 +98,9 @@ function close(st: State, good: string, i: number, how: 'met' | 'lapsed') {
   tally(st, good)[how]++;
 }
 // An ask still open: its household live, not a year old
-const stale = (st: State, a: AskOpen) => !live(st, a.household) || a.made + YEAR <= st.t;
+const stale = (st: State, a: AskOpen) => !live(st, a.household) || lapsesAt(a) <= st.t;
+// The game hour an ask lapses at, unmet
+const lapsesAt = (a: AskOpen) => a.made + YEAR;
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
 // lacks and cannot make, one ask a good, up to ASKS.cap. A few reads a made good.
 function review(st: State, hh: Household) {
@@ -509,6 +511,7 @@ VB.reviewStage({
 const openOf = (st: State, good: string) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
 export {
   ASKS,
+  lapsesAt,
   fetchOrders,
   fetchGain,
   agreed,

@@ -90,4 +90,18 @@ const paid = (price) => {
 };
 const [cheap, dear] = [paid(1), paid(3)];
 assert(cheap > 0 && dear > 2 * cheap, `the price agreed is paid at the door (${cheap}, ${dear})`);
+// a pot left behind by a tired fetcher at a maker's house whose household is no more: a village's store holds grain alone, so it lies there
+const gone = setting(1, 2, spring);
+Asks.fetchOrders(gone.st, gone.asker);
+const trip = gone.st.away.find((j) => j.why === 'fetch' && j.gift);
+for (const x of trip.gift.stops) Object.assign(x, { from: null, village: 0 }); // as the stop of a household that is gone
+for (let i = 0; i < 240 && trip.gift; i++) {
+  gone.st.pawns[trip.pawn].health = 60; // lint-allow: owner a test tires the fetcher
+  Sim.advance(gone.st, 1);
+}
+assert.deepStrictEqual(
+  (gone.st.lying || []).filter((l) => l.kind === 'cookpot').map((l) => [l.n, l.owner.type]),
+  [[1, 'village']],
+  'the pot not fetched lies for the village',
+);
 console.log('orderfetch ok: two pots fetched home with their grades');
