@@ -444,6 +444,20 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
     );
     check(near(gb - G(b), price) && near(G(a) - ga, price), `the price paid in grain: ${gb - G(b)}`);
     check(near(VB['sim/yields'].of(a).tally.deals - earned, price), 'the price is income of its craft (VB-2218)');
+    // a second smithy (VB-2220): wanted where the forge in reach is full
+    st.t += Sim.DAY;
+    const full = SMITHY.full;
+    check(
+      !/full/.test(I.smithyWanted(st, b) || ''),
+      `a forge with room: no second smithy wanted (${I.smithyWanted(st, b)})`,
+    );
+    SMITHY.full = -1;
+    st.t += Sim.DAY;
+    check(
+      /full/.test(I.smithyWanted(st, b) || ''),
+      `the forge full: a second smithy wanted (${I.smithyWanted(st, b)})`,
+    );
+    SMITHY.full = full;
     // chosen by value (VB-2220): a second forge within reach whose smith is a master wins over a novice's, the walk alike or not
     const d = hs.find((x) => x !== a && x !== b && far(b, x) <= SMITHY.reach && x.members.length);
     check(d !== undefined, 'a second farm within reach to check');

@@ -152,7 +152,9 @@ declareMaking('furnace/bloomery', {
 // another's forge (sim/woodsale BUY.reach: a day's walk, read as SMITHY.reach / SPEED hours over land) and within which no second
 // smithy is begun; fee: the customary rations of grain for a mending at another's forge (its charcoal and its anvil), the opening ask;
 // share: how far the price of a mending settles from the fee's worth of an hour toward the food an hour of land work brings (design 09,
-// Made goods and mending by the hour: between the two worths of an hour; halfway as a hired hand's project wage, VB-2220, Proposed).
+// Made goods and mending by the hour: between the two worths of an hour; halfway as a hired hand's project wage, VB-2220, Proposed);
+// full: the hours a year a smith spares for others' mending, beyond which a second smithy may be begun in its reach (VB-2220,
+// Proposed: the craft-market model's 600, some 75 households).
 const SMITHY = {
   hours: 40,
   stone: 4,
@@ -165,6 +167,7 @@ const SMITHY = {
   reach: 27,
   fee: 2,
   share: 0.5,
+  full: 600,
 };
 // A farm's own, as its bloomery is: it goes with the farm to whoever holds it next, and one a farm.
 Records.declareFacility('smithy', {
@@ -210,12 +213,15 @@ function forgeCost(st: State, f: Farmstead, g: Farmstead, walk: number) {
 // walk over land of its house, the one whose mending costs it least by the smith's work, the price and the walk (forgeCost; VB-2220:
 // chosen by value, not as the nearest), the nearest of equals; null for none (it patches at its own hearth). Kept for the game day: read
 // at a mending and each morning's posting (sim/facilityrecords: the farms walked here are the island's few smithies).
+// The key the day's choices are kept by: the game day and the facilities raised so far (a smithy built mid-day is seen at once).
+// @reads st.facilities: its length only
+const dayKey = (st: State) => Math.floor(st.t / DAY) * 4096 + (st.facilities ? st.facilities.length : 0);
 const chosen = { t: -1, st: null as State | null, by: new Map<number, Farmstead | null>() };
 function forgeOf(st: State, hh: Household): Farmstead | null {
   if (hh.dissolved || hh.farmstead === null) return null;
   const f = st.farmsteads[hh.farmstead];
   if (Records.standing(st, f, 'smithy')) return f;
-  const day = Math.floor(st.t / DAY);
+  const day = dayKey(st);
   if (chosen.st !== st || chosen.t !== day) ((chosen.st = st), (chosen.t = day), chosen.by.clear());
   const known = chosen.by.get(hh.id);
   if (known !== undefined) return known;
@@ -253,10 +259,10 @@ const clientOf = (st: State, j: Job, hh: Household) => {
   const o = st.households[j.client];
   return o && !o.dissolved ? o : null;
 };
-// Why household hh, holding farm f, may not begin a smithy now, or null: none standing on the farm or within reach, none under way, and
-// the stone, the clay and the iron free in its stores (the iron beyond its own mending's).
+// Why household hh, holding farm f, may not begin a smithy now, or null: none standing on its farm, none under way, and the stone, the
+// clay and the iron free in its stores (the iron beyond its own mending's). Whether it wants one is smithyWanted's.
 function smithyWhy(st: State, hh: Household, f: Farmstead) {
-  if (forgeOf(st, hh)) return 'a smithy stands within reach';
+  if (Records.standing(st, f, 'smithy')) return `${f.name} has a smithy`;
   if (Projects.underWay(st, hh.id, 'smithy')) return 'the household has a smithy under way';
   if (
     freeOf(st, hh, 'stone') < SMITHY.stone ||
@@ -266,26 +272,98 @@ function smithyWhy(st: State, hh: Household, f: Farmstead) {
     return `a smithy takes ${SMITHY.stone} loads of stone, ${SMITHY.clay} of clay and ${SMITHY.iron} bloom of iron beyond the mending's, free in the stores`;
   return null;
 }
+// The hours a year the smith's household of farm f works for others: the mending its clients' year of wear takes (yearBlooms, a mending
+// of TOOLS.mendHours a TOOLS.mendIron of iron). Kept for the game day with forgeOf's choices.
+const booked = { t: -1, st: null as State | null, by: new Map<number, number>() };
+function forgeHours(st: State, f: Farmstead) {
+  const day = dayKey(st);
+  if (booked.st !== st || booked.t !== day) ((booked.st = st), (booked.t = day), booked.by.clear());
+  const known = booked.by.get(f.id);
+  if (known !== undefined) return known;
+  let h = 0;
+  if (f.household !== null)
+    for (const o of clientsOf(st, st.households[f.household], f))
+      h += (yearBlooms(st, o) / TOOLS.mendIron) * TOOLS.mendHours;
+  booked.by.set(f.id, h);
+  return h;
+}
+// What a year of mending costs household hh at forge g, in rations: its year's mendings at forgeCost; against its own smithy's year,
+// its upkeep and its building spread over its life (1 / SMITHY.wear years), the hours at land work's rate and the bloom at custom's worth.
+const mendingsOf = (st: State, hh: Household) => yearBlooms(st, hh) / TOOLS.mendIron;
+const ownYear = () =>
+  SMITHY.upkeep * landRate() +
+  (SMITHY.hours * landRate() + SMITHY.iron * Norms.norm('worth', 'metal/iron')) * SMITHY.wear;
+// Other reasons a head may want a smithy on its farm, beside its own tools (sim/copper: kettles asked that no smith serves), registered
+// at load: each (st, hh, f) => whether it holds.
+const WANTS: ((st: State, hh: Household, f: Farmstead) => boolean)[] = [];
+function wantSmithy(fn: (st: State, hh: Household, f: Farmstead) => boolean) {
+  Rules.atLoad();
+  WANTS.push(fn);
+}
+// Whether household hh's smith is the one its neighbours would go to: of the households within SMITHY.reach steps of farm f with no forge
+// in reach and none under way, its best hand at smithing is the most skilled (the lowest id of equals), so that one head, not each,
+// keeps a bloom for an anvil where no forge stands.
+function firstSmith(st: State, hh: Household, f: Farmstead) {
+  const skill = (o: Household) => {
+    const id = smithOf(st, o);
+    return id === null ? -1 : Workmanship.skillFor(st, id, 'smithing');
+  };
+  const mine = skill(hh);
+  if (mine < 0) return false;
+  for (const id of st.liveHouseholds || []) {
+    const o = st.households[id];
+    if (o === hh || o.dissolved || o.farmstead === null || o.holder === null) continue;
+    if (hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house) > SMITHY.reach || forgeOf(st, o)) continue;
+    if (Projects.underWay(st, o.id, 'smithy')) return false;
+    const s = skill(o);
+    if (s > mine + 1e-9 || (Math.abs(s - mine) <= 1e-9 && o.id < hh.id)) return false;
+  }
+  return true;
+}
+// Why the head of household hh wants a smithy on its farm, or null (VB-2220): the head of its own farm with none standing or under way,
+// and its own tools (iron pays it) with no forge in reach (its smith the first of its neighbours', firstSmith), its forge full
+// (forgeHours beyond SMITHY.full) or dearer a year than a smithy of its own; or a reason another module registered (wantSmithy). Kept
+// for the game day.
+const wanted = { t: -1, st: null as State | null, by: new Map<number, string | null>() };
+function smithyWanted(st: State, hh: Household): string | null {
+  if (hh.dissolved || hh.farmstead === null || hh.holder === null) return null;
+  const f = st.farmsteads[hh.farmstead];
+  if (f.household !== hh.id || Records.standing(st, f, 'smithy') || Projects.underWay(st, hh.id, 'smithy')) return null;
+  const day = dayKey(st);
+  if (wanted.st !== st || wanted.t !== day) ((wanted.st = st), (wanted.t = day), wanted.by.clear());
+  const known = wanted.by.get(hh.id);
+  if (known !== undefined) return known;
+  let why: string | null = null;
+  if (ironPays(st, hh)) {
+    const g = forgeOf(st, hh);
+    if (!g) why = firstSmith(st, hh, f) ? 'no forge within reach' : null;
+    else if (forgeHours(st, g) > SMITHY.full) why = `the smith at ${g.name} is full`;
+    else if (mendingsOf(st, hh) * forgeCost(st, f, g, walkHours(st, f, g)) > ownYear())
+      why = `the smith at ${g.name} is too dear`;
+  }
+  if (!why && WANTS.some((fn) => fn(st, hh, f))) why = 'others want what a smith makes';
+  wanted.by.set(hh.id, why);
+  return why;
+}
 declareMaking('smithy', {
   small: true,
   why: smithyWhy,
   begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'smithy', f),
   made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'smithy', f, plan),
 });
-// The household's planning day: a head on a farm of its own, whom iron pays (ironPays), with the means free and no forge within reach,
-// begins a smithy (any head with the means: Kim, 21 Dec 2026).
+// The household's planning day: a head that wants a smithy (smithyWanted) and has the means free (smithyWhy) begins one (any head with
+// the means: Kim, 21 Dec 2026).
 VB.reviewStage({
   at: 41,
   owner: 'sim/ironwork',
   on: ['day'],
-  note: 'a smithy begun where iron is held to spare and no forge stands within reach',
+  note: 'a smithy begun where its head wants one and has the means',
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;
     const hh = st.households[d.plan.holder.id];
     if (hh.dissolved || hh.farmstead === null || hh.holder === null || ironOf(hh) < SMITHY.iron) return;
     const f = st.farmsteads[hh.farmstead];
-    if (f.household !== hh.id || !ironPays(st, hh) || !Projects.mayBegin(st, hh, 'smithy') || smithyWhy(st, hh, f))
-      return;
+    if (!smithyWanted(st, hh) || !Projects.mayBegin(st, hh, 'smithy') || smithyWhy(st, hh, f)) return;
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'smithy' }, source: 'pawn' });
   },
 });
@@ -396,7 +474,10 @@ const mendingNeed = (st: State, hh: Household) => {
 };
 // The blooms the head means to hold: the mending's, where iron pays the household (ironPays); none where its tools earn less than a
 // bloom costs.
-const ironNeed = (st: State, hh: Household) => (ironPays(st, hh) ? mendingNeed(st, hh) : 0);
+// A head that wants a smithy keeps a bloom for its anvil besides (22 Dec 2026: 99% of the heads that might begin one held no bloom
+// beyond their mending), smelted where it smelts, else asked for.
+const ironNeed = (st: State, hh: Household) =>
+  (ironPays(st, hh) ? mendingNeed(st, hh) : 0) + (smithyWanted(st, hh) ? SMITHY.iron : 0);
 const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'metal/iron');
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
 // ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it) and its farm a bloomery
@@ -748,6 +829,9 @@ export {
   clientsOf,
   clientOf,
   smithyWhy,
+  smithyWanted,
+  wantSmithy,
+  forgeHours,
   POLES,
   condition,
   wearOf,
