@@ -393,6 +393,12 @@ function untilGathering(st: State, v: number) {
   }
   return YEAR;
 }
+// How much sooner ask a of a maker in village v is paid now than at the gathering, as a share of its price: the part of a year the
+// gathering is off, as a buyer weighs its fetching (fetchGain); all of it where the ask lapses before then
+function sooner(st: State, v: number, a: AskOpen) {
+  const until = untilGathering(st, v);
+  return lapsesAt(a) < st.t + until ? 1 : Math.min(1, until / YEAR);
+}
 // The walk from household hh's house to household m's and back, in hours: over land between their villages, at least the crow's between
 // the houses (Infinity by no land route)
 function fetchWalk(st: State, hh: Household, m: Household) {
@@ -493,6 +499,20 @@ on('fairPacks', 'sim/asks', (st, d) => {
 });
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
 const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
+// What an hour at the orders household hh has placed and not yet made pays at best, in rations: the price agreed, by its own work's grade,
+// over the hours a unit takes; 0 with none left to make, or none whose hours a maker declares
+function orderHour(st: State, hh: Household) {
+  const placed = st.plans.households.get(hh.id)?.placed;
+  let top = 0;
+  for (const good of Object.keys(placed?.goods || {})) {
+    const M = Targets.MADE.get(good),
+      n = placed.goods[good];
+    if (!M.hours || heldOf(st, hh, good) - needOf(st, hh, good) >= n - TOLERANCE) continue;
+    const pays = (placed.pay[good] / n) * (M.skilled ? M.skilled(st, hh) : 1);
+    top = Math.max(top, pays / Math.max(TOLERANCE, M.hours(st, hh)));
+  }
+  return top;
+}
 VB.reviewStage({
   at: 160,
   owner: 'sim/asks',
@@ -511,14 +531,14 @@ VB.reviewStage({
 const openOf = (st: State, good: string) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
 export {
   ASKS,
-  lapsesAt,
   fetchOrders,
   fetchGain,
   agreed,
   handed,
   readAgain,
   ordersOf,
-  untilGathering,
+  orderHour,
+  sooner,
   BARGAIN,
   costOf,
   priceOf,

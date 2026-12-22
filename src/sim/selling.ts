@@ -8,7 +8,7 @@
 import type { Household, SaleDone, SaleLot, SalePay, SaleRound, SaleStop, State, Stay } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, SPEED, TRAVEL, WORK, YEAR } from './rules.ts';
+import { DAY, SPEED, TRAVEL, WORK } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { atLeast, rationOf } from './ages.ts';
@@ -17,7 +17,7 @@ import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
-import { agreed, handed, lapsesAt, ordersOf, readAgain, untilGathering, type AskOpen } from './asks.ts';
+import { agreed, handed, orderHour, ordersOf, readAgain, sooner, type AskOpen } from './asks.ts';
 import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
@@ -250,24 +250,10 @@ VB.counter(
   'roundsWeighed',
   'A round with ordered goods weighed by a maker not played, a set of buyers each (sim/selling, VB-2224)',
 );
-// How much sooner an order is paid by a round now than at the gathering, as a share of its price: the part of a year the gathering is
-// off, as a buyer weighs its fetching (sim/asks fetchGain); all of it where the order lapses before then
-const sooner = (st: State, until: number, a: AskOpen) => (lapsesAt(a) < st.t + until ? 1 : Math.min(1, until / YEAR));
 // What an hour of maker m's is worth to it now, in rations: at least what an hour of the season is (sim/levies hourWorth: little in a slack
-// one), and while orders it has placed are still to be made, what an hour at those pays, at the price agreed and by its own work's grade
-// (Kim, 22 Dec 2026: "the trade-off is time lost to making other things")
-function makerHour(st: State, m: Household) {
-  let top = hourWorth(st, m);
-  const placed = st.plans.households.get(m.id)?.placed;
-  if (!placed) return top;
-  for (const [good, n] of Object.entries<number>(placed.goods)) {
-    const M = Targets.MADE.get(good);
-    if (!M.hours || M.held(st, m) - Targets.need(st, m, good) >= n - TOLERANCE) continue;
-    const pays = (placed.pay[good] / n) * (M.skilled ? M.skilled(st, m) : 1);
-    top = Math.max(top, pays / Math.max(TOLERANCE, M.hours(st, m)));
-  }
-  return top;
-}
+// one), and what one at the orders it has still to make pays, where that is more (Kim, 22 Dec 2026: "the trade-off is time lost to making
+// other things")
+const makerHour = (st: State, m: Household) => Math.max(hourWorth(st, m), orderHour(st, m));
 // What the round `stops` brings maker m over waiting for the gathering, in rations: each buyer's grain and debt, as much sooner as its
 // orders are paid, less the walking hours at what an hour is worth to m now (makerHour). What a
 // buyer can neither pay nor owe is goodwill, which it would have at the gathering too, and counts for nothing here.
@@ -295,7 +281,7 @@ function ownRound(st: State, m: Household) {
     return;
   const orders = ordersOf(st, m);
   if (!orders.length) return;
-  const until = untilGathering(st, st.farmsteads[m.farmstead].village),
+  const village = st.farmsteads[m.farmstead].village,
     give = stockOf(st, m),
     share = new Map<number, number>();
   let most = 0; // what the ready goods would bring at best: with less than the nearest door's walk, no way is looked for
@@ -303,7 +289,7 @@ function ownRound(st: State, m: Household) {
     const b = st.households[ask.household],
       due = b.farmstead === null || b.farmstead === m.farmstead ? 0 : price(give(good, ask));
     if (!due) continue;
-    share.set(b.id, Math.max(share.get(b.id) || 0, sooner(st, until, ask)));
+    share.set(b.id, Math.max(share.get(b.id) || 0, sooner(st, village, ask)));
     most += due * share.get(b.id)!;
   }
   const near = Math.min(
