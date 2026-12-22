@@ -188,7 +188,8 @@ function checkState(st) {
         M = VB['sim/rules'].FIELDS.memory;
       for (const s of Y.SOURCES) {
         const r = h.yields.ring[s];
-        if (!within(h.yields.tally[s], 0, 1e9))
+        if (!within(h.yields.tally[s], s === 'deals' ? -1e9 : 0, 1e9))
+          // deals are net: food given for goods is off them
           bad.push(`households[${h.id}]: yield tally ${s} is ${h.yields.tally[s]}`);
         if (!Array.isArray(r) || r.length > M || r.some((n) => !within(n, 0, 1e9)))
           bad.push(`households[${h.id}]: yield ring ${s} is ${JSON.stringify(r)}`);
@@ -217,6 +218,11 @@ function checkState(st) {
       !(cp.kind === 'clay' && Number.isInteger(cp.grade) && cp.grade >= 0 && cp.grade <= 4 && Number.isFinite(cp.end))
     )
       bad.push(`households[${h.id}]: cookpot ${JSON.stringify(cp)}`);
+    // the crockery in use (VB-2226): undefined (never read), or {wood, clay}, each null or {grade 0 to 4, end a number}
+    const okWare = (x) =>
+      x === null || (x && Number.isInteger(x.grade) && x.grade >= 0 && x.grade <= 4 && Number.isFinite(x.end));
+    if (h.crockery !== undefined && !(h.crockery && okWare(h.crockery.wood) && okWare(h.crockery.clay)))
+      bad.push(`households[${h.id}]: crockery ${JSON.stringify(h.crockery)}`);
     // the whetstone in use and the grindstone (VB-743): null, or {kind of the good, grade 0 to 4, made not after now}; the spares whole counts by kind
     for (const [f, good] of [
       ['whetstone', 'whetstone'],
@@ -260,8 +266,13 @@ function checkState(st) {
     if (h.goods.salt !== undefined && !(Number.isFinite(h.goods.salt) && h.goods.salt >= 0 && h.goods.salt <= 1e4))
       bad.push(`households[${h.id}]: salt is ${h.goods.salt}`);
     // iron and the tools (VB-701): blooms held, none or a finite amount; the tools' condition, when worn, from 0 to 1
-    if (h.goods.iron !== undefined && !(Number.isFinite(h.goods.iron) && h.goods.iron >= 0 && h.goods.iron <= 1e4))
-      bad.push(`households[${h.id}]: iron is ${h.goods.iron}`);
+    // the metal by kind (21 Dec 2026): a kind of metal, finite, none negative
+    for (const k in h.metal || {})
+      if (
+        !globalThis.VB['sim/goods'].kindRow('metal', k) ||
+        !(Number.isFinite(h.metal[k]) && h.metal[k] >= 0 && h.metal[k] <= 1e4)
+      )
+        bad.push(`households[${h.id}]: metal ${k} is ${h.metal[k]}`);
     // pots (VB-366): whole, none negative
     if (h.goods.pot !== undefined && !(Number.isInteger(h.goods.pot) && h.goods.pot >= 0 && h.goods.pot <= 1e4))
       bad.push(`households[${h.id}]: pots are ${h.goods.pot}`);
@@ -322,11 +333,12 @@ function checkState(st) {
     ])
       if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k] * by) && h.goods[k] >= 0))
         bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
-    if (
-      h.cookpots !== undefined &&
-      !(Array.isArray(h.cookpots) && h.cookpots.length === 5 && h.cookpots.every((n) => Number.isInteger(n) && n >= 0))
-    )
-      bad.push(`households[${h.id}]: cookpots ${JSON.stringify(h.cookpots)}`);
+    for (const k of ['cookpots', 'claysets'])
+      if (
+        h[k] !== undefined &&
+        !(Array.isArray(h[k]) && h[k].length === 5 && h[k].every((n) => Number.isInteger(n) && n >= 0))
+      )
+        bad.push(`households[${h.id}]: ${k} ${JSON.stringify(h[k])}`);
     if (
       h.cloth !== undefined &&
       !(Array.isArray(h.cloth) && h.cloth.length === 5 && h.cloth.every((n) => Number.isInteger(n) && n >= 0))
@@ -1163,6 +1175,7 @@ const STORE_FIELDS = [
   'grain',
   'stone',
   'ore',
+  'metal',
   'cloth',
   'goods',
   'manure',

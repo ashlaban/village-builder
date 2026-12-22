@@ -1,0 +1,16 @@
+Clay crockery, rations a year at the potter's door: skill 0: 18.2, skill 0.25: 11.2, skill 0.5: 7.8, skill 0.75: 5.8, skill 1: 5.0
+Walk, rations a year: 0 steps: 0.0, 9 steps: 2.2, 18 steps: 4.3, 27 steps: 6.5
+
+Bonus clay needs, rations a year (0 = clay wins on cost alone); the turner lives in the village, the potter 18 steps off
+
+| a wooden piece lasts, against clay | wood is | wood costs | new potter (0) | able (0.25) | skilled (0.5) | master (1) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.5 | carved at home | 32.3 | 0.0 | 0.0 | 0.0 | 0.0 |
+| 0.5 | of a skilled turner | 18.0 | 4.5 | 0.0 | 0.0 | 0.0 |
+| 0.5 | of a master turner | 15.1 | 7.4 | 0.4 | 0.0 | 0.0 |
+| 0.7 | carved at home | 23.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+| 0.7 | of a skilled turner | 12.9 | 9.6 | 2.6 | 0.0 | 0.0 |
+| 0.7 | of a master turner | 10.8 | 11.7 | 4.7 | 1.4 | 0.0 |
+| 0.9 | carved at home | 17.9 | 4.6 | 0.0 | 0.0 | 0.0 |
+| 0.9 | of a skilled turner | 10.0 | 12.5 | 5.5 | 2.2 | 0.0 |
+| 0.9 | of a master turner | 8.4 | 14.1 | 7.1 | 3.8 | 0.9 |

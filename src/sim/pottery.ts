@@ -54,8 +54,9 @@ const held = (hh: Household) => Stores.heldOf(hh, 'pot');
 const spares = (hh: Household) => Stores.heldOf(hh, 'cookpot');
 // The life of a pot of grade g put to use now, in game hours: a gamma of COOKPOT.shape about its grade's mean (one draw a pot, the stream
 // `breakage`); the sum of `shape` exponentials, so no table and no loop over days.
-function lifeOf(st: State, g: number) {
-  const mean = COOKPOT.life * COOKPOT.grades[g];
+const lifeOf = (st: State, g: number) => drawLife(st, COOKPOT.life * COOKPOT.grades[g]);
+// (the draw itself, for ware of any mean life: sim/crockery's too)
+function drawLife(st: State, mean: number) {
   let s = 0;
   for (let i = 0; i < COOKPOT.shape; i++) s -= Math.log(1 - rnd(st.rng.breakage));
   return (s * mean) / COOKPOT.shape;
@@ -141,6 +142,14 @@ Rules.contribute({
 });
 // A pot's worth by its grade, against a sound one: as many meals as it lasts (Kim, 21 Dec: the price follows what it saves)
 const worthOfGrade = (g: number) => COOKPOT.grades[g];
+// What household hh's best hand at pottery makes is worth on average, against a sound piece: whom an asker orders from (sim/asks)
+function bestHand(st: State, hh: Household) {
+  let top = 0;
+  for (const id of hh.members)
+    if (isHand(st, st.pawns[id]))
+      top = Math.max(top, Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery'), worthOfGrade));
+  return top;
+}
 const canFire = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
@@ -219,13 +228,7 @@ Targets.made({
   most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
     f && inReach(hh, f, 'clay') ? Math.floor((spare / POTS.hours) * POTS.load) : 0,
   held: (st: State, hh: Household) => potsHeld(st, hh),
-  skilled: (st: State, hh: Household) => {
-    let top = 0;
-    for (const id of hh.members)
-      if (isHand(st, st.pawns[id]))
-        top = Math.max(top, Workmanship.meanAt(Workmanship.skillFor(st, id, 'pottery'), worthOfGrade));
-    return top;
-  },
+  skilled: bestHand,
   gradeWorth: worthOfGrade,
 });
 const KINDS: Record<string, JobKind> = {
@@ -297,4 +300,8 @@ export {
   improvised,
   potsLacking,
   lifeOf,
+  drawLife,
+  bestHand,
+  worthOfGrade,
+  canFire,
 };

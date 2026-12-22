@@ -163,5 +163,5 @@ function paint(w: World) {
   return P;
 }
 
-export { paint, colour };
+export { paint, colour, soften };
 export type Paint = ReturnType<typeof paint>;

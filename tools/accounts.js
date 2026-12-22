@@ -29,7 +29,7 @@
 //   by season, of those 7 and older not children (tools/idle.js countHour: the run is stepped an hour at a time).
 // The balance properties (docs/balance/cards.md): a line each, this year's value, or `no mechanism yet`.
 // Every good's own account (VB-1684), island-wide, beside the food's: for each good the stores' ledgers and totals name (grain of any crop,
-//   sheaves, flour, meals, fish, the larder's foods, ale, wood, timber, peat, stone, tar, hides, salt, iron, clay, bog ore, wool, yarn,
+//   sheaves, flour, meals, fish, the larder's foods, ale, wood, timber, peat, stone, tar, hides, salt, metal, clay, ore, wool, yarn,
 //   cloth ...), every movement booked under its reason, `in.<reason>` what came in, `out.<reason>` what went (left with a household that
 //   ended, died holding), against the change in what households, villages, pawns' stakes and gift grain on its way hold of it:
 //   `unexplained` is 0 when nothing moves the good outside the stores. The run's account of each good (`run`) adds the years' up: the
@@ -257,6 +257,7 @@ function report(VB, st, opts = {}) {
     for (const k in hh.stone || {}) into('stone', hh.stone[k]); // the heap by rock (heldOf refuses a closing household)
     for (const k in hh.whetstones || {}) into('whetstone', hh.whetstones[k]); // the spares by kind (VB-743), beside the heap
     for (const k in hh.ore || {}) into('ore', hh.ore[k]); // the ore heap by kind (VB-736)
+    for (const k in hh.metal || {}) into('metal', hh.metal[k]); // the metal by kind (21 Dec 2026)
     // the goods kept by grade (sim/stores GRADED: cloth, spare cooking pots)
     for (const good in Stores.GRADED) for (const n of hh[Stores.GRADED[good]] || []) into(good, n);
     for (const b of hh.fresh || []) into(b.food, b.qty);
@@ -551,6 +552,16 @@ function spread(VB, st, hungry0, produce) {
     giniFields: r3(gini(live.map((h) => st.farmsteads[h.farmstead].fields.length))),
     giniGrain: r3(gini(live.map((h) => Stores.grainOf(h)))),
     single: r3(live.filter((h) => h.members.length === 1).length / Math.max(1, live.length)),
+    // food the heads count on from what their crafts and deals earn (sim/yields' trusted; VB-2218): households counting on 1 ration a
+    // year or more, their sum, and the most of one
+    craftFood: (() => {
+      const n = live.map((h) => VB['sim/yields'].trusted(st, h).by.deals || 0).filter((x) => x >= 1);
+      return {
+        households: n.length,
+        rations: Math.round(n.reduce((a, x) => a + x, 0)),
+        most: Math.round(Math.max(0, ...n)),
+      };
+    })(),
     hungry30: live.filter((h) => h.hungryDays - (hungry0.get(h.id) || 0) > 30).length,
   };
 }
@@ -814,7 +825,8 @@ function print(out) {
   console.log(
     `spread: produced over need p10 ${S.producedOverNeed.p10}, p50 ${S.producedOverNeed.p50}, p90 ${S.producedOverNeed.p90}, under 1.0 ${S.producedOverNeed.under1}, ` +
       `under 1.67 ${S.producedOverNeed.under167}; days held p10 ${S.daysHeld.p10}, p50 ${S.daysHeld.p50}, p90 ${S.daysHeld.p90}; Gini of fields ${S.giniFields}, of grain ${S.giniGrain}; ` +
-      `single-person ${S.single}; hungry over 30 days ${S.hungry30}`,
+      `single-person ${S.single}; hungry over 30 days ${S.hungry30}; ` +
+      `counting on food from crafts and deals ${S.craftFood.households} households, ${S.craftFood.rations} rations a year (the most ${S.craftFood.most})`,
   );
   console.log(
     `goodwill: gifts ${G.gifts}; outstanding a household ${G.outstanding}; live pairs ${G.pairs}; the three owed most ${G.top3}; booked at feasts ${G.fromFeasts}`,

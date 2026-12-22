@@ -38,6 +38,8 @@ Rules.contribute({
   value: Crowding.factor,
   note: Crowding.note,
 });
+// What scales pawn p's chance to fall ill of an illness that passes (ILLNESS.incidence): sim/crockery's clean ware
+Rules.declare({ id: 'illness.incidence', owner: 'sim/deaths', combine: 'product', base: () => 1 });
 // Annual death hazard at age a (years, may be fractional): Gompertz-Makeham for adults plus a juvenile term that falls with age (Siler 1979),
 // so that about 20% die before age 1 and a third before 15.
 const hazard = (a: number) => 0.006 + 0.0007 * Math.exp(0.07 * a) + 0.381 * Math.exp(-1.265 * a);
@@ -114,7 +116,7 @@ function dayOfDeath(st: State, p: Pawn) {
   }
   if (cause !== null) return cause;
   const base = baseCause((st.t - p.born) / YEAR);
-  if (u < ILLNESS.incidence[base] / YEAR_DAYS) {
+  if (u < (ILLNESS.incidence[base] * Rules.value(st, 'illness.incidence', p)) / YEAR_DAYS) {
     p.ill = { cause: base, from: st.t, until: st.t + ILLNESS.days[base] * DAY, passes: true };
     emit(st, 'fellIll', { pawn: p.id });
   }

@@ -59,12 +59,12 @@ check(
     Pk.methods[0].steps.some((s) => s.prim === 'haul'),
   'poles: wood work, carried home',
 );
-const G = Goods.goodOf('iron');
+const G = Goods.goodOf('metal/iron');
 check(
   G && G.class === 'wares' && G.unit === 'bloom' && G.quantum === 1 && G.perish === null && G.keeping,
   'iron: a keeping good, a bloom',
 );
-check(VB['sim/fair'].FAIR.goods.includes('iron'), 'iron is a good of the fair');
+check(VB['sim/fair'].FAIR.goods.includes('metal/iron'), 'iron is a good of the fair');
 
 const st = Sim.seed(island(SEED), SEED, 'populous');
 const hh = st.liveHouseholds.map((id) => st.households[id]).find((h) => h.farmstead !== null);
@@ -95,12 +95,12 @@ check(near(I.rate(st, job('fell')), 1 - TOOLS.share / 2), 'half worn: half the s
 // (the head's review compiles it into the plan, sim/seasonal goodTargets; dropped here, the target reads the need now)
 const compiled = () => {
   const S = st.plans.households.get(hh.id).season,
-    i = S.findIndex((s) => s.what.target && s.what.target.good === 'iron');
+    i = S.findIndex((s) => s.what.target && s.what.target.good === 'metal/iron');
   if (i >= 0) S.splice(i, 1);
 };
 compiled();
 check(
-  near(Targets.target(st, hh, 'iron'), I.mendingNeed(st, hh)) &&
+  near(Targets.target(st, hh, 'metal/iron'), I.mendingNeed(st, hh)) &&
     near(I.mendingNeed(st, hh), ((I.SMITHY.patch - TOOLS.wooden) * TOOLS.mendIron * I.SMITHY.waste) / TOOLS.mend),
   `the target is the hearth's mending need above the wooden ceiling, no forge in reach (${I.mendingNeed(st, hh)})`,
 );
@@ -159,15 +159,15 @@ check(
 );
 const wood0 = hh.goods.wood;
 check(
-  I.smelted(st, hh) === 1 && hh.goods.iron === 1 && (hh.ore.bog || 0) === 0 && near(hh.goods.wood, wood0 - IRON.wood),
+  I.smelted(st, hh) === 1 && hh.metal.iron === 1 && (hh.ore.bog || 0) === 0 && near(hh.goods.wood, wood0 - IRON.wood),
   `a bloom from ${I.oreLoads('bog')} ore and ${IRON.wood} wood`,
 );
 check(
-  hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'iron' && e.n === 1) &&
+  hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'metal' && e.n === 1) &&
     hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'ore' && e.n === -I.oreLoads('bog')),
   'through the ledger',
 );
-check(I.smelted(st, hh) === 0 && hh.goods.iron === 1, 'no ore left: nothing smelted');
+check(I.smelted(st, hh) === 0 && hh.metal.iron === 1, 'no ore left: nothing smelted');
 hh.ore.bog = I.oreLoads('bog');
 check(posted(S, 2).length === 0, 'holding its need, the household smelts no more');
 
@@ -178,7 +178,7 @@ check(
 );
 const t0 = hh.tools;
 check(
-  I.mended(st, hh) === 1 && near(hh.tools, t0 + TOOLS.mend) && near(hh.goods.iron, 1 - TOOLS.mendIron),
+  I.mended(st, hh) === 1 && near(hh.tools, t0 + TOOLS.mend) && near(hh.metal.iron, 1 - TOOLS.mendIron),
   `a mending: ${t0} to ${hh.tools}`,
 );
 hh.tools = 0.7;
@@ -188,27 +188,27 @@ I.mended(st, hh);
 check(hh.tools === 1, 'mended to whole, not beyond');
 check(posted(M, 3).length === 0, 'sound tools are not mended');
 hh.tools = 0.5;
-hh.goods.iron = 0;
+hh.metal.iron = 0;
 check(
   posted(M, 3).length === 0 && I.mended(st, hh) === 0 && hh.tools === 0.5,
   'no iron: no mending above the wooden ceiling',
 );
 hh.tools = 0.2;
 check(
-  posted(M, 3).length === 1 && I.mended(st, hh) === 1 && near(hh.tools, 0.3) && hh.goods.iron === 0,
+  posted(M, 3).length === 1 && I.mended(st, hh) === 1 && near(hh.tools, 0.3) && hh.metal.iron === 0,
   'no iron: mended in wood up to the ceiling',
 );
 hh.tools = 0.45;
 I.mended(st, hh);
 check(near(hh.tools, TOOLS.wooden) && I.ceiling(st, hh) === TOOLS.wooden, `and no further: ${hh.tools}`);
-hh.goods.iron = 0.02;
+hh.metal.iron = 0.02;
 hh.tools = 0.45;
 I.mended(st, hh);
 check(
-  near(hh.tools, 0.55 - 0.05 * (1 - 0.02 / 0.05)) && near(hh.goods.iron, 0),
+  near(hh.tools, 0.55 - 0.05 * (1 - 0.02 / 0.05)) && near(hh.metal.iron, 0),
   `across the ceiling, as far as the iron goes: ${hh.tools}`,
 );
-hh.goods.iron = 0;
+hh.metal.iron = 0;
 // --- fence poles: cut in winter below the keep, brought home; a mending of the fence uses one, a village's from its households
 {
   const P = I.POLES,
@@ -251,7 +251,7 @@ hh.goods.iron = 0;
   compiled();
   const Rules = VB['sim/registry'],
     need = (n) => Rules.value(st, 'need', { hh, good: G, n, kept: 0 });
-  hh.goods.iron = 0;
+  hh.metal.iron = 0;
   hh.tools = 0;
   const tally = hh.toolHours;
   delete hh.toolHours; // no year of tooled work to reckon by: custom's worth
@@ -300,7 +300,7 @@ hh.goods.iron = 0;
   );
   check(
     !fac(h3) && !begun(h3),
-    `sound tools: none begun (${h3.tools} ${VB['sim/targets'].target(st2, h3, 'iron')} ${h3.goods.iron})`,
+    `sound tools: none begun (${h3.tools} ${VB['sim/targets'].target(st2, h3, 'metal/iron')} ${h3.metal.iron})`,
   );
   check(!fac(h4) && !begun(h4), 'short of ore: none begun');
   for (let d = 0; d < 48 && !(fac(h2) && fac(h2).built !== null); d++) {
@@ -347,7 +347,7 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
   delete h.whetstones;
   h.toolHours = [0, 0, 0];
   check(
-    I.bloomWorth(st, h) === VB['sim/norms'].norm('worth', 'iron') && I.ironPays(st, h),
+    I.bloomWorth(st, h) === VB['sim/norms'].norm('worth', 'metal/iron') && I.ironPays(st, h),
     "no tooled work to reckon by: a bloom at custom's worth, and iron pays",
   );
   h.toolHours = [0, 0, 300];
@@ -365,13 +365,13 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
   );
   h.tools = 0.6;
   check(
-    I.ironPays(st, h) === I.bloomWorth(st, h) >= VB['sim/norms'].norm('worth', 'iron') ||
+    I.ironPays(st, h) === I.bloomWorth(st, h) >= VB['sim/norms'].norm('worth', 'metal/iron') ||
       (h.ore.bog || 0) > 0 ||
       (h.digAt && h.digAt['ore/bog'] >= 0),
     "iron pays where a bloom is worth custom's ask",
   );
   check(
-    near(Targets.need(st, h, 'iron'), I.ironPays(st, h) ? I.mendingNeed(st, h) : 0),
+    near(Targets.need(st, h, 'metal/iron'), I.ironPays(st, h) ? I.mendingNeed(st, h) : 0),
     "the need of iron is the mending's where iron pays, none where it does not",
   );
   [h.toolHours, h.toolGrade, h.tools, h.whetstone, h.whetstones] = was;
@@ -387,7 +387,7 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
     if (fac && fac.kind === 'smithy') Records.raze(st, st.farmsteads[fac.farm], 'smithy');
   const a = hs[0],
     fa = st.farmsteads[a.farmstead];
-  a.goods.iron = 1;
+  a.metal.iron = 1;
   a.tools = 0.6;
   check(
     I.forgeOf(st, a) === null && I.ceiling(st, a) === SMITHY.patch,
@@ -395,8 +395,8 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
   );
   I.mended(st, a);
   check(
-    near(a.tools, SMITHY.patch) && near(a.goods.iron, 1 - TOOLS.mendIron * SMITHY.waste),
-    `a patch at the hearth: tools ${a.tools}, iron ${a.goods.iron}`,
+    near(a.tools, SMITHY.patch) && near(a.metal.iron, 1 - TOOLS.mendIron * SMITHY.waste),
+    `a patch at the hearth: tools ${a.tools}, iron ${a.metal.iron}`,
   );
   check(I.mended(st, a) === 0 && near(a.tools, SMITHY.patch), 'and no further than the patch');
   const b = hs.find((x) => x !== a && far(a, x) <= SMITHY.reach),
@@ -413,7 +413,7 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
         );
         return out;
       };
-    b.goods.iron = 1;
+    b.metal.iron = 1;
     b.tools = 0.8;
     check(I.forgeOf(st, b) === fa, "a neighbour within reach brings its tools to the farm's forge");
     // the smith does the work: the neighbour posts no mending of its own, the smith's household posts it at its forge
@@ -423,13 +423,15 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       `the smith posts the neighbour's mending at its forge: ${JSON.stringify(keys(a, fa))}`,
     );
     const gb = G(b),
-      ga = G(a);
+      ga = G(a),
+      earned = VB['sim/yields'].of(a).tally.deals;
     KINDS.mendtools.done(st, { client: b.id }, a);
     check(
-      near(b.tools, 0.9) && near(b.goods.iron, 1 - TOOLS.mendIron),
-      `mended by the smith: ${b.tools}, iron ${b.goods.iron}`,
+      near(b.tools, 0.9) && near(b.metal.iron, 1 - TOOLS.mendIron),
+      `mended by the smith: ${b.tools}, iron ${b.metal.iron}`,
     );
     check(near(gb - G(b), SMITHY.fee) && near(G(a) - ga, SMITHY.fee), `the fee paid in grain: ${gb - G(b)}`);
+    check(near(VB['sim/yields'].of(a).tally.deals - earned, SMITHY.fee), 'the fee is income of its craft (VB-2218)');
   }
   if (c) check(I.forgeOf(st, c) === null, 'a farm beyond reach has no forge');
 }

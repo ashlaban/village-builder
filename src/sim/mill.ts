@@ -113,7 +113,7 @@ function turning(st: State) {
   const c = cal(st.t);
   return MILL.turns.some((s) => c.season === s.season && c.sday >= s.from && c.sday <= s.to);
 }
-const LOADS = (): Record<string, number> => ({ stone: MILL.stone, timber: MILL.timber, iron: MILL.iron });
+const LOADS = (): Record<string, number> => ({ stone: MILL.stone, timber: MILL.timber, 'metal/iron': MILL.iron });
 VB.counter('millAsk', "Tiles and mills read for a village's mill and a household's mill in reach (sim/mill, VB-093)");
 const free = (st: State, hh: Household, good: string) =>
   Math.max(0, Stores.heldOf(hh, good) - Stores.reserved(st, hh, good));
@@ -144,7 +144,7 @@ function stonesRock(st: State, hhs: Household[], m: VillageMill) {
 //   millstones hewn for the village's mill (VB-093), set in it when it is founded and kept as its stones. Written only here.
 // @notstock village.millstones: land, buildings and their records (fields, meadows, a site's timber)
 // @state village.mill: {wanted (the game year its meeting agreed to a mill), lacks (what its last meeting found
-//   wanting: 'millstones', 'stone', 'timber', 'iron', 'tile', or null once founded), site (the tile chosen for it once its millstones
+//   wanting: 'millstones', 'stone', 'timber', 'metal/iron', 'tile', or null once founded), site (the tile chosen for it once its millstones
 //   are hewn, or null), kind ('mill' | 'windmill', the site's), held ({stone, timber, iron}: the loads carried to the site, up to MILL's;
 //   spent as it is founded), rock ({[rock]: n}: the loads of sandstone or granite carried to the green for its millstones, spent as they
 //   are hewn), grist ({[household id]: grain}: the grain a household carried to the standing mill, ground there by it), toll (the grain
@@ -414,7 +414,7 @@ function hewn(st: State, v: Village, by: number | null | undefined) {
 }
 // ---- the loads carried: one taken off a household's store at its house and laid at its place (the green for the millstones' rock,
 // the mill's site for its stone, timber and iron; the mill itself for a household's grain) ----
-// job: {village, from (the household), good ('stone/<rock>' for the millstones, 'stone', 'timber', 'iron', 'grain'), dest, use ('hew',
+// job: {village, from (the household), good ('stone/<rock>' for the millstones, 'stone', 'timber', 'metal/iron', 'grain'), dest, use ('hew',
 // 'build' or 'grind'), n (a load's amount: 1, or the grain the household grinds a trip)}.
 function stillWanted(st: State, j: Job) {
   if (j.village === undefined) return false;

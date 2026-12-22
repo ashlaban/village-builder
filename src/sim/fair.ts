@@ -29,6 +29,7 @@ import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
 import { takeFood, addFood, larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
+import * as Yields from './yields.ts';
 import { floorOf } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { propriety, spares } from './exchange.ts';
@@ -82,6 +83,7 @@ const WEIGHT: Record<string, number> = {
   bloom: 5,
   whetstone: 1,
   pot: 3,
+  crockery: 6,
   head: 0,
 };
 const FAIR = {
@@ -94,10 +96,11 @@ const FAIR = {
     'tar',
     'hide',
     'salt',
-    'iron',
+    'metal/iron',
     'whetstone/slate',
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
+    'crockery/clay', // clay crockery (VB-2226), a set of bowls, plates and jars
     ...ANIMALS,
   ],
   animals: 2,
@@ -117,6 +120,8 @@ const isAnimal = (good: string) => Goods.goodOf(good).unit === 'head';
 // a larder food kept in lots by date; a counted one (salted butter, Kim 14 Dec 2026) is in the stores' counts
 const inLarder = (good: string) =>
   good !== 'grain' && Goods.goodOf(good).class === 'food' && Goods.goodOf(good).store === null;
+// Rations of food in lots of a load
+const foodIn = (lots: Lot[]) => lots.reduce((s, x) => s + (Goods.goodOf(x.good).class === 'food' ? x.n : 0), 0);
 // The load dealer id carries: read where a swap's check has already found both carry one (swapWhy).
 function loadOf(st: State, id: number): Load {
   const l = st.pawns[id].load;
@@ -185,9 +190,10 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'tar') return Stores.heldOf(hh, 'tar');
   if (good === 'hide') return Stores.heldOf(hh, 'hide');
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
-  if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
-  // cooking pots beyond the household's need (VB-2216): one it cooks with, or its spare, is not for the fair
-  if (good === 'cookpot') return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
+  if (good === 'metal/iron') return Stores.heldOf(hh, 'metal/iron'); // smelted from bog ore (VB-701)
+  // cooking pots and crockery beyond the household's need (VB-2216): one in use, or its spare, is not for the fair
+  if (good === 'cookpot' || good === 'crockery/clay')
+    return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }
@@ -460,7 +466,7 @@ function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quant
 }
 const words = (t: Quanta) => {
   const g = Goods.goodOf(t.good);
-  return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${t.good}`}`;
+  return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${Goods.wordOf(t.good)}`}`;
 };
 // The fair at the occasion pawn id stands at (a day of a gathering), or null
 function fairAt(st: State, id: number) {
@@ -492,6 +498,9 @@ function swapLoads(st: State, c: CommandOf<'swap'>) {
   for (const x of a) ql.lots.push({ ...x, got: true });
   for (const x of b) pl.lots.push({ ...x, got: true });
   const { give: wg, get: wt } = worthOf(gives, wants);
+  const food = foodIn(b) - foodIn(a); // what the swap brings p's household in food, and costs q's (sim/yields)
+  Yields.dealt(st.households[pl.household], food);
+  Yields.dealt(st.households[ql.household], -food);
   if (wg > wt) book(st, from, to, wg - wt);
   else if (wt > wg) book(st, to, from, wt - wg);
   const hp = st.households[pl.household],

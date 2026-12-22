@@ -149,24 +149,32 @@ L.walks.visible = false;
 
 // ---- static textures ----
 let SPR = null; // the trees and shrubs the chunks are decorated with: landSprites (page/farmart), made at the first chunk
-// the sea's waves: ordered rows of pale scrolls, as on a painted sea
+// the sea's waves: pale scrolls of one to three curls, strewn over a tile of texture large enough that it is not seen to repeat
 function waveCanvas() {
-  const S = 256,
+  const S = 1024,
+    N = 10, // one scroll at most in each of N by N cells, off its middle
     c = makeCanvas(S, S),
-    g = c.getContext('2d');
+    g = c.getContext('2d'),
+    r = Noise.mulberry32(5);
   g.lineCap = 'round';
   g.strokeStyle = 'rgb(236,240,226)';
-  g.lineWidth = 1.5;
-  for (let row = 0; row < 4; row++)
-    for (let k = 0; k < 2; k++)
-      for (const ox of [-S, 0]) {
-        const x = k * 128 + (row % 2) * 64 + 18 + ox,
-          y = row * 64 + 30;
+  g.lineWidth = 1.8;
+  for (let k = 0; k < N * N; k++) {
+    const x = (((k % N) + r() * 0.8) * S) / N,
+      y = ((((k / N) | 0) + 0.1 + r() * 0.8) * S) / N,
+      curl = 15 + r() * 7,
+      curls = 1 + ((r() * 3) | 0);
+    if (r() < 0.12) continue;
+    for (const ox of [-S, 0])
+      for (const oy of [0, S]) {
+        // drawn past the texture's edges too, so that it joins on itself
         g.beginPath();
-        g.moveTo(x, y);
-        for (let q = 0; q < 3; q++) g.quadraticCurveTo(x + q * 18 + 9, y - 9, x + q * 18 + 18, y);
+        g.moveTo(x + ox, y + oy);
+        for (let q = 0; q < curls; q++)
+          g.quadraticCurveTo(x + ox + (q + 0.5) * curl, y + oy - curl / 2, x + ox + (q + 1) * curl, y + oy);
         g.stroke();
       }
+  }
   return c;
 }
 function cloudCanvas(seed) {

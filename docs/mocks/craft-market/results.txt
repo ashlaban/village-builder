@@ -1,0 +1,73 @@
+## Base: district size
+
+| arm | villages | households | makers (yr 40) | top maker's share of bought | best skill | busiest maker's hours | bought | fired at home | no pot | pot cost/hh/yr, yr 1 -> 40 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 3 | 25 | 0.6 | 46% | 0.25 | 10 | 23% | 48% | 26% | 23.0 -> 16.9 |
+| base | 6 | 50 | 1.9 | 61% | 0.45 | 19 | 30% | 49% | 17% | 22.4 -> 14.2 |
+| base | 12 | 95 | 3.4 | 50% | 0.67 | 25 | 37% | 49% | 10% | 22.3 -> 12.3 |
+| base | 24 | 191 | 9.1 | 23% | 0.82 | 28 | 45% | 46% | 4% | 23.1 -> 10.6 |
+| base | 48 | 381 | 19.8 | 13% | 0.92 | 31 | 48% | 44% | 3% | 23.7 -> 10.3 |
+
+## Levers (12 villages)
+
+| arm | villages | households | makers (yr 40) | top maker's share of bought | best skill | busiest maker's hours | bought | fired at home | no pot | pot cost/hh/yr, yr 1 -> 40 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| base | 12 | 95 | 3.4 | 50% | 0.67 | 25 | 37% | 49% | 10% | 22.3 -> 12.3 |
+| skill twice as fast (half 200) | 12 | 95 | 3.9 | 50% | 0.72 | 25 | 37% | 49% | 10% | 22.3 -> 12.3 |
+| skill half as fast (half 800) | 12 | 95 | 4.0 | 47% | 0.57 | 26 | 37% | 49% | 10% | 22.3 -> 12.3 |
+| part-time maker (600 h) | 12 | 95 | 3.4 | 50% | 0.67 | 25 | 37% | 49% | 10% | 22.3 -> 12.3 |
+| part-time maker (300 h) | 12 | 95 | 3.4 | 50% | 0.67 | 25 | 37% | 49% | 10% | 22.3 -> 12.3 |
+| walk twice as far (reach 54) | 12 | 95 | 3.5 | 52% | 0.72 | 32 | 47% | 49% | 0% | 22.3 -> 10.0 |
+| clay in 1 of 4 villages | 12 | 95 | 3.9 | 37% | 0.72 | 23 | 43% | 22% | 31% | 31.4 -> 19.4 |
+| price = own hours x 1.5 | 12 | 95 | 4.2 | 48% | 0.96 | 46 | 85% | 0% | 10% | 22.3 -> 8.0 |
+| price = own hours x 1.5, 48 villages | 48 | 381 | 15.4 | 16% | 0.99 | 68 | 92% | 0% | 4% | 23.7 -> 5.6 |
+| 6 pots a year (pots break twice as often) | 12 | 95 | 2.8 | 56% | 0.94 | 50 | 37% | 50% | 10% | 25.7 -> 19.3 |
+| fetched at the gathering (walk free) | 12 | 95 | 2.1 | 77% | 0.82 | 35 | 37% | 51% | 10% | 22.3 -> 11.1 |
+| pottery costs 10x (a real kiln, ~250 rations) | 12 | 95 | 2.8 | 62% | 0.73 | 26 | 35% | 50% | 12% | 22.3 -> 13.0 |
+| walk free + kiln 10x | 12 | 95 | 1.5 | 88% | 0.80 | 35 | 33% | 51% | 14% | 22.3 -> 12.3 |
+| walk free + kiln 10x, 48 villages | 48 | 381 | 1.0 | 100% | 1.00 | 229 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| walk free + kiln 10x + price own hours x 1.5, 48 villages | 48 | 381 | 1.0 | 100% | 1.00 | 443 | 100% | 0% | 0% | 23.7 -> 1.7 |
+| walk free + kiln 10x + maker farms (150 h), 48 villages | 48 | 381 | 2.0 | 68% | 1.00 | 150 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| kiln 10x + maker farms (150 h), 48 villages, walk real | 48 | 381 | 11.2 | 17% | 0.94 | 38 | 46% | 46% | 5% | 23.7 -> 11.0 |
+
+## One district over time (12 villages, seed 3)
+
+| year | makers | top maker's share | best skill | bought | home | none | cost/hh/yr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 0% | 0.01 | 0% | 26% | 74% | 31.4 |
+| 1 | 2 | 100% | 0.27 | 47% | 24% | 28% | 19.0 |
+| 2 | 3 | 61% | 0.32 | 47% | 23% | 28% | 18.7 |
+| 3 | 4 | 59% | 0.35 | 47% | 22% | 28% | 18.5 |
+| 5 | 6 | 68% | 0.45 | 47% | 20% | 28% | 18.4 |
+| 8 | 6 | 68% | 0.58 | 47% | 17% | 28% | 18.3 |
+| 12 | 4 | 68% | 0.70 | 47% | 21% | 28% | 18.4 |
+| 20 | 4 | 68% | 0.83 | 47% | 21% | 28% | 18.4 |
+| 30 | 4 | 68% | 0.91 | 47% | 21% | 28% | 18.4 |
+| 39 | 4 | 68% | 0.95 | 47% | 21% | 28% | 18.5 |
+
+## A large district where the first potter fills up (48 villages, seed 3, walk free, kiln 10x, maker farms: 150 h)
+
+| year | makers | top maker's share | best skill | bought | home | none | cost/hh/yr |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 1 | 0% | 0.09 | 0% | 39% | 61% | 26.8 |
+| 1 | 2 | 100% | 0.31 | 11% | 39% | 50% | 23.4 |
+| 2 | 3 | 60% | 0.48 | 28% | 39% | 33% | 18.3 |
+| 3 | 4 | 45% | 0.60 | 47% | 39% | 13% | 12.2 |
+| 5 | 4 | 46% | 0.77 | 61% | 38% | 0% | 8.0 |
+| 8 | 3 | 52% | 0.90 | 61% | 39% | 0% | 8.1 |
+| 12 | 2 | 54% | 0.97 | 61% | 39% | 0% | 8.1 |
+| 20 | 2 | 56% | 1.00 | 61% | 39% | 0% | 8.2 |
+| 30 | 2 | 56% | 1.00 | 61% | 39% | 0% | 8.2 |
+| 39 | 2 | 56% | 1.00 | 61% | 39% | 0% | 8.2 |
+
+## Does the pottery's cost decide it? (48 villages, one shared market)
+
+| arm | villages | households | makers (yr 40) | top maker's share of bought | best skill | busiest maker's hours | bought | fired at home | no pot | pot cost/hh/yr, yr 1 -> 40 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 pieces, 150 h, pottery x1 | 48 | 381 | 2.0 | 68% | 1.00 | 150 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 3 pieces, 150 h, pottery x3 | 48 | 381 | 2.0 | 68% | 1.00 | 150 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 3 pieces, 150 h, pottery x10 | 48 | 381 | 2.0 | 68% | 1.00 | 150 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 3 pieces, 600 h, pottery x1 | 48 | 381 | 1.0 | 100% | 1.00 | 229 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 3 pieces, 600 h, pottery x3 | 48 | 381 | 1.0 | 100% | 1.00 | 229 | 51% | 48% | 0% | 23.7 -> 8.1 |
+| 12 pieces, 600 h, pottery x1 | 48 | 381 | 2.0 | 68% | 1.00 | 600 | 51% | 48% | 0% | 33.1 -> 27.4 |
+| 12 pieces, 600 h, pottery x10 | 48 | 381 | 2.0 | 68% | 1.00 | 600 | 51% | 48% | 0% | 33.1 -> 27.4 |
