@@ -36,7 +36,7 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   'metal/tin': 55,
   'metal/lead': 10,
   'metal/bronze': 42,
-  kettle: 50, // a copper kettle (VB-739; Proposed): its bar and about a day of the smith's beating
+  kettle: 150, // a copper kettle (VB-739; Kim 22 Dec 2026, precious): its three bars and two days of the smith's beating
   'cookpot/iron': 40, // an iron cooking pot (VB-2229; Proposed): its bloom and a day of the smith's work
   salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
   pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)

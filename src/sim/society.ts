@@ -39,6 +39,7 @@ import { aleStanding } from './stores.ts';
 import * as M_sim_obligations from './obligations.ts';
 import * as Dress from './dress.ts';
 import * as Crockery from './crockery.ts';
+import * as Copper from './copper.ts';
 import * as Followers from './followers.ts';
 import * as Memorial from './memorial.ts';
 import { WORKDAY } from './workdays.ts';
@@ -272,6 +273,8 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   }
   const table = hh && !hh.dissolved ? Crockery.standing(st, hh) : 0; // VB-2226
   if (table > 0) parts.push(['Clay on the table', table]);
+  const kettle = hh && !hh.dissolved ? Copper.standing(st, hh) : 0; // VB-739: a precious kettle (Kim, 22 Dec 2026)
+  if (kettle > 0) parts.push(['A copper kettle', kettle]);
   // the stones raised for its dead (VB-745), by custom's worth, fading over MEMORIAL.fade years, under one cap with the house's term
   const stones = Memorial.capped(Memorial.termOf(st, p), house);
   if (stones > 0) parts.push(['Stones raised for the dead', stones]);
