@@ -328,6 +328,7 @@ const KIND_ICON = {
   sweep: 'well', // the well's sweep, its long lifting pole
   fire: 'flame',
   fireware: 'crockery',
+  kilnfire: 'flame',
   carve: 'crockery',
   blaze: 'chop', // a trail blazed: marks cut in the trees
   forge: 'anvil',
