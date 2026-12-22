@@ -58,6 +58,10 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
+  /** the Trade tab and its round (page/ui2sell)
+   * @type {{view: string, good: string | null, buyer: number | null, first: number | null, pay: Record<string, string>,
+   *   who: number | null, said: boolean, fit: number}} */
+  sell: { view: 'orders', good: null, buyer: null, first: null, pay: {}, who: null, said: false, fit: 0 },
   /** @type {{with: number, tile: number} | null} the dealer chosen at the fair, its swap's ring at the fair's tile (page/ui2occ) */
   swap: null,
   /** @type {{key: string, n: number} | null} the dealer's lots asked for on the swap's slider, by the act unfolded */
@@ -307,6 +311,7 @@ function renderHud() {
   renderYear();
   renderDec(); // the Decisions button and its list (page/ui2dec)
   faceRender(id);
+  renderSell(hh, f); // the status icon of the orders (page/ui2sell)
   // the season shows in the calendar button all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every
   // game opens in a calm winter); a tab over it or placing a building empties it, and the button keeps its size
   const empty = (!!ui.tab && !U2_SOON[ui.tab]) || !!ui.place;

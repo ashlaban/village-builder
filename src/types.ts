@@ -1024,6 +1024,7 @@ export interface SaleDone {
 export interface SaleRound {
   seller: number;
   out: number; // the game hour it left
+  hours: number; // the walking hours reckoned for it
   stops: SaleStop[];
   done: SaleDone[];
   grain: number;

@@ -103,7 +103,8 @@ function review(st: State, hh: Household) {
         else if (a.made + YEAR <= st.t) close(st, good, i, 'lapsed');
         else {
           a.n = lack; // what it lacks now: a second pot broken since is ordered with the first
-          if (a.sought !== seasonNo(st) && !serves(st, a.maker, good)) order(st, hh, good, a);
+          if (a.sought !== seasonNo(st) && !serves(st, a.maker, good) && !brings(st, a.maker, hh.id))
+            order(st, hh, good, a);
           asked.add(good);
           mine++;
         }
@@ -145,6 +146,11 @@ function carried(good: string) {
     per = FAIR.weight[G.lump];
   return per ? Math.floor((TRAVEL.load - FAIR.room + TOLERANCE) / per) * G.quantum : 0;
 }
+// Whether maker `id` is on its way to household `to`, or has a round planned that sees it (sim/selling): it waits for the maker then, and
+// neither fetches its order nor orders elsewhere
+const brings = (st: State, id: number | null, to: number) =>
+  (st.sales !== undefined && st.sales.some((x) => x.household === id && x.stops.some((s) => s.household === to))) ||
+  st.away.some((j) => !!j.sell && j.sell.seller === id && j.sell.stops.some((s) => s.household === to));
 // The season now, counted from the start (an ask with no maker looks again once a season)
 const seasonNo = (st: State) => Math.floor(st.t / (YEAR / 4));
 // Whether household id can still serve an order of a good
@@ -328,7 +334,7 @@ function fetchOrders(st: State, hh: Household) {
     for (const a of listOf(st, good)) {
       if (a.household !== hh.id || a.maker === null || stale(st, a) || !live(st, a.maker)) continue;
       const m = st.households[a.maker];
-      if (m.farmstead === null || m.holder === null || unplanned(st, m.holder)) continue;
+      if (m.farmstead === null || m.holder === null || unplanned(st, m.holder) || brings(st, m.id, hh.id)) continue;
       const n = ready(st, m, good, a);
       if (n <= 0) continue;
       const lots = by.get(m.id) || [];

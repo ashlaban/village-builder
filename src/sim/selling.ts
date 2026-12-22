@@ -284,6 +284,7 @@ function setOutSelling(st: State, m: Household, who: number, stops: SalePlan['st
   const sell: SaleRound = {
     seller: m.id,
     out: st.t,
+    hours: T.hours,
     stops: T.stops.map((s): SaleStop => ({ household: s.household, pay: s.pay, lots: s.lots })),
     done: [],
     grain: 0,
@@ -357,6 +358,7 @@ on('sellerHome', 'sim/selling', (st: State, { stay: j }) => {
     j.pawn,
     'sold',
     n ? `Came home from selling to ${n === 1 ? farmName(st, S.done[0].household) : `${n} farms`}` : 'Came home unsold',
+    { household: m.id },
   );
 });
 // A seller whose pack is short eats of the grain it was paid (as a carrier of a gift does: sim/journeys eatFromLoad)

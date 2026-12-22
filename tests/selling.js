@@ -88,6 +88,10 @@ assert.strictEqual(sell(st, maker, []), true, 'called off');
 assert.strictEqual(S.salePlanOf(st, maker.id), undefined, 'no plan left');
 assert.notStrictEqual(sell(st, maker, []), true, 'nothing to call off');
 assert.strictEqual(sell(st, maker, stops), true, 'planned again');
+attach(st, maker.holder).auto = attach(st, mid.holder).auto = true;
+Asks.fetchOrders(st, mid);
+assert.strictEqual(VB.count.ordersFetched || 0, 0, 'a buyer the maker is to see waits for it');
+attach(st, maker.holder).auto = attach(st, mid.holder).auto = false;
 
 for (let i = 0; i < 30 && !S.saleOutOf(st, maker.id); i++) Sim.advance(st, 1);
 assert.strictEqual(P.potsHeld(st, maker), 2, 'the ordered pots are out');

@@ -638,6 +638,7 @@ function houseTabs(hh, f, FV, camp, i) {
   const tile = placeList(i),
     meadows = (f.meadows || []).length;
   return [
+    camp ? null : sellTab(hh, f), // what is ordered of it (page/ui2sell)
     {
       k: 'people',
       icon: goodIcon('people'),

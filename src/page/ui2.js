@@ -176,6 +176,7 @@ function u2Init() {
     <div class="u2-facewrap" id="u2Facewrap" hidden>
       <button type="button" class="u2-corner u2-face" id="u2Face" data-hud="face" aria-expanded="false"></button>
       <div class="u2-abody down u2-facep" id="u2Facep" role="group" hidden></div></div>
+    <button type="button" class="u2-job" id="u2Job" data-hud="selljob" hidden></button>
     <div class="u2-dbgwrap" id="u2Dbgwrap">
       <button type="button" class="u2-corner u2-dbg" id="u2Dbg" aria-expanded="false" aria-label="Debug" title="Debug">
         ${ICON.bug}</button></div>

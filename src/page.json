@@ -81,6 +81,7 @@
   "page/ui2cull.js",
   "page/ui2well.js",
   "page/ui2cookpot.js",
+  "page/ui2sell.js",
   "page/ui2occ.js",
   "page/ui2cal.js",
   "page/ui2modes.js",
