@@ -1144,6 +1144,8 @@ export interface HouseholdPlan extends PlanBase {
   weighed: Record<string, number> | null;
   grants: HouseholdGrants | null;
   placed: any;
+  /** the goods its head buys though it could make them, weighed once a season (sim/asks, @state plan.bought) */
+  bought: { at: number; goods: string[] } | null;
   want: CowWant | null;
   /** timber or firewood the household means to buy (sim/woodsale) */
   buy: import('./sim/woodsale.ts').WoodBuy | null;

@@ -45,6 +45,11 @@ placed({ cookpot: 1 });
 check(W.gain(st, hh) > 0 && !W.pays(st, hh), 'a pot ordered does not repay one');
 placed({ cookpot: 10, [C.GOOD]: 6 });
 check(W.pays(st, hh) && W.means(st, hh), 'a year of many orders does');
+// what the orders pay counts at the price agreed (VB-2219: a buyer who could make its own pays less than custom)
+const unpaid = W.gain(st, hh);
+plan.placed.pay = { cookpot: 10, [C.GOOD]: 24 };
+check(W.gain(st, hh) > unpaid, 'orders that pay more bring more');
+delete plan.placed.pay;
 hold('stone/granite', 0);
 check(W.wantsStone(st, hh), 'it gathers the stone it lacks');
 Stores.put(st, hh, 'stone/granite', POTTERY.stone, 'plot');

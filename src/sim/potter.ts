@@ -76,7 +76,9 @@ function gain(st: State, hh: Household) {
     sets = ordered(st, hh, Crockery.GOOD);
   if (!(pots + sets > 0)) return 0;
   const pieces = pots + 1 + (sets + 1) * POTS.load,
-    paid = pots * Norms.norm('worth', 'cookpot') + sets * Norms.norm('worth', Crockery.GOOD),
+    // @reads plan.placed: what its orders pay, as its head read them (sim/asks, a later module)
+    pay = st.plans.households.get(hh.id)!.placed?.pay || {},
+    paid = (pay.cookpot || 0) + (pay[Crockery.GOOD] || 0),
     better = Pottery.bestHand(st, hh, POTTERY.lift) - Pottery.bestHand(st, hh, 0);
   return pieces * (pitHours() - kilnHours()) * landRate() + paid * better;
 }
