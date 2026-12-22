@@ -1536,17 +1536,16 @@ img.pf.on {
 }
 /* under 390px the date has no room beside the clock's five buttons: it takes a line of its own over them */
 
-/* ---- Options (VB-1161): the themes as cards, each with a sample of its own look. A sample carries its theme's data-theme, and the
-   theme blocks apply to any element with the attribute, so it shows its theme whatever theme is on (VB-1531). ---- */
+/* ---- Options (VB-1161): a choice as a row of cards ---- */
 .options .menu-label {
   margin: 0;
 }
-.themes {
+.choices {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
-.theme {
+.choice {
   display: grid;
   align-content: start;
   gap: 4px;
@@ -1555,28 +1554,28 @@ img.pf.on {
   background: var(--node);
   text-align: left;
 }
-.theme[aria-checked='true'] {
+.choice[aria-checked='true'] {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
 }
-.theme-name {
+.choice-name {
   display: flex;
   align-items: center;
   gap: 6px;
   font-weight: 700;
 }
-.theme-name::before {
+.choice-name::before {
   content: '';
   width: 12px;
   height: 12px;
   border-radius: 50%;
   border: 1.5px solid var(--muted);
 }
-.theme[aria-checked='true'] .theme-name::before {
+.choice[aria-checked='true'] .choice-name::before {
   border-color: var(--accent);
   background: radial-gradient(var(--accent) 45%, transparent 50%);
 }
-.theme small {
+.choice small {
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
@@ -1660,38 +1659,6 @@ img.pf.on {
     min-height: 44px;
   }
 }
-.theme-pv {
-  display: grid;
-  place-items: center;
-  height: 64px;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #7da35f 0 46%, #d8c078 46% 68%, #5f93a8 68%);
-}
-/* the sample: a panel with a head, an unpressed and a pressed button, each drawn from the tokens of the theme the sample carries */
-.theme-pv > .panel {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 9px 7px 9px 10px;
-  border-radius: var(--r-1);
-  color: var(--ink);
-  font-family: var(--body);
-}
-.theme-pv b {
-  font-size: 15px;
-}
-.theme-pv i {
-  width: 20px;
-  height: 20px;
-  background: var(--btn-ground);
-  border: var(--btn-border);
-  border-radius: 999px;
-}
-.theme-pv i.on {
-  background: var(--accent);
-  border-color: var(--btn-on-edge);
-}
-
 /* Options: a switch for each kind of life event (page/ui2life) */
 .life-kinds {
   display: grid;

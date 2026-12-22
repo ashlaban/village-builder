@@ -15,6 +15,8 @@ import * as Stores from './stores.ts';
 import { target } from './targets.ts';
 import * as Pot from './pot.ts';
 import * as Pottery from './pottery.ts';
+import * as Crockery from './crockery.ts';
+import * as Copper from './copper.ts';
 import * as M_sim_thirst from './thirst.ts';
 import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
@@ -261,7 +263,8 @@ const KINDS: Record<string, JobKind> = {
     ends: {
       // the meals still missing for the coming day, cooked in the pot: fresh food, dried fish in winter, grain, the seed it would eat (sim/pot)
       done: (st: State, j, hh: Household, c: Cal) => {
-        Pot.cookMeal(st, hh, dailyNeed(st, hh), Pottery.potInUse(st, hh) ? 0 : Pottery.COOKPOT.waste); // the pot settled: a broken one's spare to use
+        // the pot and the crockery settled: a broken one's spare to use
+        Pot.cookMeal(st, hh, dailyNeed(st, hh), Crockery.mealsGo(st, hh, !!Pottery.potInUse(st, hh)));
         hh.cookDay = j.day ?? c.day;
       },
     },
@@ -288,21 +291,30 @@ const KINDS: Record<string, JobKind> = {
       // a brewing task's barrel, whenever grain enough is spare (the plan says so); and in autumn and winter, once the harvest is in,
       // while ale is wanted (brewWanted)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (brewPlanned(st, hh.id) && brewGrain(st, hh)) post(brewKey(hh.id), f.house, { farm: f });
-        if ((c.season === 2 || c.season === 3) && brewWanted(st, hh))
-          post(`brew:h${hh.id}:${c.day}`, f.house, { farm: f });
+        // with a copper kettle in use, a brewing of KETTLE.barrels in its own hours (sim/copper)
+        const B = Copper.brewing(st, hh, Stores.grainOf(hh) - floorOf(st, hh)),
+          o = B.barrels > 1 ? { farm: f, hours: B.hours } : { farm: f };
+        if (brewPlanned(st, hh.id) && brewGrain(st, hh)) post(brewKey(hh.id), f.house, o);
+        if ((c.season === 2 || c.season === 3) && brewWanted(st, hh)) post(`brew:h${hh.id}:${c.day}`, f.house, o);
       },
     },
     value: {
       urgency: (st: State, j, c: Cal, U) => U.brew,
     },
     ends: {
-      // a barrel from the grain, if it is still surplus when the work is done; a barrel of a brewing task counted on it
+      // a barrel from the grain, if it is still surplus when the work is done (a kettle's brewing as many as its grain allows, up to
+      // KETTLE.barrels); a barrel of a brewing task counted on each
       done: (st: State, j, hh: Household) => {
-        if (!brewGrain(st, hh)) return;
-        Stores.brew(st, hh);
-        if (j.key === brewKey(hh.id) && hh.farmstead !== null)
-          goalGot(st, hh.id, 'brewing', st.farmsteads[hh.farmstead].house);
+        // (a kettle's brewing gives its barrels only while a kettle is still in use as it ends)
+        const most =
+          j.hours !== undefined && j.hours !== BREW.hours && Copper.inUse(st, hh) ? Copper.KETTLE.barrels : 1;
+        let n = 0;
+        while (n < most && brewGrain(st, hh) && Stores.brew(st, hh)) {
+          n++;
+          if (j.key === brewKey(hh.id) && hh.farmstead !== null)
+            goalGot(st, hh.id, 'brewing', st.farmsteads[hh.farmstead].house);
+        }
+        if (n > 0) Copper.brewed(st, hh, n);
       },
     },
   }),

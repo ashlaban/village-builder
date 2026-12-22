@@ -163,6 +163,26 @@ check(
   `a green wood in summer (${[...summerWood]})`,
 );
 
+// Fewer decorations: about the share asked for of the trees, and of those the full map shows; all of them unless asked.
+const treesAt = (share) => {
+  const at = [],
+    ctx = new Proxy(
+      {},
+      { get: (_, k) => (k === 'drawImage' ? (_im, x, y) => at.push(`${x},${y}`) : () => {}), set: () => true },
+    ),
+    one = Array(10).fill({});
+  Bake.decorateChunk(w, ctx, 0, 0, 0, { broad: one, bare: one, pine: one, shrub: one }, null, share);
+  return at;
+};
+const [every, halved, few] = [undefined, 0.5, 0.25].map(treesAt);
+check(treesAt(1).join() === every.join(), 'all the decorations unless fewer are asked for');
+check(Math.abs(halved.length / every.length - 0.5) < 0.08, `half: ${halved.length} trees of ${every.length}`);
+check(Math.abs(few.length / every.length - 0.25) < 0.08, `few: ${few.length} trees of ${every.length}`);
+check(
+  few.concat(halved).every((p) => every.includes(p)),
+  'a thinned wood has a tree where the full one has none',
+);
+
 // Two kinds of ground meet on a wandering line, both ways over the side; by a field and by the water the line keeps to the hexagon.
 const strayed = (from, onto) => {
   let n = 0;

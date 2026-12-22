@@ -115,7 +115,7 @@ const ownOre = (hh: Household) =>
 const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10, gather: true };
 // ---- the bloomery (VB-364): a farm's facility (sim/facilityrecords, `farm`), where its household smelts ----
 // A farm's own, as its barn and byre are (VB-1911): it goes with the farm to whoever holds it next, and one a farm.
-Records.declareFacility('bloomery', {
+Records.declareFacility('furnace/bloomery', {
   name: 'bloomery',
   farm: true,
   may: () => null,
@@ -128,18 +128,18 @@ const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, goo
 // Why household hh, holding farm f, may not begin its bloomery now, or null: the farm has none standing, the household none under way,
 // and its stores hold the stone and the clay free (a half-built one is taken up again for what its stage still takes, the same loads).
 function bloomWhy(st: State, hh: Household, f: Farmstead) {
-  if (Records.standing(st, f, 'bloomery')) return `${f.name} has a bloomery`;
-  if (Projects.underWay(st, hh.id, 'bloomery')) return 'the household has a bloomery under way';
+  if (Records.standing(st, f, 'furnace/bloomery')) return `${f.name} has a bloomery`;
+  if (Projects.underWay(st, hh.id, 'furnace/bloomery')) return 'the household has a bloomery under way';
   if (freeOf(st, hh, 'stone') < BLOOM.stone || freeOf(st, hh, 'clay') < BLOOM.clay)
     return `a bloomery takes ${BLOOM.stone} loads of stone and ${BLOOM.clay} of clay, free in the stores`;
   return null;
 }
 // The bloomery, a making begun through the verb project (sim/makings): a small construction at the house, beside any other project.
-declareMaking('bloomery', {
+declareMaking('furnace/bloomery', {
   small: true,
   why: bloomWhy,
-  begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'bloomery', f),
-  made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'bloomery', f, plan),
+  begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'furnace/bloomery', f),
+  made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'furnace/bloomery', f, plan),
 });
 // ---- the smithy (Kim, 21 Dec 2026: the smithy is an investment; farms keep capped home patching; any head with the means may build
 // one) ----
@@ -170,7 +170,7 @@ Records.declareFacility('smithy', {
   stages: [
     {
       hours: SMITHY.hours,
-      loads: { stone: SMITHY.stone, clay: SMITHY.clay, iron: SMITHY.iron },
+      loads: { stone: SMITHY.stone, clay: SMITHY.clay, 'metal/iron': SMITHY.iron },
       name: 'building the smithy',
     },
   ],
@@ -222,7 +222,7 @@ function smithyWhy(st: State, hh: Household, f: Farmstead) {
   if (
     freeOf(st, hh, 'stone') < SMITHY.stone ||
     freeOf(st, hh, 'clay') < SMITHY.clay ||
-    freeOf(st, hh, 'iron') < SMITHY.iron + mendingNeed(st, hh)
+    freeOf(st, hh, 'metal/iron') < SMITHY.iron + mendingNeed(st, hh)
   )
     return `a smithy takes ${SMITHY.stone} loads of stone, ${SMITHY.clay} of clay and ${SMITHY.iron} bloom of iron beyond the mending's, free in the stores`;
   return null;
@@ -254,7 +254,8 @@ VB.reviewStage({
 // of a bloom and wanting iron (its tools worn by half a mending, as the mending's own test, or a target above their need: the side
 // craft's, VB-698), and the stone and the clay free, has its head begin one (the verb project).
 const ironWanted = (st: State, hh: Household) =>
-  wants(st, hh) && (condition(hh) < 1 - TOOLS.mend / 2 || Targets.target(st, hh, 'iron') > mendingNeed(st, hh) + 1e-9);
+  wants(st, hh) &&
+  (condition(hh) < 1 - TOOLS.mend / 2 || Targets.target(st, hh, 'metal/iron') > mendingNeed(st, hh) + 1e-9);
 VB.reviewStage({
   at: 40,
   owner: 'sim/ironwork',
@@ -265,9 +266,14 @@ VB.reviewStage({
     const hh = st.households[d.plan.holder.id];
     if (hh.dissolved || hh.farmstead === null || hh.holder === null || smeltOre(hh) === null) return;
     const f = st.farmsteads[hh.farmstead];
-    if (f.household !== hh.id || !ironWanted(st, hh) || !Projects.mayBegin(st, hh, 'bloomery') || bloomWhy(st, hh, f))
+    if (
+      f.household !== hh.id ||
+      !ironWanted(st, hh) ||
+      !Projects.mayBegin(st, hh, 'furnace/bloomery') ||
+      bloomWhy(st, hh, f)
+    )
       return;
-    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'bloomery' }, source: 'pawn' });
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'furnace/bloomery' }, source: 'pawn' });
   },
 });
 const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true])));
@@ -314,6 +320,8 @@ function wear(st: State, j: Job, hours: number) {
 // @notstock household.toolHours: hours of work done, a tally the head reckons by, no quantity of a good
 // The hours of tooled work the head expects of a year: last year's, or this year's so far where that is more (a new farm's first year).
 const toolYear = (hh: Household) => (hh.toolHours ? Math.max(hh.toolHours[1], hh.toolHours[2]) : 0);
+// The blooms the year's wear of household hh's tools takes, by the hours of tooled work its head expects (toolYear).
+const yearBlooms = (st: State, hh: Household) => (toolYear(hh) * wearOf(st, hh) * TOOLS.mendIron) / TOOLS.mend;
 // What a bloom is worth to household hh, in rations, by its head's reckoning: iron keeps the tools between whole (after the winter's
 // mending) and what the year's work wears off (no lower than TOOLS.autumnBelow, where the autumn's mending steps in) instead of at the
 // wooden ceiling; the hours that saves of its year of tooled work (the tools' share of the rate, by the set's grade), at the food an hour
@@ -321,7 +329,7 @@ const toolYear = (hh: Household) => (hh.toolHours ? Math.max(hh.toolHours[1], hh
 // household with no year of tooled work to reckon by yet goes by custom: the bloom's customary worth.
 function bloomWorth(st: State, hh: Household) {
   const H = toolYear(hh);
-  if (!(H > 0)) return Norms.norm('worth', 'iron');
+  if (!(H > 0)) return Norms.norm('worth', 'metal/iron');
   const worn = Math.min(H * wearOf(st, hh), 1 - TOOLS.autumnBelow),
     gain = Math.max(0, 1 - worn / 2 - TOOLS.wooden),
     blooms = (H * wearOf(st, hh) * TOOLS.mendIron) / TOOLS.mend;
@@ -330,11 +338,11 @@ function bloomWorth(st: State, hh: Household) {
 // Whether iron pays household hh: a bloom is worth more to it than it costs, the hours of a smelting where it has ore of its own to
 // dig (held, or in its digging ground as last searched), else custom's worth of a bloom, the opening ask at a door and at the fair.
 function ironPays(st: State, hh: Household) {
-  const cost = ownOre(hh) ? IRON.hours * landRate() : Norms.norm('worth', 'iron');
+  const cost = ownOre(hh) ? IRON.hours * landRate() : Norms.norm('worth', 'metal/iron');
   return bloomWorth(st, hh) >= cost;
 }
 // ---- iron ----
-const ironOf = (hh: Household) => Stores.heldOf(hh, 'iron');
+const ironOf = (hh: Household) => Stores.heldOf(hh, 'metal/iron');
 // The blooms the household's mending wants: what would mend its tools from their condition now, or from the wooden ceiling if below
 // it, as far as its mending goes (whole at a forge; SMITHY.patch at its own hearth, wasting iron); the mending up to the ceiling
 // takes none (the head's target by default, VB-698).
@@ -350,34 +358,22 @@ const mendingNeed = (st: State, hh: Household) => {
 // The blooms the head means to hold: the mending's, where iron pays the household (ironPays); none where its tools earn less than a
 // bloom costs.
 const ironNeed = (st: State, hh: Household) => (ironPays(st, hh) ? mendingNeed(st, hh) : 0);
-const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'iron');
+const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'metal/iron');
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
-// ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it).
+// ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it) and its farm a bloomery
+// standing (21 Dec 2026: iron was ordered of households with ore and no bloomery, which never smelted it).
 Targets.made({
-  good: 'iron',
+  good: 'metal/iron',
   unit: 'bloom',
   whole: false,
   need: (st: State, hh: Household) => ironNeed(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
-    !hh.digAt || !f || hh.digAt.house !== f.house || hh.digAt['ore/bog'] >= 0 || hh.digAt['ore/iron'] >= 0
+    f &&
+    Records.standing(st, f, 'bloomery') &&
+    (!hh.digAt || hh.digAt.house !== f.house || hh.digAt['ore/bog'] >= 0 || hh.digAt['ore/iron'] >= 0)
       ? Math.floor(spare / IRON.hours)
       : 0,
   held: (st: State, hh: Household) => ironOf(hh),
-});
-// Iron as a good of the fair (design.md, Quanta and worth: a bloom at the culture's worth, VB-364's 30 rations; it keeps, and every
-// household's tools wear, so it is a keeping good). Not eaten.
-Goods.declareGood({
-  id: 'iron',
-  kind: 'iron',
-  store: 'goods',
-  class: 'wares',
-  unit: 'bloom',
-  quantum: 1,
-  lump: 'bloom',
-  rations: 0,
-  weight: 5,
-  perish: null,
-  keeping: true,
 });
 // Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth what
 // its head reckons a bloom saves it (bloomWorth: above custom's worth where its tools work many hours, so a village with no bog takes
@@ -385,10 +381,10 @@ Goods.declareGood({
 Rules.contribute({
   rule: 'need',
   source: 'sim/ironwork',
-  key: 'iron',
+  key: 'metal/iron',
   label: 'Iron, for mending the tools',
   tunables: ['TOOLS.mendIron', 'TOOLS.mend', 'TOOLS.share', 'TOOLS.wear'],
-  value: Targets.lackWorth('iron', ironOf, bloomWorth),
+  value: Targets.lackWorth('metal/iron', ironOf, bloomWorth),
 });
 // Ore and free firewood (the pile less what a project holds back, sim/stores freeOf) enough for a smelting.
 const canSmelt = (st: State, hh: Household) => smeltOre(hh) !== null && Stores.freeOf(st, hh, 'wood') >= IRON.wood;
@@ -398,7 +394,7 @@ function smelted(st: State, hh: Household) {
   if (ore === null || !canSmelt(st, hh)) return 0;
   Stores.take(st, hh, 'ore/' + ore, oreLoads(ore), 'smelt');
   Stores.take(st, hh, 'wood', IRON.wood, 'smelt');
-  return Stores.put(st, hh, 'iron', 1, 'smelt');
+  return Stores.put(st, hh, 'metal/iron', 1, 'smelt');
 }
 // The condition the household's mending reaches: with iron for a mending, whole at a forge (forgeOf) and SMITHY.patch at its own hearth;
 // else the wooden ceiling (VB-121).
@@ -417,7 +413,7 @@ function mended(st: State, hh: Household) {
   let above = Math.max(0, Math.min(TOOLS.mend - free, top - c - free));
   const iron = (above * TOOLS.mendIron * waste) / TOOLS.mend;
   if (iron > 1e-12) {
-    const got = Stores.take(st, hh, 'iron', Math.min(ironOf(hh), iron), 'mendtools');
+    const got = Stores.take(st, hh, 'metal/iron', Math.min(ironOf(hh), iron), 'mendtools');
     above *= got / iron;
   } else above = 0;
   if (free + above <= 1e-12) return 0;
@@ -464,8 +460,8 @@ function forgeWanted(st: State, hh: Household, season: number) {
 function forged(st: State, hh: Household, by: number) {
   if (ironOf(hh) < TOOLS.forgeIron - 1e-9) return 0;
   const old = condition(hh) > TOOLS.wooden;
-  Stores.take(st, hh, 'iron', TOOLS.forgeIron, 'forge');
-  if (old) Stores.put(st, hh, 'iron', TOOLS.scrap, 'forge');
+  Stores.take(st, hh, 'metal/iron', TOOLS.forgeIron, 'forge');
+  if (old) Stores.put(st, hh, 'metal/iron', TOOLS.scrap, 'forge');
   hh.tools = 1;
   hh.toolGrade = Workmanship.draw(st, by, 'smithing');
   hh.forged = Math.floor(st.t / YEAR);
@@ -535,7 +531,7 @@ const KINDS: Record<string, JobKind> = {
       // bloom
       when: (st: State, hh: Household, c: Cal) => IRON.seasons.includes(c.season),
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
+        if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'furnace/bloomery'))
           post(`smelt:h${hh.id}`, f.house, { farm: f });
       },
     },
@@ -707,6 +703,9 @@ export {
   BLOOM,
   SMITHY,
   forgeOf,
+  clientsOf,
+  clientOf,
+  smithyWhy,
   POLES,
   condition,
   wearOf,
@@ -716,6 +715,7 @@ export {
   wants,
   mendingNeed,
   bloomWorth,
+  yearBlooms,
   ironPays,
   toolYear,
   smelted,

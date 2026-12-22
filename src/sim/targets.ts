@@ -169,16 +169,19 @@ const TIERS = Object.freeze(['survival', 'comfort', 'status']);
 // spun (sim/textile; sim/dress wears the cloth); fields and the cow are means, not needs. What a head means to place beyond its own need (plan.placed,
 // VB-699) is the status and trade tier of the same store.
 const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }>> = Object.freeze({
-  food: Object.freeze({ tier: 0, stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt', 'cookpot']) }),
+  food: Object.freeze({
+    tier: 0,
+    stores: Object.freeze(['butter', 'salt meat', 'dried fish', 'salt', 'cookpot', 'crockery/clay']),
+  }),
   warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
   fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
   sowing: Object.freeze({ tier: 0, stores: Object.freeze(['seed']) }),
-  clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn']) }),
+  clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn', 'wool']) }),
   tools: Object.freeze({
     tier: 0,
-    stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),
+    stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'metal/iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),
   }),
-  drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale']) }),
+  drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale', 'kettle', 'metal/copper', 'ore/copper']) }),
 });
 let BY_STORE: Map<string, string> | null = null;
 // The need the target of `store` orders, or null (a means: fields, the cow).

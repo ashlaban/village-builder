@@ -40,9 +40,12 @@ const WANT = {
   quern: 25,
   hide: 6,
   salt: 20,
-  iron: 30,
+  'metal/iron': 30,
+  'metal/copper': 40, // a bar of copper (VB-738; Proposed)
+  kettle: 50, // a copper kettle (VB-739; Proposed)
   pot: 3,
   stone: 2,
+  wool: 6, // two fleeces (VB-1976; Proposed)
   yarn: 3,
   cloth: 40,
   whetstone: 1,
@@ -50,6 +53,7 @@ const WANT = {
   'whetstone/sandstone': 1,
   grindstone: 8,
   memorial: 10,
+  'crockery/clay': 12, // a set of clay crockery (VB-2226; Proposed)
   cookpot: 3, // a clay cooking pot (VB-2216; Proposed)
   timber: 1.5, // a back load, sold at home or where felled (Kim, 11 Dec 2026)
   wood: 2.25, // firewood, likewise
@@ -76,7 +80,9 @@ assert.deepStrictEqual(
     'dried fish',
     'grindstone',
     'hide',
-    'iron',
+    'kettle',
+    'metal/copper',
+    'metal/iron',
     'pot',
     'quern',
     'salt',
@@ -103,11 +109,10 @@ assert(
   'perishing',
 );
 assert.throws(() => Goods.goodOf('cheese'), /unknown good/); // cheese is not a good yet
-// wool is held (a household's stores count it) but never traded: a good of no class, not among the fair's goods
-assert.ok(!Goods.goodOf('wool').traded && Goods.goodOf('wool').store === 'goods', 'wool held, not traded');
-assert.ok(!Goods.goods().some((g) => g.id === 'wool'), 'wool is not among the traded goods');
+// wool is dealt by the two fleeces of a length of cloth, bought to be spun and not kept to pass on (VB-1976)
+assert.ok(Goods.goodOf('wool').quantum === 2 && !Goods.goodOf('wool').keeping, 'wool by two fleeces, no keeping good');
 assert.throws(() => Goods.declareGood({ id: 'grain' }), /invalid or duplicate/);
-checks += 4;
+checks += 3;
 
 // ---- materials and kinds (VB-733): a good's material, its kinds (at most 8) and the properties its use reads, compiled at load into one
 // frozen row a good and kind; worth is custom's row a kind; a kind the material has not, or a property it lacks, is refused ----

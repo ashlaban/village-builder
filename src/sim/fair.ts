@@ -81,8 +81,12 @@ const WEIGHT: Record<string, number> = {
   barrel: 15,
   hide: 5,
   bloom: 5,
+  bar: 5,
+  kettle: 3,
   whetstone: 1,
   pot: 3,
+  fleeces: 3,
+  crockery: 6,
   head: 0,
 };
 const FAIR = {
@@ -95,10 +99,14 @@ const FAIR = {
     'tar',
     'hide',
     'salt',
-    'iron',
+    'metal/iron',
+    'metal/copper', // a bar of the copper furnace (VB-738)
+    'kettle', // a copper kettle (VB-739; Kim, 22 Dec 2026: a household with no copper gets one at the door)
     'whetstone/slate',
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
+    'wool', // two fleeces, beyond what its household spins for its own dress (VB-1976)
+    'crockery/clay', // clay crockery (VB-2226), a set of bowls, plates and jars
     ...ANIMALS,
   ],
   animals: 2,
@@ -188,9 +196,12 @@ function spare(st: State, hh: Household, good: string) {
   if (good === 'tar') return Stores.heldOf(hh, 'tar');
   if (good === 'hide') return Stores.heldOf(hh, 'hide');
   if (good === 'salt') return Stores.heldOf(hh, 'salt'); // boiled at a spring (VB-700)
-  if (good === 'iron') return Stores.heldOf(hh, 'iron'); // smelted from bog ore (VB-701)
-  // cooking pots beyond the household's need (VB-2216): one it cooks with, or its spare, is not for the fair
-  if (good === 'cookpot') return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
+  // smelted from bog ore (VB-701): beyond what its own tools' mending needs (21 Dec 2026: an order took a maker's own)
+  if (good === 'metal/iron') return Math.max(0, Stores.heldOf(hh, 'metal/iron') - Targets.need(st, hh, 'metal/iron'));
+  // cooking pots and crockery beyond the household's need (VB-2216): one in use, or its spare, is not for the fair;
+  // nor is the wool its people's dress takes (VB-1976)
+  if (good === 'cookpot' || good === 'crockery/clay' || good === 'wool')
+    return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }
@@ -271,6 +282,16 @@ function loadUp(st: State, d: { pawn: number; household: number | null; until: n
   let w = 0,
     animals = 0;
   const cap = hh.farmstead === null ? TRAVEL.load : Carts.lend(st, hh, p.id, hasTeam(st, hh));
+  // what was ordered goes in first, whatever giving it up costs by need: the order is a promise (21 Dec 2026: blooms beyond the
+  // household's need cost more than their worth to part with, so ordered iron stayed home)
+  for (const [g, n] of due)
+    for (let k = 0; k < n - TOLERANCE && spare(st, hh, g) + TOLERANCE >= quantum(g); k += quantum(g)) {
+      if (isAnimal(g) || w + weightOf(g) > cap - FAIR.room + TOLERANCE) break;
+      const x = packLot(st, hh, g);
+      tally(st, g).packed += x.n;
+      lots.push(x);
+      w += weightOf(g);
+    }
   for (const [, g] of order)
     while (w + weightOf(g) <= cap - FAIR.room + TOLERANCE) {
       if (isAnimal(g) && animals >= FAIR.animals) break;
@@ -463,7 +484,7 @@ function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quant
 }
 const words = (t: Quanta) => {
   const g = Goods.goodOf(t.good);
-  return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${t.good}`}`;
+  return `${t.n} ${g.lump}${t.n === 1 ? '' : 's'}${g.lump === t.good ? '' : ` of ${Goods.wordOf(t.good)}`}`;
 };
 // The fair at the occasion pawn id stands at (a day of a gathering), or null
 function fairAt(st: State, id: number) {
@@ -780,6 +801,7 @@ export {
   swapWhy,
   swapWarning,
   held,
+  spare,
   weight,
   loadOf,
   carriedBy,

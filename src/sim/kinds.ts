@@ -219,9 +219,11 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   clay: { name: 'clay' },
   pots: { name: 'pots', good: 'pot' },
   cookpot: { name: 'cooking pots', good: 'cookpot' },
+  'crockery/clay': { name: 'clay crockery', good: 'crockery/clay' },
+  'crockery/wood': { name: 'wooden crockery' },
   peat: { name: 'peat' },
   ore: { name: 'bog iron ore' },
-  iron: { name: 'iron', good: 'iron' },
+  iron: { name: 'iron', good: 'metal/iron' },
   tools: { name: 'tools' },
   poles: { name: 'fence poles' },
   tar: { name: 'tar', good: 'tar' },
@@ -242,6 +244,10 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   cloth: { name: 'cloth', good: 'cloth' },
   loom: { name: 'a loom' },
   bloomery: { name: 'a bloomery' }, // VB-364: where bog ore is smelted (sim/ironwork)
+  'copper ore': { name: 'copper ore' },
+  copper: { name: 'copper', good: 'metal/copper' },
+  'copper furnace': { name: 'a copper furnace' }, // VB-738: where copper ore is smelted (sim/copper)
+  kettle: { name: 'a copper kettle', good: 'kettle' },
   cattle: { name: 'cattle', good: 'cattle/cow' },
   sheep: { name: 'sheep', good: 'sheep' },
   quern: { name: 'a hand quern', good: 'quern' },

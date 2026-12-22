@@ -38,10 +38,14 @@ assert.deepStrictEqual(
     'butter',
     'clay',
     'cookpot',
+    'crockery/clay',
     'dried fish',
     'grindstone',
-    'iron',
+    'kettle',
+    'metal/copper',
+    'metal/iron',
     'ore/bog',
+    'ore/copper',
     'ore/iron',
     'peat',
     'quern',
@@ -49,13 +53,26 @@ assert.deepStrictEqual(
     'salt meat',
     'tar',
     'whetstone',
+    'wool',
     'yarn',
   ],
   'the made goods',
 );
 // the default: the household's need, as its rule sets it
 assert.deepStrictEqual(
-  [G.clay, G['ore/bog'], G.ale, G.quern, G['dried fish'], G.tar, G.butter, G['salt meat'], G.peat, G.salt, G.iron],
+  [
+    G.clay,
+    G['ore/bog'],
+    G.ale,
+    G.quern,
+    G['dried fish'],
+    G.tar,
+    G.butter,
+    G['salt meat'],
+    G.peat,
+    G.salt,
+    G['metal/iron'],
+  ],
   [
     Dig.DIG.stock,
     Dig.DIG.stock,
@@ -74,7 +91,7 @@ assert.deepStrictEqual(
 // rock iron ore (VB-736): a bloom's loads while iron is wanted, none while not
 assert.strictEqual(
   G['ore/iron'],
-  (hh.goods.iron || 0) < G.iron - 1e-9 ? VB['sim/ironwork'].oreLoads('iron') : 0,
+  (hh.metal.iron || 0) < G['metal/iron'] - 1e-9 ? VB['sim/ironwork'].oreLoads('iron') : 0,
   'rock iron ore: a bloom while iron is wanted',
 );
 for (const g of goods) assert.strictEqual(Targets.target(st, hh, g), G[g], `${g}: the makers read the compiled target`);

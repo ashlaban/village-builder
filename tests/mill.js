@@ -124,7 +124,7 @@ check(
 for (const hh of hhs) hh.stone = { granite: 4 };
 hhs[0].goods.timber = 12;
 hhs[1].goods.timber = 8;
-hhs[2].goods.iron = 1;
+hhs[2].metal.iron = 1;
 Mill.meeting(st, v.id);
 check(
   v.mill.lacks === 'stone' && v.mill.site !== null && !Mill.ownMill(st, v),
@@ -148,7 +148,7 @@ check(
 check(
   hhs[0].stone.granite + hhs[1].stone.granite + hhs[2].stone.granite === 2 &&
     hhs[0].goods.timber + hhs[1].goods.timber === 0 &&
-    hhs[2].goods.iron === 1,
+    hhs[2].metal.iron === 1,
   `taken from the stores (${hhs.map((x) => x.stone.granite)})`,
 );
 Mill.meeting(st, v.id);
@@ -361,7 +361,7 @@ VB['sim/kinds'].KINDS.grindAtMill.make = make0;
     v.mill.site === fac.tile && v.mill.kind === fac.kind && v.mill.lacks === 'stone',
     `wanted again where it stood (${JSON.stringify(v.mill)})`,
   );
-  v.mill.held = { stone: MILL.stone, timber: MILL.timber, iron: MILL.iron };
+  v.mill.held = { stone: MILL.stone, timber: MILL.timber, 'metal/iron': MILL.iron };
   Mill.meeting(st, v.id);
   check(
     Mill.ownMill(st, v) === fac && !F.fallenIn(st, fac) && v.millstones === stones,

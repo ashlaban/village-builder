@@ -1,15 +1,15 @@
 // @sys draw/rivers [presentation]: rivers drawn on the map, each river tile a curve from joint to joint, its banks, springs and reeds
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
-import * as M_draw_paths from './paths.ts';
+import { SEA, LAKE } from './pigments.ts';
 import { KIND } from '../world/rivers.ts';
 import type { hexLocator } from '../world/grid.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
 // drawChunk (VB-1502, from gen/rivers).
 
-// A point of a line: [x, y, width, dry].
-type Point = [number, number, number, number];
+// A point of a line: [x, y, width, dry, inland]; dry falls to 0 out in a lake or the sea, inland already on the way to its shore.
+type Point = [number, number, number, number, number];
 // A map position: [x, y].
 type Vec2 = [number, number];
 // The points of a river line, and the tile it runs through, whether it rises at a spring, and whether it is a tributary.
@@ -21,15 +21,23 @@ type Ctx = CanvasRenderingContext2D;
 type TileLooks = Uint8Array | null;
 
 // ---- drawing: each river tile holds a line from the joint upstream, past a bend near its centre, to the joint downstream ----
-// Width of the river through tile i, in map units: a brook at its source, at most three quarters of a hex wide; with the root of the
+// Width of the river through tile i, in map units: a brook at its source, at most half a hex wide (a hex side is
+// longer than that, so a river and its banks pass through one); with the root of the
 // catchment, 8 where a brook ends (world/rivers KIND.brook) and 16 where a stream does (KIND.stream), the names' drawn widths at R = 28.
 const WIDE = 8 / (Math.sqrt(KIND.stream) - Math.sqrt(KIND.brook));
-const width = (w: World, i: number) =>
-  Math.min(0.75 * w.HW, 8 + WIDE * (Math.sqrt(w.river[i]) - Math.sqrt(KIND.brook)));
+const width = (w: World, i: number) => Math.min(0.5 * w.HW, 8 + WIDE * (Math.sqrt(w.river[i]) - Math.sqrt(KIND.brook)));
+// A fixed point near tile i's centre, at most `reach` R from it, its angle and distance hashed from i with the caller's own salt and
+// multiplier (the salts are the bends' own).
+function offsetIn(w: World, i: number, salt: number, mul: number, reach: number): [number, number] {
+  const h = Math.imul(i ^ salt, mul) >>> 0,
+    a = ((h & 1023) / 1024) * 2 * Math.PI,
+    d = (((h >>> 10) & 1023) / 1024) * reach * w.R;
+  return [w.hx[i] + Math.cos(a) * d, w.hy[i] + Math.sin(a) * d];
+}
 // Where the river bends in tile i: near the centre on land (a fixed offset by tile, up to 0.2 R), the centre on water.
 function bend(w: World, i: number): Vec2 {
   if (w.water[i]) return [w.hx[i], w.hy[i]];
-  return M_draw_paths.offsetIn(w, i, 0x5bd1e995, 2654435761, 0.2);
+  return offsetIn(w, i, 0x5bd1e995, 2654435761, 0.2);
 }
 // Smooth value noise in [-1, 1] on a unit lattice, seeded by the world and s; it bends the courses and roughens the banks.
 function noise(w: World, x: number, y: number, s: number) {
@@ -70,26 +78,29 @@ const carries = (w: World, k: number) => (w.water[k] ? Infinity : w.river[k]);
 const mainInflow = (w: World, i: number) =>
   inflows(w, i).reduce((m, k) => (m < 0 || carries(w, k) > carries(w, m) ? k : m), -1);
 // The joint where water passes from tile a to tile b, halfway between their bends (so on their shared edge), and the river's width
-// there: a mouth or lake outlet opens to 1.6 times the river; the main course takes the mean of the two tiles, a tributary its own.
+// there: a mouth or lake outlet opens to 1.6 times the river, at most MOUTH of the hex side it passes through (Kim, 22 Dec 2026), and lies
+// at the middle of that side; the main course takes the mean of the two tiles, a tributary its own.
+const MOUTH = 0.72;
 const joint = (w: World, a: number, b: number): Vec2 => {
+  if (w.water[a] || w.water[b]) return [(w.hx[a] + w.hx[b]) / 2, (w.hy[a] + w.hy[b]) / 2];
   const p = bend(w, a),
     q = bend(w, b);
   return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
 };
 function jointWidth(w: World, a: number, b: number) {
-  if (w.water[a]) return 1.6 * width(w, b);
-  if (w.water[b]) return 1.6 * width(w, a);
+  if (w.water[a] || w.water[b]) return Math.min(MOUTH * w.R, 1.6 * width(w, w.water[a] ? b : a));
   return mainInflow(w, b) === a ? (width(w, a) + width(w, b)) / 2 : width(w, a);
 }
 // Meanders: a smooth warp of the plane at two scales, weaker for wide rivers. Lines that meet at a point of one width move alike there.
-function meander(w: World, x: number, y: number, wd: number): Vec2 {
-  const a = 0.4 * w.R * Math.max(0.3, 1 - wd / (0.75 * w.HW));
+// inland: 1 on land, less toward a shore, where the course must hit the middle of the hex side.
+function meander(w: World, x: number, y: number, wd: number, inland: number): Vec2 {
+  const a = inland * 0.4 * w.R * Math.max(0.3, 1 - wd / (0.75 * w.HW));
   return [
     x + a * (noise(w, x / 70, y / 70, 1) + 0.45 * noise(w, x / 24, y / 24, 3)),
     y + a * (noise(w, x / 70, y / 70, 2) + 0.45 * noise(w, x / 24, y / 24, 4)),
   ];
 }
-// The river through land tile i as lines of points [x, y, width, dry]: one per inflow, from its joint (or one from the spring at a
+// The river through land tile i as lines of points: one per inflow, from its joint (or one from the spring at a
 // source), past the bend to the joint downstream. A line runs on into a lake or the sea and widens there, dry falling from 1 to 0,
 // so the banks stop at the shore and the channel fades out.
 function lines(w: World, i: number): Line[] {
@@ -102,14 +113,13 @@ function lines(w: World, i: number): Line[] {
     main = mainInflow(w, i);
   const q = (u: number, v: number, z: number, t: number) => (1 - t) * (1 - t) * u + 2 * t * (1 - t) * v + t * t * z;
   const into = (pts: Line, p: Vec2, wd: number, before: boolean) => {
-    // three points on from p, away from the bend, into the water
-    const l = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1,
-      dx = (p[0] - b[0]) / l,
-      dy = (p[1] - b[1]) / l;
+    // three points on from p, straight across the hex side, into the water
+    const l = Math.hypot(p[0] - w.hx[i], p[1] - w.hy[i]) || 1,
+      dx = (p[0] - w.hx[i]) / l,
+      dy = (p[1] - w.hy[i]) / l;
     for (let s = 1; s <= 3; s++) {
       const e = (s / 3) * 0.45 * w.R,
-        wd2 = wd * (1 + s / 6),
-        pt: Point = [...meander(w, p[0] + dx * e, p[1] + dy * e, wd2), wd2, 1 - s / 3];
+        pt: Point = [p[0] + dx * e, p[1] + dy * e, wd * (1 + s / 20), 1 - s / 3, 0];
       if (before) pts.unshift(pt);
       else pts.push(pt);
     }
@@ -123,8 +133,9 @@ function lines(w: World, i: number): Line[] {
       pts: Line = Object.assign([], { tile: i, spring: k < 0, trib: k >= 0 && k !== main }); // a tributary line runs inside the main course near its end
     for (let s = 0; s <= 10; s++) {
       const t = s / 10,
-        wd = q(wa, wm, wc, t);
-      pts.push([...meander(w, q(a[0], b[0], c[0], t), q(a[1], b[1], c[1], t), wd), wd, 1]);
+        wd = q(wa, wm, wc, t),
+        inland = Math.min(1, w.water[to] ? 2 * (1 - t) : 1, k >= 0 && w.water[k] ? 2 * t : 1);
+      pts.push([...meander(w, q(a[0], b[0], c[0], t), q(a[1], b[1], c[1], t), wd, inland), wd, 1, inland]);
     }
     if (k >= 0 && w.water[k]) into(pts, a, wa, true);
     if (w.water[to]) into(pts, c, wc, false);
@@ -132,7 +143,7 @@ function lines(w: World, i: number): Line[] {
   }
   return res;
 }
-// Adds to the current path the outline of a line at half-width h(point), with round ends. Every outline winds the same way, so one
+// Adds to the current path the outline of a line at half-width h(point), with round ends, but cut straight at a shore. Every outline winds the same way, so one
 // fill of many outlines paints their union, and where lines overlap the colour does not build up.
 function outline(ctx: Ctx, pts: Point[], h: (p: Point) => number) {
   const n = pts.length,
@@ -158,7 +169,9 @@ function outline(ctx: Ctx, pts: Point[], h: (p: Point) => number) {
       out.push([p[0] + Math.cos(a0 - (Math.PI * j) / 6) * r, p[1] + Math.sin(a0 - (Math.PI * j) / 6) * r]);
     return out;
   };
-  const ring = [...left, ...cap(pts[n - 1], tan[n - 1], 1), ...right.reverse(), ...cap(pts[0], tan[0], -1)];
+  const end = pts[n - 1][4] ? cap(pts[n - 1], tan[n - 1], 1) : [],
+    start = pts[0][4] ? cap(pts[0], tan[0], -1) : [];
+  const ring = [...left, ...end, ...right.reverse(), ...start];
   ctx.moveTo(ring[0][0], ring[0][1]);
   for (let k = 1; k < ring.length; k++) ctx.lineTo(ring[k][0], ring[k][1]);
   ctx.closePath();
@@ -246,6 +259,111 @@ function chevrons(ctx: Ctx, all: Line[]) {
   }
   ctx.stroke();
 }
+// White water where the river drops steeply (Kim, 22 Dec 2026): from `rapid` metres down a tile's course broken water between boulders,
+// from `fall` metres a fall, a white sill over a pool of foam. Not under ice.
+const WHITE = { rapid: 8, fall: 20 };
+function dropOf(w: World, i: number) {
+  const j = w.riverTo[i];
+  return (w.he[i] - (w.water[j] ? (w.level ? w.level[j] : 0) : w.he[j])) * w.metres;
+}
+// What tile i's river shows of it: 0 none (a brook never does), 1 rapids, 2 a fall.
+function whiteOf(w: World, i: number) {
+  const drop = w.river[i] >= KIND.brook && !w.water[i] ? dropOf(w, i) : 0;
+  return drop >= WHITE.fall ? 2 : drop >= WHITE.rapid ? 1 : 0;
+}
+function whiteWater(w: World, ctx: Ctx, courses: Course[], all: Line[], full: boolean) {
+  const lw = full ? 1 : 1.8;
+  all.forEach((pts, n) => {
+    const white = whiteOf(w, pts.tile);
+    if (courses[n].ice || pts.trib || !white) return;
+    const across = (s: number, u: number, ahead: number): Vec2 => {
+      const p = pts[s],
+        o = pts[s - 1],
+        q = pts[s + 1],
+        l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1,
+        tx = (q[0] - o[0]) / l,
+        ty = (q[1] - o[1]) / l;
+      return [p[0] - ty * u + tx * ahead, p[1] + tx * u + ty * ahead];
+    };
+    for (let s = 1; s < 10; s++) {
+      if (pts[s][3] < 1) continue;
+      const hw = pts[s][2] / 2 - 0.4,
+        r = (k: number) => dot(w, pts[s][0], pts[s][1], 60 + k);
+      // broken water: short crests bowed downstream, unevenly across
+      for (let k = 0; k < 3; k++) {
+        const u = (k - 1) * hw * 0.62 + (r(k) - 0.5) * hw * 0.5,
+          d = hw * (0.2 + 0.16 * r(k + 3)),
+          a = across(s, u - d, (r(k + 6) - 0.5) * 5),
+          b = across(s, u + d, (r(k + 6) - 0.5) * 5),
+          m = across(s, u, (r(k + 6) - 0.5) * 5 + 2.2);
+        ctx.beginPath();
+        ctx.moveTo(a[0], a[1]);
+        ctx.quadraticCurveTo(m[0], m[1], b[0], b[1]);
+        ctx.strokeStyle = 'rgba(246,250,248,0.92)';
+        ctx.lineWidth = (0.9 + 0.7 * r(k + 9)) * lw;
+        ctx.stroke();
+      }
+      if (s % 3 === 1) {
+        const [x, y] = across(s, (r(13) < 0.5 ? -1 : 1) * hw * (0.55 + 0.5 * r(14)), 0);
+        boulder(ctx, x, y, 1.5 + 1.1 * r(15), lw);
+      }
+    }
+    if (white === 2) sill(ctx, across, pts, lw);
+  });
+}
+function boulder(ctx: Ctx, x: number, y: number, r: number, lw: number) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 1.1, r * 0.85, 0, 0, 7);
+  ctx.fillStyle = 'rgb(176,166,154)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60,46,40,0.85)';
+  ctx.lineWidth = 0.6 * lw;
+  ctx.stroke();
+}
+// A fall at the middle of the tile: a dark lip across the course, white water combed down from it, and foam where it lands.
+function sill(ctx: Ctx, across: (s: number, u: number, ahead: number) => Vec2, pts: Line, lw: number) {
+  const s = 5,
+    hw = pts[s][2] / 2 - 0.3,
+    long = 5 + pts[s][2] * 0.25,
+    n = Math.max(5, Math.round(hw * 1.1));
+  const side = (ahead: number, rev: boolean) =>
+    Array.from({ length: n + 1 }, (_, k) => {
+      const v = (k / n) * 2 - 1;
+      return across(s, (rev ? -v : v) * hw, ahead + 1.6 * (1 - v * v));
+    });
+  const fill = (ring: Vec2[], css: string) => {
+    ctx.beginPath();
+    ring.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fillStyle = css;
+    ctx.fill();
+  };
+  fill([...side(0, false), ...side(long, true)], 'rgb(240,246,246)');
+  ctx.strokeStyle = 'rgba(112,152,162,0.85)';
+  ctx.lineWidth = 0.7 * lw;
+  ctx.beginPath();
+  for (let k = 1; k < n; k++) {
+    const u = ((k / n) * 2 - 1) * hw,
+      a = across(s, u, 1.5),
+      b = across(s, u, long * (k % 2 ? 0.95 : 0.7));
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+  }
+  ctx.stroke();
+  for (let k = 0; k <= n; k++) {
+    const [x, y] = across(s, ((k / n) * 2 - 1) * hw * 0.95, long + 1.2 + (k % 2));
+    ctx.beginPath();
+    ctx.arc(x, y, 1.5 + (k % 3) * 0.35, 0, 7);
+    ctx.fillStyle = 'rgba(248,252,250,0.95)';
+    ctx.fill();
+  }
+  const lip = side(0, false);
+  ctx.beginPath();
+  lip.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.strokeStyle = 'rgba(70,84,88,0.9)';
+  ctx.lineWidth = 1.1 * lw;
+  ctx.stroke();
+}
 // Fords at the two closest zooms: a riffle of pale gravel across the main course at the middle of the tile, and stepping stones on it.
 function crossings(w: World, ctx: Ctx, all: Line[]) {
   for (const pts of all) {
@@ -291,77 +409,188 @@ function crossings(w: World, ctx: Ctx, all: Line[]) {
 }
 // The lines drawn for tile i: a brook shows at the closest zoom (full) only, so the overview keeps to streams and rivers (Kim, 15 Dec 2026).
 const shown = (w: World, i: number, full: boolean) => (full || w.river[i] >= KIND.brook ? lines(w, i) : []);
+// The look of a river (Kim, 22 Dec 2026): sandy banks with no contour, damp ground along them, the lakes' own water, and a deeper middle.
+// Each layer over the one before: its colours open and under the ices (draw/season ICE: weak, bears), under which no damp shows and
+// the banks are the snow's shade; whether it is a bank, which stops at the shore; and how far it reaches from the middle, by the water's half-width there.
+const ICES = M_draw_season.ICE_CSS;
+const DAMP = ['rgba(74,112,70,0.2)', '', ''];
+const SAND = ['rgb(206,190,146)', 'rgb(158,168,182)', 'rgb(166,178,194)'];
+const WATER = [`rgb(${LAKE.join()})`, ICES[1], ICES[2]];
+const DEEP = ['rgb(112,152,158)', '', ''];
+// A drawn course: its points, whether it runs out into the sea, whether it rises at a spring, and its ice.
+type Course = { pts: Point[]; sea: boolean; spring: boolean; ice: number };
+type Reach = (p: Point) => number;
+type Layer = { css: string[]; bank: boolean; reach: Reach };
+function layersNear(w: World, sc: number): Layer[] {
+  const wave = (p: Point, d: number, s: number) => noise(w, p[0] / d, p[1] / d, s),
+    half = (p: Point) => Math.max(0.5 / sc, p[2] / 2 + 0.5 * wave(p, 5, 9)),
+    sand = (p: Point) => Math.min(2.4, 0.9 + 0.12 * p[2]);
+  return [
+    ...[11, 8, 5.5].map((far) => ({
+      css: DAMP,
+      bank: true,
+      reach: (p: Point) => half(p) + Math.min(1, p[2] / 9) * (far + 2.5 * wave(p, 9, 12)),
+    })),
+    { css: SAND, bank: true, reach: (p) => half(p) + sand(p) * (1 + 0.35 * wave(p, 6, 14)) },
+    { css: WATER, bank: false, reach: half },
+    { css: DEEP, bank: false, reach: (p) => (p[2] > 7 ? half(p) * 0.55 * p[4] : 0) },
+  ];
+}
+// Far off, a river is drawn wider than it is and swells more than it does, from a hair where a stream begins to five texels where a river
+// is `full` wide, its banks with it, so that it can be seen to grow on its way (Kim, 22 Dec 2026). `px` is a texel in map units.
+const FAR = { hair: 7, full: 20 };
+function layersFar(px: number): Layer[] {
+  const grown = (p: Point) => Math.max(0, Math.min(1, (p[2] - FAR.hair) / (FAR.full - FAR.hair))),
+    half = (p: Point) => px * (0.4 + 2.2 * grown(p));
+  return [
+    { css: DAMP, bank: true, reach: (p) => half(p) + px * (0.8 + 2.6 * grown(p)) },
+    { css: DAMP, bank: true, reach: (p) => half(p) + px * (0.6 + 1.6 * grown(p)) },
+    { css: SAND, bank: true, reach: (p) => half(p) + px * (0.3 + 0.6 * grown(p)) },
+    { css: WATER, bank: false, reach: half },
+  ];
+}
+// Fills one layer of all the courses, those of one ice in one path. A course's spring is a small pool.
+function fillLayer(w: World, ctx: Ctx, courses: Course[], { css, bank, reach }: Layer) {
+  for (let ice = 0; ice < 3; ice++) {
+    let any = false;
+    if (!css[ice]) continue;
+    ctx.beginPath();
+    for (const c of courses) {
+      if (c.ice !== ice) continue;
+      const pts = bank ? c.pts.filter((p) => p[3] === 1) : c.pts;
+      if (pts.length > 1) {
+        outline(ctx, pts, reach);
+        any = true;
+      }
+      if (!c.spring) continue;
+      const [x, y] = c.pts[0],
+        r = reach([x, y, 2 * (3.5 + 2.5 * dot(w, x, y, 30)), 1, 1]);
+      if (r > 0) {
+        pool(w, ctx, x, y, r);
+        any = true;
+      }
+    }
+    if (!any) continue;
+    ctx.fillStyle = css[ice];
+    ctx.fill();
+  }
+}
+// Out toward the sea open water takes the shallows' colour, over a course's last `n` points.
+function fadeOut(ctx: Ctx, courses: Course[], reach: Reach, n: number) {
+  const shallow = SEA[0].join();
+  for (const { pts, sea, ice } of courses) {
+    if (!sea || ice) continue;
+    const from = Math.max(0, pts.length - n),
+      a = pts[from],
+      b = pts.findLast((p) => p[3] === 1) ?? pts[pts.length - 1],
+      g = ctx.createLinearGradient(a[0], a[1], b[0], b[1]);
+    g.addColorStop(0, `rgba(${shallow},0)`);
+    g.addColorStop(1, `rgb(${shallow})`);
+    ctx.beginPath();
+    outline(ctx, pts.slice(from), reach);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+}
+const iceOf = (look: TileLooks, i: number) => (look ? M_draw_season.lakeOf(look[i]) : 0);
+const toSea = (w: World, i: number) => !!w.water[w.riverTo[i]] && !!w.ocean[w.riverTo[i]];
+// The overview's courses: each stream and river whole, from its head to the water or to the course it joins, the longest first, smoothed
+// over its tiles' turns, and cut where its ice changes.
+function coursesFar(w: World, look: TileLooks): Course[] {
+  const drawn = (i: number) => w.river[i] >= KIND.brook && !w.water[i],
+    seen = new Uint8Array(w.N),
+    heads: Vec2[] = []; // [tile, tiles to the water]
+  for (let i = 0; i < w.N; i++) {
+    if (!drawn(i) || inflows(w, i).some(drawn)) continue;
+    let n = 0;
+    for (let j = i; !w.water[j]; j = w.riverTo[j]) n++;
+    heads.push([i, n]);
+  }
+  heads.sort((a, b) => b[1] - a[1]);
+  return heads.flatMap(([head]) => course(w, head, seen, look));
+}
+function course(w: World, head: number, seen: Uint8Array, look: TileLooks): Course[] {
+  const up = mainInflow(w, head);
+  let pts: Point[] = up >= 0 && w.water[up] ? [[...joint(w, up, head), width(w, head), 1, 0]] : [],
+    i = head,
+    last = head; // the course's last tile on land
+  const ices = pts.map(() => iceOf(look, head));
+  for (; !w.water[i]; i = w.riverTo[i]) {
+    pts.push([...bend(w, i), seen[i] ? pts[pts.length - 1][2] : width(w, i), 1, 1]);
+    ices.push(iceOf(look, i));
+    last = i;
+    if (seen[i]) break; // it joins a longer course here
+    seen[i] = 1;
+  }
+  if (w.water[i]) {
+    const [x, y] = joint(w, last, i),
+      wd = pts[pts.length - 1][2];
+    pts.push([x, y, wd, 1, 0], [(x + w.hx[i]) / 2, (y + w.hy[i]) / 2, wd, 0, 0]);
+    ices.push(iceOf(look, last), iceOf(look, last));
+  }
+  const mix = (a: Point, b: Point, t: number) => a.map((v, m) => v + (b[m] - v) * t) as Point,
+    ends = (k: number) => k === 0 || k >= pts.length - (w.water[i] ? 2 : 1); // these stay: the mouth lies in its hex side
+  for (let r = 0; r < 2; r++) pts = pts.map((p, k) => (ends(k) ? p : mix(p, mix(pts[k - 1], pts[k + 1], 0.5), 0.5)));
+  const res: Course[] = [];
+  for (let a = 0; a < pts.length - 1;) {
+    let b = a + 1;
+    while (b < pts.length - 1 && ices[b] === ices[a]) b++;
+    res.push({
+      pts: rounded(pts.slice(a, b + 1), mix),
+      sea: b === pts.length - 1 && toSea(w, last),
+      spring: false,
+      ice: ices[a],
+    });
+    a = b;
+  }
+  return res;
+}
+// The line with its corners cut twice (Chaikin), its ends where they were.
+function rounded(pts: Point[], mix: (a: Point, b: Point, t: number) => Point) {
+  for (let r = 0; r < 2; r++) {
+    const cut = [pts[0]];
+    for (let k = 1; k < pts.length; k++) cut.push(mix(pts[k - 1], pts[k], 0.25), mix(pts[k - 1], pts[k], 0.75));
+    cut.push(pts[pts.length - 1]);
+    pts = cut;
+  }
+  return pts;
+}
+// The lines of the river tiles in or near a chunk (x0, y0 to x1, y1).
+function linesNear(w: World, x0: number, y0: number, size: number, full: boolean) {
+  const { R, HW, AP, COLS, ROWS } = w,
+    M = 2 * R,
+    all: Line[] = [];
+  const r0 = Math.max(0, Math.floor((y0 - M - R) / (1.5 * R))),
+    r1 = Math.min(ROWS - 1, Math.ceil((y0 + size + M - R) / (1.5 * R)));
+  const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
+    c1 = Math.min(COLS - 1, Math.ceil((x0 + size + M - AP) / HW));
+  for (let row = r0; row <= r1; row++)
+    for (let col = c0; col <= c1; col++) all.push(...shown(w, row * COLS + col, full));
+  return all;
+}
 // Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0,
 // the only level that draws brooks.
 // The paint only takes where the chunk already holds land (or the foam along a shore), so a river ends at the painted coastline.
 // look: the tiles' season looks (draw/season tileLooks), or none: a river is iced as a lake is, by its tile's look (VB-083).
 function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: boolean, look: TileLooks = null) {
-  const { R, HW, AP, COLS, ROWS } = w,
-    sc = lv.scale,
+  const sc = lv.scale,
     x0 = cx * lv.size,
     y0 = cy * lv.size,
-    x1 = x0 + lv.size,
-    y1 = y0 + lv.size,
-    M = 2 * R;
-  const r0 = Math.max(0, Math.floor((y0 - M - R) / (1.5 * R))),
-    r1 = Math.min(ROWS - 1, Math.ceil((y1 + M - R) / (1.5 * R)));
-  const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
-    c1 = Math.min(COLS - 1, Math.ceil((x1 + M - AP) / HW));
-  const all: Line[] = [],
-    ice: number[] = []; // the ice of each line, by its tile's look
-  for (let row = r0; row <= r1; row++)
-    for (let col = c0; col <= c1; col++) {
-      const ls = shown(w, row * COLS + col, full),
-        k = look ? M_draw_season.lakeOf(look[row * COLS + col]) : 0;
-      for (const pts of ls) {
-        all.push(pts);
-        ice.push(k);
-      }
-    }
-  if (!all.length) return;
-  const minH = (full ? 0.35 : 0.45) / sc; // a half-width of at least this many texels, so brooks still show on the overview
-  const dry = all.map((pts) => pts.filter((p) => p[3] === 1));
-  // [colour, half-width at a point, land only]: a stream as a mural draws one, flat inside a dark contour, a pale line down its middle
-  const lw = Math.max(0.9, 0.6 / sc);
-  const layers: [string, (p: Point) => number, boolean][] = [
-    ['rgb(44,32,28)', (p) => Math.max(minH, p[2] / 2 + 0.5 * noise(w, p[0] / 5, p[1] / 5, 9)) + lw, true],
-    ['rgb(126,164,164)', (p) => Math.max(minH, p[2] / 2 + 0.5 * noise(w, p[0] / 5, p[1] / 5, 9)), false],
-    ['rgb(226,232,218)', (p) => (p[2] > 5 ? 0.45 : 0) * p[3], false],
-  ];
+    far = sc < 1 / 3, // the overview
+    all = far ? [] : linesNear(w, x0, y0, lv.size, full),
+    courses = far
+      ? coursesFar(w, look)
+      : all.map((pts) => ({ pts, sea: toSea(w, pts.tile), spring: pts.spring, ice: iceOf(look, pts.tile) }));
+  if (!courses.length) return;
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   ctx.globalCompositeOperation = 'source-atop';
-  // open water in its colours; ice in the ice's (draw/season ICE_CSS), with no pale line down the middle
-  const iceCss = M_draw_season.ICE_CSS;
-  for (let li = 0; li < layers.length; li++) {
-    const [colour, h, landOnly] = layers[li];
-    for (let k = 0; k < 3; k++) {
-      if (k && li === 2) continue;
-      let any = false;
-      ctx.beginPath();
-      all.forEach((pts, n) => {
-        if (ice[n] !== k) return;
-        const p = landOnly ? dry[n] : pts;
-        if (p.length > 1) {
-          outline(ctx, p, h);
-          any = true;
-        }
-        if (pts.spring) {
-          // a small pool where the river rises
-          const sp: Point = [pts[0][0], pts[0][1], 2 * (3.5 + 2.5 * dot(w, pts[0][0], pts[0][1], 30)), 1];
-          if (h(sp) > 0) {
-            pool(w, ctx, sp[0], sp[1], h(sp));
-            any = true;
-          }
-        }
-      });
-      if (!any) continue;
-      ctx.fillStyle = k && li === 1 ? iceCss[k] : colour;
-      ctx.fill();
-    }
-  }
-  if (sc >= 1 / 3) {
+  const layers = far ? layersFar(1 / sc) : layersNear(w, sc);
+  for (const layer of layers) fillLayer(w, ctx, courses, layer);
+  for (const { css, reach } of layers) if (css === WATER) fadeOut(ctx, courses, reach, far ? 12 : 11);
+  if (!far) {
     crossings(w, ctx, all);
     details(w, ctx, all, full);
+    whiteWater(w, ctx, courses, all, full);
   }
   ctx.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -411,4 +640,4 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { width, lines, drawChunk, thin };
+export { width, lines, dropOf, whiteOf, drawChunk, thin };

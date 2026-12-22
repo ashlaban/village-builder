@@ -63,8 +63,12 @@ module.exports = function check(st, bad, $) {
     const m = v.mill;
     if (m === undefined) continue;
     const M = globalThis.VB['sim/mill'].MILL;
-    for (const g of ['stone', 'timber', 'iron'])
-      if (!(m && m.held && (m.held[g] || 0) >= 0 && (m.held[g] || 0) <= M[g] + 1e-6))
+    for (const [g, cap] of [
+      ['stone', M.stone],
+      ['timber', M.timber],
+      ['metal/iron', M.iron],
+    ])
+      if (!(m && m.held && (m.held[g] || 0) >= 0 && (m.held[g] || 0) <= cap + 1e-6))
         bad.push(`mill: village ${v.id} holds ${JSON.stringify(m && m.held)} for its mill`);
   }
   for (const v of st.villages)

@@ -6,7 +6,7 @@ function drawTeams(show) {
   teamOut.clear();
   const c = Sim.cal(st.t);
   for (const a of st.agents) {
-    if (!show || a.inside || !a.job || !(a.leg && a.leg.kind === 'work')) continue;
+    if (a.inside || !a.job || !(a.leg && a.leg.kind === 'work')) continue;
     const hh = st.households[st.pawns[a.id].household],
       milking = a.job.kind === 'milk';
     const oxen = milking
@@ -17,8 +17,9 @@ function drawTeams(show) {
         ? Sim.team(st, hh)
         : null;
     if (!oxen || !oxen.length) continue;
-    used.add(a.id);
     for (const h of oxen) teamOut.add(h.id);
+    if (!show) continue;
+    used.add(a.id);
     const ax = drawX[a.id],
       ay = drawY[a.id]; // where its driver is drawn (VB-244)
     let e = teamDraw.get(a.id);
@@ -80,8 +81,9 @@ function drawLed(show) {
   const used = new Set();
   ledOut.clear();
   for (const a of st.agents) {
-    if (!show || a.inside || !rigs[a.id].root.visible) continue;
-    const kinds = ledKinds(a);
+    if (a.inside) continue;
+    const kinds = ledKinds(a); // asked first: what is led is not drawn in its herd, its leader in view or not
+    if (!show || !rigs[a.id].root.visible) continue;
     kinds.forEach((kind, k) => {
       const key = a.id + ':' + k;
       used.add(key);
@@ -160,7 +162,8 @@ function cartSprite(n) {
   }
   return cartDraw[n];
 }
-function drawCarts(show) {
+// `near`: zoomed in enough to see the pawns; farther out a cart on the road is hidden with its pawn, one at home still stands there.
+function drawCarts(show, near) {
   let n = 0;
   for (const h of houseInfo) {
     const hh = st.households[h.f.household];
@@ -170,7 +173,7 @@ function drawCarts(show) {
     let home = 0;
     for (const c of hh.carts) {
       const a = c.by === null ? null : st.agents[c.by],
-        away = a && !a.inside && Carts.out(st, c) && rigs[a.id].root.visible,
+        away = a && !a.inside && Carts.out(st, c) && rigs[a.id].out,
         e = cartSprite(n++),
         worn = c.cond < Carts.CART.mendAt ? 1 : 0;
       for (const o of e.oxen) o.visible = false;
@@ -193,6 +196,11 @@ function drawCarts(show) {
         e.sp.scale.set(CART_S);
         e.sp.position.set(hx + YARD.cart[0] - (k % 3) * 12, hy + YARD.cart[1] + ((k / 3) | 0) * 5);
         e.sp.zIndex = e.sp.y;
+        continue;
+      }
+      if (!near) {
+        e.sp.visible = false;
+        if (c.kind === 'ox') for (const q of Sim.team(st, hh).slice(0, 2)) teamOut.add(q.id);
         continue;
       }
       const dir = drawFacing[a.id],
@@ -367,15 +375,16 @@ function updateSettlement(dt) {
   if (!simulationAway()) advanceSimulation(dt);
   updateClock();
   // a staked site whose work has just begun: its ground is drawn cleared (page/settlement), read once a game hour
-  const hour = Math.floor(st.t);
-  if (hour !== begunHour) {
+  const hour = Math.floor(st.t),
+    hourly = hour !== begunHour;
+  if (hourly) {
     begunHour = hour;
     const key = Sim.stakedBegun(st).join();
     if (key !== begunKey) ((begunKey = key), (st.visualDirty = true));
   }
   if (st.visualDirty || st.rigDirty.size || st.farmDirty.size || st.villageDirty.size) redrawSettlement(w);
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
-  if (st.pathDirty.size) refreshPaths();
+  if (hourly || st.pathDirty.size) refreshPaths();
   refreshOverlays();
   for (const o of fieldSprites) {
     const s = fieldLook(o.fd);
@@ -404,12 +413,17 @@ function updateSettlement(dt) {
   }
   const c = Sim.cal(st.t),
     show = cam.z > 0.28,
+    showPawns = cam.z >= PAWN_Z,
     winter = c.season === 3;
   placePawns();
+  const [vx0, vy0, vx1, vy1] = viewRect(60);
   for (const a of st.agents) {
     const R = rigs[a.id];
     const pp = st.pawns[a.id];
-    R.root.visible = show && !a.inside && pp.died === null;
+    // out: on the map to be seen; one outside the view, or too small to read, is neither posed nor drawn, and what follows it (its cart) asks `out`
+    R.out = show && !a.inside && pp.died === null;
+    R.root.visible =
+      R.out && showPawns && drawX[a.id] > vx0 && drawX[a.id] < vx1 && drawY[a.id] > vy0 && drawY[a.id] < vy1;
     if (!R.root.visible) continue;
     ageRig(R, pp); // hair greys and a beard comes with the years (VB-1029)
     const k = sizeAt(pp.age);
@@ -435,17 +449,21 @@ function updateSettlement(dt) {
     // a pawn with a cart pushes or draws it: the load is on the cart, and both hands are on the shafts (VB-410)
     const cart = Carts.cartOf(st, st.households[pp.household], a.id);
     pose(R, cart ? { ...a, carry: null } : a, time, winter, drawStride[a.id]);
-    if (cart) R.armF.rotation = R.armB.rotation = -0.9;
+    if (cart) {
+      R.armF.rotation = R.armB.rotation = -0.9;
+      R.tool.visible = false; // an old pawn leans on the cart, not on its stick
+    }
     // a dealer with its load for the fair (sim/fair's pawn.load) carries it on the road in a basket on its back, while it carries
     // nothing else; on the green it is set out (page/gathering, VB-303)
     else if (pp.load && a.path && !a.carry && !R.back.visible) {
       R.back.texture = atlas.basket;
       R.back.visible = true;
+      R.cloak.visible = false;
     }
   }
-  drawTeams(show);
-  drawCarts(show);
-  drawLed(show);
+  drawTeams(showPawns);
+  drawCarts(show, showPawns);
+  drawLed(showPawns);
   drawHerds(c, show);
   drawMoveLoads(); // the loads of a farm's move lying at its landing (page/settlement)
   drawDeer(c, show); // roe deer at the forest edges in the twilight (VB-139, page/deer)

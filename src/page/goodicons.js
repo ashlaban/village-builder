@@ -20,6 +20,7 @@ const GOOD_PATHS = {
   flour: ACT_PATHS.sack,
   meals: ACT_PATHS.pot,
   cookpot: ACT_PATHS.pot, // the cooking pot (VB-2216): the hearth's pot, as the cook's
+  crockery: '<path d="M3 12h12c0 4-2.5 7-6 7s-6-3-6-7zM6.5 19.5h5M17 21V6M15 3v3.5a2 2 0 0 0 4 0V3"/>', // a bowl and a jar's ladle (VB-2226)
   sheaves: '<path d="M8 21l2-9M16 21l-2-9M12 21v-9M7 12h10M10 12L7 4M12 12V3M14 12l3-8M9 12L4 7M15 12l5-5"/>',
   hay: ACT_PATHS.hay,
   wood: '<circle cx="7" cy="16" r="3.5"/><circle cx="17" cy="16" r="3.5"/><circle cx="12" cy="8.5" r="3.5"/><path d="M7 16h.01M17 16h.01M12 8.5h.01"/>',
@@ -103,7 +104,9 @@ const GOOD_PATHS = {
   millstones:
     '<ellipse cx="12" cy="7" rx="9" ry="3"/><ellipse cx="12" cy="7" rx="2" ry=".8"/>' +
     '<path d="M3 7v3.5c0 1.7 4 3 9 3s9-1.3 9-3V7M3 14.5V18c0 1.7 4 3 9 3s9-1.3 9-3v-3.5"/>',
-  iron: '<path d="M3 19.5l2.5-4.5h13l2.5 4.5zM6.5 14.5L9 10h6l2.5 4.5"/>',
+  metal: '<path d="M3 19.5l2.5-4.5h13l2.5 4.5zM6.5 14.5L9 10h6l2.5 4.5"/>',
+  // a copper kettle (VB-739): a round belly on a flat foot, its bail over the top
+  kettle: '<path d="M5 11h14c0 5-3 9-7 9s-7-4-7-9zM8 20.5h8M5 11c0-4 3-7 7-7s7 3 7 7"/>',
   'ore/bog':
     '<path d="M5.5 14.5l2.3-4.6 4.2-1.6 4.2 1.6 2.3 4.6zM9 10.5l2 3.5M14 10l1 4M3 17.5c3-1.5 6-1.5 9 0s6 1.5 9 0M3 21c3-1.5 6-1.5 9 0s6 1.5 9 0"/>',
   poles: '<path d="M5 3l2 18.5M9.5 3l.8 18.5M14.5 3l-.8 18.5M19 3l-2 18.5M4.5 8h15M5 15.5h14"/>',
@@ -181,6 +184,8 @@ const GOOD_STEN = {
   flour: ACT_STEN.sack,
   meals: ACT_STEN.pot,
   cookpot: ACT_STEN.pot,
+  crockery:
+    '<path d="M3 12h12c0 4-2.5 7-6 7s-6-3-6-7z"/><path class="l" d="M6.5 20h5M17 21V6M15 3v3.5a2 2 0 0 0 4 0V3"/>',
   sheaves:
     '<path d="M12 12.5C8 10 6.5 6.5 6.5 3 9.5 4 11.5 6 12 9c.5-3 2.5-5 5.5-6 0 3.5-1.5 7-5.5 9.5z"/>' +
     '<path d="M10.5 12.5h3l4.5 9H6z"/><path class="c" d="M9 15.5h6"/>',
@@ -277,7 +282,8 @@ const GOOD_STEN = {
   millstones:
     '<path d="M3 7c0-1.7 4-3 9-3s9 1.3 9 3v3.5c0 1.7-4 3-9 3s-9-1.3-9-3z"/>' +
     '<path d="M3 14.5c1.5 1.3 5 2 9 2s7.5-.7 9-2V18c0 1.7-4 3-9 3s-9-1.3-9-3z"/><ellipse class="c" cx="12" cy="7" rx="2" ry=".8"/>',
-  iron: '<path d="M2.5 20l2.7-4.8h13.6l2.7 4.8z"/><path d="M6 14.4l2.7-4.9h6.6l2.7 4.9z"/>',
+  metal: '<path d="M2.5 20l2.7-4.8h13.6l2.7 4.8z"/><path d="M6 14.4l2.7-4.9h6.6l2.7 4.9z"/>',
+  kettle: '<path d="M5 11h14c0 5-3 9-7 9s-7-4-7-9z"/><path class="l" d="M8 20.5h8M5 11c0-4 3-7 7-7s7 3 7 7"/>',
   'ore/bog':
     '<path d="M5.5 14.5l2.3-4.6 4.2-1.6 4.2 1.6 2.3 4.6z"/><path class="c" d="M9 10.5l2 3.5M14 10l1 4"/><path class="l" d="' +
     'M3 17.5c3-1.5 6-1.5 9 0s6 1.5 9 0M3 21c3-1.5 6-1.5 9 0s6 1.5 9 0"/>',
