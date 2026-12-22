@@ -102,7 +102,8 @@ const stale = (st: State, a: AskOpen) => !live(st, a.household) || lapsesAt(a) <
 // The game hour an ask lapses at, unmet
 const lapsesAt = (a: AskOpen) => a.made + YEAR;
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
-// lacks and cannot make, one ask a good, up to ASKS.cap. A few reads a made good.
+// lacks and cannot make, one ask a good, up to ASKS.cap, each for at most a back load (carried: 22 Dec 2026, a smith's copper for all its
+// kettles, 13 to 21 bars, was more than one maker could carry, so none took it); the rest is asked once it is met. A few reads a made good.
 function review(st: State, hh: Household) {
   // first its open asks, closed or counted, so that the cap counts all it holds whatever the goods' order
   let mine = 0;
@@ -118,7 +119,7 @@ function review(st: State, hh: Household) {
         if (lack <= TOLERANCE) close(st, good, i, 'met');
         else if (a.made + YEAR <= st.t) close(st, good, i, 'lapsed');
         else {
-          a.n = lack; // what it lacks now: a second pot broken since is ordered with the first
+          a.n = lotOf(good, lack); // what it lacks now, up to a back load: a second pot broken since is ordered with the first
           if (a.sought !== seasonNo(st) && !serves(st, a.maker, good) && !brings(st, a.maker, hh.id))
             order(st, hh, good, a);
           asked.add(good);
@@ -134,7 +135,14 @@ function review(st: State, hh: Household) {
     const lack = need - heldOf(st, hh, good);
     const makes = canMake(st, hh, good);
     if (lack <= TOLERANCE || (makes && !buys(st, hh, good))) continue;
-    const a: AskOpen = { household: hh.id, n: lack, made: st.t, basis: basisOf(st, hh), maker: null, sought: -1 };
+    const a: AskOpen = {
+      household: hh.id,
+      n: lotOf(good, lack),
+      made: st.t,
+      basis: basisOf(st, hh),
+      maker: null,
+      sought: -1,
+    };
     order(st, hh, good, a);
     if (makes && a.maker === null) continue; // none with room for it now: it makes its own next season
     listOf(st, good).push(a);
@@ -225,6 +233,8 @@ function carried(good: string) {
 const brings = (st: State, id: number | null, to: number) =>
   (st.sales !== undefined && st.sales.some((x) => x.household === id && x.stops.some((s) => s.household === to))) ||
   st.away.some((j) => !!j.sell && j.sell.seller === id && j.sell.stops.some((s) => s.household === to));
+// What an ask is for of a lack: at most a back load (carried), where the good has a weight
+const lotOf = (good: string, lack: number) => (carried(good) > 0 ? Math.min(lack, carried(good)) : lack);
 // The season now, counted from the start (an ask with no maker looks again once a season)
 const seasonNo = (st: State) => Math.floor(st.t / (YEAR / 4));
 // Whether household id can still serve an order of a good

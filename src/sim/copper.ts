@@ -45,13 +45,25 @@ const COPPER = {
   seasons: [2, 3],
   urgency: 0.5,
 };
-// @tunable KETTLE (VB-739; Proposed but `copper`, Kim's one bar, 21 Dec 2026): copper, the bars a kettle takes; hours, the smith's work
-//   beating one at the smithy (half VB-739's 16 hours for two bars, now that it takes one); life, game hours from new to worn through, of
-//   a sound one (Kim, 22 Dec: about 30 years; one game year a real year), times its grade's (sim/workmanship WORKMANSHIP.life);
-//   barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives a barrel for
-//   BREW.hours); orders, the households within a smithy's reach (sim/ironwork SMITHY.reach) that want a kettle and have none, that
-//   move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper).
-const KETTLE = { copper: 1, hours: 8, life: 30 * YEAR, barrels: 2, brewHours: 6, orders: 3 };
+// @tunable KETTLE (VB-739; `copper`, `hours` and `standing` Kim's, 22 Dec 2026: the kettle precious, dearer to make and a sign of a
+//   well-off house): copper, the bars a kettle takes; hours, the smith's work beating one at the smithy (twice the one bar's 8); life, game
+//   hours from new to worn through, of a sound one (Kim, 22 Dec: about 30 years; one game year a real year), times its grade's (sim/workmanship
+//   WORKMANSHIP.life); barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives
+//   a barrel for BREW.hours); orders, the households within a smithy's reach (sim/ironwork SMITHY.reach) that want a kettle and have none,
+//   that move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper); standing, the holder's
+//   and the spouse's standing from a kettle in use (sim/society standingParts; as clay on the table, sim/crockery CROCKERY.standing);
+//   pride, the rations the head of the best-off house in its village reckons that standing worth (Kim, 22 Dec 2026: standing has a price;
+//   the number Proposed), less for a house as fewer of its neighbours hold less grain.
+const KETTLE = {
+  copper: 3,
+  hours: 16,
+  life: 30 * YEAR,
+  barrels: 2,
+  brewHours: 6,
+  orders: 3,
+  standing: 0.05,
+  pride: 120,
+};
 const BAR = 'metal/copper';
 const GOOD = 'kettle';
 // The household fields this module owns (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -142,17 +154,39 @@ function brewed(st: State, hh: Household, n: number) {
   else if (T[0] === y) T[1] += n;
   else hh.brews = [y, n, T[0] === y - 1 ? T[1] : 0];
 }
+// What the standing of a kettle in use is worth to household hh's head, in rations (Kim, 22 Dec 2026: standing has a price): KETTLE.pride
+// times the share of the other households of its village that hold less grain than it, so a well-off house reckons it near the whole and
+// a poor one near none (a sign of wealth is worth what it shows against the neighbours).
+function prideOf(st: State, hh: Household) {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+    v = f ? st.villages[f.village] : null;
+  if (!v) return 0;
+  const mine = Stores.grainOf(hh);
+  let n = 0,
+    less = 0;
+  for (const fid of v.farmsteads) {
+    const g = st.farmsteads[fid],
+      o = g && g.household !== null ? st.households[g.household] : null;
+    if (!o || o === hh || o.dissolved) continue;
+    n++;
+    if (Stores.grainOf(o) < mine) less++;
+  }
+  return n > 0 ? (KETTLE.pride * less) / n : 0;
+}
 // What a kettle is worth to household hh, in rations, by its head's reckoning (design 08: by what it saves, over its life): the barrels
 // it brews a year (last year's, or this year's so far where that is more) each brewed in KETTLE.brewHours / KETTLE.barrels hours instead
-// of BREW.hours, at the food an hour of land work brings (sim/crops landRate), over the kettle's life. A household with no year of
-// brewing to reckon by goes by custom: the kettle's customary worth.
+// of BREW.hours, at the food an hour of land work brings (sim/crops landRate), over the kettle's life; and its standing (prideOf). A
+// household with no year of brewing to reckon by goes by custom: the kettle's customary worth.
 function kettleWorth(st: State, hh: Household) {
   const B = hh.brews ? Math.max(hh.brews[1], hh.brews[2]) : 0;
   if (!(B > 0)) return Norms.norm('worth', GOOD);
-  return B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() * (KETTLE.life / YEAR);
+  return B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() * (KETTLE.life / YEAR) + prideOf(st, hh);
 }
 // Whether a kettle pays household hh: worth more to it than custom's worth of one, the opening ask at a door and at the fair.
 const kettlePays = (st: State, hh: Household) => kettleWorth(st, hh) > Norms.norm('worth', GOOD);
+// The standing a holder and the spouse have of a kettle in use (sim/society standingParts), read with no change
+const standing = (st: State, hh: Household) =>
+  hh.kettle && hh.kettle.end > st.t && Stores.holdsGrade(hh, GOOD, hh.kettle.grade) ? KETTLE.standing : 0;
 // ---- who beats a kettle ----
 // The farm whose smithy household hh's own smith works at: its own farm's, or null.
 const ownForge = (st: State, hh: Household) => {
@@ -207,7 +241,7 @@ Rules.contribute({
   source: 'sim/copper',
   key: GOOD,
   label: 'A copper kettle, for brewing',
-  tunables: ['KETTLE.life', 'KETTLE.barrels', 'KETTLE.brewHours'],
+  tunables: ['KETTLE.life', 'KETTLE.barrels', 'KETTLE.brewHours', 'KETTLE.pride'],
   value: Targets.lackWorth(GOOD, kettlesOf, kettleWorth),
 });
 Rules.contribute({
@@ -288,6 +322,21 @@ VB.reviewStage({
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'furnace/copper' }, source: 'pawn' });
   },
 });
+// Whether household hh gathers stone for a copper furnace (sim/building wantsStone, as for a bloomery, BLOOM.gather): on a farm of its own
+// with none standing or under way, holding a bar's ore and wanting copper, with less stone free than the furnace takes (22 Dec 2026: on
+// seed 7 the one house that held the ore had used its stone, and none gathered more)
+function wantsStone(st: State, hh: Household) {
+  if (hh.dissolved || hh.farmstead === null || Stores.heldOf(hh, 'ore/copper') < oreLoads() || !copperWanted(st, hh))
+    return false;
+  const f = st.farmsteads[hh.farmstead];
+  if (
+    f.household !== hh.id ||
+    Records.standing(st, f, 'furnace/copper') ||
+    Projects.underWay(st, hh.id, 'furnace/copper')
+  )
+    return false;
+  return Stores.freeOf(st, hh, 'stone') < COPPER.stone;
+}
 // A smelting finished: the ore and the wood taken and a bar put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
@@ -427,7 +476,10 @@ export {
   brewing,
   brewed,
   kettleWorth,
+  prideOf,
+  wantsStone,
   kettlePays,
+  standing,
   ownForge,
   unserved,
   beaten,

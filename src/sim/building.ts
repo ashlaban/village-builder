@@ -49,6 +49,7 @@ import * as Targets from './targets.ts';
 import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
 import * as Potter from './potter.ts';
+import * as Copper from './copper.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import * as Memorial from './memorial.ts';
 import { keptDone } from './progress.ts';
@@ -106,6 +107,7 @@ const wantsStone = (st: State, hh: Household) =>
   M_sim_ironwork.bloomStone(st, hh) ||
   M_sim_ironwork.smithyStone(st, hh) ||
   Potter.wantsStone(st, hh) ||
+  Copper.wantsStone(st, hh) ||
   Memorial.wantsLoad(st, hh);
 // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's, else a memorial
 // stone's (sim/memorial carvable); null for none.

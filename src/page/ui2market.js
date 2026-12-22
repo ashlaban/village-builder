@@ -5,7 +5,8 @@
 // village's), good (the row unfolded)}: the tabs of its bar are what the farms want, what they have to spare, the farms and what they
 // can pay (sim/market). While it is open the catchment is outlined on the map: the land round its farms, and the ways to the green.
 const MARKET_SOON = 4; // days before a gathering when its mark turns dark
-const MARKET_ROWS = 6; // the goods a list shows before the rest are asked for
+const MARKET_ROWS = 6, // the goods a list shows at a time, fewer where the screen has no room for them (marketShorter)
+  MARKET_FEW = 3;
 const marketMarkId = (host) => `mkt${host}`;
 const marketDays = (W) => Math.max(0, Math.ceil((W.start - st.t) / Sim.DAY));
 const marketsAll = () => VB['sim/gathering'].gatherings(st).map((g) => ({ ...g, ...Sim.marketWhen(st, g.host) }));
@@ -26,16 +27,30 @@ function marketPins() {
     });
 }
 // ---- its lists ----
-// The rows of a list, the first few, and a row that shows the rest in their place
+// The rows of a list, a few at a time, and a row that shows the next in their place, after the last the first again
 function marketRows(rows) {
-  const more = ui.panel && ui.panel.more;
-  if (rows.length <= MARKET_ROWS + 1) return rows.join('');
-  const show = more ? rows.slice(MARKET_ROWS) : rows.slice(0, MARKET_ROWS);
+  const n = (ui.panel && ui.panel.rows) || MARKET_ROWS;
+  if (rows.length <= (n === MARKET_ROWS ? n + 1 : n)) return rows.join('');
+  const pages = Math.ceil(rows.length / n),
+    at = ((ui.panel && ui.panel.more) || 0) % pages,
+    left = rows.length - (at + 1) * n;
   return (
-    show.join('') +
-    `<li class="u2-mktrow more"><button type="button" data-hud="mktmore">` +
-    `${more ? 'The first again' : `${rows.length - MARKET_ROWS} more`}</button></li>`
+    rows.slice(at * n, (at + 1) * n).join('') +
+    `<li class="u2-mktrow more"><button type="button" data-hud="mktmore" data-first="${at * n}">${left > 0 ? `${left} more` : 'The first again'}</button></li>`
   );
+}
+// The market panel stands `over` pixels, as laid, taller than its room (page/ui2sell sellFit): its lists show fewer rows, the first of
+// those now shown still among them. True when they do.
+function marketShorter(over) {
+  const P = ui.panel,
+    rows = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.u2-anch.market .u2-mktrow:not(.more)')),
+    next = /** @type {HTMLElement | null} */ (document.querySelector('.u2-anch.market .u2-mktrow.more button'));
+  if (over < 1 || !P || P.kind !== 'market' || P.good || rows.length <= MARKET_FEW) return false;
+  P.rows = Math.max(MARKET_FEW, rows.length - Math.ceil(over / rows[0].offsetHeight));
+  P.more = Math.floor((next ? +next.dataset.first : 0) / P.rows);
+  ui.sell.fit = performance.now();
+  redraw('marks');
+  return true;
 }
 const MARKET_WHO = [
   ['you', 'you'],
@@ -183,10 +198,14 @@ function anchorMarket(host) {
 }
 Object.assign(UI_CLICKS, {
   mktmore: () => {
-    if (ui.panel) ui.panel.more = !ui.panel.more;
+    if (!ui.panel) return;
+    ui.panel.more = (ui.panel.more || 0) + 1;
+    ui.sell.fit = performance.now();
   },
   mktgood: (d) => {
-    if (ui.panel) ui.panel.good = ui.panel.good === d.good ? null : d.good;
+    if (!ui.panel) return;
+    ui.panel.good = ui.panel.good === d.good ? null : d.good;
+    ui.sell.fit = performance.now();
   },
 });
 // ---- the catchment on the map while the panel is open ----
