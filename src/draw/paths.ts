@@ -34,14 +34,6 @@ const LOOK = {
   } as Palette,
 };
 const STONE = { shadow: 'rgba(60,46,30,0.45)', top: 'rgb(196,186,168)' };
-// A fixed point near tile i's centre, at most `reach` R from it, its angle and distance hashed from i with the caller's own salt and
-// multiplier (trails here, rivers in draw/rivers), so each kind of line wanders its own way.
-function offsetIn(w: World, i: number, salt: number, mul: number, reach: number): [number, number] {
-  const h = Math.imul(i ^ salt, mul) >>> 0,
-    a = ((h & 1023) / 1024) * 2 * Math.PI,
-    d = (((h >>> 10) & 1023) / 1024) * reach * w.R;
-  return [w.hx[i] + Math.cos(a) * d, w.hy[i] + Math.sin(a) * d];
-}
 // Smooth value noise in [-0.5, 0.5], a point of the map every `length` units, by purpose `salt`: an edge wanders alike in every chunk.
 const lattice = (x: number, y: number, salt: number) => {
   let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(salt, 1274126177);
@@ -87,7 +79,7 @@ function chunkCurves(w: World, lv: Level, cx: number, cy: number, look: TileLook
 }
 // ---- the paint ----
 // A curve sampled for painting: its points with the way's direction there, [x, y, dx, dy], and its half width.
-type Line = { points: number[][]; half: number; stage: number };
+type Line = { points: number[][]; half: number };
 function sampled(c: Curve, step: number, wider: number): Line {
   const n = Math.max(1, Math.ceil(Math.hypot(c[4] - c[0], c[5] - c[1]) / step)),
     points = [];
@@ -104,7 +96,7 @@ function sampled(c: Curve, step: number, wider: number): Line {
       dy / l,
     ]);
   }
-  return { points, half: (c[6] * wider) / 2, stage: c[7] };
+  return { points, half: (c[6] * wider) / 2 };
 }
 // One layer under all the lines: their outlines, each edge wandering by a noise of the place, with round ends. Every outline winds the
 // same way, so one fill paints their union and no overlap shows.
@@ -296,4 +288,4 @@ function thin<T extends { t: string; x: number; y: number }>(
   items.length = n;
   return items;
 }
-export { LOOK, offsetIn, drawChunk, drawOver, thin };
+export { LOOK, drawChunk, drawOver, thin };

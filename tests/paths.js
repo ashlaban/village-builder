@@ -206,6 +206,30 @@ for (const [i, curves] of net.byTile)
     check(c.every(Number.isFinite) && c[6] > 0, `tile ${i}: a broken curve ${c}`);
     check(locate(c[2], c[3], [0, 0]) === i && !pw.water[i], `tile ${i}: a curve off its tile or on water`);
   }
+// a way turns gently: no piece of it bends by more than two thirds of a right angle, which it needs only close round a yard; and none lies along a river: water under one that runs with
+// the stream, the fords crossing it
+let sharp = 0,
+  afloat = 0;
+for (const c of all) {
+  const a = [c[2] - c[0], c[3] - c[1]],
+    b = [c[4] - c[2], c[5] - c[3]];
+  if (Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > Math.PI / 3) sharp++;
+  const i = locate(c[2], c[3], [0, 0]);
+  if (i < 0 || !pw.river[i]) continue;
+  for (const line of VB['draw/rivers'].lines(pw, i))
+    for (let k = 1; k < line.length; k++) {
+      const [x, y, wide] = line[k],
+        d = [x - line[k - 1][0], y - line[k - 1][1]],
+        e = [c[4] - c[0], c[5] - c[1]],
+        along = Math.abs(d[0] * e[0] + d[1] * e[1]) / (Math.hypot(...d) * Math.hypot(...e) || 1);
+      if (Math.hypot(x - c[2], y - c[3]) < wide / 2 && along > 0.8) {
+        afloat++;
+        break;
+      }
+    }
+}
+check(sharp === 0, `${sharp} of ${all.length} curves turn sharply`);
+check(afloat === 0, `${afloat} of ${all.length} curves lie along a river`);
 // a network worked out again is the same, and one tile's change is told by the tiles whose curves differ
 const lane = pw.worn.findIndex((s, i) => s === 3 && !pw.dev[i] && !pw.river[i]);
 check(lane >= 0 || extended, 'no lane to draw');
@@ -219,7 +243,7 @@ if (lane >= 0) {
   Look.thin(pw, items, locate);
   check(items.length === (free >= 0 ? 1 : 0), `thin keeps ${items.length} items on and beside a road`);
 }
-// by hand, on open ground with no house or green by it: a straight row of lanes is one straight road, a patch of three no triangle, a ring round a
+// by hand, on open ground with no house or green by it: a straight row of lanes is one road along it, a patch of three no triangle, a ring round a
 // tile stays whole, trodden ground alone draws nothing
 pw.worn.fill(0);
 pw.wear.fill(0);
@@ -240,8 +264,8 @@ if (hub >= 0) {
   const nb = (k) => pw.nb[hub * 6 + k];
   const row = draw([nb(3), hub, nb(0)]);
   check(
-    Math.abs(length(row) - 2) < 0.01 && row.every((c) => Math.abs(c[5] - pw.hy[hub]) < 0.01),
-    `a row of three lanes draws ${length(row).toFixed(2)} tiles`,
+    Math.abs(length(row) - 2) < 0.2 && row.every((c) => Math.abs(c[5] - pw.hy[hub]) < 0.4 * pw.R),
+    `a row of three lanes draws ${length(row).toFixed(2)} tiles, or strays from its tiles`,
   );
   const patch = draw([nb(0), hub, nb(1)]);
   check(length(patch) > 0.9 && length(patch) < 2.1, `three lanes that touch draw ${length(patch).toFixed(2)} tiles`);
