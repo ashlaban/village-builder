@@ -681,8 +681,8 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
-  // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in the panel itself
-  return { name: title, aside, body: body + (i === f.house ? '' : placeList(i)), facts, acts };
+  // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar
+  return { name: title, aside, body, facts: i === f.house ? facts : [...placeTabs(i, fi < 0), ...facts], acts };
 }
 function landMarks(id, hh, f) {
   if (!needsRead('marks')) return;

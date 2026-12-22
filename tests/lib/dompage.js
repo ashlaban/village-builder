@@ -57,6 +57,7 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
       this.scale = P();
       this.position = P();
       this.anchor = P();
+      this.pivot = P();
       this.tilePosition = { x: 0, y: 0 };
       this.tileScale = P();
       this.alpha = 1;
@@ -71,6 +72,11 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
     }
     addChild(c) {
       this.children.push(c);
+      c.parent = this;
+      return c;
+    }
+    addChildAt(c, k) {
+      this.children.splice(k, 0, c);
       c.parent = this;
       return c;
     }
