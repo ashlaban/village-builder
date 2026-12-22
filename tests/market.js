@@ -59,7 +59,7 @@ assert.strictEqual(JSON.stringify(st), before, 'a read');
 // two pots beyond c's need are to spare; one's own are not listed
 const spare = () => (round().spares.find((x) => x.good === 'cookpot') || { n: 0 }).n;
 assert.strictEqual(spare(), 0, 'none beyond need');
-for (let i = P.potsHeld(st, c); i < 4; i++) Stores.put(st, c, 'cookpot', 1, { kind: 'plot' });
+for (let i = P.potsHeld(st, c); i < 3 + P.COOKPOT.spare; i++) Stores.put(st, c, 'cookpot', 1, { kind: 'plot' }); // its four, and two
 for (let i = 0; i < 5; i++) Stores.put(st, me, 'cookpot', 1, { kind: 'plot' });
 assert.strictEqual(spare(), 2, 'what c holds beyond its need');
 // ---- the map of wants: every household's want of a good, how badly, and who makes it (Kim, 22 Dec 2026: the three levels) ----

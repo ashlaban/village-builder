@@ -43,7 +43,7 @@ to(st, 15);
 Stores.put(st, hh, 'grain', 60, 'harvest', { barley: 60 });
 keep(st, hh, site);
 const grain0 = Stores.grainOf(hh),
-  R = 1 / st.ECON.uncooked;
+  R = 1 / VB['sim/roadpots'].packRate(st, null); // a rough meal on the fire: the household has no spare pot to pack
 // refused: no reason given, no days, a stay while away
 assert.ok(
   typeof issue(st, { actor: id, verb: 'lodge', target: site, args: { days: 3 }, source: 'player' }) === 'string',
@@ -79,7 +79,7 @@ const packed = hh.ledger
   .reduce((n, e) => n - e.n, 0);
 assert.ok(
   grain0 - Stores.grainOf(hh) >= packed - 1e-9 && Math.abs(packed - 3 * R) < 1e-9,
-  'taken from the grain above the seed, uncooked',
+  'taken from the grain above the seed, cooked on the road',
 );
 assert.ok(
   hh.ledger.some((e) => e.kind === 'away' && e.pawn === id),
@@ -237,7 +237,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants once home');
   const s4 = make(),
     h4 = s4.households[0],
     id4 = adultOf(s4, h4),
-    R4 = 1 / s4.ECON.uncooked;
+    R4 = 1 / VB['sim/roadpots'].packRate(s4, null);
   to(s4, WORK[1] + 1);
   Stores.put(s4, h4, 'grain', 60, 'harvest', { barley: 60 });
   const g0 = Stores.grainOf(h4);
@@ -306,7 +306,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants once home');
   const j6 = stayOf(s6, id6);
   assert.ok(j6 && j6.bed === site && !a6.packing, 'home, it packs and its stay opens');
   assert.ok(
-    Math.abs(g0 - Stores.grainOf(h6) - j6.food / s6.ECON.uncooked) < 1e-6 && j6.food > 0,
+    Math.abs(g0 - Stores.grainOf(h6) - j6.food / VB['sim/roadpots'].packRate(s6, j6)) < 1e-6 && j6.food > 0,
     'the pack taken from the barn at home',
   );
   assert.deepStrictEqual(checkState(s6), [], 'invariants, packed at home');

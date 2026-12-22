@@ -18,6 +18,7 @@ import * as Targets from './targets.ts';
 import * as Records from './facilityrecords.ts';
 import { inReach, clayHours, clayKept } from './dig.ts';
 import { landRate } from './crops.ts';
+import * as Road from './roadpots.ts';
 // loss they halve in proportion to the store they cover, and the quarter of them that breaks a year
 // Design: design.md, Goods, production and animals (The mill and the loom, the kiln and the quarry); backlog/VB-185.md (slice 6's plan, 11 Nov).
 // Peasant ware is fired in a pit, so there is no facility; clay is dug (sim/dig). A cooking pot has its potter's grade and
@@ -32,7 +33,8 @@ const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, u
 // @tunable COOKPOT: the cooking pot (VB-2216; design.md, The cooking pot, A pot's grade and worth: Decided, Kim 21 Dec; the numbers
 //   Proposed). life: a clay pot's mean life in use, game hours (a game year); shape: the gamma's shape its life is drawn from (3: breaking
 //   at a fairly regular age, not memoryless); grades: its life by workmanship grade, shoddy to masterwork (wider than the common row:
-//   breakage is a pot's only property); spare: spares the head keeps besides the pot in use; hours, waste: cooking without a pot,
+//   breakage is a pot's only property); spare: spares the head keeps besides the pot in use (3: up to four pots, so that one goes on
+//   the road, Kim 22 Dec 2026); hours, waste: cooking without a pot,
 //   improvised (flatbread on the hearth stone, stones in a wooden trough), takes `hours` times the cook's hours and its meals go `waste`
 //   as far, its variety counting for nothing; without: the share of a year a household with no clay in reach reckons it would have no clay
 //   pot (measured 22 Dec: 0.27 of its days, eight seeds), what a pot that lasts spares it.
@@ -40,7 +42,7 @@ const COOKPOT = Object.freeze({
   life: YEAR,
   shape: 3,
   grades: Object.freeze([0.4, 1, 1.4, 2, 3]),
-  spare: 1,
+  spare: 3,
   hours: 1.5,
   waste: 0.9,
   without: 0.25,
@@ -352,6 +354,25 @@ const KINDS: Record<string, JobKind> = {
   }),
 };
 jobs('sim/pottery', KINDS, { fire: [740, ['farmAfterPlans', 340]] });
+// ---- the pot on the road (Kim, 22 Dec 2026: travellers cook; a spare pot goes along, never the one in use; a clay pot may break) ----
+// A ration of grain cooked on the road feeds a ration in a pot, COOKPOT.waste of one on the fire with none (as a meal improvised at home).
+Road.cooksOnRoad((pot) => (pot ? 1 : COOKPOT.waste));
+// A clay pot packed: the best spare of a household whose pot in use is settled first (a broken one's spare takes its place before any is
+// lent); on the road it breaks with its use, a day's cooking at the chance a day of its grade's mean life in use.
+Road.packsPot({
+  good: 'cookpot',
+  lend: (st, hh) => {
+    if (hh.cookpot !== undefined) potInUse(st, hh);
+    if (spares(hh) < 1) return null;
+    const grade = Stores.bestGrade(hh, 'cookpot');
+    Stores.take(st, hh, 'cookpot', 1, { kind: 'away', grade });
+    return { good: 'cookpot', grade };
+  },
+  back: (st, hh, pot) => {
+    Stores.put(st, hh, 'cookpot', 1, { kind: 'away', grade: pot.grade });
+  },
+  breaks: (st, pot) => rnd(st.rng.breakage) < DAY / (COOKPOT.life * COOKPOT.grades[pot.grade]),
+});
 // The cooking pot as the page reads it (page/ui2cookpot): the played household's pot, its spares and whether it may fire.
 function cookpotView(st: State, hhId: number) {
   const hh = st.households[hhId];

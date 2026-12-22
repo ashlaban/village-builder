@@ -16,6 +16,7 @@ import { fullName, leaves, living, personEvent, unplanned } from './records.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import * as Road from './roadpots.ts';
 import * as Targets from './targets.ts';
 import { agreed, handed, orderHour, ordersOf, readAgain, sooner, type AskOpen } from './asks.ts';
 import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
@@ -211,7 +212,7 @@ function roundWhy(st: State, m: Household, who: number, stops: SalePlan['stops']
   if (!Number.isFinite(T.hours)) return 'no way by land leads there now';
   if (T.load > TRAVEL.load + TOLERANCE) return 'it is more than one can carry';
   const spare = Stores.grainOf(m) - Stores.reserved(st, m, 'grain');
-  if (spare * st.ECON.uncooked + TOLERANCE < T.food) return 'there is no food to spare for the way';
+  if (spare * Road.packRate(st, null) + TOLERANCE < T.food) return 'there is no food to spare for the way';
   return null;
 }
 // Why head `actor` cannot plan the round (the verb `sell`'s check), or null
@@ -457,10 +458,11 @@ on(
   (st: State, { stay: j, need, give }: { stay: Stay; need: number; give: (n: number) => void }) => {
     const S = j.sell;
     if (!S || !(S.grain > TOLERANCE)) return;
-    const n = Math.min(S.grain, need / st.ECON.uncooked);
+    const R = Road.packRate(st, j), // cooked on the road (sim/roadpots)
+      n = Math.min(S.grain, need / R);
     for (const c in S.parts) S.parts[c] -= (S.parts[c] * n) / S.grain;
     S.grain -= n;
-    give(n * st.ECON.uncooked);
+    give(n * R);
   },
 );
 // sell(target: who goes; args.stops: the buyers in turn, each {household, pay: 'grain' | 'debt' | 'gift'}): a head plans a round with its

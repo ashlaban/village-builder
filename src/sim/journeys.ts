@@ -27,6 +27,7 @@ import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import * as Road from './roadpots.ts';
 import { receive } from './exchange.ts';
 import { placeOf, tileAt, travelling, stayOf, stayIn, fetched, endTile } from './pose.ts';
 import {
@@ -81,6 +82,30 @@ declare module '../types.ts' {
 // worked from a bed there rather than from home (a third of the working day); yard, the steps from its house within which a pawn is at
 // home and packs from its barn (VB-1175: the house and the tiles about it, where the barn and the woodpile stand)
 const AWAY = { pack: 12, walk: 4, yard: 1 };
+// ---- cooking on the road (Kim, 22 Dec 2026: travellers cook a rough meal; with a pot in the pack a full one) ----
+// A spare pot of household hh's to stay j's pack, where the pack has none: what the pack holds then feeds as far as the pot cooks it
+function packPot(st: State, j: Stay, hh: Household | undefined) {
+  if (!Road.registered() || j.pot || !hh || hh.dissolved) return;
+  for (const r of Road.ROAD) {
+    const pot = r.lend(st, hh);
+    if (!pot) continue;
+    j.food *= Road.rate(pot) / Road.rate(null);
+    j.pot = pot;
+    return;
+  }
+}
+// Stay j's pot broken on the road: the rest of its pack is cooked on the fire, and feeds that much less
+function potBroken(st: State, j: Stay) {
+  if (!Road.registered() || !j.pot) return;
+  j.food *= Road.rate(null) / Road.rate(j.pot);
+  delete j.pot;
+}
+// Stay j's pot home to household hh's store
+function potHome(st: State, j: Stay, hh: Household) {
+  const r = j.pot && Road.roadPot(j.pot);
+  if (r && j.pot && !hh.dissolved) r.back(st, hh, j.pot);
+  delete j.pot;
+}
 // Acts this module's pawns choose (going home, coming home from a stay, work at it) go through the verbs (AGENTS.md, Every act is a pawn's).
 
 // ---- the stays (design.md, Moving to new land, Sleeping away from home) ----
@@ -138,10 +163,11 @@ function close(st: State, s: Stay) {
   st.away.splice(st.away.indexOf(s), 1);
   delete st.agents[s.pawn].away;
 }
-// Stay j's pack topped up to `want` rations from the grain above the seed of the households `from`, in turn (eaten uncooked: a ration
-// away costs 1 / ECON.uncooked of grain).
+// Stay j's pack topped up to `want` rations from the grain above the seed of the households `from`, in turn (cooked on the road: a
+// ration away costs 1 / packRate of grain), with a spare pot of the first's when it has one.
 function provide(st: State, j: Stay, from: Household[], want: number) {
-  const R = 1 / st.ECON.uncooked;
+  packPot(st, j, from[0]);
+  const R = 1 / Road.packRate(st, j);
   for (const src of from) {
     const n = Math.min(want - j.food, Math.max(0, Stores.grainOf(src) - Stores.reserved(st, src, 'grain')) / R);
     if (n > 1e-9) {
@@ -157,9 +183,9 @@ function provision(st: State, j: Stay, from: Household[], days: number) {
   if (days > 0) provide(st, j, from, (days + TRAVEL.spare) * rationOf(st, st.pawns[j.pawn]));
 }
 // What is left of stay j's pack as grain, by crop (VB-962): the crops it was taken as, in the same mix, for the rations left (each cost
-// 1 / ECON.uncooked of grain). Null when none is left (or an old save's pack, which has no crops).
+// 1 / packRate of grain). Null when none is left (or an old save's pack, which has no crops).
 function packLeft(st: State, j: Stay) {
-  const n = j.food / st.ECON.uncooked,
+  const n = j.food / Road.packRate(st, j),
     parts: Record<string, number> = {};
   const have = j.parts || {};
   let sum = 0;
@@ -171,6 +197,7 @@ function packLeft(st: State, j: Stay) {
 // What is left of the pack goes into the store of the household it came from, as the grain it was (home: the household's barn; with the
 // household gone, its village's), not into meals: no grain becomes meals without a cook.
 function packHome(st: State, j: Stay, hh: Household) {
+  potHome(st, j, hh);
   const g = packLeft(st, j);
   if (!g) return;
   const at = hh.dissolved ? st.villages[st.farmsteads[hh.farmstead].village] : hh;
@@ -190,6 +217,8 @@ function feedAway(st: State) {
     VB.count.awayMeals++;
     const p = st.pawns[j.pawn],
       need = rationOf(st, p);
+    const r = j.pot && Road.roadPot(j.pot);
+    if (r && j.pot && r.breaks(st, j.pot)) potBroken(st, j);
     // a carrier whose pack is short eats from the grain it carries (Kim, 12 Dec 2026; sim/journeys takes it from the gift)
     if (j.food < need - 1e-9) emit(st, 'packShort', { stay: j, need: need - j.food, give: (n) => (j.food += n) });
     const eat = Math.min(j.food, need);
@@ -247,7 +276,7 @@ function lodgeWhy(st: State, id: number, at: number, args: VerbArgs['lodge'] | u
         return `the booth at tile ${at} sleeps ${BOOTH.sleeps}, and its beds are taken`;
     }
   }
-  const R = 1 / st.ECON.uncooked,
+  const R = 1 / Road.packRate(st, null),
     spare = Math.max(0, Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain')) / R;
   return spare + 1e-9 < packOf(st, p, o.days) ? `the household has no food to spare for the pack` : null;
 }
@@ -613,6 +642,7 @@ function layPack(st: State, a: Agent, j: Stay) {
   const g = packLeft(st, j),
     hh = st.pawns[a.id].household;
   if (g && hh !== null) layGift(st, a, g.n, g.parts, hh);
+  if (hh !== null) potHome(st, j, st.households[hh]); // its pot to its household (not left lying: Proposed)
 }
 // A bearer who dies on the road lays n of grain (by crop, `parts`) down where he fell: the household `to`'s (its village's, if it is gone),
 // a carried or fetched gift's receiver; a quarter hauled to the green is still its giver's (`to`) until it is in the store, but a loan's
@@ -1093,7 +1123,7 @@ function delivered(st: State, a: Agent, j: Stay) {
   startLeg(st, a, j);
 }
 // A carrier whose pack is short eats from the grain it carries (Kim, 12 Dec 2026: nobody starves with grain on his back): the rations it
-// lacks, taken from the gift as grain eaten uncooked (1 / ECON.uncooked a ration), its crops in their mix; the gift arrives that much
+// lacks, taken from the gift as grain cooked on the road (1 / packRate a ration, sim/roadpots), its crops in their mix; the gift arrives that much
 // lighter, and the giver's head is told. Carried gifts and fetched loads in hand alike.
 function eatFromLoad(
   st: State,
@@ -1102,12 +1132,12 @@ function eatFromLoad(
   const g = j.gift;
   if (!g || (g.good ?? 'grain') !== 'grain') return; // salt, pots and other goods are no meal
   const held = fetched(g) ? g.held : g.n,
-    grain = Math.min(held, need / st.ECON.uncooked);
+    grain = Math.min(held, need / Road.packRate(st, j));
   if (!(grain > 1e-9)) return;
   for (const c in g.parts) g.parts[c] -= (g.parts[c] * grain) / held;
   if (fetched(g)) g.held -= grain;
   else g.n -= grain;
-  give(grain * st.ECON.uncooked);
+  give(grain * Road.packRate(st, j));
   if (fetched(g) && !(g.held > 1e-9)) eatenUp(st, j, g);
   const gave = j.from === null ? null : st.farmsteads[j.from].household,
     head = gave === null ? null : st.households[gave].holder;
@@ -1384,6 +1414,7 @@ export {
   walkOn,
   walkHours,
   AWAY,
+  potBroken,
   feedAway,
   dayAway,
   eveningWater,

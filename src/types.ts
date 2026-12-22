@@ -1035,6 +1035,11 @@ export interface SaleRound {
   unsold: SaleLot[];
 }
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
+// A cooking pot packed for the road (sim/journeys, sim/pottery): its good (a clay cooking pot or an iron one) and its grade
+export interface PackedPot {
+  good: string;
+  grade: number;
+}
 export interface Stay {
   id: number;
   pawn: number;
@@ -1057,6 +1062,7 @@ export interface Stay {
   until?: number;
   carry?: Record<string, number>;
   sell?: SaleRound; // a maker's round with ordered goods (sim/selling)
+  pot?: PackedPot; // a spare cooking pot in its pack, cooked in on the road (sim/journeys packPot, sim/pottery)
   /** a save's before VB-473, deleted at load (sim/agents) */
   due?: unknown;
 }
