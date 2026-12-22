@@ -11,7 +11,8 @@ const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
   P = VB['sim/paths'],
-  Look = VB['draw/paths'];
+  Look = VB['draw/paths'],
+  Roads = VB['draw/roads'];
 const { generated } = require('./lib/worlds.js');
 const { YEAR_DAYS } = VB['sim/rules'],
   { PATHS } = VB['sim/walking'];
@@ -147,112 +148,168 @@ if (integration) {
   }
   check(laid.size > 20 && [...laid].every((j) => pw.worn[j] === 3), `${laid.size} lanes laid by hand`);
 }
-// a way ends at a house's door and never goes on through the house: the house draws nothing, and of the tiles round it only its door,
-// the most worn of them, sends a way to it
+// the roads drawn (draw/roads, Kim 22 Dec 2026): the network's curves by tile
+const net = Roads.network(pw),
+  all = [...net.byTile.values()].flat(),
+  dist = (x, y, c) => {
+    // to a curve, by points along it
+    let d = Infinity;
+    for (let t = 0; t <= 1; t += 0.125) {
+      const u = 1 - t;
+      d = Math.min(
+        d,
+        Math.hypot(
+          u * u * c[0] + 2 * u * t * c[2] + t * t * c[4] - x,
+          u * u * c[1] + 2 * u * t * c[3] + t * t * c[5] - y,
+        ),
+      );
+    }
+    return d;
+  };
+const drawnNear = (x, y, r) => all.some((c) => dist(x, y, c) < r);
+// a house's way leaves by its gate, and by no other side
 let doors = 0;
 for (const f of pop.farmsteads) {
   const h = f.house,
-    d = Look.door(pw, h),
-    nbs = [0, 1, 2, 3, 4, 5].map((k) => pw.nb[h * 6 + k]);
-  check(Look.segments(pw, h).length === 0, `house ${h} draws a trail`);
-  for (const j of nbs)
-    if (j >= 0 && pw.dev[j] < 2 && pw.worn[j] >= Look.LOOK.from && !pw.river[j]) {
-      check(
-        Look.exits(pw, j).includes(nbs.indexOf(j) < 0 ? -1 : (nbs.indexOf(j) + 3) % 6) === (j === d),
-        `house ${h}: tile ${j} ${j === d ? 'is' : 'is not'} its door`,
-      );
-    }
-  if (d >= 0 && pw.dev[d] !== 2) doors++;
+    d = Roads.door(pw, h),
+    side = pw.gate[h];
+  check(side < 0 || d < 0 || d === pw.nb[h * 6 + side], `house ${h}: its way runs to ${d}, not out of its gate`);
+  for (let k = 0; k < 6; k++) {
+    const j = pw.nb[h * 6 + k];
+    if (j < 0 || side < 0) continue;
+    const there = drawnNear((pw.hx[h] + pw.hx[j]) / 2, (pw.hy[h] + pw.hy[j]) / 2, 0.15 * pw.R);
+    check(!there || k === side, `house ${h}: a way crosses side ${k} of its yard, its gate is on ${side}`);
+    if (there) doors++;
+  }
 }
 // how many houses a year's traffic gives a way to their door is a statistic of a whole island (at night); laid by hand, enough have one
 check(
   doors > (extended ? pop.farmsteads.length / 4 : 0),
   `only ${doors} of ${pop.farmsteads.length} houses have a way to their door`,
 );
-// the ways onto a green: at most three sides bring one, never two side by side; a trail tile on another side joins the way beside it
-let onto = 0,
-  joined = 0;
+// the ways onto a green: at most three sides bring one, never two side by side
+let onto = 0;
 for (const v of greens) {
   if (!v.green) continue;
-  const g = v.center,
-    kept = Look.greenWays(pw, g);
+  const kept = Roads.greenWays(pw, v.center);
   check(
     kept.length <= 3 && kept.every((k) => !kept.includes((k + 1) % 6)),
     `${v.name}: ways onto the green on sides ${kept.join(', ')}`,
   );
   onto += kept.length;
-  for (let k = 0; k < 6; k++) {
-    const j = pw.nb[g * 6 + k];
-    if (j < 0 || pw.worn[j] < Look.LOOK.from || pw.dev[j] > 1 || pw.river[j]) continue;
-    const out = Look.exits(pw, j),
-      to = Look.joins(pw, j);
-    check(
-      out.includes((k + 3) % 6) === kept.includes(k),
-      `${v.name}: side ${k} ${kept.includes(k) ? 'has no' : 'has a'} way onto the green`,
-    );
-    if (kept.includes(k)) {
-      check(to === -1, `${v.name}: side ${k} has its own way and joins another`);
-      continue;
-    }
-    joined++;
-    const d = [0, 1, 2, 3, 4, 5].find((q) => pw.nb[j * 6 + q] === to);
-    check(
-      d !== undefined && out.includes(d) && Look.exits(pw, to).includes((d + 3) % 6),
-      `${v.name}: side ${k} does not join the way beside it`,
-    );
+}
+check(onto > 0, `no way runs onto the greens after ${ran}`);
+// no road runs over a yard that is not its own, or over the sea or a lake; the curves are finite and lie on their tile
+const locate = VB['world/grid'].hexLocator(pw);
+for (const [i, curves] of net.byTile)
+  for (const c of curves) {
+    check(c.every(Number.isFinite) && c[6] > 0, `tile ${i}: a broken curve ${c}`);
+    check(locate(c[2], c[3], [0, 0]) === i && !pw.water[i], `tile ${i}: a curve off its tile or on water`);
   }
-}
-check(
-  onto > 0 && (extended || joined > 0),
-  `${onto} ways run onto the greens and ${joined} trail tiles join one after ${ran}`,
-);
-// trodden ground is walked and counted and draws nothing (LOOK.from)
-const faint = pw.worn.findIndex((s, i) => s === 1 && pw.dev[i] < 2 && !pw.river[i]);
-if (faint >= 0) check(Look.segments(pw, faint).length === 0, 'trodden ground draws a trail');
-// the trails on the map: every worn trail tile has segments, each from its bend to a joint at most a tile away
-let segs = 0;
-for (let i = 0; i < pw.N; i++) {
-  if (pw.worn[i] < Look.LOOK.from || pw.dev[i] > 1 || pw.river[i]) continue; // paths and lanes are drawn, over fields and meadows too
-  const g = Look.segments(pw, i);
-  segs += g.length;
-  check(
-    g.length > 0 && g.every((s) => Math.hypot(s[4] - pw.hx[i], s[5] - pw.hy[i]) < 1.2 * pw.HW),
-    `tile ${i}: trail segments ${g.length}`,
-  );
-}
-// decorations: an item on a lane (where its first curve ends) goes; one well clear of its trail stays
+// a way turns gently: no piece of it bends by more than two thirds of a right angle, which it needs only close round a yard; and none lies in
+// a river: over the water a way has a ford, whose bed is drawn on top of it, and it goes straight over
+const rules = (w, name, gently = true) => {
+  const { byTile, fords } = Roads.network(w),
+    curves = [...byTile.values()].flat(),
+    loc = VB['world/grid'].hexLocator(w);
+  let sharp = 0,
+    sunk = 0;
+  for (const c of curves) {
+    const a = [c[2] - c[0], c[3] - c[1]],
+      b = [c[4] - c[2], c[5] - c[3]];
+    if (Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > Math.PI / 3) sharp++;
+    const i = loc(c[2], c[3], [0, 0]);
+    if (i < 0 || !w.river[i]) continue;
+    const forded = (fords.get(i) || []).some((f) => Math.abs((c[2] - f.x) * f.dir[1] - (c[3] - f.y) * f.dir[0]) < 1),
+      wet = VB['draw/rivers']
+        .lines(w, i)
+        .some((line) => line.some(([x, y, wide]) => Math.hypot(x - c[2], y - c[3]) < wide / 2));
+    if (wet && !forded) sunk++;
+  }
+  check(!gently || sharp === 0, `${name}: ${sharp} of ${curves.length} curves turn sharply`);
+  check(sunk === 0, `${name}: ${sunk} of ${curves.length} curves lie in a river`);
+};
+rules(pw, ran);
+// a network worked out again is the same, and one tile's change is told by the tiles whose curves differ
 const lane = pw.worn.findIndex((s, i) => s === 3 && !pw.dev[i] && !pw.river[i]);
-check(lane >= 0 || extended, 'no lane to thin decorations on');
+check(lane >= 0 || extended, 'no lane to draw');
+check(Roads.changed(net, Roads.network(pw)).length === 0, 'an unchanged ground changes the roads');
 if (lane >= 0) {
-  const segs3 = Look.segments(pw, lane),
-    [bx, by] = [segs3[0][4], segs3[0][5]];
-  const clear = (x, y) =>
-    segs3.every((g) =>
-      [0, 0.25, 0.5, 0.75, 1].every((t) => {
-        // points along the quadratic curve
-        const u = 1 - t,
-          px = u * u * g[0] + 2 * u * t * g[2] + t * t * g[4],
-          py = u * u * g[1] + 2 * u * t * g[3] + t * t * g[5];
-        return Math.hypot(px - x, py - y) > g[6] / 2 + 10;
-      }),
-    );
-  const spots = [0, 1, 2, 3, 4, 5].map((k) => [
-    pw.hx[lane] + 0.75 * pw.R * Math.cos(k + 0.5),
-    pw.hy[lane] + 0.75 * pw.R * Math.sin(k + 0.5),
-  ]);
-  const free = spots.find(([x, y]) => clear(x, y)),
-    items = [{ t: 'stone', x: bx, y: by }, ...(free ? [{ t: 'stone', x: free[0], y: free[1] }] : [])];
-  Look.thin(pw, items, VB['world/grid'].hexLocator(pw));
-  check(
-    !items.some((it) => it.x === bx) && items.length === (free ? 1 : 0),
-    `thin keeps ${items.length} items on and beside a lane`,
-  );
+  // decorations: an item on a road goes; one well clear of every road stays
+  const [c] = all,
+    items = [{ t: 'stone', x: (c[0] + 2 * c[2] + c[4]) / 4, y: (c[1] + 2 * c[3] + c[5]) / 4 }],
+    free = pw.water.findIndex((s, i) => !s && !drawnNear(pw.hx[i], pw.hy[i], 2 * pw.R));
+  if (free >= 0) items.push({ t: 'stone', x: pw.hx[free], y: pw.hy[free] });
+  Look.thin(pw, items, locate);
+  check(items.length === (free >= 0 ? 1 : 0), `thin keeps ${items.length} items on and beside a road`);
 }
+// by hand, on open ground with no house or green by it: a straight row of lanes is one road along it, a patch of three no triangle, a ring round a
+// tile stays whole, trodden ground alone draws nothing
+pw.worn.fill(0);
+pw.wear.fill(0);
+const bare = (i) => i >= 0 && !pw.water[i] && !pw.river[i] && !pw.dev[i],
+  round = (i) => [0, 1, 2, 3, 4, 5].map((k) => pw.nb[i * 6 + k]),
+  hub = pw.dev.findIndex(
+    (s, i) => bare(i) && round(i).every((j) => bare(j) && round(j).every((q) => !(pw.dev[q] > 1))),
+  ),
+  draw = (tiles, stage = 3) => {
+    pw.worn.fill(0);
+    for (const i of tiles) ((pw.worn[i] = stage), (pw.wear[i] = PATHS.at[stage]));
+    const { byTile } = Roads.network(pw);
+    return [hub, ...pw.nb.slice(hub * 6, hub * 6 + 6)].flatMap((i) => byTile.get(i) || []);
+  },
+  length = (curves) => curves.reduce((s, c) => s + Math.hypot(c[4] - c[0], c[5] - c[1]), 0) / pw.HW;
+check(hub >= 0, 'no open ground to lay roads on');
+if (hub >= 0) {
+  const nb = (k) => pw.nb[hub * 6 + k];
+  const row = draw([nb(3), hub, nb(0)]);
+  check(
+    Math.abs(length(row) - 2) < 0.2 && row.every((c) => Math.abs(c[5] - pw.hy[hub]) < 0.4 * pw.R),
+    `a row of three lanes draws ${length(row).toFixed(2)} tiles, or strays from its tiles`,
+  );
+  const patch = draw([nb(0), hub, nb(1)]);
+  check(length(patch) > 0.9 && length(patch) < 2.1, `three lanes that touch draw ${length(patch).toFixed(2)} tiles`);
+  const ring = draw([0, 1, 2, 3, 4, 5].map(nb));
+  check(length(ring) > 4, `a ring round a tile draws ${length(ring).toFixed(2)} tiles`);
+  check(draw([nb(3), hub, nb(0)], 1).length === 0, 'trodden ground draws a road');
+}
+// by hand, on an island with rivers (the one above has none): a lane over a river has one ford and goes on along the banks on both sides of
+// it, and lanes worn along a whole river, with the tiles beside it, keep out of the water
+const rw = Sim.seed(probe.island(10, probe.ROOMY), 10, 'founders').w,
+  river = [...rw.river.keys()].filter((i) => rw.river[i] && rw.crossing[i] && !rw.water[i] && !rw.dev[i]),
+  land = (i) => i >= 0 && !rw.water[i] && !rw.river[i] && !rw.dev[i],
+  wearDown = (tiles) => {
+    rw.worn.fill(0);
+    rw.wear.fill(0);
+    for (const i of tiles) ((rw.worn[i] = 3), (rw.wear[i] = PATHS.at[3]));
+    return Roads.network(rw);
+  };
+let over = 0;
+for (const i of river)
+  for (let k = 0; k < 3; k++) {
+    const [a, b] = [rw.nb[i * 6 + k], rw.nb[i * 6 + k + 3]];
+    if (!land(a) || !land(b)) continue;
+    const { fords, byTile } = wearDown([a, i, b]);
+    rules(rw, `a lane over the river at tile ${i}`);
+    const [f, ...more] = fords.get(i) || [];
+    if (!f) continue; // both tiles lie on the same bank
+    const along = [...byTile.values()].flat().map((c) => (c[2] - f.x) * f.dir[0] + (c[3] - f.y) * f.dir[1]);
+    check(
+      !more.length && Math.min(...along) < -f.wide / 2 && Math.max(...along) > f.wide / 2,
+      `a road ends in the river at tile ${i}`,
+    );
+    over++;
+  }
+check(over > 5, `only ${over} lanes laid over a river have a ford`);
+wearDown(river.flatMap((i) => [i, ...rw.nb.slice(6 * i, 6 * i + 6)].filter((j) => land(j) || rw.crossing[j])));
+rules(rw, 'lanes all along the rivers', false); // from bank to ford a way may turn square here: every tile about is a lane
+wearDown(river);
+rules(rw, 'lanes on the river tiles alone', false);
 if (failed) process.exit(1);
 console.log(
   `paths ok: populous seed 7 ${extended ? 'on the default island' : 'on a 36 by 26 island'} trodden/path/lane worn in ${start
     .slice(1)
     .join(
       '/',
-    )}, after ${ran} ${counts.slice(1).join('/')}${laid.size ? `, ${laid.size} lanes laid by hand round ${doors} doors and ${onto} ways onto greens` : ''}; ${segs} trail segments`,
+    )}, after ${ran} ${counts.slice(1).join('/')}${laid.size ? `, ${laid.size} lanes laid by hand round ${doors} doors and ${onto} ways onto greens` : ''}; ${all.length} curves; ${over} fords`,
 );

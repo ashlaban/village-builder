@@ -14,6 +14,8 @@ const ORDER = [
   '40 sim/ironwork household day',
   '41 sim/ironwork household day',
   '42 sim/potter household day',
+  '44 sim/copper household day',
+  '45 sim/copper household day',
   '50 sim/help household day,store',
   '60 sim/help household day',
   '70 sim/followers household day',
