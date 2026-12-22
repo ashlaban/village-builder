@@ -42,3 +42,15 @@ Kim, 22 Dec: the kettle is precious, dearer to make and a source of standing, an
 On seed 7, 9 of the 10 households whose digging ground has copper ore have no clay in reach, so they can never raise the furnace; the
 tenth held the ore but had used its stone. Most copper orders still lapse: the makers are outside the askers' gathering circles (how
 copper reaches far islands is Kim's choice, not built).
+
+## Clay from a day's walk for the copper furnace (22 December 2026)
+
+VB-2233 (#1100) lets a household with no clay in its digging ground fetch a bloomery's clay from up to a day's walk; the same now for the
+copper furnace. 15 game years, main fae2eb1 against the change:
+
+| seed | copper furnaces | bars smelted | kettles beaten | living |
+| --- | --- | --- | --- | --- |
+| 7, main | 2 | 37 | 10 | 431 |
+| 7, clay fetched | 7 | 77 | 18 | 431 |
+| 10, main | 8 | 21 | 7 | 441 |
+| 10, clay fetched | 9 | 23 | 7 | 427 |

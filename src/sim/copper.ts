@@ -25,7 +25,7 @@ import * as Iron from './ironwork.ts';
 import * as Workmanship from './workmanship.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
-import { found } from './dig.ts';
+import { found, distantClay } from './dig.ts';
 import { hexSteps } from './hex.ts';
 import { isHand } from './ages.ts';
 
@@ -322,21 +322,25 @@ VB.reviewStage({
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'furnace/copper' }, source: 'pawn' });
   },
 });
-// Whether household hh gathers stone for a copper furnace (sim/building wantsStone, as for a bloomery, BLOOM.gather): on a farm of its own
-// with none standing or under way, holding a bar's ore and wanting copper, with less stone free than the furnace takes (22 Dec 2026: on
-// seed 7 the one house that held the ore had used its stone, and none gathered more)
-function wantsStone(st: State, hh: Household) {
+// Whether household hh means to raise a copper furnace once it has the means: on a farm of its own with none standing or under way,
+// holding a bar's ore and wanting copper
+function furnaceWanted(st: State, hh: Household) {
   if (hh.dissolved || hh.farmstead === null || Stores.heldOf(hh, 'ore/copper') < oreLoads() || !copperWanted(st, hh))
     return false;
   const f = st.farmsteads[hh.farmstead];
-  if (
-    f.household !== hh.id ||
-    Records.standing(st, f, 'furnace/copper') ||
-    Projects.underWay(st, hh.id, 'furnace/copper')
-  )
-    return false;
-  return Stores.freeOf(st, hh, 'stone') < COPPER.stone;
+  return (
+    f.household === hh.id &&
+    !Records.standing(st, f, 'furnace/copper') &&
+    !Projects.underWay(st, hh.id, 'furnace/copper')
+  );
 }
+// Whether household hh gathers stone for a copper furnace (sim/building wantsStone, as for a bloomery, BLOOM.gather): it means to raise
+// one and has less stone free than the furnace takes (22 Dec 2026: on seed 7 the one house that held the ore had used its stone, and none
+// gathered more)
+const wantsStone = (st: State, hh: Household) => furnaceWanted(st, hh) && Stores.freeOf(st, hh, 'stone') < COPPER.stone;
+// With no clay in its digging ground, it fetches the furnace's clay from up to a day's walk, as for a bloomery (sim/dig distantClay,
+// VB-2233; 22 Dec 2026: 9 of the 10 households with copper ore on seed 7 had no clay in reach)
+distantClay((st: State, hh: Household) => (furnaceWanted(st, hh) ? COPPER.clay : 0));
 // A smelting finished: the ore and the wood taken and a bar put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
