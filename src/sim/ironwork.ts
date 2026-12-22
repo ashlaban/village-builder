@@ -700,7 +700,7 @@ export {
   forgeOf,
   clientsOf,
   clientOf,
-  smithOf,
+  smithyWhy,
   POLES,
   condition,
   wearOf,

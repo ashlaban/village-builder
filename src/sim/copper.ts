@@ -26,6 +26,9 @@ import * as Workmanship from './workmanship.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
 import { found } from './dig.ts';
+import { openOf } from './asks.ts';
+import { hexSteps } from './hex.ts';
+import { isHand } from './ages.ts';
 
 // @tunable COPPER: the furnace for copper (VB-738; Proposed, the plan of VB-702): a furnace of stone lined with clay at the house, raised in
 //   one stage of `hours` taking `stone` and `clay` loads; wear and upkeep as the bloomery's. A smelting takes `wood` units of firewood and
@@ -47,8 +50,9 @@ const COPPER = {
 //   beating one at the smithy (half VB-739's 16 hours for two bars, now that it takes one); life, game hours from new to worn through, of
 //   a sound one (Kim, 22 Dec: about 30 years; one game year a real year), times its grade's (sim/workmanship WORKMANSHIP.life);
 //   barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives a barrel for
-//   BREW.hours).
-const KETTLE = { copper: 1, hours: 8, life: 30 * YEAR, barrels: 2, brewHours: 6 };
+//   BREW.hours); orders, the open asks for a kettle with no maker, of households within a smithy's reach (sim/ironwork SMITHY.reach),
+//   that move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper).
+const KETTLE = { copper: 1, hours: 8, life: 30 * YEAR, barrels: 2, brewHours: 6, orders: 3 };
 const BAR = 'metal/copper';
 const GOOD = 'kettle';
 // The household fields this module owns (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -173,8 +177,13 @@ Targets.made({
     f && beats(st, hh) ? Math.floor(spare / KETTLE.hours) : 0,
   held: kettlesHeld,
   skilled: (st: State, hh: Household) => {
-    const f = ownForge(st, hh),
-      smith = f ? Iron.smithOf(st, hh) : null;
+    const smith = ownForge(st, hh)
+      ? Workmanship.maker(
+          st,
+          hh.members.filter((id) => isHand(st, st.pawns[id])),
+          'smithing',
+        )
+      : null;
     return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), gradeWorth);
   },
   gradeWorth,
@@ -207,6 +216,42 @@ Rules.contribute({
   label: 'Copper, for a kettle',
   tunables: ['KETTLE.copper'],
   value: Targets.lackWorth(BAR, copperOf),
+});
+// ---- a smithy raised for the kettles asked (Proposed, 22 Dec 2026) ----
+// The open asks for a kettle that no maker serves, of households within SMITHY.reach steps of farm f's house (itself among them).
+function unserved(st: State, f: Farmstead) {
+  let n = 0;
+  for (const ask of openOf(st, GOOD)) {
+    if (ask.maker !== null) continue;
+    const o = st.households[ask.household],
+      g = o.farmstead === null ? null : st.farmsteads[o.farmstead];
+    if (g && hexSteps(st.w, f.house, g.house) <= Iron.SMITHY.reach) n++;
+  }
+  return n;
+}
+// The household's planning day: a head on a farm of its own with no forge in reach and the smithy's means free (sim/ironwork smithyWhy:
+// stone, clay and a bloom beyond its mending), where KETTLE.orders households or more within reach ask for a kettle no smith serves,
+// begins a smithy, as one whom iron pays does (sim/ironwork's stage 41).
+VB.reviewStage({
+  at: 43,
+  owner: 'sim/copper',
+  on: ['day'],
+  note: 'a smithy begun where kettles are asked for and no smith serves them',
+  run: (st: State, d) => {
+    if (d.plan.holder.type !== 'household') return;
+    const hh = st.households[d.plan.holder.id];
+    if (
+      hh.dissolved ||
+      hh.farmstead === null ||
+      hh.holder === null ||
+      Stores.heldOf(hh, 'metal/iron') < Iron.SMITHY.iron
+    )
+      return;
+    const f = st.farmsteads[hh.farmstead];
+    if (f.household !== hh.id || !Projects.mayBegin(st, hh, 'smithy') || Iron.smithyWhy(st, hh, f)) return;
+    if (unserved(st, f) < KETTLE.orders) return;
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'smithy' }, source: 'pawn' });
+  },
 });
 // ---- the furnace for copper (VB-738): a farm's facility, as the bloomery is ----
 const oreLoads = () => {
