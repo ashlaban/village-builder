@@ -70,7 +70,7 @@ const MEANS: Readonly<Record<string, 'protects' | 'speeds' | 'bears'>> = Object.
   facility: 'speeds',
   millstones: 'speeds',
   kettle: 'speeds',
-  ironpot: 'speeds',
+  'cookpot/iron': 'speeds',
   field: 'bears',
   meadow: 'bears',
 });
