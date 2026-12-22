@@ -3,6 +3,7 @@
 //   ground's mark says how it walks and is drawn: wild (its terrain), worked (a field's or meadow's developed ground), the green, a house.
 //   The generator lays its first villages before play (sim/layout finishLand, makeFarmstead's `used`) and marks them there.
 import type { State, PartyRef } from '../types.ts';
+import { kindAt } from '../world/landmarks.ts';
 import { costChanged, byLandAllYear } from './routes.ts';
 import { woodTaken } from './territory.ts';
 import { faceGate, clearGate } from './entrances.ts';
@@ -65,15 +66,17 @@ function bar(
 ) {
   return (
     USES[name].ground(st, t) ??
-    (!free(t)
-      ? 'the land there is claimed'
-      : built.has(t)
-        ? 'a house or the green is there'
-        : st.used.has(t)
-          ? 'the land there is in use'
-          : !may(t)
-            ? "the land there is outside the farm's block"
-            : null)
+    (kindAt(st.w, t)
+      ? 'a landmark stands there'
+      : !free(t)
+        ? 'the land there is claimed'
+        : built.has(t)
+          ? 'a house or the green is there'
+          : st.used.has(t)
+            ? 'the land there is in use'
+            : !may(t)
+              ? "the land there is outside the farm's block"
+              : null)
   );
 }
 // Whether farm f's makers reach tile t by land all year from their village's green, the open ground they come from (sim/routes
