@@ -12,6 +12,7 @@ import * as M_gen_downs from './gen/downs.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_landmarks from './gen/landmarks.ts';
+import { seaOf } from './gen/skerry.ts';
 import * as M_gen_water from './gen/water.ts';
 import * as M_gen_cover from './gen/cover.ts';
 import { layersOf, slopeOf, coastal, julyOf } from './world/terrain.ts';
@@ -358,7 +359,7 @@ function layCover(t: CoverWorld, COVER: CoverThresholds, seed: number, air?: Cov
     nSand = makeSimplex(mulberry32(seed ^ 0x5a4d));
   for (let i = 0; i < N; i++) {
     if (water[i]) {
-      biome[i] = !ocean[i] ? B.LAKE : landDist[i] <= 2 ? B.SHALLOW : landDist[i] <= 12 ? B.SEA : B.DEEP;
+      biome[i] = ocean[i] ? seaOf(landDist[i]) : B.LAKE;
       continue;
     }
     const coast = coastal(w, i),
@@ -424,6 +425,27 @@ function regionCell(L: Lattice, aq: number, ar: number, fa: number, fb: number) 
     }
   if (best === null) throw new Error(`no region of radius ${RR} covers tile (${aq}, ${ar})`);
   return best;
+}
+// The steps from every tile to the nearest land (w.landDist): 0 on land, 999 where there is none.
+function landSteps(N: number, nb: Int32Array, water: Uint8Array) {
+  const landDist = new Int16Array(N).fill(999),
+    q2: number[] = [];
+  for (let i = 0; i < N; i++)
+    if (!water[i]) {
+      landDist[i] = 0;
+      q2.push(i);
+    }
+  for (let h = 0; h < q2.length; h++) {
+    const i = q2[h];
+    for (let d = 0; d < 6; d++) {
+      const j = nb[i * 6 + d];
+      if (j >= 0 && landDist[j] > landDist[i] + 1) {
+        landDist[j] = landDist[i] + 1;
+        q2.push(j);
+      }
+    }
+  }
+  return landDist;
 }
 // ---- stones: every meadow tile has at least 30; up to +100 more next to hills, fading to nothing beyond 2 tiles ----
 function layStones(
@@ -641,29 +663,14 @@ function* generate(seed: number, opt: GenOptions = {}) {
       }
     }
   }
+  const offLimits = (i: number) => band.dist(hx[i], hy[i]) < band.m; // the sea along the border
   // The lakes, the sea and the water's level on the tiles (layWater).
   const { ocean, level } = layWater(
     { N, nb, COLS, ROWS, R, AP, hx, hy, he, water },
     { ...pool, STEP, CW, CH },
-    (i) => band.dist(hx[i], hy[i]) < band.m,
+    offLimits,
   );
-  const landDist = new Int16Array(N).fill(999),
-    q2: number[] = [];
-  for (let i = 0; i < N; i++)
-    if (!water[i]) {
-      landDist[i] = 0;
-      q2.push(i);
-    }
-  for (let h = 0; h < q2.length; h++) {
-    const i = q2[h];
-    for (let d = 0; d < 6; d++) {
-      const j = nb[i * 6 + d];
-      if (j >= 0 && landDist[j] > landDist[i] + 1) {
-        landDist[j] = landDist[i] + 1;
-        q2.push(j);
-      }
-    }
-  }
+  const landDist = landSteps(N, nb, water);
   const landIdx: number[] = [],
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
@@ -688,6 +695,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
 
   const stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
   const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
+  const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax, landDist, rain: climate.rain, offLimits },
+    grid = { elev, STEP, CW, CH, hx, hy, R },
+    landmark = M_gen_landmarks.lay({ ...grown, ...grid, N, COLS, nb, water, ocean, hm, hp, he, metres, seed }); // may raise an islet
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
   const v1q = RR + 1,
@@ -725,9 +735,6 @@ function* generate(seed: number, opt: GenOptions = {}) {
 
   const name = mapName(rand);
   const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed, chalk });
-  const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax },
-    marksOn = { ...grown, N, COLS, nb, water, ocean, hm, hp, he, metres, seed },
-    landmark = M_gen_landmarks.lay(marksOn);
   // @state w.seed,name: number, string; the generator seed and the map's name
   // @notstock w.seed, w.name: the generated world
   // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
