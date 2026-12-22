@@ -16,3 +16,9 @@ year 8 (saved run, /tmp probe): no smithy stands, no household has a forge in re
 19 households with copper in their digging ground have no reason to want copper. The "met" asks closed because the head's reckoning
 fell below the price for a while, not because a kettle arrived. Living and ale move within the runs' spread, except seed 42 (-39
 living), not traced.
+
+## With kettle orders raising a smithy (stage 43, 22 Dec)
+
+The same runs after the head may raise a smithy for 3 or more unserved kettle asks within reach: identical numbers on all four islands
+(no smithy raised). At seed 7, year 8: 67 open kettle asks, none with a maker; 4 of 81 households hold a bloom, and only 1 has the
+smithy's stone, clay and iron free (sim/ironwork smithyWhy). The smithy's means, not the reason to want one, bind.
