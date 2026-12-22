@@ -208,7 +208,8 @@ function visitChoices(st: State, id: number) {
   return out;
 }
 // Pawn id's visit, as its sheet shows it (VB-292): null, or {village, state: 'planned', due (the game time it sets out)}, or {village,
-// state: 'away', daysLeft: the days its pack still feeds it, which is the visitor's own estimate of the days until it is home}.
+// state: 'away', daysLeft: the days its pack still feeds it but for the spare (TRAVEL.spare), which is the visitor's own estimate of the
+// days until it is home}.
 function visitState(st: State, id: number) {
   const e = st.visits.find((x) => x.pawn === id);
   if (e) return { village: e.village, state: 'planned', due: e.due };
@@ -218,7 +219,7 @@ function visitState(st: State, id: number) {
   return {
     village: j.village,
     state: 'away',
-    daysLeft: Math.max(1, Math.ceil(j.food / rationOf(st, st.pawns[id]) - 1e-9)),
+    daysLeft: Math.max(1, Math.ceil(j.food / rationOf(st, st.pawns[id]) - TRAVEL.spare - 1e-9)),
   };
 }
 // Why head `actor` cannot send pawn id to village v (the verb `sendVisit`'s check, which holds for any pawn): it speaks for id, an

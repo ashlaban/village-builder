@@ -151,6 +151,11 @@ function provide(st: State, j: Stay, from: Household[], want: number) {
     }
   }
 }
+// Journey j's pack for `days` on the road, and TRAVEL.spare more against delay as far as there is grain to spare: what is not eaten goes
+// home (packHome). A lodger's pack has none (lodge): its days are its stay's length.
+function provision(st: State, j: Stay, from: Household[], days: number) {
+  if (days > 0) provide(st, j, from, (days + TRAVEL.spare) * rationOf(st, st.pawns[j.pawn]));
+}
 // What is left of stay j's pack as grain, by crop (VB-962): the crops it was taken as, in the same mix, for the rations left (each cost
 // 1 / ECON.uncooked of grain). Null when none is left (or an old save's pack, which has no crops).
 function packLeft(st: State, j: Stay) {
@@ -736,13 +741,13 @@ function setOut(
   // provisions (design: Provisions and the season): a ration (half below 14) a day of walking, from the grain above the seed of the
   // household it leaves, never of the one it joins (VB-676: nothing is carried from a store the pawn has not reached); with none to give
   // it goes unprovisioned, and hungry. Settlers (carry false) walk on the stakes booked to their new household. A gift's bearer walks
-  // there and back, and takes at least a day's meal (VB-461: a pawn working away from home carries its meal)
+  // there and back, and takes at least a day's meal (VB-461: a pawn working away from home carries its meal). Each takes TRAVEL.spare more
   const days = Math.ceil(hours / TRAVEL.dayWalk);
-  provide(
+  provision(
     st,
     j,
     gift ? givers(old) : carry ? (old && !old.dissolved ? [old] : []) : [hh],
-    (gift ? Math.max(1, 2 * days) : days) * rationOf(st, p),
+    gift ? Math.max(1, 2 * days) : days,
   );
   const left = old ? st.farmsteads[old.farmstead].name : 'where it stood';
   personEvent(
@@ -786,7 +791,7 @@ function visit(st: State, a: Agent, v: number) {
       stay: TRAVEL.stay,
     };
   setDown(st, a);
-  provide(st, j, [hh], visitDays(hours) * rationOf(st, p));
+  provision(st, j, [hh], visitDays(hours));
   personEvent(
     st,
     a.id,
@@ -816,7 +821,7 @@ function sellRound(st: State, a: Agent, sell: SaleRound, to: number, hours: numb
       sell,
     };
   setDown(st, a);
-  provide(st, j, [hh], Math.max(1, Math.ceil(hours / TRAVEL.dayWalk)) * rationOf(st, st.pawns[a.id]));
+  provision(st, j, [hh], Math.max(1, Math.ceil(hours / TRAVEL.dayWalk)));
   personEvent(st, a.id, 'setOut', `Set out from ${f.name} to sell, ${Math.round(hours)} hours' walk`, false);
   stop(st, a);
   open(st, j);
@@ -977,7 +982,7 @@ function dropped(st: State, a: Agent, j: Stay, g: FetchedGift, hh: Household, he
     // his meals for the next trip, there and back, as a carrier's at the start (setOut): with one meal only, a far stop's load was eaten
     // on the way home and the fetcher walked on hungry (playtest 21 Dec 2026: repayments of many debtors, carriers starved on the road)
     const days = Math.ceil(walkHours(st, here, g.stops[0].at) / TRAVEL.dayWalk);
-    provide(st, j, [hh], Math.max(1, 2 * days) * rationOf(st, st.pawns[a.id]));
+    provision(st, j, [hh], Math.max(1, 2 * days));
     j.to = g.stops[0].at;
     return startLeg(st, a, j);
   }
