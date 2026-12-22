@@ -436,8 +436,34 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       near(b.tools, 0.9) && near(b.metal.iron, 1 - TOOLS.mendIron),
       `mended by the smith: ${b.tools}, iron ${b.metal.iron}`,
     );
-    check(near(gb - G(b), SMITHY.fee) && near(G(a) - ga, SMITHY.fee), `the fee paid in grain: ${gb - G(b)}`);
-    check(near(VB['sim/yields'].of(a).tally.deals - earned, SMITHY.fee), 'the fee is income of its craft (VB-2218)');
+    const price = I.mendPrice(),
+      landHour = VB['sim/crops'].landRate();
+    check(
+      price >= SMITHY.fee - 1e-9 && price <= TOOLS.mendHours * Math.max(landHour, SMITHY.fee / TOOLS.mendHours) + 1e-9,
+      `the price between the fee and the hours' worth at land work (VB-2220): ${price}`,
+    );
+    check(near(gb - G(b), price) && near(G(a) - ga, price), `the price paid in grain: ${gb - G(b)}`);
+    check(near(VB['sim/yields'].of(a).tally.deals - earned, price), 'the price is income of its craft (VB-2218)');
+    // chosen by value (VB-2220): a second forge within reach whose smith is a master wins over a novice's, the walk alike or not
+    const d = hs.find((x) => x !== a && x !== b && far(b, x) <= SMITHY.reach && x.members.length);
+    check(d !== undefined, 'a second farm within reach to check');
+    if (d) {
+      const fd = st.farmsteads[d.farmstead],
+        set = (hh, level) => {
+          for (const id of hh.members) st.pawns[id].skills = { smithing: { level, at: st.t } };
+        };
+      Records.seedOn(st, fd, 'smithy');
+      set(a, 0);
+      set(d, 1);
+      const cost = (f) => I.forgeCost(st, fb, f, I.walkHours(st, fb, f));
+      st.t += Sim.DAY; // the forge is chosen once a game day
+      check(cost(fd) < cost(fa), `the master's mending costs less by its worth: ${cost(fd)} vs ${cost(fa)}`);
+      check(I.forgeOf(st, b) === fd, "the neighbour takes its tools to the master's forge, not the nearest");
+      set(a, 1);
+      set(d, 0);
+      st.t += Sim.DAY;
+      check(I.forgeOf(st, b) === fa, 'and back to the first when the master is there');
+    }
   }
   if (c) check(I.forgeOf(st, c) === null, 'a farm beyond reach has no forge');
 }

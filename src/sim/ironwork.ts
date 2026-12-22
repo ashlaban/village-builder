@@ -19,7 +19,8 @@ import * as Records from './facilityrecords.ts';
 import * as Whet from './whetstone.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
-import { YEAR } from './rules.ts';
+import { YEAR, DAY, SPEED } from './rules.ts';
+import { hoursBetween } from './villagehours.ts';
 import { kind, jobs } from './tasks.ts';
 import { atLeast } from './ages.ts';
 import { landRate } from './crops.ts';
@@ -148,8 +149,10 @@ declareMaking('furnace/bloomery', {
 // blooms (the anvil, the tongs and the hammers: what makes it an investment, and places it where iron is at hand); wear, upkeep: as a
 // bloomery's, slower; patch: the condition a household mends its tools to at its own hearth, with iron but no forge; waste: the factor
 // on the iron such patching takes (a cold mend wastes iron); reach: the walking steps within which a household takes its tools to
-// another's forge (sim/woodsale BUY.reach: a day's walk) and within which no second smithy is begun; fee: the rations of grain a mending
-// at another's forge pays its household (its charcoal and its anvil).
+// another's forge (sim/woodsale BUY.reach: a day's walk, read as SMITHY.reach / SPEED hours over land) and within which no second
+// smithy is begun; fee: the customary rations of grain for a mending at another's forge (its charcoal and its anvil), the opening ask;
+// share: how far the price of a mending settles from the fee's worth of an hour toward the food an hour of land work brings (design 09,
+// Made goods and mending by the hour: between the two worths of an hour; halfway as a hired hand's project wage, VB-2220, Proposed).
 const SMITHY = {
   hours: 40,
   stone: 4,
@@ -161,6 +164,7 @@ const SMITHY = {
   waste: 1.5,
   reach: 27,
   fee: 2,
+  share: 0.5,
 };
 // A farm's own, as its bloomery is: it goes with the farm to whoever holds it next, and one a farm.
 Records.declareFacility('smithy', {
@@ -178,22 +182,57 @@ Records.declareFacility('smithy', {
   wear: SMITHY.wear,
   upkeep: SMITHY.upkeep,
 });
-// The farm whose forge household hh works its tools at: its own farm's smithy, else the nearest standing within SMITHY.reach steps of
-// its house; null for none (it patches at its own hearth). Read at a mending and each morning's posting: the smithies are few
-// (sim/facilityrecords: facilities are read through the index; the farms walked here are the island's, once a household a day).
+// The walking hours over land between farms f and g (sim/villagehours, between their villages; Infinity with no land route), at
+// least the walk between the houses as the crow flies (21 Dec 2026: a reach by hex steps sent parties over water).
+function walkHours(st: State, f: Farmstead, g: Farmstead) {
+  const h =
+    Number.isInteger(f.village) && Number.isInteger(g.village)
+      ? hoursBetween(st, f.village, g.village, 'land')
+      : Infinity;
+  return Math.max(h, hexSteps(st.w, f.house, g.house) / SPEED);
+}
+// The price of a mending at another's forge, in rations: its hours at a rate between the fee's (the opening ask) and the food an hour of
+// land work brings, SMITHY.share of the way (design 09: between the two worths of an hour; VB-2220).
+function mendPrice() {
+  const lo = SMITHY.fee / TOOLS.mendHours;
+  return TOOLS.mendHours * (lo + SMITHY.share * Math.max(0, landRate() - lo));
+}
+// What a mending at forge g costs household hh of farm f, in rations a sound mending's worth: the price and the walk there and back at
+// land work's rate, over what the forge's smith's work is worth against a sound one (sim/workmanship expectedWorth: a better smith's
+// work lasts longer); Infinity at a forge with no smith. Its own forge costs nothing.
+function forgeCost(st: State, f: Farmstead, g: Farmstead, walk: number) {
+  if (g === f) return 0;
+  const smith = g.household === null ? null : smithOf(st, st.households[g.household]);
+  if (smith === null) return Infinity;
+  return (mendPrice() + 2 * walk * landRate()) / Workmanship.expectedWorth(st, smith, 'smithing');
+}
+// The farm whose forge household hh works its tools at: its own farm's smithy, else of the smithies within SMITHY.reach / SPEED hours'
+// walk over land of its house, the one whose mending costs it least by the smith's work, the price and the walk (forgeCost; VB-2220:
+// chosen by value, not as the nearest), the nearest of equals; null for none (it patches at its own hearth). Kept for the game day: read
+// at a mending and each morning's posting (sim/facilityrecords: the farms walked here are the island's few smithies).
+const chosen = { t: -1, st: null as State | null, by: new Map<number, Farmstead | null>() };
 function forgeOf(st: State, hh: Household): Farmstead | null {
   if (hh.dissolved || hh.farmstead === null) return null;
   const f = st.farmsteads[hh.farmstead];
   if (Records.standing(st, f, 'smithy')) return f;
+  const day = Math.floor(st.t / DAY);
+  if (chosen.st !== st || chosen.t !== day) ((chosen.st = st), (chosen.t = day), chosen.by.clear());
+  const known = chosen.by.get(hh.id);
+  if (known !== undefined) return known;
   let best: Farmstead | null = null,
-    bestD = SMITHY.reach + 1;
+    bestC = Infinity,
+    bestW = Infinity;
   // @reads st.facilities: the island's few facilities, walked for the smithies (sim/facilityrecords keeps no index by kind)
   for (const fac of st.facilities || []) {
     if (!fac || fac.kind !== 'smithy' || fac.built === null || fac.farm === undefined) continue;
     const g = st.farmsteads[fac.farm],
-      d = hexSteps(st.w, f.house, g.house);
-    if (d < bestD) ((best = g), (bestD = d));
+      w = walkHours(st, f, g);
+    if (w > SMITHY.reach / SPEED + 1e-9) continue;
+    const c = forgeCost(st, f, g, w);
+    if (c < bestC - 1e-9 || (c < bestC + 1e-9 && w < bestW))
+      ((best = c < Infinity ? g : best), (bestC = c), (bestW = w));
   }
+  chosen.by.set(hh.id, best);
   return best;
 }
 // The households whose tools the smith's household hh works at the smithy of its farm f: those within SMITHY.reach whose forge it is
@@ -403,7 +442,7 @@ const ceiling = (st: State, hh: Household) =>
 // A mending finished: the tools a tenth sounder, up to whole; what it mends above the wooden ceiling takes iron, a tenth of a bloom for
 // a tenth, and goes only as far as the iron held. 1 if it mended anything, else 0.
 // At a forge (forgeOf) the mending goes to whole; at the household's own hearth to SMITHY.patch, taking SMITHY.waste times the iron. A
-// mending above the wooden ceiling at another farm's forge pays its household SMITHY.fee rations of grain, as far as the grain held.
+// mending above the wooden ceiling at another farm's forge pays its household the price (mendPrice), as far as the grain held.
 function mended(st: State, hh: Household) {
   const c = condition(hh),
     forge = forgeOf(st, hh),
@@ -420,7 +459,7 @@ function mended(st: State, hh: Household) {
   hh.tools = Math.min(1, c + free + above);
   if (above > 1e-12 && forge && forge.household !== null && forge.household !== hh.id) {
     const parts = {},
-      paid = Stores.takeSpare(st, hh, SMITHY.fee, 'smithing', parts);
+      paid = Stores.takeSpare(st, hh, mendPrice(), 'smithing', parts);
     if (paid > 1e-12) {
       const smith = st.households[forge.household];
       Stores.put(st, smith, 'grain', paid, 'smithing', parts);
@@ -703,6 +742,9 @@ export {
   BLOOM,
   SMITHY,
   forgeOf,
+  mendPrice,
+  forgeCost,
+  walkHours,
   POLES,
   condition,
   wearOf,
