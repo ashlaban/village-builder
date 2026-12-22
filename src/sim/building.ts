@@ -111,7 +111,11 @@ function bloomStone(st: State, hh: Household) {
   const I = M_sim_ironwork;
   if (!I.BLOOM.gather || hh.dissolved || hh.farmstead === null || I.smeltOre(hh) === null) return false;
   const f = st.farmsteads[hh.farmstead];
-  if (f.household !== hh.id || Fac.standing(st, f, 'bloomery') || Projects.underWay(st, hh.id, 'bloomery'))
+  if (
+    f.household !== hh.id ||
+    Fac.standing(st, f, 'furnace/bloomery') ||
+    Projects.underWay(st, hh.id, 'furnace/bloomery')
+  )
     return false;
   if (Stores.heldOf(hh, 'stone') - Stores.reserved(st, hh, 'stone') >= I.BLOOM.stone || !I.wants(st, hh)) return false;
   return I.condition(hh) < 1 - I.TOOLS.mend / 2 || Targets.target(st, hh, 'metal/iron') > I.mendingNeed(st, hh) + 1e-9;

@@ -115,7 +115,7 @@ const ownOre = (hh: Household) =>
 const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10, gather: true };
 // ---- the bloomery (VB-364): a farm's facility (sim/facilityrecords, `farm`), where its household smelts ----
 // A farm's own, as its barn and byre are (VB-1911): it goes with the farm to whoever holds it next, and one a farm.
-Records.declareFacility('bloomery', {
+Records.declareFacility('furnace/bloomery', {
   name: 'bloomery',
   farm: true,
   may: () => null,
@@ -128,18 +128,18 @@ const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, goo
 // Why household hh, holding farm f, may not begin its bloomery now, or null: the farm has none standing, the household none under way,
 // and its stores hold the stone and the clay free (a half-built one is taken up again for what its stage still takes, the same loads).
 function bloomWhy(st: State, hh: Household, f: Farmstead) {
-  if (Records.standing(st, f, 'bloomery')) return `${f.name} has a bloomery`;
-  if (Projects.underWay(st, hh.id, 'bloomery')) return 'the household has a bloomery under way';
+  if (Records.standing(st, f, 'furnace/bloomery')) return `${f.name} has a bloomery`;
+  if (Projects.underWay(st, hh.id, 'furnace/bloomery')) return 'the household has a bloomery under way';
   if (freeOf(st, hh, 'stone') < BLOOM.stone || freeOf(st, hh, 'clay') < BLOOM.clay)
     return `a bloomery takes ${BLOOM.stone} loads of stone and ${BLOOM.clay} of clay, free in the stores`;
   return null;
 }
 // The bloomery, a making begun through the verb project (sim/makings): a small construction at the house, beside any other project.
-declareMaking('bloomery', {
+declareMaking('furnace/bloomery', {
   small: true,
   why: bloomWhy,
-  begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'bloomery', f),
-  made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'bloomery', f, plan),
+  begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'furnace/bloomery', f),
+  made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'furnace/bloomery', f, plan),
 });
 // ---- the smithy (Kim, 21 Dec 2026: the smithy is an investment; farms keep capped home patching; any head with the means may build
 // one) ----
@@ -266,9 +266,14 @@ VB.reviewStage({
     const hh = st.households[d.plan.holder.id];
     if (hh.dissolved || hh.farmstead === null || hh.holder === null || smeltOre(hh) === null) return;
     const f = st.farmsteads[hh.farmstead];
-    if (f.household !== hh.id || !ironWanted(st, hh) || !Projects.mayBegin(st, hh, 'bloomery') || bloomWhy(st, hh, f))
+    if (
+      f.household !== hh.id ||
+      !ironWanted(st, hh) ||
+      !Projects.mayBegin(st, hh, 'furnace/bloomery') ||
+      bloomWhy(st, hh, f)
+    )
       return;
-    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'bloomery' }, source: 'pawn' });
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'furnace/bloomery' }, source: 'pawn' });
   },
 });
 const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true])));
@@ -521,7 +526,7 @@ const KINDS: Record<string, JobKind> = {
       // bloom
       when: (st: State, hh: Household, c: Cal) => IRON.seasons.includes(c.season),
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'bloomery'))
+        if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'furnace/bloomery'))
           post(`smelt:h${hh.id}`, f.house, { farm: f });
       },
     },
