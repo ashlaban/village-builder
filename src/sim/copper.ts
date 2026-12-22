@@ -217,21 +217,24 @@ Rules.contribute({
   value: Targets.lackWorth(BAR, copperOf),
 });
 // ---- a smithy raised for the kettles asked (Proposed, 22 Dec 2026) ----
-// The households within SMITHY.reach steps of farm f's house (its own among them) that want a kettle and hold none: no smith serves them,
-// for a smithy in reach would. Walks the island's households, only for a head that has the smithy's means and no forge in reach.
-function unserved(st: State, f: Farmstead) {
+// The households within SMITHY.reach steps of farm f's house (its own among them) that lack a thing a smith makes (`lacks`: a kettle, or
+// sim/ironpot's pot): no smith serves them, for a smithy in reach would. Walks the island's households, only for a head that has the
+// smithy's means and no forge in reach.
+const lacksKettle = (st: State, o: Household) => kettlesHeld(st, o) < Targets.target(st, o, GOOD);
+function unserved(st: State, f: Farmstead, lacks: (st: State, o: Household) => boolean) {
   let n = 0;
   for (const id of st.liveHouseholds || []) {
     const o = st.households[id],
       g = o.farmstead === null ? null : st.farmsteads[o.farmstead];
-    if (g && hexSteps(st.w, f.house, g.house) <= Iron.SMITHY.reach && kettlesHeld(st, o) < Targets.target(st, o, GOOD))
-      n++;
+    if (g && hexSteps(st.w, f.house, g.house) <= Iron.SMITHY.reach && lacks(st, o)) n++;
   }
   return n;
 }
 // A head wants a smithy where KETTLE.orders households or more within reach want a kettle no smith serves (sim/ironwork smithyWanted:
 // it then keeps a bloom for the anvil, and begins one at its stage when the means are free, as one whom iron pays does).
-Iron.wantSmithy((st: State, hh: Household, f: Farmstead) => !Iron.forgeOf(st, hh) && unserved(st, f) >= KETTLE.orders);
+Iron.wantSmithy(
+  (st: State, hh: Household, f: Farmstead) => !Iron.forgeOf(st, hh) && unserved(st, f, lacksKettle) >= KETTLE.orders,
+);
 // ---- the furnace for copper (VB-738): a farm's facility, as the bloomery is ----
 const oreLoads = () => {
   const r = Goods.kindRow('ore', 'copper')?.richness;
@@ -423,6 +426,8 @@ export {
   brewed,
   kettleWorth,
   kettlePays,
+  ownForge,
+  unserved,
   beaten,
   smelted,
   kettleView,

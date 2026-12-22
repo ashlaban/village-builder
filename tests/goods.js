@@ -42,6 +42,7 @@ const WANT = {
   salt: 20,
   'metal/iron': 30,
   'metal/copper': 40, // a bar of copper (VB-738; Proposed)
+  'cookpot/iron': 40, // an iron cooking pot (VB-2229; Proposed)
   kettle: 50, // a copper kettle (VB-739; Proposed)
   pot: 3,
   stone: 2,
@@ -77,6 +78,7 @@ assert.deepStrictEqual(
   [
     'butter',
     'cloth',
+    'cookpot/iron',
     'dried fish',
     'grindstone',
     'hide',

@@ -218,6 +218,9 @@ const STORE_COUNTED = new Set(['hay', 'meals', 'flour', 'wood', 'peat', 'rackFis
     metal: 'Metal',
     hide: 'Hides',
     pot: 'Pots',
+    'cookpot/iron': 'Iron cooking pots',
+    'crockery/clay': 'Clay crockery',
+    cookpot: 'Clay cooking pots',
     whetstone: 'Whetstones',
     poles: 'Fence poles',
   };
