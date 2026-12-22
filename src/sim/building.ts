@@ -49,6 +49,7 @@ import * as Targets from './targets.ts';
 import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
 import * as Potter from './potter.ts';
+import * as Copper from './copper.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import * as Memorial from './memorial.ts';
 import { keptDone } from './progress.ts';
@@ -105,6 +106,7 @@ const wantsStone = (st: State, hh: Household) =>
   Whet.wantsHew(st, hh) ||
   bloomStone(st, hh) ||
   Potter.wantsStone(st, hh) ||
+  Copper.wantsStone(st, hh) ||
   Memorial.wantsLoad(st, hh);
 // Whether household hh gathers stone for a bloomery (sim/ironwork BLOOM.gather, Proposed): on a farm of its own with none standing or
 // under way, holding the ore of a bloom and wanting iron (its tools worn by half a mending, or a target above the mending's need, as

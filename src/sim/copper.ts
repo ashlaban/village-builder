@@ -320,6 +320,21 @@ VB.reviewStage({
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'furnace/copper' }, source: 'pawn' });
   },
 });
+// Whether household hh gathers stone for a copper furnace (sim/building wantsStone, as for a bloomery, BLOOM.gather): on a farm of its own
+// with none standing or under way, holding a bar's ore and wanting copper, with less stone free than the furnace takes (22 Dec 2026: on
+// seed 7 the one house that held the ore had used its stone, and none gathered more)
+function wantsStone(st: State, hh: Household) {
+  if (hh.dissolved || hh.farmstead === null || Stores.heldOf(hh, 'ore/copper') < oreLoads() || !copperWanted(st, hh))
+    return false;
+  const f = st.farmsteads[hh.farmstead];
+  if (
+    f.household !== hh.id ||
+    Records.standing(st, f, 'furnace/copper') ||
+    Projects.underWay(st, hh.id, 'furnace/copper')
+  )
+    return false;
+  return Stores.freeOf(st, hh, 'stone') < COPPER.stone;
+}
 // A smelting finished: the ore and the wood taken and a bar put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
@@ -460,6 +475,7 @@ export {
   brewed,
   kettleWorth,
   prideOf,
+  wantsStone,
   kettlePays,
   standing,
   ownForge,
