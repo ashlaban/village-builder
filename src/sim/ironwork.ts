@@ -356,6 +356,12 @@ function smithyWantedNow(st: State, hh: Household): string | null {
 function smithyWanted(st: State, hh: Household): string | null {
   return hh.smithyWant ?? null;
 }
+// Whether household hh gathers stone for the smithy its head wants (sim/building wantsStone, as for a bloomery; VB-2230): once it holds the
+// anvil's iron beyond its tools' mending, so that the tools come first, with less stone free than a smithy takes.
+const smithyStone = (st: State, hh: Household) =>
+  smithyWanted(st, hh) !== null &&
+  ironOf(hh) >= SMITHY.iron + mendingNeed(st, hh) - 1e-9 &&
+  freeOf(st, hh, 'stone') < SMITHY.stone;
 declareMaking('smithy', {
   small: true,
   why: smithyWhy,
@@ -852,6 +858,7 @@ export {
   clientOf,
   smithyWhy,
   smithyWanted,
+  smithyStone,
   smithyWantedNow,
   wantSmithy,
   alsoTakes,
