@@ -208,7 +208,7 @@ function fill(
 }
 // Cooks the pot, with up to `seed` rations of the seed reserve after the grain above it (VB-388); returns its number of sources (0: nothing cooked).
 // `waste` (VB-2216): with no cooking pot the meals are cooked improvised: they go `waste` as far and their variety counts for nothing
-// (sim/pottery COOKPOT); 0 for a pot.
+// (sim/pottery COOKPOT); 1: all of the food, only no variety (a pot, but wooden crockery: sim/crockery mealsGo); 0 for a pot and clay.
 function pot(st: State, hh: Household, want: number, seed = 0, waste = 0) {
   check(st, hh, want);
   check(st, hh, seed);

@@ -370,6 +370,7 @@ type EstateLots = ReturnType<typeof Stores.estateLots>;
 type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | undefined } & {
   cloth?: number[];
   cookpot?: number[];
+  'crockery/clay'?: number[];
   larder?: EstateLots['larder'];
 };
 // The goods kept by grade (sim/stores GRADED)
