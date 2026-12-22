@@ -969,6 +969,7 @@ export interface GiftStop {
   stake?: number; // a pawn's stake fetched to its home: the pawn (VB-1696)
   farm?: number; // with stake: the farmstead it lay at
   good?: string; // the good that lies there, absent for grain (sim/deal: every deal's goods are handed over alike)
+  grade?: number; // its workmanship, a graded good's (sim/asks: a pot ordered keeps its potter's)
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {
@@ -993,6 +994,7 @@ export interface FetchedGift {
   as?: 'rent' | 'share' | 'sale';
   stake?: number; // a load of a pawn's stake (VB-1696)
   good?: string; // the good of the load in hand, absent for grain
+  grade?: number; // its workmanship, a graded good's
 }
 export type Gift = CarriedGift | FetchedGift;
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
