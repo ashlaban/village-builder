@@ -35,15 +35,16 @@ declare module './events.ts' {
 //   credit (sim/relations helped, VB-704).
 // @state st.handsToday: absent until the first hand is lent or asked, then {day (game day), asked: [household ids whose head asked
 //   today], by: {pawn id: [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319),
-//   1 if hired for the household's project (paid in grain at the project wage; Kim, 13 Dec 2026)]}}: today's lent
-//   hands; a new day's first step closes yesterday's. Written only here.
+//   1 if hired for the household's project (paid in grain at the project wage; Kim, 13 Dec 2026), and the rations an hour it is then
+//   paid (VB-2225)]}}: today's lent hands; a new day's first step closes yesterday's. Written only here.
 
 // The hands lent today (sim/hands, @state st.handsToday): {day (game day), asked: household ids whose head asked today, by: {pawn id:
-// [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319)]}}.
+// [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319), 1 if hired for a project,
+// the rations an hour it is then paid]}}.
 export interface HandsToday {
   day: number;
   asked: number[];
-  by: Record<number, [number, number, number, number, number?, number?]>;
+  by: Record<number, [number, number, number, number, number?, number?, number?]>;
 }
 
 const HELP = MATCH.help;
@@ -322,64 +323,37 @@ function saver(st: State, id: number) {
   if (st.households[p.household].holder === id || spouseOf(st, id) !== null) return false;
   return Stores.stakeOf(p) < HIRE.saveYears * 2 * st.ECON.ration.adult * SEASON_DAYS * 4;
 }
-// The project wage household hh pays for h hours worked, in whole rations rounded up: `share` of the way from the customary wage to the
-// food an hour of land work brings, the share its head's ambition (Kim, 13 Dec 2026: an ambitious farmer pays well so that its projects
-// get done; 0.5, the middle of the trait, is HIRE.share)
-const projectWageFor = (st: State, hh: Household, h: number) => {
-  const lo = HANDS.wage / HANDS.day,
-    share = hh.holder === null ? HIRE.share : Traits.of(st, hh.holder, 'ambition') * 2 * HIRE.share,
-    rate = lo + Math.min(1, share) * Math.max(0, landRate() - lo);
-  return h > 1e-9 ? Math.ceil(h * rate - 1e-9) : 0;
+// What household hh pays for an hour of work on its project, in rations: `share` of the way from what the hour is worth to the worker
+// (`lo`: the customary wage unless its other work is worth more) to what it is worth to the hirer: the food an hour of land work brings,
+// times the hours of its own best hand that the hired hand's hour does (`done`, 1 for an equal; VB-2225). The share is its head's ambition
+// (Kim, 13 Dec 2026: an ambitious farmer pays well so that its projects get done; 0.5, the middle of the trait, is HIRE.share)
+const CUSTOM = HANDS.wage / HANDS.day;
+const projectRate = (st: State, hh: Household, done = 1, lo = CUSTOM) => {
+  const share = hh.holder === null ? HIRE.share : Traits.of(st, hh.holder, 'ambition') * 2 * HIRE.share;
+  return lo + Math.min(1, share) * Math.max(0, landRate() * done - lo);
 };
+// The project wage for h hours worked at `rate` rations an hour, in whole rations rounded up
+const projectWage = (h: number, rate: number) => (h > 1e-9 ? Math.ceil(h * rate - 1e-9) : 0);
 // The grain household hh holds beyond its floor and HIRE.means years of its need: what it may spend on hands
 const spareForHire = (st: State, hh: Household) =>
   Stores.grainOf(hh) - floorOf(st, hh) - HIRE.means * yearlyRations(st, hh);
 // Whether household hh has grain to hire hands for a project: beyond its floor and HIRE.means years of need, a season of HIRE.most hands'
 // working days at its project wage (sim/projectmenu reads it to begin the heir's farm without idle hands of its own)
 const canHire = (st: State, hh: Household) =>
-  hh.holder !== null && spareForHire(st, hh) >= projectWageFor(st, hh, WORK[1] - WORK[0]) * HIRE.most * SEASON_DAYS;
+  hh.holder !== null &&
+  spareForHire(st, hh) >= projectWage(WORK[1] - WORK[0], projectRate(st, hh)) * HIRE.most * SEASON_DAYS;
 VB.counter(
   'handsHiredProject',
   'Hands hired for a household project, paid in grain, a pawn a day (sim/hands hireForProject)',
 );
-// The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.ownOf) while it has
-// grain to spare for their wages (Kim, 13 Dec 2026: grain buys hours), more the more ambitious its head. Not the played head's: it hires
-// by its own act (none yet).
-function hireForProject(st: State, hh: Household) {
-  const h = hh.holder;
-  if (h === null || unplanned(st, h) || hh.farmstead === null || hoursLeft(st) < HANDS.least) return;
-  const plan = Projects.ownOf(st, hh.id),
-    step = plan ? plan.steps[plan.open] : null;
-  if (!step) return;
-  const d = todays(st),
-    left = Math.floor(hoursLeft(st));
-  let spare = spareForHire(st, hh);
-  if (spare < projectWageFor(st, hh, left)) return;
-  const v = st.farmsteads[hh.farmstead].village,
-    demand = new Set(st.demand || []),
-    pool: [number, number][] = [];
-  for (const fid of st.villages[v].farmsteads) {
-    const hid = st.farmsteads[fid].household,
-      o = hid === null ? null : st.households[hid];
-    if (!o || o === hh || o.dissolved) continue;
-    const poor = o.farmstead !== null && Stores.grainOf(o) < yearlyRations(st, o);
-    for (const [id, hrs] of spareOf(st, o))
-      if ((poor || (demand.has(id) && o.holder !== id) || saver(st, id)) && !d.by[id]) pool.push([id, hrs]);
-  }
-  pool.sort((x, y) => y[1] - x[1] || x[0] - y[0]);
-  for (let i = 0, n = 0; i < pool.length && n < HIRE.most; i++) {
-    const [id, hrs] = pool[i],
-      hours = Math.min(hrs, left);
-    if (hours < HANDS.least || spare < projectWageFor(st, hh, hours)) continue;
-    d.by[id] = [hh.id, hours, 0, 0, 1, 1];
-    spare -= projectWageFor(st, hh, hours);
-    n++;
-    VB.count.handsHiredProject++;
-    emit(st, 'leftDay', { pawn: id });
-    const g = st.agents[id];
-    if (!g.job && !goingHome(g) && !onJourney(g) && waiting(st, g))
-      issue(st, { actor: id, verb: 'idle', args: { until: st.t }, source: 'planner' });
-  }
+// Pawn id is hired for today for household hh's project (sim/builders chose it), `hours` of work at `rate` rations an hour
+function hireForProject(st: State, hh: Household, id: number, hours: number, rate: number) {
+  todays(st).by[id] = [hh.id, hours, 0, 0, 1, 1, rate];
+  VB.count.handsHiredProject++;
+  emit(st, 'leftDay', { pawn: id });
+  const g = st.agents[id];
+  if (!g.job && !goingHome(g) && !onJourney(g) && waiting(st, g))
+    issue(st, { actor: id, verb: 'idle', args: { until: st.t }, source: 'planner' });
 }
 VB.counter('handsHired', 'Hands hired by a head still short after its asks, a pawn a day (sim/hands, VB-319)');
 // The landless adults (st.demand: grown, with no farm in prospect) of household o's village that its head could hire now, and the adults
@@ -420,8 +394,8 @@ VB.counter('wagesPaidHired', 'Rations of wage paid hired hands at the end of a d
 // The wage of hired pawn id for the h hours it worked for household hh, an obligation of the kind `wage` due at the day's end, paid from
 // the household's grain above nothing it cannot spare (what is short stays owed, overdue like a loan), to the pawn's household if it has
 // a farm, else to the pawn
-function pay(st: State, id: number, hh: Household, h: number, project = false) {
-  const n = project ? projectWageFor(st, hh, h) : wageFor(h);
+function pay(st: State, id: number, hh: Household, h: number, project = false, rate = CUSTOM) {
+  const n = project ? projectWage(h, rate) : wageFor(h);
   if (!n) return;
   const p = st.pawns[id],
     oid = Obligations.create(st, {
@@ -463,7 +437,7 @@ function worked(st: State, id: number, dt: number) {
 function ended(st: State, id: number, e: Lent) {
   e[3] = 1;
   if (e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved)
-    pay(st, id, st.households[e[0]], e[2], !!e[5]);
+    pay(st, id, st.households[e[0]], e[2], !!e[5], e[6]);
   if (!e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved)
     emit(st, 'helped', { helpers: [id], household: e[0], farm: null, hours: e[2] });
 }
@@ -520,6 +494,11 @@ export {
   step,
   askFor,
   hireForProject,
+  CUSTOM,
+  projectRate,
+  projectWage,
+  spareForHire,
+  saver,
   shortOf,
   spareOf,
 };

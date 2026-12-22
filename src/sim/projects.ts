@@ -74,6 +74,8 @@ function stepOf(plan: ProjectPlan, kind: string) {
 const lacks = (site: { wood?: number }, need: number | undefined) => Math.max(0, (need || 0) - (site.wood || 0));
 // Whether a step has what it waits for at its site: a step with `timber` (loads it needs, VB-300's boat) once it lacks none.
 const supplied = (s: PlanStep) => lacks(s, s.timber) === 0;
+// The key of the timber trips of a project at farm id (a second one at a time has a `b` after it: sim/building fetchTimber)
+const timberKey = (farm: number, plan: ProjectPlan) => `timber:b${farm}.${plan.id}`;
 // The timber sites of farm f's household's open project steps that carry `timber` (a boat at its shore, VB-300; a cart, a barn's walls at
 // the house, VB-255), one for every such plan (a barn, a cart and a boat may be under way at once, VB-1414): [{key (its plan's own),
 // site, need, dest, owner}] for sim/building's timber trips, in the order of the plans; an empty list (not allocated) for none.
@@ -85,7 +87,7 @@ function timberOf(st: State, f: Farmstead) {
     if (!s || !s.timber) continue;
     if (out === NONE) out = [];
     out.push({
-      key: `timber:b${f.id}.${plan.id}`,
+      key: timberKey(f.id, plan),
       site: s,
       need: s.timber,
       dest: s.place,
@@ -157,6 +159,17 @@ const emptyProjects = () => ({ household: new Map(), village: new Map(), pawn: n
 // The plan of the job's household whose open step the job still is (not given up or contested away meanwhile; sim/plans, sim/stakes), or
 // null: the one read of it, for the land steps' finishers (which end that plan) and sim/jobs' hourly sweep of project tasks.
 const onProject = (st: State, j: Job) => planAt(st, 'household', j.owner.id, j.kind, j.site);
+// Whether j is work the household's large project (ownOf) can use now: its open step's job, or a trip for the timber it waits for (VB-2225)
+function servesOwn(st: State, j: Job) {
+  const plan = j.owner.type === 'household' ? ownOf(st, j.owner.id) : null,
+    s = plan && plan.steps[plan.open];
+  if (!plan || !s) return false;
+  if (j.kind === s.kind && j.site === s.place) return true;
+  const farm = st.households[j.owner.id].farmstead;
+  if (j.kind !== 'timber' || farm === null) return false;
+  const key = timberKey(farm, plan);
+  return j.key === key || j.key === `${key}b`;
+}
 // The open steps of the household's project plans but a plot's and a cottage's (a new field's clear and break, a meadow, a boat...), each
 // posted once the step before it is done, and not while it waits for timber (VB-300). A plot the household clears for its heir (VB-255) is
 // posted as every plot is (plotWork). The key is the step's kind at the farm:
@@ -172,6 +185,7 @@ const landProject = (st: State, hh: Household, f: Farmstead, c: Cal, post: Post)
 sharedRule('sim/projects', 'farmAfterPlans', 10, landProject);
 export {
   onProject,
+  servesOwn,
   landProject,
   projectsOf,
   ownOf,
