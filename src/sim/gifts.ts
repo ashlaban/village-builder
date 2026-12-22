@@ -128,41 +128,47 @@ function goFetch(st: State, by: number, to: Household, stop: GiftStop, v: number
     stops: [stop],
   });
 }
+// A loan's repayment to village v's store: grain of household `from`, n of it, set aside at its house and hauled to the green by one of
+// it (haulerOf). True, or why not.
+function haulToStore(st: State, from: Household, v: Village, n: number) {
+  const f = st.farmsteads[from.farmstead],
+    parts: Record<string, number> = {},
+    by = haulerOf(st, from);
+  if (by < 0) return noneWhy(st, from, 'no one of the household can carry it');
+  Stores.take(st, from, 'grain', n, { kind: 'loan', to: v.name + "'s store" }, parts);
+  const a = st.agents[by];
+  setDown(st, a);
+  setOut(st, a, from, from, false, 1, {
+    to: from.id,
+    village: v.id,
+    haul: true,
+    loan: true,
+    held: 0,
+    parts: {},
+    stops: [{ at: f.house, from: from.id, village: null, name: f.name, left: n, parts }],
+  });
+  return true;
+}
 // A loan's repayment (VB-312; Kim, 16 Nov: carried back when due), n grain of household `from` owed to household `to` or a village's
 // store: set aside at the debtor's house as the creditor's, the reason `loan`, and fetched by one of the creditor's (fetcherOf; with
 // none, it lies there for the creditor's hands, sim/lying), or carried to the green by one of the debtor's for a store (haulerOf);
 // within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
 // to the green: nothing is set aside). `kind` 'rent' (VB-1960, sim/heirland payRent): a rent owed to an heir who lives in household `to`,
-// set aside and fetched the same way, booked as rent; 'share' (sim/cottage payOwed), a sibling's share to its household, as a share.
+// set aside and fetched the same way, booked as rent; 'share' (sim/cottage payOwed), a sibling's share to its household, as a share;
+// 'sale' (sim/tradeparty), goods bought far off, set aside at the seller's house and fetched by the buyer's trading party.
 // A loan of goods (sim/loans) is repaid the same way in its good, to a household only, and only where one of it can fetch it.
 function setAside(
   st: State,
   from: Household,
   to: Household | Village,
   n: number,
-  kind: 'loan' | 'rent' | 'share' = 'loan',
+  kind: 'loan' | 'rent' | 'share' | 'sale' = 'loan',
   good = 'grain',
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
   if (good !== 'grain' && !('farmstead' in to)) return "a village's store is repaid only in grain";
-  if (!('farmstead' in to)) {
-    const by = haulerOf(st, from);
-    if (by < 0) return noneWhy(st, from, 'no one of the household can carry it');
-    Stores.take(st, from, 'grain', n, { kind: 'loan', to: to.name + "'s store" }, parts);
-    const a = st.agents[by];
-    setDown(st, a);
-    setOut(st, a, from, from, false, 1, {
-      to: from.id,
-      village: to.id,
-      haul: true,
-      loan: true,
-      held: 0,
-      parts: {},
-      stops: [{ at: f.house, from: from.id, village: null, name: f.name, left: n, parts }],
-    });
-    return true;
-  }
+  if (!('farmstead' in to)) return haulToStore(st, from, to, n);
   if (good !== 'grain' && from.farmstead !== to.farmstead && fetcherOf(st, to) < 0)
     return 'no one of the household owed can fetch it';
   const name = st.farmsteads[to.farmstead].name;
@@ -184,7 +190,17 @@ function setAside(
           parts,
           ...goodOf(good),
         }
-      : { at: f.house, from: from.id, village: null, name: f.name, keep: false, as: kind, left: n, parts };
+      : {
+          at: f.house,
+          from: from.id,
+          village: null,
+          name: f.name,
+          keep: false,
+          as: kind,
+          left: n,
+          parts,
+          ...goodOf(good),
+        };
   const by = fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);
   else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });
@@ -418,4 +434,4 @@ register('deliver', {
   },
 });
 on('startLaid', 'sim/gifts', (st: State, e) => layStart(st, e.hh, e.piles));
-export { setAside, startShares, fetchStakes, onDealing };
+export { setAside, startShares, fetchStakes, onDealing, fetcherOf };

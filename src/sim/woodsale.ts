@@ -56,6 +56,7 @@ export interface WoodBuy {
 // the game hours an order waits before it lapses (a season).
 // goods (Proposed, 12 Dec 2026, thread "Investigate how future ideas work together": make to order beyond firewood): the made goods a
 // household that asked for one (sim/asks) fetches at the door of a neighbour who holds it beyond its own need, as timber is fetched, and
+// quanta, the most of a good one trip fetches, in quanta (one where it is not named: a barrel, a bloom, a sack; wool is light), and
 // goodsLapse, the game hours such an order waits for its maker's season (a year: tar is burnt in early summer, salt boiled in summer).
 const BUY = Object.freeze({
   reach: 27,
@@ -64,15 +65,18 @@ const BUY = Object.freeze({
   orders: 24,
   most: 12,
   lapse: 12 * 24,
-  goods: Object.freeze(['tar', 'metal/iron', 'salt', 'kettle']),
+  goods: Object.freeze(['tar', 'metal/iron', 'salt', 'wool', 'kettle']),
+  quanta: Object.freeze({ wool: 4 }) as Readonly<Record<string, number>>,
   goodsLapse: YEAR,
 });
 const isGood = (good: string) => good !== 'wood' && good !== 'timber';
 const TOLERANCE = 1e-9;
 const load = (st: State) => st.ECON.woodPerTrip; // a back load of timber or firewood, a tree's
 const price = (good: string) => Norms.norm('worth', good); // a quantum is a back load
-// what one trip fetches of a good (a back load of wood; a quantum of a made good, a barrel, a bloom, a sack) and its price a unit
-const tripOf = (st: State, good: string) => (isGood(good) ? Goods.goodOf(good).quantum : load(st));
+// the least dealt of a good (a back load of wood; a quantum of a made good, a barrel, a bloom, a sack), what one trip fetches at most,
+// and its price a unit
+const leastOf = (st: State, good: string) => (isGood(good) ? Goods.goodOf(good).quantum : load(st));
+const tripOf = (st: State, good: string) => leastOf(st, good) * (BUY.quanta[good] ?? 1);
 const unitPrice = (st: State, good: string) => price(good) / (isGood(good) ? Goods.goodOf(good).quantum : load(st));
 const farmOf = (st: State, hh: Household) =>
   hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -115,7 +119,7 @@ const soldOf = (st: State, hh: Household) => st.plans.households.get(hh.id)?.sol
 function takes(st: State, hh: Household, good: string) {
   const f = farmOf(st, hh);
   if (!f) return false;
-  if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= tripOf(st, good);
+  if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= leastOf(st, good);
   return st.villages[f.village].wood.length > 0 && soldOf(st, hh) + load(st) <= BUY.orders + TOLERANCE;
 }
 // The firewood promised by buy b let go, or fetched: off its seller's goal.
@@ -218,7 +222,16 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
     if (goodShort(st, hh, g) <= TOLERANCE) continue;
     const o = seekGood(st, hh, f, g);
     if (!o) continue;
-    order(st, hh, o, g, tripOf(st, g));
+    // what it lacks in whole quanta, as far as a trip and the seller's spare go (the seller takes the order: a quantum at least)
+    const q = leastOf(st, g),
+      whole = (n: number, up: number) => Math.floor(n / q + up) * q;
+    order(
+      st,
+      hh,
+      o,
+      g,
+      Math.min(tripOf(st, g), whole(goodShort(st, hh, g), 1 - TOLERANCE), whole(spare(st, o, g), TOLERANCE)),
+    );
     return;
   }
 }

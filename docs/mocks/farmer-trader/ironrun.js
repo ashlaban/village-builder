@@ -44,10 +44,10 @@ function read() {
   for (const hh of st.households) {
     const v = villageOf(hh);
     for (const e of hh.ledger || [])
-      if ((e.good === 'iron' || e.good === 'bogOre') && e.t > last && e.t <= st.t) add(v, e.good, e.kind || e.reason || '?', e.n);
+      if ((e.good === 'metal/iron' || e.good === 'ore/bog') && e.t > last && e.t <= st.t) add(v, e.good, e.kind || e.reason || '?', e.n);
     for (const x of hh.totals || []) {
       const key = `${hh.id}:${x.year}:${x.good}:${x.kind || x.reason}`;
-      if ((x.good === 'iron' || x.good === 'bogOre') && !seenTotals.has(key) && x.year < Math.floor(st.t / YEAR)) {
+      if ((x.good === 'metal/iron' || x.good === 'ore/bog') && !seenTotals.has(key) && x.year < Math.floor(st.t / YEAR)) {
         seenTotals.add(key);
         add(v, x.good, 't:' + (x.kind || x.reason || '?'), x.n);
       }
@@ -67,7 +67,7 @@ const byVillage = st.villages.map((v, i) => {
     name: v.name, ore: oreNear[i], households: hs.length,
     toolsAboveHalf: hs.filter((hh) => cond(hh) > 0.5 + 1e-9).length,
     toolsMean: hs.length ? +(hs.reduce((s, hh) => s + cond(hh), 0) / hs.length).toFixed(3) : null,
-    ironHeld: +hs.reduce((s, hh) => s + ((hh.goods && hh.goods.iron) || 0), 0).toFixed(2),
+    ironHeld: +hs.reduce((s, hh) => s + ((hh.goods && hh.metal.iron) || 0), 0).toFixed(2),
     ironPays: hs.filter((hh) => Iron.ironPays && Iron.ironPays(st, hh)).length,
     bloomWorth: Iron.bloomWorth && hs.length ? +(hs.reduce((s, hh) => s + Iron.bloomWorth(st, hh), 0) / hs.length).toFixed(1) : null,
     toolHours: hs.length ? Math.round(hs.reduce((s, hh) => s + (hh.toolHours ? Math.max(hh.toolHours[1], hh.toolHours[2]) : 0), 0) / hs.length) : null,
@@ -77,4 +77,5 @@ const byVillage = st.villages.map((v, i) => {
   };
 });
 console.log(JSON.stringify({ seed: +seed, years: +years, map, households: live.length, living: st.pawns.filter((p) => p.alive).length,
+  parties: VB.count.tradeParties,
   villages: byVillage, elsewhere: flows[-1] || {} }));

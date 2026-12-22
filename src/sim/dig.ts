@@ -91,6 +91,12 @@ const copperWanted = (st: State, hh: Household) =>
 // Whether the head wants rock ore of good g dug at all now
 const rockWanted = (st: State, hh: Household, g: Good) =>
   g === 'ore/iron' ? ironWanted(st, hh) : g === 'ore/copper' ? copperWanted(st, hh) : true;
+// The blooms household hh's ore of good g is kept for: one, or, for an iron ore, the whole blooms its iron falls short of its target
+// (with what it placed of others' orders, sim/asks: 21 Dec 2026, makers kept one bloom's ore and smelted short of their orders)
+const bloomsShort = (st: State, hh: Household, g: Good) =>
+  g === 'ore/bog' || g === 'ore/iron'
+    ? Math.max(1, Math.ceil(Targets.target(st, hh, 'metal/iron') - Stores.heldOf(hh, 'metal/iron') - 1e-9))
+    : 1;
 // The loads of good g a household keeps: a smelting's loads of rock ore (sim/goods ORE: one over its richness), else DIG.stock.
 const stockOf = (g: Good) => {
   if (g !== 'ore/iron' && g !== 'ore/copper') return DIG.stock;
@@ -174,7 +180,8 @@ for (const good of DUG)
     good,
     unit: good === 'peat' ? 'unit' : 'load',
     whole: good !== 'peat',
-    need: (st: State, hh: Household) => (good === 'peat' ? Infinity : !rockWanted(st, hh, good) ? 0 : stockOf(good)),
+    need: (st: State, hh: Household) =>
+      good === 'peat' ? Infinity : !rockWanted(st, hh, good) ? 0 : stockOf(good) * bloomsShort(st, hh, good),
     most: (st: State, hh: Household, f: Farmstead, spare: number) =>
       inReach(hh, f, good)
         ? Math.floor(spare / (isRock(good) ? MINE.hours : DIG.hours)) * (good === 'peat' ? st.ECON.woodPerTrip : 1)

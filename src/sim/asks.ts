@@ -43,9 +43,9 @@ export interface AskOpen {
 }
 
 // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
-//   six such goods today, tar, dried fish, salt, iron, cooking pots and clay crockery; VB-2226 raised it from 4); season, the season
-//   from whose first review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
-const ASKS = Object.freeze({ cap: 6, season: 2 });
+//   seven such goods today: tar, dried fish, salt, iron, cooking pots, clay crockery and wool); season, the season from whose first
+//   review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
+const ASKS = Object.freeze({ cap: 7, season: 2 });
 const TOLERANCE = 1e-9;
 const farmOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
 const villageOf = (st: State, hh: Household) => {
@@ -204,7 +204,8 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
         continue;
       }
       if (a.maker !== hh.id) continue;
-      want += a.n;
+      // in whole quanta, as it is handed over (21 Dec 2026: a third of a bloom ordered was placed as a third, and no whole bloom made)
+      want += Math.ceil(a.n / Goods.goodOf(good).quantum - TOLERANCE) * Goods.goodOf(good).quantum;
       heard++;
     }
     if (want <= TOLERANCE) continue;
