@@ -543,14 +543,45 @@ function fieldReckoning(fd) {
 // food (placeWild).
 const PLACE_GRAZE = ['light', 'kept open', 'thinning', 'crowded', 'overgrazed'];
 function placeList(i) {
-  return placeLand(i) + placeClimate(i) + placeStone(i) + placeWild(i); // wood, then wild food
+  return placeMark(i) + placeLand(i) + placeClimate(i) + placeStone(i) + placeWild(i); // wood, then wild food
+}
+// The natural landmark on tile i (world/landmarks; Kim, 19 Dec 2026), first: its kind's icon and name, and its own name,
+// then what it gives (world/landmarks effects); on a tile near one too, where its effect reaches.
+const MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water' };
+const EFFECT_ICON = {
+  Foraging: () => ICON.wildfood,
+  Talks: () => goodIcon('friend'),
+  'Border cairn': () => goodIcon('stone'),
+  'Rune stone': () => goodIcon('memorial'),
+  Fishing: () => goodIcon('fish'),
+  Winter: () => seasonIcon(3),
+};
+const markIcon = (kind) => goodIcon(MARK_ICON[VB['world/landmarks'].LANDMARKS[kind].key] || 'stone');
+function placeMark(i) {
+  const L = VB['world/landmarks'],
+    here = L.kindAt(w, i),
+    gives = L.effects(w, i);
+  if (!here && !gives.length) return '';
+  const head = (t, k) => placeRow(markIcon(k), L.LANDMARKS[k].name, esc(L.nameOf(w, t)), L.LANDMARKS[k].say);
+  let rows = here ? head(i, here) : '',
+    of = here ? i : -1;
+  for (const e of gives) {
+    if (e.tile !== of) rows += head((of = e.tile), e.kind);
+    rows += placeRow(EFFECT_ICON[e.name](), e.name, e.much, e.say);
+  }
+  return placeSeg('mark', markIcon(here || gives[0].kind), 'Landmark', rows);
 }
 // In play the sections are tabs in the panel's bar, as the farmstead's are (page/ui2anchor houseTabs; Kim, 22 Dec 2026: the information
-// in tabs, the look and feel kept): the land, the climate, the stone, and what grows and lives there. One stands open as the tile opens
-// (`open`: the land, on a water its fish), but on a field, whose own section is in the panel's body.
+// in tabs, the look and feel kept): its landmark, if it has one or a landmark's effect reaches it, the land, the climate, the stone, and
+// what grows and lives there. One stands open as the tile opens (`open`: on a landmark's own tile the landmark, else the land, on a water
+// its fish), but on a field, whose own section is in the panel's body.
 function placeTabs(i, open) {
   const trees = w.treesMax && w.treesMax[i] > 0,
+    L = VB['world/landmarks'],
+    here = L.kindAt(w, i),
+    near = here || L.effects(w, i)[0]?.kind,
     tabs = [
+      { k: 'mark', icon: near ? markIcon(near) : '', label: 'Landmark', html: placeMark(i) },
       { k: 'land', icon: goodIcon('soil'), label: 'The land', html: placeLand(i) },
       { k: 'climate', icon: ICON.temp, label: 'The climate', html: placeClimate(i) },
       { k: 'stone', icon: goodIcon('stone'), label: 'The stone', html: placeStone(i) },
@@ -561,7 +592,7 @@ function placeTabs(i, open) {
         html: placeWild(i),
       },
     ].filter((t) => t.html),
-    first = tabs.find((t) => t.k === 'land') || tabs.find((t) => t.k === 'wild') || tabs[0];
+    first = (here && tabs[0]) || tabs.find((t) => t.k === 'land') || tabs.find((t) => t.k === 'wild') || tabs[0];
   return tabs.map(({ html, ...t }) => ({
     ...t,
     n: '',
@@ -709,11 +740,12 @@ function placeWild(i) {
   rows = '';
   const Fo = VB['sim/forage'],
     Fi = VB['sim/fish'];
-  if (w.forage && Fo.wild(w, i))
+  const more = VB['world/landmarks'].forageBonus(w, i); // more by a giant oak, whose own tile is gathering ground too
+  if (w.forage && (Fo.wild(w, i) || VB['world/landmarks'].kindAt(w, i) === VB['world/landmarks'].LANDMARK.OAK))
     rows += placeRow(
       ICON.wildfood,
       'Forage',
-      meals(rationsLeft(st ? Fo.stock(st, i) : 1, Fo.FORAGE)),
+      meals(Math.round(more * rationsLeft(st ? Fo.stock(st, i) : 1, Fo.FORAGE))),
       'Rations of berries, mushrooms and nuts left this year',
     );
   if (w.fish && Fi.isWater(w, i))

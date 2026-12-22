@@ -2,6 +2,7 @@
 import type { GoalKind, GoalStep } from './kinds.ts';
 import type { Household, State, Farmstead, LyingLoad } from '../types.ts';
 import type { BoothPlan } from './building.ts';
+import { LANDMARKS, kindAt } from '../world/landmarks.ts';
 import { TRAVEL, SPEED, ECON, DAY, YEAR, SEASON_DAYS, WORK, BOOTH, LYING, YEAR_DAYS } from './rules.ts';
 import { keepExpected } from './weather.ts';
 import { on, emit } from './events.ts';
@@ -101,6 +102,7 @@ function tileWhy(st: State, id: number, tile: number) {
   if (!(Number.isInteger(tile) && tile >= 0 && tile < w.N)) return `there is no tile ${tile}`;
   if (w.water[tile]) return 'that is water';
   if (w.river[tile]) return 'a river runs there';
+  if (kindAt(w, tile)) return `the ${LANDMARKS[kindAt(w, tile)].name.toLowerCase()} stands there`;
   if (tile !== f.house && st.used.has(tile)) return `tile ${tile} is in use`;
   if (w.trees[tile] > 0) return `trees stand on tile ${tile}`;
   if (tile !== f.house && !freeFor(st, tile, f.village)) return `tile ${tile} is owned or claimed by another`;

@@ -15,6 +15,7 @@ import type {
 import type { Cal } from './rules.ts';
 import { B } from '../world/biomes.ts';
 import { FRESH, NO_WELL, band, bandMid, wellHours, wellStone } from '../world/water.ts';
+import { kindAt } from '../world/landmarks.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { BUILD } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -103,7 +104,7 @@ function houses(st: State, v: Village) {
 }
 // Whether the village has the work: no green yet, and two or more occupied farms or the green under way (the routine's `available`).
 const wanted = (st: State, v: Village) => !v.green && (!!greenOf(st, v) || houses(st, v).length >= 2);
-// Ground a green may lie on: open meadow or heath, not water or a river's course, not in use (a house, field, meadow, plot), not in the
+// Ground a green may lie on: open meadow or heath, not water or a river's course, no natural landmark, not in use (a house, field, meadow, plot), not in the
 // village's wood, and land the village may take in (its outland, or wilderness nobody claims; sim/territory).
 const OPEN = new Set([B.MEADOW, B.HEATH]);
 const open = (st: State, v: Village, t: number, wood: Set<number>) => {
@@ -112,6 +113,7 @@ const open = (st: State, v: Village, t: number, wood: Set<number>) => {
     OPEN.has(w.biome[t]) &&
     !w.water[t] &&
     !w.river[t] &&
+    !kindAt(w, t) &&
     !w.dev[t] &&
     !st.used.has(t) &&
     !wood.has(t) &&

@@ -7,6 +7,7 @@ import { CROPS } from './crops.ts';
 import type { Sown } from './crops.ts';
 import { next as rnd, fromState } from './rng.ts';
 import { log } from './records.ts';
+import { normalCache } from '../world/climate.ts';
 import { shiftOf, CLIMATE, curve, latOf } from './climate.ts';
 // warmth and wetness drawn at its start, and each year's thaw and first autumn frost; read by the crops and the meadows at reaping and
 // mowing, by the sowing window (the thaw) and by the frost's day. The world layer's climate (target-v2 4.2) until the weather branch
@@ -173,13 +174,14 @@ const meanOn = (jan: number, jul: number, doy: number) =>
 // The degree-days a game day of mean t adds (real days: CLIMATE.realDays a game day).
 const degreesOf = (t: number) => Math.max(0, t - GROW.base) * CLIMATE.realDays;
 // A tile's January and July means (w.tJan, w.tJul); for a world made before the per-tile normal, its latitude's inland at sea level.
+// @reads w.tJan, w.tJul: the tile's normal, read per tile in every reckoning of its curve (world/landmarks springWarmth raises it by a spring)
 function tileCurve(w: World, tile: number): [number, number] {
   if (w && w.tJan && w.tJul) return [w.tJan[tile], w.tJul[tile]];
   const c = curve(latOf(w));
   return [c.mean - c.amp, c.mean + c.amp];
 }
 // Each tile's normal degree-days by day of the year (YEAR_DAYS values), made once a world and tile: not state.
-const normals = new WeakMap<World, Map<number, Float64Array>>();
+const normals = normalCache<Map<number, Float64Array>>();
 function normalDegrees(w: World, tile: number) {
   let m = normals.get(w);
   if (!m) normals.set(w, (m = new Map()));
@@ -279,7 +281,7 @@ function usualCurve(): [number, number] {
 }
 // How many game days tile `tile`'s spring comes after the usual field's, and its autumn's end before it (whole days; negative: a
 // warmer tile's sooner and later), by the days its curve crosses GROW.base: what moves its sowing windows from CROPS sow. Not state.
-const shifts = new WeakMap<World, Map<number, { spring: number; autumn: number }>>();
+const shifts = normalCache<Map<number, { spring: number; autumn: number }>>();
 function sowShift(w: World, tile: number) {
   let m = shifts.get(w);
   if (!m) shifts.set(w, (m = new Map()));

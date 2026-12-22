@@ -4,6 +4,7 @@ import type { JobKind, Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { B, wooded } from '../world/biomes.ts';
+import { kindAt } from '../world/landmarks.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FIELDS, ECON, SETTLE, SPEED } from './rules.ts';
 import { openGround as farmable, clearable } from './crops.ts';
@@ -200,7 +201,7 @@ function findSite(st: State, v: Village, water = true) {
   const reach = bfs(w, v.center, REACH, walkable(w)).dist;
   let fetch = null;
   for (const [t, d] of reach) {
-    if (d < 1 || !freeFor(st, t, v.id) || st.used.has(t) || v.wood.includes(t) || w.river[t]) continue;
+    if (d < 1 || !freeFor(st, t, v.id) || st.used.has(t) || v.wood.includes(t) || w.river[t] || kindAt(w, t)) continue;
     if (w.biome[t] === B.MOUNTAIN || w.biome[t] === B.TUNDRA || !nearRegion(w, t, vreg)) continue;
     cand.push([t, d]);
   }
@@ -241,7 +242,7 @@ function findSite(st: State, v: Village, water = true) {
   return !best || best.land < 0 ? null : best;
 }
 // A house site for fields split off a farm to an heir (VB-034; design.md, Handover and shares: a sibling who gets fields needs a house
-// next to them): a tile of village v's land within FIELD_REACH steps of every one of `fields` (tiles), free and buildable as findSite's,
+// next to them): a tile of village v's land within FIELD_REACH steps of every one of `fields` (tiles), free and buildable as findSite's (no natural landmark),
 // not closing a way or the green in, touching at most CROWDED houses, the best by what it carries with those fields (sim/carry).
 // {house, fields}, or null. Cost: one walk of FIELD_REACH steps from the first field.
 function splitSite(st: State, v: Village, fields: number[]) {
@@ -251,7 +252,8 @@ function splitSite(st: State, v: Village, fields: number[]) {
   let best = null,
     bs = -Infinity;
   for (const [h] of bfs(w, fields[0], FIELD_REACH, walkable(w)).dist) {
-    if (!freeFor(st, h, v.id) || st.used.has(h) || built.has(h) || v.wood.includes(h) || w.river[h]) continue;
+    if (!freeFor(st, h, v.id) || st.used.has(h) || built.has(h) || v.wood.includes(h) || w.river[h] || kindAt(w, h))
+      continue;
     if (w.biome[h] === B.MOUNTAIN || w.biome[h] === B.TUNDRA) continue;
     if (!fields.every((t: number) => hexSteps(w, h, t) >= 1 && hexSteps(w, h, t) <= FIELD_REACH)) continue;
     if (cutsOff(w, h, shut, house) || (v.green && rimFull(w, v.center, h, house))) continue;

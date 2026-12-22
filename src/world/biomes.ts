@@ -48,7 +48,7 @@ function treeStage(w: World, i: number) {
 const wooded = (w: World, t: number) => w.biome[t] === B.FOREST || w.biome[t] === B.PINE;
 
 // A tile's biome changed (the editor's brush, a wood cleared or grown, a save loaded): the page recolours it (page/chunks).
-function setBiome(w: World, i: number, b: number) {
+function setBiome(w: Pick<World, 'biome'>, i: number, b: number) {
   w.biome[i] = b;
 }
 
