@@ -206,30 +206,30 @@ for (const [i, curves] of net.byTile)
     check(c.every(Number.isFinite) && c[6] > 0, `tile ${i}: a broken curve ${c}`);
     check(locate(c[2], c[3], [0, 0]) === i && !pw.water[i], `tile ${i}: a curve off its tile or on water`);
   }
-// a way turns gently: no piece of it bends by more than two thirds of a right angle, which it needs only close round a yard; and none lies along a river: water under one that runs with
-// the stream, the fords crossing it
-let sharp = 0,
-  afloat = 0;
-for (const c of all) {
-  const a = [c[2] - c[0], c[3] - c[1]],
-    b = [c[4] - c[2], c[5] - c[3]];
-  if (Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > Math.PI / 3) sharp++;
-  const i = locate(c[2], c[3], [0, 0]);
-  if (i < 0 || !pw.river[i]) continue;
-  for (const line of VB['draw/rivers'].lines(pw, i))
-    for (let k = 1; k < line.length; k++) {
-      const [x, y, wide] = line[k],
-        d = [x - line[k - 1][0], y - line[k - 1][1]],
-        e = [c[4] - c[0], c[5] - c[1]],
-        along = Math.abs(d[0] * e[0] + d[1] * e[1]) / (Math.hypot(...d) * Math.hypot(...e) || 1);
-      if (Math.hypot(x - c[2], y - c[3]) < wide / 2 && along > 0.8) {
-        afloat++;
-        break;
-      }
-    }
-}
-check(sharp === 0, `${sharp} of ${all.length} curves turn sharply`);
-check(afloat === 0, `${afloat} of ${all.length} curves lie along a river`);
+// a way turns gently: no piece of it bends by more than two thirds of a right angle, which it needs only close round a yard; and none lies in
+// a river: over the water a way has a ford, whose bed is drawn on top of it, and it goes straight over
+const rules = (w, name, gently = true) => {
+  const { byTile, fords } = Roads.network(w),
+    curves = [...byTile.values()].flat(),
+    loc = VB['world/grid'].hexLocator(w);
+  let sharp = 0,
+    sunk = 0;
+  for (const c of curves) {
+    const a = [c[2] - c[0], c[3] - c[1]],
+      b = [c[4] - c[2], c[5] - c[3]];
+    if (Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > Math.PI / 3) sharp++;
+    const i = loc(c[2], c[3], [0, 0]);
+    if (i < 0 || !w.river[i]) continue;
+    const forded = (fords.get(i) || []).some((f) => Math.abs((c[2] - f.x) * f.dir[1] - (c[3] - f.y) * f.dir[0]) < 1),
+      wet = VB['draw/rivers']
+        .lines(w, i)
+        .some((line) => line.some(([x, y, wide]) => Math.hypot(x - c[2], y - c[3]) < wide / 2));
+    if (wet && !forded) sunk++;
+  }
+  check(!gently || sharp === 0, `${name}: ${sharp} of ${curves.length} curves turn sharply`);
+  check(sunk === 0, `${name}: ${sunk} of ${curves.length} curves lie in a river`);
+};
+rules(pw, ran);
 // a network worked out again is the same, and one tile's change is told by the tiles whose curves differ
 const lane = pw.worn.findIndex((s, i) => s === 3 && !pw.dev[i] && !pw.river[i]);
 check(lane >= 0 || extended, 'no lane to draw');
@@ -273,11 +273,43 @@ if (hub >= 0) {
   check(length(ring) > 4, `a ring round a tile draws ${length(ring).toFixed(2)} tiles`);
   check(draw([nb(3), hub, nb(0)], 1).length === 0, 'trodden ground draws a road');
 }
+// by hand, on an island with rivers (the one above has none): a lane over a river has one ford and goes on along the banks on both sides of
+// it, and lanes worn along a whole river, with the tiles beside it, keep out of the water
+const rw = Sim.seed(probe.island(10, probe.ROOMY), 10, 'founders').w,
+  river = [...rw.river.keys()].filter((i) => rw.river[i] && rw.crossing[i] && !rw.water[i] && !rw.dev[i]),
+  land = (i) => i >= 0 && !rw.water[i] && !rw.river[i] && !rw.dev[i],
+  wearDown = (tiles) => {
+    rw.worn.fill(0);
+    rw.wear.fill(0);
+    for (const i of tiles) ((rw.worn[i] = 3), (rw.wear[i] = PATHS.at[3]));
+    return Roads.network(rw);
+  };
+let over = 0;
+for (const i of river)
+  for (let k = 0; k < 3; k++) {
+    const [a, b] = [rw.nb[i * 6 + k], rw.nb[i * 6 + k + 3]];
+    if (!land(a) || !land(b)) continue;
+    const { fords, byTile } = wearDown([a, i, b]);
+    rules(rw, `a lane over the river at tile ${i}`);
+    const [f, ...more] = fords.get(i) || [];
+    if (!f) continue; // both tiles lie on the same bank
+    const along = [...byTile.values()].flat().map((c) => (c[2] - f.x) * f.dir[0] + (c[3] - f.y) * f.dir[1]);
+    check(
+      !more.length && Math.min(...along) < -f.wide / 2 && Math.max(...along) > f.wide / 2,
+      `a road ends in the river at tile ${i}`,
+    );
+    over++;
+  }
+check(over > 5, `only ${over} lanes laid over a river have a ford`);
+wearDown(river.flatMap((i) => [i, ...rw.nb.slice(6 * i, 6 * i + 6)].filter((j) => land(j) || rw.crossing[j])));
+rules(rw, 'lanes all along the rivers', false); // from bank to ford a way may turn square here: every tile about is a lane
+wearDown(river);
+rules(rw, 'lanes on the river tiles alone', false);
 if (failed) process.exit(1);
 console.log(
   `paths ok: populous seed 7 ${extended ? 'on the default island' : 'on a 36 by 26 island'} trodden/path/lane worn in ${start
     .slice(1)
     .join(
       '/',
-    )}, after ${ran} ${counts.slice(1).join('/')}${laid.size ? `, ${laid.size} lanes laid by hand round ${doors} doors and ${onto} ways onto greens` : ''}; ${all.length} curves`,
+    )}, after ${ran} ${counts.slice(1).join('/')}${laid.size ? `, ${laid.size} lanes laid by hand round ${doors} doors and ${onto} ways onto greens` : ''}; ${all.length} curves; ${over} fords`,
 );

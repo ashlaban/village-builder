@@ -328,8 +328,8 @@ function paint(run) {
         job = VB['draw/bake'].bakeChunk(w, Pt, L, cx, cy, img);
       while (!job.next().done);
       cg.putImageData(img, 0, 0);
-      paths(w, cg, lv, cx, cy, L);
       rivers(w, cg, lv, cx, cy, false);
+      paths(w, cg, lv, cx, cy, L);
       g.drawImage(c, cx * TEX, cy * TEX);
     }
   const s = MAPW / full.width,

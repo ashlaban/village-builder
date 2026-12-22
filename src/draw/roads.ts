@@ -2,6 +2,7 @@
 import type { World } from '../types.ts';
 import { hexLocator } from '../world/grid.ts';
 import * as Rivers from './rivers.ts';
+import { KIND } from '../world/rivers.ts';
 // ===== The road network (Kim, 22 Dec 2026). The simulation wears tiles (sim/paths); drawn from tile centre to tile centre they made
 // spokes and stubs. So the lanes are read as one network: joined into ways, run on through junctions, eased into one curve, over a river once. =====
 
@@ -9,14 +10,17 @@ import * as Rivers from './rivers.ts';
 type Curve = [number, number, number, number, number, number, number];
 type Pt = [number, number];
 type Locator = ReturnType<typeof hexLocator>;
-// The curves by the tile each has its middle on, and the key of the ground they were worked out from.
-type Network = { key: number; byTile: Map<number, Curve[]> };
+// A way's ford: where it crosses the middle of the river, its direction there, the water's width and the way's.
+type Ford = { x: number; y: number; dir: Pt; wide: number; width: number };
+// The curves by the tile each has its middle on, the fords by theirs, and the key of the ground they were worked out from.
+type Network = { key: number; byTile: Map<number, Curve[]>; fords: Map<number, Ford[]> };
 // A way before it is shaped: its tiles in order, its width at each, and the houses whose gate it runs to at its first and last tile (-1 none).
 type Way = { tiles: number[]; widths: number[]; from: number; to: number };
 // A point of a way's line: where it is, the way's width there, whether it is held (a gate, a ford, a meeting), and the side of the river
 // it keeps to (1 or -1, as sideOf; 0 off the rivers and over a ford).
 type Knot = { x: number; y: number; width: number; held: boolean; side: number };
 
+const MID = 5; // the middle point of a river tile's course (draw/rivers lines)
 const ROADS = {
   // the wear from which a tile is a road: a lane, a way several households share (Kim, VB-402). A lesser way is drawn only where it
   // carries a road on, as a footpath: from a farm's gate to the road, and on from a road's loose end (Kim, 22 Dec 2026)
@@ -285,7 +289,12 @@ function nearest(p: Pt, line: Pt[]) {
   return { q, dir, far };
 }
 // The ground the ways are drawn on: which tile a point is on, and the rivers' courses by tile (draw/rivers lines), each [points, width].
-type Ground = { w: World; loc: Locator; courses: Map<number, { line: Pt[]; width: number }[]> };
+type Ground = {
+  w: World;
+  loc: Locator;
+  courses: Map<number, { line: Pt[]; width: number }[]>;
+  fords: Map<number, Ford[]>;
+};
 function coursesAt(gr: Ground, i: number) {
   const had = gr.courses.get(i);
   if (had) return had;
@@ -334,6 +343,7 @@ function overRiver(gr: Ground, way: Way, a: number, b: number, into: Pt | null, 
     tiles.forEach((i, k) => {
       const { line } = coursesAt(gr, i)[0];
       for (let n = 1; n < line.length - 1; n++) {
+        if (w.river[i] >= KIND.brook && n !== MID) continue; // a stream or a river has one ford, at the middle of its tile (draw/rivers)
         const d =
           Math.hypot(line[n][0] - into[0], line[n][1] - into[1]) + Math.hypot(line[n][0] - out[0], line[n][1] - out[1]);
         if (d >= best) continue;
@@ -348,6 +358,10 @@ function overRiver(gr: Ground, way: Way, a: number, b: number, into: Pt | null, 
     if (k === ford && at) {
       const { q, dir } = at as { q: Pt; dir: Pt },
         off = course.width / 2 + width / 2 + ROADS.bank;
+      const had = gr.fords.get(i) ?? [], // ways that share a ford share its bed, as wide as the widest
+        same = had.find((f) => f.x === q[0] && f.y === q[1]);
+      if (same) same.width = Math.max(same.width, width);
+      else gr.fords.set(i, [...had, { x: q[0], y: q[1], dir: [-dir[1], dir[0]], wide: course.width, width }]);
       return [s0, 0, last].map((side, n) => {
         const e = off * (n === 0 ? s0 : n === 2 ? last : 0);
         return { x: q[0] - dir[1] * e, y: q[1] + dir[0] * e, width, held: true, side };
@@ -607,7 +621,7 @@ function cut(loc: Locator, lines: Knot[][]) {
 }
 function build(w: World, key: number): Network {
   const loc = hexLocator(w),
-    gr: Ground = { w, loc, courses: new Map() },
+    gr: Ground = { w, loc, courses: new Map(), fords: new Map() },
     g = graph(w),
     gates = gatesOf(w),
     through = new Map<number, Pt[]>(),
@@ -623,7 +637,7 @@ function build(w: World, key: number): Network {
           line.map((p): Pt => [p.x, p.y]),
         );
   }
-  return { key, byTile: cut(loc, lines) };
+  return { key, byTile: cut(loc, lines), fords: gr.fords };
 }
 const NETWORKS = new WeakMap<World, Network>(); // lint-allow: derived from the world alone, built again when its key changes
 // The world's network as its ground now stands.
@@ -641,5 +655,5 @@ function changed(a: Network | null, b: Network) {
   const same = (i: number) => String(a?.byTile.get(i)) === String(b.byTile.get(i));
   return [...new Set([...(a ? a.byTile.keys() : []), ...b.byTile.keys()])].filter((i) => !same(i));
 }
-export type { Curve, Network };
+export type { Curve, Ford, Network };
 export { ROADS, door, greenWays, network, changed };

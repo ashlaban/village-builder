@@ -2,7 +2,7 @@
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 import { network } from './roads.ts';
-import type { Curve } from './roads.ts';
+import type { Curve, Ford } from './roads.ts';
 import { hexLocator } from '../world/grid.ts';
 // ===== Worn paths on the map (VB-094). The simulation counts and fades the wear (sim/paths), draw/roads makes a network of it; here it is
 // painted, as bare earth (Kim, 22 Dec 2026). Before draw/bake: the chunk bake keeps trees and stones off the roads through `thin`. =====
@@ -33,6 +33,14 @@ const LOOK = {
     tuft: 'rgba(52,56,22,0.5)',
   } as Palette,
 };
+// A ford: the road's bed seen through shallow water, the ripple the stream breaks in along its lower side, and stones to step on.
+const FORD = {
+  bed: { add: 1.2, wander: 0.2, length: 6, salt: 5, colour: 'rgba(138,140,116,0.5)' },
+  gravel: { add: -0.4, wander: 0.25, length: 5, salt: 9, colour: 'rgba(206,188,146,0.5)' },
+  shore: 1, // how far the road's dry earth reaches into the water from each bank
+  ripple: 'rgba(240,248,246,0.75)',
+  stones: 4.2, // map units between the stones
+};
 const STONE = { shadow: 'rgba(60,46,30,0.45)', top: 'rgb(196,186,168)' };
 // Smooth value noise in [-0.5, 0.5], a point of the map every `length` units, by purpose `salt`: an edge wanders alike in every chunk.
 const lattice = (x: number, y: number, salt: number) => {
@@ -62,7 +70,8 @@ function chunkCurves(w: World, lv: Level, cx: number, cy: number, look: TileLook
     r1 = Math.min(ROWS - 1, Math.ceil((y0 + lv.size + M - R) / (1.5 * R))),
     c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
     c1 = Math.min(COLS - 1, Math.ceil((x0 + lv.size + M - AP) / HW));
-  const { byTile } = network(w),
+  const { byTile, fords } = network(w),
+    wet: [number, Ford][] = [],
     curves: Curve[] = [],
     snowy: Curve[] = [],
     sown = new Set<number>();
@@ -70,12 +79,13 @@ function chunkCurves(w: World, lv: Level, cx: number, cy: number, look: TileLook
     for (let col = c0; col <= c1; col++) {
       const i = row * COLS + col,
         here = byTile.get(i);
+      for (const f of fords.get(i) ?? []) wet.push([i, f]);
       if (!here) continue;
       (look && M_draw_season.tintOf(look[i]) === M_draw_season.TINT.snow ? snowy : curves).push(...here);
       if (w.dev[i] === 1) sown.add(i);
       for (let k = 0; k < 6; k++) if (w.dev[w.nb[i * 6 + k]] === 1) sown.add(w.nb[i * 6 + k]);
     }
-  return { curves, snowy, sown };
+  return { curves, snowy, sown, wet };
 }
 // ---- the paint ----
 // A curve sampled for painting: its points with the way's direction there, [x, y, dx, dy], and its half width.
@@ -197,17 +207,102 @@ function paint(ctx: Ctx, curves: Curve[], sc: number, c: Palette) {
   treading(ctx, lines, c.pale);
   litter(ctx, lines, c);
 }
-// Paints the roads of one chunk onto ctx, under the rivers, whose water covers them at a ford, and the decorations. lv: draw/bake
-// LV[level]; l: the level. look: the tiles' season looks, or none: a road under snow stays in sight as brown, trodden snow (Worn paths, 6).
+// The straight stretch of a way across its ford, from `from` to `to` map units off the middle of the river.
+function across({ x, y, dir, width }: Ford, from: number, to: number, wider: number): Line {
+  const points = [],
+    n = Math.max(1, Math.ceil(Math.abs(to - from) / LOOK.step));
+  for (let k = 0; k <= n; k++) {
+    const e = from + ((to - from) * k) / n;
+    points.push([x + dir[0] * e, y + dir[1] * e, dir[0], dir[1]]);
+  }
+  return { points, half: (width * wider) / 2 };
+}
+// Adds the strips of water the fords lead through to ctx's path, from a little out from one bank to a little off the other.
+function strips(ctx: Ctx, fords: Ford[]) {
+  for (const { x, y, dir, wide, width } of fords) {
+    const e = wide / 2 - FORD.shore;
+    [
+      [-e, -1],
+      [e, -1],
+      [e, 1],
+      [-e, 1],
+    ].forEach(([u, s], k) => {
+      const X = x + dir[0] * u - dir[1] * s * width,
+        Y = y + dir[1] * u + dir[0] * s * width;
+      if (k) ctx.lineTo(X, Y);
+      else ctx.moveTo(X, Y);
+    });
+    ctx.closePath();
+  }
+}
+// Stones to step on in a row over each ford, and the ripple along the side the water leaves by.
+function steps(ctx: Ctx, fords: Ford[]) {
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 0.9;
+  for (const f of fords) {
+    const { x, y, dir, wide, width } = f,
+      down = [dir[1], -dir[0]],
+      n = Math.max(2, Math.round(wide / FORD.stones));
+    ctx.strokeStyle = FORD.ripple;
+    ctx.beginPath();
+    for (let k = 0; k < 2 * n; k++) {
+      const e = ((k + 0.5) / (2 * n) - 0.5) * wide,
+        off = width / 2 + 1 + 1.6 * noise(x + e, y, 3, 61),
+        X = x + dir[0] * e + down[0] * off,
+        Y = y + dir[1] * e + down[1] * off;
+      if (k % 2) continue;
+      ctx.moveTo(X - dir[0] * 1.3, Y - dir[1] * 1.3);
+      ctx.quadraticCurveTo(X + down[0] * 1.2, Y + down[1] * 1.2, X + dir[0] * 1.3, Y + dir[1] * 1.3);
+    }
+    ctx.stroke();
+    for (const [colour, dx, dy, big] of [
+      [STONE.shadow, 0.4, 0.7, 1],
+      [STONE.top, 0, 0, 1],
+    ] as [string, number, number, number][]) {
+      ctx.fillStyle = colour;
+      ctx.beginPath();
+      for (let k = 0; k < n; k++) {
+        const e = ((k + 0.5) / n - 0.5) * wide,
+          off = 1.8 * noise(x + 7 * k, y, 5, 62),
+          r = big * (1.5 + 0.8 * lattice(Math.round(x) + k, Math.round(y), 63)),
+          X = x + dir[0] * e + down[0] * off + dx,
+          Y = y + dir[1] * e + down[1] * off + dy;
+        ctx.moveTo(X + r, Y);
+        ctx.ellipse(X, Y, r, 0.78 * r, 0, 0, 2 * Math.PI);
+      }
+      ctx.fill();
+    }
+  }
+}
+// Paints the roads of one chunk onto ctx, over the rivers and under the decorations. lv: draw/bake LV[level]; l: the level. look: the
+// tiles' season looks, or none: a road under snow stays in sight as brown, trodden snow (Worn paths, 6). At a ford the earth stops at
+// the water's edge and its bed goes on through the shallow water; over ice the trodden snow goes straight on.
 function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, l: number, look: TileLooks = null) {
   if (!w.worn || l > LOOK.coarsest) return;
-  const { curves, snowy } = chunkCurves(w, lv, cx, cy, look);
+  const { curves, snowy, wet } = chunkCurves(w, lv, cx, cy, look);
   if (!curves.length && !snowy.length) return;
-  const sc = lv.scale;
+  const sc = lv.scale,
+    open = wet.filter(([i]) => !look || !M_draw_season.lakeOf(look[i])).map(([, f]) => f);
   ctx.setTransform(sc, 0, 0, sc, -cx * lv.size * sc, -cy * lv.size * sc);
   ctx.globalCompositeOperation = 'source-atop'; // only on land already painted
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(cx * lv.size, cy * lv.size, lv.size, lv.size);
+  strips(ctx, open);
+  ctx.clip('evenodd'); // all but the open water
   paint(ctx, curves, sc, LOOK.bare);
   paint(ctx, snowy, sc, M_draw_season.TRODDEN);
+  ctx.restore();
+  if (open.length) {
+    const beds = open.map((f) => across(f, -f.wide / 2, f.wide / 2, sc >= 1 ? 1 : LOOK.far));
+    ctx.save();
+    ctx.beginPath();
+    strips(ctx, open);
+    ctx.clip();
+    for (const layer of [FORD.bed, FORD.gravel]) band(ctx, beds, layer, layer.colour);
+    ctx.restore();
+    if (sc >= 1) steps(ctx, open);
+  }
   ctx.globalCompositeOperation = 'source-over';
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }

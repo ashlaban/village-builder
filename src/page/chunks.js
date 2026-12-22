@@ -56,8 +56,8 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   yield* Bake.bakeChunk(wd, paintOf(wd), l, cx, cy, img, look);
   ctx.putImageData(img, 0, 0);
   yield 1;
-  Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look); // under the rivers: at a ford the water runs over the road
   Rivers.drawChunk(wd, ctx, LV[l], cx, cy, l === 0, look);
+  Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look); // over the rivers: a road crosses at a ford, on top of the water
   Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l);
   yield 1;
   if (out) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look);
