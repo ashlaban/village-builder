@@ -33,11 +33,14 @@ function setting(lacks, pots) {
     buyers = st.households.slice(1, 1 + lacks.length);
   Stores.put(st, maker, 'grain', 400, { kind: 'plot' }, { barley: 400 });
   P.potInUse(st, maker);
-  for (const grade of [1, 3, ...Array(pots - 1).fill(1)]) Stores.put(st, maker, 'cookpot', 1, { kind: 'plot', grade });
+  // the spares it keeps (COOKPOT.spare: up to four pots, Kim 22 Dec 2026) beyond the one the round kept before
+  for (const grade of [1, 3, ...Array(pots - 1 + KEEPS).fill(1)])
+    Stores.put(st, maker, 'cookpot', 1, { kind: 'plot', grade });
   const open = buyers.map((b, i) => {
     P.potInUse(st, b);
     b.cookpot.end = lacks[i] === 2 ? st.t - 1 : st.t + 2 * YEAR; // lint-allow: owner a test breaks the pot
     P.potInUse(st, b);
+    Stores.put(st, b, 'cookpot', KEEPS, { kind: 'plot', grade: 1 }); // the spares beyond the order's (up to four pots)
     return {
       household: b.id,
       n: lacks[i],
@@ -52,6 +55,7 @@ function setting(lacks, pots) {
   VB.resetCounts();
   return { st, maker, buyers };
 }
+const KEEPS = P.COOKPOT.spare - 1; // the spares a head keeps beyond the one it kept before (up to four pots, Kim 22 Dec 2026)
 const sell = (st, maker, stops, who = maker.holder) =>
   command(st, { actor: maker.holder, verb: 'sell', target: who, args: { stops }, source: 'player' });
 const steady = (st) => {
@@ -73,7 +77,7 @@ const T = S.saleTrip(st, maker, maker.holder, stops);
 assert.deepStrictEqual(
   T.stops.map((s) => s.lots.map((x) => [x.n, x.grade])),
   [[[1, 3]], [[2, 1]], [[1, 1]]],
-  'the first named gets the fine pot; the maker keeps two',
+  'the first named gets the fine pot; the maker keeps its own and its spares',
 );
 assert(
   T.hours > 0 && T.days >= 1 && T.load === 12,
@@ -87,7 +91,7 @@ delete agreed.price;
 
 assert.strictEqual(sell(st, maker, stops), true, 'the round is planned');
 assert.strictEqual(S.salePlanOf(st, maker.id).due, Math.floor(st.t / DAY) * DAY + DAY + 6, 'for the next morning');
-assert.strictEqual(P.potsHeld(st, maker), 6, 'nothing leaves before the seller does');
+assert.strictEqual(P.potsHeld(st, maker), 6 + KEEPS, 'nothing leaves before the seller does');
 assert.strictEqual(sell(st, maker, []), true, 'called off');
 assert.strictEqual(S.salePlanOf(st, maker.id), undefined, 'no plan left');
 assert.notStrictEqual(sell(st, maker, []), true, 'nothing to call off');
@@ -98,7 +102,11 @@ assert.strictEqual(VB.count.ordersFetched || 0, 0, 'a buyer the maker is to see 
 attach(st, maker.holder).auto = attach(st, mid.holder).auto = false;
 
 for (let i = 0; i < 30 && !S.saleOutOf(st, maker.id); i++) Sim.advance(st, 1);
-assert.strictEqual(P.potsHeld(st, maker), 2, 'the ordered pots are out');
+assert.strictEqual(P.potsHeld(st, maker), 2 + KEEPS - 1, "the ordered pots are out, and a spare in the seller's pack");
+assert.ok(
+  st.away.some((j) => j.pawn === maker.holder && j.pot && j.pot.good === 'cookpot'),
+  'the seller cooks on the road in it',
+);
 assert.strictEqual(S.salePlanOf(st, maker.id), undefined, 'the plan is under way');
 assert.strictEqual(Asks.ordersOf(st, maker).length, 3, 'nothing is handed over before the seller is there');
 steady(st);
@@ -124,8 +132,8 @@ assert.strictEqual(
 assert.deepStrictEqual([Asks.ordersOf(st, maker).length, st.asks.tally.cookpot.met], [0, 3], 'the orders are met');
 assert.deepStrictEqual(
   buyers.map((b) => P.potsHeld(st, b)),
-  [2, 2, 2],
-  'every buyer has its two pots',
+  [2 + KEEPS, 2 + KEEPS, 2 + KEEPS],
+  'every buyer has its pots',
 );
 assert.strictEqual(
   near.cookpots ? near.cookpots[3] + (near.cookpot.grade === 3) : 0,

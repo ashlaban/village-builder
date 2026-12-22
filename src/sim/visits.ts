@@ -31,6 +31,7 @@ import { visit, visitDays } from './journeys.ts';
 import { command } from './controller.ts';
 import * as M_sim_gathering from './gathering.ts';
 import { kinOk, matchScore, matchRules, meansOf, roundYear } from './matching.ts';
+import * as Road from './roadpots.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -75,7 +76,7 @@ function dueOf(st: State, hh: Household) {
 // Whether household hh can give `rations` for a visit: from its grain above its seed (the pack is taken there, sim/journeys provide), and
 // keeping the means to marry (sim/matching meansOf: a home of fewer than two adults is asked for none).
 function spares(st: State, hh: Household, rations: number) {
-  const grain = rations / st.ECON.uncooked;
+  const grain = rations / Road.packRate(st, null); // a rough meal on the road at least (sim/roadpots)
   if (Math.max(0, Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain')) + 1e-9 < grain) return false;
   const m = meansOf(st, hh.id);
   return m.exempt || m.held - grain / (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)) >= m.asked;
