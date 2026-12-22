@@ -82,6 +82,9 @@ function marketFacts(host) {
     ready = sellPlanned(hh) ? 0 : sellOrders(hh).reduce((s, g) => s + g.ready, 0),
     one = M.wants.find((x) => ui.panel && ui.panel.good === x.good), // a good unfolded stands alone
     over = M.spares.filter((x) => x.n),
+    goods = one
+      ? marketWantRow(one, big, M.villages)
+      : marketRows(M.wants.map((x) => marketWantRow(x, big, M.villages))),
     missing = M.spares.filter((x) => x.lack > 0 && !x.n),
     seg = (icon, name, body) =>
       `<div class="u2-atab"><section class="u2-aseg" data-seg="market">${sellHead(icon, name)}${body}</section></div>`;
@@ -95,7 +98,7 @@ function marketFacts(host) {
           list: seg(
             actIcon('purse'),
             'They want',
-            `<ul class="u2-alist u2-mkt">${one ? marketWantRow(one, big, M.villages) : marketRows(M.wants.map((x) => marketWantRow(x, big, M.villages)))}</ul>` +
+            `<ul class="u2-alist u2-mkt">${goods}</ul>` +
               `<p class="u2-mktkey">${MARKET_WHO.map(([k, w]) => `<span><u class="${k}"></u>${w}</span>`).join('')}</p>` +
               (ready
                 ? `<div class="u2-sellacts">${sellAct('data-hud="selljob" data-k="sell"', actIcon('walk'), `Sell what is ready (${ready})`, ' go')}</div>`

@@ -8,7 +8,7 @@ import * as VB from '../vb.ts';
 import * as Goods from './goods.ts';
 import * as Norms from './norms.ts';
 import * as Targets from './targets.ts';
-import { agreed } from './asks.ts';
+import { agreed, openOf } from './asks.ts';
 import { payable } from './credit.ts';
 import { FAIR, spare } from './fair.ts';
 import { district, whenHeld } from './gathering.ts';
@@ -55,7 +55,7 @@ function marketRound(st: State, hh: Household, host: number) {
     const q = Goods.goodOf(good).quantum,
       worth = Norms.norm('worth', good),
       made = Targets.isMade(good),
-      asks = (st.asks && st.asks.open[good]) || [],
+      asks = openOf(st, good),
       W: MarketWant = { good, you: 0, others: 0, none: 0, own: 0, price: worth, buyers: [] };
     let over = 0,
       paid = 0;

@@ -83,7 +83,10 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     const panel = page.locator('.u2-anch.market .u2-abody');
     await panel.waitFor();
     await page.waitForFunction(() => window.__mkt('ui.sell.fit === 0'));
-    await page.waitForTimeout(600); // the slide drawn, and the taps that soon after are not the panel's
+    await page.waitForFunction(
+      () => document.querySelector('.u2-anch.market .u2-abody').getBoundingClientRect().top >= 76,
+    );
+    await page.waitForTimeout(400); // the taps that soon after are not the panel's
     const box = await panel.boundingBox();
     assert(
       box.x >= 0 && box.x + box.width <= 390 && box.y >= 76,
