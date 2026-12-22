@@ -4,7 +4,7 @@
 // group unfolds its lenses beside it, a choice shows that overlay alone, marks it pressed and folds the corner; a lens of several views
 // (Paths, Wind, Soil) switches between them in its key; Plain puts it away, and the corner's button folds it too; on a phone it fits the
 // screen with rows 44px high. No console error.
-// VB_SHOTS=DIR saves screenshots of the corner, shut and open, in the default and mural themes and on a phone (never into the repository).
+// VB_SHOTS=DIR saves screenshots of the corner, shut and open, on a desktop and on a phone (never into the repository).
 const { builtPage, setPace, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -19,7 +19,7 @@ const rawHTML = builtPage().replace(
   HOOK +
     ' window.__ov = { list: () => OVERLAYS.map((o) => ({ id: o.id, key: o.key })), ' +
     'on: () => overlayOn && overlayOn.id, layers: () => OVERLAYS.filter((o) => o.layer.visible).map((o) => o.id), ' +
-    'lenses: () => u2LensList().map((l) => l.k), speed: () => speed, theme: (k) => setTheme(k), ' +
+    'lenses: () => u2LensList().map((l) => l.k), speed: () => speed, ' +
     'top: (k) => u2LensTop(k).k, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })), ' +
     'views: (k) => u2LensViews(u2Lens(k)).map((v) => v.k), ' +
     // VB-1581: the tile card's lines on water (page/water) for the first tile of a kind
@@ -212,13 +212,6 @@ const shot = async (page, name) => {
     await page.click('#u2Lenses [data-u2lens=""]');
     await page.waitForTimeout(200);
     assert(await page.locator('#u2KeyBtn').isHidden(), 'Plain puts the strip away');
-    // mural: the corner as the theme draws it
-    await page.evaluate(() => window.__ov.theme('mural'));
-    await page.click('#u2LensBtn');
-    await shot(page, 'mural-open');
-    await page.click('#u2LensBtn');
-    await shot(page, 'mural-shut');
-    await page.evaluate(() => window.__ov.theme('glass'));
     // by key, with the list shut: each overlay's letter or digit, again for none, 0 for none, [ and ] step and wrap
     await page.mouse.move(500, 400);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());

@@ -35,10 +35,6 @@ const P = openPage({
         patched++;
         return '/^#([sohp]?)([tsmlx]?)(\\d{1,9})$/';
       })
-      .replace('const THEMES = {', () => {
-        patched++;
-        return 'const THEMES = window.__themes = {';
-      }) // the themes, to walk each (VB-1531)
       .replace('const chunks = new Map();', () => {
         patched++;
         return 'const chunks = new Map(); window.__lod = { chunks, w: () => w, st: () => st, T: () => T, size: (l) => LV[l].size, zoom(z) { cam.z = zt = z; }, zMin: () => zMin(), intro: () => !!intro, pending: () => pending, over: () => stagePainted.over };';
@@ -49,9 +45,9 @@ const P = openPage({
       }),
 });
 const { doc, win, fail, tick, q, qa, $ } = P;
-if (patched !== 8) {
+if (patched !== 7) {
   fail(
-    `the page's sizes, its hash, its THEMES, its chunks or the painter's budget were not found to patch (${patched} of 6 patched)`,
+    `the page's sizes, its hash, its chunks or the painter's budget were not found to patch (${patched} of 7 patched)`,
   );
   process.exit(1);
 }
@@ -249,44 +245,19 @@ async function main() {
   }
   $('treeClose').click();
   tick(2);
-  // Options (VB-1161): the main menu opens it, a theme's card sets the theme on the page's root and keeps it, and Glass takes it off
+  // Options (VB-1161): the main menu opens it, and a choice is kept
   click($('u2Menu'), 'main menu');
   if (!shown('landing')) fail('the main menu did not open');
   click($('landOptions'), 'Options');
-  const themes = win.__themes || {},
-    keys = Object.keys(themes);
-  if (!shown('optionsScreen') || !keys.length || qa('#themeList [role="radio"]').length !== keys.length)
-    fail(`Options did not open with a card for each of its ${keys.length} themes`);
+  if (!shown('optionsScreen')) fail('Options did not open');
   else {
-    const root = doc.documentElement,
-      kept = () => {
-        try {
-          return win.localStorage.getItem('vb.theme');
-        } catch (e) {
-          return undefined;
-        }
-      };
-    if (root.dataset.theme !== 'glass')
-      fail(`the page opened in the ${root.dataset.theme || 'no'} theme, not the default glass`);
-    // each theme in turn, then back to glass: the card sets the root's theme and icons and keeps the choice; its sample carries its theme
-    for (const k of keys.filter((k) => k !== 'glass').concat('glass')) {
-      const card = q(`[data-theme-choice="${k}"]`);
-      if (!card || !card.querySelector(`.theme-pv [data-theme="${k}"]`))
-        fail(`the ${k} theme's card has no sample in its own theme (VB-1531)`);
-      click(card, `the ${k} theme`);
-      if (root.dataset.theme !== k || q(`[data-theme-choice="${k}"]`).getAttribute('aria-checked') !== 'true')
-        fail(`${k} was not set on the page`);
-      if (kept() !== undefined && kept() !== k) fail(`the theme kept is ${kept()}, not ${k}`);
-      if (root.dataset.icons !== themes[k].icons)
-        fail(`the ${k} theme shows the ${root.dataset.icons} icons, not its ${themes[k].icons} (VB-1533)`);
-      if (k !== 'mural') continue;
-      if (!/--lo:0%;--hi:40\.0%/.test(win.__meter({ value: 40 })))
-        // by the hook: the old cards that showed meters went
-        fail("a meter does not say where its fill starts and ends, for the mural's beads");
-      for (const sel of ['#u2Pause .ico', '.stat-ico .ico'])
-        if (q(sel) && !q(sel).querySelector(':scope > [data-set="stencil"]'))
-          fail(`an icon has no stencil for the mural theme (VB-1162, VB-1163): ${sel}`);
-    }
+    const kept = () => {
+      try {
+        return win.localStorage.getItem('vb.decor');
+      } catch (e) {
+        return undefined;
+      }
+    };
     // the map's decorations: three choices, kept, and back to full
     for (const k of ['half', 'few', 'full']) {
       click(q(`[data-decor="${k}"]`), `${k} decorations`);
@@ -296,7 +267,7 @@ async function main() {
           .join() !== k
       )
         fail(`${k} decorations were not chosen`);
-      if (kept() !== undefined && win.localStorage.getItem('vb.decor') !== k) fail(`${k} decorations were not kept`);
+      if (kept() !== undefined && kept() !== k) fail(`${k} decorations were not kept`);
     }
     click($('optionsClose'), 'Close');
     if (shown('optionsScreen') || !shown('landing')) fail('Options did not close back to the main menu');

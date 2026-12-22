@@ -1,7 +1,7 @@
 /* The bar and the panels (VB-1948): the list of tokens and Glass, the top bar, the menu screens, the dock and its panels, the map's
    tools, notifications, the action bar, customs and culture. */
 /* The theme tokens (VB-1530): a theme is mostly a set of their values, and every theme sets every one: Glass light just below,
-   Glass dark where it differs, under prefers-color-scheme, Mural with its pieces at the end of the sheet. One token a line, by group.
+   Glass dark where it differs, under prefers-color-scheme. Glass is the one theme now. One token a line, by group.
    colour
    --sea: the sea behind the map and the loader
    --panel: a panel's colour, and what lies on it as its ground
@@ -20,7 +20,7 @@
    --r-0: the least: a meter, its fill, a supply's cell
    --r-1: small: a row, a field, a card or a box of words inside a panel, a name's tag
    --r-2: large: a panel, and what floats over the map: a toast, a banner, a popup
-   type (a head is italic; a theme whose head face is upright says so in its head's rule, as Mural)
+   type (a head is italic; a theme whose head face is upright says so in its head's rule)
    --body: the body's face, of everything not named below
    --head: a head: the title of a screen, a card or a menu
    --head-ink: a head's colour
@@ -38,7 +38,7 @@
    --btn-border: a button's border
    --btn-on-edge: a pressed or primary button's border colour
    The pieces (VB-1534): what every component is built of. A theme styles each piece once: by its tokens, and where a token cannot
-   say it, by a rule in the theme's own section that names the piece (Mural's at the end of the sheet). A component composes pieces
+   say it, by a rule in the theme's own section that names the piece. A component composes pieces
    and carries its layout. One piece a line, its class (or element) first.
    .panel: a surface standing over the map: a card, a sheet, a bar, a menu, a screen's sheet
    .head: a head: the title of a screen, a card, a sheet or a menu
@@ -49,7 +49,6 @@
    .row: a row of a list; pressed, the accent ring
    .card: one of a choice of cards (a scenario, a story, a person, a voice); chosen, the accent ring, as a row
    .meter: a level on its scale (page/meter)
-   counted: .mark-key (a theme's rule for one component; each reason beside Mural's rule)
 */
 [data-theme='glass'] {
   --sea: #16395f;
