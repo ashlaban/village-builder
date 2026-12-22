@@ -193,6 +193,59 @@ if (hc && bog >= 0) {
   check(!st3.w.dugDay && st3.w.depositLeft.every((x, i) => x === fresh.depositLeft[i]), 'an older save: no tile dug');
 }
 
+// --- clay from a day's walk away for a bloomery (VB-2233): fetched by a household with ore and no clay in its digging ground, and kept
+// for it: no pot is fired of it
+{
+  const s = Sim.seed(world(SEED), SEED, 'populous'),
+    I = VB['sim/ironwork'],
+    P = VB['sim/pottery'];
+  const jobs = (hh, f) => {
+    const out = [];
+    VB['sim/kinds'].KINDS.dig.available(s, hh, f, VB['sim/rules'].cal(s.t), (key, site, x) => out.push({ site, ...x }));
+    return out.filter((x) => x.good === 'clay');
+  };
+  const farmed = s.liveHouseholds
+    .map((id) => s.households[id])
+    .filter((hh) => hh.farmstead !== null && s.farmsteads[hh.farmstead].household === hh.id);
+  // worn tools at much work, no ore, and the digging ground as searched with no clay in it
+  const lay = (hh, f) => {
+    hh.digAt = {
+      ...Object.fromEntries(D.DUG.map((g) => [g, -1])),
+      house: f.house,
+      year: Math.floor(s.t / YEAR),
+      far: false,
+    };
+    hh.goods.clay = 0;
+    hh.ore.bog = 0;
+    hh.tools = 0.3;
+    hh.toolHours = [0, 0, 300];
+  };
+  for (const hh of farmed) lay(hh, s.farmsteads[hh.farmstead]);
+  for (let d = 0; d < 4; d++) Sim.advance(s, DAY); // each head's review: iron wanted
+  let seen = 0;
+  for (const hh of farmed) {
+    if (hh.dissolved || hh.farmstead === null) continue;
+    const f = s.farmsteads[hh.farmstead];
+    lay(hh, f);
+    check(D.clayKept(s, hh) === 0 && jobs(hh, f).length === 0, 'no ore: no bloomery wanted, no clay fetched');
+    hh.ore.bog = I.oreLoads('bog');
+    if (!I.bloomeryWanted(s, hh)) continue;
+    check(D.clayKept(s, hh) === I.BLOOM.clay, "the ore held and iron wanted: a bloomery's clay to keep");
+    const J = jobs(hh, f);
+    if (!J.length) continue;
+    seen++;
+    check(s.w.deposit[J[0].site] === DEPOSIT.CLAY, 'dug where there is clay');
+    hh.goods.wood = 50;
+    hh.goods.clay = I.BLOOM.clay;
+    check(jobs(hh, f).length === 0, 'the loads home: no more fetched');
+    check(!P.canFire(s, hh), 'the clay is kept: no pot fired of it');
+    hh.goods.clay = I.BLOOM.clay + 1;
+    check(P.canFire(s, hh), 'a load beyond it may be fired');
+    break;
+  }
+  check(seen > 0, "a household within a day's walk of clay to check");
+}
+
 // --- a year of populous: households dig, nothing beyond the stock, the state keeps its invariants
 {
   const s = Sim.seed(world(SEED), SEED, 'populous');
