@@ -54,9 +54,9 @@ export interface AskOpen {
 }
 
 // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
-//   nine such goods today: tar, dried fish, salt, iron, copper, kettles, cooking pots, clay crockery and wool); season, the season from
+//   ten such goods today: tar, dried fish, salt, iron, copper, kettles, cooking pots, iron pots, clay crockery and wool); season, the season from
 //   whose first review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
-const ASKS = Object.freeze({ cap: 9, season: 2 });
+const ASKS = Object.freeze({ cap: 10, season: 2 });
 // @state plan.bought (a household's standing plan): null until its head first weighs making against buying, else {at (the season it did,
 //   counted from the start), goods (those it could make and buys)}, read by sim/seasonal's goodTargets. Written only here.
 // @tunable BARGAIN (VB-2219; Proposed): gain, the least part of its own cost a household must save to buy what it could make; share, how far
@@ -268,7 +268,7 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
       if (price === null) continue;
       const w = M.skilled ? M.skilled(st, o) : 1,
         d = hexSteps(st.w, f.house, g.house);
-      if (w < top || (w === top && d >= near)) continue;
+      if (w <= 0 || w < top || (w === top && d >= near)) continue; // (0: no maker of it for others, one with no smithy of its own)
       top = w;
       near = d;
       a.maker = o.id;

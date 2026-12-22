@@ -490,8 +490,22 @@ const mendingNeed = (st: State, hh: Household) => {
 // bloom costs.
 // A head that wants a smithy keeps a bloom for its anvil besides (22 Dec 2026: 99% of the heads that might begin one held no bloom
 // beyond their mending), smelted where it smelts, else asked for.
-const ironNeed = (st: State, hh: Household) =>
+// Then what other iron goods take (alsoTakes: sim/ironpot's cooking pot, VB-2229), after the tools and the anvil.
+type IronUse = { blooms: (st: State, hh: Household) => number; worth: (st: State, hh: Household) => number };
+const USES: IronUse[] = [];
+function alsoTakes(use: IronUse) {
+  Rules.atLoad();
+  USES.push(use);
+}
+const toolIron = (st: State, hh: Household) =>
   (ironPays(st, hh) ? mendingNeed(st, hh) : 0) + (smithyWanted(st, hh) ? SMITHY.iron : 0);
+const ironNeed = (st: State, hh: Household) => USES.reduce((n, u) => n + u.blooms(st, hh), toolIron(st, hh));
+// What the next bloom is worth to household hh: its tools' (bloomWorth) while they lack iron, then the best of the other uses that want it
+const nextWorth = (st: State, hh: Household) =>
+  USES.reduce(
+    (w, u) => (ironOf(hh) >= toolIron(st, hh) && u.blooms(st, hh) > 0 ? Math.max(w, u.worth(st, hh)) : w),
+    bloomWorth(st, hh),
+  );
 const wants = (st: State, hh: Household) => ironOf(hh) < Targets.target(st, hh, 'metal/iron');
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
 // ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it) and its farm a bloomery
@@ -516,9 +530,9 @@ Rules.contribute({
   rule: 'need',
   source: 'sim/ironwork',
   key: 'metal/iron',
-  label: 'Iron, for mending the tools',
+  label: 'Iron, for the tools and the pot',
   tunables: ['TOOLS.mendIron', 'TOOLS.mend', 'TOOLS.share', 'TOOLS.wear'],
-  value: Targets.lackWorth('metal/iron', ironOf, bloomWorth),
+  value: Targets.lackWorth('metal/iron', ironOf, nextWorth),
 });
 // Ore and free firewood (the pile less what a project holds back, sim/stores freeOf) enough for a smelting.
 const canSmelt = (st: State, hh: Household) => smeltOre(hh) !== null && Stores.freeOf(st, hh, 'wood') >= IRON.wood;
@@ -840,6 +854,10 @@ export {
   smithyWanted,
   smithyWantedNow,
   wantSmithy,
+  alsoTakes,
+  paySmith,
+  smithRate,
+  smithOf,
   forgeHours,
   POLES,
   condition,

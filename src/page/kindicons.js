@@ -305,6 +305,7 @@ const KIND_ICON = {
   smelt: 'furnace',
   smeltcopper: 'furnace',
   kettle: 'anvil',
+  ironpot: 'anvil',
   mendtools: 'anvil',
   poles: 'chop',
   cobble: 'build',
