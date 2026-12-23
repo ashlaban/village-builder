@@ -351,6 +351,7 @@ const NONE = 255;
 interface TileDates {
   dates: Uint8Array;
   byDay: Int32Array[];
+  first: Map<string, number>; // firstDate's answers, each looked for over the tiles once
 }
 const TILE_DATES = normalCache<Map<number, TileDates>>(); // lint-allow: closure derived from the world and a warmth; holds nothing of a run
 function tileDates(w: World, warmth: number): TileDates {
@@ -390,7 +391,7 @@ function tileDates(w: World, warmth: number): TileDates {
       if (d !== NONE && d !== last) byDay[(last = d)][at[d]++] = i;
     }
   }
-  td = { dates, byDay };
+  td = { dates, byDay, first: new Map() };
   // a winter's dates are wanted through that winter only: the normal's (warmth 0) and the last few winters' are kept, the oldest let go
   for (const k of m.keys()) if (m.size >= 4 && k !== 0) m.delete(k);
   m.set(warmth, td);
@@ -480,11 +481,15 @@ function firstDate(st: State, date: ClimateDate, where: 'lake' | 'any' = 'any') 
   const td = tileDates(st.w, cl.warmth),
     d = DATES.indexOf(date),
     w = st.w;
-  let first = NONE;
-  for (let i = 0; i < w.N; i++) {
-    if (where === 'lake' && !(w.water[i] && !w.ocean[i])) continue;
-    const x = td.dates[6 * i + d];
-    if (x < first) first = x;
+  let first = td.first.get(date + where);
+  if (first === undefined) {
+    first = NONE;
+    for (let i = 0; i < w.N; i++) {
+      if (where === 'lake' && !(w.water[i] && !w.ocean[i])) continue;
+      const x = td.dates[6 * i + d];
+      if (x < first) first = x;
+    }
+    td.first.set(date + where, first);
   }
   return first === NONE ? null : dayStart(cl.year, first);
 }
