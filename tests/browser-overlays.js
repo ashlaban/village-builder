@@ -224,6 +224,7 @@ const shot = async (page, name) => {
       strip.length >= 2 && strip.some((t) => /^\d+$/.test(t)),
       `the strip has fertility's colours and numbers: ${strip}`,
     );
+    assert(/^</.test(strip[strip.length - 1]), `the strip ends in the land no field can be made on: ${strip}`);
     await page.click('#u2KeyBtn');
     await page.waitForTimeout(200);
     assert(await page.locator('#u2Keyp #fertilityKey').isVisible(), "a tap unfolds the overlay's own key");
@@ -256,6 +257,8 @@ const shot = async (page, name) => {
       await page.keyboard.press(']');
       await page.waitForTimeout(100);
       await showing(ov[k % ov.length].id, ']');
+      const marks = await page.$$eval('#u2KeyBtn .u2-ksw', (s) => s.map((e) => e.textContent.trim()));
+      assert(marks.every(Boolean), `every colour on the strip has its mark: ${ov[k % ov.length].id}: ${marks}`);
     }
     await page.keyboard.press('[');
     await showing(ov[ov.length - 1].id, '[ wraps');

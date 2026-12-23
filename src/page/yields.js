@@ -212,6 +212,7 @@ function drawYield() {
       continue;
     }
     if (!G.groundGrass(w, i) || w.water[i] || w.river[i]) continue;
+    if (st.used.has(i) && !meadows.has(i)) continue; // a house, a yard, the green: no grass to take, as its label has it
     const n = G.grassOf(st, i);
     if (n < 0.5) continue;
     bands[YIELD_GRASS.indexOf(yieldColour(n / full))].push(i);
@@ -231,8 +232,10 @@ function yieldKey() {
   const sw = (c, a) => `<i class="rock" style="background:${hex6(c)};opacity:${a}"></i>`;
   $('yieldKey').innerHTML =
     '<h2 class="menu-label">Yield</h2><ul>' +
-    `<li data-word="grass">${sw(YIELD_GRASS[1], 0.55)}${sw(YIELD_GRASS[4], 0.55)} grass, little to a full stand</li>` +
-    `<li data-word="crop">${sw(YIELD_CROP, 0.25)}${sw(YIELD_CROP, 0.75)} a crop, sown to ripe</li></ul>`;
+    `<li data-word="little grass">${sw(YIELD_GRASS[0], 0.55)} little grass</li>` +
+    `<li data-word="full stand">${sw(YIELD_GRASS[4], 0.55)} a full stand of grass</li>` +
+    `<li data-word="crop sown">${sw(YIELD_CROP, 0.25)} a crop, sown</li>` +
+    `<li data-word="crop ripe">${sw(YIELD_CROP, 0.75)} a crop, ripe</li></ul>`;
 }
 function setYield(on) {
   if (on) yieldKey();

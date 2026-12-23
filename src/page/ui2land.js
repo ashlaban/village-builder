@@ -945,8 +945,20 @@ function landMarks(id, hh, f) {
   else ui.badge = null;
   const panel = anchorMark(hh, f);
   if (panel) marks.push(panel);
-  // the Yield overlay's labels, under the pins (page/yields)
-  marks.unshift(...yieldMarks(f), ...hsSiteMarks(f)); // and the Site overlay's (page/sitescore)
+  // the labels of the Yield overlay (page/yields) and the House sites overlay (page/sitescore), under the pins; on a tile with a pin
+  // near its middle, its own or one of the row under the house, below the pin
+  const pinned = new Set(
+    marks
+      .filter((m) => !m.anchor)
+      .map(({ tile, off }) =>
+        off ? Grid.hexAt(w, w.hx[tile] + off[0] / U2_PANEL_Z, w.hy[tile] + off[1] / U2_PANEL_Z) : tile,
+      ),
+  );
+  marks.unshift(
+    ...[...yieldMarks(f), ...hsSiteMarks(f)].map((m) =>
+      m.cls === 'u2-ylab' && pinned.has(m.tile) ? { ...m, off: [0, 18] } : m,
+    ),
+  );
   if (ui.at >= 0) marks.push(...placeMarks(placeView(ui.at, id, hh, f), ui.at));
   u2Marks(marks);
 }

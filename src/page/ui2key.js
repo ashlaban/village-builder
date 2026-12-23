@@ -4,7 +4,7 @@
 //   key's rows carry a short word each (li data-word: "strong", "lee", "granite"), set upright; a number or a time (li data-mark, or
 //   read from the row) stays level, unless the strip is crowded, when all go upright. A row with data-group and no colour heads the
 //   colours after it (the woodland's "broadleaf", "pine").
-const KEY_SWATCHES = 16; // at most this many colours on the strip; the rest are in the unfolded key
+const KEY_SWATCHES = 16; // at most this many colours on the strip; all are in the unfolded key
 // The short mark under a colour, from its row of the key: a number or a time, ">" beyond the last, "∞" for none.
 function keyMark(text) {
   const t = text.trim();
@@ -26,13 +26,19 @@ function keyMark(text) {
   return '';
 }
 // The strip's colours: the key's rows that carry a swatch (or head a group), each with its mark above it. Words stand upright; numbers
-// and times stay level, unless many long ones would crowd (more than 7 colours, a mark over 2 characters), when they stand upright too.
+// and times stay level, unless long ones would crowd (more than 7 colours and a mark over 2 characters, or two long ones side by side),
+// when they stand upright too.
 function keySwatches(el) {
-  const rows = [...el.querySelectorAll('li')]
-      .filter((li) => li.querySelector('i') || li.dataset.group)
-      .slice(0, KEY_SWATCHES),
+  const all = [...el.querySelectorAll('li')].filter((li) => li.querySelector('i') || li.dataset.group),
+    // more than fit: some of the middle left out, evenly, so that both ends of the scale show (the fertility's "<42" among them)
+    n = Math.min(all.length, KEY_SWATCHES),
+    rows = Array.from({ length: n }, (_, k) => all[n < 2 ? k : Math.round((k * (all.length - 1)) / (n - 1))]),
     marks = rows.map((li) => esc(li.dataset.group || li.dataset.word || li.dataset.mark || keyMark(li.textContent))),
-    crowd = rows.length > 7 && rows.some((li, k) => !li.dataset.word && marks[k].length > 2);
+    // the marks of rows k that are level, their lengths; two long ones side by side ("200", "800") would run together
+    level = rows.map((li, k) => (li.dataset.word ? 0 : marks[k].length)),
+    crowd =
+      (rows.length > 7 && level.some((n) => n > 2)) ||
+      level.some((n, k) => k && n && level[k - 1] && n + level[k - 1] > 5);
   return rows.map((li, k) => {
     if (li.dataset.group) return `<span class="u2-ksw up grp"><small class="word">${marks[k]}</small></span>`;
     const i = li.querySelector('i'),

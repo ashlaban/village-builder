@@ -46,8 +46,21 @@ function overlayShortcut(k) {
   const o = OVERLAYS.find((p) => p.key === k);
   return o ? () => chooseOverlay(o.id) : null;
 }
+// Where an overlay writes: a container over the houses and the trees, under the places' names, seen while the overlay's own `layer` is. Its
+// tints stay in `layer`, under them (Kim, 23 Dec 2026: numbers were hidden behind the houses).
+const overTexts = new Map();
+function overText(layer) {
+  let c = overTexts.get(layer);
+  if (!c) {
+    overTexts.set(layer, (c = new PIXI.Container()));
+    c.visible = layer.visible;
+    L.overtext.addChild(c);
+  }
+  return c;
+}
 const refreshOverlays = () => {
   for (const o of OVERLAYS) o.refresh();
+  for (const [layer, c] of overTexts) c.visible = layer.visible;
 };
 const resetOverlays = () => {
   for (const o of OVERLAYS) o.reset();

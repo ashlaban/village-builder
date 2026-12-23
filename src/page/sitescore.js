@@ -2,8 +2,9 @@
 // siteCarried: the hours a person a year that feeding a household takes there), with a small label per tile near the played farm
 // ---- the House sites overlay ----
 // A tile's worth is sim/carry's: the household of CARRY.people fed from the ways to food round the site (its fields within reach, not
-// the house's own tile, the fishing, the meadows it could make) filled best first, with the day's water. The label: the hours a person
-// a year, and greyed the ways it fills (fields, fish, meadow), then its start-up hours (sim/livelihood siteStartup); a site that cannot
+// the house's own tile, the fishing, the meadows it could make) filled best first, with the day's water. The label: the number the shade
+// reads (hours a person a year, start-up spread in; Kim, 23 Dec 2026), greyed the ways it fills (fields, fish, meadow), then the whole
+// start-up in hours (sim/livelihood siteStartup), which that number already counts a share of, so no plus sign; a site that cannot
 // carry the household is labelled with why (no land, more fields than two hands can till, more hours than they can work) and shaded the
 // poorest. Land in use (a house, a field, a meadow, the green) is no site and lends nothing. The shade is a place on one ramp (viridis,
 // poor to good) between the most hours and the fewest on the map. Scoring the map takes a few hundred milliseconds on a small map, so
@@ -126,7 +127,7 @@ function hsSiteKey() {
     '<h2 class="menu-label">House sites</h2><ul>' +
     (rows.join('') || '<li>No site on this map</li>') +
     '</ul><p>Colour: hours a person a year to feed a household of five here, with the start-up spread over ' +
-    `${VB['sim/fieldplans'].SITE.years} years, fewer the better. Label: hours a year, (what feeds it), and the start-up: the hours ` +
+    `${VB['sim/fieldplans'].SITE.years} years, fewer the better. Label: the same hours, what feeds it, and the whole start-up: the hours ` +
     'to build the house and make its fields (felling, grubbing, clearing, breaking) before the first harvest.</p>';
 }
 function hsSetSites(on) {
@@ -148,9 +149,9 @@ function hsRefreshSites() {
       {
         value: (i) => hsSiteWorths.get(i) || null,
         label: (s) =>
-          s.perPerson === null
+          s.cost === null
             ? HSSITE_SHORT[s.short] || s.short
-            : [`${Math.round(s.perPerson)}h`, '\n', `+${Math.round(s.startup)}h`],
+            : [`${Math.round(s.cost)}h`, '\n', `(${Math.round(s.startup)}h)`],
         join: (vs) => vs.reduce((a, b) => ((b.cost ?? Infinity) < (a.cost ?? Infinity) ? b : a)),
         least: 0,
       },
@@ -187,9 +188,9 @@ function hsSiteMarks(f) {
       tile: i,
       cls: 'u2-ylab',
       html:
-        s.perPerson === null
+        s.cost === null
           ? `<span class="dull">${HSSITE_SHORT[s.short] || s.short}</span>`
-          : `<span>${Math.round(s.perPerson)}h</span><span class="dull">(${hsSiteWays(s)})</span>` +
+          : `<span>${Math.round(s.cost)}h</span><span class="dull">(${hsSiteWays(s)})</span>` +
             `<span>${actIcon('build')}${Math.round(s.startup)}h</span>`,
     });
   }
