@@ -149,6 +149,8 @@ async function build(seed, scenario, size, save = null, quick = false) {
     // a new world in the climate chosen (the editor's world in its own centre latitude); a loaded one takes its own from the save (sim/saves)
     lat = save ? undefined : custom && typeof custom.lat === 'number' ? custom.lat : choice.lat,
     opt = custom ? { ...custom, lat } : { cols: SIZES[size][0], rows: SIZES[size][1], lat };
+  // natural landmarks: as the Options say in a new world, as it was made in a loaded or an edited one
+  opt.landmarks = save ? save.landmarks !== false : custom ? custom.landmarks : landmarksOn();
   if (!custom) choice = { seed, scenario, size, lat: choice.lat };
   $('genScreen').hidden = true;
   $('landing').hidden = true;

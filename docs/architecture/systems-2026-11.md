@@ -423,7 +423,7 @@ text and the code disagree, the code is right.
 - Saves in the page (VB-214) are `src/page/saves.js`: `{build, savedAt, label, save: Sim.save(st)}`, gzipped, in IndexedDB (an auto slot and
   three by hand for each archipelago) or a file; the build id is written by `build.py`, and a save of another build is refused by the
   page, not by `Sim.load`. The landing page and the loader (`src/page/loader.js`) lead to it; it keeps nothing in `st`.
-- The main menu's Options screen is `src/page/options.js`: how many decorations the map draws, kept in localStorage (`vb.decor`), never in
+- The main menu's Options screen is `src/page/options.js`: how many decorations the map draws and whether new archipelagos have natural landmarks, kept in localStorage (`vb.decor`, `vb.landmarks`), never in
   `st` or a save, and the life events shown (`src/page/ui2life.js`). The interface has one theme, Glass (`src/styles/panels.css`).
   With no game open, the loader raises a tiny showcase island behind the menu screens, on one of a pool of seeds (VB-307; `demo`, page state): a run of its own at 3x,
   never saved and never a game to go back to; `build` drops it.

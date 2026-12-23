@@ -144,6 +144,7 @@ function edRead() {
     water: 0,
     wind: 0,
     river: 0,
+    landmarks: landmarksOn(), // as the Options say when the land is raised (page/options)
   };
 }
 const edSame = (a, b) =>
@@ -334,6 +335,7 @@ function edRaise(again) {
       const opt = {
         cols: p.cols,
         rows: p.rows,
+        landmarks: p.landmarks,
         landFrac: p.land / 100,
         regionRadius: p.region,
         airLayer: p.air,
@@ -468,6 +470,7 @@ function edPlay() {
   build(p.seed, edit.scenario || 'manual', {
     cols: p.cols,
     rows: p.rows,
+    landmarks: p.landmarks,
     landFrac: p.land / 100,
     regionRadius: p.region,
     erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },

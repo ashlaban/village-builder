@@ -28,6 +28,7 @@ Named natural features that give a bonus the player plans around (`docs/future/l
 | Aspect | Design | Status |
 | --- | --- | --- |
 | Few, and from three sources | Only a few landmarks per archipelago; the generator places them, the editor adds and removes them, and some arise in play (an oak spared for generations becomes a giant oak) | Decided, 19 Dec (Kim) |
+| Switched off | The Options screen makes new archipelagos without landmarks; a game under way and a save keep theirs | Decided, 23 Dec (Kim); keeping a game's own Proposed |
 | Removing one | Possible, as basic actions stay available, but only as a large project | Decided, 19 Dec (Kim) |
 | Strength | A bonus on the milder scale that is still worth planning around, always a trade-off (an oak may stand a bit too far from good farmland) | Decided, 19 Dec (Kim) |
 | Giant oak | Within one step a gathering trip brings home 1.5 times as much; talks within two steps tie people 1.5 times as fast; stands only south of the oak line | Decided, 19–20 Dec (Kim); numbers Proposed |

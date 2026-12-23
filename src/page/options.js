@@ -1,4 +1,4 @@
-// @sys page/options: the main menu's Options screen: how many decorations the map draws, kept in localStorage
+// @sys page/options: the main menu's Options screen: how many decorations the map draws and whether new archipelagos have landmarks, kept in localStorage
 // The interface has one look, Glass (styles/panels.css), set in the markup. The choice of a second, Mural (VB-1161), went on 22 Dec 2026
 // (Kim): the game's own interface (ui2) did not follow it.
 // The element that matches sel at or above where an event fell.
@@ -20,41 +20,72 @@ try {
   /* no storage: the default */
 }
 const decorShare = () => DECOR[decor].share;
-function drawDecor() {
-  $('decorList').innerHTML = Object.entries(DECOR)
+// ---- options: natural landmarks (Kim, 23 Dec 2026) ----
+// Whether a new archipelago, the editor's too, is raised with natural landmarks (gen/landmarks). A game under way, and a save, keep the
+// land they were made with (sim/saves).
+const MARKS_KEY = 'vb.landmarks';
+const MARKS = {
+  on: { name: 'On', note: 'A few, each with a small bonus.' },
+  off: { name: 'Off', note: 'None in new archipelagos.' },
+};
+let marks = 'on';
+try {
+  if (localStorage.getItem(MARKS_KEY) === 'off') marks = 'off';
+} catch (e) {
+  /* no storage: the default */
+}
+const landmarksOn = () => marks === 'on';
+// A row of choices as a radio group in the list `id`: `all` by key, `at` the one chosen.
+function drawChoices(id, all, at) {
+  $(id).innerHTML = Object.entries(all)
     .map(
       ([k, d]) =>
-        `<button type="button" class="choice" role="radio" data-decor="${k}" aria-checked="${k === decor}" tabindex="${k === decor ? 0 : -1}">` +
+        `<button type="button" class="choice" role="radio" data-choice="${k}" aria-checked="${k === at}" tabindex="${k === at ? 0 : -1}">` +
         `<span class="choice-name">${esc(d.name)}</span><small>${esc(d.note)}</small></button>`,
     )
     .join('');
 }
-function setDecor(k) {
-  if (!DECOR[k] || k === decor) return;
-  decor = k;
+// The rows of the screen, by their lists: the choices, the one chosen, and what choosing does.
+const CHOICES = {
+  decorList: {
+    all: DECOR,
+    key: DECOR_KEY,
+    at: () => decor,
+    set: (k) => {
+      decor = k;
+      redecorate();
+    },
+  },
+  marksList: { all: MARKS, key: MARKS_KEY, at: () => marks, set: (k) => (marks = k) },
+};
+const drawOptions = () => Object.entries(CHOICES).forEach(([id, c]) => drawChoices(id, c.all, c.at()));
+function setChoice(id, k) {
+  const c = CHOICES[id];
+  if (!c.all[k] || k === c.at()) return;
+  c.set(k);
   try {
-    localStorage.setItem(DECOR_KEY, decor);
+    localStorage.setItem(c.key, k);
   } catch (e) {
     /* no storage: the choice holds until the page is closed */
   }
-  redecorate();
-  drawDecor();
-  /** @type {HTMLElement} */ ($('decorList').querySelector('[aria-checked="true"]')).focus();
+  drawChoices(id, c.all, k);
+  /** @type {HTMLElement} */ ($(id).querySelector('[aria-checked="true"]')).focus();
 }
 // Opened from the main menu, it takes the menu card's place, as Saves does, and closes back to it.
 function showOptions(on) {
   $('optionsScreen').hidden = !on;
   if (on) {
-    drawDecor();
+    drawOptions();
     $('optionsClose').focus();
   } else if (!$('landing').hidden) $('landOptions').focus();
 }
 $('landOptions').addEventListener('click', () => showOptions(true));
 $('optionsClose').addEventListener('click', () => showOptions(false));
-$('decorList').addEventListener('click', (e) => {
-  const b = under(e, '[data-decor]');
-  if (b) setDecor(b.dataset.decor);
-});
+for (const id in CHOICES)
+  $(id).addEventListener('click', (e) => {
+    const b = under(e, '[data-choice]');
+    if (b) setChoice(id, b.dataset.choice);
+  });
 $('optionsScreen').addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     e.stopPropagation();
@@ -63,8 +94,10 @@ $('optionsScreen').addEventListener('keydown', (e) => {
   }
   // a radio group: the arrows move the choice
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!step || !under(e, '#decorList')) return;
+  const list = under(e, '.choices');
+  if (!step || !list) return;
   e.preventDefault();
-  const keys = Object.keys(DECOR);
-  setDecor(keys[(keys.indexOf(decor) + step + keys.length) % keys.length]);
+  const c = CHOICES[list.id],
+    keys = Object.keys(c.all);
+  setChoice(list.id, keys[(keys.indexOf(c.at()) + step + keys.length) % keys.length]);
 });

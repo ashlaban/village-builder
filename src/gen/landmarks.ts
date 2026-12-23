@@ -204,10 +204,12 @@ function raised(w: Land, taken: Uint8Array, rand: () => number) {
 // The landmarks of a world in the making: a Uint8Array per tile of LANDMARK codes, with a seal skerry raised out of its sea and the never-freezing springs'
 // warmth written into its normal. Kind by kind (oaks first), each landmark drawn at random
 // among the free tiles by their weight, then every tile within `apart` steps of it taken out.
-// Laid before the regions, the bedrock, the water table and the currents, which see the raised islet.
-function lay(w: Land) {
-  const out = new Uint8Array(w.N),
-    taken = new Uint8Array(w.N),
+// Laid before the regions, the bedrock, the water table and the currents, which see the raised islet. `on` false: none, the land untouched
+// (the page's Options; Kim, 23 Dec 2026).
+function lay(w: Land, on = true) {
+  const out = new Uint8Array(w.N);
+  if (!on) return out;
+  const taken = new Uint8Array(w.N),
     rand = rng((w.seed ^ 0x1a2d3a4b) >>> 0);
   let land = 0;
   for (let i = 0; i < w.N; i++) if (!w.water[i]) land++;

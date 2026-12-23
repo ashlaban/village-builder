@@ -240,6 +240,25 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
   }
   check(!laid || !laid.farmsteads.some((f) => f.house === old), 'a farm placed by hand on the oak');
 }
+// switched off (page/options): a world with none, no islet raised and no ground warmed; a save says so, so that a load raises the same land
+{
+  const make = (landmarks) => {
+      const it = VB.gen.generate(6, { cols: 120, rows: 85, landmarks });
+      let r;
+      while (!(r = it.next()).done);
+      return r.value;
+    },
+    [on, off] = [make(true), make(false)],
+    data = JSON.parse(JSON.stringify(VB['sim/saves'].save(VB.sim.seed(off, 6, 'founders')))),
+    land = (m) => m.water.reduce((n, x) => n + (x ? 0 : 1), 0);
+  check(L.landmarks(off).length === 0 && L.landmarks(on).length > 0, 'landmarks switched off');
+  check(land(on) === land(off) + 2, `the raised islet: ${land(on)} tiles of land against ${land(off)}`);
+  check(data.landmarks === false, 'the save tells of no landmarks');
+  const back = make(data.landmarks !== false);
+  VB['sim/saves'].load(back, data);
+  check(L.landmarks(back).length === 0 && land(back) === land(off), 'loaded without landmarks');
+  check(VB['sim/saves'].save(VB.sim.seed(on, 6, 'founders')).landmarks === true, 'the save tells of landmarks');
+}
 if (failed) {
   console.error(`${failed} landmark checks failed`);
   process.exit(1);
