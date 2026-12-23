@@ -5,6 +5,7 @@ import { B } from '../world/biomes.ts';
 import { SOIL as SOIL_KIND, VEG } from '../world/terrain.ts';
 import { SEASON_DAYS, FIELDS, WORK } from './rules.ts';
 import { curve, growDegrees } from '../world/climate.ts';
+import { LANDMARK } from '../world/landmarks.ts';
 // how a harvest wears the soil and dung restores it, and which land can be farmed and how fertile it is
 
 // A crop's row: sown for a yield, with its seed, ripening and wear. Fallow's row is a course, not a crop: tilled, never sown.
@@ -220,18 +221,20 @@ const FIELD_BIOMES: readonly number[] = [B.MEADOW, B.HEATH, B.HILLS, B.MARSH, B.
 // irrigation: extra fertility of a field next to a river tile; site: added to a village site's score by steps to the nearest river tile (0..3).
 const RIVER = { irrigation: 0.2, site: [0, 10, 10, 5] };
 // A farmable tile: land, no river, no landmark (world/landmarks: a giant oak or a boulder is never under a field or a house; taking one
-// away is a project of its own, Kim 19 Dec 2026), a farmable soil, and not tundra (its cold, not its soil, bars the field). Allocates nothing.
+// away is a project of its own, Kim 19 Dec 2026; but a flower meadow may be ploughed up, 23 Dec), a farmable soil, and not tundra (its
+// cold, not its soil, bars the field). Allocates nothing.
 // @reads w.soil, w.veg: per tile, as a field's ground
 // @reads w.landmark: per tile, a landmark keeps it from being farmed
 const farmable = (w: World, i: number) =>
   i >= 0 &&
   !w.water[i] &&
   !w.river[i] &&
-  !(w.landmark && w.landmark[i]) &&
+  (!w.landmark || !w.landmark[i] || w.landmark[i] === LANDMARK.MEADOW) &&
   GROUND.soil[w.soil[i]] !== undefined &&
   w.biome[i] !== B.TUNDRA;
-// Farmable and not a wood: where a field is made without felling (the generator's farms, a plot's field, a farm's room). Allocates nothing.
-const openGround = (w: World, i: number) => farmable(w, i) && w.veg[i] !== VEG.WOOD;
+// Farmable and not a wood: where a field is made without felling (the generator's farms, a plot's field, a farm's room),
+// nor losing a flower meadow, which only a head's own field may take. Allocates nothing.
+const openGround = (w: World, i: number) => farmable(w, i) && w.veg[i] !== VEG.WOOD && !(w.landmark && w.landmark[i]);
 // The hours a farmable tile's clearing adds by its layers: its soil's (stones) and its vegetation's (the heather's roots).
 const groundClear = (w: World, i: number) => (GROUND.soil[w.soil[i]]?.clear ?? 0) + (GROUND.veg[w.veg[i]] ?? 0);
 const byRiver = (w: World, i: number) => anyNeighbour(w, i, (j) => !!w.river[j]);
@@ -281,9 +284,9 @@ FIELDS.perHand =
   (FIELDS.sowDays * (WORK[1] - WORK[0]) * FIELDS.share) /
   ((CROPS.barley.hours.plow ?? 0) + (CROPS.barley.hours.sow ?? 0));
 FIELDS.oxenHands = FIELDS.oxen * FIELDS.perHand;
-// A tile a settler may farm once it is cleared (VB-786): farmable, a wood among them since a household may break one (VB-1525); its
+// A tile a settler may farm once it is cleared (VB-786): farmable, a wood among them since a household may break one (VB-1525), but no landmark's tile; its
 // fertility as a field then is its ground's (a wood's own, not the meadow it is grubbed to).
-const clearable = farmable,
+const clearable = (w: World, i: number) => farmable(w, i) && !(w.landmark && w.landmark[i]),
   clearedFertility = fertility;
 const X_PAGE = ['RIVER', 'byRiver', 'SOIL'] as const;
 // The food an hour of land work brings, in rations: a barley field's expected net yield over its hours (plowing, sowing, reaping, threshing)

@@ -96,6 +96,20 @@ assert(
   B.ledger.some((e) => e.kind === 'sale' && e.good === 'grain' && Math.abs(e.n - pay.n) < 1e-6),
   'the seller is paid at its house, as the blooms are taken up',
 );
+// copper bars (Kim, 22 Dec 2026): a household with no kettle need is offered no copper party; a bar is worth a kettle's share to it
+assert(
+  !mine().some((x) => x.args.good === 'metal/copper') || VB['sim/targets'].need(st, A, 'metal/copper') > 0,
+  'copper only where it lacks',
+);
+B.metal.copper = 6;
+{
+  const C = VB['sim/copper'],
+    bar = Math.max(C.kettleWorth(st, A), VB['sim/norms'].norm('worth', 'kettle')) / C.KETTLE.copper,
+    k = P.blooms(st, A, B, 'metal/copper'),
+    walked = P.profit(st, A, B, 'metal/copper') - k * (bar - VB['sim/woodsale'].unitPrice(st, 'metal/copper'));
+  assert(k >= 1 && k <= 6, `whole bars, at most what the seller spares: ${k}`);
+  assert(walked < 0, `the walk is reckoned against the bars: ${walked}`);
+}
 console.log(
   `tradeparty ok: ${n} blooms fetched over ${far} steps, the wait until day ${Math.floor(A.partyBack / Sim.DAY)}`,
 );

@@ -149,8 +149,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (!lensShown) fail('the lens corner does not show in the editor');
   await page.click('#u2LensBtn');
   // the lenses by group (Kim, 20 Dec 2026): each group unfolded in turn; a group of one lens shows it at once and has none to unfold
-  const edLenses = [''];
+  const edLenses = [];
   for (const g of await page.evaluate(() => window.__ed.groups())) {
+    if (!g.lenses.length) continue; // all its lenses need a run: no row (Trade)
     if (g.lenses.length === 1) {
       edLenses.push(g.lenses[0]);
       continue;
@@ -160,17 +161,19 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     await page.locator(`#u2Lenses [data-u2grp="${g.k}"][aria-expanded="true"]`).waitFor({ timeout: 10000 });
     edLenses.push(...(await page.$$eval('#u2Lenses .u2-sub[data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens))));
   }
-  for (const k of ['', 'biomemap', 'edheight', 'edbasins', 'edwind', 'edrain', 'edtemp', 'reach', 'sitescore'])
+  for (const k of ['biomemap', 'edheight', 'edbasins', 'edwind', 'edrain', 'edtemp', 'reach', 'sitescore'])
     if (!edLenses.includes(k)) fail(`the editor's lenses lack ${k}: ${edLenses}`);
   for (const k of ['land', 'yields', 'wear'])
     if (edLenses.includes(k)) fail(`the editor offers ${k}, which needs a run`);
   if (!(await page.locator('#u2Lenses [data-u2lens="biomemap"]').count()))
     await page.click('#u2Lenses [data-u2grp="lie"]');
   await page.click('#u2Lenses [data-u2lens="biomemap"]');
+  await page.click('#u2LensBtn'); // the list stays open while lenses are tried
   await page.waitForTimeout(1200);
   if (!(await page.locator('#u2KeyBtn').isVisible())) fail('the Biomes overlay shows no key');
   await page.click('#u2LensBtn');
-  await page.click('#u2Lenses [data-u2lens=""]');
+  await page.click('#u2Lenses [data-u2lens="biomemap"]'); // tapped again: put away
+  await page.click('#u2LensBtn');
   const menu = await page.locator('#edMenu').boundingBox(),
     side = await page.locator('#edGen').boundingBox();
   if (!menu || menu.x + menu.width < 1280 - 40 || menu.y > 40)
@@ -452,7 +455,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (!(await tileIs(MARSH, IRON))) fail('the land raised again after erosion lost what was painted');
   // the landmark brushes (world/landmarks): a never-freezing spring laid on a tile warms the tiles round it (springWarmth)
   await unfold();
-  for (const k of [1, 2, 3, 4, 5])
+  for (const k of [1, 2, 3, 4, 5, 6])
     if (!(await page.locator(`#edBrushes [data-landmark="${k}"]`).count())) fail(`no brush for landmark ${k}`);
   await page.click('#edBrushes [data-landmark="4"]');
   await unfold();

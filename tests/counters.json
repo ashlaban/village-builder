@@ -325,5 +325,7 @@
   "woodSeek": 2.531433361274099,
   "workReckon": 2.0072645990500138,
   "workdayHolders": 0,
-  "roundRank": 0.03464654931545124
+  "roundRank": 0.03464654931545124,
+  "voyagesCalled": 0,
+  "voyagesOut": 0
 }

@@ -3,6 +3,7 @@ import type { Household, State, Job, Herd, World, Agent, Farmstead, Village } fr
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
+import { BONUS, LANDMARK, hayBonus, kindAt } from '../world/landmarks.ts';
 import * as VB from '../vb.ts';
 import { DAY, YEAR, SEASON_DAYS, HERD, CLAIMS, stalled, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
@@ -73,19 +74,34 @@ function graze(st: State, tile: number, n: number) {
 //   step (halveGraze). Written here only.
 // @state w.grassAt: Float32Array per tile; the day of the game year, fractional, at which w.grass was last written. Written here only.
 // The grass land tile t grows as it lies, a share of a full meadow's (HERD.herding.grass): its vegetation's (a wood's by its forest type)
-// times its soil's; none on bare ground and in the tundra's cold. 0 where nothing grazes. Allocates nothing.
+// times its soil's, more by a flower meadow (world/landmarks hayBonus); none on bare ground and in the tundra's cold. 0 where nothing
+// grazes. Allocates nothing.
 // @reads w.soil, w.veg: per tile, as its grass
 function groundGrass(w: World, t: number) {
   const G = HERD.herding.grass,
     v = w.veg[t];
   if (w.biome[t] === B.TUNDRA) return 0;
-  return (v === VEG.WOOD ? (G.wood[w.biome[t]] ?? 0) : (G.veg[v] ?? 0)) * (G.soil[w.soil[t]] ?? 0);
+  return (v === VEG.WOOD ? (G.wood[w.biome[t]] ?? 0) : (G.veg[v] ?? 0)) * (G.soil[w.soil[t]] ?? 0) * hayBonus(w, t);
 }
 // Whether land tile t is ground for a hay meadow (sim/meadows): open (no wood) on a soil that is not stony, sand or rock, with grass.
 const meadowGround = (w: World, t: number) =>
   w.veg[t] !== VEG.WOOD &&
   (w.soil[t] === SOIL.TILL || w.soil[t] === SOIL.PEAT || w.soil[t] === SOIL.LEACHED) &&
   groundGrass(w, t) > 0;
+// The food a unit of hay (a cow-day) brings, in rations: the herds' milk and meat over the hay they eat (measured on populous small seed 7,
+// year 4: 742 rations from 2,970 hay).
+const HAY_FOOD = 0.25;
+// The food a year lost with the flower meadow on tile t were it ploughed up: the hay its bonus adds on it and round it (0 on a tile with
+// none). A head's reckoning (sim/fieldplans). Allocates nothing.
+function flowerHay(w: World, t: number) {
+  if (kindAt(w, t) !== LANDMARK.MEADOW) return 0;
+  let n = groundGrass(w, t);
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[t * 6 + d];
+    if (j >= 0 && !w.water[j]) n += groundGrass(w, j);
+  }
+  return n * HERD.herding.grassFull * (1 - 1 / BONUS.hay) * HAY_FOOD;
+}
 // The most grass that stands on tile t, in cow-days (Kim, 2 Dec: it stays capped until mown): HERD.herding.grassFull × its ground's grass
 // (0 where nothing grazes), more on wet ground and on cleared land (w.dev 1, the developed land a hay meadow is; no other developed tile is
 // grazed or mown).
@@ -466,6 +482,8 @@ export {
   yearScale,
   grazeOf,
   grassCap,
+  flowerHay,
+  HAY_FOOD,
   grassOf,
   grassEnd,
   setGrass,

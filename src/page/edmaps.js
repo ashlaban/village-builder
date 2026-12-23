@@ -279,7 +279,7 @@ function resetTileBasins() {
 registerOverlay({
   id: 'edbasins',
   name: 'Basins',
-  icon: 'freshwater',
+  icon: 'basins',
   group: 'nature',
   set: setTileBasins,
   refresh: refreshTileBasins,
@@ -826,7 +826,7 @@ windLens(
     'How wet the ground lies: wet where slopes face the rain-bringing wind and on valley floors. ' +
     'Fields lose yield above 45; woods are pine above 70; low land is marsh above 80. Label: the tile\u2019s moisture.',
   ['dry', 'fresh', 'moist', 'wet', 'soaked'],
-  'freshwater',
+  'moisture',
   { lo: 0, hi: 1, unit: '', step: 1, mul: 100 },
 );
 
