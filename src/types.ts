@@ -447,6 +447,8 @@ export interface World {
   wear: Float32Array;
   /** @state src/sim/scenarios.ts:681 */
   worn: Uint8Array;
+  /** By tile, the wear of its 49 small hexes: their crossings and stages (sim/foot); a tile nobody crosses has none. */
+  foot: Map<number, { n: Float32Array; stage: Uint8Array }>;
   /** @state src/sim/fish.ts:9 */
   fish: Float32Array;
   /** @state src/sim/fish.ts:9 */

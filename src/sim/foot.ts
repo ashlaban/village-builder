@@ -1,0 +1,148 @@
+// @sys sim/foot [kernel]: the ground inside the tiles: the wear of each of their 49 small hexes (world/nested), and what crossing one costs
+import type { World } from '../types.ts';
+import { B } from '../world/biomes.ts';
+import { FINE, EDGE } from '../world/nested.ts';
+import { lines as riverLines, noise } from '../world/courses.ts';
+import type { Line } from '../world/courses.ts';
+import { terrainCost, iced } from './walking.ts';
+// ===== Kim, 23 Dec 2026: a tile is big and holds many small paths. Which tiles a walk takes, and how long it lasts, is the tiles' matter
+// (sim/routes, sim/paths); where in them it goes is found over the small hexes (sim/smallhex) by the costs here. =====
+
+// @tunable SMALL: at: the crossings from which a small hex is worn to stage 1, 2, 3, 4 (halving as PATHS), set once a game day; ease: the
+// share of the ground's cost each stage takes off, so that walkers follow each other's way; strip: the unploughed edge of a field, in map
+// units; field and crop: what a small hex inside a field costs, bare and with its crop standing; wild: the share of rough ground's extra
+// cost that counts; water and ford: a small hex in the river, and one at its ford; bank: how far from the
+// water, in map units, a small hex still counts as in it.
+const SMALL = {
+  at: [0, 5, 20, 80, 320],
+  ease: [0, 0.1, 0.25, 0.42, 0.52],
+  strip: 5,
+  field: 2.5,
+  crop: 4,
+  wild: 0.6,
+  water: 14,
+  ford: 2.5,
+  bank: 3.5,
+};
+// ---- the wear ----
+// A tile's small hexes: their crossings and their stage, set once a day.
+type Foot = { n: Float32Array; stage: Uint8Array };
+// @state w.foot: a Map of tile to {n, stage}: the crossings of its 49 small hexes, fading as w.wear does, and their stage (SMALL.at), set once
+//   a game day; a tile nobody crosses has none
+// @notstock w.foot: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
+// Fresh wear for a world, with its tiles' (sim/paths initWear).
+function initFoot(w: World) {
+  w.foot = new Map();
+}
+// The wear of tile t's small hexes, made if it has none.
+function feetAt(w: World, t: number) {
+  let f = w.foot.get(t);
+  if (!f) w.foot.set(t, (f = { n: new Float32Array(49), stage: new Uint8Array(49) }));
+  return f;
+}
+const bare = (w: World, t: number) => w.dev[t] === 3 || !!w.water[t]; // a yard and water take no wear
+// A walker enters small hex c, with n crossings (sim/legs treadTo).
+function treadCell(w: World, c: number, n = 1) {
+  const t = Math.floor(c / 49);
+  if (!bare(w, t)) feetAt(w, t).n[c - t * 49] += n;
+}
+// Small hex c is worn by n crossings at the least: a way laid by hand or blazed (sim/paths).
+function layCell(w: World, c: number, n: number) {
+  const t = Math.floor(c / 49);
+  if (bare(w, t)) return;
+  const f = feetAt(w, t);
+  f.n[c - t * 49] = Math.max(f.n[c - t * 49], n);
+}
+// Once a game day: every count fades by f, one under half a crossing is gone, and the stages are set.
+function fadeFoot(w: World, f: number) {
+  for (const [t, { n, stage }] of w.foot) {
+    let any = false,
+      moved = false;
+    for (let s = 0; s < 49; s++) {
+      if (!n[s]) continue;
+      const v = w.dev[t] === 3 ? 0 : n[s] * f;
+      n[s] = v < 0.5 ? 0 : v;
+      if (n[s]) any = true;
+      let k = 4;
+      while (k > 0 && n[s] < SMALL.at[k]) k--;
+      if (k !== stage[s]) {
+        stage[s] = k;
+        moved = true;
+      }
+    }
+    if (moved || !any) unprice(w, t);
+    if (!any) w.foot.delete(t);
+  }
+}
+
+// ---- what a small hex costs ----
+// The ground's unevenness about a point, in [0, 1], a lattice point every l map units.
+const rough = (w: World, x: number, y: number, l: number, s: number) => (noise(w, x / l, y / l, s) + 1) / 2;
+// The costs of a world, a level a table, each in the order of the nested grid, so a small hex's number is its place: the 49 of tile t from
+// t x 49, its seven (the mean of the three cheapest in each: a way crosses about three) from t x 7, and what a tile's were worked out from.
+// Derived from the world alone: a tile's are worked out when first asked for, and again when its ground or its stages change.
+type Costs = { key: Int32Array; fine: Float64Array; mid: Float64Array };
+const COSTS = new WeakMap<Map<number, Foot>, Costs>(); // lint-allow: derived, kept by the world's w.foot: a world laid or loaded again has a new one
+function costsOf(w: World): Costs {
+  let c = COSTS.get(w.foot);
+  if (!c) {
+    c = { key: new Int32Array(w.N).fill(-1), fine: new Float64Array(w.N * 49), mid: new Float64Array(w.N * 7) };
+    COSTS.set(w.foot, c);
+  }
+  return c;
+}
+// What the river's line l makes a point (x, y) of tile t cost: nothing beside it, much in the water, less at the tile's one ford, which is at
+// the middle of its course.
+function wading(w: World, t: number, l: Line, x: number, y: number) {
+  for (let q = 1; q < l.length; q++) {
+    const [ax, ay, wide] = l[q - 1],
+      dx = l[q][0] - ax,
+      dy = l[q][1] - ay,
+      p = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    if (Math.hypot(x - ax - p * dx, y - ay - p * dy) >= wide / 2 + SMALL.bank) continue;
+    const mid = l[l.length >> 1];
+    if (!w.crossing[t] || Math.hypot(x - mid[0], y - mid[1]) >= wide / 2 + 6) return SMALL.water;
+    return SMALL.ford;
+  }
+  return 0;
+}
+// Tile t's costs are worked out again when next asked for.
+function unprice(w: World, t: number) {
+  costsOf(w).key[t] = -1;
+}
+// @reads w.soil, w.veg, w.shut: the key of what a tile's costs were worked out from, looked at for every tile a search opens
+// Tile t's costs in the tables are those of its ground as it stands.
+function price(w: World, c: Costs, t: number) {
+  const ice = iced(w, t),
+    key =
+      w.dev[t] +
+      (w.shut && w.shut[t] ? 8 : 0) +
+      (ice ? 16 : 0) +
+      32 * (w.crossing ? w.crossing[t] : 0) +
+      256 * w.biome[t] +
+      65536 * ((w.soil ? w.soil[t] : 0) * 16 + (w.veg ? w.veg[t] : 0));
+  if (c.key[t] === key) return;
+  c.key[t] = key;
+  const at = t * 49,
+    stage = w.foot.get(t)?.stage,
+    ground = w.dev[t] || w.water[t] ? 1 : Math.min(6, 1 + (terrainCost(w, t) - 1) * SMALL.wild),
+    wood = w.dev[t] === 0 && (w.biome[t] === B.FOREST || w.biome[t] === B.PINE),
+    river = w.river && w.river[t] && !w.water[t] && !ice ? riverLines(w, t) : [];
+  for (let s = 0; s < 49; s++) {
+    const x = w.hx[t] + FINE.x[s] * w.HW,
+      y = w.hy[t] + FINE.y[s] * w.HW;
+    let v = ground;
+    if (w.dev[t] === 1 && EDGE[s] * w.HW >= SMALL.strip) v = w.shut && w.shut[t] ? SMALL.crop : SMALL.field;
+    v *= 0.75 + 0.5 * rough(w, x, y, 22, 7) + (wood ? 0.7 * rough(w, x, y, 11, 9) : 0);
+    v *= 1 - SMALL.ease[stage ? stage[s] : 0];
+    for (const l of river) v = Math.max(v, wading(w, t, l, x, y));
+    c.fine[at + s] = v;
+  }
+  for (let m = 0; m < 7; m++) {
+    const v = [...c.fine.subarray(at + m * 7, at + m * 7 + 7)].sort((a, b) => a - b);
+    c.mid[t * 7 + m] = (v[0] + v[1] + v[2]) / 3;
+  }
+}
+
+export type { Foot };
+export { SMALL, initFoot, treadCell, layCell, fadeFoot, costsOf, price };
