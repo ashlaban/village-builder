@@ -1,7 +1,7 @@
 // @suite fast
 // The Decision "Send a trading party" (Kim, 20 Dec 2026; sim/tradeparty): a head whose household wants iron and finds none to buy within
 // the door's reach sends a member to a household farther off that spares some; the blooms are set aside at the seller's house and fetched
-// home, the price paid as at a door, and the next party waits PARTY.wait from the return. On the populous small island the door's reach
+// home, the price carried out as grain by the member who fetches them (Kim, 22 Dec 2026), and the next party waits PARTY.wait from the return. On the populous small island the door's reach
 // is scaled down to the island (PARTY.near), as the island is smaller than a day's walk.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -70,6 +70,20 @@ assert(
   'a member fetches them, as a sale',
 );
 assert(A.partyBack > st.t, 'the wait counts from the reckoned return');
+// the price goes out with the member as grain, a back load at most, and nothing is set down at the buyer's door
+const pay = stay.gift.stops[0].pay;
+assert(
+  pay && pay.to === B.id && pay.n > 0 && pay.n <= VB['sim/rules'].TRAVEL.load + 1e-9,
+  `the price carried: ${JSON.stringify(pay)}`,
+);
+assert(
+  A.ledger.some((e) => e.kind === 'sale' && e.good === 'grain' && Math.abs(-e.n - pay.n) < 1e-6),
+  'taken from the buyer as it sets out',
+);
+assert(
+  !(st.lying || []).some((l) => l.kind === 'leftGrain' && l.for && l.for.id === B.id),
+  'none left lying at the door for the seller',
+);
 assert(!mine()[0] || mine()[0].band !== 'ready', 'no second party before the wait is out');
 // fetched home within the days of the walk
 const was = Stores.heldOf(A, 'metal/iron');
@@ -77,6 +91,10 @@ for (let i = 0; i < 12 && Stores.heldOf(A, 'metal/iron') < was + n - 1e-9; i++) 
 assert(
   Math.abs(Stores.heldOf(A, 'metal/iron') - (was + n)) < 1e-9,
   `the blooms are home: ${Stores.heldOf(A, 'metal/iron')} of ${was + n}`,
+);
+assert(
+  B.ledger.some((e) => e.kind === 'sale' && e.good === 'grain' && Math.abs(e.n - pay.n) < 1e-6),
+  'the seller is paid at its house, as the blooms are taken up',
 );
 console.log(
   `tradeparty ok: ${n} blooms fetched over ${far} steps, the wait until day ${Math.floor(A.partyBack / Sim.DAY)}`,

@@ -643,7 +643,7 @@ function edErosionEcho() {
 // with no brush the map is dragged as ever. The sea, lakes and rivers are not painted: the relief stays as it was raised.
 const ED_COVERS = Biomes.BIOMES.map((b, k) => k).filter((k) => !Biomes.BIOMES[k].water);
 const Marks = VB['world/landmarks'],
-  ED_MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water' }; // as the tile panel shows them (page/ui2place)
+  ED_MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water', rapids: 'rapids' }; // as the tile panel shows them (page/ui2place)
 let edBrush = null,
   edAt = null,
   edStruck = 0; // the brush held ({cover}, {deposit}, {cliff} or {landmark}); a stroke's last point on the map; tiles it changed
@@ -699,7 +699,9 @@ function edBrushList() {
     ? 'Drag the map to move it. Choose a brush to paint.'
     : edBrush.landmark !== undefined
       ? edBrush.landmark
-        ? 'Tap a land tile to raise this landmark there, one tile at a time.'
+        ? edBrush.landmark === VB['world/landmarks'].LANDMARK.RAPIDS
+          ? 'Tap a river, not a brook, to put salmon rapids there.'
+          : 'Tap a land tile to raise this landmark there, one tile at a time.'
         : 'Tap a landmark to take it away.'
       : edBrush.cliff !== undefined
         ? edBrush.cliff

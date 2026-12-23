@@ -109,7 +109,7 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
   );
 }
 
-// --- the furnace for copper: a farm's, one stage; smelting there in autumn and winter while copper is wanted
+// --- the furnace for copper: a farm's, one stage; smelting there any day of the year while copper is wanted
 {
   const FC = Records.FACILITY['furnace/copper'];
   check(
@@ -123,6 +123,7 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
   hh.ore.copper = 4;
   hh.goods.wood = 50;
   check(posted(KINDS.smeltcopper, hh, f, 2).length === 0, 'no furnace, or no want: no smelting');
+  check(KINDS.smeltcopper.when === undefined, 'copper is smelted in any season');
   check(C.smelted(st, hh) === 1 && hh.metal.copper === 1 && !hh.ore.copper, 'four loads of ore and the wood: a bar');
 }
 

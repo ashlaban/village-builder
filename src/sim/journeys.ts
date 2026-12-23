@@ -915,11 +915,47 @@ function putBack(
     Lying.leave(st, x.good, n, tile, { type: 'village', id: at.id });
   else Stores.put(st, at, x.good ?? 'grain', n, x.grade === undefined ? why : { ...why, grade: x.grade }, parts);
 }
+// Pawn `by`, on its way to fetch for household `to`, carries `pay` out to the sale it fetches at tile `at` (sim/tradeparty): put on that
+// stop, handed over there (paid). False when it fetches no such sale.
+function carryOut(st: State, by: number, to: number, at: number, pay: NonNullable<GiftStop['pay']>) {
+  const stop = saleStop(st, by, to, at);
+  if (!stop) return false;
+  stop.pay = pay;
+  return true;
+}
+// The stop of the sale at tile `at` that pawn `by` is on its way to fetch for household `to`, with no price carried to it yet, or undefined
+function saleStop(st: State, by: number, to: number, at: number) {
+  const j = st.away.find((x) => x.pawn === by && x.why === 'fetch'),
+    g = j && fetched(j.gift) && j.gift.to === to ? j.gift : null;
+  return g ? [...g.stops].reverse().find((s) => s.at === at && s.as === 'sale' && !s.pay) : undefined;
+}
+// Whether pawn `by` is on its way to fetch a sale at tile `at` for household `to` (sim/tradeparty carries its price out with it)
+const fetchesSale = (st: State, by: number, to: number, at: number) => saleStop(st, by, to, at) !== undefined;
+// The grain fetcher's household `buyer` carried out to stop s handed over: into the store of the household it pays (into its village's
+// once it is gone), the price of what lies there (Kim, 22 Dec 2026: a trading party carries its grain).
+function paid(st: State, s: GiftStop, buyer: Household) {
+  const pay = s.pay;
+  delete s.pay;
+  if (!pay || !(pay.n > 1e-9)) return;
+  const seller = st.households[pay.to],
+    at = seller.dissolved ? st.villages[st.farmsteads[seller.farmstead].village] : seller;
+  Stores.put(st, at, 'grain', pay.n, { kind: 'sale', from: st.farmsteads[buyer.farmstead].name }, pay.parts);
+}
+// A price carried out that never reached its stop (the fetch cut off): it lies at the buyer's house for the seller to fetch, as a price
+// paid at the door does (sim/credit settle)
+function payLeft(st: State, s: GiftStop, buyer: Household) {
+  const pay = s.pay;
+  delete s.pay;
+  if (!pay || !(pay.n > 1e-9)) return;
+  const house = st.farmsteads[buyer.farmstead].house;
+  Lying.leave(st, 'leftGrain', pay.n, house, { type: 'household', id: pay.to }, { of: { parts: pay.parts } });
+}
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
 // grain lies there for the one it is owed to (VB-312, VB-1732).
 function unfetched(st: State, g: FetchedGift) {
   const why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   for (const s of g.stops) {
+    if (s.pay) payLeft(st, s, st.households[g.to]);
     if (s.stake !== undefined && s.farm !== undefined) {
       stakeBack(st, s.stake, s.farm, s.left, { kind: 'provisions', back: s.name });
       continue;
@@ -1060,6 +1096,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
       return dropped(st, a, j, g, to, j.to);
     }
     const s = loadUp(g);
+    if (s.pay) paid(st, s, to); // the price carried out is handed over as the load is taken up (sim/tradeparty)
     g.from = s.name;
     g.keep = s.keep === true;
     g.start = s.start === true;
@@ -1414,6 +1451,8 @@ export {
   walkOn,
   walkHours,
   AWAY,
+  carryOut,
+  fetchesSale,
   potBroken,
   feedAway,
   dayAway,

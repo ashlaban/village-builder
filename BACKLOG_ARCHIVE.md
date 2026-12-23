@@ -1117,3 +1117,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2231](backlog/VB-2231.md) | A smithy built without clay | mill | 2 | S | A smithy costs stone and iron only, so places far from clay can have a smith |
 | [VB-2233](backlog/VB-2233.md) | Clay fetched from a day's walk for a bloomery | mill | 2 | S | A household with ore and no clay near fetches the two loads its bloomery takes |
 | [VB-2222](backlog/VB-2222.md) | The report counts estates apart from the alderman's office | debt | 2 | S | Elite by estate and by office, and who receives the rent |
+| [VB-2235](backlog/VB-2235.md) | Smelting on any day of the year | mill | 2 | S | Iron and copper are smelted in any season, not only autumn and winter |

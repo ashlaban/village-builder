@@ -566,12 +566,11 @@ module.exports = function check(st, bad, $) {
             if (!h || h.dissolved) continue;
             for (const good of Object.keys(pl.reserved)) {
               const n = pl.reserved[good],
-                why = pl.reasons[good];
+                why = pl.reasons[good],
+                holds = STORES.heldOf(h, good); // iron lies in the holder's metal, not a count (sim/stores)
               if (!(n >= 0) || !['field', 'build'].includes(why)) bad.push(`${where} reserves ${n} ${good} for ${why}`);
-              if (why === 'build' && n > ((h.goods && good in h.goods ? h.goods[good] : h[good]) || 0) + 1e-6)
-                bad.push(
-                  `${where} reserves ${n} ${good}, more than its holder's ${(h.goods && good in h.goods ? h.goods[good] : h[good]) || 0}`,
-                );
+              if (why === 'build' && n > holds + 1e-6)
+                bad.push(`${where} reserves ${n} ${good}, more than its holder's ${holds}`);
               const sp =
                   type === 'pawn' ? null : (type === 'household' ? st.plans.households : st.plans.villages).get(id),
                 why0 = sp && sp.reasons[good];
