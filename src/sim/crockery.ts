@@ -14,6 +14,7 @@ import * as Stores from './stores.ts';
 import * as VB from '../vb.ts';
 import { kind, jobs } from './tasks.ts';
 import * as Targets from './targets.ts';
+import * as Finery from './finery.ts';
 import * as Pottery from './pottery.ts';
 import { inReach } from './dig.ts';
 // or fired of clay; clay lasts longer and alone gives the pot's variety, less illness and a little standing
@@ -140,6 +141,7 @@ Rules.contribute({
 });
 // The standing a holder and the spouse have of their table (sim/society standingParts): clay's, none for wood
 const standing = (st: State, hh: Household) => (eatsFrom(st, hh) === 'clay' ? CROCKERY.standing : 0);
+Finery.fine({ id: GOOD, label: 'Clay on the table', of: standing });
 // The clay sets as a good of the fair (VB-2226), kept by grade; no keeping ware, as the cooking pot: it breaks, so nobody takes one it
 // does not need to pass on. Wooden ware is made and used at home and is no good of the stores.
 Goods.declareGood({

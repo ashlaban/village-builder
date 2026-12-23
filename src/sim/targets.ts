@@ -50,6 +50,9 @@ type MadeSpec = {
   // whether a household that lacks it has something else that does its work (a wooden set for a clay one, a clay pot for an iron one):
   // its lack is then a wish, not a want (sim/market wantLevel); absent: never. Every food is a wish, as another feeds as well
   wish?: (st: State, hh: Household) => boolean;
+  // whether it is ordered from a better maker even where the household could make it (cloth for good clothes, VB-2221); absent: it makes
+  // its own, or weighs that by the hours
+  seeks?: boolean;
 };
 const MADE = new Map();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
@@ -184,7 +187,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
   warmth: Object.freeze({ tier: 0, stores: Object.freeze(['wood', 'peat']) }),
   fodder: Object.freeze({ tier: 0, stores: Object.freeze(['hay']) }),
   sowing: Object.freeze({ tier: 0, stores: Object.freeze(['seed']) }),
-  clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn', 'wool']) }),
+  clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn', 'wool', 'cloth']) }),
   tools: Object.freeze({
     tier: 0,
     stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'metal/iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),

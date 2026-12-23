@@ -54,9 +54,9 @@ export interface AskOpen {
 }
 
 // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
-//   ten such goods today: tar, dried fish, salt, iron, copper, kettles, cooking pots, iron pots, clay crockery and wool); season, the season from
+//   eleven such goods today: tar, dried fish, salt, iron, copper, kettles, cooking pots, iron pots, clay crockery, wool and cloth); season, the season from
 //   whose first review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
-const ASKS = Object.freeze({ cap: 10, season: 2 });
+const ASKS = Object.freeze({ cap: 11, season: 2 });
 // @state plan.bought (a household's standing plan): null until its head first weighs making against buying, else {at (the season it did,
 //   counted from the start), goods (those it could make and buys)}, read by sim/seasonal's goodTargets. Written only here.
 // @tunable BARGAIN (VB-2219; Proposed): gain, the least part of its own cost a household must save to buy what it could make; share, how far
@@ -134,7 +134,7 @@ function review(st: State, hh: Household) {
     if (!Number.isFinite(need) || need <= 0) continue;
     const lack = need - heldOf(st, hh, good);
     const makes = canMake(st, hh, good);
-    if (lack <= TOLERANCE || (makes && !buys(st, hh, good))) continue;
+    if (lack <= TOLERANCE || (makes && !buys(st, hh, good) && !Targets.MADE.get(good).seeks)) continue;
     const a: AskOpen = {
       household: hh.id,
       n: lotOf(good, lack),
@@ -144,7 +144,8 @@ function review(st: State, hh: Household) {
       sought: -1,
     };
     order(st, hh, good, a);
-    if (makes && a.maker === null) continue; // none with room for it now: it makes its own next season
+    // none with room for it now: it makes its own next season (what is sought for its quality stays asked, and looks again then)
+    if (makes && a.maker === null && !Targets.MADE.get(good).seeks) continue;
     listOf(st, good).push(a);
     tally(st, good).asked++;
     mine++;
@@ -264,7 +265,7 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
   if (!f) return;
   for (const x of listOf(st, good))
     if (x !== a && x.maker !== null) booked.set(x.maker, (booked.get(x.maker) || 0) + x.n);
-  let top = 0,
+  let top = M.seeks && canMake(st, hh, good) ? M.skilled(st, hh) : 0, // (sought for its quality: no maker worse than its own hands)
     near = Infinity;
   for (const v of dealsWith(st, hh))
     for (const fid of st.villages[v].farmsteads) {

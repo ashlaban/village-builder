@@ -6,6 +6,7 @@
 //   --report outlook [--village N]               (VB-666: each household's supply outlook beside what came of it; tools/outlook.js --help)
 //   --report values [--village N]                (task values beside today's urgencies, a year on; tools/values.js --help)
 //   --report makers                             (VB-839: maker households by village, the fullest village's share; tools/makers.js)
+//   --report estates                            (VB-2222: landed estates, the office's elite apart, and who receives the rent; tools/estates.js)
 //   --report followers                          (VB-708: each village's first three by followers by decade, ties' length and ends; tools/followers.js --help)
 //   --report hours [--from Y] [--every step|hour] [--fields N] [--team] [--household N]   (VB-337: tools/hours.js; its --help)
 //   [--save FILE] [--load FILE]                 (VB-074: save the run at the end; or go on from a save, its scenario, seed and map with it;
@@ -42,6 +43,7 @@ const REPORTS = [
   'stories',
   'followers',
   'makers',
+  'estates',
 ];
 const USAGE = `usage: node tools/sim.js [--scenario founders|solo|heirs|populous|market] [--seed N] [--map probe|tiny|small|medium|large] [--years Y]
   defaults: founders, seed 7, medium, 3 years; prints one line a year, then the report if one is named
@@ -57,6 +59,7 @@ const USAGE = `usage: node tools/sim.js [--scenario founders|solo|heirs|populous
   --load FILE       go on from a save, with its scenario, seed and map; --years counts on from the save's year
   --report reach    the table of walking hours between villages (tools/reach.js --help)
   --report waiting  who waits to marry and why, at the moving round's day, by 20 years (tools/waiting.js --help)
+  --report estates  landed estates, the elite by office apart, and who receives the rent (tools/estates.js --help)
   --report ground   by village, each rock and deposit in reach of the green, and the summary by kind (tools/ground.js --help):
                     --reach 12,30 (walking steps), --seeds 3,7,11 (more maps, same scenario, map and years)
   --report soil     by farm class (cattle kept) and village: soil, tilth, loads of dung spread and rotted, grain a field, meadow tiles to field
@@ -291,6 +294,7 @@ const tables = {
   stories: () => stories.result(), // VB-523
   followers: () => followers.result(last), // VB-708
   makers: () => makers.result(), // VB-839
+  estates: () => require('./estates.js')(VB, st), // VB-2222
   'foresight-hunger': () => {
     const F = require('./foresight-hunger.js'),
       r = foresight.result();

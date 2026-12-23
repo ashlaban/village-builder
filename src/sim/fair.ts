@@ -88,6 +88,7 @@ const WEIGHT: Record<string, number> = {
   pot: 3,
   fleeces: 3,
   crockery: 6,
+  length: 3,
   head: 0,
 };
 const FAIR = {
@@ -108,6 +109,7 @@ const FAIR = {
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
     'wool', // two fleeces, beyond what its household spins for its own dress (VB-1976)
+    'cloth', // a length of cloth (VB-2221), woven to order for a well-off house's dress
     'crockery/clay', // clay crockery (VB-2226), a set of bowls, plates and jars
     ...ANIMALS,
   ],
@@ -189,7 +191,7 @@ function takeOut(l: Load, good: string, n: number) {
   return out;
 }
 // The goods of which a household keeps its own need and spares the rest
-const NEEDED = new Set(['cookpot', 'cookpot/iron', 'crockery/clay', 'wool', 'kettle', 'metal/copper']);
+const NEEDED = new Set(['cloth', 'cookpot', 'cookpot/iron', 'crockery/clay', 'wool', 'kettle', 'metal/copper']);
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
 function spare(st: State, hh: Household, good: string) {
   if (good === 'grain') return Stores.grainOf(hh) - floorOf(st, hh);
