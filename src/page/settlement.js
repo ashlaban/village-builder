@@ -633,6 +633,7 @@ function drawFarm(wd, f) {
     }
   }
   if (!ruin) drawYard(wd, f, empty);
+  drawYardStakes(wd, f);
   // the memorial stones set by the house (VB-745), a small upright slab each, tinted as its rock (page/ground), at most three; one carved
   // on an erratic boulder stands there, not here (sim/memorial)
   Sim.memorialsOf(f)
