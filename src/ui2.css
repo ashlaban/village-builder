@@ -418,6 +418,7 @@ body:not(.ui2) .u2 {
 }
 .u2-fold.subs [data-u2grp][aria-expanded='true'] b {
   outline: 2px solid var(--ink2);
+  outline-offset: -2px; /* inside the box: every button looks one size */
 }
 .u2-fold.up:has(.u2-lensrow) {
   pointer-events: none;
