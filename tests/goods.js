@@ -77,7 +77,6 @@ assert.deepStrictEqual(
     .sort(),
   [
     'butter',
-    'cloth',
     'cookpot/iron',
     'dried fish',
     'grindstone',

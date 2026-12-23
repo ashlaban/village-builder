@@ -54,3 +54,16 @@ copper furnace. 15 game years, main fae2eb1 against the change:
 | 7, clay fetched | 7 | 77 | 18 | 431 |
 | 10, main | 8 | 21 | 7 | 441 |
 | 10, clay fetched | 9 | 23 | 7 | 427 |
+
+## Copper fetched by trading parties (23 December 2026)
+
+Kim, 22 Dec: copper reaches villages without it by trading parties. 15 game years, main d7af13d (smelting on any day) against the change:
+
+| seed | copper furnaces | bars smelted | kettles beaten | copper asks met / asked | living |
+| --- | --- | --- | --- | --- | --- |
+| 7, main | 9 | 56 | 12 | 44 / 117 | 440 |
+| 7, parties | 9 | 67 | 16 | 46 / 107 | 434 |
+| 10, main | 6 | 21 | 5 | 15 / 71 | 439 |
+| 10, parties | 6 | 21 | 5 | 15 / 71 | 439 |
+
+On seed 10 no copper party went (identical run).

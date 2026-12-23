@@ -104,6 +104,8 @@ B.json` (VB-571; one seed: `node tools/sim.js --report foresight-hunger`): hunge
   `node tools/sim.js --report outlook [--village N] [--json]` (VB-666, `tools/outlook.js`): each household of a village, its supply outlook
   (food, fuel, hay: the season it expects to go short in, or safe) beside the season it did first go short in over the frame, which runs
   on past `--years`; a description with no target.
+  `node tools/sim.js --report estates [--json]` (VB-2222, `tools/estates.js`): the households landed by their own land, the elite by the
+  alderman's office and by lending apart, the rent paid in the last reckoned year and its largest receivers; at any year (`--load`).
   `node tools/sim.js --report gathering [--json]` (VB-294, `tools/gathering.js`): by year, the gatherings settled at the autumn meetings
   (host, its villages, how many villages named each host in their choice) and the villages with none; then gatherings a year, how often a
   village's host changed from the year before, and the share of village-years with no gathering.
