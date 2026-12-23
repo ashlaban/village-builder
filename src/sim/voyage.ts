@@ -21,7 +21,8 @@ import { PARTY, sellers, reckon, holdParty } from './tradeparty.ts';
 
 // The good a voyage goes for: iron (copper, which trading parties fetch too since VB-739, comes to voyages next)
 const GOOD = 'metal/iron';
-import { bloomWorth, alsoTakes } from './ironwork.ts';
+import { bloomWorth } from './ironwork.ts';
+import * as Targets from './targets.ts';
 import { landRate } from './crops.ts';
 import { rationOf } from './ages.ts';
 import * as Road from './roadpots.ts';
@@ -38,8 +39,7 @@ declare module '../types.ts' {
   }
 }
 // A voyage called: its village, the far household it buys from, the good, the game hour it sets out (departs), the households that joined
-// and the units each staked for (joined), and from its setting out the units still owed each (due), the hour it is reckoned home (back) and
-// the units still held in the seller's store until its carriers take them up (held).
+// and the units each staked for (joined), and from its setting out the units still owed each (due) and the hour it is reckoned home (back).
 export type Voyage = {
   id: number;
   village: number;
@@ -49,7 +49,6 @@ export type Voyage = {
   joined: { hh: number; n: number }[];
   due?: Record<string, number>;
   back?: number;
-  held?: number;
 };
 // @state st.voyages: the village voyages called and not yet shared out (sim/voyage), absent before the first; written only here.
 // @notstock st.voyages: claims on a purchase on its way, no good held (the goods are the seller's, then the carrier's store's)
@@ -82,14 +81,14 @@ holdParty((st, hh, good) => {
   const v = hh.farmstead === null ? null : villageOf(st, hh);
   return v !== null && voyageOf(st, v)?.good === good;
 });
-// The blooms household o holds for the voyages called to it (Kim, 23 Dec 2026: one reservation from the call until it is bought): from the
-// call the units the joined staked for, from the setting out what its carriers have not yet taken up at its door (x.held). They stay in
-// its store, and no door, party, gathering or other voyage buys them meanwhile; a hold is no lack of its own (worth 0 by need), and the
-// seller smelts again past it for its reserve.
-const heldFor = (x: Voyage) => (x.due === undefined ? x.joined.reduce((k, j) => k + j.n, 0) : (x.held ?? 0));
+// The blooms household o holds for the voyages called to it and not yet set out (one hold from the call until bought: Kim, 23 Dec 2026):
+// from the setting out the same hold is its carriers' fetch stops' (sim/journeys) until they take the blooms up at its door
 const promised = (st: State, o: Household, but?: Voyage) =>
-  (st.voyages ?? []).reduce((n, x) => (x.seller === o.id && x !== but ? n + heldFor(x) : n), 0);
-alsoTakes({ blooms: (st, hh) => promised(st, hh), worth: () => 0 });
+  (st.voyages ?? []).reduce(
+    (n, x) => (x.seller === o.id && x.due === undefined && x !== but ? n + x.joined.reduce((k, j) => k + j.n, 0) : n),
+    0,
+  );
+Targets.holds((st, hh, good, grade) => (good === GOOD && grade === undefined ? promised(st, hh) : 0));
 // Whether household hh wants the good from seller o: it lacks some and o spares a unit for it (the party's reckoning, sim/tradeparty)
 const wants = (st: State, hh: Household, o: Household) => reckon(st, hh, o).n >= 1;
 // The far sellers village v's households want the good from, each with the households that want it, most wanted first
@@ -307,7 +306,6 @@ function setOut(st: State, x: Voyage) {
     }
   });
   x.due = Object.fromEntries(share.map((j) => [String(j.hh.id), j.n]));
-  x.held = total;
   x.back = st.t + days * DAY;
   v.voyageBack = x.back;
   VB.count.voyagesOut++;
@@ -330,11 +328,6 @@ function voyageDay(st: State) {
     else if (x.due !== undefined && x.back !== undefined && st.t > x.back + VOYAGE.late) lapse(st, x); // its loads never came in
   }
 }
-// The voyage's units taken up at the seller's door (bought) or let go unfetched: no longer held there
-on('holdLet', 'sim/voyage', (st: State, d) => {
-  const x = d.stop.voyage === undefined ? undefined : voyageById(st, d.stop.voyage);
-  if (x && x.held !== undefined) x.held = Math.max(0, x.held - d.n);
-});
 // A voyage's load in at its carrier's: the carrier's own share kept, the rest handed to the others owed, biggest first (they live in the
 // one village: the carrier hands it over at their doors), and the voyage over once nothing is owed
 on('voyageIn', 'sim/voyage', (st: State, d) => {

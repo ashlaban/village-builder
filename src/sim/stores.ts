@@ -527,6 +527,12 @@ function heldFrom(hh: Household, good: string, g: number) {
   return n;
 }
 // The best grade household hh holds of a good kept by grade, or -1 for none
+// How many pieces of grade g of a graded good household hh holds (0 for a good not graded)
+function gradeHeld(hh: Household, good: string, g: number) {
+  const k = gradedField(good),
+    c = k && hh[k];
+  return c ? c[g] || 0 : 0;
+}
 function bestGrade(hh: Household, good: string) {
   const k = gradedField(good),
     c = k && hh[k];
@@ -1236,6 +1242,7 @@ export {
   GRADED,
   holdsGrade,
   bestGrade,
+  gradeHeld,
   heldFrom,
   heldKinds,
   heldOf,

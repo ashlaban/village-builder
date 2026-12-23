@@ -547,7 +547,7 @@ Targets.made({
   held: (st: State, hh: Household) => ironOf(hh),
   // a household that smelts keeps IRON.reserve beyond its need for buyers (the need is still its own: the reserve is spare, sold at a door,
   // to a party, to a voyage, and smelted again)
-  level: (st: State, hh: Household) => ironNeed(st, hh) + reserveOf(st, hh),
+  level: (st: State, hh: Household) => ironNeed(st, hh) + reserveOf(st, hh) + Targets.heldFor(st, hh, 'metal/iron'),
 });
 // Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth what
 // its head reckons a bloom saves it (bloomWorth: above custom's worth where its tools work many hours, so a village with no bog takes

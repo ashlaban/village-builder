@@ -107,9 +107,9 @@ assert(
   "the carrier's food is paid from the stakes",
 );
 // bought as the carrier takes it up at the seller's door: then it leaves the seller's store and the hold is let go
-for (let i = 0; i < 12 && x.held > 1e-9; i++) Sim.advance(st, Sim.DAY);
+for (let i = 0; i < 12 && Stores.heldOf(B, 'metal/iron') > ironB - total + 1e-9; i++) Sim.advance(st, Sim.DAY);
 assert(Math.abs(Stores.heldOf(B, 'metal/iron') - (ironB - total)) < 1e-9, `bought at the door: ${total}`);
-assert(!(x.held > 1e-9), 'the hold is let go');
+assert(!(VB['sim/targets'].heldFor(st, B, 'metal/iron') > 1e-9), 'the hold is let go');
 // home: each household holds what it staked for, and the voyage is over
 for (let i = 0; i < 16 && st.voyages.length; i++) Sim.advance(st, Sim.DAY);
 for (const h of joiners)

@@ -63,7 +63,9 @@ assert.strictEqual(
   }),
   true,
 );
-assert(Math.abs(Stores.heldOf(B, 'metal/iron') - (ironB - n)) < 1e-9, 'the blooms are taken from the seller');
+// one hold from the party's setting out until it is bought (Kim, 23 Dec 2026): the blooms stay in the seller's store, held for the buyer
+assert(Math.abs(Stores.heldOf(B, 'metal/iron') - ironB) < 1e-9, "the blooms stay in the seller's store");
+assert(Math.abs(VB['sim/targets'].heldFor(st, B, 'metal/iron') - n) < 1e-9, 'held for the buyer');
 const stay = st.away.find((j) => j.why === 'fetch' && j.gift && j.gift.to === A.id);
 assert(
   stay && stay.gift.stops[0].good === 'metal/iron' && stay.gift.stops[0].as === 'sale',
@@ -96,6 +98,11 @@ assert(
   B.ledger.some((e) => e.kind === 'sale' && e.good === 'grain' && Math.abs(e.n - pay.n) < 1e-6),
   'the seller is paid at its house, as the blooms are taken up',
 );
+assert(
+  Math.abs(Stores.heldOf(B, 'metal/iron') - (ironB - n)) < 1e-9,
+  'bought: taken from the seller as they are taken up',
+);
+assert(!(VB['sim/targets'].heldFor(st, B, 'metal/iron') > 1e-9), 'the hold let go');
 // copper bars (Kim, 22 Dec 2026): a household with no kettle need is offered no copper party; a bar is worth a kettle's share to it
 assert(
   !mine().some((x) => x.args.good === 'metal/copper') || VB['sim/targets'].need(st, A, 'metal/copper') > 0,

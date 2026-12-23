@@ -212,7 +212,7 @@ declareDecision('tradeparty', {
       n = blooms(st, hh, o, good),
       hours = walk(st, hh, o),
       name = st.farmsteads[o.farmstead as number].name;
-    const set = setAside(st, o, hh, n, 'sale', good);
+    const set = setAside(st, o, hh, n, 'sale', good, undefined, true); // held in the seller's store until taken up
     if (set !== true) return `No trading party went to ${name}: ${set}`;
     carryPrice(st, o, hh, n * unitPrice(st, good));
     hh.partyBack = backAt(st, hours);
