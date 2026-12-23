@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (smelting any day) | 22 December 2026 | Kim, project thread "Add cooking pots and household crockery", 22 December: smelting is allowed any day of the year. Goods, production and animals, **Iron** row: iron and copper, before in autumn and winter only. Task VB-2235 |
 | 0.4 (cooking on the road) | 22 December 2026 | Kim, project thread "Review a two-tier farmer-trader system", 22 December (Q1 to Q4). Inheritance, expansion and other bodies, Between villages, **Provisions and the season**: travellers cook a rough meal with no pot and a full one in a spare pot packed for the road; no wood for the fire; all travellers; a head nobody plays keeps up to four cooking pots |
 | 0.4 (a builder leaves home work) | 22 December 2026 | Kim, project thread "Review trade to support town growth", 22 December: a builder faster than the hirer's own hands may leave the work of its day at home when building pays better. Work opportunities, plans and tasks, **Grain buys hours**. Task VB-2232 |
 | 0.4 (a precious kettle) | 22 December 2026 | Kim, project thread "Investigate how the game values metals", 22 December: the copper kettle is precious, dearer to make and a source of standing. Goods, production and animals: **The kettle** (three bars, two days of beating, about 150 rations, a little standing; numbers Proposed). Task VB-739 |
