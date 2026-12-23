@@ -9,7 +9,7 @@ const SEASON_PATHS = [
 ];
 // The seasons as stencils (VB-1163), drawn on the 24 box as the others are.
 const SEASON_STEN = [
-  ACT_STEN.sow,
+  SPROUT_STEN,
   '<circle cx="12" cy="12" r="4.8"/>' +
     '<path class="l" d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M5 5l1.8 1.8M17.2 17.2L19 19M19 5l-1.8 1.8M6.8 17.2L5 19"/>',
   '<path class="l" d="M3.5 20.5L5 19"/><path d="M5 19C5 10.5 10 5.5 19 5.5 19 14 14 19 5 19z"/><path class="c" d="M5.5 18.5L14 10"/>',
