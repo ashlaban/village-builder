@@ -30,6 +30,7 @@ import * as Targets from './targets.ts';
 import { takeFood, addFood, larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
+import { passed } from './traffic.ts';
 import { floorOf } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { propriety, spares } from './exchange.ts';
@@ -525,6 +526,8 @@ function swapLoads(st: State, c: CommandOf<'swap'>) {
   const food = foodIn(b) - foodIn(a); // what the swap brings p's household in food, and costs q's (sim/yields)
   Yields.dealt(st.households[pl.household], food);
   Yields.dealt(st.households[ql.household], -food);
+  passed(st, st.households[pl.household], st.households[ql.household], gives.good, gives.n * quantum(gives.good));
+  passed(st, st.households[ql.household], st.households[pl.household], wants.good, wants.n * quantum(wants.good));
   if (wg > wt) book(st, from, to, wg - wt);
   else if (wt > wg) book(st, to, from, wt - wg);
   const hp = st.households[pl.household],

@@ -13,6 +13,7 @@ import { log, atHousehold, atFarm } from './records.ts';
 import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, canSpare } from './herds.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import { passed } from './traffic.ts';
 import { jobs } from './tasks.ts';
 // paid in for a share; the owner changes where they stand, a member of the new household leads them home (the kind `drove`), and the hay
 // that goes with them is left lying at the old farm for it to fetch (sim/lying); a herd with nobody to have it stays at its farm until the
@@ -159,6 +160,7 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   if (hay > 0) {
     leaveHay(st, hh, to, Stores.take(st, hh, 'hay', hay, 'droving'));
   }
+  passed(st, hh, to, kind === 'ewe' ? 'sheep' : 'cattle/' + kind, 1);
   return true;
 }
 // Up to n ewes of household `from`'s flock are sold to household `to`, whose member has led them home: those marked for slaughter first. No
@@ -178,6 +180,7 @@ function sellEwes(st: State, from: Household, to: Household, n: number) {
   src.cull = src.cull.filter((e) => e.lot > 0);
   const dest = herdOf(st, to, 'sheep') || makeHerd(st, to, 'sheep');
   dest.ewes += got;
+  passed(st, from, to, 'sheep', got);
   return got;
 }
 // A new household's start from its old one: a cow and two ewes. Returns the number of animals given.

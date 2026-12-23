@@ -16,6 +16,7 @@ import { fullName, leaves, living, personEvent, unplanned } from './records.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import * as Targets from './targets.ts';
 import { agreed, handed, orderHour, ordersOf, readAgain, sooner, type AskOpen } from './asks.ts';
@@ -410,6 +411,7 @@ function sellAt(st: State, S: SaleRound, m: Household, b: Household, s: SaleStop
     if (!ask || n <= TOLERANCE) continue;
     Stores.put(st, b, x.good, n, { kind: 'sale', from: st.farmsteads[m.farmstead].name, ...gradeOf(x) });
     handed(st, x.good, ask, n);
+    passed(st, m, b, x.good, n);
     took.push({ ...x, n });
   }
   if (!took.length) return;

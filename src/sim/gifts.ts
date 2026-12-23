@@ -9,6 +9,7 @@ import { age, home, leaves, leaveCost, hungerLoss } from './records.ts';
 import { hoursBetween } from './villagehours.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import { passed } from './traffic.ts';
 import { cannotOffer, giftOf, make, delivery } from './offers.ts';
 import type { Goods } from './offers.ts';
 import { booked, settleGift } from './exchange.ts';
@@ -32,6 +33,7 @@ function carryGift(st: State, o: Goods) {
   const a = st.agents[o.carrier],
     parts: Record<string, number> = {};
   Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
+  passed(st, o.from, o.to, o.good, o.n);
   setDown(st, a);
   const hours = hoursBetween(st, st.farmsteads[o.from.farmstead].village, st.farmsteads[o.to.farmstead].village);
   setOut(st, a, o.from, o.to, false, hours, { to: o.to.id, n: o.n, parts, ...goodOf(o.good) });
@@ -100,6 +102,7 @@ function fetchGift(st: State, o: Goods & { to: Household; fetcher: number }) {
     // a seed loan: the crop short where the lender holds it (VB-2045), the rest in its proportion
     for (const c in o.crops) left -= Stores.take(st, from, 'grain/' + c, Math.min(left, o.crops[c]), why, parts);
   if (left > 1e-9) Stores.take(st, from, o.good, left, why, parts);
+  if (!store) passed(st, from, o.to, o.good, o.n);
   if (!o.loan) booked(st, from, o.to, o.n, name, o.by, o.good); // a loan books an obligation, not goodwill (sim/loans, VB-312)
   const stop: GiftStop = {
     at: store ? from.center : st.farmsteads[from.farmstead].house,
@@ -176,6 +179,7 @@ function setAside(
   const name = st.farmsteads[to.farmstead].name;
   const graded = grade === undefined ? {} : { grade };
   Stores.take(st, from, good, n, { kind, to: name, ...graded }, parts);
+  passed(st, from, to, good, n);
   if (from.farmstead === to.farmstead) {
     Stores.put(st, to, good, n, { kind, from: f.name, ...graded }, parts);
     return true;

@@ -7716,3 +7716,151 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 24px;
   height: 24px;
 }
+/* the Villages lens (page/ui2isles): a village's disc, ringed by what it lives on, and what the lines between them carry */
+.u2-mark.u2-isle,
+.u2-mark.u2-islechip {
+  pointer-events: none; /* a disc's tap is the map's (page/ui2land mapTap), so a drag from it moves the map */
+  display: grid;
+  place-items: center;
+}
+.u2-isle > * {
+  grid-area: 1 / 1;
+}
+.u2-isle.dim {
+  opacity: 0.35;
+}
+.u2-isle > svg {
+  display: block;
+}
+.u2-isle b svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+.u2-isle span {
+  position: absolute;
+  top: calc(100% + 1px);
+  font: italic 700 13px/1 'Alegreya', Georgia, serif;
+  color: var(--ink2);
+  white-space: nowrap;
+  -webkit-text-stroke: 3px #f7f0df;
+  paint-order: stroke fill;
+}
+.u2-islechip b {
+  grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  box-sizing: border-box;
+  padding: 0 3px;
+  border: 1.5px solid #f7f0df;
+  border-radius: 10px;
+  color: #fff;
+  font: 800 11px/1 var(--body);
+}
+.u2-islechip.family b {
+  background: #8c2f3c;
+}
+.u2-islechip.friends b {
+  background: #2f6b55;
+}
+.u2-islechip.goods b {
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border-color: #3a4a55;
+  border-radius: 50%;
+  background: #f7f0df;
+  color: var(--ink2);
+}
+.u2-islechip.goods svg {
+  width: 15px;
+  height: 15px;
+}
+/* the way the good goes: a point past the rim of its icon, turned along the line */
+.u2-islechip i {
+  grid-area: 1 / 1;
+  width: 0;
+  height: 0;
+}
+.u2-islechip i::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 8px);
+  left: calc(50% + 9px);
+  border: 8px solid transparent;
+  border-right-width: 0;
+  border-left: 11px solid #3a4a55;
+}
+.u2-anch.isle .u2-abody {
+  width: 262px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+.u2-anch.isle svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.u2-islehead,
+.u2-islelive {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  font: 800 13px/1 var(--body);
+}
+.u2-islehead span {
+  margin-left: auto;
+  font-weight: 600;
+}
+.u2-islebar {
+  display: flex;
+  height: 11px;
+  margin: 8px 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--ink2);
+  border-radius: 6px;
+}
+.u2-islelive {
+  justify-content: space-between;
+}
+.u2-islelive span {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.u2-isletab {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font: 800 13px/1.1 var(--body);
+}
+.u2-isletab :is(td, th) {
+  padding: 4px 0;
+  border-top: 1px solid rgba(31, 42, 38, 0.15);
+  text-align: center;
+}
+.u2-isletab td {
+  white-space: nowrap;
+}
+.u2-isletab td:first-child {
+  text-align: left;
+  font-weight: 600;
+}
+.u2-isletab td i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+.u2-isletab svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+.u2-keyp #islesKey i.blob {
+  border: 2px solid;
+  border-radius: 50%;
+}

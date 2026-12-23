@@ -22,6 +22,7 @@ import { TRAVEL, SPEED, cal, YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
+import { passed } from './traffic.ts';
 import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
 import { targetOf, byHead } from './steps.ts';
@@ -353,6 +354,7 @@ function boughtHome(st: State, j: Job, hh: Household) {
   else {
     got = Stores.take(st, from, b.good, n, { kind: 'sale', to: st.farmsteads[hh.farmstead].name });
     Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
+    passed(st, from, hh, b.good, got);
   }
   const owed = unitPrice(st, b.good) * got;
   // paid at the fetching (sim/credit settle): the grain set down at the buyer's house as the seller's, brought home by the seller's
