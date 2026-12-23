@@ -17,7 +17,10 @@ import { spare, unitPrice, takes } from './woodsale.ts';
 import { setAside, fetcherOf } from './gifts.ts';
 import { payInHand } from './credit.ts';
 import { carryOut, tagSale } from './journeys.ts';
-import { PARTY, GOOD, sellers, reckon, holdParty } from './tradeparty.ts';
+import { PARTY, sellers, reckon, holdParty } from './tradeparty.ts';
+
+// The good a voyage goes for: iron (copper, which trading parties fetch too since VB-739, comes to voyages next)
+const GOOD = 'metal/iron';
 import { bloomWorth } from './ironwork.ts';
 import { landRate } from './crops.ts';
 import { rationOf } from './ages.ts';
@@ -73,9 +76,9 @@ const householdsOf = (st: State, v: number) =>
   (st.liveHouseholds ?? []).map((id) => st.households[id]).filter((hh) => live(hh) && villageOf(st, hh) === v);
 const voyageOf = (st: State, v: number) => (st.voyages ?? []).find((x) => x.village === v);
 // Q6: a household whose village has a voyage called or under way for the good sends no party of its own for it
-holdParty((st, hh) => {
+holdParty((st, hh, good) => {
   const v = hh.farmstead === null ? null : villageOf(st, hh);
-  return v !== null && voyageOf(st, v)?.good === GOOD;
+  return v !== null && voyageOf(st, v)?.good === good;
 });
 // Whether household hh wants the good from seller o: it lacks some and o spares a unit for it (the party's reckoning, sim/tradeparty)
 const wants = (st: State, hh: Household, o: Household) => reckon(st, hh, o).n >= 1;

@@ -298,13 +298,7 @@ let made;
     /cow must be from 0 to 1/,
     'two cows',
   );
-  refused(
-    st,
-    hh,
-    Sim.head(st, st.player.pawn, 'target', { store: 'cloth', n: 1 }),
-    /no target cloth/,
-    'no such target',
-  );
+  refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'gold', n: 1 }), /no target gold/, 'no such target');
   refused(st, hh, Sim.head(st, st.player.pawn, 'target', { store: 'hay' }), /names n/, 'no number');
   assert.strictEqual(snap(st, hh), before, 'refused targets change nothing');
   assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: 3 }), true);

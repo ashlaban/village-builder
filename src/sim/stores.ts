@@ -518,6 +518,14 @@ const holdsGrade = (hh: Household, good: string, g: number) => {
     c = k && hh[k];
   return !!c && c[g] >= 1;
 };
+// The pieces of grade g or better household hh holds of a good kept by grade
+function heldFrom(hh: Household, good: string, g: number) {
+  const k = gradedField(good),
+    c = k && hh[k];
+  let n = 0;
+  if (c) for (let i = g; i < 5; i++) n += c[i];
+  return n;
+}
 // The best grade household hh holds of a good kept by grade, or -1 for none
 function bestGrade(hh: Household, good: string) {
   const k = gradedField(good),
@@ -1228,6 +1236,7 @@ export {
   GRADED,
   holdsGrade,
   bestGrade,
+  heldFrom,
   heldKinds,
   heldOf,
   fuelFree,
