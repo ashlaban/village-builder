@@ -178,7 +178,10 @@ check(
 );
 check(I.smelted(st, hh) === 0 && hh.metal.iron === 1, 'no ore left: nothing smelted');
 hh.ore.bog = I.oreLoads('bog');
-check(posted(S, 2).length === 0, 'holding its need, the household smelts no more');
+check(posted(S, 2).length === 1, 'holding its need, a household that smelts smelts on for its reserve');
+hh.metal.iron = 1 + IRON.reserve;
+check(posted(S, 2).length === 0, 'holding its need and its reserve, the household smelts no more');
+hh.metal.iron = 1;
 
 // --- mending: in winter, a tenth of a bloom for a tenth of condition above the wooden ceiling, up to whole; in autumn below autumnBelow
 check(

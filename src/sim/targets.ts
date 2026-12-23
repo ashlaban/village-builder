@@ -157,13 +157,18 @@ made({
 // of its own to make (salt, iron): what it lacks of its target (`heldOf` its stock) is worth the good's customary worth a measure, or
 // what its head reckons a measure worth to it (`worthOf`, rations a quantum: iron's, sim/ironwork); beyond the target it is a keeping
 // good only (sim/exchange). The term allocates nothing (one context, reused).
-function lackWorth(good: string, heldOf: (hh: Household) => number, worthOf?: (st: State, hh: Household) => number) {
+function lackWorth(
+  good: string,
+  heldOf: (hh: Household) => number,
+  worthOf?: (st: State, hh: Household) => number,
+  keptFor?: (st: State, hh: Household) => number, // what of the target is kept for others (sim/ironwork's reserve), no lack of its own
+) {
   const ctx: WorthCtx = { good: null },
     lack = (due: number, n: number) => (due > n ? due - n : 0);
   return (st: State, c: NeedCtx) => {
     if (!c.good) throw new Error('need of a target good read without a good');
     if (c.good.id !== good || !c.hh) return 0;
-    const due = target(st, c.hh, good),
+    const due = target(st, c.hh, good) - (keptFor ? keptFor(st, c.hh) : 0),
       n = heldOf(c.hh);
     ctx.good = c.good;
     const worth = worthOf ? worthOf(st, c.hh) : Rules.value(st, 'worth', ctx);
