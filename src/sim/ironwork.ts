@@ -359,7 +359,7 @@ function smithyWanted(st: State, hh: Household): string | null {
 // anvil's iron beyond its tools' mending, so that the tools come first, with less stone free than a smithy takes.
 const smithyStone = (st: State, hh: Household) =>
   smithyWanted(st, hh) !== null &&
-  ironOf(hh) >= SMITHY.iron + mendingNeed(st, hh) - 1e-9 &&
+  freeIron(st, hh) >= SMITHY.iron + mendingNeed(st, hh) - 1e-9 &&
   freeOf(st, hh, 'stone') < SMITHY.stone;
 declareMaking('smithy', {
   small: true,
@@ -382,7 +382,7 @@ VB.reviewStage({
       why = smithyWantedNow(st, hh);
     if (why) hh.smithyWant = why;
     else delete hh.smithyWant;
-    if (!why || ironOf(hh) < SMITHY.iron || !Projects.mayBegin(st, hh, 'smithy') || smithyWhy(st, hh, f)) return;
+    if (!why || freeIron(st, hh) < SMITHY.iron || !Projects.mayBegin(st, hh, 'smithy') || smithyWhy(st, hh, f)) return;
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'smithy' }, source: 'pawn' });
   },
 });
@@ -494,6 +494,9 @@ function ironPays(st: State, hh: Household) {
 }
 // ---- iron ----
 const ironOf = (hh: Household) => Stores.heldOf(hh, 'metal/iron');
+// What household hh may use of its iron: what it holds less what it holds for buyers (sim/targets holds: a sale agreed and not yet taken
+// up is the buyer's; Kim, 23 Dec 2026)
+const freeIron = (st: State, hh: Household) => Math.max(0, ironOf(hh) - Targets.heldFor(st, hh, 'metal/iron'));
 // The blooms the household's mending wants: what would mend its tools from their condition now, or from the wooden ceiling if below
 // it, as far as its mending goes (whole at a forge; SMITHY.patch at its own hearth, wasting iron); the mending up to the ceiling
 // takes none (the head's target by default, VB-698).
@@ -574,7 +577,7 @@ function smelted(st: State, hh: Household) {
 // The condition the household's mending reaches: with iron for a mending, whole at a forge (forgeOf) and SMITHY.patch at its own hearth;
 // else the wooden ceiling (VB-121).
 const ceiling = (st: State, hh: Household) =>
-  ironOf(hh) >= TOOLS.mendIron - 1e-9 ? (forgeOf(st, hh) ? 1 : SMITHY.patch) : TOOLS.wooden;
+  freeIron(st, hh) >= TOOLS.mendIron - 1e-9 ? (forgeOf(st, hh) ? 1 : SMITHY.patch) : TOOLS.wooden;
 // A mending finished: the tools a tenth sounder, up to whole; what it mends above the wooden ceiling takes iron, a tenth of a bloom for
 // a tenth, and goes only as far as the iron held. 1 if it mended anything, else 0.
 // At a forge (forgeOf) the mending goes to whole; at the household's own hearth to SMITHY.patch, taking SMITHY.waste times the iron. A
@@ -588,7 +591,7 @@ function mended(st: State, hh: Household) {
   let above = Math.max(0, Math.min(TOOLS.mend - free, top - c - free));
   const iron = (above * TOOLS.mendIron * waste) / TOOLS.mend;
   if (iron > 1e-12) {
-    const got = Stores.take(st, hh, 'metal/iron', Math.min(ironOf(hh), iron), 'mendtools');
+    const got = Stores.take(st, hh, 'metal/iron', Math.min(freeIron(st, hh), iron), 'mendtools');
     above *= got / iron;
   } else above = 0;
   if (free + above <= 1e-12) return 0;
@@ -610,7 +613,7 @@ function smithOf(st: State, hh: Household) {
 function forgeWanted(st: State, hh: Household, season: number) {
   if (!TOOLS.seasons.includes(season) || hh.forged === Math.floor(st.t / YEAR)) return false;
   if (!forgeOf(st, hh)) return false; // a set is forged at a forge, never at the hearth (Kim, 21 Dec 2026)
-  const iron = ironOf(hh);
+  const iron = freeIron(st, hh);
   if (iron < TOOLS.forgeIron - 1e-9) return false;
   if (condition(hh) < TOOLS.wooden) return true;
   const smith = smithFor(st, hh);
@@ -651,7 +654,7 @@ alsoTakes({
 // A forging finished by pawn `by`: the iron taken, the set whole, its grade drawn by the smith's skill (sim/workmanship draw); the old
 // ironwork, where any is left above the wooden ceiling, back in the store as scrap. 1 if forged, else 0 (the iron used meanwhile).
 function forged(st: State, hh: Household, by: number) {
-  if (ironOf(hh) < TOOLS.forgeIron - 1e-9) return 0;
+  if (freeIron(st, hh) < TOOLS.forgeIron - 1e-9) return 0;
   const old = condition(hh) > TOOLS.wooden;
   Stores.take(st, hh, 'metal/iron', TOOLS.forgeIron, 'forge');
   if (old) Stores.put(st, hh, 'metal/iron', TOOLS.scrap, 'forge');
