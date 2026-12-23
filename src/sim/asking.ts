@@ -9,7 +9,6 @@ import * as Due from './due.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import {
   log,
-  age,
   spouseOf,
   settlementIdOf,
   practice,
@@ -19,6 +18,7 @@ import {
   fullName,
   unplanned,
 } from './records.ts';
+import { freeToWed } from './unwed.ts';
 import { hoursBetween } from './villagehours.ts';
 import { tieOf } from './ties.ts';
 import { chooseWish, wishOf, wishesOf, nextAsking, askingIn, authored } from './wishes.ts';
@@ -32,7 +32,7 @@ import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf, unpaid, unpaidLeave } from './service.ts';
 import { smallVillage, reachOf, settleAsk } from './settle.ts';
-import { handover, betrothedOf } from './marriage.ts';
+import { handover } from './marriage.ts';
 import { declareDecision } from './decisions.ts';
 import { heirWhy } from './projectmenu.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
@@ -126,7 +126,7 @@ type AskOpts = { not?: number | null; only?: number | null; among?: Map<number, 
 function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
   const p = st.pawns[id];
   if (settlementIdOf(st, p) === null || (Number.isInteger(p.courting) && !headsOf(st, p))) return 'nobody'; // one who courts asks no other (askCourted, VB-036)
-  if (settling(st).has(id) || betrothedOf(st, id)) return 'nobody'; // one of a settlers' party marries once moved (sim/sites)
+  if (settling(st).has(id) || !freeToWed(st, p)) return 'nobody'; // one of a settlers' party marries once moved (sim/sites)
   const speaker = spokesmanOf(st, id);
   let best: (Cand & { fancy: number }) | null = null,
     bs = -Infinity;
@@ -189,10 +189,9 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
     for (const e of among ? (among.get(qv) || []).map((pawn) => ({ pawn })) : askingIn(st, qv)) {
       VB.count.askWalk++;
       const q = st.pawns[e.pawn];
-      if (q.sex === p.sex || q.id === not || (only !== null && q.id !== only) || !q.alive || q.retired) continue;
-      if (q.household === null || q.hunger >= HUNGER.marryBelow || away.has(q.id) || betrothedOf(st, q.id)) continue;
-      if (age(st, q) < (man ? MARRIAGE.womenFrom : MARRIAGE.menFrom)) continue;
-      if (spouseOf(st, q.id) !== null || asks.has(q.id) || (asked.get(q.id) || 0) >= ASK.held) continue;
+      if (q.sex === p.sex || q.id === not || (only !== null && q.id !== only) || !freeToWed(st, q)) continue;
+      if (q.household === null || q.hunger >= HUNGER.marryBelow || away.has(q.id)) continue;
+      if (asks.has(q.id) || (asked.get(q.id) || 0) >= ASK.held) continue;
       if (!headsOf(st, q) && (Number.isInteger(q.courting) || (q.wish && wishOf(st, q.id, 'match') === false)))
         continue;
       if (qv !== v && !courts(st, man ? p : q, man ? q : p, vm, vf)) continue; // a day's walk, or visited (VB-289)
@@ -257,7 +256,7 @@ function askCourted(st: State, id: number, due = dueAnswer(st), round = false) {
     q = st.pawns[p.courting],
     [m, f] = p.sex === 'm' ? [p, q] : [q, p];
   if (askOf(st, m.id) !== null) return 'held';
-  if (age(st, m) < MARRIAGE.menFrom || age(st, f) < MARRIAGE.womenFrom || m.retired || f.retired) return 'wait';
+  if (!freeToWed(st, m) || !freeToWed(st, f)) return 'wait';
   if (m.household === null || f.household === null) return 'wait';
   const cu = practice(st, settlementIdOf(st, m));
   if (!kinOk(st, m.id, f.id, cu)) return 'wait';
@@ -280,7 +279,6 @@ function askCourted(st: State, id: number, due = dueAnswer(st), round = false) {
 // asking day (askFor), which is its review for this Decision: it weighs the partners with its fancy and takes the Decision through the
 // same verb, check and record as the player (Kim, 13 Dec 2026: one path), its `fancy` and `answerBy` carried in the args.
 const ASK_SHOWN = 3;
-const ofAge = (st: State, p: Pawn) => age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
 // The unmarried of age pawn speaks for who hold no open match and court nobody (a courting pair asks for itself, askCourted).
 function askFors(st: State, pawn: number) {
   const p = st.pawns[pawn],
@@ -288,14 +286,10 @@ function askFors(st: State, pawn: number) {
   return ids.filter((id) => {
     const q = st.pawns[id];
     return (
-      q.alive &&
-      !q.retired &&
+      freeToWed(st, q) &&
       q.household !== null &&
       spokesmanOf(st, id) === pawn &&
-      spouseOf(st, id) === null &&
-      ofAge(st, q) &&
       !heldBy(st, id, 'match') &&
-      !betrothedOf(st, id) &&
       !(Number.isInteger(q.courting) && !headsOf(st, q))
     );
   });
@@ -484,8 +478,7 @@ function askFor(st: State, id: number, at: number | null = null) {
       continue;
     }
     if (r === 'match') {
-      if ((courting && !headsOf(st, p)) || spouseOf(st, id) !== null) continue;
-      if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) continue;
+      if ((courting && !headsOf(st, p)) || !freeToWed(st, p)) continue;
       // one asked by an open match asks none itself: its side answers the best it holds at the round (VB-693)
       if (p.sex === 'm' ? askedBy(st, id) > 0 : !herSideAsks(st, id, late)) continue;
       const w = wishOf(st, id, 'match');
@@ -525,14 +518,14 @@ VB.counter(
 // call a week; counted in callWalk.
 function callAround(st: State, id: number) {
   const p = st.pawns[id];
-  if (unplanned(st, id) || spouseOf(st, id) !== null || p.household === null) return;
+  if (unplanned(st, id) || !freeToWed(st, p) || p.household === null) return;
   const v = settlementIdOf(st, p),
     pool = [];
   if (!st.asking) throw new Error('callAround: st.asking (the asking queue) is missing');
   for (const e of st.asking) {
     VB.count.callWalk++;
     const q = st.pawns[e.pawn],
-      qv = q.sex === p.sex || !q.alive || q.household === null ? null : settlementIdOf(st, q);
+      qv = q.sex === p.sex || !freeToWed(st, q) || q.household === null ? null : settlementIdOf(st, q);
     if (qv === null || qv === v || tieOf(st, id, q.id) > 0) continue;
     const h = hoursBetween(st, v, qv);
     if (h <= TRAVEL.dayWalk && q.household !== null)
@@ -574,20 +567,12 @@ VB.counter(
   'kinPairs',
   'Candidates read for an unmatched pawn on its asking day by kin pressure, each can() (sim/asking kinPush, VB-1170)',
 );
-// One free to marry, as the matching reads it: alive, unmarried, courting nobody, of age, fed, not retired, not wishing against a match,
+// One free to marry (sim/unwed) and to be asked now, as the matching reads it: courting nobody, fed, not wishing against a match,
 // held by no open offer of another basis's and asked in no match (`taken`).
 function freeToMarry(st: State, p: Pawn, taken: Set<number>) {
-  if (
-    !p.alive ||
-    p.household === null ||
-    Number.isInteger(p.courting) ||
-    spouseOf(st, p.id) !== null ||
-    taken.has(p.id)
-  )
-    return false;
-  if (p.retired || p.hunger >= HUNGER.marryBelow || (p.wish && wishOf(st, p.id, 'match') === false)) return false;
-  if (askOf(st, p.id) !== null) return false;
-  return age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+  if (!freeToWed(st, p) || p.household === null || Number.isInteger(p.courting) || taken.has(p.id)) return false;
+  if (p.hunger >= HUNGER.marryBelow || (p.wish && wishOf(st, p.id, 'match') === false)) return false;
+  return askOf(st, p.id) === null;
 }
 // Pawn id, its asking done: free and unmatched, it finds no allowed partner among the free of the other sex within reach (VB-288) but
 // would under the next looser option of its village's kin limit, so it pushes towards it; else its push is cleared. Read by
@@ -653,8 +638,7 @@ on('gatheringEnds', 'sim/asking', (st: State, d) => {
   for (const id of d.present) {
     const p = st.pawns[id];
     VB.count.gatherMatchWalk++;
-    if (!p.alive || p.household === null || spouseOf(st, id) !== null) continue;
-    if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) continue;
+    if (p.household === null || !freeToWed(st, p)) continue;
     const hh = st.households[p.household],
       v = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
     if (v === null) continue;
@@ -664,8 +648,7 @@ on('gatheringEnds', 'sim/asking', (st: State, d) => {
   }
   for (const id of men.sort((a, b) => a - b)) {
     const p = st.pawns[id];
-    if (spouseOf(st, id) !== null || askOf(st, p.id) !== null || (p.wish && wishOf(st, id, 'match') === false))
-      continue;
+    if (!freeToWed(st, p) || askOf(st, p.id) !== null || (p.wish && wishOf(st, id, 'match') === false)) continue;
     if (askMatch(st, id, st.t, { among }) !== 'made') continue;
     const o = st.offers.find((x) => x.id === askOf(st, p.id));
     if (o) conclude(st, o, null, true);

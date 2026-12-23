@@ -2,21 +2,20 @@
 import type { Command, Household, Offer, Pawn, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { YEAR, MARRIAGE, ASK, cal } from './rules.ts';
+import { YEAR, ASK, cal } from './rules.ts';
 import { issue, VERBS } from './commands.ts';
 import {
   fullName,
   settlementIdOf,
   membersOf,
   matchByOf,
-  spouseOf,
-  age,
   spokesmanOf,
   practice,
   log,
   atHousehold,
   unplanned,
 } from './records.ts';
+import { freeToWed, notFreeWhy } from './unwed.ts';
 import { askingIn } from './wishes.ts';
 import { opinionOf } from './relations.ts';
 import * as Offers from './offers.ts';
@@ -70,7 +69,7 @@ const HEADS = ['heads', 'consent'];
 const grandchildOf = (st: State, r: number | null, g: Pawn) =>
   [g.father, g.mother].some((q) => q !== null && (st.pawns[q].father === r || st.pawns[q].mother === r));
 // Why the head (pawn head of household hh) may not ask the match args {pawn, partner} as advised, or null: the custom gives the match to
-// the heads, the head speaks for the grandchild, both unmarried and of age, the grandchild holds no open offer about its future.
+// the heads, the head speaks for the grandchild, both free to marry, the grandchild holds no open offer about its future.
 function matchWhy(st: State, head: number, hh: Household, args: AdviceArgs) {
   const g = args && args.pawn !== undefined ? st.pawns[args.pawn] : undefined,
     q = args && args.partner !== undefined ? st.pawns[args.partner] : undefined;
@@ -80,9 +79,8 @@ function matchWhy(st: State, head: number, hh: Household, args: AdviceArgs) {
   if (spokesmanOf(st, g.id) !== head) return `${fullName(st.pawns[head])} does not speak for ${fullName(g)}`;
   if (g.sex === q.sex) return 'a match is of a man and a woman';
   for (const p of [g, q]) {
-    if (spouseOf(st, p.id) !== null) return `${fullName(p)} is married`;
-    if (p.retired || age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom))
-      return `${fullName(p)} is not of an age to marry`;
+    const bar = notFreeWhy(st, p);
+    if (bar) return bar;
   }
   return Offers.askOf(st, g.id) !== null ? `${fullName(g)} holds an open offer already` : null;
 }
@@ -205,8 +203,7 @@ function matchAdvice(st: State, r: Pawn, g: Pawn, hh: Household) {
     if (n++ >= ASK.pool) break;
     VB.count.adviceMatchWalk++;
     const q = st.pawns[e.pawn];
-    if (q.sex === g.sex || !q.alive || q.retired || q.household === null || q.household === hh.id) continue;
-    if (spouseOf(st, q.id) !== null || age(st, q) < (q.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) continue;
+    if (q.sex === g.sex || !freeToWed(st, q) || q.household === null || q.household === hh.id) continue;
     const [m, f] = g.sex === 'm' ? [g, q] : [q, g];
     if (!kinOk(st, m.id, f.id, cu)) continue;
     const o = opinionOf(st, r.id, q.id);
@@ -222,10 +219,8 @@ function grandchildren(st: State, r: Pawn, hh: Household) {
   const out = [];
   for (const m of hh.members) {
     const g = st.pawns[m];
-    if (!g.alive || g.household !== hh.id || unplanned(st, g.id) || g.retired || Offers.askOf(st, g.id) !== null)
-      continue;
-    if (!grandchildOf(st, r.id, g) || spouseOf(st, g.id) !== null) continue;
-    if (age(st, g) >= (g.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) out.push(g);
+    if (g.household !== hh.id || unplanned(st, g.id) || Offers.askOf(st, g.id) !== null) continue;
+    if (grandchildOf(st, r.id, g) && freeToWed(st, g)) out.push(g);
   }
   return out;
 }
