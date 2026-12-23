@@ -13,7 +13,7 @@ const SELL_PAY = {
   gift: { icon: goodIcon('friend'), name: 'Goodwill', say: 'A gift: goodwill' },
 };
 // The work that makes a good ordered, open at the house (page/ui2cookpot houseJobFix)
-const SELL_WORK = { cookpot: ['fire', 'kilnfire'], 'crockery/clay': ['fireware', 'kilnfire'] };
+const SELL_WORK = { cookpot: ['fire', 'kilnfire'], 'crockery/clay': ['fireware', 'kilnfire'], cloth: ['weave'] };
 const sellQuantum = (good) => VB['sim/goods'].goodOf(good).quantum;
 const sellName = (good) =>
   STORE_NAMES[good] || { cookpot: 'Pots', 'crockery/clay': 'Crockery' }[good] || cap(good.split('/')[0]);

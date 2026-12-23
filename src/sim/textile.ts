@@ -1,6 +1,7 @@
 // @sys sim/textile [material]: wool to cloth (VB-362): a fleece spun into four hanks of yarn at the house, eight hanks woven into a
 import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Pawn, Farmstead } from '../types.ts';
+import type { NeedCtx } from './foodneed.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -8,7 +9,10 @@ import * as Customs from './customs.ts';
 import { SEASON_DAYS, YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { log, atFarm } from './records.ts';
-import { draw } from './workmanship.ts';
+import * as Workmanship from './workmanship.ts';
+import * as Norms from './norms.ts';
+import * as Finery from './finery.ts';
+import { isHand } from './ages.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import * as Stores from './stores.ts';
@@ -90,7 +94,7 @@ function spun(st: State, hh: Household) {
 function woven(st: State, hh: Household, maker: number | null) {
   if (yarnOf(hh) < TEXTILE.perLength) return 0;
   Stores.take(st, hh, 'yarn', TEXTILE.perLength, 'weave');
-  Stores.put(st, hh, 'cloth', 1, { kind: 'weave', grade: maker == null ? 1 : draw(st, maker, 'weaving') });
+  Stores.put(st, hh, 'cloth', 1, { kind: 'weave', grade: maker == null ? 1 : Workmanship.draw(st, maker, 'weaving') });
   return 1;
 }
 // The loom, a making the head begins through the verb project (sim/makings): possible with none and none under way, and a village wood
@@ -256,16 +260,81 @@ Targets.made({
     Math.min(Math.floor(woolOf(hh) * TEXTILE.hanks + 1e-9), Math.floor(spare / TEXTILE.spinHours)),
   held: (st: State, hh: Household) => yarnOf(hh),
 });
+// The lengths ordered of household hh, as its head reckons it can place them (sim/asks @state plan.placed)
+const ordered = (st: State, hh: Household): number => st.plans.households.get(hh.id)?.placed?.goods.cloth || 0;
 // The fleeces household hh's dress takes (VB-1976): two of a length for each of its people whose dress will want one within a year
 // (sim/dress: under DRESS.mend), less the yarn and the cloth it holds; none with no hands to spin it. What it holds beyond it is wool to
 // spare, and what it lacks it asks for, buys at a door or swaps for at the fair; a flock's own fleeces are its first source.
 function woolNeed(st: State, hh: Household) {
   let lengths = 0;
   for (const id of hh.members) if (st.pawns[id].alive && Dress.due(st, st.pawns[id], YEAR)) lengths++;
+  lengths += ordered(st, hh); // and the lengths ordered of it (VB-2221)
   if (!lengths || !Targets.hands(st, hh)) return 0;
   const hanks = (lengths - clothOf(hh)) * TEXTILE.perLength - yarnOf(hh);
   return Math.max(0, hanks) / TEXTILE.hanks;
 }
+// ---- cloth woven to order (VB-2221) ----
+// A well-off house orders good clothes for its couple (sim/dress wantFine) from the best weaver it deals with, even where it weaves its own
+// everyday cloth; every other household goes on weaving for itself (Kim, 21 Dec 2026: no weaver's role yet). A length that turns out no
+// better than sound is worn by whoever needs it, and the head orders again.
+const WEAVES = TEXTILE.weaveHours + TEXTILE.perLength * TEXTILE.spinHours; // hours a length, its yarn with it
+// Household hh's lengths a head counts as held: the good ones, where it wants such; else (and for a weaver with orders)
+// those its people's worn dress does not take
+function clothHeld(st: State, hh: Household) {
+  const c = hh.cloth;
+  if (!c) return 0;
+  if (!ordered(st, hh) && Dress.wantFine(st, hh).length)
+    return c.reduce((n, x, g) => (g >= Finery.FINERY.grade ? n + x : n), 0);
+  return Math.max(
+    0,
+    clothOf(hh) - hh.members.filter((id) => st.pawns[id].alive && Dress.due(st, st.pawns[id], 0)).length,
+  );
+}
+// The lengths household hh could weave for others from the wool, yarn and cloth it holds beyond its own people's dress within a year: a
+// weaver takes orders for these alone (23 Dec 2026: where it asked for the wool besides, wool lay waiting at a few weavers' and more people
+// went in rags)
+const lengthsSpare = (st: State, hh: Household) =>
+  Math.floor((woolOf(hh) * TEXTILE.hanks + yarnOf(hh)) / TEXTILE.perLength + clothOf(hh) + 1e-9) -
+  hh.members.filter((id) => st.pawns[id].alive && Dress.due(st, st.pawns[id], YEAR)).length;
+// The worth of a length by hh's best weaver's skill, against a sound one (those who weave there: `practice`)
+function weaverOf(st: State, hh: Household) {
+  const all = practice(st, hh) === 'everyone';
+  let top = 0;
+  for (const id of hh.members)
+    if (isHand(st, st.pawns[id]) && (all || st.pawns[id].sex === 'f'))
+      top = Math.max(top, Workmanship.expectedWorth(st, id, 'weaving'));
+  return top;
+}
+Targets.made({
+  good: 'cloth',
+  unit: 'length',
+  whole: true,
+  need: (st: State, hh: Household) => Dress.wantFine(st, hh).length,
+  most: (st: State, hh: Household, f: Farmstead | null, spare: number) =>
+    f && hasLoom(st, hh) && weaverOf(st, hh) > 0
+      ? Math.max(0, Math.min(Math.floor(spare / WEAVES), lengthsSpare(st, hh)))
+      : 0,
+  held: clothHeld,
+  skilled: weaverOf,
+  gradeWorth: (g: number) => Norms.norm('workmanship', g),
+  seeks: true,
+  wish: () => true, // it is dressed without
+});
+Rules.contribute({
+  rule: 'need',
+  source: 'sim/textile',
+  key: 'cloth',
+  label: 'Good clothes, for standing',
+  tunables: ['FINERY.pride', 'FINERY.cap'],
+  value: (st: State, c: NeedCtx) => {
+    if (!c.good || c.good.id !== 'cloth' || !c.hh) return 0;
+    const hh = c.hh,
+      W = Dress.wantFine(st, hh),
+      lack = (n: number) => Math.max(0, W.length - n),
+      has = clothHeld(st, hh);
+    return W.length ? Finery.worthTo(st, hh, W[0], 'clothes') * (lack(has) - lack(Math.max(0, has + c.n))) : 0;
+  },
+});
 // Wool is no work of its own to make more of (the flock grows it), so what may be held beyond the need is what is held: a household with
 // fleeces to spare serves the asks (sim/asks), one with none asks.
 Targets.made({

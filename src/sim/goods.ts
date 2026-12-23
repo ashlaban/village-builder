@@ -444,7 +444,7 @@ declareGood({
   keeping: false,
 });
 // Wool to cloth (VB-362, sim/textile): a hank of yarn, and a length of woollen cloth, of the grade its weaver's skill drew (counted by
-// grade in the household's store, sim/stores; custom's worth here is a sound length's). Not yet dealt at the fair (VB-363 wears cloth).
+// grade in the household's store, sim/stores; custom's worth here is a sound length's). Cloth is carried to the fair to order (VB-2221).
 for (const id of ['yarn', 'cloth'])
   declareGood({
     id,
@@ -456,8 +456,9 @@ for (const id of ['yarn', 'cloth'])
     quantum: 1,
     lump: id === 'yarn' ? 'hank' : 'length',
     rations: 0,
+    ...(id === 'cloth' ? { weight: 1 } : {}),
     perish: null,
-    keeping: true,
+    keeping: id === 'yarn', // a length is made for the dress of whoever ordered it, not to pass on
   });
 declareGood({
   id: 'tar',

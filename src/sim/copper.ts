@@ -19,6 +19,7 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import * as Targets from './targets.ts';
+import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
 import * as Norms from './norms.ts';
 import * as Iron from './ironwork.ts';
@@ -51,9 +52,7 @@ const COPPER = {
 //   WORKMANSHIP.life); barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives
 //   a barrel for BREW.hours); orders, the households within a smithy's reach (sim/ironwork SMITHY.reach) that want a kettle and have none,
 //   that move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper); standing, the holder's
-//   and the spouse's standing from a kettle in use (sim/society standingParts; as clay on the table, sim/crockery CROCKERY.standing);
-//   pride, the rations the head of the best-off house in its village reckons that standing worth (Kim, 22 Dec 2026: standing has a price;
-//   the number Proposed), less for a house as fewer of its neighbours hold less grain.
+//   and the spouse's standing from a kettle in use (sim/finery; as clay on the table, sim/crockery CROCKERY.standing).
 const KETTLE = {
   copper: 3,
   hours: 16,
@@ -62,7 +61,6 @@ const KETTLE = {
   brewHours: 6,
   orders: 3,
   standing: 0.05,
-  pride: 120,
 };
 const BAR = 'metal/copper';
 const GOOD = 'kettle';
@@ -154,39 +152,23 @@ function brewed(st: State, hh: Household, n: number) {
   else if (T[0] === y) T[1] += n;
   else hh.brews = [y, n, T[0] === y - 1 ? T[1] : 0];
 }
-// What the standing of a kettle in use is worth to household hh's head, in rations (Kim, 22 Dec 2026: standing has a price): KETTLE.pride
-// times the share of the other households of its village that hold less grain than it, so a well-off house reckons it near the whole and
-// a poor one near none (a sign of wealth is worth what it shows against the neighbours).
-function prideOf(st: State, hh: Household) {
-  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-    v = f ? st.villages[f.village] : null;
-  if (!v) return 0;
-  const mine = Stores.grainOf(hh);
-  let n = 0,
-    less = 0;
-  for (const fid of v.farmsteads) {
-    const g = st.farmsteads[fid],
-      o = g && g.household !== null ? st.households[g.household] : null;
-    if (!o || o === hh || o.dissolved) continue;
-    n++;
-    if (Stores.grainOf(o) < mine) less++;
-  }
-  return n > 0 ? (KETTLE.pride * less) / n : 0;
-}
 // What a kettle is worth to household hh, in rations, by its head's reckoning (design 08: by what it saves, over its life): the barrels
 // it brews a year (last year's, or this year's so far where that is more) each brewed in KETTLE.brewHours / KETTLE.barrels hours instead
-// of BREW.hours, at the food an hour of land work brings (sim/crops landRate), over the kettle's life; and its standing (prideOf). A
+// of BREW.hours, at the food an hour of land work brings (sim/crops landRate), over the kettle's life; and its standing (sim/finery prideOf). A
 // household with no year of brewing to reckon by goes by custom: the kettle's customary worth.
 function kettleWorth(st: State, hh: Household) {
   const B = hh.brews ? Math.max(hh.brews[1], hh.brews[2]) : 0;
   if (!(B > 0)) return Norms.norm('worth', GOOD);
-  return B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() * (KETTLE.life / YEAR) + prideOf(st, hh);
+  return (
+    B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() * (KETTLE.life / YEAR) + Finery.prideOf(st, hh)
+  );
 }
 // Whether a kettle pays household hh: worth more to it than custom's worth of one, the opening ask at a door and at the fair.
 const kettlePays = (st: State, hh: Household) => kettleWorth(st, hh) > Norms.norm('worth', GOOD);
 // The standing a holder and the spouse have of a kettle in use (sim/society standingParts), read with no change
 const standing = (st: State, hh: Household) =>
   hh.kettle && hh.kettle.end > st.t && Stores.holdsGrade(hh, GOOD, hh.kettle.grade) ? KETTLE.standing : 0;
+Finery.fine({ id: GOOD, label: 'A copper kettle', of: standing });
 // ---- who beats a kettle ----
 // The farm whose smithy household hh's own smith works at: its own farm's, or null.
 const ownForge = (st: State, hh: Household) => {
@@ -241,7 +223,7 @@ Rules.contribute({
   source: 'sim/copper',
   key: GOOD,
   label: 'A copper kettle, for brewing',
-  tunables: ['KETTLE.life', 'KETTLE.barrels', 'KETTLE.brewHours', 'KETTLE.pride'],
+  tunables: ['KETTLE.life', 'KETTLE.barrels', 'KETTLE.brewHours', 'FINERY.pride'],
   value: Targets.lackWorth(GOOD, kettlesOf, kettleWorth),
 });
 Rules.contribute({
@@ -480,7 +462,6 @@ export {
   brewing,
   brewed,
   kettleWorth,
-  prideOf,
   wantsStone,
   kettlePays,
   standing,

@@ -15,6 +15,7 @@ import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import * as Targets from './targets.ts';
+import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
 import * as Whet from './whetstone.ts';
 import * as Workmanship from './workmanship.ts';
@@ -604,14 +605,41 @@ function forgeWanted(st: State, hh: Household, season: number) {
   const iron = ironOf(hh);
   if (iron < TOOLS.forgeIron - 1e-9) return false;
   if (condition(hh) < TOOLS.wooden) return true;
-  const forge = forgeOf(st, hh),
-    smith = forge && forge.household !== null ? smithOf(st, st.households[forge.household]) : null;
+  const smith = smithFor(st, hh);
   return (
     smith !== null &&
     iron >= TOOLS.forgeIron + mendingNeed(st, hh) - 1e-9 &&
-    Workmanship.expectedWorth(st, smith, 'smithing') > Norms.norm('workmanship', gradeOf(hh))
+    (Workmanship.expectedWorth(st, smith, 'smithing') > Norms.norm('workmanship', gradeOf(hh)) || forShow(st, hh))
   );
 }
+// ---- good tools, for a little standing (VB-2221) ----
+// The smith whose forging household hh would get, or null
+function smithFor(st: State, hh: Household) {
+  const forge = forgeOf(st, hh);
+  return forge && forge.household !== null ? smithOf(st, st.households[forge.household]) : null;
+}
+// What a set forged anew is worth to a well-off head for show, in rations: the standing of good tools (sim/finery), by the chance that its
+// smith's work turns out good; 0 with good tools already
+function showWorth(st: State, hh: Household) {
+  if (gradeOf(hh) >= Finery.FINERY.grade || hh.holder === null || !Finery.wellOff(st, hh)) return 0;
+  const smith = smithFor(st, hh);
+  if (smith === null) return 0;
+  const good = Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), (g) =>
+    g >= Finery.FINERY.grade ? 1 : 0,
+  );
+  return good * Finery.worthTo(st, hh, st.pawns[hh.holder], 'tools');
+}
+const forShow = (st: State, hh: Household) =>
+  showWorth(st, hh) > TOOLS.forgeIron * Norms.norm('worth', 'metal/iron')! + forgePrice();
+Finery.fine({
+  id: 'tools',
+  label: 'Good tools',
+  of: (st, hh) => (gradeOf(hh) >= Finery.FINERY.grade && condition(hh) > TOOLS.wooden ? Finery.FINERY.standing : 0),
+});
+alsoTakes({
+  blooms: (st: State, hh: Household) => (forShow(st, hh) ? TOOLS.forgeIron : 0),
+  worth: (st: State, hh: Household) => showWorth(st, hh) / TOOLS.forgeIron,
+});
 // A forging finished by pawn `by`: the iron taken, the set whole, its grade drawn by the smith's skill (sim/workmanship draw); the old
 // ironwork, where any is left above the wooden ceiling, back in the store as scrap. 1 if forged, else 0 (the iron used meanwhile).
 function forged(st: State, hh: Household, by: number) {
