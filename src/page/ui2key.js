@@ -58,7 +58,7 @@ function keyRamp(el) {
 function renderKey() {
   const o = overlayOn,
     open = !u2.keyp.hidden;
-  u2.keybtn.hidden = !o || !u2.lenses.hidden;
+  u2.keybtn.hidden = !o || !u2.lenses.hidden; // its one place is over the corner's button, where the list unfolds (Kim, 23 Dec 2026)
   if (!o) {
     if (open) u2Fold(null);
     return;

@@ -217,6 +217,28 @@ const ICON = {
   ), // waves and an arrow: the water's current (its overlay)
   // a thermometer: the temperature (its overlay, a tile's climate)
   temp: svgIcon(20, 20, '<path d="M8 11.5V4a2 2 0 0 1 4 0v7.5a3.5 3.5 0 1 1-4 0Z"/><path d="M10 8v6.5"/>', ICON_STROKE),
+  // the lenses that shared the drop, the flag and their group's house (Kim, 23 Dec 2026): hexes side by side, a drop over the soil, the
+  // brooks of a basin joining, a house with a mark on it
+  biomes: svgIcon(
+    24,
+    24,
+    '<path d="M7.7 3.5l4.3 2.4v4.9l-4.3 2.4-4.3-2.4V5.9zM16.3 3.5l4.3 2.4v4.9l-4.3 2.4-4.3-2.4V5.9zM12 10.8l4.3 2.4v4.9L12 20.5l-4.3-2.4v-4.9z"/>',
+    ICON_STROKE,
+  ),
+  moisture: svgIcon(
+    24,
+    24,
+    '<path d="M12 2.5c2.6 3.7 4 5.5 4 7.6a4 4 0 0 1-8 0c0-2.1 1.4-3.9 4-7.6z"/>' +
+      '<path d="M3 17.5c3-2 6-2 9 0s6 2 9 0M3 21.5c3-2 6-2 9 0s6 2 9 0"/>',
+    ICON_STROKE,
+  ),
+  basins: svgIcon(24, 24, '<path d="M12 21.5V5M12 15.5L6 9V3.5M12 15.5L18 9V3.5M6 9L3 7M18 9l3-2"/>', ICON_STROKE),
+  plots: svgIcon(
+    24,
+    24,
+    '<path d="M3 11.5L10.5 5l7.5 6.5M5.5 9.5V20H11"/><path d="M14 18l2.5 2.5 5-5.5"/>',
+    ICON_STROKE,
+  ),
   minimap: svgIcon(
     20,
     20,
@@ -347,6 +369,13 @@ const ICON_STEN = {
     '<circle cx="7.5" cy="16" r="4"/><circle cx="16.5" cy="16" r="4"/><path class="l" d="M12 12V3.5M12 7.5l4.5-2.5"/>',
   wear: '<path class="l" d="M4.5 21c2.5-5 8.5-3.5 8.5-8.5s5-6 6.5-9.5"/><circle cx="9" cy="20" r="1.3"/><circle cx="14.5" cy="16" r="1.3"/>',
   layers: '<path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path class="l" d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
+  biomes:
+    '<path d="M7.4 2.8l4 2.3v4.6l-4 2.3-4-2.3V5.1zM16.6 2.8l4 2.3v4.6l-4 2.3-4-2.3V5.1zM12 11.8l4 2.3v4.6L12 21l-4-2.3v-4.6z"/>',
+  moisture:
+    '<path d="M12 1.8c2.9 4.2 4.7 6.2 4.7 8.6a4.7 4.7 0 0 1-9.4 0c0-2.4 1.8-4.4 4.7-8.6z"/>' +
+    '<path class="l" d="M3 17.8c3-1.8 6-1.8 9 0s6 1.8 9 0M3 21.6c3-1.8 6-1.8 9 0s6 1.8 9 0"/>',
+  basins: '<path class="l" d="M12 21.5V5M12 15.5L6 9V3.5M12 15.5L18 9V3.5M6 9L3 7M18 9l3-2"/>',
+  plots: '<path d="M10.5 4l8 7-4.5 5-2 .5V20H5v-8H2z"/><path class="l" d="M14 18.5l2.5 2.5 5-5.5"/>',
   save: '<path fill-rule="evenodd" d="M3.5 3.5h13l4 4v13h-17zM7.5 5v4.5h8V5zM7 13v6h10v-6z"/>',
   book: '<path d="M2 5c3.2-1.6 6.2-1.6 9.3 0v14.5c-3.1-1.6-6.1-1.6-9.3 0z"/><path d="M12.7 5c3.1-1.6 6.1-1.6 9.3 0v14.5c-3.2-1.6-6.2-1.6-9.3 0z"/>',
   sliders:

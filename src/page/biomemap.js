@@ -170,7 +170,7 @@ function resetBiomeMap() {
 registerOverlay({
   id: 'biomemap',
   name: 'Biomes',
-  icon: 'land',
+  icon: 'biomes',
   group: 'nature',
   set: setBiomeMap,
   refresh: refreshBiomeMap,

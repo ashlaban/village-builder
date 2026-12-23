@@ -1,9 +1,9 @@
 // @sys page/ui2modes: the bottom corners of the new interface: the mode selector with its submodes, and the map's lens
 // ======== modes and lenses (Kim's mobile layout, 28 Nov; the modes as Kim gave them, 29 Nov 2026) ========
 // Bottom left, the mode: Plan (crop and animal planning), Build, Info (a placeholder), Social (pawn, household, village) and Archipelago
-// (population, culture); the submodes of the mode on
-// unfold beside it in the list when it is tapped. Bottom right, what the map shows: Plain or one lens (an overlay of page/overlays). Each unfolds upwards, one
-// fold at a time (page/ui2 u2Fold). The mode is read off what is open (ui.tab, ui.place), so a tab opened from a callout moves it too.
+// (population, culture); the submodes of the mode on unfold beside it in the list when it is tapped. Bottom right, what the map shows:
+// the plain map or one lens (an overlay of page/overlays). Each unfolds upwards, one fold at a time (page/ui2 u2Fold). The mode is read
+// off what is open (ui.tab, ui.place), so a tab opened from a callout moves it too.
 // Info, animal planning, the village, population and culture are placeholders for now (Kim).
 const U2_MODES = [
   { k: 'plan', name: 'Plan', icon: () => goodIcon('plan') },
@@ -45,7 +45,7 @@ const U2_LENSES = [
   { k: 'woodland', name: 'Woodland', icon: 'woodland' },
   { k: 'grazing', name: 'Grazing', icon: 'grazing' },
   { k: 'yields', name: 'Yield', icon: 'grazing', svg: () => goodIcon('hay') },
-  { k: 'sitescore', name: 'House sites', icon: 'land', svg: () => actIcon('home') },
+  { k: 'sitescore', name: 'House sites', icon: 'plots' },
   { k: 'wear', name: 'Paths', icon: 'wear', views: ['wear', 'walks'] },
   // the rest of the overlays (the old map bar's; Kim, 6 Dec: every one in the lens corner)
   { k: 'ground', name: 'Ground', icon: 'ground' },
@@ -55,7 +55,7 @@ const U2_LENSES = [
   { k: 'freshwater', name: 'Water', icon: 'freshwater' },
   { k: 'wanted', name: 'Wanted', icon: 'land', svg: () => goodIcon(wantIcon()) },
   // how the land was made (page/biomemap, page/edmaps; the editor's first, Kim 16 Dec 2026; the game's too, Kim 17 Dec)
-  { k: 'biomemap', name: 'Biomes', icon: 'land' },
+  { k: 'biomemap', name: 'Biomes', icon: 'biomes' },
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
   { k: 'edtemp', name: 'Temperature', icon: 'temp' },
   { k: 'edwarmth', name: 'Growing warmth', icon: 'temp', svg: () => actIcon('sow') },
@@ -65,12 +65,13 @@ const U2_LENSES = [
   { k: 'edpress', name: 'Air pressure', icon: 'wind', under: 'edwind' },
   { k: 'edcurrent', name: 'Water current', icon: 'current' },
   { k: 'edrain', name: 'Rain', icon: 'freshwater', svg: () => goodIcon('rain') },
-  { k: 'edmoist', name: 'Ground moisture', icon: 'freshwater' },
-  { k: 'edbasins', name: 'Basins', icon: 'freshwater' },
+  { k: 'edmoist', name: 'Ground moisture', icon: 'moisture' },
+  { k: 'edbasins', name: 'Basins', icon: 'basins' },
 ];
-// The lens corner's groups (Kim, 20 Dec 2026): by the question the player asks of the map. A group's lenses unfold beside it, as a
-// mode's submodes do; a lens with `views` is one button whose other views (`under` it) are chosen in its key (Paths and Walks, Wind and
-// Air pressure, Soil and Fertility: Kim, 20 Dec 2026). Plain stands alone above the groups.
+// The lens corner's groups (Kim, 20 Dec 2026): by the question the player asks of the map. A group's lenses unfold beside it, upright, a
+// name to each, and the list stays open while lenses are tried (Kim, 23 Dec 2026); a lens with `views` is one button whose other views
+// (`under` it) are chosen in its key (Paths and Walks, Wind and Air pressure, Soil and Fertility: Kim, 20 Dec 2026). The plain map
+// has no button: a tap on the lens on puts it away (Kim, 23 Dec 2026).
 const U2_LENS_GROUPS = [
   { k: 'settle', name: 'Settling', icon: () => actIcon('home'), lenses: ['land', 'sitescore', 'freshwater'] },
   { k: 'about', name: 'Getting about', icon: () => ICON.walks, lenses: ['reach', 'wear'] },
@@ -119,14 +120,18 @@ function u2SubNow(mode) {
   const subs = U2_SUBS[mode];
   return subs ? (subs.find((s) => s.tab === (ui.tab || null)) || subs[0]).k : '';
 }
+// the corners, and the key of the lens shown (page/ui2key)
 function renderModes() {
+  drawModes();
+  renderKey();
+}
+function drawModes() {
   const mode = u2ModeNow(),
     sub = u2SubNow(mode),
     lens = overlayOn ? overlayOn.id : '',
     mark = played() >= 0 && (!!ui.buildCall || planGapsShown().length > 0),
     key = `${mode}|${sub}|${lens}|${wantIcon()}|${mark}|${!!ui.buildCall}|${u2SubsOpen}|${u2LensGroup}|${u2Editing}`;
   u2.dock.classList.toggle('off', mode !== 'plan');
-  renderKey();
   if (!needsDraw('modes', key)) return;
   const M = U2_MODES.find((m) => m.k === mode),
     L = U2_LENSES.find((l) => l.k === lens) || U2_LENSES[0];
@@ -156,32 +161,36 @@ function renderModes() {
   u2.lensbtn.setAttribute('aria-label', `The map: ${L.name}`);
   u2.lensbtn.title = L.name;
   renderMsets();
-  // Plain, then each group: tapped, its lenses unfold to its left with their names tilted over them, and the groups lose their labels
+  // Each group: tapped, its lenses unfold in a column to its left, a lens a row with its name beside it, and the groups lose
+  // their labels. The column starts at its group's row, or higher where the rows under it are too few
   const top = lens ? u2LensTop(lens) : null;
   u2.lenses.classList.toggle('subs', !!u2LensGroup);
-  u2.lenses.innerHTML =
-    `<div class="u2-moderow u2-lensrow"><button type="button" data-u2lens="" aria-pressed="${!lens}"><span>Plain</span>` +
-    `<b>${ICON.minimap}</b></button></div>` +
-    U2_LENS_GROUPS.map((g) => {
-      const ls = u2GroupLenses(g);
-      if (!ls.length) return '';
-      const on = !!top && ls.includes(top),
-        open = u2LensGroup === g.k;
+  const groups = U2_LENS_GROUPS.filter((g) => u2GroupLenses(g).length),
+    at = groups.findIndex((g) => g.k === u2LensGroup),
+    column = at < 0 ? [] : u2GroupLenses(groups[at]),
+    from = Math.max(0, Math.min(at, groups.length - column.length));
+  u2.lenses.innerHTML = groups
+    .map((g, row) => {
+      const on = !!top && u2GroupLenses(g).includes(top),
+        l = column[row - from];
       return (
-        `<div class="u2-moderow u2-lensrow"><button type="button" data-u2grp="${g.k}" aria-pressed="${on}" aria-expanded="${open}">` +
+        `<div class="u2-moderow u2-lensrow"><button type="button" data-u2grp="${g.k}" aria-pressed="${on}" ` +
+        `aria-expanded="${row === at}" aria-label="${g.name}" title="${g.name}">` +
         `<span>${g.name}</span><b>${on ? u2LensIcon(top) : g.icon()}</b></button>` +
-        (open
-          ? ls
-              .map(
-                (l) =>
-                  `<button type="button" class="u2-sub" data-u2lens="${l.k}" aria-pressed="${l === top}" aria-label="${l.name}" ` +
-                  `title="${l.name}"><b>${u2LensIcon(l)}</b><i class="u2-tilt rt">${l.name}</i></button>`,
-              )
-              .join('')
+        (l
+          ? `<button type="button" class="u2-sub" data-u2lens="${l.k}" aria-pressed="${l === top}">` +
+            `<span>${l.name}</span><b>${u2LensIcon(l)}</b></button>`
           : '') +
         '</div>'
       );
-    }).join('');
+    })
+    .join('');
+}
+// A tap on lens k: shown, or put away when it, or a view of it, is the one on (Kim, 23 Dec 2026: no button for the plain map)
+function tapLens(k) {
+  const on = overlayOn && u2LensTop(overlayOn.id).k === k;
+  chooseOverlay(null);
+  if (!on) chooseOverlay(k);
 }
 // open the tab a mode or submode shows (null: the plan alone)
 function u2Open(tab) {
@@ -217,13 +226,13 @@ u2.bottom.addEventListener('click', (e) => {
     l = e.target.closest('[data-u2lens]'),
     g = e.target.closest('[data-u2grp]');
   if (g) {
-    // a group of one lens shows it at once; else its lenses unfold, or fold again
+    // a group of one lens shows it at once, or puts it away; else its lenses unfold, or fold again. The list stays open: the corner's
+    // button folds it
     const G = U2_LENS_GROUPS.find((x) => x.k === g.dataset.u2grp),
       ls = u2GroupLenses(G);
     if (ls.length === 1) {
-      chooseOverlay(null);
-      chooseOverlay(ls[0].k);
-      u2Fold(null);
+      tapLens(ls[0].k);
+      u2LensGroup = '';
     } else u2LensGroup = u2LensGroup === G.k ? '' : G.k;
   } else if (m) {
     const k = m.dataset.mode;
@@ -246,9 +255,7 @@ u2.bottom.addEventListener('click', (e) => {
       u2Fold(null);
     }
   } else if (l) {
-    chooseOverlay(null);
-    if (l.dataset.u2lens) chooseOverlay(l.dataset.u2lens);
-    u2Fold(null);
+    tapLens(l.dataset.u2lens);
   } else return;
   redraw('modes');
   if (st && played() >= 0) renderHud();

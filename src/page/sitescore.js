@@ -191,7 +191,7 @@ function hsSiteMarks(f) {
 registerOverlay({
   id: 'sitescore',
   name: 'House sites',
-  icon: 'land',
+  icon: 'plots',
   group: 'people',
   set: hsSetSites,
   refresh: hsRefreshSites,
