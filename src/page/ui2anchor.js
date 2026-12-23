@@ -1,7 +1,8 @@
 // @sys page/ui2anchor: info panels anchored in the world (Kim), unfolded from the stores, the farmstead or a green
 // ======== panels anchored in the world ========
 // The first step towards panels that live on the map rather than in sheets (Kim: sheets are not the main way to convey info).
-// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'crop', tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
+// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'crop' | 'note',
+// tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
 // (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
 // tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
 // and leaves the screen with its anchor.
@@ -18,6 +19,7 @@ function anchorTarget(pin, i, f) {
   if (pin && pin.mark.startsWith('occ')) return { kind: 'occ', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // a gathering's mark (page/ui2occ)
   if (pin && pin.mark.startsWith('mkt'))
     return { kind: 'market', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // page/ui2market
+  if (pin && pin.mark.startsWith('note')) return { kind: 'note', tile: pin.tile, over: pin.mark }; // page/ui2notes
   if (pin && pin.mark.startsWith('want')) return { kind: 'want', tile: pin.tile, over: pin.mark }; // page/ui2want
   if (pin) return null; // another mark: its tile's callout, as before
   // the farmstead's hex: its place panel and act ring (page/ui2land placeView), with the farm's chips (Kim, 2 Dec: one panel, not two)
@@ -95,7 +97,9 @@ function anchorMark(hh, f) {
                 ? anchorMarket(P.id)
                 : P.kind === 'want'
                   ? anchorWant(P.over)
-                  : anchorGreen(st.villages[P.id]);
+                  : P.kind === 'note'
+                    ? anchorNotes(P.over)
+                    : anchorGreen(st.villages[P.id]);
   if (!body) {
     ui.panel = null;
     return null;

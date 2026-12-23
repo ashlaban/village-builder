@@ -386,6 +386,12 @@ function fixPins(alerts) {
     cls: `u2-round u2-fixpin a${L}`,
     off: [-24, -4],
     html: roundIcon('<i class="u2-fixbang">!</i>'),
+    note: {
+      icon: '<i class="u2-fixbang">!</i>',
+      name: alerts.find((x) => x.level === L && fixesOf(x).some((fx) => fx.tile === tile)).line,
+      n: '',
+      press: L,
+    },
     why: alerts
       .filter((x) => fixesOf(x).some((fx) => fx.tile === tile))
       .map((x) => `${x.line}.`)
