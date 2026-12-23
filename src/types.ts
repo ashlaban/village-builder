@@ -975,8 +975,8 @@ export interface GiftStop {
   good?: string; // the good that lies there, absent for grain (sim/deal: every deal's goods are handed over alike)
   grade?: number; // its workmanship, a graded good's (sim/asks: a pot ordered keeps its potter's)
   pay?: { to: number; n: number; parts: Record<string, number> }; // grain the fetcher carries out to pay for it, to household `to` (sim/tradeparty)
-  voyage?: number; // the village voyage it is fetched for, shared out on its return (sim/voyage)
-  hold?: boolean; // still in its seller's store, held for the buyer until taken up there (bought): a village voyage's (sim/voyage)
+  party?: number; // the trading party it is fetched for, shared out by stake on its return (sim/tradeparty)
+  hold?: boolean; // still in its seller's store, held for the buyer until taken up there (bought; sim/targets holds)
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {
@@ -1002,7 +1002,7 @@ export interface FetchedGift {
   stake?: number; // a load of a pawn's stake (VB-1696)
   good?: string; // the good of the load in hand, absent for grain
   grade?: number; // its workmanship, a graded good's
-  voyage?: number; // the village voyage the load in hand is fetched for (sim/voyage)
+  party?: number; // the trading party the load in hand is fetched for (sim/tradeparty)
 }
 export type Gift = CarriedGift | FetchedGift;
 // How a buyer pays a maker on its round (sim/selling): its spare grain (the rest as a debt), a debt, or goodwill for a gift.

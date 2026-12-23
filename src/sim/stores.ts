@@ -130,7 +130,7 @@ KINDS.push('drying', 'raw');
 // home's meals
 KINDS.push('away');
 KINDS.push('sale'); // timber or firewood sold at a woodpile, and its price paid in grain (sim/woodsale)
-KINDS.push('voyage'); // a village voyage's goods shared out by stake, and its carriers' food paid from the stakes (sim/voyage)
+KINDS.push('party'); // a trading party's goods shared out by stake, and its carriers' food paid from the stakes (sim/tradeparty)
 KINDS.push('smithing'); // the fee of a mending at another farm's forge, paid in grain (sim/ironwork SMITHY.fee)
 KINDS.push('fair'); // VB-302: a dealer's load, packed from the store for the fair and put back with what it got there (sim/fair)
 ROUTINE.push('drying', 'raw');

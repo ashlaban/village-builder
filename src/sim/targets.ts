@@ -83,7 +83,7 @@ function hands(st: State, hh: Household) {
 }
 // The household's rule's target for a good now: its need (the default target).
 // ---- holds: one reservation of a sale from the moment it is agreed until it is bought (Kim, 23 Dec 2026). The goods stay in the
-// seller's store, held for the buyer: a village voyage's from its call (sim/voyage), any sale set aside to be fetched until its fetcher
+// seller's store, held for the buyer: a trading party's from its call (sim/tradeparty), any sale set aside to be fetched until its fetcher
 // takes it up at the seller's door (sim/journeys). A household's need of a good counts what it holds for others, so no other buyer (a
 // door, a party, a gathering, an order) is sold them; a hold is no lack of its own (lackWorth). Declared at load by the modules that hold.
 type Hold = (st: State, hh: Household, good: string, grade?: number) => number;

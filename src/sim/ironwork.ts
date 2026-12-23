@@ -93,7 +93,7 @@ const POLES = { hours: 4, n: 4, keep: 8, seasons: [3], patch: 0.9 };
 // firewood burnt (charcoal and the pit's fire); hours, the work by all hands at it; hands, how many may work it, any day of
 // the year (Kim, 22 Dec 2026); urgency: a side craft's (MATCH.urgency's scale), as digging's, tar's and
 // salt's; reserve, the blooms a household that smelts keeps beyond its own need and its orders, for whoever comes to buy (at its door, a
-// trading party, a village voyage; Kim, 23 Dec 2026: "make sure there is a reserve"; 5, Kim, 23 Dec 2026).
+// trading party; Kim, 23 Dec 2026: "make sure there is a reserve"; 5, Kim, 23 Dec 2026).
 const IRON = { wood: 6, hours: 10, hands: 2, urgency: 0.5, reserve: 5 };
 // The iron ores a farm smelts, the richer first, and the loads of each a bloom takes: one over its richness (sim/goods ORE).
 const IRON_ORES = ['iron', 'bog'] as const;
@@ -549,7 +549,7 @@ Targets.made({
     smelts(st, hh, f) ? Math.floor(spare / IRON.hours) : 0,
   held: (st: State, hh: Household) => ironOf(hh),
   // a household that smelts keeps IRON.reserve beyond its need for buyers (the need is still its own: the reserve is spare, sold at a door,
-  // to a party, to a voyage, and smelted again)
+  // to a party, and smelted again)
   level: (st: State, hh: Household) => ironNeed(st, hh) + reserveOf(st, hh) + Targets.heldFor(st, hh, 'metal/iron'),
 });
 // Iron's need term (the rule sim/foodneed declares): what a household lacks of its target (by default its mending need) is worth what

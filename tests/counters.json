@@ -314,8 +314,6 @@
   "visitWeighed": 0.6404023470243084,
   "visits": 0,
   "vitalAsk": 0,
-  "voyagesCalled": 0,
-  "voyagesOut": 0,
   "wagesHired": 0,
   "wagesPaidHired": 0,
   "wagesWeighed": 0,
@@ -331,5 +329,6 @@
   "woodSeek": 2.4811399832355407,
   "workReckon": 1.9882648784576697,
   "workdayHolders": 0,
-  "roundRank": 0.03464654931545124
+  "roundRank": 0.03464654931545124,
+  "partiesCalled": 0
 }

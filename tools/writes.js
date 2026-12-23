@@ -126,7 +126,7 @@ const HINTS = {
   'sim/carts': { c: 'cart' }, // a cart of household.carts (its record, sim/carts)
   'sim/villagemap': { g: 'local' }, // a group of villages in the making, made fresh each reading
   'sim/wishes': { rest: 'local' },
-  'sim/voyage': { x: 'st.voyages' }, // a voyage of st.voyages (its record, sim/voyage)
+  'sim/tradeparty': { x: 'st.tradeParties' }, // a party of st.tradeParties (its record, sim/tradeparty)
   'sim/records': { R: 'st', x: 'st.idx', l: 'st.idx', s: 'local' },
   'sim/people': { R: 'st', households: 'local' },
   'sim/layout': { used: 'st.used', farmsteads: 'st.farmsteads', villages: 'st.villages' },
