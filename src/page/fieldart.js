@@ -279,14 +279,15 @@ function meadowCanvas(stage, R) {
   g.stroke();
   return c;
 }
-// The flowers and the ash of a flower meadow (draw/marks blooms) over a farm's hay meadow m on it, which hides the baked ones, by the tile's
-// season as shown and whether it is mown: a texture made once each, its middle the figure's foot. null where m is no flower meadow.
-function bloomTex(m) {
+// The flowers and the ash of a flower meadow (draw/marks blooms) over a farm's hay meadow m on it, which hides the baked ones, by the
+// tile's season as shown and whether it is mown, `part` the flowers or the ash: a texture made once each, its middle the figure's foot.
+// null where m is no flower meadow.
+function bloomTex(m, part) {
   const L = VB['world/landmarks'];
   if (L.kindAt(w, m.tile) !== L.LANDMARK.MEADOW) return null;
   const k = tintShown(m.tile),
     mown = m.stage !== 'grass',
-    key = `blooms-${k}-${mown}`;
+    key = `blooms-${part}-${k}-${mown}`;
   if (!fieldTex[key]) {
     const u = w.R / 28,
       half = 46 * u,
@@ -295,7 +296,14 @@ function bloomTex(m) {
       g = c.getContext('2d');
     c.width = c.height = Math.ceil(2 * half * K);
     g.scale(K, K);
-    VB['draw/marks'].draw(g, [{ t: 'blooms', x: half, y: half, sc: u, k, mown }], {}, w.R, true, Noise.mulberry32);
+    VB['draw/marks'].draw(
+      g,
+      [{ t: 'blooms', x: half, y: half, sc: u, k, mown, part }],
+      {},
+      w.R,
+      true,
+      Noise.mulberry32,
+    );
     fieldTex[key] = texFrom(c, { autoGenerateMipmaps: true, resolution: K });
   }
   return fieldTex[key];

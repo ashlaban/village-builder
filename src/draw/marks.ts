@@ -31,7 +31,7 @@ type Mark =
   | { t: 'boulder'; x: number; y: number; sc: number; k: number }
   | { t: 'seals'; x: number; y: number; sc: number; k: number }
   | { t: 'spring'; x: number; y: number; sc: number; k: number }
-  | { t: 'blooms'; x: number; y: number; sc: number; k: number; mown?: boolean };
+  | { t: 'blooms'; x: number; y: number; sc: number; k: number; mown?: boolean; part?: 'flowers' | 'ash' };
 
 const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
 const CONTOUR = 'rgba(60,46,40,0.85)'; // a knoll's
@@ -631,14 +631,15 @@ function springEdge(ctx: Ctx, it: Extract<Mark, { t: 'spring' }>, P: At, lw: num
 }
 
 // a flower meadow: cowslips, orchids and daisies thick over the whole tile while the grass stands in spring and summer, in drifts of one
-// kind that run together, and at its edge an old ash pollarded for its leaves, by which it is known all year. Its colours, in turn.
+// kind that run together, and at its edge an old ash pollarded for its leaves, by which it is known all year, its crown inside the tile, so
+// that no neighbour's fence or field cuts it. `part`: that part alone (page/fieldart bloomTex). Its colours, in turn.
 const BLOOMS = ['rgb(238,204,72)', 'rgb(158,84,146)', 'rgb(238,204,72)', 'rgb(250,246,232)'],
   DRIFTS = 17;
 function blooms(ctx: Ctx, it: Extract<Mark, { t: 'blooms' }>, lw: number, rnd: Rnd) {
   const q = it.sc,
     P: At = (dx, dy) => [it.x + dx * q, it.y + dy * q],
     heads: { css: string; at: Vec2; r: number }[] = [];
-  if (!it.mown && (it.k === TINT.summer || it.k === TINT.spring))
+  if (!it.mown && it.part !== 'ash' && (it.k === TINT.summer || it.k === TINT.spring))
     for (let k = 0; k < DRIFTS; k++) {
       // spread evenly over the tile, by the golden angle outwards
       const css = BLOOMS[k % BLOOMS.length],
@@ -651,10 +652,10 @@ function blooms(ctx: Ctx, it: Extract<Mark, { t: 'blooms' }>, lw: number, rnd: R
       for (let f = 0; f < 10; f++) heads.push({ css, at: strew(rnd, ...mid, 8, 1), r: 0.6 + rnd() * 0.4 });
     }
   heads.sort((a, b) => a.at[1] - b.at[1]);
-  const front = heads.findIndex(({ at }) => at[1] > -11), // from here on they stand before the ash
+  const front = heads.findIndex(({ at }) => at[1] > ASH[1]), // from here on they stand before the ash
     split = front < 0 ? heads.length : front;
   bloomHeads(ctx, P, heads.slice(0, split), q, lw);
-  pollard(ctx, it, lw);
+  if (it.part !== 'flowers') pollard(ctx, it, lw);
   bloomHeads(ctx, P, heads.slice(split), q, lw);
 }
 // flowers on their stalks, the farthest first
@@ -675,6 +676,7 @@ function bloomHeads(ctx: Ctx, P: At, heads: { css: string; at: Vec2; r: number }
   }
 }
 // The pollarded ash's knuckles where it was cut, [dx, dy, r] from the foot of its trunk: young shoots stand on each.
+const ASH = [-11.5, 0]; // its foot, from the figure's
 const KNUCKLES = [
   [-5.5, -13, 5],
   [5.5, -13.5, 5],
@@ -683,9 +685,9 @@ const KNUCKLES = [
 ];
 function pollard(ctx: Ctx, it: Extract<Mark, { t: 'blooms' }>, lw: number) {
   const q = it.sc,
-    P: At = (dx, dy) => [it.x + (dx - 13) * q, it.y + (dy - 14) * q],
+    P: At = (dx, dy) => [it.x + (dx + ASH[0]) * q, it.y + (dy + ASH[1]) * q],
     leaf = OAK_LEAF[it.k] ?? null;
-  cast(ctx, { ...it, x: it.x - 13 * q, y: it.y - 14 * q }, 4, leaf ? 9 : 6, 3);
+  cast(ctx, { ...it, x: it.x + ASH[0] * q, y: it.y + ASH[1] * q }, 4, leaf ? 9 : 6, 3);
   worn(ctx, [
     P(-4, 1),
     P(-2.4, -2),

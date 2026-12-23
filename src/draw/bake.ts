@@ -454,7 +454,7 @@ const FIGURE: Record<number, Figure> = {
   [LANDMARK.BOULDER]: { t: 'boulder', side: 25, up: 17, down: 13 },
   [LANDMARK.SEAL]: { t: 'seals', side: 28, up: 30, down: 20 },
   [LANDMARK.SPRING]: { t: 'spring', side: 25, up: 17, down: 15 },
-  [LANDMARK.MEADOW]: { t: 'blooms', side: 25, up: 32, down: 15 },
+  [LANDMARK.MEADOW]: { t: 'blooms', side: 25, up: 26, down: 15 },
 };
 // A chunk's items made ready to draw: none on rivers or paths, then the landmarks of its rows and columns [r0, r1, c0, c1] added
 // (world/landmarks: each one large figure a little below its tile's centre, in its season by look; none thinned away by what runs past),

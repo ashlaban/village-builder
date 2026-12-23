@@ -401,7 +401,7 @@ function updateSettlement(dt) {
       o.stage = s;
       o.sp.texture = fieldTex[s];
     }
-    if (o.blooms) o.blooms.texture = bloomTex(o.m) || PIXI.Texture.EMPTY;
+    for (const b of o.blooms) b.sp.texture = bloomTex(o.m, b.part) || PIXI.Texture.EMPTY;
   }
   refreshSeason();
   // a stretch is drawn again as it crosses into, or out of, broken (VB-2137: its condition is read, no pass marks it)
