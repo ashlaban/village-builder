@@ -697,6 +697,7 @@ function pinRow(marks, house) {
     });
 }
 function landMarks(id, hh, f) {
+  notesTick();
   if (!needsRead('marks')) return;
   const O = Sim.supplyOutlook(st, hh.id),
     V = Sim.headView(st, hh.id),
@@ -732,6 +733,7 @@ function landMarks(id, hh, f) {
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
       wantMarksKey(),
+      groupLevel(),
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()
         .map((o) => o.id)
@@ -748,6 +750,7 @@ function landMarks(id, hh, f) {
         cls: `u2-round ${toneCls(press)}`,
         html: roundIcon(icon, Number.isFinite(n) ? fmtDays(n, 'icon') : n),
         why,
+        note: press && { icon, name: fieldName(fd), n: Number.isFinite(n) ? fmtDays(n, 'icon') : n, press },
         badge: Number.isFinite(n)
           ? {
               title: cap(fd.crop),
@@ -771,6 +774,7 @@ function landMarks(id, hh, f) {
         tile: p.tile,
         cls: 'u2-round work',
         html: roundIcon(actIcon(KIND_ICON[p.step] || 'build')),
+        note: { icon: actIcon(KIND_ICON[p.step] || 'build'), name: kindName(p.step), n: '', press: 0 },
         why: `Work under way here: ${kindName(p.step).toLowerCase()}. The mark is its tool.`,
       });
   for (const what of ['field', 'meadow'])
@@ -820,6 +824,7 @@ function landMarks(id, hh, f) {
         task: P && P.tasks.length ? k : undefined,
         cls: `u2-round plan ${v === 'late' ? 'v2' : 'v1'}${sel(k)}`,
         html: progRing(done(t)) + roundIcon(taskIcon(t), fmtDays(left, 'icon')), // the ring under the badge
+        note: { icon: taskIcon(t), name: kindName(t.kind), n: fmtDays(left, 'icon'), press: v === 'late' ? 2 : 1 },
         badge: {
           title: kindName(t.kind),
           lines: [[actIcon('sow'), 'Left to sow', fmtDays(left, 'icon'), v === 'late' ? 'sum v2' : 'sum v1']],
@@ -838,6 +843,12 @@ function landMarks(id, hh, f) {
       task: P && P.tasks.length ? k : undefined,
       cls: `u2-round plan ${toneCls(t.e && VERDICT_TONE[entryVerdict(t.e)])}${sel(k)}`,
       html: progRing(done(t)) + roundIcon(taskIcon(t), days === '' ? '' : fmtDays(days, 'icon')),
+      note: {
+        icon: taskIcon(t),
+        name: kindName(t.kind),
+        n: days === '' ? '' : fmtDays(days, 'icon'),
+        press: (t.e && VERDICT_TONE[entryVerdict(t.e)]) || 0,
+      },
       badge: days === '' ? null : { title: kindName(t.kind), ...taskBadge(t, days) },
     });
   });
@@ -849,6 +860,12 @@ function landMarks(id, hh, f) {
         tile: g.tile,
         cls: 'u2-round v1 gap', // a warning's gold, as its alert in the top bar (page/ui2alerts)
         html: roundIcon(TILE_CHAINS[g.goal].icon(), fmtDays(g.days, 'icon')),
+        note: {
+          icon: TILE_CHAINS[g.goal].icon(),
+          name: TILE_CHAINS[g.goal].label || 'Not in the plan',
+          n: fmtDays(g.days, 'icon'),
+          press: 1,
+        },
         why: `Pressing, and nothing in the plan sees to it: ${fmtDays(g.days)} left (the number) until ${g.deadline.what}.`,
         badge: {
           title: TILE_CHAINS[g.goal].label || 'Not in the plan',
@@ -877,6 +894,12 @@ function landMarks(id, hh, f) {
       tile: mv.tile,
       cls: `u2-round landing${mv.frost && mv.lying ? ' v1' : ''}`,
       html: roundIcon(goodIcon('flour'), mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : ''),
+      note: {
+        icon: goodIcon('flour'),
+        name: 'Left at the landing',
+        n: mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : '',
+        press: mv.frost && mv.lying ? 1 : 0,
+      },
       why:
         `Left at the landing: ${mv.parts.join(', ')}. The farmstead task fetches it all.` +
         (mv.frost && mv.lying
@@ -903,6 +926,7 @@ function landMarks(id, hh, f) {
   marks.push(...marketPins()); // the gatherings ahead (page/ui2market)
   marks.push(...wantPins()); // the Wanted lens's villages and houses (page/ui2want)
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
+  marks.push(...notePins(marks)); // zoomed out, what stands on the tiles by group (page/ui2notes)
   ui.pins = marks.map(({ id: mark, tile, cls, html, why, task, badge }) => ({
     mark,
     tile,

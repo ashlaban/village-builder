@@ -12,7 +12,9 @@ const YIELD_GRASS = [0xeef5d6, 0xb9dd8b, 0x6dbb5a, 0x2e8b3e, 0x14532d], // littl
 let yieldG = null,
   yieldOn = false,
   yieldAt = -1,
-  yieldHour = null;
+  yieldHour = null,
+  yieldLand = { fields: new Map(), meadows: new Set() }, // the farms' fields by tile and their meadows' tiles, as last drawn
+  yieldLabels = null;
 // What tile i yields now and at the end of the season: {now, end, icon} (now null: not to be taken yet, a crop not ripe), or null.
 function yieldOfTile(i) {
   const fd = fieldAt(i);
@@ -191,8 +193,13 @@ function drawYield() {
   }
   const g = yieldG,
     full = VB['sim/rules'].HERD.herding.grassFull,
-    fields = new Map();
-  for (const f of st.farmsteads) for (const fd of f.fields) fields.set(fd.tile, fd);
+    fields = new Map(),
+    meadows = new Set();
+  for (const f of st.farmsteads) {
+    for (const fd of f.fields) fields.set(fd.tile, fd);
+    for (const m of f.meadows) meadows.add(m.tile);
+  }
+  yieldLand = { fields, meadows };
   g.clear();
   const bands = YIELD_GRASS.map(() => []),
     crops = [[], [], []];
@@ -234,12 +241,40 @@ function setYield(on) {
   yieldHour = null;
   if (on) drawYield();
 }
+// Zoomed out, what each group of tiles yields together, over the whole land (Kim, 23 Dec 2026): its grass, and its crops in rations, each
+// now and, in brackets, at the end of the season; a crop not ripe has nothing now. As yieldOfTile, from the tables kept by drawYield.
+const YIELD_GROUP = {
+  value(i) {
+    const fd = yieldLand.fields.get(i);
+    if (fd) {
+      if (!['sown', 'growing', 'ripe'].includes(fd.stage)) return null;
+      const n = VB['sim/fields'].standing(st, fd);
+      return { grass: 0, grassEnd: 0, corn: fd.stage === 'ripe' ? n : 0, cornEnd: n };
+    }
+    const G = VB['sim/grazing'];
+    if (!G.groundGrass(w, i) || w.water[i] || w.river[i] || (st.used.has(i) && !yieldLand.meadows.has(i))) return null;
+    return { grass: G.grassOf(st, i), grassEnd: G.grassEnd(st, i), corn: 0, cornEnd: 0 };
+  },
+  join: (vs) =>
+    Object.fromEntries(['grass', 'grassEnd', 'corn', 'cornEnd'].map((k) => [k, sumOf(vs.map((v) => v[k]))])),
+  label(v) {
+    const row = (now, end, good) =>
+        end < 0.5 ? [] : [...(now < 0.5 ? [] : [String(Math.round(now))]), { good }, ` (${Math.round(end)})`],
+      rows = [row(v.grass, v.grassEnd, 'hay'), row(v.corn, v.cornEnd, 'grain')].filter((x) => x.length);
+    return rows.flatMap((x, k) => (k ? ['\n', ...x] : x));
+  },
+  least: 0,
+};
 function refreshYield() {
-  if (yieldOn && time - yieldAt >= 0.5) drawYield();
+  if (!yieldOn) return;
+  if (time - yieldAt >= 0.5) drawYield();
+  if (groupLevel()) (yieldLabels ||= tileLabels(L.yields)).lay(YIELD_GROUP, `y${yieldHour}`);
+  else if (yieldLabels) yieldLabels.clear();
 }
 function resetYield() {
   yieldHour = null;
   if (yieldG) yieldG.clear();
+  if (yieldLabels) yieldLabels.clear();
   if (yieldOn) drawYield();
 }
 // ---- the labels: the tiles within YIELD_STEPS steps of the played farm's house, as marks on the land (page/ui2land landMarks) ----
