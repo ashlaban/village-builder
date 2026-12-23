@@ -164,6 +164,14 @@ assert(html.includes('window.__groups'), 'page hook exists');
           await run(`world.getChildIndex(L.overtext) > world.getChildIndex(L.objects) && overText(L.${layer}).visible`),
           `${id}: the labels over the houses`,
         );
+        // the number on a House sites label is the one its colour is read from (Kim, 23 Dec 2026)
+        if (id === 'sitescore') {
+          const costs = new Set(
+            JSON.parse(await run('JSON.stringify([...hsSiteWorths.values()].map((s) => `${Math.round(s.cost)}h`))')),
+          );
+          for (const l of seen)
+            if (/^\d/.test(l.s)) assert(costs.has(l.s.match(/^\d+h/)[0]), `${id}: ${l.s} is a coloured number`);
+        }
         await shot(`${id}-${level}`);
       }
     }
