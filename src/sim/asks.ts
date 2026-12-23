@@ -484,19 +484,25 @@ function ordersOf(st: State, m: Household) {
       for (const ask of st.asks.open[good]) if (ask.maker === m.id && !stale(st, ask)) out.push({ good, ask });
   return out;
 }
+// The best grade maker m holds a piece of that is not held for another buyer (sim/targets holds), else the best it holds
+function freeGrade(st: State, m: Household, good: string) {
+  for (let g = 4; g >= 0; g--)
+    if (Stores.gradeHeld(m, good, g) - Targets.heldFor(st, m, good, g) > 1 - TOLERANCE) return g;
+  return Stores.bestGrade(m, good);
+}
 // n units of a good set aside at maker m's house for household hh, the best pieces first, each grade by itself; what they cost, by grade,
 // at `ask` rations a quantum of a sound piece (the price agreed, priceOf)
 function handAtDoor(st: State, m: Household, hh: Household, good: string, n: number, ask: number) {
   const M = Targets.MADE.get(good),
     price = ask / Goods.goodOf(good).quantum;
   if (!M.gradeWorth) {
-    setAside(st, m, hh, n, 'sale', good);
+    setAside(st, m, hh, n, 'sale', good, undefined, true); // held in the maker's store until taken up
     return n * price;
   }
   let due = 0;
   for (let left = n; left > TOLERANCE; left--) {
-    const grade = Stores.bestGrade(m, good);
-    setAside(st, m, hh, 1, 'sale', good, grade);
+    const grade = freeGrade(st, m, good);
+    setAside(st, m, hh, 1, 'sale', good, grade, true);
     due += price * M.gradeWorth(grade);
   }
   return due;

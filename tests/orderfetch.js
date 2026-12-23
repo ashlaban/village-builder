@@ -50,7 +50,13 @@ assert(P.improvised(st, asker), 'the asker cooks improvised');
 assert(Asks.fetchGain(st, asker, maker, [['cookpot', ask, 2]]) > 0, 'the pots are worth the walk');
 Asks.fetchOrders(st, asker);
 assert.strictEqual(VB.count.ordersFetched, 1, 'the order is fetched');
-assert.strictEqual(P.potsHeld(st, maker), 1 + P.COOKPOT.spare, 'the maker keeps its own and its spares');
+// one hold from the order's hand-over until it is bought (Kim, 23 Dec 2026): the two lie in the maker's store, held for the asker
+assert.strictEqual(
+  P.potsHeld(st, maker),
+  3 + P.COOKPOT.spare,
+  "the ordered pots stay in the maker's store until taken up",
+);
+assert.strictEqual(VB['sim/targets'].heldFor(st, maker, 'cookpot'), 2, 'held for the asker');
 assert.strictEqual(Stores.heldOf(asker, 'cookpot'), 0, 'nothing teleports: the pots are not home yet');
 assert.deepStrictEqual([st.asks.open.cookpot.length, st.asks.tally.cookpot.met], [0, 1], 'the order is met');
 const stay = st.away.find((j) => j.why === 'fetch' && j.gift && j.gift.to === asker.id);
@@ -65,6 +71,8 @@ assert.deepStrictEqual(
 );
 for (let i = 0; i < 10 && P.potsHeld(st, asker) < 2; i++) Sim.advance(st, DAY);
 assert.strictEqual(P.potsHeld(st, asker), 2, 'both pots are home');
+assert.strictEqual(P.potsHeld(st, maker), 1 + P.COOKPOT.spare, 'bought: the maker keeps its own and its spares');
+assert.strictEqual(VB['sim/targets'].heldFor(st, maker, 'cookpot'), 0, 'the hold let go');
 assert.strictEqual(asker.cookpot.grade, 3, "the fine pot in use, its potter's grade kept");
 Sim.refreshRoles(st);
 assert.deepStrictEqual(checkState(st).slice(0, 3), [], 'invariants');
@@ -94,7 +102,8 @@ const paid = (price) => {
 };
 const [cheap, dear] = [paid(1), paid(3)];
 assert(cheap > 0 && Math.abs(dear - 3 * cheap) < 1e-6, `the price agreed is paid at the door (${cheap}, ${dear})`);
-// a pot left behind by a tired fetcher at a maker's house whose household is no more: a village's store holds grain alone, so it lies there
+// a pot held at a maker's house whose household is no more: held, it never left the maker's store (one hold until bought, Kim, 23 Dec 2026),
+// so the fetcher finds none to take up and nothing lies there
 const gone = setting(1, 2, spring);
 Asks.fetchOrders(gone.st, gone.asker);
 const trip = gone.st.away.find((j) => j.why === 'fetch' && j.gift);
@@ -105,7 +114,7 @@ for (let i = 0; i < 240 && trip.gift; i++) {
 }
 assert.deepStrictEqual(
   (gone.st.lying || []).filter((l) => l.kind === 'cookpot').map((l) => [l.n, l.owner.type]),
-  [[1, 'village']],
-  'the pot not fetched lies for the village',
+  [],
+  'nothing is left lying: the held pot never left the store',
 );
 console.log('orderfetch ok: two pots fetched home with their grades');

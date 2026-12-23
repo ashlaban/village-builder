@@ -27,6 +27,7 @@ import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import * as Targets from './targets.ts';
 import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import { receive } from './exchange.ts';
@@ -64,8 +65,7 @@ declare module './events.ts' {
     sellerArrives: { stay: Stay };
     sellerHome: { stay: Stay }; // the round is over: what was paid and what is unsold go into the seller's stores
     packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/journeys' carry)
-    voyageIn: { voyage: number; hh: Household; good: string; n: number }; // a village voyage's load put in its carrier's store (sim/voyage shares it)
-    holdLet: { stop: GiftStop; n: number; bought: boolean }; // a sale held in its seller's store bought as it is taken up, or let go unfetched
+    partyIn: { party: number; hh: Household; good: string; n: number }; // a trading party's load put in its carrier's store (sim/tradeparty shares it)
   }
 }
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
@@ -923,9 +923,9 @@ function putBack(
 function carryOut(st: State, by: number, to: number, at: number, pay: NonNullable<GiftStop['pay']>) {
   return tagSale(st, by, to, at, { pay });
 }
-// The sale pawn `by` fetches at tile `at` for household `to` tagged (a price carried to it, the village voyage it is fetched for:
-// sim/voyage); false when it fetches no such sale not yet paid for.
-function tagSale(st: State, by: number, to: number, at: number, tag: Pick<GiftStop, 'pay' | 'voyage'>) {
+// The sale pawn `by` fetches at tile `at` for household `to` tagged (a price carried to it, the trading party it is fetched for:
+// sim/tradeparty); false when it fetches no such sale not yet paid for.
+function tagSale(st: State, by: number, to: number, at: number, tag: Pick<GiftStop, 'pay' | 'party'>) {
   const stop = saleStop(st, by, to, at);
   if (!stop) return false;
   Object.assign(stop, tag);
@@ -963,28 +963,37 @@ function payLeft(st: State, s: GiftStop, buyer: Household) {
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
 // grain lies there for the one it is owed to (VB-312, VB-1732).
 // A sale held in its seller's store (stop.hold) is bought as its fetcher takes it up: what the seller still holds of it, at most what is
-// held, is taken from its store now, and the hold let go (sim/voyage counts it off)
+// held, is taken from its store now, and the hold let go
 function bought(st: State, g: FetchedGift, buyer: Household) {
   const s = g.stops[0];
   if (!s.hold) return;
   delete s.hold;
   const o = s.from === null ? null : st.households[s.from],
     good = s.good ?? 'grain',
-    n = o && !o.dissolved ? Math.min(s.left, Stores.heldOf(o, good)) : 0;
-  emit(st, 'holdLet', { stop: s, n: s.left, bought: true });
+    has = !o || o.dissolved ? 0 : s.grade === undefined ? Stores.heldOf(o, good) : Stores.gradeHeld(o, good, s.grade),
+    n = Math.min(s.left, has),
+    graded = s.grade === undefined ? {} : { grade: s.grade };
   if (n > 1e-9)
-    Stores.take(st, o!, good, n, { kind: s.as ?? 'sale', to: st.farmsteads[buyer.farmstead].name }, s.parts);
+    Stores.take(st, o!, good, n, { kind: s.as ?? 'sale', to: st.farmsteads[buyer.farmstead].name, ...graded }, s.parts);
   s.left = n;
 }
+// What household hh holds in its store for the fetchers on their way to take it up (stop.hold), of a good (of one grade, given one)
+Targets.holds((st, hh, good, grade) => {
+  let n = 0;
+  for (const j of st.away ?? []) {
+    const g = j.why === 'fetch' ? j.gift : null;
+    if (!g || !('stops' in g)) continue;
+    for (const s of g.stops)
+      if (s.hold && s.from === hh.id && (s.good ?? 'grain') === good && (grade === undefined || s.grade === grade))
+        n += s.left;
+  }
+  return n;
+});
 function unfetched(st: State, g: FetchedGift) {
   const why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   for (const s of g.stops) {
     if (s.pay) payLeft(st, s, st.households[g.to]);
-    if (s.hold) {
-      // never taken from its seller's store: the hold is let go, nothing to put back
-      emit(st, 'holdLet', { stop: s, n: s.left, bought: false });
-      continue;
-    }
+    if (s.hold) continue; // never taken from its seller's store: the hold is let go with the stop, nothing to put back
     if (s.stake !== undefined && s.farm !== undefined) {
       stakeBack(st, s.stake, s.farm, s.left, { kind: 'provisions', back: s.name });
       continue;
@@ -1060,8 +1069,8 @@ function loadUp(g: FetchedGift) {
   else delete g.good;
   if (s.grade !== undefined) g.grade = s.grade;
   else delete g.grade;
-  if (s.voyage !== undefined) g.voyage = s.voyage;
-  else delete g.voyage;
+  if (s.party !== undefined) g.party = s.party;
+  else delete g.party;
   if (!(s.left > 1e-9)) g.stops.shift();
   return s;
 }
@@ -1149,8 +1158,8 @@ function fetchStop(st: State, a: Agent, j: Stay) {
   const at = to.dissolved ? st.villages[st.farmsteads[to.farmstead].village] : to;
   const kind = g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift';
   putBack(st, at, g, g.held, house, { kind, from: g.from }, g.parts);
-  if (g.voyage !== undefined && !to.dissolved)
-    emit(st, 'voyageIn', { voyage: g.voyage, hh: to, good: g.good ?? 'grain', n: g.held });
+  if (g.party !== undefined && !to.dissolved)
+    emit(st, 'partyIn', { party: g.party, hh: to, good: g.good ?? 'grain', n: g.held });
   dropped(st, a, j, g, to, house);
 }
 // A pawn's household changed again on the road (a death at home, a handover): it walks to the new home, turning back if need be.

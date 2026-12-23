@@ -130,7 +130,7 @@ KINDS.push('drying', 'raw');
 // home's meals
 KINDS.push('away');
 KINDS.push('sale'); // timber or firewood sold at a woodpile, and its price paid in grain (sim/woodsale)
-KINDS.push('voyage'); // a village voyage's goods shared out by stake, and its carriers' food paid from the stakes (sim/voyage)
+KINDS.push('party'); // a trading party's goods shared out by stake, and its carriers' food paid from the stakes (sim/tradeparty)
 KINDS.push('smithing'); // the fee of a mending at another farm's forge, paid in grain (sim/ironwork SMITHY.fee)
 KINDS.push('fair'); // VB-302: a dealer's load, packed from the store for the fair and put back with what it got there (sim/fair)
 ROUTINE.push('drying', 'raw');
@@ -527,6 +527,12 @@ function heldFrom(hh: Household, good: string, g: number) {
   return n;
 }
 // The best grade household hh holds of a good kept by grade, or -1 for none
+// How many pieces of grade g of a graded good household hh holds (0 for a good not graded)
+function gradeHeld(hh: Household, good: string, g: number) {
+  const k = gradedField(good),
+    c = k && hh[k];
+  return c ? c[g] || 0 : 0;
+}
 function bestGrade(hh: Household, good: string) {
   const k = gradedField(good),
     c = k && hh[k];
@@ -1236,6 +1242,7 @@ export {
   GRADED,
   holdsGrade,
   bestGrade,
+  gradeHeld,
   heldFrom,
   heldKinds,
   heldOf,
