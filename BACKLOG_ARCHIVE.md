@@ -1118,3 +1118,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2233](backlog/VB-2233.md) | Clay fetched from a day's walk for a bloomery | mill | 2 | S | A household with ore and no clay near fetches the two loads its bloomery takes |
 | [VB-2222](backlog/VB-2222.md) | The report counts estates apart from the alderman's office | debt | 2 | S | Elite by estate and by office, and who receives the rent |
 | [VB-2235](backlog/VB-2235.md) | Smelting on any day of the year | mill | 2 | S | Iron and copper are smelted in any season, not only autumn and winter |
+| [VB-2221](backlog/VB-2221.md) | Finer local goods give a little standing | mill | 3 | M | Which goods count and the cap, so the well-off buy good work |

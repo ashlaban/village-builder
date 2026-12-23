@@ -1,18 +1,18 @@
-// @sys sim/finery [social]: the finer goods that give a household a little standing (VB-2221): good clothes and tools, clay crockery, a copper kettle
+// @sys sim/finery [material]: the finer goods that give a household a little standing (VB-2221): good clothes and tools, clay crockery, a copper kettle
 import type { Household, State, Pawn } from '../types.ts';
 import * as Rules from './registry.ts';
 import * as Stores from './stores.ts';
-import { dailyNeed } from './hunger.ts';
+import { rationOf } from './ages.ts';
 import { YEAR_DAYS } from './rules.ts';
 // Each finer good is declared by the system that keeps it (`fine`), with the standing it gives its holder and the spouse while it is in
 // use: so it fades by itself, as the piece wears out. Their sum is capped (FINERY.cap). What that standing is worth to a head is its
 // pride, reckoned against its neighbours (Kim, 22 Dec 2026: standing has a price), and a head well provided with grain buys for it.
 // Design: design.md, Goods, production and animals (Finer local goods: Decided, Kim 21 and 23 Dec 2026; the numbers Proposed).
 
-// @tunable FINERY (VB-2221; Proposed): grade, the least grade of workmanship that shows (2: good); standing, what one finer good gives; cap,
-//   what all of them give at most (the well-kept house's term); years, the years' need of grain a head holds before it buys for show; stands, those
-//   under which it calls off what it ordered; pride, the rations the head of the best-off house in its village reckons `standing` worth, less for a house as fewer of its
-//   neighbours hold less grain.
+// @tunable FINERY (VB-2221; Proposed): grade, the least grade of workmanship that shows (2: good); standing, what one finer good gives;
+//   cap, what all of them give at most (the well-kept house's term); years, the years' need of grain a head holds before it buys for show;
+//   stands, those under which it calls off what it ordered; pride, the rations the head of the best-off house in its village reckons
+//   `standing` worth, less for a house as fewer of its neighbours hold less grain.
 const FINERY = Object.freeze({ grade: 2, standing: 0.05, cap: 0.15, years: 2, stands: 1, pride: 120 });
 type Fine = {
   id: string;
@@ -58,10 +58,13 @@ function prideOf(st: State, hh: Household) {
   }
   return n > 0 ? (FINERY.pride * less) / n : 0;
 }
+// The rations household hh eats a day (as sim/hunger dailyNeed, which is loaded after the systems that declare their goods here)
+const eats = (st: State, hh: Household) =>
+  hh.members.reduce((s, id) => (st.pawns[id].died === null ? s + rationOf(st, st.pawns[id]) : s), 0);
 // Whether household hh is well enough provided to buy for show: FINERY.years years' need of grain in its store; FINERY.stands for one that
 // has ordered already
 const wellOff = (st: State, hh: Household, ordered = false) =>
-  hh.holder !== null && Stores.grainOf(hh) >= (ordered ? FINERY.stands : FINERY.years) * YEAR_DAYS * dailyNeed(st, hh);
+  hh.holder !== null && Stores.grainOf(hh) >= (ordered ? FINERY.stands : FINERY.years) * YEAR_DAYS * eats(st, hh);
 // What finer good `id` would add for pawn p of household hh, in rations by its head's reckoning: the pride of the standing the cap leaves
 // it; 0 for a head short of FINERY.stands years' grain; whether it buys is its own question (wellOff).
 function worthTo(st: State, hh: Household, p: Pawn, id: string) {

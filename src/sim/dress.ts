@@ -46,7 +46,7 @@ function couple(st: State, hh: Household) {
     .map((id) => st.pawns[id!]);
 }
 // Whether household hh has cloth ordered of a weaver
-// @reads st.asks: the open orders (sim/asks)
+// @reads st.asks, agent.maker: the open orders and whom each is ordered from (sim/asks, loaded after this module)
 const waiting = (st: State, hh: Household) =>
   (st.asks?.open.cloth || []).some((a) => a.household === hh.id && a.maker !== null);
 // What good clothes cost beyond the sound length the wearer needs anyway, in rations at custom's worth

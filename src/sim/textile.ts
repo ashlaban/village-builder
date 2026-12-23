@@ -261,6 +261,7 @@ Targets.made({
   held: (st: State, hh: Household) => yarnOf(hh),
 });
 // The lengths ordered of household hh, as its head reckons it can place them (sim/asks @state plan.placed)
+// @reads plan.placed: as sim/asks placedOf gives it, whose module is loaded after this one
 const ordered = (st: State, hh: Household): number => st.plans.households.get(hh.id)?.placed?.goods.cloth || 0;
 // The fleeces household hh's dress takes (VB-1976): two of a length for each of its people whose dress will want one within a year
 // (sim/dress: under DRESS.mend), less the yarn and the cloth it holds; none with no hands to spin it. What it holds beyond it is wool to
@@ -281,14 +282,10 @@ const WEAVES = TEXTILE.weaveHours + TEXTILE.perLength * TEXTILE.spinHours; // ho
 // Household hh's lengths a head counts as held: the good ones, where it wants such; else (and for a weaver with orders)
 // those its people's worn dress does not take
 function clothHeld(st: State, hh: Household) {
-  const c = hh.cloth;
-  if (!c) return 0;
-  if (!ordered(st, hh) && Dress.wantFine(st, hh).length)
-    return c.reduce((n, x, g) => (g >= Finery.FINERY.grade ? n + x : n), 0);
-  return Math.max(
-    0,
-    clothOf(hh) - hh.members.filter((id) => st.pawns[id].alive && Dress.due(st, st.pawns[id], 0)).length,
-  );
+  const n = clothOf(hh);
+  if (!n) return 0;
+  if (!ordered(st, hh) && Dress.wantFine(st, hh).length) return Stores.heldFrom(hh, 'cloth', Finery.FINERY.grade);
+  return Math.max(0, n - hh.members.filter((id) => st.pawns[id].alive && Dress.due(st, st.pawns[id], 0)).length);
 }
 // The lengths household hh could weave for others from the wool, yarn and cloth it holds beyond its own people's dress within a year: a
 // weaver takes orders for these alone (23 Dec 2026: where it asked for the wool besides, wool lay waiting at a few weavers' and more people
