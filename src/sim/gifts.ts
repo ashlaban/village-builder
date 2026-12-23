@@ -169,6 +169,7 @@ function setAside(
   kind: 'loan' | 'rent' | 'share' | 'sale' = 'loan',
   good = 'grain',
   grade?: number,
+  hold = false, // a sale left in the seller's store, held for the buyer until its fetcher takes it up there (sim/voyage)
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
@@ -178,7 +179,7 @@ function setAside(
     return 'no one of the household owed can fetch it';
   const name = st.farmsteads[to.farmstead].name;
   const graded = grade === undefined ? {} : { grade };
-  Stores.take(st, from, good, n, { kind, to: name, ...graded }, parts);
+  if (!hold) Stores.take(st, from, good, n, { kind, to: name, ...graded }, parts);
   passed(st, from, to, good, n);
   if (from.farmstead === to.farmstead) {
     Stores.put(st, to, good, n, { kind, from: f.name, ...graded }, parts);
@@ -208,6 +209,7 @@ function setAside(
           parts,
           ...goodOf(good),
           ...graded,
+          ...(hold ? { hold: true } : {}),
         };
   const by = fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);

@@ -65,6 +65,7 @@ declare module './events.ts' {
     sellerHome: { stay: Stay }; // the round is over: what was paid and what is unsold go into the seller's stores
     packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/journeys' carry)
     voyageIn: { voyage: number; hh: Household; good: string; n: number }; // a village voyage's load put in its carrier's store (sim/voyage shares it)
+    holdLet: { stop: GiftStop; n: number; bought: boolean }; // a sale held in its seller's store bought as it is taken up, or let go unfetched
   }
 }
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
@@ -961,10 +962,29 @@ function payLeft(st: State, s: GiftStop, buyer: Household) {
 }
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
 // grain lies there for the one it is owed to (VB-312, VB-1732).
+// A sale held in its seller's store (stop.hold) is bought as its fetcher takes it up: what the seller still holds of it, at most what is
+// held, is taken from its store now, and the hold let go (sim/voyage counts it off)
+function bought(st: State, g: FetchedGift, buyer: Household) {
+  const s = g.stops[0];
+  if (!s.hold) return;
+  delete s.hold;
+  const o = s.from === null ? null : st.households[s.from],
+    good = s.good ?? 'grain',
+    n = o && !o.dissolved ? Math.min(s.left, Stores.heldOf(o, good)) : 0;
+  emit(st, 'holdLet', { stop: s, n: s.left, bought: true });
+  if (n > 1e-9)
+    Stores.take(st, o!, good, n, { kind: s.as ?? 'sale', to: st.farmsteads[buyer.farmstead].name }, s.parts);
+  s.left = n;
+}
 function unfetched(st: State, g: FetchedGift) {
   const why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   for (const s of g.stops) {
     if (s.pay) payLeft(st, s, st.households[g.to]);
+    if (s.hold) {
+      // never taken from its seller's store: the hold is let go, nothing to put back
+      emit(st, 'holdLet', { stop: s, n: s.left, bought: false });
+      continue;
+    }
     if (s.stake !== undefined && s.farm !== undefined) {
       stakeBack(st, s.stake, s.farm, s.left, { kind: 'provisions', back: s.name });
       continue;
@@ -1106,6 +1126,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
       if (g.stops.length) g.stops.shift();
       return dropped(st, a, j, g, to, j.to);
     }
+    bought(st, g, to);
     const s = loadUp(g);
     if (s.pay) paid(st, s, to); // the price carried out is handed over as the load is taken up (sim/tradeparty)
     g.from = s.name;

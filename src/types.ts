@@ -976,6 +976,7 @@ export interface GiftStop {
   grade?: number; // its workmanship, a graded good's (sim/asks: a pot ordered keeps its potter's)
   pay?: { to: number; n: number; parts: Record<string, number> }; // grain the fetcher carries out to pay for it, to household `to` (sim/tradeparty)
   voyage?: number; // the village voyage it is fetched for, shared out on its return (sim/voyage)
+  hold?: boolean; // still in its seller's store, held for the buyer until taken up there (bought): a village voyage's (sim/voyage)
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {

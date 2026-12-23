@@ -57,6 +57,8 @@ joiners[2].tools = joiners[3].tools = third;
 // called: the heads not played join at once, by their own reckoning
 const choose = (actor, key, args) =>
   VB['sim/commands'].issue(st, { actor, verb: 'choose', args: { key, args }, source: 'player' });
+const spareOf = () => VB['sim/woodsale'].spare(st, B, 'metal/iron'),
+  spare0 = spareOf();
 assert.strictEqual(choose(alder, 'callvoyage', call.args), true);
 const x = st.voyages && st.voyages[0];
 assert(x && x.seller === B.id && x.village === v, 'the voyage is called');
@@ -69,6 +71,12 @@ assert(
   x.joined.every((j) => j.n >= 1),
   `each staked for whole blooms: ${JSON.stringify(x.joined)}`,
 );
+// from the call the blooms are held for the voyage: what the seller spares to anyone else falls by them (Kim, 23 Dec 2026)
+const held = x.joined.reduce((k, j) => k + j.n, 0);
+assert(
+  Math.abs(spareOf() - (spare0 - held)) < 1e-9,
+  `the seller holds ${held} blooms for the voyage: ${spare0} -> ${spareOf()}`,
+);
 // Q6: no household of the village sends its own party for iron meanwhile
 for (const h of joiners) assert.strictEqual(P.sellers(st, h).length, 0, 'no own party while the voyage is called');
 assert.strictEqual(calls().length, 0, 'no second voyage while one is called');
@@ -79,10 +87,12 @@ const was = new Map(joiners.map((h) => [h.id, Stores.heldOf(h, 'metal/iron')])),
   ironB = Stores.heldOf(B, 'metal/iron');
 for (let i = 0; i < 4 && x.due === undefined; i++) Sim.advance(st, Sim.DAY);
 assert(x.due, 'the voyage set out');
+// one hold from the call until it is bought: set out, the blooms are still the seller's, held, and no one else may buy them
 assert(
-  Math.abs(Stores.heldOf(B, 'metal/iron') - (ironB - total)) < 1e-9,
-  `the purchase is taken from the seller: ${total}`,
+  Math.abs(Stores.heldOf(B, 'metal/iron') - ironB) < 1e-9,
+  "set out, the purchase still lies in the seller's store",
 );
+assert(Math.abs(spareOf() - (spare0 - total)) < 1e-9, `and is still held for the voyage: ${spareOf()}`);
 const stays = st.away.filter((j) => j.why === 'fetch' && j.gift && j.gift.stops.some((s) => s.voyage === x.id));
 assert.strictEqual(stays.length, 1, 'one carrier for one back load');
 const stop = stays[0].gift.stops.find((s) => s.voyage === x.id),
@@ -96,6 +106,10 @@ assert(
   carrier.ledger.some((e) => e.kind === 'voyage' && e.good === 'grain' && e.n > 0),
   "the carrier's food is paid from the stakes",
 );
+// bought as the carrier takes it up at the seller's door: then it leaves the seller's store and the hold is let go
+for (let i = 0; i < 12 && x.held > 1e-9; i++) Sim.advance(st, Sim.DAY);
+assert(Math.abs(Stores.heldOf(B, 'metal/iron') - (ironB - total)) < 1e-9, `bought at the door: ${total}`);
+assert(!(x.held > 1e-9), 'the hold is let go');
 // home: each household holds what it staked for, and the voyage is over
 for (let i = 0; i < 16 && st.voyages.length; i++) Sim.advance(st, Sim.DAY);
 for (const h of joiners)
