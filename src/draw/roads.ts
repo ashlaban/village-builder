@@ -2,7 +2,8 @@
 import type { World } from '../types.ts';
 import { hexLocator } from '../world/grid.ts';
 import * as Rivers from './rivers.ts';
-import { smallRoads } from './smallroads.ts';
+import { smallRoads, levelsOf, LINES } from './smallroads.ts';
+import type { Levels } from './smallroads.ts';
 import { KIND } from '../world/rivers.ts';
 // ===== The road network (Kim, 22 Dec 2026). The simulation wears tiles (sim/paths); drawn from tile centre to tile centre they made
 // spokes and stubs. So the lanes are read as one network: joined into ways, run on through junctions, eased into one curve, over a river once. =====
@@ -643,11 +644,30 @@ function build(w: World, key: number): Network {
 const NETWORKS = new WeakMap<World, Network>(); // lint-allow: derived from the world alone, built again when its key changes
 // The world's network as its ground now stands.
 function network(w: World): Network {
+  if (w.foot) return smallNetwork(w);
   const key = keyOf(w),
     had = NETWORKS.get(w);
   if (had && had.key === key) return had;
-  const net = w.foot ? { key, ...smallRoads(w) } : build(w, key);
+  const net = build(w, key);
   NETWORKS.set(w, net);
+  return net;
+}
+// The same drawn from the small hexes: anew when a house, a gate or a field has changed, or enough of the wear (draw/smallroads LINES.anew).
+type Small = { net: Network; levels: Levels; foot: World['foot'] };
+const SMALLS = new WeakMap<World, Small>(); // lint-allow: derived from the world, for the picture alone
+function smallNetwork(w: World): Network {
+  let key = w.N;
+  for (let i = 0; i < w.N; i++)
+    if (w.dev[i])
+      key = Math.imul(key ^ (i * 64 + w.dev[i] * 8 + (w.dev[i] === 3 && w.gate ? w.gate[i] + 1 : 0)), 2654435761);
+  const was = SMALLS.get(w),
+    had = was && was.foot === w.foot ? was : null,
+    now = levelsOf(w, had ? had.levels : null),
+    worn = !had || now.changed > LINES.anew * now.shown;
+  if (had && !worn && had.net.key === key) return had.net;
+  const levels = had && !worn ? had.levels : now.levels,
+    net = { key, ...smallRoads(w, levels) };
+  SMALLS.set(w, { net, levels, foot: w.foot });
   return net;
 }
 // The tiles whose curves differ between two networks: a change at one tile may move a way some tiles off.

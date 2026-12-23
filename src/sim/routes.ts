@@ -642,6 +642,7 @@ function routeHours(st: State, from: number, to: number) {
   return routeCost(st.w, p) / SPEED;
 }
 export {
+  Heap,
   WALK_COST,
   crow,
   routeHours,

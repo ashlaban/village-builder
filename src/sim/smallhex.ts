@@ -7,6 +7,7 @@ import { cliffSide } from '../world/cliffs.ts';
 import { lines as riverLines } from '../draw/rivers.ts';
 import { through, terrainCost, iced } from './walking.ts';
 import { gatePoint } from './entrances.ts';
+import { Heap } from './routes.ts';
 // ===== TRIAL (Kim, 23 Dec 2026). A tile is seven hexes, a middle one and the six round it, and each of those is seven again: every small
 // hex lies in one tile, and its six neighbours are equally far. A route is found tile by tile (sim/routes), then over the seven
 // within the tiles it takes and those beside them, then over the 49 within the sevens it takes and those beside them. =====
@@ -27,7 +28,9 @@ const SMALL = {
   gate: 7,
   mids: true, // whether the seven are searched before the 49
 };
-const MOST = 0.75 * (1 - SMALL.ease[4]); // the cheapest small hex there is, for the searches' bound
+// What a tile's width of the straight line still to go counts for in the searches: above the cheapest small hex there is (0.36), so a way may
+// be a little dearer than the best (0.1% in the runs of 23 Dec 2026), for a fifth fewer hexes looked at.
+const PULL = 0.65;
 const SQ3 = Math.sqrt(3);
 type Axial = [number, number];
 const DIRS: Axial[] = [
@@ -172,7 +175,7 @@ function fadeFoot(w: World, f: number) {
         moved = true;
       }
     }
-    if (moved || !any) COSTS.get(footOf(w))?.delete(t);
+    if (moved || !any) costsOf(w).key[t] = -1;
     if (!any) footOf(w).delete(t);
   }
 }
@@ -195,14 +198,22 @@ function rough(x: number, y: number, l: number, s: number) {
     (hash(ix, iy + 1, s) * (1 - u) + hash(ix + 1, iy + 1, s) * u) * v
   );
 }
-// A tile's costs: of its 49, of its seven (the mean of the three cheapest in each: a way crosses about three), and what they were worked
-// out from. Derived from the world alone: worked out again when the tile's ground or stages change.
-type Costs = { key: number; fine: Float64Array; mid: Float64Array };
-const COSTS = new WeakMap<Map<number, Foot>, Map<number, Costs>>(); // lint-allow: derived from the world alone, kept by its w.foot: a world laid or loaded again has a new one
-function costsOf(w: World, t: number): Costs {
+// The costs of a world, a level a table, each in the order of the nested grid, so a small hex's number is its place: the 49 of tile t from
+// t x 49, its seven (the mean of the three cheapest in each: a way crosses about three) from t x 7, and what a tile's were worked out from.
+// Derived from the world alone: a tile's are worked out when first asked for, and again when its ground or its stages change.
+type Costs = { key: Int32Array; fine: Float64Array; mid: Float64Array };
+const COSTS = new WeakMap<Map<number, Foot>, Costs>(); // lint-allow: derived, kept by the world's w.foot: a world laid or loaded again has a new one
+function costsOf(w: World): Costs {
   const feet = footOf(w);
-  let all = COSTS.get(feet);
-  if (!all) COSTS.set(feet, (all = new Map()));
+  let c = COSTS.get(feet);
+  if (!c) {
+    c = { key: new Int32Array(w.N).fill(-1), fine: new Float64Array(w.N * 49), mid: new Float64Array(w.N * 7) };
+    COSTS.set(feet, c);
+  }
+  return c;
+}
+// Tile t's costs in the tables are those of its ground as it stands.
+function price(w: World, c: Costs, t: number) {
   const ice = iced(w, t),
     key =
       w.dev[t] +
@@ -210,10 +221,10 @@ function costsOf(w: World, t: number): Costs {
       (ice ? 16 : 0) +
       32 * (w.crossing ? w.crossing[t] : 0) +
       256 * w.biome[t] +
-      65536 * ((w.soil ? w.soil[t] : 0) * 16 + (w.veg ? w.veg[t] : 0)),
-    had = all.get(t);
-  if (had && had.key === key) return had;
-  const c: Costs = { key, fine: new Float64Array(49), mid: new Float64Array(7) },
+      65536 * ((w.soil ? w.soil[t] : 0) * 16 + (w.veg ? w.veg[t] : 0));
+  if (c.key[t] === key) return;
+  c.key[t] = key;
+  const at = t * 49,
     stage = w.foot?.get(t)?.stage,
     ground = w.dev[t] || w.water[t] ? 1 : Math.min(6, 1 + (terrainCost(w, t) - 1) * SMALL.wild),
     wood = w.dev[t] === 0 && (w.biome[t] === B.FOREST || w.biome[t] === B.PINE),
@@ -236,69 +247,93 @@ function costsOf(w: World, t: number): Costs {
         v = Math.max(v, w.crossing[t] && Math.hypot(x - mid[0], y - mid[1]) < wide / 2 + 6 ? SMALL.ford : SMALL.water);
       }
     }
-    c.fine[s] = v;
+    c.fine[at + s] = v;
   }
   for (let m = 0; m < 7; m++) {
-    const v = [...c.fine.subarray(m * 7, m * 7 + 7)].sort((a, b) => a - b);
-    c.mid[m] = (v[0] + v[1] + v[2]) / 3;
+    const v = [...c.fine.subarray(at + m * 7, at + m * 7 + 7)].sort((a, b) => a - b);
+    c.mid[t * 7 + m] = (v[0] + v[1] + v[2]) / 3;
   }
-  all.set(t, c);
-  return c;
 }
 
 // ---- the search, a level at a time ----
 VB.counter('smallSearch', 'Routes looked for over the small hexes (sim/smallhex)');
 VB.counter('smallExpand', 'Hexes of the two small levels taken from the heap (sim/smallhex)');
 VB.counter('smallMissed', 'Routes over the small hexes not found: the walk goes by the tiles (sim/smallhex)');
-// Scratch, by slot: the tiles a search may use are numbered as it opens them, so it grows with the route and not the map.
+// Scratch, by slot: the tiles a search may use are numbered as it opens them, so it grows with the route and not the map. Of each slot: its
+// tile, its middle (in tile widths), the slots beside it (-1 none, or barred), and whether a side is a house's gate.
 const S = {
-  slot: new Map<number, number>(),
-  tiles: [] as number[],
-  costs: [] as Costs[],
-  x: [] as number[], // the tiles' middles, in tile widths
-  y: [] as number[],
+  n: 0,
+  room: 0,
+  tile: new Int32Array(0),
+  x: new Float64Array(0),
+  y: new Float64Array(0),
+  to: new Int32Array(0),
+  gate: new Uint8Array(0),
+  open: new Uint8Array(0),
+  loaded: new Uint8Array(0),
   g: new Float64Array(0),
   prev: new Int32Array(0),
   shut: new Uint8Array(0),
-  open: new Uint8Array(0),
-  key: [] as number[],
-  node: [] as number[],
+  heap: new Heap(),
 };
-function push(key: number, node: number) {
-  const { key: K, node: N } = S;
-  let c = K.length;
-  K.push(key);
-  N.push(node);
-  while (c) {
-    const p = (c - 1) >> 1;
-    if (K[p] < key || (K[p] === key && N[p] <= node)) break;
-    K[c] = K[p];
-    N[c] = N[p];
-    c = p;
-  }
-  K[c] = key;
-  N[c] = node;
+function grow() {
+  const n = Math.max(64, S.room * 2),
+    longer = <T extends Float64Array | Int32Array | Uint8Array>(was: T, each: number): T => {
+      const a = new (was.constructor as new (n: number) => T)(n * each);
+      a.set(was);
+      return a;
+    };
+  S.room = n;
+  S.tile = longer(S.tile, 1);
+  S.x = longer(S.x, 1);
+  S.y = longer(S.y, 1);
+  S.to = longer(S.to, 6);
+  S.gate = longer(S.gate, 6);
+  S.open = longer(S.open, 7);
+  S.loaded = longer(S.loaded, 1);
+  S.g = longer(S.g, 49);
+  S.prev = longer(S.prev, 49);
+  S.shut = longer(S.shut, 49);
 }
-function pop() {
-  const { key: K, node: N } = S,
-    top = N[0],
-    key = K.pop() as number,
-    node = N.pop() as number,
-    n = K.length;
-  if (!n) return top;
-  let c = 0;
-  for (;;) {
-    let m = 2 * c + 1;
-    if (m >= n) break;
-    if (m + 1 < n && (K[m + 1] < K[m] || (K[m + 1] === K[m] && N[m + 1] < N[m]))) m++;
-    if (key < K[m] || (key === K[m] && node <= N[m])) break;
-    K[c] = K[m];
-    N[c] = N[m];
-    c = m;
+// The slot of each tile of a world, good where `run` is the search's own number.
+const SLOTS = new WeakMap<World, { slot: Int32Array; at: Int32Array; run: number }>(); // lint-allow: scratch, as sim/routes buffers
+function slotsOf(w: World) {
+  let s = SLOTS.get(w);
+  if (!s) SLOTS.set(w, (s = { slot: new Int32Array(w.N), at: new Int32Array(w.N), run: 0 }));
+  return s;
+}
+// The tiles a walk along route p may use: its own, then the open ones beside them; -1 for a side barred.
+function openTiles(w: World, p: number[]) {
+  const M = slotsOf(w),
+    run = ++M.run,
+    C = costsOf(w);
+  S.n = 0;
+  const open = (t: number) => {
+    if (M.at[t] === run) return;
+    if (S.n === S.room) grow();
+    const i = S.n++;
+    M.at[t] = run;
+    M.slot[t] = i;
+    S.tile[i] = t;
+    S.x[i] = w.hx[t] / w.HW;
+    S.y[i] = w.hy[t] / w.HW;
+    price(w, C, t);
+  };
+  for (const t of p) open(t);
+  for (const t of p)
+    for (let k = 0; k < 6; k++) {
+      const u = w.nb[t * 6 + k];
+      if (u >= 0 && M.at[u] !== run && !w.water[u] && through(w, u)) open(u);
+    }
+  for (let i = 0; i < S.n; i++) {
+    const t = S.tile[i];
+    for (let k = 0; k < 6; k++) {
+      const u = w.nb[t * 6 + k],
+        in_ = u >= 0 && M.at[u] === run;
+      S.to[i * 6 + k] = in_ && !barred(w, t, k) ? M.slot[u] : -1;
+      S.gate[i * 6 + k] = in_ && (w.dev[t] === 3 || w.dev[u] === 3) ? 1 : 0;
+    }
   }
-  K[c] = key;
-  N[c] = node;
-  return top;
 }
 // Whether the step from tile t over its side k is barred: a cliff, or a house's side that is not its gate; with a point, away from the gate.
 function barred(w: World, t: number, k: number, x?: number, y?: number) {
@@ -321,110 +356,106 @@ function barred(w: World, t: number, k: number, x?: number, y?: number) {
   }
   return false;
 }
-// A* over one level's hexes in the tiles of S.slot (and, where `within`, only those marked open), from node a to b; nodes are slot x n + seat.
+// A* over one level's hexes in the tiles of S (and, where `within`, only in the sevens marked open), from node a to b; nodes are slot x n + seat.
 function search(w: World, L: Level, a: number, b: number, within: boolean): number[] | null {
-  const { n } = L,
-    size = S.tiles.length * n,
-    small = n === 49;
-  if (S.g.length < size) {
-    S.g = new Float64Array(size * 2);
-    S.prev = new Int32Array(size * 2);
-    S.shut = new Uint8Array(size * 2);
-  }
-  const { g, prev, shut, tiles, x: X, y: Y } = S;
-  g.fill(Infinity, 0, size);
-  shut.fill(0, 0, size);
-  S.key.length = 0;
-  S.node.length = 0;
-  const bx = X[(b / n) | 0] + L.x[b % n],
-    by = Y[(b / n) | 0] + L.y[b % n];
+  const { n, side, seat, step, x: LX, y: LY } = L,
+    { g, prev, shut, x: X, y: Y, to: beyond, gate, open, heap } = S,
+    size = S.n * n,
+    small = n === 49,
+    cost = small ? costsOf(w).fine : costsOf(w).mid,
+    tile = S.tile,
+    bx = X[(b / n) | 0] + LX[b % n],
+    by = Y[(b / n) | 0] + LY[b % n];
+  if (!within) {
+    g.fill(Infinity, 0, size);
+    shut.fill(0, 0, size);
+  } // within: openMids has made ready the tiles it opened
+  heap.clear();
   g[a] = 0;
   prev[a] = -1;
-  push(0, a);
-  while (S.key.length) {
-    const c = pop();
+  heap.push(0, a);
+  let taken = 0,
+    found = false;
+  while (heap.size) {
+    const c = heap.pop();
     if (shut[c]) continue;
     shut[c] = 1;
-    VB.count.smallExpand++;
+    taken++;
     if (c === b) {
-      const p: number[] = [];
-      for (let x = b; x >= 0; x = prev[x]) p.push(x);
-      return p.reverse();
+      found = true;
+      break;
     }
     const i = (c / n) | 0,
-      t = tiles[i],
       s = c - i * n,
-      C = S.costs[i],
-      here = small ? C.fine[s] : C.mid[s];
-    for (let d = 0; d < 6; d++) {
-      const side = L.side[s * 6 + d],
-        u = side < 0 ? t : w.nb[t * 6 + side],
-        j = side < 0 ? i : u < 0 ? undefined : S.slot.get(u);
-      if (j === undefined) continue;
-      const seat = L.seat[s * 6 + d],
-        e = j * n + seat;
-      if (shut[e] || (within && !S.open[j * 7 + ((seat / 7) | 0)])) continue;
-      if (side >= 0) {
-        if (small) {
-          const mx = (X[i] + L.x[s] + X[j] + L.x[seat]) / 2,
-            my = (Y[i] + L.y[s] + Y[j] + L.y[seat]) / 2;
-          if (barred(w, t, side, mx * w.HW, my * w.HW)) continue;
-        } else if (barred(w, t, side)) continue;
-      }
-      const D = S.costs[j],
-        to = g[c] + (L.step * (here + (small ? D.fine[seat] : D.mid[seat]))) / 2;
+      gc = g[c],
+      from = tile[i] * n,
+      here = cost[from + s];
+    for (let q = s * 6, end = q + 6; q < end; q++) {
+      const k = side[q],
+        j = k < 0 ? i : beyond[i * 6 + k];
+      if (j < 0) continue;
+      const f = seat[q],
+        e = j * n + f;
+      if (shut[e] || (within && !open[j * 7 + ((f / 7) | 0)])) continue;
+      const to = gc + (step * (here + cost[(j === i ? from : tile[j] * n) + f])) / 2;
       if (to >= g[e]) continue;
+      const x = X[j] + LX[f],
+        y = Y[j] + LY[f];
+      if (small && k >= 0 && gate[i * 6 + k]) {
+        const mx = (X[i] + LX[s] + x) / 2,
+          my = (Y[i] + LY[s] + y) / 2;
+        if (barred(w, S.tile[i], k, mx * w.HW, my * w.HW)) continue;
+      }
       g[e] = to;
       prev[e] = c;
-      const dx = X[j] + L.x[seat] - bx,
-        dy = Y[j] + L.y[seat] - by;
-      push(to + MOST * Math.sqrt(dx * dx + dy * dy), e);
+      const dx = x - bx,
+        dy = y - by;
+      heap.push(to + PULL * Math.sqrt(dx * dx + dy * dy), e);
     }
   }
-  return null;
+  VB.count.smallExpand += taken;
+  if (!found) return null;
+  const p: number[] = [];
+  for (let x = b; x >= 0; x = prev[x]) p.push(x);
+  return p.reverse();
+}
+// The sevens of the way found over them, and those beside them, marked open for the 49.
+function openMids(mids: number[]) {
+  const { open, loaded } = S;
+  open.fill(0, 0, S.n * 7);
+  loaded.fill(0, 0, S.n);
+  const load = (i: number) => {
+    if (loaded[i]) return;
+    loaded[i] = 1;
+    S.g.fill(Infinity, i * 49, i * 49 + 49);
+    S.shut.fill(0, i * 49, i * 49 + 49);
+  };
+  for (const m of mids) {
+    open[m] = 1;
+    const i = (m / 7) | 0,
+      s = m - i * 7;
+    load(i);
+    for (let q = s * 6; q < s * 6 + 6; q++) {
+      const k = MID.side[q],
+        j = k < 0 ? i : S.to[i * 6 + k];
+      if (j < 0) continue;
+      load(j);
+      open[j * 7 + MID.seat[q]] = 1;
+    }
+  }
 }
 // The small hexes from (ax, ay) to (bx, by) along the tiles of route p, both ends included; null if there is no way (counted).
 function smallRoute(w: World, p: number[], ax: number, ay: number, bx: number, by: number): number[] | null {
   VB.count.smallSearch++;
-  S.slot.clear();
-  S.tiles.length = 0;
-  S.costs.length = 0;
-  S.x.length = 0;
-  S.y.length = 0;
-  const open = (t: number) => {
-    if (S.slot.has(t)) return;
-    S.slot.set(t, S.tiles.length);
-    S.tiles.push(t);
-    S.costs.push(costsOf(w, t));
-    S.x.push(w.hx[t] / w.HW);
-    S.y.push(w.hy[t] / w.HW);
-  };
-  for (const t of p) open(t);
-  for (const t of p)
-    for (let k = 0; k < 6; k++) {
-      const u = w.nb[t * 6 + k];
-      if (u >= 0 && through(w, u) && !w.water[u]) open(u);
-    }
+  openTiles(w, p);
   const last = p.length - 1,
     a = cellAt(w, p[0], ax, ay) - p[0] * 49,
     b = cellAt(w, p[last], bx, by) - p[last] * 49,
-    end = S.slot.get(p[last]) as number,
+    end = slotsOf(w).slot[p[last]],
     mids = SMALL.mids ? search(w, MID, end * 7 + ((b / 7) | 0), (a / 7) | 0, false) : null;
   let cells: number[] | null = null;
   if (mids) {
-    const size = S.tiles.length * 7;
-    if (S.open.length < size) S.open = new Uint8Array(size * 2);
-    S.open.fill(0, 0, size);
-    for (const m of mids) {
-      S.open[m] = 1;
-      const i = (m / 7) | 0,
-        s = m % 7;
-      for (let d = 0; d < 6; d++) {
-        const side = MID.side[s * 6 + d],
-          j = side < 0 ? i : S.slot.get(w.nb[S.tiles[i] * 6 + side]);
-        if (j !== undefined) S.open[j * 7 + MID.seat[s * 6 + d]] = 1;
-      }
-    }
+    openMids(mids);
     cells = search(w, FINE, a, end * 49 + b, true);
   }
   if (!cells) cells = search(w, FINE, a, end * 49 + b, false);
@@ -432,7 +463,11 @@ function smallRoute(w: World, p: number[], ax: number, ay: number, bx: number, b
     VB.count.smallMissed++;
     return null;
   }
-  return cells.map((c) => S.tiles[(c / 49) | 0] * 49 + (c % 49));
+  for (let k = 0; k < cells.length; k++) {
+    const i = (cells[k] / 49) | 0;
+    cells[k] += (S.tile[i] - i) * 49;
+  }
+  return cells;
 }
 // The points of a walk along route p (sim/legs setOut), from the pawn's place to (bx, by): [x, y, cost, tile or -1, small hex or -1]. The pace
 // is the tiles' (cost(k): of the step into p[k]); each tile between is entered, as sim/paths counts it, where the way comes nearest its middle.
@@ -446,46 +481,63 @@ function smallWalk(
 ): Step[] | null {
   const cells = smallRoute(w, p, from[0], from[1], to[0], to[1]);
   if (!cells || cells.length < p.length + 1) return null;
-  const pts: { x: number; y: number; c: number; held: boolean }[] = [{ x: from[0], y: from[1], c: -1, held: true }];
+  const X = [from[0]],
+    Y = [from[1]],
+    C = [-1]; // the small hex at each point, or -1 where the point is held: an end, a gate
   for (let k = 1; k < cells.length - 1; k++) {
-    const h = Math.floor(cells[k - 1] / 49),
-      i = Math.floor(cells[k] / 49),
+    const c = cells[k],
+      h = Math.floor(cells[k - 1] / 49),
+      i = Math.floor(c / 49),
       house = h === i ? -1 : w.dev[h] === 3 ? h : w.dev[i] === 3 ? i : -1,
       g = house >= 0 ? gatePoint(w, house) : null;
-    if (g) pts.push({ x: g[0], y: g[1], c: -1, held: true });
-    const [x, y] = placeOf(w, cells[k]);
-    pts.push({ x, y, c: cells[k], held: false });
+    if (g) {
+      X.push(g[0]);
+      Y.push(g[1]);
+      C.push(-1);
+    }
+    X.push(w.hx[i] + FINE.x[c - i * 49] * w.HW);
+    Y.push(w.hy[i] + FINE.y[c - i * 49] * w.HW);
+    C.push(c);
   }
-  pts.push({ x: to[0], y: to[1], c: cells[cells.length - 1], held: true });
+  X.push(to[0]);
+  Y.push(to[1]);
+  C.push(-1);
+  const end = X.length - 1;
   for (let n = 0; n < 3; n++) {
-    let [bx, by] = [pts[0].x, pts[0].y];
-    for (let k = 1; k < pts.length - 1; k++) {
-      const q = pts[k],
-        [x, y] = [q.x, q.y];
-      if (!q.held) {
-        q.x = x / 2 + (bx + pts[k + 1].x) / 4;
-        q.y = y / 2 + (by + pts[k + 1].y) / 4;
+    let bx = X[0],
+      by = Y[0];
+    for (let k = 1; k < end; k++) {
+      const x = X[k],
+        y = Y[k];
+      if (C[k] >= 0) {
+        X[k] = x / 2 + (bx + X[k + 1]) / 4;
+        Y[k] = y / 2 + (by + Y[k + 1]) / 4;
       }
-      [bx, by] = [x, y];
+      bx = x;
+      by = y;
     }
   }
+  C[end] = cells[cells.length - 1];
   const out: Step[] = [],
     n = p.length - 1;
   let k = 1;
   for (let s = 1; s <= n; s++) {
-    let stop = pts.length - 1;
+    let stop = end;
     if (s < n) {
-      const most = pts.length - 1 - (n - s);
+      const most = end - (n - s);
+      const mx = w.hx[p[s]],
+        my = w.hy[p[s]];
       let far = Infinity;
       for (let e = k; e <= most; e++) {
-        const d = (pts[e].x - w.hx[p[s]]) ** 2 + (pts[e].y - w.hy[p[s]]) ** 2;
+        const d = (X[e] - mx) ** 2 + (Y[e] - my) ** 2;
         if (d < far) {
           far = d;
           stop = e;
         }
       }
     }
-    for (; k <= stop; k++) out.push([pts[k].x, pts[k].y, cost(s), k === stop ? p[s] : -1, pts[k].c]);
+    const c = cost(s);
+    for (; k <= stop; k++) out.push([X[k], Y[k], c, k === stop ? p[s] : -1, C[k]]);
   }
   return out;
 }

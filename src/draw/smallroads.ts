@@ -7,41 +7,68 @@ import * as Rivers from './rivers.ts';
 import type { Curve, Ford } from './roads.ts';
 // ===== TRIAL (Kim, 23 Dec 2026): the ways people have worn, small hex by small hex, thinned to lines: the most worn joined first, and a ring
 // closed only where it goes round something, so ways side by side are one. =====
-// @tunable LINES: least: the crossings from which a small hex shows as a path, and on a green, where everyone crosses; ring: the shortest ring of
+// @tunable LINES: shown: the level from which a small hex shows as a path, and on a green, where everyone crosses; anew: the share of them that must have
+// changed for the roads to be drawn anew; ring: the shortest ring of
 // ways, in small hexes; stub: the shortest side way; piece: the smallest network with no house on it; ease: rounds of easing;
-// foot: the crossings a farm's own way may be followed down to, to join it to the rest; reach: how far; width: least to most, and by doubling.
+// reach: how far a farm's own way is followed to join it to the rest; width: least to most, and by doubling.
 const LINES = {
-  least: 24,
-  green: 120,
+  shown: 4,
+  green: 6,
+  anew: 0.1,
   ring: 18,
   stub: 5,
   piece: 14,
   ease: 6,
-  foot: 1.5,
   reach: 90,
   off: 5.5, // a way's middle keeps this far from a yard it only passes, in map units
   width: { least: 1.7, most: 9, double: 1.05 },
 };
 type Node = { c: number; x: number; y: number; q: number; to: number[]; held: boolean; width: number };
-const doublings = (n: number) => Math.floor(2 * Math.log2(1 + n)) / 2; // in halves, so a day's crossings seldom change the drawing
+// ---- how worn each small hex is shown ----
+// A level is a doubling of the crossings: LINES.shown from about LINES.least of them. A level is held until the crossings are a quarter of a
+// doubling out of it, and the roads are drawn anew only once enough of them have changed: ways hardly change in a day, and each change is painted.
+type Levels = Map<number, Int8Array>;
+const raw = (n: number) => Math.log2(1 + n) - 0.64;
+const times = (level: number) => 2 ** (level + 0.64) - 1; // the crossings a level stands for
+function levelsOf(w: World, was: Levels | null): { levels: Levels; changed: number; shown: number } {
+  const levels: Levels = new Map();
+  let changed = 0,
+    shown = 0;
+  for (const [t, { n }] of w.foot ?? []) {
+    if (w.dev[t] === 3 || w.water[t]) continue;
+    const L = new Int8Array(49).fill(-1),
+      had = was?.get(t),
+      least = w.dev[t] === 2 ? LINES.green : LINES.shown;
+    for (let s = 0; s < 49; s++) {
+      const old = had ? had[s] : -1,
+        now = n[s] > 0 ? raw(n[s]) : -1;
+      L[s] = old >= 0 && now > old - 0.25 && now < old + 1.25 ? old : Math.max(-1, Math.floor(now));
+      if (old >= least || L[s] >= least) {
+        shown++;
+        if (old !== L[s]) changed++;
+      }
+    }
+    levels.set(t, L);
+  }
+  return { levels, changed, shown };
+}
 const tie = (a: number, b: number) => ((Math.imul(a ^ 0x9e3779b9, 2654435761) ^ Math.imul(b, 40503)) >>> 0) / 2 ** 34;
 
-function smallRoads(w: World): { byTile: Map<number, Curve[]>; fords: Map<number, Ford[]> } {
-  const foot = w.foot ?? new Map(),
-    worn = (c: number) => (c < 0 ? 0 : (foot.get(Math.floor(c / 49))?.n[c % 49] ?? 0)),
+function smallRoads(w: World, levels: Levels): { byTile: Map<number, Curve[]>; fords: Map<number, Ford[]> } {
+  const level = (c: number) => (c < 0 ? -1 : (levels.get(Math.floor(c / 49))?.[c % 49] ?? -1)),
     nodes = new Map<number, Node>();
   const add = (c: number) => {
     let n = nodes.get(c);
     if (!n) {
       const [x, y] = placeOf(w, c);
-      nodes.set(c, (n = { c, x, y, q: doublings(worn(c)), to: [], held: false, width: 0 }));
+      nodes.set(c, (n = { c, x, y, q: Math.max(0, level(c)), to: [], held: false, width: 0 }));
     }
     return n;
   };
-  for (const t of [...foot.keys()].sort((a, b) => a - b)) {
+  for (const t of [...levels.keys()].sort((a, b) => a - b)) {
     if (w.dev[t] === 3 || w.water[t]) continue;
-    const least = w.dev[t] === 2 ? LINES.green : LINES.least;
-    for (let s = 0; s < 49; s++) if (worn(t * 49 + s) >= least) add(t * 49 + s);
+    const least = w.dev[t] === 2 ? LINES.green : LINES.shown;
+    for (let s = 0; s < 49; s++) if (level(t * 49 + s) >= least) add(t * 49 + s);
   }
   // ---- joined: a tree of the most worn, then the rings that go round something ----
   const links: { a: number; b: number; s: number }[] = [];
@@ -118,8 +145,8 @@ function smallRoads(w: World): { byTile: Map<number, Curve[]>; fords: Map<number
       if (d > LINES.reach) break;
       for (let k = 0; k < 6; k++) {
         const y = beside(w, x, k);
-        if (y < 0 || worn(y) < LINES.foot) continue;
-        const e = d + 1 + 6 / (1 + worn(y));
+        if (level(y) < 0) continue;
+        const e = d + 1 + 6 / (1 + times(level(y)));
         if (e >= (far.get(y) ?? Infinity)) continue;
         far.set(y, e);
         prev.set(y, x);
@@ -165,8 +192,7 @@ function smallRoads(w: World): { byTile: Map<number, Curve[]>; fords: Map<number
   }
   // ---- widths, by use, and narrowing where a way gives out ----
   const W = LINES.width;
-  for (const n of nodes.values())
-    n.width = Math.min(W.most, W.least + W.double * Math.max(0, n.q - doublings(LINES.least)));
+  for (const n of nodes.values()) n.width = Math.min(W.most, W.least + W.double * Math.max(0, n.q - LINES.shown));
   for (let r = 0; r < 6; r++) {
     const next = [...nodes.values()].map((n) =>
       n.to.length < 2 && !doorAt.has(n.c)
@@ -238,7 +264,7 @@ function drawn(w: World, nodes: Map<number, Node>, at: (c: number) => Node) {
     const tile = hexAt(w, c[2], c[3]);
     if (tile < 0 || w.water[tile]) return;
     if (!byTile.has(tile)) byTile.set(tile, []);
-    byTile.get(tile)?.push([...c, Math.round(n.width * 2) / 2] as unknown as Curve);
+    byTile.get(tile)?.push([...c, Math.round(n.width)] as unknown as Curve);
   };
   for (const n of nodes.values()) {
     const by = n.to.map(at).sort((a, b) => b.q - a.q || a.c - b.c);
@@ -298,4 +324,5 @@ function cross(a: { x: number; y: number }, b: { x: number; y: number }, p: numb
     t = ((p[0] - a.x) * uy - (p[1] - a.y) * ux) / d;
   return s >= 0 && s <= 1 && t >= 0 && t <= 1 ? [a.x + s * ux, a.y + s * uy] : null;
 }
-export { LINES, smallRoads };
+export type { Levels };
+export { LINES, smallRoads, levelsOf };
