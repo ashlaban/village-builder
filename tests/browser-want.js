@@ -66,6 +66,7 @@ assert(html.includes('window.__want'), 'page hook exists');
     assert(await page.locator('.u2-wantgoods').isHidden(), 'no row of goods with the lens off');
     await page.locator('#u2LensBtn').tap();
     await page.locator('[data-u2grp="trade"]').tap();
+    await page.locator('#u2LensBtn').tap(); // the list stays open: folded, it leaves the map free
     const mark = `wantv${made.v}`;
     await page.waitForFunction((k) => window.__want(`u2Anchor.has('${k}')`), mark);
     if (await page.locator('#u2Ahead').isVisible()) await page.locator('#u2PlanBtn').tap();

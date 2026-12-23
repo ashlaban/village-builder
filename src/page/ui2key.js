@@ -54,11 +54,30 @@ function keyRamp(el) {
     `<small><span>${m[0] || ''}</span><span>${m.length > 1 ? m[m.length - 1] : ''}</span></small></span>`
   );
 }
+// Where the strip sits: over the corner's button, or, while the lenses are unfolded, over their list, so that no button moves as lenses are
+// tried (Kim, 23 Dec 2026); beside the list on a screen too low for that, and away on one too narrow as well. Measured only on a change.
+const KEY_FOOT = 60, // the list's and the strip's foot over the corner (src/ui2.css .u2-fold.up, .u2-keystrip)
+  KEY_TOP = 66; // the top bar's room
+function placeKey() {
+  const o = overlayOn,
+    open = !u2.lenses.hidden;
+  if (!o) return;
+  const at = [o.id, open, u2LensGroup, innerWidth, innerHeight, u2.keybtn.textContent].join('|');
+  if (!needsDraw('keyplace', at)) return;
+  const s = u2.keybtn.style;
+  s.bottom = s.right = s.visibility = '';
+  if (!open) return;
+  const list = u2.lenses.getBoundingClientRect(),
+    strip = u2.keybtn.getBoundingClientRect();
+  if (list.top - strip.height - 4 >= KEY_TOP) s.bottom = `${KEY_FOOT + list.height}px`;
+  else if (list.left - strip.width - 8 >= 0) s.right = `${list.width + 4}px`;
+  else s.visibility = 'hidden';
+}
 // Every frame (from renderModes): the strip and the unfolded key follow the overlay shown.
 function renderKey() {
   const o = overlayOn,
     open = !u2.keyp.hidden;
-  u2.keybtn.hidden = !o || !u2.lenses.hidden;
+  u2.keybtn.hidden = !o;
   if (!o) {
     if (open) u2Fold(null);
     return;

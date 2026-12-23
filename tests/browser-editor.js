@@ -151,6 +151,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   // the lenses by group (Kim, 20 Dec 2026): each group unfolded in turn; a group of one lens shows it at once and has none to unfold
   const edLenses = [''];
   for (const g of await page.evaluate(() => window.__ed.groups())) {
+    if (!g.lenses.length) continue; // all its lenses need a run: no row (Trade)
     if (g.lenses.length === 1) {
       edLenses.push(g.lenses[0]);
       continue;
@@ -169,8 +170,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#u2Lenses [data-u2lens="biomemap"]');
   await page.waitForTimeout(1200);
   if (!(await page.locator('#u2KeyBtn').isVisible())) fail('the Biomes overlay shows no key');
+  await page.click('#u2Lenses [data-u2lens=""]'); // the list stays open while lenses are tried
   await page.click('#u2LensBtn');
-  await page.click('#u2Lenses [data-u2lens=""]');
   const menu = await page.locator('#edMenu').boundingBox(),
     side = await page.locator('#edGen').boundingBox();
   if (!menu || menu.x + menu.width < 1280 - 40 || menu.y > 40)

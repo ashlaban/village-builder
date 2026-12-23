@@ -1,7 +1,8 @@
 // @suite extended
 // VB-1496: the map's overlays, driven by their registry (page/overlays): each on and off by its key, one at a time (never two layers),
 // 0 for none, [ and ] to step. In the new interface (page/ui2modes) the lens corner unfolds Plain and the groups (Kim, 20 Dec 2026); a
-// group unfolds its lenses beside it, a choice shows that overlay alone, marks it pressed and folds the corner; a lens of several views
+// group unfolds its lenses beside it, a choice shows that overlay alone and marks it pressed, the list still open with
+// the key's strip over it (Kim, 23 Dec 2026), until the corner's button folds it; a lens of several views
 // (Paths, Wind, Soil) switches between them in its key; Plain puts it away, and the corner's button folds it too; on a phone it fits the
 // screen with rows 44px high. No console error.
 // VB_SHOTS=DIR saves screenshots of the corner, shut and open, on a desktop and on a phone (never into the repository).
@@ -140,7 +141,7 @@ const shot = async (page, name) => {
       );
     }
     await shot(page, 'shut');
-    // the lens corner: Plain, then a row for each group; a group unfolds its lenses; a choice shows it alone and folds the corner
+    // the lens corner: Plain, then a row for each group; a group unfolds its lenses; a choice shows it alone, the list still open
     await page.click('#u2LensBtn');
     assert((await state()).open, 'the corner unfolds the lenses');
     await shot(page, 'open');
@@ -158,13 +159,23 @@ const shot = async (page, name) => {
     for (const k of lenses.slice(1)) {
       const top = tops[k],
         g = groupOf(k);
-      await page.click('#u2LensBtn');
+      if (!(await state()).open) await page.click('#u2LensBtn');
       await page.waitForTimeout(100);
       // the corner opens on the group of the lens shown; another group is unfolded by a tap on it
       if (g.lenses.length > 1 && !(await page.locator(`#u2Lenses [data-u2lens="${top}"]`).count()))
         await page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
       if (g.lenses.length > 1) await page.click(`#u2Lenses [data-u2lens="${top}"]`);
       else await page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
+      {
+        const s = await showing(top, 'through the corner');
+        assert(s.open, 'a choice leaves the list open');
+        const list = await page.locator('#u2Lenses').boundingBox(),
+          strip = await page.locator('#u2KeyBtn').boundingBox();
+        assert(
+          strip && strip.y + strip.height <= list.y + 5,
+          `the key over the list: ${JSON.stringify([strip, list])}`,
+        );
+      }
       if (top !== k) {
         // a view of a lens: chosen in the lens's key
         await page.waitForTimeout(200);
@@ -179,16 +190,17 @@ const shot = async (page, name) => {
         await page.waitForTimeout(200);
         assert(await page.locator('#u2Keyp').isVisible(), 'the key stays open on the view chosen');
         await page.click('#u2KeyBtn');
+        assert(!(await showing(k, 'through its key')).open, 'the key folds the list');
       }
-      assert(!(await showing(k, 'through the corner')).open, 'a choice folds the corner');
     }
-    await page.click('#u2LensBtn');
+    if (!(await state()).open) await page.click('#u2LensBtn');
     await page.click('#u2Lenses [data-u2lens=""]');
-    await showing(null, 'Plain');
+    assert((await showing(null, 'Plain')).open, 'Plain leaves the list open too');
+    await page.click('#u2LensBtn');
     // the key (page/ui2key, Kim 9 Dec 2026): a strip of the lens's colours over the corner, a tap unfolds the overlay's whole key
     assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip with no lens on');
     await page.click('#u2LensBtn');
-    assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip while the lenses are unfolded');
+    assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip with no lens on, the lenses unfolded');
     await page.click(`#u2Lenses [data-u2grp="${groupOf('fertility').k}"]`);
     await page.click(`#u2Lenses [data-u2lens="${tops.fertility}"]`);
     await page.waitForTimeout(200);
@@ -212,6 +224,7 @@ const shot = async (page, name) => {
     await page.click('#u2Lenses [data-u2lens=""]');
     await page.waitForTimeout(200);
     assert(await page.locator('#u2KeyBtn').isHidden(), 'Plain puts the strip away');
+    await page.click('#u2LensBtn');
     // by key, with the list shut: each overlay's letter or digit, again for none, 0 for none, [ and ] step and wrap
     await page.mouse.move(500, 400);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -256,16 +269,32 @@ const shot = async (page, name) => {
     assert(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0, `the lenses fit a phone: ${JSON.stringify(box)}`);
     assert(row.height >= 44, `a row is 44px high on a phone: ${row.height}`);
     await shot(phone.page, 'phone-open');
-    // the group with the most lenses unfolded: its lenses and their tilted names stay on the screen
+    // the group with the most lenses unfolded: its lenses and their names stay on the screen, level, clear of each other, and one
+    // chosen shows its key on the screen over the list
     const most = groups.reduce((a, g) => (g.lenses.length > a.lenses.length ? g : a));
     await phone.page.click(`#u2Lenses [data-u2grp="${most.k}"]`);
     await phone.page.waitForTimeout(300);
+    let under = 0;
     for (const k of most.lenses) {
-      const b = await phone.page.locator(`#u2Lenses [data-u2lens="${k}"]`).boundingBox(),
-        t = await phone.page.locator(`#u2Lenses [data-u2lens="${k}"] .u2-tilt`).boundingBox();
+      const b = await phone.page.locator(`#u2Lenses [data-u2lens="${k}"]`).boundingBox();
       assert(
-        b.x >= 0 && t.x >= 0 && t.x + t.width <= 390 && t.y >= 0,
-        `lens ${k} and its name fit a phone: ${JSON.stringify([b, t])}`,
+        b.x >= 0 && b.x + b.width <= 390 && b.y >= under && b.height >= 44,
+        `lens ${k} and its name fit a phone, under the one before: ${JSON.stringify(b)}`,
+      );
+      under = b.y + b.height;
+    }
+    const before = await phone.page.locator('#u2Lenses').boundingBox();
+    for (const k of most.lenses) {
+      await phone.page.click(`#u2Lenses [data-u2lens="${k}"]`);
+      await phone.page.waitForTimeout(300);
+      const [list, strip] = [
+        await phone.page.locator('#u2Lenses').boundingBox(),
+        await phone.page.locator('#u2KeyBtn').boundingBox(),
+      ];
+      assert.deepStrictEqual(list, before, `the list stays put as ${k} is chosen`);
+      assert(
+        strip.x >= 0 && strip.y >= 60 && strip.y + strip.height <= list.y + 5,
+        `the key of ${k} on the screen: ${JSON.stringify([strip, list])}`,
       );
     }
     await shot(phone.page, 'phone-group');

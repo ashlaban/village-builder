@@ -402,26 +402,27 @@ body:not(.ui2) .u2 {
   box-shadow: var(--lift);
   pointer-events: none;
 }
-/* the lens corner's groups (Kim, 20 Dec 2026): a group's lenses unfold to its left, their names tilted up to the left, off the screen's edge */
+/* the lens corner's groups (Kim, 20 Dec 2026): a group's lenses unfold in a column to its left, each name level beside its button
+   (Kim, 23 Dec 2026); taps between the names go through to the map */
 .u2-lensrow {
   flex-direction: row-reverse;
+}
+.u2-lensrow span {
+  white-space: nowrap;
+}
+.u2-lensrow b {
+  flex: none;
 }
 .u2-fold.subs [data-u2grp] span {
   display: none;
 }
-.u2-tilt.rt {
-  left: auto;
-  right: 50%;
-  transform-origin: right bottom;
-  transform: rotate(55deg); /* steeper than the modes' 35deg: four long names side by side keep clear of each other */
+.u2-fold.subs [data-u2grp][aria-expanded='true'] b {
+  outline: 2px solid var(--ink2);
 }
-/* the unfolded names reach left of the list, which scrolls and so clips: room is made for them, and taps there go through to the map */
-.u2-fold.up.subs:has(.u2-lensrow) {
-  padding-left: 160px;
-  margin-left: -160px;
+.u2-fold.up:has(.u2-lensrow) {
   pointer-events: none;
 }
-.u2-fold.up.subs:has(.u2-lensrow) button {
+.u2-fold.up:has(.u2-lensrow) button {
   pointer-events: auto;
 }
 /* the plan's two strips (the day strip and the plan bar) are put away for the corners (Kim); the plan's tasks stay pinned on the land */
