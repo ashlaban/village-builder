@@ -4,6 +4,7 @@ import type { Cal } from './rules.ts';
 import * as M_sim_graph from './graph.ts';
 import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keepown from './keepown.ts';
+import * as M_sim_voyage from './voyage.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, TICKS, cal, WORK, dark, HERD, FISH, ASK } from './rules.ts';
 import { MATCH } from './roles.ts';
@@ -284,6 +285,14 @@ const CALENDAR: Entry[] = [
     owner: 'sim/gifts',
     note: "a pawn's stake lying at another house than its home is fetched home (VB-1696)",
     run: (st: State) => M_sim_gifts.fetchStakes(st),
+  },
+  {
+    every: 'day',
+    at: { hour: WORK[0] }, // a trip sets out only in a day's walking (sim/rules setsOut)
+    when: (st: State) => M_sim_voyage.called(st),
+    owner: 'sim/voyage',
+    note: 'a village trading voyage sets out on its day, or is given up when its loads never came in',
+    run: (st: State) => M_sim_voyage.voyageDay(st),
   },
   {
     every: 'day',

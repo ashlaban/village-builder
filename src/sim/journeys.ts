@@ -63,6 +63,7 @@ declare module './events.ts' {
     sellerArrives: { stay: Stay };
     sellerHome: { stay: Stay }; // the round is over: what was paid and what is unsold go into the seller's stores
     packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/journeys' carry)
+    voyageIn: { voyage: number; hh: Household; good: string; n: number }; // a village voyage's load put in its carrier's store (sim/voyage shares it)
   }
 }
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
@@ -918,9 +919,14 @@ function putBack(
 // Pawn `by`, on its way to fetch for household `to`, carries `pay` out to the sale it fetches at tile `at` (sim/tradeparty): put on that
 // stop, handed over there (paid). False when it fetches no such sale.
 function carryOut(st: State, by: number, to: number, at: number, pay: NonNullable<GiftStop['pay']>) {
+  return tagSale(st, by, to, at, { pay });
+}
+// The sale pawn `by` fetches at tile `at` for household `to` tagged (a price carried to it, the village voyage it is fetched for:
+// sim/voyage); false when it fetches no such sale not yet paid for.
+function tagSale(st: State, by: number, to: number, at: number, tag: Pick<GiftStop, 'pay' | 'voyage'>) {
   const stop = saleStop(st, by, to, at);
   if (!stop) return false;
-  stop.pay = pay;
+  Object.assign(stop, tag);
   return true;
 }
 // The stop of the sale at tile `at` that pawn `by` is on its way to fetch for household `to`, with no price carried to it yet, or undefined
@@ -1031,6 +1037,8 @@ function loadUp(g: FetchedGift) {
   else delete g.good;
   if (s.grade !== undefined) g.grade = s.grade;
   else delete g.grade;
+  if (s.voyage !== undefined) g.voyage = s.voyage;
+  else delete g.voyage;
   if (!(s.left > 1e-9)) g.stops.shift();
   return s;
 }
@@ -1117,6 +1125,8 @@ function fetchStop(st: State, a: Agent, j: Stay) {
   const at = to.dissolved ? st.villages[st.farmsteads[to.farmstead].village] : to;
   const kind = g.start ? 'provisions' : g.keep ? 'keep' : g.as ? g.as : g.loan ? 'loan' : 'gift';
   putBack(st, at, g, g.held, house, { kind, from: g.from }, g.parts);
+  if (g.voyage !== undefined && !to.dissolved)
+    emit(st, 'voyageIn', { voyage: g.voyage, hh: to, good: g.good ?? 'grain', n: g.held });
   dropped(st, a, j, g, to, house);
 }
 // A pawn's household changed again on the road (a death at home, a handover): it walks to the new home, turning back if need be.
@@ -1452,6 +1462,7 @@ export {
   walkHours,
   AWAY,
   carryOut,
+  tagSale,
   fetchesSale,
   potBroken,
   feedAway,

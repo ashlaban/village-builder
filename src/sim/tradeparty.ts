@@ -105,12 +105,15 @@ const ordered = (st: State, hh: Household, good: string) =>
     if (a.household !== hh.id || a.maker === null || !live(st, a.maker)) return false;
     return placedOf(st.plans.households.get(a.maker) as HouseholdPlan, good) > 0;
   });
+// What holds a household's own party back, registered at load (sim/voyage: its village's voyage for the good, Kim, 23 Dec 2026 Q6)
+const HOLD: ((st: State, hh: Household, good: string) => boolean)[] = [];
+const holdParty = (fn: (st: State, hh: Household, good: string) => boolean) => HOLD.push(fn);
 // The sellers a party of household hh may go to: households beyond a day's walk and within PARTY.hours over land that spare a bloom,
 // nearest first; none while it has iron ordered at the gathering (a playtest of 21 Dec 2026: parties sent across water by the crow's
 // steps walked for weeks and starved on the road),
 // PARTY.choices of them; none while one within a day's walk spares some (the door is nearer: sim/woodsale) or it lacks no iron.
 function sellers(st: State, hh: Household, good = 'metal/iron'): Household[] {
-  if (!(lack(st, hh, good) > 1e-9) || ordered(st, hh, good)) return [];
+  if (!(lack(st, hh, good) > 1e-9) || ordered(st, hh, good) || HOLD.some((held) => held(st, hh, good))) return [];
   const f = st.farmsteads[hh.farmstead as number];
   const near: [number, Household][] = [];
   for (const id of st.liveHouseholds ?? []) {
@@ -125,6 +128,12 @@ function sellers(st: State, hh: Household, good = 'metal/iron'): Household[] {
   near.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
   return near.slice(0, PARTY.choices).map((x) => x[1]);
 }
+// What a purchase from household o is to household hh: the blooms it would buy (none while it lacks no iron) and the hours of the walk
+// there and back (sim/voyage weighs a village voyage by them)
+const reckon = (st: State, hh: Household, o: Household, good = 'metal/iron') => ({
+  n: lack(st, hh, good) > 1e-9 ? blooms(st, hh, o, good) : 0,
+  walk: walk(st, hh, o),
+});
 // What a party to household o brings household hh, by its head's reckoning (step 3: what a bloom saves its tools, sim/ironwork
 // bloomWorth), less the price (custom's worth, as at a door) and the hours of the member's walk at the food an hour of land work brings.
 function profit(st: State, hh: Household, o: Household, good = 'metal/iron') {
@@ -225,4 +234,4 @@ function carryPrice(st: State, o: Household, hh: Household, n: number) {
   return r;
 }
 
-export { PARTY, sellers, profit, blooms, carryPrice };
+export { PARTY, sellers, profit, blooms, reckon, carryPrice, holdParty };
