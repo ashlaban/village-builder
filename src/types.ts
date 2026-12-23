@@ -972,6 +972,7 @@ export interface GiftStop {
   farm?: number; // with stake: the farmstead it lay at
   good?: string; // the good that lies there, absent for grain (sim/deal: every deal's goods are handed over alike)
   grade?: number; // its workmanship, a graded good's (sim/asks: a pot ordered keeps its potter's)
+  pay?: { to: number; n: number; parts: Record<string, number> }; // grain the fetcher carries out to pay for it, to household `to` (sim/tradeparty)
 }
 // A gift carried to household `to` (sim/gifts; VB-291): n grain by crop.
 export interface CarriedGift {
