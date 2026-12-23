@@ -335,6 +335,37 @@ for (const id of st.liveHouseholds) {
   assert.ok(VB.count.dayRose >= 1, `the trip slotted again (${VB.count.dayRose})`);
   assert.deepStrictEqual(checkState(s), [], 'invariants after the review');
 }
+// The tools' mending and forging, for a client too, go to the most skilled smith of those who would do it (Kim, 23 Dec 2026: the best smith
+// does the clients' work), and to the next where the best hand would not take it.
+for (const kind of ['mendtools', 'forge']) {
+  const s = make(4.5),
+    h = s.households[0],
+    c1 = Sim.cal(s.t),
+    key = `${kind}:h0:for1`;
+  Jobs.post(s, key, kind, { type: 'household', id: 0 }, s.farmsteads[h.farmstead].house, {
+    farm: s.farmsteads[h.farmstead],
+    client: 1,
+  });
+  const holders = (best) => {
+    for (const m of h.members) s.pawns[m].skills = { smithing: { level: m === best ? 0.9 : 0.1, at: s.t } };
+    VB['sim/day'].allot(s, h, c1);
+    const { lists } = dayOf(s, 0);
+    return Object.keys(lists)
+      .filter((m) => lists[m].includes(key))
+      .map(Number);
+  };
+  const would = h.members.filter((m) => holders(m).includes(m)),
+    not = h.members.filter((m) => !would.includes(m));
+  assert.ok(would.length >= 2 && not.length >= 1, `${kind}: some would take it, some not: ${would} / ${not}`);
+  for (const m of would) assert.deepStrictEqual(holders(m), [m], `${kind}: the most skilled alone holds it`);
+  for (const m of not) {
+    const got = holders(m);
+    assert.ok(
+      got.length === 1 && would.includes(got[0]),
+      `${kind}: the best hand would not, so the next has it: ${got}`,
+    );
+  }
+}
 console.log(
   "day ok: a day for every household, a list for each member; no random draw; best fit first and the hands spread; the first task with room is taken; saved and loaded; a village's review alone allots no day, its task slotted; a holder ill has its tasks slotted to the others; a review re-weighs in place what it made more urgent",
 );

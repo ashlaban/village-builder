@@ -760,6 +760,7 @@ const KINDS: Record<string, JobKind> = {
       hands: 1,
       type: 'crafts',
       craft: 'smithing',
+      skilled: true,
     },
     find: {
       // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
@@ -810,6 +811,7 @@ const KINDS: Record<string, JobKind> = {
       hands: 1,
       type: 'crafts',
       craft: 'smithing',
+      skilled: true,
     },
     find: {
       // in winter, at most once a winter (forgeWanted: the year a set was forged)
