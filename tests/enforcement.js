@@ -274,6 +274,26 @@ function another(st, a, b, owes) {
   assert.strictEqual([...st.titles.values()].filter((t) => t.basis === 'foreclosed').length, 1);
   assert.deepStrictEqual(checkState(st), [], 'invariants labour then land');
 }
+for (const pressed of [false, true]) {
+  // a day named for the levy's last day: it is worked, and what is left goes to the meeting the next morning, as it does with none
+  // named; a case its creditor pressed in between is heard as days unworked
+  const { DAY } = VB['sim/rules'],
+    { st, a, b, o, v } = defaulted(100);
+  press(st, b.holder, o);
+  hearWith(st, v, 5);
+  const x = levyOf(st, o),
+    last = Math.floor(x.due / DAY);
+  setClock(st, last * DAY - 1);
+  Obligations.setLevy(st, x.id, { named: [{ day: last, pawn: a.holder }] });
+  while (st.t <= x.due) Sim.advance(st, 1);
+  assert.strictEqual(x.status, 'overdue', 'setup: its year ended with a day named for the last');
+  if (pressed) (st.cases || (st.cases = [])).push({ loan: o.id, by: b.holder, since: st.t });
+  while (st.t < (last + 1) * DAY + 1) Sim.advance(st, 1);
+  assert.strictEqual(x.status, 'lapsed', 'the days left do not stand past the morning after');
+  assert(st.cases.length === 1 && st.cases[0].unworked, `one case, for days unworked (${JSON.stringify(st.cases)})`);
+  const l = hearWith(st, v, 5);
+  assert(/a field passes/.test(l[0]), l[0]);
+}
 {
   // the owner household dies out: the land it took is its village's, the tenants stay on it
   const { st, a, b, o, v } = defaulted(100);

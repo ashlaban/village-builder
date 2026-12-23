@@ -694,7 +694,7 @@ for (const kind of DEBTS) {
 // laid again.
 on('debtUnworked', 'sim/enforcement', (st: State, d) => {
   const o = d.levy.debt !== undefined ? oblOf(st, d.levy.debt) : null;
-  if (!o || !Obligations.isLive(o) || caseOf(st, o.id)) return;
+  if (!o || !Obligations.isLive(o)) return;
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved || villageOfHh(st, hh) === null) return;
   if (inForce(st, 'debtsPaid', villageOfHh(st, hh)) !== 'labourLand') return;
@@ -702,7 +702,9 @@ on('debtUnworked', 'sim/enforcement', (st: State, d) => {
   if (worthLeft(o) < TENANCY.least - 1e-9 || !fieldToTake(st, o)) return;
   const by = agentFor(st, o.creditor);
   if (by === null) return;
-  cases(st).push({ loan: o.id, by, since: st.t, unworked: true });
+  const c = caseOf(st, o.id); // pressed already, between its due and the next morning: heard as days unworked
+  if (c) c.unworked = true;
+  else cases(st).push({ loan: o.id, by, since: st.t, unworked: true });
   d.heard = true;
 });
 // ---- the rent's grain (design.md, Tenancy: a quarter of the harvest, delivered when it is threshed) ----
