@@ -452,7 +452,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (!(await tileIs(MARSH, IRON))) fail('the land raised again after erosion lost what was painted');
   // the landmark brushes (world/landmarks): a never-freezing spring laid on a tile warms the tiles round it (springWarmth)
   await unfold();
-  for (const k of [1, 2, 3, 4, 5])
+  for (const k of [1, 2, 3, 4, 5, 6])
     if (!(await page.locator(`#edBrushes [data-landmark="${k}"]`).count())) fail(`no brush for landmark ${k}`);
   await page.click('#edBrushes [data-landmark="4"]');
   await unfold();

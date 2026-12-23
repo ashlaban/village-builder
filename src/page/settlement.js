@@ -569,7 +569,22 @@ function drawFarm(wd, f) {
     sp.scale.set(0.5);
     sp.position.set(wd.hx[m.tile], wd.hy[m.tile]);
     L.fields.addChild(sp);
-    meadowSprites.push({ sp, m, stage: meadowLook(m) });
+    // a flower meadow's flowers lie under roads and fences; its ash stands among the houses, trees and people, by its foot
+    const blooms = !bloomTex(m, 'ash')
+      ? []
+      : ['flowers', 'ash'].map((part) => ({
+          part,
+          sp: place(
+            bloomTex(m, part),
+            wd.hx[m.tile],
+            wd.hy[m.tile] + wd.R * 0.3, // as draw/bake sets the figure
+            0.5,
+            0.5,
+            part === 'ash' ? L.objects : L.fields,
+            1,
+          ),
+        }));
+    meadowSprites.push({ sp, m, stage: meadowLook(m), blooms });
   }
   const yard = place(art.yard, hx, hy + 1, 0.5, 0.5, L.fields, 0.27);
   if (empty) yard.alpha = ruin ? 0.2 : 0.35;

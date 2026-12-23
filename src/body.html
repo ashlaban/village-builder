@@ -102,7 +102,7 @@
     <button id="landQuick" type="button" data-icon="quick">Quick start<small>A tiny island of populous villages</small></button>
     <button id="landLoad" type="button" data-icon="save"><span id="landLoadName">Load archipelago</span></button>
     <button id="landGuide" type="button" data-icon="book">Guide<small>What can be done, where, with what</small></button>
-    <button id="landOptions" type="button" data-icon="sliders">Options<small>How much the map draws</small></button>
+    <button id="landOptions" type="button" data-icon="sliders">Options<small>Map decorations, natural landmarks</small></button>
     <button id="landEdBack" type="button" hidden data-icon="edit">Back to editor</button>
     <button id="landBack" type="button" hidden data-icon="play">Resume</button>
     <hr id="landRule">
@@ -372,12 +372,14 @@
   </div>
 </div>
 
-<!-- Options (VB-1161), opened from the main menu and taking its card's place as Saves does: the map's decorations, the page's choice (which life events are told is chosen in the game, page/ui2life) -->
+<!-- Options (VB-1161), opened from the main menu and taking its card's place as Saves does: the map's decorations and whether new archipelagos have natural landmarks, the page's choices (which life events are told is chosen in the game, page/ui2life) -->
 <div class="saves-screen" id="optionsScreen" role="dialog" aria-modal="true" aria-labelledby="optionsTitle" hidden>
   <div class="panel options">
     <div class="screen-head"><h1 id="optionsTitle" class="head">Options</h1><button id="optionsClose" type="button">Close</button></div>
     <p class="menu-label" id="decorLabel">Map decorations</p>
     <div class="choices" id="decorList" role="radiogroup" aria-labelledby="decorLabel"></div>
+    <p class="menu-label" id="marksLabel">Natural landmarks</p>
+    <div class="choices" id="marksList" role="radiogroup" aria-labelledby="marksLabel"></div>
     <p class="options-kept">Kept in this browser, for every game on this device.</p>
   </div>
 </div>

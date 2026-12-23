@@ -30,7 +30,8 @@ type Mark =
   | { t: 'oak'; x: number; y: number; sc: number; k: number }
   | { t: 'boulder'; x: number; y: number; sc: number; k: number }
   | { t: 'seals'; x: number; y: number; sc: number; k: number }
-  | { t: 'spring'; x: number; y: number; sc: number; k: number };
+  | { t: 'spring'; x: number; y: number; sc: number; k: number }
+  | { t: 'blooms'; x: number; y: number; sc: number; k: number; mown?: boolean; part?: 'flowers' | 'ash' };
 
 const ROCK = 'rgba(84,66,58,0.7)'; // a crag's contour: softer than the ink, so that a range reads as ground, not as figures
 const CONTOUR = 'rgba(60,46,40,0.85)'; // a knoll's
@@ -629,6 +630,102 @@ function springEdge(ctx: Ctx, it: Extract<Mark, { t: 'spring' }>, P: At, lw: num
   ctx.stroke();
 }
 
+// a flower meadow: cowslips, orchids and daisies thick over the whole tile while the grass stands in spring and summer, in drifts of one
+// kind that run together, and at its edge an old ash pollarded for its leaves, by which it is known all year, its crown inside the tile, so
+// that no neighbour's fence or field cuts it. `part`: that part alone (page/fieldart bloomTex). Its colours, in turn.
+const BLOOMS = ['rgb(238,204,72)', 'rgb(158,84,146)', 'rgb(238,204,72)', 'rgb(250,246,232)'],
+  DRIFTS = 17;
+function blooms(ctx: Ctx, it: Extract<Mark, { t: 'blooms' }>, lw: number, rnd: Rnd) {
+  const q = it.sc,
+    P: At = (dx, dy) => [it.x + dx * q, it.y + dy * q],
+    heads: { css: string; at: Vec2; r: number }[] = [];
+  if (!it.mown && it.part !== 'ash' && (it.k === TINT.summer || it.k === TINT.spring))
+    for (let k = 0; k < DRIFTS; k++) {
+      // spread evenly over the tile, by the golden angle outwards
+      const css = BLOOMS[k % BLOOMS.length],
+        d = 23 * Math.sqrt((k + 0.5) / DRIFTS),
+        mid: Vec2 = [Math.cos(k * 2.4) * d, -8.4 + Math.sin(k * 2.4) * d * 0.9];
+      ctx.beginPath(); // the drift's tint on the grass, seen from afar
+      ctx.ellipse(...P(...mid), 8 * q, 5 * q, 0, 0, 7);
+      ctx.fillStyle = css.replace(')', ',0.2)').replace('rgb', 'rgba');
+      ctx.fill();
+      for (let f = 0; f < 10; f++) heads.push({ css, at: strew(rnd, ...mid, 8, 1), r: 0.6 + rnd() * 0.4 });
+    }
+  heads.sort((a, b) => a.at[1] - b.at[1]);
+  const front = heads.findIndex(({ at }) => at[1] > ASH[1]), // from here on they stand before the ash
+    split = front < 0 ? heads.length : front;
+  bloomHeads(ctx, P, heads.slice(0, split), q, lw);
+  if (it.part !== 'flowers') pollard(ctx, it, lw);
+  bloomHeads(ctx, P, heads.slice(split), q, lw);
+}
+// flowers on their stalks, the farthest first
+function bloomHeads(ctx: Ctx, P: At, heads: { css: string; at: Vec2; r: number }[], q: number, lw: number) {
+  ctx.strokeStyle = LEAF;
+  ctx.lineWidth = 0.55;
+  ctx.beginPath();
+  for (const { at } of heads) {
+    ctx.moveTo(...P(...at));
+    ctx.lineTo(...P(at[0], at[1] - 2.6));
+  }
+  ctx.stroke();
+  for (const { css, at, r } of heads) {
+    ctx.beginPath();
+    ctx.ellipse(...P(at[0], at[1] - 3), r * q * Math.min(lw, 1.4), r * 1.3 * q, 0, 0, 7);
+    ctx.fillStyle = css;
+    ctx.fill();
+  }
+}
+// The pollarded ash's knuckles where it was cut, [dx, dy, r] from the foot of its trunk: young shoots stand on each.
+const ASH = [-11.5, 0]; // its foot, from the figure's
+const KNUCKLES = [
+  [-5.5, -13, 5],
+  [5.5, -13.5, 5],
+  [-2.5, -17.5, 5.4],
+  [3, -18.5, 5],
+];
+function pollard(ctx: Ctx, it: Extract<Mark, { t: 'blooms' }>, lw: number) {
+  const q = it.sc,
+    P: At = (dx, dy) => [it.x + (dx + ASH[0]) * q, it.y + (dy + ASH[1]) * q],
+    leaf = OAK_LEAF[it.k] ?? null;
+  cast(ctx, { ...it, x: it.x + ASH[0] * q, y: it.y + ASH[1] * q }, 4, leaf ? 9 : 6, 3);
+  worn(ctx, [
+    P(-4, 1),
+    P(-2.4, -2),
+    P(-2.4, -8),
+    P(-6, -13),
+    P(0, -11),
+    P(6, -13.5),
+    P(2.6, -8),
+    P(2.6, -2),
+    P(4.4, 1),
+  ]);
+  ctx.fillStyle = leaf ? 'rgb(128,104,84)' : BARK;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 0.7 * lw;
+  ctx.stroke();
+  if (leaf) {
+    for (const pass of [0, 1])
+      for (const [dx, dy, r] of KNUCKLES) {
+        ctx.beginPath();
+        ctx.arc(...P(dx, dy), r * q, 0, 7);
+        ctx.fillStyle = shade(leaf, 1.02 - dy * 0.004 - (dx > 4 ? 0.14 : 0));
+        if (pass) ctx.fill();
+        else ((ctx.lineWidth = 1.4 * lw), ctx.stroke());
+      }
+    return;
+  }
+  ctx.beginPath(); // bare: the straight shoots of the years since it was cut
+  for (const [dx, dy, r] of KNUCKLES)
+    for (const a of [-0.6, -0.2, 0.2, 0.6]) {
+      ctx.moveTo(...P(dx * 0.8, dy + 2));
+      ctx.lineTo(...P(dx + Math.sin(a) * r * 1.5, dy - Math.cos(a) * r * 1.3));
+    }
+  ctx.strokeStyle = BARK;
+  ctx.lineWidth = 0.7 * Math.min(lw, 1.4);
+  ctx.stroke();
+}
+
 // Whether the q-th of a row of things stays when only `share` of them are drawn: evenly along the row, from its own phase (0 to 1).
 const kept = (q: number, share: number, phase: number) =>
   Math.floor((q + 1) * share + phase) > Math.floor(q * share + phase);
@@ -674,6 +771,7 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
     else if (it.t === 'boulder') boulder(ctx, it, lw);
     else if (it.t === 'seals') seals(ctx, it, lw, rng(11));
     else if (it.t === 'spring') spring(ctx, it, lw);
+    else if (it.t === 'blooms') blooms(ctx, it, lw, rng(17));
   }
 }
 export { draw, kept };

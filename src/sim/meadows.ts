@@ -4,7 +4,7 @@ import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
 import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
-import { kindAt } from '../world/landmarks.ts';
+import { BONUS, LANDMARK, kindAt } from '../world/landmarks.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS, TRAVEL, HERD, BUILD, WORK, DAY, SPEED, cal } from './rules.ts';
@@ -12,9 +12,9 @@ import { gateSteps } from './entrances.ts';
 import * as Value from './value.ts';
 import * as M_sim_methods from './methods.ts';
 import { wetBank } from './crops.ts';
-import { mow, grassOf, grassCap, setGrass, groundGrass, meadowGround } from './grazing.ts';
+import { HAY_FOOD, mow, grassOf, grassCap, setGrass, groundGrass, meadowGround } from './grazing.ts';
 import type { Sown } from './crops.ts';
-import { emit } from './events.ts';
+import { emit, on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { next as rnd } from './rng.ts';
 import { bfs, hexSteps } from './hex.ts';
@@ -79,6 +79,12 @@ const HAY = HERD.herding.grassFull,
 const siteValue = (w: World, i: number) =>
   (meadowGround(w, i) ? groundGrass(w, i) : 0) * (wetBank(w, i) ? HERD.herding.wet : 1);
 const meadowFert = (w: World, i: number) => siteValue(w, i) * HERD.herding.cleared;
+// The flower meadow on `tile` ploughed up (sim/newground): the farms' meadows it made richer are reckoned again.
+on('flowersLost', 'sim/meadows', (st: State, d) => {
+  for (const f of st.farmsteads)
+    for (const m of f.meadows)
+      if (hexSteps(st.w, m.tile, d.tile) <= BONUS.hayRing) m.inherent = meadowFert(st.w, m.tile);
+});
 // Hay a farm's meadows give in an ordinary year, before the weather.
 const expectedHay = (f: Farmstead) => f.meadows.reduce((s, m) => s + HAY * m.inherent, 0);
 // A hay meadow's ground: open meadow, marsh or heath, not water (sim/land bar asks it first, then the common checks). chooseMeadow's
@@ -97,7 +103,7 @@ Land.use('meadow', {
 // (the kind mow), its making spread over `years` (as a field's SITE.years), and the walk out and back `trips` times a year (the mowing and
 // the hay's loads home); a tile touching the farm's meadows counts `together` times (they are mown as one), one touching its fields
 // `byFields` times (room kept for the field block, VB-109).
-const MEADOW_SITE = { years: 5, trips: 6, food: 0.25, together: 1.25, byFields: 0.8 };
+const MEADOW_SITE = { years: 5, trips: 6, food: HAY_FOOD, together: 1.25, byFields: 0.8 };
 // The hours of making a meadow on tile t: its clearing, its stones down to KEEP_STONES, and the forest's scrub on it (VB-091).
 const makingHours = (st: State, t: number) =>
   CLEAR_HOURS + (STONE_HOURS * Math.max(0, st.w.stones[t] - KEEP_STONES)) / (255 - KEEP_STONES) + scrubHours(st, t);
@@ -269,7 +275,7 @@ function finishMeadow(st: State, f: Farmstead, hh: Household, plan: ProjectPlan)
 // taken, of the nearest live household however far and however many meadows it has.
 function meadowAt(st: State, tile: number, built = builtTiles(st), of = -1, bend = false) {
   const w = st.w;
-  if (kindAt(w, tile)) return false; // a landmark is a thing on its tile
+  if (kindAt(w, tile) && kindAt(w, tile) !== LANDMARK.MEADOW) return false; // a landmark is a thing on its tile
   if (bend && (w.river[tile] || w.water[tile] || st.used.has(tile) || built.has(tile))) return false;
   if (of >= 0) {
     // painted for the farm whose house is `of` (the editor; Kim, 20 Dec 2026: few hard limits): its meadow however far, on meadow

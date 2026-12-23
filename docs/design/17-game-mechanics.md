@@ -28,6 +28,7 @@ Named natural features that give a bonus the player plans around (`docs/future/l
 | Aspect | Design | Status |
 | --- | --- | --- |
 | Few, and from three sources | Only a few landmarks per archipelago; the generator places them, the editor adds and removes them, and some arise in play (an oak spared for generations becomes a giant oak) | Decided, 19 Dec (Kim) |
+| Switched off | The Options screen makes new archipelagos without landmarks; a game under way and a save keep theirs | Decided, 23 Dec (Kim); keeping a game's own Proposed |
 | Removing one | Possible, as basic actions stay available, but only as a large project | Decided, 19 Dec (Kim) |
 | Strength | A bonus on the milder scale that is still worth planning around, always a trade-off (an oak may stand a bit too far from good farmland) | Decided, 19 Dec (Kim) |
 | Giant oak | Within one step a gathering trip brings home 1.5 times as much; talks within two steps tie people 1.5 times as fast; stands only south of the oak line | Decided, 19–20 Dec (Kim); numbers Proposed |
@@ -35,8 +36,9 @@ Named natural features that give a bonus the player plans around (`docs/future/l
 | Seal skerry | Fishing within three steps brings home 1.5 times as much | Decided, 20 Dec (Kim); numbers Proposed |
 | Never-freezing spring | In a deep valley; the ground round it has no snow and a longer growing season, by its warmth | Decided, 19–20 Dec (Kim); numbers Proposed |
 | Salmon rapids | On a river the salmon can climb from the sea, at most one per archipelago; in summer's second week, in the middle of the haymaking, a fishing trip to the river within one step brings home 3 times as much; the calendar shows the week to a farm in reach | The kind and the calendar's row Decided, 22 Dec (Kim); season and numbers Proposed |
+| Flower meadow | An old hay meadow on limestone in farm country, at most one per archipelago; the grass on it and within one step grows 1.3 times as much; it may be mown, and any head may plough it to a field, which destroys it for good; a head's own reckoning sets the hay lost against the grain | The kind Decided, 23 Dec (Kim); numbers Proposed |
 | A skerry within reach | The generator raises one bare islet of two tiles off a coast of farm country, three steps out, as the archipelago's first seal skerry | Decided, 22 Dec (Kim); numbers Proposed |
-| Where they stand | Nothing is built, farmed, mown or settled on a landmark's own tile; the generator draws the boulder, the skerry, the spring and the rapids towards country where farms will lie | Proposed, 21 Dec |
+| Where they stand | Nothing is built, farmed, mown or settled on a landmark's own tile, but a flower meadow is mown and may be ploughed; the generator draws the boulder, the skerry, the spring, the rapids and the flower meadow towards country where farms will lie | Proposed, 21 Dec |
 | Further kinds | Hazel grove and bird cliff recorded; the esker set aside for its look (Kim, 19 Dec) | Proposed, 19 Dec |
 
 ### Proposed (from the research of 27 November 2026)

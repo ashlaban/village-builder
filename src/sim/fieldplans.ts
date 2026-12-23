@@ -19,6 +19,7 @@ import { stake, contest, contestable } from './stakes.ts';
 import { wooded, FELL_HOURS, GRUB_HOURS } from './forest.ts';
 import { scrubHours } from './spread.ts';
 import { team } from './herds.ts';
+import { flowerHay } from './grazing.ts';
 import { trusted } from './yields.ts';
 import * as Stores from './stores.ts';
 import { seedPer } from './hunger.ts';
@@ -187,9 +188,10 @@ function siteTerms() {
   return { grain: c.yield, work, start: mean(SOIL.start), fresh: mean(SOIL.fresh) };
 }
 // A site's score, d walking steps from the house: its grain a year (fertility less its wetness, undrained: VB-721; the soil it would
-// start at) for each hour a year it costs (the crop's work, the making over SITE.years, the walk). The making: a wood's felling and
-// grubbing (woodHours), the clearing with its ground's term (clearHours, groundClear) and the breaking, less the worth of a wood's
-// timber in hours (SITE.wood, VB-1525), at least nothing. Allocates nothing.
+// start at), less the hay lost with a flower meadow ploughed up there (sim/grazing flowerHay), for each hour a year it costs (the crop's
+// work, the making over SITE.years, the walk). The making: a wood's felling and grubbing (woodHours), the clearing with its ground's term
+// (clearHours, groundClear) and the breaking, less the worth of a wood's timber in hours (SITE.wood, VB-1525), at least nothing.
+// Allocates nothing.
 const makingHours = (st: Pick<State, 'w'>, t: number) =>
   Math.max(0, woodHours(st.w, t) + clearHours(st, t) + BREAK_HOURS - SITE.wood * woodOn(st.w, t));
 // `crops`: the sown courses of the farm's rotation, whose answer to the land (sim/crops landFactor, Kim 11 Dec) the head weighs, by their
@@ -202,7 +204,7 @@ function siteScore(st: Pick<State, 'w'>, t: number, d: number, k = siteTerms(), 
   for (const c of crops) land += landFactor(c, fert, loss);
   land *= warmthOf(st.w, t) / crops.length; // and the warmth of its summers (Kim, 19 Dec 2026)
   return (
-    (k.grain * land * (st.w.dev && st.w.dev[t] ? k.start : k.fresh)) /
+    (k.grain * land * (st.w.dev && st.w.dev[t] ? k.start : k.fresh) - flowerHay(st.w, t)) /
     (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED)
   );
 }

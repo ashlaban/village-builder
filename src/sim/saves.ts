@@ -3,7 +3,7 @@ import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { seal } from './registry.ts';
 import * as M_sim_water from './water.ts';
-import { relist, layNormal } from '../world/landmarks.ts';
+import { landmarks, relist, layNormal } from '../world/landmarks.ts';
 import { rebuildLiving } from './records.ts';
 import * as M_sim_climate from './climate.ts';
 
@@ -430,6 +430,7 @@ function save(st: State) {
     lat: w.lat, // VB-807: the climate, which the seed does not make
     cols: w.COLS,
     rows: w.ROWS,
+    landmarks: landmarks(w).length > 0, // false: the world is raised again without them, its land the same (gen/landmarks lay)
     world,
     state: encode(state, new Set([w]), pack),
   };

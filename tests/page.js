@@ -251,24 +251,24 @@ async function main() {
   click($('landOptions'), 'Options');
   if (!shown('optionsScreen')) fail('Options did not open');
   else {
-    const kept = () => {
+    const kept = (key) => {
       try {
-        return win.localStorage.getItem('vb.decor');
+        return win.localStorage.getItem(key);
       } catch (e) {
         return undefined;
       }
     };
-    // the map's decorations: three choices, kept, and back to full
-    for (const k of ['half', 'few', 'full']) {
-      click(q(`[data-decor="${k}"]`), `${k} decorations`);
-      if (
-        qa('#decorList [aria-checked="true"]')
-          .map((b) => b.dataset.decor)
-          .join() !== k
-      )
-        fail(`${k} decorations were not chosen`);
-      if (kept() !== undefined && kept() !== k) fail(`${k} decorations were not kept`);
-    }
+    // the map's decorations and the natural landmarks: each choice taken and kept, and back to the first
+    for (const [list, key, ks] of [
+      ['decorList', 'vb.decor', ['half', 'few', 'full']],
+      ['marksList', 'vb.landmarks', ['off', 'on']],
+    ])
+      for (const k of ks) {
+        click(q(`#${list} [data-choice="${k}"]`), `${k} of ${list}`);
+        const on = qa(`#${list} [aria-checked="true"]`).map((b) => b.dataset.choice);
+        if (on.join() !== k) fail(`${k} of ${list} was not chosen`);
+        if (kept(key) !== undefined && kept(key) !== k) fail(`${k} of ${list} was not kept`);
+      }
     click($('optionsClose'), 'Close');
     if (shown('optionsScreen') || !shown('landing')) fail('Options did not close back to the main menu');
   }

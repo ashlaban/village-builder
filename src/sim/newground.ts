@@ -4,6 +4,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, ECON, TRAVEL } from './rules.ts';
 import { SOIL } from './crops.ts';
 import { emit } from './events.ts';
+import { LANDMARK, kindAt, nameOf, setLandmark } from '../world/landmarks.ts';
 import { newField } from './fieldrec.ts';
 import { log, atFarm } from './records.ts';
 import { woodTaken } from './territory.ts';
@@ -22,6 +23,11 @@ M_sim_eventkinds.eventKinds('sim/newground', {
   field: { group: 'land' },
 });
 
+declare module './events.ts' {
+  interface EventData {
+    flowersLost: { tile: number };
+  }
+}
 const STONES_PER_LOAD = 25;
 // Felling done on a wood broken to a field (VB-1525; Kim, 23 Nov): every tree standing on it is felled (sim/forest's fellAll, as a plot's
 // are) and its wood, ECON.woodPerTrip a tree, lies at the site as timber left lying, the household's (sim/lying, sim/building's
@@ -60,6 +66,15 @@ function clearStones(st: State, tile: number, hh: Household) {
   clearScrub(st, tile); // its scrub too, and it is tended (VB-091)
   st.biomeDirty.add(tile);
 }
+// The plough on `tile` destroys a flower meadow there for good (Kim, 23 Dec 2026), and the hay round it grows as elsewhere (sim/meadows):
+// the meadow's name, '' where none was.
+function ploughUp(st: State, tile: number) {
+  if (kindAt(st.w, tile) !== LANDMARK.MEADOW) return '';
+  const name = nameOf(st.w, tile);
+  setLandmark(st.w, tile, LANDMARK.NONE);
+  emit(st, 'flowersLost', { tile });
+  return name;
+}
 // Breaking done: the stake is the household's own land, a field in stubble; on ground never farmed (w.dev 0) its soil starts fresh
 // (SOIL.fresh, VB-149). The project is finished.
 function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
@@ -67,12 +82,16 @@ function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
   const tile = plan.steps[plan.open].place;
   if (tile === undefined) throw new Error(`plan ${plan.id}'s open step has no place`);
   realiseStake(st, st.households[f.household], tile);
+  const lost = ploughUp(st, tile);
   const fd = broken(st, tile, f.fields.length + (f.left ? f.left.gone : 0), plan.ground); // the fields made so far, those let go among them (VB-768)
   f.fields.push(fd); // lint-allow: owner a new field joins its farm's list where its ground is broken (sim/fields' record)
   placeField(st, f, st.households[f.household], fd);
   st.farmDirty.add(f.id); // its new field is drawn (VB-442)
   emit(st, 'stepDone', { type: 'household', id: f.household, plan }); // the project is finished (sim/plans)
-  log(st, `${f.name} has broken a new field.`, { kind: 'field', ...atFarm(f) });
+  log(st, lost ? `${f.name} has ploughed up the flower meadow ${lost}.` : `${f.name} has broken a new field.`, {
+    kind: 'field',
+    ...atFarm(f),
+  });
 }
 // A new field in stubble on `tile`, its ground broken: farmed land from now. A farm's (finishBreak) or a village's common field (VB-100,
 // sim/commons), whose holder adds it to its list. `ground`: the plan's, the biome the tile had when the project began (a plan from an older
@@ -89,4 +108,4 @@ function broken(st: State, tile: number, id: number, ground: string | undefined)
   st.biomeDirty.add(tile);
   return fd;
 }
-export { finishFell, finishGrub, finishClear, clearStones, finishBreak, broken };
+export { finishFell, finishGrub, finishClear, clearStones, finishBreak, broken, ploughUp };
