@@ -451,10 +451,8 @@ VB.counter(
   'grantLook',
   "Dated grants on a household's plan looked at, for a member's levy in force, the budget or a leave begun (sim/levies, sim/voice; VB-1763)",
 );
-// Each hour of the working day: the leaves whose hour has come begin (the dated grants of each household's plan); after the morning's
-// allotment, the members' own asks.
-function hour(st: State, c: Cal) {
-  if (c.hour === WORK[0] - 1) morning(st);
+// Each hour of the working day: the leaves whose hour has come begin (the dated grants of each household's plan).
+function hour(st: State) {
   const d = today(st),
     live = st.liveHouseholds;
   if (!live) throw new Error('hour: st.liveHouseholds is not set (sim/records)');
@@ -607,6 +605,7 @@ export {
   X_leaveOf as leaveOf,
   likely,
   hour,
+  morning,
   ask,
   askLighter,
   askDuty,

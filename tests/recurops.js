@@ -40,15 +40,15 @@ assert.ok(!recurs().includes('water'));
 assert.match(String(Sim.plan(st, head, 'unrecur', { kind: 'water' })), /holds no recurring water/);
 const waterJobs = () => [...(st.jobsBy.get(`household:${hid}`) || [])].filter((j) => j.kind === 'water').length;
 let none = 0;
-for (let h = 0; h < 48; h++) {
-  Sim.advance(st, 1);
+for (let n = 0; n < 480; n++) {
+  Sim.advance(st, 0.1);
   none += waterJobs();
 }
 assert.strictEqual(none, 0, 'no water fetched while the plan holds none');
 assert.strictEqual(Sim.plan(st, head, 'recur', { kind: 'water' }), true);
 let seen = 0;
-for (let h = 0; h < 48; h++) {
-  Sim.advance(st, 1);
+for (let n = 0; n < 480; n++) {
+  Sim.advance(st, 0.1);
   seen += waterJobs();
 }
 assert.ok(seen > 0, 'set again, the water is fetched');
