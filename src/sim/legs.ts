@@ -9,7 +9,7 @@ import { cliffSide } from '../world/cliffs.ts';
 import { route } from './routes.ts';
 import { tread } from './paths.ts';
 import { gatePoint } from './entrances.ts';
-import { smallWalk, treadCell } from './smallhex.ts';
+import { smallWay, treadCell } from './smallhex.ts';
 import { driven, droveRoute } from './grazing.ts';
 import { workTick } from './progress.ts';
 import * as Carts from './carts.ts';
@@ -68,8 +68,9 @@ export type Walk = {
 type Work = { kind: 'work'; t: number; x: number; y: number; seg: number; by?: Who };
 type Wait = { kind: 'wait'; t: number; due: number; by?: Who };
 type Leg = Walk | Work | Wait;
-// A point of a walk's path: [x, y, the cost of the step that ends there, the tile it enters or -1] (setOut).
-type PathPoint = [number, number, number, number, number?];
+// A point of a walk's path: [x, y, the cost of the step that ends there, the tile it enters or -1, the small hex it lies in or -1; none
+// where the walk goes from tile to tile] (setOut).
+type PathPoint = [number, number, number?, number?, number?];
 type WalkListener = (path: PathPoint[]) => void;
 // The callback dueLegs gives each due leg to (sim/agents stepAgents).
 type LegFn = (st: State, a: Agent, l: Leg) => void;
@@ -282,6 +283,29 @@ function nextLeg(t: number) {
   const day = Math.floor(t / DAY);
   return day * DAY + WORK[0] + (t - day * DAY < WORK[0] ? 0 : DAY);
 }
+// The way to (x, y) in `tile` from tile to tile along route p (null: straight there): from middle to middle, through the gates.
+function tileWay(st: State, a: Agent, p: number[] | null, tile: number, x: number, y: number): PathPoint[] {
+  const w = st.w,
+    way: PathPoint[] = [[a.x, a.y]];
+  if (!p || p.length < 2) {
+    way.push([x, y, tile >= 0 && tileCost(w, tile) < Infinity ? tileCost(w, tile) : 1, p ? tile : -1]);
+    return way;
+  }
+  const from = p[0],
+    n = p.length - 1,
+    last = stepCost(w, p[n - 1], tile),
+    // a house is left and entered through its gate (VB-1951; sim/entrances): the walk passes the gate's point
+    out = w.gate && w.nb[from * 6 + w.gate[from]] === p[1] ? gatePoint(w, from) : null,
+    into = w.gate && w.nb[tile * 6 + w.gate[tile]] === p[n - 1] ? gatePoint(w, tile) : null;
+  if (out) way.push([out[0], out[1], stepCost(w, from, p[1]), -1]);
+  for (let s = 1; s < n; s++) {
+    const t = p[s];
+    way.push([w.hx[t] + a.ox * 0.4, w.hy[t] + a.oy * 0.4, stepCost(w, p[s - 1], t), t]);
+  }
+  if (into) way.push([into[0], into[1], last, -1]); // the gate's point; the house is entered at the walk's end, as without one
+  way.push([x, y, last, tile]);
+  return way;
+}
 // The way to (x, y) in `tile`: each point [x, y, cost, tile] carries the cost of the step that ends there, so a pawn walks slower over
 // rough ground, and the tile it enters there (-1 when it stays in the tile), whose wear the step adds to (sim/paths).
 // `near` (an idle stroll, VB-468): to a neighbouring tile it walks straight over, with no route search.
@@ -300,28 +324,11 @@ function setOut(st: State, a: Agent, tile: number, x: number, y: number, near?: 
       : from >= 0 && from !== tile
         ? droveRoute(st, a, from, tile, cls) || route(st, from, tile, cls)
         : null;
-  const ok = p && p[0] === from,
-    tiles = ok ? p.slice(1, -1) : [],
-    cost = (i: number) => (i >= 0 && tileCost(w, i) < Infinity ? tileCost(w, i) : 1);
-  a.path = [[a.x, a.y]];
-  // over the small hexes of the tiles the route takes (sim/smallhex)
-  const small = ok && p.length > 1 ? smallWalk(w, p, [a.x, a.y], [x, y], (k) => stepCost(w, p[k - 1], p[k])) : null;
-  // a house is left and entered through its gate (VB-1951; sim/entrances): the walk passes the gate's point
-  const out = ok && p.length > 1 && w.gate && w.nb[from * 6 + w.gate[from]] === p[1] ? gatePoint(w, from) : null,
-    into =
-      ok && p.length > 1 && w.gate && w.nb[tile * 6 + w.gate[tile]] === p[p.length - 2] ? gatePoint(w, tile) : null;
-  if (small) a.path.push(...small);
-  else {
-    if (out) a.path.push([out[0], out[1], stepCost(w, from, p[1]), -1]);
-    for (let s = 0; s < tiles.length; s++) {
-      const t = tiles[s];
-      a.path.push([w.hx[t] + a.ox * 0.4, w.hy[t] + a.oy * 0.4, stepCost(w, p[s], t), t]);
-    }
-    const last = ok ? stepCost(w, p[p.length - 2], tile) : cost(tile);
-    if (into) a.path.push([into[0], into[1], last, -1]); // the gate's point; the house is entered at the walk's end, as without one
-    a.path.push([x, y, last, ok ? tile : -1]);
-  }
-  if (walkListener !== null) walkListener(a.path);
+  const ok = !!p && p[0] === from,
+    tiles = tileWay(st, a, ok ? p : null, tile, x, y),
+    way = (ok && p.length > 1 ? smallWay(w, p, tiles) : null) || tiles;
+  a.path = way;
+  if (walkListener !== null) walkListener(way);
   a.seg = 0;
   begin(st, a);
 }

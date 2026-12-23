@@ -4,8 +4,8 @@ import * as VB from '../vb.ts';
 import { NX, NY } from '../world/grid.ts';
 import { B } from '../world/biomes.ts';
 import { cliffSide } from '../world/cliffs.ts';
-import { lines as riverLines } from '../draw/rivers.ts';
-import { through, terrainCost, iced } from './walking.ts';
+import { lines as riverLines } from '../world/courses.ts';
+import { through, terrainCost, iced, stepCost } from './walking.ts';
 import { gatePoint } from './entrances.ts';
 import { Heap } from './routes.ts';
 // ===== TRIAL (Kim, 23 Dec 2026). A tile is seven hexes, a middle one and the six round it, and each of those is seven again: every small
@@ -243,7 +243,7 @@ function price(w: World, c: Costs, t: number) {
           dy = l[q][1] - ay,
           p = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
         if (Math.hypot(x - ax - p * dx, y - ay - p * dy) >= wide / 2 + 3.5) continue;
-        const mid = l[l.length >> 1]; // a river's one ford is at the middle of its tile (draw/rivers)
+        const mid = l[l.length >> 1]; // a river's one ford is at the middle of its tile (draw/roads)
         v = Math.max(v, w.crossing[t] && Math.hypot(x - mid[0], y - mid[1]) < wide / 2 + 6 ? SMALL.ford : SMALL.water);
       }
     }
@@ -469,17 +469,15 @@ function smallRoute(w: World, p: number[], ax: number, ay: number, bx: number, b
   }
   return cells;
 }
-// The points of a walk along route p (sim/legs setOut), from the pawn's place to (bx, by): [x, y, cost, tile or -1, small hex or -1]. The pace
-// is the tiles' (cost(k): of the step into p[k]); each tile between is entered, as sim/paths counts it, where the way comes nearest its middle.
-type Step = [number, number, number, number, number];
-function smallWalk(
-  w: World,
-  p: number[],
-  from: [number, number],
-  to: [number, number],
-  cost: (k: number) => number,
-): Step[] | null {
-  const cells = smallRoute(w, p, from[0], from[1], to[0], to[1]);
+// A walk along route p over the small hexes, for the same walk from tile to tile (`way`, sim/legs tileWay): its points, [x, y, cost, tile or
+// -1, small hex or -1], or null where there is no such way. The tiles decide how long a walk takes, the small hexes only where it goes:
+// each step's cost is its tiles', all scaled alike so that the whole takes the hours of `way`, which the plans reckon with. Each tile
+// between is entered, as sim/paths counts it, where the way comes nearest its middle.
+type TilePoint = [number, number, number?, number?, number?];
+function smallWay(w: World, p: number[], way: TilePoint[]): TilePoint[] | null {
+  const from = way[0],
+    to = way[way.length - 1],
+    cells = smallRoute(w, p, from[0], from[1], to[0], to[1]);
   if (!cells || cells.length < p.length + 1) return null;
   const X = [from[0]],
     Y = [from[1]],
@@ -518,7 +516,7 @@ function smallWalk(
     }
   }
   C[end] = cells[cells.length - 1];
-  const out: Step[] = [],
+  const out: TilePoint[] = [from],
     n = p.length - 1;
   let k = 1;
   for (let s = 1; s <= n; s++) {
@@ -536,10 +534,19 @@ function smallWalk(
         }
       }
     }
-    const c = cost(s);
+    const c = stepCost(w, p[s - 1], p[s]);
     for (; k <= stop; k++) out.push([X[k], Y[k], c, k === stop ? p[s] : -1, C[k]]);
   }
+  const scale = effort(way) / (effort(out) || 1);
+  for (let q = 1; q < out.length; q++) out[q][2] = (out[q][2] ?? 1) * scale;
   return out;
+}
+// What a walk along these points takes, in map units of meadow.
+function effort(way: TilePoint[]) {
+  let sum = 0;
+  for (let k = 1; k < way.length; k++)
+    sum += Math.hypot(way[k][0] - way[k - 1][0], way[k][1] - way[k - 1][1]) * (way[k][2] ?? 1);
+  return sum;
 }
 // The wear a new village starts with, over the small hexes: its trips (a route's tiles and its crossings a day, sim/paths wearIn) in a
 // few rounds, so that the later follow the earlier; `days`: how many days' crossings are left of it.
@@ -554,4 +561,4 @@ function wearInSmall(w: World, trips: { p: number[]; n: number }[], days: number
     fadeFoot(w, 1);
   }
 }
-export { SMALL, treadCell, fadeFoot, smallRoute, smallWalk, wearInSmall, placeOf, beside, cellAt, costsOf };
+export { SMALL, treadCell, fadeFoot, smallRoute, smallWay, wearInSmall, placeOf, beside, cellAt, costsOf };
