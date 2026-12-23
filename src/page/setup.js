@@ -120,6 +120,7 @@ for (const k of [
   'hover',
   'shadows',
   'clouds',
+  'isles', // over the clouds: a map of its own (page/ui2isles)
 ]) {
   L[k] = new PIXI.Container();
   world.addChild(L[k]);
@@ -149,6 +150,7 @@ L.grazing.visible = L.yields.visible = L.sitescore.visible = false;
 L.wear.visible = false;
 L.walks.visible = false;
 L.wanted.visible = false;
+L.isles.visible = false;
 
 // ---- static textures ----
 let SPR = null; // the trees and shrubs the chunks are decorated with: landSprites (page/farmart), made at the first chunk

@@ -63,7 +63,7 @@ assert(html.includes('window.__want'), 'page hook exists');
       })()`),
     );
     await dismissLife(page);
-    assert(await page.locator('.u2-wantgoods').isHidden(), 'no row of goods with the lens off');
+    assert(await page.locator('#u2Wantgoods').isHidden(), 'no row of goods with the lens off');
     await page.locator('#u2LensBtn').tap();
     await page.locator('[data-u2grp="trade"]').tap();
     await page.locator('#u2LensBtn').tap(); // the list stays open: folded, it leaves the map free
@@ -76,7 +76,7 @@ assert(html.includes('window.__want'), 'page hook exists');
     assert.strictEqual(await sees('.maker'), '2', 'the pots ordered of the maker of the village');
     assert(await sees('.k0'), 'the village in the colour of its worst level: two go without');
     await shot('village');
-    const row = await page.locator('.u2-wantgoods').boundingBox(),
+    const row = await page.locator('#u2Wantgoods').boundingBox(),
       strip = await page.locator('#u2KeyBtn').boundingBox();
     assert(row.x >= 0 && row.x + row.width <= strip.x, `the row clear of the key: ${JSON.stringify([row, strip])}`);
     const tapMark = async (id) => {
@@ -118,7 +118,7 @@ assert(html.includes('window.__want'), 'page hook exists');
     await page.locator('#u2LensBtn').tap();
     await page.locator('[data-u2grp="trade"]').tap();
     await page.waitForFunction(() => window.__want(`![...u2Anchor.keys()].some((k) => k.startsWith('want'))`));
-    assert(await page.locator('.u2-wantgoods').isHidden(), 'a second tap puts the lens away');
+    assert(await page.locator('#u2Wantgoods').isHidden(), 'a second tap puts the lens away');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-want ok: villages and houses, the goods, who makes it, and where no maker has room');
   } finally {

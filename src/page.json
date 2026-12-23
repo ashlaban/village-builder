@@ -86,6 +86,7 @@
   "page/ui2notes.js",
   "page/ui2market.js",
   "page/ui2want.js",
+  "page/ui2isles.js",
   "page/ui2cal.js",
   "page/ui2modes.js",
   "page/ui2key.js",
