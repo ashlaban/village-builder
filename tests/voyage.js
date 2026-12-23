@@ -57,6 +57,8 @@ joiners[2].tools = joiners[3].tools = third;
 // called: the heads not played join at once, by their own reckoning
 const choose = (actor, key, args) =>
   VB['sim/commands'].issue(st, { actor, verb: 'choose', args: { key, args }, source: 'player' });
+const spareOf = () => VB['sim/woodsale'].spare(st, B, 'metal/iron'),
+  spare0 = spareOf();
 assert.strictEqual(choose(alder, 'callvoyage', call.args), true);
 const x = st.voyages && st.voyages[0];
 assert(x && x.seller === B.id && x.village === v, 'the voyage is called');
@@ -68,6 +70,12 @@ assert.deepStrictEqual(
 assert(
   x.joined.every((j) => j.n >= 1),
   `each staked for whole blooms: ${JSON.stringify(x.joined)}`,
+);
+// from the call the blooms are held for the voyage: what the seller spares to anyone else falls by them (Kim, 23 Dec 2026)
+const held = x.joined.reduce((k, j) => k + j.n, 0);
+assert(
+  Math.abs(spareOf() - (spare0 - held)) < 1e-9,
+  `the seller holds ${held} blooms for the voyage: ${spare0} -> ${spareOf()}`,
 );
 // Q6: no household of the village sends its own party for iron meanwhile
 for (const h of joiners) assert.strictEqual(P.sellers(st, h).length, 0, 'no own party while the voyage is called');

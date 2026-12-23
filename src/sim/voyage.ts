@@ -21,7 +21,7 @@ import { PARTY, sellers, reckon, holdParty } from './tradeparty.ts';
 
 // The good a voyage goes for: iron (copper, which trading parties fetch too since VB-739, comes to voyages next)
 const GOOD = 'metal/iron';
-import { bloomWorth } from './ironwork.ts';
+import { bloomWorth, alsoTakes } from './ironwork.ts';
 import { landRate } from './crops.ts';
 import { rationOf } from './ages.ts';
 import * as Road from './roadpots.ts';
@@ -80,6 +80,15 @@ holdParty((st, hh, good) => {
   const v = hh.farmstead === null ? null : villageOf(st, hh);
   return v !== null && voyageOf(st, v)?.good === good;
 });
+// The blooms household o has promised to the voyages called to it and not yet set out: from the call they are held for the households
+// that joined, so no door, party, gathering or other voyage buys them meanwhile (Kim, 23 Dec 2026); a promise is no lack of its own
+// (worth 0 by need), but the seller smelts again past it for its reserve
+const promised = (st: State, o: Household, but?: Voyage) =>
+  (st.voyages ?? []).reduce(
+    (n, x) => (x.seller === o.id && x.due === undefined && x !== but ? n + x.joined.reduce((k, j) => k + j.n, 0) : n),
+    0,
+  );
+alsoTakes({ blooms: (st, hh) => promised(st, hh), worth: () => 0 });
 // Whether household hh wants the good from seller o: it lacks some and o spares a unit for it (the party's reckoning, sim/tradeparty)
 const wants = (st: State, hh: Household, o: Household) => reckon(st, hh, o).n >= 1;
 // The far sellers village v's households want the good from, each with the households that want it, most wanted first
@@ -258,7 +267,8 @@ function setOut(st: State, x: Voyage) {
       .map((j) => ({ hh: st.households[j.hh], n: j.n }))
       .filter((j) => live(j.hh) && villageOf(st, j.hh) === x.village)
       .sort((a, b) => b.n - a.n || a.hh.id - b.hh.id);
-  let left = live(o) ? Math.floor(spare(st, o, GOOD) + 1e-9) : 0;
+  // what the seller spares besides its promises to other voyages: this voyage's own promise is its to take
+  let left = live(o) ? Math.floor(spare(st, o, GOOD) + promised(st, o) - promised(st, o, x) + 1e-9) : 0;
   const share = joined
     .map((j) => {
       const n = Math.min(j.n, left);
