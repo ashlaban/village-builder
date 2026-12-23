@@ -366,7 +366,8 @@ let made;
   assert.strictEqual(cowWanted(st, hh), false, 'no cow wanted');
   for (const store of ['hay', 'wood', 'fields', 'cow'])
     assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store, n: null }), true, `${store} cleared`);
-  for (let d = 0; d < 6; d++) Sim.advance(st, DAY); // a review within its planning days
+  // the next review, within its planning days; compared on its own day, as the household's need moves on with its people and its debts
+  for (let d = 0; T.fields === 0 && d < 6; d++) Sim.advance(st, DAY);
   assert.strictEqual(
     T.fields,
     F.fieldsWanted(st, hh, T.workable),

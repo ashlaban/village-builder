@@ -3,14 +3,16 @@ import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 import { SEA, LAKE } from './pigments.ts';
 import { KIND, whiteOf } from '../world/rivers.ts';
-import { width, bend, noise, inflows, mainInflow, joint, lines } from '../world/courses.ts';
-import type { Point, Vec2, Line } from '../world/courses.ts';
+import { width, noise, lines, heads, downstream } from '../world/courses.ts';
+import type { Point, Line } from '../world/courses.ts';
 import { LANDMARK, kindAt } from '../world/landmarks.ts';
 import type { hexLocator } from '../world/grid.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
 // drawChunk (VB-1502, from gen/rivers).
 
+// A map position: [x, y].
+type Vec2 = [number, number];
 // A chunk's draw level (draw/bake LV).
 type Level = { size: number; scale: number };
 type Ctx = CanvasRenderingContext2D;
@@ -437,39 +439,16 @@ const toSea = (w: World, i: number) => !!w.water[w.riverTo[i]] && !!w.ocean[w.ri
 // The overview's courses: each stream and river whole, from its head to the water or to the course it joins, the longest first, smoothed
 // over its tiles' turns, and cut where its ice changes.
 function coursesFar(w: World, look: TileLooks): Course[] {
-  const drawn = (i: number) => w.river[i] >= KIND.brook && !w.water[i],
-    seen = new Uint8Array(w.N),
-    heads: Vec2[] = []; // [tile, tiles to the water]
-  for (let i = 0; i < w.N; i++) {
-    if (!drawn(i) || inflows(w, i).some(drawn)) continue;
-    let n = 0;
-    for (let j = i; !w.water[j]; j = w.riverTo[j]) n++;
-    heads.push([i, n]);
-  }
-  heads.sort((a, b) => b[1] - a[1]);
-  return heads.flatMap(([head]) => course(w, head, seen, look));
+  const seen = new Uint8Array(w.N);
+  return heads(w, KIND.brook).flatMap((head) => course(w, head, seen, look));
 }
 function course(w: World, head: number, seen: Uint8Array, look: TileLooks): Course[] {
-  const up = mainInflow(w, head);
-  let pts: Point[] = up >= 0 && w.water[up] ? [[...joint(w, up, head), width(w, head), 1, 0]] : [],
-    i = head,
-    last = head; // the course's last tile on land
-  const ices = pts.map(() => iceOf(look, head));
-  for (; !w.water[i]; i = w.riverTo[i]) {
-    pts.push([...bend(w, i), seen[i] ? pts[pts.length - 1][2] : width(w, i), 1, 1]);
-    ices.push(iceOf(look, i));
-    last = i;
-    if (seen[i]) break; // it joins a longer course here
-    seen[i] = 1;
-  }
-  if (w.water[i]) {
-    const [x, y] = joint(w, last, i),
-      wd = pts[pts.length - 1][2];
-    pts.push([x, y, wd, 1, 0], [(x + w.hx[i]) / 2, (y + w.hy[i]) / 2, wd, 0, 0]);
-    ices.push(iceOf(look, last), iceOf(look, last));
-  }
+  const { pts: raw, tiles, ends: wet } = downstream(w, head, seen),
+    ices = tiles.map((t) => iceOf(look, t)),
+    last = tiles[tiles.length - 1];
+  let pts = raw;
   const mix = (a: Point, b: Point, t: number) => a.map((v, m) => v + (b[m] - v) * t) as Point,
-    ends = (k: number) => k === 0 || k >= pts.length - (w.water[i] ? 2 : 1); // these stay: the mouth lies in its hex side
+    ends = (k: number) => k === 0 || k >= pts.length - (wet ? 2 : 1); // these stay: the mouth lies in its hex side
   for (let r = 0; r < 2; r++) pts = pts.map((p, k) => (ends(k) ? p : mix(p, mix(pts[k - 1], pts[k + 1], 0.5), 0.5)));
   const res: Course[] = [];
   for (let a = 0; a < pts.length - 1;) {

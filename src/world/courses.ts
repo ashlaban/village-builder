@@ -126,5 +126,40 @@ function lines(w: World, i: number): Line[] {
   }
   return res;
 }
-export type { Point, Vec2, Line };
-export { width, bend, noise, inflows, mainInflow, joint, lines };
+// The tiles where a stream or river of `least` tiles of catchment begins, those furthest from the water first.
+function heads(w: World, least: number): number[] {
+  const has = (i: number) => w.river[i] >= least && !w.water[i],
+    found: Vec2[] = []; // [tile, tiles to the water]
+  for (let i = 0; i < w.N; i++) {
+    if (!has(i) || inflows(w, i).some(has)) continue;
+    let n = 0;
+    for (let j = i; !w.water[j]; j = w.riverTo[j]) n++;
+    found.push([i, n]);
+  }
+  return found.sort((a, b) => b[1] - a[1]).map(([i]) => i);
+}
+// A course whole, a point a tile, from `head` to the water or to a tile in `seen` (a longer course it joins), marking its tiles there: its
+// points, the tile of each on land, and whether it ends in the water.
+function downstream(w: World, head: number, seen: Uint8Array): { pts: Point[]; tiles: number[]; ends: boolean } {
+  const up = mainInflow(w, head),
+    pts: Point[] = up >= 0 && w.water[up] ? [[...joint(w, up, head), width(w, head), 1, 0]] : [],
+    tiles = pts.map(() => head);
+  let i = head,
+    last = head;
+  for (; !w.water[i]; i = w.riverTo[i]) {
+    pts.push([...bend(w, i), seen[i] ? pts[pts.length - 1][2] : width(w, i), 1, 1]);
+    tiles.push(i);
+    last = i;
+    if (seen[i]) break; // it joins a longer course here
+    seen[i] = 1;
+  }
+  if (w.water[i]) {
+    const [x, y] = joint(w, last, i),
+      wd = pts[pts.length - 1][2];
+    pts.push([x, y, wd, 1, 0], [(x + w.hx[i]) / 2, (y + w.hy[i]) / 2, wd, 0, 0]);
+    tiles.push(last, last);
+  }
+  return { pts, tiles, ends: !!w.water[i] };
+}
+export type { Point, Line };
+export { width, noise, lines, heads, downstream };
