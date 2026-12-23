@@ -79,12 +79,15 @@ const ordered = (st: State, hh: Household) =>
     if (a.household !== hh.id || a.maker === null || !live(st, a.maker)) return false;
     return placedOf(st.plans.households.get(a.maker) as HouseholdPlan, GOOD) > 0;
   });
+// What holds a household's own party back, registered at load (sim/voyage: its village's voyage for the good, Kim, 23 Dec 2026 Q6)
+const HOLD: ((st: State, hh: Household) => boolean)[] = [];
+const holdParty = (fn: (st: State, hh: Household) => boolean) => HOLD.push(fn);
 // The sellers a party of household hh may go to: households beyond a day's walk and within PARTY.hours over land that spare a bloom,
 // nearest first; none while it has iron ordered at the gathering (a playtest of 21 Dec 2026: parties sent across water by the crow's
 // steps walked for weeks and starved on the road),
 // PARTY.choices of them; none while one within a day's walk spares some (the door is nearer: sim/woodsale) or it lacks no iron.
 function sellers(st: State, hh: Household): Household[] {
-  if (!(lack(st, hh) > 1e-9) || ordered(st, hh)) return [];
+  if (!(lack(st, hh) > 1e-9) || ordered(st, hh) || HOLD.some((held) => held(st, hh))) return [];
   const f = st.farmsteads[hh.farmstead as number];
   const near: [number, Household][] = [];
   for (const id of st.liveHouseholds ?? []) {
@@ -99,6 +102,12 @@ function sellers(st: State, hh: Household): Household[] {
   near.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
   return near.slice(0, PARTY.choices).map((x) => x[1]);
 }
+// What a purchase from household o is to household hh: the blooms it would buy (none while it lacks no iron) and the hours of the walk
+// there and back (sim/voyage weighs a village voyage by them)
+const reckon = (st: State, hh: Household, o: Household) => ({
+  n: lack(st, hh) > 1e-9 ? blooms(st, hh, o) : 0,
+  walk: walk(st, hh, o),
+});
 // What a party to household o brings household hh, by its head's reckoning (step 3: what a bloom saves its tools, sim/ironwork
 // bloomWorth), less the price (custom's worth, as at a door) and the hours of the member's walk at the food an hour of land work brings.
 function profit(st: State, hh: Household, o: Household) {
@@ -191,4 +200,4 @@ function carryPrice(st: State, o: Household, hh: Household, n: number) {
   return r;
 }
 
-export { PARTY, sellers, profit, blooms, carryPrice };
+export { PARTY, GOOD, sellers, profit, blooms, reckon, carryPrice, holdParty };
