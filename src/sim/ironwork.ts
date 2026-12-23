@@ -246,9 +246,8 @@ function forgeOf(st: State, hh: Household): Farmstead | null {
   let best: Farmstead | null = null,
     bestC = Infinity,
     bestW = Infinity;
-  // @reads st.facilities: the island's few facilities, walked for the smithies (sim/facilityrecords keeps no index by kind)
-  for (const fac of st.facilities || []) {
-    if (!fac || fac.kind !== 'smithy' || fac.built === null || fac.farm === undefined) continue;
+  for (const fac of Records.ofKind(st, 'smithy')) {
+    if (fac.built === null || fac.farm === undefined) continue;
     const g = st.farmsteads[fac.farm],
       w = walkHours(st, f, g);
     if (w > SMITHY.reach / SPEED + 1e-9) continue;
