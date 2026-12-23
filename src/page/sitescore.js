@@ -138,17 +138,24 @@ function hsSetSites(on) {
 function hsRefreshSites() {
   if (!hsSiteOn) return;
   if (time - hsSiteAt >= HSSITE_EVERY || (u2Editing && hsRunNow() !== hsSiteRun)) hsDrawSites();
-  // the editor has no played farm to label round: every tile in view is labelled when zoomed in, as the terrain overlays are
-  if (u2Editing && hsSiteWorths) {
+  // the editor has no played farm to label round: every tile in view is labelled when zoomed in, as the terrain overlays are; zoomed
+  // out, there as in the game, each group of tiles by the best site in it
+  if (hsSiteWorths && !u2Editing && !groupLevel()) {
+    if (hsSiteLabels) hsSiteLabels.clear();
+  } else if (hsSiteWorths) {
     if (!hsSiteLabels) hsSiteLabels = tileLabels(L.sitescore);
-    hsSiteLabels.lay((i) => {
-      const s = hsSiteWorths.get(i);
-      return !s
-        ? ''
-        : s.perPerson === null
-          ? HSSITE_SHORT[s.short] || s.short
-          : `${Math.round(s.perPerson)}h\n+${Math.round(s.startup)}h`;
-    }, `${hsSiteUsed}|${hsSiteRange}`);
+    hsSiteLabels.lay(
+      {
+        value: (i) => hsSiteWorths.get(i) || null,
+        label: (s) =>
+          s.perPerson === null
+            ? HSSITE_SHORT[s.short] || s.short
+            : [`${Math.round(s.perPerson)}h`, '\n', `+${Math.round(s.startup)}h`],
+        join: (vs) => vs.reduce((a, b) => ((b.cost ?? Infinity) < (a.cost ?? Infinity) ? b : a)),
+        least: 0,
+      },
+      `${hsSiteUsed}|${hsSiteRange}`,
+    );
   }
 }
 function hsResetSites() {
@@ -191,7 +198,7 @@ function hsSiteMarks(f) {
 registerOverlay({
   id: 'sitescore',
   name: 'House sites',
-  icon: 'land',
+  icon: 'plots',
   group: 'people',
   set: hsSetSites,
   refresh: hsRefreshSites,

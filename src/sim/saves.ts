@@ -288,6 +288,7 @@ const WORLD: (keyof World)[] = [
   'dev',
   'wear',
   'worn',
+  'foot',
   'fish',
   'fishDay',
   'forage',

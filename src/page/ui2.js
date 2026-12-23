@@ -61,12 +61,11 @@ const U2_PLACE_FINE = 0.85, // a tile's panel's size where a mouse points, of it
 const U2_RING = 1.5;
 const U2_PANEL_Z = 1; // the zoom at which an anchored panel shows at its own size (page/ui2anchor); it scales with the map, uncapped
 // a field's pin (a round mark, page/ui2kit roundIcon) has a set size on the landscape too (Kim): its own size at this zoom, where a
-// hex is about 36 px across its corner, as the game opens on a phone; zoomed out until a hex is under U2_PIN_HEX px it is not drawn
+// hex is about 36 px across its corner, as the game opens on a phone; zoomed out until a hex is under TILE_PX (page/edmaps) px it is not drawn
 const U2_PIN_Z = 1.3,
-  U2_PIN_HEX = 24,
   U2_MARKET_MIN = 0.85; // the least scale of a gathering's mark and market
 // the panels, and the gathering's mark, that keep that least scale
-const u2Steady = (el) => el.classList.contains('market') || el.classList.contains('want');
+const u2Steady = (el) => ['market', 'want', 'note'].some((c) => el.classList.contains(c));
 function u2Marks(list) {
   const seen = new Set();
   for (const m of list) {
@@ -96,6 +95,7 @@ function u2Marks(list) {
       a.el.remove();
       u2Anchor.delete(id);
     }
+  noteLines(list); // the outlines of the groups whose pins these are (page/ui2notes)
 }
 function u2Place() {
   if (!u2Anchor.size || !w) return;
@@ -103,7 +103,7 @@ function u2Place() {
     key = `${cam.x.toFixed(1)},${cam.y.toFixed(1)},${cam.z.toFixed(4)},${r.width},${r.height}`;
   if (!needsDraw('place', key)) return;
   const hex = w.R * cam.z; // a tile's radius on the screen
-  u2.pins.classList.toggle('far', hex < U2_PIN_HEX); // too small to read: the pins go (ui2.css)
+  u2.pins.classList.toggle('far', hex < TILE_PX); // too small to read: the pins go (ui2.css)
   const pin = ` scale(${(cam.z / U2_PIN_Z).toFixed(3)})`,
     // a gathering's mark and its market stay readable with the map far out, where its whole catchment shows (page/ui2market)
     far = ` scale(${Math.max(U2_MARKET_MIN, cam.z / U2_PIN_Z).toFixed(3)})`;

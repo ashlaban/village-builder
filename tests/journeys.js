@@ -90,8 +90,7 @@ assert.ok(
   st.pawns[bride].events.some((k) => st.record[k].kind === 'setOut'),
   'setOut in her record',
 );
-const route = new Set(a.path.map((p) => p[3]).filter((t) => t >= 0));
-route.add(tileAt(st, a.path[0][0], a.path[0][1]));
+const route = new Set(a.path.map((p) => tileAt(st, p[0], p[1]))); // where in the tiles, and those beside them, her way goes (sim/smallhex)
 let stops = 0;
 const save = { at: null };
 for (let d = 0; d <= days + 1 && st.away.length; d++) {

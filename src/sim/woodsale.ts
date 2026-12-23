@@ -25,6 +25,8 @@ import * as Stores from './stores.ts';
 import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
 import { targetOf, byHead } from './steps.ts';
+import { sellEwes, leadable } from './droving.ts';
+import { stalled } from './herds.ts';
 import { settle } from './credit.ts';
 import { timberOf, timberFree, timberSpare, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
@@ -65,11 +67,12 @@ const BUY = Object.freeze({
   orders: 24,
   most: 12,
   lapse: 12 * 24,
-  goods: Object.freeze(['tar', 'metal/iron', 'salt', 'wool', 'kettle', 'cookpot/iron']),
-  quanta: Object.freeze({ wool: 4 }) as Readonly<Record<string, number>>,
+  goods: Object.freeze(['tar', 'metal/iron', 'salt', 'wool', 'kettle', 'cookpot/iron', 'sheep']),
+  quanta: Object.freeze({ wool: 4, sheep: 4 }) as Readonly<Record<string, number>>,
   goodsLapse: YEAR,
 });
 const isGood = (good: string) => good !== 'wood' && good !== 'timber';
+const onFoot = (good: string) => good === 'sheep'; // led home, not carried
 const TOLERANCE = 1e-9;
 const load = (st: State) => st.ECON.woodPerTrip; // a back load of timber or firewood, a tree's
 const price = (good: string) => Norms.norm('worth', good); // a quantum is a back load
@@ -154,6 +157,7 @@ function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
     if (!g) continue;
     const d = hexSteps(st.w, f.house, g.house);
     if (d > BUY.reach || d >= bestD || !takes(st, o, good)) continue;
+    if (onFoot(good) && !leadable(st, hh, g.house)) continue; // no way home by land in a day
     best = o;
     bestD = d;
   }
@@ -344,8 +348,12 @@ function boughtHome(st: State, j: Job, hh: Household) {
   const from = st.households[b.from];
   const n = Math.min(b.n, tripOf(st, b.good));
   if (from.dissolved || spare(st, from, b.good) + TOLERANCE < n) return; // not ready: fetched again once it is
-  const got = Stores.take(st, from, b.good, n, { kind: 'sale', to: st.farmsteads[hh.farmstead].name });
-  Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
+  let got: number;
+  if (onFoot(b.good)) got = sellEwes(st, from, hh, n);
+  else {
+    got = Stores.take(st, from, b.good, n, { kind: 'sale', to: st.farmsteads[hh.farmstead].name });
+    Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
+  }
   const owed = unitPrice(st, b.good) * got;
   // paid at the fetching (sim/credit settle): the grain set down at the buyer's house as the seller's, brought home by the seller's
   // household as any grain of its own left lying (the job leftGrain) when its head plans it; the rest on credit, else goodwill
@@ -388,6 +396,7 @@ const KIND = {
       spare(st, from, b.good) + TOLERANCE < Math.min(b.n, tripOf(st, b.good))
     )
       return; // once ready
+    if (onFoot(b.good) && stalled(c)) return; // no sheep is led through the winter
     post(`buy:h${hh.id}:${b.from}`, st.farmsteads[from.farmstead].house, { farm: f, from: b.from });
   },
 };

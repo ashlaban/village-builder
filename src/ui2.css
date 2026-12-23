@@ -402,26 +402,28 @@ body:not(.ui2) .u2 {
   box-shadow: var(--lift);
   pointer-events: none;
 }
-/* the lens corner's groups (Kim, 20 Dec 2026): a group's lenses unfold to its left, their names tilted up to the left, off the screen's edge */
+/* the lens corner's groups (Kim, 20 Dec 2026): a group's lenses unfold in a column to its left, each name level beside its button
+   (Kim, 23 Dec 2026); taps between the names go through to the map */
 .u2-lensrow {
   flex-direction: row-reverse;
+}
+.u2-lensrow span {
+  white-space: nowrap;
+}
+.u2-lensrow b {
+  flex: none;
 }
 .u2-fold.subs [data-u2grp] span {
   display: none;
 }
-.u2-tilt.rt {
-  left: auto;
-  right: 50%;
-  transform-origin: right bottom;
-  transform: rotate(55deg); /* steeper than the modes' 35deg: four long names side by side keep clear of each other */
+.u2-fold.subs [data-u2grp][aria-expanded='true'] b {
+  outline: 2px solid var(--ink2);
+  outline-offset: -2px; /* inside the box: every button looks one size */
 }
-/* the unfolded names reach left of the list, which scrolls and so clips: room is made for them, and taps there go through to the map */
-.u2-fold.up.subs:has(.u2-lensrow) {
-  padding-left: 160px;
-  margin-left: -160px;
+.u2-fold.up:has(.u2-lensrow) {
   pointer-events: none;
 }
-.u2-fold.up.subs:has(.u2-lensrow) button {
+.u2-fold.up:has(.u2-lensrow) button {
   pointer-events: auto;
 }
 /* the plan's two strips (the day strip and the plan bar) are put away for the corners (Kim); the plan's tasks stay pinned on the land */
@@ -786,9 +788,65 @@ body:not(.ui2) .u2 {
   border-style: dashed;
   opacity: 0.85;
 }
-.u2 .far > .u2-mark.u2-round:not(.market) {
+.u2 .far > .u2-mark.u2-round:not(.market, .note) {
   display: none;
 } /* zoomed out past reading, the pins go (page/ui2 u2Place); their size scales with the map */
+/* zoomed out, a group of tiles' pin and the list it unfolds (page/ui2notes) */
+.u2-round.note .u2-fixbang,
+.u2-notes .u2-fixbang {
+  font: 800 17px/1 var(--body);
+}
+.u2-notes {
+  display: grid;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.u2 .u2-notes button {
+  display: grid;
+  grid-template-columns: 26px 1fr auto 18px;
+  gap: 8px;
+  align-items: center;
+  min-height: 38px;
+  padding: 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(31, 42, 38, 0.12);
+  background: none;
+  color: inherit;
+  font: 600 14px/1.2 var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.u2 .u2-notes button:last-child {
+  border-bottom: 0;
+}
+.u2-notes button > i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-style: normal;
+}
+.u2-notes button > i.v1 {
+  background: #f3dfa6;
+}
+.u2-notes button > i.v2 {
+  background: var(--red);
+  color: #fff7ec;
+}
+.u2-notes button > svg,
+.u2-notes button > i > svg {
+  width: 18px;
+  height: 18px;
+}
+.u2-notes b {
+  white-space: nowrap;
+}
+.u2-notes b svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
 .u2-round b .u2-unit {
   margin-left: 1px;
   vertical-align: -2px;

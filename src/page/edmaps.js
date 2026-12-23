@@ -1,11 +1,64 @@
 // @sys page/edmaps: the archipelago editor's overlays of how the land was made (Kim, 16 Dec 2026): drainage basins of the one drainage, height
 // ---- labels on the tiles in view ----
 // Kim's overlay rule (2 Dec): a tint and a small label per tile. A map holds tens of thousands of tiles, so the labels are a pool of texts
-// laid on the tiles in view only, once the map is zoomed in far enough to read them (EDL.z), and laid again when the camera moves;
+// laid on the tiles in view only, once the map is zoomed in far enough to read them (TILE_PX), and laid again when the camera moves;
 // a label is never wider than EDL.fit of its tile (it is drawn smaller instead).
-// `text(i)`: the label of tile i, or '' for none: a string, or a list of parts, each a string or {season: k}, that season's icon
-// (page/cardicons SEASON_PATHS; Kim, 17 Dec 2026: a temperature as "<degrees> <winter icon> / <degrees> <summer icon>").
-const EDL = { z: 0.9, max: 900, px: 11, fit: 0.9 };
+// Zoomed out past that, one label stands for a group of seven tiles, at its middle, then for one of 49, then of 343 (Kim, 23 Dec 2026;
+// world/groups): the level at which the groups' middles are about as far apart on the screen as single tiles just large enough to be
+// labelled. The group's outline is drawn round it. The pins on the land group by the same level (page/ui2notes).
+// What an overlay labels, `of`: value(i), what tile i has, or null for none; label(v), its words: a string, or a list of parts, each a
+// string, '\n' for a new line, {season: k}, that season's icon (page/cardicons SEASON_PATHS; Kim, 17 Dec 2026: a temperature as "<degrees>
+// <winter icon> / <degrees> <summer icon>"), or {good: k}, a good's (page/goodicons); join(vs), a group's value from its tiles' (their
+// mean when not given); least, the share of a group's tiles that must have a value for it to be labelled (LABEL_LEAST when not given).
+const EDL = { max: 900, px: 11, fit: 0.9 };
+const TILE_PX = 24, // the least radius of a tile, or of a group, on the screen for a label or a pin of its own
+  GROUP_LEVELS = 3,
+  LABEL_LEAST = 0.25; // a mean of fewer tiles than this is said of too little of the group
+// What one mark on the map stands for at the zoom now: 0 a tile, 1 a group of seven, 2 of 49, 3 of 343.
+function groupLevel() {
+  let k = 0;
+  while (k < GROUP_LEVELS && w.R * cam.z * 7 ** (k / 2) < TILE_PX) k++;
+  return k;
+}
+const meanOf = (vs) => vs.reduce((s, v) => s + v, 0) / vs.length;
+const sumOf = (vs) => vs.reduce((s, v) => s + v, 0);
+// The outline of a group of `level` about its middle, one drawing shared by all of them: they are the same shape.
+const groupLines = new Map();
+function groupLine(level) {
+  const key = `${level}|${w.R}`;
+  let g = groupLines.get(key);
+  if (g) return g;
+  const { membersOf } = VB['world/groups'],
+    tiles = membersOf(0, 0, level),
+    own = new Set(tiles.map((t) => t.join())),
+    at = (k) => [w.R * Math.cos(((k - 0.5) * Math.PI) / 3), w.R * Math.sin(((k - 0.5) * Math.PI) / 3)];
+  const edges = []; // the tiles' sides that face another group
+  for (const [q, r] of tiles)
+    [
+      [1, 0],
+      [0, 1],
+      [-1, 1],
+      [-1, 0],
+      [0, -1],
+      [1, -1],
+    ].forEach(([u, v], k) => {
+      if (own.has(`${q + u},${r + v}`)) return;
+      const x = w.HW * (q + r / 2),
+        y = 1.5 * w.R * r;
+      edges.push([at(k), at(k + 1)].map((p) => [x + p[0], y + p[1]]));
+    });
+  g = new PIXI.GraphicsContext();
+  // light with a dark edge, as the labels' letters: seen on snow and on the sea
+  for (const [width, color, alpha] of [
+    [0.13, 0x1f2a26, 0.3],
+    [0.06, 0xffffff, 0.6],
+  ]) {
+    for (const [p, q] of edges) g.moveTo(...p).lineTo(...q);
+    g.stroke({ width: width * w.R * 7 ** ((level - 1) / 2), color, alpha });
+  }
+  groupLines.set(key, g);
+  return g;
+}
 const EDL_SIZE = 22; // the labels' font size, drawn at EDL.px on screen
 const labelText = () =>
   new PIXI.Text({
@@ -19,17 +72,20 @@ const labelText = () =>
     },
     resolution: 2,
   });
-// A season's icon as a texture for the labels, drawn as their text is: white, with a dark edge. Path2D reads the icon's paths, so it
+// An icon (`paths`, its svg on a box of `box`) as a texture for the labels, drawn as their text is: white, with a dark edge. Path2D reads the
+// icon's paths, so it
 // is drawn at once.
 const labelIcons = new Map();
-function labelIcon(k) {
+function labelIcon(part) {
+  const k = part.good || part.season,
+    [paths, box] = part.good ? [GOOD_PATHS[k], 24] : [SEASON_PATHS[k], 14];
   let t = labelIcons.get(k);
   if (t) return t;
   const S = 48,
     c = makeCanvas(S, S),
     g = c.getContext('2d'),
     shapes = [];
-  for (const m of SEASON_PATHS[k].matchAll(/<(path|circle)([^>]*)\/>/g)) {
+  for (const m of paths.matchAll(/<(path|circle)([^>]*)\/>/g)) {
     const at = (n) => (m[2].match(new RegExp(`${n}="([^"]*)"`)) || [])[1];
     let sh;
     if (m[1] === 'path') sh = new Path2D(at('d'));
@@ -51,14 +107,20 @@ function labelIcon(k) {
   labelIcons.set(k, t);
   return t;
 }
-// one label of the pool: a row of texts and icons (its slots, kept and reused), centred on its tile
+// one label of the pool: rows of texts and icons (its slots, kept and reused), centred on its tile
 function labelLay(box, parts) {
-  const key = parts.map((x) => (typeof x === 'string' ? x : `\u0000${x.season}`)).join('\u0001');
+  const key = parts.map((x) => (typeof x === 'string' ? x : `\u0000${x.good || x.season}`)).join('\u0001');
   if (box.key === key) return;
   box.key = key;
-  let x = 0;
-  parts.forEach((part, k) => {
-    const txt = typeof part === 'string';
+  const rows = [{ x: 0, at: [] }];
+  let k = 0;
+  for (const part of parts) {
+    if (part === '\n') {
+      rows.push({ x: 0, at: [] });
+      continue;
+    }
+    const row = rows[rows.length - 1],
+      txt = typeof part === 'string';
     let c = box.children[k];
     if (!c || c instanceof PIXI.Text !== txt) {
       if (c) c.destroy();
@@ -69,54 +131,108 @@ function labelLay(box, parts) {
     if (txt) {
       if (c.text !== part) c.text = part;
     } else {
-      c.texture = labelIcon(part.season);
+      c.texture = labelIcon(part);
       c.width = c.height = EDL_SIZE * 1.15;
     }
     c.visible = true;
-    c.x = x;
-    x += c.width + (txt ? 0 : 2);
+    c.x = row.x;
+    row.x += c.width + (txt ? 0 : 2);
+    row.at.push(c);
+    k++;
+  }
+  for (; k < box.children.length; k++) box.children[k].visible = false;
+  rows.forEach((row, n) => {
+    for (const c of row.at) ((c.x -= row.x / 2), (c.y = (n - (rows.length - 1) / 2) * EDL_SIZE * 1.15));
   });
-  for (let k = parts.length; k < box.children.length; k++) box.children[k].visible = false;
-  box.pivot.x = x / 2;
-  box.wide = x;
+  box.wide = Math.max(...rows.map((row) => row.x));
 }
 function tileLabels(layer) {
-  const pool = [];
+  const pool = [],
+    lines = [];
   let at = '',
-    of = null;
+    of = null,
+    said = new Map(), // the groups' labels, kept a second while the map is moved: a group's is read from all its tiles
+    saidFor = '',
+    saidAt = 0;
+  // label k of the pool, `s` its words, at x, y, no wider than `wide`
+  const put = (k, s, x, y, wide) => {
+    let t = pool[k];
+    if (!t) {
+      t = Object.assign(new PIXI.Container(), { key: null });
+      layer.addChild(t);
+      pool.push(t);
+    }
+    labelLay(t, typeof s === 'string' ? [s] : s);
+    t.position.set(x, y);
+    t.scale.set(Math.min(EDL.px / EDL_SIZE / cam.z, (EDL.fit * wide) / t.wide));
+    t.visible = true;
+  };
+  // outline k of the pool, round the group about x, y; under the labels
+  const line = (k, level, x, y) => {
+    let g = lines[k];
+    if (!g) {
+      g = new PIXI.Graphics(groupLine(level));
+      layer.addChildAt(g, pool.length ? layer.getChildIndex(pool[0]) : layer.children.length);
+      lines.push(g);
+    }
+    g.context = groupLine(level);
+    g.position.set(x, y);
+    g.visible = true;
+  };
   return {
-    // lay the labels of `text` on the tiles in view, unless the camera and the text are as they were
-    lay(text, key) {
+    // lay the labels of `what` (value, label, join, least: above) on the tiles or the groups in view, unless the camera and the text are
+    // as they were
+    lay({ value, label, join = meanOf, least = LABEL_LEAST }, key) {
       const k = `${key}|${cam.x.toFixed(0)}|${cam.y.toFixed(0)}|${cam.z.toFixed(3)}`;
       if (k === at && of === w) return;
-      at = k;
-      of = w;
-      let n = 0;
-      if (w && cam.z >= EDL.z) {
-        const hw = app.screen.width / 2 / cam.z + w.R,
-          hh = app.screen.height / 2 / cam.z + w.R;
-        for (let i = 0; i < w.N && n < EDL.max; i++) {
-          if (Math.abs(w.hx[i] - cam.x) > hw || Math.abs(w.hy[i] - cam.y) > hh) continue;
-          const s = text(i);
-          if (!s || !s.length) continue;
-          let t = pool[n];
-          if (!t) {
-            t = Object.assign(new PIXI.Container(), { key: null });
-            layer.addChild(t);
-            pool.push(t);
+      let n = 0,
+        level = 0;
+      if (w) {
+        level = groupLevel();
+        const far = w.R * 7 ** (level / 2),
+          hw = app.screen.width / 2 / cam.z + far,
+          hh = app.screen.height / 2 / cam.z + far,
+          seen = (x, y) => Math.abs(x - cam.x) <= hw && Math.abs(y - cam.y) <= hh;
+        if (!level)
+          for (let i = 0; i < w.N && n < EDL.max; i++) {
+            if (!seen(w.hx[i], w.hy[i])) continue;
+            const v = value(i),
+              s = v === null ? '' : label(v);
+            if (s && s.length) put(n++, s, w.hx[i], w.hy[i], w.HW);
           }
-          labelLay(t, typeof s === 'string' ? [s] : s);
-          t.position.set(w.hx[i], w.hy[i]);
-          t.scale.set(Math.min(EDL.px / EDL_SIZE / cam.z, (EDL.fit * w.HW) / t.wide)); // no wider than its tile
-          t.visible = true;
-          n++;
+        else {
+          const groups = VB['world/groups'].tileGroups(w, level).list,
+            fresh = `${key}|${level}`,
+            now = performance.now();
+          if (saidFor !== fresh || of !== w || now - saidAt > 1000)
+            ((said = new Map()), (saidFor = fresh), (saidAt = now));
+          for (let j = 0; j < groups.length && n < EDL.max; j++) {
+            const g = groups[j];
+            if (!seen(g.x, g.y)) continue;
+            let s = said.get(j);
+            if (s === undefined) {
+              const vs = [];
+              for (const i of g.tiles) {
+                const v = value(i);
+                if (v !== null) vs.push(v);
+              }
+              s = vs.length && vs.length >= least * 7 ** level ? label(join(vs)) : '';
+              said.set(j, s);
+            }
+            if (!s || !s.length) continue;
+            put(n, s, g.x, g.y, w.HW * 7 ** (level / 2));
+            line(n++, level, g.x, g.y);
+          }
         }
       }
-      for (let k2 = n; k2 < pool.length; k2++) pool[k2].visible = false;
+      at = k;
+      of = w;
+      for (let j = n; j < pool.length; j++) pool[j].visible = false;
+      for (let j = level ? n : 0; j < lines.length; j++) lines[j].visible = false;
     },
     clear() {
-      at = '';
-      for (const t of pool) t.visible = false;
+      at = saidFor = '';
+      for (const t of [...pool, ...lines]) t.visible = false;
     },
   };
 }
@@ -268,7 +384,15 @@ let tbAt = -1;
 function refreshTileBasins() {
   if (!tbOn) return;
   if (time - tbAt >= 0.5) ((tbAt = time), drawTileBasins());
-  if (tbLabels && tbAcc) tbLabels.lay((i) => (tbBasin[i] >= 0 && !w.ocean[i] ? String(tbAcc[i]) : ''), tbSig);
+  if (tbLabels && tbAcc)
+    tbLabels.lay(
+      {
+        value: (i) => (tbBasin[i] >= 0 && !w.ocean[i] ? tbAcc[i] : null),
+        label: String,
+        join: (vs) => vs.reduce((a, b) => Math.max(a, b)), // the water where most of it has gathered
+      },
+      tbSig,
+    );
 }
 function resetTileBasins() {
   tbFor = null;
@@ -279,7 +403,7 @@ function resetTileBasins() {
 registerOverlay({
   id: 'edbasins',
   name: 'Basins',
-  icon: 'freshwater',
+  icon: 'basins',
   group: 'nature',
   set: setTileBasins,
   refresh: refreshTileBasins,
@@ -400,10 +524,15 @@ function setHeight(on) {
 function refreshHeight() {
   if (htOn && htLabels)
     htLabels.lay(
-      (i) =>
-        w.water[i]
-          ? `${Math.round(tileDepth(w, i)) ? '\u2212' : ''}${Math.round(tileDepth(w, i))} m`
-          : `${Math.round(tileMetres(w, i))} m`,
+      {
+        value: (i) => (w.water[i] ? { wet: true, m: tileDepth(w, i) } : { wet: false, m: tileMetres(w, i) }),
+        label: ({ wet, m }) => `${wet && Math.round(m) ? '\u2212' : ''}${Math.round(m)} m`,
+        // the mean of a group's land, or where more than half of it is water, of its water
+        join: (vs) => {
+          const wet = 2 * vs.filter((v) => v.wet).length > vs.length;
+          return { wet, m: meanOf(vs.filter((v) => v.wet === wet).map((v) => v.m)) };
+        },
+      },
       'h',
     );
 }
@@ -572,12 +701,11 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon,
       const v = values();
       if (on && labels && v)
         labels.lay(
-          (i) =>
-            w.water[i]
-              ? ''
-              : String(
-                  fixed ? Math.round((v[i] * (fixed.mul || 1)) / fixed.step) * fixed.step : Math.round(100 * v[i]),
-                ),
+          {
+            value: (i) => (w.water[i] ? null : v[i]),
+            label: (x) =>
+              String(fixed ? Math.round((x * (fixed.mul || 1)) / fixed.step) * fixed.step : Math.round(100 * x)),
+          },
           id,
         );
     },
@@ -660,8 +788,8 @@ const PRESS_RAMP = [
         : 'This land has no air pressure reckoned yet.') +
       '</p>';
   }
-  const label = (i) => {
-    const x = Math.round(w.pressure[i] * 100);
+  const label = (p) => {
+    const x = Math.round(p * 100);
     return x > 0 ? `+${x}` : String(x);
   };
   registerOverlay({
@@ -676,7 +804,7 @@ const PRESS_RAMP = [
       else if (labels) labels.clear();
     },
     refresh() {
-      if (on && labels && w.pressure) labels.lay(label, 'edpress');
+      if (on && labels && w.pressure) labels.lay({ value: (i) => w.pressure[i], label }, 'edpress');
     },
     reset() {
       of = null;
@@ -775,7 +903,8 @@ const CURRENT_RAMP = [
       else if (labels) labels.clear();
     },
     refresh() {
-      if (on && labels && w.current) labels.lay((i) => (w.water[i] ? String(Math.round(cms(i))) : ''), 'edcurrent');
+      if (on && labels && w.current)
+        labels.lay({ value: (i) => (w.water[i] ? cms(i) : null), label: (x) => String(Math.round(x)) }, 'edcurrent');
     },
     reset() {
       of = null;
@@ -826,7 +955,7 @@ windLens(
     'How wet the ground lies: wet where slopes face the rain-bringing wind and on valley floors. ' +
     'Fields lose yield above 45; woods are pine above 70; low land is marsh above 80. Label: the tile\u2019s moisture.',
   ['dry', 'fresh', 'moist', 'wet', 'soaked'],
-  'freshwater',
+  'moisture',
   { lo: 0, hi: 1, unit: '', step: 1, mul: 100 },
 );
 
@@ -892,7 +1021,15 @@ function setTemps(on) {
   else if (tpLabels) tpLabels.clear();
 }
 function refreshTemps() {
-  if (tpOn && tpLabels && tpJan) tpLabels.lay((i) => (w.water[i] ? '' : tempParts(tpJan[i], tpJul[i])), 't');
+  if (tpOn && tpLabels && tpJan)
+    tpLabels.lay(
+      {
+        value: (i) => (w.water[i] ? null : [tpJan[i], tpJul[i]]),
+        label: ([jan, jul]) => tempParts(jan, jul),
+        join: (vs) => [meanOf(vs.map((v) => v[0])), meanOf(vs.map((v) => v[1]))],
+      },
+      't',
+    );
 }
 function resetTemps() {
   tpFor = null;
