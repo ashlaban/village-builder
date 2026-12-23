@@ -116,9 +116,9 @@ assert(html.includes('window.__want'), 'page hook exists');
     assert(!(await run(`u2Anchor.has('${mark}')`)), 'the houses in place of the village');
     await shot('houses');
     await page.locator('#u2LensBtn').tap();
-    await page.locator('#u2Lenses [data-u2lens=""]').tap();
+    await page.locator('[data-u2grp="trade"]').tap();
     await page.waitForFunction(() => window.__want(`![...u2Anchor.keys()].some((k) => k.startsWith('want'))`));
-    assert(await page.locator('.u2-wantgoods').isHidden(), 'Plain puts the lens away');
+    assert(await page.locator('.u2-wantgoods').isHidden(), 'a second tap puts the lens away');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-want ok: villages and houses, the goods, who makes it, and where no maker has room');
   } finally {

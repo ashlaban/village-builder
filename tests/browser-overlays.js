@@ -1,9 +1,9 @@
 // @suite extended
 // VB-1496: the map's overlays, driven by their registry (page/overlays): each on and off by its key, one at a time (never two layers),
-// 0 for none, [ and ] to step. In the new interface (page/ui2modes) the lens corner unfolds Plain and the groups (Kim, 20 Dec 2026); a
-// group unfolds its lenses beside it, a choice shows that overlay alone and marks it pressed, the list still open with
-// the key's strip over it (Kim, 23 Dec 2026), until the corner's button folds it; a lens of several views
-// (Paths, Wind, Soil) switches between them in its key; Plain puts it away, and the corner's button folds it too; on a phone it fits the
+// 0 for none, [ and ] to step. In the new interface (page/ui2modes) the lens corner unfolds the groups (Kim, 20 Dec 2026); a
+// group unfolds its lenses beside it, a choice shows that overlay alone and marks it pressed, the list still open
+// until the corner's button folds it, and a second tap on the lens puts it away (Kim, 23 Dec 2026); a lens of several views
+// (Paths, Wind, Soil) switches between them in its key; the corner's button folds it too; on a phone it fits the
 // screen with rows 44px high. No console error.
 // VB_SHOTS=DIR saves screenshots of the corner, shut and open, on a desktop and on a phone (never into the repository).
 const { builtPage, setPace, routeAssets } = require('./lib/page');
@@ -71,7 +71,7 @@ const shot = async (page, name) => {
     const ov = await page.evaluate(() => window.__ov.list());
     assert(ov.length >= 3, `the registry holds the overlays: ${JSON.stringify(ov)}`);
     const lenses = await page.evaluate(() => window.__ov.lenses());
-    assert.strictEqual(lenses[0], '', 'Plain is the first lens');
+    assert.strictEqual(lenses[0], '', 'the plain map is the first of the lenses, with no button');
     for (const k of lenses.slice(1))
       assert(
         ov.some((o) => o.id === k),
@@ -104,7 +104,7 @@ const shot = async (page, name) => {
     };
     const showing = async (id, how) => {
       const s = await state(),
-        pressed = id ? (lenses.includes(id) ? [tops[id]] : []) : [''],
+        pressed = id && lenses.includes(id) ? [tops[id]] : [],
         group = id && lenses.includes(id) ? [groupOf(id).k] : [];
       // a lens's own button shows pressed while its group is unfolded (as it is after a choice through the corner)
       if (id && !s.pressed.length) pressed.length = 0;
@@ -141,18 +141,22 @@ const shot = async (page, name) => {
       );
     }
     await shot(page, 'shut');
-    // the lens corner: Plain, then a row for each group; a group unfolds its lenses; a choice shows it alone, the list still open
+    // the lens corner: a row for each group; a group unfolds its lenses; a choice shows it alone, the list still open
     await page.click('#u2LensBtn');
     assert((await state()).open, 'the corner unfolds the lenses');
     await shot(page, 'open');
     const rows = await page.$$eval('#u2Lenses [data-u2lens], #u2Lenses [data-u2grp]', (bs) =>
       bs.map((b) => (b.dataset.u2grp !== undefined ? 'g:' + b.dataset.u2grp : b.dataset.u2lens)),
     );
-    assert.deepStrictEqual(rows, ['', ...groups.map((g) => 'g:' + g.k)], 'Plain, then a row for each group');
+    assert.deepStrictEqual(
+      rows,
+      groups.map((g) => 'g:' + g.k),
+      'a row for each group',
+    );
     await page.click(`#u2Lenses [data-u2grp="${groups[2].k}"]`);
     await page.waitForTimeout(200);
     const unfolded = await page.$$eval('#u2Lenses [data-u2lens]', (bs) => bs.map((b) => b.dataset.u2lens));
-    assert.deepStrictEqual(unfolded, ['', ...groups[2].lenses], 'a group unfolds its lenses beside it');
+    assert.deepStrictEqual(unfolded, groups[2].lenses, 'a group unfolds its lenses beside it');
     await shot(page, 'group-open');
     await page.click('#u2LensBtn'); // folded again by its button
     assert(!(await state()).open, "the corner's button folds it");
@@ -164,20 +168,14 @@ const shot = async (page, name) => {
       // the corner opens on the group of the lens shown; another group is unfolded by a tap on it
       if (g.lenses.length > 1 && !(await page.locator(`#u2Lenses [data-u2lens="${top}"]`).count()))
         await page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
-      if (g.lenses.length > 1) await page.click(`#u2Lenses [data-u2lens="${top}"]`);
-      else await page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
-      {
-        const s = await showing(top, 'through the corner');
-        assert(s.open, 'a choice leaves the list open');
-        const list = await page.locator('#u2Lenses').boundingBox(),
-          strip = await page.locator('#u2KeyBtn').boundingBox();
-        assert(
-          strip && strip.y + strip.height <= list.y + 5,
-          `the key over the list: ${JSON.stringify([strip, list])}`,
-        );
-      }
+      const choose = g.lenses.length > 1 ? `[data-u2lens="${top}"]` : `[data-u2grp="${g.k}"]`;
+      // the lens before may have been this one itself, for its other view: a tap would put it away
+      if ((await state()).on !== top) await page.click(`#u2Lenses ${choose}`);
+      assert((await showing(top, 'through the corner')).open, 'a choice leaves the list open');
+      assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip while the list is open');
       if (top !== k) {
         // a view of a lens: chosen in the lens's key
+        await page.click('#u2LensBtn'); // the list folded, the key's strip shows
         await page.waitForTimeout(200);
         await page.click('#u2KeyBtn');
         const views = await page.$$eval('#u2KeyHead [data-u2view]', (bs) => bs.map((b) => b.dataset.u2view));
@@ -193,16 +191,29 @@ const shot = async (page, name) => {
         assert(!(await showing(k, 'through its key')).open, 'the key folds the list');
       }
     }
-    if (!(await state()).open) await page.click('#u2LensBtn');
-    await page.click('#u2Lenses [data-u2lens=""]');
-    assert((await showing(null, 'Plain')).open, 'Plain leaves the list open too');
+    // a second tap puts the lens away: a lens of a group, a view by its lens's button, and the lens of a group of one
+    const off = async (id) => {
+      if (!(await state()).open) await page.click('#u2LensBtn');
+      const alone = groupOf(id).lenses.length === 1;
+      await page.click(alone ? `#u2Lenses [data-u2grp="${groupOf(id).k}"]` : `#u2Lenses [data-u2lens="${tops[id]}"]`);
+      assert((await showing(null, `${id} tapped again`)).open, 'the list stays open as a lens is put away');
+      await page.click('#u2LensBtn');
+    };
+    await page.click('#u2Lenses [data-u2grp="settle"]');
+    await page.click('#u2Lenses [data-u2lens="land"]');
+    await showing('land', 'land');
+    await off('land');
     await page.click('#u2LensBtn');
+    await page.click(`#u2Lenses [data-u2grp="${groupOf('wanted').k}"]`);
+    await showing('wanted', 'the lens of a group of one');
+    await off('wanted');
     // the key (page/ui2key, Kim 9 Dec 2026): a strip of the lens's colours over the corner, a tap unfolds the overlay's whole key
     assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip with no lens on');
     await page.click('#u2LensBtn');
     assert(await page.locator('#u2KeyBtn').isHidden(), 'no key strip with no lens on, the lenses unfolded');
     await page.click(`#u2Lenses [data-u2grp="${groupOf('fertility').k}"]`);
     await page.click(`#u2Lenses [data-u2lens="${tops.fertility}"]`);
+    await page.click('#u2LensBtn');
     await page.waitForTimeout(200);
     await page.click('#u2KeyBtn');
     await page.click('#u2KeyHead [data-u2view="fertility"]');
@@ -220,11 +231,9 @@ const shot = async (page, name) => {
     await shot(page, 'key-open');
     await page.click('#u2KeyBtn');
     assert(await page.locator('#u2Keyp').isHidden(), 'a second tap folds the key');
-    await page.click('#u2LensBtn');
-    await page.click('#u2Lenses [data-u2lens=""]');
+    await off('fertility');
     await page.waitForTimeout(200);
-    assert(await page.locator('#u2KeyBtn').isHidden(), 'Plain puts the strip away');
-    await page.click('#u2LensBtn');
+    assert(await page.locator('#u2KeyBtn').isHidden(), 'no lens, no strip');
     // by key, with the list shut: each overlay's letter or digit, again for none, 0 for none, [ and ] step and wrap
     await page.mouse.move(500, 400);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -269,8 +278,7 @@ const shot = async (page, name) => {
     assert(box.x >= 0 && box.x + box.width <= 390 && box.y >= 0, `the lenses fit a phone: ${JSON.stringify(box)}`);
     assert(row.height >= 44, `a row is 44px high on a phone: ${row.height}`);
     await shot(phone.page, 'phone-open');
-    // the group with the most lenses unfolded: its lenses and their names stay on the screen, level, clear of each other, and one
-    // chosen shows its key on the screen over the list
+    // the group with the most lenses unfolded: its lenses and their names stay on the screen, level, clear of each other
     const most = groups.reduce((a, g) => (g.lenses.length > a.lenses.length ? g : a));
     await phone.page.click(`#u2Lenses [data-u2grp="${most.k}"]`);
     await phone.page.waitForTimeout(300);
@@ -287,15 +295,19 @@ const shot = async (page, name) => {
     for (const k of most.lenses) {
       await phone.page.click(`#u2Lenses [data-u2lens="${k}"]`);
       await phone.page.waitForTimeout(300);
-      const [list, strip] = [
-        await phone.page.locator('#u2Lenses').boundingBox(),
-        await phone.page.locator('#u2KeyBtn').boundingBox(),
-      ];
+      const list = await phone.page.locator('#u2Lenses').boundingBox();
       assert.deepStrictEqual(list, before, `the list stays put as ${k} is chosen`);
-      assert(
-        strip.x >= 0 && strip.y >= 60 && strip.y + strip.height <= list.y + 5,
-        `the key of ${k} on the screen: ${JSON.stringify([strip, list])}`,
-      );
+    }
+    // every button of the corner is one size, however long its name
+    for (const g of groups) {
+      if (g.lenses.length < 2) continue;
+      if (!(await phone.page.locator(`#u2Lenses [data-u2grp="${g.k}"][aria-expanded="true"]`).count()))
+        await phone.page.click(`#u2Lenses [data-u2grp="${g.k}"]`);
+      await phone.page.waitForTimeout(200);
+      const sizes = await phone.page.$$eval('#u2Lenses b', (bs) => [
+        ...new Set(bs.map((b) => `${b.offsetWidth}x${b.offsetHeight}`)),
+      ]);
+      assert.deepStrictEqual(sizes, ['48x48'], `the buttons with ${g.k} unfolded`);
     }
     await shot(phone.page, 'phone-group');
     await phone.page.click('#u2LensBtn');
