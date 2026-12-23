@@ -62,8 +62,8 @@ import * as Commons from './commons.ts';
 //   each household from that hour, and again each hour while it gives work, so it waits for no review of the plan.
 //   rate: a kind watched by the clock, not laboured (the herd, VB-136): each hand at it does `rate` hours of it a game hour, whatever
 //   its age, pace or tools (sim/work manning); minAge.
-//   skilled: work at its craft done by the household's most skilled hand though it makes no good of the registry (the tools' mending and
-//   forging), as a making of a graded good is (sim/day).
+//   who(st, j): the one pawn that does the task j (a client's mending: the smith its forge was chosen for), or null for any who may take it
+//   (sim/eligibility).
 //   rank(st, p, j, stand): the kind's own rank for pawn p, in place of its role's (sim/fit prioOf; VB-362: by a practice and the sex).
 //   late: a task with a deadline today: unmanned, it goes first in its hand's list and calls it when the day is allotted (sim/day; the cook).
 //   vital: a kind a household lives by, true or (st, j) => boolean: once begun it is carried to its end though the work day ends
@@ -166,7 +166,7 @@ export type JobKind = {
   strayCart?: boolean;
   together?: boolean;
   minAge?: number;
-  skilled?: boolean;
+  who?: (st: State, j: Partial<Job>) => number | null;
   accrues?: boolean;
   // its job's hours are a whole stock's work (threshing the barn's first entry), worked a share a day as a routine kind (sim/ahead)
   stock?: boolean;

@@ -58,20 +58,16 @@ declare module './events.ts' {
 // on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
 // the morning's allotment (sim/hands, VB-470). Owns plan.day
 
-// A kind of the household's most skilled hand at its craft (sim/workmanship maker): its work makes a graded good (VB-761: the hewing of
-// a quern), or the kind says so (`skilled`: the tools' mending and forging, so that a client's tools are worked by the smith its head
-// chose the forge for). Kinds are fixed at load: worked out once a kind, never saved.
-const SKILLED = new Map<string, boolean>();
-const skilledWork = (kind: string) => {
-  let m = SKILLED.get(kind);
+// A kind whose work makes a graded good at a craft (VB-761: the hewing of a quern): the household's most skilled hand at the craft
+// takes it (sim/workmanship maker). Kinds are fixed at load: worked out once a kind, never saved.
+const MAKES = new Map();
+const makesGraded = (kind: string) => {
+  let m = MAKES.get(kind);
   if (m === undefined) {
     const K = KINDS[kind];
-    SKILLED.set(
+    MAKES.set(
       kind,
-      (m = !!(
-        K.craft &&
-        (K.skilled || (K.gives && K.gives.some((g) => GOODS.get(g)?.graded || Targets.MADE.get(g)?.skilled)))
-      )),
+      (m = !!(K.craft && K.gives && K.gives.some((g) => GOODS.get(g)?.graded || Targets.MADE.get(g)?.skilled))),
     );
   }
   return m;
@@ -578,23 +574,21 @@ const standIn = (hh: Household, members: Pawn[]) =>
 // Each member weighed for task j (allot's for every task, the slot's for the one): its fit (score) where it may take it, into `pairs`.
 function weigh(st: State, hh: Household, members: Pawn[], j: Job, c: Cal, memo: Memo, stand: number, pairs: Pair[]) {
   if (hoursLeft(st, j) <= 0) return; // only its load is on the road
-  const at = pairs.length;
+  // a making of a graded good goes to the most skilled hand at its craft of those who may take it (VB-761)
+  const craft = makesGraded(j.kind) ? KINDS[j.kind].craft : undefined; // a making's craft (makesGraded: it has one)
+  const only = craft
+    ? Workmanship.maker(
+        st,
+        members.filter((p: Pawn) => eligible(st, j, p)).map((p: Pawn) => p.id),
+        craft,
+      )
+    : null;
   for (const p of members) {
+    if (only !== null && p.id !== only) continue;
     if (!eligible(st, j, p)) continue;
     const s = score(st, p, j, c, memo, p.id === hh.holder ? stand : 0);
     if (s !== null && s > 0) pairs.push([s, p.id, j]);
   }
-  // skilled work goes to the most skilled hand at its craft of those who would do it (VB-761); weighed first, so that a best hand with
-  // no use for it (retired, or kept from it) leaves it to the next
-  const craft = pairs.length > at + 1 && skilledWork(j.kind) ? KINDS[j.kind].craft : undefined;
-  if (!craft) return;
-  const mine = pairs.splice(at),
-    only = Workmanship.maker(
-      st,
-      mine.map((x) => x[1]),
-      craft,
-    );
-  pairs.push(...mine.filter((x) => x[1] === only));
 }
 // ---- the recurring tasks' hours held (Kim, 3 Dec: the day planned in one go, the chores at their hours) ----
 // The stand-ins held for recurring tasks (heldJobs): not posted, never taken; weighed in the morning's day only.

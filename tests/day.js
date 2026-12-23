@@ -335,35 +335,26 @@ for (const id of st.liveHouseholds) {
   assert.ok(VB.count.dayRose >= 1, `the trip slotted again (${VB.count.dayRose})`);
   assert.deepStrictEqual(checkState(s), [], 'invariants after the review');
 }
-// The tools' mending and forging, for a client too, go to the most skilled smith of those who would do it (Kim, 23 Dec 2026: the best smith
-// does the clients' work), and to the next where the best hand would not take it.
+// A client's mending and forging are the work of the smith its head chose the forge for, the household's most skilled, and of no other
+// (Kim, 23 Dec 2026: the best smith does the clients' work); the household's own are any member's.
 for (const kind of ['mendtools', 'forge']) {
   const s = make(4.5),
     h = s.households[0],
-    c1 = Sim.cal(s.t),
-    key = `${kind}:h0:for1`;
-  Jobs.post(s, key, kind, { type: 'household', id: 0 }, s.farmsteads[h.farmstead].house, {
-    farm: s.farmsteads[h.farmstead],
-    client: 1,
-  });
-  const holders = (best) => {
+    f = s.farmsteads[h.farmstead],
+    { eligible } = VB['sim/eligibility'],
+    able = h.members.filter((m) => VB['sim/ages'].atLeast(s, s.pawns[m], 'youth') && !s.pawns[m].retired);
+  assert.ok(able.length >= 2, 'two who may be the smith');
+  const owner = { type: 'household', id: 0 },
+    job = Jobs.post(s, `${kind}:h0:for1`, kind, owner, f.house, { farm: f, client: 1 }),
+    own = Jobs.post(s, `${kind}:h0`, kind, owner, f.house, { farm: f });
+  for (const best of able) {
     for (const m of h.members) s.pawns[m].skills = { smithing: { level: m === best ? 0.9 : 0.1, at: s.t } };
-    VB['sim/day'].allot(s, h, c1);
-    const { lists } = dayOf(s, 0);
-    return Object.keys(lists)
-      .filter((m) => lists[m].includes(key))
-      .map(Number);
-  };
-  const would = h.members.filter((m) => holders(m).includes(m)),
-    not = h.members.filter((m) => !would.includes(m));
-  assert.ok(would.length >= 2 && not.length >= 1, `${kind}: some would take it, some not: ${would} / ${not}`);
-  for (const m of would) assert.deepStrictEqual(holders(m), [m], `${kind}: the most skilled alone holds it`);
-  for (const m of not) {
-    const got = holders(m);
-    assert.ok(
-      got.length === 1 && would.includes(got[0]),
-      `${kind}: the best hand would not, so the next has it: ${got}`,
+    assert.deepStrictEqual(
+      h.members.filter((m) => eligible(s, job, s.pawns[m])),
+      [best],
+      `${kind}: the smith alone`,
     );
+    for (const m of able) assert.ok(eligible(s, own, s.pawns[m]), `${kind}: the household's own, any member's`);
   }
 }
 console.log(
