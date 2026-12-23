@@ -6,6 +6,8 @@ import * as M_sim_water from './water.ts';
 import { landmarks, relist, layNormal } from '../world/landmarks.ts';
 import { rebuildLiving } from './records.ts';
 import * as M_sim_climate from './climate.ts';
+import { LISTS, formed } from './forms.ts';
+import type { Kind } from './forms.ts';
 
 // ---- encoding a graph of plain data ----
 // encode(v) gives JSON-compatible data; decode(encode(v)) is a deep copy of v with the same sharing: an object reached twice comes back as
@@ -81,9 +83,9 @@ const SPELL = [
 ];
 // What pack holds for an object: its name to revive it by (REVIVE) and its data.
 type Packed = { as: string; data: unknown };
-function encode(root: unknown, stop: Set<unknown> | null = null, pack: Map<unknown, Packed> | null = null): unknown {
-  // pass 1: which objects are reached more than once. count holds 1, 2... for an object reached once, twice...; a packed object starts
-  // at -1 and goes down (-2 reached once, -3 or less shared), so neither pass looks it up in pack.
+// Pass 1 of encode: which objects are reached more than once. count holds 1, 2... for an object reached once, twice...; a packed object starts
+// at -1 and goes down (-2 reached once, -3 or less shared), so neither pass looks it up in pack.
+function reached(root: unknown, pack: Map<unknown, Packed> | null) {
   const count = new Map<unknown, number>(),
     stack: unknown[] = [root];
   if (pack) for (const o of pack.keys()) count.set(o, -1);
@@ -111,6 +113,16 @@ function encode(root: unknown, stop: Set<unknown> | null = null, pack: Map<unkno
     } else if (v !== null && typeof v === 'object')
       for (const x of Object.values(v)) if (x !== null && typeof x === 'object') stack.push(x);
   }
+  return count;
+}
+// forms: the records with a form in memory (sim/forms), whose empty fields are left out.
+function encode(
+  root: unknown,
+  stop: Set<unknown> | null = null,
+  pack: Map<unknown, Packed> | null = null,
+  forms: Set<unknown> | null = null,
+): unknown {
+  const count = reached(root, pack);
   // pass 2: write it out; the path to the value being written is kept as (kind, key) pairs and spelled out only for an error
   const ids = new Map<unknown, number>(),
     path: unknown[] = [];
@@ -190,7 +202,7 @@ function encode(root: unknown, stop: Set<unknown> | null = null, pack: Map<unkno
       return shared ? { $id: id, $arr: a || v } : a || v;
     }
     if (!isPlain(v)) throw new Error(`save: a ${v.constructor ? v.constructor.name : 'object'} at ${where()}`);
-    const entries = Object.entries(v);
+    const entries = forms?.has(v) ? Object.entries(v).filter((e) => e[1] !== undefined) : Object.entries(v);
     let o: Record<string, unknown> | null = shared ? { $id: id } : null;
     for (let j = 0; j < entries.length; j++) {
       const [k, x] = entries[j];
@@ -214,7 +226,24 @@ function encode(root: unknown, stop: Set<unknown> | null = null, pack: Map<unkno
 // A save's data as JSON reads it: plain values, arrays and objects (the tags above among them).
 type Data = { seed: number; [key: string]: any };
 // Like JSON.parse, what it returns is whatever was saved: any, for the caller to know.
-function decode(data: Data | null, revive: Record<string, (data: unknown) => unknown> = {}): any {
+// A typed array from its bytes.
+function typedOf(d: Data) {
+  const T = TYPED[d.$ta],
+    bytes = b64ToBytes(d.b64);
+  if (!T) throw new Error(`load: unknown typed array ${d.$ta}`);
+  return new T(bytes.buffer, 0, bytes.byteLength / T.BYTES_PER_ELEMENT);
+}
+// The record to fill from data d: in its kind's form where it has one (forms, as decode's).
+function blank(d: Data, forms: Map<unknown, Kind> | null): Record<string, unknown> {
+  const kind = forms?.get(d) ?? forms?.get(d.$id);
+  return kind ? formed(kind, {}) : {};
+}
+// forms: the kinds of the records with a form in memory (sim/forms), by their data, or their $id where it is reached first elsewhere.
+function decode(
+  data: Data | null,
+  revive: Record<string, (data: unknown) => unknown> = {},
+  forms: Map<unknown, Kind> | null = null,
+): any {
   const byId: unknown[] = [];
   const dec = (d: Data | null): unknown => {
     if (d === null || typeof d !== 'object') return d;
@@ -226,12 +255,7 @@ function decode(data: Data | null, revive: Record<string, (data: unknown) => unk
       if ('$id' in d) byId[d.$id] = v;
       return v;
     };
-    if ('$ta' in d) {
-      const T = TYPED[d.$ta],
-        bytes = b64ToBytes(d.b64);
-      if (!T) throw new Error(`load: unknown typed array ${d.$ta}`);
-      return keep(new T(bytes.buffer, 0, bytes.byteLength / T.BYTES_PER_ELEMENT));
-    }
+    if ('$ta' in d) return keep(typedOf(d));
     if ('$as' in d) {
       if (!Object.hasOwn(revive, d.$as)) throw new Error(`load: no way to make a packed ${d.$as}`);
       return keep(revive[d.$as](dec(d.v)));
@@ -265,13 +289,13 @@ function decode(data: Data | null, revive: Record<string, (data: unknown) => unk
     }
     const keys = Object.keys(d);
     if (!keys.some((k) => k[0] === '$')) {
-      const o: Record<string, unknown> = {};
+      const o = blank(d, forms);
       for (const k of keys) o[k] = dec(d[k]);
       return o;
     }
     const own = keys.filter((k) => k !== '$id'),
       name = (k: string) => (k[0] === '$' ? k.slice(1) : k);
-    const o = keep<Record<string, unknown>>({});
+    const o = keep<Record<string, unknown>>(blank(d, forms));
     for (const k of own) o[name(k)] = dec(d[k]);
     return o;
   };
@@ -414,12 +438,15 @@ function rebuildJobsBy(st: State) {
     set.add(j);
   }
 }
+// The records of a state, or of a save's (its lists there {$id, $arr} where shared), that have a form in memory (sim/forms), by kind.
+const lists = (st: Record<string, any>): [Kind, unknown[]][] =>
+  Object.entries(LISTS).map(([k, kind]) => [kind, st[k].$arr || st[k]]);
 // A save: the format, what makes the world (scenario, seed, size), the tiles above and the whole state, with st.w as null in its place.
 // It shares parts with the state (encode): write it out before the state changes.
 function save(st: State) {
   const w = st.w,
     state: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(st)) if (!(k in DERIVED)) state[k] = k === 'w' ? null : v;
+  for (const [k, v] of Object.entries(st)) if (v !== undefined && !(k in DERIVED)) state[k] = k === 'w' ? null : v;
   const world: Record<string, unknown> = {};
   for (const k of WORLD) if (w[k]) world[k] = encode(w[k]);
   const pack = new Map<unknown, Packed>();
@@ -433,7 +460,7 @@ function save(st: State) {
     rows: w.ROWS,
     landmarks: landmarks(w).length > 0, // false: the world is raised again without them, its land the same (gen/landmarks lay)
     world,
-    state: encode(state, new Set([w]), pack),
+    state: encode(state, new Set([w]), pack, new Set(lists(st).flatMap((x) => x[1]))),
   };
 }
 // ---- migrations (VB-1945) ----
@@ -476,7 +503,9 @@ function load(w: World, data: Data | null): State {
   // @reads w.landmark: every tile's, against those before the load
   const moved = marks ? [...marks.keys()].filter((i) => marks[i] !== w.landmark[i]) : [];
   if (moved.length) layNormal(w, moved); // a spring the editor painted warms its ground, which no save keeps
-  const st: State = decode(data.state, REVIVE);
+  const forms = new Map<unknown, Kind>([[data.state, 'state']]);
+  for (const [kind, xs] of lists(data.state)) for (const x of xs) forms.set((x as { $ref?: number }).$ref ?? x, kind);
+  const st: State = decode(data.state, REVIVE, forms);
   st.w = w;
   for (const k in DERIVED) Object.assign(st, { [k]: null });
   for (const fn of Object.values(DERIVED)) if (fn) fn(st);

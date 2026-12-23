@@ -105,7 +105,7 @@ const bedSpot = (st: State, a: Agent) => doorSpot(st, a, bed(st, a));
 // The pawn is bound for nothing (sim/pose unbound): no walk home, no journey.
 const unbind = (a: Agent) => {
   a.journey = null;
-  delete a.homeward;
+  a.homeward = undefined;
 };
 function placeAtHome(st: State, a: Agent) {
   unleg(st, a);
@@ -146,7 +146,7 @@ function haltForTalk(st: State, g: Agent, until: number) {
   }
 }
 function stillAtDeath(st: State, a: Agent) {
-  delete a.moving;
+  a.moving = undefined;
   if (a.away !== undefined) emit(st, 'stillAway', a); // a pawn who dies away dies there (VB-287); a gift still to fetch stays where it lies
   release(st, a);
   halt(st, a); // where its walk had come to; its route dropped
@@ -174,7 +174,7 @@ function walkTo(st: State, a: Agent, tile: number, x: number, y: number, near?: 
     return;
   }
   if (errand) a.errand = true;
-  else delete a.errand;
+  else a.errand = undefined;
   a.inside = false;
   a.anim = 'walk';
   setOut(st, a, tile, x, y, near);
@@ -189,7 +189,7 @@ function start(st: State, a: Agent, j: Job) {
   settle(st, j);
   j.claims.push(a.id);
   a.job = j;
-  delete a.homeward; // a task begun is no walk home
+  a.homeward = undefined; // a task begun is no walk home
   // a task begun ends the pawn's wait (a pastime, an idle pause): a head's call to one at its own time would otherwise leave the wait
   // standing, and the pawn, its task done, waited it out against the rest of its day (founders seed 7, winter day 5: 2.5 h)
   if (a.idleUntil > st.t) a.idleUntil = st.t;
@@ -257,9 +257,9 @@ function release(st: State, a: Agent, homeward = false) {
     if (i >= 0) c.splice(i, 1);
     a.job = null;
   }
-  delete a.errand;
-  delete a.sentHome;
-  delete a.calledTo;
+  a.errand = undefined;
+  a.sentHome = undefined;
+  a.calledTo = undefined;
   unbind(a);
   if (left) rerate(st, left); // a hand gone: the end is told again; the goal stays posted while it is wanted (VB-1812)
   a.basis = null;
@@ -460,7 +460,7 @@ function answer(st: State, a: Agent, call: Agent['calledTo']) {
 function finished(a: Agent, j: Job) {
   j.claims = j.claims.filter((id: number) => id !== a.id);
   a.job = null;
-  delete a.sentHome;
+  a.sentHome = undefined;
 }
 // @state household.blocked @open (VB-1809): absent until a task of the household blocks, then {task key: {kind, site, why (the step's reason), t}};
 //   written by onward, cleared when the task is done or posted again after its fact changed (a kind's rule, sim/wood); read by sim/reasons blockedOf
@@ -484,7 +484,7 @@ function onward(st: State, a: Agent, depth = 0) {
     finished(a, j);
     a.basis = null;
     const call = a.calledTo;
-    delete a.calledTo;
+    a.calledTo = undefined;
     unbind(a);
     a.inside = false;
     if (answer(st, a, call)) return;
@@ -908,7 +908,7 @@ register('goHome', {
     // on (its caller says so, urgent): the load is put down where it stands, as release does.
     if (a.job && held(a) > 0 && !(c.args && c.args.urgent) && !a.inside) {
       a.sentHome = true;
-      delete a.calledTo; // a call home after a call to a task stands in its place (VB-1926 review, F1)
+      a.calledTo = undefined; // a call home after a call to a task stands in its place (VB-1926 review, F1)
       return { home: 'after the load' };
     }
     if (a.job) release(st, a);

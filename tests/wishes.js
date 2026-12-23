@@ -128,10 +128,10 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   }
   dropKind(played, 'player');
   played.player = null;
-  for (const p of played.pawns) delete p.control;
-  delete played.controlled;
-  delete played.queued; // and its controller (VB-1745)
-  for (const st of [plain, played]) delete st.pawns[cast.claimant].wish; // the player's mark: its pawn chose no wish of its own
+  for (const p of played.pawns) p.control = undefined;
+  played.controlled = undefined;
+  played.queued = undefined; // and its controller (VB-1745)
+  for (const st of [plain, played]) st.pawns[cast.claimant].wish = undefined; // the player's mark: its pawn chose no wish of its own
   assert.strictEqual(hash(played), hash(plain), 'a played pawn with no wishes changes nothing at the round');
 }
 

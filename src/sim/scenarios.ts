@@ -2,7 +2,6 @@
 import { burnBySeason } from './house.ts';
 import type { State, World, Pawn, Union, Farmstead, Household, LaidVillage, Village, FieldStage } from '../types.ts';
 import { B } from '../world/biomes.ts';
-import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, YEAR_DAYS, SHOWN_DOY, cal } from './rules.ts';
 import { CROPS, ROTATIONS, openGround as farmable, clearable } from './crops.ts';
@@ -20,6 +19,7 @@ import { seedOwners } from './ownership.ts';
 import * as M_sim_records from './records.ts';
 import type { PersonIn } from './records.ts';
 import {
+  newAgent,
   rebuildLiving,
   person,
   marry,
@@ -72,6 +72,7 @@ import { foundersHouseholds, soloHousehold, FOUNDERS, drawSize, populousHousehol
 import type { HandPerson } from './people.ts';
 import { seedFences, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
+import { formed } from './forms.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -852,7 +853,7 @@ function makeState(
   // @state culture.values: {generosity, piety, ambition, honour}; the means of its living adults' values (VB-519), each to a thousandth,
   //   reckoned at its yearly reckoning and at a split (culture.js, through sim/traits' addValues); an archetype's at the start
   rand(); // the yearly weather factor's draw (VB-354 left it to sim/weather), kept so that seeding draws as before
-  const st: State = {
+  const st: State = formed('state', {
     t: t0,
     tick: t0 * TICKS,
     rng: seeding(S),
@@ -888,25 +889,7 @@ function makeState(
     meetingLog: [],
     herds: [],
     headSeq: 0,
-    agents: R.pawns.map((p: Pawn) => ({
-      id: p.id,
-      x: 0,
-      y: 0,
-      path: null,
-      seg: 0,
-      journey: null,
-      job: null,
-      inside: true,
-      anim: 'idle',
-      carry: null,
-      face: 1,
-      stride: rand() * 6,
-      ox: (rand() - 0.5) * 2 * PAWN_OFFSET.x,
-      oy: (rand() - 0.5) * 2 * PAWN_OFFSET.y,
-      idleUntil: 0,
-      talk: null,
-      occasion: null,
-    })),
+    agents: R.pawns.map((p: Pawn) => newAgent(p.id, rand)),
     visualDirty: false,
     rigDirty: new Set(),
     farmDirty: new Set(),
@@ -934,7 +917,7 @@ function makeState(
     facilities: [], // built things on sites (sim/facilities, VB-361)
     deer: null,
     plans: emptyPlans(), // its holders' plans made below (seedPlans)
-  };
+  });
   rebuildLiving(st);
   initDeer(st); // roe deer in every region with forest edges, at their capacity (VB-139)
   initFront(st); // the open land beside the forest, where it may spread (VB-091)

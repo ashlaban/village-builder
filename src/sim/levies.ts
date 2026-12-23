@@ -480,7 +480,7 @@ function book(st: State, a: Agent) {
     tk = Number.isFinite(a.taking) ? Math.min(a.taking, st.tick) : -Infinity;
   if (from > r.at) spanTaking(st, p, r, r.at, from, undefined, tk);
   spanTaking(st, p, r, from, st.tick, l.by, tk);
-  if (Number.isFinite(a.taking) && a.taking <= st.tick) delete a.taking;
+  if (Number.isFinite(a.taking) && a.taking <= st.tick) a.taking = undefined;
 }
 function spanTaking(st: State, p: Pawn, r: DayBook, from: number, to: number, by: string | undefined, tk: number) {
   if (by || tk <= from) return span(st, p, r, from, to, by);

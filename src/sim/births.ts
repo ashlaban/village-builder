@@ -6,7 +6,6 @@ import * as Culture from '../culture.ts';
 import { DAY, YEAR_DAYS, MALE, FEMALE } from './rules.ts';
 import { emit, on } from './events.ts';
 import { next as rnd, drawer } from './rng.ts';
-import { PAWN_OFFSET } from '../world/grid.ts';
 import * as M_sim_graph from './graph.ts';
 import {
   joinHousehold,
@@ -21,6 +20,7 @@ import {
   settlementIdOf,
   membersOf,
   childrenOf,
+  newAgent,
 } from './records.ts';
 import { raiseTie, floorKin } from './ties.ts';
 import * as Traits from './traits.ts';
@@ -146,25 +146,7 @@ function giveBirth(st: State, m: Pawn) {
   personEvent(st, m.id, 'child', `Child born: ${given}`, false);
   personEvent(st, fatherId, 'child', `Child born: ${given}`, false); // the born event below
   emit(st, 'born', { child: id, mother: m.id, father: fatherId }); // both parents glad (sim/mood, VB-062)
-  st.agents.push({
-    id,
-    x: 0,
-    y: 0,
-    path: null,
-    seg: 0,
-    journey: null,
-    job: null,
-    inside: true,
-    anim: 'idle',
-    carry: null,
-    face: 1,
-    stride: rnd(st.rng.people) * 6,
-    ox: (rnd(st.rng.people) - 0.5) * 2 * PAWN_OFFSET.x,
-    oy: (rnd(st.rng.people) - 0.5) * 2 * PAWN_OFFSET.y,
-    idleUntil: 0,
-    talk: null,
-    occasion: null,
-  });
+  st.agents.push(newAgent(id, () => rnd(st.rng.people)));
   emit(st, 'placeBorn', { a: st.agents[id], mother: m.id, hh }); // at home, or where its mother is (sim/journeys)
   m.nursingUntil = st.t + BIRTH.nursingDays * DAY;
   m.nursling = id; // the child she nurses: its death ends the nursing (VB-632)
