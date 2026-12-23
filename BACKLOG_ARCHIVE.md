@@ -1119,3 +1119,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2222](backlog/VB-2222.md) | The report counts estates apart from the alderman's office | debt | 2 | S | Elite by estate and by office, and who receives the rent |
 | [VB-2235](backlog/VB-2235.md) | Smelting on any day of the year | mill | 2 | S | Iron and copper are smelted in any season, not only autumn and winter |
 | [VB-2221](backlog/VB-2221.md) | Finer local goods give a little standing | mill | 3 | M | Which goods count and the cap, so the well-off buy good work |
+| [VB-2236](backlog/VB-2236.md) | Sheep are bought and sold at the door | mill | 2 | S | Ewes the hay will not carry are sold before the slaughter to farms with hay to spare |

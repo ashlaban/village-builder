@@ -1060,6 +1060,7 @@ jobs('sim/byre', KINDS, { fodder: 170, milk: 190, slaughter: 200, shear: 210, sa
 sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
   butterNeedOf,
+  marginOf,
   KINDS,
   byreWork,
   spoilHay,

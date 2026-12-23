@@ -127,7 +127,7 @@ function blazed(st: State, j: Job) {
   if (j.trailOf === undefined) return; // a blaze job with no trail: no plan to tell (trailOf finds none)
   const plan = trailOf(st, j.trailOf);
   if (!plan || plan.steps[plan.open].place !== j.site) return;
-  blazeTile(st, j.site);
+  blazeTile(st, j.site, plan.open ? (plan.steps[plan.open - 1].place ?? -1) : -1);
   const last = plan.open === plan.steps.length - 1,
     p = st.pawns[plan.holder.id];
   emit(st, 'stepDone', { type: 'pawn', id: p.id, plan });

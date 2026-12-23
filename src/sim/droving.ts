@@ -161,6 +161,25 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   }
   return true;
 }
+// Up to n ewes of household `from`'s flock are sold to household `to`, whose member has led them home: those marked for slaughter first. No
+// hay goes with them (the buyer's barn has it: sim/flock). Returns how many went.
+function sellEwes(st: State, from: Household, to: Household, n: number) {
+  const src = herdOf(st, from, 'sheep');
+  if (!src) return 0;
+  const got = Math.min(n, src.ewes);
+  if (!(got > 0)) return 0;
+  src.ewes -= got;
+  let left = got;
+  for (const e of src.cull) {
+    const k = e.sheep === 'ewe' ? Math.min(e.lot, left) : 0;
+    e.lot -= k;
+    left -= k;
+  }
+  src.cull = src.cull.filter((e) => e.lot > 0);
+  const dest = herdOf(st, to, 'sheep') || makeHerd(st, to, 'sheep');
+  dest.ewes += got;
+  return got;
+}
 // A new household's start from its old one: a cow and two ewes. Returns the number of animals given.
 function startHerd(st: State, from: Household, to: Household) {
   let n = giveAnimal(st, from, to, 'cow') ? 1 : 0;
@@ -339,4 +358,4 @@ M_sim_methods.carry(KIND, 'drove', {
 });
 
 jobs('sim/droving', { drove: KIND }, { drove: [540, ['farmAfterPlans', 210]] });
-export { passHerds, startHerd, payInAnimals, leaveAt, frost, emptied, KIND };
+export { passHerds, startHerd, sellEwes, leadable, payInAnimals, leaveAt, frost, emptied, KIND };
