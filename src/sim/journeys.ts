@@ -27,6 +27,7 @@ import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import { receive } from './exchange.ts';
 import { placeOf, tileAt, travelling, stayOf, stayIn, fetched, endTile } from './pose.ts';
@@ -946,6 +947,7 @@ function paid(st: State, s: GiftStop, buyer: Household) {
   const seller = st.households[pay.to],
     at = seller.dissolved ? st.villages[st.farmsteads[seller.farmstead].village] : seller;
   Stores.put(st, at, 'grain', pay.n, { kind: 'sale', from: st.farmsteads[buyer.farmstead].name }, pay.parts);
+  passed(st, buyer, seller, 'grain', pay.n);
 }
 // A price carried out that never reached its stop (the fetch cut off): it lies at the buyer's house for the seller to fetch, as a price
 // paid at the door does (sim/credit settle)
@@ -955,6 +957,7 @@ function payLeft(st: State, s: GiftStop, buyer: Household) {
   if (!pay || !(pay.n > 1e-9)) return;
   const house = st.farmsteads[buyer.farmstead].house;
   Lying.leave(st, 'leftGrain', pay.n, house, { type: 'household', id: pay.to }, { of: { parts: pay.parts } });
+  passed(st, buyer, st.households[pay.to], 'grain', pay.n);
 }
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
 // grain lies there for the one it is owed to (VB-312, VB-1732).

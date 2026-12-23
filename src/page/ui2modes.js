@@ -54,6 +54,7 @@ const U2_LENSES = [
   { k: 'walks', name: 'Walks', icon: 'walks', under: 'wear' },
   { k: 'freshwater', name: 'Water', icon: 'freshwater' },
   { k: 'wanted', name: 'Wanted', icon: 'land', svg: () => goodIcon(wantIcon()) },
+  { k: 'isles', name: 'Villages', icon: 'regions' },
   // how the land was made (page/biomemap, page/edmaps; the editor's first, Kim 16 Dec 2026; the game's too, Kim 17 Dec)
   { k: 'biomemap', name: 'Biomes', icon: 'biomes' },
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
@@ -77,6 +78,7 @@ const U2_LENS_GROUPS = [
   { k: 'about', name: 'Getting about', icon: () => ICON.walks, lenses: ['reach', 'wear'] },
   { k: 'grow', name: 'Growing', icon: () => goodIcon('grain'), lenses: ['edsoil', 'edwarmth', 'yields', 'grazing'] },
   { k: 'gather', name: 'Gathering', icon: () => goodIcon('gathered'), lenses: ['woodland', 'wildfood', 'ground'] },
+  { k: 'folk', name: 'People', icon: () => goodIcon('people'), lenses: ['isles'] },
   { k: 'trade', name: 'Trade', icon: () => actIcon('purse'), lenses: ['wanted'] },
   {
     k: 'weather',
@@ -92,7 +94,7 @@ const U2_LENS_GROUPS = [
   },
 ];
 // the lenses the archipelago editor leaves out: each reads a run (House sites reads the editor's run, or the bare world: Kim, 20 Dec 2026)
-const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'wear', 'walks', 'wanted']);
+const ED_LENS_OFF = new Set(['land', 'grazing', 'yields', 'wear', 'walks', 'wanted', 'isles']);
 // whether lens l is offered in the editor (editing) or in the game
 const u2LensFor = (l, editing) => !editing || !ED_LENS_OFF.has(l.k);
 // The lenses offered where the map is now: the editor's, or the game's.

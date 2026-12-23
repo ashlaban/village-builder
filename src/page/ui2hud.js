@@ -16,7 +16,7 @@ const ui = {
   rk: null,
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
-  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'note' | 'up' | 'crop', tile: number, over: string | null,
+  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'isle' | 'note' | 'up' | 'crop', tile: number, over: string | null,
    *   down?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
    * the panel anchored in the world (page/ui2anchor); the market's lists show `rows` goods at a time (0: as many as it may), `more` the taps for the next */
   panel: null,
@@ -316,6 +316,7 @@ function renderHud() {
   faceRender(id);
   renderMarket(); // the catchment of the gathering whose market is open (page/ui2market)
   renderWant(); // the goods of the Wanted lens (page/ui2want)
+  renderIsles(); // the views of the Villages lens (page/ui2isles)
   renderSell(hh, f); // the status icon of the orders (page/ui2sell)
   // the season shows in the calendar button all year, a calm one too (Kim: a calm line hidden read as the top bar gone, and every
   // game opens in a calm winter); a tab over it or placing a building empties it, and the button keeps its size
