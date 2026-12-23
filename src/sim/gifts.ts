@@ -169,7 +169,7 @@ function setAside(
   kind: 'loan' | 'rent' | 'share' | 'sale' = 'loan',
   good = 'grain',
   grade?: number,
-  hold = false, // a sale left in the seller's store, held for the buyer until its fetcher takes it up there (sim/voyage)
+  hold = false, // a sale left in the seller's store, held for the buyer until its fetcher takes it up there (sim/targets holds)
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};

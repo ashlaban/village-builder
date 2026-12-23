@@ -63,7 +63,9 @@ assert.strictEqual(
   }),
   true,
 );
-assert(Math.abs(Stores.heldOf(B, 'metal/iron') - (ironB - n)) < 1e-9, 'the blooms are taken from the seller');
+// one hold from the party's setting out until it is bought (Kim, 23 Dec 2026): the blooms stay in the seller's store, held for the buyer
+assert(Math.abs(Stores.heldOf(B, 'metal/iron') - ironB) < 1e-9, "the blooms stay in the seller's store");
+assert(Math.abs(VB['sim/targets'].heldFor(st, B, 'metal/iron') - n) < 1e-9, 'held for the buyer');
 const stay = st.away.find((j) => j.why === 'fetch' && j.gift && j.gift.to === A.id);
 assert(
   stay && stay.gift.stops[0].good === 'metal/iron' && stay.gift.stops[0].as === 'sale',
@@ -96,6 +98,11 @@ assert(
   B.ledger.some((e) => e.kind === 'sale' && e.good === 'grain' && Math.abs(e.n - pay.n) < 1e-6),
   'the seller is paid at its house, as the blooms are taken up',
 );
+assert(
+  Math.abs(Stores.heldOf(B, 'metal/iron') - (ironB - n)) < 1e-9,
+  'bought: taken from the seller as they are taken up',
+);
+assert(!(VB['sim/targets'].heldFor(st, B, 'metal/iron') > 1e-9), 'the hold let go');
 // copper bars (Kim, 22 Dec 2026): a household with no kettle need is offered no copper party; a bar is worth a kettle's share to it
 assert(
   !mine().some((x) => x.args.good === 'metal/copper') || VB['sim/targets'].need(st, A, 'metal/copper') > 0,
@@ -109,6 +116,48 @@ B.metal.copper = 6;
     walked = P.profit(st, A, B, 'metal/copper') - k * (bar - VB['sim/woodsale'].unitPrice(st, 'metal/copper'));
   assert(k >= 1 && k <= 6, `whole bars, at most what the seller spares: ${k}`);
   assert(walked < 0, `the walk is reckoned against the bars: ${walked}`);
+}
+// one party, with invitations (Kim, 23 Dec 2026): a head that sends a party invites the households of its village that want the same good
+// from the seller; one not played joins by its own reckoning, and the party sets out once they have answered
+const villageOf = (h) => st.farmsteads[h.farmstead].village;
+const kin = hs.filter((h) => h !== A && h !== B && villageOf(h) === villageOf(A));
+if (kin.length >= 2) {
+  const [C, E] = kin;
+  for (const h of hs) if (h !== C && h !== E) h.tools = 1; // none else wants iron
+  for (const h of hs) if (h !== B) h.metal.iron = 0; // none spares it within the door's reach
+  for (const h of [C, E]) {
+    h.tools = 0.6;
+    h.toolHours = [0, 0, 300];
+    st.pawns[h.holder].control = false;
+  }
+  B.metal.iron = 10;
+  const offer = D.decisionsOf(st, C.holder).find((d) => d.key === 'tradeparty' && d.args.from === B.id);
+  assert(offer && offer.band === 'ready', 'the second household may send a party');
+  const was = new Map([C, E].map((h) => [h.id, Stores.heldOf(h, 'metal/iron')]));
+  assert.strictEqual(
+    VB['sim/commands'].issue(st, {
+      actor: C.holder,
+      verb: 'choose',
+      args: { key: 'tradeparty', args: offer.args },
+      source: 'player',
+    }),
+    true,
+  );
+  const x = (st.tradeParties || []).find((p) => p.by === C.id);
+  assert(x && x.due === undefined && x.departs > st.t, 'with one to invite, the party waits for the answers');
+  assert(
+    x.joined.some((j) => j.hh === E.id),
+    `the invited household joined: ${JSON.stringify(x.joined)}`,
+  );
+  assert.strictEqual(P.sellers(st, E).length, 0, 'and sends no party of its own');
+  for (let i = 0; i < 20 && st.tradeParties.includes(x); i++) Sim.advance(st, Sim.DAY);
+  for (const h of [C, E]) {
+    const n = x.joined.find((j) => j.hh === h.id).n;
+    assert(
+      Math.abs(Stores.heldOf(h, 'metal/iron') - was.get(h.id) - n) < 1e-6,
+      `household ${h.id} holds its share: ${Stores.heldOf(h, 'metal/iron') - was.get(h.id)} of ${n}`,
+    );
+  }
 }
 console.log(
   `tradeparty ok: ${n} blooms fetched over ${far} steps, the wait until day ${Math.floor(A.partyBack / Sim.DAY)}`,

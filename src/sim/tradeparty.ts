@@ -4,14 +4,26 @@
 //   that wants iron and finds none to buy within a day's walk (sim/woodsale BUY.reach) sends one of its members to a household farther off
 //   that spares some. The blooms are set aside at the seller's house as the buyer's and fetched home by the member (sim/gifts setAside,
 //   sim/journeys: a fetch, a load at a time); the price goes out with the fetcher as grain, a back load of it at most, and the rest is owed
-//   (carryPrice; Kim, 22 Dec 2026), as at a door (sim/credit settle) when no fetcher is on the way.
+//   (Kim, 22 Dec 2026).
 //   Copper bars are the second good (Kim, 22 Dec 2026: copper reaches villages without it by trading parties): sent for by a household
 //   that means to have kettles beaten (sim/copper: a smith with kettles ordered), a bar worth a kettle's share to it.
-//   The village's call (tier 2) is to come.
+//   One party, with invitations (Kim, 23 Dec 2026: "trading parties with optional invitations"): whoever sends one invites the households
+//   of its village that want the same good from the same seller; each that joins stakes grain for its share of the price and gets the
+//   goods by its stake; one carrier a back load, the biggest stake first, its food paid from the others' stakes; the price carried out as
+//   grain by the first. The alderman's call (tier 2, Kim, 20 and 23 Dec 2026) is a party in the village's name with an invitation to
+//   every household, called when PARTY.least of them want the good from one seller. While a party of its village is called or under way
+//   for a good no household sends one of its own for it: it joins. Over land; a voyage is the big boat's, later.
+//   The goods are held in the seller's store for the party from its call until its carrier takes them up there (sim/targets holds).
 import type { Household, HouseholdPlan, State } from '../types.ts';
 import * as VB from '../vb.ts';
-import { declareDecision, type Prereq, type Effect } from './decisions.ts';
-import { DAY, SPEED, TRAVEL } from './rules.ts';
+import { declareDecision, DECIDE, type Prereq, type Effect } from './decisions.ts';
+import { issue } from './commands.ts';
+import { on } from './events.ts';
+import { eventKinds } from './eventkinds.ts';
+import { personEvent } from './records.ts';
+import { rationOf } from './ages.ts';
+import * as Road from './roadpots.ts';
+import { DAY, SPEED, TRAVEL, WORK } from './rules.ts';
 import { hexSteps } from './hex.ts';
 import { hoursBetween } from './villagehours.ts';
 import * as Targets from './targets.ts';
@@ -19,8 +31,8 @@ import * as Stores from './stores.ts';
 import { BUY, takes, spare, unitPrice } from './woodsale.ts';
 import { setAside, fetcherOf } from './gifts.ts';
 import { openOf, placedOf } from './asks.ts';
-import { settle, payInHand } from './credit.ts';
-import { carryOut, fetchesSale } from './journeys.ts';
+import { payInHand } from './credit.ts';
+import { carryOut, tagSale } from './journeys.ts';
 import { bloomWorth, yearBlooms } from './ironwork.ts';
 import { KETTLE, kettleWorth } from './copper.ts';
 import * as Norms from './norms.ts';
@@ -32,9 +44,35 @@ declare module '../types.ts' {
   interface Household {
     partyBack?: number;
   }
+  interface Village {
+    partyBack?: number;
+  }
+  interface State {
+    tradeParties?: TradeParty[];
+  }
 }
+// A party: its village, who sent it (a household, or null: the village, called by its alderman), the seller, the good, the game hour it
+// sets out (departs), the households that joined and the units each staked for (joined), and from its setting out the units still owed
+// each (due) and the hour it is reckoned home (back).
+export type TradeParty = {
+  id: number;
+  village: number;
+  by: number | null;
+  seller: number;
+  good: string;
+  departs: number;
+  joined: { hh: number; n: number }[];
+  due?: Record<string, number>;
+  back?: number;
+};
+// @state st.tradeParties: the trading parties called and not yet shared out, absent before the first; written only here.
+// @notstock st.tradeParties: claims on a purchase held at the seller or on its way, no good held (the goods are the seller's, then the carrier's)
+// @state village.partyBack: the game hour the village's last called party is reckoned home, absent before its first; the village's wait
+//   (PARTY.wait) counts from it. Written only here.
+// @notstock village.partyBack: a time, no quantity of a good
 // @state household.partyBack: the game hour the household's last trading party is reckoned home (its walk there and back by
-//   TRAVEL.dayWalk hours a day), absent before its first; the wait (PARTY.wait) counts from it. Written only here.
+//   TRAVEL.dayWalk hours a day), absent before its first, whether it sent the party or joined it; the wait (PARTY.wait) counts from it.
+//   Written only here.
 // @notstock household.partyBack: a time, no quantity of a good
 
 // @tunable PARTY (Proposed, 21 Dec 2026, for the tuning run): near, the door's reach (sim/woodsale BUY.reach: a day's walk), within which
@@ -42,8 +80,19 @@ declare module '../types.ts' {
 // looks for a seller (three days' walk, TRAVEL.dayWalk's three times: sim/villagehours, so never across water no road crosses); wait,
 // the game hours between a party's return and the next (Kim, 20 Dec 2026: ten game weeks, 40 game days); years, the years of the
 // household's wear a party buys for at most (it goes seldom, so it buys for more than a season); choices,
-// the most sellers offered at once, nearest first.
-const PARTY = { near: BUY.reach, hours: 3 * TRAVEL.dayWalk, wait: 40 * DAY, years: 2, choices: 3 };
+// the most sellers offered at once, nearest first; least, the households wanting a good from one seller for the alderman's call (Kim,
+// 23 Dec 2026); notice, the game hours from a call or an invitation to the setting out (the invited answer meanwhile; Proposed); late,
+// the game hours past its reckoned return after which a party whose loads never came in is given up (Proposed).
+const PARTY = {
+  near: BUY.reach,
+  hours: 3 * TRAVEL.dayWalk,
+  wait: 40 * DAY,
+  years: 2,
+  choices: 3,
+  least: 3,
+  notice: 2 * DAY,
+  late: 12 * DAY,
+};
 // The goods a party goes for: each its unit, what a unit is worth to the buyer's head (iron: what a bloom saves its tools, sim/ironwork
 // bloomWorth; copper: a kettle's share, the kettle worth to it or custom's worth of one, what its orders pay, whichever is more), and the
 // units of its wear a party buys for beyond its lack (PARTY.years of it; copper wears in no tool).
@@ -65,7 +114,9 @@ const GOODS: Record<string, PartyGood> = {
   },
 };
 const GOOD_NAMES = Object.keys(GOODS);
-VB.counter('tradeParties', 'Trading parties sent (sim/tradeparty)');
+VB.counter('tradeParties', 'Trading parties that set out (sim/tradeparty)');
+VB.counter('partiesCalled', "Trading parties called by an alderman in the village's name (sim/tradeparty)");
+eventKinds('sim/tradeparty', { partyOut: { keep: 'generation' } }); // the alderman's own history: the party it called set out
 
 const headOf = (st: State, id: number): Household | null => {
   const h = st.pawns[id].household;
@@ -105,15 +156,35 @@ const ordered = (st: State, hh: Household, good: string) =>
     if (a.household !== hh.id || a.maker === null || !live(st, a.maker)) return false;
     return placedOf(st.plans.households.get(a.maker) as HouseholdPlan, good) > 0;
   });
-// What holds a household's own party back, registered at load (sim/voyage: its village's voyage for the good, Kim, 23 Dec 2026 Q6)
-const HOLD: ((st: State, hh: Household, good: string) => boolean)[] = [];
-const holdParty = (fn: (st: State, hh: Household, good: string) => boolean) => HOLD.push(fn);
-// The sellers a party of household hh may go to: households beyond a day's walk and within PARTY.hours over land that spare a bloom,
-// nearest first; none while it has iron ordered at the gathering (a playtest of 21 Dec 2026: parties sent across water by the crow's
-// steps walked for weeks and starved on the road),
-// PARTY.choices of them; none while one within a day's walk spares some (the door is nearer: sim/woodsale) or it lacks no iron.
+// ---- the party's record ----
+const villageParty = (st: State, v: number, good: string) =>
+  (st.tradeParties ?? []).find((x) => x.village === v && x.good === good);
+const partyById = (st: State, id: number) => (st.tradeParties ?? []).find((x) => x.id === id);
+// A party's id: the hour of its call, its village and its good, never reused (one party a village and good at a time), so a load that
+// comes in after its party was given up is never shared into a later one
+const nextId = (st: State, v: number, good: string) =>
+  (Math.floor(st.t) * st.villages.length + v) * GOOD_NAMES.length + GOOD_NAMES.indexOf(good);
+// The units household o holds for the parties called to it and not yet set out (one hold from the call until bought, Kim, 23 Dec 2026):
+// from the setting out the same hold is its carriers' fetch stops' (sim/journeys) until they take the goods up at its door
+const promised = (st: State, o: Household, good: string, but?: TradeParty) =>
+  (st.tradeParties ?? []).reduce(
+    (n, x) =>
+      x.seller === o.id && x.good === good && x.due === undefined && x !== but
+        ? n + x.joined.reduce((k, j) => k + j.n, 0)
+        : n,
+    0,
+  );
+Targets.holds((st, hh, good, grade) => (grade === undefined && GOODS[good] ? promised(st, hh, good) : 0));
+
+// The sellers a party of household hh may go to: households beyond a day's walk and within PARTY.hours over land that spare a unit,
+// nearest first; none while it has the good ordered at the gathering (a playtest of 21 Dec 2026: parties sent across water by the crow's
+// steps walked for weeks and starved on the road), PARTY.choices of them; none while one within a day's walk spares some (the door is
+// nearer: sim/woodsale) or it lacks none; none while a party of its village for the good is called or under way (it joins that one).
 function sellers(st: State, hh: Household, good = 'metal/iron'): Household[] {
-  if (!(lack(st, hh, good) > 1e-9) || ordered(st, hh, good) || HOLD.some((held) => held(st, hh, good))) return [];
+  if (!(lack(st, hh, good) > 1e-9) || ordered(st, hh, good) || villageParty(st, villageOf(st, hh), good)) return [];
+  return reachable(st, hh, good);
+}
+function reachable(st: State, hh: Household, good: string): Household[] {
   const f = st.farmsteads[hh.farmstead as number];
   const near: [number, Household][] = [];
   for (const id of st.liveHouseholds ?? []) {
@@ -128,17 +199,18 @@ function sellers(st: State, hh: Household, good = 'metal/iron'): Household[] {
   near.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id);
   return near.slice(0, PARTY.choices).map((x) => x[1]);
 }
-// What a purchase from household o is to household hh: the blooms it would buy (none while it lacks no iron) and the hours of the walk
-// there and back (sim/voyage weighs a village voyage by them)
-const reckon = (st: State, hh: Household, o: Household, good = 'metal/iron') => ({
-  n: lack(st, hh, good) > 1e-9 ? blooms(st, hh, o, good) : 0,
-  walk: walk(st, hh, o),
-});
 // What a party to household o brings household hh, by its head's reckoning (step 3: what a bloom saves its tools, sim/ironwork
-// bloomWorth), less the price (custom's worth, as at a door) and the hours of the member's walk at the food an hour of land work brings.
-function profit(st: State, hh: Household, o: Household, good = 'metal/iron') {
+// bloomWorth), less the price (custom's worth, as at a door) and the hours of the walk at the food an hour of land work brings: all of
+// it for the one who sends it, a share of it, among PARTY.least at the least, for one that joins.
+function profit(st: State, hh: Household, o: Household, good = 'metal/iron', shared = 1) {
   const n = blooms(st, hh, o, good);
-  return n * (GOODS[good].worth(st, hh) - unitPrice(st, good)) - walk(st, hh, o) * landRate();
+  return n * (GOODS[good].worth(st, hh) - unitPrice(st, good)) - (walk(st, hh, o) * landRate()) / shared;
+}
+// A head not played takes a party when it expects a profit: the more, the surer (0.5 at none, 1 at a profit of the price paid)
+function weightOf(st: State, hh: Household, o: Household, good: string, shared = 1) {
+  const p = profit(st, hh, o, good, shared),
+    cost = blooms(st, hh, o, good) * unitPrice(st, good);
+  return p > 0 && cost > 0 ? Math.min(1, 0.5 + (0.5 * p) / cost) : 0;
 }
 type Args = { from: number; good?: string };
 const goodOf = (args: object) => (args as Args).good ?? 'metal/iron';
@@ -146,6 +218,15 @@ const sellerOf = (st: State, args: object) => {
   const o = st.households[(args as Args).from];
   return o && !o.dissolved && o.farmstead !== null ? o : null;
 };
+const waitFrom = (st: State, back: number | undefined) => (back === undefined ? PARTY.wait : st.t - back);
+const waitPrereq = (since: number, open = true): Prereq => ({
+  k: 'wait',
+  sort: 'position',
+  have: Math.max(0, since) / DAY,
+  need: PARTY.wait / DAY,
+  unit: 'days',
+  met: since >= PARTY.wait && open,
+});
 
 declareDecision('tradeparty', {
   label: 'Send a trading party',
@@ -166,37 +247,18 @@ declareDecision('tradeparty', {
       o = sellerOf(st, args);
     if (!hh || !o) return [{ k: 'seller', sort: 'place', have: 0, need: 1, unit: 'household', met: false }];
     const good = goodOf(args),
-      since = hh.partyBack === undefined ? PARTY.wait : st.t - hh.partyBack,
-      n = blooms(st, hh, o, good);
+      n = blooms(st, hh, o, good),
+      hand = fetcherOf(st, hh) >= 0 ? 1 : 0;
     return [
-      {
-        k: 'wait',
-        sort: 'position',
-        have: Math.max(0, since) / DAY,
-        need: PARTY.wait / DAY,
-        unit: 'days',
-        met: since >= PARTY.wait,
-      },
+      waitPrereq(waitFrom(st, hh.partyBack)),
       { k: 'seller', sort: 'place', have: n, need: 1, unit: GOODS[good].unit, met: n >= 1 && takes(st, o, good) },
-      {
-        k: 'hand',
-        sort: 'social',
-        have: fetcherOf(st, hh) >= 0 ? 1 : 0,
-        need: 1,
-        unit: 'member',
-        met: fetcherOf(st, hh) >= 0,
-      },
+      { k: 'hand', sort: 'social', have: hand, need: 1, unit: 'member', met: hand > 0 },
     ];
   },
-  // a head not played sends a party when it expects a profit: the more, the surer (0.5 at none, 1 at a profit of the price paid)
   weigh: (st, pawn, args) => {
     const hh = headOf(st, pawn),
       o = sellerOf(st, args);
-    if (!hh || !o) return 0;
-    const good = goodOf(args),
-      p = profit(st, hh, o, good),
-      cost = blooms(st, hh, o, good) * unitPrice(st, good);
-    return p > 0 && cost > 0 ? Math.min(1, 0.5 + (0.5 * p) / cost) : 0;
+    return hh && o ? weightOf(st, hh, o, goodOf(args)) : 0;
   },
   preview: (st, pawn, args): Effect[] | null => {
     const hh = headOf(st, pawn),
@@ -204,34 +266,276 @@ declareDecision('tradeparty', {
     const good = goodOf(args);
     return hh && o ? [{ k: 'given', pawn, good, n: blooms(st, hh, o, good) }] : null;
   },
+  // the party is called with the sender joined; the households of its village that want the good from the seller are invited, and it
+  // sets out once they have answered (PARTY.notice), else at once
   take: (st, pawn, args) => {
     const hh = headOf(st, pawn) as Household,
       o = sellerOf(st, args) as Household,
       good = goodOf(args),
       G = GOODS[good],
       n = blooms(st, hh, o, good),
-      hours = walk(st, hh, o),
-      name = st.farmsteads[o.farmstead as number].name;
-    const set = setAside(st, o, hh, n, 'sale', good);
-    if (set !== true) return `No trading party went to ${name}: ${set}`;
-    carryPrice(st, o, hh, n * unitPrice(st, good));
-    hh.partyBack = backAt(st, hours);
-    VB.count.tradeParties++;
-    return `Sent a trading party to ${name} for ${n} ${n === 1 ? G.unit : G.units} of ${G.name}, ${Math.round(hours)} hours' walk there and back`;
+      x = call(st, villageOf(st, hh), hh.id, o, good, [{ hh: hh.id, n }]),
+      name = st.farmsteads[o.farmstead as number].name,
+      asked = invite(st, x);
+    if (!asked) setOut(st, x);
+    return asked
+      ? `Called a trading party to ${name} for ${n} ${n === 1 ? G.unit : G.units} of ${G.name}; ${asked} households of the village invited`
+      : `Sent a trading party to ${name} for ${n} ${n === 1 ? G.unit : G.units} of ${G.name}, ${Math.round(walk(st, hh, o))} hours' walk there and back`;
+  },
+});
+// The party of village v, sent by household `by` (null: the village's), to seller o for a good, with those joined so far
+function call(st: State, v: number, by: number | null, o: Household, good: string, joined: TradeParty['joined']) {
+  if (!st.tradeParties) st.tradeParties = [];
+  const x: TradeParty = { id: nextId(st, v, good), village: v, by, seller: o.id, good, departs: st.t, joined };
+  st.tradeParties.push(x);
+  return x;
+}
+// The households of party x's village that may join it are invited: it sets out PARTY.notice after the morning of its call, and the
+// heads not played answer now (the player's household answers by the Decision before it sets out). The number invited.
+function invite(st: State, x: TradeParty) {
+  const asked = householdsOf(st, x.village).filter((hh) => joinable(st, hh, x));
+  if (!asked.length) return 0;
+  x.departs = Math.floor(st.t / DAY) * DAY + WORK[0] + PARTY.notice;
+  for (const hh of asked) {
+    const head = hh.holder as number;
+    if (st.pawns[head].control || joinWeight(st, hh, x) < DECIDE.take) continue;
+    issue(st, { actor: head, verb: 'choose', args: { key: 'joinparty', args: { party: x.id } }, source: 'planner' });
+  }
+  return asked.length;
+}
+
+// ---- the alderman's call: a party in the village's name, every household invited ----
+const live2 = (hh: Household | undefined): hh is Household =>
+  !!hh && !hh.dissolved && hh.farmstead !== null && hh.holder !== null;
+// The village pawn id is alderman of, or null
+function officeOf(st: State, id: number) {
+  for (const v of st.villages) if (v.alderman === id && st.pawns[id]?.alive) return v.id;
+  return null;
+}
+const householdsOf = (st: State, v: number) =>
+  (st.liveHouseholds ?? []).map((id) => st.households[id]).filter((hh) => live2(hh) && villageOf(st, hh) === v);
+// The far sellers village v's households want a good from, each with the households that want it, most wanted first
+function wanted(st: State, v: number, good: string) {
+  const by = new Map<number, number[]>();
+  for (const hh of householdsOf(st, v))
+    for (const o of sellers(st, hh, good)) by.set(o.id, [...(by.get(o.id) ?? []), hh.id]);
+  return [...by.entries()].sort((a, b) => b[1].length - a[1].length || a[0] - b[0]);
+}
+type CallArgs = { from: number; good?: string };
+
+declareDecision('callparty', {
+  label: 'Call a trading party for the village',
+  icon: 'metal',
+  who: (st, pawn) => officeOf(st, pawn) !== null,
+  options: (st, pawn) => {
+    const v = officeOf(st, pawn);
+    if (v === null) return [];
+    return GOOD_NAMES.flatMap((good) =>
+      wanted(st, v, good)
+        .filter(([, hs]) => hs.length >= PARTY.least)
+        .slice(0, PARTY.choices)
+        .map(([from]) => ({ from, good })),
+    );
+  },
+  title: (st, pawn, args) => {
+    const o = sellerOf(st, args);
+    return o
+      ? `Call a party for ${GOODS[goodOf(args)].name} to ${st.farmsteads[o.farmstead as number].name}`
+      : 'Call a trading party for the village';
+  },
+  prereqs: (st, pawn, args): Prereq[] => {
+    const v = officeOf(st, pawn),
+      o = sellerOf(st, args),
+      good = goodOf(args);
+    if (v === null || !o) return [{ k: 'seller', sort: 'place', have: 0, need: 1, unit: 'household', met: false }];
+    const want = (wanted(st, v, good).find(([from]) => from === o.id)?.[1] ?? []).length,
+      sells = takes(st, o, good) ? 1 : 0;
+    return [
+      waitPrereq(waitFrom(st, st.villages[v].partyBack), !villageParty(st, v, good)),
+      { k: 'households', sort: 'social', have: want, need: PARTY.least, unit: 'household', met: want >= PARTY.least },
+      { k: 'seller', sort: 'place', have: sells, need: 1, unit: 'household', met: sells > 0 },
+    ];
+  },
+  // an alderman not played calls one whenever enough of the village want it: the office serves the village
+  weigh: () => 0.9,
+  take: (st, pawn, args) => {
+    const v = officeOf(st, pawn) as number,
+      o = sellerOf(st, args) as Household,
+      x = call(st, v, null, o, goodOf(args), []);
+    VB.count.partiesCalled++;
+    invite(st, x);
+    return `Called a trading party for ${GOODS[x.good].name} to ${st.farmsteads[o.farmstead as number].name}: ${x.joined.length} households joined so far`;
   },
 });
 
-// The price of a party's goods, n rations, paid (Kim, 22 Dec 2026: the party carries its grain): as much of the buyer's grain to spare as
-// one back carries (TRAVEL.load) goes out with its fetcher to the seller's house, handed over there as the goods are taken up (sim/journeys
-// fetchStop); the rest is owed (sim/credit). With no fetcher on the way, paid as at a door (sim/credit settle).
-function carryPrice(st: State, o: Household, hh: Household, n: number) {
-  const house = st.farmsteads[o.farmstead as number].house,
-    by = fetcherOf(st, hh);
-  if (by < 0 || !fetchesSale(st, by, hh.id, house)) return settle(st, o, hh, n);
-  const parts: Record<string, number> = {},
-    r = payInHand(st, o, hh, n, TRAVEL.load, parts);
-  if (r.paid > 1e-9) carryOut(st, by, hh.id, house, { to: o.id, n: r.paid, parts });
-  return r;
+// ---- joining ----
+// Whether household hh may join party x: of its village, not set out, not joined, and wanting the good from its seller
+function joinable(st: State, hh: Household, x: TradeParty) {
+  const o = st.households[x.seller];
+  return (
+    x.due === undefined &&
+    villageOf(st, hh) === x.village &&
+    !x.joined.some((j) => j.hh === hh.id) &&
+    live2(o) &&
+    lack(st, hh, x.good) > 1e-9 &&
+    blooms(st, hh, o, x.good) >= 1
+  );
 }
+const joinWeight = (st: State, hh: Household, x: TradeParty) =>
+  weightOf(st, hh, st.households[x.seller], x.good, Math.max(PARTY.least, x.joined.length + 1));
+type JoinArgs = { party: number };
 
-export { PARTY, sellers, profit, blooms, reckon, carryPrice, holdParty };
+declareDecision('joinparty', {
+  label: 'Join the trading party',
+  icon: 'metal',
+  who: (st, pawn) => headOf(st, pawn) !== null,
+  options: (st, pawn) => {
+    const hh = headOf(st, pawn);
+    return hh ? (st.tradeParties ?? []).filter((x) => joinable(st, hh, x)).map((x) => ({ party: x.id })) : [];
+  },
+  title: (st, pawn, args) => {
+    const x = partyById(st, (args as JoinArgs).party),
+      o = x && st.households[x.seller];
+    return x && o && o.farmstead !== null
+      ? `Join the party for ${GOODS[x.good].name} to ${st.farmsteads[o.farmstead].name}`
+      : 'Join the trading party';
+  },
+  prereqs: (st, pawn, args): Prereq[] => {
+    const hh = headOf(st, pawn),
+      x = partyById(st, (args as JoinArgs).party);
+    const ok = !!hh && !!x && joinable(st, hh, x);
+    return [{ k: 'party', sort: 'social', have: ok ? 1 : 0, need: 1, unit: 'party', met: ok }];
+  },
+  weigh: (st, pawn, args) => {
+    const hh = headOf(st, pawn),
+      x = partyById(st, (args as JoinArgs).party);
+    return hh && x ? joinWeight(st, hh, x) : 0;
+  },
+  preview: (st, pawn, args): Effect[] | null => {
+    const hh = headOf(st, pawn),
+      x = partyById(st, (args as JoinArgs).party);
+    return hh && x ? [{ k: 'given', pawn, good: x.good, n: blooms(st, hh, st.households[x.seller], x.good) }] : null;
+  },
+  lapses: (st, pawn, args) => partyById(st, (args as JoinArgs).party)?.departs ?? null,
+  take: (st, pawn, args) => {
+    const hh = headOf(st, pawn) as Household,
+      x = partyById(st, (args as JoinArgs).party) as TradeParty,
+      G = GOODS[x.good],
+      n = blooms(st, hh, st.households[x.seller], x.good);
+    x.joined.push({ hh: hh.id, n });
+    return `Joined the trading party for ${n} ${n === 1 ? G.unit : G.units} of ${G.name}`;
+  },
+});
+
+// ---- setting out (at the call when none is invited, else sim/clock, the morning it is due) ----
+// TradeParty x sets out: the purchase is what the joined staked for, at most what the seller spares, each household's share in whole units,
+// the biggest stake first; the carriers, one a back load (TRAVEL.load units, as sim/journeys loads them), from the joined with a hand
+// free, biggest stake first; the goods held at the seller until taken up there (sim/gifts setAside, held); the price carried out by the
+// first (sim/journeys carryOut), a back load at most, the rest owed (sim/credit); the carriers' food for the way paid them from the
+// others' stakes. Each household joined waits PARTY.wait from its return, and the village too for its called party. With none joined,
+// no seller or no carrier the party lapses.
+function setOut(st: State, x: TradeParty) {
+  const o = st.households[x.seller],
+    share = shares(st, x),
+    total = share.reduce((s, j) => s + j.n, 0),
+    loads = Math.ceil(total / TRAVEL.load),
+    carriers = share.filter((j) => fetcherOf(st, j.hh) >= 0).slice(0, loads);
+  if (!live2(o) || total < 1 || carriers.length < loads) return lapse(st, x);
+  const house = houseOf(st, o),
+    days = Math.ceil(walk(st, carriers[0].hh, o) / TRAVEL.dayWalk) + TRAVEL.spare;
+  let rest = total;
+  carriers.forEach((c, i) => {
+    const k = Math.min(TRAVEL.load, rest),
+      by = fetcherOf(st, c.hh);
+    rest -= k;
+    if (setAside(st, o, c.hh, k, 'sale', x.good, undefined, true) !== true) return; // held in the seller's store until taken up
+    tagSale(st, by, c.hh.id, house, { party: x.id });
+    if (i === 0) payOut(st, x, o, share, by, c.hh, house);
+    feedCarrier(st, share, carriers, c.hh, (days * rationOf(st, st.pawns[by])) / Road.packRate(st, null), total);
+  });
+  x.due = Object.fromEntries(share.map((j) => [String(j.hh.id), j.n]));
+  x.back = st.t + days * DAY;
+  for (const j of share) j.hh.partyBack = x.back;
+  VB.count.tradeParties++;
+  if (x.by !== null) return;
+  const v = st.villages[x.village];
+  v.partyBack = x.back;
+  if (v.alderman != null && st.pawns[v.alderman]?.alive)
+    personEvent(
+      st,
+      v.alderman,
+      'partyOut',
+      `The village's trading party set out for ${st.farmsteads[o.farmstead as number].name}`,
+      false,
+    );
+}
+// What each joined household of party x buys: its stake, the biggest first, as far as the seller spares besides its other holds
+function shares(st: State, x: TradeParty) {
+  const o = st.households[x.seller];
+  let left = live2(o)
+    ? Math.floor(spare(st, o, x.good) + promised(st, o, x.good) - promised(st, o, x.good, x) + 1e-9)
+    : 0;
+  return x.joined
+    .map((j) => ({ hh: st.households[j.hh], n: j.n }))
+    .filter((j) => live2(j.hh) && villageOf(st, j.hh) === x.village)
+    .sort((a, b) => b.n - a.n || a.hh.id - b.hh.id)
+    .map((j) => {
+      const n = Math.min(j.n, left);
+      left -= n;
+      return { hh: j.hh, n };
+    })
+    .filter((j) => j.n >= 1);
+}
+type Share = { hh: Household; n: number };
+// The price: as much of each household's grain to spare as the first carrier's back holds goes out with it (Kim, 22 Dec 2026: the party
+// carries its grain), handed over at the seller's door as the goods are taken up (sim/journeys); the rest is owed by each (sim/credit)
+function payOut(st: State, x: TradeParty, o: Household, share: Share[], by: number, carrier: Household, house: number) {
+  const price = unitPrice(st, x.good),
+    parts: Record<string, number> = {};
+  let paid = 0;
+  for (const j of share) paid += payInHand(st, o, j.hh, j.n * price, TRAVEL.load - paid, parts).paid;
+  if (paid > 1e-9) carryOut(st, by, carrier.id, house, { to: o.id, n: paid, parts });
+}
+// A carrier's food for the way, `food` rations of grain, paid it by the households joined that carry nothing, by their stakes
+function feedCarrier(st: State, share: Share[], carriers: Share[], to: Household, food: number, total: number) {
+  for (const j of share) {
+    if (carriers.some((q) => q.hh === j.hh)) continue;
+    const got: Record<string, number> = {},
+      n = Stores.takeSpare(st, j.hh, (food * j.n) / total, 'party', got);
+    if (n > 1e-9) Stores.put(st, to, 'grain', n, 'party', got);
+  }
+}
+function lapse(st: State, x: TradeParty) {
+  st.tradeParties = (st.tradeParties ?? []).filter((y) => y !== x);
+}
+// Each morning a party due sets out, and one whose loads never came in by PARTY.late past its reckoned return is given up
+function partyDay(st: State) {
+  for (const x of [...(st.tradeParties ?? [])]) {
+    if (x.due === undefined && st.t >= x.departs) setOut(st, x);
+    else if (x.due !== undefined && x.back !== undefined && st.t > x.back + PARTY.late) lapse(st, x);
+  }
+}
+// Whether any party is called or under way (sim/clock runs partyDay only then)
+const called = (st: State) => !!(st.tradeParties && st.tradeParties.length);
+// A party's load in at its carrier's: the carrier's own share kept, the rest handed to the others owed, biggest first (they live in the
+// one village: the carrier hands it over at their doors), and the party over once nothing is owed
+on('partyIn', 'sim/tradeparty', (st: State, d) => {
+  const x = partyById(st, d.party);
+  if (!x || !x.due) return;
+  let n = d.n;
+  const own = Math.min(n, x.due[String(d.hh.id)] ?? 0);
+  if (own > 0) x.due[String(d.hh.id)] -= own;
+  n -= own;
+  for (const [id, owed] of Object.entries(x.due).sort((a, b) => b[1] - a[1])) {
+    const hh = st.households[+id];
+    if (!(n > 1e-9) || !(owed > 1e-9) || !live2(hh)) continue;
+    const k = Math.min(n, owed);
+    Stores.take(st, d.hh, d.good, k, { kind: 'party', to: st.farmsteads[hh.farmstead as number].name });
+    Stores.put(st, hh, d.good, k, { kind: 'party', from: st.farmsteads[d.hh.farmstead as number].name });
+    x.due[id] -= k;
+    n -= k;
+  }
+  if (Object.values(x.due).every((k) => !(k > 1e-9))) lapse(st, x);
+});
+
+export { PARTY, sellers, profit, blooms, partyDay, called, wanted, officeOf };

@@ -82,10 +82,26 @@ function hands(st: State, hh: Household) {
   return n;
 }
 // The household's rule's target for a good now: its need (the default target).
+// ---- holds: one reservation of a sale from the moment it is agreed until it is bought (Kim, 23 Dec 2026). The goods stay in the
+// seller's store, held for the buyer: a trading party's from its call (sim/tradeparty), any sale set aside to be fetched until its fetcher
+// takes it up at the seller's door (sim/journeys). A household's need of a good counts what it holds for others, so no other buyer (a
+// door, a party, a gathering, an order) is sold them; a hold is no lack of its own (lackWorth). Declared at load by the modules that hold.
+type Hold = (st: State, hh: Household, good: string, grade?: number) => number;
+const HOLDS: Hold[] = [];
+const holds = (fn: Hold) => {
+  Rules.atLoad();
+  HOLDS.push(fn);
+};
+// What household hh holds of a good for others (of one grade, given one)
+const heldFor = (st: State, hh: Household, good: string, grade?: number) => {
+  let n = 0;
+  for (const fn of HOLDS) n += fn(st, hh, good, grade);
+  return n;
+};
 const need = (st: State, hh: Household, good: string) => {
   const M = MADE.get(good);
   if (!M) throw new Error('sim/targets: no made good ' + good);
-  return M.need(st, hh, farmOf(st, hh));
+  return M.need(st, hh, farmOf(st, hh)) + heldFor(st, hh, good);
 };
 // The target household hh holds for a good: the one its plan compiled at its head's last review (sim/plans), else, before a first
 // review or with no plan, its need now. One read; allocates nothing.
@@ -168,7 +184,7 @@ function lackWorth(
   return (st: State, c: NeedCtx) => {
     if (!c.good) throw new Error('need of a target good read without a good');
     if (c.good.id !== good || !c.hh) return 0;
-    const due = target(st, c.hh, good) - (keptFor ? keptFor(st, c.hh) : 0),
+    const due = target(st, c.hh, good) - (keptFor ? keptFor(st, c.hh) : 0) - heldFor(st, c.hh, good),
       n = heldOf(c.hh);
     ctx.good = c.good;
     const worth = worthOf ? worthOf(st, c.hh) : Rules.value(st, 'worth', ctx);
@@ -252,6 +268,8 @@ function ordersView(
 }
 export {
   TARGET,
+  holds,
+  heldFor,
   MADE,
   made,
   isMade,
