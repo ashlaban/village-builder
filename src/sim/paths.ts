@@ -3,6 +3,7 @@ import type { Farmstead, Field, LaidVillage, State, World } from '../types.ts';
 import { SEASON_DAYS } from './rules.ts';
 import { PATHS, recost } from './walking.ts';
 import { findRoute, costChanged } from './routes.ts';
+import { fadeFoot, wearInSmall } from './smallhex.ts';
 
 // The stage of a count n on a tile now at stage s: up to stage k once n reaches PATHS.at[k], down only below PATHS.keep of it,
 // so a count that hovers about a threshold does not flicker between stages.
@@ -23,6 +24,7 @@ function initWear(w: World) {
   // @notstock w.worn: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
   w.wear = new Float32Array(w.N);
   w.worn = new Uint8Array(w.N);
+  w.foot = new Map();
 }
 // A way laid by hand (the archipelago editor) on a run just seeded: each of its tiles worn to `stage` at the least, as if walked so for
 // years; it fades as any wear does where no one walks. Houses, greens and water take none. The number of tiles worn.
@@ -69,6 +71,7 @@ function fadeWear(st: State, onStage?: (i: number) => void) {
     st.pathDirty.add(i);
     if (onStage) onStage(i);
   }
+  fadeFoot(w, f);
 }
 // Wears in the paths of newly generated villages (VB-114): season by season for `years`, each farm's daily trips (PATHS.trips) go by
 // the cheapest route over the wear so far, there and back, adding their crossings; between seasons the wear fades as in play and the
@@ -102,6 +105,18 @@ function wearIn(w: World, villages: LaidVillage[], farmsteads: Farmstead[], year
       w.worn[t] = stageOf(w.wear[t], w.worn[t]);
     }
   }
+  const ways: { p: number[]; n: number }[] = [];
+  for (const fm of farmsteads) {
+    const v = villages[fm.village],
+      trips = fm.fields.map((fd: Field) => [fd.tile, T.field]);
+    if (v.well !== null) trips.push([v.well, T.water + T.stroll]);
+    for (const t of v.wood.slice(0, 4)) trips.push([t, T.wood / Math.min(4, v.wood.length)]);
+    for (const [to, n] of trips) {
+      const p = to >= 0 && to !== fm.house ? findRoute(w, fm.house, to) : null;
+      if (p && p.length > 1) ways.push({ p, n: 2 * n });
+    }
+  }
+  wearInSmall(w, ways, (f * (1 - f ** (SEASON_DAYS * 4 * years))) / (1 - f));
 }
 // Tiles per stage, [none worn, trodden, path, lane], over land that can wear.
 function stageCounts(w: World) {

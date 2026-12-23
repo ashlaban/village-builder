@@ -2,6 +2,7 @@
 import type { World } from '../types.ts';
 import { hexLocator } from '../world/grid.ts';
 import * as Rivers from './rivers.ts';
+import { smallRoads } from './smallroads.ts';
 import { KIND } from '../world/rivers.ts';
 // ===== The road network (Kim, 22 Dec 2026). The simulation wears tiles (sim/paths); drawn from tile centre to tile centre they made
 // spokes and stubs. So the lanes are read as one network: joined into ways, run on through junctions, eased into one curve, over a river once. =====
@@ -645,7 +646,7 @@ function network(w: World): Network {
   const key = keyOf(w),
     had = NETWORKS.get(w);
   if (had && had.key === key) return had;
-  const net = build(w, key);
+  const net = w.foot ? { key, ...smallRoads(w) } : build(w, key);
   NETWORKS.set(w, net);
   return net;
 }
