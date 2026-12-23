@@ -354,16 +354,20 @@ function sellFit(f) {
     ui.at === f.house
       ? document.querySelector('.u2-anch.place .u2-abody :is([data-seg="orders"], [data-seg="buyers"])')
       : ui.panel &&
-        /^(market|want)$/.test(ui.panel.kind) &&
-        document.querySelector('.u2-anch:is(.market, .want) .u2-abody');
+        /^(market|want|isle)$/.test(ui.panel.kind) &&
+        document.querySelector('.u2-anch:is(.market, .want, .isle) .u2-abody');
   if (!seg) return;
   const box = panelBox(seg.closest('.u2-abody')),
     top = u2.job.hidden ? SELL_TOP : u2.job.getBoundingClientRect().bottom + 8,
     foot = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - (ui.at === f.house ? 12 : 40), // a mark under it
     dy = box.bottom > foot ? foot - box.bottom : Math.min(Math.max(0, top - box.top), foot - box.bottom),
     room = innerWidth - 8 - box.right,
-    // beside the status icon where it is too tall to stand under it
-    side = !u2.job.hidden && box.top + dy < top ? u2.job.lastElementChild.getBoundingClientRect().right + 6 : 8,
+    // beside the status icon, and the alerts under it, where it is too tall to stand under them
+    alerts = u2.acol.hidden ? null : u2.acol.getBoundingClientRect(),
+    side = Math.max(
+      !u2.job.hidden && box.top + dy < top ? u2.job.lastElementChild.getBoundingClientRect().right + 6 : 8,
+      alerts && alerts.width && box.top + dy < alerts.bottom ? alerts.right + 6 : 8,
+    ),
     dx = box.left < side ? Math.max(8 - box.left, Math.min(side - box.left, room)) : Math.min(0, room);
   if (marketShorter((box.bottom - box.top - (foot - SELL_TOP)) / box.z)) return; // laid again with fewer rows, then fitted
   if (Math.abs(dy) < 1 && Math.abs(dx) < 1) return;

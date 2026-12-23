@@ -1120,3 +1120,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2235](backlog/VB-2235.md) | Smelting on any day of the year | mill | 2 | S | Iron and copper are smelted in any season, not only autumn and winter |
 | [VB-2221](backlog/VB-2221.md) | Finer local goods give a little standing | mill | 3 | M | Which goods count and the cap, so the well-off buy good work |
 | [VB-2236](backlog/VB-2236.md) | Sheep are bought and sold at the door | mill | 2 | S | Ewes the hay will not carry are sold before the slaughter to farms with hay to spare |
+| [VB-2238](backlog/VB-2238.md) | An overview of the archipelago: the villages, their ties and their livelihood | - | 1 | M | A lens shows each village as a disc of its livelihood, grouped by family and culture, with the family, friends or goods between them |

@@ -17,6 +17,7 @@ import { ownerOf } from './ownership.ts';
 import { book, opinionOf } from './relations.ts';
 import { floorOf } from './hunger.ts';
 import * as Lying from './lying.ts';
+import { passed } from './traffic.ts';
 
 // @tunable LOAN: the terms of every loan, of grain (sim/loans) or for goods (design.md, Grain loans; Interest and due; Overdue and
 // default). Grain is lent in whole sacks; a lender refuses one whose holder it holds below `enmity` in opinion; what custom adds to
@@ -106,6 +107,7 @@ function settle(st: State, seller: Household, buyer: Household, n: number) {
   }
   Yields.dealt(seller, paid);
   Yields.dealt(buyer, -paid);
+  passed(st, buyer, seller, 'grain', paid);
   return { paid, promised: owing(st, seller, buyer, n - paid) };
 }
 // As settle, but the grain is put in the seller's own hands, who stands at the buyer's door (sim/selling): at most `room` rations of it, by
@@ -125,6 +127,7 @@ function payInHand(
         : 0;
   Yields.dealt(seller, paid);
   Yields.dealt(buyer, -paid);
+  passed(st, buyer, seller, 'grain', paid);
   return { paid, promised: owing(st, seller, buyer, n - paid) };
 }
 // The grain buyer can pay at the door now (settle's grain: what it holds above its floor).

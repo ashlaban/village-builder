@@ -733,6 +733,7 @@ function landMarks(id, hh, f) {
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
       wantMarksKey(),
+      isleMarksKey(),
       groupLevel(),
       JSON.stringify(alertsNow(hh, f).map((x) => [x.level, x.fix])),
       occOn()
@@ -925,9 +926,12 @@ function landMarks(id, hh, f) {
   pinRow(marks, f.house);
   marks.push(...marketPins()); // the gatherings ahead (page/ui2market)
   marks.push(...wantPins()); // the Wanted lens's villages and houses (page/ui2want)
+  marks.push(...islePins()); // the Villages lens's discs, and what its lines carry (page/ui2isles)
   marks.push(...occPins()); // a gathering's event mark, over its people (page/ui2occ)
   marks.push(...notePins(marks)); // zoomed out, what stands on the tiles by group (page/ui2notes)
-  ui.pins = marks.map(({ id: mark, tile, cls, html, why, task, badge }) => ({
+  // a mark that lies `still` takes no tap: the land under it does
+  const taps = marks.filter((m) => !m.still);
+  ui.pins = taps.map(({ id: mark, tile, cls, html, why, task, badge }) => ({
     mark,
     tile,
     cls,

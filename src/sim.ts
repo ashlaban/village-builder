@@ -98,6 +98,7 @@ import * as M_sim_strip from './sim/strip.ts';
 import * as M_sim_scenarios from './sim/scenarios.ts';
 import * as M_sim_clock from './sim/clock.ts';
 import { advance } from './sim/clock.ts';
+import * as M_sim_villagemap from './sim/villagemap.ts';
 import * as M_sim_saves from './sim/saves.ts';
 // The modules that give the page names (PAGE), in this order: the old load order, kept by this list (VB-376, VB-2123).
 const PAGE_MODULES = [
@@ -182,6 +183,7 @@ const PAGE_MODULES = [
   ['sim/projectview', M_sim_projectview],
   ['sim/strip', M_sim_strip],
   ['sim/scenarios', M_sim_scenarios],
+  ['sim/villagemap', M_sim_villagemap],
   ['sim/clock', M_sim_clock],
   ['sim/saves', M_sim_saves],
 ] as const;

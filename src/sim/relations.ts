@@ -709,6 +709,13 @@ const opinionWord = (o: number) =>
         : o <= SOCIAL.dislike
           ? 'dislikes'
           : 'neutral';
+// Those of the people pawn id is familiar with, among the ones `who` lets through, whom it calls a friend and who call it one
+function friendsOf(st: State, id: number, who: (j: number) => boolean) {
+  const out: number[] = [];
+  for (const j of st.pawns[id].ties.keys())
+    if (who(j) && opinionOf(st, id, j) >= SOCIAL.friend && opinionOf(st, j, id) >= SOCIAL.friend) out.push(j);
+  return out;
+}
 // The living people a pawn knows, by tie (most familiar first): {id, tie, opinion, bond}
 function relationsOf(st: State, id: number) {
   const p = st.pawns[id],
@@ -765,6 +772,7 @@ export {
   companyFor,
   opinionWord,
   relationsOf,
+  friendsOf,
   reasonsOf,
   balance,
   book,

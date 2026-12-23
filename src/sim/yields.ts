@@ -139,4 +139,11 @@ VB.reviewStage({
     if (!hh.dissolved && of(hh).closed !== d.c.year) close(hh, d.c.year);
   },
 });
-export { SOURCES, book, dealt, expects, caution, trusted, of, close };
+// What each source brought in the last year closed, in rations: {} before the first close, or for a household new since
+const lastYear = (hh: Household): Record<string, number> => {
+  const r: Record<string, number> = {},
+    ring = hh.yields ? hh.yields.ring : {};
+  for (const s in ring) if (ring[s].length) r[s] = ring[s][ring[s].length - 1];
+  return r;
+};
+export { SOURCES, book, dealt, expects, caution, trusted, of, close, lastYear };
