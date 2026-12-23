@@ -71,7 +71,7 @@ export type TradeParty = {
 //   (PARTY.wait) counts from it. Written only here.
 // @notstock village.partyBack: a time, no quantity of a good
 // @state household.partyBack: the game hour the household's last trading party is reckoned home (its walk there and back by
-//   TRAVEL.dayWalk hours a day), absent before its first, whether it sent the party or joined it; the wait (PARTY.wait) counts from it.
+//   TRAVEL.dayWalk hours a day), absent before its first; set only for a party it sent (one it joined sets none); the wait (PARTY.wait) counts from it.
 //   Written only here.
 // @notstock household.partyBack: a time, no quantity of a good
 
@@ -157,8 +157,10 @@ const ordered = (st: State, hh: Household, good: string) =>
     return placedOf(st.plans.households.get(a.maker) as HouseholdPlan, good) > 0;
   });
 // ---- the party's record ----
+// The party of village v for a good still calling (invitations open, not yet set out): while it calls, its households join it rather than
+// send their own, and no second is called; once it has set out, any household may send its own again (23 Dec 2026)
 const villageParty = (st: State, v: number, good: string) =>
-  (st.tradeParties ?? []).find((x) => x.village === v && x.good === good);
+  (st.tradeParties ?? []).find((x) => x.village === v && x.good === good && x.due === undefined);
 const partyById = (st: State, id: number) => (st.tradeParties ?? []).find((x) => x.id === id);
 // A party's id: the hour of its call, its village and its good, never reused (one party a village and good at a time), so a load that
 // comes in after its party was given up is never shared into a later one
@@ -179,7 +181,7 @@ Targets.holds((st, hh, good, grade) => (grade === undefined && GOODS[good] ? pro
 // The sellers a party of household hh may go to: households beyond a day's walk and within PARTY.hours over land that spare a unit,
 // nearest first; none while it has the good ordered at the gathering (a playtest of 21 Dec 2026: parties sent across water by the crow's
 // steps walked for weeks and starved on the road), PARTY.choices of them; none while one within a day's walk spares some (the door is
-// nearer: sim/woodsale) or it lacks none; none while a party of its village for the good is called or under way (it joins that one).
+// nearer: sim/woodsale) or it lacks none; none while a party of its village for the good is calling (it joins that one).
 function sellers(st: State, hh: Household, good = 'metal/iron'): Household[] {
   if (!(lack(st, hh, good) > 1e-9) || ordered(st, hh, good) || villageParty(st, villageOf(st, hh), good)) return [];
   return reachable(st, hh, good);
@@ -432,7 +434,7 @@ declareDecision('joinparty', {
 // the biggest stake first; the carriers, one a back load (TRAVEL.load units, as sim/journeys loads them), from the joined with a hand
 // free, biggest stake first; the goods held at the seller until taken up there (sim/gifts setAside, held); the price carried out by the
 // first (sim/journeys carryOut), a back load at most, the rest owed (sim/credit); the carriers' food for the way paid them from the
-// others' stakes. Each household joined waits PARTY.wait from its return, and the village too for its called party. With none joined,
+// others' stakes. The household that sent it waits PARTY.wait from its return, or the village for its called party; those who joined do not. With none joined,
 // no seller or no carrier the party lapses.
 function setOut(st: State, x: TradeParty) {
   const o = st.households[x.seller],
@@ -455,9 +457,11 @@ function setOut(st: State, x: TradeParty) {
   });
   x.due = Object.fromEntries(share.map((j) => [String(j.hh.id), j.n]));
   x.back = st.t + days * DAY;
-  for (const j of share) j.hh.partyBack = x.back;
   VB.count.tradeParties++;
-  if (x.by !== null) return;
+  if (x.by !== null) {
+    st.households[x.by].partyBack = x.back; // only the sender waits; those it invited may send their own when they need to
+    return;
+  }
   const v = st.villages[x.village];
   v.partyBack = x.back;
   if (v.alderman != null && st.pawns[v.alderman]?.alive)
