@@ -6,22 +6,24 @@ import { SOIL, VEG, forestType } from '../world/terrain.ts';
 import { B } from '../world/biomes.ts';
 import { COVER } from './biomes.ts';
 import { rewood } from './cover.ts';
-import { LANDMARK, springWarmth } from '../world/landmarks.ts';
+import { LANDMARK, near, relist, springWarmth } from '../world/landmarks.ts';
 import { KIND, dropOf, whiteOf } from '../world/rivers.ts';
 import type { Course } from '../world/rivers.ts';
+import { ROCK } from '../world/geology.ts';
 import { mulberry32 as rng } from './noise.ts';
 import * as Skerry from './skerry.ts';
 
 // @tunable PLACING: how many and how far apart (Kim, 19 Dec 2026: only a few to an archipelago; Proposed numbers): of each kind one
 // for every `per` land tiles, at least `least` and at most `most` (seal skerries at most `seals`: Kim 20 Dec, a few); no two landmarks
-// within `apart` steps of each other; a seal skerry an island of at most `skerry` tiles; a never-freezing spring at most `springs` (one) in
-// a deep valley: a tile at least `valley` metres below the mean of the land within three steps, with at least `ringFields` tiles round it a
-// farmer could break; salmon rapids at most `rapids` (one), where the river
-// drops `steep` metres or more over its tile (one in a hundred, as the great salmon rapids do). home, by kind: a boulder, a skerry, a spring and the rapids
-// are drawn to country where farms will lie, near enough to matter (Kim, 21 Dec 2026): their weight is times (`far` + the share of open
-// till within `reach` steps, as far as each kind's bonus is walked to) to the power `pull`, a boulder's the weakest, since it is the
-// easiest to be near; `far` leaves them a place where no such country lies. The first seal skerry is raised (gen/skerry; Kim, 22 Dec 2026)
-// off a coast of such country, its share to the power `raised`; the others are the sea's own islets. Proposed.
+// within `apart` steps of each other; a seal skerry an island of at most `skerry` tiles; a never-freezing spring at most `springs` (one)
+// in a deep valley: a tile at least `valley` metres below the mean of the land within three steps, with at least `ringFields` tiles round
+// it a farmer could break; salmon rapids at most `rapids` (one), where the river drops `steep` metres or more over its tile (one in a
+// hundred, as the great salmon rapids do); a flower meadow (layMeadow) more than `aside` steps from any other. home, by kind: a boulder,
+// a skerry, a spring, the rapids and the meadow are drawn to country where farms will lie, near enough to matter (Kim, 21 Dec 2026):
+// their weight is times (`far` + the share of open till within `reach` steps, as far as each kind's bonus is walked to) to the power
+// `pull`, a boulder's the weakest, since it is the easiest to be near; `far` leaves them a place where no such country lies. The first
+// seal skerry is raised (gen/skerry; Kim, 22 Dec 2026) off a coast of such country, its share to the power `raised`; the others are the
+// sea's own islets. Proposed.
 const PLACING = {
   per: 1500,
   least: 1,
@@ -31,6 +33,7 @@ const PLACING = {
   rapids: 1,
   steep: 1.5,
   apart: 12,
+  aside: 5,
   skerry: 3,
   valley: 25,
   ringFields: 4,
@@ -41,6 +44,7 @@ const PLACING = {
     [LANDMARK.SEAL]: { reach: 9, pull: 2 },
     [LANDMARK.SPRING]: { reach: 6, pull: 2 },
     [LANDMARK.RAPIDS]: { reach: 6, pull: 4 },
+    [LANDMARK.MEADOW]: { reach: 6, pull: 4 },
   } as Record<number, { reach: number; pull: number }>,
 };
 
@@ -263,4 +267,35 @@ function lay(w: Land, on = true) {
   return out;
 }
 
-export { lay, PLACING };
+// The flower meadow (Kim, 23 Dec 2026), at most one, set into the landmarks `out` once the bedrock is known: open grass on till over
+// limestone, a tile a farm could plough and `ringFields` or more of the same round it, drawn towards farm country, more than `aside`
+// steps from the other landmarks (laid last, `apart` would leave it no room on half the worlds). Returns `out`.
+// @reads w.soil, w.veg: per tile, in the generator's loop, the ground a meadow lies on
+function layMeadow(w: Land & Pick<World, 'rock'>, out: Uint8Array, on = true) {
+  if (!on) return out;
+  const open = (i: number) =>
+      i >= 0 && !w.water[i] && !w.river[i] && w.soil[i] === SOIL.TILL && w.veg[i] === VEG.GRASS && !shore(w, i),
+    marks = { landmark: out, COLS: w.COLS },
+    home = PLACING.home[LANDMARK.MEADOW],
+    sites: [number, number][] = [];
+  let sum = 0;
+  for (let i = 0; i < w.N; i++) {
+    if (!open(i) || w.rock[i] !== ROCK.LIMESTONE) continue;
+    let ring = 0;
+    for (let d = 0; d < 6; d++) if (open(w.nb[i * 6 + d])) ring++;
+    if (ring < PLACING.ringFields) continue;
+    if (Object.values(LANDMARK).some((k) => k && near(marks, i, k, PLACING.aside))) continue;
+    const good = (PLACING.far + homely(w, i, home.reach)) ** home.pull;
+    (sites.push([i, good]), (sum += good));
+  }
+  let u = rng((w.seed ^ 0x5b10f3a7) >>> 0)() * sum;
+  for (const [i, good] of sites)
+    if ((u -= good) <= 0) {
+      out[i] = LANDMARK.MEADOW;
+      relist(marks);
+      break;
+    }
+  return out;
+}
+
+export { lay, layMeadow, PLACING };

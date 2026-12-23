@@ -448,12 +448,13 @@ function fewer(items: Mark[], from: number, i: number, share: number) {
 }
 // What a landmark's figure keeps clear about its foot, in map units for a hex of circumradius 28: so far to either side, up the map and
 // down it. The tile's own trees, stones and grass stand on round it (Kim, 22 Dec 2026: the landmarks blend into the land).
-type Figure = { t: 'oak' | 'boulder' | 'seals' | 'spring'; side: number; up: number; down: number };
+type Figure = { t: 'oak' | 'boulder' | 'seals' | 'spring' | 'blooms'; side: number; up: number; down: number };
 const FIGURE: Record<number, Figure> = {
   [LANDMARK.OAK]: { t: 'oak', side: 17, up: 12, down: 11 },
   [LANDMARK.BOULDER]: { t: 'boulder', side: 25, up: 17, down: 13 },
   [LANDMARK.SEAL]: { t: 'seals', side: 28, up: 30, down: 20 },
   [LANDMARK.SPRING]: { t: 'spring', side: 25, up: 17, down: 15 },
+  [LANDMARK.MEADOW]: { t: 'blooms', side: 25, up: 32, down: 15 },
 };
 // A chunk's items made ready to draw: none on rivers or paths, then the landmarks of its rows and columns [r0, r1, c0, c1] added
 // (world/landmarks: each one large figure a little below its tile's centre, in its season by look; none thinned away by what runs past),

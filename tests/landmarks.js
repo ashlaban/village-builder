@@ -26,7 +26,9 @@ for (const k of [L.LANDMARK.OAK, L.LANDMARK.BOULDER]) {
 for (const i of all) {
   check(!w.water[i], `landmark on water at ${i}`);
   check(L.nameOf(w, i) !== '', `landmark at ${i} has no name`);
-  check(!VB['sim/crops'].farmable(w, i), `landmark tile ${i} is farmable`);
+  const C = VB['sim/crops'];
+  check(C.farmable(w, i) === (w.landmark[i] === L.LANDMARK.MEADOW), `landmark tile ${i} is farmable`);
+  check(!C.openGround(w, i) && !C.clearable(w, i), `landmark tile ${i} may be settled`);
 }
 check(new Set(all.map((i) => L.nameOf(w, i))).size === all.length, 'two landmarks share a name');
 // the oak's reach
@@ -194,6 +196,50 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
   check(!L.setLandmark(m, dry, L.LANDMARK.RAPIDS), 'rapids on dry land');
   check(!L.setLandmark(m, brook, L.LANDMARK.RAPIDS), 'rapids on a brook');
   check(L.setLandmark(m, river, L.LANDMARK.RAPIDS), 'rapids on a river');
+}
+// a flower meadow (one, where there is limestone): on grass a plough could take; the hay is more within BONUS.hayRing; a farm may mow it or
+// break it to a field, not build on it; a head reckons the hay lost, and the plough destroys it
+{
+  const it = VB.gen.generate(3, { cols: 120, rows: 85 });
+  let r;
+  while (!(r = it.next()).done);
+  const m = r.value,
+    G = VB['sim/grazing'],
+    Land = VB['sim/land'],
+    NG = VB['sim/newground'],
+    meadows = L.landmarks(m).filter((i) => m.landmark[i] === L.LANDMARK.MEADOW),
+    at = meadows[0];
+  check(meadows.length === 1, `flower meadows: ${meadows.length}`);
+  check(m.rock[at] === VB['world/geology'].ROCK.LIMESTONE && VB['sim/crops'].farmable(m, at), 'on limestone, tillable');
+  const ring = Array.from(m.nb.slice(at * 6, at * 6 + 6));
+  check(
+    [at, ...ring].every((j) => L.hayBonus(m, j) === L.BONUS.hay),
+    'more hay on it and round it',
+  );
+  const says = L.effects(m, at).map((e) => e.name);
+  check(says.includes('Hay') && says.includes('Ploughed'), `the flower meadow tells: ${says}`);
+  const st = VB.sim.seed(m, 3, 'populous'),
+    f = st.farmsteads.find((x) => x.household !== null && x.meadows.some((q) => ring.includes(q.tile))),
+    mown = f.meadows.find((q) => ring.includes(q.tile)),
+    before = mown.inherent;
+  check(m.landmark[at] === L.LANDMARK.MEADOW, 'it stands when the farms are laid');
+  const why = (use) =>
+    Land.bar(
+      st,
+      at,
+      use,
+      () => true,
+      new Set(),
+      () => true,
+    );
+  const field = why('field'),
+    hay = why('meadow');
+  check(!/landmark/.test(`${field}${hay}`), `the landmark bars a field or a meadow: ${field}, ${hay}`);
+  const lost = G.flowerHay(m, at);
+  check(lost > 5 && lost < 30, `the hay lost, in rations: ${lost}`);
+  check(NG.ploughUp(st, at) !== '' && NG.ploughUp(st, at) === '', 'ploughed up once');
+  check(!L.kindAt(m, at) && L.hayBonus(m, ring[0]) === 1 && G.flowerHay(m, at) === 0, 'ploughed up, it is gone');
+  check(Math.abs(mown.inherent * L.BONUS.hay - before) < 1e-9, `the meadow beside it: ${before} to ${mown.inherent}`);
 }
 // a spring and an oak painted by hand keep what they do through a save, and one taken away gets it back when the land is put back (undo)
 {

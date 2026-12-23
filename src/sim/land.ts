@@ -3,7 +3,7 @@
 //   ground's mark says how it walks and is drawn: wild (its terrain), worked (a field's or meadow's developed ground), the green, a house.
 //   The generator lays its first villages before play (sim/layout finishLand, makeFarmstead's `used`) and marks them there.
 import type { State, PartyRef } from '../types.ts';
-import { kindAt } from '../world/landmarks.ts';
+import { LANDMARK, kindAt } from '../world/landmarks.ts';
 import { costChanged, byLandAllYear } from './routes.ts';
 import { woodTaken } from './territory.ts';
 import { faceGate, clearGate } from './entrances.ts';
@@ -53,6 +53,11 @@ function use(name: string, row: Use) {
   if (USES[name]) throw new Error(`land use ${name} is declared twice`);
   USES[name] = row;
 }
+// Whether the landmark on tile t, if any, bars `name`: each bars all, but a flower meadow is mown as a hay meadow or broken to a field.
+const landmarkBars = (st: State, t: number, name: string) => {
+  const k = kindAt(st.w, t);
+  return k > 0 && !(k === LANDMARK.MEADOW && (name === 'field' || name === 'meadow'));
+};
 // Why tile t cannot be taken for `name` by one who may take in `free` tiles, with the houses and greens standing or planned `built` and the
 // block its farmed land may lie in `may` (sim/layout farmedLand), or null: its ground, then claimed, built on, in use, outside the block.
 // Fixed words: a search asks it of every tile in reach.
@@ -66,7 +71,7 @@ function bar(
 ) {
   return (
     USES[name].ground(st, t) ??
-    (kindAt(st.w, t)
+    (landmarkBars(st, t, name)
       ? 'a landmark stands there'
       : !free(t)
         ? 'the land there is claimed'

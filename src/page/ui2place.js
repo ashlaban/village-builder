@@ -547,7 +547,7 @@ function placeList(i) {
 }
 // The natural landmark on tile i (world/landmarks; Kim, 19 Dec 2026), first: its kind's icon and name, and its own name,
 // then what it gives (world/landmarks effects); on a tile near one too, where its effect reaches.
-const MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water', rapids: 'rapids' };
+const MARK_ICON = { oak: 'tree', boulder: 'granite', seal: 'seal', spring: 'water', rapids: 'rapids', meadow: 'hay' };
 const EFFECT_ICON = {
   Foraging: () => ICON.wildfood,
   Talks: () => goodIcon('friend'),
@@ -557,6 +557,8 @@ const EFFECT_ICON = {
   Winter: () => seasonIcon(3),
   Salmon: () => goodIcon('fish'),
   'Salmon run': () => seasonIcon(1),
+  Hay: () => goodIcon('hay'),
+  Ploughed: () => actIcon('plow'),
 };
 const markIcon = (kind) => goodIcon(MARK_ICON[VB['world/landmarks'].LANDMARKS[kind].key] || 'stone');
 function placeMark(i) {

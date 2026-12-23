@@ -80,7 +80,8 @@ function seasonBefore(wd, looks) {
 }
 const seasonLookOf = (wd) => (wd === w && seasonFor === w ? seasonShown : seasonPre.has(wd) ? seasonPre.get(wd) : null);
 // Whether snow lies, as shown, on tile i (fields, meadows and roofs: page/settlement).
-const snowShown = (i) => seasonFor === w && !!seasonShown && Season.tintOf(seasonShown[i]) === Season.TINT.snow;
+const tintShown = (i) => (seasonFor === w && seasonShown ? Season.tintOf(seasonShown[i]) : 0); // summer's before any is shown
+const snowShown = (i) => tintShown(i) === Season.TINT.snow;
 function refreshSeason() {
   if (!w) return;
   // the archipelago editor's world: each tile as a normal winter has it at the start date chosen (page/editor edStartT), placed or not

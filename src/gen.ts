@@ -698,8 +698,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
   const stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
   const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
   const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax, landDist, rain: climate.rain, offLimits },
-    grid = { elev, STEP, CW, CH, hx, hy, R, level, he, hm, hp, metres },
-    landmark = M_gen_landmarks.lay({ ...grown, ...grid, N, COLS, nb, water, ocean, seed }, opt.landmarks);
+    grid = { elev, STEP, CW, CH, hx, hy, R, level, he, hm, hp, metres, N, COLS, nb, water, ocean, seed },
+    landmark = M_gen_landmarks.lay({ ...grown, ...grid }, opt.landmarks);
 
   // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
   const v1q = RR + 1,
@@ -821,7 +821,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     trees,
     treesMax,
     stones,
-    landmark,
+    landmark: M_gen_landmarks.layMeadow({ ...grown, ...grid, ...ground }, landmark, opt.landmarks),
     ...rivers,
     ...M_gen_cliffs.lay({ N, nb, he, water, level, hx, hy, R, river: rivers.river }, metres, opt.cliffs),
     ...ground,

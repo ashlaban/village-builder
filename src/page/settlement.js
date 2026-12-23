@@ -569,7 +569,14 @@ function drawFarm(wd, f) {
     sp.scale.set(0.5);
     sp.position.set(wd.hx[m.tile], wd.hy[m.tile]);
     L.fields.addChild(sp);
-    meadowSprites.push({ sp, m, stage: meadowLook(m) });
+    const tex = bloomTex(m),
+      blooms = tex && new PIXI.Sprite(tex);
+    if (blooms) {
+      blooms.anchor.set(0.5);
+      blooms.position.set(wd.hx[m.tile], wd.hy[m.tile] + wd.R * 0.3); // as draw/bake sets the figure
+      L.fields.addChild(blooms);
+    }
+    meadowSprites.push({ sp, m, stage: meadowLook(m), blooms });
   }
   const yard = place(art.yard, hx, hy + 1, 0.5, 0.5, L.fields, 0.27);
   if (empty) yard.alpha = ruin ? 0.2 : 0.35;
