@@ -1,7 +1,7 @@
 // @suite extended
 // The Villages lens, by taps on a phone's screen (Kim, 23 Dec 2026; page/ui2isles, VB-2238): chosen in the lens corner's People group, it
 // draws a disc a village, none over another far out and each at its green zoomed in, the shapes of its groups and the lines of one of
-// three views; a tap on a disc opens the village and fades those it has no tie to; a second tap on the lens puts it all away.
+// seven views, each its own question; the played village wears a house; a tap on a disc opens the village and fades those it has no tie to; a second tap on the lens puts it all away.
 // VB_SHOTS=folder keeps the pictures.
 const { builtPage, dismissLife, routeAssets } = require('./lib/page');
 const assert = require('assert'),
@@ -90,8 +90,16 @@ assert(html.includes('window.__isle'), 'page hook exists');
     const row = await page.locator('#u2Isleviews').boundingBox(),
       strip = await page.locator('#u2KeyBtn').boundingBox();
     assert(row.x >= 0 && row.x + row.width <= strip.x, `the row clear of the key: ${JSON.stringify([row, strip])}`);
-    await page.locator('[data-isle="friends"]').tap();
-    await until(`u2.isleviews.querySelector('[data-isle="friends"]').getAttribute('aria-pressed') === 'true'`);
+    assert.strictEqual(await page.locator('.u2-isle em').count(), 1, 'the played village wears a house');
+    const views = await page.locator('[data-isle]').evaluateAll((all) => all.map((e) => e.dataset.isle));
+    assert.strictEqual(views.length, 7, `the views: ${views}`);
+    for (const v of views) {
+      await page.locator(`[data-isle="${v}"]`).tap();
+      await until(
+        `isleLaid.includes('|${v}|') && u2.isleviews.querySelector('[data-isle="${v}"]').getAttribute('aria-pressed') === 'true'`,
+      );
+      await shot(v);
+    }
     await page.locator('[data-isle="goods"]').tap();
     await until(`!!document.querySelector('.u2-islechip.goods [title="tar"]')`);
     await shot('goods');
@@ -108,6 +116,14 @@ assert(html.includes('window.__isle'), 'page hook exists');
     assert(said.includes(await run(`st.villages[isleMap.goods[0].b].name`)), `and the one it deals with: ${said}`);
     await until('ui.sell.fit === 0');
     await shot('village');
+    // it stays open through the views, with each one's facts
+    for (const v of views) {
+      await page.locator(`[data-isle="${v}"]`).tap();
+      await page.waitForFunction(
+        (say) => document.querySelector('.u2-anch.isle .u2-islehead span')?.textContent === say,
+        await run(`ISLE_VIEWS['${v}'].say`),
+      );
+    }
     await run('closePlace()');
     await panel.waitFor({ state: 'detached' });
     // zoomed in, every disc is at its green
@@ -122,7 +138,7 @@ assert(html.includes('window.__isle'), 'page hook exists');
     assert(await page.locator('#u2Isleviews').isHidden(), 'a second tap puts the lens away');
     assert(await run('L.labels.visible'), "the map's own names are back");
     assert.deepStrictEqual(errors, [], 'no page errors');
-    console.log('browser-isles ok: discs apart, three views, a village opened, at their greens zoomed in');
+    console.log('browser-isles ok: discs apart, seven views, a village opened, at their greens zoomed in');
   } finally {
     await browser.close();
   }

@@ -87,6 +87,15 @@ assert(
   'none left lying at the door for the seller',
 );
 assert(!mine()[0] || mine()[0].band !== 'ready', 'no second party before the wait is out');
+// between their villages (sim/traffic): the price is booked once, as it is paid; the blooms, still the seller's, not yet
+const home = (h) => st.farmsteads[h.farmstead].village,
+  between = (x, y, good) => {
+    const row = VB['sim/traffic'].trafficOf(st).find(([a, b]) => a === home(x) && b === home(y));
+    return (row && row[2][good]) || 0;
+  };
+assert(home(A) !== home(B), 'two villages');
+assert(Math.abs(between(A, B, 'grain') - pay.n) < 1e-6, `the price booked once: ${between(A, B, 'grain')} of ${pay.n}`);
+assert.strictEqual(between(B, A, 'metal/iron'), 0, 'the blooms not before they are taken up');
 // fetched home within the days of the walk
 const was = Stores.heldOf(A, 'metal/iron');
 for (let i = 0; i < 12 && Stores.heldOf(A, 'metal/iron') < was + n - 1e-9; i++) Sim.advance(st, Sim.DAY);
@@ -103,6 +112,7 @@ assert(
   'bought: taken from the seller as they are taken up',
 );
 assert(!(VB['sim/targets'].heldFor(st, B, 'metal/iron') > 1e-9), 'the hold let go');
+assert(Math.abs(between(B, A, 'metal/iron') - n) < 1e-9, 'and booked between the villages');
 // copper bars (Kim, 22 Dec 2026): a household with no kettle need is offered no copper party; a bar is worth a kettle's share to it
 assert(
   !mine().some((x) => x.args.good === 'metal/copper') || VB['sim/targets'].need(st, A, 'metal/copper') > 0,

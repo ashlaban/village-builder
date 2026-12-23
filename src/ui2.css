@@ -7732,15 +7732,58 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-isle > svg {
   display: block;
 }
+.u2-isle b {
+  font: 800 12px/1 var(--body);
+}
+.u2-isle.small b {
+  font-size: 11px;
+}
 .u2-isle b svg {
   display: block;
-  width: 16px;
+  width: var(--s);
+  height: var(--s);
+}
+/* the households that went hungry, and the played village's house */
+.u2-isle s,
+.u2-isle em {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1.5px solid #f7f0df;
+  border-radius: 9px;
+}
+.u2-isle s {
+  top: calc(14% - 9px);
+  right: calc(14% - 9px);
+  min-width: 16px;
   height: 16px;
+  padding: 0 3px;
+  background: var(--red);
+  color: #fff;
+  font: 800 10px/1 var(--body);
+  text-decoration: none;
+}
+.u2-isle em {
+  top: calc(14% - 12px);
+  left: calc(14% - 12px);
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--ink2);
+  color: #f7f0df;
+}
+.u2-isle em svg {
+  width: 14px;
+  height: 14px;
 }
 .u2-isle span {
   position: absolute;
   top: calc(100% + 1px);
-  font: italic 700 13px/1 'Alegreya', Georgia, serif;
+  font:
+    italic 700 13px/1 'Alegreya',
+    Georgia,
+    serif;
   color: var(--ink2);
   white-space: nowrap;
   -webkit-text-stroke: 3px #f7f0df;
@@ -7762,8 +7805,12 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-islechip.family b {
   background: #8c2f3c;
 }
-.u2-islechip.friends b {
-  background: #2f6b55;
+.u2-islechip.debts b {
+  background: #7a5a2c;
+}
+.u2-islechip.debts i::after {
+  left: calc(50% + 13px);
+  border-left-color: #7a5a2c;
 }
 .u2-islechip.goods b {
   width: 23px;
@@ -7777,6 +7824,20 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-islechip.goods svg {
   width: 15px;
   height: 15px;
+}
+.u2-isle.small span {
+  font-size: 11.5px;
+}
+/* the row of views: seven, in two rows under the name of the one on */
+.u2 .u2-isleviews {
+  flex-wrap: wrap;
+  width: 178px;
+  box-sizing: border-box;
+}
+.u2-isleviews p {
+  flex: 1 0 100%;
+  margin: 3px 5px 2px;
+  font: 600 12px/1.15 var(--body);
 }
 /* the way the good goes: a point past the rim of its icon, turned along the line */
 .u2-islechip i {
@@ -7803,8 +7864,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   height: 17px;
   flex: none;
 }
-.u2-islehead,
-.u2-islelive {
+.u2-islehead {
   display: flex;
   align-items: center;
   gap: 3px;
@@ -7824,12 +7884,34 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   border-radius: 6px;
 }
 .u2-islelive {
-  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 600 13px/1.2 var(--body);
 }
-.u2-islelive span {
+.u2-islelive li {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 6px;
+  padding: 3px 0;
+}
+.u2-islelive b {
+  margin-left: auto;
+}
+.u2-islesay,
+.u2-islesub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font: 700 13.5px/1.2 var(--body);
+}
+.u2-islesay.bad {
+  color: var(--red);
+}
+.u2-islesub {
+  font-weight: 600;
+  color: var(--soft);
 }
 .u2-isletab {
   width: 100%;
@@ -7849,18 +7931,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   text-align: left;
   font-weight: 600;
 }
-.u2-isletab td i {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-right: 5px;
-  border-radius: 50%;
-}
 .u2-isletab svg {
   display: inline-block;
   vertical-align: middle;
-}
-.u2-keyp #islesKey i.blob {
-  border: 2px solid;
-  border-radius: 50%;
 }

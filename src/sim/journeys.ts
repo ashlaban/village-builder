@@ -948,7 +948,6 @@ function paid(st: State, s: GiftStop, buyer: Household) {
   const seller = st.households[pay.to],
     at = seller.dissolved ? st.villages[st.farmsteads[seller.farmstead].village] : seller;
   Stores.put(st, at, 'grain', pay.n, { kind: 'sale', from: st.farmsteads[buyer.farmstead].name }, pay.parts);
-  passed(st, buyer, seller, 'grain', pay.n);
 }
 // A price carried out that never reached its stop (the fetch cut off): it lies at the buyer's house for the seller to fetch, as a price
 // paid at the door does (sim/credit settle)
@@ -958,7 +957,6 @@ function payLeft(st: State, s: GiftStop, buyer: Household) {
   if (!pay || !(pay.n > 1e-9)) return;
   const house = st.farmsteads[buyer.farmstead].house;
   Lying.leave(st, 'leftGrain', pay.n, house, { type: 'household', id: pay.to }, { of: { parts: pay.parts } });
-  passed(st, buyer, st.households[pay.to], 'grain', pay.n);
 }
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
 // grain lies there for the one it is owed to (VB-312, VB-1732).
@@ -975,6 +973,7 @@ function bought(st: State, g: FetchedGift, buyer: Household) {
     graded = s.grade === undefined ? {} : { grade: s.grade };
   if (n > 1e-9)
     Stores.take(st, o!, good, n, { kind: s.as ?? 'sale', to: st.farmsteads[buyer.farmstead].name, ...graded }, s.parts);
+  if (o) passed(st, o, buyer, good, n);
   s.left = n;
 }
 // What household hh holds in its store for the fetchers on their way to take it up (stop.hold), of a good (of one grade, given one)

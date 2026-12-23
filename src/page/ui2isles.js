@@ -1,11 +1,11 @@
-// @sys page/ui2isles: the Villages lens: the archipelago at a glance, each village's living and what ties it to the others (VB-2238)
+// @sys page/ui2isles: the Villages lens: the archipelago at a glance, one question about its villages at a time (VB-2238, VB-2239)
 // ======== the archipelago at a glance (Kim, 23 Dec 2026) ========
 // "An abstraction of the villages and how they connect, focusing not on trade but on social groupings and connections and livelihood and
-// flow of goods." Every village is a disc, larger with its people, ringed by what it lives on, its icon what it leans on more than the
-// others do. A coloured shape holds the villages bound by family within one culture, in the culture's colour. The lines are one of three
-// views, chosen in the row over the plan strip: family, friends, goods (sim/villagemap). A tap on a disc opens the village: its living and
-// the villages closest to it, the others faded. Far out the discs are nudged apart so that none hides another; zoomed in they slide back
-// to their greens. All of it is a read of st.
+// flow of goods." Every village is a disc, larger with its people; the view chosen in the row over the plan strip says what the disc, the
+// lines and the coloured shapes tell (Kim, 23 Dec: "don't be afraid of splitting information into more modes"), each view one question:
+// who is kin, who gathers with whom, what they live on, how long the food lasts, what goods pass, who owes whom, and what holds a culture
+// together (sim/villagemap). The played village wears a house. A tap on a disc opens the village, with that view's facts, the others
+// faded. Far out the discs are nudged apart so that none hides another; zoomed in they slide back to their greens. A read of st.
 const ISLE_LIVINGS = {
     fields: { say: 'fields', icon: 'grain', color: 0xd9a93a },
     animals: { say: 'animals', icon: 'cow', color: 0xa35a3c },
@@ -13,15 +13,17 @@ const ISLE_LIVINGS = {
     wild: { say: 'wild food', icon: 'gathered', color: 0x5e8f4e },
     made: { say: 'made and sold', icon: 'cookpot', color: 0x7b5a94 },
   },
-  ISLE_VIEWS = {
-    family: { say: 'Family', icon: 'married', color: 0x8c2f3c, most: 20 },
-    friends: { say: 'Friends', icon: 'friend', color: 0x2f6b55, most: 20 },
-    goods: { say: 'Goods', icon: 'cart', color: 0x3a4a55, most: 13 },
-  },
-  ISLE_CULTURES = [0x2f8f96, 0xc9684f, 0x8b6bb0, 0xc79a2b, 0x5b7f3a, 0xb0527f], // by culture, in the order they arose; then round again
+  ISLE_COLORS = [0x2f8f96, 0xc9684f, 0x8b6bb0, 0xc79a2b, 0x5b7f3a, 0xb0527f], // the cultures in the order they arose, or the gatherings
   ISLE_PAPER = 0xf7f0df,
-  ISLE_NUMBERS = 12, // of the lines of a view (the `most` strongest), those that carry their number
+  ISLE_INK = 0x1f2a26,
+  ISLE_RED = 0xb3352a,
+  ISLE_WEAK = 0xc98a2e,
+  ISLE_FOOD = { short: 0xb3352a, enough: 0xd8dfae, plenty: 0x3f7a4c },
+  ISLE_DEBT = { owes: 0xb3352a, lent: 0x3f7a4c },
+  ISLE_NUMBERS = 12, // of the lines of a view (its `most` strongest), those that carry their number
+  ISLE_CHOSEN = 8, // the lines of a chosen village, unless its view shows them all
   ISLE_CLOSE = 6, // the villages a panel lists
+  ISLE_HAMLET = 8, // under so many people a village is a small disc with a small name
   ISLE_GAP = 38; // pixels kept between two discs, for a name and a line
 let isleOn = false,
   isleView = 'family',
@@ -32,8 +34,250 @@ let isleOn = false,
   isleG = null; // {wash, shapes, lines}
 const isleStep = () => Math.round(6 * Math.log2(cam.z));
 const isleSel = () => (ui.panel && ui.panel.kind === 'isle' ? ui.panel.id : -1);
-const isleColor = (culture) => ISLE_CULTURES[culture % ISLE_CULTURES.length];
+const isleColor = (k) => ISLE_COLORS[k % ISLE_COLORS.length];
 const isleDay = () => Math.floor(st.t / Sim.DAY);
+const isleName = (id) => esc(st.villages[id].name);
+const isleOther = (l, id) => (l.a === id ? l.b : l.a);
+const isleOf = (list, id) => list.filter((l) => l.a === id || l.b === id);
+const isleHost = (id) => isleMap.gatherings.find((g) => g.villages.includes(id));
+const isleSmall = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(Math.round(n)));
+// ---- the views ----
+// Each: say (its name) and what (the question it answers), its icon, the color of its lines and how many it shows at `most`; links
+// (its lines, the strongest first: {a, b, n}, with a color of its own or `even`: all as wide; near: those shown for a chosen village, else
+// its own), groups (the shapes: {color, villages}),
+// disc (what a village's disc wears: {fill, ink, ring: [[share, color]], html, badge}), key ([colour, word, what it says]) and note (its
+// words), and facts (the panel's inside for a village).
+const ISLE_VIEWS = {
+  family: {
+    say: 'Family',
+    what: 'who is kin',
+    icon: () => goodIcon('married'),
+    color: 0x8c2f3c,
+    most: 20,
+    links: () => isleMap.family,
+    groups: () => isleMap.groups.map((g) => ({ color: isleColor(g.culture), villages: g.villages })),
+    key: () =>
+      isleCultures().map((c) => [isleColor(c), esc(st.cenv.cultures[c].name), 'culture: villages bound by family']),
+    note: 'A number in a disc is its people, on a line the pairs of parents, children and siblings living apart.',
+    facts: (v) => {
+      const pairs = (view, o) => (isleOf(isleMap[view], v.id).find((l) => isleOther(l, v.id) === o) || { n: 0 }).n,
+        rows = isleMap.villages
+          .map((x) => [x.id, pairs('family', x.id), pairs('friends', x.id)])
+          .filter(([o, kin, friends]) => o !== v.id && kin + friends > 0)
+          .sort((a, b) => 3 * b[1] + b[2] - 3 * a[1] - a[2]);
+      return isleTable([goodIcon('married'), goodIcon('friend')], rows);
+    },
+  },
+  gatherings: {
+    say: 'Gatherings',
+    what: 'who meets',
+    icon: () => occasionIcon('gathering'),
+    color: ISLE_INK,
+    most: Infinity,
+    even: true,
+    near: (l, id) => isleHost(id)?.villages.includes(l.a), // the whole gathering
+    links: () =>
+      isleMap.gatherings.flatMap((g, k) =>
+        g.villages
+          .filter((v) => v !== g.host)
+          .map((v) => ({ a: Math.min(v, g.host), b: Math.max(v, g.host), n: 1, color: isleColor(k) })),
+      ),
+    groups: () => isleMap.gatherings.map((g, k) => ({ color: isleColor(k), villages: g.villages })),
+    disc: (v) =>
+      isleMap.gatherings.some((g) => g.host === v.id)
+        ? { fill: ISLE_INK, ink: ISLE_PAPER, html: occasionIcon('gathering') }
+        : {},
+    key: () => [[ISLE_INK, 'host', 'the village that holds the gathering']],
+    note: 'Villages of one shape gather together: there they trade, make friends and find matches, and their customs draw closer.',
+    facts: (v) => {
+      const g = isleHost(v.id);
+      if (!g) return '<p class="u2-islesay">Goes to no gathering this winter.</p>';
+      const { start } = Sim.marketWhen(st, g.host),
+        days = Math.max(0, Math.ceil((start - st.t) / Sim.DAY));
+      return (
+        `<p class="u2-islesay">${occasionIcon('gathering')}<span>At ${isleName(g.host)}, ${days ? `in ${plural(days, 'day')}` : 'now'}</span></p>` +
+        isleTable(
+          [goodIcon('people'), actIcon('walk')],
+          g.villages
+            .filter((o) => o !== v.id)
+            .map((o) => [
+              o,
+              isleMap.villages.find((x) => x.id === o).people,
+              `${Math.round(VB['sim/villagehours'].hoursBetween(st, v.id, o))}h`,
+            ]),
+        )
+      );
+    },
+  },
+  living: {
+    say: 'Livelihood',
+    what: 'what they live on',
+    icon: () => goodIcon('field'),
+    color: ISLE_INK,
+    most: 0,
+    links: () => [],
+    disc: (v) => {
+      const L = ISLE_LIVINGS[v.apart];
+      return {
+        ring: Sim.LIVINGS.map((k) => [v.live[k], ISLE_LIVINGS[k].color]),
+        ink: mixColor(L.color, ISLE_INK, 0.25),
+        html: goodIcon(L.icon),
+      };
+    },
+    key: () => Object.values(ISLE_LIVINGS).map((l) => [l.color, l.say, '']),
+    note: 'The ring is what a village lived on last year, its icon what it leans on more than the others do.',
+    facts: (v) =>
+      `<div class="u2-islebar">${Sim.LIVINGS.map(
+        (k) => `<i style="flex:${v.live[k].toFixed(3)};background:${hex6(ISLE_LIVINGS[k].color)}"></i>`,
+      ).join('')}</div>` +
+      `<ul class="u2-islelive">${Sim.LIVINGS.map(
+        (k) =>
+          `<li>${goodIcon(ISLE_LIVINGS[k].icon)}<span>${ISLE_LIVINGS[k].say}</span><b>${Math.round(100 * v.live[k])}%</b></li>`,
+      ).join('')}</ul>`,
+  },
+  food: {
+    say: 'Food',
+    what: 'how many days it lasts',
+    icon: () => goodIcon('meals'),
+    color: 0x8c2f3c,
+    most: 20,
+    links: () => isleMap.family, // whom the hungry ask first
+    disc: (v) => {
+      const tone = v.food.short ? 'short' : v.food.plenty ? 'plenty' : 'enough';
+      return {
+        fill: ISLE_FOOD[tone],
+        ink: tone === 'enough' ? ISLE_INK : 0xffffff,
+        html: isleSmall(v.food.days),
+        badge: v.food.hungry || '',
+      };
+    },
+    quiet: true,
+    key: () => [
+      [ISLE_FOOD.short, 'short', 'runs out before the next harvest'],
+      [ISLE_FOOD.enough, 'enough', 'lasts to the next harvest'],
+      [ISLE_FOOD.plenty, 'plenty', 'lasts a year beyond it'],
+    ],
+    note: 'The number is the days the stores last, the red badge the households that went hungry this season. The lines are family: whom the hungry ask first.',
+    facts: (v) =>
+      `<p class="u2-islesay">${goodIcon('meals')}<span>${plural(Math.round(v.food.days), 'day')} of food</span></p>` +
+      (v.food.hungry
+        ? `<p class="u2-islesay bad">${goodIcon('hunger')}<span>${plural(v.food.hungry, 'household')} went hungry</span></p>`
+        : '') +
+      isleTable(
+        [goodIcon('married'), goodIcon('meals')],
+        isleOf(isleMap.family, v.id).map((l) => {
+          const o = isleOther(l, v.id);
+          return [o, l.n, `${Math.round(isleMap.villages.find((x) => x.id === o).food.days)}d`];
+        }),
+      ),
+  },
+  goods: {
+    say: 'Goods',
+    what: 'what passes',
+    icon: () => goodIcon('cart'),
+    color: 0x3a4a55,
+    most: 8,
+    links: () => isleMap.goods,
+    key: () => [],
+    note:
+      'Goods sold, swapped or given this year and the last, a line wider the more they are worth; its marks are the good that weighs ' +
+      'most each way. What is lent stands in Debts.',
+    facts: (v) =>
+      isleTable(
+        ['gives', 'gets'],
+        isleOf(isleMap.goods, v.id).map((l) => {
+          const way = (away) =>
+            l.net
+              .filter(([, n]) => (n > 0 === (l.a === v.id)) === away)
+              .slice(0, 3)
+              .map(([g]) => goodIcon(g))
+              .join('');
+          return [isleOther(l, v.id), way(true), way(false)];
+        }),
+      ),
+  },
+  debts: {
+    say: 'Debts',
+    what: 'who owes whom',
+    icon: () => actIcon('scales'),
+    color: 0x7a5a2c,
+    most: 10,
+    links: () => isleMap.debts,
+    disc: (v) => {
+      const n = isleOwes(v.id);
+      return Math.abs(n) < 1
+        ? { html: '' }
+        : { fill: n > 0 ? ISLE_DEBT.owes : ISLE_DEBT.lent, ink: 0xffffff, html: isleSmall(Math.abs(n)) };
+    },
+    key: () => [
+      [ISLE_DEBT.owes, 'owes', 'owes the others more than they owe it'],
+      [ISLE_DEBT.lent, 'is owed', 'is owed more than it owes'],
+    ],
+    note: 'Loans and rents still to be paid between villages, in rations. An arrow points to the one that is owed.',
+    facts: (v) =>
+      isleTable(
+        ['owes', 'is owed'],
+        isleOf(isleMap.debts, v.id).map((l) => {
+          const net = l.a === v.id ? l.net : -l.net; // the two ways of n, from their sum and their difference
+          return [isleOther(l, v.id), ...[(l.n + net) / 2, (l.n - net) / 2].map((n) => (n >= 1 ? isleSmall(n) : ''))];
+        }),
+      ) || '<p class="u2-islesay">Nothing owed to or by other villages.</p>',
+  },
+  culture: {
+    say: 'Culture',
+    what: 'what binds it',
+    icon: () => ICON.customs,
+    color: 0x2f8f96,
+    most: Infinity,
+    links: () =>
+      isleMap.villages
+        .filter((v) => v.id !== v.hold.centre && isleMap.villages.some((x) => x.id === v.hold.centre))
+        .map((v) => ({
+          a: Math.min(v.id, v.hold.centre),
+          b: Math.max(v.id, v.hold.centre),
+          n: v.hold.tie,
+          color: isleTie(v),
+        }))
+        .sort((x, y) => y.n - x.n),
+    disc: (v) => ({
+      ring: [[v.hold.tie, isleTie(v)]],
+      fill: mixColor(ISLE_PAPER, isleColor(v.culture), 0.25),
+      html: v.id === v.hold.centre ? ICON.customs : v.hold.differs.length || '',
+    }),
+    key: () => [
+      ...isleCultures().map((c) => [isleColor(c), esc(st.cenv.cultures[c].name), 'culture']),
+      [ISLE_WEAK, 'weak tie', 'breaks off if its customs also grow far apart'],
+      ...(isleMap.villages.some((v) => v.hold.parting)
+        ? [[ISLE_RED, 'parting', 'breaks off within a few years if nothing changes']]
+        : []),
+    ],
+    note:
+      'The lines go to the culture’s centre. The ring is how strongly a village is tied to it, by the walk, kin and a shared gathering; ' +
+      'the number is its customs that differ.',
+    facts: (v) =>
+      `<p class="u2-islesay">${ICON.customs}<span>${esc(st.cenv.cultures[v.culture].name)}${
+        v.id === v.hold.centre
+          ? ', its centre'
+          : `, tied ${Math.round(100 * v.hold.tie)}% to ${isleName(v.hold.centre)}`
+      }</span></p>` +
+      (v.hold.differs.length
+        ? `<p class="u2-islesub">Its own customs</p><ul class="u2-islelive">${v.hold.differs.map((d) => `<li><span>${esc(d)}</span></li>`).join('')}</ul>`
+        : '<p class="u2-islesub">Keeps all of its culture’s customs</p>'),
+  },
+};
+const isleTie = ({ hold, culture }) => (hold.parting ? ISLE_RED : hold.weak ? ISLE_WEAK : isleColor(culture));
+const isleCultures = () => [...new Set(isleMap.villages.map((v) => v.culture))].sort((a, b) => a - b);
+// What village id owes the others beyond what they owe it, in rations
+const isleOwes = (id) => isleOf(isleMap.debts, id).reduce((s, l) => s + (l.a === id ? l.net : -l.net), 0);
+// A panel's table: the villages of `rows` ([village id, a cell for each head]), the first few
+const isleTable = (heads, rows) =>
+  rows.length
+    ? `<table class="u2-isletab"><tr><th></th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${rows
+        .slice(0, ISLE_CLOSE)
+        .map(([o, ...cells]) => `<tr><td>${isleName(o)}</td>${cells.map((c) => `<td>${c || ''}</td>`).join('')}</tr>`)
+        .join('')}</table>`
+    : '';
+// ---- the drawing ----
 // Where the discs stand at this step of the zoom: each drawn to its green and pushed off the others, reckoned in pixels
 function layIsles() {
   const z = 2 ** (isleStep() / 6),
@@ -41,7 +285,7 @@ function layIsles() {
       const c = st.villages[v.id].center,
         x = w.hx[c] * z,
         y = w.hy[c] * z;
-      return { id: v.id, x, y, hx: x, hy: y, r: 11 + 0.8 * Math.sqrt(v.people) };
+      return { id: v.id, x, y, hx: x, hy: y, r: 7.5 + 1.45 * Math.sqrt(v.people) };
     });
   for (let k = 0; k < 600; k++) {
     let moved = 0;
@@ -72,10 +316,12 @@ function layIsles() {
 function isleLinks() {
   const sel = isleSel(),
     V = ISLE_VIEWS[isleView],
-    all = isleMap[isleView].filter((l) => l.n >= 1);
+    all = V.links().filter((l) => V.even || isleView === 'culture' || l.n >= 1);
   return {
     top: all.length ? all[0].n : 1,
-    list: all.filter((l) => sel < 0 || l.a === sel || l.b === sel).slice(0, sel < 0 ? V.most : 8),
+    list: all
+      .filter((l) => sel < 0 || (V.near ? V.near(l, sel) : l.a === sel || l.b === sel))
+      .slice(0, sel < 0 || V.most === Infinity ? V.most : ISLE_CHOSEN),
   };
 }
 // A line's bend: the middle point of its curve, a little to one side, so that two lines between neighbours part
@@ -98,7 +344,7 @@ function strokeGroup(g, more) {
     joined = [P[0]],
     left = P.slice(1),
     G = isleG.shapes,
-    color = more > 0 ? isleColor(g.culture) : mixColor(ISLE_PAPER, isleColor(g.culture), 0.34);
+    color = more > 0 ? g.color : mixColor(ISLE_PAPER, g.color, 0.34);
   while (left.length) {
     let best = null;
     for (const a of joined)
@@ -124,17 +370,18 @@ function drawIsles() {
     L.isles.addChild(isleG.wash, isleG.shapes, isleG.lines);
   }
   for (const k in isleG) isleG[k].clear();
-  const out = 4 * w.W;
+  const out = 4 * w.W,
+    V = ISLE_VIEWS[isleView],
+    groups = V.groups ? V.groups() : [];
   isleG.wash.rect(-out, -out, w.W + 2 * out, w.H + 2 * out).fill({ color: ISLE_PAPER, alpha: 0.6 });
-  for (const more of [2, 0]) for (const g of isleMap.groups) strokeGroup(g, more);
-  const { top, list } = isleLinks(),
-    { color } = ISLE_VIEWS[isleView];
+  for (const more of [2, 0]) for (const g of groups) strokeGroup(g, more);
+  const { top, list } = isleLinks();
   for (const l of [...list].reverse()) {
     const q = isleBend(l),
-      wide = 1.4 + 7.5 * Math.sqrt(l.n / top);
+      wide = V.even ? 4 : V.quiet ? 1 + 2.5 * Math.sqrt(l.n / top) : 1.4 + 7.5 * Math.sqrt(l.n / top);
     for (const [c, more] of [
       [ISLE_PAPER, 3],
-      [color, 0],
+      [l.color ?? V.color, 0],
     ])
       isleG.lines
         .moveTo(q.a.x, q.a.y)
@@ -142,14 +389,20 @@ function drawIsles() {
         .stroke({ color: c, width: (wide + more) / cam.z, cap: 'round' });
   }
 }
-const isleLaying = () => (isleOn && isleMap ? `${isleMap.day}|${isleStep()}|${isleView}|${isleSel()}` : '');
+const isleLaying = () =>
+  isleOn && isleMap ? `${isleMap.day}|${isleStep()}|${isleView}|${isleSel()}|${isleHome()}` : '';
+// The played village, or -1
+const isleHome = () => {
+  const { hh } = playedHouse();
+  return hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead].village : -1;
+};
 // Every frame: read again as the game's day turns, laid and drawn again when that, the zoom's step, the view or the village chosen changes
 function refreshIsles() {
   if (!isleOn || !st) return;
   if (!isleMap || isleMap.day !== isleDay()) {
     isleMap = { day: isleDay(), ...Sim.villageMap(st) };
     isleAt = null;
-    isleCultures();
+    layIslesKey();
   }
   if (!isleAt || isleAt.step !== isleStep()) layIsles();
   if (isleLaid !== isleLaying()) {
@@ -175,29 +428,28 @@ function resetIsles() {
 }
 // ---- the marks: the discs, and on the lines their numbers or goods ----
 function isleDisc(v, r) {
+  const D = { fill: ISLE_PAPER, ink: ISLE_INK, ring: [], html: v.people, badge: '', ...ISLE_VIEWS[isleView].disc?.(v) };
   let from = 0;
-  const ring = Sim.LIVINGS.map((k) => {
-      const part = 100 * v.live[k],
-        arc =
-          `<circle r="${(r - 2.75).toFixed(2)}" fill="none" pathLength="100" stroke="${hex6(ISLE_LIVINGS[k].color)}" stroke-width="5.5" ` +
-          `stroke-dasharray="${part.toFixed(1)} 100" stroke-dashoffset="${(-from).toFixed(1)}" transform="rotate(-90)"/>`;
-      from += part;
-      return part > 0.2 ? arc : '';
-    }).join(''),
+  const ring = D.ring
+      .map(([share, color]) => {
+        const part = 100 * share,
+          arc =
+            `<circle r="${(r - 2.25).toFixed(2)}" fill="none" pathLength="100" stroke="${hex6(color)}" stroke-width="4.5" ` +
+            `stroke-dasharray="${part.toFixed(1)} 100" stroke-dashoffset="${(-from).toFixed(1)}" transform="rotate(-90)"/>`;
+        from += part;
+        return part > 0.2 ? arc : '';
+      })
+      .join(''),
     R = (r + 1.5).toFixed(1),
-    apart = ISLE_LIVINGS[v.apart];
+    size = Math.min(17, 2 * r - (D.ring.length ? 9 : 4)); // the icon's, inside the ring
   return (
     `<svg viewBox="-${R} -${R} ${2 * R} ${2 * R}" style="width:${2 * R}px;height:${2 * R}px"><circle r="${R}" fill="#1f2a26"/>` +
-    `<circle r="${r}" fill="${hex6(ISLE_PAPER)}"/>${ring}</svg>` +
-    `<b style="color:${hex6(mixColor(apart.color, 0x1f2a26, 0.25))}">${goodIcon(apart.icon)}</b><span>${esc(st.villages[v.id].name)}</span>`
+    `<circle r="${r}" fill="${hex6(D.fill)}"/>${ring}</svg>` +
+    `<b style="color:${hex6(D.ink)};--s:${size.toFixed(1)}px">${D.html}</b><span>${isleName(v.id)}</span>` +
+    (D.badge ? `<s>${D.badge}</s>` : '') +
+    (v.id === isleHome() ? `<em title="Your village">${actIcon('home')}</em>` : '')
   );
 }
-// The good a line carries most of on balance; grain, which pays for the rest, only where nothing else passed. toB: from a to b
-function isleGood(l, toB) {
-  const way = l.net.filter(([, v]) => (toB ? v > 0 : v < 0));
-  return way.find(([g]) => !isGrain(g)) || way[0] || null;
-}
-const isGrain = (g) => g === 'grain' || g.startsWith('grain/');
 // Where along its line a chip stands: the middle, or the nearest place to it clear of the discs and of the chips laid before it
 function isleClear(q, laid) {
   const free = (t) => {
@@ -214,6 +466,7 @@ function isleChips(marks) {
   const sel = isleSel(),
     { list } = isleLinks(),
     laid = [],
+    turned = (deg) => `<i style="transform:rotate(${deg.toFixed(0)}deg)"></i>`,
     chip = (l, q, cls, html) => {
       const t = isleClear(q, laid),
         tile = st.villages[l.a].center,
@@ -231,24 +484,25 @@ function isleChips(marks) {
     };
   list.forEach((l, k) => {
     const q = isleBend(l);
-    if (isleView !== 'goods') {
+    if (isleView === 'family') {
       if (sel >= 0 || k < ISLE_NUMBERS) chip(l, q, 'n', () => `<b>${l.n}</b>`);
-      return;
+    } else if (isleView === 'debts') {
+      // to the one that is owed, at the balance
+      if (Math.abs(l.net) >= 1)
+        chip(l, q, 'n', (turn) => turned(l.net > 0 ? turn : turn + 180) + `<b>${isleSmall(Math.abs(l.net))}</b>`);
+    } else if (isleView === 'goods') {
+      // the good that weighs most each way, on balance
+      const goods = [(v) => v > 0, (v) => v < 0].map((way) => l.net.find(([, v]) => way(v)));
+      goods.forEach((g, back) => {
+        if (!g) return;
+        chip(
+          l,
+          q,
+          back ? 'back' : 'to',
+          (turn) => `${turned(turn + 180 * back)}<b title="${esc(g[0])}">${goodIcon(g[0])}</b>`,
+        );
+      });
     }
-    // one good, the one that weighs most; both ways for a village chosen
-    const goods = [isleGood(l, true), isleGood(l, false)],
-      size = (g) => (g ? Math.abs(g[1]) * (isGrain(g[0]) ? 1e-3 : 1) : -1),
-      most = size(goods[0]) >= size(goods[1]) ? 0 : 1;
-    goods.forEach((g, back) => {
-      if (!g || (sel < 0 && back !== most)) return;
-      chip(
-        l,
-        q,
-        back ? 'back' : 'to',
-        (turn) =>
-          `<i style="transform:rotate(${(turn + 180 * back).toFixed(0)}deg)"></i><b title="${esc(g[0])}">${goodIcon(g[0])}</b>`,
-      );
-    });
   });
 }
 // The lens's marks, for the land's (page/ui2land landMarks)
@@ -266,96 +520,56 @@ function islePins() {
       id: `isle${v.id}`,
       tile,
       off: [at.x - w.hx[tile], at.y - w.hy[tile]],
-      cls: `u2-isle${sel < 0 || v.id === sel || near.has(v.id) ? '' : ' dim'}`,
+      cls: `u2-isle${v.people < ISLE_HAMLET ? ' small' : ''}${sel < 0 || v.id === sel || near.has(v.id) || !ISLE_VIEWS[isleView].most ? '' : ' dim'}`,
       html: isleDisc(v, at.r),
       why: '',
     });
   }
   return marks;
 }
-// ---- a village's panel: what it lives on, and the villages closest to it ----
+// ---- a village's panel: the view's facts ----
 function anchorIsle(id) {
   const v = isleOn && isleMap ? isleMap.villages.find((x) => x.id === id) : null;
   if (!v) return null;
-  const other = (l) => (l.a === id ? l.b : l.b === id ? l.a : -1),
-    find = (view, o) => isleMap[view].find((l) => other(l) === o),
-    group = new Map(isleMap.groups.flatMap((g) => g.villages.map((x) => [x, g]))),
-    goodsOf = (l, away) => {
-      const way = l ? l.net.filter(([, n]) => (n > 0 === (l.a === id)) === away) : [];
-      return [...way.filter(([g]) => !isGrain(g)), ...way.filter(([g]) => isGrain(g))]
-        .slice(0, 2)
-        .map(([g]) => goodIcon(g))
-        .join('');
-    },
-    rows = isleMap.villages
-      .filter((x) => x.id !== id)
-      .map((x) => {
-        const fam = find('family', x.id),
-          fri = find('friends', x.id),
-          goods = find('goods', x.id);
-        // closest first: a tie of family weighs as three friends, and as goods worth 120 rations (Proposed)
-        return { x, fam, fri, goods, close: (fam ? 3 * fam.n : 0) + (fri ? fri.n : 0) + (goods ? goods.n / 40 : 0) };
-      })
-      .filter((r) => r.close > 0)
-      .sort((a, b) => b.close - a.close || a.x.id - b.x.id)
-      .slice(0, ISLE_CLOSE);
-  const ours = group.get(id),
-    cell = (v) => `<td>${v}</td>`,
-    row = ({ x, fam, fri, goods }) =>
-      `<tr><td><i style="background:${group.get(x.id) === ours ? hex6(isleColor(v.culture)) : 'none'}"></i>` +
-      `${esc(st.villages[x.id].name)}</td>${cell(fam ? fam.n : '')}${cell(fri ? fri.n : '')}` +
-      `${cell(goodsOf(goods, true))}${cell(goodsOf(goods, false))}</tr>`,
-    part = (k) => `<i style="flex:${v.live[k].toFixed(3)};background:${hex6(ISLE_LIVINGS[k].color)}"></i>`,
-    share = (k) =>
-      `<span title="${ISLE_LIVINGS[k].say}">${goodIcon(ISLE_LIVINGS[k].icon)}${Math.round(100 * v.live[k])}%</span>`,
-    heads =
-      `<tr><th></th><th aria-label="Family">${goodIcon('married')}</th><th aria-label="Friends">${goodIcon('friend')}</th>` +
-      '<th>gives</th><th>gets</th></tr>';
   return {
     title: st.villages[id].name,
     html:
-      `<p class="u2-islehead">${v.people}${goodIcon('people')}<span>${esc(st.cenv.cultures[v.culture].name)}</span></p>` +
-      `<div class="u2-islebar">${Sim.LIVINGS.map(part).join('')}</div>` +
-      `<p class="u2-islelive">${Sim.LIVINGS.map(share).join('')}</p>` +
-      (rows.length ? `<table class="u2-isletab">${heads}${rows.map(row).join('')}</table>` : ''),
+      `<p class="u2-islehead">${v.people}${goodIcon('people')}<span>${ISLE_VIEWS[isleView].say}</span></p>` +
+      ISLE_VIEWS[isleView].facts(v),
   };
 }
 // ---- the row of views, over the plan strip ----
 function renderIsles() {
   u2.isleviews.hidden = !isleOn;
   if (!isleOn || !needsDraw('isleviews', isleView)) return;
-  u2.isleviews.innerHTML = Object.entries(ISLE_VIEWS)
-    .map(
-      ([k, v]) =>
-        `<button type="button" data-isle="${k}" aria-pressed="${k === isleView}" aria-label="${v.say}" title="${v.say}">${goodIcon(v.icon)}</button>`,
-    )
-    .join('');
+  const on = ISLE_VIEWS[isleView];
+  u2.isleviews.innerHTML =
+    `<p><b>${on.say}</b> ${on.what}</p>` +
+    Object.entries(ISLE_VIEWS)
+      .map(
+        ([k, v]) =>
+          `<button type="button" data-isle="${k}" aria-pressed="${k === isleView}" aria-label="${v.say}" title="${v.say}">${v.icon()}</button>`,
+      )
+      .join('');
 }
 u2.isleviews.addEventListener('click', (e) => {
   const b = e.target.closest('[data-isle]');
   if (!b) return;
-  isleView = b.dataset.isle; // an open village stays open: its lines change
+  isleView = b.dataset.isle; // an open village stays open: its facts and lines change
+  layIslesKey();
   refreshIsles();
+  redraw('marks');
   renderHud();
 });
-// The key: the livings of the rings, and the cultures there are
-function isleCultures() {
-  const on = [...new Set(isleMap.villages.map((v) => v.culture))].sort((a, b) => a - b);
-  $('islesKey').innerHTML =
-    '<ul>' +
-    Object.values(ISLE_LIVINGS)
-      .map((l) => `<li data-word="${l.say}"><i class="rock" style="background:${hex6(l.color)}"></i> ${l.say}</li>`)
-      .join('') +
-    on
-      .map(
-        (c) =>
-          `<li data-word="${esc(st.cenv.cultures[c].name)}"><i class="blob" style="border-color:${hex6(isleColor(c))};` +
-          `background:${hex6(mixColor(ISLE_PAPER, isleColor(c), 0.34))}"></i> ${esc(st.cenv.cultures[c].name)} culture</li>`,
-      )
-      .join('') +
-    '</ul><p>A ring shows what a village lived on last year, its icon what it leans on more than the others do. A shape holds villages of ' +
-    'one culture bound by family. The lines: pairs of close family, pairs of friends, or the goods that passed this year and the last, ' +
-    'with what went mostly one way.</p>';
+// The key of the view shown
+function layIslesKey() {
+  const V = ISLE_VIEWS[isleView];
+  $('islesKey').innerHTML = `<ul>${V.key()
+    .map(
+      ([color, word, say]) =>
+        `<li data-word="${word}"><i class="rock" style="background:${hex6(color)}"></i> ${word}${say ? `: ${say}` : ''}</li>`,
+    )
+    .join('')}</ul><p>${V.note}</p>`;
 }
 registerOverlay({
   id: 'isles',
