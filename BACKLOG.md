@@ -119,6 +119,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2183](backlog/VB-2183.md)<a id="VB-2183"></a> | Plan: a big man's estate (avrad, 6-year leases, the seat, a debug start) | - | 3 | M | Kim, 7 Dec: a fixed avrad forgiven by the owner's Decision, 6-year leases renewed as a Decision, estates arising in play and in debug scenarios (not Founders, Solo, Populous), the big mill commissioned by an estate's owner; plan the tasks and the avrad's size |
 | [VB-2184](backlog/VB-2184.md)<a id="VB-2184"></a> | Spread out the fair days: rites anywhere in their season, a district's yearly gathering on days of its own | town | 3 | S | Kim, 7 Dec (fair merchant): all gatherings spread out a bit so merchants can travel between them; rite days drawn over the whole season, and each district's yearly gathering on 3 days of its own within winter, as a custom. |
 | [VB-2216](backlog/VB-2216.md)<a id="VB-2216"></a> | Cooking needs a pot: the cooking pot as its own good | mill | 3 | M | Cooking needs a cooking pot (clay, soapstone, sheet iron, cast bronze) that breaks by its kind; with none, the household eats uncooked. |
+| [VB-2237](backlog/VB-2237.md)<a id="VB-2237"></a> | A head asks for grain before its harvest's seed is set aside | debt | 3 | S | Gift or loan asked before the seed reserve jumps, so that fewer families go hungry beside their seed |
 
 </details>
 
