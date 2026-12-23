@@ -84,7 +84,7 @@ function setWarmth(on) {
 }
 function refreshWarmth() {
   if (wmOn && wmLabels && w && w.gdd)
-    wmLabels.lay((i) => (w.water[i] ? '' : String(Math.round(w.gdd[i] / 10) * 10)), 'g');
+    wmLabels.lay({ value: (i) => (w.water[i] ? null : w.gdd[i]), label: (x) => String(Math.round(x / 10) * 10) }, 'g');
 }
 function resetWarmth() {
   wmFor = null;
@@ -322,7 +322,13 @@ function refreshWinter() {
   // no number on a tile that carries its region's name
   const named = new Set(wnPatches.filter((p) => p.t.visible).map((p) => p.at));
   if (wnLabels && wnDays)
-    wnLabels.lay((i) => (wnDays[i] && !named.has(i) ? [`${wnDays[i]}`, { season: 3 }] : ''), `w${named.size}`);
+    wnLabels.lay(
+      {
+        value: (i) => (!wnDays[i] ? null : named.has(i) ? NaN : wnDays[i]),
+        label: (x) => (Number.isNaN(x) ? '' : [`${Math.round(x)}`, { season: 3 }]), // a group with a name in it gives none either
+      },
+      `w${named.size}`,
+    );
 }
 function resetWinter() {
   wnFor = null;

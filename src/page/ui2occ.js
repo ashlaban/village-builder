@@ -17,6 +17,7 @@ function occPins() {
       cls: `u2-round occ ${o.kind}`,
       off: [(o.x - w.hx[tile]) * U2_PANEL_Z, (o.y - OCC_LIFT - w.hy[tile]) * U2_PANEL_Z],
       html: roundIcon(occasionIcon(o.kind)),
+      note: { icon: occasionIcon(o.kind), name: occTitle(o), n: '', press: 0 },
       why: `${occTitle(o)}: tap for who is there.`,
     };
   });
