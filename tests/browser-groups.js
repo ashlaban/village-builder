@@ -110,15 +110,17 @@ assert(html.includes('window.__groups'), 'page hook exists');
     assert(box.x >= 0 && box.x + box.width <= 390, `the list on the screen: ${JSON.stringify(box)}`);
     await shot('list');
     const to = +(await lines.first().getAttribute('data-tile'));
+    await page.waitForTimeout(500); // a tap within 450 ms of the one that opened a panel presses nothing in it (page/ui2hud tapAt)
     await lines.first().tap();
     await until(`ui.at === ${to} && groupLevel() === 0`);
     await page.locator('.u2-notes').waitFor({ state: 'detached' });
     await shot('went');
     await run('closePlace(); 0');
 
-    // the overlays' numbers: a label a group, at its middle, its value from its tiles
+    // the overlays' numbers: a label a group, over the houses, on a tile of it that has a value (its middle, or where the middle is open sea
+    // or off the map the nearest to the middle of those that have; moved up or down only to clear a name), its value from its tiles
     const labels = (layer) =>
-      run(`JSON.stringify(L.${layer}.children.filter((c) => c.visible && 'key' in c && c.key !== null).map((c) =>
+      run(`JSON.stringify(overText(L.${layer}).children.filter((c) => c.visible && 'key' in c && c.key !== null).map((c) =>
         ({ x: c.x, y: c.y, s: c.children.filter((k) => k.visible).map((k) => k.text ?? '#').join('') })))`).then(
         JSON.parse,
       );
@@ -138,23 +140,30 @@ assert(html.includes('window.__groups'), 'page hook exists');
         [0.25, 2],
       ]) {
         await zoom(z);
-        const mids = new Set(
-          JSON.parse(
-            await run(
-              `JSON.stringify(VB['world/groups'].tileGroups(w, ${level}).list.map((g) => g.x.toFixed(1) + ',' + g.y.toFixed(1)))`,
-            ),
-          ),
-        );
-        // laid on the next frame: the labels, each at the middle of a group
-        let seen = [];
+        // laid on the next frame, then still
+        let seen = [],
+          was = '';
         for (let k = 0; k < 60; k++) {
+          await page.waitForTimeout(150);
           seen = await labels(layer);
-          if (seen.length > 1 && seen.every((l) => mids.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`))) break;
-          await page.waitForTimeout(100);
+          if (seen.length > 1 && was === JSON.stringify(seen)) break;
+          was = JSON.stringify(seen);
         }
         assert(seen.length > 1, `${id}: groups labelled`);
-        for (const l of seen)
-          assert(mids.has(`${l.x.toFixed(1)},${l.y.toFixed(1)}`), `${id}: "${l.s}" at a group's middle`);
+        const bad = JSON.parse(
+          await run(`{
+            const far = w.R * 7 ** (${level} / 2), dry = !['edheight', 'edwinter'].includes('${id}'), names = nameBoxes([]);
+            const on = (l) => { for (let i = 0; i < w.N; i++)
+              if (!(dry && w.water[i]) && Math.abs(w.hx[i] - l.x) < 0.1 && Math.abs(w.hy[i] - l.y) <= far) return true; return false; };
+            JSON.stringify(${JSON.stringify(seen)}.filter((l) => !on(l) ||
+              names.some(([x0, y0, x1, y1]) => l.x > x0 && l.x < x1 && l.y > y0 && l.y < y1)))
+          }`),
+        );
+        assert.deepStrictEqual(bad, [], `${id}: a label stands on a tile with a value, clear of the places' names`);
+        assert(
+          await run(`world.getChildIndex(L.overtext) > world.getChildIndex(L.objects) && overText(L.${layer}).visible`),
+          `${id}: the labels over the houses`,
+        );
         await shot(`${id}-${level}`);
       }
     }

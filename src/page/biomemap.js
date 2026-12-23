@@ -81,15 +81,19 @@ function patchLabels(layer, patches, nameOf) {
     t.anchor.set(0.5, 0.5);
     t.position.set(w.hx[p.at], w.hy[p.at]);
     t.visible = false;
-    layer.addChild(t);
+    overText(layer).addChild(t);
     return { ...p, t, span: Math.sqrt(p.tiles) * w.HW };
   });
 }
-// Each frame: a patch's name sized for the screen, shown only while the patch is large enough on it to carry the name.
+// Each frame: a patch's name sized for the screen, shown only while the patch is large enough on it to carry the name, clear of the
+// places' names (page/edmaps clearOf).
 function refreshPatchLabels(patches) {
+  const boxes = nameBoxes([]);
   for (const p of patches) {
-    p.t.scale.set(0.55 / cam.z);
     p.t.visible = p.span * cam.z >= BIOME_LABEL_PX;
+    if (!p.t.visible) continue;
+    p.t.scale.set(0.55 / cam.z);
+    p.t.y = clearOf(boxes, p.t.x, w.hy[p.at], p.t.width, p.t.height, (p.span + 2 * w.R) / 2);
   }
 }
 function drawBiomeMap() {

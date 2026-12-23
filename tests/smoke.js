@@ -28,6 +28,7 @@ const names = [
   'grid',
   'regions',
   'objects',
+  'overtext',
   'labels',
   'hover',
   'shadows',
@@ -39,10 +40,10 @@ const state = () => {
     .map((n, k) => `${n}:${lay[k].children.length}/${lay[k].children.filter((c) => c.visible).length}`)
     .join(' ');
 };
-// the objects layer: the fifth from the top (labels, hover, shadows and clouds above it), however many overlay layers lie below
+// the objects layer: the sixth from the top (the overlays' texts, labels, hover, shadows and clouds above it), however many overlay layers lie below
 const objectsLayer = () => {
   const lay = P.APP.stage.children[0].children;
-  return lay[lay.length - 5];
+  return lay[lay.length - 6];
 };
 const start = Date.now();
 const generate = (scenario, size, seed) => {

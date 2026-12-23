@@ -116,6 +116,7 @@ for (const k of [
   'grid',
   'regions',
   'objects',
+  'overtext', // the overlays' numbers and names, over the houses (page/overlays overText)
   'labels',
   'hover',
   'shadows',

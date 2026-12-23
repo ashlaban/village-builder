@@ -73,7 +73,9 @@ function u2Marks(list) {
     let a = u2Anchor.get(m.id);
     if (!a) {
       a = { el: document.createElement('div'), html: null };
-      u2.pins.appendChild(a.el);
+      // an overlay's labels lie under the pins, also when it is put on after them
+      if (/\bu2-ylab\b/.test(m.cls)) u2.pins.prepend(a.el);
+      else u2.pins.appendChild(a.el);
       u2Anchor.set(m.id, a);
       redraw('place');
     }

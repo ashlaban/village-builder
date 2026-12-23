@@ -66,7 +66,7 @@ function drawWear() {
     const day = wearPerDay(b.at),
       kept = b.stage ? `, about ${day < 1.5 ? Math.round(day * 2) / 2 : Math.round(day)} a day kept up` : '';
     return (
-      `<li><i class="rock" style="background:${hex6(WEAR_COLOUR[k])}"></i><span>` +
+      `<li data-mark="${b.at}"><i class="rock" style="background:${hex6(WEAR_COLOUR[k])}"></i><span>` +
       `${b.stage ? `${b.what[0].toUpperCase() + b.what.slice(1)} from` : 'From'} ${b.at} crossing${b.at === 1 ? '' : 's'}` +
       `${b.stage ? kept : `: ${b.what}`}</span></li>`
     );

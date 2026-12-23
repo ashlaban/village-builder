@@ -9,7 +9,11 @@
 // What an overlay labels, `of`: value(i), what tile i has, or null for none; label(v), its words: a string, or a list of parts, each a
 // string, '\n' for a new line, {season: k}, that season's icon (page/cardicons SEASON_PATHS; Kim, 17 Dec 2026: a temperature as "<degrees>
 // <winter icon> / <degrees> <summer icon>"), or {good: k}, a good's (page/goodicons); join(vs), a group's value from its tiles' (their
-// mean when not given); least, the share of a group's tiles that must have a value for it to be labelled (LABEL_LEAST when not given).
+// mean when not given); least, the share of a group's tiles that must have a value for it to be labelled (LABEL_LEAST when not given);
+// fits(v, joined), whether a tile's value is of the kind the group's is (a height map's land or water); names, more names on the map to keep
+// clear of ([{t}], t a text centred on its place).
+// A group's label stands at its middle, or where the middle has nothing to say (the open sea, off the map), on the tile nearest the middle of
+// those that have. A label that would lie on a place's name, or a moved one on another label, stands just above or below it.
 const EDL = { max: 900, px: 11, fit: 0.9 };
 const TILE_PX = 24, // the least radius of a tile, or of a group, on the screen for a label or a pin of its own
   GROUP_LEVELS = 3,
@@ -145,6 +149,48 @@ function labelLay(box, parts) {
     for (const c of row.at) ((c.x -= row.x / 2), (c.y = (n - (rows.length - 1) / 2) * EDL_SIZE * 1.15));
   });
   box.wide = Math.max(...rows.map((row) => row.x));
+  box.high = rows.length * EDL_SIZE * 1.15;
+}
+// The boxes [x0, y0, x1, y1] of the names on the map at the zoom now, in map units: the places' (page/animate sizes them so and fades them out
+// by cam.z 1.5) and `more`, an overlay's own ({t}).
+const NAME_SCALE = 0.55;
+function nameBoxes(more) {
+  const k = NAME_SCALE / cam.z,
+    out = [];
+  if (cam.z < 1.49)
+    for (const { t, x, y } of labels) {
+      const wide = (t.width / t.scale.x) * k,
+        high = (t.height / t.scale.y) * k,
+        top = y - t.anchor.y * high;
+      out.push([x - wide / 2, top, x + wide / 2, top + high]);
+    }
+  for (const { t } of more) out.push([t.x - t.width / 2, t.y - t.height / 2, t.x + t.width / 2, t.y + t.height / 2]);
+  return out;
+}
+// The height nearest y at which a box `wide` by `high` about x lies on none of `boxes`, within `far` of y; y itself when there is none.
+function clearOf(boxes, x, y, wide, high, far) {
+  const hit = (at) =>
+    boxes.filter(
+      ([x0, y0, x1, y1]) => x - wide / 2 < x1 && x + wide / 2 > x0 && at - high / 2 < y1 && at + high / 2 > y0,
+    );
+  const on = hit(y);
+  if (!on.length) return y;
+  const e = high * 0.01;
+  return (
+    on
+      .flatMap(([, y0, , y1]) => [y0 - high / 2 - e, y1 + high / 2 + e])
+      .filter((at) => Math.abs(at - y) <= far && !hit(at).length)
+      .sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0] ?? y
+  );
+}
+// Where group g's label stands: its middle, if one of `on`, the tiles it speaks of, is there; else on the one nearest the middle of them.
+function groupSpot(g, on) {
+  if (!on.length || on.some((i) => Math.hypot(w.hx[i] - g.x, w.hy[i] - g.y) < w.R / 2)) return { x: g.x, y: g.y };
+  const x = meanOf(on.map((i) => w.hx[i])),
+    y = meanOf(on.map((i) => w.hy[i])),
+    far = (i) => (w.hx[i] - x) ** 2 + (w.hy[i] - y) ** 2,
+    at = on.reduce((a, b) => (far(b) < far(a) ? b : a));
+  return { x: w.hx[at], y: w.hy[at] };
 }
 function tileLabels(layer) {
   const pool = [],
@@ -154,25 +200,30 @@ function tileLabels(layer) {
     said = new Map(), // the groups' labels, kept a second while the map is moved: a group's is read from all its tiles
     saidFor = '',
     saidAt = 0;
-  // label k of the pool, `s` its words, at x, y, no wider than `wide`
-  const put = (k, s, x, y, wide) => {
+  // label k of the pool, `s` its words, at x, y, no wider than `wide`, clear of `boxes` if that takes it no further than `far`; its own box
+  const put = (k, s, x, y, wide, boxes, far) => {
     let t = pool[k];
     if (!t) {
       t = Object.assign(new PIXI.Container(), { key: null });
-      layer.addChild(t);
+      overText(layer).addChild(t);
       pool.push(t);
     }
     labelLay(t, typeof s === 'string' ? [s] : s);
-    t.position.set(x, y);
-    t.scale.set(Math.min(EDL.px / EDL_SIZE / cam.z, (EDL.fit * wide) / t.wide));
+    const z = Math.min(EDL.px / EDL_SIZE / cam.z, (EDL.fit * wide) / t.wide),
+      hw = (t.wide * z) / 2,
+      hh = (t.high * z) / 2,
+      at = clearOf(boxes, x, y, 2 * hw, 2 * hh, far);
+    t.position.set(x, at);
+    t.scale.set(z);
     t.visible = true;
+    return [x - hw, at - hh, x + hw, at + hh];
   };
-  // outline k of the pool, round the group about x, y; under the labels
+  // outline k of the pool, round the group about x, y; on the land, under the houses
   const line = (k, level, x, y) => {
     let g = lines[k];
     if (!g) {
       g = new PIXI.Graphics(groupLine(level));
-      layer.addChildAt(g, pool.length ? layer.getChildIndex(pool[0]) : layer.children.length);
+      layer.addChild(g);
       lines.push(g);
     }
     g.context = groupLine(level);
@@ -180,10 +231,10 @@ function tileLabels(layer) {
     g.visible = true;
   };
   return {
-    // lay the labels of `what` (value, label, join, least: above) on the tiles or the groups in view, unless the camera and the text are
+    // lay the labels of `what` (value, label, join, least, fits, names: above) on the tiles or the groups in view, unless the camera and the text are
     // as they were
-    lay({ value, label, join = meanOf, least = LABEL_LEAST }, key) {
-      const k = `${key}|${cam.x.toFixed(0)}|${cam.y.toFixed(0)}|${cam.z.toFixed(3)}`;
+    lay({ value, label, join = meanOf, least = LABEL_LEAST, fits = null, names = [] }, key) {
+      const k = `${key}|${cam.x.toFixed(0)}|${cam.y.toFixed(0)}|${cam.z.toFixed(3)}|${labels.length}`;
       if (k === at && of === w) return;
       let n = 0,
         level = 0;
@@ -192,35 +243,53 @@ function tileLabels(layer) {
         const far = w.R * 7 ** (level / 2),
           hw = app.screen.width / 2 / cam.z + far,
           hh = app.screen.height / 2 / cam.z + far,
+          boxes = nameBoxes(names),
           seen = (x, y) => Math.abs(x - cam.x) <= hw && Math.abs(y - cam.y) <= hh;
         if (!level)
           for (let i = 0; i < w.N && n < EDL.max; i++) {
             if (!seen(w.hx[i], w.hy[i])) continue;
             const v = value(i),
               s = v === null ? '' : label(v);
-            if (s && s.length) put(n++, s, w.hx[i], w.hy[i], w.HW);
+            if (s && s.length) put(n++, s, w.hx[i], w.hy[i], w.HW, boxes, w.R * 0.6);
           }
         else {
           const groups = VB['world/groups'].tileGroups(w, level).list,
+            // the words of group g and where they stand
+            groupLabel = (g) => {
+              const own = [],
+                vs = [];
+              for (const i of g.tiles) {
+                const v = value(i);
+                if (v !== null) (own.push(i), vs.push(v));
+              }
+              if (!vs.length || vs.length < least * 7 ** level) return { s: '' };
+              const all = join(vs),
+                on = fits ? own.filter((_, k) => fits(vs[k], all)) : own;
+              return { s: label(all), ...groupSpot(g, on) };
+            },
             fresh = `${key}|${level}`,
             now = performance.now();
           if (saidFor !== fresh || of !== w || now - saidAt > 1000)
             ((said = new Map()), (saidFor = fresh), (saidAt = now));
+          const placed = [];
           for (let j = 0; j < groups.length && n < EDL.max; j++) {
             const g = groups[j];
             if (!seen(g.x, g.y)) continue;
-            let s = said.get(j);
-            if (s === undefined) {
-              const vs = [];
-              for (const i of g.tiles) {
-                const v = value(i);
-                if (v !== null) vs.push(v);
-              }
-              s = vs.length && vs.length >= least * 7 ** level ? label(join(vs)) : '';
-              said.set(j, s);
-            }
-            if (!s || !s.length) continue;
-            put(n, s, g.x, g.y, w.HW * 7 ** (level / 2));
+            let a = said.get(j);
+            if (!a) said.set(j, (a = groupLabel(g)));
+            if (!a.s || !a.s.length) continue;
+            const moved = a.x !== g.x || a.y !== g.y,
+              box = put(
+                n,
+                a.s,
+                a.x,
+                a.y,
+                w.HW * 7 ** (level / 2),
+                moved ? [...boxes, ...placed] : boxes,
+                far * (moved ? 1 : 0.6),
+              );
+            placed.push(box);
+            if (moved) boxes.push(box);
             line(n++, level, g.x, g.y);
           }
         }
@@ -435,8 +504,9 @@ const HEIGHT_RAMP = [
   { at: 0.75, c: [176, 122, 76] },
   { at: 1, c: [248, 248, 248] },
 ];
-// up: pixels a coarse cell; steps: the contour spacings in metres, the finest that gives at most `lines` contours up to the world's top
-const HEIGHT = { up: 4, alpha: 205, steps: [5, 10, 20, 25, 50, 100, 200], lines: 15 };
+// up: pixels a coarse cell; line: half a contour's width in them; steps: the contour spacings in metres, the finest that
+// gives at most `lines` contours up to the world's top
+const HEIGHT = { up: 4, alpha: 205, line: 0.7, steps: [5, 10, 20, 25, 50, 100, 200], lines: 15 };
 // The highest land of the world in metres (the coarse grid's top) and the contour spacing for it.
 function heightScale(wd) {
   let top = 0;
@@ -469,19 +539,25 @@ function drawHeight() {
     M = worldMetres(w),
     { top, step } = heightScale(w),
     C = M / step, // contours a unit of w.elev
-    d = 1 / up;
+    d = 1 / up,
+    line = [40, 40, 36];
   htS = gridSprite(
     w,
     up,
     (gx, gy) => {
       const v = gridAt(w, w.elev, gx, gy);
-      if (v <= 0) return null;
-      const band = Math.floor(v * C),
-        edge =
-          Math.floor(gridAt(w, w.elev, gx + d, gy) * C) !== band ||
-          Math.floor(gridAt(w, w.elev, gx, gy + d) * C) !== band;
-      const c = edge ? [40, 40, 36] : heightColour(Math.min(1, v));
-      return [c[0], c[1], c[2], edge ? 220 : HEIGHT.alpha];
+      if (v <= 0) {
+        // a shore tile's land that the coarse grid has under water: the lowest colour, so that no land is left without
+        const i = Grid.hexAt(w, gx * w.STEP, gy * w.STEP);
+        return i >= 0 && !w.water[i] ? [...heightColour(0), HEIGHT.alpha] : null;
+      }
+      // the contour: its share of the pixel, from how far the nearest round height lies (in pixels, by the slope here), so its edge is smooth
+      const f = v * C,
+        near = Math.round(f),
+        slope = Math.hypot(gridAt(w, w.elev, gx + d, gy) * C - f, gridAt(w, w.elev, gx, gy + d) * C - f),
+        on = near > 0 && slope > 0 ? clamp(HEIGHT.line + 0.5 - Math.abs(f - near) / slope, 0, 1) : 0,
+        c = heightColour(Math.min(1, v));
+      return [...c.map((x, k) => Math.round(x + (line[k] - x) * on)), HEIGHT.alpha + 15 * on];
     },
     true,
   );
@@ -532,6 +608,7 @@ function refreshHeight() {
           const wet = 2 * vs.filter((v) => v.wet).length > vs.length;
           return { wet, m: meanOf(vs.filter((v) => v.wet === wet).map((v) => v.m)) };
         },
+        fits: (v, all) => v.wet === all.wet,
       },
       'h',
     );
@@ -747,6 +824,8 @@ const PRESS_RAMP = [
   { at: 0.5, c: [247, 247, 247] },
   { at: 1, c: [178, 24, 43] },
 ];
+// a whole number with its sign, a true minus
+const signed = (x) => `${Math.round(x) > 0 ? '+' : ''}${deg(x)}`;
 (function pressureLens() {
   const layer = L.edpress,
     keyEl = $('edpressKey');
@@ -772,11 +851,7 @@ const PRESS_RAMP = [
       rampFill(g, (i) => p[i] * 100, -span, span, PRESS_RAMP, WIND.alpha);
     }
     const rows = [-span, -span / 2, 0, span / 2, span].map((x) =>
-      bandKeyRow(
-        'rock',
-        toHex(rampColour(PRESS_RAMP, 0.5 + x / (2 * span))),
-        `<b>${x > 0 ? '+' : ''}${Math.round(x)}</b>`,
-      ),
+      bandKeyRow('rock', toHex(rampColour(PRESS_RAMP, 0.5 + x / (2 * span))), `<b>${signed(x)}</b>`),
     );
     keyEl.innerHTML =
       '<h2 class="menu-label">Air pressure, Pa</h2><ul>' +
@@ -788,10 +863,7 @@ const PRESS_RAMP = [
         : 'This land has no air pressure reckoned yet.') +
       '</p>';
   }
-  const label = (p) => {
-    const x = Math.round(p * 100);
-    return x > 0 ? `+${x}` : String(x);
-  };
+  const label = (p) => signed(p * 100);
   registerOverlay({
     id: 'edpress',
     name: 'Air pressure',
@@ -826,6 +898,7 @@ const CURRENT_RAMP = [
   { at: 0.75, c: [49, 130, 189] },
   { at: 1, c: [8, 48, 107] },
 ];
+const CURRENT_WORDS = ['still', 'slow', 'steady', 'brisk', 'fast'];
 (function currentLens() {
   const layer = L.edcurrent,
     keyEl = $('edcurrentKey');
@@ -878,7 +951,8 @@ const CURRENT_RAMP = [
       bandKeyRow(
         'rock',
         toHex(rampColour(CURRENT_RAMP, t)),
-        `${['still', 'slow', 'steady', 'brisk', 'fast'][k]} <b>${Math.round(span * t)}</b>`,
+        `${CURRENT_WORDS[k]} <b>${Math.round(span * t)}</b>`,
+        CURRENT_WORDS[k],
       ),
     );
     keyEl.innerHTML =
@@ -1011,7 +1085,7 @@ function drawTemps() {
     "</ul><p>The climate's normal, a tile at a time: colder to the north and up high, milder in winter and cooler in summer " +
     'by the open sea. Label: the winter mean, then the summer mean.</p>';
 }
-const deg = (t) => `${Math.round(t)}`.replace('-', '−');
+const deg = (t) => `${Math.round(t) || 0}`.replace('-', '−');
 // a temperature label: "<winter mean>° <winter icon> / <summer mean>° <summer icon>" (Kim, 17 Dec 2026)
 const tempParts = (jan, jul) => [`${deg(jan)}°`, { season: 3 }, ` / ${deg(jul)}°`, { season: 1 }];
 function setTemps(on) {

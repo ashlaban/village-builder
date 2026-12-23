@@ -319,15 +319,17 @@ function setWinter(on) {
 function refreshWinter() {
   if (!wnOn) return;
   refreshPatchLabels(wnPatches);
-  // no number on a tile that carries its region's name
-  const named = new Set(wnPatches.filter((p) => p.t.visible).map((p) => p.at));
+  // no number on a tile that carries its region's name; a group's number stands clear of the name (page/edmaps tileLabels)
+  const names = wnPatches.filter((p) => p.t.visible),
+    named = new Set(groupLevel() ? [] : names.map((p) => p.at));
   if (wnLabels && wnDays)
     wnLabels.lay(
       {
-        value: (i) => (!wnDays[i] ? null : named.has(i) ? NaN : wnDays[i]),
-        label: (x) => (Number.isNaN(x) ? '' : [`${Math.round(x)}`, { season: 3 }]), // a group with a name in it gives none either
+        value: (i) => (!wnDays[i] || named.has(i) ? null : wnDays[i]),
+        label: (x) => [`${Math.round(x)}`, { season: 3 }],
+        names,
       },
-      `w${named.size}`,
+      `w${names.length}`,
     );
 }
 function resetWinter() {

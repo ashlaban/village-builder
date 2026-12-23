@@ -63,9 +63,9 @@ const onFrame = (tk) => {
   if (!reduceMotion) waves[0].tilePosition.x += 5 * dt;
   waves[0].alpha = (0.42 + (reduceMotion ? 0 : 0.06 * Math.sin(time * 0.8))) * wa;
   // clouds: visible on the overview, thinning out as you descend
-  // none in the archipelago editor, where the land is being made and nothing may hide it (Kim, 20 Dec 2026)
+  // none in the archipelago editor, where the land is being made and nothing may hide it (Kim, 20 Dec 2026), nor over an overlay
   const zm = zMin(),
-    fade = u2Editing ? 0 : clamp((zm * 2.3 - cam.z) / (zm * 1.3), 0, 1);
+    fade = u2Editing || overlayOn ? 0 : clamp((zm * 2.3 - cam.z) / (zm * 1.3), 0, 1);
   L.clouds.visible = L.shadows.visible = fade > 0.01;
   L.clouds.alpha = 0.85 * fade;
   L.shadows.alpha = 0.16 * fade;
