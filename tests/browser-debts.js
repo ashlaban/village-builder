@@ -114,6 +114,40 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
     const got = await page.evaluate((k) => window.__dbt(`st.pawns[${k}].stake || 0`), dues.kin);
     assert.strictEqual(got - dues.stake, 12, 'the wage paid into its savings');
+    // the alert of what it owes: each level by what is owed, one entry with the count, its button opening the tab; dismissed, back when a
+    // debt gets worse
+    const alertNow = (body) =>
+      page.evaluate(
+        (b) =>
+          window.__dbt(`(() => { ${b}; alertsStale(); redraw('all'); const { hh, f } = playedHouse();
+            const a = alertsShown(hh, f).find((x) => x.k.startsWith('debt-')); return a ? { k: a.k, level: a.level, n: a.n, line: a.line } : null; })()`),
+        body,
+      );
+    const [wage, share, rent] = dues.ids,
+      O = "const O = VB['sim/obligations'], me = playedHouse().hh";
+    const only = (n) =>
+      `${O}; for (const o of O.due(st, { type: 'household', id: me.id }, 'debtor')) if (o.id !== ${n}) O.lapse(st, o.id, 'test')`;
+    assert.strictEqual((await alertNow('')).level, 2, 'the defaulted loan, a problem');
+    let a = await alertNow(
+      `${O}; O.lapse(st, ${ids[0]}, 'test'); st.obligations[${rent}].due = st.t + 60; st.obligations[${rent}].status = 'overdue'`,
+    );
+    assert(a.level === 1 && a.n === '2' && /^Rent to .* is overdue \(and 1 more\)$/.test(a.line), JSON.stringify(a));
+    await page.evaluate(() => window.__dbt(`u2Fold(null); redraw('all')`)); // the panel folded: the column is behind it
+    await page.click(`[data-hud="pinfo"][data-k="alert-${a.k}"]`);
+    if (shot) await page.screenshot({ path: path.join(shot, 'alert-debt.png') });
+    await page.click('[data-hud="openDebts"]');
+    await page.waitForSelector(`[data-hud="repay"][data-k="${rent}"]`);
+    a = await alertNow(`ui.alertGone.add('${a.k}')`);
+    assert.strictEqual(a, null, 'dismissed');
+    a = await alertNow(`st.obligations[${rent}].status = 'open'; st.obligations[${rent}].due = st.t + 3 * Sim.DAY`);
+    assert(a === null, 'the same debts at the same level stay dismissed');
+    a = await alertNow(`st.obligations[${rent}].due = st.t + 9 * Sim.DAY`);
+    assert(
+      a && a.level === 0 && /^Share to /.test(a.line),
+      `a rent far off is no alert, the share an info: ${JSON.stringify(a)}`,
+    );
+    a = await alertNow(only(-1));
+    assert.strictEqual(a, null, `nothing owed, no alert (${wage}, ${share})`);
     // Borrow on the ring at another farm's house: the household made short of the harvest, one sack-step less than it lacks asked
     const name = await page.evaluate(() =>
       window.__dbt(`(() => {

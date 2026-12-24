@@ -342,6 +342,47 @@ conditionAlert('store', {
     ...(cull ? { fix: { tile: house, hud: 'cull' } } : {}),
   }),
 });
+// what the household owes and must pay itself (sim/paying: nothing is paid for a played head; Kim, 24 Dec 2026), one entry for all, the
+// most pressing first: a problem once a loan or a rent is defaulted (it may be pressed at the meeting), a warning when one is overdue or
+// due within ALERT_DEBT_DAYS; a share or a wage, owed from the reckoning with no day to miss, an info while something of it can be paid.
+// Its button opens the Obligations tab; dismissed, it is back when a debt more is due or one gets worse.
+const ALERT_DEBT_DAYS = 4;
+const DEBT_LEVEL = { info: 0, warning: 1, problem: 2 };
+function debtLevel(x) {
+  if (x.status === 'defaulted') return 'problem';
+  if (x.kind === 'share' || x.kind === 'wage') return x.pay > 0 || x.animals.length ? 'info' : null;
+  return x.status === 'overdue' || x.due - st.t <= ALERT_DEBT_DAYS * Sim.DAY ? 'warning' : null;
+}
+conditionAlert('debt', {
+  icon: actIcon('scales'),
+  dismissable: true,
+  check: (hh) => {
+    const due = Sim.debtsOf(st, hh)
+      .filter((x) => x.payable)
+      .map((x) => ({ x, level: debtLevel(x) }))
+      .filter((d) => d.level !== null)
+      .sort((a, b) => DEBT_LEVEL[b.level] - DEBT_LEVEL[a.level] || (a.x.due ?? 0) - (b.x.due ?? 0));
+    return due.length ? due : null;
+  },
+  key: (due) => due.map((d) => `${d.x.id}${d.level[0]}`).join('.'),
+  look: (due) => {
+    const { x, level } = due[0],
+      when =
+        level === 'info'
+          ? 'is owed'
+          : x.status === 'defaulted'
+            ? 'is unpaid after two harvests'
+            : x.status === 'overdue'
+              ? 'is overdue'
+              : `is due in ${fmtDays(Math.max(1, Math.ceil((x.due - st.t) / Sim.DAY)))}`;
+    return {
+      level,
+      n: alertCount(due),
+      line: `${debtName(x)} to ${x.with} ${when}${alertMore(due)}`,
+      go: { debts: true },
+    };
+  },
+});
 // info: a gathering of the played pawn's village is on, or the fair (Kim, 6 Dec: the notice as it begins), the newest; dismissable, by
 // the gathering's id. Its act unfolds the gathering's panel at its mark (page/ui2occ), the map centred on it as Jump does. A condition,
 // not an event: it shows while the gathering is on (and no longer: its panel would be gone).
