@@ -5,6 +5,7 @@ import { villageOf } from './records.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import * as Projects from './projects.ts';
+import { KINDS } from './kinds.ts';
 
 const HELP = M_sim_roles.MATCH.help;
 
@@ -36,6 +37,8 @@ const BASES: [string, (st: State, t: Asked, p: Pawn) => boolean][] = [
 // The basis on which the pawn may take the task, or null.
 function eligible(st: State, task: Asked, pawn: Pawn) {
   if (task.named !== undefined && !task.named.includes(pawn.id)) return null; // a task its household's plan names members for (VB-2090)
+  const who = task.kind === undefined ? undefined : KINDS[task.kind].who?.(st, task);
+  if (who !== undefined && who !== null && who !== pawn.id) return null; // one pawn's work (sim/kinds who: a client's smith)
   if (Days.on(st, pawn.id) !== null) return BASES[0][1](st, task, pawn) ? 'owed' : null; // on duty: this basis only
   if (Hands.on(st, pawn.id) !== null)
     return helps(st, task, pawn) ? (Hands.hired(st, pawn.id) ? 'hired' : 'helper') : null; // lent: this basis only

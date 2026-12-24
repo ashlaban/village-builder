@@ -5,7 +5,8 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { on, emit } from './events.ts';
-import { personEvent, fullName, spouseOf, settlementIdOf, practice, age } from './records.ts';
+import { personEvent, fullName, settlementIdOf, practice } from './records.ts';
+import { marriageBar } from './unwed.ts';
 import { tieOf } from './ties.ts';
 import { opinionOf, remember } from './relations.ts';
 import { kinOk } from './matching.ts';
@@ -63,18 +64,20 @@ const COURT = Object.freeze({
 //   1), in the order they began. Plain data, saved.
 const courts = (p: Pawn) => (Number.isInteger(p.courting) ? p.courting : null);
 const village = (st: State, p: Pawn) => settlementIdOf(st, p);
-// Why pawns a and b may not start to court, or null (the gate; design.md, Courting: Starting): two living, unmarried pawns of
-// opposite sex and of age (sim/ages) or more, courting nobody, no closer kin than the marriage limit in force in the man's village, each
-// holding the other at an opinion of COURT.opinion (oa, ob: as the talk read them) with a tie of COURT.tie.
+// Why pawns a and b may not start to court, or null (the gate; design.md, Courting: Starting): two pawns of opposite
+// sex, free to marry (sim/unwed) but for the years, of age (sim/ages) or more, courting nobody, no closer kin than the marriage limit in
+// force in the man's village, each holding the other at an opinion of COURT.opinion (oa, ob: as the talk read them) with a tie of COURT.tie.
 function barred(st: State, a: number, b: number, oa = opinionOf(st, a, b), ob = opinionOf(st, b, a)) {
   const pa = st.pawns[a],
     pb = st.pawns[b];
   if (!(oa >= COURT.opinion && ob >= COURT.opinion)) return 'they do not like each other enough';
   if (courts(pa) !== null || courts(pb) !== null) return 'one of them courts already';
   if (pa.sex === pb.sex) return 'two of one sex do not court';
-  if (!pa.alive || !pb.alive) return 'one of them is dead';
+  for (const p of [pa, pb]) {
+    const bar = marriageBar(st, p); // one may court from 18, before it is of an age to marry
+    if (bar !== null && bar !== 'young') return `one of them is ${bar}`;
+  }
   if (!ofAge(st, pa) || !ofAge(st, pb)) return 'one of them is too young';
-  if (spouseOf(st, a) !== null || spouseOf(st, b) !== null) return 'one of them is married';
   if (!(tieOf(st, a, b) >= COURT.tie && tieOf(st, b, a) >= COURT.tie)) return 'they do not know each other well enough';
   const m = pa.sex === 'm' ? pa : pb;
   if (!kinOk(st, a, b, practice(st, village(st, m)))) return 'too close kin for the custom of the village';

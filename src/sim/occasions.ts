@@ -3,13 +3,14 @@ import type { Household, State, Agent, Farmstead, Occasion, OccasionKind } from 
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
-import { DAY, SPEED, WORK, TICKS, MARRIAGE, cal, ALE_EVENING, RITE, GATHERING, WORK as WORK_HOURS } from './rules.ts';
+import { DAY, SPEED, WORK, TICKS, cal, ALE_EVENING, RITE, GATHERING, WORK as WORK_HOURS } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import * as Due from './due.ts';
 import { findRoute, routeCost, reachCosts } from './routes.ts';
-import { kinNear, membersOf, voiceOf, fullName, log, atFarm, age, spouseOf, unplanned, meets } from './records.ts';
+import { kinNear, membersOf, voiceOf, fullName, log, atFarm, unplanned, meets } from './records.ts';
+import { freeToWed, notFreeWhy } from './unwed.ts';
 import { SOCIAL } from './ties.ts';
 import { unbound, stayOf, travelling } from './pose.ts';
 import { release, walkTo, idle, free } from './agents.ts';
@@ -579,30 +580,23 @@ function occasionLabel(st: State, a: Agent) {
   const o = st.occasions.find((x) => x.id === a.occasion);
   return o ? OCCASIONS[o.kind][a.path ? 'go' : 'at'] : null;
 }
-// Why pawn id may not call at farm fid now (the verb `call`, which holds for any pawn), or null: it is unmarried, of age to marry, not
-// retired, in no service, of a household; the farm is another household's, within a day's walk, and holds one of the other sex it
+// Why pawn id may not call at farm fid now (the verb `call`, which holds for any pawn), or null: it is free to marry (sim/unwed), in no
+// service, of a household; the farm is another household's, within a day's walk, and holds one of the other sex it
 // might marry; and it called no more than CALL.every ago.
 function cannotCall(st: State, id: number, fid: number) {
   const p = st.pawns[id],
     f = st.farmsteads[fid],
     hh = p.household === null ? null : st.households[p.household];
-  if (spouseOf(st, id) !== null) return `${fullName(p)} is married`;
-  if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom))
-    return `${fullName(p)} is too young to marry`;
-  if (p.retired || p.servant) return `${fullName(p)} is retired or in service`;
+  const bar = notFreeWhy(st, p);
+  if (bar) return bar;
+  if (p.servant) return `${fullName(p)} is in service`;
   if (!hh || hh.dissolved || hh.farmstead === null) return `${fullName(p)} has no home to go out from`;
   if (!f || f.household === null || f.household === hh.id) return `there is no other household's farm ${fid}`;
   if (p.called !== undefined && st.t - p.called < CALL.every) return `${fullName(p)} called on someone this week`;
   const host = st.households[f.household],
     one = host.members.some((m) => {
       const q = st.pawns[m];
-      return (
-        q.alive &&
-        q.sex !== p.sex &&
-        spouseOf(st, m) === null &&
-        !q.retired &&
-        age(st, q) >= (q.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)
-      );
+      return q.sex !== p.sex && freeToWed(st, q);
     });
   if (!one) return `${f.name} holds nobody ${fullName(p)} might marry`;
   return hoursFrom(st, hh, f.house, new Map()) <= REACH ? null : `${f.name} lies beyond a day's walk`;

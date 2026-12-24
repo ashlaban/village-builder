@@ -96,7 +96,7 @@ function fieldPin(fd) {
     ];
   }
   if (fd.stage === 'ripe')
-    return [actIcon('mow'), '!', 2, `The ${fd.crop} is ripe: it is reaped now, or lost to the frost.`];
+    return [actIcon('sickle'), '!', 2, `The ${fd.crop} is ripe: it is reaped now, or lost to the frost.`];
   if (fd.stage === 'stooks')
     return [goodIcon('sheaves'), '', 1, 'Reaped: the sheaves stand drying until they are carried in.'];
   if (fd.stage === 'fallow' || fd.stage === 'scrub')
