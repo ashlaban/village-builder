@@ -479,3 +479,6 @@ const lensIcon = (g) =>
 ICON.woodland = lensIcon('tree');
 ICON.grazing = lensIcon('meadow');
 ICON.wildfood = lensIcon('gathered');
+// The Ground lens and the editor's deposits show the ore's rock, the editor's Settlement the village's three houses (Kim, 24 Dec 2026)
+ICON.ground = lensIcon('ore');
+ICON.edsettle = drawings(svgIcon(24, 24, ACT_PATHS.village, ICON_STROKE), { stencil: ACT_STEN.village });
