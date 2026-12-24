@@ -69,7 +69,8 @@ M_sim_eventkinds.eventKinds('sim/enforcement', {
 // @tunable CASE: pressing and hearing a debt (design.md, Pressing; Cases at the meeting). The creditor's holder weighs debt × (the debt
 // left over its own household's year's need) + ambition × (its ambition − 0.5) − opinion × (its opinion of the debtor's holder): it
 // presses above `press`, forgives below `forgive`, and extends a year between. A voice upholds when base + its opinion of the
-// creditor's holder − its opinion of the debtor's − owing (its household owes a debt itself) + leaning × (its attitude to "land" less
+// creditor's holder − its opinion of the debtor's − owing (its household has a loan or rent defaulted itself: not one still
+// running, nor days owed; Kim, 24 Dec 2026) + leaning × (its attitude to "land" less
 // that to "labour" on "Debts are paid with") is above 0. The agent's starting values (VB-315), not measured. `writeOff`: the times a
 // meeting may refuse a debt; the next refusal writes it off (Kim, 13 Dec 2026).
 const CASE = {
@@ -361,7 +362,7 @@ function lean(st: State, id: number, q: Question) {
     !q.keep &&
     p.household !== null &&
     Obligations.due(st, { type: 'household', id: p.household }, 'debtor').some(
-      (o: Obligation) => o.kind !== 'keep' && o.kind !== 'order',
+      (o: Obligation) => DEBTS.includes(o.kind) && o.status === 'defaulted',
     )
   )
     x -= CASE.owing;
