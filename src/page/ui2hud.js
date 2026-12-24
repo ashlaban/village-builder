@@ -554,6 +554,18 @@ const UI_CLICKS = {
       }),
       'A pottery is begun.',
     ),
+  // a smithy or a bloomery (page/ui2smith workshopActs): the head's project of the making `what`
+  workshop: (d, b, id) =>
+    sayResult(
+      Sim.command(st, {
+        actor: id,
+        verb: 'project',
+        target: st.pawns[id].household,
+        args: { what: d.what },
+        source: 'player',
+      }),
+      `A ${WORKSHOPS[d.what].label.toLowerCase()} is begun.`,
+    ),
   // a defaulted loan owed to the household, brought to the debtor's village meeting (page/ui2pawn faceDebts; the verb press)
   press: (d, b, id) =>
     sayResult(
@@ -670,6 +682,7 @@ u2.u2.addEventListener('click', (e) => {
   const u = e.target.closest('[data-unfold]');
   if (u && ui.ract !== u.dataset.unfold && st && played() >= 0) {
     ui.ract = u.dataset.unfold;
+    if (ui.msg && ui.msg.bad) ui.msg = null; // the last act's refusal is not this one's
     ui.pop = { t: performance.now(), k: 'unf' };
     redraw('marks');
     return renderHud();

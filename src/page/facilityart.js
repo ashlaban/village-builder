@@ -1,33 +1,68 @@
-// @sys page/facilityart: the facilities drawn on the map (VB-361): one being built, one standing, by its kind until each has its art
-// the facilities (VB-361; sim/facilities): one being built is a plot of stakes, a stake a stage (the raised ones filled); one built a
-// marker by its kind, until each has its art: a gabled block tinted by the kind's name, faded as it wears
+// @sys page/facilityart: the facilities drawn on the map (VB-361): one being built, one standing, by its kind's art (page/craftart)
+// The facilities (VB-361; sim/facilities): one being built is a plot of stakes, a stake a stage (the raised ones filled); one built is
+// drawn by its kind (page/craftart CRAFT), greyed as it falls out of repair. A village's stands on a tile of its own (drawFacilities); a
+// farm's stands in the yard, drawn with its farm (drawYardFacilities). The barn, the byre and the storehouse are page/settlement's, the
+// wells the map's own (`unseen`).
+const OUTBUILDING = { barn: 'barn', byre: 'byre', storehouse: 'harbre' }; // an outbuilding's kind to its key in YARD
+const WORN_TINT = 0xb8aca0; // a building due for mending
+function stakes(x, y, fac, K) {
+  const g = new PIXI.Graphics(),
+    n = Math.max(4, K.stages.length);
+  g.poly([x - 9, y - 2, x + 9, y - 2, x + 9, y + 7, x - 9, y + 7]).stroke({ width: 0.5, color: INK, alpha: 0.5 });
+  for (let k = 0; k < n; k++) {
+    const sx = x - 9 + (18 * k) / (n - 1),
+      raised = k < fac.stage;
+    g.rect(sx - 0.6, y - 5, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
+    g.rect(sx - 0.6, y + 4, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
+  }
+  return g;
+}
+// A craft building with its foot at (x, y); one with a fire smokes and shows it while someone works there (page/animate).
+function drawCraft(fac, x, y) {
+  const C = CRAFT[fac.kind],
+    [dark, lit] = art.craft[fac.kind],
+    sp = place(dark, x, y, 0.5, C.foot, L.objects, C.sc);
+  if (VB['sim/facilities'].conditionOf(st, fac) < 0.5) sp.tint = WORN_TINT;
+  const roof = roofSprite(sp, fac.tile);
+  if (!C.jobs) return;
+  const px = x + (C.hole[0] - dark.width / 2) * C.sc,
+    py = y + (C.hole[1] - dark.height * C.foot) * C.sc;
+  addFire({
+    tile: fac.tile,
+    jobs: C.jobs,
+    x: px,
+    y: py,
+    tint: 0x9a928c,
+    show: (on) => roofBase(roof, on ? lit : dark),
+  });
+}
+// Farm f's facilities in its yard: the craft buildings standing, and the plot of one half built where it will stand, so gone when it stands.
+function drawYardFacilities(wd, f) {
+  const R = VB['sim/facilityrecords'],
+    at = (dx, dy) => [wd.hx[f.house] + dx, wd.hy[f.house] + dy];
+  for (const kind of [...Object.keys(OUTBUILDING), ...Object.keys(CRAFT)]) {
+    const fac = R.ofFarm(st, f, kind),
+      foot = OUTBUILDING[kind] ? YARD[OUTBUILDING[kind]] : CRAFT[kind].at;
+    if (!fac || !foot) continue;
+    const [x, y] = at(...foot);
+    if (fac.built === null) {
+      const g = stakes(x, y - 7, fac, R.FACILITY[kind]); // the plot's front on the foot of the building to come
+      g.zIndex = y;
+      L.objects.addChild(g);
+    } else if (CRAFT[kind]) drawCraft(fac, x, y);
+  }
+}
 function drawFacilities(wd) {
-  const Fac = VB['sim/facilities'];
   for (const fac of st.facilities || []) {
     const K = VB['sim/facilityrecords'].FACILITY[fac.kind];
-    if (!K || K.unseen) continue; // a kind drawn by its own art (a farm's well: the map's source)
+    if (!K || K.unseen || fac.farm !== undefined) continue;
     const x = wd.hx[fac.tile],
-      y = wd.hy[fac.tile],
-      g = new PIXI.Graphics();
-    if (fac.built === null) {
-      const n = Math.max(4, K.stages.length);
-      g.poly([x - 9, y - 2, x + 9, y - 2, x + 9, y + 7, x - 9, y + 7]).stroke({ width: 0.5, color: INK, alpha: 0.5 });
-      for (let k = 0; k < n; k++) {
-        const sx = x - 9 + (18 * k) / (n - 1),
-          raised = k < fac.stage;
-        g.rect(sx - 0.6, y - 5, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
-        g.rect(sx - 0.6, y + 4, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
-      }
-    } else {
-      let h = 0;
-      for (const ch of fac.kind) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-      const tint = [0x8a6a4a, 0x6a7a5a, 0x7a6a8a, 0x8a5a4a, 0x5a6a7a][h % 5];
-      g.poly([x - 7, y + 6, x - 7, y - 1, x, y - 7, x + 7, y - 1, x + 7, y + 6])
-        .fill({ color: tint })
-        .stroke({ width: 0.7, color: INK });
-      g.alpha = 0.55 + 0.45 * Fac.conditionOf(st, fac);
+      y = wd.hy[fac.tile];
+    if (fac.built !== null) drawCraft(fac, x, y + 13);
+    else {
+      const g = stakes(x, y, fac, K);
+      g.zIndex = y + 6;
+      L.objects.addChild(g);
     }
-    g.zIndex = y + 6;
-    L.objects.addChild(g);
   }
 }

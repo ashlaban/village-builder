@@ -43,7 +43,7 @@ function clearSettlement() {
   fieldSprites = [];
   rigs = [];
   houseInfo = [];
-  pitInfo = [];
+  fireInfo = [];
   fences = [];
   labels = [];
   herdSprites = new Map();
@@ -379,7 +379,7 @@ function buildFarms(wd) {
   fieldSprites = [];
   rigs = [];
   houseInfo = [];
-  pitInfo = [];
+  fireInfo = [];
   fences = [];
   herdSprites = new Map();
   deerSprites = [];
@@ -422,6 +422,7 @@ function redrawSettlement(wd) {
     roofSprites = roofSprites.filter((o) => !o.sp.destroyed);
     fences = fences.filter((o) => !o.g.destroyed);
     houseInfo = houseInfo.filter((o) => !o.wood.destroyed);
+    fireInfo = fireInfo.filter((o) => !o.puffs[0].destroyed);
     if (labelsReady && labelSigOf() !== labelSig) buildLabels(wd);
     st.farmDirty.clear();
     st.villageDirty.clear();
@@ -633,6 +634,7 @@ function drawFarm(wd, f) {
     }
   }
   if (!ruin) drawYard(wd, f, empty);
+  drawYardFacilities(wd, f);
   // the memorial stones set by the house (VB-745), a small upright slab each, tinted as its rock (page/ground), at most three; one carved
   // on an erratic boulder stands there, not here (sim/memorial)
   Sim.memorialsOf(f)
@@ -710,6 +712,20 @@ function drawFarm(wd, f) {
   }
   if (f.fence) for (const s2 of f.fence) addFence(s2);
 }
+// A fire of the job kinds `jobs` worked at `tile`, its smoke rising from (x, y); show(on), if given, draws it burning or out (page/animate).
+function addFire({ tile, jobs, x, y, tint, show = null }) {
+  const puffs = [];
+  for (let k = 0; k < 5; k++) {
+    const p = new PIXI.Sprite(art.puff);
+    p.anchor.set(0.5);
+    p.zIndex = 1e6;
+    p.tint = tint;
+    p.visible = false;
+    L.objects.addChild(p);
+    puffs.push(p);
+  }
+  fireInfo.push({ tile, jobs, x, y, puffs, smoke: 0, show, lit: false });
+}
 // the tar pits (VB-301): a funnel of dark earth on the pine slope, a barrel by its run-off, and smoke while tar is burnt (page/animate)
 function drawTarPits(wd) {
   for (const hh of st.households) {
@@ -726,17 +742,7 @@ function drawTarPits(wd) {
       .stroke({ width: 0.4, color: INK });
     g.zIndex = y;
     L.objects.addChild(g);
-    const puffs = [];
-    for (let k = 0; k < 5; k++) {
-      const p = new PIXI.Sprite(art.puff);
-      p.anchor.set(0.5);
-      p.zIndex = 1e6;
-      p.tint = 0x6a625c; // tar smoke is dark
-      p.visible = false;
-      L.objects.addChild(p);
-      puffs.push(p);
-    }
-    pitInfo.push({ tile: pit.tile, x, y: y - 2, puffs, smoke: 0 });
+    addFire({ tile: pit.tile, jobs: ['burntar'], x, y: y - 2, tint: 0x6a625c }); // tar smoke is dark
   }
 }
 // One village: its common fields, its well sweep, its fence and the plots under way.

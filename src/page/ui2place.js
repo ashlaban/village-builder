@@ -29,12 +29,13 @@ const ringAtCSS = ([dx, dy]) => `left:calc(var(--R) * ${dx.toFixed(3)});top:calc
 // An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and slider are drawn with it.
 // `fix`: the level of an alert this act (or this group) mends, marked on it (page/ui2alerts fixBadge), or -1.
 // On a tile's ring in play (`two`), every act but a group's takes two taps (Kim, 15 Dec): the first shows its label (and its recipe,
-// if it has one), the second does it; elsewhere (the landing's ring) only an act with a recipe does.
+// if it has one), the second does it (a `dim` one, which cannot be done yet, says why on its one tap);
+// elsewhere (the landing's ring) only an act with a recipe does.
 function ringItem(a, at, cls = '', fix = -1, two = false) {
-  const key = a.recipe || (two && a.data.hud !== 'ringgrp') ? actKey(a) : '',
+  const key = a.recipe || (two && a.data.hud !== 'ringgrp' && !a.dim) ? actKey(a) : '',
     open = !!key && ui.ract === key;
   return (
-    `<button type="button" class="u2-ract${a.go ? ' go' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
+    `<button type="button" class="u2-ract${a.go ? ' go' : ''}${a.dim ? ' dim' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
     `${key ? ` data-unfold="${esc(key)}" aria-expanded="${open}"` : ''} style="${ringAtCSS(at)}">` +
     `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}${a.days ? `<em>${esc(a.days)}</em>` : ''}${fixBadge(fix)}</i>` +
     `<span>${esc(a.label)}</span></button>` +

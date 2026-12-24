@@ -68,6 +68,7 @@
   "debtRelaid": 0,
   "debtsExtended": 0,
   "debtsForgiven": 0,
+  "debtsJoined": 0,
   "debtsPressed": 0,
   "debtsWeighed": 0,
   "debtsWrittenOff": 0,

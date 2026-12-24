@@ -2,6 +2,8 @@
 // The page in jsdom, at night (docs/testing.md): the tiny map, its panels, a year skipped and regenerating, in the new interface (since
 // 11 Dec 2026; the old one is going).
 // Its quick sibling in verify is tests/page.js; the harness both load the page with is tests/lib/dompage.js.
+const fs = require('fs'),
+  path = require('path');
 const P = require('./lib/dompage').openPage({
   label: 'SMOKE',
   spring: true,
@@ -40,11 +42,14 @@ const state = () => {
     .map((n, k) => `${n}:${lay[k].children.length}/${lay[k].children.filter((c) => c.visible).length}`)
     .join(' ');
 };
-// the objects layer: the sixth from the top (the overlays' texts, labels, hover, shadows and clouds above it), however many overlay layers lie below
-const objectsLayer = () => {
-  const lay = P.APP.stage.children[0].children;
-  return lay[lay.length - 6];
-};
+// the objects layer, found by its name's place in the page's own list of layers (page/setup), so that a layer added there moves no check
+const layerNames = [
+  ...fs
+    .readFileSync(path.join(__dirname, '../src/page/setup.js'), 'utf8')
+    .match(/for \(const k of \[([\s\S]*?)\n\]\)/)[1]
+    .matchAll(/^  '(\w+)'/gm),
+].map((m) => m[1]);
+const objectsLayer = () => P.APP.stage.children[0].children[layerNames.indexOf('objects')];
 const start = Date.now();
 const generate = (scenario, size, seed) => {
   doc.getElementById('genScenario').value = scenario;
@@ -219,6 +224,49 @@ const iv = setInterval(async () => {
       tick(3);
       if (cows() !== base) fail(`a cow delivered is still drawn at its leader (${cows()} cows drawn, ${base} before)`);
     }
+  }
+  // a farm's outbuildings are drawn by their own art in the yard: no block of a facility without art over it, and one half built is a plot
+  // of stakes where it will stand, gone when it stands
+  {
+    const R = win.VB['sim/facilityrecords'],
+      f = P.st.farmsteads.find((x) => x.household !== null && R.standing(P.st, x, 'barn')),
+      y = P.st.w.hy[f.house],
+      // the plain shapes of the objects layer at depth z of this farm's yard
+      shapes = (z) =>
+        objectsLayer().children.filter((c) => !c.destroyed && c.zIndex === z && typeof c.poly === 'function'),
+      block = () => shapes(y + 6).length,
+      barn = R.standing(P.st, f, 'barn'),
+      whole = { ...barn };
+    P.st.visualDirty = true;
+    tick(3);
+    const clean = block();
+    if (clean) fail(`${clean} plain blocks are drawn over the yard of a farm with a barn`);
+    const foot = y - 6, // where the barn's foot is drawn (page/settlement YARD)
+      none = shapes(foot).length;
+    Object.assign(barn, { built: null, stage: 1 });
+    P.st.farmDirty.add(f.id);
+    tick(3);
+    if (shapes(foot).length !== none + 1) fail('a half-built barn is not drawn as one plot of stakes in its place');
+    Object.assign(barn, whole);
+    P.st.farmDirty.add(f.id);
+    tick(3);
+    if (shapes(foot).length !== none) fail('the stakes of a barn that stands are still drawn');
+    // every other kind of a farm's is drawn as a building when it stands (the barn, read as each in turn; a village's stand on their own tile)
+    const sprites = () => objectsLayer().children.filter((c) => !c.destroyed && c.texture && c.visible).length,
+      redrawn = (kind) => {
+        barn.kind = kind;
+        P.st.farmDirty.add(f.id);
+        tick(3);
+        return sprites();
+      };
+    const FAC = R.FACILITY,
+      kinds = Object.keys(FAC).filter(
+        (k) => FAC[k].farm && !FAC[k].unseen && !['barn', 'byre', 'storehouse'].includes(k),
+      ),
+      bare = redrawn('none');
+    if (!kinds.length) fail('no kind of a farm facility with art of its own is found');
+    for (const k of kinds) if (redrawn(k) <= bare) fail(`a farm's ${k} that stands is not drawn`);
+    redrawn('barn');
   }
   console.log('scenario', doc.getElementById('genScenario').value);
   // each speed runs (the old top bar's clock, checked here against the simulation, went in Dec 2026)

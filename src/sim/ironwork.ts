@@ -7,14 +7,13 @@ import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { issue } from './commands.ts';
+import { emit } from './events.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import * as M_sim_forest from './forest.ts';
 import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
-import * as Yields from './yields.ts';
-import { passed } from './traffic.ts';
 import * as Targets from './targets.ts';
 import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
@@ -34,6 +33,12 @@ declare module '../types.ts' {
     pole?: number;
   }
 }
+declare module './events.ts' {
+  interface EventData {
+    /** work done by household `maker` for household `client`, which owes it `price` rations */
+    workDone: { maker: Household; client: Household; price: number };
+  }
+}
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -48,13 +53,13 @@ declare module '../types.ts' {
   }
 }
 // slowing it, never barring it; bog ore smelted with firewood into a bloom at its farm's bloomery (VB-364: an outbuilding at the
-// house); a winter's mending with iron
+// house); a mending with iron
 // Design: design.md, Goods, production and animals (Goods of place; Skill and tools); AGENTS.md, Deciding without Kim (7, 9, 16). Kim, 16
 // Nov: the wear is the recurring sink, and the place is the bog. A farm's tools keep one condition (VB-762 adds the grade of the set's
 // ironwork: the wear and the tools' share of the rate each take its multiplier here, wearOf and shareOf). VB-364 the bloomery as a
 // facility (smelting skill is rate only, Kim 16 Nov: the bloom is a material, so the yield stays one); VB-121 the winter crafts (the
-// mending's autumn rule and a ceiling without iron); VB-743 the whetstone's multiplier on the wear. The winter crafts (VB-121): mending is
-// craft work (type crafts) up to a wooden ceiling without iron and to whole with it, in autumn too while the tools are poor; fence poles
+// mending's ceiling without iron); VB-743 the whetstone's multiplier on the wear. The winter crafts (VB-121): mending is
+// craft work (type crafts) up to a wooden ceiling without iron and to whole with it, on any day (VB-2241); fence poles
 // cut in the village's wood in winter, used by the mending of a fence.
 
 // @tunable TOOLS: a household's tools (VB-701; Proposed, the numbers of VB-121's plan, no source but the reckoning here, for the tuning
@@ -65,8 +70,7 @@ declare module '../types.ts' {
 // work its tools give, by their condition (at 0 the work
 // goes at 1 - share: a wooden spade still digs); mend: the condition a mending restores; mendHours: its hours, by one hand in the house;
 // mendIron: the blooms a mending takes for its part above `wooden` (half a bloom mends the set from the wooden ceiling to whole);
-// seasons: when tools are mended (winter: the slack); wooden: the ceiling without iron (VB-121; Kim, 11 Nov: wooden spades and ards,
-// mended from the household's own wood); autumn: the season in which tools below `autumnBelow` are mended too (after the harvest's wear);
+// wooden: the ceiling without iron (VB-121; Kim, 11 Nov: wooden spades and ards, mended from the household's own wood);
 // forgeHours, forgeIron: a forging of the set's ironwork anew (VB-762; Proposed): a smith's hours at home and the blooms it takes;
 // scrap: the blooms of iron the old ironwork gives back to the store when a set still above the wooden ceiling is forged anew.
 const TOOLS = {
@@ -76,10 +80,7 @@ const TOOLS = {
   mend: 0.1,
   mendHours: 4,
   mendIron: 0.1,
-  seasons: [3],
   wooden: 0.5,
-  autumn: 2,
-  autumnBelow: 0.6,
   forgeHours: 12,
   forgeIron: 0.5,
   scrap: 0.1,
@@ -136,10 +137,26 @@ const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, goo
 function bloomWhy(st: State, hh: Household, f: Farmstead) {
   if (Records.standing(st, f, 'furnace/bloomery')) return `${f.name} has a bloomery`;
   if (Projects.underWay(st, hh.id, 'furnace/bloomery')) return 'the household has a bloomery under way';
-  if (freeOf(st, hh, 'stone') < BLOOM.stone || freeOf(st, hh, 'clay') < BLOOM.clay)
-    return `a bloomery takes ${BLOOM.stone} loads of stone and ${BLOOM.clay} of clay, free in the stores`;
-  return null;
+  return bloomLacks(st, hh);
 }
+// What household hh's free stores lack of the makings of a workshop, in words ("3 more loads of stone and 1 more bloom of iron"), or null for nothing:
+// `takes` each good's words and the units needed free. A part of a unit short counts as one.
+function lacking(st: State, hh: Household, takes: [good: string, one: string, many: string, n: number][]) {
+  const short = takes
+    .map(([good, one, many, n]) => {
+      const k = Math.ceil(n - freeOf(st, hh, good) - 1e-9);
+      return k > 0 ? `${k} more ${k === 1 ? one : many}` : '';
+    })
+    .filter(Boolean);
+  return short.length ? short.join(' and ') : null;
+}
+const bloomLacks = (st: State, hh: Household) => {
+  const short = lacking(st, hh, [
+    ['stone', 'load of stone', 'loads of stone', BLOOM.stone],
+    ['clay', 'load of clay', 'loads of clay', BLOOM.clay],
+  ]);
+  return short && `a bloomery needs ${short}`;
+};
 // The bloomery, a making begun through the verb project (sim/makings): a small construction at the house, beside any other project.
 declareMaking('furnace/bloomery', {
   small: true,
@@ -215,18 +232,11 @@ function smithRate() {
 // The price of a forging of the set anew at another's forge, in rations: its hours (TOOLS.forgeHours) at the smith's rate, as a mending's
 // (VB-2220: mending and forging both paid; the client brings the iron).
 const forgePrice = () => TOOLS.forgeHours * smithRate();
-// Household hh pays the smith's household of forge g n rations of grain for its work, as far as its spare grain goes: the smith's craft
-// income and the client's spending (sim/yields dealt, VB-2218).
+// Household hh owes the smith's household of forge g n rations for its work, always paid in full (Kim, 24 Dec 2026; VB-2240): in grain, on
+// credit and with goodwill (sim/credit, a subscriber: paying is a layer above the forge).
 function paySmith(st: State, hh: Household, g: Farmstead, n: number) {
   if (g.household === null || g.household === hh.id) return;
-  const parts = {},
-    paid = Stores.takeSpare(st, hh, n, 'smithing', parts);
-  if (paid <= 1e-12) return;
-  const smith = st.households[g.household];
-  Stores.put(st, smith, 'grain', paid, 'smithing', parts);
-  Yields.dealt(smith, paid);
-  Yields.dealt(hh, -paid);
-  passed(st, hh, smith, 'grain', paid);
+  emit(st, 'workDone', { maker: st.households[g.household], client: hh, price: n });
 }
 // What a mending at forge g costs household hh of farm f, in rations a sound mending's worth: the price and the walk there and back at
 // land work's rate, over what the forge's smith's work is worth against a sound one (sim/workmanship expectedWorth: a better smith's
@@ -286,9 +296,37 @@ const smithAt = (st: State, j: Partial<Job>) =>
 function smithyWhy(st: State, hh: Household, f: Farmstead) {
   if (Records.standing(st, f, 'smithy')) return `${f.name} has a smithy`;
   if (Projects.underWay(st, hh.id, 'smithy')) return 'the household has a smithy under way';
-  if (freeOf(st, hh, 'stone') < SMITHY.stone || freeOf(st, hh, 'metal/iron') < SMITHY.iron + mendingNeed(st, hh))
-    return `a smithy takes ${SMITHY.stone} loads of stone and ${SMITHY.iron} bloom of iron beyond the mending's, free in the stores`;
-  return null;
+  return smithyLacks(st, hh);
+}
+// (the anvil's iron beyond what the household's own mending takes)
+const smithyLacks = (st: State, hh: Household) => {
+  const short = lacking(st, hh, [
+    ['stone', 'load of stone', 'loads of stone', SMITHY.stone],
+    ['metal/iron', 'bloom of iron', 'blooms of iron', SMITHY.iron + mendingNeed(st, hh)],
+  ]);
+  return short && `a smithy needs ${short}`;
+};
+// The workshops of the smith's craft as the page reads them (page/ui2smith; VB-2242): for household hhId's farm, each making it has
+// neither standing nor under way, with what it takes (good and number), its hours, and what is lacking to begin it now (null: nothing).
+function workshopsView(st: State, hhId: number) {
+  const hh = st.households[hhId],
+    f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
+  if (!f || f.household !== hhId) return [];
+  const none = (what: string) => !Records.standing(st, f, what) && !Projects.underWay(st, hhId, what);
+  return [
+    {
+      what: 'smithy',
+      hours: SMITHY.hours,
+      takes: { stone: SMITHY.stone, 'metal/iron': SMITHY.iron } as Record<string, number>,
+      lacks: smithyLacks(st, hh),
+    },
+    {
+      what: 'furnace/bloomery',
+      hours: BLOOM.hours,
+      takes: { stone: BLOOM.stone, clay: BLOOM.clay } as Record<string, number>,
+      lacks: bloomLacks(st, hh),
+    },
+  ].filter((x) => none(x.what));
 }
 // The hours a year the smith's household of farm f works for others: the mending its clients' year of wear takes (yearBlooms, a mending
 // of TOOLS.mendHours a TOOLS.mendIron of iron). Kept for the game day with forgeOf's choices.
@@ -437,8 +475,8 @@ const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true]
 //   household's first set is its own, made of what its members brought); written only here
 const condition = (hh: Household) => (hh.tools === undefined ? 1 : hh.tools);
 // @state household.toolGrade (VB-762): the grade of the set's ironwork, an index into WORKMANSHIP.grades, drawn when a smith forges it;
-//   absent for sound (a first set, wooden tools, an old save's); household.forged: the year the set was last forged or a forging was
-//   posted (at most one a winter); written only here
+//   absent for sound (a first set, wooden tools, an old save's); household.forged: the game day the set was last forged or a forging was
+//   posted (at most one in a year's days); written only here
 const gradeOf = (hh: Household) => (hh.toolGrade === undefined ? Workmanship.SOUND : hh.toolGrade);
 // What an hour wears and the tools' share of the rate (Kim: a shoddy set "will break more easily, and can have a worse edge"): the
 // hours that wear a tenth are times WORKMANSHIP.life of the set's grade, the share times WORKMANSHIP.work; the whetstone's factor on
@@ -478,15 +516,15 @@ function wear(st: State, j: Job, hours: number) {
 const toolYear = (hh: Household) => (hh.toolHours ? Math.max(hh.toolHours[1], hh.toolHours[2]) : 0);
 // The blooms the year's wear of household hh's tools takes, by the hours of tooled work its head expects (toolYear).
 const yearBlooms = (st: State, hh: Household) => (toolYear(hh) * wearOf(st, hh) * TOOLS.mendIron) / TOOLS.mend;
-// What a bloom is worth to household hh, in rations, by its head's reckoning: iron keeps the tools between whole (after the winter's
-// mending) and what the year's work wears off (no lower than TOOLS.autumnBelow, where the autumn's mending steps in) instead of at the
-// wooden ceiling; the hours that saves of its year of tooled work (the tools' share of the rate, by the set's grade), at the food an hour
+// What a bloom is worth to household hh, in rations, by its head's reckoning: iron keeps the tools between whole and what the
+// year's work wears off, no lower than a mending below whole, since they are mended as they wear (VB-2241), instead of at the wooden
+// ceiling; the hours that saves of its year of tooled work (the tools' share of the rate, by the set's grade), at the food an hour
 // of land work brings (sim/crops landRate: tooled work is the land's and the wood's), over the blooms the year's wear takes. A
 // household with no year of tooled work to reckon by yet goes by custom: the bloom's customary worth.
 function bloomWorth(st: State, hh: Household) {
   const H = toolYear(hh);
   if (!(H > 0)) return Norms.norm('worth', 'metal/iron');
-  const worn = Math.min(H * wearOf(st, hh), 1 - TOOLS.autumnBelow),
+  const worn = Math.min(H * wearOf(st, hh), TOOLS.mend),
     gain = Math.max(0, 1 - worn / 2 - TOOLS.wooden),
     blooms = (H * wearOf(st, hh) * TOOLS.mendIron) / TOOLS.mend;
   return (H * shareOf(st, hh) * gain * landRate()) / blooms;
@@ -586,7 +624,7 @@ const ceiling = (st: State, hh: Household) =>
 // A mending finished: the tools a tenth sounder, up to whole; what it mends above the wooden ceiling takes iron, a tenth of a bloom for
 // a tenth, and goes only as far as the iron held. 1 if it mended anything, else 0.
 // At a forge (forgeOf) the mending goes to whole; at the household's own hearth to SMITHY.patch, taking SMITHY.waste times the iron. A
-// mending above the wooden ceiling at another farm's forge pays its household the price (mendPrice), as far as the grain held.
+// mending above the wooden ceiling at another farm's forge pays its household the price (mendPrice; paySmith).
 function mended(st: State, hh: Household) {
   const c = condition(hh),
     forge = forgeOf(st, hh),
@@ -612,11 +650,13 @@ function smithOf(st: State, hh: Household) {
   );
   return ids.length ? Workmanship.maker(st, ids, 'smithing') : null;
 }
-// Whether household hh forges its set anew this winter (at most once a winter; the iron held for it): its ironwork gone (worn below
-// the wooden ceiling), or its head's estimate (principle "The future is someone's estimate") that its best smith's work is worth more
-// than the set it has (sim/workmanship expectedWorth against custom's worth of the set's grade) with iron to spare beyond the mending.
-function forgeWanted(st: State, hh: Household, season: number) {
-  if (!TOOLS.seasons.includes(season) || hh.forged === Math.floor(st.t / YEAR)) return false;
+const today = (st: State) => Math.floor(st.t / DAY);
+// Whether household hh forges its set anew (on any day, at most once in a year's days, VB-2241; the iron held for it): its ironwork gone
+// (worn below the wooden ceiling), or its head's estimate (principle "The future is someone's estimate") that its best smith's work is
+// worth more than the set it has (sim/workmanship expectedWorth against custom's worth of the set's grade) with iron to spare beyond the
+// mending.
+function forgeWanted(st: State, hh: Household) {
+  if (hh.forged !== undefined && today(st) - hh.forged < YEAR / DAY) return false;
   if (!forgeOf(st, hh)) return false; // a set is forged at a forge, never at the hearth (Kim, 21 Dec 2026)
   const iron = freeIron(st, hh);
   if (iron < TOOLS.forgeIron - 1e-9) return false;
@@ -665,17 +705,14 @@ function forged(st: State, hh: Household, by: number) {
   if (old) Stores.put(st, hh, 'metal/iron', TOOLS.scrap, 'forge');
   hh.tools = 1;
   hh.toolGrade = Workmanship.draw(st, by, 'smithing');
-  hh.forged = Math.floor(st.t / YEAR);
+  hh.forged = today(st);
   const forge = forgeOf(st, hh);
   if (forge) paySmith(st, hh, forge, forgePrice()); // at another's forge, the price of the work (VB-2220)
   return 1;
 }
-// Worn by more than half a mending below its ceiling; in autumn only while below TOOLS.autumnBelow too (VB-121).
-const needsMending = (st: State, hh: Household, season: number) => {
-  const c = condition(hh);
-  if (!(c < ceiling(st, hh) - TOOLS.mend / 2)) return false;
-  return TOOLS.seasons.includes(season) || (season === TOOLS.autumn && c < TOOLS.autumnBelow);
-};
+// Worn by more than half a mending below its ceiling, on any day of the year (Kim, 24 Dec 2026: a farmer mends in winter since the
+// fields leave no other time, by the work's ordinary value and no rule; VB-2241).
+const needsMending = (st: State, hh: Household) => condition(hh) < ceiling(st, hh) - TOOLS.mend / 2;
 // ---- fence poles (VB-121) ----
 // The household's fence poles (household.goods.poles, sim/stores): put by a poles trip, carried out by a mender of the fence (takePole).
 const polesOf = (hh: Household) => Stores.heldOf(hh, 'poles');
@@ -768,12 +805,11 @@ const KINDS: Record<string, JobKind> = {
       who: smithAt,
     },
     find: {
-      // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
-      // only while they are below TOOLS.autumnBelow too
+      // while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         // its own: at its own hearth or its own forge, and in wood up to the ceiling; a mending with iron at another's forge is the
         // smith's work (Kim, 21 Dec 2026: the smith does the work), posted by the smith's household below
-        if (needsMending(st, hh, c.season)) {
+        if (needsMending(st, hh)) {
           const forge = condition(hh) >= TOOLS.wooden - 1e-9 ? forgeOf(st, hh) : null;
           if (!forge || forge.household === hh.id) {
             const k = Whet.mendFactor(st, hh); // a grindstone shortens the mending (VB-743)
@@ -782,7 +818,7 @@ const KINDS: Record<string, JobKind> = {
         }
         // the smith's household: the mendings of the households that bring their tools to its forge
         for (const o of clientsOf(st, hh, f))
-          if (needsMending(st, o, c.season) && condition(o) >= TOOLS.wooden - 1e-9)
+          if (needsMending(st, o) && condition(o) >= TOOLS.wooden - 1e-9)
             post(`mendtools:h${hh.id}:for${o.id}`, f.house, { farm: f, client: o.id });
       },
     },
@@ -819,14 +855,13 @@ const KINDS: Record<string, JobKind> = {
       who: smithAt,
     },
     find: {
-      // in winter, at most once a winter (forgeWanted: the year a set was forged)
+      // at most once a year (forgeWanted: the day the set was forged)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         const forge = forgeOf(st, hh);
-        if (forge && forge.household === hh.id && forgeWanted(st, hh, c.season))
-          post(`forge:h${hh.id}`, f.house, { farm: f });
+        if (forge && forge.household === hh.id && forgeWanted(st, hh)) post(`forge:h${hh.id}`, f.house, { farm: f });
         // the smith's household forges the sets of the households that bring their iron to its forge
         for (const o of clientsOf(st, hh, f))
-          if (forgeWanted(st, o, c.season)) post(`forge:h${hh.id}:for${o.id}`, f.house, { farm: f, client: o.id });
+          if (forgeWanted(st, o)) post(`forge:h${hh.id}:for${o.id}`, f.house, { farm: f, client: o.id });
       },
     },
     value: {
@@ -899,7 +934,10 @@ jobs('sim/ironwork', KINDS, {
   forge: [770, ['farmAfterPlans', 380]],
   poles: [780, ['farmAfterPlans', 390]],
 });
+const X_PAGE = ['workshopsView'] as const;
 export {
+  X_PAGE as PAGE,
+  workshopsView,
   TOOLS,
   IRON,
   oreLoads,

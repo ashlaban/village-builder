@@ -1211,6 +1211,8 @@ export interface HouseholdPlan extends PlanBase {
 export interface DaysToday {
   day: number;
   by: Record<number, [number, number, number]>;
+  /** debt levies whose last day it is, a day of them named for it: what is left is settled the next morning (sim/levies) */
+  ends?: number[];
 }
 // A pawn's book of its working hours (sim/levies, @state agent.book; VB-1761): the day open (null before the first), the tick booked
 // to, its hands and levy that day, its six parts (PARTS) and the days behind ([day, hands, levy, ...six parts], newest first); the

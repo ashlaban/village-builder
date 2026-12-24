@@ -183,18 +183,21 @@ hh.metal.iron = 1 + IRON.reserve;
 check(posted(S, 2).length === 0, 'holding its need and its reserve, the household smelts no more');
 hh.metal.iron = 1;
 
-// --- mending: in winter, a tenth of a bloom for a tenth of condition above the wooden ceiling, up to whole; in autumn below autumnBelow
+// --- mending: on any day (VB-2241), a tenth of a bloom for a tenth of condition above the wooden ceiling, up to whole
 check(
-  posted(M, 0).length === 0 && posted(M, 2).length === 1 && posted(M, 3).length === 1,
-  'mending in winter, and in autumn while poor',
+  [0, 1, 2, 3].every((s) => posted(M, s).length === 1),
+  'worn tools are mended in every season',
 );
 const t0 = hh.tools;
 check(
   I.mended(st, hh) === 1 && near(hh.tools, t0 + TOOLS.mend) && near(hh.metal.iron, 1 - TOOLS.mendIron),
   `a mending: ${t0} to ${hh.tools}`,
 );
-hh.tools = 0.7;
-check(posted(M, 2).length === 0 && posted(M, 3).length === 1, 'fair tools: mended in winter, not autumn');
+hh.tools = 0.96;
+check(
+  [0, 1, 2, 3].every((s) => posted(M, s).length === 0),
+  'worn by less than half a mending: not mended yet, in any season',
+);
 hh.tools = 0.97;
 I.mended(st, hh);
 check(hh.tools === 1, 'mended to whole, not beyond');
@@ -334,7 +337,10 @@ hh.metal.iron = 0;
 delete hh.tools;
 Sim.advance(st, 0.5 * Sim.YEAR);
 const worn = st.liveHouseholds.map((id) => st.households[id]).filter((h) => h.tools !== undefined);
-check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.length} households' tools worn`);
+check(
+  worn.some((h) => h.tools < 1) && worn.every((h) => h.tools <= 1),
+  `half a year: tools worn, some of them mended whole again`,
+);
 {
   const bad = checkState(st);
   check(bad.length === 0, 'half a year: ' + bad.slice(0, 3).join('; '));
@@ -364,14 +370,13 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
     "no tooled work to reckon by: a bloom at custom's worth, and iron pays",
   );
   h.toolHours = [0, 0, 300];
-  // 300 hours wear 0.3 without a whetstone: tools between whole and 0.7, mean 0.85, against the wooden 0.5; 0.3 bloom a year
+  // 300 hours wear 0.3 without a whetstone, mended as they wear: tools between whole and a mending below it; 0.3 bloom a year
   const w = I.wearOf(st, h), // the wear an hour, with the whetstone's factor on it (TOOLS.wear without one)
-    want = (300 * TOOLS.share * (1 - (300 * w) / 2 - TOOLS.wooden) * land) / (300 * w);
+    want = (300 * TOOLS.share * (1 - TOOLS.mend / 2 - TOOLS.wooden) * land) / (300 * w);
   check(Math.abs(I.bloomWorth(st, h) - want) < 1e-6, `300 hours: a bloom worth ${I.bloomWorth(st, h)}, wanted ${want}`);
   h.toolHours = [0, 2000, 300];
-  // the wear between mendings stops at the autumn's mending (TOOLS.autumnBelow)
-  const heavy =
-    (TOOLS.share * (1 - (1 - TOOLS.autumnBelow) / 2 - TOOLS.wooden) * land * TOOLS.mend) / (w * TOOLS.mendIron);
+  // the wear between mendings is no more than a mending restores (VB-2241)
+  const heavy = (TOOLS.share * (1 - TOOLS.mend / 2 - TOOLS.wooden) * land * TOOLS.mend) / (w * TOOLS.mendIron);
   check(
     Math.abs(I.bloomWorth(st, h) - heavy) < 1e-6,
     `2000 hours: a bloom worth ${I.bloomWorth(st, h)}, wanted ${heavy}`,
@@ -435,6 +440,10 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       keys(a, fa).some(([k, site, cl]) => k === `mendtools:h${a.id}:for${b.id}` && site === fa.house && cl === b.id),
       `the smith posts the neighbour's mending at its forge: ${JSON.stringify(keys(a, fa))}`,
     );
+    // grain to pay with, above the floor it keeps to eat (sim/credit)
+    VB['sim/stores'].put(st, b, 'grain', VB['sim/hunger'].floorOf(st, b) + 50, 'harvest', {
+      barley: VB['sim/hunger'].floorOf(st, b) + 50,
+    });
     const gb = G(b),
       ga = G(a),
       earned = VB['sim/yields'].of(a).tally.deals;

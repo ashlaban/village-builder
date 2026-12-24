@@ -122,6 +122,12 @@ function roofSprite(sp, tile) {
   const o = { sp, base: sp.texture, tile };
   roofSprites.push(o);
   roofLook(o);
+  return o;
+}
+// The roof's building changed to texture `base`, in the snow of its band as before.
+function roofBase(o, base) {
+  o.base = base;
+  roofLook(o);
 }
 function roofLook(o) {
   const t = (snowShown(o.tile) && art.snowOf && art.snowOf.get(o.base)) || o.base;

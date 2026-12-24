@@ -92,8 +92,9 @@ Object.assign(SOCIAL.memories, {
   keptShort: { label: 'Kept me short', v: -0.2, cap: -0.4, days: 3 * YEAR_DAYS },
 });
 // @tunable TENANCY: a field foreclosed (VB-316; design.md, Remedies; slices.md 3.5; VB-184's decisions): taken when the debt left is at
-//   least `least` rations (half a field's worth, SHARES.perField / 2); its tenant owes its avrad a year (sim/soil AVRAD; Kim, 13 Dec
-//   2026: the avrad the only rent, no days at the owner's harvest). One case takes one field a hearing.
+//   least `least` rations (half a field's worth, SHARES.perField / 2), a debtor's debts to one creditor counted together (Kim, 22 and
+//   24 Dec 2026); its tenant owes its avrad a year (sim/soil AVRAD; Kim, 13 Dec 2026: the avrad the only rent, no days at the owner's
+//   harvest).
 const TENANCY = { least: SHARES.perField / 2 };
 const BASIS = 'foreclosed';
 // the kinds of debt pressed and heard: a loan defaulted, and a rent unpaid two moving rounds (VB-316)
@@ -172,7 +173,12 @@ VB.counter(
 // What is left of a debt, in rations of customary worth: a loan of goods (sim/loans) at its good's worth a unit; and in words, in its
 // own good (Kim, 14 Dec 2026: a debt of goods stays a debt of goods; no difference between a grain debt and a good debt)
 const worthLeft = (o: Obligation) => Obligations.left(o) * (o.each ?? 1);
-const debtWords = (o: Obligation) => `${Math.round(Obligations.left(o))} ${o.good ?? 'grain'}`;
+const debtWords = (...debts: Obligation[]) => {
+  const by = new Map<string, number>();
+  for (const o of debts) by.set(o.good ?? 'grain', (by.get(o.good ?? 'grain') ?? 0) + Obligations.left(o));
+  return [...by].map(([good, n]) => `${Math.round(n)} ${good}`).join(' and ');
+};
+const worthOf = (debts: Obligation[]) => debts.reduce((n, o) => n + worthLeft(o), 0);
 // An event's detail: the debt left, at the debtor's household
 const at = (st: State, o: Obligation) => ({
   n: Math.round(Obligations.left(o)),
@@ -427,25 +433,57 @@ VB.counter(
   'farmsForeclosed',
   'Farms passed to a creditor with their last field, the old family their tenant (sim/enforcement, VB-316)',
 );
-// Debt o is met by a field of its debtor's (design.md, Remedies: Land; Land and rights: Foreclosure): split off its farm (or, the last,
-// the farm with it), its own passed to the creditor, its use kept by the debtor's household at its avrad (sim/soil AVRAD); the field's
-// worth above the debt booked as goodwill to the debtor's holder, its days owed lapsed, the debt met. Returns {f, last}, or null.
-function foreclose(st: State, o: Obligation) {
-  const take = fieldToTake(st, o);
-  if (!take || worthLeft(o) < TENANCY.least - 1e-9) return null;
+// ---- a debtor's debts to one creditor, judged together (Kim, 22 and 24 Dec 2026) ----
+const samePair = (a: Obligation, b: Obligation) =>
+  a.debtor.type === b.debtor.type &&
+  a.debtor.id === b.debtor.id &&
+  a.creditor.type === b.creditor.type &&
+  a.creditor.id === b.creditor.id;
+VB.counter('debtsJoined', 'Debts of a creditor read for those one debtor owes it with o (sim/enforcement, joined)');
+// The defaulted debts between o's debtor and its creditor that land may be taken for: those `sure` says, and those whose year of days
+// has run out unworked (their case says so, or their levy ends by tonight). A debt whose days still run is left out: its year is the
+// debtor's. The largest first.
+function joined(st: State, o: Obligation, sure: (x: Obligation) => boolean) {
+  const out: Obligation[] = [],
+    tonight = (Math.floor(st.t / DAY) + 1) * DAY;
+  for (const kind of DEBTS)
+    for (const x of Obligations.due(st, o.creditor, 'creditor', kind)) {
+      VB.count.debtsJoined++;
+      if (x.status !== 'defaulted' || !samePair(x, o)) continue;
+      const c = caseOf(st, x.id);
+      if (sure(x) || (c && c.unworked) || levies(st, x).some((l) => l.due <= tonight)) out.push(x);
+    }
+  return out.sort((a, b) => worthLeft(b) - worthLeft(a) || a.id - b.id);
+}
+// Of debts (the largest first), those one field meets: the largest, and each other that still fits within the field's worth, so that a
+// creditor never gives up more by the debts' being joined than it would by each alone; or null when they are not worth `least`.
+function forOneField(debts: Obligation[]) {
+  const met: Obligation[] = [];
+  for (const o of debts) if (!met.length || worthOf(met) + worthLeft(o) <= SHARES.perField + 1e-9) met.push(o);
+  return met.length && worthOf(met) >= TENANCY.least - 1e-9 ? met : null;
+}
+// The debts `met` (one debtor's, to one creditor) are met by a field of the debtor's (design.md, Remedies: Land; Land and rights:
+// Foreclosure): split off its farm (or, the last, the farm with it), its own passed to the creditor, its use kept by the debtor's
+// household at its avrad (sim/soil AVRAD); the field's worth above the debts booked as goodwill to the debtor's holder, their days owed
+// lapsed, the debts met. Returns {f, last}, or null.
+function foreclose(st: State, met: Obligation[]) {
+  const o = met[0],
+    take = fieldToTake(st, o);
+  if (!take) return null;
   const { f, fd, last } = take,
     by = agentFor(st, o.creditor),
     dh = debtorHolder(st, o),
-    left = worthLeft(o),
-    why = `foreclosed for a debt of ${debtWords(o)}`,
+    left = worthOf(met),
+    why = `foreclosed for a debt of ${debtWords(...met)}`,
     key = last ? f.house : Own.split(st, f, fd, why);
   Own.transfer(st, key, 'own', partyOf(o.creditor), BASIS, why);
   Own.grant(st, key, 'use', partyOf(o.debtor), avradOf(st, [fd]), why); // its avrad, a fixed rent a year (sim/fields)
   if (st.farmDirty) st.farmDirty.add(f.id);
-  for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the debt they worked off was met by a field');
+  for (const m of met)
+    for (const x of levies(st, m)) Obligations.lapse(st, x.id, 'the debt they worked off was met by a field');
   if (by !== null && dh !== null && by !== dh && SHARES.perField - left > 1e-9)
     book(st, dh, by, SHARES.perField - left);
-  Obligations.fulfil(st, o.id, left, 'foreclosed');
+  for (const m of met) Obligations.fulfil(st, m.id, Obligations.left(m), 'foreclosed');
   VB.count.fieldsForeclosed++;
   if (last) {
     VB.count.farmsForeclosed++;
@@ -458,18 +496,37 @@ function foreclose(st: State, o: Obligation) {
   return { f, last };
 }
 // Upheld: by the village's practice of "Debts are paid with" (design.md, Remedies), a field when land is taken (under land, or under
-// labour then land for days unworked in their year, `unworked`) and the debt left is half a field's worth, else days of work.
-// {days} or {field: {f, last}}, or false when nothing could be laid.
-function remedy(st: State, o: Obligation, unworked: boolean) {
-  const hh = st.households[o.debtor.id],
-    how = inForce(st, 'debtsPaid', villageOfHh(st, hh));
-  // A village store's debt is paid in days of work only (Kim, 13 Dec 2026): land taken for a debt goes to households, never a village.
-  if (o.creditor.type !== 'village' && (how === 'land' || (how === 'labourLand' && unworked))) {
-    const field = foreclose(st, o);
-    if (field) return { field };
+// labour then land for days unworked in their year) and the debts left are half a field's worth, and another while the rest are; for
+// the debts pressed that no field met, days of work. {fields: [{field: {f, last}, unpaid}], days, by debt, `none`: those for which
+// nothing could be laid}.
+function remedy(st: State, pressed: Obligation[], land: Obligation[]) {
+  const fields: { field: { f: Farmstead; last: boolean }; unpaid: string; worth: number }[] = [];
+  for (let left = land, met = forOneField(left); met; met = forOneField(left)) {
+    const unpaid = debtWords(...met),
+      worth = worthOf(met),
+      field = foreclose(st, met);
+    if (!field) break;
+    fields.push({ field, unpaid, worth });
+    left = left.filter((x) => Obligations.isLive(x));
   }
-  const days = labour(st, o);
-  return days ? { days } : false;
+  const laid: Obligation[] = [],
+    none: Obligation[] = [];
+  let days = 0;
+  for (const o of pressed) {
+    if (!Obligations.isLive(o)) continue;
+    const n = labour(st, o);
+    if (n) days += n;
+    (n ? laid : none).push(o);
+  }
+  return { fields, days, laid, none };
+}
+// The debts land may be taken for at the hearing of the debts pressed (one debtor's, to one creditor), read before their cases drop
+function landFor(st: State, pressed: Obligation[]) {
+  const o = pressed[0];
+  // A village store's debt is paid in days of work only (Kim, 13 Dec 2026): land taken for a debt goes to households, never a village.
+  if (o.creditor.type === 'village') return [];
+  const how = inForce(st, 'debtsPaid', villageOfHh(st, st.households[o.debtor.id]));
+  return how === 'labour' ? [] : joined(st, o, (x) => how === 'land' && pressed.includes(x));
 }
 // The line for a case upheld by taking a field (remedy's `field`), and the creditor's event of it.
 type CaseWords = {
@@ -480,9 +537,15 @@ type CaseWords = {
   creditor: number | null;
   debtor: number | null;
 };
-function foreclosed(st: State, s: Village, o: Obligation, field: { f: Farmstead; last: boolean }, w: CaseWords) {
+function foreclosed(
+  st: State,
+  s: Village,
+  o: Obligation,
+  field: { f: Farmstead; last: boolean },
+  worth: number,
+  w: CaseWords,
+) {
   const hh = st.households[o.debtor.id];
-  VB.count.casesUpheld++;
   const to = nameOfParty(st, o.creditor),
     what = field.last ? `the farm of ${field.f.name}, with its last field,` : 'a field';
   if (w.creditor !== null)
@@ -493,7 +556,7 @@ function foreclosed(st: State, s: Village, o: Obligation, field: { f: Farmstead;
       `Took ${field.last ? 'the farm' : 'a field'} of ${hhName(st, hh)} for a debt`,
       {
         other: w.debtor,
-        n: Math.round(worthLeft(o)),
+        n: Math.round(worth),
         ...atHousehold(st, hh),
       },
     );
@@ -502,9 +565,9 @@ function foreclosed(st: State, s: Village, o: Obligation, field: { f: Farmstead;
     `${what} passes to ${to} for the ${w.unpaid} unpaid, and ${hhName(st, hh)} farms it as tenants.`
   );
 }
-// Village s's cases, at its meeting (sim/meetings, before its alderman's office is settled): each debt pressed whose debtor lives in
-// it, put to its voices (those of `people` with a voice, the parties' households standing aside unless "One's own cause" lets them
-// vote) or to its alderman. The lines for the meeting log.
+// Village s's cases, at its meeting (sim/meetings, before its alderman's office is settled): the debts pressed whose debtor lives in it,
+// a debtor's to one creditor as one case (Kim, 22 and 24 Dec 2026), put to its voices (those of `people` with a voice, the parties'
+// households standing aside unless "One's own cause" lets them vote) or to its alderman. The lines for the meeting log.
 function hear(st: State, s: Village, people: Pawn[]) {
   if (!st.cases || !st.cases.length) return [];
   const out: string[] = [];
@@ -519,43 +582,59 @@ function hear(st: State, s: Village, people: Pawn[]) {
       drop(st, o.id);
       continue;
     }
-    const hh = st.households[o.debtor.id];
-    if (villageOfHh(st, hh) !== s.id) continue;
-    drop(st, o.id);
-    const creditor = agentFor(st, o.creditor),
-      debtor = debtorHolder(st, o),
-      aside = inForce(st, 'ownCause', s.id) === 'aside',
-      parties = new Set([o.debtor.id, o.creditor.type === 'household' ? o.creditor.id : -1]),
-      voices = people
-        .filter((p: Pawn) => voiceOf(st, p, s) > 0 && !(aside && p.household !== null && parties.has(p.household)))
-        .map((p: Pawn) => p.id);
-    const upheld =
-      ask(st, { kind: 'case', body: s.id, current: null, options: 2, loan: o.id, creditor, debtor, voices }) === 1;
-    VB.count.casesHeard++;
-    const b = st.decisionLog && st.decisionLog[0],
-      votes = b && b.kind === 'case' && b.procedure === 'vote' ? `, by ${b.support[1]} to ${b.support[0]}` : '',
-      who = creditor !== null ? `${fullName(st.pawns[creditor])}'s` : `${nameOfParty(st, o.creditor)}'s`,
-      against = debtor !== null ? fullName(st.pawns[debtor]) : hhName(st, hh);
-    const unpaid = debtWords(o),
-      r = upheld ? remedy(st, o, !!c.unworked) : false,
-      days = r && r.days ? r.days : 0;
-    let txt;
-    if (r && r.field) {
-      txt = foreclosed(st, s, o, r.field, { who, against, votes, unpaid, creditor, debtor });
-    } else if (days) {
-      VB.count.casesUpheld++;
-      txt =
-        `At the ${s.name} meeting: ${who} case against ${against} was upheld${votes}; ` +
-        `${hhName(st, hh)} owes ${days} days of work for the ${unpaid} unpaid.`;
-    } else {
-      const gone = extendLoan(st, o, !upheld);
-      if (creditor !== null && debtor !== null && creditor !== debtor) remember(st, creditor, debtor, 'debtUnpaid'); // not of itself (VB-2088)
-      const ruled = upheld ? 'upheld, with none to call the days' : 'not upheld';
-      const then = gone ? 'the debt is written off' : 'the debt is extended a year';
-      txt = `At the ${s.name} meeting: ${who} case against ${against} was ${ruled}${votes}; ${then}.`;
-    }
+    if (!caseOf(st, o.id) || villageOfHh(st, st.households[o.debtor.id]) !== s.id) continue; // heard with another of its debtor's
+    out.push(...hearDebts(st, s, people, o));
+  }
+  return out;
+}
+// The case of debt o and of every other pressed between its debtor and its creditor, one ruling for them all. Its lines.
+function hearDebts(st: State, s: Village, people: Pawn[], o: Obligation) {
+  const out: string[] = [],
+    hh = st.households[o.debtor.id],
+    pressed = cases(st)
+      .map((c) => oblOf(st, c.loan))
+      .filter((x) => x.status === 'defaulted' && DEBTS.includes(x.kind) && samePair(x, o)),
+    land = landFor(st, pressed);
+  for (const x of pressed) drop(st, x.id);
+  const creditor = agentFor(st, o.creditor),
+    debtor = debtorHolder(st, o),
+    aside = inForce(st, 'ownCause', s.id) === 'aside',
+    parties = new Set([o.debtor.id, o.creditor.type === 'household' ? o.creditor.id : -1]),
+    voices = people
+      .filter((p: Pawn) => voiceOf(st, p, s) > 0 && !(aside && p.household !== null && parties.has(p.household)))
+      .map((p: Pawn) => p.id);
+  const upheld =
+    ask(st, { kind: 'case', body: s.id, current: null, options: 2, loan: o.id, creditor, debtor, voices }) === 1;
+  VB.count.casesHeard++;
+  if (upheld) {
+    VB.count.casesUpheld++;
+  }
+  const b = st.decisionLog && st.decisionLog[0],
+    votes = b && b.kind === 'case' && b.procedure === 'vote' ? `, by ${b.support[1]} to ${b.support[0]}` : '',
+    who = creditor !== null ? `${fullName(st.pawns[creditor])}'s` : `${nameOfParty(st, o.creditor)}'s`,
+    against = debtor !== null ? fullName(st.pawns[debtor]) : hhName(st, hh),
+    head = `At the ${s.name} meeting: ${who} case against ${against} was`;
+  const say = (txt: string, days = 0) => {
     log(st, txt, { kind: 'case', pawn: creditor, other: debtor, n: days, ...atHousehold(st, hh) });
     out.push(txt);
+  };
+  const r = upheld ? remedy(st, pressed, land) : { fields: [], days: 0, laid: [], none: pressed };
+  for (const { field, unpaid, worth } of r.fields)
+    say(foreclosed(st, s, o, field, worth, { who, against, votes, unpaid, creditor, debtor }));
+  if (r.days)
+    say(
+      `${head} upheld${votes}; ${hhName(st, hh)} owes ${r.days} days of work for the ${debtWords(...r.laid)} unpaid.`,
+      r.days,
+    );
+  if (r.none.length) {
+    const gone = r.none.filter((x) => extendLoan(st, x, !upheld)).length,
+      kept = r.none.length - gone,
+      it = (n: number) => (r.none.length === 1 ? 'the debt is' : n === 1 ? '1 debt is' : `${n} debts are`);
+    if (creditor !== null && debtor !== null && creditor !== debtor) remember(st, creditor, debtor, 'debtUnpaid'); // not of itself (VB-2088)
+    const then = [gone ? `${it(gone)} written off` : '', kept ? `${it(kept)} extended a year` : ''];
+    say(
+      `${head} ${upheld ? 'upheld, with none to call the days' : 'not upheld'}${votes}; ${then.filter(Boolean).join(', ')}.`,
+    );
   }
   return out;
 }
@@ -689,20 +768,23 @@ for (const kind of DEBTS) {
   Obligations.onLapsed(kind, 'sim/enforcement', lapsed);
 }
 // ---- labour, then land: a debt's days unworked in their year (design.md, Remedies; Outer levies, A debt's days unworked) ----
-// sim/levies, at a debt levy's last day with days left: under "labour, then land", a debt left of half a field's worth that can take a
+// sim/levies, at a debt levy's last day with days left: under "labour, then land", a debt left that is half a field's worth, together
+// with the debtor's others to that creditor whose year of days is out too (joined), and can take a
 // field goes to the debtor's village's next meeting as a case (`unworked`: land is taken there); d.heard says so, and the levy is not
 // laid again.
 on('debtUnworked', 'sim/enforcement', (st: State, d) => {
   const o = d.levy.debt !== undefined ? oblOf(st, d.levy.debt) : null;
-  if (!o || !Obligations.isLive(o) || caseOf(st, o.id)) return;
+  if (!o || !Obligations.isLive(o)) return;
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved || villageOfHh(st, hh) === null) return;
   if (inForce(st, 'debtsPaid', villageOfHh(st, hh)) !== 'labourLand') return;
   if (o.creditor.type === 'village') return; // a village store's debt takes no land (Kim, 13 Dec 2026)
-  if (worthLeft(o) < TENANCY.least - 1e-9 || !fieldToTake(st, o)) return;
+  if (!forOneField(joined(st, o, (x) => x === o)) || !fieldToTake(st, o)) return;
   const by = agentFor(st, o.creditor);
   if (by === null) return;
-  cases(st).push({ loan: o.id, by, since: st.t, unworked: true });
+  const c = caseOf(st, o.id); // pressed already, between its due and the next morning: heard as days unworked
+  if (c) c.unworked = true;
+  else cases(st).push({ loan: o.id, by, since: st.t, unworked: true });
   d.heard = true;
 });
 // ---- forgiving the rent (Kim, 7 Dec 2026: the tenant carries the bad year unless the owner forgives the rent, as a Decision) ----

@@ -339,13 +339,16 @@ function makeArt(R) {
     glow: T(glowCanvas()),
     haystack: [0, 1, 2, 3].map((l) => T(haystackCanvas(l))),
     manure: [0, 1, 2].map((l) => T(manureCanvas(l))),
+    craft: craftTextures(T), // by the facility's kind: [its fire out, its fire lit] (page/craftart)
     cow: COATS.map((_, k) => [T(cowCanvas(k, 0)), T(cowCanvas(k, 1))]),
     sheep: [T(sheepCanvas(0)), T(sheepCanvas(1))],
     deer: [0, 1].map((coat) => [T(deerCanvas(coat, 0)), T(deerCanvas(coat, 1))]), // roe deer (VB-139, page/deer)
   };
   // the buildings under snow (VB-083): each roof's texture beside the same building's with snow on its roof (page/farmart roofSnow)
   roofSnow = true;
+  const craftSnow = craftTextures(T);
   art.snowOf = new Map([
+    ...Object.keys(art.craft).flatMap((k) => art.craft[k].map((t, lit) => [t, craftSnow[k][lit]])),
     ...art.stuga.map((t, v) => [t, T(stugaCanvas(v))]),
     [art.harbre, T(harbreCanvas())],
     [art.lada, T(ladaCanvas())],

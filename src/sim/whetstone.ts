@@ -22,7 +22,7 @@ declare module '../types.ts' {
   }
 }
 // wear of its tools (sim/ironwork), and its spare ones, counted by kind and dealt at the fair; its grindstone of sandstone, that shortens the
-// winter's mending; both cut or hewn at home from a load of the rock on the heap
+// mending; both cut or hewn at home from a load of the rock on the heap
 // Design: design.md, The metals and the stones (The whetstone, The grindstone: Decided, 16 Nov; the numbers Proposed); docs/plans/VB-702.md.
 // The numbers are the registry's rows (sim/goods `rows`: a kind is a row, so a third kind is one more); a piece's grade of workmanship takes
 // its working (the share of the wear it saves, of the mending hours) and its years its life (sim/workmanship, VB-761). Known limit: the
@@ -123,7 +123,7 @@ function wearFactor(st: State, hh: Household) {
   if (typeof row.saves !== 'number') throw new Error(`whetstone: no saves in the row of ${WH}/${q.kind}`);
   return 1 - row.saves * workingOf(st, WH, q);
 }
-// The factor on the hours of the winter's mending: 1 less the share its grindstone saves, by what its wear leaves.
+// The factor on the hours of a mending: 1 less the share its grindstone saves, by what its wear leaves.
 function mendFactor(st: State, hh: Household) {
   const q = live(st, hh.grindstone, GR);
   if (!q) return 1;
