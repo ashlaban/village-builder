@@ -26,6 +26,7 @@ const check = (ok, m) => {
 };
 const hourOf = (st) => st.t - Math.floor(st.t / DAY) * DAY;
 const to = (st, h) => Sim.advance(st, (((h - hourOf(st)) % DAY) + DAY) % DAY || DAY); // to the next h:00
+const MORNED = 5.9; // the morning's planning is done (sim/plandays MORNING): what it does not know is taken down no more
 const W = 60,
   KEY = 'fell:away';
 // A village of two farms; a site 24 tiles of meadow east of the first farm's house (3 hours), with a brook 3 tiles beyond it unless
@@ -78,7 +79,7 @@ const raise = (st, hh, site, maker) =>
     KINDS.boothwater && KINDS.boothwater.rhythm?.vital && VB['sim/doing'].carriesTo('boothwater') === 'booth',
     'the kind boothwater, lived by, carried to its site',
   );
-  to(st, 5);
+  to(st, MORNED);
   raise(st, hh, site, x);
   const b = st.booths[0];
   keep(st, hh, site);
@@ -124,7 +125,7 @@ const raise = (st, hh, site, maker) =>
   );
   check(st.pawns[other].drank === day * DAY + Thirst.THIRST.meal, "who did not draw drank at the day's meal");
   // the second day its water is fetched again
-  to(st, 5);
+  to(st, MORNED);
   keep(st, hh, site);
   to(st, 12);
   check(b.waterDay === day + 1, 'fetched again the next morning');
@@ -132,7 +133,7 @@ const raise = (st, hh, site, maker) =>
   to(st, 1);
   b.water = { tile: -1, cls: FRESH.NONE, walk: 0 };
   const due0 = (st.thirstDue || []).length;
-  to(st, 5);
+  to(st, MORNED);
   keep(st, hh, site);
   to(st, 23);
   check(b.waterDay === day + 1 && !st.jobs.has(`boothwater:o${b.id}`), 'no fetch is posted with no source in reach');
@@ -155,7 +156,7 @@ const raise = (st, hh, site, maker) =>
   const { st, hh, site, brook, grown } = scene();
   const x = grown[0],
     a = st.agents[x];
-  to(st, 5);
+  to(st, MORNED);
   raise(st, hh, site, x);
   const b = st.booths[0];
   to(st, 15);
@@ -190,7 +191,7 @@ const raise = (st, hh, site, maker) =>
   const x = grown[0],
     p = st.pawns[x],
     a = st.agents[x];
-  to(st, 5);
+  to(st, MORNED);
   keep(st, hh, site);
   to(st, 6);
   check(lodge(st, x, site, 2) === true && stayOf(st, x).roof === 'none', 'a stay of two days under the open sky');
@@ -208,7 +209,7 @@ const raise = (st, hh, site, maker) =>
     check(a.job && a.job.key === KEY, `day ${d + 1}: then at the task its stay names (${a.job && a.job.key})`);
     to(st, 1);
     if (Thirst.thirsty(st, p)) thirstyEnds++;
-    to(st, 5);
+    to(st, MORNED);
     keep(st, hh, site);
     to(st, 6);
   }
@@ -221,7 +222,7 @@ const raise = (st, hh, site, maker) =>
   const { st, hh, site, grown } = scene(true);
   const x = grown[0],
     a = st.agents[x];
-  to(st, 5);
+  to(st, MORNED);
   keep(st, hh, site);
   to(st, 6);
   check(lodge(st, x, site, 2) === true, 'a stay where no water is');
@@ -258,7 +259,7 @@ const raise = (st, hh, site, maker) =>
 {
   const { st, hh, site, grown } = scene(),
     [x, y] = grown;
-  to(st, 5);
+  to(st, MORNED);
   raise(st, hh, site, x);
   const b = st.booths[0];
   keep(st, hh, site);

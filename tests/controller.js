@@ -22,9 +22,9 @@ const hash = (st) => sha(canon(kept(st)));
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const own = (st, id, verb, args) => issue(st, { actor: id, verb, target: null, args, source: 'pawn' });
 const unctl = (st) => {
-  for (const p of st.pawns) delete p.control;
-  delete st.controlled;
-  delete st.queued;
+  for (const p of st.pawns) p.control = undefined;
+  st.controlled = undefined;
+  st.queued = undefined;
 };
 
 // 1. An empty controller on every living pawn changes nothing: ten days hash as the run with none, once the records are taken out.
@@ -255,18 +255,22 @@ const unctl = (st) => {
     Sim.advance(st, 0.1);
     const j = at(free);
     if (j && !ranked) {
-      // the free members' fits for the unnamed sowing as it is posted (no task in hand, and hours of their levy left: a levied member
+      // the free members' fits for the unnamed sowing as it is posted (no task in hand, or this one taken at once, and hours of their levy left: a levied member
       // past it is on its own hours, VB-1762), the allotment's score, best first
       const c = Sim.cal(st.t),
         L = VB['sim/levies'];
       const levyLeft = (p) => !L.levied(st, hh, p) || L.capacity(st, hh, p, c) > 1e-9;
       ranked = hh.members
-        .filter((id) => id !== head && st.agents[id] && !st.agents[id].job && levyLeft(st.pawns[id]))
+        .filter(
+          (id) =>
+            id !== head && st.agents[id] && [null, undefined, j].includes(st.agents[id].job) && levyLeft(st.pawns[id]),
+        )
         .map((id) => [VB['sim/fit'].score(st, st.pawns[id], j, c, new Map()) ?? -1, id])
         .sort((x, y) => y[0] - x[0] || x[1] - y[1]);
     }
     const day = st.plans.households.get(hh.id).day;
-    if (j && given === null) given = hh.members.find((id) => day.lists[id] && day.lists[id][0] === j.key) ?? null;
+    if (j && given === null)
+      given = hh.members.find((id) => day.lists[id] && day.lists[id][0] === j.key && day.hours[id][0] > 0) ?? null;
     for (const id of hh.members) {
       const a = st.agents[id];
       if (a && a.job && a.job.owner.type === 'household' && [mine, free, stub].includes(a.job.site)) {

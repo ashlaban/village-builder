@@ -384,7 +384,7 @@ VB.reviewStage({
     const f = st.farmsteads[hh.farmstead],
       why = smithyWantedNow(st, hh);
     if (why) hh.smithyWant = why;
-    else delete hh.smithyWant;
+    else hh.smithyWant = undefined;
     if (!why || freeIron(st, hh) < SMITHY.iron || !Projects.mayBegin(st, hh, 'smithy') || smithyWhy(st, hh, f)) return;
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'smithy' }, source: 'pawn' });
   },
@@ -694,13 +694,13 @@ function homePole(st: State, a: Agent) {
   const hid = st.pawns[a.id].household;
   const hh = hid === null ? null : st.households[hid];
   if (hh && !hh.dissolved) Stores.put(st, hh, 'poles', a.pole, 'mend');
-  delete a.pole;
+  a.pole = undefined;
 }
 // The condition a stretch at `cond` is mended to by pawn `a` (its owner writes it): whole with the pole it carried, used here, else
 // POLES.patch (or what it had).
 function mendTo(st: State, a: Agent, cond: number) {
   if (a && a.pole) {
-    delete a.pole;
+    a.pole = undefined;
     return 1;
   }
   return Math.max(cond, POLES.patch);

@@ -100,7 +100,7 @@ assert.ok(
 assert.deepStrictEqual(checkState(st), [], 'invariants at its bed');
 const meals0 = VB.count.awayMeals;
 for (let d = 1; d <= 2; d++) {
-  to(st, 5);
+  to(st, 5.9); // the morning's planning done
   keep(st, hh, site);
   p.drank = st.t; // a test's write: it has drunk (under the open sky it would go to drink at 36 hours: tests/thirst.js, VB-1585)
   assert.ok(
