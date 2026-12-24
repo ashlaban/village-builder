@@ -4,6 +4,7 @@ import { mulberry32, makeSimplex, fbm, smooth } from './noise.ts';
 import { DIR_EVEN, DIR_ODD, toAxial } from '../world/grid.ts';
 import { groupOf, middleOf, SEATS } from '../world/groups.ts';
 import { sharesOf } from './relief.ts';
+import { DOWNS } from './downs.ts';
 
 const SQ3 = Math.sqrt(3);
 // @tunable ISLES: the islands of such a map. `large`, `medium`, `small`: how many of each (Kim, 24 Dec 2026: 1, 2 and 6). `main`: the
@@ -13,8 +14,9 @@ const SQ3 = Math.sqrt(3);
 // another's. `spare`: tiles round its planned land that count as its land there, since erosion moves a coast a little. `margin`: tiles of sea
 // round its planned land in the window it is made in. `from`: the fewest tiles an island is planned with.
 // `islet`: a piece of land loose from its island is left as a skerry up to so many tiles; a larger one is sunk, so that the map has the
-// number of islands asked for. `rows`: the rows of the map
-// whose height the noise is scaled by, so an island's bays and hills have the size they have on a medium map whatever the window.
+// number of islands asked for; `neck`: how far, in the coast's noise, land must stand over the sea to hold two pieces together
+// (landAt). `rows`: the rows of the map whose height the noise is scaled by, so an island's bays and hills have the size they have on a
+// medium map whatever the window.
 const ISLES = {
   large: 1,
   medium: 2,
@@ -29,6 +31,7 @@ const ISLES = {
   margin: 12,
   from: 60,
   islet: 40,
+  neck: 0.03,
   rows: 200,
 };
 // @tunable COAST: an island's outline. The noise falls away from its middle, by `fall` from `core` to `rim` of its half width and half
@@ -68,6 +71,7 @@ type Isle = {
   size: 'large' | 'medium' | 'small';
   tiles: number; // the land asked for
   share: number[]; // of plains, uplands and mountains (gen/relief ReliefShape)
+  downs: boolean; // whether it has the map's white cliffs (gen/downs), one island at most
   cols: number; // the window's
   rows: number;
   window: IsleWindow;
@@ -159,34 +163,51 @@ type Hex = [number, number];
 const key = (q: number, r: number) => q * 65536 + r,
   tileOf = (q: number, r: number): [number, number] => [q + ((r - (r & 1)) >> 1), r];
 type Outline = { rx: number; ry: number; sea: number; land: Hex[]; sunk: Hex[]; groups: Hex[] };
-// The land of an island at a level of its coast: h the noise per tile of a box `wide` tiles across (its rows as the map's, the box's first
-// row an even one), `sea` the level. kept: the tiles of its largest piece and of its skerries (ISLES islet); sunk: those of the other
-// pieces, and the tiles beside them.
-function pieces(h: Float32Array, wide: number, sea: number) {
+// The pieces of land of a box `wide` tiles across (its rows as the map's, its first an even one): the tiles whose h stands above `level`,
+// joined through their neighbours, the largest piece first.
+function pieces(h: Float32Array, wide: number, level: number) {
   const seen = new Uint8Array(h.length),
-    all: number[][] = [],
-    beside = (i: number, visit: (j: number) => void) => {
-      const row = (i / wide) | 0,
-        col = i % wide;
-      for (const [dc, dr] of row & 1 ? DIR_ODD : DIR_EVEN)
-        if (col + dc >= 0 && col + dc < wide && row + dr >= 0 && (row + dr) * wide < h.length)
-          visit((row + dr) * wide + col + dc);
-    };
+    all: number[][] = [];
   for (let s = 0; s < h.length; s++) {
-    if (seen[s] || h[s] <= sea) continue;
+    if (seen[s] || h[s] <= level) continue;
     const piece = [s];
     seen[s] = 1;
     for (let k = 0; k < piece.length; k++)
-      beside(piece[k], (j) => {
-        if (!seen[j] && h[j] > sea) ((seen[j] = 1), piece.push(j));
+      beside(h.length, wide, piece[k], (j) => {
+        if (!seen[j] && h[j] > level) ((seen[j] = 1), piece.push(j));
       });
     all.push(piece);
   }
-  all.sort((a, b) => b.length - a.length || a[0] - b[0]);
-  const sunk = new Set<number>();
-  for (const piece of all.slice(1))
-    if (piece.length > ISLES.islet) for (const i of piece) (sunk.add(i), beside(i, (j) => sunk.add(j)));
-  return { kept: all.filter((p, k) => !k || p.length <= ISLES.islet).flat(), sunk: [...sunk] };
+  return all.sort((a, b) => b.length - a.length || a[0] - b[0]);
+}
+function beside(n: number, wide: number, i: number, visit: (j: number) => void) {
+  const row = (i / wide) | 0,
+    col = i % wide;
+  for (const [dc, dr] of row & 1 ? DIR_ODD : DIR_EVEN)
+    if (col + dc >= 0 && col + dc < wide && row + dr >= 0 && (row + dr) * wide < n) visit((row + dr) * wide + col + dc);
+}
+// The land of an island with its sea at a level of its coast h (as pieces). Land that hangs together only below `neck` over the sea would
+// come apart in the erosion, so the pieces are those that stand higher, each with the lower land nearest it. kept: the tiles of the
+// largest and of the skerries (ISLES islet); sunk: those of the others, and the tiles beside them.
+function landAt(h: Float32Array, wide: number, sea: number) {
+  const of = new Int32Array(h.length).fill(-1),
+    q: number[] = [];
+  pieces(h, wide, sea + ISLES.neck)
+    .filter((p, k) => !k || p.length > ISLES.islet)
+    .forEach((p, k) => {
+      for (const i of p) ((of[i] = k), q.push(i));
+    });
+  for (let k = 0; k < q.length; k++)
+    beside(h.length, wide, q[k], (j) => {
+      if (of[j] < 0 && h[j] > sea) ((of[j] = of[q[k]]), q.push(j));
+    });
+  for (const p of pieces(h, wide, sea)) if (of[p[0]] < 0) for (const i of p) of[i] = p.length > ISLES.islet ? 1 : 0;
+  const kept: number[] = [],
+    sunk = new Set<number>();
+  for (let i = 0; i < h.length; i++)
+    if (of[i] === 0) kept.push(i);
+    else if (of[i] > 0) (sunk.add(i), beside(h.length, wide, i, (j) => sunk.add(j)));
+  return { kept: kept.filter((i) => !sunk.has(i)), sunk: [...sunk] };
 }
 // An island's planned land about its middle tile (0, 0), in axial steps, and the large hexes that hold it: `tiles` tiles as near as the
 // level of the sea can be set to it. The outline is the same wherever the island is then placed.
@@ -220,11 +241,11 @@ function outlineOf(seed: number, tiles: number, R: number, rand: () => number): 
     high = h.length - tiles;
   while (high - low > 1) {
     const mid = (low + high) >> 1;
-    if (pieces(h, wide, sorted[mid]).kept.length >= tiles) low = mid;
+    if (landAt(h, wide, sorted[mid]).kept.length >= tiles) low = mid;
     else high = mid;
   }
   const sea = sorted[low],
-    { kept, sunk } = pieces(h, wide, sea),
+    { kept, sunk } = landAt(h, wide, sea),
     land = kept.map(axial),
     groups = new Map<number, Hex>();
   for (const [q, r] of land)
@@ -306,7 +327,7 @@ function ontoMap(boxes: { col: number; row: number }[]): Hex {
 // mountains; wind: the bearings the seed's wind may blow from (gen/climate CLIMATE.windFrom), or the one asked for.
 function plan(
   seed: number,
-  o: { land: number; R: number; share?: number[]; wind: number[]; isles?: IslesShape },
+  o: { land: number; R: number; share?: number[]; wind: number[]; isles?: IslesShape; downs?: boolean },
 ): IslesPlan {
   const rand = mulberry32(seed ^ 0x151e5),
     ask = o.isles || {},
@@ -317,6 +338,8 @@ function plan(
       sharesOf(o.share),
       rand,
     ),
+    own = rand() < DOWNS.often,
+    chalk = (o.downs ?? own) ? 0 : -1, // on the largest, whose coast is long enough
     seeds = sizes.map((s, id) => (Math.imul(seed, 7919) + (id + 1) * 104729) >>> 0),
     outlines = sizes.map((s, id) => outlineOf(seeds[id], s.tiles, o.R, rand)),
     at = places(outlines, Math.max(0, Math.round(ask.gap === undefined ? ISLES.gap : ask.gap)), rand),
@@ -337,6 +360,7 @@ function plan(
       size: sizes[id].size,
       tiles: sizes[id].tiles,
       share: shares[id],
+      downs: id === chalk,
       cols: b.col + b.cols - col,
       rows: b.row + b.rows - row,
       window: {
@@ -381,7 +405,7 @@ function isleOptions<O extends { relief?: object }>(p: IslesPlan, i: Isle, o: O)
     rows: i.rows,
     isle: i.window,
     windFrom: p.windFrom,
-    relief: { ...o.relief, share: i.share },
+    relief: { ...o.relief, share: i.share, downs: i.downs },
   };
 }
 

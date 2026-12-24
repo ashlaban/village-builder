@@ -11,6 +11,7 @@ import * as M_gen_cliffs from './gen/cliffs.ts';
 import * as M_gen_downs from './gen/downs.ts';
 import * as M_gen_relief from './gen/relief.ts';
 import * as M_gen_isles from './gen/isles.ts';
+import * as M_gen_join from './gen/join.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_landmarks from './gen/landmarks.ts';
 import { seaOf } from './gen/skerry.ts';
@@ -19,7 +20,7 @@ import * as M_gen_cover from './gen/cover.ts';
 import { layersOf, slopeOf, coastal, julyOf } from './world/terrain.ts';
 import * as WorldClimate from './world/climate.ts';
 
-const { DIR_EVEN, DIR_ODD, toAxial, hexDist } = Grid;
+const { toAxial, hexDist } = Grid;
 const SQ3 = Math.sqrt(3);
 
 const SYL_A = ['Ska', 'Ul', 'Ve', 'Ar', 'Tor', 'Mal', 'Sig', 'Bre', 'Hal', 'Ost', 'Fje', 'Lun', 'Rå', 'Gry', 'Ny'];
@@ -38,6 +39,7 @@ const mapName = (rand: () => number) =>
 // @notstock w.current: the generated world
 
 type CoverThresholds = typeof BASE_COVER;
+type Noise = ReturnType<typeof makeSimplex>;
 // the options generate takes, each optional (the page's loader and editor, the tools and the tests pass some of them)
 interface GenOptions {
   cover?: Partial<CoverThresholds>;
@@ -69,8 +71,11 @@ interface GenOptions {
   // false: no natural landmarks (gen/landmarks), nor the islet and the warm ground that come with them
   landmarks?: boolean;
   // one island of a planned archipelago alone (gen/isles): its window on that map, cols by rows of it; landFrac, border and shape are
-  // then the plan's, and the sea's currents are left still, for the whole map's
+  // then the plan's
   isle?: M_gen_isles.IsleWindow;
+  // the map's islands planned first and made one at a time (gen/isles; {} for its own numbers of them): cols by rows by landFrac is then
+  // the land asked for, and the map as large as the plan makes it
+  isles?: M_gen_isles.IslesShape;
 }
 // the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
 const HEIGHT_MODEL = 'provinces';
@@ -433,6 +438,42 @@ function regionCell(L: Lattice, aq: number, ar: number, fa: number, fb: number) 
   if (best === null) throw new Error(`no region of radius ${RR} covers tile (${aq}, ${ar})`);
   return best;
 }
+// The regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly.
+function layRegions(N: number, COLS: number, water: Uint8Array, RR: number) {
+  const v1q = RR + 1,
+    v1r = RR,
+    v2q = -RR,
+    v2r = 2 * RR + 1,
+    det = v1q * v2r - v2q * v1r;
+  const region = new Int32Array(N),
+    regKey = new Map<string, number>(),
+    regions: Region[] = [];
+  for (let i = 0; i < N; i++) {
+    const [aq, ar] = toAxial(i % COLS, (i / COLS) | 0);
+    const fa = (aq * v2r - ar * v2q) / det,
+      fb = (v1q * ar - v1r * aq) / det;
+    const best = regionCell({ v1q, v1r, v2q, v2r, RR }, aq, ar, fa, fb);
+    const key = best[0] + ',' + best[1];
+    let id = regKey.get(key);
+    if (id === undefined) {
+      id = regions.length;
+      regKey.set(key, id);
+      regions.push({ cq: best[2], cr: best[3], tiles: 0, land: 0 });
+    }
+    region[i] = id;
+    regions[id].tiles++;
+    if (!water[i]) regions[id].land++;
+  }
+  // number land regions in reading order of their centres, so labels are stable and meaningful
+  const order = regions
+    .map((r, id) => id)
+    .filter((id) => regions[id].land > 0)
+    .sort((a, b) => regions[a].cr - regions[b].cr || regions[a].cq - regions[b].cq);
+  order.forEach((id, k) => {
+    regions[id].label = k + 1;
+  });
+  return { region, regions };
+}
 // The steps from every tile to the nearest land (w.landDist): 0 on land, 999 where there is none.
 function landSteps(N: number, nb: Int32Array, water: Uint8Array) {
   const landDist = new Int16Array(N).fill(999),
@@ -546,57 +587,52 @@ function sinkPieces(
     if (i >= 0 && sunk[i]) h0[k] = Math.min(h0[k], isle.sea - 0.02);
   }
 }
-function* generate(seed: number, opt: GenOptions = {}) {
-  // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
-  const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
+// The size of a map's grids, or of a window's (opt.isle): its tiles, and the coarse grid's cells, STEP map units apart.
+function sizeOf(opt: GenOptions) {
   const R = opt.R || 28,
     { shape, COLS, ROWS, landShare } = outlineOf(opt, R),
-    RR = opt.regionRadius || 7;
-  const HW = SQ3 * R,
-    isle = opt.isle,
+    HW = SQ3 * R,
+    W = Math.ceil(HW * (COLS + 0.5)),
+    H = Math.ceil(1.5 * R * (ROWS - 1) + 2 * R),
+    STEP = 16,
     // an island's window starts between two columns of the map's coarse grid: its tiles are moved east by what is over, so its coarse
     // cells are the map's own
-    AP = (SQ3 / 2) * R + (isle ? (isle.col * HW) % 16 : 0);
-  const W = Math.ceil(HW * (COLS + 0.5)),
-    H = Math.ceil(1.5 * R * (ROWS - 1) + 2 * R);
-  const KS = W / 3264, // relative to the first prototype, for features tuned in map units
-    band = borderBand({ W, H, shape }, HW, opt);
-  const rand = mulberry32(seed);
-  const n1 = makeSimplex(rand),
-    n2 = makeSimplex(rand),
-    n3 = makeSimplex(rand),
-    n4 = makeSimplex(rand);
-  const STEP = 16,
-    CW = Math.ceil(W / STEP) + 2,
-    CH = Math.ceil(H / STEP) + 2,
-    CN = CW * CH;
-  const S = isle ? M_gen_isles.isleScale(R) : H, // the map height the noise is scaled by
-    tall = H / S;
-  const h0 = new Float32Array(CN),
-    wxa = new Float32Array(CN),
-    wya = new Float32Array(CN),
+    AP = (SQ3 / 2) * R + (opt.isle ? (opt.isle.col * HW) % STEP : 0),
+    S = opt.isle ? M_gen_isles.isleScale(R) : H, // the map height the noise is scaled by
+    size = { R, COLS, ROWS, W, H, HW, AP, N: COLS * ROWS, STEP, S, shape };
+  return { size: { ...size, CW: Math.ceil(W / STEP) + 2, CH: Math.ceil(H / STEP) + 2 }, landShare };
+}
+type Size = ReturnType<typeof sizeOf>['size'];
+// The noise of the land on the coarse grid, falling away toward the map's edge or from the island's middle (gen/isles), and the warp that
+// bent it at each cell.
+function rawLand(g: Size, n1: Noise, n2: Noise, band: Band, isle?: M_gen_isles.IsleWindow) {
+  const { CW, CH, STEP, S, HW, AP, R } = g,
+    h0 = new Float32Array(CW * CH),
+    wxa = new Float32Array(CW * CH),
+    wya = new Float32Array(CW * CH),
     coast = [0, 0, 0],
     [midX, midY] = isle
       ? [HW * (isle.midCol - isle.col + 0.5 * (isle.midRow & 1)) + AP, 1.5 * R * (isle.midRow - isle.row) + R]
       : [0, 0];
-  for (let cy = 0; cy < CH; cy++) {
-    for (let cx = 0; cx < CW; cx++) {
-      const x = cx * STEP,
-        y = cy * STEP,
-        k = cy * CW + cx;
-      if (isle) M_gen_isles.isleCoast(n1, n2, isle, S, x - midX, y - midY, coast);
-      else M_gen_isles.coastNoise(n1, n2, x / S, y / S, coast);
-      h0[k] = isle ? coast[0] : fallAway(coast[0], edgeShare({ W, H, shape }, x, y), shape) - bandLower(band, x, y);
-      wxa[k] = coast[1];
-      wya[k] = coast[2];
-    }
+  for (let k = 0; k < h0.length; k++) {
+    const x = (k % CW) * STEP,
+      y = ((k / CW) | 0) * STEP;
+    if (isle) M_gen_isles.isleCoast(n1, n2, isle, S, x - midX, y - midY, coast);
+    else M_gen_isles.coastNoise(n1, n2, x / S, y / S, coast);
+    h0[k] = isle ? coast[0] : fallAway(coast[0], edgeShare(g, x, y), g.shape) - bandLower(band, x, y);
+    wxa[k] = coast[1];
+    wya[k] = coast[2];
   }
-  if (isle) sinkPieces(h0, isle, { CW, STEP, COLS, ROWS, R, AP });
-  yield 0.3;
-  const sorted = Float32Array.from(h0).sort();
-  const landFrac = (opt.landFrac || 0.36) * landShare;
-  const sea = isle ? isle.sea : sorted[Math.floor((1 - landFrac) * CN)];
-  const hf = new Float32Array(CN);
+  if (isle) sinkPieces(h0, isle, g);
+  return { h0, wxa, wya };
+}
+// The coarse relief of the raw land with the sea at `sea`: ridges raised on the land where a slow noise asks for them, then the whole
+// put on the scale of w.elev, 0 at the sea.
+function relievo(g: Size, n3: Noise, raw: { h0: Float32Array; wxa: Float32Array; wya: Float32Array }, sea: number) {
+  const { CW, STEP, S } = g,
+    { h0, wxa, wya } = raw,
+    CN = h0.length,
+    hf = new Float32Array(CN);
   let mx = -Infinity,
     mn = Infinity;
   for (let k = 0; k < CN; k++) {
@@ -633,223 +669,220 @@ function* generate(seed: number, opt: GenOptions = {}) {
     if (v > mx) mx = v;
     if (v < mn) mn = v;
   }
-  yield 0.55;
   const elev = new Float32Array(CN);
   for (let k = 0; k < CN; k++) {
     const v = hf[k];
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
+  return elev;
+}
+// The tiles read off the coarse grid: each one's height (the mean of eight points in it, kept off the border band, and no lower than the
+// downs' lift), its moisture before the rain, whether it lies under the sea, and its own random number.
+function tileHeights(
+  g: Size & { hx: Float32Array; hy: Float32Array },
+  from: { ground0: Float32Array; moist: Float32Array; lift: Float32Array | null },
+  n4: Noise,
+  band: Band,
+  metres: number,
+  rand: () => number,
+) {
+  const { N, R, S, hx, hy } = g,
+    { ground0, moist, lift } = from,
+    csample = (arr: Float32Array, x: number, y: number) => Grid.csample(g, arr, x, y);
+  const he = new Float32Array(N),
+    hm = new Float32Array(N);
+  const water = new Uint8Array(N),
+    hrnd = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    let s = 2 * csample(ground0, hx[i], hy[i]);
+    for (let d = 0, a = Math.PI / 6; d < 6; d++, a += Math.PI / 3)
+      s += csample(ground0, hx[i] + Math.cos(a) * R * 0.6, hy[i] + Math.sin(a) * R * 0.6);
+    he[i] = Math.min(s / 8, borderCap(band, hx[i], hy[i], metres)); // no land tile in the border band (BORDER)
+    if (lift && he[i] > 0) he[i] = Math.max(he[i], csample(lift, hx[i], hy[i]));
+    const u = hx[i] / S,
+      v = hy[i] / S;
+    hm[i] = csample(moist, hx[i], hy[i]) + 0.14 * fbm(n4, u * 30 + 5, v * 30 - 9, 2);
+    water[i] = he[i] <= 0 ? 1 : 0;
+    hrnd[i] = rand();
+  }
+  return { he, hm, water, hrnd };
+}
+// The land and water of a map, or of one island's window on it (opt.isle), as the relief, the pools and the wind make them: all that has to
+// be made an island at a time. settle makes a world of it. A generator: it yields the share of the work done.
+function* ground(seed: number, opt: GenOptions = {}) {
+  const { size, landShare } = sizeOf(opt),
+    { R, HW, STEP, S, CW, CH, N } = size,
+    band = borderBand(size, HW, opt),
+    isle = opt.isle,
+    rand = mulberry32(seed),
+    n1 = makeSimplex(rand),
+    n2 = makeSimplex(rand),
+    n3 = makeSimplex(rand),
+    n4 = makeSimplex(rand),
+    raw = rawLand(size, n1, n2, band, isle);
+  yield 0.3;
+  const landFrac = (opt.landFrac || 0.36) * landShare,
+    sea = isle ? isle.sea : Float32Array.from(raw.h0).sort()[Math.floor((1 - landFrac) * CW * CH)],
+    elev = relievo(size, n3, raw, sea);
+  yield 0.55;
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
-    metres = shapeRelief(elev, { CW, CH, STEP, S, HW, tall }, seed, opt, band),
-    downs = provinces ? M_gen_downs.raise(elev, { CW, CH, STEP, S, HW }, seed, metres, opt.relief?.downs) : null,
+    metres = shapeRelief(elev, { ...size, tall: size.H / S }, seed, opt, band),
+    downs = provinces ? M_gen_downs.raise(elev, size, seed, metres, opt.relief?.downs) : null,
     ground0 = downs ? downs.was : elev;
   const pool = M_gen_climate.pools(elev, CW, CH, metres); // where the water pools, at its own level (Kim, 20 Dec 2026)
   const { moist, macro } = groundNoise(n4, CW, CH, STEP / S);
   const csample = (arr: Float32Array, x: number, y: number) => Grid.csample({ STEP, CW, CH }, arr, x, y);
   yield 0.75;
 
-  // ---- tiles ----
-  const N = COLS * ROWS;
-  const hx = new Float32Array(N),
-    hy = new Float32Array(N),
-    he = new Float32Array(N),
-    hm = new Float32Array(N);
-  const water = new Uint8Array(N),
-    hrnd = new Float32Array(N),
-    nb = new Int32Array(N * 6);
-  for (let row = 0; row < ROWS; row++) {
-    for (let col = 0; col < COLS; col++) {
-      const i = row * COLS + col;
-      hx[i] = HW * (col + 0.5 * (row & 1)) + AP;
-      hy[i] = 1.5 * R * row + R;
-      let s = 2 * csample(ground0, hx[i], hy[i]);
-      for (let d = 0, a = Math.PI / 6; d < 6; d++, a += Math.PI / 3)
-        s += csample(ground0, hx[i] + Math.cos(a) * R * 0.6, hy[i] + Math.sin(a) * R * 0.6);
-      he[i] = Math.min(s / 8, borderCap(band, hx[i], hy[i], metres)); // no land tile in the border band (BORDER)
-      if (downs && he[i] > 0) he[i] = Math.max(he[i], csample(downs.lift, hx[i], hy[i]));
-      const u = hx[i] / S,
-        v = hy[i] / S;
-      hm[i] = csample(moist, hx[i], hy[i]) + 0.14 * fbm(n4, u * 30 + 5, v * 30 - 9, 2);
-      water[i] = he[i] <= 0 ? 1 : 0;
-      hrnd[i] = rand();
-      const dirs = row & 1 ? DIR_ODD : DIR_EVEN;
-      for (let d = 0; d < 6; d++) {
-        const c2 = col + dirs[d][0],
-          r2 = row + dirs[d][1];
-        nb[i * 6 + d] = c2 >= 0 && c2 < COLS && r2 >= 0 && r2 < ROWS ? r2 * COLS + c2 : -1;
-      }
-    }
-  }
+  const { hx, hy, nb } = Grid.tileGrid(size),
+    tile = tileHeights({ ...size, hx, hy }, { ground0, moist, lift: downs && downs.lift }, n4, band, metres, rand),
+    { he, hm, water, hrnd } = tile;
   const offLimits = (i: number) => band.dist(hx[i], hy[i]) < band.m; // the sea along the border
   // The lakes, the sea and the water's level on the tiles (layWater).
-  const { ocean, level } = layWater(
-    { N, nb, COLS, ROWS, R, AP, hx, hy, he, water },
-    { ...pool, STEP, CW, CH },
-    offLimits,
-  );
-  const landDist = landSteps(N, nb, water);
+  const { ocean, level } = layWater({ ...size, nb, hx, hy, he, water }, { ...pool, STEP, CW, CH }, offLimits);
   const landIdx: number[] = [],
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
-  const air = { layer: opt.airLayer, metres, windFrom: opt.windFrom, stability: opt.stability }; // the wind's options (gen/climate tiles)
+  const wind = { layer: opt.airLayer, metres, windFrom: opt.windFrom, stability: opt.stability }; // the wind's options (gen/climate tiles)
   const { drain, ...climate } = M_gen_climate.tiles(
-    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, pool, ...air },
+    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, pool, ...wind },
     mulberry32(seed ^ 0xc11a7e),
   );
   heightRanks(he, landIdx, hp, provinces);
   const at = downs && ((i: number) => csample(downs.lift, hx[i], hy[i])),
     chalk = M_gen_downs.chalk(N, water, hm, metres, at),
-    lat = typeof opt.lat === 'number' ? opt.lat : 59,
+    name = mapName(rand);
+  // edge: the width of the sea along the border
+  const tiles = { hx, hy, nb, he, hm, hp, hrnd, water, ocean, level, chalk };
+  return { ...size, name, metres, provinces, ...tiles, elev, macro, air: climate, drain, offLimits, edge: band.m };
+}
+type Ground = ReturnType<typeof ground> extends Generator<number, infer G> ? G : never;
+
+// The world of a ground (see ground): its climate's normal, cover, rivers, landmarks, regions, what lies in the ground and the currents,
+// each laid over the whole map at once.
+// @state w.seed,name: number, string; the generator seed and the map's name
+// @notstock w.seed, w.name: the generated world
+// @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
+// @notstock w.shape: the generated world
+// @state w.R,COLS,ROWS,RR: numbers; hex circumradius (map units), grid columns, grid rows, region radius (tiles)
+// @notstock w.R, w.COLS, w.ROWS, w.RR: the generated world
+// @state w.W,H,HW,AP: numbers; map width and height, hex width and hex apothem (map units)
+// @notstock w.W, w.H, w.HW, w.AP: the generated world
+// @state w.N,STEP,CW,CH,KS: numbers; tile count COLS*ROWS, coarse-grid step (map units), coarse grid size, scale vs the first prototype
+// @notstock w.N, w.STEP, w.CW, w.CH, w.KS: the generated world
+// @state w.elev,macro: Float32Array per coarse cell (CW*CH); elevation, 0..1 land and -1..0 sea floor on one scale (w.metres a unit,
+//   up or down), tint (the map's colours, the light of the relief and the distance to the land are the page's paint, draw/paint, VB-1504)
+// @notstock w.elev, w.macro: the generated world
+// @state w.hx,hy: Float32Array per tile; tile centre in map units
+// @notstock w.hx, w.hy: the generated world
+// @state w.he,hp,hm: Float32Array per tile; elevation (land above 0; the sea's floor below 0, a lake's bed), land elevation rank 0..1,
+//   moisture 0..1
+// @notstock w.he, w.hp, w.hm: the generated world
+// @state w.wind,rain,shelter,airLayer,airStability,flow,pressure: the seed's wind, a unit [x, y]; per tile rain, shelter 0..1 (0 on
+//   water); the air layer's depth (m) and stability (options); per tile wind x, y in open winds, pressure hPa (gen/climate tiles)
+// @notstock w.wind, w.rain, w.shelter, w.airLayer, w.airStability, w.flow, w.pressure: the generated world
+// @state w.biome: Uint8Array per tile; B.* code, worked out from the layers below (world/terrain biomeOf)
+// @notstock w.biome: the generated world
+// @state w.water,ocean: Uint8Array per tile; 1 = water, 1 = open sea (0 for lakes)
+// @notstock w.water, w.ocean: the generated world
+// @state w.level: Float32Array per tile; the water's surface in w.he units: 0 on the sea, a lake's spill level on a lake (its bed is
+//   w.he, so its depth is w.level - w.he), 0 on land (layWater)
+// @notstock w.level: the generated world
+// @state w.hrnd: Float32Array per tile; fixed random number 0..1
+// @notstock w.hrnd: the generated world
+// @state w.landDist: Int16Array per tile; steps to the nearest land tile (0 on land, 999 if none)
+// @notstock w.landDist: the generated world
+// @state w.nb: Int32Array, 6 per tile; neighbour tile indexes in direction order, -1 off the map
+// @notstock w.nb: the generated world
+// @state w.region: Int32Array per tile; index into w.regions
+// @notstock w.region: the generated world
+// @state w.regions[]: {cq, cr, tiles, land, label}; hex patch centre, tile count, land tile count, 1.. label for land regions
+// @notstock w.regions: the generated world
+// @state w.trees,treesMax: Float32Array, Uint8Array per tile; trees standing and at full cover (forest tiles only, 0 elsewhere)
+// @state w.stones: Uint8Array per tile; stones on meadow tiles, 30..255 (few < 85, some < 170, many above); 0 elsewhere and on fields
+function settle(g: Ground, seed: number, opt: GenOptions) {
+  const { S, provinces, chalk, air, drain, offLimits, edge, ...kept } = g, // kept: what the world keeps as it is
+    { N, COLS, R, HW, nb, he, hm, hp, water, ocean, level, metres, macro, hx, hy } = g,
+    // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
+    COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER,
+    RR = opt.regionRadius || 7,
+    csample = (arr: Float32Array, x: number, y: number) => Grid.csample(g, arr, x, y),
+    landDist = landSteps(N, nb, water),
+    landIdx: number[] = [];
+  for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
+  const lat = typeof opt.lat === 'number' ? opt.lat : 59,
+    { level: _, ...land } = kept, // the normal is made before the lakes' own level is told it
     { biome, soil, veg, ...normal } = layCover(
-      { N, nb, he, hp, hm, water, ocean, landDist, hx, hy, S, metres, lat, ROWS, COLS, heightModel: provinces, chalk },
+      { ...land, S, chalk, landDist, lat, heightModel: provinces },
       COVER,
       seed,
-      { ...climate, HW, land: landIdx },
-    );
-
-  const { trees, treesMax } = layTrees(N, biome, seed);
-
-  const stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
-  const rivers = M_gen_rivers.lay({ N, nb, he, water, ocean, soil, R, COLS, ROWS, AP, CW, STEP, drain }, seed);
-  const grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax, landDist, rain: climate.rain, offLimits },
-    grid = { elev, STEP, CW, CH, hx, hy, R, level, he, hm, hp, metres, N, COLS, nb, water, ocean, seed },
-    landmark = M_gen_landmarks.lay({ ...grown, ...grid }, opt.landmarks);
-
-  // ---- regions: hexagonal patches of radius RR (3RR(RR+1)+1 tiles) that tile the plane exactly ----
-  const v1q = RR + 1,
-    v1r = RR,
-    v2q = -RR,
-    v2r = 2 * RR + 1,
-    det = v1q * v2r - v2q * v1r;
-  const region = new Int32Array(N),
-    regKey = new Map<string, number>(),
-    regions: Region[] = [];
-  for (let i = 0; i < N; i++) {
-    const [aq, ar] = toAxial(i % COLS, (i / COLS) | 0);
-    const fa = (aq * v2r - ar * v2q) / det,
-      fb = (v1q * ar - v1r * aq) / det;
-    const best = regionCell({ v1q, v1r, v2q, v2r, RR }, aq, ar, fa, fb);
-    const key = best[0] + ',' + best[1];
-    let id = regKey.get(key);
-    if (id === undefined) {
-      id = regions.length;
-      regKey.set(key, id);
-      regions.push({ cq: best[2], cr: best[3], tiles: 0, land: 0 });
-    }
-    region[i] = id;
-    regions[id].tiles++;
-    if (!water[i]) regions[id].land++;
-  }
-  // number land regions in reading order of their centres, so labels are stable and meaningful
-  const order = regions
-    .map((r, id) => id)
-    .filter((id) => regions[id].land > 0)
-    .sort((a, b) => regions[a].cr - regions[b].cr || regions[a].cq - regions[b].cq);
-  order.forEach((id, k) => {
-    regions[id].label = k + 1;
-  });
-
-  const name = mapName(rand);
-  const ground = M_gen_geology.lay({ N, nb, hx, hy, hp, hm, water, biome, river: rivers.river, W, H, R, seed, chalk });
-  // @state w.seed,name: number, string; the generator seed and the map's name
-  // @notstock w.seed, w.name: the generated world
-  // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
-  // @notstock w.shape: the generated world
-  // @state w.R,COLS,ROWS,RR: numbers; hex circumradius (map units), grid columns, grid rows, region radius (tiles)
-  // @notstock w.R, w.COLS, w.ROWS, w.RR: the generated world
-  // @state w.W,H,HW,AP: numbers; map width and height, hex width and hex apothem (map units)
-  // @notstock w.W, w.H, w.HW, w.AP: the generated world
-  // @state w.N,STEP,CW,CH,KS: numbers; tile count COLS*ROWS, coarse-grid step (map units), coarse grid size, scale vs the first prototype
-  // @notstock w.N, w.STEP, w.CW, w.CH, w.KS: the generated world
-  // @state w.elev,macro: Float32Array per coarse cell (CW*CH); elevation, 0..1 land and -1..0 sea floor on one scale (w.metres a unit,
-  //   up or down), tint (the map's colours, the light of the relief and the distance to the land are the page's paint, draw/paint, VB-1504)
-  // @notstock w.elev, w.macro: the generated world
-  // @state w.hx,hy: Float32Array per tile; tile centre in map units
-  // @notstock w.hx, w.hy: the generated world
-  // @state w.he,hp,hm: Float32Array per tile; elevation (land above 0; the sea's floor below 0, a lake's bed), land elevation rank 0..1,
-  //   moisture 0..1
-  // @notstock w.he, w.hp, w.hm: the generated world
-  // @state w.wind,rain,shelter,airLayer,airStability,flow,pressure: the seed's wind, a unit [x, y]; per tile rain, shelter 0..1 (0 on
-  //   water); the air layer's depth (m) and stability (options); per tile wind x, y in open winds, pressure hPa (gen/climate tiles)
-  // @notstock w.wind, w.rain, w.shelter, w.airLayer, w.airStability, w.flow, w.pressure: the generated world
-  // @state w.biome: Uint8Array per tile; B.* code, worked out from the layers below (world/terrain biomeOf)
-  // @notstock w.biome: the generated world
-  // @state w.water,ocean: Uint8Array per tile; 1 = water, 1 = open sea (0 for lakes)
-  // @notstock w.water, w.ocean: the generated world
-  // @state w.level: Float32Array per tile; the water's surface in w.he units: 0 on the sea, a lake's spill level on a lake (its bed is
-  //   w.he, so its depth is w.level - w.he), 0 on land (layWater)
-  // @notstock w.level: the generated world
-  // @state w.hrnd: Float32Array per tile; fixed random number 0..1
-  // @notstock w.hrnd: the generated world
-  // @state w.landDist: Int16Array per tile; steps to the nearest land tile (0 on land, 999 if none)
-  // @notstock w.landDist: the generated world
-  // @state w.nb: Int32Array, 6 per tile; neighbour tile indexes in direction order, -1 off the map
-  // @notstock w.nb: the generated world
-  // @state w.region: Int32Array per tile; index into w.regions
-  // @notstock w.region: the generated world
-  // @state w.regions[]: {cq, cr, tiles, land, label}; hex patch centre, tile count, land tile count, 1.. label for land regions
-  // @notstock w.regions: the generated world
-  // @state w.trees,treesMax: Float32Array, Uint8Array per tile; trees standing and at full cover (forest tiles only, 0 elsewhere)
-  // @state w.stones: Uint8Array per tile; stones on meadow tiles, 30..255 (few < 85, some < 170, many above); 0 elsewhere and on fields
+      { ...air, HW, land: landIdx },
+    ), // normal: w.tJan, w.tJul, w.gdd
+    { trees, treesMax } = layTrees(N, biome, seed),
+    stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed),
+    rivers = M_gen_rivers.lay({ ...kept, soil, drain }, seed),
+    { river } = rivers,
+    grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax, landDist, rain: air.rain, offLimits },
+    grid = { ...kept, seed },
+    landmark = M_gen_landmarks.lay({ ...grown, ...grid }, opt.landmarks),
+    { region, regions } = layRegions(N, COLS, water, RR),
+    under = M_gen_geology.lay({ ...grid, biome, river, chalk });
   return {
+    ...kept,
     seed,
     lat,
-    ...normal, // w.tJan, w.tJul, w.gdd: the climate's normal per tile
-    heightModel: provinces ? 'provinces' : 'noise',
-    metres,
-    name,
-    shape,
-    R,
-    COLS,
-    ROWS,
+    heightModel: provinces ? ('provinces' as const) : ('noise' as const),
     RR,
-    W,
-    H,
-    HW,
-    AP,
-    N,
-    STEP,
-    CW,
-    CH,
-    KS,
-    elev,
-    macro,
-    hx,
-    hy,
-    he,
-    hp,
-    hm,
-    ...climate,
-    current: isle
-      ? new Float32Array(2 * N)
-      : M_gen_currents.currents({ N, COLS, ROWS, nb, he, water, metres, lat }, climate.flow, rivers).current,
-    biome,
-    soil,
-    veg,
-    water,
-    ocean,
-    level,
-    hrnd,
-    nb,
-    landDist,
-    region,
-    regions,
-    trees,
-    treesMax,
-    stones,
-    landmark: M_gen_landmarks.layMeadow({ ...grown, ...grid, ...ground }, landmark, opt.landmarks),
+    KS: g.W / 3264, // relative to the first prototype, for features tuned in map units
+    ...normal,
+    ...air,
+    current: M_gen_currents.currents({ ...kept, lat }, air.flow, rivers).current,
+    ...{ biome, soil, veg, landDist, region, regions, trees, treesMax, stones },
+    landmark: M_gen_landmarks.layMeadow({ ...grown, ...grid, ...under }, landmark, opt.landmarks),
     ...rivers,
-    ...M_gen_cliffs.lay({ N, nb, he, water, level, hx, hy, R, river: rivers.river }, metres, opt.cliffs),
-    ...ground,
-    ...M_gen_water.lay(
-      { N, nb, he, hm, water, ocean, level, biome, soil, river: rivers.river, rock: ground.rock },
-      metres,
-    ),
+    ...M_gen_cliffs.lay({ N, nb, he, water, level, hx, hy, R, river }, metres, opt.cliffs),
+    ...under,
+    ...M_gen_water.lay({ N, nb, he, hm, water, ocean, level, biome, soil, river, rock: under.rock }, metres),
   };
 }
 
-export { generate, BIOMES, BASE_COVER as COVER };
+// What `it` returns, its shares of work yielded as `of` of the whole's, from `from` on.
+function* scaled<T>(it: Generator<number, T>, from: number, of: number): Generator<number, T> {
+  for (;;) {
+    const step = it.next();
+    if (step.done === true) return step.value;
+    yield from + step.value * of;
+  }
+}
+// The world of a seed (see GenOptions). With opt.isles, its islands are planned first and made one at a time (gen/isles, gen/join).
+// A generator: it yields the share of the work done, and returns the world.
+function* generate(seed: number, opt: GenOptions = {}) {
+  if (!opt.isles) return settle(yield* ground(seed, opt), seed, opt);
+  const { landFrac, cols, rows, R = 28 } = opt,
+    p = M_gen_isles.plan(seed, {
+      land: (landFrac || 0.36) * (cols || 280) * (rows || 200),
+      R,
+      share: opt.relief?.share,
+      wind: typeof opt.windFrom === 'number' ? [opt.windFrom] : M_gen_climate.CLIMATE.windFrom,
+      isles: opt.isles,
+      downs: opt.relief?.downs,
+    }),
+    all = p.isles.reduce((a, i) => a + i.cols * i.rows, 0),
+    made: Ground[] = [];
+  let done = 0;
+  for (const i of p.isles) {
+    const it = ground(i.seed, M_gen_isles.isleOptions(p, i, opt)),
+      part = i.cols * i.rows;
+    made.push(yield* scaled(it, (0.9 * done) / all, (0.9 * part) / all));
+    done += part;
+  }
+  const rand = mulberry32(seed);
+  return settle({ ...M_gen_join.join(p, made, R, rand), name: mapName(rand) }, seed, opt);
+}
+
+export type { Ground };
+export { generate, ground, BIOMES, BASE_COVER as COVER };
 const ArchGen = { generate, BIOMES, COVER: BASE_COVER };
 type ArchGenAPI = typeof ArchGen;
 declare global {
