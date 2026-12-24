@@ -333,6 +333,14 @@ function faceStories(id) {
 const DEBT_WORDS = { loan: 'Loan', rent: 'Rent', days: 'Days of work', keep: 'Keep', share: 'Share', wage: 'Wage' },
   DEBT_TONE = { open: 'v0', part: 'v0', overdue: 'v1', defaulted: 'v2' },
   DEBT_STATE = { open: 'Due', part: 'Part paid', overdue: 'Overdue', defaulted: 'Unpaid after two harvests' };
+const debtName = (x) => (x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind);
+// The played pawn's panel opened at its Obligations tab (from an alert, page/ui2conds, or a life event's card, page/ui2life)
+function openDebts() {
+  ui.face = null;
+  u2Fold('face');
+  ui.ftab = 'debts';
+  redraw('facep');
+}
 function faceDebts(id, p, me) {
   const hid = p.household,
     hh = hid === null ? null : st.households[hid];
@@ -344,7 +352,7 @@ function faceDebts(id, p, me) {
         unit = x.unit === 'rations' ? goodIcon('grain') : goods ? goodIcon(x.unit) : actIcon('day'),
         step = goods ? 1 : Sim.LOAN.sack,
         n = Math.ceil(x.left - 1e-9),
-        what = x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind,
+        what = debtName(x),
         rec = [
           ['', owe ? `Owed to ${esc(x.with)}` : `${esc(x.with)} owes it`, ''],
           ['', DEBT_STATE[x.status] || x.status, x.due === null ? '' : whenWords(x.due)],

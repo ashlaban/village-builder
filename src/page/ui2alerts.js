@@ -274,6 +274,19 @@ const ALERT_GO = [
       ui.tapAt = performance.now();
     },
   },
+  // what the household owes: the portrait's Obligations tab (page/ui2pawn openDebts): go {debts}
+  {
+    hud: 'openDebts',
+    is: (g) => !!g.debts,
+    data: () => ({}),
+    icon: () => actIcon('scales'),
+    label: () => 'Open',
+    say: () => 'Open the obligations',
+    tap: () => {
+      ui.yinfo = null;
+      openDebts();
+    },
+  },
   // the cull (page/ui2cull): the map centred on the house, its card open as the cull's: go {tile, cull}
   {
     hud: 'openCull',
