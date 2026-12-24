@@ -29,6 +29,7 @@ const rows = Array.from({ length: ROWS }, (_, r) =>
     r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 ? '~' : c >= 22 && c <= 31 ? 'F' : '.',
   ).join(''),
 );
+VB['sim/foodbuy'].FOODBUY.least = Infinity; // a still world: nobody buys grain of a neighbour here (tests/foodbuy.js)
 const make = () => {
   const st = tinyState(tinyWorld(rows), [{ at: [10, 7], farms: 2, sizes: [5, 4] }], { seed: 3 });
   st.naturalDeaths = false;

@@ -14,7 +14,8 @@ const { setClock } = require('./lib/clock.js'),
 const setPractice = (st, v, c) => {
   for (const [k, o] of Object.entries(c)) st.cenv.settlements[v].practice[Customs.IDX[k]] = Customs.optIndex(k, o);
 };
-const { borrow, lack, spareOf, LOAN, harvestAfter, payDefaulted } = VB['sim/loans'],
+const { borrow, lack, spareOf, LOAN, harvestAfter } = VB['sim/loans'],
+  { payDefaulted } = VB['sim/paying'],
   { seasonOf } = VB['sim/help'];
 const { seedReserve, floorOf } = VB['sim/hunger'],
   Obligations = VB['sim/obligations'],

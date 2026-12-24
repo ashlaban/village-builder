@@ -173,80 +173,6 @@ function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   movedIn(st, plot, holder, f, v, hh, members.length, burnt);
   if (plot.siteNo !== undefined) emit(st, 'siteSettled', { site: plot.siteNo }); // its site ends (sim/sites)
 }
-// At the moving round: shares still owed are paid from the debtor farm's grain above its reserve (the seed and the winter's food).
-// The payment goes to the pawn's household, or to its stake while it has none. A walk over the open shares (sim/obligations), by the
-// sibling's id, then each farm's shares by the share's id: each farm pays its own (VB-1155). What a dead sibling was owed lapses. A
-// debtor household dissolved: its farm pays (design.md, Shares still owed), so the shares pass to the household that took the farm, and
-// lapse when the farm was abandoned.
-function payOwed(st: State, carry: (from: Household, to: Household, n: number) => true | string) {
-  const why = (id: number) => ({ kind: 'share', pawn: id });
-  for (const [id, shares] of Obligations.openShares(st)) {
-    const p = st.pawns[id];
-    if (!p.alive) {
-      for (const o of shares) Obligations.lapse(st, o.id, 'the one owed has died');
-      continue;
-    }
-    const byFarm = new Map();
-    for (const o of [...shares].sort((a, b) => a.id - b.id)) {
-      if (!byFarm.has(o.debtor.id)) byFarm.set(o.debtor.id, []);
-      byFarm.get(o.debtor.id).push(o);
-    }
-    for (const [debtor, list] of byFarm) payShares(st, p, st.households[debtor], list, why(id), carry);
-  }
-}
-function payShares(
-  st: State,
-  p: Pawn,
-  hh: Household,
-  list: Obligation[],
-  why: Parameters<typeof Obligations.fulfil>[3],
-  carry: (from: Household, to: Household, n: number) => true | string,
-) {
-  if (!hh) return;
-  if (hh.dissolved) {
-    const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-      heir = f && f.household !== null && f.household !== hh.id ? st.households[f.household] : null;
-    if (heir && !heir.dissolved)
-      for (const o of list) Obligations.transfer(st, o.id, { debtor: { type: 'household', id: heir.id } });
-    else if (!f || f.state === 'derelict')
-      for (const o of list) Obligations.lapse(st, o.id, 'the farm that owed it was abandoned');
-    return; // paid by the farm's new household from the next round
-  }
-  const ids = list.map((o: Obligation) => o.id),
-    owed = list.reduce((s: number, o: Obligation) => s + Obligations.left(o), 0);
-  const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember;
-  const pay = Math.min(owed, Math.max(0, Math.floor(Stores.grainOf(hh) - reserve)));
-  const own = p.household !== null && p.household !== hh.id ? st.households[p.household] : null;
-  // grain first; what grain cannot cover is paid in animals to the pawn's household, when it has another (VB-140)
-  const animals = own && !own.dissolved && owed - pay > 0 ? payInAnimals(st, hh, own, owed - pay) : 0;
-  if (pay <= 0 && animals <= 0) return;
-  const rest = owed - pay - animals;
-  if (animals > 0) {
-    Obligations.fulfil(st, ids, animals, why); // led by sim/herds: booked only
-    personEvent(
-      st,
-      p.id,
-      'share',
-      `Was paid animals worth ${animals} rations of the share owed${rest ? `, ${rest} still owed` : ''}`,
-      { n: animals, ...atHousehold(st, hh) },
-    );
-  }
-  if (pay <= 0) return;
-  // to its own household: set aside in the debtor's barn as that household's and fetched home (VB-1175, from VB-672: nothing
-  // teleports); to its stake, while it has no household of its own, where it lies
-  if (own && !own.dissolved && carry(hh, own, pay) !== true) return;
-  Obligations.fulfil(
-    st,
-    list.filter((o: Obligation) => Obligations.isLive(o)).map((o: Obligation) => o.id),
-    pay,
-    why,
-    own && !own.dissolved ? null : { from: hh, to: p, good: 'grain' },
-  );
-  personEvent(st, p.id, 'share', `Was paid ${pay} rations of the share owed${rest ? `, ${rest} still owed` : ''}`, {
-    n: pay,
-    ...atHousehold(st, hh),
-  });
-}
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
@@ -268,4 +194,4 @@ register('finishCottage', {
       { grain: c.args.grain, piles: c.args.piles, members: c.args.members, followers: c.args.followers },
     ),
 });
-export { farmName, finishCottage, payOwed };
+export { farmName, finishCottage };

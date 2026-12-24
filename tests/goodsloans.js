@@ -10,7 +10,8 @@ const VB = require('./lib/load.js').loadModules({ patchable: true }),
   { island } = require('./lib/probe.js'),
   { checkState } = require('./lib/invariants.js');
 const { setClock } = require('./lib/clock.js');
-const { LOAN, LEND, spareIn, canPay, canPayGrain } = VB['sim/loans'],
+const { LOAN, LEND, spareIn } = VB['sim/loans'],
+  { canPay, canPayGrain } = VB['sim/paying'],
   { seedReserve, floorOf } = VB['sim/hunger'],
   Obligations = VB['sim/obligations'],
   Stores = VB['sim/stores'],
@@ -118,7 +119,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the repayment');
   a2.grain = { barley: floorOf(st2, a2) + 100 };
   setClock(st2, VB['sim/loans'].harvestAfter(st2.t) + 1);
   const g2 = Stores.grainOf(a2);
-  assert.strictEqual(VB['sim/loans'].payDefaulted(st2, a2), true, 'it pays down the debt of tar');
+  assert.strictEqual(VB['sim/paying'].payDefaulted(st2, a2), true, 'it pays down the debt of tar');
   assert(Obligations.left(o2) < 1e-9, `met: ${Obligations.left(o2)} left`);
   assert.strictEqual(
     g2 - Stores.grainOf(a2),

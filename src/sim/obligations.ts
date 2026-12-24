@@ -124,7 +124,7 @@ export type ObligationKind = {
   lapsed?(st: State, o: Obligation): void;
 };
 const KINDS: Record<string, ObligationKind> = {
-  // a sibling's share still owed is paid at each moving round (sim/cottage payOwed): its term ends with the round's first day
+  // a sibling's share still owed is paid at each year's reckoning (sim/paying payDues): its term ends with the round's first day
   share: {
     every: YEAR,
     term: (t) => {
@@ -178,6 +178,11 @@ function kind(name: string, row?: ObligationKind) {
   if (row === undefined) return KINDS[name] || null;
   if (KINDS[name]) throw new Error(`obligation kind ${name} is declared twice`);
   KINDS[name] = row;
+}
+// The live obligation `id`, or null: closed, or never made.
+function liveOf(st: State, id: number): Obligation | null {
+  const o = st.obligations && st.obligations[id];
+  return o && isLive(o) ? o : null;
 }
 const LIVE = ['open', 'part', 'overdue', 'defaulted'];
 const isLive = (o: Obligation) => LIVE.includes(o.status);
@@ -698,6 +703,7 @@ export {
   kind,
   create,
   isLive,
+  liveOf,
   setLevy,
   setKeep,
   keepOf,

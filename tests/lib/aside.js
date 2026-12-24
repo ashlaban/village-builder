@@ -1,7 +1,5 @@
 // Grain set aside for a household and not yet fetched home (sim/gifts setAside; VB-1960, VB-1175): the stops of its members' fetches
-// booked as `as` (a rent, a share), and the grain left lying for it when none could go. And the carry the moving round passes to
-// sim/heirland payRent and sim/cottage payOwed, for tests that call those directly.
-const VB = require('../../src/load.js');
+// booked as `as` (a rent, a share), and the grain left lying for it when none could go.
 function aside(st, hh, as) {
   let n = 0;
   for (const j of st.away)
@@ -10,5 +8,4 @@ function aside(st, hh, as) {
     if (l.kind === 'leftGrain' && l.owner.type === 'household' && l.owner.id === hh.id) n += l.n;
   return n;
 }
-const carryOf = (st, as) => (from, to, n) => VB['sim/gifts'].setAside(st, from, to, n, as);
-module.exports = { aside, carryOf };
+module.exports = { aside };

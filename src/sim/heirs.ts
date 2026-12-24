@@ -39,6 +39,7 @@ import { passGoodwill } from './relations.ts';
 import { dropStakes } from './stakes.ts';
 import * as Lying from './lying.ts';
 import { passHerds, payInAnimals } from './droving.ts';
+import { aboveFloor } from './hunger.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_goods from './goods.ts';
 import * as Obligations from './obligations.ts';
@@ -224,29 +225,29 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
     const wd = reason === 'death' && op && op.died !== null ? spouseOf(st, op.id, op.died - 0.01) : null,
       dower = wd !== null && st.pawns[wd].alive ? Terms.dowerOf(st, wd, hh) : 0;
     const value = Terms.estateWorth(st, hh, dower),
-      total = [...sibs, heir].reduce((s, q) => s + wt(q), 0);
+      total = [...sibs, heir].reduce((s, q) => s + wt(q), 0),
+      own = unplanned(st, heir); // a played heir pays the shares when it chooses (sim/paying)
     // under "split" the siblings who want land take fields as their share, at SHARES.perField each, the rest in goods (VB-034)
     const land = cu.heirCount === 'split' ? divide(st, hh, heir, sibs, wt) : new Map();
     for (const q of sibs) {
-      const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember; // shares never eat the seed corn or the winter's food
       const fields = land.get(q) || 0;
       const due = Math.max(
           0,
           Math.round((value * wt(q)) / total) - Terms.advanceOf(st, q, hh) - fields * SHARES.perField,
         ),
-        paid = Math.min(due, Math.max(0, Math.floor(Stores.grainOf(hh) - reserve)));
+        paid = own ? 0 : Math.min(due, aboveFloor(st, hh)); // never the seed or the floor's food
       Stores.move(st, hh, st.pawns[q], 'grain', paid, { kind: 'share', pawn: q });
       const qh = st.pawns[q].household; // grain short: animals (at their customary worth) go to a sibling's household of their own (VB-140)
-      const animals = due > paid && qh !== null ? payInAnimals(st, hh, st.households[qh], due - paid) : 0,
+      const animals = !own && due > paid && qh !== null ? payInAnimals(st, hh, st.households[qh], due - paid) : 0,
         owed = due - paid - animals;
-      if (owed) oweShare(st, hh, q, owed); // the farm that pays, at each moving round (sim/obligations; sim/cottage payOwed)
+      if (owed) oweShare(st, hh, q, owed); // the farm that pays, at each moving round (sim/obligations; sim/paying payDues)
       Terms.settleAdvance(st, q, hh);
       if (fields)
         personEvent(
           st,
           q,
           'share',
-          `Inherited ${fields} field${fields > 1 ? 's' : ''} of ${f.name}, worked by it for half their harvest until a house stands by them`,
+          `Inherited ${fields} field${fields > 1 ? 's' : ''} of ${f.name}, let to it for their avrad until a house stands by them`,
           { n: fields, ...atHousehold(st, hh) },
         );
       if (due)

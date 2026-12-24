@@ -29,7 +29,7 @@ import * as Traits from './traits.ts';
 import { opinionOf, remember, book } from './relations.ts';
 import * as M_sim_stores from './stores.ts';
 import * as Obligations from './obligations.ts';
-import { dailyNeed } from './hunger.ts';
+import { dailyNeed, floorOf } from './hunger.ts';
 import { OUTER } from './days.ts';
 import * as M_sim_gifts from './gifts.ts';
 import { harvestAfter } from './loans.ts';
@@ -787,41 +787,10 @@ on('debtUnworked', 'sim/enforcement', (st: State, d) => {
   else cases(st).push({ loan: o.id, by, since: st.t, unworked: true });
   d.heard = true;
 });
-// ---- the rent's grain (design.md, Tenancy: a quarter of the harvest, delivered when it is threshed) ----
-VB.counter('rentsWeighed', 'Rents owed to a household weighed at the moving round (sim/enforcement, VB-316)');
-// At the moving round (sim/round, after sim/heirland's rents to heirs): each rent owed a household is paid from its tenant's grain above
-// its reserve (the seed and the winter's food), set aside at the tenant's house as the owner's and fetched, as a loan repaid is
-// (sim/gifts setAside); what cannot be paid stays owed, overdue at the round's end and pressed as a loan at the next.
-function payRents(st: State) {
-  if (!st.obligationsBy) return;
-  const Stores = M_sim_stores;
-  for (const k of Object.keys(st.obligationsBy.creditor)) {
-    const creditor = fromKey(k);
-    // a household's, or a village's (its store's loan foreclosed: the rent is hauled to the green, as a loan repaid to it is)
-    if (creditor.type !== 'household' && creditor.type !== 'village') continue;
-    const to = creditor.type === 'household' ? st.households[creditor.id] : st.villages[creditor.id];
-    for (const o of [...Obligations.due(st, creditor, 'creditor', 'rent')]) {
-      VB.count.rentsWeighed++;
-      const hh = st.households[o.debtor.id];
-      if (!hh || hh.dissolved || ('farmstead' in to && to.dissolved)) {
-        Obligations.lapse(
-          st,
-          o.id,
-          hh && !hh.dissolved ? 'the household owed it is gone' : 'the household that owed it is gone',
-        );
-        continue;
-      }
-      const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
-        pay = Math.floor(Math.min(Obligations.left(o), Math.max(0, Stores.grainOf(hh) - reserve)));
-      if (pay <= 0 || M_sim_gifts.setAside(st, hh, to, pay) !== true) continue;
-      Obligations.fulfil(st, o.id, pay, { kind: 'rent', id: o.id });
-    }
-  }
-}
 // ---- forgiving the rent (Kim, 7 Dec 2026: the tenant carries the bad year unless the owner forgives the rent, as a Decision) ----
 // @tunable FORGIVE_RENT: a head not played weighs forgiving a rent its household is owed and its tenant could not pay at the round at
 // base + opinion x its opinion of the tenant's holder (-1 to 1) + generosity x its generosity (0 to 1) + short, where the tenant holds
-// less grain than its reserve; sim/decisions takes it from DECIDE.take (0.5). Starting values.
+// less grain than its floor (sim/hunger floorOf); sim/decisions takes it from DECIDE.take (0.5). Starting values.
 const FORGIVE_RENT = { base: 0.1, opinion: 0.4, generosity: 0.2, short: 0.3 };
 const headHh = (st: State, id: number): Household | null => {
   const h = st.pawns[id].household,
@@ -862,13 +831,12 @@ declareDecision('forgiveRent', {
   weigh: (st, id, a: any) => {
     const o = oblOf(st, a.rent),
       th = st.households[o.debtor.id],
-      dh = debtorHolder(st, o),
-      reserve = SHARES.reserveBase + th.members.length * SHARES.reservePerMember;
+      dh = debtorHolder(st, o);
     return (
       FORGIVE_RENT.base +
       FORGIVE_RENT.opinion * (dh !== null ? opinionOf(st, id, dh) : 0) +
       FORGIVE_RENT.generosity * Traits.of(st, id, 'generosity') +
-      (M_sim_stores.grainOf(th) < reserve ? FORGIVE_RENT.short : 0)
+      (M_sim_stores.grainOf(th) < floorOf(st, th) ? FORGIVE_RENT.short : 0)
     );
   },
   take: (st, id, a: any) => {
@@ -896,6 +864,5 @@ export {
   daysFor,
   fieldToTake,
   foreclose,
-  payRents,
   extendLoan,
 };

@@ -155,9 +155,9 @@ function haulToStore(st: State, from: Household, v: Village, n: number) {
 // A loan's repayment (VB-312; Kim, 16 Nov: carried back when due), n grain of household `from` owed to household `to` or a village's
 // store: set aside at the debtor's house as the creditor's, the reason `loan`, and fetched by one of the creditor's (fetcherOf; with
 // none, it lies there for the creditor's hands, sim/lying), or carried to the green by one of the debtor's for a store (haulerOf);
-// within one farmstead it changes owner where it lies. Only the verb `repay` (sim/loans) calls it. True, or why not (no one to carry it
-// to the green: nothing is set aside). `kind` 'rent' (VB-1960, sim/heirland payRent): a rent owed to an heir who lives in household `to`,
-// set aside and fetched the same way, booked as rent; 'share' (sim/cottage payOwed), a sibling's share to its household, as a share;
+// within one farmstead it changes owner where it lies. Only the verb `repay` (sim/paying) calls it for a debt. True, or why not (no one to carry it
+// to the green: nothing is set aside). `kind` 'rent', 'share' or 'wage' (sim/paying): a rent, a sibling's share or a servant's wage owed to
+// household `to` or one who lives in it, set aside and fetched the same way, booked as what it is;
 // 'sale' (sim/tradeparty), goods bought far off, set aside at the seller's house and fetched by the buyer's trading party, or a
 // household's order fetched from its maker (sim/asks), its pieces of one `grade` a call.
 // A loan of goods (sim/loans) is repaid the same way in its good, to a household only, and only where one of it can fetch it.
@@ -166,7 +166,7 @@ function setAside(
   from: Household,
   to: Household | Village,
   n: number,
-  kind: 'loan' | 'rent' | 'share' | 'sale' = 'loan',
+  kind: 'loan' | 'rent' | 'share' | 'wage' | 'sale' = 'loan',
   good = 'grain',
   grade?: number,
   hold = false, // a sale left in the seller's store, held for the buyer until its fetcher takes it up there (sim/targets holds)

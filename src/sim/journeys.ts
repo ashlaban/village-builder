@@ -63,6 +63,14 @@ declare module './events.ts' {
     lodged: Stay;
     // a maker on its round stands at a buyer's door (sim/selling hands over, and sets stay.to to the next, or home)
     sellerArrives: { stay: Stay };
+    // a load of grain bought is taken up, n of it, for the goods brought and the days of work promised (sim/foodbuy)
+    fetchPaid: {
+      buyer: Household;
+      seller: Household;
+      n: number;
+      lots: { good: string; n: number; grade?: number }[];
+      days: number;
+    };
     sellerHome: { stay: Stay }; // the round is over: what was paid and what is unsold go into the seller's stores
     packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/journeys' carry)
     partyIn: { party: number; hh: Household; good: string; n: number }; // a trading party's load put in its carrier's store (sim/tradeparty shares it)
@@ -941,19 +949,39 @@ function saleStop(st: State, by: number, to: number, at: number) {
 const fetchesSale = (st: State, by: number, to: number, at: number) => saleStop(st, by, to, at) !== undefined;
 // The grain fetcher's household `buyer` carried out to stop s handed over: into the store of the household it pays (into its village's
 // once it is gone), the price of what lies there (Kim, 22 Dec 2026: a trading party carries its grain).
-function paid(st: State, s: GiftStop, buyer: Household) {
+function paid(st: State, s: GiftStop, buyer: Household, n: number) {
   const pay = s.pay;
   delete s.pay;
+  if (pay && pay.lots)
+    emit(st, 'fetchPaid', { buyer, seller: st.households[pay.to], n, lots: pay.lots, days: pay.days ?? 0 });
   if (!pay || !(pay.n > 1e-9)) return;
   const seller = st.households[pay.to],
     at = seller.dissolved ? st.villages[st.farmsteads[seller.farmstead].village] : seller;
   Stores.put(st, at, 'grain', pay.n, { kind: 'sale', from: st.farmsteads[buyer.farmstead].name }, pay.parts);
+}
+VB.counter(
+  'fetchTrips',
+  'Journeys looked over for one of a household already on its way to fetch (sim/journeys outFetching)',
+);
+// Whether one of household hh is out to fetch something already: what he carries out went with him as he left home (sim/foodbuy)
+function outFetching(st: State, hh: Household) {
+  for (const j of st.away) {
+    VB.count.fetchTrips++;
+    if (j.why === 'fetch' && j.gift?.to === hh.id) return true;
+  }
+  return false;
 }
 // A price carried out that never reached its stop (the fetch cut off): it lies at the buyer's house for the seller to fetch, as a price
 // paid at the door does (sim/credit settle)
 function payLeft(st: State, s: GiftStop, buyer: Household) {
   const pay = s.pay;
   delete s.pay;
+  // goods for grain never taken up: the grain goes back to its seller (unfetched), so the goods are still the buyer's, and no day is owed
+  for (const x of pay?.lots ?? []) {
+    const f = st.farmsteads[buyer.farmstead],
+      at = buyer.dissolved ? st.villages[f.village] : buyer;
+    putBack(st, at, x, x.n, f.house, { kind: 'sale', back: f.name });
+  }
   if (!pay || !(pay.n > 1e-9)) return;
   const house = st.farmsteads[buyer.farmstead].house;
   Lying.leave(st, 'leftGrain', pay.n, house, { type: 'household', id: pay.to }, { of: { parts: pay.parts } });
@@ -1136,7 +1164,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     }
     bought(st, g, to);
     const s = loadUp(g);
-    if (s.pay) paid(st, s, to); // the price carried out is handed over as the load is taken up (sim/tradeparty)
+    if (s.pay) paid(st, s, to, g.held); // the price carried out is handed over as the load is taken up (sim/tradeparty)
     g.from = s.name;
     g.keep = s.keep === true;
     g.start = s.start === true;
@@ -1494,6 +1522,7 @@ export {
   walkHours,
   AWAY,
   carryOut,
+  outFetching,
   tagSale,
   fetchesSale,
   potBroken,
