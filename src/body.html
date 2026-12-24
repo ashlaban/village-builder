@@ -220,10 +220,25 @@
           <label class="ed-row">Columns<input id="edCols" type="number" min="40" max="400" step="1" required></label>
           <label class="ed-row">Rows<input id="edRows" type="number" min="30" max="300" step="1" required></label>
         </div>
-        <label class="ed-row" data-icon="mapshape">Shape<select id="edShape" aria-label="Map shape">
+        <label class="ed-row" data-icon="mapshape" id="edShapeRow">Shape<select id="edShape" aria-label="Map shape">
           <option value="rect">Rectangle</option><option value="hex">Hexagon</option>
         </select></label>
         <p class="ed-sub" id="edSizeNote"></p>
+        <label class="ed-row" data-icon="landsea">Islands<select id="edIsles">
+          <option value="">As they fall</option><option value="planned">Planned</option>
+        </select></label>
+        <div class="ed-prov" id="edPlan">
+        <label class="ed-row ed-range"><span>Large<output id="edLargeOut" for="edLarge"></output></span>
+          <input id="edLarge" type="range" min="1" max="4" step="1"></label>
+        <label class="ed-row ed-range"><span>Medium<output id="edMediumOut" for="edMedium"></output></span>
+          <input id="edMedium" type="range" min="0" max="8" step="1"></label>
+        <label class="ed-row ed-range"><span>Small<output id="edSmallOut" for="edSmall"></output></span>
+          <input id="edSmall" type="range" min="0" max="20" step="1"></label>
+        <label class="ed-row ed-range"><span>Land in the large<output id="edMainOut" for="edMain"></output></span>
+          <input id="edMain" type="range" min="30" max="90" step="5"></label>
+        <label class="ed-row">Distance<select id="edIsleGap"><option value="0">Close</option><option value="1">Apart</option><option value="2">Far</option><option value="4">Very far</option></select></label>
+        </div>
+        <p class="hint">As they fall: one relief is raised over the whole map, and what stands above the sea is the land. Planned: the islands are decided first, and each is made on its own.</p>
         <label class="ed-row ed-range" data-icon="landsea"><span>Land<output id="edLandOut" for="edLand"></output></span>
           <input id="edLand" type="range" min="15" max="60" step="1"></label>
         <p class="hint">The share of the map that stands above the sea: little gives scattered skerries, much gives a few great islands.</p>
