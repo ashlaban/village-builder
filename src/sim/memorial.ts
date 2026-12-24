@@ -206,7 +206,7 @@ function raise(st: State, hh: Household, by = null, site = -1) {
       ? { kind, grade, made: st.t, heir, dead: c.dead, boulder: site }
       : { kind, grade, made: st.t, heir, dead: c.dead },
   );
-  delete st.pawns[heir].inherited;
+  st.pawns[heir].inherited = undefined;
   const hp = st.pawns[heir],
     dp = st.pawns[c.dead],
     g = Workmanship.WORKMANSHIP.grades[grade];

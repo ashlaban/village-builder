@@ -567,6 +567,7 @@ function scanned(file, mod, returns, src) {
       v(s) === '{' ||
       (v(s) === '[' && v(s + 1) !== '...') ||
       v(s) === 'new' ||
+      (v(s) === 'formed' && v(s + 1) === '(') || // a record made anew in its kind's form (sim/forms)
       t.t === 'num' ||
       t.t === 'str' ||
       t.t === 'tpl'

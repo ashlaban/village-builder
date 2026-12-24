@@ -23,6 +23,13 @@ import * as VB from '../vb.ts';
 const reviewHour = (h: number) => h >= WORK[0] - 1 && h <= WORK[1];
 // ---- planning days (design.md section 7, Planning days; VB-249) ----
 const FIRST = WORK[0] - 1; // the first review hour, 5:00, before the morning's allotment
+// The morning's planning is spread over the steps of the first review hour, before work starts, so that no one step plans for the whole
+// island (Kim, 23 Dec 2026): on step 0 the villages and the island, whose tasks the households' days then weigh; on each of the next
+// steps a share of the households, by their ids, each reviewed and allotted whole in its one step (Kim, 3 Dec: a head plans in one
+// go); on the last, once every day stands, the asks that weigh one household's day against another's (sim/day morningAsks).
+const MORNING = Object.freeze({ hour: FIRST, shares: TICKS - 2, last: TICKS - 1 });
+// The step of the first review hour on which household id is reviewed and allotted.
+const morningStep = (id: number) => 1 + (id % MORNING.shares);
 // A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).
 type DueEntry = Plans['due'][number];
 // Days between a holder's reviews: by its head's diligence, every third day (the lowest third), every second, or daily; a village's daily.
@@ -140,9 +147,16 @@ function opens(k: number, hour: number) {
   if (day * DAY + from <= hour) day++;
   return day * DAY + from;
 }
-// The entries due by this hour, taken off the queue (they are its first).
-function dueNow(st: State, hour: number) {
-  return Due.take(st.plans.due, hour, entryHour);
+// The entries due by this hour, taken off the queue (they are its first); given `step`, only those of the households whose step of the
+// morning it is, the others left at its head.
+function dueNow(st: State, hour: number, step: number | null = null) {
+  const due = Due.take(st.plans.due, hour, entryHour);
+  if (step === null) return due;
+  const mine: DueEntry[] = [],
+    rest: DueEntry[] = [];
+  for (const e of due) (morningStep(e[1]) === step ? mine : rest).push(e);
+  st.plans.due.unshift(...rest);
+  return mine;
 }
 // The entries asked at this hour, back on the queue: the next hour while the kind gave work (gave[i]) and the day's work goes on, else at
 // the window's next opening. An entry of a household whose plan is gone is dropped.
@@ -179,4 +193,18 @@ function enqueue(st: State, id: number) {
 function dequeue(st: State, id: number) {
   st.plans.due = st.plans.due.filter((e: number[]) => e[1] !== id);
 }
-export { reviewHour, reviewAfter, cadence, nextSlot, closing, reviewWhy, WINDOWED, dueNow, again, enqueue, dequeue };
+export {
+  MORNING,
+  morningStep,
+  reviewHour,
+  reviewAfter,
+  cadence,
+  nextSlot,
+  closing,
+  reviewWhy,
+  WINDOWED,
+  dueNow,
+  again,
+  enqueue,
+  dequeue,
+};

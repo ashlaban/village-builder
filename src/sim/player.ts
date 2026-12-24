@@ -214,7 +214,7 @@ register('match', {
   check: matchWhy,
   run: (st, c) => {
     const { partner, terms } = c.args;
-    if (partner === null) delete st.pawns[c.actor].proposal;
+    if (partner === null) st.pawns[c.actor].proposal = undefined;
     else st.pawns[c.actor].proposal = { for: c.target, partner, terms: terms ? { ...terms } : null };
   },
 });
@@ -244,7 +244,7 @@ const clearMatchWish = (st: State, a: number, b: number) => {
   endPartner(st, a, b);
   for (const s of new Set([spokesmanOf(st, a), spokesmanOf(st, b)])) {
     const pr = s !== null && st.pawns[s] ? st.pawns[s].proposal : undefined;
-    if (pr && [pr.for, pr.partner].some((id) => id === a || id === b)) delete st.pawns[s].proposal;
+    if (pr && [pr.for, pr.partner].some((id) => id === a || id === b)) st.pawns[s].proposal = undefined;
   }
 };
 // Each six-minute step (sim/clock), before the agents move: the controllers' step (sim/controller queueStep: each pawn's own plan

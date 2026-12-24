@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (the morning's planning takes an hour) | 23 December 2026 | Kim, project thread "Find ways to speed up the game", 23 December: the planning at the first review hour is spread over that hour. Work opportunities, plans and tasks, **The day's work**: the villages plan first, then the households in turn, each whole at once, all before work starts. |
 | 0.4 (one trading party, with invitations) | 23 December 2026 | Kim, project thread "Review a two-tier farmer-trader system", 23 December: a trading party with optional invitations replaces the separate village voyage; the alderman's call is a party in the village's name; "voyage" is kept for the big boat. Between villages, row renamed **Trading parties** |
 | 0.4 (one hold until bought) | 23 December 2026 | Kim, project thread "Review a two-tier farmer-trader system", 23 December: one reservation from the agreement until the goods are bought, for every sale fetched from a seller's house (village voyages, trading parties, orders). Between villages, **The village's trading voyage** |
 | 0.4 (a voyage's goods held at the seller) | 23 December 2026 | Kim, project thread "Review a two-tier farmer-trader system", 23 December. Inheritance, expansion and other bodies, Between villages, **The village's trading voyage**: from the call the seller holds the joined households' goods for the voyage, one hold until they are bought at its door |

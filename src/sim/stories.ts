@@ -550,7 +550,7 @@ on('died', 'sim/stories', (st: State, e) => {
   const p = st.pawns[e.pawn];
   if (!p.known) return;
   for (const x of p.known) release(st, x.story);
-  delete p.known;
+  p.known = undefined;
 });
 // ---- for the page and the tools ----
 // the stories pawn id holds, the strongest first: [{story, kind, subject, other, v, hops, strength, first}]

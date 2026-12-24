@@ -1284,6 +1284,7 @@ export interface Plans {
   villages: Map<number, VillagePlan>;
   pawns: Map<number, PawnPlanRecord>;
   due: [number, number, number][];
+  short: [number, number][];
   projects: any;
   projectSeq: number;
   stepSeq: number;

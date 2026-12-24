@@ -11,6 +11,8 @@ import * as Crowding from './crowding.ts';
 import * as Graph from './graph.ts';
 import type { Kit } from './scenarios.ts';
 import { atLeast, AGES, ofAge } from './ages.ts';
+import { formed } from './forms.ts';
+import { PAWN_OFFSET } from '../world/grid.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -232,7 +234,7 @@ function person(R: Maker, o: PersonIn) {
     if (!R.pickGiven) throw new Error('person: no given name, and the kit has no names to draw from');
     given = R.pickGiven(o.sex);
   }
-  const p = {
+  const p = formed('pawn', {
     id: R.pawns.length,
     given,
     sex: o.sex,
@@ -263,7 +265,7 @@ function person(R: Maker, o: PersonIn) {
     visited: null,
     gathered: null,
     dress: NO_DRESS,
-  };
+  });
   // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw), 0.3 to 1; a made person has none until
   // the household mends it from its cloth (nothing appears)
   p.dress = { worth: R.t ? 0 : 0.3 + (0.7 * p.look) / 1e9, at: R.t || 0, grade: 1 };
@@ -308,8 +310,29 @@ const startGoods = (): Record<string, number> => ({
   ...{ meals: 0, flour: 0, wood: ECON.startWood, hay: 0, peat: 0 },
   ...{ clay: 0, tar: 0, hide: 0, wool: 0, fish: 0 },
 });
+// The body of pawn id, idle indoors, its stride and its place beside the others drawn from `rand`.
+const newAgent = (id: number, rand: () => number) =>
+  formed('agent', {
+    id,
+    x: 0,
+    y: 0,
+    path: null,
+    seg: 0,
+    journey: null,
+    job: null,
+    inside: true,
+    anim: 'idle',
+    carry: null,
+    face: 1,
+    stride: rand() * 6,
+    ox: (rand() - 0.5) * 2 * PAWN_OFFSET.x,
+    oy: (rand() - 0.5) * 2 * PAWN_OFFSET.y,
+    idleUntil: 0,
+    talk: null,
+    occasion: null,
+  });
 function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number[], holder: number) {
-  const hh = {
+  const hh = formed('household', {
     id,
     farmstead: f.id,
     members: [...members],
@@ -350,7 +373,7 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     milkDay: -1,
     manure: 0,
     spoilt: 0,
-  };
+  });
   if (R.liveHouseholds) R.liveHouseholds.push(id);
   f.household = id;
   f.line = holder;
@@ -896,6 +919,7 @@ const X_PAGE = [
 ] as const;
 export {
   X_PAGE as PAGE,
+  newAgent,
   settlement,
   commanded,
   unplanned,
