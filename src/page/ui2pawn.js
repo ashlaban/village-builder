@@ -412,8 +412,8 @@ function faceDebts(id, p, me) {
 // The tenants and debtors of household hh (Sim.debtorsOf; Kim, 24 Dec 2026: "One list, tenants first"): a household a row, its head's
 // face, its farm and village, the fields it rents, the rent a year and what it owes in all, coloured as a debt's row (DEBT_TONE: gold
 // overdue, red unpaid after two harvests), the sums over them; those who rent nothing below, with only what they owe. A tap on a row
-// unfolds its lease and what the debt is made of, with Show (its farm on the map) and, for the head played, Press for the debts that can
-// be pressed now: all of them at once, as the meeting hears one creditor's debts together (sim/enforcement).
+// unfolds its lease and what the debt is made of, with Show (its farm on the map) and, for the head played, the acts on each debt and on
+// all of them together (Kim, 24 Dec 2026), as the meeting hears one creditor's debts together (sim/enforcement).
 function owedList(hh, head) {
   const all = Sim.debtorsOf(st, hh),
     owed = (r) => r.rentOwed + r.loansOwed,
@@ -454,26 +454,101 @@ function owedRow(r, head) {
       `<span class="u2-owewho">${f ? esc(f.name) : 'A household'}${v ? `<small>${esc(v.name)}</small>` : ''}</span>` +
       (r.tenant ? `<b>${r.fields}</b><b>${fmtRations(r.rent)}</b>` : '') +
       `<b class="${tone}">${due}</b></button></li>`;
-  if (!open) return row;
+  return open ? row + owedMore(r, head, f) : row;
+}
+// The row unfolded: the lease, what is owed by its state, what the next meeting would give for the debts pressed and those that can be
+// (r.wins: fields, days of work), the debts one by one (ui.oweEach), and the acts on all of them; Forgive and Give notice ask once more
+// (ui.oweAsk), for neither is taken back.
+function owedMore(r, head, f) {
   const line = (icon, label, val) => `<p><i>${icon}</i><span>${label}</span><b>${val}</b></p>`,
-    ends = r.notice ? 'at the moving round' : r.leaseEnds > st.t ? whenWords(r.leaseEnds) : 'now';
+    out = r.leaseEnds <= st.t,
+    ends = r.notice ? 'at the moving round' : out ? 'run out' : whenWords(r.leaseEnds),
+    wins = [r.wins.fields && plural(r.wins.fields, 'field'), r.wins.days && plural(r.wins.days, 'day')].filter(Boolean),
+    each = ui.oweEach === r.id;
   return (
-    `${row}<li class="u2-owemore">` +
-    (r.tenant ? line(goodIcon('lease'), r.notice ? 'Notice given: ends' : 'Lease ends', ends) : '') +
+    '<li class="u2-owemore">' +
+    (r.tenant ? line(goodIcon('lease'), r.notice ? 'Notice given: ends' : out ? 'Lease' : 'Lease ends', ends) : '') +
     (r.rentOwed ? line(goodIcon('rent'), 'Rent unpaid', fmtRations(r.rentOwed)) : '') +
     (r.loans ? line(goodIcon('grain'), plural(r.loans, 'loan'), fmtRations(r.loansOwed)) : '') +
     (r.overdue ? line('', DEBT_STATE.overdue, fmtRations(r.overdue)) : '') +
     (r.defaulted ? line('', DEBT_STATE.defaulted, fmtRations(r.defaulted)) : '') +
     (r.atMeeting ? line(actIcon('scales'), 'At the next meeting', fmtRations(r.atMeeting)) : '') +
+    (wins.length
+      ? line(r.wins.fields ? goodIcon('field') : actIcon('day'), 'If the meeting agrees', wins.join(', '))
+      : '') +
     (r.days ? line(actIcon('day'), 'Days of work it owes', fmtRations(r.days)) : '') +
+    (r.debts.length > 1
+      ? `<button type="button" class="u2-chip u2-oweeach" data-hud="oweeach" data-k="${r.id}" aria-expanded="${each}">` +
+        `${each ? '▾' : '▸'} Each debt</button>${each ? r.debts.map((x) => owedDebt(r, x, head)).join('') : ''}`
+      : '') +
+    owedAsk(r, 'all') +
     '<div class="u2-row2">' +
     (f
       ? `<button type="button" class="u2-chip" data-hud="oweshow" data-tile="${f.house}">${actIcon('target')} Show</button>`
       : '') +
-    (head && r.press.length
-      ? `<button type="button" class="u2-chip" data-hud="press" data-k="${r.press.join(' ')}">${actIcon('scales')} Press</button>`
-      : '') +
+    (head ? leaseActs(r) + debtActs(r, r.debts, 'all') : '') +
     '</div></li>'
+  );
+}
+// One debt of the list: what it is, what is left, its state, and the acts on it alone, as icons
+function owedDebt(r, x, head) {
+  const state =
+      x.at === 'meeting'
+        ? 'At the next meeting'
+        : x.at === 'working'
+          ? 'Being worked off'
+          : x.status === 'open' || x.status === 'part'
+            ? `Due ${whenWords(x.due)}`
+            : DEBT_STATE[x.status],
+    icon = goodIcon(x.kind === 'rent' ? 'rent' : 'grain');
+  return (
+    `<div class="u2-owedebt"><i>${icon}</i><b class="${DEBT_TONE[x.status] || 'v0'}">${fmtRations(x.left)}</b><small>${state}</small>` +
+    `<span>${head ? debtActs(r, [x], x.id) : ''}</span></div>${owedAsk(r, x.id)}`
+  );
+}
+// The acts on debts `xs` of line r that can be done now: `at`, 'all' or the one debt's id. For all, the button's word stands beside its icon.
+function debtActs(r, xs, at) {
+  const all = at === 'all',
+    many = xs.length > 1 ? ' all' : '',
+    ids = (ys) => ys.map((x) => x.id).join(' '),
+    press = xs.filter((x) => x.press),
+    forgive = xs.filter((x) => x.forgive),
+    chip = (hud, icon, word, data) =>
+      `<button type="button" class="u2-chip" data-hud="${hud}" ${data} aria-label="${word}" title="${word}">${icon}${all ? ` ${word}` : ''}</button>`;
+  return (
+    (press.length
+      ? chip('press', actIcon('scales'), `Press${many}`, `data-k="${ids(press)}"`) +
+        chip('extend', actIcon('day'), 'A year more', `data-k="${ids(press)}"`)
+      : '') +
+    (forgive.length
+      ? chip('oweask', goodIcon('friend'), `Forgive${many}`, `data-act="forgive" data-r="${r.id}" data-at="${at}"`)
+      : '')
+  );
+}
+// Renew and Give notice, where a lease of the tenant's has run out (the Decisions renewLease and endLease): the rent asked anew beside Renew
+function leaseActs(r) {
+  if (!r.leasesOut.length) return '';
+  const keys = r.leasesOut.join(' ');
+  return (
+    `<button type="button" class="u2-chip" data-hud="renew" data-k="${keys}">${goodIcon('lease')} Renew, ${fmtRations(r.rentAnew)} a year</button>` +
+    `<button type="button" class="u2-chip" data-hud="oweask" data-act="notice" data-r="${r.id}" data-at="all">${actIcon('no')} Give notice</button>`
+  );
+}
+// The question before an act that is not taken back
+function owedAsk(r, at) {
+  const q = ui.oweAsk;
+  if (!q || q.r !== r.id || q.at !== String(at)) return '';
+  const xs = r.debts.filter((x) => x.forgive && (q.at === 'all' || String(x.id) === q.at)),
+    notice = q.act === 'notice';
+  if (notice ? !r.leasesOut.length : !xs.length) return '';
+  const n = fmtRations(xs.reduce((sum, x) => sum + x.left, 0)),
+    yes = notice
+      ? `data-hud="notice" data-k="${r.leasesOut.join(' ')}">${actIcon('no')} Give notice`
+      : `data-hud="forgive" data-k="${xs.map((x) => `${x.forgive}:${x.id}`).join(' ')}">${goodIcon('friend')} Forgive ${n}`;
+  return (
+    `<div class="u2-oweask"><p>${notice ? 'The tenancy ends at the moving round, for good.' : `Give up ${n}? They owe you goodwill instead.`}</p>` +
+    '<div class="u2-row2"><button type="button" class="u2-chip" data-hud="oweask">Keep</button>' +
+    `<button type="button" class="u2-chip" ${yes}</button></div></div>`
   );
 }
 const LOAN_SIDES = [
@@ -550,7 +625,8 @@ function faceRender(me) {
   if (u2.facep.hidden) return;
   const tab = FACE_BODY[ui.ftab] ? ui.ftab : 'sum',
     repay = ui.repay ? `${ui.repay.id}:${ui.repay.n}` : '',
-    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}`;
+    owes = `${ui.oweEach}|${ui.oweActs}|${ui.oweAsk ? Object.values(ui.oweAsk).join() : ''}`, // the tenants' and debtors' list
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;

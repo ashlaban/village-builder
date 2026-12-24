@@ -83,6 +83,9 @@ const ui = {
   /** @type {string | null} */ ainfo: null, // the anchored panel
   /** @type {string | null} */ finfo: null, // the portrait's panel
   repay: null, // the Obligations tab's repayment being chosen: {id (the loan), n} (page/ui2pawn faceDebts)
+  oweAsk: null, // the Obligations tab's act asked once more: {act ('forgive' or 'notice'), r (the household), at ('all' or a debt)}
+  oweEach: null, // the household whose debts are listed one by one there (page/ui2pawn owedMore)
+  oweActs: 0, // the acts done on that list, so that it is drawn anew while the game is paused
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
   /** @type {string | null} */ pinfo: null, // the plan bar
   /** @type {string | null} */ binfo: null, // the Build sheet
@@ -311,6 +314,15 @@ function goToFarm(tile) {
   ui.at = tile;
   ui.tapAt = performance.now();
 }
+const owedCommand = (actor, verb, k) => Sim.command(st, { actor, verb, target: +k, args: {}, source: 'player' });
+const owedChoice = (actor, key, args) =>
+  Sim.command(st, { actor, verb: 'choose', args: { key, args }, source: 'player' });
+// An act done on each of the space-parted `keys`: the first refusal said, or `done`
+function sayEach(keys, act, done) {
+  const said = keys.split(' ').map(act);
+  ui.oweActs++;
+  sayResult(said.find((r) => r !== true) ?? true, done);
+}
 function sayResult(r, done) {
   ui.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
   redraw('sheet');
@@ -440,6 +452,7 @@ const UI_CLICKS = {
   pinfo: (d) => {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)
     ui[k] = ui[k] === d.k ? null : d.k;
+    if (k === 'finfo') ui.oweAsk = ui.oweEach = null;
     if (k !== 'ainfo' || !ui.panel || ui.panel.kind !== 'market') return;
     ui.panel.rows = ui.panel.more = 0; // another of its lists, as long as there is room for: page/ui2sell sellFit
     ui.sell.fit = performance.now();
@@ -562,12 +575,28 @@ const UI_CLICKS = {
       `A ${WORKSHOPS[d.target].label.toLowerCase()} is begun.`,
     );
   },
-  // a household's defaulted debts to the played one, brought to its village's meeting (page/ui2pawn owedRow; the verb press, one a debt)
-  press: (d, b, id) => {
-    const said = d.k
-      .split(' ')
-      .map((k) => Sim.command(st, { actor: id, verb: 'press', target: +k, args: {}, source: 'player' }));
-    sayResult(said.find((r) => r !== true) ?? true, 'Pressed: heard at the next meeting of its village.');
+  // the acts on a household's debts to the played one, on one or on all (page/ui2pawn debtActs): one command a debt
+  press: (d, b, id) =>
+    sayEach(d.k, (k) => owedCommand(id, 'press', k), 'Pressed: heard at the next meeting of its village.'),
+  extend: (d, b, id) => sayEach(d.k, (k) => owedCommand(id, 'extend', k), 'A year more to pay.'),
+  forgive: (d, b, id) => {
+    ui.oweAsk = null;
+    // a rent not yet unpaid for two harvests is forgiven by its Decision (sim/enforcement forgiveRent)
+    const act = (x) => {
+      const [how, k] = x.split(':');
+      return how === 'forgiveRent' ? owedChoice(id, how, { rent: +k }) : owedCommand(id, 'forgive', k);
+    };
+    sayEach(d.k, act, 'Forgiven: they owe you goodwill.');
+  },
+  renew: (d, b, id) => sayEach(d.k, (k) => owedChoice(id, 'renewLease', { key: +k }), 'The lease is renewed.'),
+  notice: (d, b, id) => {
+    ui.oweAsk = null;
+    sayEach(d.k, (k) => owedChoice(id, 'endLease', { key: +k }), 'Notice given: the tenancy ends at the moving round.');
+  },
+  oweask: (d) => (ui.oweAsk = d.act ? { act: d.act, r: +d.r, at: d.at } : null), // page/ui2pawn owedAsk
+  oweeach: (d) => {
+    ui.oweEach = ui.oweEach === +d.k ? null : +d.k;
+    ui.oweAsk = null;
   },
   premove: (d) => {
     sayResult(playerPlan('remove', { i: +d.i }), 'Taken out of the plan.');
