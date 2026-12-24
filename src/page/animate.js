@@ -73,18 +73,19 @@ function drawTeams(show) {
       e.g.clear();
     }
 }
-// The led animal (VB-429): a pawn on the way home from fetching a cow (job `lead`, phase back, carry 'cow') has it on a halter, beside
-// and a little behind it; which animal is the household's want (sim/exchange), the coat from the pawn. A dealer leading beasts to or from
-// the fair (VB-1478: a lot of its load with `head`, the beast's record) has each on a halter the same way, one behind the other, on the
-// road and on the host's green beside the goods it set out (VB-1726). A pool by pawn and place in its string, refilled each frame.
+// The led animals (VB-429): a pawn on the way home with beasts has them on a halter, beside and a little behind it (ledBeasts); a dealer
+// leading beasts to or from the fair (VB-1478) has them the same way, on the road and on the host's green beside the goods it set out
+// (VB-1726). Up to three go one behind the other, more two abreast; sheep follow the first of them, which is on the halter. A pool by
+// pawn and place in its string, refilled each frame.
 function drawLed(show) {
   const used = new Set();
   ledOut.clear();
   for (const a of st.agents) {
     if (a.inside) continue;
-    const kinds = ledKinds(a); // asked first: what is led is not drawn in its herd, its leader in view or not
+    const beasts = ledBeasts(a); // asked first: what is led is not drawn in its herd, its leader in view or not
     if (!show || !rigs[a.id].root.visible) continue;
-    kinds.forEach((kind, k) => {
+    const abreast = beasts.length > 3 ? 2 : 1;
+    beasts.forEach((b, k) => {
       const key = a.id + ':' + k;
       used.add(key);
       let e = ledDraw.get(key);
@@ -96,23 +97,28 @@ function drawLed(show) {
         L.objects.addChild(e.g);
         ledDraw.set(key, e);
       }
-      const dir = drawFacing[a.id],
+      const sheep = b.cow === undefined,
+        dir = drawFacing[a.id],
         x = drawX[a.id],
         y = drawY[a.id],
-        back = 13 + 15 * k, // the second a length further behind
+        row = Math.floor(k / abreast),
+        side = (k % abreast) * 5 + (abreast > 1 ? 0 : k), // the second beside the first, or a little below it
+        back = 13 + (sheep ? 10 : 15) * row + (k % abreast) * 3, // the next row a length further behind
         sway = Math.sin(time * 3 + a.id + k) * 0.5,
-        tex = art.cow[(hash(a.id * 7 + 3 + k) * COATS.length) | 0][1];
+        tex = sheep ? art.sheep[0] : art.cow[b.cow][1];
       if (e.sp.texture !== tex) e.sp.texture = tex;
+      e.sp.tint = b.tint ?? 0xffffff;
       e.sp.visible = true;
-      e.sp.scale.set(dir * COW_SCALE[kind], COW_SCALE[kind]);
-      e.sp.position.set(x - dir * back, y + 2 + k + sway);
-      e.sp.zIndex = y + 2 + k;
+      e.sp.scale.set(dir * b.sc, b.sc);
+      e.sp.position.set(x - dir * back, y + 2 + side + sway);
+      e.sp.zIndex = y + 2 + side;
+      e.g.clear();
+      if (sheep && k) return;
       e.g
-        .clear()
         .moveTo(x + dir * 1, y - 6)
-        .lineTo(x - dir * (back - 5), y - 3 + k)
+        .lineTo(x - dir * (back - (sheep ? 3.5 : 5)), y - (sheep ? 0.5 : 3) + side)
         .stroke({ width: 1, color: 0x5a4128 });
-      e.g.zIndex = y + 2.1 + k;
+      e.g.zIndex = y + 2.1 + side;
     });
   }
   for (const [key, e] of ledDraw)
@@ -121,26 +127,44 @@ function drawLed(show) {
       e.g.clear();
     }
 }
-// The kinds of the beasts agent `a` leads: the fetched cow of the job `lead` (VB-429), or a dealer's beasts in its load (VB-1478).
-function ledKinds(a) {
+// The beasts agent `a` leads, each as a herd's are drawn ({cow: its coat, or none for a sheep, sc, tint}; page/settlement herdAnimals):
+// the herd fetched home by the job `drove`, the ewes bought (`buy`), the cow of the job `lead` (VB-429), or a dealer's beasts in its load
+// (VB-1478). Those still in a herd's record until the leader is home are marked in ledOut, not drawn there too.
+function ledBeasts(a) {
+  const out = (list) => {
+    for (const b of list) ledOut.add(b.id);
+    return list;
+  };
+  const coat = (kind, k) => ({ cow: (hash(a.id * 7 + 3 + k) * COATS.length) | 0, sc: COW_SCALE[kind] });
+  const b = buying(a);
+  if (b && b.good === 'sheep') {
+    const from = st.households[b.from],
+      flock = from && VB['sim/herds'].herdOf(st, from, 'sheep');
+    return flock ? out(herdAnimals(flock).slice(0, Math.min(b.n, VB['sim/woodsale'].BUY.quanta.sheep))) : [];
+  }
   if (a.carry === 'cow' && a.load > 0 && a.job) {
-    const plan = st.plans.households.get(st.pawns[a.id].household),
-      kind = plan && plan.want && plan.want.kind ? plan.want.kind : 'cow';
-    // the animal is the first of its kind in the giver's herd, as sim/herds' giveAnimal takes it: until ledHome moves it, not drawn there too
-    const giver = plan && plan.want && plan.want.from !== null ? st.households[plan.want.from] : null;
-    if (giver)
-      for (const hd of Sim.herdsOf(st, giver)) {
-        const an = hd.head && hd.head.find((h) => h.kind === kind && !ledOut.has(h.id));
-        if (an) {
-          ledOut.add(an.id);
-          break;
-        }
-      }
-    return [kind];
+    if (a.job.kind === 'drove') return st.herds[a.job.herd] ? out(herdAnimals(st.herds[a.job.herd])) : [];
+    return [coat(wantLed(a), 0)];
   }
   const load = st.pawns[a.id].load;
   if (!load || !load.lots) return [];
-  return load.lots.filter((x) => x.head && x.n > 0 && COW_SCALE[x.head.kind]).map((x) => x.head.kind);
+  return load.lots.filter((x) => x.head && x.n > 0 && COW_SCALE[x.head.kind]).map((x, k) => coat(x.head.kind, k));
+}
+// The kind of the animal agent `a` fetches from its giver (the job `lead`), marked in ledOut: the first of its kind in the giver's herd,
+// as sim/herds' giveAnimal takes it.
+function wantLed(a) {
+  const plan = st.plans.households.get(st.pawns[a.id].household),
+    kind = plan && plan.want && plan.want.kind ? plan.want.kind : 'cow';
+  const giver = plan && plan.want && plan.want.from !== null ? st.households[plan.want.from] : null;
+  if (giver)
+    for (const hd of Sim.herdsOf(st, giver)) {
+      const an = hd.head && hd.head.find((h) => h.kind === kind && !ledOut.has(h.id));
+      if (an) {
+        ledOut.add(an.id);
+        break;
+      }
+    }
+  return kind;
 }
 // The carts (VB-410): a cart at home stands in the farm's yard, as many as the household has; one out is drawn with its pawn, behind it,
 // with the load it carries and, for the ox cart, the team before it (the team leaves the byre meanwhile, as at the plough). Which is out
@@ -207,7 +231,8 @@ function drawCarts(show, near) {
         x = drawX[a.id],
         y = drawY[a.id],
         ox = c.kind === 'ox',
-        load = a.carry === 'sheaf' || a.carry === 'hay' || a.carry === 'logs' ? a.carry : 'none';
+        look = carryLook(a),
+        load = art.cart[c.kind][look] ? look : 'none';
       e.sp.texture = art.cart[c.kind][load][worn];
       e.sp.scale.set(dir * CART_S, CART_S);
       // the cart's far end (the shafts, or the yoke) is where the pawn's hand, or the team, is: the cart trails behind

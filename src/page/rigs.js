@@ -644,7 +644,7 @@ function partCanvases(k = 1) {
 }
 function buildAtlas() {
   const k = RIG_K,
-    P = partCanvases(k),
+    P = { ...partCanvases(k), ...loadCanvases(k) },
     names = Object.keys(P),
     W = 256 * k;
   let x = k,
@@ -882,6 +882,7 @@ function pose(R, a, t, winter, stride = a.stride) {
   const s = stride * Math.PI,
     walking = !!a.path,
     anim = walking ? 'walk' : a.anim === 'hoe' && Sim.withOxen(st, a) ? 'plough' : a.anim;
+  const carry = carryLook(a); // the load drawn (page/loadart)
   let legF = 0,
     legB = 0,
     armF = 0.05,
@@ -1037,7 +1038,7 @@ function pose(R, a, t, winter, stride = a.stride) {
       }
     }
   if (anim === 'forage') heldB = 'basket'; // gathering wild food (VB-118): stooping, the basket on the arm
-  if (a.carry === 'basket') {
+  if (carry === 'basket') {
     heldF = 'basket';
     armF = armF * 0.25 + 0.05;
   }
@@ -1047,34 +1048,48 @@ function pose(R, a, t, winter, stride = a.stride) {
     armB = -0.55;
     heldB = 'basket';
   }
-  if (a.carry === 'sheaf') {
+  if (carry === 'sheaf') {
     shoulder = 'sheaf';
     armF = -2.45;
   }
-  if (a.carry === 'hay') {
+  if (carry === 'hay') {
     back = 'hay';
     armF = -2.3;
     armB = -2.1;
     lean += 0.15;
   }
-  if (a.carry === 'logs') {
+  if (carry === 'logs') {
     back = 'logs';
     armF = -0.35 + armF * 0.3;
     armB = -0.35 + armB * 0.3;
     lean += 0.12;
   }
-  if (a.carry === 'fish') {
+  const load = LOADS[carry];
+  if (load && load.on === 'back') {
+    back = carry;
+    armF = -0.35 + armF * 0.3;
+    armB = -0.35 + armB * 0.3;
+    lean += 0.13;
+  } else if (load && load.on === 'neck') {
+    shoulder = carry;
+    armF = armB = -2.3;
+    lean += 0.1;
+  } else if (load) {
+    heldF = carry;
+    armF = armF * 0.25 + 0.05;
+  }
+  if (carry === 'fish') {
     heldF = 'catch';
     armF = armF * 0.25 + 0.05;
   }
-  if (a.carry === 'buckets') {
+  if (carry === 'buckets') {
     heldF = 'bucket';
     heldB = 'bucket';
     armF = armF * 0.25 + 0.05;
     armB = armB * 0.25 + 0.05;
   }
   if (!walking && anim === 'idle' && a.id % 3 === 0) headR = Math.sin(t * 0.4 + a.id) * 0.08;
-  if (R.age >= STICK_AGE && !a.carry && (walking || anim === 'idle')) {
+  if (R.age >= STICK_AGE && !carry && (walking || anim === 'idle')) {
     lean += 0.28;
     headR -= 0.2;
     tool = 'stick';

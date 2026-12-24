@@ -447,7 +447,7 @@ function woodpileCanvas(level) {
   return K.c;
 }
 // A cart seen from the side, facing right (VB-410): the hand cart a box on one wheel with shafts to push, the ox cart longer, with a
-// yoke pole ahead; `load` heaps sheaves, hay or logs on its bed; a `worn` one is greyed, with a plank gone and the wheel out of true.
+// yoke pole ahead; `load` heaps sheaves, hay, logs or sacks on its bed; a `worn` one is greyed, with a plank gone and the wheel out of true.
 function cartCanvas(kind, load, worn) {
   const ox = kind === 'ox',
     W = ox ? 52 : 40,
@@ -478,7 +478,12 @@ function cartCanvas(kind, load, worn) {
       g.arc(bx + 3 + (k * (bw - 6)) / (n - 1), 12.5 - (k % 2) * 3, 2.6, 0, 7);
       ink(jit(MP.logEnd, 0.06), 0.5);
     }
-  }
+  } else if (load === 'sack')
+    for (let k = 0; k < (ox ? 4 : 3); k++) {
+      g.beginPath();
+      g.ellipse(bx + 3.6 + (k * (bw - 7.2)) / (ox ? 3 : 2), 11.5 - (k % 2) * 1.2, 3.6, 4.6, 0, 0, 7);
+      ink(jit([222, 200, 154], 0.05), 0.5);
+    }
   g.beginPath();
   g.rect(bx, 15, bw, 5);
   ink(wood, 0.6);
