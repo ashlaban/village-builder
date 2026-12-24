@@ -58,6 +58,11 @@ const WANT = {
   cookpot: 3, // a clay cooking pot (VB-2216; Proposed)
   timber: 1.5, // a back load, sold at home or where felled (Kim, 11 Dec 2026)
   wood: 2.25, // firewood, likewise
+  'tool/ploughshare': 7, // the five tools, finished (VB-2244; Proposed)
+  'tool/spade': 5,
+  'tool/scythe': 5,
+  'tool/axe': 5,
+  'tool/sickle': 2.5,
 }; // a load of stone, kept in the heap (VB-733; Proposed) // a bloom (VB-701; Proposed) // salt, a sack of 10 measures (VB-700; Proposed) // the hand quern (VB-009; Proposed)
 assert.deepStrictEqual(
   Goods.goods()
@@ -91,6 +96,11 @@ assert.deepStrictEqual(
     'salt meat',
     'sheep',
     'tar',
+    'tool/axe',
+    'tool/ploughshare',
+    'tool/scythe',
+    'tool/sickle',
+    'tool/spade',
     'whetstone',
     'whetstone/sandstone',
     'whetstone/slate',

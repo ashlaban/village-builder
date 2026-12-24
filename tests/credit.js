@@ -59,11 +59,10 @@ assert.ok(
   'out of the buyer’s store, set down at its house as the seller’s',
 );
 // work done for a client (sim/ironwork paySmith; Kim, 24 Dec 2026, VB-2240) is always paid in full: grain above its floor at once, then a
-// promise as far as it is trusted, then goodwill; a mending, a forging, an iron pot and a kettle alike
+// promise as far as it is trusted, then goodwill; a mending (what is
+// ordered finished is paid as any order: tests/toolorder.js)
 {
   const I = VB['sim/ironwork'],
-    Copper = VB['sim/copper'],
-    Pot = VB['sim/ironpot'],
     Yields = VB['sim/yields'],
     floorOf = VB['sim/hunger'].floorOf,
     forge = st.farmsteads[b.farmstead],
@@ -71,32 +70,16 @@ assert.ok(
       Obligations.due(st, { type: 'household', id: hh.id }, 'debtor', 'loan')
         .filter((x) => x.creditor.id === b.id)
         .reduce((t, x) => t + x.lent, 0);
+  // the grain set down for the smith's household to carry home (VB-2244)
+  const lying = () =>
+    st.lying
+      .filter((x) => x.kind === 'leftGrain' && x.owner.type === 'household' && x.owner.id === b.id)
+      .reduce((n, x) => n + x.n, 0);
   VB['sim/facilityrecords'].seedOn(st, forge, 'smithy');
   const works = {
     mending: [
       I.mendPrice('ploughshare'),
       (hh) => (setTools(hh, 0.6), Stores.put(st, hh, 'metal/iron', 1, 'smelt'), I.mended(st, hh, 'ploughshare')),
-    ],
-    forging: [
-      I.forgePrice('ploughshare'),
-      (hh) => (
-        Stores.put(st, hh, 'metal/iron', 1, 'smelt'),
-        VB['sim/kinds'].KINDS.forge.done(st, { client: hh.id, tool: 'ploughshare' }, b, null, b.holder)
-      ),
-    ],
-    'iron pot': [
-      Pot.IRONPOT.hours * I.smithRate(),
-      (hh) => (
-        Stores.put(st, hh, 'metal/iron', 2, 'smelt'),
-        VB['sim/kinds'].KINDS.ironpot.done(st, { client: hh.id, farm: forge }, b, {}, b.holder)
-      ),
-    ],
-    kettle: [
-      I.SMITHY.fee,
-      (hh) => (
-        Stores.put(st, hh, 'metal/copper', Copper.KETTLE.copper, 'smeltcopper'),
-        VB['sim/kinds'].KINDS.kettle.done(st, { client: hh.id }, b, {}, b.holder)
-      ),
     ],
   };
   // a owns fields: free the credit its earlier loans took; c owns none, so it is trusted for nothing
@@ -110,7 +93,7 @@ assert.ok(
         if (have > 0) Stores.takeSpare(st, hh, have, 'raw');
         else Stores.put(st, hh, Stores.grainGood('barley'), -have, 'harvest');
         const can = Credit.payable(st, hh),
-          was = [Stores.grainOf(hh), Stores.grainOf(b), lent(hh), balance(st, b.holder, hh.holder)],
+          was = [Stores.grainOf(hh), lying(), lent(hh), balance(st, b.holder, hh.holder)],
           dealt = Yields.of(b).tally.deals,
           spent = Yields.of(hh).tally.deals;
         work(hh);
@@ -120,7 +103,7 @@ assert.ok(
           says = `${name}, ${share} of the price held: grain ${grain}, debt ${debt}, goodwill ${thanks} of ${price}`;
         assert.ok(Math.abs(grain + debt + thanks - price) < 1e-6, 'paid in full: ' + says);
         assert.ok(Math.abs(grain - Math.min(price, can)) < 1e-6, 'in grain first: ' + says);
-        assert.ok(Math.abs(Stores.grainOf(b) - was[1] - grain) < 1e-6, 'into the smith’s store: ' + says);
+        assert.ok(Math.abs(lying() - was[1] - grain) < 1e-6, 'left for the smith’s household to fetch: ' + says);
         assert.ok(Math.abs(Yields.of(b).tally.deals - dealt - grain) < 1e-6, 'the smith’s income once: ' + says);
         assert.ok(Math.abs(spent - Yields.of(hh).tally.deals - grain) < 1e-6, 'the client’s spending once: ' + says);
         if (hh === c) assert.ok(debt < 1e-9, 'no field, no promise: ' + says);

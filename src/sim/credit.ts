@@ -132,13 +132,10 @@ function payInHand(
   passed(st, buyer, seller, 'grain', paid);
   return { paid, promised: owing(st, seller, buyer, n - paid) };
 }
-// Work done for a client at the maker's workshop (a smith's: sim/ironwork paySmith) is paid as goods are, in full: the client's grain above
-// its floor into the maker's store, and the rest owing (Kim, 24 Dec 2026; VB-2240).
+// Work done for a client at the maker's workshop (a smith's: sim/ironwork paySmith) is paid as goods are, in full (Kim, 24 Dec 2026;
+// VB-2240): the client's grain above its floor lies at its house for the maker's household to fetch, and the rest is owing.
 on('workDone', 'sim/credit', (st, { maker, client, price }) => {
-  const parts: Record<string, number> = {},
-    { paid } = payInHand(st, maker, client, price, Infinity, parts);
-  if (paid > 0)
-    Stores.put(st, maker, 'grain', paid, { kind: 'sale', from: st.farmsteads[client.farmstead].name }, parts);
+  settle(st, maker, client, price);
 });
 // The grain buyer can pay at the door now (settle's grain: what it holds above its floor).
 const payable = (st: State, buyer: Household) => Math.max(0, Stores.grainOf(buyer) - floorOf(st, buyer));
