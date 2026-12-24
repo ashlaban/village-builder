@@ -32,6 +32,26 @@ const hexDist = (q1: number, r1: number, q2: number, r2: number) => {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 };
 
+// ---- a tile's place on the map ----
+// The one owner of how a tile's number and its column and row belong together: everything after the generator asks here, so that the
+// tiles may one day be kept in another order, or only some of them (Kim, 24 Dec 2026: a map that does not keep its open sea).
+type Columns = Pick<World, 'COLS'>;
+const colOf = (w: Columns, i: number) => i % w.COLS;
+const rowOf = (w: Columns, i: number) => (i / w.COLS) | 0;
+// The tile at a column and row of the map.
+const tileOn = (w: Columns, col: number, row: number) => row * w.COLS + col;
+// The tile's axial column; its axial row is its row.
+function axialOf(w: Columns, i: number) {
+  const row = rowOf(w, i);
+  return colOf(w, i) - ((row - (row & 1)) >> 1);
+}
+// Hex steps from tile a to tile b as the crow flies. Allocates nothing.
+function hexSteps(w: Columns, a: number, b: number) {
+  const dq = axialOf(w, a) - axialOf(w, b),
+    dr = rowOf(w, a) - rowOf(w, b);
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+}
+
 // ---- where a worker stands at a job ----
 // THE RULE (Kim, 30 November): a spot only shifts a pawn within one tile, the tile of the work it does there; going to another tile is a
 // walk. The tile a pawn stands on is read from its x, y (sim/pose tileAt, tileHere) and rules read that tile (where its next walk starts,
@@ -118,16 +138,16 @@ function hexAt(w: Pick<World, 'R' | 'COLS' | 'ROWS' | 'AP'>, px: number, py: num
   if (dq > dr && dq > ds) q = -r - s;
   else if (dr > ds) r = -q - s;
   const col = q + ((r - (r & 1)) >> 1);
-  return r >= 0 && r < w.ROWS && col >= 0 && col < w.COLS ? r * w.COLS + col : -1;
+  return r >= 0 && r < w.ROWS && col >= 0 && col < w.COLS ? tileOn(w, col, r) : -1;
 }
 // hexAt with the point's offset from its tile's centre written to out[0], out[1].
 function hexLocator(w: World) {
-  const { R, COLS, HW, AP } = w;
+  const { R, HW, AP } = w;
   return function (px: number, py: number, out: number[]) {
     const i = hexAt(w, px, py);
     if (i < 0) return -1;
-    const row = (i / COLS) | 0,
-      col = i - row * COLS;
+    const row = rowOf(w, i),
+      col = colOf(w, i);
     out[0] = px - (HW * (col + 0.5 * (row & 1)) + AP);
     out[1] = py - (1.5 * R * row + R);
     return i;
@@ -200,6 +220,11 @@ export {
   DIR_ODD,
   toAxial,
   hexDist,
+  colOf,
+  rowOf,
+  tileOn,
+  axialOf,
+  hexSteps,
   anyNeighbour,
   PAWN_OFFSET,
   WORK_SPOTS,

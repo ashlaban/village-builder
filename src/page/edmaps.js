@@ -726,7 +726,7 @@ function windLens(id, name, layer, keyEl, field, ramp, arrows, key, words, icon,
         head = w.HW * 0.45;
       for (let r = 1; r < w.ROWS; r += WIND.every)
         for (let c = (r / WIND.every) % 2 ? WIND.every / 2 : 0; c < w.COLS; c += WIND.every) {
-          const i = r * w.COLS + c,
+          const i = Grid.tileOn(w, c, r),
             fx = w.flow ? w.flow[2 * i] : w.wind[0],
             fy = w.flow ? w.flow[2 * i + 1] : w.wind[1],
             sp = Math.hypot(fx, fy);
@@ -932,7 +932,7 @@ const CURRENT_WORDS = ['still', 'slow', 'steady', 'brisk', 'fast'];
         head = w.HW * 0.45;
       for (let r = 1; r < w.ROWS; r += WIND.every)
         for (let col = (r / WIND.every) % 2 ? WIND.every / 2 : 0; col < w.COLS; col += WIND.every) {
-          const i = r * w.COLS + col,
+          const i = Grid.tileOn(w, col, r),
             sp = w.water[i] ? cms(i) : 0;
           if (sp < 0.5) continue; // still water
           const ux = c[2 * i] / (sp / 100),

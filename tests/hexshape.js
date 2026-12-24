@@ -34,3 +34,15 @@ assert.deepStrictEqual(Grid.within({ W: 100, H: 50 }, -5, 60), [0, 50]);
 const [x, y] = Grid.within(hex, 0, 0);
 assert.ok(Math.abs(Grid.inside(hex, x, y)) < 1e-6, 'within() puts a far corner on the hexagon');
 console.log(`hexshape ok: rectangle ${a} land tiles, hexagon ${b} on ${hex.COLS} by ${hex.ROWS}`);
+// A tile's number, column, row and axial place belong together (world/grid): each tile is found again from its column and row, its
+// neighbours are one step away, and the steps between two tiles are those of the axial distance.
+for (let i = 0; i < rect.N; i++) {
+  assert.strictEqual(Grid.tileOn(rect, Grid.colOf(rect, i), Grid.rowOf(rect, i)), i);
+  for (let k = 0; k < 6; k++) {
+    const j = rect.nb[i * 6 + k];
+    if (j >= 0) assert.strictEqual(Grid.hexSteps(rect, i, j), 1, `tiles ${i} and ${j}`);
+  }
+  const t = (i * 7919) % rect.N,
+    at = (x) => [Grid.axialOf(rect, x), Grid.rowOf(rect, x)];
+  assert.strictEqual(Grid.hexSteps(rect, i, t), Grid.hexDist(...at(i), ...at(t)));
+}

@@ -2,8 +2,7 @@
 import type { State, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED } from './rules.ts';
-import { toAxial, hexDist } from '../world/grid.ts';
-import { hexSteps } from './hex.ts';
+import { axialOf, colOf, hexSteps, rowOf } from '../world/grid.ts';
 import { cliffSide } from '../world/cliffs.ts';
 import * as M_sim_walking from './walking.ts';
 import {
@@ -345,18 +344,14 @@ const kept = (st: State) => st.routeKept || (st.routeKept = { routes: new Map(),
 // The changed tiles, by cell of CELL x CELL tiles: a Map of cell to its tiles' axial coordinates, q and r in turn (sim/hex hexSteps's),
 // so that a route is tested only against the tiles changed near it, and the test grows with the routes, not with the island's changes.
 const CELL = 16;
-const qOf = (cols: number, i: number) => {
-  const y = (i / cols) | 0;
-  return (i % cols) - ((y - (y & 1)) >> 1);
-};
-function note(cells: Map<number, number[]>, cols: number, t: number) {
-  const y = (t / cols) | 0,
-    c = (y >> 4) * ((cols + CELL - 1) >> 4) + ((t % cols) >> 4),
+function note(cells: Map<number, number[]>, w: World, t: number) {
+  const y = rowOf(w, t),
+    c = (y >> 4) * ((w.COLS + CELL - 1) >> 4) + (colOf(w, t) >> 4),
     a = cells.get(c);
-  if (a) a.push(qOf(cols, t), y);
-  else cells.set(c, [qOf(cols, t), y]);
+  if (a) a.push(axialOf(w, t), y);
+  else cells.set(c, [axialOf(w, t), y]);
 }
-// Whether the route p, of choice cost c, is untouched by the changed tiles `cells` (above) of a world `cols` tiles wide: the bound above,
+// Whether the route p, of choice cost c, is untouched by the changed tiles `cells` (above) of world w: the bound above,
 // with a margin for rounding, in twice hexSteps so as to stay in integers. A tile within the bound is at most R = r2 / 2 steps from
 // either end, so within R rows of both and 1.5 R + 1 columns (offset rows shift by half a tile a row): only those cells are read.
 const LO2 = 2 / ROUTE.minStep;
@@ -364,16 +359,17 @@ VB.counter(
   'routeCheck',
   'Changed tiles and cells read in testing a route set aside before it is taken back (sim/routes untouched, VB-1563)',
 );
-function untouched(cols: number, p: number[], c: number, cells: Map<number, number[]>) {
+function untouched(w: World, p: number[], c: number, cells: Map<number, number[]>) {
   if (!cells.size) return true;
   const from = p[0],
     to = p[p.length - 1],
-    fy = (from / cols) | 0,
-    ty = (to / cols) | 0,
-    fx = from % cols,
-    tx = to % cols,
-    fq = fx - ((fy - (fy & 1)) >> 1),
-    tq = tx - ((ty - (ty & 1)) >> 1),
+    cols = w.COLS,
+    fy = rowOf(w, from),
+    ty = rowOf(w, to),
+    fx = colOf(w, from),
+    tx = colOf(w, to),
+    fq = axialOf(w, from),
+    tq = axialOf(w, to),
     r2 = (c * (1 + 1e-9) + 1e-9) * LO2,
     R = Math.ceil(r2 / 2),
     X = Math.ceil(1.5 * R) + 1,
@@ -425,11 +421,10 @@ function takeKept(st: State, k: number) {
     e = K && K.routes.get(k);
   if (!e) return null;
   K.routes.delete(k);
-  const cols = st.w.COLS,
-    first = K.epoch - K.log.length + 1;
+  const first = K.epoch - K.log.length + 1;
   if (e[2] < first) return null;
-  for (let i = e[2] - first; i < K.log.length; i++) if (!untouched(cols, e[0], e[1], K.log[i])) return null;
-  if (!untouched(cols, e[0], e[1], K.today)) return null;
+  for (let i = e[2] - first; i < K.log.length; i++) if (!untouched(st.w, e[0], e[1], K.log[i])) return null;
+  if (!untouched(st.w, e[0], e[1], K.today)) return null;
   VB.count.routeHit++;
   costs(st).set(k, e[1]);
   return e[0];
@@ -566,7 +561,7 @@ const refused = (st: State) => st.routeFallbacks++;
 // the day. Dropping only the routes the tile could change took as long as the searches it saved (VB-236): the late fixtures change a
 // tile on nearly every day, and the cache refills with a tenth of the routes held.
 const costChanged = (st: State, tile: number) => {
-  if (!st.routeDirty.has(tile)) note(kept(st).today, st.w.COLS, tile);
+  if (!st.routeDirty.has(tile)) note(kept(st).today, st.w, tile);
   st.routeDirty.add(tile);
   ASKED.delete(st); // a check's route is not taken across a change of ground
   NO_ROUTE.delete(st);
@@ -623,10 +618,7 @@ function refreshRoutes(st: State) {
 const WALK_COST = 3;
 function crow(st: State, a: number | undefined, b: number | null | undefined) {
   if (a === undefined || b === null || b === undefined || !(a >= 0) || !(b >= 0) || a === b) return 0;
-  const C = st.w.COLS,
-    [q1, r1] = toAxial(a % C, Math.floor(a / C)),
-    [q2, r2] = toAxial(b % C, Math.floor(b / C));
-  return (WALK_COST * hexDist(q1, r1, q2, r2)) / SPEED;
+  return (WALK_COST * hexSteps(st.w, a, b)) / SPEED;
 }
 // The walking hours between two tiles by the route a pawn would take, for a view (the household's day, the plan laid ahead, the menu's
 // estimate): every judgement reckons with the walk. A view writes nothing (VB-477 review, F1): a route the cache holds, either way, is

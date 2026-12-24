@@ -1,6 +1,6 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
 import type { World } from '../types.ts';
-import { hexLocator, hexAt, csample, inside } from '../world/grid.ts';
+import { hexLocator, hexAt, tileOn, csample, inside } from '../world/grid.ts';
 import { cliffBetween, cliffed } from '../world/cliffs.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { LANDMARK, kindAt } from '../world/landmarks.ts';
@@ -215,7 +215,7 @@ const SIDE = [
   [-0.5, -0.866],
 ];
 function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: ImageData, look: Looks = null) {
-  const { W, H, AP, COLS, biome, nb, water, ocean, landDist } = w,
+  const { W, H, AP, biome, nb, water, ocean, landDist } = w,
     { tile, tr, tg, tb } = P,
     shade = l === 2 ? P.shade : P.soft;
   const lv = LV[l],
@@ -465,7 +465,7 @@ function placeItems(w: World, items: Mark[], [r0, r1, c0, c1]: number[], look: L
   let kept = items;
   for (let row = r0; row <= r1; row++)
     for (let col = c0; col <= c1; col++) {
-      const i = row * w.COLS + col,
+      const i = tileOn(w, col, row),
         fig = FIGURE[kindAt(w, i)];
       if (!fig) continue;
       const x = w.hx[i],
@@ -506,7 +506,7 @@ function decorateChunk(
     c1 = Math.min(COLS - 1, Math.ceil((x1 + M - AP) / HW) + 1);
   for (let row = r0; row <= r1; row++)
     for (let col = c0; col <= c1; col++) {
-      const i = row * COLS + col,
+      const i = tileOn(w, col, row),
         b = w.trees && w.trees[i] > 0 && biome[i] < B.FOREST ? B.FOREST : biome[i]; // scrub drawn as wood (VB-091)
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
       const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
