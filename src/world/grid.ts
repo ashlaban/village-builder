@@ -175,6 +175,24 @@ function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr: Float32Array, x: num
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
 }
 
+// ---- the ground's tint ----
+// The ground's tint (w.macro) is kept on every TINT-th point of the coarse grid each way: it varies so slowly that the colours read back
+// between the points are within about 1% of every point's (Kim, 24 Dec 2026).
+const TINT = 2;
+const tintSize = (cells: number) => Math.ceil((cells - 1) / TINT) + 1;
+// The tint of every point, `fine` (CW by CH), kept on the coarser ones; the last row and column stand in past the grid's edge.
+function keepTint(fine: Float32Array, CW: number, CH: number) {
+  const W = tintSize(CW),
+    H = tintSize(CH),
+    out = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) out[y * W + x] = fine[Math.min(CH - 1, y * TINT) * CW + Math.min(CW - 1, x * TINT)];
+  return out;
+}
+// The ground's tint at map position x, y.
+const tintAt = (w: Pick<World, 'STEP' | 'CW' | 'CH' | 'macro'>, x: number, y: number) =>
+  csample({ STEP: w.STEP * TINT, CW: tintSize(w.CW), CH: tintSize(w.CH) }, w.macro, x, y);
+
 export type { Spot };
 
 // The map's outline (Kim, 19 Dec 2026: a world may be a hexagon or a rectangle, of the same land). A hexagon stands flat-topped in the
@@ -233,4 +251,7 @@ export {
   hexLocator,
   hexAt,
   csample,
+  tintSize,
+  keepTint,
+  tintAt,
 };

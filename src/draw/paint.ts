@@ -1,7 +1,7 @@
 // @sys draw/paint [presentation]: a world's paint, built from the world alone: each tile's colour, the light of the relief and the distance to the land per
 import { FACE } from '../world/terrain.ts';
 import type { World } from '../types.ts';
-import { hexLocator, csample } from '../world/grid.ts';
+import { hexLocator, tintAt } from '../world/grid.ts';
 import { BIOMES } from '../world/biomes.ts';
 import { mulberry32 } from '../gen/noise.ts';
 import { PIGMENTS } from './pigments.ts';
@@ -60,7 +60,7 @@ function colour(P: Paint, w: World, i: number) {
     return;
   }
   if (!bi) throw new Error(`no pigment for land biome ${w.biome[i]}`);
-  const mc = Math.max(0, Math.min(1, csample(w, w.macro, w.hx[i], w.hy[i]))),
+  const mc = Math.max(0, Math.min(1, tintAt(w, w.hx[i], w.hy[i]))),
     t = 1 + (w.hrnd[i] - 0.5) * 0.03;
   P.tr[i] = (bi.c[0] + (bi.c2[0] - bi.c[0]) * mc) * t;
   P.tg[i] = (bi.c[1] + (bi.c2[1] - bi.c[1]) * mc) * t;

@@ -748,7 +748,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   // @state w.N,STEP,CW,CH,KS: numbers; tile count COLS*ROWS, coarse-grid step (map units), coarse grid size, scale vs the first prototype
   // @notstock w.N, w.STEP, w.CW, w.CH, w.KS: the generated world
   // @state w.elev,macro: Float32Array per coarse cell (CW*CH); elevation, 0..1 land and -1..0 sea floor on one scale (w.metres a unit,
-  //   up or down), tint (the map's colours, the light of the relief and the distance to the land are the page's paint, draw/paint, VB-1504)
+  //   up or down), tint, on every second point only (world/grid tintAt; the map's colours, the light of the relief and the distance to the land are the page's paint, draw/paint, VB-1504)
   // @notstock w.elev, w.macro: the generated world
   // @state w.hx,hy: Float32Array per tile; tile centre in map units
   // @notstock w.hx, w.hy: the generated world
@@ -799,7 +799,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
     CH,
     KS,
     elev,
-    macro,
+    macro: Grid.keepTint(macro, CW, CH),
     hx,
     hy,
     he,

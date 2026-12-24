@@ -1,6 +1,6 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
 import type { World } from '../types.ts';
-import { hexLocator, hexAt, tileOn, csample, inside } from '../world/grid.ts';
+import { hexLocator, hexAt, tileOn, tintAt, csample, inside } from '../world/grid.ts';
 import { cliffBetween, cliffed } from '../world/cliffs.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { LANDMARK, kindAt } from '../world/landmarks.ts';
@@ -45,7 +45,7 @@ function seaDepth(w: World, P: Paint) {
     const e = Math.max(0, 1 - Math.max(0, inside(w, (k % CW) * STEP, ((k / CW) | 0) * STEP)) / EDGE),
       t = e * e * (3 - 2 * e),
       sea =
-        0.85 * (1 - Math.exp(-P.cdist[k] / ((120 + w.macro[k] * 70) * KS))) +
+        0.85 * (1 - Math.exp(-P.cdist[k] / ((120 + tintAt(w, (k % CW) * STEP, ((k / CW) | 0) * STEP) * 70) * KS))) +
         0.15 * Math.min(1, Math.max(0, -elev[k]) * 1.5);
     raw[k] = sea + (OPEN - sea) * t;
   }

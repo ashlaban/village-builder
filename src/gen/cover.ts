@@ -1,6 +1,6 @@
 // @sys gen/cover [kernel]: what a tile's cover holds, as the generator lays it and as the editor sets it by hand; a world's arrays kept and put back
 import type { World } from '../types.ts';
-import { csample } from '../world/grid.ts';
+import { tintAt } from '../world/grid.ts';
 import { B, BIOMES, setBiome } from '../world/biomes.ts';
 import { mulberry32 } from './noise.ts';
 import { VEG, biomeOf, forestType, layersOf, slopeOf } from '../world/terrain.ts';
@@ -46,7 +46,7 @@ function set(w: World, i: number, b: number) {
         }
     }
   }
-  w.stones[i] = b === B.MEADOW ? meadowStones(w.seed, i, csample(w, w.macro, w.hx[i], w.hy[i]), hd) : 0;
+  w.stones[i] = b === B.MEADOW ? meadowStones(w.seed, i, tintAt(w, w.hx[i], w.hy[i]), hd) : 0;
   return true;
 }
 // The woods whose ground a never-freezing spring has warmed or its going has cooled (world/landmarks) made the forest type of their place
