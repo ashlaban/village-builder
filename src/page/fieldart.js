@@ -340,6 +340,9 @@ function makeArt(R) {
     haystack: [0, 1, 2, 3].map((l) => T(haystackCanvas(l))),
     manure: [0, 1, 2].map((l) => T(manureCanvas(l))),
     craft: craftTextures(T), // by the facility's kind: [its fire out, its fire lit] (page/craftart)
+    pile: Object.fromEntries(Object.keys(PILES).map((look) => [look, T(pileCanvas(look))])), // page/stillart
+    boat: T(boatCanvas()),
+    ditch: T(ditchCanvas()),
     cow: COATS.map((_, k) => [T(cowCanvas(k, 0)), T(cowCanvas(k, 1))]),
     sheep: [T(sheepCanvas(0)), T(sheepCanvas(1))],
     deer: [0, 1].map((coat) => [T(deerCanvas(coat, 0)), T(deerCanvas(coat, 1))]), // roe deer (VB-139, page/deer)
@@ -353,6 +356,7 @@ function makeArt(R) {
     [art.harbre, T(harbreCanvas())],
     [art.lada, T(ladaCanvas())],
     [art.byre, T(byreCanvas())],
+    [art.boat, T(boatCanvas())],
   ]);
   roofSnow = false;
   atlas = buildAtlas();

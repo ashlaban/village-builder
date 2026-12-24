@@ -31,6 +31,7 @@
   "page/rigs.js",
   "page/farmart.js",
   "page/craftart.js",
+  "page/stillart.js",
   "page/stookart.js",
   "page/beastart.js",
   "page/talk.js",
