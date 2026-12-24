@@ -45,6 +45,8 @@ declare module '../types.ts' {
   interface Household {}
   interface Job {
     client?: number;
+    /** a tool forged to order (sim/asks), the smith's own work */
+    ordered?: boolean;
     tool?: Tool; // the tool a mending or a forging is of (VB-2243)
   }
 }
@@ -257,9 +259,9 @@ const clientOf = (st: State, j: Job, hh: Household) => {
   return o && !o.dissolved ? o : null;
 };
 // Who does job j at a forge: for a client, the smith its head chose the forge for (smithOf; Kim, 23 Dec 2026: the best smith does the
-// clients' work); null, any of the household, for its own.
+// clients' work), and for a tool ordered; null, any of the household, for its own.
 const smithAt = (st: State, j: Partial<Job>) =>
-  j.client === undefined || !j.owner ? null : smithOf(st, st.households[j.owner.id]);
+  (j.client === undefined && !j.ordered) || !j.owner ? null : smithOf(st, st.households[j.owner.id]);
 // ---- what a smithy brings (sim/workshops: the one rule by which a head builds a workshop) ----
 // The visits to a forge a year's mending of household hh's tools takes
 const visitsOf = (st: State, hh: Household) => ((yearBlooms(st, hh) / TOOLS.mendIron) * TOOLS.mendHours) / SMITHY.visit;
@@ -811,7 +813,7 @@ const KINDS: Record<string, JobKind> = {
       hands: 1,
       type: 'crafts',
       craft: 'smithing',
-      who: (st: State, j: Partial<Job>) => (j.owner ? smithOf(st, st.households[j.owner.id]) : null), // the best smith (Kim, 23 Dec 2026)
+      who: smithAt,
     },
     find: {
       // at a smithy of its own, of its own iron: the tools its household wants new, one at a time, the one its work misses most first; and
@@ -821,16 +823,17 @@ const KINDS: Record<string, JobKind> = {
         const key = (t: Tool) => `forge:h${hh.id}:${t}`,
           mine = (t: Tool) => toForge(st, hh, t) >= 1 - 1e-9 && wantsNew(st, hh, t);
         let iron = freeIron(st, hh) + 1e-9;
-        const forge = (t: Tool, k: string) => {
+        const forge = (t: Tool, k: string, ordered: boolean) => {
           iron -= takesOf(t);
-          post(k, f.house, { farm: f, tool: t, hours: forgeHoursOf(t) });
+          post(k, f.house, { farm: f, tool: t, ordered, hours: forgeHoursOf(t) });
         };
         const tool = oneOf(st, hh, 1, key, (t) => iron >= takesOf(t) && mine(t));
-        if (tool) forge(tool, key(tool));
+        if (tool) forge(tool, key(tool), false);
         const due = new Map(KIT.map((t) => [t, toForge(st, hh, t) - (mine(t) ? 1 : 0)]));
         for (const t of [...KIT].sort((a, b) => due.get(b)! - due.get(a)!))
           // the most waited for first
-          for (let n = due.get(t)!; n >= 1 - 1e-9 && iron >= takesOf(t); n--) forge(t, `${key(t)}:${Math.round(n)}`);
+          for (let n = due.get(t)!; n >= 1 - 1e-9 && iron >= takesOf(t); n--)
+            forge(t, `${key(t)}:${Math.round(n)}`, true);
       },
     },
     value: {
