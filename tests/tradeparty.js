@@ -12,7 +12,8 @@ const VB = require('../src/load.js'),
   { scenario } = require('./lib/probe.js');
 const { setTools, setHours } = require('./lib/tools.js');
 const assert = require('assert');
-const st = scenario('populous', 7),
+// seed 3 (7 until one village in four stood on a headland, 24 Dec 2026)
+const st = scenario('populous', 3),
   hs = st.liveHouseholds.map((id) => st.households[id]).filter((h) => h.farmstead !== null && h.holder !== null),
   house = (h) => st.farmsteads[h.farmstead].house;
 // the farthest pair of farms: a buyer and a seller

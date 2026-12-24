@@ -13,7 +13,7 @@ import { bfs, hexSteps, landComponents } from './hex.ts';
 import { walkable } from './walking.ts';
 import * as M_sim_water from './water.ts';
 import { layWay } from './paths.ts';
-import { settlementGenerator, findSite } from './layout.ts';
+import { settlementGenerator, findSite, findHeadland, HEADLAND } from './layout.ts';
 import * as ByHand from './byhand.ts';
 import { seedOwners } from './ownership.ts';
 import * as M_sim_records from './records.ts';
@@ -301,7 +301,8 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
     centres: number[] = [],
     sizes: number[] = [],
     scores = new Float32Array(w.N).fill(NaN);
-  let pop = 0;
+  let pop = 0,
+    heads = 0;
   while (pop < lo) {
     let u = rand(),
       band = BANDS[BANDS.length - 1];
@@ -316,14 +317,20 @@ function seedPopulous(w: World, seedNum: number, testbed = false) {
     const farms = Math.min(band[1] + ((rand() * (band[2] - band[1] + 1)) | 0), Math.floor((hi - pop) / 9));
     const free = (i: number) =>
       comp.size[comp.id[i]] >= 60 && !gen.used.has(i) && centres.every((x) => hexSteps(w, x, i) >= VILLAGE_SPACING);
-    const c = findSite(w, rand, comp, free, scores);
+    // from the third village on, one in HEADLAND.every stands on a headland short of farmland, as soon as the map has one (sim/layout)
+    const owed = heads < Math.floor((centres.length + 2) / HEADLAND.every),
+      head = owed ? findHeadland(w, rand, free, centres) : null,
+      c = head ? head.center : findSite(w, rand, comp, free, scores);
     if (c < 0) break;
-    const laid = gen.addVillage(c, farms).farmsteads;
+    const laid = head
+      ? gen.addVillage(c, Math.min(head.farms, Math.floor((hi - pop) / 9)), -1, true).farmsteads
+      : gen.addVillage(c, farms).farmsteads;
     if (laid.length) centres.push(c);
+    if (laid.length && head) heads++;
     for (const fid of laid) {
       sizes[fid] = drawSize(rand);
       pop += sizes[fid];
-      if (sizes[fid] >= 7) gen.addField(fid); // a big household works a fourth field
+      if (sizes[fid] >= 7 && !head) gen.addField(fid); // a big household works a fourth field
     }
   }
   // The population is a target (Kim, 15 Nov): a map with too few sites is seeded with the villages it holds. Only a map that
