@@ -193,6 +193,7 @@ Targets.made({
     return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), gradeWorth);
   },
   gradeWorth,
+  near: Iron.forgeOf,
   quote: () => Iron.quote(KETTLE.hours, BAR, KETTLE.copper),
   anyDay: true,
   wish: () => true, // the brewing is done without, in more hours

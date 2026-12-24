@@ -108,6 +108,7 @@ Targets.made({
     return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), gradeWorth);
   },
   gradeWorth,
+  near: Iron.forgeOf,
   quote: () => Iron.quote(IRONPOT.hours, IRON, IRONPOT.iron),
   anyDay: true,
   wish: (st: State, hh: Household) => Pottery.hasPot(st, hh), // a clay one cooks as well

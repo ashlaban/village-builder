@@ -233,6 +233,26 @@ for (const [good, bar, n, hours, kind] of [
   steady(st);
 }
 
+// a village that gathers with none, whose tools go to the smithy of another: it orders of that smith too
+{
+  const st = tinyState(
+    tinyWorld(Array.from({ length: 14 }, () => '.'.repeat(70))),
+    [
+      { at: [16, 8], farms: 1, sizes: [6] },
+      { at: [30, 8], farms: 1, sizes: [6] },
+    ],
+    { seed: 4 },
+  );
+  const [smith, client] = st.households;
+  VB['sim/facilityrecords'].seedOn(st, st.farmsteads[smith.farmstead], 'smithy');
+  setTools(client, 1, 1);
+  T.setCondition(client, 'axe', 0.3);
+  assert(!Asks.dealsWith(st, client).includes(st.farmsteads[smith.farmstead].village), 'they do not gather together');
+  assert.strictEqual(I.forgeOf(st, client).household, smith.id, 'but its tools go there');
+  Asks.review(st, client);
+  assert.strictEqual(Asks.openOf(st, AXE)[0].maker, smith.id, 'and so does its order');
+}
+
 // a mending at the forge: the client's iron while it has any, else the smith's, paid for besides the work
 for (const iron of [1, 0]) {
   const { st, smith, client } = setting(iron);

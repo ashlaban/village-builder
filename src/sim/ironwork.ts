@@ -550,6 +550,7 @@ for (const t of KIT) {
       return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), lifeWorth);
     },
     gradeWorth: lifeWorth,
+    near: forgeOf,
     quote: () => quote(forgeHoursOf(t), 'metal/iron', takesOf(t)),
     frees: (st: State, hh: Household) => mendIronOf(hh, t, forgeOf(st, hh) !== null),
     anyDay: true,

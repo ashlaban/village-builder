@@ -50,6 +50,8 @@ type MadeSpec = {
   quote?: () => { work: number; metal: { good: string; n: number; each: number } };
   // the metal its buyer holds for mending the old one, which it no longer needs once it has this
   frees?: (st: State, hh: Household) => number;
+  // the farm whose maker it goes to for its work besides those its village gathers with (the forge in its reach), or null
+  near?: (st: State, hh: Household) => Farmstead | null;
   // whether an order of it is read as it is made, and worked in any season (the smith's wares: Kim, 24 Dec 2026, smithing all year);
   // absent: the orders are read once a year, after the harvest
   anyDay?: boolean;
