@@ -409,7 +409,7 @@ function buildVillage(
   };
   build(center);
   if (houseAt < 0) for (const t of near) yards.add(t); // the ring round the green stays open (no green round a house by hand)
-  const reach = bfs(w, center, HOUSE.reach, walkable(w)).dist;
+  const reach = bfs(w, center, scant ? HEADLAND.houses : HOUSE.reach, walkable(w)).dist;
   const fromGreen = bfs(w, center, HOUSE.reach + FIELD_REACH, walkable(w)).dist,
     outward = (h: number) => outwardOf(fromGreen, h);
   // no route crosses a house: this village's so far (mine, but its green) and the other villages' (homes)
@@ -447,48 +447,48 @@ function buildVillage(
   return greenOrLone(village, farmsteads, used, center);
 }
 // @tunable HEADLAND (Kim, 24 Dec 2026: one village in four stands on a headland short of farmland, so that it buys part of its grain; the
-// other numbers Proposed): `every`, one village in so many; `reach`, the walking steps from the green within which its land is counted;
-// `least` and `most`, the tiles there that may ever be farmed (woods to clear included); `room`, the fewest of them within 2 steps, for
-// the houses; `farm`, such tiles a farm, which sets how many farms it gets, at most `farms`; `far`, the most walking steps to another
-// village's green, near enough to deal with often; `chance`, how much luck weighs against the farmland beyond `reach`, in tiles;
-// `worth`, the least fertility of a farm's first field (meadow 1).
+// other numbers Proposed): `every`, one village in so many; `houses`, the most steps from the green to a house, so that no field lies more
+// than FIELD_REACH beyond; `least` and `most`, the tiles within a field's reach that may ever be farmed (woods to clear included);
+// `farm`, such tiles a farm, its house's own among them, which sets how many farms it gets, at most `farms`; `soil`, the least mean
+// fertility of that land (meadow 1), and `worth`, of a farm's first field: it is short of land, not on bad land; `far`, the most
+// walking steps to another village's green, near enough to deal with often; `luck`, how much chance weighs against room for houses, in tiles.
 const HEADLAND = {
   every: 4,
-  reach: 7,
+  houses: 3,
   least: 10,
   most: 23,
-  farm: 1.6,
+  farm: 2,
   farms: 10,
+  soil: 0.7,
+  worth: 0.6,
   far: 48,
-  chance: 5,
-  room: 8,
-  worth: 0.5,
+  luck: 4,
 };
 // The green of a village on a headland and its number of farms, or null where the map has no such place: a tile with little farmland about
-// it (HEADLAND) and the least beyond, near another village (`centres`, their greens) and a wood. A wood may be cleared for it, since
-// headlands are stony or wooded more often than the meadow findSite asks for.
+// it (HEADLAND), near another village (`centres`, their greens) and a wood; of those, the one with most room for its houses, and luck. A
+// wood may be cleared for it, since headlands are stony or wooded more often than the meadow findSite asks for.
 function findHeadland(w: World, rand: () => number, filter: (i: number) => boolean, centres: number[]) {
   const near = new Set<number>(),
     walk = walkable(w);
   for (const c of centres) for (const t of bfs(w, c, HEADLAND.far, walk).dist.keys()) near.add(t);
   let best: { center: number; farms: number } | null = null,
-    bs = Infinity;
+    bs = -Infinity;
   for (const i of near) {
     if (!clearable(w, i) || !filter(i)) continue;
     let land = 0,
-      beyond = 0,
+      soil = 0,
       room = 0;
-    for (const [t, d] of bfs(w, i, HOUSE.reach + FIELD_REACH, walk).dist)
+    for (const [t, d] of bfs(w, i, HEADLAND.houses + FIELD_REACH, walk).dist)
       if (clearable(w, t)) {
-        if (d <= HEADLAND.reach) land++;
-        else beyond++;
-        if (d <= 2) room++;
+        land++;
+        if (d <= HEADLAND.houses) room++;
+        soil += fertility(w, t);
       }
-    if (land < HEADLAND.least || land > HEADLAND.most || room < HEADLAND.room) continue;
-    const s = beyond + rand() * HEADLAND.chance;
-    if (s < bs && woodNear(w, NONE, i, WOOD.least).length >= WOOD.least) {
+    if (land < HEADLAND.least || land > HEADLAND.most || soil < land * HEADLAND.soil) continue;
+    const s = room + rand() * HEADLAND.luck;
+    if (s > bs && woodNear(w, NONE, i, WOOD.least).length >= WOOD.least) {
       bs = s;
-      best = { center: i, farms: Math.min(HEADLAND.farms, Math.round(land / HEADLAND.farm)) };
+      best = { center: i, farms: Math.min(HEADLAND.farms, Math.floor(land / HEADLAND.farm)) };
     }
   }
   return best;
