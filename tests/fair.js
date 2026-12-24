@@ -16,6 +16,7 @@ const Gt = VB['sim/gathering'],
   { issue } = VB['sim/commands'];
 const { DAY, WORK, TRAVEL } = VB['sim/rules'],
   { balance } = VB['sim/relations'];
+VB['sim/foodbuy'].FOODBUY.least = Infinity; // a still world: nobody fetches grain from a neighbour before the fair (tests/foodbuy.js)
 const issues = (st) => checkState(st).filter((x) => /fair|gathering|away/.test(x));
 
 // four villages of two farms in a row, as tests/going.js: the grain villages (0 and 2) hold far beyond two years' need, the others little

@@ -219,7 +219,7 @@ function another(st, a, b, owes) {
   // the clock's leaps below (another) would leave it lying past two frosts unworn
   const { DAY } = VB['sim/rules'];
   setClock(st, Math.ceil((st.t - 8) / DAY) * DAY + 8); // the next 8:00
-  Enforcement.payRents(st);
+  VB['sim/paying'].payDues(st);
   assert.strictEqual(rent.status, 'met', 'paid at the moving round from the grain above the reserve');
   assert.deepStrictEqual(checkState(st), [], 'invariants rent paid');
   // the other fields, a hearing each: the last passes with the house and yard
@@ -273,6 +273,27 @@ function another(st, a, b, owes) {
   assert.strictEqual(o.status, 'met');
   assert.strictEqual([...st.titles.values()].filter((t) => t.basis === 'foreclosed').length, 1);
   assert.deepStrictEqual(checkState(st), [], 'invariants labour then land');
+}
+for (const behind of [false, true]) {
+  // a voice leans to the debtor only when its own household is behind on a debt: a loan still running does not count (Kim, 24 Dec 2026)
+  const { st, a, b, o, v } = defaulted(50),
+    c = st.households.find((h) => h !== a && h !== b && !h.dissolved && h.holder !== null),
+    was = Enforcement.CASE.owing;
+  if (behind) another(st, c, b, 30);
+  else
+    Obligations.create(st, {
+      kind: 'loan',
+      debtor: { type: 'household', id: c.id },
+      creditor: { type: 'household', id: b.id },
+      owes: { rations: 30 },
+      lent: 30,
+      due: harvestAfter(st.t),
+    });
+  assert.strictEqual(press(st, b.holder, o), true);
+  Enforcement.CASE.owing = 100; // outweighs all else, as the base of 5 does without it
+  const l = hearWith(st, v, 5);
+  Enforcement.CASE.owing = was;
+  assert((behind ? /was not upheld, by 0 to [1-9]/ : /was upheld, by [1-9]\d* to 0/).test(l[0]), l[0]);
 }
 {
   // a debtor's debts to one creditor are judged together (Kim, 22 and 24 Dec 2026): three of 30, none half a field's worth alone, are

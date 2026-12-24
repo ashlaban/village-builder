@@ -314,16 +314,14 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     sound(st, 'after the portion');
   }
   {
-    // only what it can spare above its reserve; the rest is not owed
+    // only what it can spare above its floor; the rest is not owed
     const st = world(),
-      hh = st.households[0],
-      S = VB['sim/rules'].SHARES;
+      hh = st.households[0];
     set(st, 'full');
-    const reserve = S.reserveBase + (hh.members.length - 1) * S.reservePerMember;
-    hh.grain.barley -= Stores.grainOf(hh) - (reserve + 20);
     settle(st, 2);
+    hh.grain.barley -= Stores.grainOf(hh) - (VB['sim/hunger'].floorOf(st, hh) + 20.5);
     review(st);
-    assert.strictEqual(st.pawns[2].advance.n, 20, `the 20 above the reserve (${JSON.stringify(st.pawns[2].advance)})`);
+    assert.strictEqual(st.pawns[2].advance.n, 20, `the 20 above the floor (${JSON.stringify(st.pawns[2].advance)})`);
     assert.ok(st.pawns[2].advance.full, 'paid out under full');
   }
   {

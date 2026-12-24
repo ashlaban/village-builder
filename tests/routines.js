@@ -20,6 +20,7 @@ const { refreshJobs } = VB['sim/jobs'],
 const { villageOf } = VB['sim/records'];
 const { checkState } = require('./lib/invariants.js');
 const { aldermen } = require('./lib/tiny.js');
+VB['sim/foodbuy'].FOODBUY.least = Infinity; // a still world: nobody buys grain of a neighbour here (tests/foodbuy.js)
 const world7 = require('./lib/probe.js').island(7); // the small island, generated once (VB-862: the full map took 2 s)
 const fresh = () => Sim.seed(world7, 7, 'founders', null, { spring: true });
 const vmends = (st, vid) =>

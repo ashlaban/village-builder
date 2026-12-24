@@ -1,17 +1,16 @@
 // @suite integration
 // Obligations (VB-310; target-v2, 4.4): every explicit claim has one owner, sim/obligations, with a due-queue and the parties' lists of
 // their live ones, two caches rebuilt here from the records and compared. The heirs' shares are its first kind: owed by the farm, paid
-// at the moving round from grain above the reserve (sim/cottage payOwed), by the sibling's id.
+// at the moving round from grain above the floor (sim/paying payDues), the oldest first.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   O = VB['sim/obligations'],
   probe = require('./lib/probe.js');
-const { YEAR, DAY, SHARES, cal, ASK } = VB['sim/rules'],
-  { payOwed: payOwedBy } = VB['sim/cottage'];
-const { aside, carryOf } = require('./lib/aside.js');
-// the moving round's payment of shares, a share to another household set aside and fetched (VB-1175)
-const payOwed = (st) => payOwedBy(st, carryOf(st, 'share'));
+const { YEAR, DAY, cal, ASK } = VB['sim/rules'],
+  { floorOf } = VB['sim/hunger'],
+  { payDues } = VB['sim/paying'];
+const { aside } = require('./lib/aside.js');
 const { checkState } = require('./lib/invariants.js');
 const sound = (st, when) => {
   const made = O.rebuilt(st);
@@ -150,11 +149,11 @@ const setGrain = (hh, n) => {
 }
 
 {
-  // the shares at the moving round: by the sibling's id, from grain above the reserve, the same events
+  // the shares at the moving round: the oldest first, from grain above the floor
   const st = probe.state(),
     [a, b] = st.households.filter((h) => !h.dissolved);
   const [s1, s2] = b.members.slice().sort((x, y) => x - y),
-    reserve = SHARES.reserveBase + a.members.length * SHARES.reservePerMember;
+    reserve = floorOf(st, a);
   O.oweShare(st, a, s2, 40);
   O.oweShare(st, a, s1, 50);
   O.oweShare(st, a, s1, 20); // a second handover of the farm: owed beside the first
@@ -162,10 +161,10 @@ const setGrain = (hh, n) => {
   setGrain(a, reserve + 60);
   setGrain(b, 0);
   const r = st.record.length;
-  payOwed(st);
+  payDues(st);
   assert.ok(
-    Sim.shareOwed(st, s1) === 10 && Sim.shareOwed(st, s2) === 40,
-    'the lower id first, as far as the grain above the reserve goes',
+    Sim.shareOwed(st, s1) === 50 && Sim.shareOwed(st, s2) === 0,
+    'the oldest first, as far as the grain above the floor goes',
   );
   assert.ok(
     Sim.grainOf(a) === reserve && Sim.grainOf(b) === 0 && aside(st, b, 'share') === 60,
@@ -173,14 +172,15 @@ const setGrain = (hh, n) => {
   );
   assert.deepStrictEqual(
     Object.values(st.obligations).map((o) => o.status),
-    ['open', 'met', 'part'],
-    "the oldest of a sibling's shares first",
+    ['met', 'part', 'open'],
+    'the oldest first',
   );
   assert.deepStrictEqual(
     st.record.slice(r).map((e) => [e.kind, e.pawn, e.kind === 'setOut' ? 'fetch' : e.text, e.n]),
     [
       ['setOut', s1, 'fetch', undefined], // one of the sibling's household goes for it (VB-1175)
-      ['share', s1, 'Was paid 60 rations of the share owed, 10 still owed', 60],
+      ['share', s2, 'Was paid 40 rations of the share owed', 40],
+      ['share', s1, 'Was paid 20 rations of the share owed, 50 still owed', 20],
     ],
   );
   sound(st, 'paid in part');
@@ -193,7 +193,7 @@ const setGrain = (hh, n) => {
   );
   // the rest, at the next round
   setGrain(a, reserve + 100);
-  payOwed(st);
+  payDues(st);
   assert.ok(
     Sim.shareOwed(st, s1) === 0 &&
       Sim.shareOwed(st, s2) === 0 &&
@@ -217,51 +217,32 @@ const setGrain = (hh, n) => {
     const t = Sim.load(probe.world(), JSON.parse(JSON.stringify(Sim.save(st)))),
       [ta, tb] = [t.households[a.id], t.households[b.id]];
     setGrain(ta, reserve + 5);
-    setGrain(tb, SHARES.reserveBase + tb.members.length * SHARES.reservePerMember + 7);
+    setGrain(tb, floorOf(t, tb) + 7);
     const before = Sim.grainOf(tb);
-    payOwed(t);
+    payDues(t);
     assert.ok(
       Sim.shareOwed(t, s1) === 0 && Sim.grainOf(ta) === reserve,
       'each farm paid its own: ' + Sim.shareOwed(t, s1) + ' ' + (Sim.grainOf(tb) - before),
     );
+    // a household gone: what it owes passes to the one that takes it on, and with none it lapses
     O.oweShare(t, ta, s1, 9);
-    ta.dissolved = true; // lint-allow: owner a constructed state: the debtor gone, its farm taken by another household
-    const f = t.farmsteads[ta.farmstead],
-      c = t.households.find((h) => !h.dissolved && h.id !== ta.id && h.id !== tb.id) || tb;
-    f.household = c.id; // lint-allow: owner the farm taken over
-    payOwed(t);
+    O.dissolving(t, ta, tb.id);
     assert.deepStrictEqual(
       O.due(t, P(s1)).map((o) => [o.debtor.id, O.left(o)]),
-      [[c.id, 9]],
+      [[tb.id, 9]],
       'a farm taken over owes what it owed',
     );
-    const e = c === tb ? t.households.find((h) => !h.dissolved && h.id !== c.id) : tb,
-      g = t.farmsteads[e.farmstead];
-    O.oweShare(t, e, s1, 3);
-    e.dissolved = true;
-    g.household = null;
-    g.state = 'derelict'; // lint-allow: owner the farm abandoned
-    setGrain(c, 0); // c cannot pay this round: its 9 stay owed
-    payOwed(t);
-    assert.deepStrictEqual(
-      O.due(t, P(s1)).map((o) => o.debtor.id),
-      [c.id],
-      "an abandoned farm's shares lapse",
-    );
-    assert.strictEqual(t.obligations[t.obligationSeq - 1].status, 'lapsed');
+    O.dissolving(t, tb, null);
+    assert.strictEqual(O.due(t, P(s1)).length, 0, "an abandoned farm's shares lapse");
   }
   // what a dead sibling was owed lapses, told once
-  st.pawns[s1].alive = false;
-  const n = st.record.length;
-  payOwed(st);
-  payOwed(st);
+  VB['sim/lifecycle'].killPawn(st, s1);
   assert.ok(
-    st.record.length === n + 2 &&
-      O.due(st, P(s1)).length === 0 &&
+    O.due(st, P(s1)).length === 0 &&
       Object.values(st.obligations)
         .slice(-2)
         .every((o) => o.status === 'lapsed'),
-    'lapsed at the round',
+    'lapsed at its death',
   );
   sound(st, 'lapsed');
 }

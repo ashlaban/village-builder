@@ -117,7 +117,7 @@ text and the code disagree, the code is right.
   refs, what is owed, the hour its term ends, status, delivered), with two caches: the due-queue `st.obligationsDue` and the parties' live
   ones `st.obligationsBy`, read through `due(st, party, as, kind)`. Write only through `create`, `fulfil` (goods through `sim/stores`),
   `forgive`, `lapse` and `transfer`; `step` touches only those whose term has ended. A new kind is a row of `KINDS` (its term). The
-  first kind is the heirs' share still owed: made by `sim/heirs` (`oweShare`), paid at the moving round by `sim/cottage` (`payOwed`).
+  first kind is the heirs' share still owed: made by `sim/heirs` (`oweShare`), paid at the year's reckoning by `sim/paying` (`payDues`).
 - The climate by latitude (VB-807): `src/sim/climate.ts`, the world layer's climate (target-v2 4.2): a world's latitude (`w.lat`, chosen at
   generation), its three bands of rows, the year's curve a band, the winter's dates reckoned on autumn day 1 and taken from a due-queue
   (`st.climate`), and how far a world's thaw and frost lie from the middle world's. The weather draws about this normal; this module is the normal.

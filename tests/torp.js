@@ -129,7 +129,8 @@ check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('
     rents(vr).length === 1 && rents(vr)[0].owes.rations === TORP.rent,
     `a village plot owes the village's store ${TORP.rent} rations (${rents(vr).length})`,
   );
-  VB['sim/enforcement'].payRents(st);
+  other.grain = { barley: 1000 };
+  VB['sim/paying'].payDues(st);
   check(rents(vr).length === 0, "the plot's rent paid from its grain at the rent day");
   v.plots.pop();
   check(!checkState(st).length, 'invariants with the rents: ' + checkState(st).slice(0, 3).join('; '));

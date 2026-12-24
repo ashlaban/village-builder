@@ -201,15 +201,15 @@ const heirOf = (st, hh) =>
   // round paid only households, and such a rent always defaulted and was pressed, year on year)
   const { st, a } = setup();
   const v = st.farmsteads[a.farmstead].village,
-    reserve = VB['sim/rules'].SHARES.reserveBase + a.members.length * VB['sim/rules'].SHARES.reservePerMember;
+    floor = VB['sim/hunger'].floorOf(st, a);
   const id = Obligations.create(st, {
     kind: 'rent',
     debtor: { type: 'household', id: a.id },
     creditor: { type: 'village', id: v },
     owes: { rations: 10 },
   });
-  a.grain = { barley: reserve + 50 };
-  Enforcement.payRents(st);
+  a.grain = { barley: floor + 50 };
+  VB['sim/paying'].payDues(st);
   assert.strictEqual(st.obligations[id].status, 'met', `the village's rent paid (${st.obligations[id].status})`);
 }
 // ---- the lease and the rent forgiven (Kim, 7 Dec 2026: 6-year leases renewed as a Decision; the owner may forgive the avrad) ----
@@ -252,7 +252,7 @@ const Decisions = VB['sim/decisions'],
   foreclosed(st, a, b);
   VB['sim/heirland'].layRents(st);
   a.grain = { barley: 0 };
-  Enforcement.payRents(st);
+  VB['sim/paying'].payDues(st);
   const [c] = offered(st, b.holder, 'forgiveRent');
   assert(c && c.band === 'ready', 'forgiving offered: the tenant could not pay');
   const o = st.obligations[c.args.rent],
@@ -263,7 +263,7 @@ const Decisions = VB['sim/decisions'],
   assert.strictEqual(offered(st, b.holder, 'forgiveRent').length, 0, 'nothing more to forgive');
   // a head not played forgives a tenant short of grain whom it thinks well of, at its season review
   VB['sim/heirland'].layRents(st);
-  Enforcement.payRents(st);
+  VB['sim/paying'].payDues(st);
   remember(st, b.holder, a.holder, 'worked');
   const w = VB['sim/decisions'].kindOf('forgiveRent').weigh(st, b.holder, offered(st, b.holder, 'forgiveRent')[0].args);
   assert(w > 0.3, `weighed ${w}: the tenant is short`);

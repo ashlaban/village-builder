@@ -20,7 +20,7 @@ const { killPawn } = VB['sim/lifecycle'],
   { finishCottage } = VB['sim/cottage'],
   { projectsOf } = VB['sim/projects'];
 const { DAY, YEAR, SHARES } = VB['sim/rules'];
-const carry = (from, to, n) => VB['sim/gifts'].setAside(st, from, to, n, 'rent');
+const { payDues } = VB['sim/paying'];
 const clean = (st, when) => assert.deepStrictEqual([...checkState(st), ...checkCaches(st)], [], `${when}: invariants`);
 
 // the parts: in proportion to the weights by the largest remainders, the heir (first) keeps one at least, a part of none gets no land
@@ -145,7 +145,7 @@ for (const o of Ob.due(st, { type: 'pawn', id: 5 }, 'creditor', 'rent'))
   Ob.lapse(st, o.id, 'test: one sibling at a time');
 hh.grain = { barley: 1000 };
 const stake0 = st.pawns[3].stake || 0;
-L.payRent(st, carry);
+payDues(st);
 assert.strictEqual((st.pawns[3].stake || 0) - stake0, avrad3, 'paid to the sibling, who has no household of its own');
 assert.strictEqual(Ob.due(st, { type: 'pawn', id: 3 }, 'creditor', 'rent').length, 0, 'met');
 clean(st, 'rent paid');
@@ -167,7 +167,7 @@ assert.strictEqual(gh.holder, 3, 'the sibling holds it');
   // fetches it home (sim/gifts setAside, VB-1960): its grain rises only as the carrier arrives
   const old0 = Stores.grainOf(hh),
     new0 = Stores.grainOf(gh);
-  L.payRent(st, carry);
+  payDues(st);
   assert.strictEqual(Stores.grainOf(hh), old0 - avrad3, 'set aside from the old barn');
   assert.strictEqual(Stores.grainOf(gh), new0, 'no grain lands in the new barn uncarried (Nothing teleports)');
   assert.strictEqual(Ob.due(st, { type: 'pawn', id: 3 }, 'creditor', 'rent').length, 0, 'the rent met');
