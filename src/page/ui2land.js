@@ -457,7 +457,7 @@ function placeView(i, id, hh, f) {
     if (camp === 'camp')
       say(
         'camp',
-        goodIcon('flour'),
+        actIcon('sack'),
         `Nothing is built: the goods are landed here, and the nights are spent under the open sky. ${
           buildTasked() ? 'The farmstead is in the plan.' : 'The build button places a farmstead.'
         }`,
@@ -894,9 +894,9 @@ function landMarks(id, hh, f) {
       id: 'landing',
       tile: mv.tile,
       cls: `u2-round landing${mv.frost && mv.lying ? ' v1' : ''}`,
-      html: roundIcon(goodIcon('flour'), mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : ''),
+      html: roundIcon(actIcon('sack'), mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : ''),
       note: {
-        icon: goodIcon('flour'),
+        icon: actIcon('sack'),
         name: 'Left at the landing',
         n: mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : '',
         press: mv.frost && mv.lying ? 1 : 0,

@@ -7,7 +7,10 @@ const GOOD_PATHS = {
   seed: SPROUT,
   // a crop each (VB-355): rye's ear is slim and awned beside barley's (the grain icon); a pod of peas; fallow, the resting ground
   wheat: '<path d="M12 21V5m0 3q-5 0-4-5 4 1 4 5Zm0 4q5-1 4-6-4 2-4 6Zm0 3q-6 0-5-6 5 2 5 6Zm0 3q6-1 5-6-5 2-5 6Z"/>',
-  oats: '<path d="M10 21Q13 12 11 3m1 3Q6 5 5 10q-3 6 0 5 3-1 0-5m7-2q6-2 7 3 3 6 0 5-3-1 0-5m-7 1q4 0 4 4 2 6-1 4-2-2 1-4"/>',
+  oats:
+    '<path d="M12 21.5V3M12 4.5c4 0 6.5 1.5 7.5 4.5M12 4.5c-4 0-6.5 1.5-7.5 4.5M12 10.5c2.5 0 4 1.2 4.5 3.5M12 10.5c-2.5 0-4 1.2-4.5 3.5"/>' +
+    '<ellipse fill="currentColor" cx="19.7" cy="11.5" rx="1" ry="2"/><ellipse fill="currentColor" cx="4.3" cy="11.5" rx="1" ry="2"/>' +
+    '<ellipse fill="currentColor" cx="16.7" cy="16.5" rx="1" ry="2"/><ellipse fill="currentColor" cx="7.3" cy="16.5" rx="1" ry="2"/>',
   rye: '<path d="M12 21V7M12 7l-1.3-4M12 7l1.3-4M12 10.5l-3-3.5M12 10.5l3-3.5M12 14l-3-3.5M12 14l3-3.5M12 17.5l-3-3.5M12 17.5l3-3.5"/>',
   peas:
     '<path d="M4 16c1-7 8-11 16-10-1 8-6 13-13 13-1.5 0-2.5-1.5-3-3z"/><circle cx="9.3" cy="14.2" r="1.5"/>' +
@@ -17,11 +20,23 @@ const GOOD_PATHS = {
     '<path d="M12 3c0 3-1 5-3 7M12 3c1 3 3 4 5 5"/><circle cx="8" cy="14" r="3"/><circle cx="14.5" cy="12.5" r="3"/>' +
     '<circle cx="11.5" cy="18.5" r="3"/>',
   fallow: '<path d="M3 15c3-2 6-2 9 0s6 2 9 0M3 19c3-2 6-2 9 0s6 2 9 0M7 11l1-3M8 11l1.5-2M16 11l-1-3M15 11l-1.5-2"/>',
-  flour: ACT_PATHS.sack,
-  meals: ACT_PATHS.pot,
-  'cookpot/iron': ACT_PATHS.pot,
-  cookpot: ACT_PATHS.pot, // the cooking pot (VB-2216): the hearth's pot, as the cook's
-  crockery: '<path d="M3 12h12c0 4-2.5 7-6 7s-6-3-6-7zM6.5 19.5h5M17 21V6M15 3v3.5a2 2 0 0 0 4 0V3"/>', // a bowl and a jar's ladle (VB-2226)
+  // the larder (Kim, 24 Dec 2026): the rations' loaf, the clay pot on its feet and the iron one on its hook, each its own beside the
+  // cook's steaming pot (ACT_PATHS.pot); flour in an open sack, the tied sack being whatever is in store
+  flour:
+    '<ellipse cx="12" cy="9" rx="6.5" ry="2"/>' +
+    '<path d="M5.5 9C4 13 3.7 17.5 5 21.5h14c1.3-4 1-8.5-.5-12.5M7.5 7.5C8.5 4.5 10 3 12 3s3.5 1.5 4.5 4.5"/>' +
+    '<path d="M12 19v-4.5M12 17l-2-2M12 17l2-2"/>',
+  meals:
+    '<path d="M4.5 18.5c-2.3-1.5-2.5-5 0-7C7 9.2 9.5 8 12 8s5 1.2 7.5 3.5c2.5 2 2.3 5.5 0 7z"/>' +
+    '<path d="M7.5 15l1.5-3.5M11.5 15l1.5-3.5M15.5 15l1.5-3.5"/>',
+  'cookpot/iron':
+    '<path d="M12 1.5v3M5 10.5c0-4 3-6 7-6s7 2 7 6M3 10.5h18"/><path fill="currentColor" d="M5 10.5h14c0 5.5-2 9-7 9s-7-3.5-7-9z"/>' +
+    '<path d="M7.5 18l-1 3.5M16.5 18l1 3.5"/>',
+  cookpot:
+    '<path d="M5 7.5h11M6.5 7.5c-2.2 1.8-3.2 4-3.2 6.3 0 3.5 3 5.7 7.2 5.7s7.2-2.2 7.2-5.7c0-2.3-1-4.5-3.2-6.3"/>' +
+    '<path d="M17.3 11.5l4.7-3M6.3 18.5l-1 3M14.7 18.5l1 3"/>',
+  crockery:
+    '<path d="M2.5 11h13c0 5-2.5 8-6.5 8s-6.5-3-6.5-8zM6.5 21.5h5"/><ellipse cx="19.5" cy="6" rx="2" ry="3"/><path d="M19.5 9v12.5"/>',
   sheaves: '<path d="M8 21l2-9M16 21l-2-9M12 21v-9M7 12h10M10 12L7 4M12 12V3M14 12l3-8M9 12L4 7M15 12l5-5"/>',
   hay: ACT_PATHS.hay,
   wood: '<circle cx="7" cy="16" r="3.5"/><circle cx="17" cy="16" r="3.5"/><circle cx="12" cy="8.5" r="3.5"/><path d="M7 16h.01M17 16h.01M12 8.5h.01"/>',
@@ -36,14 +51,16 @@ const GOOD_PATHS = {
   wool: '<path d="M7 17a4 4 0 0 1-1-7.8A4 4 0 0 1 12 6a4 4 0 0 1 6 3.2A4 4 0 0 1 17 17zM9 17v3M15 17v3"/>',
   fish: ACT_PATHS.fish,
   rackFish: ACT_PATHS.fish, // the catch waiting by the drying rack
-  salt: '<path d="M4 19h16l-4-7H8z"/><path d="M10 12l2-4 2 4M6.5 8h.01M17.5 8h.01M12 4h.01"/>', // a heap of salt and its grains (the fair's goods, Dec 2026)
+  salt: '<path d="M4 13h16l-1.5 8h-13zM4.8 17h14.4M6 13c1.5-3.8 3.5-6 6-6s4.5 2.2 6 6"/><path d="M12 3h.01M7.5 5h.01M16.5 5h.01"/>',
   hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>', // a stretched hide
   tar: '<path d="M7 4h10c1.5 3 1.5 13 0 16H7C5.5 17 5.5 7 7 4zM5.9 9h12.2M5.9 15h12.2"/>',
   water: ACT_PATHS.water,
   cart: '<path d="M3 8h13l1.5 6H5zM17.5 14l3.5-7"/><circle cx="9" cy="17" r="3"/>',
   boat: '<path d="M3 14h18l-3 5H6zM12 14V4l6 7h-6"/>',
   quern: ACT_PATHS.quern,
-  meat: '<path d="M14 4c4 0 6 3 6 6 0 4-4 7-9 6l-3 3-2-.5-.5-2 3-3C7 9 10 4 14 4zM14 8.5a1.5 1.5 0 1 0 .01 0"/>',
+  meat:
+    '<path d="M9.3 14.7C5.8 11 7.3 5.3 12 3.6c4.7-1.6 9 2 8.5 6.6-.6 4.8-6.5 7.9-11.2 4.5z"/>' +
+    '<path d="M8.3 13.3l-3 3a1.9 1.9 0 1 0-1.7 3.1 1.9 1.9 0 1 0 3.1 1.7l4-4.8M16.3 7c1 .6 1.3 1.6 1.2 2.8"/>',
   butter: '<path d="M8 21h8l1-11H7zM7.5 14h9M12 10V3M10 3h4"/>',
   milk: ACT_PATHS.pail,
   field: '<path d="M3 19l4-13h10l4 13zM10 6l-2 13M14 6l2 13M5.2 12h13.6"/>',
@@ -186,12 +203,20 @@ const GOOD_STEN = {
     '<path d="M11.2 13.6c-2.3.2-3.8-1.1-4.1-3.2 2.3-.2 3.8 1.1 4.1 3.2z"/><path d="M12.8 13.6c2.3.2 3.8-1.1 4.1-3.2-2.3-.2-3.8 1.1-4.1 3.2z"/>' +
     '<path d="M11.2 17.8c-2.3.2-3.8-1.1-4.1-3.2 2.3-.2 3.8 1.1 4.1 3.2z"/><path d="M12.8 17.8c2.3.2 3.8-1.1 4.1-3.2-2.3-.2-3.8 1.1-4.1 3.2z"/>',
   seed: SPROUT_STEN,
-  flour: ACT_STEN.sack,
-  meals: ACT_STEN.pot,
-  'cookpot/iron': ACT_STEN.pot,
-  cookpot: ACT_STEN.pot,
+  flour:
+    '<path d="M5.5 10.5c-1.5 3.5-1.8 7.5-.5 11h14c1.3-3.5 1-7.5-.5-11z"/><path d="M7 7.5C8 4.3 9.8 2.8 12 2.8s4 1.5 5 4.7z"/>' +
+    '<path class="l" d="M5.8 9h12.4"/><path class="c" d="M12 19v-4.5M12 17l-2-2M12 17l2-2"/>',
+  meals:
+    '<path d="M4.3 19c-2.5-1.7-2.8-5.4 0-7.8C7 8.8 9.5 7.5 12 7.5s5 1.3 7.7 3.7c2.8 2.4 2.5 6.1 0 7.8z"/>' +
+    '<path class="c" d="M7.5 15l1.5-3.5M11.5 15l1.5-3.5M15.5 15l1.5-3.5"/>',
+  'cookpot/iron':
+    '<path d="M5 11.5h14c0 5.2-2 8.3-7 8.3s-7-3.1-7-8.3z"/>' +
+    '<path class="l" d="M12 1.5v3M5 9.5c0-3.3 3-5 7-5s7 1.7 7 5M3 10h18M7.5 19l-.8 2.5M16.5 19l.8 2.5"/>',
+  cookpot:
+    '<path d="M6.5 9c-2.2 1.5-3.5 3-3.5 5 0 3.5 3.2 5.7 7.5 5.7s7.5-2.2 7.5-5.7c0-2-1.3-3.5-3.5-5z"/>' +
+    '<rect x="4.5" y="6" width="12" height="2.3" rx=".6"/><path class="l" d="M18 11.5l4-2.5M6 19l-.8 2.5M15 19l.8 2.5"/>',
   crockery:
-    '<path d="M3 12h12c0 4-2.5 7-6 7s-6-3-6-7z"/><path class="l" d="M6.5 20h5M17 21V6M15 3v3.5a2 2 0 0 0 4 0V3"/>',
+    '<path d="M2.5 11h13c0 5-2.5 8-6.5 8s-6.5-3-6.5-8z"/><path class="l" d="M6.5 21.5h5M19.5 9v12.5"/><ellipse cx="19.5" cy="6" rx="2" ry="3"/>',
   sheaves:
     '<path d="M12 12.5C8 10 6.5 6.5 6.5 3 9.5 4 11.5 6 12 9c.5-3 2.5-5 5.5-6 0 3.5-1.5 7-5.5 9.5z"/>' +
     '<path d="M10.5 12.5h3l4.5 9H6z"/><path class="c" d="M9 15.5h6"/>',
@@ -212,7 +237,9 @@ const GOOD_STEN = {
     '<path class="c" d="M8 13.5c1-1.5 2.5-1.5 3.200 0M12.800 15c1-1.5 2.5-1.5 3.200 0M11 10.5c.8-1.200 2-1.200 2.700 0"/>',
   fish: ACT_STEN.fish,
   rackFish: ACT_STEN.fish, // the catch waiting by the drying rack
-  salt: '<path d="M4 19h16l-4-7H8z"/><path d="M10 12l2-4 2 4z"/><circle cx="6.5" cy="8" r="1"/><circle cx="17.5" cy="8" r="1"/><circle cx="12" cy="4" r="1"/>',
+  salt:
+    '<path d="M4 13.2h16l-1.5 7.8h-13z"/><path d="M6 12.5c1.5-3.8 3.5-6 6-6s4.5 2.2 6 6z"/><path class="c" d="M4.8 17h14.4"/>' +
+    '<circle cx="12" cy="3" r="1"/><circle cx="7.5" cy="5" r="1"/><circle cx="16.5" cy="5" r="1"/>',
   hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>',
   tar: '<path d="M7 3.5h10c1.7 3.2 1.7 13.8 0 17H7c-1.7-3.2-1.7-13.8 0-17z"/><path class="c" d="M5.9 9h12.2M5.9 15h12.2"/>',
   water: ACT_STEN.water,
@@ -222,8 +249,8 @@ const GOOD_STEN = {
   boat: '<path d="M2.5 14.5h19l-3.2 5.5H5.7z"/><path d="M12.8 13V3.5l6.2 9.5z"/><path class="l" d="M10.8 13.5V4"/>',
   quern: ACT_STEN.quern,
   meat:
-    '<path d="M14 3.5c4.2 0 6.5 3.2 6.5 6.5 0 4.3-4.3 7.5-9.5 6.5l-3.2 3.2-2.3-.5-.5-2.3 3.2-3.2C7 9 10 3.5 14 3.5z"/>' +
-    '<circle class="c" cx="14" cy="9.5" r="1.6"/>',
+    '<path d="M9.3 14.7C5.8 11 7.3 5.3 12 3.6c4.7-1.6 9 2 8.5 6.6-.6 4.8-6.5 7.9-11.2 4.5z"/>' +
+    '<path d="M8 13.6l-2.7 2.7a1.9 1.9 0 1 0-1.7 3.1 1.9 1.9 0 1 0 3.1 1.7l3.6-4.2z"/><path class="c" d="M16.3 7c1 .6 1.3 1.6 1.2 2.8"/>',
   butter: '<path d="M7 10h10l-1 11H8z"/><path class="c" d="M7.5 14.5h9"/><path class="l" d="M12 9V3M9.5 3h5"/>',
   milk: ACT_STEN.pail,
   field: '<path d="M2.5 19.5l4.2-14h10.6l4.2 14z"/><path class="c" d="M10 5.5l-2 14M14 5.5l2 14M5 12.5h14"/>',
@@ -360,8 +387,9 @@ const GOOD_STEN = {
   wheat:
     '<path class="l" d="M12 21.5V5"/><path d="M12 8q-5 0-4-5 4 1 4 5ZM12 12q5-1 4-6-4 2-4 6ZM12 15q-6 0-5-6 5 2 5 6ZM12 18q6-1 5-6-5 2-5 6Z"/>',
   oats:
-    '<path class="l" d="M10 21Q13 12 11 3M12 6Q6 5 5 10M12 8q6-2 7 3M12 11q4 0 4 4"/>' +
-    '<path d="M5 9.5q-3 5.5 0 5.5 3 0 0-5.5zM19 10.5q-3 5.5 0 5.5 3 0 0-5.5zM16 14q-3 5.5 0 5.5 3 0 0-5.5z"/>',
+    '<path class="l" d="M12 21.5V3M12 4.5c4 0 6.5 1.5 7.5 4.5M12 4.5c-4 0-6.5 1.5-7.5 4.5M12 10.5c2.5 0 4 1.2 4.5 3.5M12 10.5c-2.5 0-4 1.2-4.5' +
+    ' 3.5"/><ellipse cx="19.7" cy="11.5" rx="1.4" ry="2.6"/><ellipse cx="4.3" cy="11.5" rx="1.4" ry="2.6"/>' +
+    '<ellipse cx="16.7" cy="16.5" rx="1.4" ry="2.6"/><ellipse cx="7.3" cy="16.5" rx="1.4" ry="2.6"/>',
   rye: '<path class="l" d="M12 21V7M12 7l-1.3-4M12 7l1.3-4M12 10.5l-3-3.5M12 10.5l3-3.5M12 14l-3-3.5M12 14l3-3.5M12 17.5l-3-3.5M12 17.5l3-3.5"/>',
   gathered:
     '<path class="l" d="M12 3c0 3-1 5-3 7M12 3c1 3 3 4 5 5"/><circle cx="8" cy="14" r="3"/><circle cx="14.5" cy="12.5" r="3"/>' +
@@ -404,10 +432,12 @@ const goodIcon = (k) => {
   const g = goodKey(k);
   return drawings(svgIcon(24, 24, GOOD_PATHS[g], ICON_STROKE), { stencil: GOOD_STEN[g] });
 };
-// The Woodland and Grazing lenses' icons are the tree's and the meadow's (Kim, 12 Dec 2026: one drawing each), drawn on the lenses' 20 box
+// The Woodland, Grazing and Wild food lenses' icons are the tree's, the meadow's and the berries' (Kim, 12 and 24 Dec 2026: one drawing
+// each), drawn on the lenses' 20 box
 const lensIcon = (g) =>
   drawings(svgIcon(20, 20, `<g transform="scale(0.8333)" stroke-width="2.04">${GOOD_PATHS[g]}</g>`, ICON_STROKE), {
     stencil: GOOD_STEN[g],
   });
 ICON.woodland = lensIcon('tree');
 ICON.grazing = lensIcon('meadow');
+ICON.wildfood = lensIcon('gathered');

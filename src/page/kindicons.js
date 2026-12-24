@@ -331,7 +331,7 @@ const KIND_ICON = {
   water: 'water',
   drink: 'water',
   cook: 'pot',
-  brew: 'pot',
+  brew: 'ale',
   thresh: 'flail',
   salt: 'salt',
   slaughter: 'meat',

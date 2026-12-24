@@ -34,7 +34,7 @@ const buildCost = (e) =>
     : `About ${fmtWork(e.hours)} of work to raise, and ${woodTimber(e.timber)} felled and carried from the wood`;
 // ---- the ladder: what stands at the farmstead and what can follow (Sim.farmView, VB-1659), built up by an upgrade task (VB-1660) ----
 const LADDER = {
-  camp: { name: 'Camp', icon: () => goodIcon('flour'), line: 'The goods landed, and nothing built.' },
+  camp: { name: 'Camp', icon: () => actIcon('sack'), line: 'The goods landed, and nothing built.' },
   shelter: {
     name: 'Shelter',
     icon: () => actIcon('shelter'),

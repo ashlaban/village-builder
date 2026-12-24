@@ -155,12 +155,6 @@ const ICON = {
     '<path d="M5 2.5c0 4 6 3.5 6 7.5s-4 4-4 7.5"/><path d="M11.5 17.5h5M13.5 14h3.5"/>',
     ICON_STROKE,
   ), // a winding river and the silt it lays: the editor's River erosion
-  wildfood: svgIcon(
-    20,
-    20,
-    '<circle cx="6.5" cy="13" r="3"/><circle cx="13.5" cy="13" r="3"/><path d="M10 10V3.5M10 6.5l3.5-2"/>',
-    ICON_STROKE,
-  ), // berries on a stem
   wear: svgIcon(
     20,
     20,
@@ -365,8 +359,6 @@ const ICON_STEN = {
   freshwater:
     '<path d="M12 2.5c3.2 5.3 6.5 8.5 6.5 11.8a6.5 6.5 0 0 1-13 0c0-3.3 3.3-6.5 6.5-11.8z"/><path class="c" d="M9 15c.3 1.5 1.3 2.5 2.8 2.8"/>',
   river: '<path class="l" d="M6 3c0 4.5 7 4.5 7 9s-5 4.5-5 9"/><path d="M13.5 20.5h7M15.5 16.5h5"/>',
-  wildfood:
-    '<circle cx="7.5" cy="16" r="4"/><circle cx="16.5" cy="16" r="4"/><path class="l" d="M12 12V3.5M12 7.5l4.5-2.5"/>',
   wear: '<path class="l" d="M4.5 21c2.5-5 8.5-3.5 8.5-8.5s5-6 6.5-9.5"/><circle cx="9" cy="20" r="1.3"/><circle cx="14.5" cy="16" r="1.3"/>',
   layers: '<path d="M3 7.5L12 3l9 4.5-9 4.5z"/><path class="l" d="M3 12l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>',
   biomes:
