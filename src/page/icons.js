@@ -29,6 +29,10 @@ function drawings(svg, sets, box = 24) {
     '</svg>'
   );
 }
+// Two people, on a 20 box: the household, the Social mode, a count of people (GOOD_PATHS.people)
+const PEOPLE =
+  '<circle cx="7.5" cy="6.5" r="2.8"/><path d="M2.5 17c0-3.2 2.2-5.4 5-5.4s5 2.2 5 5.4"/>' +
+  '<circle cx="14" cy="7.5" r="2.3"/><path d="M14 11.7c2.2 0 3.7 2 3.7 4.8"/>';
 // @merge union: its entries merge by name: an icon a key, in no order that matters (tools/merge.js, VB-1679)
 const ICON = {
   // the Decisions' signpost (VB-2177; mock E1)
@@ -77,13 +81,7 @@ const ICON = {
   ),
   // the dock (11 Nov): two people, a family tree, a scroll of customs, a bug for Debug; the played pawn's actions, a game pawn. The main
   // menu, at the top bar's end, is three lines.
-  people: svgIcon(
-    20,
-    20,
-    '<circle cx="7.5" cy="6.5" r="2.8"/><path d="M2.5 17c0-3.2 2.2-5.4 5-5.4s5 2.2 5 5.4"/>' +
-      '<circle cx="14" cy="7.5" r="2.3"/><path d="M14 11.7c2.2 0 3.7 2 3.7 4.8"/>',
-    ICON_STROKE,
-  ),
+  people: svgIcon(20, 20, PEOPLE, ICON_STROKE),
   family: svgIcon(
     20,
     20,

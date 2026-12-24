@@ -91,8 +91,7 @@ const GOOD_PATHS = {
   health: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
   hunger: '<path d="M4 11h16a8 8 0 0 1-16 0zM9 19.5V21h6v-1.5M12 3v5M8.5 5v3M15.5 5v3"/>',
   standing: '<path d="M4 18h16M5 15l-1-8 5 4 3-6 3 6 5-4-1 8z"/>',
-  people:
-    '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2.5-7 6-7s6 3 6 7M15.5 5.5a2.5 2.5 0 1 1 0 5M17.5 13.5c2 .7 3.5 3 3.5 6.5"/>',
+  people: `<g transform="scale(1.2)" stroke-width="1.42">${PEOPLE}</g>`, // the bars' (ICON.people), on the 24 box
   fence: ACT_PATHS.fence, // one fence, the act's and the good's (the icon review, 12 Dec 2026)
   cold: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
   soil: '<path d="M3 13c3-2 6-2 9 0s6 2 9 0M3 18c3-2 6-2 9 0s6 2 9 0M12 10V4M12 6c-2 0-3-1-3-3M12 7c2 0 3-1 3-3"/>',
@@ -110,7 +109,8 @@ const GOOD_PATHS = {
   grieving:
     '<circle cx="12" cy="10" r="7"/><path d="M8.5 13c2-1.5 5-1.5 7 0M9 8.5h.01M15 8.5h.01M16.5 12c1 2 1.5 3 1.5 4a1.5 1.5 0 0 1-3 0c0-1 .5-2 1.5-4z"/>',
   friend:
-    '<circle cx="7.5" cy="8" r="2.5"/><circle cx="16.5" cy="8" r="2.5"/><path d="M3 19c0-3.5 2-6 4.5-6s4.5 2.5 4.5 6M12 19c0-3.5 2-6 4.5-6s4.5 2.5 4.5 6"/>',
+    '<circle cx="7.5" cy="8" r="2.7"/><circle cx="16.5" cy="8" r="2.7"/>' +
+    '<path d="M2.5 20c0-4 2-6.5 5-6.5 2 0 3.5 1 4.5 3 1-2 2.5-3 4.5-3 3 0 5 2.5 5 6.5"/>',
   tile: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/>',
   // ale (VB-698's made good): a tankard; the household's plan (VB-256): a list of what is to be done, ticked
   ale: ACT_PATHS.ale,
@@ -305,8 +305,8 @@ const GOOD_STEN = {
     '<circle cx="12" cy="10.5" r="7.5"/><path class="c" d="M8.5 13.5c2-1.5 5-1.5 7 0M9 8.3v1.2M15 8.3v1.2"/>' +
     '<path d="M17.5 14c1.2 2.2 1.8 3.3 1.8 4.5a1.8 1.8 0 0 1-3.6 0c0-1.2.6-2.3 1.8-4.5z"/>',
   friend:
-    '<path d="M2.5 20c0-4 2.2-6.8 5-6.8s5 2.8 5 6.8z"/><path d="M11.5 20c0-4 2.2-6.8 5-6.8s5 2.8 5 6.8z"/>' +
-    '<circle cx="7.5" cy="7.5" r="2.8"/><circle cx="16.5" cy="7.5" r="2.8"/>',
+    '<path d="M2.5 20.5c0-4.5 2-7 5-7 2 0 3.5 1 4.5 3 1-2 2.5-3 4.5-3 3 0 5 2.5 5 7z"/><circle cx="7.5" cy="8" r="3"/>' +
+    '<circle cx="16.5" cy="8" r="3"/>',
   tile: '<path d="M12 2.5l8.5 4.8v9.4L12 21.5l-8.5-4.8V7.3z"/>',
   ale: ACT_STEN.ale,
   plan:

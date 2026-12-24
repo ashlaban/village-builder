@@ -5,9 +5,7 @@ const SPROUT = '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-3 2.5-
 const ACT_PATHS = {
   me: '<circle cx="12" cy="6" r="3"/><path d="M6 21c0-5 2.5-9 6-9s6 4 6 9z"/>',
   home: '<path d="M4 11l8-7 8 7M6 10v9h12v-9M10 19v-5h4v5"/>',
-  village:
-    '<circle cx="12" cy="6" r="2.2"/><circle cx="6" cy="16" r="2.2"/><circle cx="18" cy="16" r="2.2"/>' +
-    '<path d="M12 8.5v3M8 14.5l2.5-2M16 14.5l-2.5-2"/>',
+  village: '<path d="M7.5 10.5V7L12 3l4.5 4v3.5zM1.5 21v-5.5l4-3.5 4 3.5V21zM14.5 21v-5.5l4-3.5 4 3.5V21z"/>',
   // the editor's scenario generator (page/editplace, Kim 20 Dec 2026): a few houses laid at once, a hamlet
   scenario: '<path d="M2 14l4.5-4 4.5 4M3.5 13v7h6v-7M13 10.5l4.5-4.5 4.5 4.5M14.5 9.5v10.5h6V9.5M10 4.5h4M12 2.5v4"/>',
   queue: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
