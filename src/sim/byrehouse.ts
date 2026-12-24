@@ -23,7 +23,7 @@ declareMaking('byre', {
 });
 const KINDS = stageKinds({ go: 'Going to build the byre', label: 'Byre', spot: 'byre', hours: BUILD.byre.hours }, [
   ['byrewalls', "Raising the byre's walls", 'Raise the byre', 'chop', []],
-  ['byreroof', 'Roofing the byre', 'Roof the byre', 'mallet', ['byre']],
+  ['byreroof', 'Roofing the byre', 'Roof the byre', 'roof', ['byre']],
 ]);
 // ---- the byres the run begins with ----
 // At seeding (sim/scenarios makeState): every farm has its byre, as the stall winter assumed before VB-1665.

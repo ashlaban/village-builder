@@ -343,6 +343,7 @@ function makeArt(R) {
     pile: Object.fromEntries(Object.keys(PILES).map((look) => [look, T(pileCanvas(look))])), // page/stillart
     boat: T(boatCanvas()),
     saltPan: T(saltPanCanvas()), // page/workart
+    halfRoof: T(halfRoofCanvas()), // page/buildart
     ditch: T(ditchCanvas()),
     cow: COATS.map((_, k) => [T(cowCanvas(k, 0)), T(cowCanvas(k, 1))]),
     sheep: [T(sheepCanvas(0)), T(sheepCanvas(1))],

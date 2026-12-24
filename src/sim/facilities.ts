@@ -378,7 +378,7 @@ const KINDS = {
     'Going to the building site',
     'Raise a building',
     'Building',
-    'mallet',
+    'lift',
     ['facility'],
     raised,
     {

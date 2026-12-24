@@ -354,11 +354,12 @@ function placePawns() {
     drawStride = new Float64Array(cap);
     drawFacing = new Float64Array(cap);
   }
+  const taken = new Map(); // page/workart standPlace
   const at = st.tick + stepShare; // drawn along each walker's leg, ahead of the simulation by less than a step (VB-474)
   for (let i = 0; i < n; i++) {
     const a = st.agents[i],
       [x, y, face, stride] = Sim.poseOf(st, a, at); // a walker's place from its leg (VB-473)
-    const rows = rowPlace(a, at) || standPlace(a);
+    const rows = rowPlace(a, at) || standPlace(a, taken);
     if (rows) {
       drawX[i] = rows[0];
       drawY[i] = rows[1];

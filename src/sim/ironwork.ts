@@ -578,7 +578,7 @@ const KINDS: Record<string, JobKind> = {
       at: ['farm'],
       needs: ['ore', 'firewood', 'bloomery'],
       gives: ['iron'],
-      anim: 'mallet',
+      anim: 'stoke',
       spot: onTile('smelter'),
     },
     work: {

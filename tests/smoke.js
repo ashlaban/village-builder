@@ -282,11 +282,20 @@ const iv = setInterval(async () => {
         .readdirSync(dir)
         .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
         .join('\n'),
-      own = page.match(/const WORK_POSE = \{([\s\S]*?)\n\};/)[1],
-      posed = (anim) => page.includes(`case '${anim}':`) || new RegExp(`\\n  ${anim}\\(`).test(own);
+      own =
+        page.match(/const WORK_POSE = \{([\s\S]*?)\n\};/)[1] + page.match(/const BUILD_POSE = \{([\s\S]*?)\n\};/)[1],
+      posed = (anim) => page.includes(`case '${anim}':`) || new RegExp(`\\n  ${anim}(\\(|: )`).test(own);
     for (const [kind, K] of Object.entries(win.Sim.KINDS))
       if (K.anim && !['idle', 'sow'].includes(K.anim) && !posed(K.anim))
         fail(`the work of ${kind} (${K.anim}) has no pose`);
+    // what a pose holds and stands by is drawn among the parts (page/workart WORK_TOOLS, page/buildart BUILD_TOOLS)
+    const parts = ['WORK_TOOLS', 'BUILD_TOOLS']
+        .map((n) => page.match(new RegExp(`const ${n} = \\{([\\s\\S]*?)\\n\\};`))[1])
+        .join('\n'),
+      held = [...own.matchAll(/(?:tool|prop): [^,]*?'(\w+)'/g)].map((m) => m[1]);
+    if (held.length < 8) fail(`only ${held.length} tools and props are found in the poses`);
+    for (const k of held)
+      if (!new RegExp(`\\n  ${k}: `).test(parts)) fail(`the tool or prop ${k} of a pose is not drawn`);
   }
   // two at a tar pit stand one on each side of it, facing it, and the salt pan is over a spring only while salt is boiled there
   {
@@ -407,6 +416,10 @@ const iv = setInterval(async () => {
     P.st.farmDirty.add(f.id);
     tick(3);
     if (shapes(foot).length !== none + 1) fail('a half-built barn is not drawn as one plot of stakes in its place');
+    Object.assign(barn, { stage: 2 }); // its roof being laid: the walls stand, and a ladder can lean on them (page/buildart)
+    P.st.farmDirty.add(f.id);
+    tick(3);
+    if (shapes(foot).length !== none) fail('a barn whose roof is being laid is still a plot of stakes');
     Object.assign(barn, whole);
     P.st.farmDirty.add(f.id);
     tick(3);
