@@ -756,9 +756,9 @@ let fitSeen = '';
   // end to end (VB-1907): the morning's ask (sim/day allot) carries the planned hours, and the household wants a servant at this year's
   // moving round (sim/service shortOf reads plan.fit.servant, as sim/levies servantYear does)
   {
-    const asked = [];
-    VB['sim/day'].allot(s, h, cal(s.t), asked);
-    const mine = asked.find(([id]) => id === h.id);
+    VB['sim/day'].allot(s, h, cal(s.t), true);
+    const asked = s.plans.short,
+      mine = asked.find(([id]) => id === h.id);
     assert.ok(mine && mine[1] >= 10 - 1e-9, `the morning's ask carries the help planned (${JSON.stringify(asked)})`);
     assert.strictEqual(VB['sim/levies'].servantYear(s, h), c.year, "the servant's year read through sim/levies");
     assert.ok(VB['sim/service'].shortOf(s, h), 'short of hands at the round: it would take a servant');
