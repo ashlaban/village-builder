@@ -57,8 +57,9 @@ const TERMS = {
   },
   due: { names: 'levier', notice: OUTER.notice, substitute: false, commute: null, carry: true, onBreach: 'memory' },
 };
-// @state st.daysToday @cache: {day, by: {pawn id: [obligation id, hours worked today, 1 once its day is given]}}: the pawns on duty today, the compiled
-//   index of a task's check (Rules for cost, 6); a cache rebuilt from the levies' days named at each day's first step (sim/levies step).
+// @state st.daysToday @cache: {day, by: {pawn id: [obligation id, hours worked today, 1 once its day is given]}, ends: [the debt levies
+//   whose last day it is with a day of them named, settled the next morning] (absent: none)}: the pawns on duty today, the compiled index
+//   of a task's check (Rules for cost, 6); a cache rebuilt from the levies' days named at each day's first step (sim/levies step).
 //   Written only here.
 const today = (st: State) => Math.floor(st.t / DAY);
 // The obligation at index i of st.obligations (sim/obligations), whose day a pawn's hours are booked against: its absence is an error.
@@ -115,8 +116,13 @@ function seat(st: State, id: number, oid: number) {
   const d = st.daysToday;
   if (d) d.by[id] = [oid, 0, 0]; // begun at the day's first step
 }
+// Debt levy oid ends today with a day of it named: sim/levies' step settles what is left at the next day's first step.
+function endsToday(st: State, oid: number) {
+  const d = st.daysToday;
+  if (d) (d.ends = d.ends || []).push(oid);
+}
 function markGiven(st: State, id: number) {
   const d = st.daysToday;
   if (d) d.by[id][2] = 1;
 }
-export { OUTER, TERMS, on, kindOn, release, given, worked, begin, seat, markGiven };
+export { OUTER, TERMS, on, kindOn, release, given, worked, begin, seat, endsToday, markGiven };

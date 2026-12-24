@@ -530,13 +530,14 @@ function updateSettlement(dt) {
       if (h.heap.texture !== art.manure[k]) h.heap.texture = art.manure[k];
     }
   }
-  // the tar pits smoke while someone burns tar at them (VB-301)
-  if (pitInfo.length) {
+  // the tar pits (VB-301) and the craft buildings' fires burn and smoke while someone works at them
+  if (fireInfo.length) {
     const burning = new Set();
-    for (const a of st.agents)
-      if (a.job && a.job.kind === 'burntar' && a.leg && a.leg.kind === 'work') burning.add(a.job.site);
-    for (const q of pitInfo) {
-      q.smoke += ((burning.has(q.tile) ? 0.9 : 0) - q.smoke) * ease;
+    for (const a of st.agents) if (a.job && a.leg && a.leg.kind === 'work') burning.add(`${a.job.kind}@${a.job.site}`);
+    for (const q of fireInfo) {
+      const burns = q.jobs.some((k) => burning.has(`${k}@${q.tile}`));
+      if (q.show && burns !== q.lit) q.show((q.lit = burns));
+      q.smoke += ((burns ? 0.9 : 0) - q.smoke) * ease;
       const on = near && q.smoke > 0.02;
       q.puffs.forEach((p, k) => {
         p.visible = on;

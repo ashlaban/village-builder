@@ -1777,14 +1777,16 @@ for (const name of ['release', 'transfer'])
   });
 VB.counter('debtRelaid', "A debt's days left at its year's end laid again as a new year's levy (sim/levies, VB-1769)");
 // ---- a debt's days unworked (design.md, A debt's days unworked; Remedies) ----
-// On the last day of a debt's year (its due before the next day's first step), its days left are not struck by a breach: what
-// remains is laid as a new year's `debt` levy by the creditor's agent, unless, under "labour, then land", the debt left is half a
-// field's worth: then its case is heard at the next meeting, where a field passes (sim/enforcement, VB-316).
+// On the last day of a debt's year (its due before the next day's first step; the morning after, where a day of it was named for that
+// day), its days left are not struck by a breach: what remains is laid as a new year's `debt` levy by the creditor's agent, unless,
+// under "labour, then land", the debt left is half a field's worth: then its case is heard at the next meeting, where a field passes
+// (sim/enforcement, VB-316).
 function relay(st: State, o: DaysObligation) {
   const n = Obligations.left(o),
     agent = agentOf(st, o.creditor),
     debtor = o.debtor.type === 'household' ? st.households[o.debtor.id] : null;
-  if (!(n > 1e-9) || agent === null || agent === undefined || !debtor || debtor.dissolved) return;
+  if (!Obligations.isLive(o) || !(n > 1e-9) || agent === null || agent === undefined || !debtor || debtor.dissolved)
+    return;
   // under "labour, then land" a debt left of half a field's worth goes to the next meeting instead (sim/enforcement, VB-316)
   const d = { levy: o, heard: false };
   emit(st, 'debtUnworked', d);
@@ -1871,16 +1873,19 @@ function step(st: State) {
   const D = today(st);
   let d = st.daysToday;
   if (!d || d.day !== D) {
+    const ended = (d && d.ends) || [];
     if (d) dayPast(st, d);
+    for (const id of ended) relay(st, levyAt(st, id)); // its last day worked or not, what is left
     d = Days.begin(st, D);
     for (const id of (st.obligationsDue || []).slice()) {
       const o = (st.obligations || [])[id]; // a due id names a record
       if (o.kind !== 'days') continue;
       VB.count.leviesLooked++;
-      // a debt's last day: relaid unless it is a day lent (transfer), or a day of it is named for today (its hours booked as they are
-      // worked; what is left then ends overdue at its due)
-      if (o.source === 'debt' && !o.terms.lent && o.due <= (D + 1) * DAY && !o.named.some((e) => e.day === D)) {
-        relay(st, o);
+      // a debt's last day: relaid unless it is a day lent (transfer), or, where a day of it is named for today, tomorrow morning (its
+      // hours are booked as they are worked)
+      if (o.source === 'debt' && !o.terms.lent && o.due <= (D + 1) * DAY) {
+        if (o.named.some((e) => e.day === D)) Days.endsToday(st, o.id);
+        else relay(st, o);
         if (!Obligations.isLive(o)) continue;
       }
       if (o.named.length && o.named[0].day === D) keepDay(st, o, o.named[0], d.by);
