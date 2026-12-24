@@ -1,6 +1,6 @@
 // @sys world/groups [kernel]: the tiles' groups of seven: a tile and its six neighbours, seven such groups again a group, and so on up
 import type { World } from '../types.ts';
-import { toAxial } from './grid.ts';
+import { axialOf, rowOf } from './grid.ts';
 
 // The nested grid (Kim, 23 Dec 2026: a coordinate system other systems are free to use). Read a tile's axial coordinates as the number
 // z = q + r Z, Z a step turned 60 degrees (Z Z = Z - 1). The middles of the groups are the multiples of 2 + Z: a hex grid again, sqrt 7
@@ -61,7 +61,7 @@ function tileGroups(w: Pick<World, 'N' | 'COLS' | 'HW' | 'R' | 'AP'>, level: num
     list: Group[] = [],
     at = new Map<string, number>();
   for (let i = 0; i < w.N; i++) {
-    const [q, r] = toAxial(i % w.COLS, (i / w.COLS) | 0),
+    const [q, r] = [axialOf(w, i), rowOf(w, i)],
       g = groupOf(q, r, level),
       key = g.join();
     let k = at.get(key);

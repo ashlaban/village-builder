@@ -8,7 +8,7 @@ import * as Walk from './walking.ts';
 import { groundChanged } from './routes.ts';
 import { log } from './records.ts';
 import { NORMAL, curve, normalCache } from '../world/climate.ts';
-import { hexAt } from '../world/grid.ts';
+import { hexAt, rowOf } from '../world/grid.ts';
 // curve of the year's temperature (its normal, w.tJan and w.tJul) and its winter's dates, worked out once a winter on autumn day 1 from
 // the curve and the winter's warmth and fallen a day at a time; the hearth's fire by the curve; and how far a world's growing year lies
 // from the middle world's. The weather (sim/weather) draws the seasons and the year's thaw and frost about the normal; this module holds
@@ -447,7 +447,7 @@ function fallDue(st: State, t: number, quiet = false) {
       cl.told |= 1 << d;
       if (quiet) continue;
       let rows = 0;
-      for (const i of first[d]) rows += (i / w.COLS) | 0;
+      for (const i of first[d]) rows += rowOf(w, i);
       const where = thirdOf(w, Math.round(rows / first[d].length));
       log(st, `${LINES[DATES[d]]}, first in ${where}.`, { kind: 'climate', date: DATES[d] });
     }

@@ -1,8 +1,8 @@
 // @sys page/tileinfo: what the pointer is over on the map (the old interface's tile card went, Kim 10 Dec 2026)
 let tileWhere = ''; // the selected tile's column, row and region, for Debug (page/drawer)
 function whereOf(i) {
-  const col = i % w.COLS,
-    row = (i / w.COLS) | 0,
+  const col = Grid.colOf(w, i),
+    row = Grid.rowOf(w, i),
     rg = w.regions[w.region[i]];
   return rg.label ? `Tile ${col}, ${row} in region ${rg.label}` : `Tile ${col}, ${row}, open water`;
 }

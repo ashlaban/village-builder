@@ -32,6 +32,26 @@ const hexDist = (q1: number, r1: number, q2: number, r2: number) => {
   return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
 };
 
+// ---- a tile's place on the map ----
+// The one owner of how a tile's number and its column and row belong together: everything after the generator asks here, so that the
+// tiles may one day be kept in another order, or only some of them (Kim, 24 Dec 2026: a map that does not keep its open sea).
+type Columns = Pick<World, 'COLS'>;
+const colOf = (w: Columns, i: number) => i % w.COLS;
+const rowOf = (w: Columns, i: number) => (i / w.COLS) | 0;
+// The tile at a column and row of the map.
+const tileOn = (w: Columns, col: number, row: number) => row * w.COLS + col;
+// The tile's axial column; its axial row is its row.
+function axialOf(w: Columns, i: number) {
+  const row = rowOf(w, i);
+  return colOf(w, i) - ((row - (row & 1)) >> 1);
+}
+// Hex steps from tile a to tile b as the crow flies. Allocates nothing.
+function hexSteps(w: Columns, a: number, b: number) {
+  const dq = axialOf(w, a) - axialOf(w, b),
+    dr = rowOf(w, a) - rowOf(w, b);
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+}
+
 // ---- where a worker stands at a job ----
 // THE RULE (Kim, 30 November): a spot only shifts a pawn within one tile, the tile of the work it does there; going to another tile is a
 // walk. The tile a pawn stands on is read from its x, y (sim/pose tileAt, tileHere) and rules read that tile (where its next walk starts,
@@ -118,16 +138,16 @@ function hexAt(w: Pick<World, 'R' | 'COLS' | 'ROWS' | 'AP'>, px: number, py: num
   if (dq > dr && dq > ds) q = -r - s;
   else if (dr > ds) r = -q - s;
   const col = q + ((r - (r & 1)) >> 1);
-  return r >= 0 && r < w.ROWS && col >= 0 && col < w.COLS ? r * w.COLS + col : -1;
+  return r >= 0 && r < w.ROWS && col >= 0 && col < w.COLS ? tileOn(w, col, r) : -1;
 }
 // hexAt with the point's offset from its tile's centre written to out[0], out[1].
 function hexLocator(w: World) {
-  const { R, COLS, HW, AP } = w;
+  const { R, HW, AP } = w;
   return function (px: number, py: number, out: number[]) {
     const i = hexAt(w, px, py);
     if (i < 0) return -1;
-    const row = (i / COLS) | 0,
-      col = i - row * COLS;
+    const row = rowOf(w, i),
+      col = colOf(w, i);
     out[0] = px - (HW * (col + 0.5 * (row & 1)) + AP);
     out[1] = py - (1.5 * R * row + R);
     return i;
@@ -176,6 +196,24 @@ function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr: Float32Array, x: num
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
 }
 
+// ---- the ground's tint ----
+// The ground's tint (w.macro) is kept on every TINT-th point of the coarse grid each way: it varies so slowly that the colours read back
+// between the points are within about 1% of every point's (Kim, 24 Dec 2026).
+const TINT = 2;
+const tintSize = (cells: number) => Math.ceil((cells - 1) / TINT) + 1;
+// The tint of every point, `fine` (CW by CH), kept on the coarser ones; the last row and column stand in past the grid's edge.
+function keepTint(fine: Float32Array, CW: number, CH: number) {
+  const W = tintSize(CW),
+    H = tintSize(CH),
+    out = new Float32Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) out[y * W + x] = fine[Math.min(CH - 1, y * TINT) * CW + Math.min(CW - 1, x * TINT)];
+  return out;
+}
+// The ground's tint at map position x, y.
+const tintAt = (w: Pick<World, 'STEP' | 'CW' | 'CH' | 'macro'>, x: number, y: number) =>
+  csample({ STEP: w.STEP * TINT, CW: tintSize(w.CW), CH: tintSize(w.CH) }, w.macro, x, y);
+
 export type { Spot };
 
 // The map's outline (Kim, 19 Dec 2026: a world may be a hexagon or a rectangle, of the same land). A hexagon stands flat-topped in the
@@ -221,6 +259,11 @@ export {
   DIR_ODD,
   toAxial,
   hexDist,
+  colOf,
+  rowOf,
+  tileOn,
+  axialOf,
+  hexSteps,
   anyNeighbour,
   PAWN_OFFSET,
   WORK_SPOTS,
@@ -230,4 +273,7 @@ export {
   hexAt,
   tileGrid,
   csample,
+  tintSize,
+  keepTint,
+  tintAt,
 };

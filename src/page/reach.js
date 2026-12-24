@@ -87,7 +87,7 @@ function reachKey(bands, seen) {
   $('reachKey').innerHTML =
     reachFrom < 0
       ? `<h2 class="menu-label">Walking time</h2><ul>${rows}</ul><p>Click a tile on land to measure from it.</p>`
-      : `<h2 class="menu-label">Walking time from tile ${reachFrom % w.COLS}, ${(reachFrom / w.COLS) | 0}</h2><ul>${rows}</ul>` +
+      : `<h2 class="menu-label">Walking time from tile ${Grid.colOf(w, reachFrom)}, ${Grid.rowOf(w, reachFrom)}</h2><ul>${rows}</ul>` +
         '<p>One way, on foot, by the way a walker chooses. No colour: no way by land.</p>';
 }
 function drawReach() {

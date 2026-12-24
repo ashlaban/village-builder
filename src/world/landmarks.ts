@@ -6,6 +6,7 @@ import type { World } from '../types.ts';
 import { COVER } from '../gen/biomes.ts';
 import { growDegrees, tiles, forgetNormal } from './climate.ts';
 import { KIND } from './rivers.ts';
+import { hexSteps } from './grid.ts';
 
 // @state w.landmark: Uint8Array per tile; the landmark standing there, a LANDMARK code (0 none); laid by gen/landmarks and the editor's
 //   Landmark tool (setLandmark), kept by a save
@@ -137,23 +138,12 @@ const listed = new WeakMap<Uint8Array, number[]>();
 const relist = (w: Pick<World, 'landmark'>) => {
   if (w.landmark) listed.delete(w.landmark);
 };
-// Hex steps on a grid C columns wide from tile i, at [aq, ay] by axial column and row, to tile t. Allocates nothing.
-function stepsFrom(C: number, aq: number, ay: number, t: number) {
-  const by = (t / C) | 0,
-    dq = aq - ((t % C) - ((by - (by & 1)) >> 1)),
-    dr = ay - by;
-  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
-}
-const axialOf = (C: number, i: number) => (i % C) - ((((i / C) | 0) - (((i / C) | 0) & 1)) >> 1);
 // Whether a landmark of kind k stands on tile i or within r hex steps of it.
 function near(w: Pick<World, 'landmark' | 'COLS'>, i: number, k: number, r: number) {
   if (!w.landmark || i < 0) return false;
   let tiles = listed.get(w.landmark);
   if (!tiles) listed.set(w.landmark, (tiles = landmarks(w)));
-  const C = w.COLS,
-    ay = (i / C) | 0,
-    aq = axialOf(C, i);
-  for (const t of tiles) if (w.landmark[t] === k && stepsFrom(C, aq, ay, t) <= r) return true;
+  for (const t of tiles) if (w.landmark[t] === k && hexSteps(w, i, t) <= r) return true;
   return false;
 }
 // A gathering trip's take on tile i, as a share of an ordinary one: BONUS.forage by a giant oak, else 1.
@@ -194,12 +184,9 @@ function springWarmth(w: Pick<World, 'landmark' | 'COLS' | 'N' | 'tJan' | 'tJul'
 // (page/editor), or a save's are put back (sim/saves). The tiles laid.
 function layNormal(w: World, spots: number[]) {
   const n = tiles(w),
-    C = w.COLS,
     laid: number[] = [];
   for (let i = 0; i < w.N; i++) {
-    const aq = axialOf(C, i),
-      ay = (i / C) | 0;
-    if (w.water[i] || !spots.some((t) => stepsFrom(C, aq, ay, t) <= BONUS.springRing)) continue;
+    if (w.water[i] || !spots.some((t) => hexSteps(w, i, t) <= BONUS.springRing)) continue;
     w.tJan[i] = n.tJan[i];
     w.tJul[i] = n.tJul[i];
     w.gdd[i] = n.gdd[i];
@@ -236,7 +223,7 @@ function effects(w: World, i: number) {
   ];
   for (const tile of landmarks(w))
     for (const [kind, r, name, much, say] of all) {
-      if (w.landmark[tile] !== kind || stepsFrom(w.COLS, axialOf(w.COLS, i), (i / w.COLS) | 0, tile) > r) continue;
+      if (w.landmark[tile] !== kind || hexSteps(w, i, tile) > r) continue;
       if (tile !== i && kind === LANDMARK.SEAL && !w.water[i]) continue; // the catch is the water's
       if (tile !== i && kind === LANDMARK.RAPIDS && !w.river[i]) continue; // and the river's
       out.push({ tile, kind, name, much, say });

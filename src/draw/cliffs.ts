@@ -1,6 +1,7 @@
 // @sys draw/cliffs [presentation]: the cliffs drawn on the map as a paper cut: the top's hard shadow, a thin rock edge, fallen stones
 import type { World } from '../types.ts';
 import { ROCK as BEDROCK } from '../world/geology.ts';
+import { tileOn } from '../world/grid.ts';
 import { kept } from './marks.ts';
 import { cliffSide, cliffTop, cliffHeight } from '../world/cliffs.ts';
 // ===== Cliffs on the map (Kim, 21 Dec 2026: the paper cut with scree) =====
@@ -436,7 +437,7 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, l: num
   const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
     c1 = Math.min(COLS - 1, Math.ceil((x0 + lv.size + M - AP) / HW));
   const all: Stretch[] = [];
-  for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) stretches(w, row * COLS + col, all);
+  for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) stretches(w, tileOn(w, col, row), all);
   if (!all.length) return;
   const lw = Math.max(1, 0.7 / sc);
   ctx.save();
