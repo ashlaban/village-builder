@@ -19,7 +19,7 @@ import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import * as Targets from './targets.ts';
-import { agreed, handed, metalFor, orderHour, ordersOf, readAgain, sooner, type AskOpen } from './asks.ts';
+import { agreed, handed, metalFor, orderHour, ordersOf, sooner, type AskOpen } from './asks.ts';
 import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
@@ -155,9 +155,9 @@ function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']
     T.stops.push({ household: b.id, pay: s.pay, lots, at: T.hours, grain: 0, debt: 0, gift: 0 });
   }
   let left = T.load;
-  for (const [i, x] of T.stops.entries()) {
+  for (const x of T.stops) {
     const b = st.households[x.household],
-      due = Math.max(0, price(x.lots) - off[i]);
+      due = Math.max(0, price(x.lots) - off.shift()!);
     left -= weigh(x.lots);
     if (x.pay === 'grain') x.grain = Math.min(due, payable(st, b), Math.max(0, TRAVEL.load - left - T.grain));
     const rest = due - x.grain,
@@ -452,7 +452,6 @@ function sellAt(st: State, S: SaleRound, m: Household, b: Household, s: SaleStop
   else if (m.holder !== null && b.holder !== null) book(st, m.holder, b.holder, due);
   S.done.push({ household: b.id, lots: took, grain: paid, debt: lent, gift: Math.max(0, due - paid - lent) });
   VB.count.saleStops++;
-  readAgain(st, m); // what is handed over is made no second time
 }
 // The seller is home: the grain paid and what nobody took go into its household's store (left at the house for the village, if the
 // household is no more), and the round is told.

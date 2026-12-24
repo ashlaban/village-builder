@@ -173,7 +173,8 @@ function costOf(st: State, hh: Household, good: string) {
   );
 }
 // The price of a sound piece between a maker whose cost is `lo` and a buyer whose own is `hi` (Infinity: it cannot make it), or null
-// where buying saves it too little: custom's worth, or the work and the metal in a smith's ware (sim/targets quote), is the opening ask, moved into the range where it lies outside
+// where buying saves it too little: custom's worth, or the work and the metal in a smith's ware (sim/targets quote), is the
+// opening ask, moved into the range where it lies outside
 function priceOf(good: string, lo: number, hi: number) {
   const Q = Targets.MADE.get(good)?.quote?.(),
     ask = Math.max(lo, Q ? Q.work + Q.metal.n * Q.metal.each : Norms.norm('worth', good));
@@ -495,8 +496,9 @@ function fetchGain(st: State, hh: Household, m: Household, lots: [string, AskOpe
 }
 // At household hh's review: the maker whose ready orders are most worth the walk now, if any is, is fetched from by a member of hh
 // (sim/gifts setAside), all it has ready for hh in one trip; what pays it goes out with the one who fetches it (VB-2244: nothing
-// teleports), the metal hh brings and its spare grain as far as a back holds, handed over at the maker's door; the rest on credit. The goods of the door (sim/woodsale BUY.goods) are
-// fetched there, from whoever spares them. A household whose holder is played, on either side, deals for itself.
+// teleports), the metal hh brings and its spare grain as far as a back holds, handed over at the maker's door; the rest on credit.
+// The goods of the door (sim/woodsale BUY.goods) are fetched there, from whoever spares them. A household whose holder is
+// played, on either side, deals for itself.
 function fetchOrders(st: State, hh: Household) {
   if (!st.asks || hh.farmstead === null || hh.holder === null || unplanned(st, hh.holder)) return;
   if (outFetching(st, hh)) return; // what pays goes with the one who leaves home
@@ -537,7 +539,6 @@ function fetchOrders(st: State, hh: Household) {
   }
   VB.count.orderWalk += fetchWalk(st, hh, best);
   payOut(st, best, hh, Math.max(0, due - metal.worth), metal.ware);
-  readAgain(st, best);
 }
 // Household hh pays maker m `due` rations and the metal it brings, `ware`: carried out by the one who left to fetch the order (sim/journeys
 // payFor), or, on one farmstead, over the yard
@@ -561,18 +562,17 @@ function payOut(st: State, m: Household, hh: Household, due: number, ware: { goo
   if (paid > TOLERANCE || ware.length) payFor(st, hh.id, to.house, { to: m.id, n: paid, parts, ware });
 }
 VB.counter('metalBrought', 'Metals brought by a client to a smith for the ware it ordered (sim/asks, VB-2244)');
-// n units of an ask handed over: it is met, or lacks that much less
+// n units of an ask handed over: it is met, or lacks that much less; and its maker, if it has read its orders this year, reads them again:
+// what was handed over is made no second time
 function handed(st: State, good: string, ask: AskOpen, n: number) {
   const L = listOf(st, good),
     i = L.indexOf(ask),
-    a = L[i];
+    a = L[i],
+    m = a.maker === null ? null : st.households[a.maker],
+    plan = m && st.plans.households.get(m.id);
   if (n >= a.n - TOLERANCE) close(st, good, i, 'met');
   else a.n -= n;
-}
-// The orders of a maker that has read them this year, read again: what was handed over is made no second time
-function readAgain(st: State, m: Household) {
-  const plan = st.plans.households.get(m.id);
-  if (plan && plan.placed) place(st, plan, m, plan.placed.year);
+  if (m && plan && plan.placed) place(st, plan, m, plan.placed.year);
 }
 // The orders made of household m, open now: [{good, ask}], for its round (sim/selling) and the page
 function ordersOf(st: State, m: Household) {
@@ -656,7 +656,6 @@ export {
   fetchWalk,
   agreed,
   handed,
-  readAgain,
   metalFor,
   ordersOf,
   orderHour,

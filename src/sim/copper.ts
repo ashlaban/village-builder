@@ -2,8 +2,8 @@
 // the kettle a smith beats from a bar, which brews two barrels where a brewing without one gives one.
 // Design: design.md, Goods, production and animals (Smelting: one furnace with kinds, Kim 21 Dec 2026; The kettle; What copper goods are
 // worth to a household: by what they save, one bar each, over their life). Kim, 22 Dec 2026: the smith beats the kettle at the smithy,
-// of its own copper, to order (Kim, 24 Dec 2026: the client orders the finished product; sim/asks); it wears through after about 30 years and is handed down until then; a household with no copper of its own
-// gets one at the door or through its ask (sim/woodsale, sim/asks).
+// of its own copper, to order (Kim, 24 Dec 2026: the client orders the finished product; sim/asks); it wears
+// through after about 30 years and is handed down until then.
 import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';

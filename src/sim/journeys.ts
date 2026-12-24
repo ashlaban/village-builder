@@ -951,7 +951,7 @@ function payFor(st: State, to: number, at: number, pay: NonNullable<GiftStop['pa
   for (const j of st.away) {
     if (j.why !== 'fetch' || !fetched(j.gift) || j.gift.to !== to) continue;
     const stop = j.gift.stops.find((s) => s.at === at && s.as === 'sale' && !s.pay);
-    if (stop) return !!(stop.pay = pay);
+    if (stop) return !!Object.assign(stop, { pay });
   }
   return false;
 }
