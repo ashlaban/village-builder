@@ -1,5 +1,5 @@
 // @sys sim/asks [agency]: the asks for goods (VB-699; principle "Place matters"; principle "The future is someone's estimate"; principle "Every act is a
-import type { Household, State, HouseholdPlan } from '../types.ts';
+import type { Farmstead, Household, State, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { YEAR, TRAVEL, SPEED, cal } from './rules.ts';
@@ -266,8 +266,8 @@ VB.counter(
   'makersWeighed',
   'Households weighed as the maker of an ask, when it opens and once a season while it has none (sim/asks)',
 );
-// Ask a of household hh for a good is ordered from the maker that serves it best among the households it deals with (dealsWith; and, for
-// a smith's ware, the forge its own tools go to) that can make the good and have room for the order: the one whose work is worth most
+// Ask a of household hh for a good is ordered from the maker that serves it best among the households it deals with (dealsWith; a
+// smith's ware first of the forge its own tools go to) that can make the good and have room for the order: the one whose work is worth most
 // (the made good's `skilled`; 1 for a good of no grade), the nearest of equals, then the first. A household that could make its own orders
 // only where the price saves it enough (priceOf), and no maker that buys the good itself is asked. The walk weighs only between equals:
 // the good is fetched where all gather. None with room: null.
@@ -279,31 +279,39 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
   const own = M.hours && canMake(st, hh, good) ? costOf(st, hh, good) : Infinity;
   a.sought = seasonNo(st);
   if (!f) return;
-  for (const x of listOf(st, good))
-    if (x !== a && x.maker !== null) booked.set(x.maker, (booked.get(x.maker) || 0) + x.n);
+  const Q = M.quote?.();
+  // the units of it each maker has taken on; of a smith's wares, the hours of all of them together, which one of it, its best smith,
+  // makes in the hours a hand can give a side craft
+  for (const [g, G] of Q ? Targets.MADE : [[good, M] as const]) {
+    const each = Q ? G.quote?.().hours : 1;
+    if (each && st.asks?.open[g])
+      for (const x of st.asks.open[g])
+        if (x !== a && x.maker !== null) booked.set(x.maker, (booked.get(x.maker) || 0) + x.n * each);
+  }
   let top = M.seeks && canMake(st, hh, good) ? M.skilled(st, hh) : 0, // (sought for its quality: no maker worse than its own hands)
     near = Infinity;
-  const farms = dealsWith(st, hh).flatMap((v) => st.villages[v].farmsteads),
-    forge = M.near?.(st, hh); // the forge its tools go to, though its village gathers elsewhere
-  if (forge && !farms.includes(forge.id)) farms.push(forge.id);
-  for (const fid of farms) {
-    const g = st.farmsteads[fid],
-      o = g && g.household !== null ? st.households[g.household] : null;
-    if (!o || o === hh || o.dissolved) continue;
+  const offer = (g: Farmstead | null) => {
+    const o = g && g.household !== null ? st.households[g.household] : null;
+    if (!g || !o || o === hh || o.dissolved) return;
     VB.count.makersWeighed++;
-    const room = roomOf(st, o, good);
-    if (room <= 0 || (booked.get(o.id) || 0) + a.n > room + TOLERANCE) continue;
+    const room = roomOf(st, o, good),
+      had = booked.get(o.id) || 0;
+    if (room <= 0 || (Q ? had + a.n * Q.hours > Targets.TARGET.spareHours + TOLERANCE : had + a.n > room + TOLERANCE))
+      return;
     const price = buys(st, o, good) ? null : priceOf(good, costOf(st, o, good), own);
-    if (price === null) continue;
+    if (price === null) return;
     const w = M.skilled ? M.skilled(st, o) : 1,
       d = hexSteps(st.w, f.house, g.house);
-    if (w <= 0 || w < top || (w === top && d >= near)) continue; // (0: no maker of it for others, one with no smithy of its own)
+    if (w <= 0 || w < top || (w === top && d >= near)) return; // (0: no maker of it for others, one with no smithy of its own)
     top = w;
     near = d;
     a.maker = o.id;
     a.price = price;
-  }
-  const Q = M.quote?.();
+  };
+  // a smith's ware of the forge its tools go to, chosen by the work, the price and the walk (sim/ironwork forgeOf), while it has the hours
+  offer(M.near?.(st, hh) ?? null);
+  if (a.maker === null)
+    for (const v of dealsWith(st, hh)) for (const fid of st.villages[v].farmsteads) offer(st.farmsteads[fid]);
   if (Q) {
     const metal = { ...Q.metal, brings: false };
     a.metal = metal;
@@ -437,6 +445,7 @@ function handOver(st: State, d: { dealers: number[] }) {
       for (const x of M2.ware) {
         Fair.handTo(st, taker, dealer, x.good, x.n);
         passed(st, hh, from, x.good, x.n);
+        VB.count.metalBrought++;
       }
       passed(st, from, hh, good, got);
       settle(st, from, hh, Math.max(0, due - M2.worth));

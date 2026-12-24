@@ -233,6 +233,21 @@ for (const [good, bar, n, hours, kind] of [
   steady(st);
 }
 
+// an order stands though its client would do without by now; and a smith takes on no more than the hours a hand can give it
+{
+  const { st, client, other } = setting();
+  Asks.review(st, client);
+  T.setCondition(client, 'axe', 1);
+  assert.strictEqual(Targets.need(st, client, AXE), 0, 'the client has a sound axe by now');
+  Asks.review(st, client);
+  assert.strictEqual(Asks.openOf(st, AXE).length, 1, 'the order stands');
+  const [a] = Asks.openOf(st, AXE);
+  a.n = Targets.TARGET.spareHours / I.forgeHoursOf('axe'); // lint-allow: owner a test fills the smith's year
+  T.setCondition(other, 'spade', 0.3);
+  Asks.review(st, other);
+  assert.strictEqual(Asks.openOf(st, 'tool/spade')[0].maker, null, 'no hours left: another smith, or none');
+}
+
 // a village that gathers with none, whose tools go to the smithy of another: it orders of that smith too
 {
   const st = tinyState(

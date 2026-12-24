@@ -47,10 +47,10 @@ type MadeSpec = {
   hours?: (st: State, hh: Household) => number;
   // what a finished piece of a maker's costs a buyer: its work, and the metal in it (the good, the units, rations each), which a buyer
   // that brings it does not pay (sim/asks, VB-2244); absent: custom's worth, or by `hours`
-  quote?: () => { work: number; metal: { good: string; n: number; each: number } };
+  quote?: () => { hours: number; work: number; metal: { good: string; n: number; each: number } };
   // the metal its buyer holds for mending the old one, which it no longer needs once it has this
   frees?: (st: State, hh: Household) => number;
-  // the farm whose maker it goes to for its work besides those its village gathers with (the forge in its reach), or null
+  // the farm whose maker it goes to for such work (the forge in its reach), asked first, or null for none
   near?: (st: State, hh: Household) => Farmstead | null;
   // whether an order of it is read as it is made, and worked in any season (the smith's wares: Kim, 24 Dec 2026, smithing all year);
   // absent: the orders are read once a year, after the harvest

@@ -196,6 +196,7 @@ const takesOf = (tool: Tool) => TOOLS.forgeIron * TOOLSET[tool].part;
 // smithRate), and the metal at custom's worth, what it would bring the smith at its door, and no more than it is worth to a buyer whom
 // the ware pays. A client that brings the metal pays that much less, told as it orders (sim/asks).
 const quote = (hours: number, metal: string, n: number) => ({
+  hours,
   work: hours * smithRate(),
   metal: { good: metal, n, each: Norms.norm('worth', metal) },
 });
@@ -815,9 +816,10 @@ const KINDS: Record<string, JobKind> = {
         };
         const tool = oneOf(st, hh, 1, key, (t) => iron >= takesOf(t) && mine(t));
         if (tool) forge(tool, key(tool));
-        for (const t of KIT)
-          for (let n = toForge(st, hh, t) - (mine(t) ? 1 : 0); n >= 1 - 1e-9 && iron >= takesOf(t); n--)
-            forge(t, `${key(t)}:${Math.round(n)}`);
+        const due = new Map(KIT.map((t) => [t, toForge(st, hh, t) - (mine(t) ? 1 : 0)]));
+        for (const t of [...KIT].sort((a, b) => due.get(b)! - due.get(a)!))
+          // the most waited for first
+          for (let n = due.get(t)!; n >= 1 - 1e-9 && iron >= takesOf(t); n--) forge(t, `${key(t)}:${Math.round(n)}`);
       },
     },
     value: {
