@@ -251,6 +251,22 @@ const iv = setInterval(async () => {
     P.st.farmDirty.add(f.id);
     tick(3);
     if (shapes(foot).length !== none) fail('the stakes of a barn that stands are still drawn');
+    // every other kind of a farm's is drawn as a building when it stands (the barn, read as each in turn; a village's stand on their own tile)
+    const sprites = () => objectsLayer().children.filter((c) => !c.destroyed && c.texture && c.visible).length,
+      redrawn = (kind) => {
+        barn.kind = kind;
+        P.st.farmDirty.add(f.id);
+        tick(3);
+        return sprites();
+      };
+    const FAC = R.FACILITY,
+      kinds = Object.keys(FAC).filter(
+        (k) => FAC[k].farm && !FAC[k].unseen && !['barn', 'byre', 'storehouse'].includes(k),
+      ),
+      bare = redrawn('none');
+    if (!kinds.length) fail('no kind of a farm facility with art of its own is found');
+    for (const k of kinds) if (redrawn(k) <= bare) fail(`a farm's ${k} that stands is not drawn`);
+    redrawn('barn');
   }
   console.log('scenario', doc.getElementById('genScenario').value);
   // each speed runs (the old top bar's clock, checked here against the simulation, went in Dec 2026)
