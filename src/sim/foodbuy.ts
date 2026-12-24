@@ -22,16 +22,16 @@ import { issue } from './commands.ts';
 import { LOAN } from './credit.ts';
 import { OUTER } from './days.ts';
 import { on } from './events.ts';
-import { foodReach } from './foodneed.ts';
+import { foodHeld, foodReach, NEED } from './foodneed.ts';
 import { fetcherOf, setAside } from './gifts.ts';
-import { floorOf } from './hunger.ts';
+import { dailyNeed, floorOf } from './hunger.ts';
 import { carryOut, outFetching } from './journeys.ts';
 import { hourWorth } from './levies.ts';
 import { coming } from './loans.ts';
 import { refOf } from './party.ts';
 import { holdingOf, unplanned } from './records.ts';
 import { opinionOf } from './relations.ts';
-import { setsOut, TRAVEL, WORK, YEAR } from './rules.ts';
+import { setsOut, TRAVEL, WORK, YEAR, YEAR_DAYS } from './rules.ts';
 import { passed } from './traffic.ts';
 import { byLand, withinDay } from './villagehours.ts';
 
@@ -69,6 +69,8 @@ function shortOf(st: State, hh: Household) {
 // The grain household hh sells: what it holds beyond two years' food (Kim, 13 Dec 2026: "a rich one sells its grain beyond two years'
 // need"), never below its floor
 function spareOf(st: State, hh: Household) {
+  // most households fall short of the two years alone: their seed and reserve need no reckoning
+  if (foodHeld(hh, st) <= NEED.beyondYears * YEAR_DAYS * dailyNeed(st, hh)) return 0;
   const { held, ample } = foodReach(st, hh);
   return Math.max(0, Math.min(held - ample, Stores.grainOf(hh) - floorOf(st, hh)));
 }
