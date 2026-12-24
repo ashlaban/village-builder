@@ -164,6 +164,11 @@ for (const f of files.filter((f) => f.startsWith('src/sim/') && f !== 'src/sim/c
           `${f}:${i + 1} indexes a practice array: read the custom in force through sim/customs (inForce, inForceAt, customOf)`,
         );
     });
+// Each id of the page's markup names one element: a second one is never found by $(id), and the control of its name reads the first.
+const ids = new Map();
+for (const [, id] of fs.readFileSync('src/body.html', 'utf8').matchAll(/\sid="([^"]+)"/g))
+  ids.set(id, (ids.get(id) || 0) + 1);
+for (const [id, n] of ids) if (n > 1) errors.push(`src/body.html: the id ${id} names ${n} elements`);
 // the page only reads st: it may set visualDirty, naturalDeaths and driftMul, and clear rigDirty, farmDirty, villageDirty, treeDirty, biomeDirty, pathDirty and landDirty
 for (const f of ['src/body.html', ...pageFiles])
   readSource(f)
