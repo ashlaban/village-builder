@@ -45,6 +45,14 @@ type MadeSpec = {
   // the hours a unit of the household's own making takes, its stuffs brought home with it: what a head weighs against a better maker's
   // price (sim/asks, VB-2219); absent: made at home wherever it can be
   hours?: (st: State, hh: Household) => number;
+  // what a finished piece of a maker's costs a buyer: its work, and the metal in it (the good, the units, rations each), which a buyer
+  // that brings it does not pay (sim/asks, VB-2244); absent: custom's worth, or by `hours`
+  quote?: () => { work: number; metal: { good: string; n: number; each: number } };
+  // the metal its buyer holds for mending the old one, which it no longer needs once it has this
+  frees?: (st: State, hh: Household) => number;
+  // whether an order of it is read as it is made, and worked in any season (the smith's wares: Kim, 24 Dec 2026, smithing all year);
+  // absent: the orders are read once a year, after the harvest
+  anyDay?: boolean;
   // of its need, the units a household that buys can wait for till the gathering (a pot's spare): the rest it makes itself when short
   waits?: number;
   // whether a household that lacks it has something else that does its work (a wooden set for a clay one, a clay pot for an iron one):
@@ -211,7 +219,17 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
   clothes: Object.freeze({ tier: 0, stores: Object.freeze(['yarn', 'wool', 'cloth', 'sheep']) }),
   tools: Object.freeze({
     tier: 0,
-    stores: Object.freeze(['quern', 'whetstone', 'grindstone', 'metal/iron', 'ore/bog', 'ore/iron', 'clay', 'tar']),
+    stores: Object.freeze([
+      'quern',
+      'whetstone',
+      'grindstone',
+      ...['ploughshare', 'spade', 'sickle', 'scythe', 'axe'].map((t) => 'tool/' + t),
+      'metal/iron',
+      'ore/bog',
+      'ore/iron',
+      'clay',
+      'tar',
+    ]),
   }),
   drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale', 'kettle', 'metal/copper', 'ore/copper']) }),
 });

@@ -37,16 +37,17 @@ const KIT = Object.freeze(Object.keys(TOOLSET)) as readonly Tool[];
 const WEAR = Object.freeze({ hour: 0.0045, share: 0.15, wooden: 0.5 });
 type ToolInUse = { at: number; grade?: number; forged?: number };
 type ToolHours = [year: number, now: Partial<Record<Tool, number>>, last: Partial<Record<Tool, number>>];
-// Each tool a good of the store, of its own kind, kept by grade (sim/stores GRADED) and not traded yet (VB-2244): the spare
-// ones; the one in use is household.tools'
+// Each tool a good of the store, of its own kind, kept by grade (sim/stores GRADED): the spare ones, ordered
+// of a smith and traded as pots are (sim/ironwork; VB-2244); the one in use is household.tools'
 for (const tool of KIT)
   Goods.declareGood({
     id: 'tool/' + tool,
     kind: 'tool',
     whole: true,
+    class: 'wares',
     unit: tool,
     quantum: 1,
-    lump: tool,
+    lump: 'tool',
     rations: 0,
     weight: 1,
     perish: null,
@@ -103,8 +104,8 @@ function rate(st: State, j: Task) {
     s = shareOf(hh, tool);
   return 1 - s + s * condition(hh, tool);
 }
-// `hours` of work done at job j (as sim/work reckons it: the hours of progress) wear the tool it is done with, and no other. One worn
-// below the wooden one gives way to a spare, if any is held.
+// `hours` of work done at job j (as sim/work reckons it: the hours of progress) wear the tool it is done with, and no other. A
+// spare takes its place at its head's review (sim/ironwork putToUse).
 function wear(st: State, j: Job, hours: number) {
   const hh = ownerOf(st, j);
   if (!hh || !(hours > 0)) return;
@@ -112,7 +113,6 @@ function wear(st: State, j: Job, hours: number) {
     y = Math.floor(st.t / YEAR),
     T = hh.toolHours;
   setCondition(hh, tool, condition(hh, tool) - hours * wearOf(st, hh, tool));
-  if (condition(hh, tool) < WEAR.wooden) takeUp(st, hh, tool);
   if (!T) hh.toolHours = [y, { [tool]: hours }, {}];
   else if (T[0] === y) T[1][tool] = (T[1][tool] || 0) + hours;
   else hh.toolHours = [y, { [tool]: hours }, T[0] === y - 1 ? T[1] : {}];

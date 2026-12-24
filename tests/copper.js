@@ -127,7 +127,7 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
   check(C.smelted(st, hh) === 1 && hh.metal.copper === 1 && !hh.ore.copper, 'four loads of ore and the wood: a bar');
 }
 
-// --- the smith beats the kettle at the smithy, for a neighbour that brings its copper (as mending), and is paid the fee
+// --- the smith beats the kettle at the smithy, of its own copper; a neighbour orders it (tests/toolorder.js; VB-2244)
 {
   for (const fac of st.facilities)
     if (fac && fac.kind === 'smithy') Records.raze(st, st.farmsteads[fac.farm], 'smithy');
@@ -136,27 +136,28 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
     o = hs.find((x) => x !== hh && far(x) <= I.SMITHY.reach);
   check(o !== undefined, 'a neighbour within reach to check');
   if (o) {
-    const fo = st.farmsteads[o.farmstead];
-    o.brews = [Math.floor(st.t / YEAR), BIG, 0];
-    uncompiled(o);
-    o.metal.copper = KETTLE.copper;
-    Stores.put(st, o, 'grain', 50, 'harvest', { barley: 50 });
-    check(posted(KINDS.kettle, o, fo, 3).length === 0, 'the neighbour beats nothing itself');
+    for (const x of [o, hh]) {
+      x.brews = [Math.floor(st.t / YEAR), BIG, 0];
+      uncompiled(x);
+      x.metal.copper = KETTLE.copper;
+    }
+    check(
+      posted(KINDS.kettle, o, st.farmsteads[o.farmstead], 3).length === 0,
+      'the neighbour, with copper, beats nothing itself',
+    );
     const keys = posted(KINDS.kettle, hh, f, 3);
     check(
-      keys.some((x) => x.key === `kettle:h${hh.id}:for${o.id}` && x.site === f.house && x.client === o.id),
-      `the smith posts the neighbour's kettle at its forge: ${JSON.stringify(keys)}`,
+      keys.length === 1 && keys[0].key === `kettle:h${hh.id}` && keys[0].site === f.house,
+      `the smith posts its kettle at its forge, and no neighbour's: ${JSON.stringify(keys)}`,
     );
     check(
       [0, 1, 2].every((s) => posted(KINDS.kettle, hh, f, s).length === keys.length),
       'beaten on any day of the year',
     );
-    const g = Stores.grainOf(hh);
-    KINDS.kettle.done(st, { client: o.id }, hh, {}, hh.holder);
-    check(o.kettle && Number.isInteger(o.kettle.grade), "graded by the smith's skill");
-    check(Stores.heldOf(o, 'kettle') === 1 && !o.metal.copper && C.inUse(st, o), 'its bar is its kettle, in use');
-    check(near(Stores.grainOf(hh) - g, I.SMITHY.fee), "the smith's household paid the fee");
-    check(C.standing(st, o) === KETTLE.standing, 'a kettle in use gives its house a little standing');
+    KINDS.kettle.done(st, {}, hh, {}, hh.holder);
+    check(hh.kettle && Number.isInteger(hh.kettle.grade), "graded by the smith's skill");
+    check(Stores.heldOf(hh, 'kettle') === 1 && !hh.metal.copper && C.inUse(st, hh), 'its bars are its kettle, in use');
+    check(C.standing(st, hh) === KETTLE.standing, 'a kettle in use gives its house a little standing');
   }
 }
 // --- the standing's worth: the best-off house of a village reckons all of FINERY.pride, the worst-off none

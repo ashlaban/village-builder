@@ -19,7 +19,7 @@ import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import * as Targets from './targets.ts';
-import { agreed, handed, orderHour, ordersOf, readAgain, sooner, type AskOpen } from './asks.ts';
+import { agreed, handed, metalFor, orderHour, ordersOf, readAgain, sooner, type AskOpen } from './asks.ts';
 import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
@@ -133,6 +133,7 @@ function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']
   const give = stockOf(st, m),
     orders = ordersOf(st, m),
     T: SaleTrip = { stops: [], hours: 0, days: 0, food: 0, load: 0, grain: 0, debt: 0, gift: 0 };
+  const off: number[] = []; // what comes off each buyer's price for the metal it gives (sim/asks metalFor)
   let at = houseOf(st, m);
   const walk = (to: number) => {
     T.hours += hasRoute(st, at, to) ? walkHours(st, at, to) : Infinity;
@@ -140,15 +141,23 @@ function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']
   };
   for (const s of stops) {
     const b = st.households[s.household],
-      lots = orders.filter((o) => o.ask.household === b.id).flatMap((o) => give(o.good, o.ask));
+      took: [AskOpen, number][] = [],
+      lots = orders
+        .filter((o) => o.ask.household === b.id)
+        .flatMap((o) => {
+          const L = give(o.good, o.ask);
+          if (L.length) took.push([o.ask, L.reduce((n, x) => n + x.n, 0) / Goods.goodOf(o.good).quantum]);
+          return L;
+        });
+    off.push(metalFor(st, b, took).worth);
     walk(houseOf(st, b));
     T.load += weigh(lots);
     T.stops.push({ household: b.id, pay: s.pay, lots, at: T.hours, grain: 0, debt: 0, gift: 0 });
   }
   let left = T.load;
-  for (const x of T.stops) {
+  for (const [i, x] of T.stops.entries()) {
     const b = st.households[x.household],
-      due = price(x.lots);
+      due = Math.max(0, price(x.lots) - off[i]);
     left -= weigh(x.lots);
     if (x.pay === 'grain') x.grain = Math.min(due, payable(st, b), Math.max(0, TRAVEL.load - left - T.grain));
     const rest = due - x.grain,
@@ -402,7 +411,8 @@ on('sellerArrives', 'sim/selling', (st: State, { stay: j }) => {
 });
 // The hand-over at buyer b's door, of what its orders with the seller still lack
 function sellAt(st: State, S: SaleRound, m: Household, b: Household, s: SaleStop) {
-  const took: SaleLot[] = [];
+  const took: SaleLot[] = [],
+    of = new Map<AskOpen, number>();
   for (const x of s.lots) {
     const q = Goods.goodOf(x.good).quantum,
       ask = ordersOf(st, m).find((o) => o.good === x.good && o.ask.household === b.id)?.ask,
@@ -411,12 +421,26 @@ function sellAt(st: State, S: SaleRound, m: Household, b: Household, s: SaleStop
     if (!ask || n <= TOLERANCE) continue;
     Stores.put(st, b, x.good, n, { kind: 'sale', from: st.farmsteads[m.farmstead].name, ...gradeOf(x) });
     handed(st, x.good, ask, n);
+    of.set(ask, (of.get(ask) || 0) + n / q);
     passed(st, m, b, x.good, n);
     took.push({ ...x, n });
   }
   if (!took.length) return;
-  const due = price(took),
-    room = TRAVEL.load - S.grain - weigh(S.unsold) - S.stops.reduce((w, x) => w + weigh(x.lots), 0);
+  // the metal it gives for a smith's wares, for that much less (VB-2244), goes on with the seller
+  const metal = metalFor(st, b, [...of]);
+  for (const x of metal.ware) {
+    Stores.take(st, b, x.good, x.n, { kind: 'sale', to: st.farmsteads[m.farmstead].name });
+    passed(st, b, m, x.good, x.n);
+    (S.got ??= []).push(x);
+    VB.count.metalBrought++;
+  }
+  const due = Math.max(0, price(took) - metal.worth),
+    room =
+      TRAVEL.load -
+      S.grain -
+      weigh((S.got ?? []) as SaleLot[]) -
+      weigh(S.unsold) -
+      S.stops.reduce((w, x) => w + weigh(x.lots), 0);
   let paid = 0,
     lent = 0;
   if (s.pay === 'grain') {
@@ -438,11 +462,12 @@ on('sellerHome', 'sim/selling', (st: State, { stay: j }) => {
   if (m.dissolved) {
     const owner = { type: 'village' as const, id: st.farmsteads[m.farmstead].village };
     if (S.grain > TOLERANCE) Lying.leave(st, 'leftGrain', S.grain, houseOf(st, m), owner, { of: { parts: S.parts } });
-    for (const x of S.unsold) Lying.leave(st, x.good, x.n, houseOf(st, m), owner);
+    for (const x of [...S.unsold, ...(S.got ?? [])]) Lying.leave(st, x.good, x.n, houseOf(st, m), owner);
     return;
   }
   if (S.grain > TOLERANCE) Stores.put(st, m, 'grain', S.grain, { kind: 'sale' }, S.parts);
   for (const x of S.unsold) Stores.put(st, m, x.good, x.n, { kind: 'sale', ...gradeOf(x) });
+  for (const x of S.got ?? []) Stores.put(st, m, x.good, x.n, { kind: 'sale' });
   m.sold = { pawn: j.pawn, out: S.out, home: st.t, done: S.done, unsold: S.unsold };
   const n = S.done.length;
   personEvent(

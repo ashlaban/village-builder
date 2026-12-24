@@ -982,6 +982,7 @@ export interface GiftStop {
     parts: Record<string, number>;
     lots?: { good: string; n: number; grade?: number }[];
     days?: number;
+    ware?: { good: string; n: number }[]; // the metal a client brings its smith, for that much less (sim/asks, VB-2244)
   };
   party?: number; // the trading party it is fetched for, shared out by stake on its return (sim/tradeparty)
   hold?: boolean; // still in its seller's store, held for the buyer until taken up there (bought; sim/targets holds)
@@ -1047,6 +1048,7 @@ export interface SaleRound {
   grain: number;
   parts: Record<string, number>;
   unsold: SaleLot[];
+  got?: { good: string; n: number }[]; // the metal buyers gave for a smith's wares, brought home (sim/selling, VB-2244)
 }
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
 // A cooking pot packed for the road (sim/journeys, sim/pottery): its good (a clay cooking pot or an iron one) and its grade

@@ -39,6 +39,12 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   kettle: 150, // a copper kettle (VB-739; Kim 22 Dec 2026, precious): its three bars and two days of the smith's beating
   'cookpot/iron': 40, // an iron cooking pot (VB-2229; Proposed): its bloom and a day of the smith's work
   salt: 20, // a sack of 10 measures, boiled at a spring (VB-700; Proposed): it salts 100 rations of meat, which then keep a year
+  // the smith's tools (VB-2244; Proposed): each its part of half a bloom and of 12 hours of the smith's work (sim/toolset TOOLSET)
+  'tool/ploughshare': 7,
+  'tool/spade': 5,
+  'tool/sickle': 2.5,
+  'tool/scythe': 5,
+  'tool/axe': 5,
   pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)
   cookpot: 3, // a clay cooking pot, fired as the crock (VB-2216; Proposed, until its worth follows what it saves)
   'crockery/clay': 12, // a set of bowls, plates and jars, a whole firing (VB-2226; Proposed)

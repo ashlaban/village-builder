@@ -87,10 +87,8 @@ const ironpotWorth = (st: State, hh: Household) => Pottery.clayYear(st, hh) * (I
 // Whether one pays household hh: what it saves in IRONPOT.repay years is more than custom's worth of one, the opening ask at a door and
 // at the fair.
 const ironpotPays = (st: State, hh: Household) => Pottery.clayYear(st, hh) * IRONPOT.repay > Norms.norm('worth', GOOD);
-// Whether household hh can have a pot made where it lives: a forge of its own or within reach, whose smith works its iron to order. Iron
-// it does not hold it smelts or buys, as for its tools (Kim, 22 Dec 2026: a household may buy the bloom); one with no forge in reach
-// buys the pot.
-const makes = (st: State, hh: Household) => Iron.forgeOf(st, hh) !== null;
+// Whether household hh makes pots: a smithy of its own. Any other orders the finished pot of a smith (sim/asks; VB-2244).
+const makes = (st: State, hh: Household) => Iron.ownSmithy(st, hh);
 // The blooms household hh means to hold for pots: one's for each it means to have made (its target beyond those it holds), where it can;
 // beside what its tools take (sim/ironwork ironNeed), which come first. Each is worth the pot's worth to it less the smith's work.
 Iron.alsoTakes({
@@ -107,10 +105,12 @@ Targets.made({
     f && makes(st, hh) ? Math.floor(spare / IRONPOT.hours) : 0,
   held: potsHeld,
   skilled: (st: State, hh: Household) => {
-    const smith = Copper.ownForge(st, hh) ? Iron.smithOf(st, hh) : null;
+    const smith = makes(st, hh) ? Iron.smithOf(st, hh) : null;
     return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), gradeWorth);
   },
   gradeWorth,
+  quote: () => Iron.quote(IRONPOT.hours, IRON, IRONPOT.iron),
+  anyDay: true,
   wish: (st: State, hh: Household) => Pottery.hasPot(st, hh), // a clay one cooks as well
 });
 Rules.contribute({
@@ -126,24 +126,23 @@ const lacks = (st: State, o: Household) => potsHeld(st, o) < Targets.target(st, 
 Iron.wantSmithy(
   (st: State, hh: Household, f: Farmstead) => !Iron.forgeOf(st, hh) && Copper.unserved(st, f, lacks) >= IRONPOT.orders,
 );
-// Whether household o wants a pot made of its own iron: fewer than its target, and a pot's iron free beyond what its tools' mending takes
-// (its tools first: Proposed, 22 Dec 2026).
+// Whether the smith's household o has a pot to make, for itself or to order (its target; sim/asks), of its own iron: fewer than its
+// target, and a pot's iron free beyond what its tools' mending takes (its tools first: Proposed, 22 Dec 2026).
 const wantsMade = (st: State, o: Household) =>
   lacks(st, o) &&
   Stores.heldOf(o, IRON) - Stores.reserved(st, o, IRON) >= IRONPOT.iron + Iron.mendingNeed(st, o) - 1e-9;
-// A pot made by pawn `by` for household hh (its own, or a client's at farm g's forge): its iron taken, the pot in its store at the grade the
-// smith's skill draws (sound with no smith named) and put to use where none is; a client pays the work's hours (sim/ironwork paySmith).
-function made(st: State, hh: Household, g: Farmstead, by?: number) {
+// A pot made by pawn `by` of the smith's household hh: its iron taken, the pot in its store at the grade the smith's skill draws (sound
+// with no smith named) and put to use where none is.
+function made(st: State, hh: Household, by?: number) {
   if (Stores.heldOf(hh, IRON) - Stores.reserved(st, hh, IRON) < IRONPOT.iron - 1e-9) return 0;
   Stores.take(st, hh, IRON, IRONPOT.iron, 'beatpot');
   const grade = by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, 'smithing');
   Stores.put(st, hh, GOOD, 1, { kind: 'beatpot', grade });
   inUse(st, hh);
-  Iron.paySmith(st, hh, g, IRONPOT.hours * Iron.smithRate());
   return 1;
 }
 const KINDS: Record<string, JobKind> = {
-  // the pot made by the household's smith at its smithy, for itself and for the households that bring their iron to its forge
+  // the pot made by the household's smith at its smithy, for itself and for the households that ordered one of it
   ironpot: kind({
     words: {
       verb: 'Making an iron pot',
@@ -166,10 +165,7 @@ const KINDS: Record<string, JobKind> = {
     },
     find: {
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (!Copper.ownForge(st, hh)) return;
-        if (wantsMade(st, hh)) post(`ironpot:h${hh.id}`, f.house, { farm: f });
-        for (const o of Iron.clientsOf(st, hh, f))
-          if (wantsMade(st, o)) post(`ironpot:h${hh.id}:for${o.id}`, f.house, { farm: f, client: o.id });
+        if (makes(st, hh) && wantsMade(st, hh)) post(`ironpot:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
@@ -177,8 +173,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-        const who = Iron.clientOf(st, j, hh);
-        if (who) made(st, who, j.farm, by);
+        made(st, hh, by);
       },
     },
   }),

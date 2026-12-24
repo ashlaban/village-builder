@@ -449,7 +449,12 @@ check(
     "iron pays where a bloom is worth custom's ask",
   );
   check(
-    near(Targets.need(st, h, 'metal/iron'), I.ironPays(st, h) ? I.mendingNeed(st, h) : 0),
+    // (at a forge of its own, up to SMITHY.ahead besides for its clients, and a bloom a pot ordered of it: VB-2244)
+    ((n) => n > -1e-6 && n <= (I.ownSmithy(st, h) ? I.SMITHY.ahead : 0) + 1e-6)(
+      Targets.need(st, h, 'metal/iron') -
+        (I.ironPays(st, h) ? I.mendingNeed(st, h) : 0) -
+        Math.max(0, Targets.target(st, h, 'cookpot/iron') - VB['sim/ironpot'].potsHeld(st, h)),
+    ),
     "the need of iron is the mending's where iron pays, none where it does not",
   );
   [h.toolHours, h.tools, h.whetstone, h.whetstones] = was;
@@ -527,21 +532,15 @@ check(
         price <= hours * Math.max(landHour, SMITHY.fee / SMITHY.visit) + 1e-9,
       `the price between the fee and the hours' worth at land work (VB-2220): ${price}`,
     );
-    check(near(gb - G(b), price) && near(G(a) - ga, price), `the price paid in grain: ${gb - G(b)}`);
+    check(near(gb - G(b), price) && near(G(a), ga), `the price paid in grain: ${gb - G(b)}`);
+    check(
+      st.lying.some((x) => x.kind === 'leftGrain' && near(x.n, price)),
+      "left at the client's house for the smith's household to carry home (VB-2244)",
+    );
     check(near(VB['sim/yields'].of(a).tally.deals - earned, price), 'the price is income of its craft (VB-2218)');
-    // a forging anew at another's forge is paid too, at the same rate an hour (VB-2220)
-    const fp = I.forgePrice(first),
-      gb2 = G(b),
-      ga2 = G(a);
-    check(near(fp / I.forgeHoursOf(first), price / hours), `forging at the mending's rate an hour: ${fp}`);
+    // (a tool forged anew is ordered of the smith: tests/toolorder.js)
     b.metal.iron = TOOLS.forgeIron;
     setTools(b, 0.3);
-    KINDS.forge.done(st, { client: b.id, tool: first }, a, null, a.members[0]);
-    check(
-      T.condition(b, first) === 1 && T.condition(b, KIT[1]) === 0.3,
-      `one tool forged anew by the smith: ${JSON.stringify(b.tools)}`,
-    );
-    check(near(gb2 - G(b), fp) && near(G(a) - ga2, fp), `the forging's price paid in grain: ${gb2 - G(b)} of ${fp}`);
     // a head who wants a smithy gathers its stone, once it holds the anvil's iron beyond its tools' mending (VB-2230)
     {
       const was = [b.metal.iron, b.stone, b.smithyWant];
