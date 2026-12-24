@@ -100,6 +100,28 @@ assert.ok(
   'on each of its tiles',
 );
 
+// ---- the costs, kept only for the tiles asked for ----
+const costly = Object.assign(probe.state().w, { foot: new Map() }), // its houses and fields laid, no costs worked out
+  asked = F.costsOf(costly),
+  dry = Array.from({ length: costly.N }, (_, t) => t).filter((t) => !costly.water[t]),
+  costOf = (c, t) => [
+    ...c.fine.slice(c.slot[t] * 49, c.slot[t] * 49 + 49),
+    ...c.mid.slice(c.slot[t] * 7, c.slot[t] * 7 + 7),
+  ];
+F.price(costly, asked, dry[0]);
+const early = costOf(asked, dry[0]),
+  room = asked.fine.length;
+assert.strictEqual(asked.n, 1, 'a place for the one tile asked for, none for the rest');
+for (const t of dry) F.price(costly, asked, t);
+assert.ok(asked.fine.length > room, `the tables grew: ${dry.length} tiles priced`);
+assert.strictEqual(asked.n, dry.length, 'a place for each tile priced, given once');
+assert.deepStrictEqual(costOf(asked, dry[0]), early, 'a tile keeps its costs as the tables grow');
+const other = Object.assign(probe.state().w, { foot: new Map() }),
+  back = F.costsOf(other);
+for (const t of dry.slice().reverse()) F.price(other, back, t);
+for (const t of dry)
+  assert.deepStrictEqual(costOf(back, t), costOf(asked, t), `tile ${t} costs the same whenever it is asked for`);
+
 // ---- the gates of a village ----
 const st = probe.state(),
   v = st.w;
