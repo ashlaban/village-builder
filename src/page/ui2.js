@@ -200,7 +200,7 @@ function u2Init() {
     <section class="u2-sheet u2-card" id="u2Sheet" aria-live="polite" hidden></section>
     <div class="u2-dock" id="u2Dock" hidden>
       <div class="u2-wantgoods" id="u2Wantgoods" role="group" aria-label="The good shown" hidden></div>
-      <div class="u2-wantgoods" id="u2Isleviews" role="group" aria-label="What ties the villages" hidden></div>
+      <div class="u2-wantgoods u2-isleviews" id="u2Isleviews" role="group" aria-label="What ties the villages" hidden></div>
       <div class="u2-pcard u2-card" id="u2Pcard" aria-live="polite" hidden></div>
       <div class="u2-days" id="u2Days" role="group" aria-label="The days ahead by the hour" hidden></div>
       <div class="u2-ahead" id="u2Ahead" role="group" aria-label="The days ahead: the plan's tasks against their deadlines" hidden></div>

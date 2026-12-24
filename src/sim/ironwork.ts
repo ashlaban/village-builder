@@ -14,6 +14,7 @@ import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
+import { passed } from './traffic.ts';
 import * as Targets from './targets.ts';
 import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
@@ -225,6 +226,7 @@ function paySmith(st: State, hh: Household, g: Farmstead, n: number) {
   Stores.put(st, smith, 'grain', paid, 'smithing', parts);
   Yields.dealt(smith, paid);
   Yields.dealt(hh, -paid);
+  passed(st, hh, smith, 'grain', paid);
 }
 // What a mending at forge g costs household hh of farm f, in rations a sound mending's worth: the price and the walk there and back at
 // land work's rate, over what the forge's smith's work is worth against a sound one (sim/workmanship expectedWorth: a better smith's

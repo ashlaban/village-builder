@@ -2,11 +2,21 @@
 //   the goods between villages, and the groups that family and culture make of them. Reads only, nothing kept.
 import type { State } from '../types.ts';
 import * as VB from '../vb.ts';
+import { YEAR_DAYS } from './rules.ts';
 import * as Goods from './goods.ts';
 import * as Norms from './norms.ts';
 import { childrenOf, settlementIdOf } from './records.ts';
 import { friendsOf } from './relations.ts';
+import { gatherings } from './gathering.ts';
+import * as Obligations from './obligations.ts';
+import { refOf } from './party.ts';
+import { DIMS, customOf, inForce } from './customs.ts';
+import { bondOf } from '../culture.ts';
+import { dailyNeed } from './hunger.ts';
+import { toHarvest } from './foodneed.ts';
+import { foodOf, hungryDaysOf } from './overview.ts';
 import { trafficOf } from './traffic.ts';
+import * as Stores from './stores.ts';
 import { lastYear } from './yields.ts';
 
 // What a village lives by: the head's sources of food (sim/yields SOURCES), what is earned by dealing and by work for others as one.
@@ -40,12 +50,23 @@ export interface VillageGlance {
   live: Record<Living, number>;
   /** the living it leans on most beside the average village */
   apart: Living;
+  food: { days: number; hungry: number; short: boolean; plenty: boolean };
+  /** what holds it to its culture: its tie to the centre (sim/society, 0 to 1; weak: so thin that the village breaks off if its customs stay
+   *  apart; parting: they are), and its customs that differ from the culture's */
+  hold: { centre: number; tie: number; weak: boolean; parting: boolean; differs: string[] };
+}
+/** What the households of two villages (a < b) owe each other on loans and rents: n rations in all, net what a's owe b's less b's a's. */
+export interface DebtLink extends Link {
+  net: number;
 }
 export interface VillageMap {
   villages: VillageGlance[];
   family: Link[];
   friends: Link[];
   goods: GoodsLink[];
+  debts: DebtLink[];
+  /** the winter's gatherings: the host and the villages that go there, the host among them */
+  gatherings: { host: number; villages: number[] }[];
   /** villages bound by family within one culture; every village is in one, alone where no family binds it */
   groups: { culture: number; villages: number[] }[];
 }
@@ -97,6 +118,28 @@ function friendLinks(st: State, at: Map<number, number>) {
       by.set(k, (by.get(k) || 0) + 1);
     }
   return linksOf(by);
+}
+// What is owed between villages, in rations: the loans and the rents still to be paid by one's households to the other's, or to its store
+function debtLinks(st: State): DebtLink[] {
+  const by = new Map<string, { n: number; net: number }>();
+  for (const hh of st.households) {
+    if (hh.dissolved || hh.farmstead === null) continue;
+    const from = st.farmsteads[hh.farmstead].village;
+    for (const kind of ['loan', 'rent'])
+      for (const o of Obligations.due(st, refOf(hh), 'debtor', kind)) {
+        const c = o.creditor,
+          lender = c.type === 'household' ? st.households[c.id].farmstead : null,
+          to = c.type === 'village' ? c.id : lender === null ? null : st.farmsteads[lender].village,
+          n = Obligations.left(o) * (o.each ?? 1);
+        if (to === null || to === from || !(n > 0)) continue;
+        const k = key(from, to),
+          x = by.get(k) || { n: 0, net: 0 };
+        x.n += n;
+        x.net += from < to ? n : -n;
+        by.set(k, x);
+      }
+  }
+  return linksOf(new Map([...by].map(([k, x]) => [k, x.n]))).map((l) => ({ ...l, net: by.get(key(l.a, l.b))!.net }));
 }
 function goodsLinks(st: State): GoodsLink[] {
   const by = new Map<string, { n: number; net: Map<string, number> }>();
@@ -173,6 +216,37 @@ function livings(st: State, people: Map<number, number>) {
   }
   return sum;
 }
+// Each village's food: the days its households' stores and its own last at today's need, how many of them went hungry this last season, and
+// whether it runs out before the next harvest, or lasts a year beyond it
+function foods(st: State) {
+  const sum = new Map<number, { rations: number; need: number; hungry: number }>(),
+    of = (v: number) => sum.get(v) || sum.set(v, { rations: 0, need: 0, hungry: 0 }).get(v)!;
+  for (const hh of st.households) {
+    if (hh.dissolved || hh.farmstead === null) continue;
+    const f = of(st.farmsteads[hh.farmstead].village);
+    f.rations += foodOf(st, hh);
+    f.need += dailyNeed(st, hh);
+    if (hungryDaysOf(st, hh) > 0) f.hungry++;
+  }
+  for (const v of st.villages) {
+    const f = of(v.id);
+    f.rations += Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain'));
+  }
+  return (v: number) => {
+    const { rations, need, hungry } = of(v),
+      days = need > 0 ? rations / need : 0;
+    return { days, hungry, short: days < toHarvest(st.t), plenty: days >= toHarvest(st.t) + YEAR_DAYS };
+  };
+}
+function holdOf(st: State, id: number) {
+  const s = st.cenv.settlements[id],
+    c = st.cenv.cultures[s.culture];
+  return {
+    centre: c.centres[0],
+    ...bondOf(s),
+    differs: DIMS.filter((x) => inForce(st, x.key, id) !== customOf(st, x.key, s.culture)).map((x) => x.label),
+  };
+}
 // The living a village leans on most beside the average village; one under APART.least of its food, or under APART.beyond times the
 // average, does not mark it, and it is a village of its fields, as most are
 const APART = { least: 0.05, beyond: 1.25 };
@@ -199,6 +273,7 @@ function villageMap(st: State): VillageMap {
   }
   VB.count.villageMap += at.size;
   const live = livings(st, people),
+    food = foods(st),
     mean = Object.fromEntries(
       LIVINGS.map((k) => [k, [...live.values()].reduce((s, l) => s + l[k], 0) / Math.max(1, live.size)]),
     ) as Record<Living, number>,
@@ -210,9 +285,21 @@ function villageMap(st: State): VillageMap {
         culture: st.cenv.settlements[id].culture,
         live: live.get(id)!,
         apart: apartOf(live.get(id)!, mean),
+        food: food(id),
+        hold: holdOf(st, id),
       })),
     family = familyLinks(st, at);
-  return { villages, family, friends: friendLinks(st, at), goods: goodsLinks(st), groups: groupsOf(villages, family) };
+  return {
+    villages,
+    family,
+    friends: friendLinks(st, at),
+    goods: goodsLinks(st),
+    debts: debtLinks(st),
+    gatherings: gatherings(st)
+      .map((g) => ({ host: g.host, villages: g.villages.filter((v) => people.has(v)) }))
+      .filter((g) => g.villages.length > 1),
+    groups: groupsOf(villages, family),
+  };
 }
 // what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['villageMap', 'LIVINGS'] as const;
