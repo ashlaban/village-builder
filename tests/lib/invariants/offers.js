@@ -78,6 +78,20 @@ module.exports = function check(st, bad, $) {
               bad.push(`${at}: a swap of the fair outlives the load of pawn ${id}`);
           if (keys.join() !== 'to' || o.answers[0].by !== o.to)
             bad.push(`${at}: a swap of the fair: answers ${keys.join()} of ${o.to}`);
+        } else if (o.basis === 'food') {
+          // grain asked of a household's head for goods and days of work (sim/foodbuy)
+          const g = o.gives || {},
+            w = o.wants || {};
+          if (
+            w.good !== 'grain' ||
+            !(w.n > 0) ||
+            !Array.isArray(g.lots) ||
+            !g.lots.every((x) => typeof x.good === 'string' && x.n > 0) ||
+            !(Number.isInteger(g.days) && g.days >= 0)
+          )
+            bad.push(`${at}: food: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
+          if (keys.join() !== 'to' || o.answers[0].by !== o.to)
+            bad.push(`${at}: food: answers ${keys.join()} of ${o.to}`);
         } else if (o.basis === 'leave') {
           // a member's ask of leave (VB-1555): of its household's head, from an hour, a visit named or none
           const hh = st.households[o.household],
