@@ -1,5 +1,5 @@
 // @sys sim/records [kernel]: person and household records, membership and service, live indexes, family queries, culture lookups; the
-import type { Household, State, Village, Pawn, PawnRecord, Farmstead, Union } from '../types.ts';
+import type { Household, State, Village, Pawn, PawnRecord, Farmstead, Union, OfferSide } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -601,6 +601,17 @@ const holdingOf = (st: State, id: number) => {
   return null;
 };
 const isHolder = (st: State, id: number) => holdingOf(st, id) !== null;
+// The household pawn `id` lives in and heads, or null (a dead pawn, or a party to an offer that is no pawn, heads none); farmerOf: the
+// same where it has a farm. holdingOf is wider: a household it holds, though it may live in another.
+function headedBy(st: State, id: number | OfferSide): Household | null {
+  const p = typeof id === 'number' ? st.pawns[id] : undefined,
+    hh = p && p.alive && p.household !== null ? st.households[p.household] : null;
+  return hh && !hh.dissolved && hh.holder === id ? hh : null;
+}
+const farmerOf = (st: State, id: number | OfferSide) => {
+  const hh = headedBy(st, id);
+  return hh && hh.farmstead !== null ? hh : null;
+};
 // Who speaks for pawn id in a match (design.md, Marriage as a negotiation: Who negotiates; VB-293): the holder of its household when it
 // lives there as a son or daughter of the house (a child of the holder, of the holder's spouse or of the holder's parent, not in service,
 // and not the holder); otherwise the pawn itself. O(1): the holder, its spouse and its two parents.
@@ -968,6 +979,8 @@ export {
   MEETING_HOUSEHOLDS,
   settlementIdOf,
   isHolder,
+  headedBy,
+  farmerOf,
   membersOf,
   voiceOf,
   holdingOf,

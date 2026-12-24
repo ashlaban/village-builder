@@ -12,7 +12,7 @@ import { DAY, SPEED, TRAVEL, WORK } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { atLeast, rationOf } from './ages.ts';
-import { fullName, leaves, living, personEvent, unplanned } from './records.ts';
+import { fullName, leaves, living, personEvent, unplanned, farmerOf } from './records.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
@@ -189,12 +189,6 @@ function buyersOf(st: State, m: Household) {
   }
   return out;
 }
-// The household pawn id is the head of, with a farm, or null
-function headOf(st: State, id: number) {
-  const h = st.pawns[id].household,
-    hh = h === null ? null : st.households[h];
-  return hh && !hh.dissolved && hh.holder === id && hh.farmstead !== null ? hh : null;
-}
 // The members of household m who could go on a round: 14 or more, and none a small child would be left alone by (sim/records leaves)
 const sellersOf = (st: State, m: Household) =>
   m.members.filter((id) => st.pawns[id].alive && atLeast(st, st.pawns[id], 'youth') && leaves(st, id));
@@ -218,7 +212,7 @@ function roundWhy(st: State, m: Household, who: number, stops: SalePlan['stops']
 }
 // Why head `actor` cannot plan the round (the verb `sell`'s check), or null
 function sellWhy(st: State, actor: number, who: number, stops: SalePlan['stops'] | undefined) {
-  const m = headOf(st, actor);
+  const m = farmerOf(st, actor);
   if (!m) return `${fullName(st.pawns[actor])} heads no household with a farm`;
   if (!Array.isArray(stops)) return 'the round names no buyers';
   if (!stops.length) return planOf(st, m.id) ? null : 'no round is planned';
@@ -232,7 +226,7 @@ const planOf = (st: State, id: number) => (st.sales || []).find((x) => x.househo
 const outOf = (st: State, id: number) => st.away.find((j) => j.sell && j.sell.seller === id);
 // The round is planned in place of any the household had: it sets out the next morning; with no buyers, the one planned is called off.
 function planRound(st: State, actor: number, who: number, stops: SalePlan['stops']) {
-  const m = headOf(st, actor)!;
+  const m = farmerOf(st, actor)!;
   if (!st.sales) st.sales = [];
   const i = st.sales.findIndex((x) => x.household === m.id);
   if (i >= 0) st.sales.splice(i, 1);

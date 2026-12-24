@@ -5,7 +5,17 @@ import * as Norms from './norms.ts';
 import { SHARES, DAY } from './rules.ts';
 import { emit, on } from './events.ts';
 import { fieldsOwned } from './ownership.ts';
-import { spouseOf, childrenOf, farmPractice, personEvent, fullName, holdingOf, atHousehold, log } from './records.ts';
+import {
+  spouseOf,
+  childrenOf,
+  farmPractice,
+  personEvent,
+  fullName,
+  holdingOf,
+  atHousehold,
+  log,
+  headedBy,
+} from './records.ts';
 import { herdsOf } from './herds.ts';
 import { payInAnimals } from './droving.ts';
 import { aboveFloor } from './hunger.ts';
@@ -325,16 +335,12 @@ VB.counter(
   'Portions given by heads to a child leaving for new land, through the Decision endow (sim/terms)',
 );
 const played = (st: State, id: number | null) => id !== null && !!st.pawns[id].control;
-const headOf = (st: State, id: number): Household | null => {
-  const h = st.pawns[id].household;
-  return h !== null && live(st, h) && st.households[h].holder === id ? st.households[h] : null;
-};
 // What household hh owes pawn id as it leaves, in rations of customary worth: its lot's part paid at leaving, less what it was advanced
 const lotDue = (st: State, hh: Household, id: number) =>
   Math.max(0, Math.round(shareOf(st, hh, id) * leaving(st, hh)) - advanceOf(st, id, hh));
 // The children who left head id's household for new land and may still be given a portion
 const waiting = (st: State, id: number) => {
-  const hh = headOf(st, id);
+  const hh = headedBy(st, id);
   if (!hh) return [];
   return childrenOf(st, id)
     .concat(childrenOf(st, spouseOf(st, id) ?? id))
@@ -346,7 +352,7 @@ const waiting = (st: State, id: number) => {
 };
 // The portion head id gives child `to` now: what is due, as far as the household can spare it
 const portionOf = (st: State, id: number, to: number) => {
-  const hh = headOf(st, id);
+  const hh = headedBy(st, id);
   return hh ? Math.min(lotDue(st, hh, to), aboveFloor(st, hh)) : 0;
 };
 declareDecision('endow', {
@@ -364,7 +370,7 @@ declareDecision('endow', {
     return P;
   },
   weigh: (st, id, a: any) => {
-    const hh = headOf(st, id);
+    const hh = headedBy(st, id);
     if (!hh || !Number.isInteger(a.to)) return 0;
     const r = foodReach(st, hh);
     return r.held - portionOf(st, id, a.to) < r.reach ? 0 : giftWeight(st, id, a.to);
@@ -377,7 +383,7 @@ declareDecision('endow', {
     if (!Number.isInteger(a.to)) return null;
     const to = a.to as number,
       n = portionOf(st, id, to),
-      due = headOf(st, id) ? lotDue(st, headOf(st, id)!, to) : 0;
+      due = headedBy(st, id) ? lotDue(st, headedBy(st, id)!, to) : 0;
     const E: Effect[] = [
       { k: 'given', pawn: to, good: 'grain', n, ...(n < due ? { due } : {}) },
       { k: 'counted', pawn: to, n },
@@ -385,7 +391,7 @@ declareDecision('endow', {
     return E;
   },
   take: (st, id, a: any) => {
-    const hh = headOf(st, id)!,
+    const hh = headedBy(st, id)!,
       to = a.to as number,
       p = st.pawns[to],
       n = portionOf(st, id, to);
