@@ -226,7 +226,7 @@ function renderWant() {
     .map(
       (g) =>
         `<button type="button" data-want="${esc(g)}" aria-pressed="${g === want.good}" aria-label="${esc(sellName(g))}" ` +
-        `title="${esc(sellName(g))}">${goodIcon(g)}${g === 'cookpot/iron' ? `<s>${goodIcon('metal')}</s>` : ''}</button>`,
+        `title="${esc(sellName(g))}">${goodIcon(g)}</button>`,
     )
     .join('');
 }
