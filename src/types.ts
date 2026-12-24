@@ -974,7 +974,15 @@ export interface GiftStop {
   farm?: number; // with stake: the farmstead it lay at
   good?: string; // the good that lies there, absent for grain (sim/deal: every deal's goods are handed over alike)
   grade?: number; // its workmanship, a graded good's (sim/asks: a pot ordered keeps its potter's)
-  pay?: { to: number; n: number; parts: Record<string, number> }; // grain the fetcher carries out to pay for it, to household `to` (sim/tradeparty)
+  // what the fetcher carries out to pay for it, to household `to`: grain (sim/tradeparty), or goods, and the days of work promised with
+  // them (sim/foodbuy)
+  pay?: {
+    to: number;
+    n: number;
+    parts: Record<string, number>;
+    lots?: { good: string; n: number; grade?: number }[];
+    days?: number;
+  };
   party?: number; // the trading party it is fetched for, shared out by stake on its return (sim/tradeparty)
   hold?: boolean; // still in its seller's store, held for the buyer until taken up there (bought; sim/targets holds)
 }

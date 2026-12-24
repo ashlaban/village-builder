@@ -11,6 +11,7 @@ const { setClock, moveClock } = require('./lib/clock.js');
 const { askFood, fillStores, surplus, askDaysAt, seasonOf } = VB['sim/help'],
   { dailyNeed, seedReserve } = VB['sim/hunger'],
   { HELP } = VB['sim/rules'];
+VB['sim/foodbuy'].FOODBUY.least = Infinity; // a still world: nobody buys grain of a neighbour here (tests/foodbuy.js)
 const fresh = () => {
   const st = Sim.seed(island(7), 7, 'founders', null, { spring: true });
   for (const hh of st.households) VB['sim/projectplans'].dropAll(st, 'household', hh.id);

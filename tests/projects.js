@@ -18,6 +18,7 @@ const { KINDS } = VB['sim/kinds'],
   { ROLES } = VB['sim/roles'];
 const { island, ROOMY } = require('./lib/probe.js'),
   world7 = island(2, ROOMY); // seed 2 (1 until frost hollows and south slopes went into the normal, 21 Dec 2026; 7 until rivers laid silt, 20 Dec 2026; the name kept): the roomy island (heirs needs its room), generated once (VB-862: the full map took 2 s)
+VB['sim/foodbuy'].FOODBUY.least = Infinity; // a still world: nobody buys grain of a neighbour here (tests/foodbuy.js)
 const out = [];
 const clean = (st, label) => {
   const bad = checkState(st);

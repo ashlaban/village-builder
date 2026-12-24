@@ -552,6 +552,7 @@ export {
   ASKS,
   fetchOrders,
   fetchGain,
+  fetchWalk,
   agreed,
   handed,
   readAgain,
