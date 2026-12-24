@@ -257,6 +257,7 @@ const PILES = {
   sack: sackPile,
   basket: basketPile,
   fish: fishPile,
+  game: gamePile,
 };
 function pileCanvas(look) {
   const K = artKit(64, 50, 4);

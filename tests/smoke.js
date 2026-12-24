@@ -255,6 +255,12 @@ const iv = setInterval(async () => {
     for (const k of looks)
       if (!new RegExp(`\\n  ${k}: `).test(loads) && !page.includes(`carry === '${k}'`))
         fail(`a load of look ${k} is not drawn`);
+    // and every pile left on the ground (page/stillart PILE_LOOK) one among PILES
+    const piles = page.match(/const PILES = \{([\s\S]*?)\};/)[1],
+      lies = [...page.match(/const PILE_LOOK = \{([\s\S]*?)\};/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+    if (lies.length < 5) fail('the looks of the piles are not found in page/stillart');
+    for (const k of [...lies, 'basket'])
+      if (!new RegExp(`\\b${k}: `).test(piles)) fail(`a pile of look ${k} is not drawn`);
     for (const g of win.VB['sim/woodsale'].BUY.goods)
       if (!bought.includes(`${/\W/.test(g) ? `'${g}'` : g}: `)) fail(`${g} bought at a door has no look`);
   }
