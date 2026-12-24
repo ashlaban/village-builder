@@ -5,6 +5,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
   W = VB['sim/potter'],
+  S = VB['sim/workshops'],
   P = VB['sim/pottery'],
   C = VB['sim/crockery'];
 const { KINDS } = VB['sim/kinds'],
@@ -40,21 +41,24 @@ const hold = (good, n) => {
 hh.digAt = { house: f.house, year: 0, clay: f.house, 'ore/bog': -1, 'ore/iron': -1, peat: -1, far: false };
 P.potInUse(st, hh);
 // the head's reckoning: nothing without orders, not for a pot or two, but for a good many
-check(W.gain(st, hh) === 0 && !W.pays(st, hh), 'no orders: no pottery');
+const gain = () => S.gainOf(st, hh, f, S.SHOPS.get('pottery')),
+  row = () => S.workshopsView(st, hh.id).find((x) => x.what === 'pottery');
+check(gain() === 0 && !row().repays, 'no orders: no pottery');
 placed({ cookpot: 1 });
-check(W.gain(st, hh) > 0 && !W.pays(st, hh), 'a pot ordered does not repay one');
+check(gain() > 0 && !row().repays, 'a pot ordered does not repay one');
 placed({ cookpot: 10, [C.GOOD]: 6 });
-check(W.pays(st, hh) && W.means(st, hh), 'a year of many orders does');
+check(row().repays, 'a year of many orders does');
 // what the orders pay counts at the price agreed (VB-2219: a buyer who could make its own pays less than custom)
-const unpaid = W.gain(st, hh);
+const unpaid = gain();
 plan.placed.pay = { cookpot: 10, [C.GOOD]: 24 };
-check(W.gain(st, hh) > unpaid, 'orders that pay more bring more');
+check(gain() > unpaid, 'orders that pay more bring more');
 delete plan.placed.pay;
+hh.workshops = { pottery: gain() }; // as its head reckons it on its planning day
 hold('stone/granite', 0);
-check(W.wantsStone(st, hh), 'it gathers the stone it lacks');
+check(S.wantsStone(st, hh), 'it gathers the stone it lacks');
 Stores.put(st, hh, 'stone/granite', POTTERY.stone, 'plot');
 hold('clay', POTTERY.clay);
-check(W.potteryView(st, hh.id).why === null && !W.wantsStone(st, hh), 'with the loads home it may be begun');
+check(row().lacks === null && !S.wantsStone(st, hh), 'with the loads home it may be begun');
 {
   const why = Sim.command(st, {
     actor: hh.holder,
@@ -64,7 +68,8 @@ check(W.potteryView(st, hh.id).why === null && !W.wantsStone(st, hh), 'with the 
     source: 'pawn',
   });
   check(VB['sim/projects'].underWay(st, hh.id, 'pottery'), `begun by the verb project (${why})`);
-  check(!W.means(st, hh), 'one at a time');
+  check(!row() && S.wantedNow(st, hh, 'pottery') === 0, 'one at a time');
+  delete hh.workshops;
 }
 // standing: the farm fires at its kiln, not in the pit
 Stores.put(st, hh, 'wood', 6, 'plot');
