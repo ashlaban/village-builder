@@ -17,7 +17,6 @@ import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
-import * as Yields from './yields.ts';
 import * as Targets from './targets.ts';
 import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
@@ -335,22 +334,14 @@ const wantsBeaten = (st: State, o: Household) =>
   kettlesHeld(st, o) < Targets.target(st, o, GOOD) && freeOf(st, o, BAR) >= KETTLE.copper;
 // A kettle beaten by pawn `by` for household hh (its own, or a client's at the smith's household's forge): its bar taken, the kettle in
 // its store at the grade the smith's skill draws (sound with no smith named) and put to use where none is; at another's forge it pays
-// the smith's household SMITHY.fee rations of grain, as a mending does.
+// the smith's household SMITHY.fee rations, as a mending does (sim/ironwork paySmith).
 function beaten(st: State, hh: Household, smith: Household, by?: number) {
   if (freeOf(st, hh, BAR) < KETTLE.copper) return 0;
   Stores.take(st, hh, BAR, KETTLE.copper, 'beatkettle');
   const grade = by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, 'smithing');
   Stores.put(st, hh, GOOD, 1, { kind: 'beatkettle', grade });
   inUse(st, hh);
-  if (smith !== hh) {
-    const parts = {},
-      paid = Stores.takeSpare(st, hh, Iron.SMITHY.fee, 'smithing', parts);
-    if (paid > 1e-12) {
-      Stores.put(st, smith, 'grain', paid, 'smithing', parts);
-      Yields.dealt(smith, paid);
-      Yields.dealt(hh, -paid);
-    }
-  }
+  Iron.paySmith(st, hh, st.farmsteads[smith.farmstead], Iron.SMITHY.fee);
   return 1;
 }
 const KINDS: Record<string, JobKind> = {

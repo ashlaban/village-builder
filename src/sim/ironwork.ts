@@ -7,14 +7,13 @@ import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { issue } from './commands.ts';
+import { emit } from './events.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import * as M_sim_forest from './forest.ts';
 import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
-import * as Yields from './yields.ts';
-import { passed } from './traffic.ts';
 import * as Targets from './targets.ts';
 import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
@@ -32,6 +31,12 @@ import { hexSteps } from './hex.ts';
 declare module '../types.ts' {
   interface Agent {
     pole?: number;
+  }
+}
+declare module './events.ts' {
+  interface EventData {
+    /** work done by household `maker` for household `client`, which owes it `price` rations */
+    workDone: { maker: Household; client: Household; price: number };
   }
 }
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -215,18 +220,11 @@ function smithRate() {
 // The price of a forging of the set anew at another's forge, in rations: its hours (TOOLS.forgeHours) at the smith's rate, as a mending's
 // (VB-2220: mending and forging both paid; the client brings the iron).
 const forgePrice = () => TOOLS.forgeHours * smithRate();
-// Household hh pays the smith's household of forge g n rations of grain for its work, as far as its spare grain goes: the smith's craft
-// income and the client's spending (sim/yields dealt, VB-2218).
+// Household hh owes the smith's household of forge g n rations for its work, always paid in full (Kim, 24 Dec 2026; VB-2240): in grain, on
+// credit and with goodwill (sim/credit, a subscriber: paying is a layer above the forge).
 function paySmith(st: State, hh: Household, g: Farmstead, n: number) {
   if (g.household === null || g.household === hh.id) return;
-  const parts = {},
-    paid = Stores.takeSpare(st, hh, n, 'smithing', parts);
-  if (paid <= 1e-12) return;
-  const smith = st.households[g.household];
-  Stores.put(st, smith, 'grain', paid, 'smithing', parts);
-  Yields.dealt(smith, paid);
-  Yields.dealt(hh, -paid);
-  passed(st, hh, smith, 'grain', paid);
+  emit(st, 'workDone', { maker: st.households[g.household], client: hh, price: n });
 }
 // What a mending at forge g costs household hh of farm f, in rations a sound mending's worth: the price and the walk there and back at
 // land work's rate, over what the forge's smith's work is worth against a sound one (sim/workmanship expectedWorth: a better smith's
@@ -586,7 +584,7 @@ const ceiling = (st: State, hh: Household) =>
 // A mending finished: the tools a tenth sounder, up to whole; what it mends above the wooden ceiling takes iron, a tenth of a bloom for
 // a tenth, and goes only as far as the iron held. 1 if it mended anything, else 0.
 // At a forge (forgeOf) the mending goes to whole; at the household's own hearth to SMITHY.patch, taking SMITHY.waste times the iron. A
-// mending above the wooden ceiling at another farm's forge pays its household the price (mendPrice), as far as the grain held.
+// mending above the wooden ceiling at another farm's forge pays its household the price (mendPrice; paySmith).
 function mended(st: State, hh: Household) {
   const c = condition(hh),
     forge = forgeOf(st, hh),

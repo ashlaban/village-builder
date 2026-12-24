@@ -435,6 +435,10 @@ check(worn.length > 0 && worn.every((h) => h.tools < 1), `half a year: ${worn.le
       keys(a, fa).some(([k, site, cl]) => k === `mendtools:h${a.id}:for${b.id}` && site === fa.house && cl === b.id),
       `the smith posts the neighbour's mending at its forge: ${JSON.stringify(keys(a, fa))}`,
     );
+    // grain to pay with, above the floor it keeps to eat (sim/credit)
+    VB['sim/stores'].put(st, b, 'grain', VB['sim/hunger'].floorOf(st, b) + 50, 'harvest', {
+      barley: VB['sim/hunger'].floorOf(st, b) + 50,
+    });
     const gb = G(b),
       ga = G(a),
       earned = VB['sim/yields'].of(a).tally.deals;
