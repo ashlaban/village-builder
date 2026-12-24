@@ -8,7 +8,7 @@ const { groupOf } = VB['world/groups'];
 const { toAxial, DIR_EVEN, DIR_ODD } = VB['world/grid'];
 
 const make = (seed, opt) => {
-  const it = VB.gen.generate(seed, opt);
+  const it = (opt.isle ? VB.gen.ground : VB.gen.generate)(seed, opt); // an island alone: its land, not yet settled
   let r;
   while (!(r = it.next()).done);
   return r.value;
@@ -64,7 +64,7 @@ assert.strictEqual(planned(7, { large: 2, medium: 0, small: 3 }).isles.length, 5
   for (const i of p.isles.slice().reverse()) made.set(i.id, make(i.seed, isleOptions(p, i, {})));
   const again = p.isles[p.isles.length - 1],
     twice = make(again.seed, isleOptions(p, again, {}));
-  for (const f of ['he', 'biome', 'riverTo', 'rain', 'trees', 'vein'])
+  for (const f of ['he', 'hm', 'water', 'level', 'elev', 'macro'])
     assert.deepStrictEqual(twice[f], made.get(again.id)[f], `an island made again has the same ${f}`);
   for (const i of p.isles) {
     const w = made.get(i.id),
@@ -90,5 +90,50 @@ assert.strictEqual(planned(7, { large: 2, medium: 0, small: 3 }).isles.length, 5
         const o = own[t + dr * p.COLS + dc];
         assert(!o || o === own[t], 'no two islands touch');
       }
+}
+// the whole map of them: each island as it was made, one salt spring and one flower meadow at most, rivers that reach water, and the
+// islands asked for as pieces of land, whatever else is left a skerry
+for (const seed of [3, 7]) {
+  const opt = { cols: 100, rows: 100, isles: {} },
+    w = make(seed, opt),
+    p = planned(seed),
+    biggest = p.isles[0],
+    alone = make(biggest.seed, isleOptions(p, biggest, {}));
+  assert.deepStrictEqual([w.COLS, w.ROWS], [p.COLS, p.ROWS]);
+  assert.strictEqual(w.seed, seed);
+  for (let t = 0; t < alone.N; t++) {
+    if (alone.water[t]) continue;
+    const j = (biggest.window.row + ((t / alone.COLS) | 0)) * w.COLS + biggest.window.col + (t % alone.COLS);
+    assert(
+      !w.water[j] && Math.abs(w.he[j] - alone.he[t]) < 1e-6,
+      'the land of the map is the land its island was made with',
+    );
+    const x = Math.abs(w.hx[j] - alone.hx[t] - (w.hx[biggest.window.col] - alone.hx[0]));
+    assert(x < 0.05, 'and lies where its window does');
+  }
+  const { DEPOSIT } = VB['world/geology'],
+    { LANDMARK } = VB['world/landmarks'],
+    count = (a, k) => a.reduce((n, x) => n + (x === k ? 1 : 0), 0);
+  assert.strictEqual(count(w.deposit, DEPOSIT.SALT), 1, 'one salt spring to the map');
+  assert(count(w.landmark, LANDMARK.MEADOW) <= 1, 'at most one flower meadow');
+  const seen = new Uint8Array(w.N);
+  let islands = 0;
+  for (let s = 0; s < w.N; s++) {
+    if (w.riverTo[s] >= 0) {
+      let k = s;
+      for (let n = 0; w.riverTo[k] >= 0 && n < w.N; n++) k = w.riverTo[k];
+      assert(w.water[k], 'a river ends in water');
+    }
+    if (w.ocean[s] || seen[s]) continue;
+    const piece = [s];
+    seen[s] = 1;
+    for (let k = 0; k < piece.length; k++)
+      for (let d = 0; d < 6; d++) {
+        const j = w.nb[piece[k] * 6 + d];
+        if (j >= 0 && !w.ocean[j] && !seen[j]) ((seen[j] = 1), piece.push(j));
+      }
+    if (piece.length > ISLES.islet) islands++;
+  }
+  assert.strictEqual(islands, 9, `seed ${seed}: the islands asked for`);
 }
 console.log('isles: ok');
