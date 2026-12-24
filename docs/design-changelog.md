@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (separate tools) | 24 December 2026 | Kim, project thread "Find what a smith is missing", 24 December: "separate the tools", now built (VB-2243). Goods, production and animals, **Tools**: five tools, each worn, mended and forged by itself |
 | 0.4 (buying food, built) | 24 December 2026 | Project thread "Let short families buy food", 24 December (Kim: build it). Exchange, goodwill and obligations, **Buying food against working the land**: how it is built for grain, a neighbour's surplus fetched for goods and days of work; its price and numbers Proposed |
 | 0.4 (smithing in any season) | 24 December 2026 | Kim, project thread "Find what a smith is missing", 24 December: smithing all year for whoever has the hours, now built (VB-2241). Goods, production and animals: **Iron**, **The smith's work**, **The grindstone** and **The cooking pot's kinds** no longer hold it to winter; the smithy and the bloomery begun from the house (VB-2242) |
 | 0.4 (the manor's great house) | 24 December 2026 | Kim, project thread "Prototype the look of the manor", 24 December. Section 5, A big man's estate: **The great house** (Decided): a timber hall first, later rebuilt as a white stone house |

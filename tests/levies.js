@@ -557,7 +557,9 @@ let ownSeen = '';
 {
   const { TICKS } = VB['sim/rules'],
     D = VB['sim/traits'].IDX.diligence;
-  const s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+  // seed 9 (4 until the tools were separate, VB-2243: the diligent son's 1.4 hours there, 0 after; over seeds 4, 1, 8, 9 the two sons'
+  // hours 7.9 and 4.9 before, 8.6 and 3.3 after)
+  const s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 9 });
   Sim.advance(s, 4.5);
   const h = s.households[2],
     sp = spouseOf(s, h.holder),

@@ -47,7 +47,7 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       for (const good of ['stone/granite', 'clay', 'metal/iron'])
         Stores.take(st, hh, good, Stores.heldOf(hh, good), 'use');
       Stores.put(st, hh, 'stone/granite', 1, 'plot');
-      hh.tools = 1;
+      hh.tools = undefined; // sound
       T.open(T.farm().house);
       return T.farm().house;
     });

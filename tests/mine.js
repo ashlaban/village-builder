@@ -10,6 +10,7 @@ const VB = require('../src/load.js'),
   D = VB['sim/dig'],
   I = VB['sim/ironwork'],
   Stores = VB['sim/stores'];
+const { setTools } = require('./lib/tools.js');
 const trip = require('./lib/trip.js');
 const { KINDS } = VB['sim/kinds'],
   { DAY } = VB['sim/rules'];
@@ -62,14 +63,14 @@ check(D.digWhy(st, hh, f, t) === null, `a vein laid: ${D.digWhy(st, hh, f, t)}`)
 
 // --- no iron wanted (sound tools): no rock ore is dug, there being no smelting to take it
 hh.ore = { bog: D.DIG.stock };
-hh.tools = 1;
+setTools(hh, 1);
 hh.metal.iron = 0;
 hh.digAt = undefined;
 check(VB['sim/targets'].target(st, hh, 'ore/iron') === 0, 'iron not wanted: no rock ore wanted');
 check(!posts().some((q) => q.site === t), 'iron not wanted: nothing posted at the vein');
 // --- worn tools: iron is wanted, and rock iron ore up to a bloom's loads, at the surface's hours (the iron and ore steps the last review
 // compiled are dropped, so the targets read the needs now, as sim/ironwork's own test does)
-hh.tools = 0.3;
+setTools(hh, 0.3);
 {
   const S = st.plans.households.get(hh.id).season;
   for (const g of ['metal/iron', 'ore/iron']) {

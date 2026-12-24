@@ -210,11 +210,39 @@ function anchorStores(hh) {
       `<span class="u2-adaywrap"><span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${Math.round(n)}</span></span>` +
       '<span class="u2-adaywrap"></span></li>';
   }
-  return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}</ul>` };
+  return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}${storeTools(hh)}</ul>` };
+}
+// The farm's five tools (VB-2243): each its icon, its name, the spare ones held and its condition in hundredths, red when it is worn below
+// a wooden tool; the smith's grade and the rest in the row's title.
+function storeTools(hh) {
+  return Sim.toolsView(st, hh.id)
+    .map(({ tool, condition, grade, spare, worn }) => {
+      const n = Math.round(condition * 100),
+        name = cap(tool),
+        words =
+          `${name}: ${n}% sound, ${grade} make` +
+          (worn ? ', worn below a wooden one' : '') +
+          (spare ? `, ${spare} spare` : '');
+      return (
+        `<li data-tool="${tool}"><span class="u2-aico">${goodIcon('tool/' + tool)}</span><span>${name}</span>` +
+        `<span class="u2-adaywrap">${spare ? `<span class="u2-anum">+${spare}</span>` : ''}</span>` +
+        `<span class="u2-adaywrap"><span class="u2-anum u2-atool${worn ? ' worn' : ''}" title="${esc(words)}" aria-label="${esc(words)}">` +
+        `${n}%</span></span></li>`
+      );
+    })
+    .join('');
 }
 // The goods of the stores the rows above already count (the food's and the fuel's), and the names of the others where the good's own
 // word is not one (page/goodicons draws each it has; the rest the tile's).
-const STORE_COUNTED = new Set(['hay', 'meals', 'flour', 'wood', 'peat', 'rackFish']),
+const STORE_COUNTED = new Set([
+    'hay',
+    'meals',
+    'flour',
+    'wood',
+    'peat',
+    'rackFish',
+    ...['ploughshare', 'spade', 'sickle', 'scythe', 'axe'].map((t) => 'tool/' + t), // rows of their own (storeTools)
+  ]),
   STORE_NAMES = {
     'ore/bog': 'Bog ore',
     'ore/iron': 'Iron ore',

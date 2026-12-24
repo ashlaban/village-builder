@@ -10,6 +10,7 @@ const VB = require('../src/load.js'),
   Stores = VB['sim/stores'],
   { hexSteps } = VB['sim/hex'],
   { scenario } = require('./lib/probe.js');
+const { setTools, setHours } = require('./lib/tools.js');
 const assert = require('assert');
 const st = scenario('populous', 7),
   hs = st.liveHouseholds.map((id) => st.households[id]).filter((h) => h.farmstead !== null && h.holder !== null),
@@ -25,9 +26,9 @@ P.PARTY.near = Math.floor(far / 2);
 P.PARTY.hours = 1000; // the island is small: any seller reached over land
 for (const h of hs) h.metal.iron = 0; // nobody spares iron but the seller
 B.metal.iron = 6;
-B.tools = 1;
-A.tools = 0.6;
-A.toolHours = [0, 0, 300];
+setTools(B, 1);
+setTools(A, 0.6);
+setHours(A, 300);
 const head = A.holder,
   mine = () => D.decisionsOf(st, head).filter((d) => d.key === 'tradeparty');
 assert(VB['sim/targets'].need(st, A, 'metal/iron') > 0, 'the buyer wants iron');
@@ -48,7 +49,7 @@ assert(VB['sim/kinds'] && D.KINDS.tradeparty.weigh(st, head, d.args) >= D.DECIDE
 const near = hs.find((h) => h !== A && h !== B && hexSteps(st.w, house(A), house(h)) <= P.PARTY.near);
 if (near) {
   near.metal.iron = 6;
-  near.tools = 1;
+  setTools(near, 1);
   assert.strictEqual(mine().length, 0, 'none while a seller within the door spares iron');
   near.metal.iron = 0;
 }
@@ -133,11 +134,11 @@ const villageOf = (h) => st.farmsteads[h.farmstead].village;
 const kin = hs.filter((h) => h !== A && h !== B && villageOf(h) === villageOf(A));
 if (kin.length >= 2) {
   const [C, E] = kin;
-  for (const h of hs) if (h !== C && h !== E) h.tools = 1; // none else wants iron
+  for (const h of hs) if (h !== C && h !== E) setTools(h, 1); // none else wants iron
   for (const h of hs) if (h !== B) h.metal.iron = 0; // none spares it within the door's reach
   for (const h of [C, E]) {
-    h.tools = 0.6;
-    h.toolHours = [0, 0, 300];
+    setTools(h, 0.6);
+    setHours(h, 300);
     st.pawns[h.holder].control = false;
   }
   B.metal.iron = 10;

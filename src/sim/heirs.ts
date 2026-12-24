@@ -54,6 +54,7 @@ import { dropPlan } from './plans.ts';
 import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.ts';
 import { divide } from './heirland.ts';
 import { ofAge } from './ages.ts';
+import { layDown } from './ironwork.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -348,6 +349,7 @@ function kinHomeFor(st: State, id: number, hh: Household) {
 // by the dead household), which passes with the farm: put in at once for a household on the same farm, else for the household that
 // restores the farm when it is founded there (passEstate, from sim/membership); what nobody takes rots at the frost, as lying loads do.
 function takeEstate(st: State, hh: Household) {
+  layDown(st, hh); // the tools in use, with the spare ones (VB-2243)
   const parts: Record<string, number> = {},
     grain = Stores.grainOf(hh) > 1e-9 ? Stores.take(st, hh, 'grain', Stores.grainOf(hh), ESTATE, parts) : 0,
     trips = Math.floor(Stores.heldOf(hh, 'wood') / ECON.woodPerTrip);
@@ -374,6 +376,11 @@ type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | 
   'crockery/clay'?: number[];
   kettle?: number[];
   'cookpot/iron'?: number[];
+  'tool/ploughshare'?: number[];
+  'tool/spade'?: number[];
+  'tool/sickle'?: number[];
+  'tool/scythe'?: number[];
+  'tool/axe'?: number[];
   larder?: EstateLots['larder'];
 };
 // The goods kept by grade (sim/stores GRADED)
@@ -399,7 +406,7 @@ function takeGoods(st: State, hh: Household) {
       any = true;
     }
   for (const good of GRADED) {
-    const by = hh[Stores.GRADED[good]];
+    const by = Stores.gradesOf(hh, good);
     if (!by || !by.some((n) => n > 0)) continue;
     goods[good] = [...by];
     Stores.take(st, hh, good, Stores.heldOf(hh, good), ESTATE);

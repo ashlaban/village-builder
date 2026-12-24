@@ -11,7 +11,7 @@ import { age } from './records.ts';
 import * as Skills from './skills.ts';
 import * as M_sim_occupations from './occupations.ts';
 import { hasTeam } from './herds.ts';
-import * as Iron from './ironwork.ts';
+import * as Toolset from './toolset.ts';
 import { book as bookHours } from './fields.ts';
 import * as Progress from './progress.ts';
 import * as Carts from './carts.ts';
@@ -86,7 +86,7 @@ function manning(st: State, j: Job, take = false) {
     for (const id of j.claims || []) if (atWork(st, j, id)) rate += K.rate;
     return rate;
   }
-  const tools = Iron.rate(st, j); // worn tools slow ploughing, reaping and felling (VB-701)
+  const tools = Toolset.rate(st, j); // worn tools slow ploughing, reaping and felling (VB-701)
   for (const id of j.claims || []) {
     if (!atWork(st, j, id)) continue;
     const a = st.agents[id],
@@ -121,7 +121,7 @@ function settle(st: State, j: Job, t = workTick(st)) {
   VB.count.workReckon++;
   const K = KINDS[j.kind];
   j.done = from + dt * j.rate;
-  Iron.wear(st, j, dt * j.rate); // the hours of work done wear the household's tools (VB-701)
+  Toolset.wear(st, j, dt * j.rate); // the hours of work done wear the household's tools (VB-701)
   for (const id of j.claims) {
     if (!atWork(st, j, id)) continue;
     if (K.worked) K.worked(st, j, dt, st.agents[id], from);

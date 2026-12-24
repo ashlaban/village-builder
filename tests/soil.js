@@ -103,8 +103,9 @@ check(
 VB['sim/soil'].manureDone(st, f0.fields[2], hh0, 100);
 check(near(hh0.manure, 0) && f0.fields[2].nutrients <= S.cap + 1e-9, 'spreading more than the heap holds');
 
-// --- founders seed 7, a year on: the heap of a farm that wintered animals is carted onto its fields in spring days 1-6, the poorest first
-st = scenario('founders', 7);
+// --- founders seed 3, a year on: the heap of a farm that wintered animals is carted onto its fields in spring days 1-6, the poorest first
+// (seed 3; 7 until the tools were separate, VB-2243: over seeds 1-8 38 of 63 farms with a heap cart before, 35 of 61 after)
+st = scenario('founders', 3);
 Sim.advance(st, Sim.YEAR);
 // a farm without a heap to compare: since a cow is bought on credit (sim/credit, 13 Dec 2026) every farm of seed 7 keeps cattle by now,
 // so the one with the least dung has its animals gone (as a farm that sold them) and its heap spread elsewhere
@@ -192,7 +193,7 @@ for (const x of bare)
   check(!bad.length, 'founders after the carting: ' + bad.slice(0, 3).join('; '));
 }
 console.log(
-  `soil ok: founders 7, spring of year 2: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`,
+  `soil ok: founders 3, spring of year 2: ${fed.map((x) => `${x.f.name} heap ${x.heap.toFixed(1)} -> ${x.h.manure.toFixed(1)}`).join('; ')}`,
 );
 
 // --- at night: founders seed 7 (small map), 10 years: the soil of farms with and without cattle

@@ -91,6 +91,7 @@ check(/being built/.test(Fac.view(st, fac).stage), 'the panel names its stage');
 // the household's hands raise it, stage by stage; the frame takes its iron as it is done
 let sawStage = false;
 for (let d = 0; d < 30 && fac.built === null; d++) {
+  hh.tools = undefined; // sound: no mending takes of the iron counted below
   Sim.advance(st, DAY);
   if (fac.stage === 1) sawStage = true;
 }

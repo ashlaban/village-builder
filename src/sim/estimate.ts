@@ -17,7 +17,7 @@ import * as Traits from './traits.ts';
 import * as Skills from './skills.ts';
 import { hasTeam, winterNeed, hayHeld } from './herds.ts';
 import * as Targets from './targets.ts';
-import * as Iron from './ironwork.ts';
+import * as Toolset from './toolset.ts';
 import { fieldKey } from './fieldwork.ts';
 import { dayHours } from './byre.ts';
 import { KINDS, goalSteps } from './kinds.ts';
@@ -200,7 +200,7 @@ function known(st: State, id: number, j: Task, first: boolean) {
   const craft = KINDS[j.kind].craft;
   let k = craft ? Skills.craftRate(Skills.level(st, id, craft)) : 1;
   if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= HERD.team.rate;
-  return k * Iron.rate(st, j); // the household knows its tools (VB-701)
+  return k * Toolset.rate(st, j); // the household knows its tools (VB-701)
 }
 // The truth the same way, at the mean mishap: the hand's rate (sim/work rateOf), its skill's mean pace, what is known.
 function rateTrue(st: State, id: number, j: Task, first: boolean) {
