@@ -143,8 +143,7 @@ function made(st: State, hh: Household, g: Farmstead, by?: number) {
   return 1;
 }
 const KINDS: Record<string, JobKind> = {
-  // the pot made by the household's smith at its smithy, for itself and for the households that bring their iron to its forge, in the
-  // smith's season
+  // the pot made by the household's smith at its smithy, for itself and for the households that bring their iron to its forge
   ironpot: kind({
     words: {
       verb: 'Making an iron pot',
@@ -166,7 +165,6 @@ const KINDS: Record<string, JobKind> = {
       craft: 'smithing',
     },
     find: {
-      when: (st: State, hh: Household, c: Cal) => Iron.TOOLS.seasons.includes(c.season),
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (!Copper.ownForge(st, hh)) return;
         if (wantsMade(st, hh)) post(`ironpot:h${hh.id}`, f.house, { farm: f });
