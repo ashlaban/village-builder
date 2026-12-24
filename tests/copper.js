@@ -147,7 +147,10 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
       keys.some((x) => x.key === `kettle:h${hh.id}:for${o.id}` && x.site === f.house && x.client === o.id),
       `the smith posts the neighbour's kettle at its forge: ${JSON.stringify(keys)}`,
     );
-    check(posted(KINDS.kettle, hh, f, 1).length === 0, "in summer the smith's season is out");
+    check(
+      [0, 1, 2].every((s) => posted(KINDS.kettle, hh, f, s).length === keys.length),
+      'beaten on any day of the year',
+    );
     const g = Stores.grainOf(hh);
     KINDS.kettle.done(st, { client: o.id }, hh, {}, hh.holder);
     check(o.kettle && Number.isInteger(o.kettle.grade), "graded by the smith's skill");
