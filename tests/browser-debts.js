@@ -130,6 +130,26 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     if (shot) await page.screenshot({ path: path.join(shot, 'obligations-forgive.png') });
     await page.click('[data-hud="forgive"]');
     await page.waitForFunction(() => /25$/.test(document.querySelector('.u2-owerow').innerText.trim()));
+    // a field asked for the debts unpaid after two harvests (Kim, 24 Dec 2026): refused by one that can pay, given by one that cannot
+    await page.evaluate(() =>
+      window.__dbt(`(() => { const me = st.pawns[played()].household,
+        o = Object.values(st.obligations).find((x) => x.kind === 'loan' && x.creditor.id === me && x.status === 'defaulted'),
+        by = st.households[o.debtor.id], O = VB['sim/obligations'];
+        const id = O.create(st, { kind: 'loan', debtor: o.debtor, creditor: o.creditor, enforcer: o.enforcer, owes: { rations: 110 },
+          lent: 110, due: st.t + 24 });
+        st.obligations[id].status = 'defaulted'; by.grain = { barley: 9999 }; ui.oweActs++; redraw('all'); })()`),
+    );
+    await page.click('[data-hud="askfield"]');
+    await page.waitForFunction(() => /refuses/.test(document.querySelector('.u2-owesaid')?.textContent || ''));
+    if (shot) await page.screenshot({ path: path.join(shot, 'obligations-refused.png') });
+    await page.evaluate(() =>
+      window.__dbt(`(() => { const o = Object.values(st.obligations).find((x) => x.owes.rations === 110);
+        st.households[o.debtor.id].grain = {}; })()`),
+    );
+    await page.click('[data-hud="askfield"]');
+    await page.waitForFunction(() => /agrees/.test(document.querySelector('.u2-owesaid')?.textContent || ''));
+    assert.match((await owing.innerText()).replace(/\s+/g, ' '), / 2 \d+ 25$/, 'a second field, and that debt met');
+    await dismissLife(page);
     // its lease run out: Renew
     await page.evaluate(() =>
       window.__dbt(`(() => { for (const t of st.titles.values()) if (t.basis === 'let') t.since -= 7 * VB['sim/rules'].YEAR;

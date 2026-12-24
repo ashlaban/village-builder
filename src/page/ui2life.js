@@ -34,7 +34,7 @@ const LIFE_KINDS = {
 // The record's kinds of each new group.
 const LIFE_GROUP = {
   meeting: ['custom', 'split', 'meetingFailed', 'millVote', 'cause'],
-  land: ['claim', 'empty', 'cottage', 'left', 'inherited', 'tenancyPassed', 'tenancyEnded', 'foreclosed'],
+  land: ['claim', 'empty', 'cottage', 'left', 'inherited', 'tenancyPassed', 'tenancyEnded', 'foreclosed', 'fieldGiven'],
   match: [
     'offered',
     'matchRefused',
@@ -194,6 +194,7 @@ function lifeGroupRow(ev, me, hhs) {
       tenancyPassed: `The tenancy of ${farm} passes to ${who}`,
       tenancyEnded: `The tenancy of ${farm || 'a farm'} ends`,
       foreclosed: `${farm || 'A farm'} is taken for its debt`,
+      fieldGiven: `${farm || 'A farm'} gives land for its debt`,
     };
     return row(t[k], own);
   }
