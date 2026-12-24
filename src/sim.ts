@@ -26,6 +26,7 @@ import * as M_sim_larder from './sim/larder.ts';
 import * as M_sim_stores from './sim/stores.ts';
 import * as M_sim_obligations from './sim/obligations.ts';
 import * as M_sim_loans from './sim/loans.ts';
+import * as M_sim_paying from './sim/paying.ts';
 import * as M_sim_dig from './sim/dig.ts';
 import * as M_sim_thirst from './sim/thirst.ts';
 import * as M_sim_facilityrecords from './sim/facilityrecords.ts';
@@ -155,6 +156,7 @@ const PAGE_MODULES = [
   ['sim/sleepers', M_sim_sleepers],
   ['sim/player', M_sim_player],
   ['sim/loans', M_sim_loans],
+  ['sim/paying', M_sim_paying],
   ['sim/feast', M_sim_feast],
   ['sim/fair', M_sim_fair],
   ['sim/plans', M_sim_plans],

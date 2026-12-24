@@ -483,7 +483,7 @@ VB.counter(
 // At the moving round's first step, before its offers are answered: each servant who has served a year (in service with its master
 // since the round a year back, pawn.servedSince) is owed SERVICE.wage rations by the household it serves, as an obligation of the kind
 // `wage`: the creditor the servant, as a sibling's share names a person, the enforcer the master's village. One obligation a servant a
-// year. Then the wages owed are paid (payWages), so that a servant who marries at this round brings its year's wage to the home.
+// year. The reckoning then pays them (sim/paying payDues), so that a servant who marries at this round brings its year's wage to the home.
 function oweWages(st: State) {
   if (!st.liveHouseholds) throw new Error('st.liveHouseholds is not set');
   for (const hid of st.liveHouseholds) {
@@ -502,48 +502,6 @@ function oweWages(st: State) {
         enforcer: toRef('village', farmOf(st, hh).village),
       });
       freeDay(st, id); // its contract renewed for the year to come
-    }
-  }
-  payWages(st);
-}
-// Wages owed are paid from the master's grain above its reserve (the seed and the winter's food, as shares are paid: SHARES), into the
-// servant's stake. Paid where it lies: the grain changes owner in the master's store, where the servant lives, so only to one who lives
-// there still; what one who has left is owed stays owed. What a dead servant was owed, or a master's household gone, lapses.
-function payWages(st: State) {
-  for (const [id, list] of Obligations.openShares(st, 'wage')) {
-    const p = st.pawns[id];
-    if (!p.alive) {
-      for (const o of list) Obligations.lapse(st, o.id, 'the one owed has died');
-      continue;
-    }
-    const byHousehold = new Map();
-    for (const o of list) {
-      if (!byHousehold.has(o.debtor.id)) byHousehold.set(o.debtor.id, []);
-      byHousehold.get(o.debtor.id).push(o);
-    }
-    for (const [debtor, os] of byHousehold) {
-      const hh = st.households[debtor];
-      if (hh.dissolved) {
-        for (const o of os) Obligations.lapse(st, o.id, 'the household that owed it is gone');
-        continue;
-      }
-      if (p.household !== hh.id) continue;
-      const owed = os.reduce((n: number, o: Obligation) => n + Obligations.left(o), 0),
-        reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
-        pay = Math.min(owed, Math.max(0, Math.floor(Stores.grainOf(hh) - reserve)));
-      if (pay <= 0) continue;
-      Obligations.fulfil(
-        st,
-        os.map((o: Obligation) => o.id),
-        pay,
-        { kind: 'wage', pawn: id },
-        { from: hh, to: p, good: 'grain' },
-      );
-      const rest = owed - pay;
-      personEvent(st, id, 'wage', `Was paid ${pay} rations of wages${rest ? `, ${rest} still owed` : ''}`, {
-        n: pay,
-        ...atHousehold(st, hh),
-      });
     }
   }
 }
@@ -1024,7 +982,6 @@ export {
   handsPerField,
   unfit,
   oweWages,
-  payWages,
   wagesOwed,
   unpaid,
   unpaidLeave,

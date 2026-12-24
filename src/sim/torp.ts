@@ -178,7 +178,7 @@ function* torps(st: State) {
 }
 // The rent day (the year's reckoning, sim/reckoning, beside the avrads, before any rent is paid): each torp whose culture holds rent
 // owes its home farm's household TORP.rent rations, and each farm the village cleared (village.plots' common) whose culture holds rent
-// owes the village's store as much: one rent obligation a year, paid and pressed as a tenancy's (sim/enforcement payRents).
+// owes the village's store as much: one rent obligation a year, paid and pressed as a tenancy's (sim/paying payDues).
 function layFarmRents(st: State) {
   const rent = (debtor: number, creditor: { type: 'household' | 'village'; id: number }) => {
     Obligations.create(st, {

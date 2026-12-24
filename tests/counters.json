@@ -81,6 +81,8 @@
   "digGround": 2.8488404582285556,
   "drainAsk": 0.013411567476948869,
   "droveWays": 0.006705783738474434,
+  "duesPaid": 0,
+  "duesWeighed": 0,
   "dutyAsked": 0,
   "dutyFirst": 0,
   "dutyGiven": 0,
@@ -211,6 +213,7 @@
   "outerCost": 0,
   "outerDayJudged": 0,
   "overviewWalk": 0,
+  "partiesCalled": 0,
   "passageRead": 1.1355127130483376,
   "pastureTiles": 2.737077395920648,
   "patronDays": 0,
@@ -241,7 +244,6 @@
   "releaseGranted": 0,
   "rentsForgiven": 0,
   "rentsLaid": 0,
-  "rentsWeighed": 0,
   "riskCheck": 0.0022352612461581448,
   "riskWeighed": 1.37356803576418,
   "riteCalled": 0.003352891869237217,
@@ -329,6 +331,5 @@
   "woodSeek": 2.4811399832355407,
   "workReckon": 1.9882648784576697,
   "workdayHolders": 0,
-  "roundRank": 0.03464654931545124,
-  "partiesCalled": 0
+  "roundRank": 0.03464654931545124
 }
