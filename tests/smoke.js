@@ -131,13 +131,13 @@ const iv = setInterval(async () => {
     // team ahead of an ox cart; home again, it stands below the house
     {
       const C = win.VB['sim/carts'],
-        hh2 = P.st.households.find(
-          (h) =>
-            !h.dissolved &&
-            h.farmstead !== null &&
-            h.members.some((m) => P.st.agents[m] && !P.st.agents[m].inside && !P.st.agents[m].job),
-        );
-      const a = P.st.agents[hh2.members.find((m) => !P.st.agents[m].inside && !P.st.agents[m].job)];
+        // at home, idle: one away on a journey is not drawn
+        free = (m) => {
+          const x = P.st.agents[m];
+          return x && !x.inside && !x.job && x.away === undefined;
+        },
+        hh2 = P.st.households.find((h) => !h.dissolved && h.farmstead !== null && h.members.some(free));
+      const a = P.st.agents[hh2.members.find(free)];
       hh2.carts.length = 0;
       hh2.carts.push({ kind: 'hand', cond: 1, built: P.st.t, by: null });
       tick(3);

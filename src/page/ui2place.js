@@ -407,7 +407,7 @@ function engineRows(src, i) {
 function engineFact(i) {
   const rows = [
       ['tile', String(i)],
-      ['col, row', `${i % w.COLS}, ${(i / w.COLS) | 0}`],
+      ['col, row', `${Grid.colOf(w, i)}, ${Grid.rowOf(w, i)}`],
       ['region', String(w.region[i])],
     ],
     recs = [];

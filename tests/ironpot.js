@@ -57,7 +57,7 @@ check(P.ironpotPays(st, hh) && Targets.need(st, hh, GOOD) === 1, `no clay in rea
 ground(hh, true);
 check(P.ironpotWorth(st, hh) < far && !P.ironpotPays(st, hh), `clay at the door: ${P.ironpotWorth(st, hh).toFixed(0)}`);
 
-// --- the smith makes it at the smithy, of the client's iron, after its tools' iron, and is paid its hours
+// --- the smith makes it at the smithy, of its own iron, after its tools' iron; a neighbour orders it (tests/toolorder.js)
 for (const fac of st.facilities) if (fac && fac.kind === 'smithy') Records.raze(st, st.farmsteads[fac.farm], 'smithy');
 Records.seedOn(st, f, 'smithy');
 const steps = (x) => VB['sim/hex'].hexSteps(st.w, f.house, st.farmsteads[x.farmstead].house),
@@ -69,27 +69,34 @@ if (o) {
   const before = Targets.need(st, o, IRON);
   ground(o, false);
   recompile(o);
-  check(near(Targets.need(st, o, IRON) - before, P.IRONPOT.iron), "a pot wanted: a bloom more than the tools'");
-  Stores.put(st, o, 'grain', 50, 'harvest', { barley: 50 });
-  setTools(o, 0.6); // mending to do: its iron comes first
-  Stores.take(st, o, IRON, Stores.heldOf(o, IRON), 'plot');
-  Stores.put(st, o, IRON, P.IRONPOT.iron, 'plot');
-  check(!P.wantsMade(st, o), 'only a bloom, and tools to mend: the tools first');
-  Stores.put(st, o, IRON, I.mendingNeed(st, o), 'plot');
-  check(posted(o, fo, 3).length === 0, 'the neighbour makes nothing itself');
+  check(near(Targets.need(st, o, IRON), before), 'a pot wanted: no iron held for it, the smith has it (VB-2244)');
   check(
-    posted(hh, f, 3).some((x) => x.key === `ironpot:h${hh.id}:for${o.id}` && x.client === o.id),
-    "the smith posts the neighbour's pot at its forge",
+    Targets.need(st, o, GOOD) === 1 && posted(o, fo, 3).length === 0,
+    'the neighbour makes nothing itself: it orders it',
   );
-  const g = Stores.grainOf(hh),
-    iron = Stores.heldOf(o, IRON);
-  KINDS.ironpot.done(st, { client: o.id, farm: f }, hh, {}, hh.holder);
+  // the smith's own pot, of its own iron
+  const mine = Targets.need(st, hh, IRON);
+  ground(hh, false);
+  recompile(hh);
+  check(near(Targets.need(st, hh, IRON) - mine, P.IRONPOT.iron), "a pot to make: a bloom more than the tools'");
+  setTools(hh, 0.6); // mending to do: its iron comes first
+  Stores.take(st, hh, IRON, Stores.heldOf(hh, IRON), 'plot');
+  Stores.put(st, hh, IRON, P.IRONPOT.iron, 'plot');
+  check(!P.wantsMade(st, hh), 'only a bloom, and tools to mend: the tools first');
+  Stores.put(st, hh, IRON, I.mendingNeed(st, hh), 'plot');
   check(
-    o.ironpot && Stores.heldOf(o, GOOD) === 1 && near(iron - Stores.heldOf(o, IRON), 1),
+    posted(hh, f, 3).some((x) => x.key === `ironpot:h${hh.id}`),
+    'the smith posts the pot at its forge',
+  );
+  const iron = Stores.heldOf(hh, IRON);
+  KINDS.ironpot.done(st, { farm: f }, hh, {}, hh.holder);
+  check(
+    hh.ironpot && Stores.heldOf(hh, GOOD) === 1 && near(iron - Stores.heldOf(hh, IRON), 1),
     'its bloom is its pot, in use',
   );
-  check(near(Stores.grainOf(hh) - g, P.IRONPOT.hours * I.smithRate()), "the smith's household paid its hours");
-  check(Targets.need(st, o, 'cookpot') <= 1 && !Pottery.improvised(st, o), 'and it needs no new clay pot');
+  check(Targets.need(st, hh, 'cookpot') <= 1 && !Pottery.improvised(st, hh), 'and it needs no new clay pot');
+  Stores.take(st, hh, GOOD, 1, 'plot');
+  P.inUse(st, hh);
 }
 
 // --- a second pot is to spare, the one in use is not

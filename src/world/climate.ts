@@ -2,6 +2,7 @@
 // keeps per tile (w.tJan, w.tJul: tiles), what its cover reads (gen.ts: tundra where July is cold) and what the run's climate (sim/climate)
 // builds its year and its winter's dates on
 import type { World } from '../types.ts';
+import { rowOf } from './grid.ts';
 
 // @tunable NORMAL (read through sim/climate CLIMATE, which holds them too): degPerRow, how much further north a row is than the row below
 //   it (a compression of 200 rows to 3 degrees, as the distances are compressed); janAt56, the January mean at 56 north at sea level,
@@ -144,7 +145,7 @@ function localWarmth(w: TempsWorld) {
 // and milder in winter and cooler in summer by the open sea's hold (seaHold), warmer on a south slope and colder in a frost hollow
 // (localWarmth); and the growing degree-days of that curve (growDegrees). What the generator keeps as w.tJan, w.tJul and w.gdd.
 function tiles(w: TempsWorld) {
-  const { N, ROWS, COLS } = w,
+  const { N, ROWS } = w,
     hold = seaHold(w),
     { sun, hollow } = localWarmth(w),
     C = NORMAL,
@@ -153,7 +154,7 @@ function tiles(w: TempsWorld) {
     gdd = new Float32Array(N);
   // @reads w.lat: the world's latitude, read by the generator once a tile as it keeps the normal
   for (let i = 0; i < N; i++) {
-    const { mean, amp } = curve(rowLat(w.lat, ROWS, (i / COLS) | 0)),
+    const { mean, amp } = curve(rowLat(w.lat, ROWS, rowOf(w, i))),
       cold = lapse((w.water[i] ? (w.level ? w.level[i] : 0) : Math.max(0, w.he[i])) * w.metres); // a lake at its own level
     tJan[i] = mean - amp - cold + C.seaJan * hold[i] + (C.sunJan * sun[i]) / C.sunSlope - C.hollowJan * hollow[i];
     tJul[i] = mean + amp - cold + C.seaJul * hold[i] + (C.sunJul * sun[i]) / C.sunSlope - C.hollowJul * hollow[i];

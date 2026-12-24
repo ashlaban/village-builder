@@ -426,17 +426,20 @@ const sameParty = (p: OwnerRef | null | undefined, ref: PartyRef) => !!p && p.ty
 // already let or taken has its own title), the one of least worth (soil, then id); `last` when it is the farm's last, which passes with
 // the house and yard (the farm's own title).
 function fieldToTake(st: State, o: Obligation) {
-  const hh = st.households[o.debtor.id];
-  if (!hh || hh.dissolved || hh.farmstead === null || o.creditor.type === 'pawn') return null;
-  const f = st.farmsteads[hh.farmstead],
-    farm = st.titles && st.titles.get(f.house);
-  if (farm && !sameParty(farm.owner, o.debtor)) return null;
-  const pool = f.fields.filter(
-    (fd: Field) => !(st.titles && st.titles.has(fd.tile)) && sameParty(Own.ownerOf(st, fd.tile), o.debtor),
-  );
+  const pool = fieldsOpen(st, o);
   if (!pool.length) return null;
   pool.sort((a, b) => a.nutrients - b.nutrients || a.id - b.id);
-  return { f, fd: pool[0], last: pool.length === 1 };
+  return { f: st.farmsteads[st.households[o.debtor.id].farmstead], fd: pool[0], last: pool.length === 1 };
+}
+function fieldsOpen(st: State, o: Obligation): Field[] {
+  const hh = st.households[o.debtor.id];
+  if (!hh || hh.dissolved || hh.farmstead === null || o.creditor.type === 'pawn') return [];
+  const f = st.farmsteads[hh.farmstead],
+    farm = st.titles && st.titles.get(f.house);
+  if (farm && !sameParty(farm.owner, o.debtor)) return [];
+  return f.fields.filter(
+    (fd: Field) => !(st.titles && st.titles.has(fd.tile)) && sameParty(Own.ownerOf(st, fd.tile), o.debtor),
+  );
 }
 VB.counter(
   'fieldsForeclosed',
@@ -540,6 +543,21 @@ function landFor(st: State, pressed: Obligation[]) {
   if (o.creditor.type === 'village') return [];
   const how = inForce(st, 'debtsPaid', villageOfHh(st, st.households[o.debtor.id]));
   return how === 'labour' ? [] : joined(st, o, (x) => how === 'land' && pressed.includes(x));
+}
+// What the debts `pressed` (one debtor's, to one creditor) would win if the next meeting upheld them, as `remedy` would give it, read
+// before the hearing: the fields, and the days of work for the debts no field meets
+function wouldWin(st: State, pressed: Obligation[]) {
+  if (!pressed.length) return { fields: 0, days: 0 };
+  const open = fieldsOpen(st, pressed[0]).length,
+    met = new Set<Obligation>();
+  let left = landFor(st, pressed),
+    fields = 0;
+  for (let one = forOneField(left); one && fields < open; one = forOneField(left)) {
+    for (const o of one) met.add(o);
+    left = left.filter((o) => !met.has(o));
+    fields++;
+  }
+  return { fields, days: pressed.reduce((n, o) => n + (met.has(o) ? 0 : daysFor(worthLeft(o))), 0) };
 }
 // The line for a case upheld by taking a field (remedy's `field`), and the creditor's event of it.
 type CaseWords = {
@@ -870,6 +888,7 @@ export {
   pressed,
   choiceWhy,
   worthLeft,
+  wouldWin,
   forgiveWhy,
   forgiveDebt,
   daysFor,

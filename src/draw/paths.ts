@@ -3,7 +3,7 @@ import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 import { network } from './roads.ts';
 import type { Curve, Ford } from './roads.ts';
-import { hexLocator } from '../world/grid.ts';
+import { hexLocator, tileOn } from '../world/grid.ts';
 // ===== Worn paths on the map (VB-094). The simulation counts and fades the wear (sim/paths), draw/roads makes a network of it; here it is
 // painted, as bare earth (Kim, 22 Dec 2026). Before draw/bake: the chunk bake keeps trees and stones off the roads through `thin`. =====
 
@@ -77,7 +77,7 @@ function chunkCurves(w: World, lv: Level, cx: number, cy: number, look: TileLook
     sown = new Set<number>();
   for (let row = r0; row <= r1; row++)
     for (let col = c0; col <= c1; col++) {
-      const i = row * COLS + col,
+      const i = tileOn(w, col, row),
         here = byTile.get(i);
       for (const f of fords.get(i) ?? []) wet.push([i, f]);
       if (!here) continue;

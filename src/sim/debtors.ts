@@ -25,8 +25,28 @@ interface Debtor {
   overdue: number;
   defaulted: number;
   atMeeting: number;
-  /** the debts household hh's holder can press now (the verb press), by id */
-  press: number[];
+  /** the leases run out and not yet renewed or ended (the Decisions renewLease and endLease), by key, and the rent a year of all it
+   *  rents once they are renewed */
+  leasesOut: number[];
+  rentAnew: number;
+  /** its loans and rents, the longest due first */
+  debts: Debt[];
+  /** what the next meeting would give for the debts pressed and those that can be, if it upheld them (sim/enforcement wouldWin) */
+  wins: { fields: number; days: number };
+}
+interface Debt {
+  id: number;
+  kind: string;
+  /** what is left: in rations of worth */
+  left: number;
+  status: string;
+  due: number | null;
+  /** pressed, for the next meeting; or days of work laid for it by the last one, still running */
+  at: 'meeting' | 'working' | null;
+  /** the creditor's holder can press it or give it a year more (the verbs press, extend); can forgive it: a debt unpaid after two
+   *  harvests by the verb forgive, a rent past due by the Decision forgiveRent */
+  press: boolean;
+  forgive: 'forgive' | 'forgiveRent' | null;
 }
 // Every household that holds land of household hh by a tenancy or owes it a loan, a rent or days of work: the tenants first, the most
 // rent a year first, then the others, the most owed first.
@@ -50,22 +70,38 @@ function debtorsOf(st: State, hh: Household): Debtor[] {
         overdue: 0,
         defaulted: 0,
         atMeeting: 0,
-        press: [],
+        leasesOut: [],
+        rentAnew: 0,
+        debts: [],
+        wins: { fields: 0, days: 0 },
       };
       by.set(id, r);
     }
     return r;
   };
+  const out = new Set(Tenancy.leasesOut(st, hh).map(([key]) => key));
   for (const x of Tenancy.leasesOf(st, hh)) {
     const r = of(x.tenant);
     r.tenant = true;
     r.fields += x.fields;
     r.rent += x.rent;
     r.notice ||= x.notice;
+    if (out.has(x.key)) r.leasesOut.push(x.key);
+    r.rentAnew += out.has(x.lead) ? x.anew : x.rent;
     r.leaseEnds = r.leaseEnds === null ? x.ends : Math.min(r.leaseEnds, x.ends);
   }
-  for (const o of Obligations.due(st, { type: 'household', id: hh.id }, 'creditor'))
-    if (GATHERED.includes(o.kind) && o.debtor.type === 'household') owes(st, hh, of(o.debtor.id), o);
+  const owed = Obligations.due(st, { type: 'household', id: hh.id }, 'creditor').filter(
+    (o) => GATHERED.includes(o.kind) && o.debtor.type === 'household',
+  );
+  for (const o of owed) owes(st, hh, of(o.debtor.id), o);
+  for (const r of by.values()) {
+    r.debts.sort((a, b) => (a.due ?? -1) - (b.due ?? -1) || a.id - b.id);
+    const next = new Set(r.debts.filter((x) => x.press || x.at === 'meeting').map((x) => x.id));
+    r.wins = Enforcement.wouldWin(
+      st,
+      owed.filter((o) => next.has(o.id)),
+    );
+  }
   return [...by.values()].sort(
     (a, b) =>
       Number(b.tenant) - Number(a.tenant) ||
@@ -86,11 +122,22 @@ function owes(st: State, hh: Household, r: Debtor, o: Obligation) {
     r.loans++;
     r.loansOwed += n;
   }
+  const dead = o.status === 'defaulted',
+    meeting = Enforcement.pressed(st, o.id),
+    press = dead && Enforcement.choiceWhy(st, hh.holder, o.id) === null;
   if (o.status === 'overdue') r.overdue += n;
-  if (o.status !== 'defaulted') return;
-  r.defaulted += n;
-  if (Enforcement.pressed(st, o.id)) r.atMeeting += n;
-  else if (Enforcement.choiceWhy(st, hh.holder, o.id) === null) r.press.push(o.id);
+  if (dead) r.defaulted += n;
+  if (meeting) r.atMeeting += n;
+  r.debts.push({
+    id: o.id,
+    kind: o.kind,
+    left: n,
+    status: o.status,
+    due: dead ? null : o.due,
+    at: meeting ? 'meeting' : dead && !press ? 'working' : null,
+    press,
+    forgive: dead ? 'forgive' : o.kind === 'rent' && o.status === 'overdue' ? 'forgiveRent' : null,
+  });
 }
 const PAGE = ['debtorsOf'] as const;
 export { PAGE, GATHERED, debtorsOf };

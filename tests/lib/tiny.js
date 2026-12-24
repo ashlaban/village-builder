@@ -117,7 +117,7 @@ function tinyWorld(rows, opt = {}) {
     CH,
     KS: W / 3264,
     elev: new Float32Array(CN),
-    macro: new Float32Array(CN).fill(0.5),
+    macro: VB['world/grid'].keepTint(new Float32Array(CN).fill(0.5), CW, CH),
     hx,
     hy,
     he,

@@ -361,7 +361,7 @@ function gridPiece(cx, cy) {
     let any = false;
     for (let row = r0; row <= r1; row++)
       for (let col = 0; col < w.COLS; col++) {
-        const i = row * w.COLS + col,
+        const i = Grid.tileOn(w, col, row),
           x = w.hx[i],
           y = w.hy[i];
         if (x < cx * s || x >= (cx + 1) * s || y < cy * s || y >= (cy + 1) * s || ring(x, y) !== f) continue;

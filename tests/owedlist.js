@@ -8,6 +8,7 @@ const VB = require('../src/load.js'),
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const Obligations = VB['sim/obligations'],
   Own = VB['sim/ownership'],
+  C = VB['sim/customs'],
   { LEASE } = VB['sim/tenancy'],
   { YEAR } = VB['sim/rules'],
   { issue } = VB['sim/commands'];
@@ -35,14 +36,33 @@ assert.deepStrictEqual(
   [b.id, false, 3, 75, 30, 10, 65, 0],
   'its loans and rent summed by state, a keep left out',
 );
-assert.deepStrictEqual(r.press, [first, second], 'the defaulted ones can be pressed');
+const can = (r) => r.debts.filter((x) => x.press).map((x) => x.id);
+assert.deepStrictEqual(can(r), [first, second], 'the defaulted ones can be pressed');
+assert.deepStrictEqual(
+  r.debts.map((x) => [x.kind, x.forgive]),
+  [
+    ['loan', 'forgive'],
+    ['loan', 'forgive'],
+    ['loan', null],
+    ['rent', null],
+  ],
+  'each debt by itself: the defaulted ones can be forgiven',
+);
+// what the meeting would give for them: a field under "land" (65 is over half a field), days under "labour, then land" while no year of
+// days is out
+const v = st.farmsteads[b.farmstead].village,
+  practice = (k) => (st.cenv.settlements[v].practice[C.IDX.debtsPaid] = C.optIndex('debtsPaid', k));
+practice('land');
+assert.deepStrictEqual(Sim.debtorsOf(st, a)[0].wins, { fields: 1, days: 0 }, 'under land: a field for both together');
+practice('labourLand');
+assert.deepStrictEqual(Sim.debtorsOf(st, a)[0].wins, { fields: 0, days: 23 }, 'under labour, then land: 14 and 9 days');
 
 issue(st, { actor: a.holder, verb: 'press', target: first, args: {}, source: 'player' });
 [r] = Sim.debtorsOf(st, a);
-assert.deepStrictEqual([r.press, r.atMeeting], [[second], 40], 'pressed: at the meeting, not to be pressed again');
+assert.deepStrictEqual([can(r), r.atMeeting], [[second], 40], 'pressed: at the meeting, not to be pressed again');
 owe('days', b, { days: 8 }, 'open', { debt: second, source: 'debt' });
 [r] = Sim.debtorsOf(st, a);
-assert.deepStrictEqual([r.press, r.days], [[], 8], 'days laid for it: worked off, not to be pressed');
+assert.deepStrictEqual([can(r), r.days], [[], 8], 'days laid for it: worked off, not to be pressed');
 
 // a tenancy: c rents a field of its farm of a, and stands before b, who owes more
 const farm = st.farmsteads[c.farmstead],
@@ -58,5 +78,14 @@ assert.deepStrictEqual(
 const [t] = lines;
 assert.deepStrictEqual([t.tenant, t.fields, t.rent, t.notice, t.loans], [true, 1, 20, false, 0], 'its field and rent');
 assert.strictEqual(t.leaseEnds, st.titles.get(tile).since + LEASE.years * YEAR, 'the lease runs from its letting');
+assert.deepStrictEqual(t.leasesOut, [], 'not run out');
+st.titles.get(tile).since -= LEASE.years * YEAR;
+const [o] = Sim.debtorsOf(st, a);
+assert.deepStrictEqual(o.leasesOut, [tile], 'run out: to renew or end');
+const choose = (key) =>
+  issue(st, { actor: a.holder, verb: 'choose', args: { key, args: { key: tile } }, source: 'player' });
+assert.strictEqual(choose('renewLease'), true);
+const [w] = Sim.debtorsOf(st, a);
+assert.deepStrictEqual([w.leasesOut, w.rent], [[], o.rentAnew], 'renewed at the rent the line said');
 assert.deepStrictEqual(Sim.debtorsOf(st, c), [], 'the tenant has none itself');
 console.log('owedlist: ok');

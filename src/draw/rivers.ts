@@ -6,6 +6,7 @@ import { KIND, whiteOf } from '../world/rivers.ts';
 import { width, noise, lines, heads, downstream } from '../world/courses.ts';
 import type { Point, Line } from '../world/courses.ts';
 import { LANDMARK, kindAt } from '../world/landmarks.ts';
+import { tileOn } from '../world/grid.ts';
 import type { hexLocator } from '../world/grid.ts';
 // ===== Rivers on the map: width by catchment, bends, lines per tile, drawn per chunk; items kept off them =====
 // Listed after sim.js, in the presentation layer, before draw/bake, whose decorateChunk calls thin; the page draws each chunk with
@@ -484,7 +485,7 @@ function linesNear(w: World, x0: number, y0: number, size: number, full: boolean
   const c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
     c1 = Math.min(COLS - 1, Math.ceil((x0 + size + M - AP) / HW));
   for (let row = r0; row <= r1; row++)
-    for (let col = c0; col <= c1; col++) all.push(...shown(w, row * COLS + col, full));
+    for (let col = c0; col <= c1; col++) all.push(...shown(w, tileOn(w, col, row), full));
   return all;
 }
 // Paints the rivers of one map chunk onto ctx, over the baked land and under the decorations. lv: draw/bake LV[level]; full: level 0,

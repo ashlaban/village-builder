@@ -422,20 +422,34 @@ const fieldsOfHolding = (st: State, key: number, t: Title) => {
     : f.fields.filter((fd) => fd.tile === key);
 };
 // The holdings household hh lets by a tenancy, one line each: the tenant household, the fields, the rent a year, the hour its lease runs
-// out (a field that follows its farm's lease, that farm's) and whether it is to end at the moving round (notice given, or refused)
+// out (a field that follows its farm's lease, that farm's), whether it is to end at the moving round (notice given, or refused), its
+// title's key, that of the lease it follows (its own, or its farm's) and the rent it would be renewed at
 function leasesOf(st: State, hh: Household) {
-  const out: { tenant: number; fields: number; rent: number; ends: number; notice: boolean }[] = [];
+  const out: {
+    tenant: number;
+    fields: number;
+    rent: number;
+    ends: number;
+    notice: boolean;
+    key: number;
+    lead: number;
+    anew: number;
+  }[] = [];
   for (const [key, t] of st.titles || []) {
     if (!isTenancy(st, t) || t.owner.id !== hh.id) continue;
     if (t.user.type !== 'household' || !live(st, t.user.id) || t.user.id === hh.id) continue;
     const house = st.farmsteads[t.farm].house,
-      lead = followsFarm(st, t) ? house : key;
+      lead = followsFarm(st, t) ? house : key,
+      fields = fieldsOfHolding(st, key, t);
     out.push({
       tenant: t.user.id,
-      fields: fieldsOfHolding(st, key, t).length,
+      fields: fields.length,
       rent: t.rent,
       ends: st.titles!.get(lead)!.since + LEASE.years * M_sim_rules.YEAR,
       notice: endOf(st, lead) === 'refused',
+      key,
+      lead,
+      anew: avradOf(st, fields),
     });
   }
   return out;

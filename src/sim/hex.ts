@@ -1,5 +1,6 @@
 // @sys sim/hex [kernel]: hex-grid search, paths and land components, and where a house would close a way or a green in
 import type { World } from '../types.ts';
+import { hexSteps } from '../world/grid.ts';
 
 // ---- hex helpers ----
 // The tiles within maxSteps steps of `from` over tiles `pass` lets in, each with its steps, `from` first and then in the order found
@@ -88,17 +89,6 @@ function stepsTo(
   return -1;
 }
 const land = (w: World) => (j: number) => !w.water[j];
-function hexSteps(w: World, a: number, b: number) {
-  const ax = a % w.COLS,
-    ay = (a / w.COLS) | 0,
-    bx = b % w.COLS,
-    by = (b / w.COLS) | 0;
-  const aq = ax - ((ay - (ay & 1)) >> 1),
-    bq = bx - ((by - (by & 1)) >> 1),
-    dq = aq - bq,
-    dr = ay - by;
-  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
-}
 function landComponents(w: World) {
   const id = new Int32Array(w.N).fill(-1),
     size = [];

@@ -86,6 +86,7 @@ const WEIGHT: Record<string, number> = {
   kettle: 3,
   cauldron: 3,
   whetstone: 1,
+  tool: 1,
   pot: 3,
   fleeces: 3,
   crockery: 6,
@@ -106,6 +107,11 @@ const FAIR = {
     'metal/copper', // a bar of the copper furnace (VB-738)
     'kettle', // a copper kettle (VB-739; Kim, 22 Dec 2026: a household with no copper gets one at the door)
     'cookpot/iron', // a smith's iron cooking pot (VB-2229)
+    'tool/ploughshare', // the smith's tools (VB-2244)
+    'tool/spade',
+    'tool/sickle',
+    'tool/scythe',
+    'tool/axe',
     'whetstone/slate',
     'whetstone/sandstone',
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
@@ -208,7 +214,8 @@ function spare(st: State, hh: Household, good: string) {
   // the smith's wares and copper beyond the household's own need (VB-2229: read as larder food, they were never packed)
   // cooking pots and crockery beyond the household's need (VB-2216): one in use, or its spare, is not for the fair;
   // nor is the wool its people's dress takes (VB-1976)
-  if (NEEDED.has(good)) return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
+  if (NEEDED.has(good) || good.startsWith('tool/'))
+    return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }
@@ -724,6 +731,11 @@ function carriedBy(st: State, hh: Household, good: string) {
   }
   return n;
 }
+// What pawn id carries of a good in its load for the fair, 0 with none
+const inHand = (st: State, id: number, good: string) => {
+  const l = st.pawns[id].load;
+  return l ? held(l, good) : 0;
+};
 // The goods handed over to order at the fair (sim/asks): up to n of `good` out of dealer `from`'s load into the custody of pawn `to`, who
 // stands there with it: into the load it carries, else a load of its own, taken home as any dealer's. Returns the lots handed.
 function handTo(st: State, from: number, to: number, good: string, n: number) {
@@ -814,6 +826,7 @@ export {
   weight,
   loadOf,
   carriedBy,
+  inHand,
   handTo,
   packLot,
   unpackLot,
