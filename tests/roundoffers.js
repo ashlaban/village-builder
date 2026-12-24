@@ -212,7 +212,7 @@ const hate = (st, a, b) => {
   assert.strictEqual(R.spouseOf(st, 10), null, 'not answered before it is due');
   steps(st, d1 + DAY);
   assert.ok(
-    VB['sim/marriage'].betrothedOf(st, 10) && R.spouseOf(st, 10) === null,
+    VB['sim/unwed'].betrothedOf(st, 10) && R.spouseOf(st, 10) === null,
     'answered when due: betrothed, the played man to marry by his Decision (Kim, 5 Dec 2026)',
   );
   assert.strictEqual(

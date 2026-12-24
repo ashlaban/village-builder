@@ -47,6 +47,12 @@ const P = {
 // The order of preference among name generators, per kind of thing named (sim/names, VB-026): every culture starts with this one, and a
 // culture that splits off keeps its parent's, so that cultures can come to prefer different names.
 const NAME_PREFS = { farm: ['compass', 'owner', 'position', 'landmark', 'feature', 'age'] };
+// What binds a settlement to its culture: its tie to the centre, weak when so thin that it breaks off should its practices differ as much
+// as well, and parting when they do: fission.years of that and it breaks off, at the yearly reckoning
+const bondOf = (s: Settlement) => {
+  const weak = s.tie < P.fission.tie;
+  return { tie: s.tie, weak, parting: weak && s.divergence >= P.fission.divergence };
+};
 // The one write of a settlement's practice (VB-231): custom index dim becomes option index option, at its meeting (a command's run, or
 // the meeting itself when no caller issues commands). Read through sim/customs.
 const setPractice = (s: Settlement, dim: number, option: number) => {
@@ -386,7 +392,7 @@ function cultureYear(env: CultureEnv, hooks: Hooks, c: CultureRecord) {
       if (s.practice[d] !== c.customs[d]) num += wd;
     }
     s.divergence = num / den;
-    if (s.divergence >= P.fission.divergence && s.tie < P.fission.tie) s.fissionYears = (s.fissionYears || 0) + 1;
+    if (bondOf(s).parting) s.fissionYears = (s.fissionYears || 0) + 1;
     else s.fissionYears = 0;
     if (s.fissionYears >= P.fission.years) splits.push(s);
   }
@@ -443,6 +449,7 @@ const api = {
 };
 export {
   P,
+  bondOf,
   NAME_PREFS,
   makeCulture,
   initPerson,

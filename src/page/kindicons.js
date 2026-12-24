@@ -1,4 +1,6 @@
 // @sys page/kindicons: the icons of the acts and the job kinds (VB-341, VB-1589): the action bar's groups and rows and a kind's tool, in line and in stencil
+// A sprout: the seed, what grows, the spring; the act of sowing is its own (ACT_PATHS.sow).
+const SPROUT = '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-3 2.5-5 6.5-5 0 3.5-2.5 5-6.5 5z"/>';
 // The action bar (VB-341), 24 by 24 as drawn for the mock-up (docs/mockups/action-menu.html): its groups, its rows, and a job kind's tool.
 const ACT_PATHS = {
   me: '<circle cx="12" cy="6" r="3"/><path d="M6 21c0-5 2.5-9 6-9s6 4 6 9z"/>',
@@ -24,18 +26,30 @@ const ACT_PATHS = {
   offer: '<path d="M4 5h16v10H10l-4 4v-4H4z"/>',
   cause: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.5a3.5 3.5 0 0 1 0 5M7 14l1 5h2.5l-1-4.5"/>',
   gift: '<path d="M4 10h16v10H4zM12 10v10M3 7h18v3H3zM12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
-  // the five hand tools each their own shape (Kim, 12 Dec 2026: hoe, scythe, hammer, axe and rake had all been a stick with a head):
-  // an axe's broad head on an upright helve; the hoe's blade turned down at the far end; the scythe's snath and its long low blade;
-  // a mallet's block; the rake's comb
-  chop: '<path d="M15 3v18"/><path d="M15 5c-4-1-8 0-10 2 0 3 1 5 3 6 2-1 5-2 7-2"/>',
-  hoe: '<path d="M4 3l10.5 10.5"/><path d="M11.5 17l6-6 4 4-1.8 5.2-5.2 1.8z"/>',
+  // the field and farm tools, each its own outline at 20 pixels (Kim, 23 Dec 2026): an axe's flared head; the hoe's blade in the soil;
+  // seed falling on the furrows (the sprout is fertility's and the seed's, SPROUT); the scythe; the sickle; the flail; a haystack on its
+  // pole; a mallet; a dung fork and a spade upright; a thistle for ground growing over; a stump for land cleared
+  chop: '<path d="M4.5 21.5L14 2.5"/><path d="M12.8 5C16 6.2 19 6.2 21.6 5c.6 3.9-1.1 7.7-4.2 10.2-.6-2.8-3-5-6.5-6.2"/>',
+  hoe: '<path d="M21 2.5L6.5 11.5"/><path d="M6.5 11.5l-3 2 1.5 6.5 6.5-1.5-1.8-6.5z"/><path d="M14.5 21h7"/>',
   target: '<circle cx="12" cy="12" r="7"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/>',
   fence: '<path d="M5 21V8l2-2.5L9 8v13M15 21V8l2-2.5L19 8v13M3 12h18M3 17h18"/>',
-  sow: '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-3 2.5-5 6.5-5 0 3.5-2.5 5-6.5 5z"/>',
-  mow: '<path d="M8 3c1 6 1 12-1 18M8 10h3"/><path d="M7 21c4.5-1.2 9.5-1.5 14.5-5-4.5-.5-10 .3-14.3 2.2"/>',
-  hay: '<path d="M4 20c0-8 3-14 8-14s8 6 8 14zM9 20c0-4 1-7 3-9"/>',
+  sow:
+    '<path d="M2.5 20.5c1.6-3.3 4.7-3.3 6.3 0 1.6-3.3 4.8-3.3 6.4 0 1.6-3.3 4.7-3.3 6.3 0"/><path d="M6 3.5c1.7 1.5 1.7 3.5 0 5-1.7-1.5-1.7-3.5' +
+    ' 0-5zM12 8.5c1.7 1.5 1.7 3.5 0 5-1.7-1.5-1.7-3.5 0-5zM18 3.5c1.7 1.5 1.7 3.5 0 5-1.7-1.5-1.7-3.5 0-5z"/>',
+  mow: '<path d="M8.5 21.5L16 3.8M12.6 13l3.6 1.5"/><path d="M16 3.8C10.5 2 4.8 4 2.5 10.2 6.2 6.9 10.2 6 14.7 7"/>',
+  sickle:
+    '<path d="M9.5 15.5L5 21.5"/><path d="M9.5 15.5c5.5 1.2 10.3-2 10.3-6.7C19.8 4.5 15.5 2 10.5 3c4.3 1 6 3.2 5.6 6-.4 2.9-3 4.5-6.6 4.5z"/>',
+  flail:
+    '<path d="M4 21.5L11.5 4.5l3 1"/><path d="M13.4 6.6a1.5 1.5 0 0 1 2.7-1.2l4.3 9.4a1.5 1.5 0 0 1-2.7 1.2z"/>' +
+    '<path d="M11.5 20.5h.01M15 19.5h.01M18.5 20.8h.01"/>',
+  stump:
+    '<ellipse cx="12" cy="8" rx="5.5" ry="2.5"/>' +
+    '<path d="M12 8h.01M6.5 8v6.5c0 2.5-1.5 4-4 5M17.5 8v6.5c0 2.5 1.5 4 4 5M10 14c.3 2.5-.3 4.5-2 6M14.5 13.5c-.2 2.7.3 4.7 1.5 6.5"/>',
+  hay:
+    '<path d="M12 2.5V6"/><path d="M3.5 20.5C4 13 7 7 12 6c5 1 8 7 8.5 14.5z"/>' +
+    '<path d="M8.3 20.5c0-3 .6-5.8 2-8M15.7 17.5c-.2-2-.7-3.7-1.5-5.2M12.3 20.5v-4"/>',
   sack: '<path d="M9 4h6l-1.5 3c3.5 1.5 5.5 5 5.5 8 0 3-2 5-7 5s-7-2-7-5c0-3 2-6.5 5.5-8zM9.5 7h5"/>',
-  build: '<path d="M12 9.5V21"/><rect x="4.5" y="3.5" width="15" height="6" rx="1"/>',
+  build: '<path d="M12.9 11.1L4 20.5"/><path d="M9.3 7.5L12.8 4l7.2 7.2-3.5 3.5z"/>',
   fish: '<path d="M3 12c3-4 8-5 12-2l5-3v10l-5-3c-4 3-9 2-12-2z"/><circle cx="8" cy="11.5" r=".6"/>',
   // a bow and its arrow: hunting (Kim, 11 Dec 2026)
   hunt: '<path d="M7 3c6 3.5 6 14.5 0 18M7 3v18"/><path d="M4 12h16M17 9l3 3-3 3"/>',
@@ -53,9 +67,11 @@ const ACT_PATHS = {
   quern:
     '<ellipse cx="12" cy="15" rx="8" ry="3.5"/><path d="M4 15v3c0 2 3.5 3.5 8 3.5s8-1.5 8-3.5v-3M6 11.5' +
     'c0-2 2.7-3.5 6-3.5s6 1.5 6 3.5M15 9V4"/>', // two stones and the handle
-  fork: '<path d="M6 21L14 9M11 4.5l-1 5.5 4 3 5-2M13.5 6.2l-1 4.3M16.3 8l-1.8 3.8"/>', // a dung fork
-  spade: '<path d="M7 20l8-10M13 6l5 4-2.5 5.5L10.5 12zM5.5 18.5l3 3"/>',
-  weed: '<path d="M12 21v-7M12 14c-1-4-4-5-7-5 0 3 3 5 7 5zM12 12c1-5 4-6 7-6 0 4-3 6-7 6zM4 21h16"/>',
+  fork: '<path d="M12 2.5v19M8.5 2.5h7"/><path d="M6.5 21.5v-6c0-2 1-3 3-3h5c2 0 3 1 3 3v6"/>',
+  spade: '<path d="M12 3v9.5M8.5 3h7"/><path d="M7 12.5h10V16c0 2.8-2.2 4.7-5 5.8-2.8-1.1-5-3-5-5.8z"/>',
+  weed:
+    '<circle cx="12" cy="10" r="3"/><path d="M10 7.5L7.5 2.5l3 1.5L12 2.5l1.5 1.5 3-1.5L14 7.5M12 13v8M4 21h16"/>' +
+    '<path d="M12 19.5L8.8 18l-.8-2.5-3-1.5M12 19.5l3.2-1.5.8-2.5 3-1.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
   ale: '<path d="M6 7h10v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2zM16 10h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-2M6 7c0-2 2-3 4-2 1-1.5 4-1.5 5 .5"/>', // a tankard
@@ -125,6 +141,8 @@ const ACT_PATHS = {
 const HOUSE_STEN = 'M2.5 11.5l9.5-8.5 9.5 8.5h-2.8V21H5.3v-9.5z';
 const LEAVES_STEN =
   '<path d="M12 12.5c0-4.5-3-6.5-7.5-6.5 0 4.5 3 6.5 7.5 6.5z"/><path d="M12 14.5c0-3.5 2.5-5.5 7-5.5 0 4-2.5 5.5-7 5.5z"/>';
+// the seed's sprout (SPROUT) as a stencil
+const SPROUT_STEN = `<path class="l" d="M12 21.5v-9"/>${LEAVES_STEN}`;
 const ACT_STEN = {
   scenario:
     '<path d="M1.5 14.5L6.5 10l5 4.5H10v6H3v-6z"/><path d="M12.5 11l5-5 5 5H21v9.5h-7V11z"/><path class="l" d="M10 4.5h4M12 2.5v4"/>',
@@ -146,19 +164,32 @@ const ACT_STEN = {
   gift:
     '<rect x="4" y="11" width="16" height="9.5"/><rect x="2.8" y="6.8" width="18.4" height="3.6"/><path class="c" d="M12 6.8v13.7"/>' +
     '<path class="l" d="M12 6.3c-1.5-3.5-5-3-4.5-.5M12 6.3c1.5-3.5 5-3 4.5-.5"/>',
-  chop: '<path class="l" d="M15 3v18.5"/><path d="M15 4.5c-4.5-1.3-8.5 0-10.5 2.3 0 3.3 1.2 5.5 3.3 6.7 2.2-1.2 4.8-2 7.2-2z"/>',
+  chop: '<path class="l" d="M4.5 21.5L14 2.5"/><path d="M12.8 4.6C16 6 19 6 21.8 4.6c.8 4.2-1 8.2-4.4 10.8-.6-3-3-5.2-6.7-6.4z"/>',
   target:
     '<circle cx="12" cy="12" r="2.6"/><path class="l" d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/><circle class="l" cx="12" cy="12" r="7"/>',
   fence:
     '<path class="l" d="M3 12.5h18M3 17.5h18"/><path d="M4.5 21.5v-13l2.5-3 2.5 3v13zM14.5 21.5v-13l2.5-3 2.5 3v13z"/>',
-  hoe: '<path class="l" d="M4 3l10.5 10.5"/><path d="M11.2 17l6-6 4.2 4.2-1.9 5.4-5.4 1.9z"/>',
-  sow: `<path class="l" d="M12 21.5v-9"/>${LEAVES_STEN}`,
-  mow: '<path class="l" d="M8 3c1 6 1 12-1 18M8 10h3"/><path d="M7 21.5c4.5-1.2 9.5-1.5 14.5-5-4.5-.5-10 .3-14.3 2.2z"/>',
-  hay: '<path d="M3.5 20.5c0-8.5 3.2-15 8.5-15s8.5 6.5 8.5 15z"/><path class="c" d="M9 20.5c0-4.5 1-7.5 3-10M15 20.5c0-3-.5-5-1.5-7"/>',
+  hoe: '<path class="l" d="M21 2.5L6.5 11.5M14.5 21h7"/><path d="M6.8 10.8l-3.8 2.5 1.7 7.2 7.3-1.7-2-7.3z"/>',
+  sow:
+    '<path class="l" d="M2.5 20.5c1.6-3.3 4.7-3.3 6.3 0 1.6-3.3 4.8-3.3 6.4 0 1.6-3.3 4.7-3.3 6.3 0"/><path d="M6 3c2.2 1.8 2.2 4.2' +
+    ' 0 6-2.2-1.8-2.2-4.2 0-6zM12 8c2.2 1.8 2.2 4.2 0 6-2.2-1.8-2.2-4.2 0-6zM18 3c2.2 1.8 2.2 4.2 0 6-2.2-1.8-2.2-4.2 0-6z"/>',
+  mow: '<path class="l" d="M8.5 21.5L16 3.8M12.6 13l3.6 1.5"/><path d="M16.5 3.3C10.5 1.5 4.5 3.5 2 10.7 6.2 7.3 10.2 6.5 15 7.5z"/>',
+  sickle:
+    '<path class="l" d="M9.5 15.5L5 21.5"/>' +
+    '<path d="M9.5 15.5c5.5 1.2 10.3-2 10.3-6.7C19.8 4.5 15.5 2 10.5 3c4.3 1 6 3.2 5.6 6-.4 2.9-3 4.5-6.6 4.5z"/>',
+  flail:
+    '<path class="l" d="M4 21.5L11.5 4.5l3 1"/><path d="M13.2 6.7a1.7 1.7 0 0 1 3.1-1.4l4.3 9.4a1.7 1.7 0 0 1-3.1 1.4z"/>' +
+    '<path class="l" d="M11.5 20.5h.01M15 19.5h.01M18.5 20.8h.01"/>',
+  stump:
+    '<path d="M6 8c0-1.7 2.7-2.9 6-2.9S18 6.3 18 8v6.5c0 2.5 1.5 4 4 5l-5.5 1.5-1.5-3-1.5 3h-3L9 18l-1.5 3L2 19.5c2.5-1 4-2.5 4-5z"/>' +
+    '<ellipse class="c" cx="12" cy="8.2" rx="3.4" ry="1.3"/>',
+  hay:
+    '<path class="l" d="M12 2.5V6"/><path d="M3.5 20.5C4 13 7 7 12 6c5 1 8 7 8.5 14.5z"/>' +
+    '<path class="c" d="M8.3 20.5c0-3 .6-5.8 2-8M15.7 17.5c-.2-2-.7-3.7-1.5-5.2M12.3 20.5v-4"/>',
   sack:
     '<path d="M9 3.5h6l-1.5 3.2c3.7 1.6 5.8 5.2 5.8 8.3 0 3.3-2.2 5.5-7.3 5.5s-7.3-2.2-7.3-5.5c0-3.1 2.1-6.7 5.8-8.3z"/>' +
     '<path class="c" d="M9.3 7.2h5.4"/>',
-  build: '<path class="l" d="M12 9v12.5"/><rect x="4.5" y="3.5" width="15" height="6" rx="1"/>',
+  build: '<path class="l" d="M12.9 11.1L4 20.5"/><path d="M9 7.5L12.8 3.7l7.5 7.5-3.8 3.8z"/>',
   hunt: '<path class="l" d="M7 3c6 3.5 6 14.5 0 18M7 3v18M4 12h16"/><path d="M16.5 8.5l4 3.5-4 3.5z"/>',
   fish: '<path d="M2.5 12c3.2-4.5 8.5-5.5 12.8-2.2l5.2-3.3v11l-5.2-3.3C11 17.5 5.7 16.5 2.5 12z"/><circle class="c" cx="7.5" cy="11.3" r=".9"/>',
   water:
@@ -180,9 +211,11 @@ const ACT_STEN = {
   quern:
     '<path d="M4 13.5h16V17c0 2.2-3.6 3.8-8 3.8S4 19.2 4 17z"/><ellipse cx="12" cy="9.3" rx="7.2" ry="3.6"/>' +
     '<path class="l" d="M14.5 8.5l3-5"/>',
-  fork: '<path class="l" d="M5.5 21.5L13 10M10 5l-.5 5.5 4.5 3 5-1.5M13 6.5l-1 4M16.5 8.5L15 12"/>',
-  spade: '<path class="l" d="M12 3v9M9.5 3h5"/><path d="M7.8 12h8.4v4c0 3-2.1 5-4.2 5.5-2.1-.5-4.2-2.5-4.2-5.5z"/>',
-  weed: `<path class="l" d="M12 21v-8.5M4 21.5h16"/>${LEAVES_STEN}`,
+  fork: '<path class="l" d="M12 2.5v19M8.5 2.5h7M6.5 21.5v-6c0-2 1-3 3-3h5c2 0 3 1 3 3v6"/>',
+  spade: '<path class="l" d="M12 3v9M8.5 3h7"/><path d="M6.8 12h10.4v4c0 3-2.3 5-5.2 6-2.9-1-5.2-3-5.2-6z"/>',
+  weed:
+    '<circle cx="12" cy="10.3" r="3.3"/><path d="M10.2 7L7.2 2.3l3.2 1.5L12 2.3l1.6 1.5 3.2-1.5L13.8 7z"/>' +
+    '<path class="l" d="M12 13v8M4 21h16M12 19.5L8.8 18l-.8-2.5-3-1.5M12 19.5l3.2-1.5.8-2.5 3-1.5"/>',
   plus: '<path class="l" d="M12 5v14M5 12h14"/>',
   minus: '<path class="l" d="M5 12h14"/>',
   ale: '<path d="M5.5 6h10v14.5h-10z"/><path d="M5 3.5h11v2.2H5z"/><path class="l" d="M16 9.5h2c1.8 0 1.8 6 0 6h-2"/>',
@@ -220,13 +253,17 @@ const ACT_STEN = {
     '<path d="M6 8h6l-1 2c2.5 1.2 4 3.5 4 6 0 2.2-2 3.5-6 3.5S3 18.2 3 16c0-2.5 1.5-4.8 4-6z"/><path class="l" d="' +
     'M5 5.5l4 2 4-2"/><circle cx="17.5" cy="10" r="3.8"/><path class="c" d="M17.5 8.3v3.4"/>',
   booth:
-    '<path d="M3 10l9-5 9 5z"/><path class="l" d="M5 10.5v10M19 10.5v10"/><rect x="4.5" y="14" width="15" height="2.8"/><path d="M12 5V1.8l3.2 1.2L12 4.2z"/>',
+    '<path d="M3 10l9-5 9 5z"/><path class="l" d="M5 10.5v10M19 10.5v10"/>' +
+    '<rect x="4.5" y="14" width="15" height="2.8"/><path d="M12 5V1.8l3.2 1.2L12 4.2z"/>',
   well: '<path d="M2.8 16.5c0-1 2.1-1.8 4.7-1.8s4.7.8 4.7 1.8V21.5H2.8z"/><path class="l" d="M16 21V9.5M3 4.5l18 7.5M5.5 5.5v8"/>',
-  mill: '<circle class="l" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/><path class="l" d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/>',
+  mill:
+    '<circle class="l" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/>' +
+    '<path class="l" d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/>',
   church:
     '<path d="M4 21V9l3-6.5L10 9v12z"/><path d="M10.6 21v-7.8l5-4.2 5.4 4.4V21z"/><path class="c" d="M7 14v3M14.5 21v-3.5H17V21"/>',
   manor:
-    '<path d="M1.5 11.5L6 6h12l4.5 5.5z"/><path d="M2.5 12.2h19V21h-19z"/><path class="c" d="M6.5 21v-5.5H9V21M12 15h2M17 15h2M12 18.3h2M17 18.3h2"/>',
+    '<path d="M1.5 11.5L6 6h12l4.5 5.5z"/><path d="M2.5 12.2h19V21h-19z"/>' +
+    '<path class="c" d="M6.5 21v-5.5H9V21M12 15h2M17 15h2M12 18.3h2M17 18.3h2"/>',
   townhouses:
     '<path d="M2 21V9l3.5-4.2L8.6 9v12z"/><path d="M9.2 21V7L12 3.5 14.8 7v14z"/><path d="M15.4 21V11l3.3-4 3.3 4v10z"/>' +
     '<path class="c" d="M5.5 14v2.2M12 11v2.2M18.7 15v2.2"/>',
@@ -235,9 +272,11 @@ const ACT_STEN = {
   guild:
     '<path class="l" d="M3 3v18M3 5h13M8 5v3M14 5v3"/><path d="M6.5 8h9v7.3L11 18.5l-4.5-3.2z"/><path class="c" d="M11 10.3v4.4M8.8 12.5h4.4"/>',
   jetty:
-    '<rect x="2" y="7.5" width="14" height="3" rx=".5"/><path class="l" d="M5 10.5v10M9.5 10.5v10M14 10.5v10M2 16c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>',
+    '<rect x="2" y="7.5" width="14" height="3" rx=".5"/>' +
+    '<path class="l" d="M5 10.5v10M9.5 10.5v10M14 10.5v10M2 16c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>',
   furnace:
-    '<path d="M5.8 21L8 6h8l2.2 15z"/><path class="c" d="M9.5 21v-4a2.5 2.5 0 0 1 5 0v4M7.4 11h9.2"/><path d="M12 5c-1.6-1.5-1.2-3 0-4 1.2 1 1.6 2.5 0 4z"/>',
+    '<path d="M5.8 21L8 6h8l2.2 15z"/><path class="c" d="M9.5 21v-4a2.5 2.5 0 0 1 5 0v4M7.4 11h9.2"/>' +
+    '<path d="M12 5c-1.6-1.5-1.2-3 0-4 1.2 1 1.6 2.5 0 4z"/>',
   charcoal:
     '<path d="M2.5 20c1-6 5-9 9.5-9s8.5 3 9.5 9z"/><path class="l" d="M12 10.5V8.5M12.5 6.5c-1.2-1-.3-2.2 1-2.8"/><path class="c" d="M8 16.5h8"/>',
   pick: '<path class="l" d="M13 8L6.5 21"/><path d="M3 9C6.5 4.5 15 2.6 21 6 15 5.6 8.5 6.6 3 9z"/>',
@@ -273,8 +312,8 @@ const actIcon = (k) =>
 // a job kind's icon (sim/kinds); a kind not named here takes the hoe
 const KIND_ICON = {
   sow: 'sow',
-  gather: 'sow',
-  reap: 'mow',
+  gather: 'gathered',
+  reap: 'sickle',
   mow: 'mow',
   rake: 'rake',
   haul: 'hay',
@@ -282,7 +321,7 @@ const KIND_ICON = {
   fodder: 'hay',
   wood: 'chop',
   fell: 'chop',
-  grub: 'chop',
+  grub: 'stump',
   timber: 'chop',
   pick: 'build',
   quarry: 'build',
@@ -293,9 +332,9 @@ const KIND_ICON = {
   drink: 'water',
   cook: 'pot',
   brew: 'pot',
-  thresh: 'sack',
-  salt: 'sack',
-  slaughter: 'sack',
+  thresh: 'flail',
+  salt: 'salt',
+  slaughter: 'meat',
   milk: 'pail',
   restore: 'build',
   foundation: 'build',
@@ -320,10 +359,10 @@ const KIND_ICON = {
   grind: 'quern',
   manure: 'fork',
   weed: 'weed',
-  clear: 'spade',
+  clear: 'stump',
   break: 'spade',
-  reclaim: 'spade',
-  meadow: 'spade',
+  reclaim: 'weed',
+  meadow: 'stump',
   // the icon review (12 Dec 2026): every kind its own icon, an act's or a good's (actIcon), none left on the hoe but those of the hoe
   hunt: 'hunt',
   shear: 'shears',
@@ -338,7 +377,7 @@ const KIND_ICON = {
   booth: 'booth',
   boothwater: 'water',
   shelter: 'shelter',
-  clearsite: 'spade',
+  clearsite: 'stump',
   green: 'green',
   well: 'well',
   wellstone: 'well',
@@ -375,7 +414,7 @@ const KIND_ICON = {
   rackfish: 'driedfish',
   dig: 'spade',
   ditch: 'spade',
-  workclear: 'spade',
+  workclear: 'stump',
   herd: 'beast',
   lead: 'beast',
   drove: 'beast',

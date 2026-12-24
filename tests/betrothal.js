@@ -8,7 +8,7 @@ const VB = require('../src/load.js'),
   { state } = require('./lib/probe.js');
 const { checkState } = require('./lib/invariants.js');
 const R = VB['sim/records'],
-  M = VB['sim/marriage'],
+  U = VB['sim/unwed'],
   B = VB['sim/betrothal'],
   { issue } = VB['sim/commands'],
   { BASES } = VB['sim/offers'],
@@ -51,7 +51,7 @@ const yes = (st, m, f) =>
   const { m, f } = pair(st);
   assert.strictEqual(yes(st, m, f), true, 'the yes');
   assert.strictEqual(R.spouseOf(st, m), f, 'a pair not played marries at once');
-  assert.ok(!M.betrothedOf(st, m), 'and is betrothed no more');
+  assert.ok(!U.betrothedOf(st, m), 'and is betrothed no more');
   sound(st, 'married at once');
 }
 // 2. played: the pair waits, betrothed; "Marry and move" is ready to the played pawn, and marries them when taken
@@ -61,9 +61,9 @@ const yes = (st, m, f) =>
   assert.strictEqual(Sim.inhabit(st, m), true);
   Sim.setAuto(st, m, false);
   assert.strictEqual(yes(st, m, f), true, 'the yes');
-  assert.ok(M.betrothedOf(st, m) && R.spouseOf(st, m) === null, 'betrothed, not yet married');
+  assert.ok(U.betrothedOf(st, m) && R.spouseOf(st, m) === null, 'betrothed, not yet married');
   B.betrothalDay(st);
-  assert.ok(M.betrothedOf(st, m), 'the day does not marry a played pair');
+  assert.ok(U.betrothedOf(st, m), 'the day does not marry a played pair');
   const d = Sim.decisions(st, m).find((x) => x.key === 'wed');
   assert.ok(d && d.band === 'ready' && /^Marry /.test(d.title), `the Decision is ready: ${JSON.stringify(d)}`);
   assert.ok(
@@ -72,7 +72,7 @@ const yes = (st, m, f) =>
   );
   assert.strictEqual(issue(st, { actor: m, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }), true);
   assert.strictEqual(R.spouseOf(st, m), f, 'married when taken');
-  assert.ok(!M.betrothedOf(st, m), 'the betrothal ends');
+  assert.ok(!U.betrothedOf(st, m), 'the betrothal ends');
   sound(st, 'married by the Decision');
 }
 // 3. a betrothal not taken within BETROTH.years lapses, told to both
@@ -84,7 +84,7 @@ const yes = (st, m, f) =>
   yes(st, m, f);
   st.t += B.BETROTH.years * YEAR + DAY;
   B.betrothalDay(st);
-  assert.ok(!M.betrothedOf(st, m) && R.spouseOf(st, m) === null, 'lapsed, unmarried');
+  assert.ok(!U.betrothedOf(st, m) && R.spouseOf(st, m) === null, 'lapsed, unmarried');
   assert.ok(
     [m, f].every((id) => st.pawns[id].events.some((i) => st.record[i].kind === 'betrothalLapsed')),
     'told to both',

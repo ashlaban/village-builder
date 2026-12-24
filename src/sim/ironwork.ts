@@ -14,6 +14,7 @@ import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
+import { passed } from './traffic.ts';
 import * as Targets from './targets.ts';
 import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
@@ -225,6 +226,7 @@ function paySmith(st: State, hh: Household, g: Farmstead, n: number) {
   Stores.put(st, smith, 'grain', paid, 'smithing', parts);
   Yields.dealt(smith, paid);
   Yields.dealt(hh, -paid);
+  passed(st, hh, smith, 'grain', paid);
 }
 // What a mending at forge g costs household hh of farm f, in rations a sound mending's worth: the price and the walk there and back at
 // land work's rate, over what the forge's smith's work is worth against a sound one (sim/workmanship expectedWorth: a better smith's
@@ -275,6 +277,10 @@ const clientOf = (st: State, j: Job, hh: Household) => {
   const o = st.households[j.client];
   return o && !o.dissolved ? o : null;
 };
+// Who does job j at a forge: for a client, the smith its head chose the forge for (smithOf; Kim, 23 Dec 2026: the best smith does the
+// clients' work); null, any of the household, for its own.
+const smithAt = (st: State, j: Partial<Job>) =>
+  j.client === undefined || !j.owner ? null : smithOf(st, st.households[j.owner.id]);
 // Why household hh, holding farm f, may not begin a smithy now, or null: none standing on its farm, none under way, and the stone
 // and the iron free in its stores (the iron beyond its own mending's). Whether it wants one is smithyWanted's.
 function smithyWhy(st: State, hh: Household, f: Farmstead) {
@@ -759,6 +765,7 @@ const KINDS: Record<string, JobKind> = {
       hands: 1,
       type: 'crafts',
       craft: 'smithing',
+      who: smithAt,
     },
     find: {
       // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
@@ -809,6 +816,7 @@ const KINDS: Record<string, JobKind> = {
       hands: 1,
       type: 'crafts',
       craft: 'smithing',
+      who: smithAt,
     },
     find: {
       // in winter, at most once a winter (forgeWanted: the year a set was forged)

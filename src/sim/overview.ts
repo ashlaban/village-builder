@@ -2,10 +2,12 @@
 import type { Field, State, Household, Pawn, Village, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, MARRIAGE, cal } from './rules.ts';
+import { YEAR, YEAR_DAYS, SEASON_DAYS, WORK, HUNGER, FIELDS, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { targetOf } from './steps.ts';
-import { age, spouseOf, householdsIn } from './records.ts';
+import { age, householdsIn } from './records.ts';
+import { freeToWed } from './unwed.ts';
+import { ofMarryingAge } from './ages.ts';
 import * as Traits from './traits.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
@@ -64,9 +66,8 @@ const OVERVIEW = Object.freeze({
 });
 const AUTUMN = 2; // the season the harvest comes in (as sim/foodneed's toHarvest)
 const bandOf = (a: number) => (a < OVERVIEW.bands[0] ? 0 : a < OVERVIEW.bands[1] ? 1 : 2);
-// A living pawn of marrying age (the custom's: MARRIAGE.menFrom, womenFrom).
-const adultOf = (st: State, p: Pawn) =>
-  p.alive && age(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+// A living pawn of marrying age (sim/ages).
+const adultOf = (st: State, p: Pawn) => p.alive && ofMarryingAge(st, p);
 // Whose estimate the warnings that foretell are (principle "The future is someone's estimate"): the viewer, a living pawn (the page passes the
 // played pawn); else the village's eldest living holder, who speaks for it until it has an alderman; null in a village with no holder.
 function viewerOf(st: State, v: Village, viewer?: number | null) {
@@ -233,7 +234,7 @@ function villageSummary(st: State, vid: number, viewer: number | null = null): V
     if (p.alive) {
       if (adultOf(st, p)) {
         out.marry.adults[p.sex]++;
-        if (spouseOf(st, p.id) === null) {
+        if (freeToWed(st, p)) {
           out.marry.single[p.sex]++;
           single.add(p.sex + p.household);
         }
@@ -243,12 +244,12 @@ function villageSummary(st: State, vid: number, viewer: number | null = null): V
     }
     if (p.born <= ago && (p.died === null || p.died > ago)) out.bands.ago[bandOf(age(st, p, ago))]++;
   }
-  // within walking reach: the unmarried of the pool of marrying age (the round's, sim/matching)
+  // within walking reach: those of the pool free to marry (the round's, sim/matching)
   const pool = M_sim_matching.poolFor(st, vid);
   VB.count.overviewWalk += pool.length;
   for (const id of pool) {
     const p = st.pawns[id];
-    if (adultOf(st, p) && spouseOf(st, id) === null) out.marry.reach[p.sex]++;
+    if (freeToWed(st, p)) out.marry.reach[p.sex]++;
   }
   const { f: rf, m: rm } = out.marry.reach;
   out.marry.by = rm >= 2 * rf && rm > 0 ? 'm' : rf >= 2 * rm && rf > 0 ? 'f' : null;
@@ -265,4 +266,4 @@ const villageOutlookOf = (st: State, vid: number, viewer: number | null = null) 
   M_sim_outlook.villageOutlook(st, vid, viewerOf(st, st.villages[vid], viewer));
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['villageSummary', 'OVERVIEW', ['villageOutlook', 'villageOutlookOf']] as const;
-export { OVERVIEW, villageSummary, viewerOf, estimateOf, villageOutlookOf, X_PAGE as PAGE };
+export { OVERVIEW, foodOf, hungryDaysOf, villageSummary, viewerOf, estimateOf, villageOutlookOf, X_PAGE as PAGE };

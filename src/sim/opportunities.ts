@@ -3,20 +3,12 @@ import type { State, Household, Job, Pawn, OwnerRef, Farmstead, Offer } from '..
 import type { Cal } from './rules.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
-import { cal, DAY, YEAR, GATHERING, MARRIAGE, ALE_EVENING, RITE } from './rules.ts';
+import { cal, DAY, YEAR, GATHERING, ALE_EVENING, RITE } from './rules.ts';
 import { MATCH } from './roles.ts';
 import { VERBS } from './commands.ts';
 import { walkable } from './walking.ts';
-import {
-  villageOf,
-  settlementIdOf,
-  practice,
-  fullName,
-  spouseOf,
-  childrenOf,
-  holdingOf,
-  spokesmanOf,
-} from './records.ts';
+import { villageOf, settlementIdOf, practice, fullName, childrenOf, holdingOf, spokesmanOf } from './records.ts';
+import { freeToWed } from './unwed.ts';
 import { hoursBetween } from './villagehours.ts';
 import { SOCIAL } from './ties.ts';
 import { wishesOf } from './wishes.ts';
@@ -380,24 +372,14 @@ function round(view: View, p: Pawn, out: Opportunity[]) {
 const MATCH_PARTNERS = 8,
   yearsOld = (view: View, q: Pawn) => Math.floor((view.t - q.born) / YEAR);
 function match(view: View, p: Pawn, wishes: ReturnType<typeof wishesOf> | null, out: Opportunity[]) {
-  if (
-    !wishes ||
-    spouseOf(view, p.id) !== null ||
-    yearsOld(view, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)
-  )
-    return;
-  const of = (q: Pawn) =>
-    q.alive &&
-    q.sex !== p.sex &&
-    spouseOf(view, q.id) === null &&
-    yearsOld(view, q) >= (q.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+  if (!wishes || !freeToWed(view, p)) return;
   // Those barred for good by who they are (the retired, kin within the custom's limit) are left out before the best are taken, so the
   // list fills to MATCH_PARTNERS from the next by tie (VB-1110); the custom is the man's village's, as in matchBar.
   const ids = [];
   for (const r of relationsOf(view, p.id)) {
     if (ids.length >= MATCH_PARTNERS) break;
     const q = view.pawns[r.id];
-    if (!of(q) || q.retired || p.retired) continue;
+    if (q.sex === p.sex || !freeToWed(view, q)) continue;
     const m = p.sex === 'm' ? p : q;
     if (!kinOk(view, p.id, q.id, practice(view, settlementIdOf(view, m)))) continue;
     ids.push(q.id);
@@ -452,7 +434,7 @@ function visits(view: View, p: Pawn, out: Opportunity[]) {
 // (the farm's name), village}}, why the verb's own check ----
 const CALL_FARMS = 8;
 function calls(view: View, p: Pawn, out: Opportunity[]) {
-  if (spouseOf(view, p.id) !== null || p.retired || p.servant || !view.villageHours) return;
+  if (!freeToWed(view, p) || p.servant || !view.villageHours) return;
   const { REACH } = M_sim_occasions,
     v = villageOf(view, p),
     near = view.villages
