@@ -115,14 +115,14 @@ const lifeOf = (grade: number) => KETTLE.life * Workmanship.WORKMANSHIP.life[gra
 // The best kettle held put to use from game hour `from`, or none held: none in use.
 function putToUse(st: State, hh: Household, from: number) {
   const grade = Stores.bestGrade(hh, GOOD);
-  if (grade < 0) delete hh.kettle;
+  if (grade < 0) hh.kettle = undefined;
   else hh.kettle = { grade, end: from + lifeOf(grade) };
 }
 // Whether household hh brews with a kettle now, settled: a kettle past its hour is taken from the store as worn through, and the best
 // held put to use; one given away meanwhile (none of its grade held) is no longer in use.
 function inUse(st: State, hh: Household) {
   let from = st.t;
-  if (hh.kettle && !Stores.holdsGrade(hh, GOOD, hh.kettle.grade)) delete hh.kettle;
+  if (hh.kettle && !Stores.holdsGrade(hh, GOOD, hh.kettle.grade)) hh.kettle = undefined;
   while (hh.kettle && hh.kettle.end <= st.t) {
     from = hh.kettle.end;
     Stores.take(st, hh, GOOD, 1, { kind: 'wornthrough', grade: hh.kettle.grade });

@@ -10,17 +10,19 @@ import type { State } from './types.ts';
 // meaning, in the order of the names (sim/registry loaded, VB-2123). Loading the modules
 // again (tools/q5.js) starts from this file, so the list is made anew.
 export const COUNTERS: Record<string, string> = {};
-export const count: Record<string, number> = {};
+export let count: Record<string, number> = {}; // made anew as each is declared: read it as VB.count, never kept by a module as it loads
 export const counter = (name: string, meaning: string) => {
   if (Object.hasOwn(COUNTERS, name)) throw new Error(`counter ${name} declared twice`);
   COUNTERS[name] = meaning;
   count[name] = 0;
-  for (const t of [COUNTERS, count] as Record<string, unknown>[]) {
-    // both kept in the order of the names, never the load order (VB-2123)
-    const rows = Object.entries(t).sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    for (const [k] of rows) delete t[k];
-    for (const [k, v] of rows) t[k] = v;
+  // both kept in the order of the names, never the load order (VB-2123)
+  const names = Object.keys(COUNTERS).sort();
+  for (const k of names) {
+    const meant = COUNTERS[k];
+    delete COUNTERS[k];
+    COUNTERS[k] = meant;
   }
+  count = { ...Object.fromEntries(names.map((k) => [k, count[k]])) }; // copied whole, which the engine counts in fastest
 };
 export const resetCounts = () => {
   for (const name of Object.keys(COUNTERS)) count[name] = 0;

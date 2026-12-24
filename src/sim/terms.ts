@@ -243,7 +243,7 @@ function sharers(st: State, hh: Household, kin: number[]) {
 }
 // The advance of pawn id on household hh is spent: its estate has been divided
 function settleAdvance(st: State, id: number, hh: Household) {
-  if (advanceOf(st, id, hh) > 0) delete st.pawns[id].advance;
+  if (advanceOf(st, id, hh) > 0) st.pawns[id].advance = undefined;
 }
 // The dower widow id is owed by household hh, or 0
 const dowerOf = (st: State, id: number, hh: Household) => {
@@ -254,14 +254,14 @@ const dowerOf = (st: State, id: number, hh: Household) => {
 // divided). A widow's death ends her dower and a wife's her gift: what was hers lies in her household, which is her estate.
 on('died', 'sim/terms', (st: State, e) => {
   const p = st.pawns[e.pawn];
-  delete p.dower;
-  delete p.morningGift;
+  p.dower = undefined;
+  p.morningGift = undefined;
   const sp = spouseOf(st, e.pawn),
     w = sp === null ? null : st.pawns[sp];
   if (!w || !w.alive || !((w.morningGift ?? 0) > 0) || !live(st, w.household)) return;
   const hh = st.households[w.household];
   w.dower = { household: hh.id, n: dowerOf(st, sp, hh) + w.morningGift };
-  delete w.morningGift;
+  w.morningGift = undefined;
 });
 // Household hh dissolves (sim/heirs, before its estate is taken): a widow of it holding her dower is paid it in its grain, into her
 // own hands as a share is (what it lacks lapses), before she is placed elsewhere; so no later household owes it
@@ -270,7 +270,7 @@ function dissolving(st: State, hh: Household) {
     const p = st.pawns[id],
       n = dowerOf(st, id, hh);
     if (!p.dower) continue;
-    delete p.dower;
+    p.dower = undefined;
     const g = Math.min(n, Math.floor(Stores.grainOf(hh)));
     if (!(g > 0)) continue;
     Stores.move(st, hh, p, 'grain', g, { kind: 'share', pawn: id });
@@ -292,7 +292,7 @@ on('rehoused', 'sim/terms', (st: State, e) => {
   const p = st.pawns[e.a.id],
     n = e.old ? dowerOf(st, p.id, e.old) : 0;
   if (!(n > 0) || e.old.dissolved || e.old === e.hh || e.hh.dissolved) return;
-  delete p.dower;
+  p.dower = undefined;
   const paid = pay(st, e.old, e.hh, n, p.id);
   if (paid > 0)
     personEvent(
@@ -391,7 +391,7 @@ declareDecision('endow', {
       to = a.to as number,
       p = st.pawns[to],
       n = portionOf(st, id, to);
-    delete p.portion;
+    p.portion = undefined;
     const into = p.household !== null && live(st, p.household) ? st.households[p.household] : null;
     if (into && into !== hh) {
       Stores.move(st, hh, into, 'grain', n, { kind: 'share', pawn: to });
@@ -434,7 +434,7 @@ on('seasonJudged', 'sim/terms', (st: State, d) => {
   if (d.hh.holder === null) return;
   for (const q of childrenOf(st, d.hh.holder)) {
     const p = st.pawns[q].portion;
-    if (p && p.household === d.hh.id && st.t - p.t > PORTION.days) delete st.pawns[q].portion;
+    if (p && p.household === d.hh.id && st.t - p.t > PORTION.days) st.pawns[q].portion = undefined;
   }
 });
 export {

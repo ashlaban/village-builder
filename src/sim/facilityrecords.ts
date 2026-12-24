@@ -89,14 +89,15 @@ function declareFacility(kind: string, F: FacilityKind) {
 //   (read as none). Written only here.
 const NONE: never[] = [];
 const all = (st: State) => st.facilities || NONE;
-// @state st.facilityIdx @cache: the cache of st.facilities by tile and by owner, {tile: Map of a tile to its facility's id (but a farm's
-//   outbuildings'), owner: Map of 'type:id' (a farm's: 'farm:id') to its facilities' ids in the order founded}; left out of a save and built again at its
+// @state st.facilityIdx @cache: the cache of st.facilities by tile, by owner and by kind, {tile: Map of a tile to its facility's id (but a
+//   farm's outbuildings'), owner: Map of 'type:id' (a farm's: 'farm:id') to its facilities' ids in the order founded, kind: Map of a kind to
+//   its facilities, standing or not, in that order}; left out of a save and built again at its
 //   first read. Written only here.
 const keyOf = (fac: Facility) => (fac.farm !== undefined ? `farm:${fac.farm}` : key(fac.owner as PartyRef));
-type FacilityIndex = { tile: Map<number, number>; owner: Map<string, number[]> };
+type FacilityIndex = { tile: Map<number, number>; owner: Map<string, number[]>; kind: Map<string, Facility[]> };
 function idx(st: State): FacilityIndex {
   if (st.facilityIdx) return st.facilityIdx;
-  const I: FacilityIndex = { tile: new Map(), owner: new Map() };
+  const I: FacilityIndex = { tile: new Map(), owner: new Map(), kind: new Map() };
   for (const fac of all(st)) index(I, fac);
   return (st.facilityIdx = I);
 }
@@ -107,6 +108,9 @@ function index(I: FacilityIndex, fac: Facility) {
   const ids = I.owner.get(k);
   if (!ids) throw new Error('Facility index has no owner list for ' + k);
   ids.push(fac.id);
+  const same = I.kind.get(fac.kind);
+  if (same) same.push(fac);
+  else I.kind.set(fac.kind, [fac]);
 }
 // The facility on tile t, or null; the ids of the owner's facilities (an empty list, never written to, for none). Allocate nothing
 // once the index is built.
@@ -115,6 +119,8 @@ const at = (st: State, t: number) => {
   return id === undefined ? null : st.facilities[id];
 };
 const ofOwner = (st: State, ref: PartyRef) => idx(st).owner.get(key(ref)) || NONE;
+// The island's facilities of a kind, standing or not, in the order founded (never written to): a walk of the few smithies, not of all.
+const ofKind = (st: State, kind: string): Facility[] => idx(st).kind.get(kind) || NONE;
 // The village that owns facility fac (a mill, a village well), or an error: a farm's or a household's is no village's.
 function villageOf(st: State, fac: Facility) {
   if (!fac.owner || fac.owner.type !== 'village') throw new Error(`facility ${fac.id} (${fac.kind}) is no village's`);
@@ -281,6 +287,7 @@ export {
   declareFacility,
   at,
   ofOwner,
+  ofKind,
   onFarm,
   villageOf,
   make,

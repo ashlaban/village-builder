@@ -60,14 +60,14 @@ const gradeWorth = (g: number) => Workmanship.WORKMANSHIP.life[g];
 // The best pot held put to use from game hour `from`, or none held: none in use.
 function putToUse(hh: Household, from: number) {
   const grade = Stores.bestGrade(hh, GOOD);
-  if (grade < 0) delete hh.ironpot;
+  if (grade < 0) hh.ironpot = undefined;
   else hh.ironpot = { grade, end: from + lifeOf(grade) };
 }
 // Whether household hh cooks in an iron pot now, settled: one past its hour is taken from the store as worn through and the best held put
 // to use; one given away meanwhile (none of its grade held) is no longer in use.
 function inUse(st: State, hh: Household) {
   let from = st.t;
-  if (hh.ironpot && !Stores.holdsGrade(hh, GOOD, hh.ironpot.grade)) delete hh.ironpot;
+  if (hh.ironpot && !Stores.holdsGrade(hh, GOOD, hh.ironpot.grade)) hh.ironpot = undefined;
   while (hh.ironpot && hh.ironpot.end <= st.t) {
     from = hh.ironpot.end;
     Stores.take(st, hh, GOOD, 1, { kind: 'wornthrough', grade: hh.ironpot.grade });

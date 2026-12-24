@@ -82,9 +82,10 @@ function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hol
   const changed = key !== null && f.fields[0].rotation !== key;
   if (changed) restagger(f, key);
   // a farm that now sows one crop has no other to turn to after a failure (failed's own rule): what it remembers of one goes
-  if (changed && f.failed && ROTATIONS[key].courses.filter((k) => (CROPS[k].seed ?? 0) > 0).length < 2) delete f.failed;
+  if (changed && f.failed && ROTATIONS[key].courses.filter((k) => (CROPS[k].seed ?? 0) > 0).length < 2)
+    f.failed = undefined;
   if (hold && key !== null) f.rotationBy = hh.id;
-  else if (f.rotationBy === hh.id) delete f.rotationBy;
+  else if (f.rotationBy === hh.id) f.rotationBy = undefined;
   if (!changed || (short === null && !hold)) return;
   log(
     st,
@@ -163,6 +164,6 @@ function joinField(f: Farmstead, fd: Field) {
 }
 // Farm f's last field has gone (let go, passed on, gone back to the land: sim/fields): it remembers no lost crop (failed's own rule)
 function fieldsGone(f: Farmstead) {
-  if (!f.fields.length) delete f.failed;
+  if (!f.fields.length) f.failed = undefined;
 }
 export { nextStep, restagger, placeField, takeRotation, swapSteps, failed, fieldsGone, joinField, outOfTurn };
