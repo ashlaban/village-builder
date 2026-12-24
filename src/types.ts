@@ -323,6 +323,8 @@ export interface World {
   name: string;
   /** @state src/gen.ts:456 */
   shape: 'rect' | 'hex';
+  /** the options an editor's land was made with (gen.ts GenOptions), set by page/loader and kept in its saves; none on another world */
+  made?: Record<string, unknown>;
   /** @state src/gen.ts:347 */
   R: number;
   /** @state src/gen.ts:347 */

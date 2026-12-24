@@ -327,8 +327,9 @@ function faceStories(id) {
     });
   return rows.length ? faceList(rows) : '';
 }
-// Obligations (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the pawn's household owes, then what it
-// is owed, each a row of whom, how much is left and its state, its due a tap away; a loan, a rent, a share or a wage it owes carries Pay
+// Obligations (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the pawn's household owes, then a wage,
+// a share or a keep it is owed, each a row of whom, how much is left and its state, its due a tap away; then its tenants and debtors, a
+// household a row (owedList; Kim, 24 Dec 2026); a loan, a rent, a share or a wage it owes carries Pay
 // for its head, played, with what it can pay now above its floor, less in steps of a sack (payments may be partial; Kim, 24 Dec 2026).
 const DEBT_WORDS = { loan: 'Loan', rent: 'Rent', days: 'Days of work', keep: 'Keep', share: 'Share', wage: 'Wage' },
   DEBT_TONE = { open: 'v0', part: 'v0', overdue: 'v1', defaulted: 'v2' },
@@ -346,73 +347,134 @@ function faceDebts(id, p, me) {
     hh = hid === null ? null : st.households[hid];
   if (!hh) return '';
   const head = id === me && hh.holder === id,
-    rows = Sim.debtsOf(st, hh).map((x) => {
-      const owe = x.as === 'debtor',
-        goods = x.unit !== 'rations' && x.unit !== 'days' && x.unit !== 'hours',
-        unit = x.unit === 'rations' ? goodIcon('grain') : goods ? goodIcon(x.unit) : actIcon('day'),
-        step = goods ? 1 : Sim.LOAN.sack,
-        n = Math.ceil(x.left - 1e-9),
-        what = debtName(x),
-        rec = [
-          ['', owe ? `Owed to ${esc(x.with)}` : `${esc(x.with)} owes it`, ''],
-          ['', DEBT_STATE[x.status] || x.status, x.due === null ? '' : whenWords(x.due)],
-        ];
-      let pay = '';
-      if (head && owe && x.pay > 0) {
-        const most = Math.min(n, Math.floor(x.pay)),
-          at = ui.repay && ui.repay.id === x.id ? Math.max(1, Math.min(most, ui.repay.n)) : most;
-        pay =
-          `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at - step}" ` +
-          `data-most="${most}"${at <= 1 ? ' disabled' : ''}>${actIcon('minus')}</button>` +
-          `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${at}"` +
-          `${goods ? ` data-good="${esc(x.unit)}"` : ''}${x.fetched ? ' data-f="1"' : ''}>` +
-          `${actIcon('purse')} Pay ${at}</button>` +
-          `<button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at + step}" ` +
-          `data-most="${most}"${at >= most ? ' disabled' : ''}>${actIcon('plus')}</button></li>`;
-      }
-      // a sibling's share in animals too, one at a time, at its customary worth
-      if (head && x.animals.length)
-        pay +=
-          '<li class="u2-row2">' +
-          x.animals
-            .map(
-              (a) =>
-                `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${a.worth}" data-a="${a.kind}">` +
-                `${goodIcon(a.kind === 'ewe' ? 'sheep' : 'cattle')} Pay ${a.kind} (${a.worth})</button>`,
-            )
-            .join('') +
-          '</li>';
-      // a loan owed to the household and defaulted: Press brings it to the debtor's village meeting (the verb press; tenant playtest,
-      // Kim 21 Dec 2026), where the remedy may take a field (a tenancy) or days of work
-      if (
-        head &&
-        !owe &&
-        x.kind === 'loan' &&
-        x.status === 'defaulted' &&
-        !(st.cases || []).some((c) => c.loan === x.id)
-      )
-        pay += `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="press" data-k="${x.id}">${actIcon('scales')} Press</button></li>`;
-      // a loan of goods lacked: all it can of it in grain at the good's worth and the premium (sim/loans grainEach)
-      if (head && owe && goods && x.payGrain > 0) {
-        const k = x.payGrain,
-          g = Math.ceil(k * x.each - 1e-9);
-        pay +=
-          `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${k}" data-g="${g}">` +
-          `${actIcon('purse')} ${Math.round(k * 10) / 10}${goodIcon(x.unit)} for ${g}${goodIcon('grain')}</button></li>`;
-      }
-      return (
-        faceRow(
-          owe ? actIcon('back') : actIcon('next'),
-          `${what}: ${esc(x.with)}`,
-          '<span></span>',
-          faceVal(`debt-${x.id}`, `${unit}${owe ? '−' : '+'}${n}`, DEBT_TONE[x.status] || 'v0', rec),
-        ) + pay
-      );
-    });
+    gathered = VB['sim/debtors'].GATHERED,
+    alone = (x) => x.as === 'debtor' || x.household === null || !gathered.includes(x.kind),
+    rows = Sim.debtsOf(st, hh)
+      .filter(alone)
+      .map((x) => {
+        const owe = x.as === 'debtor',
+          goods = x.unit !== 'rations' && x.unit !== 'days' && x.unit !== 'hours',
+          unit = x.unit === 'rations' ? goodIcon('grain') : goods ? goodIcon(x.unit) : actIcon('day'),
+          step = goods ? 1 : Sim.LOAN.sack,
+          n = Math.ceil(x.left - 1e-9),
+          what = debtName(x),
+          rec = [
+            ['', owe ? `Owed to ${esc(x.with)}` : `${esc(x.with)} owes it`, ''],
+            ['', DEBT_STATE[x.status] || x.status, x.due === null ? '' : whenWords(x.due)],
+          ];
+        let pay = '';
+        if (head && owe && x.pay > 0) {
+          const most = Math.min(n, Math.floor(x.pay)),
+            at = ui.repay && ui.repay.id === x.id ? Math.max(1, Math.min(most, ui.repay.n)) : most;
+          pay =
+            `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at - step}" ` +
+            `data-most="${most}"${at <= 1 ? ' disabled' : ''}>${actIcon('minus')}</button>` +
+            `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${at}"` +
+            `${goods ? ` data-good="${esc(x.unit)}"` : ''}${x.fetched ? ' data-f="1"' : ''}>` +
+            `${actIcon('purse')} Pay ${at}</button>` +
+            `<button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at + step}" ` +
+            `data-most="${most}"${at >= most ? ' disabled' : ''}>${actIcon('plus')}</button></li>`;
+        }
+        // a sibling's share in animals too, one at a time, at its customary worth
+        if (head && x.animals.length)
+          pay +=
+            '<li class="u2-row2">' +
+            x.animals
+              .map(
+                (a) =>
+                  `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${a.worth}" data-a="${a.kind}">` +
+                  `${goodIcon(a.kind === 'ewe' ? 'sheep' : 'cattle')} Pay ${a.kind} (${a.worth})</button>`,
+              )
+              .join('') +
+            '</li>';
+        // a loan of goods lacked: all it can of it in grain at the good's worth and the premium (sim/loans grainEach)
+        if (head && owe && goods && x.payGrain > 0) {
+          const k = x.payGrain,
+            g = Math.ceil(k * x.each - 1e-9);
+          pay +=
+            `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${k}" data-g="${g}">` +
+            `${actIcon('purse')} ${Math.round(k * 10) / 10}${goodIcon(x.unit)} for ${g}${goodIcon('grain')}</button></li>`;
+        }
+        return (
+          faceRow(
+            owe ? actIcon('back') : actIcon('next'),
+            `${what}: ${esc(x.with)}`,
+            '<span></span>',
+            faceVal(`debt-${x.id}`, `${unit}${owe ? '−' : '+'}${n}`, DEBT_TONE[x.status] || 'v0', rec),
+          ) + pay
+        );
+      });
   // Borrow and Lend (Kim, 14 Dec 2026): shortcuts to the loans to be had or made, a list of who with, how much and what comes back; a
   // line goes to that household's tile with its act (page/ui2hud loango)
   const top = head ? loanButtons(hh) : '';
-  return top || rows.length ? top + (rows.length ? faceList(rows) : '') : '';
+  return top + (rows.length ? faceList(rows) : '') + owedList(hh, head);
+}
+// The tenants and debtors of household hh (Sim.debtorsOf; Kim, 24 Dec 2026: "One list, tenants first"): a household a row, its head's
+// face, its farm and village, the fields it rents, the rent a year and what it owes in all, coloured as a debt's row (DEBT_TONE: gold
+// overdue, red unpaid after two harvests), the sums over them; those who rent nothing below, with only what they owe. A tap on a row
+// unfolds its lease and what the debt is made of, with Show (its farm on the map) and, for the head played, Press for the debts that can
+// be pressed now: all of them at once, as the meeting hears one creditor's debts together (sim/enforcement).
+function owedList(hh, head) {
+  const all = Sim.debtorsOf(st, hh),
+    owed = (r) => r.rentOwed + r.loansOwed,
+    sum = (rows, f) => fmtRations(rows.reduce((n, r) => n + f(r), 0)),
+    part = (label, rows, cols) =>
+      rows.length
+        ? `<ul class="u2-alist u2-owes${cols.length === 1 ? ' one' : ''}"><li class="u2-owehead"><span>${label} ${rows.length}</span>` +
+          cols.map(([icon, say, f]) => `<span title="${say}">${icon}<b>${sum(rows, f)}</b></span>`).join('') +
+          `</li>${rows.map((r) => owedRow(r, head)).join('')}</ul>`
+        : '',
+    debt = [goodIcon('grain'), 'Owed to you', owed];
+  return (
+    part(
+      'Tenants',
+      all.filter((r) => r.tenant),
+      [[goodIcon('field'), 'Fields', (r) => r.fields], [goodIcon('rent'), 'Rent a year', (r) => r.rent], debt],
+    ) +
+    part(
+      'Debtors',
+      all.filter((r) => !r.tenant),
+      [debt],
+    )
+  );
+}
+const fmtRations = (n) => Math.ceil(n - 1e-9).toLocaleString('en');
+function owedRow(r, head) {
+  const h = st.households[r.id],
+    f = h.farmstead === null ? null : st.farmsteads[h.farmstead],
+    v = f && st.villages[f.village],
+    k = `owes-${r.id}`,
+    open = ui.finfo === k,
+    n = r.rentOwed + r.loansOwed,
+    tone = DEBT_TONE[r.defaulted > 0 ? 'defaulted' : r.overdue > 0 ? 'overdue' : 'open'],
+    due = n > 0 ? fmtRations(n) : !r.tenant && r.days > 0 ? `${actIcon('day')}${fmtRations(r.days)}` : '',
+    row =
+      `<li><button type="button" class="u2-owerow" data-hud="pinfo" data-slot="finfo" data-k="${k}" aria-expanded="${open}">` +
+      `<span>${h.holder === null ? '' : faceImg(h.holder, 'u2-aface')}</span>` +
+      `<span class="u2-owewho">${f ? esc(f.name) : 'A household'}${v ? `<small>${esc(v.name)}</small>` : ''}</span>` +
+      (r.tenant ? `<b>${r.fields}</b><b>${fmtRations(r.rent)}</b>` : '') +
+      `<b class="${tone}">${due}</b></button></li>`;
+  if (!open) return row;
+  const line = (icon, label, val) => `<p><i>${icon}</i><span>${label}</span><b>${val}</b></p>`,
+    ends = r.notice ? 'at the moving round' : r.leaseEnds > st.t ? whenWords(r.leaseEnds) : 'now';
+  return (
+    `${row}<li class="u2-owemore">` +
+    (r.tenant ? line(goodIcon('lease'), r.notice ? 'Notice given: ends' : 'Lease ends', ends) : '') +
+    (r.rentOwed ? line(goodIcon('rent'), 'Rent unpaid', fmtRations(r.rentOwed)) : '') +
+    (r.loans ? line(goodIcon('grain'), plural(r.loans, 'loan'), fmtRations(r.loansOwed)) : '') +
+    (r.overdue ? line('', DEBT_STATE.overdue, fmtRations(r.overdue)) : '') +
+    (r.defaulted ? line('', DEBT_STATE.defaulted, fmtRations(r.defaulted)) : '') +
+    (r.atMeeting ? line(actIcon('scales'), 'At the next meeting', fmtRations(r.atMeeting)) : '') +
+    (r.days ? line(actIcon('day'), 'Days of work it owes', fmtRations(r.days)) : '') +
+    '<div class="u2-row2">' +
+    (f
+      ? `<button type="button" class="u2-chip" data-hud="oweshow" data-tile="${f.house}">${actIcon('target')} Show</button>`
+      : '') +
+    (head && r.press.length
+      ? `<button type="button" class="u2-chip" data-hud="press" data-k="${r.press.join(' ')}">${actIcon('scales')} Press</button>`
+      : '') +
+    '</div></li>'
+  );
 }
 const LOAN_SIDES = [
   ['borrow', 'purse', 'Borrow', 'Nobody near spares what your household lacks.'],

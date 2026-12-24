@@ -358,7 +358,7 @@ function placePawns() {
   for (let i = 0; i < n; i++) {
     const a = st.agents[i],
       [x, y, face, stride] = Sim.poseOf(st, a, at); // a walker's place from its leg (VB-473)
-    const rows = rowPlace(a, at);
+    const rows = rowPlace(a, at) || standPlace(a);
     if (rows) {
       drawX[i] = rows[0];
       drawY[i] = rows[1];

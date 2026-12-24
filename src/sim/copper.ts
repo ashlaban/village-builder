@@ -24,7 +24,6 @@ import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
 import { DIG, found } from './dig.ts';
 import { declareWorkshop, smelting } from './workshops.ts';
-import { hexSteps } from './hex.ts';
 import { isHand } from './ages.ts';
 
 // @tunable COPPER: the furnace for copper (VB-738; Proposed, the plan of VB-702): a furnace of stone lined with clay at the house, raised in
@@ -229,21 +228,9 @@ Rules.contribute({
   value: Targets.lackWorth(BAR, copperOf),
 });
 // ---- the kettles a smithy would make (sim/ironwork smithyBrings) ----
-// The households within SMITHY.reach steps of farm f's house (its own among them) that lack a thing a smith makes (`lacks`: a kettle, or
-// sim/ironpot's pot), where no forge is in reach: no smith serves them.
-const lacksKettle = (st: State, o: Household) => kettlesHeld(st, o) < Targets.target(st, o, GOOD);
-function unserved(st: State, f: Farmstead, lacks: (st: State, o: Household) => boolean) {
-  let n = 0;
-  for (const id of st.liveHouseholds || []) {
-    const o = st.households[id],
-      g = o.farmstead === null ? null : st.farmsteads[o.farmstead];
-    if (g && hexSteps(st.w, f.house, g.house) <= Iron.SMITHY.reach && lacks(st, o)) n++;
-  }
-  return n;
-}
-Iron.smithOrders((st: State, f: Farmstead) => {
-  const n = unserved(st, f, lacksKettle);
-  return { hours: n * KETTLE.hours, pay: n * Iron.SMITHY.fee };
+Iron.smithOrders((st: State, o: Household) => {
+  const lacks = kettlesHeld(st, o) < Targets.target(st, o, GOOD);
+  return lacks ? { hours: KETTLE.hours, pay: Iron.SMITHY.fee } : { hours: 0, pay: 0 };
 });
 // ---- the furnace for copper (VB-738): a farm's facility, as the bloomery is ----
 const oreLoads = () => {
@@ -406,7 +393,6 @@ export {
   kettlePays,
   standing,
   ownForge,
-  unserved,
   beaten,
   smelted,
   kettleView,

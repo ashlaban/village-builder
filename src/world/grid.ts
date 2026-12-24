@@ -134,6 +134,27 @@ function hexLocator(w: World) {
   };
 }
 
+// The tiles of a grid: each one's centre in map units and its six neighbours in direction order, -1 off the map (w.hx, w.hy, w.nb).
+function tileGrid({ R, COLS, ROWS, HW, AP }: Pick<World, 'R' | 'COLS' | 'ROWS' | 'HW' | 'AP'>) {
+  const N = COLS * ROWS,
+    hx = new Float32Array(N),
+    hy = new Float32Array(N),
+    nb = new Int32Array(N * 6);
+  for (let i = 0; i < N; i++) {
+    const row = (i / COLS) | 0,
+      col = i - row * COLS,
+      dirs = row & 1 ? DIR_ODD : DIR_EVEN;
+    hx[i] = HW * (col + 0.5 * (row & 1)) + AP;
+    hy[i] = 1.5 * R * row + R;
+    for (let d = 0; d < 6; d++) {
+      const c2 = col + dirs[d][0],
+        r2 = row + dirs[d][1];
+      nb[i * 6 + d] = c2 >= 0 && c2 < COLS && r2 >= 0 && r2 < ROWS ? r2 * COLS + c2 : -1;
+    }
+  }
+  return { hx, hy, nb };
+}
+
 // Bilinear sample of a coarse-cell array arr (w.CW by w.CH cells, w.STEP map units apart) at map position x, y.
 function csample(w: Pick<World, 'STEP' | 'CW' | 'CH'>, arr: Float32Array, x: number, y: number) {
   const { STEP, CW, CH } = w;
@@ -207,5 +228,6 @@ export {
   onTile,
   hexLocator,
   hexAt,
+  tileGrid,
   csample,
 };

@@ -1015,8 +1015,26 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   const e2 = await extra();
   if (e2.fields !== e1.fields || e2.lane !== e1.lane)
     fail(`the game's fields and roads are not those placed: ${JSON.stringify([e1, e2])}`);
-  if (g2.farms !== v2.farms || g2.villages !== 1 || g2.centre !== v2.centre || !g2.unsaved || !g2.choose)
+  if (g2.farms !== v2.farms || g2.villages !== 1 || g2.centre !== v2.centre || g2.unsaved || !g2.choose)
     fail(`Play, placed by hand: ${JSON.stringify(g2)} for ${JSON.stringify(v2)}`);
+  // only land painted by hand keeps a game from being saved: one with its people placed by hand comes back the same, and plays on the same
+  const resumed = await page.evaluate(() => {
+    const { st, w } = window.__ed,
+      Sim = VB.sim,
+      save = () => JSON.stringify(Sim.save(st));
+    Sim.advance(st, 1); // before their first step the pawns stand idle, and a load has them wait
+    const was = save(),
+      land = VB.gen.generate(w.seed, { ...w.made });
+    let r = land.next();
+    while (r.done !== true) r = land.next();
+    r.value.made = w.made;
+    const again = Sim.load(r.value, JSON.parse(was)),
+      same = JSON.stringify(Sim.save(again)) === was;
+    Sim.advance(st, 24);
+    Sim.advance(again, 24);
+    return { same, played: JSON.stringify(Sim.save(again)) === save() };
+  });
+  if (!resumed.same || !resumed.played) fail(`a game placed by hand, saved and loaded: ${JSON.stringify(resumed)}`);
   // back in the editor what was placed stands again; one taken away, then all
   await page.click('#chooseWatch');
   await mainMenu(page);

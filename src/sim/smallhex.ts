@@ -125,7 +125,8 @@ function search(w: World, L: Level, a: number, b: number, within: boolean): numb
     { g, prev, shut, x: X, y: Y, to: beyond, gate, open, heap } = S,
     size = S.n * n,
     small = n === 49,
-    cost = small ? costsOf(w).fine : costsOf(w).mid,
+    { slot, fine, mid } = costsOf(w), // every tile of S was priced as it was opened
+    cost = small ? fine : mid,
     tile = S.tile,
     bx = X[(b / n) | 0] + LX[b % n],
     by = Y[(b / n) | 0] + LY[b % n];
@@ -151,7 +152,7 @@ function search(w: World, L: Level, a: number, b: number, within: boolean): numb
     const i = (c / n) | 0,
       s = c - i * n,
       gc = g[c],
-      from = tile[i] * n,
+      from = slot[tile[i]] * n,
       here = cost[from + s];
     for (let q = s * 6, end = q + 6; q < end; q++) {
       const k = side[q],
@@ -160,7 +161,7 @@ function search(w: World, L: Level, a: number, b: number, within: boolean): numb
       const f = seat[q],
         e = j * n + f;
       if (shut[e] || (within && !open[j * 7 + ((f / 7) | 0)])) continue;
-      const to = gc + (step * (here + cost[(j === i ? from : tile[j] * n) + f])) / 2;
+      const to = gc + (step * (here + cost[(j === i ? from : slot[tile[j]] * n) + f])) / 2;
       if (to >= g[e]) continue;
       const x = X[j] + LX[f],
         y = Y[j] + LY[f];

@@ -11,7 +11,7 @@ const P = require('./lib/dompage').openPage({
   patch: (h) =>
     h.replace(
       'const cam = { x: 0, y: 0, z: 0.2 };',
-      'const cam = { x: 0, y: 0, z: 0.2 }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id); ' +
+      'const cam = { x: 0, y: 0, z: 0.2 }; window.__zoom = (z) => { const was = cam.z; cam.z = z; return was; }; window.__look = (x, y) => { stopIntro(); vel.x = vel.y = 0; cam.x = x; cam.y = y; }; window.__overlay = (id) => chooseOverlay(id); ' +
         'window.__drawer = (t) => openDrawer(t); window.__select = (id) => selectPawn(id); window.__speed = (v) => setSpeed(v); window.__tree = () => openTree();',
     ),
 }); // a spring start (VB-2120): the herds out and the carts at work by the checks
@@ -115,8 +115,10 @@ const iv = setInterval(async () => {
   const q = (s) => doc.querySelector(s),
     qa = (s) => [...doc.querySelectorAll(s)];
   // a farm with a cart draws one (VB-410): a hand cart given to a household adds one visible sprite to the objects layer (objectsLayer; `names` above is older)
+  const zoomed = win.__zoom(1); // close enough for people and their carts to be drawn (page/talk PAWN_Z), whatever the view the map opened at
   {
-    const vis = () => objectsLayer().children.filter((c) => c.visible).length;
+    // the carts in sight, by their anchor (page/animate cartSprite; the wells share it, and stay): people come and go indoors meanwhile
+    const vis = () => objectsLayer().children.filter((c) => c.visible && c.anchor && c.anchor.y === 0.85).length;
     const hh = P.st.households.find((h) => !h.dissolved && h.farmstead !== null),
       before = vis();
     hh.carts.push({ kind: 'hand', cond: 0.3, built: P.st.t, by: null });
@@ -140,7 +142,13 @@ const iv = setInterval(async () => {
       hh2.carts.push({ kind: 'hand', cond: 1, built: P.st.t, by: null });
       tick(3);
       const objs = objectsLayer().children;
-      const saved = { job: a.job, carry: a.carry, load: a.load };
+      const saved = { job: a.job, carry: a.carry, load: a.load, path: a.path, leg: a.leg, x: a.x, y: a.y };
+      // it stands still, the clock stopped, well away from its house and the cart's place there: a walker is drawn along its leg (sim
+      // poseOf), not at its x and y
+      win.__speed(0);
+      a.path = a.leg = null;
+      a.x = P.st.w.hx[P.st.farmsteads[hh2.farmstead].house] + 60;
+      a.y = P.st.w.hy[P.st.farmsteads[hh2.farmstead].house];
       // a pawn with no job: one at the plough has its team drawn with it, and the team would leave with the phase (not the cart's doing)
       a.job = a.job || { kind: 'haul', farm: P.st.farmsteads[hh2.farmstead] };
       a.carry = 'hay';
@@ -162,6 +170,7 @@ const iv = setInterval(async () => {
       if (objs.some((o) => o.visible && o.anchor.y === 0.85 && Math.hypot(o.position.x - a.x, o.position.y - a.y) < 1))
         fail('a cart home is still drawn at its pawn');
       if (vis() !== home) fail('a cart home is not drawn below the house again');
+      win.__speed(1);
     }
     // a pawn leading a cow home (VB-429), as sim/exchange's `lead` job has it (carry 'cow', phase 'back'): the animal is drawn beside it, and
     // not once the pawn has delivered it
@@ -243,6 +252,7 @@ const iv = setInterval(async () => {
       if (cows() !== base) fail(`a cow delivered is still drawn at its leader (${cows()} cows drawn, ${base} before)`);
     }
   }
+  win.__zoom(zoomed);
   // every load the simulation has carried (a method's `look`), and every good bought at a door, has a drawing of its own
   {
     const read = (dir) => fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')),
@@ -263,6 +273,74 @@ const iv = setInterval(async () => {
       if (!new RegExp(`\\b${k}: `).test(piles)) fail(`a pile of look ${k} is not drawn`);
     for (const g of win.VB['sim/woodsale'].BUY.goods)
       if (!bought.includes(`${/\W/.test(g) ? `'${g}'` : g}: `)) fail(`${g} bought at a door has no look`);
+  }
+  // every kind's work animation has a pose (page/rigs pose, page/workart WORK_POSE), so that nobody stands idle at a work that names one;
+  // and the tools of the poses are parts of the rigs' atlas
+  {
+    const dir = path.join(__dirname, '..', 'src', 'page'),
+      page = fs
+        .readdirSync(dir)
+        .map((f) => fs.readFileSync(path.join(dir, f), 'utf8'))
+        .join('\n'),
+      own = page.match(/const WORK_POSE = \{([\s\S]*?)\n\};/)[1],
+      posed = (anim) => page.includes(`case '${anim}':`) || new RegExp(`\\n  ${anim}\\(`).test(own);
+    for (const [kind, K] of Object.entries(win.Sim.KINDS))
+      if (K.anim && !['idle', 'sow'].includes(K.anim) && !posed(K.anim))
+        fail(`the work of ${kind} (${K.anim}) has no pose`);
+  }
+  // two at a tar pit stand one on each side of it, facing it, and the salt pan is over a spring only while salt is boiled there
+  {
+    const { w, agents, farmsteads } = P.st,
+      tile = farmsteads.find((x) => x.household !== null).house,
+      two = agents.filter((a) => P.st.pawns[a.id].died === null && P.st.pawns[a.id].age > 14).slice(0, 2),
+      was = two.map((a) => ({ ...a })),
+      springs = w.saltSprings,
+      // the pans in sight, by the scale only they are drawn at (page/workart drawSaltPans)
+      pans = () =>
+        objectsLayer().children.filter((c) => !c.destroyed && c.texture && c.scale.x === 0.19 && c.visible).length,
+      // the ways those drawn at (x, y) face: a rig is mirrored to face left
+      faces = (x, y) =>
+        objectsLayer()
+          .children.filter((c) => !c.destroyed && c.visible && c.position.x === x && c.position.y === y)
+          .map((c) => Math.sign(c.scale.x)),
+      set = (kind) => {
+        for (const a of two) {
+          const at = { x: w.hx[tile], y: w.hy[tile] };
+          const job = kind && { kind, site: tile, claims: two.map((q) => q.id), owner: {} };
+          Object.assign(a, { ...at, path: null, inside: false, carry: null, job });
+          a.leg = kind && { kind: 'work', ...at, t: P.st.tick, due: P.st.tick + 1e6 };
+          a.anim = kind ? win.Sim.KINDS[kind].anim : 'idle';
+        }
+        tick(1);
+      };
+    win.__speed(0);
+    const zoom = win.__zoom(2);
+    win.__look(w.hx[tile], w.hy[tile]);
+    w.saltSprings = [tile];
+    P.st.visualDirty = true;
+    set(null);
+    if (pans()) fail('a salt pan is drawn where nobody boils salt');
+    for (const [kind, x, y] of [
+      ['burntar', 8, 3.5],
+      ['boilsalt', 5, 2.5],
+    ]) {
+      const dx = kind === 'burntar' ? 12 : 11;
+      set(kind);
+      for (const side of [1, -1]) {
+        const seen = faces(w.hx[tile] + x - side * dx, w.hy[tile] + y);
+        if (!seen.includes(side))
+          fail(`nobody at ${kind} stands ${side > 0 ? 'left' : 'right'} of it, facing it (${seen})`);
+      }
+      if (pans() !== (kind === 'boilsalt' ? 1 : 0)) fail(`${pans()} salt pans are drawn at ${kind}`);
+    }
+    set(null);
+    if (pans()) fail('the salt pan stays when the boiling is over');
+    two.forEach((a, k) => Object.assign(a, was[k]));
+    w.saltSprings = springs;
+    win.__zoom(zoom);
+    P.st.visualDirty = true;
+    win.__speed(1);
+    tick(2);
   }
   // a boat on its shore, the loads left on the ground (a cart is drawn by itself) and a field's ditches are drawn while they are there
   {

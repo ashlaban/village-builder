@@ -644,7 +644,7 @@ function partCanvases(k = 1) {
 }
 function buildAtlas() {
   const k = RIG_K,
-    P = { ...partCanvases(k), ...loadCanvases(k) },
+    P = { ...partCanvases(k), ...loadCanvases(k), ...workCanvases(k) },
     names = Object.keys(P),
     W = 256 * k;
   let x = k,
@@ -898,7 +898,8 @@ function pose(R, a, t, winter, stride = a.stride) {
     back = null,
     shoulder = null,
     heldF = null,
-    heldB = null;
+    heldB = null,
+    draw = 1; // the length of the far arm, less as it draws a bow
   if (walking || anim === 'sow' || anim === 'plough') {
     const k = anim === 'sow' && !walking ? 0.35 : 0.5;
     legF = Math.sin(s) * k;
@@ -1036,6 +1037,9 @@ function pose(R, a, t, winter, stride = a.stride) {
         kneeB = 1.35;
         break;
       }
+      default:
+        if (WORK_POSE[anim])
+          ({ lean, armF, armB, tool, toolR, legF, legB, kneeF = 0, kneeB = 0, draw = 1 } = WORK_POSE[anim](cyc)); // page/workart
     }
   if (anim === 'forage') heldB = 'basket'; // gathering wild food (VB-118): stooping, the basket on the arm
   if (carry === 'basket') {
@@ -1133,6 +1137,8 @@ function pose(R, a, t, winter, stride = a.stride) {
   };
   set(R.tool, tool);
   R.tool.rotation = toolR;
+  R.tool.anchor.set(...(TOOL_GRIP[tool] || GRIP));
+  R.armB.scale.y = draw;
   set(R.back, back);
   set(R.shoulder, shoulder);
   set(R.heldF, heldF);
