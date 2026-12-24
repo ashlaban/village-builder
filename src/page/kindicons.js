@@ -61,7 +61,8 @@ const ACT_PATHS = {
   no: '<path d="M6 6l12 12M18 6L6 18"/>',
   emptyfarm: '<path d="M4 11l8-7 8 7M6 10v9h12v-9"/>', // a house with no door: no one lives there
   ruin: '<path d="M3 20h18M6 20v-9l3 2.5V9l3 3M18 20v-5l-3-2v7"/>', // broken walls
-  green: '<path d="M6 20v-8h12v8M4 12h16M8 12V6h8v6M12 6V3"/>', // the well on the green
+  green:
+    '<path d="M3 8.5L12 2.5l9 6zM5.5 8.5V15M18.5 8.5V15M12 8.5v2M10 10.5h4l-.5 3h-3z"/><path d="M4 15h16l-1 6.5H5z"/>',
   road: '<path d="M8 21l2-18M16 21L14 3M12 5v2.5M12 10.5v3M12 16.5v3"/>', // a way running off: its two edges and a broken middle line
   rake: '<path d="M12 8.5V21M4 5h16M6 5v3.5M9.3 5v3.5M12 5v3.5M14.7 5v3.5M18 5v3.5"/>', // a hay rake: its head and tines
   quern:
@@ -90,9 +91,20 @@ const ACT_PATHS = {
   bighouse: '<path d="M2 12l5.5-5.5 5 4.5 5-4.5L22 12M4 11v9h16v-9M8.5 20v-4M15.5 20v-4"/>',
   storehouse: '<path d="M4 7l8-4 8 4v8.5H4zM6.5 16v5M17.5 16v5M4.5 9.5h15"/>',
   barn: '<path d="M3 20.5V10l9-6.5 9 6.5v10.5zM8.5 20.5v-7h7v7M8.5 13.5l7 7M15.5 13.5l-7 7"/>',
-  byre: '<path d="M2.5 20.5V11L12 4l9.5 7v9.5zM7 20.5v-5h10v5M9.5 9.5h5"/>',
-  wall: '<path d="M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"/>',
-  roof: '<path d="M2 14L12 4l10 10M6 19h12"/>',
+  byre:
+    '<path d="M2 11L12 3l10 8"/>' +
+    '<path d="M8.5 13.5h7l-1 5.5c-.3 1.4-1.3 2.2-2.5 2.2s-2.2-.8-2.5-2.2zM8.5 13.5c-2 0-3-1-3-2.7M15.5 13.5c2 0 3-1 3-2.7"/>' +
+    '<path d="M10.7 16h.01M13.3 16h.01"/>',
+  wall:
+    '<rect x="2" y="3" width="20" height="4" rx="2"/><rect x="2" y="10" width="20" height="4" rx="2"/>' +
+    '<rect x="2" y="17" width="20" height="4" rx="2"/><path d="M5 7v3M8.5 7v3M15.5 7v3M19 7v3M5 14v3M8.5 14v3M15.5 14v3M19 14v3"/>',
+  roof:
+    '<path d="M6.5 4.5h11L22 14.5H2zM4.7 8h14.6M3.3 11.2h17.4"/>' +
+    '<path d="M12 4.5V8M9 8v3.2M15 8v3.2M7 11.2v3.3M12 11.2v3.3M17 11.2v3.3M5 14.5V20M19 14.5V20"/>',
+  // a horse's collar: the harness mended (Kim, 24 Dec 2026)
+  harness:
+    '<path d="M12 3.5c-4 0-6.5 3.8-6.5 8.8S8 21.5 12 21.5s6.5-4.2 6.5-9.2S16 3.5 12 3.5z"/>' +
+    '<path d="M12 7.5c-2 0-3 2.3-3 4.8s1 5.2 3 5.2 3-2.7 3-5.2-1-4.8-3-4.8zM9 4.2L8 1.8M15 4.2l1-2.4M5.5 13H2M18.5 13H22"/>',
   lock: '<path d="M5.5 10.5h13V21h-13zM8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3"/>',
   // the icon review (12 Dec 2026): fire, forge, sweep, shear, buy, the fair's booth, a well, a mill; and the places, tools and crafts of
   // the systems planned (mine, smith, merchant, skipper, church, towns, estate), drawn ahead (tools/icons-page.js marks them planned)
@@ -205,7 +217,7 @@ const ACT_STEN = {
   emptyfarm: '<path d="M2.5 12L12 3.5l9.5 8.5h-3.8L12 7l-5.7 5z"/><path class="l" d="M6 13.5v7h12v-7"/>',
   ruin: '<path class="l" d="M3 20.5h18"/><path d="M5 19.5v-9l3.5 2.8V9l3.5 3.5v7z"/><path d="M14.5 19.5V12l4.5 2.8v4.7z"/>',
   green:
-    '<path d="M6 12.5h12v8H6z"/><path d="M7 6h10l1.5 3.5h-13z"/><path class="l" d="M8 10v2M16 10v2M12 5.5V3"/><path class="c" d="M6 16.5h12"/>',
+    '<path d="M2.5 8.5L12 2l9.5 6.5z"/><path class="l" d="M5.5 9V15M18.5 9V15"/><path d="M9.5 10h5l-.7 3.7h-3.6zM4 15h16l-1 6.5H5z"/>',
   road: '<path d="M7 21.5l3-19h4l3 19z"/><path class="c" d="M12 5v2.5M12 10.5v3M12 16.5v3.5"/>',
   rake: '<path class="l" d="M12 8.5v13M6 5v4M9.3 5v4M12 5v4M14.7 5v4M18 5v4"/><rect x="3.5" y="3.5" width="17" height="2.6" rx=".6"/>',
   quern:
@@ -233,9 +245,18 @@ const ACT_STEN = {
   storehouse:
     '<path d="M4 7l8-4 8 4v8.5H4z"/><path class="l" d="M6.5 16v5M17.5 16v5"/><path class="c" d="M12 15.5V11M4.5 9.5h15"/>',
   barn: '<path d="M3 20.5V10l9-6.5 9 6.5v10.5z"/><path class="c" d="M8.5 20.5v-7h7v7M8.5 13.5l7 7M15.5 13.5l-7 7"/>',
-  byre: '<path d="M2.5 20.5V11L12 4l9.5 7v9.5z"/><path class="c" d="M7 20.5v-5h10v5M9.5 9.5h5"/>',
-  wall: '<path d="M3 5h18v14H3z"/><path class="c" d="M3 9.7h18M3 14.3h18M9 5v4.7M15 9.7v4.6M9 14.3V19"/>',
-  roof: '<path d="M2 14L12 4l10 10-2 2-8-8-8 8z"/><path class="l" d="M6 19h12"/>',
+  byre:
+    '<path d="M1.5 11L12 2.5 22.5 11l-1.5 1.5L12 5.5l-9 7z"/><path d="M8.3 13.5h7.4l-1 5.7c-.3 1.5-1.4 2.3-2.7 2.3s-2.4-.8-2.7-2.3z"/>' +
+    '<path class="l" d="M8.5 13.5c-2 0-3-.5-3-1.7M15.5 13.5c2 0 3-.5 3-1.7"/><path class="c" d="M10.7 16h.01M13.3 16h.01"/>',
+  wall:
+    '<path d="M4 3h16a2 2 0 0 1 0 4H4a2 2 0 0 1 0-4zM4 10h16a2 2 0 0 1 0 4H4a2 2 0 0 1 0-4zM4 17h16a2 2 0 0 1 0 4H4a2 2 0 0 1 0-4z"/>' +
+    '<path class="l" d="M6.5 7.5v2M17.5 7.5v2M6.5 14.5v2M17.5 14.5v2"/>',
+  roof:
+    '<path d="M6.5 4h11L22 14.5H2z"/><path class="c" d="M4.5 8h15M3 11.2h18M12 4V8M9 8v3.2M15 8v3.2M7 11.2v3.3M12 11.2v3.3M17 11.2v3.3"/>' +
+    '<path class="l" d="M5 15.5V20.5M19 15.5V20.5"/>',
+  harness:
+    '<path fill-rule="evenodd" d="M12 3.5c-4 0-6.5 3.8-6.5 8.8S8 21.5 12 21.5s6.5-4.2 6.5-9.2S16 3.5 12 3.5zM12 7.5c2 0 3 2.3 3 4.8s-1 5.2-3' +
+    ' 5.2-3-2.7-3-5.2 1-4.8 3-4.8z"/><path class="l" d="M9 4L8 1.8M15 4l1-2.2M5 13H2M19 13H22"/>',
   lock: '<path d="M5.5 10.5h13V21h-13z"/><path class="l" d="M8.5 10.5v-3a3.5 3.5 0 0 1 7 0v3"/>',
   // the icon review's (12 Dec 2026), as ACT_PATHS
   flame:
@@ -323,8 +344,8 @@ const KIND_ICON = {
   fell: 'chop',
   grub: 'stump',
   timber: 'chop',
-  pick: 'build',
-  quarry: 'build',
+  pick: 'stone',
+  quarry: 'pick',
   raise: 'build',
   raisestage: 'build',
   mendfacility: 'build',
@@ -343,12 +364,12 @@ const KIND_ICON = {
   mend: 'fence',
   smelt: 'furnace',
   smeltcopper: 'furnace',
-  kettle: 'anvil',
-  ironpot: 'anvil',
+  kettle: 'kettle',
+  ironpot: 'cookpot/iron',
   mendtools: 'anvil',
   poles: 'chop',
-  cobble: 'build',
-  harness: 'build',
+  cobble: 'shoes',
+  harness: 'harness',
   spin: 'spindle',
   weave: 'loom',
   loom: 'loom',
@@ -421,8 +442,8 @@ const KIND_ICON = {
   cutWhet: 'whetstone',
   hewGrind: 'grindstone',
   hewQuern: 'quern',
-  hewMillstones: 'quern',
-  dressStones: 'quern',
+  hewMillstones: 'millstones',
+  dressStones: 'millstones',
   millstuff: 'mill',
   millgrain: 'mill',
   grindAtMill: 'mill',

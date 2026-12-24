@@ -45,17 +45,23 @@ const GOOD_PATHS = {
   timber:
     '<path d="M5 5.5h13a2.5 2.5 0 0 1 0 5H5M5 13.5h13a2.5 2.5 0 0 1 0 5H5"/><ellipse cx="5" cy="8" rx="2" ry="2.5"/><ellipse cx="5" cy="16" rx="2" ry="2.5"/>',
   stone: '<path d="M4 18l2-7 5-4 6 1 3 6-2 4zM11 7l1 5 6 2M12 12l-6 1"/>',
-  clay: '<path d="M4 9h10v6H4zM14 9l5-3v6l-5 3M4 9l5-3h10"/>',
+  clay:
+    '<path d="M8 13C5.8 10.5 6 7.5 7.2 5h9.6c1.2 2.5 1.4 5.5-.8 8"/><ellipse cx="12" cy="5" rx="4.8" ry="1.7"/><path d="M6.5 9.5h11"/>' +
+    '<rect x="2.5" y="13" width="19" height="2.7" rx="1"/><path d="M12 15.7V21M8 21h8"/>',
   ore: '<path d="M5 19l-1-6 4-6 6-2 5 4 1 7-4 3zM8 7l3 5-2 6M11 12l6-1"/><path d="M14.5 15h.01M7 14h.01"/>',
   peat: '<path d="M3 15h8v5H3zM13 15h8v5h-8zM8 9h8v5H8zM6 17.5h2M16 17.5h2M11 11.5h2"/>',
-  wool: '<path d="M7 17a4 4 0 0 1-1-7.8A4 4 0 0 1 12 6a4 4 0 0 1 6 3.2A4 4 0 0 1 17 17zM9 17v3M15 17v3"/>',
+  wool:
+    '<path d="M7 19.5a4.6 4.6 0 0 1-2.2-8.6A4.6 4.6 0 0 1 9 5.5a4.5 4.5 0 0 1 7 .4 4.6 4.6 0 0 1 3.6 5.6 4.2 4.2 0 0 1-2.6 8z"/>' +
+    '<path d="M8 14a2 2 0 1 1 2 2M13.5 11a1.8 1.8 0 1 1 1.8 1.8"/>',
   fish: ACT_PATHS.fish,
   rackFish: ACT_PATHS.fish, // the catch waiting by the drying rack
   salt: '<path d="M4 13h16l-1.5 8h-13zM4.8 17h14.4M6 13c1.5-3.8 3.5-6 6-6s4.5 2.2 6 6"/><path d="M12 3h.01M7.5 5h.01M16.5 5h.01"/>',
   hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>', // a stretched hide
-  tar: '<path d="M7 4h10c1.5 3 1.5 13 0 16H7C5.5 17 5.5 7 7 4zM5.9 9h12.2M5.9 15h12.2"/>',
+  tar:
+    '<path d="M7 4h10c1.5 3 1.5 13 0 16H7C5.5 17 5.5 7 7 4zM6.2 7.5h11.6M6.2 16.5h11.6"/>' +
+    '<path fill="currentColor" d="M12 9.5c1.2 1.5 1.7 2.2 1.7 3a1.7 1.7 0 0 1-3.4 0c0-.8.5-1.5 1.7-3z"/>',
   water: ACT_PATHS.water,
-  cart: '<path d="M3 8h13l1.5 6H5zM17.5 14l3.5-7"/><circle cx="9" cy="17" r="3"/>',
+  cart: '<path d="M3 5v5.5h14V5M17 10.5l5.5-2M3 7.7h14"/><circle cx="10" cy="16" r="5"/><path d="M10 11v10M5 16h10"/>',
   boat: '<path d="M3 14h18l-3 5H6zM12 14V4l6 7h-6"/>',
   quern: ACT_PATHS.quern,
   meat:
@@ -113,7 +119,9 @@ const GOOD_PATHS = {
   // the memorial), the larder's kept fish, the pawn panel's own marks (a story, an illness, rags), and the goods, beasts, weather and
   // Decisions of the systems planned, drawn ahead (tools/icons-page.js marks them planned)
   yarn: '<circle cx="11" cy="11" r="7"/><path d="M5 8.5c4 0 9 3 11 7.5M4.5 12.5c3 0 6 2 7.5 5.5M8 4.6c3 1.5 6 5 7 9M16 17c2 2 3.5 2.5 5.5 2.5"/>',
-  cloth: '<path d="M3 7h18v3.5H3zM3 10.5h18V14H3zM3 14h18v3.5H3zM7 7v10.5M17 7v10.5"/>',
+  cloth:
+    '<ellipse cx="5.5" cy="7" rx="2.5" ry="3.5"/>' +
+    '<path d="M5.5 3.5h13c1.5 0 2.5 1.5 2.5 3.5s-1 3.5-2.5 3.5h-13M9 10.5v10c1.7-1.2 3.3-1.2 5 0s3.3 1.2 5 0v-10"/>',
   pot: '<path d="M8.5 3.5h7v3C19 8 20 11 20 14c0 4.3-3.5 7.5-8 7.5S4 18.3 4 14c0-3 1-6 4.5-7.5zM5.5 12h13"/>',
   whetstone: '<path d="M7.8 2.5h5.4l2 17.5c0 1.2-1.2 1.8-4.2 1.8S7 21.2 7 20z"/><circle cx="10.5" cy="5.5" r="1"/>',
   grindstone:
@@ -122,7 +130,7 @@ const GOOD_PATHS = {
   millstones:
     '<ellipse cx="12" cy="7" rx="9" ry="3"/><ellipse cx="12" cy="7" rx="2" ry=".8"/>' +
     '<path d="M3 7v3.5c0 1.7 4 3 9 3s9-1.3 9-3V7M3 14.5V18c0 1.7 4 3 9 3s9-1.3 9-3v-3.5"/>',
-  metal: '<path d="M3 19.5l2.5-4.5h13l2.5 4.5zM6.5 14.5L9 10h6l2.5 4.5"/>',
+  metal: '<path d="M2 18.5l2.2-6.5h9.6l2.2 6.5zM4.2 12l4-4.5h9.3L13.8 12M17.5 7.5l4.5 6-6 5"/>',
   // a copper kettle (VB-739): a round belly on a flat foot, its bail over the top
   kettle: '<path d="M5 11h14c0 5-3 9-7 9s-7-4-7-9zM8 20.5h8M5 11c0-4 3-7 7-7s7 3 7 7"/>',
   'ore/bog':
@@ -229,23 +237,27 @@ const GOOD_STEN = {
     '<path d="M5 5.5h13a2.5 2.5 0 0 1 0 5H5zM5 13.5h13a2.5 2.5 0 0 1 0 5H5z"/>' +
     '<ellipse class="c" cx="5" cy="8" rx="2" ry="2.5"/><ellipse class="c" cx="5" cy="16" rx="2" ry="2.5"/>',
   stone: '<path d="M4 18l2-7 5-4 6 1 3 6-2 4z"/><path class="c" d="M11 7l1 5 6 2M12 12l-6 1"/>',
-  clay: '<path d="M3.5 9.5h11V16h-11z"/><path d="M3.5 9.5l5-3h11l-5 3z"/><path d="M14.5 9.5l5-3V13l-5 3z"/>',
+  clay:
+    '<path d="M8 13C5.8 10.5 6 7.5 7.2 4.5h9.6c1.2 3 1.4 6-.8 8.5z"/><rect x="2.5" y="13" width="19" height="2.7" rx="1"/>' +
+    '<path class="l" d="M12 16V21M8 21h8"/><path class="c" d="M6.5 9.5h11"/>',
   ore: '<path d="M5 19l-1-6 4-6 6-2 5 4 1 7-4 3z"/><path class="c" d="M8 7l3 5-2 6M11 12l6-1"/>',
   peat: '<rect x="3" y="15" width="8" height="5.5"/><rect x="13" y="15" width="8" height="5.5"/><rect x="8" y="8.5" width="8" height="5.5"/>',
   wool:
-    '<path d="M7 18.5a4.2 4.2 0 0 1-1-8.2A4.2 4.2 0 0 1 12 6.8a4.2 4.2 0 0 1 6 3.5 4.2 4.2 0 0 1-1 8.2z"/>' +
-    '<path class="c" d="M8 13.5c1-1.5 2.5-1.5 3.200 0M12.800 15c1-1.5 2.5-1.5 3.200 0M11 10.5c.8-1.200 2-1.200 2.700 0"/>',
+    '<path d="M7 19.5a4.6 4.6 0 0 1-2.2-8.6A4.6 4.6 0 0 1 9 5.5a4.5 4.5 0 0 1 7 .4 4.6 4.6 0 0 1 3.6 5.6 4.2 4.2 0 0 1-2.6 8z"/>' +
+    '<path class="c" d="M8 14a2 2 0 1 1 2 2M13.5 11a1.8 1.8 0 1 1 1.8 1.8"/>',
   fish: ACT_STEN.fish,
   rackFish: ACT_STEN.fish, // the catch waiting by the drying rack
   salt:
     '<path d="M4 13.2h16l-1.5 7.8h-13z"/><path d="M6 12.5c1.5-3.8 3.5-6 6-6s4.5 2.2 6 6z"/><path class="c" d="M4.8 17h14.4"/>' +
     '<circle cx="12" cy="3" r="1"/><circle cx="7.5" cy="5" r="1"/><circle cx="16.5" cy="5" r="1"/>',
   hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>',
-  tar: '<path d="M7 3.5h10c1.7 3.2 1.7 13.8 0 17H7c-1.7-3.2-1.7-13.8 0-17z"/><path class="c" d="M5.9 9h12.2M5.9 15h12.2"/>',
+  tar:
+    '<path d="M7 3.5h10c1.7 3.2 1.7 13.8 0 17H7c-1.7-3.2-1.7-13.8 0-17z"/>' +
+    '<path class="c" d="M6.2 7.5h11.6M6.2 16.5h11.6M12 9.5c1.2 1.5 1.7 2.2 1.7 3a1.7 1.7 0 0 1-3.4 0c0-.8.5-1.5 1.7-3z"/>',
   water: ACT_STEN.water,
   cart:
-    '<path d="M2.5 7.5h14L18 14H4.5z"/><path class="l" d="M18 14l3.5-7"/><circle cx="9.5" cy="17.5" r="3.5"/>' +
-    '<circle class="c" cx="9.5" cy="17.5" r="1"/>',
+    '<path d="M2.5 5h15v5.5h-15z"/><path class="l" d="M17.5 10.5l5-2"/><circle cx="10" cy="16.3" r="5.2"/>' +
+    '<path class="c" d="M10 11.5v9.6M5.2 16.3h9.6"/>',
   boat: '<path d="M2.5 14.5h19l-3.2 5.5H5.7z"/><path d="M12.8 13V3.5l6.2 9.5z"/><path class="l" d="M10.8 13.5V4"/>',
   quern: ACT_STEN.quern,
   meat:
@@ -305,8 +317,9 @@ const GOOD_STEN = {
     '<circle cx="11" cy="11" r="7.5"/><path class="c" d="M5 8.5c4 0 9 3 11 7.5M4.5 12.5c3 0 6 2 7.5 5.5M8 4.6c3 1.5 6 5 7 9"/>' +
     '<path class="l" d="M16.5 17.5c2 2 3.5 2.5 5 2.5"/>',
   cloth:
-    '<rect x="3" y="6.5" width="18" height="3.6" rx="1"/><rect x="3" y="10.6" width="18" height="3.6" rx="1"/>' +
-    '<rect x="3" y="14.7" width="18" height="3.6" rx="1"/><path class="c" d="M7 6.5v11.8M17 6.5v11.8"/>',
+    '<path d="M9 11v9.5c1.7-1.2 3.3-1.2 5 0s3.3 1.2 5 0V11z"/>' +
+    '<path d="M5.5 3.5h13c1.5 0 2.5 1.5 2.5 3.5s-1 3.5-2.5 3.5h-13C4 10.5 3 9 3 7s1-3.5 2.5-3.5z"/>' +
+    '<ellipse class="c" cx="5.8" cy="7" rx="1.5" ry="2.2"/>',
   pot: '<path d="M8.5 3h7v3.3C19.2 8 20.5 11 20.5 14c0 4.5-3.7 7.8-8.5 7.8S3.5 18.5 3.5 14c0-3 1.3-6 5-7.7z"/><path class="c" d="M5.5 12h13"/>',
   whetstone:
     '<path d="M7.8 2.5h5.4l2 17.5c0 1.2-1.2 1.8-4.2 1.8S7 21.2 7 20z"/><circle class="c" cx="10.5" cy="5.5" r="1"/>',
@@ -315,7 +328,7 @@ const GOOD_STEN = {
   millstones:
     '<path d="M3 7c0-1.7 4-3 9-3s9 1.3 9 3v3.5c0 1.7-4 3-9 3s-9-1.3-9-3z"/>' +
     '<path d="M3 14.5c1.5 1.3 5 2 9 2s7.5-.7 9-2V18c0 1.7-4 3-9 3s-9-1.3-9-3z"/><ellipse class="c" cx="12" cy="7" rx="2" ry=".8"/>',
-  metal: '<path d="M2.5 20l2.7-4.8h13.6l2.7 4.8z"/><path d="M6 14.4l2.7-4.9h6.6l2.7 4.9z"/>',
+  metal: '<path d="M2 18.5l2.2-6.5h9.6l2.2 6.5zM4.8 11.2l3.7-4h8.6l-3.5 4zM17.8 7.8l4.2 5.7-5.2 4.5-2.2-6.5z"/>',
   kettle: '<path d="M5 11h14c0 5-3 9-7 9s-7-4-7-9z"/><path class="l" d="M8 20.5h8M5 11c0-4 3-7 7-7s7 3 7 7"/>',
   'ore/bog':
     '<path d="M5.5 14.5l2.3-4.6 4.2-1.6 4.2 1.6 2.3 4.6z"/><path class="c" d="M9 10.5l2 3.5M14 10l1 4"/><path class="l" d="' +
