@@ -47,13 +47,23 @@ assert.ok(
   S.gainOf(st, a, farm(a), W) * WORKSHOP.repay >= S.costOf(W),
   'with many neighbours and no forge, a smithy repays',
 );
-// one served by a smith as good and nearer brings its household nothing
-for (const h of hs) skill(h, 0.5);
+// what another smith covers is no demand (Kim, 24 Dec 2026), be this one the better; what is beyond his hours is
+for (const h of hs) skill(h, 0.1);
+skill(a, 0.9);
 const b = hs.find((o) => o !== a && reach(a, o));
 Records.seedOn(st, farm(b), 'smithy');
-st.t += Sim.DAY;
-const second = I.smithyBrings(st, a, farm(a));
-assert.ok(second.paid < alone.paid, `a neighbour's forge keeps its custom: ${second.paid} of ${alone.paid}`);
+const second = I.smithyBrings(st, a, farm(a)),
+  clients = I.clientsOf(st, b, farm(b)).filter((o) => o !== a && reach(a, o));
+assert.ok(clients.length > 0 && second.paid < alone.paid, `the forge covers its own: ${second.paid} of ${alone.paid}`);
+const spare = Targets.TARGET.spareHours;
+Targets.TARGET.spareHours = 0;
+const all = I.smithyBrings(st, a, farm(a)).paid,
+  tools = (I.yearBlooms(st, b) / I.TOOLS.mendIron) * I.TOOLS.mendHours * I.smithRate();
+near(all, alone.paid - tools, 'a smith with no hours to spare covers nothing but his own');
+Targets.TARGET.spareHours = 1;
+const part = I.smithyBrings(st, a, farm(a)).paid;
+assert.ok(part > second.paid && part < all, `one with a few covers a part: ${part}`);
+Targets.TARGET.spareHours = spare;
 Records.raze(st, farm(b), 'smithy');
 
 // --- an hour of craft costs nothing beside the fields, and what land work brings beyond (Kim, 24 Dec 2026)
