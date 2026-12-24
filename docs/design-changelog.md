@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (smithing in any season) | 24 December 2026 | Kim, project thread "Find what a smith is missing", 24 December: smithing all year for whoever has the hours, now built (VB-2241). Goods, production and animals: **Iron**, **The smith's work**, **The grindstone** and **The cooking pot's kinds** no longer hold it to winter; the smithy and the bloomery begun from the house (VB-2242) |
 | 0.4 (the manor's great house) | 24 December 2026 | Kim, project thread "Prototype the look of the manor", 24 December. Section 5, A big man's estate: **The great house** (Decided): a timber hall first, later rebuilt as a white stone house |
 | 0.4 (the best smith does the work) | 23 December 2026 | Kim, project thread "Investigate the balance of trade", 23 December: the best smith does the clients' work. Goods, production and animals, **The smith's work** row: a client's mending and forging are done by the best smith of the smithy's household |
 | 0.4 (the smith's work) | 24 December 2026 | Kim, project thread "Find what a smith is missing", 24 December: separate the tools; the client orders the finished product, cheaper with its own iron; every payment in full, by grain, debt and goodwill; smithing all year for whoever has the hours. Goods, production and animals: **Tools** row, new row **The smith's work**. Tasks VB-2240 to VB-2246 |

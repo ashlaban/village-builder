@@ -382,7 +382,7 @@ const KINDS: Record<string, JobKind> = {
     },
   }),
   // the kettle beaten by the household's smith at its smithy, for itself and for the households that bring their copper to its forge
-  // (Kim, 22 Dec 2026: to order, as mending works), in the smith's season
+  // (Kim, 22 Dec 2026: to order, as mending works)
   kettle: kind({
     words: {
       verb: 'Beating a kettle',
@@ -404,7 +404,6 @@ const KINDS: Record<string, JobKind> = {
       craft: 'smithing',
     },
     find: {
-      when: (st: State, hh: Household, c: Cal) => Iron.TOOLS.seasons.includes(c.season),
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (!ownForge(st, hh)) return;
         if (wantsBeaten(st, hh)) post(`kettle:h${hh.id}`, f.house, { farm: f });
