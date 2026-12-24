@@ -104,7 +104,7 @@ for (const f of pv.farms) {
 }
 assert.strictEqual(Sim.heirRanking(st, st.households[ostergarden])[0] ?? null, pv.heir.after, "the home's first heir");
 // the preview's own measure (sim/preview foodDays: rations of grain above the seed reserve, meals and larder over the members' rations),
-// within a day of the preview's, less at most the days of the seed sown meanwhile
+// the preview's less the day's food eaten since (both are whole days, rounded down: 2 at most) and the days of the seed sown meanwhile
 const home = st.households[ostergarden],
   E = VB['sim/rules'].ECON,
   need = home.members.reduce((n, m) => n + (st.pawns[m].age >= 14 ? E.ration.adult : E.ration.child), 0),
@@ -112,7 +112,7 @@ const home = st.households[ostergarden],
     unsown.filter((fd) => fd.stage === 'sown').reduce((n, fd) => n + VB['sim/crops'].CROPS[fd.crop].seed, 0) / need,
   food = Sim.foodDays(st, home);
 assert.ok(
-  food <= pv.food.after + 1 && food >= pv.food.after - seedDays - 1,
+  food <= pv.food.after + 1 && food >= pv.food.after - seedDays - 2,
   `the home's food the next morning, ${food} days, is the preview's ${pv.food.after}, less what is eaten and ${seedDays.toFixed(1)} days of seed sown`,
 );
 const bad = checkState(st);

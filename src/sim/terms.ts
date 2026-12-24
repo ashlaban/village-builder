@@ -8,6 +8,7 @@ import { fieldsOwned } from './ownership.ts';
 import { spouseOf, childrenOf, farmPractice, personEvent, fullName, holdingOf, atHousehold, log } from './records.ts';
 import { herdsOf } from './herds.ts';
 import { payInAnimals } from './droving.ts';
+import { aboveFloor } from './hunger.ts';
 import * as Stores from './stores.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -171,16 +172,13 @@ function fair(o: Offer) {
 // ---- what moves, and only by a journey (Kim, 16 November: nothing teleports) ----
 // Household `from` gives household `to` up to n rations of customary worth, from the cells of most worth first (Kim, 16 November,
 // 13.5): an ox, a cow, a heifer, a steer, each left at `from`'s farm until one of `to` leads it home (sim/droving, VB-674: it keeps a
-// cow and its winter's hay); then grain above its reserve (SHARES: the seed corn and the winter's food), laid at `from`'s house and
+// cow and its winter's hay); then grain above its floor (its seed and some days' food), laid at `from`'s house and
 // borne or fetched (sim/gifts layStart, VB-675) unless the two share a farmstead; then ewes. Returns the rations given. id: the woman
 // it is hers by (the stores' reason, a share)
-// The grain household hh can spare above its reserve (SHARES: the seed corn and the winter's food), whole rations
-const spare = (hh: Household) =>
-  Math.max(0, Math.floor(Stores.grainOf(hh) - (SHARES.reserveBase + hh.members.length * SHARES.reservePerMember)));
 function pay(st: State, from: Household, to: Household, n: number, id: number) {
   let paid = 0;
   for (const kind of ['ox', 'cow', 'heifer', 'steer']) paid += payInAnimals(st, from, to, n - paid, [kind]);
-  const g = Math.min(Math.floor(n - paid), spare(from));
+  const g = Math.min(Math.floor(n - paid), aboveFloor(st, from));
   if (g > 0) {
     Stores.move(st, from, to, 'grain', g, { kind: 'share', pawn: id }); // an advance on a share, or a widow's own
     if (from.farmstead !== to.farmstead) emit(st, 'startLaid', { hh: to, piles: [[from.id, g]] });
@@ -349,7 +347,7 @@ const waiting = (st: State, id: number) => {
 // The portion head id gives child `to` now: what is due, as far as the household can spare it
 const portionOf = (st: State, id: number, to: number) => {
   const hh = headOf(st, id);
-  return hh ? Math.min(lotDue(st, hh, to), spare(hh)) : 0;
+  return hh ? Math.min(lotDue(st, hh, to), aboveFloor(st, hh)) : 0;
 };
 declareDecision('endow', {
   label: 'Give a portion',

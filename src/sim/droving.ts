@@ -124,20 +124,27 @@ function passHerds(st: State, from: Household, to: number | null) {
 // holds above that goes with the animal, up to the animal's own winter need, left lying in its barn for the new household to fetch.
 const cowsOf = (st: State, hh: Household) =>
   herdsOf(st, hh).reduce((n, hd) => n + ('head' in hd ? hd.head.filter((h) => h.kind === 'cow').length : 0), 0);
+// The animal of `kind` household `hh` could give `to` now, where it is ({src, idx}), and whether it is at `to`'s at once (home); null when
+// it has none to spare.
+function given(st: State, hh: Household, to: Household, kind: string, led?: boolean) {
+  const src = kind === 'ewe' ? herdOf(st, hh, 'sheep') : herdOf(st, hh, 'cattle');
+  if (!src) return null;
+  const idx = src.species === 'sheep' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);
+  if (idx < 0 || !canSpare(st, hh, kind)) return null;
+  const home = led || sameFarm(hh, to) || hh.farmstead === null;
+  // one left standing at the giver's farm only where its new household can lead it home in a working day (VB-1990): else it is not
+  // given, and the share or start is paid otherwise (grain, or still owed)
+  if (!home && to.farmstead !== null && !leadable(st, to, st.farmsteads[hh.farmstead].house)) return null;
+  return { src, idx, home };
+}
 // Take one animal from `hh` to `to` ('cow', 'ox', 'heifer', 'steer' or 'ewe') when `hh` keeps its winter hay, and a cow where it gives a
 // cow (a household with no cow may still give a ewe or a young beast: Kim, 8 Dec 2026); true when moved.
 // It is `to`'s at once and stands at `hh`'s farm until led home; `led`: a member of `to` has led it home already (the kind `lead`).
 function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?: boolean) {
-  const src = kind === 'ewe' ? herdOf(st, hh, 'sheep') : herdOf(st, hh, 'cattle');
-  if (!src) return false;
-  const idx = src.species === 'sheep' ? (src.ewes > 0 ? 0 : -1) : src.head.findIndex((h) => h.kind === kind);
-  if (idx < 0) return false;
-  if (!canSpare(st, hh, kind)) return false;
+  const found = given(st, hh, to, kind, led);
+  if (!found) return false;
+  const { src, idx, home } = found;
   const need = HERD.hay[kind] * HERD.stallDays; // its winter's hay goes with it, out of the barn
-  const home = led || sameFarm(hh, to) || hh.farmstead === null;
-  // one left standing at the giver's farm only where its new household can lead it home in a working day (VB-1990): else it is not
-  // given, and the share or start is paid otherwise (grain, or still owed)
-  if (!home && to.farmstead !== null && !leadable(st, to, st.farmsteads[hh.farmstead].house)) return false;
   const destOf = <S extends Herd['species']>(species: S) =>
     home ? herdOf(st, to, species) || makeHerd(st, to, species) : awayHerd(st, to, species, hh.farmstead);
   // an animal marked for slaughter may be the one that went: the cull list names only animals still there (as sim/byre's tidy)
@@ -189,21 +196,24 @@ function startHerd(st: State, from: Household, to: Household) {
   for (let i = 0; i < SHARES.start.ewes; i++) if (giveAnimal(st, from, to, 'ewe')) n++;
   return n;
 }
+// The animals a share is paid in, the least valuable first, and one's customary worth (the one table: sim/norms, VB-299)
+const PAID_IN = ['ewe', 'heifer', 'steer', 'cow', 'ox'];
+const animalWorth = (kind: string) => M_sim_norms.norm('worth', kind === 'ewe' ? 'sheep' : 'cattle/' + kind);
+// The kinds of animal household `from` could give `to` one of now for at most `due` rations, with one's worth: [{kind, worth}]
+function animalsFor(st: State, from: Household, to: Household, due: number) {
+  if (to.dissolved || to === from) return [];
+  return PAID_IN.map((kind) => ({ kind, worth: animalWorth(kind) })).filter(
+    (a) => a.worth <= due && given(st, from, to, a.kind),
+  );
+}
 // Pay up to `due` rations of a share in animals to household `to`, the least valuable first, never past what is due. Returns the rations paid.
 // `to` is the sibling's own household: with none (null), a dissolved one or `from` itself, nothing is paid. `kinds`: the animals it may be
 // paid in, in that order (a cow led home in a deal or at a marriage is paid in its own kind, `led`; VB-390).
-function payInAnimals(
-  st: State,
-  from: Household,
-  to: Household | null,
-  due: number,
-  kinds = ['ewe', 'heifer', 'steer', 'cow', 'ox'],
-  led = false,
-) {
+function payInAnimals(st: State, from: Household, to: Household | null, due: number, kinds = PAID_IN, led = false) {
   let paid = 0;
   if (!to || to.dissolved || to === from) return 0;
   for (const kind of kinds) {
-    const worth = M_sim_norms.norm('worth', kind === 'ewe' ? 'sheep' : 'cattle/' + kind); // the one table of customary worth (VB-299)
+    const worth = animalWorth(kind);
     while (due - paid >= worth && giveAnimal(st, from, to, kind, led)) paid += worth;
   }
   return paid;
@@ -361,4 +371,4 @@ M_sim_methods.carry(KIND, 'drove', {
 });
 
 jobs('sim/droving', { drove: KIND }, { drove: [540, ['farmAfterPlans', 210]] });
-export { passHerds, startHerd, sellEwes, leadable, payInAnimals, leaveAt, frost, emptied, KIND };
+export { passHerds, startHerd, sellEwes, leadable, payInAnimals, animalsFor, leaveAt, frost, emptied, KIND };

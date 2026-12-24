@@ -1,7 +1,7 @@
 // @suite extended
 // The pawn panel's Obligations tab (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the played household
-// owes and is owed, a row each; a loan it owes carries Repay with what it can pay above its floor, a sack less at a time; Repay pays it
-// in part by the holder's verb.
+// owes and is owed, a row each; a loan, a rent, a share or a wage it owes carries Pay with what it can pay above its floor, a sack less at
+// a time; Pay pays it in part by the holder's verb.
 const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -61,7 +61,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     assert(/Loan/.test(rows[0]) && /60/.test(rows[0]), `what it owes first: ${rows[0]}`);
     assert(/25/.test(rows[1]), `then what it is owed: ${rows[1]}`);
     const btn = page.locator('[data-hud="repay"]');
-    assert.strictEqual(await btn.count(), 1, 'Repay only on the loan it owes');
+    assert.strictEqual(await btn.count(), 1, 'Pay only on the loan it owes');
     assert.strictEqual(await btn.getAttribute('data-n'), '35', 'what it can pay above its floor');
     await page.click('[data-hud="repaystep"][data-n="25"]');
     await page.waitForSelector('[data-hud="repay"][data-n="25"]');
@@ -87,6 +87,33 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
     const left = await page.evaluate((a) => window.__dbt(`VB['sim/obligations'].left(st.obligations[${a}])`), ids[0]);
     assert.strictEqual(left, 35, `repaid in part: ${left} left`);
+    // a wage, a share and a rent it owes: Pay on each (Kim, 24 Dec 2026), the share in animals too; the wage of one who lives there goes to
+    // its savings
+    const dues = await page.evaluate(() =>
+      window.__dbt(`(() => {
+        const O = VB['sim/obligations'], me = st.households[st.pawns[played()].household],
+          other = st.households.find((h) => !h.dissolved && h.id !== me.id && h.holder !== null && h.farmstead !== null),
+          kin = me.members.find((m) => m !== me.holder), pawn = (id) => ({ type: 'pawn', id }),
+          owe = (kind, creditor, n) => O.create(st, { kind, debtor: { type: 'household', id: me.id }, creditor, owes: { rations: n } });
+        me.grain = { barley: VB['sim/hunger'].floorOf(st, me) + 25 };
+        const ids = [owe('wage', pawn(kin), 12), owe('share', pawn(other.holder), 80), owe('rent', { type: 'household', id: other.id }, 30)];
+        redraw('all');
+        return { ids, kin, stake: st.pawns[kin].stake || 0 };
+      })()`),
+    );
+    for (const k of dues.ids)
+      await page.waitForSelector(`[data-hud="repay"][data-k="${k}"]:not([data-a])`, { state: 'attached' });
+    const beasts = await page.locator('[data-hud="repay"][data-a]').evaluateAll((l) => l.map((b) => +b.dataset.k));
+    assert(
+      beasts.every((k) => k === dues.ids[1]),
+      `animals for the share only: ${beasts}`,
+    );
+    await page.locator(`[data-hud="repay"][data-k="${dues.ids[0]}"]`).scrollIntoViewIfNeeded();
+    if (shot) await page.screenshot({ path: path.join(shot, 'obligations-dues.png') });
+    await page.click(`[data-hud="repay"][data-k="${dues.ids[0]}"]`);
+    await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
+    const got = await page.evaluate((k) => window.__dbt(`st.pawns[${k}].stake || 0`), dues.kin);
+    assert.strictEqual(got - dues.stake, 12, 'the wage paid into its savings');
     // Borrow on the ring at another farm's house: the household made short of the harvest, one sack-step less than it lacks asked
     const name = await page.evaluate(() =>
       window.__dbt(`(() => {

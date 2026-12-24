@@ -41,7 +41,8 @@ assert.strictEqual(
   'into service',
 );
 assert.ok(q.servant && q.household === a.id);
-const reserve = () => SHARES.reserveBase + a.members.length * SHARES.reservePerMember;
+const reserve = () => VB['sim/hunger'].floorOf(st, a),
+  { payDues } = VB['sim/paying'];
 
 {
   // not a year served: nothing owed
@@ -55,6 +56,7 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
   const r = st.record.length,
     stake = q.stake || 0;
   S.oweWages(st);
+  payDues(st);
   const w = Object.values(st.obligations).filter((o) => o.kind === 'wage');
   assert.strictEqual(w.length, 1, 'one obligation a servant a year');
   assert.deepStrictEqual(
@@ -101,22 +103,23 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
     q.household === b.id && !q.servant && q.stake === stake,
     'gone home on the day, out of service, its stake with it',
   );
-  // paid where it lies: the master's grain is not paid to one who has left
-  setGrain(a, reserve() + 100);
-  S.payWages(st);
+  // one who has left is paid still (Kim, 24 Dec 2026): set aside at the master's house and fetched by its new household
+  const { aside } = require('./lib/aside.js'),
+    owed = S.wagesOwed(st, q.id);
+  setGrain(a, reserve() + owed - 5);
+  payDues(st);
   assert.ok(
-    S.wagesOwed(st, q.id) === 3 * SERVICE.wage - 5 && q.stake === stake,
-    'what one who has left is owed stays owed',
+    S.wagesOwed(st, q.id) === 5 && aside(st, b, 'wage') === owed - 5 && q.stake === stake,
+    `paid to its new household (${aside(st, b, 'wage')} of ${owed})`,
   );
   sound(st, 'gone home');
   // what a dead servant was owed lapses
-  q.alive = false; // lint-allow: owner a constructed state
-  S.payWages(st);
+  VB['sim/events'].emit(st, 'died', { pawn: q.id });
   assert.ok(
     S.wagesOwed(st, q.id) === 0 &&
       Object.values(st.obligations)
         .filter((o) => o.kind === 'wage')
-        .every((o) => o.status === 'lapsed'),
+        .every((o) => o.status === 'lapsed' || o.status === 'met'),
     'lapsed',
   );
   q.alive = true; // lint-allow: owner back, for the floor's check

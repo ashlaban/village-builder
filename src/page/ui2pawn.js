@@ -328,8 +328,8 @@ function faceStories(id) {
   return rows.length ? faceList(rows) : '';
 }
 // Obligations (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the pawn's household owes, then what it
-// is owed, each a row of whom, how much is left and its state, its due a tap away; a loan it owes carries Repay for its head, played,
-// with what it can pay now above its floor, less in steps of a sack (repayments may be partial).
+// is owed, each a row of whom, how much is left and its state, its due a tap away; a loan, a rent, a share or a wage it owes carries Pay
+// for its head, played, with what it can pay now above its floor, less in steps of a sack (payments may be partial; Kim, 24 Dec 2026).
 const DEBT_WORDS = { loan: 'Loan', rent: 'Rent', days: 'Days of work', keep: 'Keep', share: 'Share', wage: 'Wage' },
   DEBT_TONE = { open: 'v0', part: 'v0', overdue: 'v1', defaulted: 'v2' },
   DEBT_STATE = { open: 'Due', part: 'Part paid', overdue: 'Overdue', defaulted: 'Unpaid after two harvests' };
@@ -350,17 +350,30 @@ function faceDebts(id, p, me) {
           ['', DEBT_STATE[x.status] || x.status, x.due === null ? '' : whenWords(x.due)],
         ];
       let pay = '';
-      if (head && owe && x.kind === 'loan' && x.pay > 0) {
+      if (head && owe && x.pay > 0) {
         const most = Math.min(n, Math.floor(x.pay)),
           at = ui.repay && ui.repay.id === x.id ? Math.max(1, Math.min(most, ui.repay.n)) : most;
         pay =
           `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at - step}" ` +
           `data-most="${most}"${at <= 1 ? ' disabled' : ''}>${actIcon('minus')}</button>` +
-          `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${at}"${goods ? ` data-good="${esc(x.unit)}"` : ''}>` +
-          `${actIcon('purse')} Repay ${at}</button>` +
+          `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${at}"` +
+          `${goods ? ` data-good="${esc(x.unit)}"` : ''}${x.fetched ? ' data-f="1"' : ''}>` +
+          `${actIcon('purse')} Pay ${at}</button>` +
           `<button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at + step}" ` +
           `data-most="${most}"${at >= most ? ' disabled' : ''}>${actIcon('plus')}</button></li>`;
       }
+      // a sibling's share in animals too, one at a time, at its customary worth
+      if (head && x.animals.length)
+        pay +=
+          '<li class="u2-row2">' +
+          x.animals
+            .map(
+              (a) =>
+                `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${a.worth}" data-a="${a.kind}">` +
+                `${goodIcon(a.kind === 'ewe' ? 'sheep' : 'cattle')} Pay ${a.kind} (${a.worth})</button>`,
+            )
+            .join('') +
+          '</li>';
       // a loan owed to the household and defaulted: Press brings it to the debtor's village meeting (the verb press; tenant playtest,
       // Kim 21 Dec 2026), where the remedy may take a field (a tenancy) or days of work
       if (

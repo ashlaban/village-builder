@@ -124,12 +124,12 @@ check(
   X.plotJobs(st).every((j) => !(j[3].cottage && j[3].plot === plot)),
   'no more cottage jobs',
 );
-// owed shares are paid from grain above the debtor farm's reserve
+// owed shares are paid from grain above the debtor farm's floor
 const other = st.households.find((h) => !h.dissolved && h.id !== hh.id),
   p = st.pawns.find((q) => q.alive && q.household === hh.id && q.id === f.id);
 VB['sim/obligations'].oweShare(st, other, p.id, 50);
 other.grain = { barley: 1000 };
-VB['sim/cottage'].payOwed(st, require('./lib/aside.js').carryOf(st, 'share'));
+VB['sim/paying'].payDues(st);
 check(
   Sim.shareOwed(st, p.id) === 0 &&
     st.obligations[0].status === 'met' &&

@@ -127,44 +127,7 @@ on('died', 'sim/heirland', (st: State, { pawn }) => {
         Own.end(st, key, 'its owner died');
         st.farmDirty.add(t.farm);
       }
-  for (const o of [...Obligations.due(st, { type: 'pawn', id: pawn }, 'creditor', 'rent')])
-    Obligations.lapse(st, o.id, 'the one owed has died');
 });
-// At the moving round: each rent is paid from its debtor's grain above its reserve (the seed and the winter's food), as a share is
-// (sim/cottage payOwed). To an owner who lives in that household it goes to its stake and stays in the barn it lies in (design.md,
-// Nothing teleports). To an owner who lives elsewhere (its own house built, or married into another household) it is set aside in the
-// debtor's barn as the owner's household's and fetched home by one of them: `carry` (the moving round's sim/gifts setAside, as a loan's
-// repayment, VB-1960; given by the caller, the fetch being of a layer above), true when set aside. An owner with no household of its own
-// is not paid yet. A walk over the owners of live rents, by key.
-function payRent(st: State, carry: (from: Household, to: Household, n: number) => true | string) {
-  if (!st.obligationsBy) return;
-  for (const k of Object.keys(st.obligationsBy.creditor)) {
-    const creditor = fromKey(k);
-    for (const o of [...Obligations.due(st, creditor, 'creditor', 'rent')]) {
-      const hh = st.households[o.debtor.id];
-      if (!hh || hh.dissolved) {
-        Obligations.lapse(st, o.id, 'the household that owed it is gone');
-        continue;
-      }
-      const reserve = SHARES.reserveBase + hh.members.length * SHARES.reservePerMember,
-        pay = Math.floor(Math.min(Obligations.left(o), Math.max(0, Stores.grainOf(hh) - reserve)));
-      if (pay <= 0) continue;
-      const p = creditor.type === 'pawn' ? st.pawns[creditor.id] : null;
-      if (!p || p.household === null) continue;
-      if (p.household === hh.id)
-        Obligations.fulfil(st, o.id, pay, { kind: 'rent', pawn: p.id }, { from: hh, to: p, good: 'grain' });
-      else {
-        const own = st.households[p.household];
-        if (!own || own.dissolved || carry(hh, own, pay) !== true) continue;
-        Obligations.fulfil(st, o.id, pay, { kind: 'rent', pawn: p.id }); // the grain is set aside: booked only
-      }
-      personEvent(st, p.id, 'rent', `Was paid ${pay} rations, half the harvest of its fields`, {
-        n: pay,
-        ...atHousehold(st, hh),
-      });
-    }
-  }
-}
 // The fields of split plot `plot` that its holder (plot.to) still owns, as [farm, field] pairs (VB-034).
 function heldOf(st: State, plot: ProjectPlan) {
   const out: [Farmstead, Field][] = [];
@@ -189,4 +152,4 @@ function settle(st: State, plot: ProjectPlan, f: Farmstead) {
   }
   return moved.length;
 }
-export { BASIS, layRents, wantsLand, apportion, divide, payRent, heldOf, settle };
+export { BASIS, layRents, wantsLand, apportion, divide, heldOf, settle };

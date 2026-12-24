@@ -595,12 +595,10 @@ const GOODWILL = {
 // 12 Nov); at 8 the neighbouring village is 2.5 to 3 hours off and the far side of the medium island days away (VB-444's plan, section 5)
 const SPEED = 8;
 // Shares for the siblings who do not inherit (heirs.js, transfer): the farm is worth perField per field and perGrain per ration in the store;
-// the reserve (reserveBase plus reservePerMember per member) is never paid out.
+// what the household keeps back from paying them is its floor (sim/hunger floorOf).
 const SHARES = {
   perField: 120,
   perGrain: 0.5,
-  reserveBase: 60,
-  reservePerMember: 30,
   // animals pay a share at their customary worth (Norms.norm('worth'), VB-299) when grain runs short; a new household takes a cow and
   // `start.ewes` ewes from its old one (VB-140)
   start: { ewes: 2 },

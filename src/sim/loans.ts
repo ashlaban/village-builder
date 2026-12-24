@@ -33,22 +33,16 @@ declare module '../types.ts' {
     seedAskedIn?: number;
     seedLent?: any;
     borrowedIn?: number;
-    debtsPaidIn?: number;
-  }
-  interface ObligationBase {
-    withheld?: boolean; // a loan its played debtor did not repay at its last harvest though it had grain to spare (Kim, 14 Dec 2026)
   }
 }
 // household still short of the next harvest after help has gone round borrows, once a season, an offer on the basis `loan` (Kim,
 // 16 Nov: the borrower wants grain now and gives a promise) to a lender of its village, its store, then a trade partner; a yes sets the
 // grain aside as the borrower's and has it fetched, and books an obligation of kind `loan`, repaid at the end of autumn (the verb
-// `repay`), overdue at the first harvest unpaid, defaulted at the second
+// `repay`, sim/paying), overdue at the first harvest unpaid, defaulted at the second
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/loans', {
   loan: { keep: 'generation' }, // a loan of grain made (VB-312)
-  loanRepaid: { keep: 'generation' }, // a loan's repayment at the harvest, in whole or in part (VB-312)
-  loanDefaulted: { keep: 'generation' }, // a loan unpaid after its second harvest (VB-312; VB-315 hears it)
 });
 
 const AUTUMN = 2;
@@ -607,244 +601,8 @@ VB.reviewStage({
     if (hh.seedLent) seedFreed(st, hh);
     borrowSeed(st, hh); // the seed first: what is lent for the sowing is kept for it, and counts in what it lacks
     borrow(st, hh);
-    payDefaulted(st, hh);
   },
 });
-// ---- a debt defaulted, paid down from spare grain (Kim, 14 Dec 2026: a debt left unpaid after two harvests is still paid from grain
-// when there is grain to spare; repayments may be partial) ----
-// @state household.debtsPaidIn: the year (whole years since the start) in which its holder last paid down its loans defaulted, or
-//   absent; written only here. It pays them down once a year, at its first plan review after the harvest (the end of autumn).
-// @notstock household.debtsPaidIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
-VB.counter(
-  'defaultedRepaid',
-  'Loans defaulted paid down after a harvest, from spare goods or grain, in rations of worth (sim/loans)',
-);
-// Refusing to pay is not being unable to pay (Kim, 14 Dec 2026): a loan the played debtor leaves unpaid at a harvest with n it could
-// pay is withheld, and a debt withheld is never written off at a hearing (sim/enforcement extendLoan); unable, it is not.
-function withhold(o: Obligation, n: number) {
-  if (n > 0) o.withheld = true;
-  else delete o.withheld;
-}
-// Household hh's holder pays down its loans defaulted, oldest first, each with what it can of its grain above its floor (canPay), once a
-// year after the harvest; a debt so met ends its case and its days owed (sim/enforcement paidDown). The played holder repays by the verb
-// as it chooses: what it could pay and did not is withheld. True when it paid any.
-function payDefaulted(st: State, hh: Household) {
-  const year = Math.floor(st.t / YEAR),
-    by = hh.holder;
-  if (hh.dissolved || hh.debtsPaidIn === year || by === null || !st.pawns[by].alive) return false;
-  if (st.t < harvestAfter(year * YEAR)) return false; // before this year's harvest is in (the end of autumn)
-  hh.debtsPaidIn = year;
-  const played = unplanned(st, by);
-  let paid = false;
-  for (const o of Obligations.due(st, toRef('household', hh.id), 'debtor', 'loan')) {
-    if (o.status !== 'defaulted') continue;
-    const n = canPay(st, hh, o);
-    if (played) {
-      withhold(o, n + canPayGrain(st, hh, o));
-      continue;
-    }
-    delete o.withheld;
-    // a loan of goods: what it spares of the good, then what it can of the rest in grain at the premium (as at the harvest)
-    const m =
-        n > 0 && issue(st, { actor: by, verb: 'repay', target: o.id, args: { n }, source: 'pawn' }) === true ? n : 0,
-      g = canPayGrain(st, hh, o),
-      k =
-        g > 0 &&
-        issue(st, { actor: by, verb: 'repay', target: o.id, args: { n: g, grain: true }, source: 'pawn' }) === true
-          ? g
-          : 0;
-    if (!(m + k > 0)) break;
-    VB.count.defaultedRepaid += (m + k) * (o.each ?? 1);
-    paid = true;
-  }
-  return paid;
-}
-// ---- repayment, overdue and default (design.md, Interest and due; Overdue and default) ----
-// The debtor's actor: its holder (a household acts through its head, VB-2130)
-const actorOf = (hh: Household) => hh.holder;
-const creditorOf = (st: State, o: Obligation) =>
-  o.creditor.type === 'village' ? st.villages[o.creditor.id] : st.households[o.creditor.id];
-// What household hh can repay now of loan o in its good: its grain above its floor, in whole rations; of a good other than grain, what
-// it spares of it, in whole units; at most what is left
-const canPay = (st: State, hh: Household, o: Obligation) =>
-  Math.min(
-    Obligations.left(o),
-    Math.max(0, Math.floor((o.good ? spareIn(st, hh, o.good) : Stores.grainOf(hh) - floorOf(st, hh)) + 1e-9)),
-  );
-// What household hh can repay now of a loan of goods o in grain, in units of its good (a part of one too: what custom adds to a few
-// units lent), each at its worth and the premium (grainEach), from its whole rations above its floor; 0 on a loan of grain
-const canPayGrain = (st: State, hh: Household, o: Obligation) =>
-  !o.good
-    ? 0
-    : Math.min(
-        Obligations.left(o),
-        Math.max(0, Math.floor(Stores.grainOf(hh) - floorOf(st, hh) + 1e-9)) / grainEach(o),
-      );
-// repay(target: a loan's id, {n, grain?}): the debtor household's actor pays n of it from its grain above its floor, or of a loan of
-// goods from what it spares of the good, or (grain: true) in grain at the good's worth and the premium; set aside at its house as the
-// creditor's and carried back (sim/gifts setAside); booked against the loan at once (a right moves at once)
-function repayWhy(st: State, c: CommandOf<'repay'>) {
-  const o = st.obligations && st.obligations[c.target],
-    n = c.args && c.args.n;
-  if (!o || o.kind !== 'loan' || !Obligations.isLive(o)) return `there is no loan ${c.target} unpaid`;
-  const hh = st.households[o.debtor.id];
-  if (hh.dissolved) return 'the household that owes it is gone';
-  const actor = actorOf(hh);
-  if (actor === null || c.actor !== actor) return 'a loan is repaid by its debtor';
-  if (c.args.grain === true && !o.good) return 'a loan of grain is repaid in grain';
-  const most = c.args.grain === true ? canPayGrain(st, hh, o) : canPay(st, hh, o);
-  if (!(Number.isFinite(n) && n > 0 && n <= most)) return `cannot repay ${n}`;
-  const to = creditorOf(st, o);
-  if (!to || (isHousehold(to) && to.dissolved)) return 'the one owed is gone';
-  return null;
-}
-VB.counter('loanRepaid', 'Grain of loans repaid, in rations (sim/loans, VB-312)');
-VB.counter(
-  'goodsRepaidInGrain',
-  'Grain paid for loans of goods the debtor lacked, at worth and the premium, in rations (sim/loans)',
-);
-// The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
-declare module '../types.ts' {
-  interface VerbArgs {
-    repay: { n?: any; grain?: any };
-  }
-}
-register('repay', {
-  name: 'Repay',
-  does: 'Pay back a loan.',
-  check: repayWhy,
-  run: (st, c) => {
-    const o = st.obligations?.[c.target];
-    if (!o) throw new Error(`repay: no loan ${c.target}`); // its check found it
-    const hh = st.households[o.debtor.id],
-      to = creditorOf(st, o),
-      n = c.args.n;
-    const good = goodOfLoan(o),
-      inGrain = c.args.grain === true,
-      rations = inGrain ? Math.ceil(n * grainEach(o) - 1e-9) : n;
-    const r = inGrain ? setAside(st, hh, to, rations) : setAside(st, hh, to, n, 'loan', good);
-    if (r !== true) return r;
-    Obligations.fulfil(st, o.id, n, { kind: 'loan', id: o.id });
-    if (o.source === 'credit' && isHousehold(to)) {
-      Yields.dealt(to, n); // the price of goods, paid late (sim/credit): a deal's food, as at the door
-      Yields.dealt(hh, -n);
-    }
-    if (good === 'grain') {
-      VB.count.loanRepaid += n;
-    } else if (inGrain) {
-      VB.count.goodsRepaidInGrain += rations;
-    }
-    const left = Obligations.left(o),
-      paid = inGrain ? `${rations} grain for ${n} ${good}` : `${n} ${good}`,
-      text = `Repaid ${paid} of a loan to ${nameOf(st, to)}${left > 1e-9 ? `, ${Math.round(left)} ${good} still owed` : ''}`;
-    if (hh.holder !== null) personEvent(st, hh.holder, 'loanRepaid', text, { n, ...atHousehold(st, hh) });
-    else log(st, `${nameOf(st, hh)}: ${text}.`, { kind: 'loanRepaid', pawn: null, ...atHousehold(st, hh) });
-    return true;
-  },
-});
-// A party gone: a household's successor on its farm owes, or is owed (design.md, Partial failure); with none the loan lapses. True
-// when it still stands.
-function successor(st: State, o: Obligation) {
-  for (const as of ['debtor', 'creditor'] as const) {
-    if (o[as].type !== 'household' || !st.households[o[as].id].dissolved) continue;
-    const old = st.households[o[as].id],
-      f = old.farmstead === null ? null : st.farmsteads[old.farmstead],
-      heir = f && f.household !== null && f.household !== old.id ? st.households[f.household] : null;
-    if (heir && !heir.dissolved) Obligations.transfer(st, o.id, { [as]: { type: 'household', id: heir.id } });
-    else {
-      Obligations.lapse(st, o.id, `the household that ${as === 'debtor' ? 'owed' : 'was owed'} it is gone`);
-      return false;
-    }
-  }
-  return true;
-}
-VB.counter('loanDefaulted', 'Grain of loans defaulted, in rations unpaid after the second harvest (sim/loans, VB-312)');
-Obligations.kind('loan', {
-  every: null,
-  dues: LOAN.dues,
-  term: harvestAfter,
-  // at its due, the end of autumn: the debtor repays what it can; unpaid, it is overdue and due at the next harvest, or defaulted
-  ended: (st: State, o) => {
-    if (!successor(st, o)) return 'lapsed';
-    const hh = st.households[o.debtor.id],
-      n = canPay(st, hh, o);
-    // the played holder repays by the verb as it chooses (design.md, Every act is a pawn): unpaid now, it is overdue
-    if (hh.holder !== null && unplanned(st, hh.holder)) {
-      withhold(o, n + canPayGrain(st, hh, o));
-      return 'overdue';
-    }
-    delete o.withheld;
-    if (n > 0) issue(st, { actor: actorOf(hh), verb: 'repay', target: o.id, args: { n }, source: 'pawn' });
-    // a loan of goods: what it lacks of the good, in grain at the premium (Kim, 14 Dec 2026: lacking it, one trades for it at a premium)
-    const m = canPayGrain(st, hh, o);
-    if (m > 0)
-      issue(st, { actor: actorOf(hh), verb: 'repay', target: o.id, args: { n: m, grain: true }, source: 'pawn' });
-    return 'overdue';
-  },
-  // lapsed with a party gone and none to take it on (design.md, Partial failure): the creditor's holder remembers the debtor's holder,
-  // or, the holder dead (as it is when its household dissolves with none to take it on), the eldest of its living near kin (VB-315)
-  lapsed: (st: State, o) => {
-    const cr = creditorOf(st, o),
-      hh = st.households[o.debtor.id],
-      a = cr ? (isHousehold(cr) ? cr.holder : cr.alderman) : null;
-    if (a === null || a === undefined || !st.pawns[a].alive || hh.holder === null) return;
-    let b: number | null = hh.holder;
-    if (!st.pawns[b].alive) {
-      b = null;
-      for (const q of kinNear(st, hh.holder))
-        if (st.pawns[q].alive && q !== a && (b === null || st.pawns[q].born < st.pawns[b].born)) b = q;
-    }
-    if (b !== null && b !== a) remember(st, a, b, 'debtUnpaid');
-  },
-  // at the second harvest unpaid: told; it stays live, for its creditor to press, extend or forgive (sim/enforcement, VB-315)
-  defaulted: (st: State, o) => {
-    const hh = st.households[o.debtor.id],
-      left = Math.round(Obligations.left(o)),
-      to = creditorOf(st, o),
-      text = `efaulted on a loan from ${to ? nameOf(st, to) : 'another'}: ${left} ${goodOfLoan(o)} unpaid after two harvests`;
-    VB.count.loanDefaulted += Math.round(Obligations.left(o) * (o.each ?? 1)); // in rations of worth
-    if (hh.holder !== null)
-      personEvent(st, hh.holder, 'loanDefaulted', `D${text}`, { n: left, ...atHousehold(st, hh) });
-    else log(st, `${nameOf(st, hh)} d${text}.`, { kind: 'loanDefaulted', pawn: null, ...atHousehold(st, hh) });
-  },
-});
-// ---- the household's obligations, for the page's Obligations tab (Kim, 14 Dec 2026: repaid from an "Obligations" tab of the pawn menu) ----
-// What household hh owes and is owed, live: [{id, kind, as ('debtor' | 'creditor'), with (the other party's name), left, unit ('rations' |
-// 'days' | 'hours', or a loan's good), status, due (the hour, or null once defaulted), pay (for a loan it owes: what it can repay now in
-// its good; else 0), payGrain (of a loan of goods, the units it can repay in grain), each (the grain a unit so costs)}], what it owes
-// first, then the oldest first.
-function debtsOf(st: State, hh: Household) {
-  if (!hh || hh.dissolved) return [];
-  const out = [];
-  for (const as of ['debtor', 'creditor'] as const)
-    for (const o of Obligations.due(st, { type: 'household', id: hh.id }, as)) {
-      if (!Obligations.isLive(o) || Obligations.left(o) <= 1e-9) continue;
-      const other = as === 'debtor' ? o.creditor : o.debtor,
-        name =
-          other.type === 'village'
-            ? `${st.villages[other.id].name}'s store`
-            : other.type === 'household'
-              ? st.households[other.id].farmstead === null
-                ? 'a household'
-                : st.farmsteads[st.households[other.id].farmstead].name
-              : st.pawns[other.id].given;
-      out.push({
-        id: o.id,
-        kind: o.kind,
-        source: o.source ?? null,
-        as,
-        with: name,
-        left: Obligations.left(o),
-        unit: o.good ?? Obligations.measureOf(o),
-        status: o.status,
-        due: o.status === 'defaulted' ? null : o.due,
-        pay: as === 'debtor' && o.kind === 'loan' ? canPay(st, hh, o) : 0,
-        payGrain: as === 'debtor' && o.kind === 'loan' ? canPayGrain(st, hh, o) : 0,
-        each: grainEach(o),
-      });
-    }
-  return out;
-}
 // ---- the loans one could make, for the page's Borrow and Lend lists (Kim, 14 Dec 2026: a list of potential trades, who with, how much,
 // at what cost; a tap goes to that household's tile and its act) ----
 // Household hh's loans to be had (side 'borrow': of each good it lacks, each household within reach that spares it, and its village's
@@ -904,21 +662,17 @@ function loanChances(st: State, hh: Household, side: 'borrow' | 'lend', most = 1
   }
   return out.sort((a, b) => b.worth - a.worth || a.tile - b.tile).slice(0, most);
 }
-const PAGE = ['debtsOf', 'loanChances', 'LOAN', 'LEND', ['loanLack', 'lack']] as const;
+const PAGE = ['loanChances', 'LOAN', 'LEND', ['loanLack', 'lack']] as const;
 export {
   PAGE,
-  debtsOf,
   loanChances,
   LOAN,
   LEND,
   lendable,
   spareIn,
   shortIn,
-  canPay,
-  canPayGrain,
   borrow,
   borrowSeed,
-  payDefaulted,
   seedShort,
   windowOf,
   lack,
@@ -927,4 +681,7 @@ export {
   refuses,
   harvestAfter,
   coming,
+  goodOfLoan,
+  grainEach,
+  nameOf,
 };

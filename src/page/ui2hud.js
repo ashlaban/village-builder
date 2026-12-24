@@ -489,7 +489,7 @@ const UI_CLICKS = {
     ui.cinfo = null;
   },
   cullstep: (d) => cullStep(d.kind, +d.d),
-  // the Obligations tab (page/ui2pawn faceDebts): how much to repay, a sack at a time, and the repayment, the holder's verb repay
+  // the Obligations tab (page/ui2pawn faceDebts): how much to pay, a sack at a time, and the payment, the holder's verb repay
   loanlist: (d) => (ui.loanList = ui.loanList === d.k ? null : d.k),
   // a line of Borrow's or Lend's list (Kim, 14 Dec 2026): the map centred on that household's tile, its card open with the act
   loango: (d) => {
@@ -502,17 +502,22 @@ const UI_CLICKS = {
     ui.tapAt = performance.now();
   },
   repaystep: (d) => (ui.repay = { id: +d.k, n: Math.max(1, Math.min(+d.most, +d.n)) }),
-  // a loan of goods is repaid in its good, or (data-g, the grain it costs) in grain at the good's worth and the premium
+  // a share may be paid in an animal (data-a, its kind); a loan of goods is repaid in its good, or (data-g, the grain it costs) in grain at
+  // the good's worth and the premium
   repay: (d, b, id) => {
-    const args = d.g ? { n: +d.n, grain: true } : { n: +d.n },
+    const args = { n: +d.n, ...(d.g ? { grain: true } : {}), ...(d.a ? { animals: [d.a] } : {}) },
       r = Sim.queue(st, st.player.pawn, { actor: id, verb: 'repay', target: +d.k, args });
     ui.repay = null;
+    if (d.a) return sayResult(r, `Paid with a ${d.a}: it waits here to be led home.`);
     const what = d.g
       ? `${plural(+d.g, 'ration')} of grain`
       : d.good
         ? `${d.n} ${d.good}`
         : `${plural(+d.n, 'ration')} of grain`;
-    sayResult(r, `Repaid ${what}: it is set down at the house for the lender to fetch.`);
+    sayResult(
+      r,
+      `Paid ${what}: ${d.f || d.g ? 'it is set down at the house to be fetched.' : 'put to their savings, here in the store.'}`,
+    );
   },
   cullplan: () => cullPlan(),
   fell: (d) =>
