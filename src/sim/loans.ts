@@ -241,7 +241,7 @@ function seedFreed(st: State, hh: Household) {
   const r = hh.seedLent;
   if (!r || st.t < r.until) return;
   VB.count.seedLentFreed += r.lent - r.sown;
-  delete hh.seedLent;
+  hh.seedLent = undefined;
 }
 // What household `to` asks of an offer o: the seed it lacks for its sowing (wants.seed), or what it lacks of the next harvest
 // what household `to` asks of an offer o: the seed it lacks for its sowing (wants.seed), or what it lacks of the next harvest; of a good

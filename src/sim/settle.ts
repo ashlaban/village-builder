@@ -35,6 +35,7 @@ import { farmName } from './cottage.ts';
 import { addSettlement } from './society.ts';
 import { rationOf, ofAge } from './ages.ts';
 import * as Land from './land.ts';
+import { formed } from './forms.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -327,7 +328,7 @@ function takeProvisions(st: State, all: number[], prov: Provisions) {
 // practice. A settler's (found) and a head's torp on new land (sim/torp) are founded so.
 function newVillage(st: State, home: Village, p: Pawn, center: number): Village {
   const hs = st.cenv.settlements[home.id];
-  const v = {
+  const v = formed('village', {
     id: st.villages.length,
     name: foundedName(st, p, home, center),
     center,
@@ -343,7 +344,7 @@ function newVillage(st: State, home: Village, p: Pawn, center: number): Village 
     plots: [],
     crowded: 0,
     founded: { t: st.t, from: home.id, by: p.id },
-  };
+  });
   st.villages.push(v);
   makePlan(st, 'village', v.id);
   addSettlement(st, v, hs.culture, hs.practice, hs.tie);

@@ -202,7 +202,7 @@ function struck(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep
   const spends = plan.steps[plan.open].spends; // none to rebuild (its own lining's stone)
   if (spends) spends.stone = Math.min(spends.stone, wellStone(depth)); // lint-allow: owner the step's own module names its spend
   const site = !!f.wellMeant;
-  delete f.wellMeant; // the well its site was chosen for is dug
+  f.wellMeant = undefined; // the well its site was chosen for is dug
   const again = !!dugOnce(st, f);
   wellDug(st, s.place, null, f);
   Records.standsWhole(st, 'well', f.house, f); // a facility of its farm from now: it wears and is kept (VB-2137 part 5)

@@ -672,7 +672,7 @@ function endGoodwill(st: State, id: number) {
     const q = st.pawns[j];
     if (q.goodwill) q.goodwill.delete(id);
   }
-  delete p.goodwill;
+  p.goodwill = undefined;
 }
 // a pawn's balances not yet forgotten, for the panel and the tools: [{other, balance}], the largest first
 // ---- questions for the other modules (they ask; they do not read pawn.rel or pawn.goodwill) ----

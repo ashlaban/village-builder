@@ -54,9 +54,9 @@ const FARMER = 0,
   // a help refused is told only where the player is one of the two (sim/hands refused): a line of the record, not of behaviour
   dropKind(played, 'offerRefused');
   played.player = null;
-  delete played.pawns[FARMER].control;
-  delete played.controlled;
-  delete played.queued;
+  played.pawns[FARMER].control = undefined;
+  played.controlled = undefined;
+  played.queued = undefined;
   assert.strictEqual(hash(played), hash(plain), 'an inhabited pawn with no commands changes nothing in five days');
   assert.ok(typeof Sim.inhabit(plain, 9999) === 'string', 'only a living pawn is inhabited');
 }

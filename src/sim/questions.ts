@@ -87,7 +87,7 @@ function actsWaiting(st: State, body: number) {
     p = agentOf(st, body);
   if (!v.acts || p === null) return;
   const acts = v.acts;
-  delete v.acts;
+  v.acts = undefined;
   for (const a of acts)
     issue(st, { actor: p, verb: a.verb, args: a.args, source: 'meeting' } as Parameters<typeof issue>[1]);
 }

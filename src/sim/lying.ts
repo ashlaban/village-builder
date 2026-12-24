@@ -135,12 +135,12 @@ const drop = (st: State, l: LyingLoad) => {
     o = by.get(keyOf(l.owner)),
     i = o ? o.indexOf(l) : -1;
   if (!o || i < 0)
-    delete st.lyingBy; // the list was written past the index (a test's state): built again at its next use
+    st.lyingBy = undefined; // the list was written past the index (a test's state): built again at its next use
   else {
     o.splice(i, 1);
     if (!o.length) by.delete(keyOf(l.owner));
   }
-  if (!list.length) delete st.lying;
+  if (!list.length) st.lying = undefined;
 };
 // ---- piles with title (design.md section 7, Progress lives in the world; VB-1775): a lying load of kind `kind` is a pile of its
 // owner's at its tile, found through the owner's index, never a scan of the list. `owner` {type, id}.

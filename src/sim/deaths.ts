@@ -91,7 +91,7 @@ function dayOfDeath(st: State, p: Pawn) {
   const I = p.ill;
   if (I !== undefined && !I.passes) {
     const cause = p.health <= 0 ? gaveOut(st, p) : st.t >= I.until ? I.cause : null;
-    if (cause !== null) delete p.ill; // the course is run
+    if (cause !== null) p.ill = undefined; // the course is run
     return cause;
   }
   const u = rnd(st.rng.deaths),
@@ -99,14 +99,14 @@ function dayOfDeath(st: State, p: Pawn) {
     days = cause === null ? undefined : ILLNESS.days[cause];
   if (I !== undefined) {
     if (p.health <= 0) {
-      delete p.ill;
+      p.ill = undefined;
       return p.hunger > 0 ? 'starvation' : I.cause; // its health gave out: the illness took it, unless hunger did
     }
     if (days !== undefined) {
       p.ill = { cause, from: I.from, until: Math.max(I.until, st.t + days * DAY) }; // the course turns to one that kills
       return null;
     }
-    if (cause === null && st.t >= I.until) delete p.ill; // recovered
+    if (cause === null && st.t >= I.until) p.ill = undefined; // recovered
     return cause;
   }
   if (days !== undefined) {

@@ -937,7 +937,7 @@ function thresh(st: State, hh: Household) {
   type(hh);
   const n = hh.unthreshed.shift() || 0,
     crop = hh.sheafCrops ? hh.sheafCrops.shift() || 'barley' : 'barley';
-  if (hh.sheafCrops && !hh.sheafCrops.some((c) => c !== 'barley')) delete hh.sheafCrops;
+  if (hh.sheafCrops && !hh.sheafCrops.some((c) => c !== 'barley')) hh.sheafCrops = undefined;
   hh.threshed = (hh.threshed || 0) + (n ? 1 : 0);
   record(st, hh, 'sheaves', -n, 'thresh');
   put(st, hh, grainGood(crop), n, 'thresh');

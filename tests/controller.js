@@ -22,9 +22,9 @@ const hash = (st) => sha(canon(kept(st)));
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const own = (st, id, verb, args) => issue(st, { actor: id, verb, target: null, args, source: 'pawn' });
 const unctl = (st) => {
-  for (const p of st.pawns) delete p.control;
-  delete st.controlled;
-  delete st.queued;
+  for (const p of st.pawns) p.control = undefined;
+  st.controlled = undefined;
+  st.queued = undefined;
 };
 
 // 1. An empty controller on every living pawn changes nothing: ten days hash as the run with none, once the records are taken out.
