@@ -11,6 +11,7 @@ import * as Fair from './fair.ts';
 import { FAIR } from './fair.ts';
 import { on } from './events.ts';
 import { settle } from './credit.ts';
+import { passed } from './traffic.ts';
 import { unplanned } from './records.ts';
 import * as Norms from './norms.ts';
 import { goodTargets } from './seasonal.ts';
@@ -364,6 +365,7 @@ function handOver(st: State, d: { dealers: number[] }) {
         got += x.n;
         due += (x.n / q) * agreed(good, a) * (M.gradeWorth && x.grade !== undefined ? M.gradeWorth(x.grade) : 1);
       }
+      passed(st, from, hh, good, got);
       settle(st, from, hh, due);
       VB.count.ordersHanded++;
       if (got >= a.n - TOLERANCE) close(st, good, i, 'met');

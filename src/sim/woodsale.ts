@@ -123,7 +123,10 @@ const soldOf = (st: State, hh: Household) => st.plans.households.get(hh.id)?.sol
 function takes(st: State, hh: Household, good: string) {
   const f = farmOf(st, hh);
   if (!f) return false;
-  if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= leastOf(st, good);
+  const least = leastOf(st, good);
+  // one that holds less than that spares none, whatever its need (never under 0, and dearer to reckon): most neighbours asked
+  if (isGood(good) && Targets.MADE.get(good).held(st, hh) + TOLERANCE < least) return false;
+  if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= least;
   return st.villages[f.village].wood.length > 0 && soldOf(st, hh) + load(st) <= BUY.orders + TOLERANCE;
 }
 // The firewood promised by buy b let go, or fetched: off its seller's goal.

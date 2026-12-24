@@ -137,7 +137,7 @@ function open(st: State, s: Stay) {
   st.away.push(s);
   st.agents[s.pawn].away = s.id;
   // a stay opened (a lodge, a journey or a visit: sim/journeys) ends any walk home to pack for another (VB-2088: the 40-year save, year 20)
-  delete st.agents[s.pawn].packing;
+  st.agents[s.pawn].packing = undefined;
   emit(st, 'leftDay', { pawn: s.pawn, why: s.why }); // its tasks at home to the others (sim/day; VB-1758)
 }
 // A new stay's id (st.awaySeq): ids are never reused.
@@ -164,7 +164,7 @@ function unlodge(stay: Stay) {
 // Stay s ends: out of st.away and the index.
 function close(st: State, s: Stay) {
   st.away.splice(st.away.indexOf(s), 1);
-  delete st.agents[s.pawn].away;
+  st.agents[s.pawn].away = undefined;
 }
 // Stay j's pack topped up to `want` rations from the grain above the seed of the households `from`, in turn (cooked on the road: a
 // ration away costs 1 / packRate of grain), with a spare pot of the first's when it has one.
@@ -369,7 +369,7 @@ function homeToPack(st: State, a: Agent, at: number, args: VerbArgs['lodge']) {
 // Pawn a is home with a lodge to pack for: it lodges now, from its door, if it still may (else it stays home).
 function packed(st: State, a: Agent) {
   const t = a.packing;
-  delete a.packing;
+  a.packing = undefined;
   if (!t || !st.pawns[a.id].alive) return;
   issue(st, { actor: a.id, verb: 'lodge', target: t.at, args: t.args, source: 'pawn' });
 }
@@ -699,7 +699,7 @@ function moved(st: State, a: Agent, old: Household | null, hh: Household, carry 
         : hh.members.some((m) => st.agents[m] && st.agents[m].awaits === a.id)
     )
       return;
-    delete a.fetching;
+    a.fetching = undefined;
   }
   if (a.load !== undefined && a.load > 0 && a.job) {
     // a hand with a load on its way home brings it in first, and then goes (VB-581: the load is carried, not booked from the road)
@@ -730,7 +730,7 @@ function moved(st: State, a: Agent, old: Household | null, hh: Household, carry 
 //   the load is in (VB-581); the pawn's household is already the new one.
 function finishMove(st: State, a: Agent) {
   const { old, carry } = a.moving;
-  delete a.moving;
+  a.moving = undefined;
   moved(st, a, old === null ? null : st.households[old], homeOf(st, a.id), carry);
 }
 // A child born to a mother away from home (VB-425; no teleporting): it is where she is, outdoors, and walks to its home as she does.
@@ -948,7 +948,6 @@ function paid(st: State, s: GiftStop, buyer: Household) {
   const seller = st.households[pay.to],
     at = seller.dissolved ? st.villages[st.farmsteads[seller.farmstead].village] : seller;
   Stores.put(st, at, 'grain', pay.n, { kind: 'sale', from: st.farmsteads[buyer.farmstead].name }, pay.parts);
-  passed(st, buyer, seller, 'grain', pay.n);
 }
 // A price carried out that never reached its stop (the fetch cut off): it lies at the buyer's house for the seller to fetch, as a price
 // paid at the door does (sim/credit settle)
@@ -958,7 +957,6 @@ function payLeft(st: State, s: GiftStop, buyer: Household) {
   if (!pay || !(pay.n > 1e-9)) return;
   const house = st.farmsteads[buyer.farmstead].house;
   Lying.leave(st, 'leftGrain', pay.n, house, { type: 'household', id: pay.to }, { of: { parts: pay.parts } });
-  passed(st, buyer, st.households[pay.to], 'grain', pay.n);
 }
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
 // grain lies there for the one it is owed to (VB-312, VB-1732).
@@ -975,6 +973,7 @@ function bought(st: State, g: FetchedGift, buyer: Household) {
     graded = s.grade === undefined ? {} : { grade: s.grade };
   if (n > 1e-9)
     Stores.take(st, o!, good, n, { kind: s.as ?? 'sale', to: st.farmsteads[buyer.farmstead].name, ...graded }, s.parts);
+  if (o) passed(st, o, buyer, good, n);
   s.left = n;
 }
 // What household hh holds in its store for the fetchers on their way to take it up (stop.hold), of a good (of one grade, given one)
@@ -1393,7 +1392,7 @@ function lead(st: State, b: Agent) {
   for (const id of homeOf(st, b.id).members) {
     const a = st.agents[id];
     if (!a || a.awaits !== b.id) continue;
-    delete a.awaits;
+    a.awaits = undefined;
     issue(st, { actor: id, verb: 'goHome', source: 'pawn' });
   }
 }
@@ -1441,7 +1440,7 @@ function fetchLeg(st: State, a: Agent) {
   const f = a.fetching;
   if (!f || a.path) return;
   if (f.led) {
-    if (a.inside) delete a.fetching;
+    if (a.inside) a.fetching = undefined;
   } else if (tileOf(st, a) === f.at) lead(st, a);
 }
 // At the day's end (sim/clock): true while a fetch goes on, and the pawn is left to it. One whose fetch was broken off (its fetcher
@@ -1449,13 +1448,13 @@ function fetchLeg(st: State, a: Agent) {
 function fetchGoesOn(st: State, a: Agent) {
   if (a.fetching) {
     if (a.path && (a.fetching.led ? goingHome(a) : a.errand)) return true;
-    delete a.fetching;
+    a.fetching = undefined;
     return false;
   }
   if (a.awaits === undefined) return false;
   const b = a.awaits >= 0 ? st.agents[a.awaits] : null;
   if (b && st.pawns[b.id].alive && b.fetching && !b.fetching.led) return true;
-  delete a.awaits;
+  a.awaits = undefined;
   const hid = st.pawns[a.id].household;
   return hid !== null && !st.households[hid].dissolved && fetch(st, a, st.households[hid]);
 }

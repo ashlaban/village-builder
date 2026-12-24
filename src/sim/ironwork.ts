@@ -14,6 +14,7 @@ import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
+import { passed } from './traffic.ts';
 import * as Targets from './targets.ts';
 import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
@@ -225,6 +226,7 @@ function paySmith(st: State, hh: Household, g: Farmstead, n: number) {
   Stores.put(st, smith, 'grain', paid, 'smithing', parts);
   Yields.dealt(smith, paid);
   Yields.dealt(hh, -paid);
+  passed(st, hh, smith, 'grain', paid);
 }
 // What a mending at forge g costs household hh of farm f, in rations a sound mending's worth: the price and the walk there and back at
 // land work's rate, over what the forge's smith's work is worth against a sound one (sim/workmanship expectedWorth: a better smith's
@@ -246,9 +248,8 @@ function forgeOf(st: State, hh: Household): Farmstead | null {
   let best: Farmstead | null = null,
     bestC = Infinity,
     bestW = Infinity;
-  // @reads st.facilities: the island's few facilities, walked for the smithies (sim/facilityrecords keeps no index by kind)
-  for (const fac of st.facilities || []) {
-    if (!fac || fac.kind !== 'smithy' || fac.built === null || fac.farm === undefined) continue;
+  for (const fac of Records.ofKind(st, 'smithy')) {
+    if (fac.built === null || fac.farm === undefined) continue;
     const g = st.farmsteads[fac.farm],
       w = walkHours(st, f, g);
     if (w > SMITHY.reach / SPEED + 1e-9) continue;
@@ -276,6 +277,10 @@ const clientOf = (st: State, j: Job, hh: Household) => {
   const o = st.households[j.client];
   return o && !o.dissolved ? o : null;
 };
+// Who does job j at a forge: for a client, the smith its head chose the forge for (smithOf; Kim, 23 Dec 2026: the best smith does the
+// clients' work); null, any of the household, for its own.
+const smithAt = (st: State, j: Partial<Job>) =>
+  j.client === undefined || !j.owner ? null : smithOf(st, st.households[j.owner.id]);
 // Why household hh, holding farm f, may not begin a smithy now, or null: none standing on its farm, none under way, and the stone
 // and the iron free in its stores (the iron beyond its own mending's). Whether it wants one is smithyWanted's.
 function smithyWhy(st: State, hh: Household, f: Farmstead) {
@@ -381,7 +386,7 @@ VB.reviewStage({
     const f = st.farmsteads[hh.farmstead],
       why = smithyWantedNow(st, hh);
     if (why) hh.smithyWant = why;
-    else delete hh.smithyWant;
+    else hh.smithyWant = undefined;
     if (!why || freeIron(st, hh) < SMITHY.iron || !Projects.mayBegin(st, hh, 'smithy') || smithyWhy(st, hh, f)) return;
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'smithy' }, source: 'pawn' });
   },
@@ -691,13 +696,13 @@ function homePole(st: State, a: Agent) {
   const hid = st.pawns[a.id].household;
   const hh = hid === null ? null : st.households[hid];
   if (hh && !hh.dissolved) Stores.put(st, hh, 'poles', a.pole, 'mend');
-  delete a.pole;
+  a.pole = undefined;
 }
 // The condition a stretch at `cond` is mended to by pawn `a` (its owner writes it): whole with the pole it carried, used here, else
 // POLES.patch (or what it had).
 function mendTo(st: State, a: Agent, cond: number) {
   if (a && a.pole) {
-    delete a.pole;
+    a.pole = undefined;
     return 1;
   }
   return Math.max(cond, POLES.patch);
@@ -760,6 +765,7 @@ const KINDS: Record<string, JobKind> = {
       hands: 1,
       type: 'crafts',
       craft: 'smithing',
+      who: smithAt,
     },
     find: {
       // in winter, while the tools are worn by more than half a mending below their ceiling (whole with iron, else wooden); in autumn
@@ -810,6 +816,7 @@ const KINDS: Record<string, JobKind> = {
       hands: 1,
       type: 'crafts',
       craft: 'smithing',
+      who: smithAt,
     },
     find: {
       // in winter, at most once a winter (forgeWanted: the year a set was forged)

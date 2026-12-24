@@ -67,6 +67,16 @@ check(
   `the record: ${JSON.stringify(fac)}`,
 );
 check(Rec.ofOwner(st, me).join() === String(n0), 'indexed by owner');
+check(
+  Rec.ofKind(st, st.facilities[n0].kind)
+    .map((x) => x.id)
+    .join() ===
+    st.facilities
+      .filter((x) => x.kind === st.facilities[n0].kind)
+      .map((x) => x.id)
+      .join(),
+  'indexed by kind, in the order founded',
+);
 const plan = Projects.projectsOf(st, 'household', hh.id).find((p) => p.what === 'facility');
 check(
   plan &&

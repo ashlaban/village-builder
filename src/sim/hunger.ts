@@ -465,7 +465,7 @@ function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, dry = 0, poor 
     tired = tiredHealth(owedBy(st, p.id)), // the pawn's sleep owed, a whole night or more (sim/sleep, VB-1643, VB-1645)
     rest = cold <= 0 && dry <= 0 && fed && !ill ? HEALTH.recover * act(st, p.id, 'body', 'recover') : 0; // 2.5 to 3.5 by body (VB-520)
   p.health = Math.max(0, Math.min(100, p.health - hungry - chill - thirst - damp - ill - tired + rest));
-  if (p.soaked !== undefined && cold <= 0) delete p.soaked; // a day in a warm house dries and warms it
+  if (p.soaked !== undefined && cold <= 0) p.soaked = undefined; // a day in a warm house dries and warms it
   if (st.player && st.player.pawn === p.id)
     emit(st, 'health', {
       pawn: p.id,

@@ -461,7 +461,7 @@ function close(st: State) {
   const d = st.handsToday;
   if (!d) throw new Error('no hands lent today to close (st.handsToday)');
   for (const [id, e] of Object.entries(d.by)) if (!e[3]) ended(st, +id, e);
-  delete st.handsToday;
+  st.handsToday = undefined;
 }
 // Each step: a day's help closes with the day; one who has given its hours, or whose working day is over, goes home.
 function step(st: State) {

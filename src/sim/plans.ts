@@ -70,7 +70,7 @@ const { projectsOf } = Projects;
 const { targetOf } = Steps;
 // @state plan.counted: written here (see plan.tiles)
 // @state st.plans: {households: Map of household id to plan, villages: Map of village id to plan, pawns and stepSeq (sim/steps),
-//   due: the due-queue, projects and projectSeq: the project plans (sim/projects, VB-123)}; a standing plan is
+//   due: the due-queue, short: the morning's short of hands (sim/day), projects and projectSeq: the project plans (sim/projects, VB-123)}; a standing plan is
 //   {holder: {type: 'household' | 'village', id}, kind: 'standing', nextReview (game hours: its next planning day's review), last (the day
 //   of its last review), woke (the day of its last review woken by a store), replan (its
 //   head edited its tasks: reviewed at the next review hour, its day allotted anew; sim/controller), dirty (sim/stores: a store crossed a target since the last
@@ -195,6 +195,7 @@ const emptyPlans = (): Plans => ({
   villages: new Map(),
   pawns: new Map(),
   due: [],
+  short: [],
   projects: Projects.emptyProjects(),
   projectSeq: 0,
   stepSeq: 0,

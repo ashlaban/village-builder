@@ -205,7 +205,7 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
   const pr = st.pawns[by].proposal,
     free = (id: number) => st.pawns[id] && st.pawns[id].alive && spouseOf(st, id) === null;
   if (!free(pr.for) || !free(pr.partner) || spokesmanOf(st, pr.for) !== by) {
-    delete st.pawns[by].proposal; // lint-allow: owner a proposal its two can no longer take is dropped where it is read
+    st.pawns[by].proposal = undefined; // lint-allow: owner a proposal its two can no longer take is dropped where it is read
     return;
   }
   const w = matchBar(st, pr.for, pr.partner, rules),
@@ -223,7 +223,7 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
         village: settlementIdOf(st, st.pawns[by]),
       },
     );
-    delete st.pawns[by].proposal; // lint-allow: owner read daily, a proposal the rules bar is told once and dropped
+    st.pawns[by].proposal = undefined; // lint-allow: owner read daily, a proposal the rules bar is told once and dropped
     return;
   }
   const m = w.man.id,
@@ -245,7 +245,7 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
   rules.clear();
   if (spouseOf(st, m) === f) {
     married.push([m, f]);
-    delete st.pawns[by].proposal; // lint-allow: owner made, it ends with the marriage
+    st.pawns[by].proposal = undefined; // lint-allow: owner made, it ends with the marriage
   } else if (r === true && heldBy(st, m, 'match')) (taken.add(m), taken.add(f));
 }
 const X_PAGE = ['askAll'] as const;

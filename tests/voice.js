@@ -135,7 +135,7 @@ const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invarian
     const day = planOf(st, 'household', A.id).day;
     if (!day.lists[m].length) (day.lists[m].push('anything'), day.fits[m].push(1), day.hours[m].push(1)); // the day gave it work
     const n = VB.count.leaveAsked;
-    Voice.hour(st, { hour: WORK[0] - 1 });
+    Voice.morning(st);
     return VB.count.leaveAsked - n;
   };
   const today = Math.floor(st.t / DAY);

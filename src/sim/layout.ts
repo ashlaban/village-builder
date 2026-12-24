@@ -25,6 +25,7 @@ import { initGates, faceGate, gateSide, gateSteps } from './entrances.ts';
 import { initFish } from './fish.ts';
 import { initForage } from './forage.ts';
 import { newField } from './fieldrec.ts';
+import { formed } from './forms.ts';
 
 /** A stretch of a village's fence (sim/layout makeFence): its hex edges by tile, its condition at condAt (sim/belongings fenceCondition). */
 export interface FenceStretch {
@@ -263,7 +264,7 @@ function makeFarmstead(
   if (w.dev) w.dev[house] = 3; // a house raised in play; a generated one is marked when the land is finished (finishLand)
   faceGate(w, house, village ? village.center : -1); // its gate, toward the nearest way or the green, before its fields (VB-1951)
   const a = (((w.hrnd[house] * 6) | 0) * Math.PI) / 3;
-  return {
+  return formed('farmstead', {
     id,
     house,
     fields: fields.map((t: number, k: number) => newField(w, k, t)),
@@ -274,7 +275,7 @@ function makeFarmstead(
     fence: null,
     meadows: [],
     grade: 'ground', // a house stands on the bare ground until raised onto stone (sim/building, VB-332)
-  };
+  });
 }
 
 // A site siteScore refuses (-1: not farmable meadow, a river's course) is never taken.
@@ -349,7 +350,7 @@ function buildVillage(
   houseAt = -1,
 ) {
   const name = drawnName(rand, villages); // named when all are laid (nameVillages)
-  const village: LaidVillage = {
+  const village: LaidVillage = formed('village', {
     id,
     name,
     center,
@@ -362,7 +363,7 @@ function buildVillage(
     totals: [],
     green: true,
     well: center,
-  };
+  });
   used.add(center);
   const mine = new Set([center]),
     near = new Set<number>(),
@@ -544,7 +545,7 @@ function findLoneFarm(
 }
 // A farm as a village of its own: its centre is the house, and it has neither green nor well; it takes its farm's name (nameFarms).
 function loneVillage(rand: () => number, villages: LaidVillage[], house: number): LaidVillage {
-  return {
+  return formed('village', {
     id: villages.length,
     name: drawnName(rand, villages),
     center: house,
@@ -557,7 +558,7 @@ function loneVillage(rand: () => number, villages: LaidVillage[], house: number)
     totals: [],
     green: false,
     well: null,
-  };
+  });
 }
 // The farmstead of a house and fields found, in village v; the caller adds it to `farmsteads`.
 function farmIn(

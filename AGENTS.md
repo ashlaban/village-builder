@@ -125,6 +125,7 @@ Every tool under `tools/` answers `--help` with its options, without running: re
   target, not a gate (`docs/testing.md`).
 - Interfaces are deep (Kim, 13 December 2026; stress-tests Principle 16): export a few questions and acts
   in the caller's terms that each hide a lot (`foodSum`), not a getter a field, a pass-through, or calls to make in order.
+- A field of the state, a pawn, its agent, a household, a village or a farmstead is in its kind's form too (`src/sim/forms.ts`), and is emptied with `= undefined`, never `delete`: a record that changes shape is slower at every read (`tests/forms.js`).
 - Write through the owner: the module whose `@state` line names the field (VB-1942, `tools/lib/stateowners.js`:
   `@cache` marks a cache, which follows the same rule; `@of MODULE` a line kept outside its owner; `@open` a field no module owns yet).
   `src/owners.json` keeps the creators, the exempt, the page flags (signals) and the id-typed fields.
