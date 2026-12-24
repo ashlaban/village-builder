@@ -220,10 +220,43 @@ const iv = setInterval(async () => {
         fail('a cow being led is drawn in the giver herd as well: no giver in view loses a sprite');
       plan.want = want;
       win.Sim.cal = cal;
+      // a flock led home is drawn as its sheep (one sheep a head, ten at most), not as a cow; the herds are in the byres now
+      const flock = P.st.herds.find((h) => h.household !== null && h.ewes + h.rams + h.lambs > 1);
+      if (!flock) fail('no flock of sheep to lead');
+      else {
+        const farm = P.st.farmsteads[hh3.farmstead];
+        a.job = { kind: 'drove', farm, herd: flock.id };
+        look(P.st.w.hx[farm.house], P.st.w.hy[farm.house]);
+        a.carry = null;
+        a.path = null;
+        a.x = P.st.w.hx[farm.house];
+        a.y = P.st.w.hy[farm.house];
+        tick(2);
+        const alone = cows(),
+          n = Math.min(10, flock.ewes + flock.rams + flock.lambs);
+        a.carry = 'cow';
+        tick(2);
+        if (cows() !== alone + n) fail(`a flock of ${n} led home is drawn as ${cows() - alone} animals`);
+      }
       Object.assign(a, saved);
       tick(3);
       if (cows() !== base) fail(`a cow delivered is still drawn at its leader (${cows()} cows drawn, ${base} before)`);
     }
+  }
+  // every load the simulation has carried (a method's `look`), and every good bought at a door, has a drawing of its own
+  {
+    const read = (dir) => fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')),
+      src = path.join(__dirname, '..', 'src'),
+      page = read(path.join(src, 'page')).join('\n'),
+      loads = page.match(/const LOADS = \{([\s\S]*?)\n\};/)[1],
+      bought = page.match(/const BOUGHT_LOOK = \{([\s\S]*?)\};/)[1],
+      looks = new Set(read(path.join(src, 'sim')).flatMap((t) => [...t.matchAll(/\blook: '(\w+)'/g)].map((m) => m[1])));
+    if (looks.size < 5) fail('the looks of the loads are not found in src/sim');
+    for (const k of looks)
+      if (!new RegExp(`\\n  ${k}: `).test(loads) && !page.includes(`carry === '${k}'`))
+        fail(`a load of look ${k} is not drawn`);
+    for (const g of win.VB['sim/woodsale'].BUY.goods)
+      if (!bought.includes(`${/\W/.test(g) ? `'${g}'` : g}: `)) fail(`${g} bought at a door has no look`);
   }
   // a farm's outbuildings are drawn by their own art in the yard: no block of a facility without art over it, and one half built is a plot
   // of stakes where it will stand, gone when it stands
