@@ -475,8 +475,8 @@ const TOOLED = Object.freeze(Object.fromEntries(TOOLS.kinds.map((k) => [k, true]
 //   household's first set is its own, made of what its members brought); written only here
 const condition = (hh: Household) => (hh.tools === undefined ? 1 : hh.tools);
 // @state household.toolGrade (VB-762): the grade of the set's ironwork, an index into WORKMANSHIP.grades, drawn when a smith forges it;
-//   absent for sound (a first set, wooden tools, an old save's); household.forged: the year the set was last forged or a forging was
-//   posted (at most one a year); written only here
+//   absent for sound (a first set, wooden tools, an old save's); household.forged: the game day the set was last forged or a forging was
+//   posted (at most one in a year's days); written only here
 const gradeOf = (hh: Household) => (hh.toolGrade === undefined ? Workmanship.SOUND : hh.toolGrade);
 // What an hour wears and the tools' share of the rate (Kim: a shoddy set "will break more easily, and can have a worse edge"): the
 // hours that wear a tenth are times WORKMANSHIP.life of the set's grade, the share times WORKMANSHIP.work; the whetstone's factor on
@@ -650,11 +650,13 @@ function smithOf(st: State, hh: Household) {
   );
   return ids.length ? Workmanship.maker(st, ids, 'smithing') : null;
 }
-// Whether household hh forges its set anew (at most once a year, on any day of it, VB-2241; the iron held for it): its ironwork gone (worn below
-// the wooden ceiling), or its head's estimate (principle "The future is someone's estimate") that its best smith's work is worth more
-// than the set it has (sim/workmanship expectedWorth against custom's worth of the set's grade) with iron to spare beyond the mending.
+const today = (st: State) => Math.floor(st.t / DAY);
+// Whether household hh forges its set anew (on any day, at most once in a year's days, VB-2241; the iron held for it): its ironwork gone
+// (worn below the wooden ceiling), or its head's estimate (principle "The future is someone's estimate") that its best smith's work is
+// worth more than the set it has (sim/workmanship expectedWorth against custom's worth of the set's grade) with iron to spare beyond the
+// mending.
 function forgeWanted(st: State, hh: Household) {
-  if (hh.forged === Math.floor(st.t / YEAR)) return false;
+  if (hh.forged !== undefined && today(st) - hh.forged < YEAR / DAY) return false;
   if (!forgeOf(st, hh)) return false; // a set is forged at a forge, never at the hearth (Kim, 21 Dec 2026)
   const iron = freeIron(st, hh);
   if (iron < TOOLS.forgeIron - 1e-9) return false;
@@ -703,7 +705,7 @@ function forged(st: State, hh: Household, by: number) {
   if (old) Stores.put(st, hh, 'metal/iron', TOOLS.scrap, 'forge');
   hh.tools = 1;
   hh.toolGrade = Workmanship.draw(st, by, 'smithing');
-  hh.forged = Math.floor(st.t / YEAR);
+  hh.forged = today(st);
   const forge = forgeOf(st, hh);
   if (forge) paySmith(st, hh, forge, forgePrice()); // at another's forge, the price of the work (VB-2220)
   return 1;
@@ -853,7 +855,7 @@ const KINDS: Record<string, JobKind> = {
       who: smithAt,
     },
     find: {
-      // at most once a year (forgeWanted: the year a set was forged)
+      // at most once a year (forgeWanted: the day the set was forged)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         const forge = forgeOf(st, hh);
         if (forge && forge.household === hh.id && forgeWanted(st, hh)) post(`forge:h${hh.id}`, f.house, { farm: f });

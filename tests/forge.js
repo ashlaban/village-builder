@@ -38,6 +38,15 @@ assert(
 hh.tools = 0.3;
 Stores.put(st, hh, 'metal/iron', 1, 'smelt');
 for (const c of SEASONS) assert.deepStrictEqual(posted(c), [], 'at most one forging a year');
+{
+  // counted from the forging, not by the calendar: none the day before a year is out, though the new year has come
+  const t = st.t;
+  st.t = t + YEAR - DAY;
+  assert.deepStrictEqual(posted(SEASONS[0]), [], 'a day short of a year: none');
+  st.t = t + YEAR;
+  assert.deepStrictEqual(posted(SEASONS[0]), [`forge:h${hh.id}`], 'a year after: wanted again');
+  st.t = t;
+}
 hh.tools = 1;
 // the grade scales the wear and the edge
 const job = { kind: 'plow', owner: { type: 'household', id: hh.id } };
