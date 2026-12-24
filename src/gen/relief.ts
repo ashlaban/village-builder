@@ -147,11 +147,12 @@ function provinceRank(
 }
 
 // The pull of the layout shape asks for at land cell k (map position u, v) and the scale of the ranking noise (LAYOUT). D: each
-// cell's distance to the shore (shoreDistance). Its noises are drawn apart from the provinces', so a world asked for no layout is raised
+// cell's distance to the shore (shoreDistance); g.tall: the map's height over S, 1 but on an island's window (gen/isles).
+// Its noises are drawn apart from the provinces', so a world asked for no layout is raised
 // as before.
 function layoutPull(
   z: Float32Array,
-  g: { CW: number; STEP: number; S: number },
+  g: { CW: number; STEP: number; S: number; tall?: number },
   seed: number,
   shape: ReliefShape,
   D: Float32Array,
@@ -160,11 +161,20 @@ function layoutPull(
     bearing = typeof shape.dir === 'number' ? shape.dir : mulberry32(seed ^ 0xa7c4)() * 360,
     e = [Math.sin((bearing * Math.PI) / 180), -Math.cos((bearing * Math.PI) / 180)],
     layout = shape.layout || 'normal',
-    wide = (g.CW * g.STEP) / g.S,
+    tall = g.tall || 1,
+    wide = (g.CW * g.STEP) / g.S / tall,
     dMax = D.reduce((m, d, k) => (z[k] > 0 && d > m ? d : m), 0),
     gaps = LAYOUT.coast.gaps,
     pull = (k: number, u: number, v: number) =>
-      pullOf(layout, { u, v, wide, e, d: D[k], dMax, gap: layout === 'coast' ? fbm(ng, u * gaps, v * gaps, 2) : 0 });
+      pullOf(layout, {
+        u: u / tall,
+        v: v / tall,
+        wide,
+        e,
+        d: D[k],
+        dMax,
+        gap: layout === 'coast' ? fbm(ng, u * gaps, v * gaps, 2) : 0,
+      });
   return { pull, scale: layout === 'scattered' ? RELIEF.scale * LAYOUT.scattered : RELIEF.scale };
 }
 
@@ -173,7 +183,7 @@ function layoutPull(
 // shape: the shares and layout asked for (ReliefShape).
 function provinces(
   z: Float32Array,
-  g: { CW: number; CH: number; STEP: number; S: number; HW: number },
+  g: { CW: number; CH: number; STEP: number; S: number; HW: number; tall?: number },
   seed: number,
   shape: ReliefShape = {},
 ) {
