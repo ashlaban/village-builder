@@ -5,14 +5,19 @@
 // The database keeps each slot's line (`saves`) apart from its bytes (`blobs`), so a list never reads the bytes.
 const BUILD = '__BUILD_ID__',
   SAVE_SLOTS = ['auto', '1', '2', '3'];
-const archOf = (s) => `${s.scenario}-${s.w.seed}-${s.w.COLS}x${s.w.ROWS}`;
+// The options the editor made the land with (w.made) tell its archipelago from another of its seed and size: a short sum of them.
+const madeKey = (made) =>
+  made
+    ? `-${[...JSON.stringify(made)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7).toString(36)}`
+    : '';
+const archOf = (s) => `${s.scenario}-${s.w.seed}-${s.w.COLS}x${s.w.ROWS}${madeKey(s.w.made)}`;
 const sizeKey = (cols, rows) => Object.keys(SIZES).find((k) => SIZES[k][0] === cols && SIZES[k][1] === rows);
 const SIZE_NAMES = { t: 'tiny', s: 'small', m: 'medium', l: 'large' };
 function saveLabel(s) {
   const c = Sim.cal(s.t),
     pl = s.player ? `, playing ${Sim.fullName(s.pawns[s.player.pawn])}` : '';
   return (
-    `${s.w.name} (${s.scenario}, seed ${s.w.seed}, ${SIZE_NAMES[sizeKey(s.w.COLS, s.w.ROWS)] || `${s.w.COLS} by ${s.w.ROWS}`}): ` +
+    `${s.w.name} (${s.scenario}, seed ${s.w.seed}, ${(!s.w.made && SIZE_NAMES[sizeKey(s.w.COLS, s.w.ROWS)]) || `${s.w.COLS} by ${s.w.ROWS}`}): ` +
     `year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]}${pl}`
   );
 }
@@ -69,7 +74,7 @@ async function storeSave(slot) {
     name: s.w.name,
     scenario: s.scenario,
     seed: s.w.seed,
-    size: sizeKey(s.w.COLS, s.w.ROWS),
+    size: s.w.made ? undefined : sizeKey(s.w.COLS, s.w.ROWS),
     bytes: p.blob.size,
   };
   await saveTx('readwrite', (m, b) => {
@@ -97,7 +102,7 @@ async function loadBlob(blob) {
   const r = blob ? await readSave(blob) : { refused: 'That save is gone.' };
   if (r.save && !building) {
     openPanel(null);
-    await build(r.save.seed, r.save.scenario, sizeKey(r.save.cols, r.save.rows), r.save);
+    await build(r.save.seed, r.save.scenario, r.save.made ? undefined : sizeKey(r.save.cols, r.save.rows), r.save);
   }
   return r;
 }
@@ -137,7 +142,7 @@ function slotRow(slot, l, open) {
       ? ''
       : l.build === BUILD
         ? saveBtn('load', l.key, 'Continue') + saveBtn('del', l.key, 'Delete')
-        : saveBtn('del', l.key, 'Delete it') + saveBtn('new', l.key, 'Start a new game'));
+        : saveBtn('del', l.key, 'Delete it') + (l.size ? saveBtn('new', l.key, 'Start a new game') : ''));
   return `<div class="save-slot"><b>${slotName(slot)}</b><span>${what}</span><div class="save-acts">${acts}</div></div>`;
 }
 const stOpen = () => st; // the game open, which the showcase island is not
@@ -172,7 +177,7 @@ async function drawSaves() {
     (st ? section(open, saveLabel(st).split('): ')[0] + '), the game open now', archs.get(open) || [], true) : '') +
     others.map(([a, ls]) => section(a, ls[0].label.split('): ')[0] + ')', ls, false)).join('') +
     (fromEditor
-      ? '<p class="save-msg">The game open now was started from the editor, and cannot be saved yet.</p>'
+      ? '<p class="save-msg">The game open now is on land painted by hand in the editor, and cannot be saved yet.</p>'
       : '') +
     (st || others.length ? '' : '<p class="save-msg">No saved games yet.</p>') +
     `<div class="save-acts save-files">${st ? saveBtn('file', 'save', 'Save to file') : ''}${saveBtn('file', 'load', 'Load file')}</div>` +

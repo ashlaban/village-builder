@@ -21,6 +21,12 @@ const ED = {
   cliffs: 2,
   downs: '', // the White cliffs choice: '' the seed's own word, 'yes' or 'no' (gen/downs)
   shape: 'rect',
+  isles: '', // the Islands choice: '' as one relief leaves them, 'planned' made one at a time (gen/isles), with ISLES' own numbers of them
+  large: VB['gen/isles'].ISLES.large,
+  medium: VB['gen/isles'].ISLES.medium,
+  small: VB['gen/isles'].ISLES.small,
+  main: Math.round(100 * VB['gen/isles'].ISLES.main),
+  gap: VB['gen/isles'].ISLES.gap,
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
   start: Sim.SHOWN_DOY / 4,
@@ -85,6 +91,64 @@ const edReliefOpt = (p) => ({
   },
   cliffs: VB['gen/cliffs'].CLIFFS.levels[p.cliffs ?? ED.cliffs] || 0,
 });
+// The Islands controls: the choice, how many large, medium and small ones, the large ones' share of the land and the large hexes of sea
+// between them (gen/isles IslesShape).
+const ED_ISLES = { large: 'edLarge', medium: 'edMedium', small: 'edSmall', main: 'edMain', gap: 'edIsleGap' };
+const edField = (id) => /** @type {HTMLInputElement} */ ($(id));
+const edIsles = () => /** @type {HTMLSelectElement} */ ($('edIsles'));
+const edIslesOpt = (p) =>
+  p.isles === 'planned'
+    ? {
+        large: p.large ?? ED.large,
+        medium: p.medium ?? ED.medium,
+        small: p.small ?? ED.small,
+        main: (p.main ?? ED.main) / 100,
+        gap: p.gap ?? ED.gap,
+      }
+    : undefined;
+// The options of G.generate for parameters p.
+const edOptions = (p) => ({
+  cols: p.cols,
+  rows: p.rows,
+  landmarks: p.landmarks,
+  landFrac: p.land / 100,
+  regionRadius: p.region,
+  airLayer: p.air,
+  stability: p.stab,
+  ...edReliefOpt(p),
+  shape: p.shape || ED.shape,
+  isles: edIslesOpt(p),
+  windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
+  lat: typeof p.lat === 'number' ? p.lat : ED.lat,
+  erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
+});
+// The parameters the form opens with, and Defaults puts back, for a seed.
+const edDefaults = (seed) => ({
+  seed,
+  cols: SIZES[ED.size][0],
+  rows: SIZES[ED.size][1],
+  land: ED.land,
+  region: ED.region,
+  air: ED.air,
+  stab: ED.stab,
+  height: ED.height,
+  mount: ED.mount,
+  up: ED.up,
+  layout: ED.layout,
+  layDir: ED.layDir,
+  steep: ED.steep,
+  cliffs: ED.cliffs,
+  downs: ED.downs,
+  shape: ED.shape,
+  isles: ED.isles,
+  large: ED.large,
+  medium: ED.medium,
+  small: ED.small,
+  main: ED.main,
+  gap: ED.gap,
+  windFrom: ED.windFrom,
+  lat: ED.lat,
+});
 // the map's outline: 'rect' or 'hex', a hexagon holding the same land (world/grid hexGrid)
 const edShape = () => /** @type {HTMLSelectElement} */ ($('edShape'));
 // the wind's direction: '' for the seed's own, else the compass bearing it blows from (gen/climate wind)
@@ -115,6 +179,8 @@ function edFill(p) {
   edCliffs().value = String(p.cliffs ?? ED.cliffs);
   edDowns().value = p.downs || ED.downs;
   edShape().value = p.shape || ED.shape;
+  edIsles().value = p.isles || ED.isles;
+  for (const [k, id] of Object.entries(ED_ISLES)) edField(id).value = String(p[k] ?? ED[k]);
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
   edEcho();
@@ -139,6 +205,8 @@ function edRead() {
     cliffs: Number(edCliffs().value),
     downs: edDowns().value,
     shape: edShape().value,
+    isles: edIsles().value,
+    ...Object.fromEntries(Object.entries(ED_ISLES).map(([k, id]) => [k, Number(edField(id).value)])),
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
     water: 0,
@@ -155,6 +223,8 @@ const edSame = (a, b) =>
     'cols',
     'rows',
     'shape',
+    'isles',
+    ...Object.keys(ED_ISLES),
     'land',
     'region',
     'air',
@@ -200,13 +270,23 @@ function edEcho() {
   $('edLatOut').textContent = `${Number(edLat().value).toFixed(1)}° N`;
   edProvEcho();
   $('edRegionOut').textContent = `${rr} tiles, ${3 * rr * (rr + 1) + 1} a region`;
-  const hex = edShape().value === 'hex' && cols > 0 && rows > 0 ? VB['world/grid'].hexGrid(cols, rows) : null;
+  const planned = edIsles().value === 'planned';
+  $('edPlan').hidden = !planned;
+  $('edShapeRow').hidden = planned; // a planned map is a rectangle as large as its islands need
+  for (const id of ['edLarge', 'edMedium', 'edSmall']) $(`${id}Out`).textContent = edField(id).value;
+  $('edMainOut').textContent = `${edField('edMain').value}%`;
+  const hex =
+    !planned && edShape().value === 'hex' && cols > 0 && rows > 0 ? VB['world/grid'].hexGrid(cols, rows) : null;
   $('edSizeNote').textContent = !(cols > 0 && rows > 0)
     ? ''
-    : hex
-      ? `a hexagon of ${(cols * rows).toLocaleString('en')} tiles, on a ${hex.cols} × ${hex.rows} grid`
-      : `${(cols * rows).toLocaleString('en')} tiles`;
-  $('edLatNote').textContent = cols > 0 && rows > 0 ? edLatSpan(Number(edLat().value), hex ? hex.rows : rows) : '';
+    : planned
+      ? `about ${Math.round((cols * rows * Number(edField('edLand').value)) / 100).toLocaleString('en')} tiles of land; the sea as wide as the islands need`
+      : hex
+        ? `a hexagon of ${(cols * rows).toLocaleString('en')} tiles, on a ${hex.cols} × ${hex.rows} grid`
+        : `${(cols * rows).toLocaleString('en')} tiles`;
+  // a planned map's rows are known once it is raised
+  $('edLatNote').textContent =
+    !planned && cols > 0 && rows > 0 ? edLatSpan(Number(edLat().value), hex ? hex.rows : rows) : '';
   if (!edit || edit.busy) return;
   const p = edRead(),
     changed = edit.p && !edSame(p, edit.p);
@@ -332,21 +412,7 @@ function edRaise(again) {
     try {
       await frame();
       await frame();
-      const opt = {
-        cols: p.cols,
-        rows: p.rows,
-        landmarks: p.landmarks,
-        landFrac: p.land / 100,
-        regionRadius: p.region,
-        airLayer: p.air,
-        stability: p.stab,
-        ...edReliefOpt(p),
-        shape: p.shape || ED.shape,
-        windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
-        lat: typeof p.lat === 'number' ? p.lat : ED.lat,
-        erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
-      };
-      const wd = await drive(G.generate(p.seed, opt), (x) => {
+      const wd = await drive(G.generate(p.seed, edOptions(p)), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
       });
       if (!edit) return;
@@ -431,27 +497,7 @@ function openEditor(msg) {
     };
     if ($('edSeed').value)
       edEcho(); // the settings of an earlier visit
-    else
-      edFill({
-        seed: choice.seed,
-        cols: SIZES[ED.size][0],
-        rows: SIZES[ED.size][1],
-        land: ED.land,
-        region: ED.region,
-        air: ED.air,
-        stab: ED.stab,
-        height: ED.height,
-        mount: ED.mount,
-        up: ED.up,
-        layout: ED.layout,
-        layDir: ED.layDir,
-        steep: ED.steep,
-        cliffs: ED.cliffs,
-        downs: ED.downs,
-        shape: ED.shape,
-        windFrom: ED.windFrom,
-        lat: ED.lat,
-      });
+    else edFill(edDefaults(choice.seed));
   }
   edHoldBrush();
   edPaintedEcho();
@@ -462,25 +508,15 @@ function openEditor(msg) {
   $('edPlay').focus({ preventScroll: true });
 }
 // Play: a game on the world shown, settled as the Settlement tool says. The land is raised again from the parameters of the world
-// shown (not from a form changed since), so the editor keeps its own world, to come back to from the main menu. Such a game cannot be
-// saved yet: a save rebuilds its world from seed and size alone (page/loader, `unsaved`).
+// shown (not from a form changed since), so the editor keeps its own world, to come back to from the main menu. A save makes its land
+// again from the options, so a game on land painted by hand cannot be saved yet (page/loader, `unsaved`).
 function edPlay() {
   if (!edit || !edit.wd || edit.busy || building || $('edPlay').disabled) return;
   const p = edit.p;
   build(p.seed, edit.scenario || 'manual', {
-    cols: p.cols,
-    rows: p.rows,
-    landmarks: p.landmarks,
-    landFrac: p.land / 100,
-    regionRadius: p.region,
-    erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
-    airLayer: p.air,
-    stability: p.stab,
-    ...edReliefOpt(p),
-    shape: p.shape || ED.shape,
-    windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
-    lat: typeof p.lat === 'number' ? p.lat : ED.lat,
+    ...edOptions(p),
     apply: edApply,
+    byHand: edit.cover.size + edit.deposit.size + edit.cliff.size + edit.landmark.size > 0,
     places: edManual() ? edit.places.map((x) => ({ ...x })) : null,
     week: edWeek(),
   });
@@ -982,26 +1018,7 @@ $('edReroll').addEventListener('click', () => {
   edEcho();
 });
 $('edReset').addEventListener('click', () => {
-  edFill({
-    seed: Number($('edSeed').value) || 0,
-    cols: SIZES[ED.size][0],
-    rows: SIZES[ED.size][1],
-    land: ED.land,
-    region: ED.region,
-    air: ED.air,
-    stab: ED.stab,
-    height: ED.height,
-    mount: ED.mount,
-    up: ED.up,
-    layout: ED.layout,
-    layDir: ED.layDir,
-    steep: ED.steep,
-    cliffs: ED.cliffs,
-    downs: ED.downs,
-    shape: ED.shape,
-    windFrom: ED.windFrom,
-    lat: ED.lat,
-  });
+  edFill(edDefaults(Number($('edSeed').value) || 0));
 });
 $('edPlay').addEventListener('click', () => edPlay());
 $('edUndo').addEventListener('click', () => edStep(true));
