@@ -16,7 +16,7 @@ import { COTTAGE } from './cottageplan.ts';
 import { landed } from './holding.ts';
 import { ofAge } from './ages.ts';
 import { opinionOf } from './relations.ts';
-import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold, spouseOf } from './records.ts';
+import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold, spouseOf, headedBy } from './records.ts';
 import { spokenFor } from './unwed.ts';
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
@@ -42,11 +42,6 @@ M_sim_eventkinds.eventKinds('sim/torpgrant', {
 // the most children offered for one torp
 const GRANT = { house: 2 * SHARES.perField, meant: 0.1, choices: 4 };
 
-const headOf = (st: State, id: number): Household | null => {
-  const h = st.pawns[id].household;
-  const hh = h === null ? null : st.households[h];
-  return hh && !hh.dissolved && hh.holder === id ? hh : null;
-};
 // A head with a controller (the player's, sim/controller) takes its Decisions through it; one without decides by its judgement (as an
 // offer's answer is the controller's or the pawn's own, sim/offers; wishes.authored)
 const played = (st: State, id: number | null) => id !== null && !!st.pawns[id].control;
@@ -120,15 +115,15 @@ declareDecision('grant', {
   icon: 'land',
   title: (st, id, a: any) => (Number.isInteger(a.to) ? `Grant the torp to ${st.pawns[a.to].given}` : 'Grant the torp'),
   who: (st, id) => {
-    const hh = headOf(st, id);
+    const hh = headedBy(st, id);
     return !!hh && torpsOf(st, hh).length > 0;
   },
   options: (st, id) => {
-    const hh = headOf(st, id)!;
+    const hh = headedBy(st, id)!;
     return torpsOf(st, hh).flatMap((p) => granteesOf(st, hh, p).map((to) => ({ plan: p.id, to })));
   },
   prereqs: (st, id, a: any) => {
-    const hh = headOf(st, id),
+    const hh = headedBy(st, id),
       p = hh && torpsOf(st, hh).find((q) => q.id === a.plan);
     const stages = p ? Math.max(0, cottageAt(p)) : 0,
       can = !!p && Number.isInteger(a.to) && granteesOf(st, hh!, p).includes(a.to);
@@ -139,7 +134,7 @@ declareDecision('grant', {
     return P;
   },
   preview: (st, id, a: any) => {
-    const hh = headOf(st, id);
+    const hh = headedBy(st, id);
     if (!hh || !Number.isInteger(a.to)) return null;
     const to = a.to as number,
       cu = farmPractice(st, st.farmsteads[hh.farmstead!]),
@@ -152,13 +147,13 @@ declareDecision('grant', {
   // the advance gets the animals led away at the move (bookHerd).
   // a head not played grants by its judgement at its season review (sim/decisions): its opinion of the child and its generosity
   weigh: (st, id, a: any) => {
-    const hh = headOf(st, id),
+    const hh = headedBy(st, id),
       p = hh && torpsOf(st, hh).find((q) => q.id === a.plan);
     if (!p || !Number.isInteger(a.to)) return 0;
     return Terms.giftWeight(st, id, a.to) + (a.to === meantOf(p) ? GRANT.meant : 0);
   },
   take: (st, id, a: any) => {
-    const hh = headOf(st, id)!,
+    const hh = headedBy(st, id)!,
       p = torpsOf(st, hh).find((q) => q.id === a.plan)!,
       to = a.to as number;
     p.to = to;
