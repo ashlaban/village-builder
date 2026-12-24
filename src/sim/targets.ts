@@ -55,6 +55,8 @@ type MadeSpec = {
   // whether an order of it is read as it is made, and worked in any season (the smith's wares: Kim, 24 Dec 2026, smithing all year);
   // absent: the orders are read once a year, after the harvest
   anyDay?: boolean;
+  // whether an order a maker has taken stands though its buyer would do without by now: it keeps the piece for later (the smith's tools)
+  stands?: boolean;
   // of its need, the units a household that buys can wait for till the gathering (a pot's spare): the rest it makes itself when short
   waits?: number;
   // whether a household that lacks it has something else that does its work (a wooden set for a clay one, a clay pot for an iron one):

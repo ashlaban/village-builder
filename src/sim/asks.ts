@@ -123,7 +123,9 @@ function review(st: State, hh: Household) {
       for (let i = L.length - 1; i >= 0; i--) {
         const a = L[i];
         if (a.household !== hh.id) continue;
-        const lack = needOf(st, hh, good) - heldOf(st, hh, good);
+        const held = heldOf(st, hh, good),
+          stands = Targets.MADE.get(good).stands && a.maker !== null && held < 1 - TOLERANCE,
+          lack = stands ? 1 : needOf(st, hh, good) - held;
         if (lack <= TOLERANCE) close(st, good, i, 'met');
         else if (a.made + YEAR <= st.t) close(st, good, i, 'lapsed');
         else {

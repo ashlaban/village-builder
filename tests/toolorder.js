@@ -87,7 +87,7 @@ const work = I.forgeHoursOf('axe') * I.smithRate(),
   assert(near(Targets.heldFor(st, smith, IRON), 1), 'a bloom sold and not yet fetched');
   assert.deepStrictEqual(posted(st, smith), [], 'is no iron for the axe');
   Stores.put(st, smith, IRON, 1, 'plot');
-  assert.deepStrictEqual(posted(st, smith), [[`forge:h${smith.id}:axe`, 'axe']], 'iron of its own is');
+  assert.deepStrictEqual(posted(st, smith), [[`forge:h${smith.id}:axe:1`, 'axe']], 'iron of its own is');
   make(st, smith);
   assert.strictEqual(Stores.heldOf(smith, AXE), 1, "the axe lies in the smith's store, to be fetched");
   assert.deepStrictEqual(posted(st, smith), [], 'no second one');
