@@ -17,6 +17,7 @@ import type {
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY } from './rules.ts';
+import { headedBy } from './records.ts';
 import { on } from './events.ts';
 import { toRef } from './party.ts';
 import type { PartyKind } from './party.ts';
@@ -403,13 +404,8 @@ function headTasks(st: State, hid: number | null): PawnTask[] {
     hp = householdTasks(st, hid, false);
   return own && hp ? [...own.tasks, ...hp.tasks] : own ? own.tasks : hp ? hp.tasks : [];
 }
-// The household pawn id heads, or null (sim/plans heads' rule: the holder of a live household).
-function headOf(st: State, id: number) {
-  const p = st.pawns[id],
-    hid = p ? p.household : null,
-    hh = hid === null ? null : st.households[hid];
-  return hh && !hh.dissolved && hh.holder === id ? hid : null;
-}
+// The id of the household pawn id heads (sim/records headedBy), or null
+const headOf = (st: State, id: number) => headedBy(st, id)?.id ?? null;
 // Where pawn id's tasks are written: the household's plan when it is the head (Kim, 3 Dec: the head's tasks are the household's
 // plan), else its own.
 const taskHolder = (st: State, id: number): Holder => {
