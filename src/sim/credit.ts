@@ -5,7 +5,7 @@
 // pressed and heard as any loan (sim/enforcement), so a debt for goods can end in days owed or a field taken. A seller trusts a buyer up
 // to its security: CREDIT.share of a median year's harvest of the fields it owns (a field let to it counts nothing), less what it owes
 // on loans already; a buyer it holds in enmity (LOAN.enmity) gets none. What is beyond that is booked as goodwill (sim/relations book).
-// Every sale that is paid goes through settle: the door (sim/woodsale), an animal in a deal (sim/exchange).
+// Every sale that is paid goes through settle: the door (sim/woodsale), an animal in a deal (sim/exchange); work done for another (a smith's) is paid by the same rule (the event workDone).
 import type { Field, Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Obligations from './obligations.ts';
@@ -18,6 +18,7 @@ import { book, opinionOf } from './relations.ts';
 import { floorOf } from './hunger.ts';
 import * as Lying from './lying.ts';
 import { passed } from './traffic.ts';
+import { on } from './events.ts';
 
 // @tunable LOAN: the terms of every loan, of grain (sim/loans) or for goods (design.md, Grain loans; Interest and due; Overdue and
 // default). Grain is lent in whole sacks; a lender refuses one whose holder it holds below `enmity` in opinion; what custom adds to
@@ -130,6 +131,14 @@ function payInHand(
   passed(st, buyer, seller, 'grain', paid);
   return { paid, promised: owing(st, seller, buyer, n - paid) };
 }
+// Work done for a client at the maker's workshop (a smith's: sim/ironwork paySmith) is paid as goods are, in full: the client's grain above
+// its floor into the maker's store, where the client is, and the rest owing (Kim, 24 Dec 2026; VB-2240).
+on('workDone', 'sim/credit', (st, { maker, client, price }) => {
+  const parts: Record<string, number> = {},
+    { paid } = payInHand(st, maker, client, price, Infinity, parts);
+  if (paid > 0)
+    Stores.put(st, maker, 'grain', paid, { kind: 'sale', from: st.farmsteads[client.farmstead].name }, parts);
+});
 // The grain buyer can pay at the door now (settle's grain: what it holds above its floor).
 const payable = (st: State, buyer: Household) => Math.max(0, Stores.grainOf(buyer) - floorOf(st, buyer));
 export { LOAN, CREDIT, settle, payInHand, payable, owing, creditOf, trusts, ownedFields };
