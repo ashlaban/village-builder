@@ -1,6 +1,6 @@
 // @suite extended
 // The pawn panel's Obligations tab (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the played household
-// owes and is owed, a row each; a loan, a rent, a share or a wage it owes carries Pay with what it can pay above its floor, a sack less at
+// owes, a row each, and its tenants and debtors, a household a row; a loan, a rent, a share or a wage it owes carries Pay with what it can pay above its floor, a sack less at
 // a time; Pay pays it in part by the holder's verb.
 const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
@@ -57,9 +57,16 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.click('.u2-ftab[data-k="debts"]');
     await page.waitForSelector('.u2-fpawn li');
     const rows = await page.locator('.u2-fpawn li:not(.u2-row2)').allInnerTexts();
-    assert.strictEqual(rows.length, 2, `a row for each: ${JSON.stringify(rows)}`);
+    assert.strictEqual(rows.length, 1, `a row for what it owes: ${JSON.stringify(rows)}`);
     assert(/Loan/.test(rows[0]) && /60/.test(rows[0]), `what it owes first: ${rows[0]}`);
-    assert(/25/.test(rows[1]), `then what it is owed: ${rows[1]}`);
+    // then who owes it, a household a row (Kim, 24 Dec 2026), unfolded by a tap
+    const owing = page.locator('.u2-owerow');
+    assert.strictEqual(await owing.count(), 1, 'one household owes it');
+    assert.match(await owing.innerText(), /25$/, 'what it owes in all');
+    await owing.click();
+    await page.waitForSelector('.u2-owemore');
+    assert.match(await page.locator('.u2-owemore').innerText(), /1 loan\s+25/, 'made of one loan');
+    assert.strictEqual(await page.locator('[data-hud="press"]').count(), 0, 'no Press before it is defaulted');
     const btn = page.locator('[data-hud="repay"]');
     assert.strictEqual(await btn.count(), 1, 'Pay only on the loan it owes');
     assert.strictEqual(await btn.getAttribute('data-n'), '35', 'what it can pay above its floor');
@@ -72,6 +79,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
       ids[1],
     );
     await page.click('.u2-ftab[data-k="debts"]');
+    if (!(await page.locator('.u2-owemore').count())) await owing.click(); // the tab opened anew has its rows folded
     await page.waitForSelector('[data-hud="press"]');
     assert.strictEqual(
       await page.locator('[data-hud="press"]').count(),
@@ -83,6 +91,29 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     const pressed = await page.evaluate((b) => window.__dbt(`(st.cases || []).some((c) => c.loan === ${b})`), ids[1]);
     assert(pressed, 'pressed: a case for the meeting');
     await page.waitForFunction(() => !document.querySelector('[data-hud="press"]'));
+    assert.match(await page.locator('.u2-owemore').innerText(), /At the next meeting\s+25/, 'and says so');
+    // a second loan of the same household defaulted: one row still; a field of its farm let to it: a tenant, first, with its rent
+    await page.evaluate(
+      (b) =>
+        window.__dbt(`(() => {
+          const O = VB['sim/obligations'], Own = VB['sim/ownership'], b = st.obligations[${b}], by = st.households[b.debtor.id],
+            f = st.farmsteads[by.farmstead], tile = Own.split(st, f, f.fields[0], 'test');
+          O.create(st, { kind: 'loan', debtor: b.debtor, creditor: b.creditor, enforcer: b.enforcer, owes: { rations: 15 }, lent: 12,
+            due: st.t + 24 * Sim.DAY });
+          Own.transfer(st, tile, 'own', b.creditor, 'let', 'test');
+          Own.grant(st, tile, 'use', b.debtor, 21, 'test');
+          redraw('all'); })()`),
+      ids[1],
+    );
+    await page.waitForFunction(() => /Tenants 1/.test(document.querySelector('.u2-owehead')?.textContent || ''));
+    assert.match((await owing.innerText()).replace(/\s+/g, ' '), / 1 21 40$/, 'one field, 21 a year, 40 owed');
+    assert.match(await page.locator('.u2-owemore').innerText(), /Lease ends/, 'and its lease');
+    if (shot) await page.screenshot({ path: path.join(shot, 'obligations-tenant.png') });
+    const wide = await page.evaluate(() => {
+      const e = document.querySelector('.u2-owes');
+      return e.scrollWidth - e.clientWidth;
+    });
+    assert(wide <= 0, `the list fits the phone: ${wide} px over`);
     await page.click('[data-hud="repay"]');
     await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
     const left = await page.evaluate((a) => window.__dbt(`VB['sim/obligations'].left(st.obligations[${a}])`), ids[0]);

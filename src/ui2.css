@@ -6344,6 +6344,107 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   gap: 6px;
   justify-content: flex-end;
 }
+/* the Obligations tab's tenants and debtors (page/ui2pawn owedList): a household a row, its columns under the sums' icons */
+.u2-facep .u2-owehead,
+.u2-facep .u2-owerow {
+  display: grid;
+  grid-template-columns: 26px 1fr 34px 46px 56px;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+.u2-facep .one .u2-owehead,
+.u2-facep .one .u2-owerow {
+  grid-template-columns: 26px 1fr 64px;
+}
+.u2-facep .u2-owes > li {
+  display: block;
+  padding: 0;
+}
+.u2-facep .u2-owes > li.u2-owehead {
+  display: grid;
+  padding: 6px 2px 3px;
+  border-bottom: 1.5px solid var(--ink2);
+}
+.u2-owehead > span:first-child {
+  grid-column: 1 / 3;
+  font-weight: 700;
+}
+.u2-owehead > span:not(:first-child),
+.u2-owerow > b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.u2-owehead svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin-left: auto;
+}
+.u2-owehead b {
+  display: block;
+  font-size: 12.5px;
+}
+.u2 .u2-facep .u2-owerow {
+  min-height: 40px;
+  padding: 3px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.u2 .u2-facep .u2-owerow > b.v0 {
+  color: var(--pine);
+}
+.u2 .u2-facep .u2-owerow > b.v1 {
+  color: #8a6a17;
+}
+.u2 .u2-facep .u2-owerow > b.v2 {
+  color: var(--red);
+}
+.u2-owerow > b svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
+.u2-owewho {
+  overflow: hidden;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u2-owewho small {
+  display: block;
+  color: var(--soft);
+  font-size: 11px;
+}
+.u2-facep .u2-owes > li.u2-owemore {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--paper2);
+}
+.u2-owemore > p {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 3px 0;
+}
+.u2-owemore svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+.u2-owemore > .u2-row2 {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+}
 /* the Obligations tab's Borrow and Lend (Kim, 14 Dec 2026): the two shortcuts, and the list of loans to be had or made */
 .u2-facep .u2-loanbar {
   display: flex;
