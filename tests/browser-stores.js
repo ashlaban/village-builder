@@ -60,7 +60,7 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     await page.click('#u2Modes [data-mode="social"]');
     await page.click('#u2Modes [data-sub="household"]');
     await page.waitForSelector('.u2-astore li');
-    const rows = await page.locator('.u2-astore li').count();
+    const rows = await page.locator('.u2-astore li:has(.u2-aday)').count();
     assert.strictEqual(rows, want, 'a row for each good the head reckons');
     const chip = page.locator('.u2-astore .u2-aday').first();
     assert.strictEqual(await chip.getAttribute('aria-pressed'), 'false');
@@ -76,6 +76,28 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     await page.waitForFunction(
       () => document.querySelector('.u2-astore .u2-aday').getAttribute('aria-pressed') === 'false',
     );
+    // the five tools, each a row of its own with its condition in hundredths (VB-2243); a worn one red
+    const tools = await page.evaluate(() => {
+      const { st, Sim } = window.__storesTest,
+        hh = st.households[st.pawns[window.__storesTest.played()].household],
+        view = Sim.toolsView(st, hh.id);
+      return {
+        want: view.map((x) => [x.tool, `${Math.round(x.condition * 100)}%`, x.worn]),
+        got: [...document.querySelectorAll('.u2-astore li[data-tool]')].map((li) => [
+          li.dataset.tool,
+          li.querySelector('.u2-atool').textContent,
+          li.querySelector('.u2-atool').classList.contains('worn'),
+        ]),
+        icons: new Set(
+          [...document.querySelectorAll('.u2-astore li[data-tool] .u2-aico')].map((x) =>
+            x.innerHTML.replace(/id="[^"]*"/g, ''),
+          ),
+        ).size,
+      };
+    });
+    assert.strictEqual(tools.want.length, 5, 'five tools');
+    assert.deepStrictEqual(tools.got, tools.want, 'a row for each tool with its condition');
+    assert.strictEqual(tools.icons, 5, 'each tool its own icon');
     // the stores' alert (the playtest of 11 Dec: the year-2 hay ran out with nothing in the alert column): with the hay store emptied
     // while the herd is in its stall, the column holds the hay's problem; with hay back, none
     const hay = await page.evaluate(() => {

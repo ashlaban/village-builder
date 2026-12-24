@@ -19,6 +19,12 @@ const GOOD_PATHS = {
   fallow: '<path d="M3 15c3-2 6-2 9 0s6 2 9 0M3 19c3-2 6-2 9 0s6 2 9 0M7 11l1-3M8 11l1.5-2M16 11l-1-3M15 11l-1.5-2"/>',
   flour: ACT_PATHS.sack,
   meals: ACT_PATHS.pot,
+  // the farm's tools (VB-2243), each as the work it is for
+  'tool/ploughshare': ACT_PATHS.hoe,
+  'tool/spade': ACT_PATHS.spade,
+  'tool/sickle': ACT_PATHS.sickle,
+  'tool/scythe': ACT_PATHS.mow,
+  'tool/axe': ACT_PATHS.chop,
   'cookpot/iron': ACT_PATHS.pot,
   cookpot: ACT_PATHS.pot, // the cooking pot (VB-2216): the hearth's pot, as the cook's
   crockery: '<path d="M3 12h12c0 4-2.5 7-6 7s-6-3-6-7zM6.5 19.5h5M17 21V6M15 3v3.5a2 2 0 0 0 4 0V3"/>', // a bowl and a jar's ladle (VB-2226)
@@ -188,6 +194,11 @@ const GOOD_STEN = {
   seed: SPROUT_STEN,
   flour: ACT_STEN.sack,
   meals: ACT_STEN.pot,
+  'tool/ploughshare': ACT_STEN.hoe,
+  'tool/spade': ACT_STEN.spade,
+  'tool/sickle': ACT_STEN.sickle,
+  'tool/scythe': ACT_STEN.mow,
+  'tool/axe': ACT_STEN.chop,
   'cookpot/iron': ACT_STEN.pot,
   cookpot: ACT_STEN.pot,
   crockery:

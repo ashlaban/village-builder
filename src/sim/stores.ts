@@ -25,6 +25,7 @@ import {
 } from './goods.ts';
 import { addFood, takeFood, takeAll, larderOf } from './larder.ts';
 import type { PartyKind } from './party.ts';
+import type { Tool } from './toolset.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -151,7 +152,8 @@ KINDS.push('tarburn', 'tarring');
 KINDS.push('saltboil');
 // VB-701: a bloom smelted at the household's pit, out of bog ore and firewood, and the iron a mending of its tools takes (sim/smelting)
 KINDS.push('smelt', 'mendtools');
-KINDS.push('forge'); // VB-762: the iron a forging of the set takes, and the old ironwork's scrap (sim/ironwork)
+// VB-762: the iron a forging takes, the tool made and the old ironwork's scrap (sim/ironwork); a tool taken into use (sim/toolset)
+KINDS.push('forge', 'toolinuse');
 KINDS.push('fireware', 'carve', 'breakware'); // VB-2226: crockery fired, bowls carved, a spare clay set put to use (sim/crockery)
 KINDS.push('smeltcopper', 'beatkettle', 'wornthrough'); // VB-738, VB-739: copper smelted, a kettle beaten, a kettle worn through (sim/copper)
 KINDS.push('beatpot'); // VB-2229: an iron cooking pot made of a bloom (sim/ironpot)
@@ -404,7 +406,7 @@ const fuelFree = (st: State, hh: Household) =>
 // grainOf. Allocates nothing.
 function heldOf(holder: Holder, good: string) {
   const k = field(holder, good);
-  if (isGraded(k)) return gradedHeld(householdOf(holder), k);
+  if (isGraded(k)) return gradedHeld(householdOf(holder), good);
   if (k === 'grain') return storeOf(holder).grain || 0; // read by grainOf, not here
   if (!isKindField(k)) return countOf(holder, k, good) || 0;
   const store: Record<string, number> = householdOf(holder)[k] || NONE;
@@ -458,6 +460,7 @@ function takeHay(st: State, hh: Household, why: Why) {
 // @state household.cookpots: spare cooking pots by grade (VB-2223: a pot keeps its potter's grade when it changes hands)
 // @state household.claysets: spare sets of clay crockery by grade (VB-2226)
 // @state household.kettles: copper kettles by grade, the one in use among them (VB-739)
+// @state household.spareTools: {[tool]: spare iron tools by grade} (sim/toolset; VB-2243), the ones in use not among them
 // @state household.ironpots: iron cooking pots by grade, the one in use among them (VB-2229)
 const GRADED = Object.freeze({
   cloth: 'cloth',
@@ -465,19 +468,35 @@ const GRADED = Object.freeze({
   'crockery/clay': 'claysets',
   kettle: 'kettles',
   'cookpot/iron': 'ironpots',
+  'tool/ploughshare': 'spareTools',
+  'tool/spade': 'spareTools',
+  'tool/sickle': 'spareTools',
+  'tool/scythe': 'spareTools',
+  'tool/axe': 'spareTools',
 } as const);
 type GradedField = (typeof GRADED)[keyof typeof GRADED];
 const gradedField = (good: string): GradedField | undefined =>
   Object.hasOwn(GRADED, good) ? GRADED[good as keyof typeof GRADED] : undefined;
 const isGraded = (k: string): k is GradedField =>
-  k === 'cloth' || k === 'cookpots' || k === 'claysets' || k === 'kettles' || k === 'ironpots';
-function gradedHeld(hh: Household, k: GradedField) {
-  const c = hh[k];
+  k === 'cloth' || k === 'cookpots' || k === 'claysets' || k === 'kettles' || k === 'ironpots' || k === 'spareTools';
+// The counts by grade household hh holds of a graded good, or undefined: a field of its own, but the tools', which are in one, by tool
+const gradesOf = (hh: Household, good: string): number[] | undefined => {
+  const k = gradedField(good);
+  if (k === undefined) return undefined;
+  return k === 'spareTools' ? hh.spareTools?.[toolIn(good)] : hh[k];
+};
+const toolIn = (good: string) => good.slice('tool/'.length) as Tool;
+function gradedHeld(hh: Household, good: string) {
+  const c = gradesOf(hh, good);
   return c ? c[0] + c[1] + c[2] + c[3] + c[4] : 0;
 }
 // Adds n (below 0: takes) to a good's count of grade g; each field written by its name, for the owners' scan
-function addGrade(hh: Household, k: GradedField, g: number, n: number) {
-  if (k === 'cloth') {
+function addGrade(hh: Household, good: string, g: number, n: number) {
+  const k = gradedField(good);
+  if (k === 'spareTools') {
+    if (!hh.spareTools) hh.spareTools = {};
+    (hh.spareTools[toolIn(good)] ||= [0, 0, 0, 0, 0])[g] += n;
+  } else if (k === 'cloth') {
     if (!hh.cloth) hh.cloth = [0, 0, 0, 0, 0];
     hh.cloth[g] += n;
   } else if (k === 'claysets') {
@@ -494,33 +513,31 @@ function addGrade(hh: Household, k: GradedField, g: number, n: number) {
     hh.cookpots[g] += n;
   }
 }
-function putGraded(hh: Household, k: GradedField, n: number, why: Why) {
+function putGraded(hh: Household, good: string, n: number, why: Why) {
   const g = typeof why === 'object' && why.grade != null ? why.grade : 1;
-  if (!(Number.isInteger(g) && g >= 0 && g < 5)) throw new Error(`stores: ${k} of no grade ${g}`);
-  addGrade(hh, k, g, n);
+  if (!(Number.isInteger(g) && g >= 0 && g < 5)) throw new Error(`stores: ${good} of no grade ${g}`);
+  addGrade(hh, good, g, n);
 }
-function takeGraded(hh: Household, k: GradedField, n: number, why: Why) {
-  const c = hh[k],
+function takeGraded(hh: Household, good: string, n: number, why: Why) {
+  const c = gradesOf(hh, good),
     only = typeof why === 'object' && why.grade != null ? why.grade : null;
   let got = 0;
   for (let g = 0; g < 5 && got < n && c; g++) {
     if (only !== null && g !== only) continue;
     const x = Math.min(c[g], n - got);
-    addGrade(hh, k, g, -x);
+    addGrade(hh, good, g, -x);
     got += x;
   }
   return got;
 }
 // Whether household hh holds a piece of grade g of a good kept by grade
 const holdsGrade = (hh: Household, good: string, g: number) => {
-  const k = gradedField(good),
-    c = k && hh[k];
+  const c = gradesOf(hh, good);
   return !!c && c[g] >= 1;
 };
 // The pieces of grade g or better household hh holds of a good kept by grade
 function heldFrom(hh: Household, good: string, g: number) {
-  const k = gradedField(good),
-    c = k && hh[k];
+  const c = gradesOf(hh, good);
   let n = 0;
   if (c) for (let i = g; i < 5; i++) n += c[i];
   return n;
@@ -528,13 +545,11 @@ function heldFrom(hh: Household, good: string, g: number) {
 // The best grade household hh holds of a good kept by grade, or -1 for none
 // How many pieces of grade g of a graded good household hh holds (0 for a good not graded)
 function gradeHeld(hh: Household, good: string, g: number) {
-  const k = gradedField(good),
-    c = k && hh[k];
+  const c = gradesOf(hh, good);
   return c ? c[g] || 0 : 0;
 }
 function bestGrade(hh: Household, good: string) {
-  const k = gradedField(good),
-    c = k && hh[k];
+  const c = gradesOf(hh, good);
   if (c) for (let g = 4; g >= 0; g--) if (c[g] > 0) return g;
   return -1;
 }
@@ -603,7 +618,7 @@ function put(st: State, holder: Holder, good: string, n: number, why: Why, parts
   }
   if (isGraded(k)) {
     record(st, holder, good, n, why, kind);
-    putGraded(householdOf(holder), k, n, why);
+    putGraded(householdOf(holder), good, n, why);
     return n;
   }
   const before = countOf(holder, k, good) || 0;
@@ -634,7 +649,7 @@ function take(st: State, holder: Holder, good: string, n: number, why: Why, into
     return got;
   }
   if (isGraded(k)) {
-    const got = takeGraded(householdOf(holder), k, n, why);
+    const got = takeGraded(householdOf(holder), good, n, why);
     record(st, holder, good, -got, why, kind);
     return got;
   }
@@ -1242,6 +1257,7 @@ export {
   holdsGrade,
   bestGrade,
   gradeHeld,
+  gradesOf,
   heldFrom,
   heldKinds,
   heldOf,

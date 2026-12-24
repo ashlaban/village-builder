@@ -10,6 +10,7 @@ const VB = require('../src/load.js'),
   Stores = VB['sim/stores'],
   { hexSteps } = VB['sim/hex'],
   { scenario } = require('./lib/probe.js');
+const { setTools, setHours } = require('./lib/tools.js');
 const assert = require('assert');
 const st = scenario('populous', 7),
   hs = st.liveHouseholds.map((id) => st.households[id]).filter((h) => h.farmstead !== null && h.holder !== null),
@@ -31,13 +32,13 @@ P.PARTY.near = Math.floor(far / 2);
 P.PARTY.hours = 1000; // the island is small: any seller reached over land
 for (const h of hs) h.metal.iron = 0; // nobody spares iron but the seller
 B.metal.iron = 40;
-B.tools = 1;
+setTools(B, 1);
 const joiners = mine.slice(0, P.PARTY.least + 1);
 for (const h of joiners) {
-  h.tools = 0.6;
-  h.toolHours = [0, 0, 300];
+  setTools(h, 0.6);
+  setHours(h, 300);
 }
-for (const h of mine) if (!joiners.includes(h)) h.tools = 1; // the rest lack no iron
+for (const h of mine) if (!joiners.includes(h)) setTools(h, 1); // the rest lack no iron
 for (const h of joiners) assert(P.sellers(st, h).includes(B), 'each wants iron from the far seller');
 // the alderman: a head of the village not played
 const alder = joiners[0].holder;
@@ -49,10 +50,9 @@ assert(call, `the alderman is offered a party to the seller: ${JSON.stringify(ca
 assert(call.band === 'ready', `every prerequisite met: ${JSON.stringify(call.prereqs)}`);
 assert(D.KINDS.callparty.weigh(st, alder, call.args) >= D.DECIDE.take, 'an alderman not played calls it');
 // two households wanting are too few
-const third = joiners[2].tools;
-joiners[2].tools = joiners[3].tools = 1;
+for (const j of [joiners[2], joiners[3]]) setTools(j, 1);
 assert(!calls().some((d) => d.args.from === B.id && d.band === 'ready'), 'not with fewer than VOYAGE.least wanting');
-joiners[2].tools = joiners[3].tools = third;
+for (const j of [joiners[2], joiners[3]]) setTools(j, 0.6);
 // called: the heads not played join at once, by their own reckoning
 const choose = (actor, key, args) =>
   VB['sim/commands'].issue(st, { actor, verb: 'choose', args: { key, args }, source: 'player' });

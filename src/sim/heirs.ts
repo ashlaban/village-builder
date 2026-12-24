@@ -373,6 +373,11 @@ type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | 
   'crockery/clay'?: number[];
   kettle?: number[];
   'cookpot/iron'?: number[];
+  'tool/ploughshare'?: number[];
+  'tool/spade'?: number[];
+  'tool/sickle'?: number[];
+  'tool/scythe'?: number[];
+  'tool/axe'?: number[];
   larder?: EstateLots['larder'];
 };
 // The goods kept by grade (sim/stores GRADED)
@@ -398,7 +403,7 @@ function takeGoods(st: State, hh: Household) {
       any = true;
     }
   for (const good of GRADED) {
-    const by = hh[Stores.GRADED[good]];
+    const by = Stores.gradesOf(hh, good);
     if (!by || !by.some((n) => n > 0)) continue;
     goods[good] = [...by];
     Stores.take(st, hh, good, Stores.heldOf(hh, good), ESTATE);

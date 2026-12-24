@@ -289,8 +289,6 @@ function checkState(st) {
     // fence poles (VB-121): none, or a whole number held
     if (h.goods.poles !== undefined && !(Number.isInteger(h.goods.poles) && h.goods.poles >= 0 && h.goods.poles <= 1e3))
       bad.push(`households[${h.id}]: poles is ${h.goods.poles}`);
-    if (h.tools !== undefined && !(Number.isFinite(h.tools) && h.tools >= 0 && h.tools <= 1))
-      bad.push(`households[${h.id}]: tools are ${h.tools}`);
     if (
       h.saltAt !== undefined &&
       !(h.saltAt && (h.saltAt.tile === -1 || tileOk(h.saltAt.tile)) && tileOk(h.saltAt.house))

@@ -9,6 +9,7 @@ const VB = require('../src/load.js'),
   { island } = require('./lib/probe.js'),
   D = VB['sim/dig'],
   Stores = VB['sim/stores'];
+const { setTools, setHours } = require('./lib/tools.js');
 const trip = require('./lib/trip.js');
 const { KINDS, ASK } = VB['sim/kinds'],
   { DAY, YEAR } = VB['sim/rules'],
@@ -217,8 +218,8 @@ if (hc && bog >= 0) {
     };
     hh.goods.clay = 0;
     hh.ore.bog = 0;
-    hh.tools = 0.3;
-    hh.toolHours = [0, 0, 300];
+    setTools(hh, 0.3);
+    setHours(hh, 300);
   };
   for (const hh of farmed) lay(hh, s.farmsteads[hh.farmstead]);
   for (let d = 0; d < 4; d++) Sim.advance(s, DAY); // each head's review: iron wanted

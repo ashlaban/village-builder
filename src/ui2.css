@@ -3042,6 +3042,9 @@ p.u2-pinfo {
 .u2-astore li {
   grid-template-columns: 22px 1fr auto auto;
 }
+.u2 .u2-atool.worn {
+  color: var(--red);
+}
 .u2-aplace li {
   display: grid;
   grid-template-columns: 22px 1fr auto;

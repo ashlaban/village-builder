@@ -9,6 +9,7 @@ const VB = require('../src/load.js'),
   I = VB['sim/ironwork'],
   Pottery = VB['sim/pottery'],
   Targets = VB['sim/targets'];
+const { setTools } = require('./lib/tools.js');
 const { KINDS } = VB['sim/kinds'],
   Stores = VB['sim/stores'],
   Records = VB['sim/facilityrecords'],
@@ -70,7 +71,7 @@ if (o) {
   recompile(o);
   check(near(Targets.need(st, o, IRON) - before, P.IRONPOT.iron), "a pot wanted: a bloom more than the tools'");
   Stores.put(st, o, 'grain', 50, 'harvest', { barley: 50 });
-  o.tools = 0.6; // mending to do: its iron comes first
+  setTools(o, 0.6); // mending to do: its iron comes first
   Stores.take(st, o, IRON, Stores.heldOf(o, IRON), 'plot');
   Stores.put(st, o, IRON, P.IRONPOT.iron, 'plot');
   check(!P.wantsMade(st, o), 'only a bloom, and tools to mend: the tools first');
