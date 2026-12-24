@@ -237,6 +237,7 @@ work as tenants (*landbor*), with torp and servants beside them. Only Kim's answ
 | The lease | A tenancy runs 6 years and is renewed as a Decision | Decided, 7 Dec |
 | How estates arise | In play, by the roads to the elite (Roads to the elite, below); some scenarios, debug scenarios above all, may start with one, but not Founders, Solo or Populous | Decided, 7 Dec |
 | The mill | The village mill stays the meeting's decision; an estate's owner may commission the big mill | Decided, 7 Dec |
+| The great house | A new estate's great house is a timber hall on a stone cellar; a later, richer generation may rebuild it as a white stone house with a red roof (drawn in `docs/mocks/manor/`) | Decided, 24 Dec |
 | Left out | No thralls. Frälse (freedom from dues for service to the Crown) later, as an abstract bargain with no warfare | Decided, 7 Dec |
 
 ### Households and other bodies (slice 5, 11 November)
