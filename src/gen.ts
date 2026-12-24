@@ -847,6 +847,14 @@ function settle(g: Ground, seed: number, opt: GenOptions) {
   };
 }
 
+// What `it` returns, its shares of work yielded as `of` of the whole's, from `from` on.
+function* scaled<T>(it: Generator<number, T>, from: number, of: number): Generator<number, T> {
+  for (;;) {
+    const step = it.next();
+    if (step.done === true) return step.value;
+    yield from + step.value * of;
+  }
+}
 // The world of a seed (see GenOptions). With opt.isles, its islands are planned first and made one at a time (gen/isles, gen/join).
 // A generator: it yields the share of the work done, and returns the world.
 function* generate(seed: number, opt: GenOptions = {}) {
@@ -866,9 +874,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
   for (const i of p.isles) {
     const it = ground(i.seed, M_gen_isles.isleOptions(p, i, opt)),
       part = i.cols * i.rows;
-    let step = it.next();
-    for (; !step.done; step = it.next()) yield (0.9 * (done + step.value * part)) / all;
-    made.push(step.value);
+    made.push(yield* scaled(it, (0.9 * done) / all, (0.9 * part) / all));
     done += part;
   }
   const rand = mulberry32(seed);
