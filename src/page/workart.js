@@ -162,7 +162,7 @@ const STANDS = {
 };
 // The foot, from its tile's middle, of the facility being raised by job j (page/facilityart).
 function plotAt(j) {
-  const fac = (st.facilities || []).find((f) => f.tile === j.site && f.built === null);
+  const fac = (st.facilities || []).find((q) => q.tile === j.site && q.built === null);
   if (!fac || fac.farm === undefined) return [0, 13];
   return OUTBUILDING[fac.kind] ? YARD[OUTBUILDING[fac.kind]] : CRAFT[fac.kind] ? CRAFT[fac.kind].at : [0, 13];
 }
