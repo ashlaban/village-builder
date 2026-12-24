@@ -115,8 +115,10 @@ const iv = setInterval(async () => {
   const q = (s) => doc.querySelector(s),
     qa = (s) => [...doc.querySelectorAll(s)];
   // a farm with a cart draws one (VB-410): a hand cart given to a household adds one visible sprite to the objects layer (objectsLayer; `names` above is older)
+  const zoomed = win.__zoom(1); // close enough for people and their carts to be drawn (page/talk PAWN_Z), whatever the view the map opened at
   {
-    const vis = () => objectsLayer().children.filter((c) => c.visible).length;
+    // the carts in sight, by their anchor (page/animate cartSprite; the wells share it, and stay): people come and go indoors meanwhile
+    const vis = () => objectsLayer().children.filter((c) => c.visible && c.anchor && c.anchor.y === 0.85).length;
     const hh = P.st.households.find((h) => !h.dissolved && h.farmstead !== null),
       before = vis();
     hh.carts.push({ kind: 'hand', cond: 0.3, built: P.st.t, by: null });
@@ -140,7 +142,13 @@ const iv = setInterval(async () => {
       hh2.carts.push({ kind: 'hand', cond: 1, built: P.st.t, by: null });
       tick(3);
       const objs = objectsLayer().children;
-      const saved = { job: a.job, carry: a.carry, load: a.load };
+      const saved = { job: a.job, carry: a.carry, load: a.load, path: a.path, leg: a.leg, x: a.x, y: a.y };
+      // it stands still, the clock stopped, well away from its house and the cart's place there: a walker is drawn along its leg (sim
+      // poseOf), not at its x and y
+      win.__speed(0);
+      a.path = a.leg = null;
+      a.x = P.st.w.hx[P.st.farmsteads[hh2.farmstead].house] + 60;
+      a.y = P.st.w.hy[P.st.farmsteads[hh2.farmstead].house];
       // a pawn with no job: one at the plough has its team drawn with it, and the team would leave with the phase (not the cart's doing)
       a.job = a.job || { kind: 'haul', farm: P.st.farmsteads[hh2.farmstead] };
       a.carry = 'hay';
@@ -162,6 +170,7 @@ const iv = setInterval(async () => {
       if (objs.some((o) => o.visible && o.anchor.y === 0.85 && Math.hypot(o.position.x - a.x, o.position.y - a.y) < 1))
         fail('a cart home is still drawn at its pawn');
       if (vis() !== home) fail('a cart home is not drawn below the house again');
+      win.__speed(1);
     }
     // a pawn leading a cow home (VB-429), as sim/exchange's `lead` job has it (carry 'cow', phase 'back'): the animal is drawn beside it, and
     // not once the pawn has delivered it
@@ -243,6 +252,7 @@ const iv = setInterval(async () => {
       if (cows() !== base) fail(`a cow delivered is still drawn at its leader (${cows()} cows drawn, ${base} before)`);
     }
   }
+  win.__zoom(zoomed);
   // every load the simulation has carried (a method's `look`), and every good bought at a door, has a drawing of its own
   {
     const read = (dir) => fs.readdirSync(dir).map((f) => fs.readFileSync(path.join(dir, f), 'utf8')),

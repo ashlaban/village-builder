@@ -421,6 +421,25 @@ const fieldsOfHolding = (st: State, key: number, t: Title) => {
     ? f.fields.filter((fd) => !st.titles!.has(fd.tile) || fd.tile === key)
     : f.fields.filter((fd) => fd.tile === key);
 };
+// The holdings household hh lets by a tenancy, one line each: the tenant household, the fields, the rent a year, the hour its lease runs
+// out (a field that follows its farm's lease, that farm's) and whether it is to end at the moving round (notice given, or refused)
+function leasesOf(st: State, hh: Household) {
+  const out: { tenant: number; fields: number; rent: number; ends: number; notice: boolean }[] = [];
+  for (const [key, t] of st.titles || []) {
+    if (!isTenancy(st, t) || t.owner.id !== hh.id) continue;
+    if (t.user.type !== 'household' || !live(st, t.user.id) || t.user.id === hh.id) continue;
+    const house = st.farmsteads[t.farm].house,
+      lead = followsFarm(st, t) ? house : key;
+    out.push({
+      tenant: t.user.id,
+      fields: fieldsOfHolding(st, key, t).length,
+      rent: t.rent,
+      ends: st.titles!.get(lead)!.since + LEASE.years * M_sim_rules.YEAR,
+      notice: endOf(st, lead) === 'refused',
+    });
+  }
+  return out;
+}
 function leaseWeight(st: State, id: number, t: Title) {
   const th = holderOf(st, t.user.id),
     owes = Obligations.due(st, { type: 'household', id: t.owner.id }, 'creditor', 'rent').some(
@@ -501,4 +520,4 @@ declareDecision('endLease', {
     return `Gave notice on ${words}`;
   },
 });
-export { LEASE, TENANCY, isTenancy, endTenancies, firstTenants, leasesOut, tenantFor, proposeWhy };
+export { LEASE, TENANCY, isTenancy, endTenancies, firstTenants, leasesOut, leasesOf, tenantFor, proposeWhy };
