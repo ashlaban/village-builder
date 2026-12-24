@@ -45,7 +45,7 @@ byreDay({ ...barnState, liveHouseholds: [0], households: [hh], farmsteads: [{ me
 check(hh.goods.hay < 100 && hh.haySpoilt > 0, 'daily hook spoils hay even without animals');
 check(lying.held === 25, 'barn spoilage leaves mown meadow hay alone');
 
-let st = scenario('populous', 3); // seed 3 (7 until the tools were separate, VB-2243: 30 of 34 meadows mown there; over seeds 1-8 228 of
+let st = scenario('populous', 7); // seed 7 (3 until one village in four stood on a headland, 24 Dec 2026: over seeds 1-8 246 of 265 meadows mown, 241 of 255 without; 7 until the tools were separate, VB-2243: 30 of 34 meadows mown there; over seeds 1-8 228 of
 // 234 before, 227 after; 1 until frost hollows and south slopes went into the normal, 21 Dec 2026: over seeds 1-8 six then
 // have a herding household with no meadow and no wild hay, against one before; 5 until marsh stood at any height, 20 Dec 2026)
 st.naturalDeaths = false; // haymaking is tested, not who lives: a holder who dies in spring leaves a widow whose hay lies mown (VB-402's seed)

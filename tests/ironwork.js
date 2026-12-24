@@ -25,7 +25,7 @@ const check = (ok, m) => {
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 const { TOOLS, IRON } = I,
   { WEAR, TOOLSET, KIT } = T,
-  SEED = 1;
+  SEED = 2; // 1 until one village in four stood on a headland, 24 Dec 2026
 
 // --- the kinds and the good
 const S = KINDS.smelt,

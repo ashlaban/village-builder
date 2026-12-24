@@ -335,23 +335,55 @@ const siteRank = (w: World, t: number, used: Set<number>, fetch: number) =>
   carryRank(siteCarry(w, t, FIELD_REACH, (j) => j === t || !used.has(j), fetch, [], undefined, {}));
 // The summed fertility of a block of fields, as their ground is now (a wood's own, VB-1525).
 const blockWorth = (w: World, block: number[]) => block.reduce((sum: number, j: number) => sum + fertility(w, j), 0);
+// The house site of `open` (best first) whose land carries its household with the least work, with its fields (`fieldsOf`, worth at least
+// `worth`): of the first HOUSE.tries sites; where none of them finds its fields, of the next, and so on. Null where none does.
+function bestHouse(
+  w: World,
+  used: Set<number>,
+  open: [number, number][],
+  reach: Map<number, number>,
+  fieldsOf: (t: number) => number[] | null,
+  worth: number,
+) {
+  let best: [number, number[]] | null = null,
+    bs = -Infinity;
+  for (let k = 0; k < open.length && !best; k += HOUSE.tries)
+    for (const [t] of open.slice(k, k + HOUSE.tries)) {
+      used.add(t); // placeFields takes no used tile
+      const fields = fieldsOf(t);
+      used.delete(t);
+      if (!fields || blockWorth(w, fields) < worth) continue;
+      const sc = siteRank(w, t, used, (2 * (reach.get(t) ?? HOUSE.reach)) / SPEED);
+      if (sc > bs) {
+        bs = sc;
+        best = [t, fields];
+      }
+    }
+  return best;
+}
+// The ground the settlement generator keeps across its villages: fields, yards (kept open: the tiles round a green), houses and greens
+interface Kept {
+  fieldsAt: Set<number>;
+  yards: Set<number>;
+  homes: Set<number>;
+}
+// scant: a village short of farmland (findHeadland), whose farms start with one field, on ground a richer village would pass by.
 function buildVillage(
   w: World,
   used: Set<number>,
   rand: () => number,
   center: number,
   nFarms: number,
-  id: number,
   farmsteads: Farmstead[],
-  villages: LaidVillage[] = [],
-  fieldsAt: Set<number> = new Set(),
-  yards: Set<number> = new Set(),
-  homes: Set<number> = new Set(),
+  villages: LaidVillage[],
+  kept: Kept,
   houseAt = -1,
+  scant = false,
 ) {
+  const { fieldsAt, yards, homes } = kept;
   const name = drawnName(rand, villages); // named when all are laid (nameVillages)
   const village: LaidVillage = formed('village', {
-    id,
+    id: villages.length,
     name,
     center,
     farmsteads: [],
@@ -377,7 +409,7 @@ function buildVillage(
   };
   build(center);
   if (houseAt < 0) for (const t of near) yards.add(t); // the ring round the green stays open (no green round a house by hand)
-  const reach = bfs(w, center, HOUSE.reach, walkable(w)).dist;
+  const reach = bfs(w, center, scant ? HEADLAND.houses : HOUSE.reach, walkable(w)).dist;
   const fromGreen = bfs(w, center, HOUSE.reach + FIELD_REACH, walkable(w)).dist,
     outward = (h: number) => outwardOf(fromGreen, h);
   // no route crosses a house: this village's so far (mine, but its green) and the other villages' (homes)
@@ -385,7 +417,7 @@ function buildVillage(
     house = (j: number) => j !== center && (mine.has(j) || homes.has(j)),
     shut = (j: number) => j < 0 || !walk(j) || house(j);
   // the house sites still open, with their scores, best first
-  const sites = () => {
+  const sites = (): [number, number][] => {
     if (houseAt >= 0 && !farmsteads.length && clearable(w, houseAt)) return [[houseAt, 0]]; // a landing chosen by hand (Kim, 1 Dec)
     const out: [number, number][] = [];
     for (const [t, d] of reach) {
@@ -399,22 +431,8 @@ function buildVillage(
     return out.sort((x, y) => y[1] - x[1] || x[0] - y[0]);
   };
   for (let n = 0; n < nFarms; n++) {
-    let best: [number, number[]] | null = null,
-      bs = -Infinity;
-    const open = sites();
-    // the best of the first `tries` sites; where none of them finds its fields, of the next `tries`, and so on
-    for (let k = 0; k < open.length && !best; k += HOUSE.tries)
-      for (const [t] of open.slice(k, k + HOUSE.tries)) {
-        used.add(t); // placeFields takes no used tile
-        const fields = placeFields(w, used, t, 3, yards, outward(t), true, center);
-        used.delete(t);
-        if (!fields || blockWorth(w, fields) < HOUSE.land) continue;
-        const sc = siteRank(w, t, used, (2 * (reach.get(t) ?? HOUSE.reach)) / SPEED);
-        if (sc > bs) {
-          bs = sc;
-          best = [t, fields];
-        }
-      }
+    const siteAt = (t: number) => placeFields(w, used, t, scant ? 1 : 3, yards, outward(t), true, center),
+      best = bestHouse(w, used, sites(), reach, siteAt, scant ? HEADLAND.worth : HOUSE.land);
     if (!best) break;
     const f = makeFarmstead(w, farmsteads.length, best[0], best[1], village, used);
     farmsteads.push(f);
@@ -427,6 +445,53 @@ function buildVillage(
     }
   }
   return greenOrLone(village, farmsteads, used, center);
+}
+// @tunable HEADLAND (Kim, 24 Dec 2026: one village in four stands on a headland short of farmland, so that it buys part of its grain; the
+// other numbers Proposed): `every`, one village in so many; `houses`, the most steps from the green to a house, so that no field lies more
+// than FIELD_REACH beyond; `least` and `most`, the tiles within a field's reach that may ever be farmed (woods to clear included);
+// `farm`, such tiles a farm, its house's own among them, which sets how many farms it gets, at most `farms`; `soil`, the least mean
+// fertility of that land (meadow 1), and `worth`, of a farm's first field: it is short of land, not on bad land; `far`, the most
+// walking steps to another village's green, near enough to deal with often; `luck`, how much chance weighs against room for houses, in tiles.
+const HEADLAND = {
+  every: 4,
+  houses: 3,
+  least: 10,
+  most: 23,
+  farm: 2,
+  farms: 10,
+  soil: 0.7,
+  worth: 0.6,
+  far: 48,
+  luck: 4,
+};
+// The green of a village on a headland and its number of farms, or null where the map has no such place: a tile with little farmland about
+// it (HEADLAND), near another village (`centres`, their greens) and a wood; of those, the one with most room for its houses, and luck. A
+// wood may be cleared for it, since headlands are stony or wooded more often than the meadow findSite asks for.
+function findHeadland(w: World, rand: () => number, filter: (i: number) => boolean, centres: number[]) {
+  const near = new Set<number>(),
+    walk = walkable(w);
+  for (const c of centres) for (const t of bfs(w, c, HEADLAND.far, walk).dist.keys()) near.add(t);
+  let best: { center: number; farms: number } | null = null,
+    bs = -Infinity;
+  for (const i of near) {
+    if (!clearable(w, i) || !filter(i)) continue;
+    let land = 0,
+      soil = 0,
+      room = 0;
+    for (const [t, d] of bfs(w, i, HEADLAND.houses + FIELD_REACH, walk).dist)
+      if (clearable(w, t)) {
+        land++;
+        if (d <= HEADLAND.houses) room++;
+        soil += fertility(w, t);
+      }
+    if (land < HEADLAND.least || land > HEADLAND.most || soil < land * HEADLAND.soil) continue;
+    const s = room + rand() * HEADLAND.luck;
+    if (s > bs && woodNear(w, NONE, i, WOOD.least).length >= WOOD.least) {
+      bs = s;
+      best = { center: i, farms: Math.min(HEADLAND.farms, Math.floor(land / HEADLAND.farm)) };
+    }
+  }
+  return best;
 }
 // The village laid: its green and well when it came to two farms or more (a village that starts with its green starts with its well on
 // it, whatever its ground: design.md, Water by the site, At the start; VB-1584: the well's tile, null for none); a village that came to
@@ -626,10 +691,10 @@ function settlementGenerator(w: World, rand: () => number, bare = false) {
     fieldsAt,
     yards, // rand and the two sets: for what is placed by hand (sim/byhand)
     // houseAt: the one farm's house on that tile (the tile a solo settler lands on), or -1 for the village's own placing
-    // (where no farm can stand there, the village's own placing round it)
-    addVillage(center: number, nFarms: number, houseAt = -1) {
+    // (where no farm can stand there, the village's own placing round it); scant: a village short of farmland, on a site of findHeadland
+    addVillage(center: number, nFarms: number, houseAt = -1, scant = false) {
       const lay = (h: number) =>
-        buildVillage(w, used, rand, center, nFarms, villages.length, farmsteads, villages, fieldsAt, yards, homes, h);
+        buildVillage(w, used, rand, center, nFarms, farmsteads, villages, { fieldsAt, yards, homes }, h, scant);
       let v = lay(houseAt);
       if (houseAt >= 0 && !v.farmsteads.length) v = lay(-1);
       // a green where no first farm fits is no village: it is dropped (its centre stays in `used`, so no site is tried twice)
@@ -681,6 +746,8 @@ function farmedLand(w: World, villages: Village[], v: Village | null, house: num
 }
 export {
   settlementGenerator,
+  findHeadland,
+  HEADLAND,
   farmHooks,
   FIELD_REACH,
   FIELD_NEAR,
