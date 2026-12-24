@@ -90,12 +90,17 @@ function debtorsOf(st: State, hh: Household): Debtor[] {
     r.rentAnew += out.has(x.lead) ? x.anew : x.rent;
     r.leaseEnds = r.leaseEnds === null ? x.ends : Math.min(r.leaseEnds, x.ends);
   }
-  for (const o of Obligations.due(st, { type: 'household', id: hh.id }, 'creditor'))
-    if (GATHERED.includes(o.kind) && o.debtor.type === 'household') owes(st, hh, of(o.debtor.id), o);
+  const owed = Obligations.due(st, { type: 'household', id: hh.id }, 'creditor').filter(
+    (o) => GATHERED.includes(o.kind) && o.debtor.type === 'household',
+  );
+  for (const o of owed) owes(st, hh, of(o.debtor.id), o);
   for (const r of by.values()) {
     r.debts.sort((a, b) => (a.due ?? -1) - (b.due ?? -1) || a.id - b.id);
-    const heard = r.debts.filter((x) => x.press || x.at === 'meeting').map((x) => st.obligations![x.id]);
-    r.wins = Enforcement.wouldWin(st, heard);
+    const next = new Set(r.debts.filter((x) => x.press || x.at === 'meeting').map((x) => x.id));
+    r.wins = Enforcement.wouldWin(
+      st,
+      owed.filter((o) => next.has(o.id)),
+    );
   }
   return [...by.values()].sort(
     (a, b) =>
