@@ -9,7 +9,8 @@ import { emit, on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { log, personEvent, fullName, atHousehold, isHolder, spouseOf } from './records.ts';
+import { log, personEvent, fullName, atHousehold, isHolder } from './records.ts';
+import { spokenFor, farmsPromised } from './unwed.ts';
 import * as Traits from './traits.ts';
 import * as Projects from './projects.ts';
 import { declareMaking, looks, makingOf } from './makings.ts';
@@ -157,11 +158,6 @@ function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, 
 // With the ranking's length.
 // Married (a living spouse) or betrothed: a head begins a torp for a child once it is promised in marriage (Kim, 14 Dec 2026: "try
 // betrothal"), so that it does not stand empty for years. heirWhy does not ask it: a betrothal on the promise of a torp reads heirWhy.
-// @reads st.betrothals: its owner sim/marriage (betrothedOf) is a layer above this module
-const wedOrBetrothed = (st: State, id: number) => {
-  const sp = spouseOf(st, id);
-  return (sp !== null && st.pawns[sp].alive) || (st.betrothals || []).some((b) => b.man === id || b.woman === id);
-};
 function heirOf(st: State, hh: Household): [number | null, number] {
   const ranking = heirRanking(st, hh);
   for (let i = 1; i < ranking.length; i++) {
@@ -170,7 +166,7 @@ function heirOf(st: State, hh: Household): [number | null, number] {
     if (
       p.alive &&
       atLeast(st, p, 'youth') &&
-      wedOrBetrothed(st, id) &&
+      spokenFor(st, id) &&
       p.household === hh.id &&
       !isHolder(st, id) &&
       !hasPlot(st, id) &&
@@ -202,10 +198,8 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     T = targetOf(plan, 'fields'),
     out: Option[] = [];
   // a member betrothed on the promise of a torp comes first: its farm is the one project offered (Kim, 8 Dec 2026)
-  const pledged = (st.betrothals || []).find(
-    (b) => b.promise !== undefined && st.pawns[b.promise].household === hh.id && heirWhy(st, hh, b.promise) === null,
-  );
-  if (pledged && pledged.promise !== undefined) return [{ what: 'heir', weight: MENU.base, heir: pledged.promise }];
+  const pledged = farmsPromised(st, hh).find((id) => heirWhy(st, hh, id) === null);
+  if (pledged !== undefined) return [{ what: 'heir', weight: MENU.base, heir: pledged }];
   // a field beyond the target, unless the head counts on its other sources for a field's food already (VB-768): it would let it go again
   if (f.fields.length >= T.level && f.fields.length < T.workable && !freesFields(st, plan, hh)) {
     const tile = pickField(st, f, hh);

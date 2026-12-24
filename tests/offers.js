@@ -150,7 +150,7 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   assert.ok(st.offers.includes(o) && R.spouseOf(st, man) === null, 'the others answer at the round');
   round(st);
   assert.ok(
-    VB['sim/marriage'].betrothedOf(st, man) && R.spouseOf(st, man) === null,
+    VB['sim/unwed'].betrothedOf(st, man) && R.spouseOf(st, man) === null,
     'betrothed: the played man marries by his Decision',
   );
   assert.strictEqual(
@@ -222,7 +222,7 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   assert.ok(st.offers.includes(o), 'open until the round');
   round(st);
   assert.ok(
-    !st.offers.some((x) => x.basis === 'match') && VB['sim/marriage'].betrothedOf(st, man),
+    !st.offers.some((x) => x.basis === 'match') && VB['sim/unwed'].betrothedOf(st, man),
     'the match is closed: betrothed, the played man to marry by his Decision',
   );
   Sim.setAuto(st, man, true); // on automatic, he takes "Marry and move" on the next day as any pawn would // his own logic again: his household's asks of leave answered at once (VB-1776), the handover left open
@@ -287,7 +287,7 @@ const round = (st) => roll(st, () => Sim.askAll(st));
     (k) => k !== 'w' && canon(st[k]) !== canon(back[k]),
   );
   assert.deepStrictEqual(bad, [], 'the loaded run plays as the unbroken one');
-  const b = VB['sim/marriage'].betrothedOf(back, man);
+  const b = VB['sim/unwed'].betrothedOf(back, man);
   assert.ok(b && b.woman === woman, 'betrothed in the loaded run too (the played man marries by his Decision)');
 }
 

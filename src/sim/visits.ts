@@ -21,6 +21,7 @@ import {
   atHousehold,
   spokesmanOf,
 } from './records.ts';
+import { freeToWed, notFreeWhy } from './unwed.ts';
 import { hoursBetween } from './villagehours.ts';
 import { wishOf, askingIn } from './wishes.ts';
 import * as Stores from './stores.ts';
@@ -82,8 +83,8 @@ function spares(st: State, hh: Household, rations: number) {
   return m.exempt || m.held - grain / (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)) >= m.asked;
 }
 const hoursFrom = (st: State, hh: Household, v: number) => hoursBetween(st, st.farmsteads[hh.farmstead].village, v);
-// Why pawn id cannot plan a visit to village v now (the verb `visit`'s check, which holds for any pawn), or null: it is unmarried, of
-// age to marry, not retired, in no service, of a household that has a farm (it may be out on an errand now: the plan is for winter);
+// Why pawn id cannot plan a visit to village v now (the verb `visit`'s check, which holds for any pawn), or null: it is free to
+// marry (sim/unwed), in no service, of a household that has a farm (it may be out on an errand now: the plan is for winter);
 // the village lies beyond a day's walk and within
 // walking reach; it is the moving round or later in the year; it has planned no visit and made none since the last round; and its
 // household can spare the visit's food above its seed and its means.
@@ -91,9 +92,8 @@ function visitWhy(st: State, id: number, v: number) {
   const p = st.pawns[id],
     nm = fullName(p),
     hh = p.household === null ? null : st.households[p.household];
-  if (spouseOf(st, id) !== null) return `${nm} is married`;
-  if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) return `${nm} is too young to marry`;
-  if (p.retired) return `${nm} is retired`;
+  const bar = notFreeWhy(st, p);
+  if (bar) return bar;
   if (p.servant) return `${nm} is in service`;
   if (!hh || hh.dissolved || hh.farmstead === null) return `${nm} has no home to go out from`;
   if (!Number.isInteger(v) || !st.villages[v]) return `there is no village ${v}`;
@@ -129,7 +129,7 @@ VB.counter(
   "Entries of the asking queue read for the unmarried women beyond a day's walk, a visit sought (sim/visits seekVisit, VB-289)",
 );
 // Those pawn p of village v might marry who live beyond a day's walk of it and within walking reach, the nearest village first: the
-// unmarried of the other sex, of age, fed, not retired, not wishing otherwise, each {f (the pawn), fv (its village), h (the hours)}.
+// free to marry of the other sex, fed, not wishing otherwise, each {f (the pawn), fv (its village), h (the hours)}.
 // Read from the queue's part of each village beyond a day's walk (askingIn), the nearest village first, the pawns of one by id, village
 // by village as asked for, so that a visit found at the nearest is the only one read; `counted`: a visit sought at the round (visitWalk).
 function* farSingles(st: State, p: Pawn, v: number, counted: boolean) {
@@ -146,8 +146,7 @@ function* farSingles(st: State, p: Pawn, v: number, counted: boolean) {
         VB.count.visitWalk++;
       }
       const f = st.pawns[e.pawn];
-      if (f.sex === p.sex || !f.alive || f.retired || f.household === null || f.hunger >= HUNGER.marryBelow) continue;
-      if (age(st, f) < (f.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom) || spouseOf(st, f.id) !== null) continue;
+      if (f.sex === p.sex || !freeToWed(st, f) || f.household === null || f.hunger >= HUNGER.marryBelow) continue;
       if (f.wish && wishOf(st, f.id, 'match') === false) continue;
       cands.push({ f, fv, h });
     }
@@ -172,7 +171,7 @@ function seekVisit(st: State, id: number, rules = matchRules(st)) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
     v = settlementIdOf(st, p);
-  if (!hh || v === null || p.servant || st.visits.some((e) => e.pawn === id)) return;
+  if (!hh || v === null || p.servant || !freeToWed(st, p) || st.visits.some((e) => e.pawn === id)) return;
   for (const { f, fv } of farSingles(st, p, v, true)) {
     if (!suits(st, p, f, rules)) continue;
     if (!spares(st, hh, visitDays(hoursFrom(st, hh, fv)) * rationOf(st, p))) return keptHome(st, p, hh, fv);
@@ -195,8 +194,7 @@ function visitChoices(st: State, id: number) {
     hh = p.household === null ? null : st.households[p.household],
     v = settlementIdOf(st, p),
     out: Choice[] = [];
-  if (!p.alive || !hh || hh.dissolved || hh.farmstead === null || v === null || spouseOf(st, id) !== null) return out;
-  if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) return out;
+  if (!freeToWed(st, p) || !hh || hh.dissolved || hh.farmstead === null || v === null) return out;
   const seen = new Set();
   let rules: MatchRules | null = null;
   for (const { f, fv } of farSingles(st, p, v, false)) {
@@ -257,8 +255,8 @@ VB.counter(
   'visitNoRoute',
   "Visits that did not set out: no route within the search's reach from where the visitor stood (sim/visits, visitsDue; VB-436)",
 );
-// Daily at 6:00: the visits due, from the head of the queue (Rules for cost, 4). A plan is dropped where its man has died, married,
-// retired, changed household (he took a farm, his home dissolved) or is away; one whose household can no longer spare the food, or who
+// Daily at 6:00: the visits due, from the head of the queue (Rules for cost, 4). A plan is dropped where its man is free to marry
+// no longer (sim/unwed), changed household (he took a farm, his home dissolved) or is away; one whose household can no longer spare the food, or who
 // is hungry himself, stays home, and the log says so; else he sets out (sim/journeys visit).
 function visitsDue(st: State) {
   while (st.visits.length && st.visits[0].due <= st.t) {
@@ -267,7 +265,7 @@ function visitsDue(st: State) {
     const p = st.pawns[e.pawn],
       a = st.agents[e.pawn],
       hh = st.households[e.household];
-    if (!p.alive || spouseOf(st, p.id) !== null || p.retired || p.servant || p.household !== e.household) continue;
+    if (!freeToWed(st, p) || p.servant || p.household !== e.household) continue;
     // a man whose village goes to a gathering this winter goes there first (VB-298): the gathering's matches (sim/gathering) may marry him,
     // and a plan whose man is married is dropped above; else he sets out two days after it ends, the guests being home
     const going = M_sim_gathering.ahead(st, settlementIdOf(st, p));

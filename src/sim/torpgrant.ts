@@ -17,6 +17,7 @@ import { landed } from './holding.ts';
 import { ofAge } from './ages.ts';
 import { opinionOf } from './relations.ts';
 import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold, spouseOf } from './records.ts';
+import { spokenFor } from './unwed.ts';
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -64,14 +65,9 @@ const roofed = (p: ProjectPlan) => cottageAt(p) >= COTTAGE.length;
 const meantOf = (p: ProjectPlan) => p.to ?? p.intended;
 // Married (a living spouse), or betrothed: a torp is granted to a couple, not to one alone (Kim, 14 Dec 2026: the grant waits); the
 // betrothed on the promise of a torp marry once it is theirs (sim/betrothal), so their betrothal counts.
-// @reads st.betrothals: its owner sim/marriage (betrothedOf) is a layer above this module
-const wedOrPromised = (st: State, id: number) => {
-  const sp = spouseOf(st, id);
-  return (sp !== null && st.pawns[sp].alive) || (st.betrothals || []).some((b) => b.man === id || b.woman === id);
-};
 function granteesOf(st: State, hh: Household, p: ProjectPlan, now = true): number[] {
   const free = (id: number) =>
-    st.pawns[id].alive && (!now || (ofAge(st, st.pawns[id]) && wedOrPromised(st, id))) && !landed(st, id);
+    st.pawns[id].alive && (!now || (ofAge(st, st.pawns[id]) && spokenFor(st, id))) && !landed(st, id);
   const meant = meantOf(p),
     first = meant !== undefined && meant !== null && free(meant) ? [meant] : [];
   const others = childrenOf(st, hh.holder).filter(

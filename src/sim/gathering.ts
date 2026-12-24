@@ -15,12 +15,13 @@ import * as VB from '../vb.ts';
 import { wordOf } from './goods.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
-import { GATHERING, TRAVEL, YEAR, SEASON_DAYS, DAY, WORK, MARRIAGE, HEALTH, BREW, cal } from './rules.ts';
+import { GATHERING, TRAVEL, YEAR, SEASON_DAYS, DAY, WORK, HEALTH, BREW, cal } from './rules.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import * as Questions from './questions.ts';
 import { next as rnd } from './rng.ts';
-import { settlement, age, spouseOf, unplanned, fullName, living, log, practice } from './records.ts';
+import { settlement, unplanned, fullName, living, log, practice } from './records.ts';
+import { freeToWed } from './unwed.ts';
 import { hoursBetween, withinDay } from './villagehours.ts';
 import * as Traits from './traits.ts';
 import { book, opinionOf, recordsOf, balancesOf } from './relations.ts';
@@ -472,9 +473,7 @@ function planGoing(st: State, hh: Household, at: Ahead) {
     VB.count.gatherPlan++;
     const q = st.pawns[m];
     if (!q.alive || m === hh.holder) continue;
-    const a = age(st, q);
-    if (spouseOf(st, m) === null && !q.retired && a >= (q.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom))
-      unwed.push(m);
+    if (freeToWed(st, q)) unwed.push(m);
     else if (atLeast(st, q, 'youth') && rnd(st.rng.gathering) < G.wish * (0.5 + Traits.of(st, m, 'sociability')))
       wish.push(m);
   }
