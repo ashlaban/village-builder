@@ -6,7 +6,7 @@ const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { sha, canon } = require('./lib/canon.js');
-const { DAY, YEAR, TICKS } = VB['sim/rules'],
+const { DAY, YEAR, TICKS, WORK } = VB['sim/rules'],
   { ticking } = VB['sim/clock'];
 const { checkState } = require('./lib/invariants.js');
 
@@ -91,11 +91,18 @@ const modules = new Set(
 );
 for (const r of rows) assert(modules.has(r.owner), `calendar: ${r.note}: its owner ${r.owner} is not a module of src/`);
 assert(Object.isFrozen(CALENDAR) && CALENDAR.every((e) => Object.isFrozen(e)), 'the calendar is frozen');
-// the plans' review hours are the calendar's (sim/plans reviewHour, which reviewAfter also reads)
-const { reviewHour } = VB['sim/plandays'],
-  review = CALENDAR.find((e) => e.owner === 'sim/jobs' && e.every === 'hour');
+// the plans' review hours are the calendar's (sim/plans reviewHour, which reviewAfter also reads): the first on every step of its hour,
+// the morning's planning (sim/plandays MORNING), done before work starts; the others in one
+const { reviewHour, MORNING } = VB['sim/plandays'],
+  [morning, review] = CALENDAR.filter((e) => e.owner === 'sim/jobs' && e.every === 'hour');
+assert.deepStrictEqual(morning.at, { hour: MORNING.hour, tick: [0, TICKS] }, "the morning's planning fills its hour");
+assert.strictEqual(MORNING.hour + 1, WORK[0], 'and ends as work starts');
 for (let h = 0; h < DAY; h++)
-  assert.strictEqual(h >= review.at.hour[0] && h < review.at.hour[1], reviewHour(h), `review hour ${h}`);
+  assert.strictEqual(
+    h === MORNING.hour || (h >= review.at.hour[0] && h < review.at.hour[1]),
+    reviewHour(h),
+    `review hour ${h}`,
+  );
 console.log(
   `clock ok: ${duration} hours, one state by chunks of ${hashes.map((h) => h.chunk).join(', ')} h (${hashes[0].living} living); ` +
     `${YEARS} years of the clock's arithmetic, every hour on its step; parts of a step refused; ${rows.length} calendar entries, required ordering holds`,

@@ -232,7 +232,7 @@ VB.counter(
 // its centre moved (sim/green: the green laid out, a lone farm's house moved): the way out from the old one is no longer the village's,
 // chosen again at its herds' next going out (VB-2088, small-y40 day 612)
 on('centreMoved', 'sim/grazing', (st: State, { v }) => {
-  delete v.droveway;
+  v.droveway = undefined;
 });
 function wayOf(st: State, v: Village, c: Cal) {
   const season = Math.floor(c.day / SEASON_DAYS);
