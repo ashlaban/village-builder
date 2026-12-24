@@ -234,6 +234,13 @@ const AXE = TOOLSET.axe.part,
   check(posted(M, 0)[0].tool === 'axe', 'a woodcutter mends its axe first');
   hh.tools.axe.at = 1;
   check(posted(M, 0)[0].tool !== 'axe', 'and when it is sound, the next');
+  // by what the work gives, too: a sickle nearly sound waits for a ploughshare worn out (VB-2243)
+  setHours(hh, 230);
+  setTools(hh, 1);
+  T.setCondition(hh, 'sickle', 0.89);
+  T.setCondition(hh, 'ploughshare', 0.5);
+  check(posted(M, 0)[0].tool === 'ploughshare', `the ploughshare first: ${posted(M, 0)[0].tool}`);
+  setTools(hh, 0.5);
   // a mending begun is finished before another is taken up
   const key = `mendtools:h${hh.id}:spade`;
   st.jobs.set(key, { done: 0.5 });

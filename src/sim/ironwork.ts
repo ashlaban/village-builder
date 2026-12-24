@@ -595,16 +595,17 @@ function mended(st: State, hh: Household, t: Tool) {
   if (above > 1e-12 && forge) paySmith(st, hh, forge, mendPrice(t));
   return 1;
 }
-// The household's tools in the order the smith's work on them is worth most to it (VB-2243): the hours of its work the head expects of the
-// year by the tool's part of the smith's hours, the most first (the order of TOOLSET for equals, as before a first year is worked).
-const byWorth = (hh: Household) => {
-  const w = (t: Tool) => toolYear(hh, t) / TOOLSET[t].part;
+// The household's tools in the order the smith's work on them is worth most to it (VB-2243): the hours a year that the condition the work
+// gives (up to `gives`, no further than whole) saves the head, by the tool's part of the smith's hours, the most first (the order of
+// TOOLSET for equals, as before a first year is worked).
+const byWorth = (hh: Household, gives: number) => {
+  const w = (t: Tool) => (toolYear(hh, t) * shareOf(hh, t) * Math.min(gives, 1 - condition(hh, t))) / TOOLSET[t].part;
   return kitYear(hh) > 0 ? [...KIT].sort((a, b) => w(b) - w(a)) : KIT;
 };
 // The one tool to be worked on now, of those `wanted` says are: the one whose job (`key` of a tool) is already begun, so that no work is
 // left half done, else the first by worth; null for none.
-function oneOf(st: State, hh: Household, key: (t: Tool) => string, wanted: (t: Tool) => boolean) {
-  const all = byWorth(hh).filter(wanted);
+function oneOf(st: State, hh: Household, gives: number, key: (t: Tool) => string, wanted: (t: Tool) => boolean) {
+  const all = byWorth(hh, gives).filter(wanted);
   return all.find((t) => keptDone(st, key(t), Infinity, 0) > 0) ?? all[0] ?? null;
 }
 // ---- forging a tool anew (VB-762) ----
@@ -684,6 +685,16 @@ function forged(st: State, hh: Household, by: number, t: Tool) {
   const forge = forgeOf(st, hh);
   if (forge) paySmith(st, hh, forge, forgePrice(t)); // at another's forge, the price of the work (VB-2220)
   return 1;
+}
+// The tools in use of a household that dies out, into its store for its estate (sim/heirs takeEstate; design.md, Nothing is left to no
+// one): one a smith would call sound (needsMending) as a tool of its grade; one worn more, with ironwork left above the wooden ceiling,
+// as its scrap; a wooden one is worth nothing to hand on.
+function layDown(st: State, hh: Household) {
+  for (const t of KIT) {
+    const at = condition(hh, t);
+    if (at >= 1 - TOOLS.mend / 2) Stores.put(st, hh, goodOf(t), 1, { kind: 'handingOn', grade: gradeOf(hh, t) });
+    else if (at > WEAR.wooden) Stores.put(st, hh, 'metal/iron', TOOLS.scrap * TOOLSET[t].part, 'handingOn');
+  }
 }
 // Worn by more than half a mending below its ceiling, on any day of the year (Kim, 24 Dec 2026: a farmer mends in winter since the
 // fields leave no other time, by the work's ordinary value and no rule; VB-2241).
@@ -787,13 +798,25 @@ const KINDS: Record<string, JobKind> = {
         const forge = forgeOf(st, hh),
           own = !forge || forge.household === hh.id,
           key = (t: Tool) => `mendtools:h${hh.id}:${t}`,
-          tool = oneOf(st, hh, key, (t) => (own || condition(hh, t) < WEAR.wooden - 1e-9) && needsMending(st, hh, t));
+          tool = oneOf(
+            st,
+            hh,
+            TOOLS.mend,
+            key,
+            (t) => (own || condition(hh, t) < WEAR.wooden - 1e-9) && needsMending(st, hh, t),
+          );
         // (a grindstone shortens the mending: VB-743)
         if (tool) post(key(tool), f.house, { farm: f, tool, hours: mendHoursOf(tool) * Whet.mendFactor(st, hh) });
         // the smith's household: the mendings of the households that bring their tools to its forge
         for (const o of clientsOf(st, hh, f)) {
           const keyFor = (t: Tool) => `mendtools:h${hh.id}:for${o.id}:${t}`,
-            theirs = oneOf(st, o, keyFor, (t) => condition(o, t) >= WEAR.wooden - 1e-9 && needsMending(st, o, t));
+            theirs = oneOf(
+              st,
+              o,
+              TOOLS.mend,
+              keyFor,
+              (t) => condition(o, t) >= WEAR.wooden - 1e-9 && needsMending(st, o, t),
+            );
           if (theirs)
             post(keyFor(theirs), f.house, { farm: f, client: o.id, tool: theirs, hours: mendHoursOf(theirs) });
         }
@@ -837,13 +860,13 @@ const KINDS: Record<string, JobKind> = {
         const forge = forgeOf(st, hh);
         if (forge && forge.household === hh.id) {
           const key = (t: Tool) => `forge:h${hh.id}:${t}`,
-            tool = oneOf(st, hh, key, (t) => forgeWanted(st, hh, t));
+            tool = oneOf(st, hh, 1, key, (t) => forgeWanted(st, hh, t));
           if (tool) post(key(tool), f.house, { farm: f, tool, hours: forgeHoursOf(tool) });
         }
         // the smith's household forges the tools of the households that bring their iron to its forge
         for (const o of clientsOf(st, hh, f)) {
           const keyFor = (t: Tool) => `forge:h${hh.id}:for${o.id}:${t}`,
-            theirs = oneOf(st, o, keyFor, (t) => forgeWanted(st, o, t));
+            theirs = oneOf(st, o, 1, keyFor, (t) => forgeWanted(st, o, t));
           if (theirs)
             post(keyFor(theirs), f.house, { farm: f, client: o.id, tool: theirs, hours: forgeHoursOf(theirs) });
         }
@@ -953,6 +976,7 @@ export {
   mendHoursOf,
   forgeHoursOf,
   forged,
+  layDown,
   wants,
   mendingNeed,
   bloomWorth,

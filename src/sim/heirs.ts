@@ -54,6 +54,7 @@ import { dropPlan } from './plans.ts';
 import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.ts';
 import { divide } from './heirland.ts';
 import { ofAge } from './ages.ts';
+import { layDown } from './ironwork.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -348,6 +349,7 @@ function kinHomeFor(st: State, id: number, hh: Household) {
 // by the dead household), which passes with the farm: put in at once for a household on the same farm, else for the household that
 // restores the farm when it is founded there (passEstate, from sim/membership); what nobody takes rots at the frost, as lying loads do.
 function takeEstate(st: State, hh: Household) {
+  layDown(st, hh); // the tools in use, with the spare ones (VB-2243)
   const parts: Record<string, number> = {},
     grain = Stores.grainOf(hh) > 1e-9 ? Stores.take(st, hh, 'grain', Stores.grainOf(hh), ESTATE, parts) : 0,
     trips = Math.floor(Stores.heldOf(hh, 'wood') / ECON.woodPerTrip);

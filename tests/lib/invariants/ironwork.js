@@ -19,6 +19,19 @@ module.exports = function check(st, bad, $) {
     for (const [t, by] of Object.entries(hh.spareTools || {}))
       if (!KIT.includes(t) || by.length !== 5 || !by.every((n) => Number.isInteger(n) && n >= 0))
         bad.push(`household ${hh.id}: spare ${t} ${JSON.stringify(by)}`);
+    // the hours of each tool's work, this year's and last's: what orders the smith's work and prices iron
+    const T = hh.toolHours;
+    if (
+      T !== undefined &&
+      !(
+        T.length === 3 &&
+        Number.isInteger(T[0]) &&
+        [T[1], T[2]].every((by) =>
+          Object.entries(by).every(([t, h]) => KIT.includes(t) && Number.isFinite(h) && h >= 0),
+        )
+      )
+    )
+      bad.push(`household ${hh.id}: toolHours ${JSON.stringify(T)}`);
   }
   for (const p of st.pawns) {
     const w = p.wish;

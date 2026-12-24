@@ -102,8 +102,15 @@ assert(
 );
 assert.deepStrictEqual(checkState(st), [], 'the state holds');
 {
-  const left = VB['sim/heirs'].takeEstate(st, hh);
-  assert.deepStrictEqual(left.goods['tool/axe'], [0, 1, 1, 0, 0], 'spare tools are handed on with the estate');
+  // the estate: a sound tool in use is handed on with the spare ones, by its grade; a worn one as its scrap; a wooden one is not
+  for (const t of KIT) Toolset.setCondition(hh, t, 0.3);
+  Toolset.setCondition(hh, 'axe', 0.95);
+  Toolset.setCondition(hh, 'spade', 0.7);
+  const held = Stores.heldOf(hh, 'metal/iron'),
+    { goods } = VB['sim/heirs'].takeEstate(st, hh);
+  assert.deepStrictEqual(goods['tool/axe'], [0, 1, 1, 1, 0], 'the axe in use with the two spare ones');
+  assert(!KIT.some((t) => t !== 'axe' && goods['tool/' + t]), 'no worn tool as a sound one');
+  assert(Math.abs(goods['metal/iron'] - held - Iron.TOOLS.scrap * TOOLSET.spade.part) < 1e-9, "the worn spade's iron");
 }
 // The fields come first by the ordinary value of the work, and no season is named (VB-2241; Kim, 24 Dec 2026): in any season the day of
 // a household with ripe fields and worn tools opens with the reaping for every hand, the mending after it; with no field work due the
