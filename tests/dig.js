@@ -231,7 +231,7 @@ if (hc && bog >= 0) {
     check(D.clayKept(s, hh) === 0 && jobs(hh, f).length === 0, 'no workshop meant: no clay fetched');
     hh.ore.bog = I.oreLoads('bog');
     hh.workshops = { 'furnace/bloomery': 1 }; // as its head reckons it on its planning day (tests/workshops.js)
-    check(D.clayKept(s, hh) === I.BLOOM.clay, "a bloomery meant: its clay to keep");
+    check(D.clayKept(s, hh) === I.BLOOM.clay, 'a bloomery meant: its clay to keep');
     const J = jobs(hh, f);
     if (!J.length) continue;
     seen++;
