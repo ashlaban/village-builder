@@ -110,7 +110,8 @@ assert.ok(
         else Stores.put(st, hh, Stores.grainGood('barley'), -have, 'harvest');
         const can = Credit.payable(st, hh),
           was = [Stores.grainOf(hh), Stores.grainOf(b), lent(hh), balance(st, b.holder, hh.holder)],
-          dealt = Yields.of(b).tally.deals;
+          dealt = Yields.of(b).tally.deals,
+          spent = Yields.of(hh).tally.deals;
         work(hh);
         const grain = was[0] - Stores.grainOf(hh),
           debt = lent(hh) - was[2],
@@ -120,9 +121,29 @@ assert.ok(
         assert.ok(Math.abs(grain - Math.min(price, can)) < 1e-6, 'in grain first: ' + says);
         assert.ok(Math.abs(Stores.grainOf(b) - was[1] - grain) < 1e-6, 'into the smith’s store: ' + says);
         assert.ok(Math.abs(Yields.of(b).tally.deals - dealt - grain) < 1e-6, 'the smith’s income once: ' + says);
+        assert.ok(Math.abs(spent - Yields.of(hh).tally.deals - grain) < 1e-6, 'the client’s spending once: ' + says);
         if (hh === c) assert.ok(debt < 1e-9, 'no field, no promise: ' + says);
         else if (share === 0) assert.ok(debt > 0, 'its fields secure the rest: ' + says);
       }
+}
+// between two villages the grain paid is booked once in their traffic (sim/traffic)
+{
+  const two = tinyState(
+      tinyWorld(Array(12).fill('................')),
+      [
+        { at: [3, 6], farms: 1 },
+        { at: [12, 6], farms: 1 },
+      ],
+      { seed: 4 },
+    ),
+    [maker, client] = two.households.filter((h) => !h.dissolved && h.holder !== null);
+  Stores.put(two, client, Stores.grainGood('barley'), VB['sim/hunger'].floorOf(two, client) + 50, 'harvest');
+  VB['sim/events'].emit(two, 'workDone', { maker, client, price: 9 });
+  assert.strictEqual(
+    two.traffic.now[`${two.farmsteads[client.farmstead].village}>${two.farmsteads[maker.farmstead].village}`].grain,
+    9,
+    'the grain paid, once: ' + JSON.stringify(two.traffic),
+  );
 }
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 console.log(
