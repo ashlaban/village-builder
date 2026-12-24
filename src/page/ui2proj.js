@@ -37,7 +37,7 @@ const projIcon = (P) =>
     : P.kind === 'hay'
       ? actIcon('hay')
       : actIcon(P.icon === 'chop' || P.icon === 'build' ? P.icon : KIND_ICON[P.icon] || 'hoe');
-const projStepIcon = (s) => actIcon(s.label === 'harvest' ? 'mow' : KIND_ICON[s.kind] || 'hoe');
+const projStepIcon = (s) => actIcon(s.label === 'harvest' ? 'sickle' : KIND_ICON[s.kind] || 'hoe');
 const projDays = (x) => String(Math.round(x * 10) / 10);
 // The window's close as an icon: the frost, the sowing's end, the haymaking's end, a crop lost standing.
 const projWinIcon = (w) => laneDeadIcon({ what: w.what });

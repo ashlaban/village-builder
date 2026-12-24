@@ -662,8 +662,8 @@ function edHouseBody(i) {
     `<section class="u2-aseg ed-house" data-seg="household"><h3>${ICON.people}<span>Household</span></h3>` +
     `<div class="ed-hfills">${presets}</div><ul class="ed-hlist">${rows}</ul>` +
     `<button type="button" class="ed-hadd" data-edhh="add" data-tile="${i}">${actIcon('me')}<span>Add a person</span></button>` +
-    `<h3>${actIcon('sow')}<span>Land</span></h3><div class="ed-hpaint">` +
-    `<button type="button" data-edhh="paint" data-kind="field" data-tile="${i}">${actIcon('sow')}<span>Paint fields</span></button>` +
+    `<h3>${goodIcon('field')}<span>Land</span></h3><div class="ed-hpaint">` +
+    `<button type="button" data-edhh="paint" data-kind="field" data-tile="${i}">${goodIcon('field')}<span>Paint fields</span></button>` +
     `<button type="button" data-edhh="paint" data-kind="meadow" data-tile="${i}">${actIcon('hay')}<span>Paint meadows</span></button>` +
     `</div></section>`
   );
