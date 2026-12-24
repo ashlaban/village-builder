@@ -220,6 +220,7 @@ if (hc && bog >= 0) {
     hh.ore.bog = 0;
     setTools(hh, 0.3);
     setHours(hh, 300);
+    delete hh.workshops;
   };
   for (const hh of farmed) lay(hh, s.farmsteads[hh.farmstead]);
   for (let d = 0; d < 4; d++) Sim.advance(s, DAY); // each head's review: iron wanted
@@ -228,10 +229,10 @@ if (hc && bog >= 0) {
     if (hh.dissolved || hh.farmstead === null) continue;
     const f = s.farmsteads[hh.farmstead];
     lay(hh, f);
-    check(D.clayKept(s, hh) === 0 && jobs(hh, f).length === 0, 'no ore: no bloomery wanted, no clay fetched');
+    check(D.clayKept(s, hh) === 0 && jobs(hh, f).length === 0, 'no workshop meant: no clay fetched');
     hh.ore.bog = I.oreLoads('bog');
-    if (!I.bloomeryWanted(s, hh)) continue;
-    check(D.clayKept(s, hh) === I.BLOOM.clay, "the ore held and iron wanted: a bloomery's clay to keep");
+    hh.workshops = { 'furnace/bloomery': 1 }; // as its head reckons it on its planning day (tests/workshops.js)
+    check(D.clayKept(s, hh) === I.BLOOM.clay, 'a bloomery meant: its clay to keep');
     const J = jobs(hh, f);
     if (!J.length) continue;
     seen++;
@@ -255,8 +256,8 @@ if (hc && bog >= 0) {
     diggers = hhs.filter((hh) => hh.goods.clay + (hh.ore.bog || 0) > 0);
   check(diggers.length > 0, 'in half a year some household digs');
   check(
-    hhs.every((hh) => hh.goods.clay <= DIG.stock && (hh.ore.bog || 0) <= DIG.stock),
-    'no household holds more than the stock',
+    hhs.every((hh) => hh.goods.clay <= DIG.stock && (hh.ore.bog || 0) <= DIG.stock * DIG.blooms),
+    'no household holds more than the stock (of ore, that of the blooms it is short of)',
   );
   const bad = checkState(s);
   check(bad.length === 0, 'invariants after half a year: ' + bad.slice(0, 3).join('; '));

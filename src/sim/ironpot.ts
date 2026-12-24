@@ -23,11 +23,10 @@ import { kind, jobs } from './tasks.ts';
 
 // @tunable IRONPOT (VB-2229; Proposed but life, Kim 21 Dec 2026): iron, the blooms a pot takes (some 5 kg of sheet); hours, the smith's
 //   work beating the sheet and riveting it; life, game hours from new to rusted through, of a sound one (about 20 years), times its
-//   grade's (sim/workmanship WORKMANSHIP.life); orders, the households within a smithy's reach that want a pot and have none, that move
-//   a head with the means to raise a smithy (as KETTLE.orders); repay: the years
+//   grade's (sim/workmanship WORKMANSHIP.life); repay: the years
 //   within which a head wants one to repay custom's worth of it (22 Dec: over its whole life, households with clay at hand took the iron
 //   for a gain of a few rations in 20 years).
-const IRONPOT = { iron: 1, hours: 8, life: 20 * YEAR, orders: 3, repay: 10 };
+const IRONPOT = { iron: 1, hours: 8, life: 20 * YEAR, repay: 10 };
 const IRON = 'metal/iron';
 const GOOD = 'cookpot/iron';
 // The household fields this module owns (the shared record is src/types.ts's Household; TypeScript merges them).
@@ -121,11 +120,12 @@ Rules.contribute({
   tunables: ['IRONPOT.life', 'COOKPOT.without'],
   value: Targets.lackWorth(GOOD, potsOf, ironpotWorth),
 });
-// A head wants a smithy where IRONPOT.orders households or more within reach want an iron pot no smith serves (as for kettles)
 const lacks = (st: State, o: Household) => potsHeld(st, o) < Targets.target(st, o, GOOD);
-Iron.wantSmithy(
-  (st: State, hh: Household, f: Farmstead) => !Iron.forgeOf(st, hh) && Copper.unserved(st, f, lacks) >= IRONPOT.orders,
-);
+// The iron pots a smithy would make for those no smith serves (as the kettles)
+Iron.smithOrders((st: State, f: Farmstead) => {
+  const hours = Copper.unserved(st, f, lacks) * IRONPOT.hours;
+  return { hours, pay: hours * Iron.smithRate() };
+});
 // Whether the smith's household o has a pot to make, for itself or to order (its target; sim/asks), of its own iron: fewer than its
 // target, and a pot's iron free beyond what its tools' mending takes (its tools first: Proposed, 22 Dec 2026).
 const wantsMade = (st: State, o: Household) =>

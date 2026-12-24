@@ -2,64 +2,22 @@
 import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
-import * as VB from '../vb.ts';
-import * as Norms from './norms.ts';
 import { onTile } from '../world/grid.ts';
 import * as Stores from './stores.ts';
-import * as Records from './facilityrecords.ts';
-import * as Projects from './projects.ts';
 import * as Pottery from './pottery.ts';
 import * as Crockery from './crockery.ts';
 import * as Targets from './targets.ts';
-import { DIG } from './dig.ts';
+import { DIG, found } from './dig.ts';
+import { declareWorkshop } from './workshops.ts';
 import { POTS, POTTERY } from './pottery.ts';
 import { landRate } from './crops.ts';
-import { declareMaking } from './makings.ts';
-import { issue } from './commands.ts';
 import { kind, jobs } from './tasks.ts';
 // and the head's reckoning whether the orders made of it repay one
 // Design: design.md, Goods, production and animals (The pottery; A craft needs a workshop: Decided, Kim 21 Dec; the numbers Proposed). Pit
 // firing at home stays for everyone; a farm with a pottery fires there instead: more pieces a load of clay and an hour, and better
 // ones (the wheel's POTTERY.lift), so the orders go to it (sim/asks: the best maker with room).
 
-// A farm's own, as its smithy is: it goes with the farm to whoever holds it next, and one a farm.
-Records.declareFacility('pottery', {
-  name: 'pottery',
-  farm: true,
-  may: () => null,
-  stages: [
-    {
-      hours: POTTERY.hours,
-      loads: { stone: POTTERY.stone, clay: POTTERY.clay },
-      timber: POTTERY.timber,
-      name: 'building the pottery',
-    },
-  ],
-  can: ['fire'],
-  wear: POTTERY.wear,
-  upkeep: POTTERY.upkeep,
-});
-const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
-// Why household hh, holding farm f, may not begin a pottery now, or null.
-function potteryWhy(st: State, hh: Household, f: Farmstead) {
-  if (Pottery.workshop(st, f)) return `${f.name} has a pottery`;
-  if (Projects.underWay(st, hh.id, 'pottery')) return 'the household has a pottery under way';
-  if (freeOf(st, hh, 'stone') < POTTERY.stone || freeOf(st, hh, 'clay') < POTTERY.clay)
-    return `a pottery takes ${POTTERY.stone} loads of stone and ${POTTERY.clay} of clay, free in the stores, and ${POTTERY.timber} of timber`;
-  return null;
-}
-declareMaking('pottery', {
-  small: true,
-  why: potteryWhy,
-  begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'pottery', f),
-  made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'pottery', f, plan),
-});
 // ---- the head's reckoning ----
-// What a pottery costs, in rations: its hours and those of digging its clay and gathering its stone, at the food an hour of land work
-// brings, and its timber at custom's worth.
-const cost = () =>
-  (POTTERY.hours + DIG.hours * (POTTERY.clay + POTTERY.stone)) * landRate() +
-  POTTERY.timber * Norms.norm('worth', 'timber');
 // The hours a firing of n pieces takes at the kiln
 const hoursOf = (n: number) => POTTERY.base + POTTERY.per * n;
 // The hours a piece takes, its clay's digging with it, at the pit and at a full kiln.
@@ -68,47 +26,35 @@ const pitHours = () => (POTS.hours + DIG.hours) / POTS.load,
 // What household hh's head means to make of a good beyond its need: the orders it last read (sim/asks plan.placed, in its target)
 const ordered = (st: State, hh: Household, good: string) =>
   Math.max(0, Targets.target(st, hh, good) - Targets.need(st, hh, good));
-// What a pottery would bring household hh a year, by the orders it has and its own year's pot and set:
-// the hours saved a piece, and the better grade the buyers pay for. 0 with no orders: a household does not build one for itself.
-function gain(st: State, hh: Household) {
-  if (!st.plans.households.get(hh.id)) return 0;
-  const pots = ordered(st, hh, 'cookpot'),
+// What a pottery would bring household hh a year, by the orders it has and its own year's pot and set: the hours saved a piece, and the
+// better grade the buyers pay for. Nothing with no orders: a household does not build one for itself. It takes no hours beside the pit's.
+function orders(st: State, hh: Household) {
+  const plan = st.plans.households.get(hh.id),
+    pots = ordered(st, hh, 'cookpot'),
     sets = ordered(st, hh, Crockery.GOOD);
-  if (!(pots + sets > 0)) return 0;
+  if (!plan || !(pots + sets > 0)) return { saves: 0, paid: 0, hours: 0 };
   const pieces = pots + 1 + (sets + 1) * POTS.load,
     // @reads plan.placed: what its orders pay, as its head read them (sim/asks, a later module)
-    pay = st.plans.households.get(hh.id)!.placed?.pay || {},
-    paid = (pay.cookpot || 0) + (pay[Crockery.GOOD] || 0),
+    pay = plan.placed?.pay || {},
     better = Pottery.bestHand(st, hh, POTTERY.lift) - Pottery.bestHand(st, hh, 0);
-  return pieces * (pitHours() - kilnHours()) * landRate() + paid * better;
+  return {
+    saves: pieces * (pitHours() - kilnHours()) * landRate(),
+    paid: ((pay.cookpot || 0) + (pay[Crockery.GOOD] || 0)) * better,
+    hours: 0,
+  };
 }
-// Whether a pottery pays household hh: it is repaid within POTTERY.repay years.
-const pays = (st: State, hh: Household) => gain(st, hh) * POTTERY.repay >= cost();
-const farmOf = (st: State, hh: Household) => {
-  const f = hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  return f && f.household === hh.id ? f : null;
-};
-// Whether household hh means to build one: it pays, and none stands or is under way.
-const means = (st: State, hh: Household) => {
-  const f = farmOf(st, hh);
-  return !!f && !Pottery.workshop(st, f) && !Projects.underWay(st, hh.id, 'pottery') && pays(st, hh);
-};
-// Whether it gathers stone for one (sim/building wantsStone, as for a bloomery)
-const wantsStone = (st: State, hh: Household) => freeOf(st, hh, 'stone') < POTTERY.stone && means(st, hh);
-// The household's planning day: a head whom a pottery pays, with the means free, begins one.
-VB.reviewStage({
-  at: 42,
-  owner: 'sim/potter',
-  on: ['day'],
-  note: 'a pottery begun where the orders for pots and crockery repay it',
-  run: (st: State, d) => {
-    if (d.plan.holder.type !== 'household') return;
-    const hh = st.households[d.plan.holder.id],
-      f = farmOf(st, hh);
-    if (!f || hh.holder === null || !means(st, hh)) return;
-    if (!Projects.mayBegin(st, hh, 'pottery') || potteryWhy(st, hh, f)) return;
-    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'pottery' }, source: 'pawn' });
-  },
+declareWorkshop({
+  what: 'pottery',
+  name: 'pottery',
+  hours: POTTERY.hours,
+  takes: { stone: POTTERY.stone, clay: POTTERY.clay },
+  timber: POTTERY.timber,
+  can: ['fire'],
+  wear: POTTERY.wear,
+  upkeep: POTTERY.upkeep,
+  craft: 'pottery',
+  rival: (st: State, o: Household) => found(st, o, 'clay'),
+  brings: orders,
 });
 // ---- the firing ----
 // The pieces household hh's next firing at its pottery holds, by what it wants: cooking pots, then crockery (POTS.load pieces a set),
@@ -172,21 +118,10 @@ const KINDS: Record<string, JobKind> = {
   }),
 };
 jobs('sim/potter', KINDS, { kilnfire: [746, ['farmAfterPlans', 346]] });
-// The pottery as the page reads it (page/ui2cookpot): whether the played head's orders would repay one, the orders, and why it may not
-// be begun now (null: it may).
-function potteryView(st: State, hhId: number) {
-  const hh = st.households[hhId],
-    f = hh ? farmOf(st, hh) : null,
-    plan = hh && st.plans.households.get(hh.id);
-  if (!hh || !f || !plan) return null;
-  return {
-    pays: means(st, hh),
-    pots: ordered(st, hh, 'cookpot'),
-    sets: ordered(st, hh, Crockery.GOOD),
-    cost: cost(),
-    gain: gain(st, hh),
-    why: potteryWhy(st, hh, f),
-  };
+// The orders for ware household hhId's head means to fill, as the page reads them (page/ui2cookpot): cooking pots and sets of crockery
+function wareOrders(st: State, hhId: number) {
+  const hh = st.households[hhId];
+  return { pots: ordered(st, hh, 'cookpot'), sets: ordered(st, hh, Crockery.GOOD) };
 }
-const X_PAGE = ['potteryView'] as const;
-export { X_PAGE as PAGE, potteryView, KINDS, cost, gain, pays, means, wantsStone, batch, hoursOf, kilnFired };
+const X_PAGE = ['wareOrders'] as const;
+export { X_PAGE as PAGE, wareOrders, KINDS, batch, hoursOf, kilnFired };

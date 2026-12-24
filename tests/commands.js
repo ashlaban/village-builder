@@ -1412,9 +1412,9 @@ console.log(
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
     'wellCare',
-    'potteryView', // whether orders would repay the played household a pottery (sim/potter; page/ui2cookpot)
+    'wareOrders', // the pots and crockery sets neighbours ordered of the played household (sim/potter; page/ui2cookpot)
     'toolsView', // the played household's five tools, each with its condition, grade and spares (sim/toolset; page/ui2anchor)
-    'workshopsView', // the smithy and the bloomery the played household may begin, and what is lacking (sim/ironwork; page/ui2smith)
+    'workshopsView', // the workshops the played household may begin, their cost and gain, and what is lacking (sim/workshops; page/ui2smith)
     'crockeryView', // what the played household eats from, and what it may fire or carve (sim/crockery; page/ui2cookpot)
     'kettleView', // the played household's copper kettle: in use, its grade, until when, and what the head reckons one worth (sim/copper)
     'cookpotView', // the played household's well: its silt and the command that keeps it, with why not (sim/routines; page/ui2well)

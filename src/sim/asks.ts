@@ -24,6 +24,7 @@ import { landRate } from './crops.ts';
 import { hoursBetween } from './villagehours.ts';
 import { setAside, fetcherOf } from './gifts.ts';
 import { BUY } from './woodsale.ts';
+import { readsAsks } from './workshops.ts';
 //   pawn's"):
 //   a household that lacks a good it needs and
 //   cannot make where it lives asks for it, an ask open until met or a year old, and orders it from the one maker of the villages it
@@ -325,6 +326,22 @@ function metalFor(st: State, hh: Household, took: [AskOpen, number][], held?: (g
   }
   return { ware: [...used].map(([good, n]) => ({ good, n })), worth };
 }
+// What the households hh deals with ask of a good that no maker has room for: in units, and what they would pay (sim/workshops: what a
+// furnace would earn its household)
+readsAsks((st: State, hh: Household, good: string) => {
+  const L = st.asks && st.asks.open[good],
+    out = { n: 0, pay: 0 };
+  if (!L || !L.length) return out;
+  const near = dealsWith(st, hh);
+  for (const a of L) {
+    if (a.maker !== null || a.household === hh.id || stale(st, a)) continue;
+    const v = villageOf(st, st.households[a.household]);
+    if (v === null || !near.includes(v)) continue;
+    out.n += a.n;
+    out.pay += (a.n / Goods.goodOf(good).quantum) * agreed(good, a);
+  }
+  return out;
+});
 VB.counter('asksRead', 'Open asks for a good passed by a head reading them, once a year a head (sim/asks, VB-699)');
 // The head of household hh reads the orders made of it for each good it can make, once a year from its first review of autumn (stale asks
 // close as lapsed as it passes them), within its room (roomOf). Each ask passed is VB.count.asksRead. Its targets are made again with what

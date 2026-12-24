@@ -417,6 +417,7 @@ function updateSettlement(dt) {
       o.stage = s;
       o.sp.texture = fieldTex[s];
     }
+    if (hourly && o.ditch) ditchFade(o.ditch, o.fd);
     const on = o.fd.stage === 'stooks';
     if (o.stooks[0].visible !== on) for (const sk of o.stooks) sk.visible = on;
   }
@@ -491,7 +492,7 @@ function updateSettlement(dt) {
   drawCarts(show, showPawns);
   drawLed(showPawns);
   drawHerds(c, show);
-  drawMoveLoads(); // the loads of a farm's move lying at its landing (page/settlement)
+  drawStill(); // the boats, and the loads left on the ground (page/stillart)
   drawDeer(c, show); // roe deer at the forest edges in the twilight (VB-139, page/deer)
   ring.clear();
   if (selPawn >= 0 && rigs[selPawn].root.visible) {
