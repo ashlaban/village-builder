@@ -16,8 +16,7 @@ const Voice = VB['sim/voice'],
   { planOf } = VB['sim/plans'],
   { SKILL } = VB['sim/skills'],
   { VOICE } = Voice,
-  { KINDS } = VB['sim/kinds'],
-  { WORK } = VB['sim/rules'];
+  { KINDS } = VB['sim/kinds'];
 const st = tinyState(tinyWorld(Array(20).fill('.'.repeat(36))), [{ at: [8, 10], farms: 2, sizes: [5, 4] }], {
   seed: 2,
 });
@@ -79,11 +78,11 @@ assert.strictEqual(holder(), n, 'a more skilled asker takes it');
   plan.ahead = plan.ahead.filter((s) => s.what.duty === undefined);
   const day = Math.floor(st.t / 24),
     n0 = VB.count.dutyAsked;
-  Voice.hour(st, { hour: WORK[0] - 1 });
+  Voice.morning(st);
   assert.ok(VB.count.dutyAsked > n0, 'a member with no duty asked');
   const n1 = VB.count.dutyAsked;
   assert.strictEqual(p.dutyAsked, day);
-  Voice.hour(st, { hour: WORK[0] - 1 });
+  Voice.morning(st);
   assert.strictEqual(VB.count.dutyAsked, n1, 'not again within the season');
 }
 assert.deepStrictEqual(checkState(st), [], 'invariants');

@@ -81,7 +81,7 @@ function attach(st: State, id: number) {
 function detach(st: State, id: number) {
   const p = st.pawns[id];
   if (!p || !p.control) return;
-  delete p.control;
+  p.control = undefined;
   if (st.controlled) mark(st.controlled, id, false);
   if (st.queued) mark(st.queued, id, false);
 }

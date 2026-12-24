@@ -48,7 +48,7 @@ function unlist(st: State, herd: Herd) {
   delete herd.tile;
   if (!st.herdsAway) return;
   st.herdsAway.splice(st.herdsAway.indexOf(herd.id), 1);
-  if (!st.herdsAway.length) delete st.herdsAway;
+  if (!st.herdsAway.length) st.herdsAway = undefined;
 }
 // A herd of `to`'s of the species standing at farm `at`, made when there is none.
 function awayHerd<S extends Herd['species']>(st: State, to: Household, species: S, at: number) {
