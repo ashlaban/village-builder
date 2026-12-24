@@ -13,7 +13,7 @@ const FACE_TABS = [
   ['rel', () => goodIcon('friend'), 'Relationships'],
   ['needs', () => goodIcon('health'), 'Needs and health'],
   ['skills', () => actIcon('hoe'), 'Skills'],
-  ['att', () => actIcon('cause'), 'Attitudes'],
+  ['att', () => actIcon('mind'), 'Attitudes'],
   ['stories', () => goodIcon('story'), 'Stories'],
   ['debts', () => actIcon('scales'), 'Obligations'], // what the household owes and is owed (Kim, 14 Dec 2026)
   ['dyn', () => ICON.family, 'Dynasty'], // page/ui2dynasty (VB-2157)
@@ -103,7 +103,7 @@ function faceFacts(id) {
   if (owed >= 1)
     facts.push({
       k: 'sleep',
-      icon: actIcon('clock'),
+      icon: goodIcon('tired'),
       n: String(Math.round(owed)),
       cls: 'v1',
       label: 'Sleep owed',
@@ -207,7 +207,7 @@ function faceNeeds(id, p) {
     ['mood', goodIcon('mood'), 'Mood', mood, FACE_VERDICT(mood, 40, 20)],
     ['hunger', goodIcon('hunger'), 'Hunger', fed, FACE_VERDICT(fed, 75, 50)],
     ['thirst', actIcon('water'), 'Thirst', wet, FACE_VERDICT(wet, 33, 10)],
-    ['tired', actIcon('clock'), 'Tiredness', rested, FACE_VERDICT(owed <= SLEEP.mood.over ? 100 : rested, 50, 25)],
+    ['tired', goodIcon('tired'), 'Tiredness', rested, FACE_VERDICT(owed <= SLEEP.mood.over ? 100 : rested, 50, 25)],
   ];
   bars[1].push([
     ['', 'Base', '50'],
@@ -230,7 +230,7 @@ function faceNeeds(id, p) {
     faceRow(icon, label, faceBar(n, tone), faceVal(`need-${k}`, String(n), tone, rec)),
   );
   // a placeholder (Kim): grey, no value, until the sim reckons discomfort (cold, damp, a crowded house)
-  rows.push(faceRow(goodIcon('cold'), 'Discomfort', faceBar(0, 'none'), '<b class="none">–</b>', 'none'));
+  rows.push(faceRow(goodIcon('chill'), 'Discomfort', faceBar(0, 'none'), '<b class="none">–</b>', 'none'));
   return faceList(rows) + faceStates(p) + faceTraits(id);
 }
 function faceStates(p) {

@@ -22,7 +22,13 @@ const ACT_PATHS = {
   idle: '<path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5z"/>',
   round: '<path d="M3 11l7-6 7 6M5 10v9h7M15 14h6M18 11l3 3-3 3"/>',
   offer: '<path d="M4 5h16v10H10l-4 4v-4H4z"/>',
-  cause: '<path d="M4 10v4h3l8 4V6l-8 4zM18 9.5a3.5 3.5 0 0 1 0 5M7 14l1 5h2.5l-1-4.5"/>',
+  // what a pawn thinks: its attitudes; the horn that calls to a duty (Kim, 24 Dec 2026)
+  mind:
+    '<path d="M7.5 15.5a4 4 0 0 1-1-7.8 5 5 0 0 1 9-1.7 4.3 4.3 0 0 1 3.5 7.8c-1 1.2-2.7 1.9-4.5 1.2-1.8 1.5-5 1.7-7 .5z"/>' +
+    '<circle cx="7.5" cy="18.8" r="1.2"/><path d="M4 21.5h.01"/>',
+  cause:
+    '<path d="M2.5 7.5C3 15 9.5 19.5 17.5 16.5M4.5 6C6 10 10 11 14.8 8M2.5 7.5L4.5 6"/>' +
+    '<ellipse cx="16.2" cy="12.2" rx="2.3" ry="4.5" transform="rotate(-18 16.2 12.2)"/><path d="M7.5 10.2l-1.7 3.8M20 7l1.5-1.7M21.3 11h1.2"/>',
   gift: '<path d="M4 10h16v10H4zM12 10v10M3 7h18v3H3zM12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
   // the field and farm tools, each its own outline at 20 pixels (Kim, 23 Dec 2026): an axe's flared head; the hoe's blade in the soil;
   // seed falling on the furrows (the sprout is fertility's and the seed's, SPROUT); the scythe; the sickle; the flail; a haystack on its
@@ -77,7 +83,7 @@ const ACT_PATHS = {
   // a task against its deadline (page/ui2plan's card, ui2 lane-v2): its verdict a ring with a mark (in time, tight, late), the work a
   // stopwatch, a wait an hourglass
   vok: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.8 2.8L16.5 9"/>',
-  vtight: '<circle cx="12" cy="12" r="8.5"/><path d="M7.5 12h9"/>',
+  vtight: '<circle cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 12V6.5A5.5 5.5 0 0 0 7.2 9.3z"/>',
   vlate: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
   clock: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 2M10 2.8h4M12 2.8V6"/>',
   // a game day, the unit of the status line's count (Kim, 29 Nov: units are icons): the sun on the horizon
@@ -170,7 +176,13 @@ const ACT_STEN = {
   idle: '<path d="M19.5 14.8A8.5 8.5 0 1 1 9.2 4.5a7 7 0 0 0 10.3 10.3z"/>',
   round: '<path d="M2 11.5l6.5-6 6.5 6h-2v8H4v-8z"/><path class="l" d="M16.5 15H22M19.5 12l3 3-3 3"/>',
   offer: '<path d="M3.5 4.5h17v11H11l-4.5 4.5v-4.5h-3z"/>',
-  cause: '<path d="M3 9.8v4.4h3l9 4.5V5.3l-9 4.5z"/><path class="l" d="M18.2 9.3c1.3 1.3 1.3 4.1 0 5.4M7.5 15.5l1 5"/>',
+  mind:
+    '<path d="M7.5 15.8a4.4 4.4 0 0 1-1.2-8.4 5.3 5.3 0 0 1 9.4-1.7 4.6 4.6 0 0 1 3.6 8.4c-1 1.2-2.7 2-4.7 1.3-1.8 1.5-5 1.7-7.1.4z"/>' +
+    '<circle cx="7.5" cy="18.8" r="1.7"/><circle cx="4" cy="21.5" r=".9"/>',
+  cause:
+    '<path d="M2.5 7.5L4.5 6C6 10 10 11 14.8 8l3 8.3C9.5 19.5 3 15 2.5 7.5z"/>' +
+    '<ellipse cx="16.2" cy="12.2" rx="2.7" ry="4.8" transform="rotate(-18 16.2 12.2)"/>' +
+    '<ellipse class="c" cx="16.2" cy="12.2" rx="1" ry="2.8" transform="rotate(-18 16.2 12.2)"/><path class="l" d="M20 7l1.5-1.7M21.3 11h1.2"/>',
   gift:
     '<rect x="4" y="11" width="16" height="9.5"/><rect x="2.8" y="6.8" width="18.4" height="3.6"/><path class="c" d="M12 6.8v13.7"/>' +
     '<path class="l" d="M12 6.3c-1.5-3.5-5-3-4.5-.5M12 6.3c1.5-3.5 5-3 4.5-.5"/>',
@@ -230,7 +242,7 @@ const ACT_STEN = {
   minus: '<path class="l" d="M5 12h14"/>',
   ale: '<path d="M5.5 6h10v14.5h-10z"/><path d="M5 3.5h11v2.2H5z"/><path class="l" d="M16 9.5h2c1.8 0 1.8 6 0 6h-2"/>',
   vok: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M7.8 12.5l3 3L16.5 9"/>',
-  vtight: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M7.3 12h9.4"/>',
+  vtight: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M12 5.5V12L6.4 8.8"/>',
   vlate: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6"/>',
   clock: '<circle cx="12" cy="13.5" r="8"/><path class="c" d="M12 9.5v4l2.8 2"/><path class="l" d="M10 2.5h4"/>',
   day: '<path d="M6.5 16.5a5.5 5.5 0 0 1 11 0z"/><path class="l" d="M2.5 16.5h19M7 20h10"/><path class="c" d="M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2"/>',

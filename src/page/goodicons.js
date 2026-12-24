@@ -89,12 +89,24 @@ const GOOD_PATHS = {
     ' 1.7 1.7 0 0 1-2.6 1.5 1.7 1.7 0 0 1-2.8 0 1.7 1.7 0 0 1-2.8-.9"/>' +
     '<path d="M9.5 12.8L6.6 12.3q-1.7.2-1.3 2l2 1.5 1.9-.5zM7 12.4l-.9-1.4M11 17.2V21M16.3 17.2V21"/>',
   health: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
-  hunger: '<path d="M4 11h16a8 8 0 0 1-16 0zM9 19.5V21h6v-1.5M12 3v5M8.5 5v3M15.5 5v3"/>',
+  hunger:
+    '<g transform="rotate(14 12 12)"><ellipse cx="12" cy="8.5" rx="9.5" ry="4.2"/><path d="M2.5 8.5c0 6.5 4 11 9.5 11s9.5-4.5 9.5-11"/>' +
+    '</g><path d="M10.5 8.7h.01M14 9.7h.01"/>',
   standing: '<path d="M4 18h16M5 15l-1-8 5 4 3-6 3 6 5-4-1 8z"/>',
   people: `<g transform="scale(1.2)" stroke-width="1.42">${PEOPLE}</g>`, // the bars' (ICON.people), on the 24 box
   fence: ACT_PATHS.fence, // one fence, the act's and the good's (the icon review, 12 Dec 2026)
+  // what wears a body down beside hunger and illness (Kim, 24 Dec 2026): a cold night, the snowflake being winter's; bad water; lost sleep
+  chill:
+    '<circle cx="12" cy="6" r="3"/><path d="M7.5 21v-5c0-3 1.7-4.7 4.5-4.7s4.5 1.7 4.5 4.7v5zM9.5 16h5"/>' +
+    '<path d="M4 8l-1.5 2.5L4 13l-1.5 2.5L4 18M20 8l1.5 2.5L20 13l1.5 2.5L20 18"/>',
+  foul:
+    '<path d="M12 3c3 5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6 6-11z"/>' +
+    '<path fill="currentColor" d="M10 12.5h.01M13.8 11.8h.01M12 15.3h.01M9.3 16h.01M14.7 15.5h.01M12 18h.01" stroke-width="2"/>',
+  tired: ACT_PATHS.idle,
   cold: '<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
-  soil: '<path d="M3 13c3-2 6-2 9 0s6 2 9 0M3 18c3-2 6-2 9 0s6 2 9 0M12 10V4M12 6c-2 0-3-1-3-3M12 7c2 0 3-1 3-3"/>',
+  soil:
+    '<path d="M3 8.5h18v12.5H3z"/><path d="M3 13.5c3-1.5 6 1.5 9 0s6-1.5 9 0M7 17.5h.01M12 17.2h.01M16.5 17.8h.01"/>' +
+    '<path d="M6.5 8.5L5 4.5M9.5 8.5V5.5M14.5 8.5V5.5M17.5 8.5l1.5-4"/>',
   heir: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14.5 8.5l2 2"/>',
   // two hearts, the one behind the other: a pair that courts (VB-036)
   courting:
@@ -142,7 +154,9 @@ const GOOD_PATHS = {
   driedfish:
     '<path d="M3 4h18M7 4v2M17 4v2M7 6c-2 3-2 9 0 12l-1.5 3h3L7 18c2-3 2-9 0-12zM17 6c-2 3-2 9 0 12l-1.5 3h3L17 18c2-3 2-9 0-12z"/>',
   story: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
-  ill: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4"/>',
+  ill:
+    '<path d="M2.5 7.5V21M2.5 17.5h19M21.5 21v-5.5c0-2-1.3-3.5-3.5-3.5h-7.5v5.5"/><circle cx="6.5" cy="13" r="2"/>' +
+    '<path d="M7 8.5c-1.3-1.3 1.3-2.5 0-4M11.5 8.5c-1.3-1.3 1.3-2.5 0-4M16 8.5c-1.3-1.3 1.3-2.5 0-4"/>',
   dress: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-2 3-4 3S9 5 8 3z"/>',
   // a pair of turnshoes (VB-1620, sim/leather): a low leather shoe laced at the ankle
   shoes:
@@ -288,14 +302,23 @@ const GOOD_STEN = {
     '<path d="M9.5 12.8L6.6 12.3q-1.7.2-1.3 2l2 1.5 1.9-.5z"/>' +
     '<path class="l" d="M7 12.4l-.9-1.4M11 17.2V21M16.3 17.2V21"/>',
   health: `<path d="${HEART_STEN}"/>`,
-  hunger: '<path d="M3 11h18c0 5.2-4 8.8-9 8.8S3 16.2 3 11z"/><path class="l" d="M12 3.5v4M8.3 5v2.5M15.7 5v2.5"/>',
+  hunger:
+    '<g transform="rotate(14 12 12)"><path d="M2 8.5c0 7 4.2 11.5 10 11.5s10-4.5 10-11.5z"/><ellipse cx="12" cy="8.5" rx="10" ry="4.7"/>' +
+    '<ellipse class="c" cx="12" cy="8.5" rx="7.5" ry="2.7"/></g>',
   standing: '<path d="M3.5 19L2.3 8l5.2 4.2L12 5l4.5 7.2L21.7 8l-1.2 11z"/><path class="c" d="M4.5 16h15"/>',
   people: PEOPLE_STEN,
   fence: ACT_STEN.fence,
+  chill:
+    '<circle cx="12" cy="6" r="3.4"/><path d="M7 21.5V16c0-3.3 1.9-5.2 5-5.2s5 1.9 5 5.2v5.5z"/><path class="c" d="M9.5 16h5"/>' +
+    '<path class="l" d="M4 8l-1.5 2.5L4 13l-1.5 2.5L4 18M20 8l1.5 2.5L20 13l1.5 2.5L20 18"/>',
+  foul:
+    '<path d="M12 2.5c3.3 5 6.5 8.2 6.5 11.5a6.5 6.5 0 0 1-13 0c0-3.3 3.2-6.5 6.5-11.5z"/>' +
+    '<path class="c" d="M10 11.5h.01M13.8 11h.01M12 14.5h.01M9 15.5h.01M15 15h.01M12 18h.01"/>',
+  tired: ACT_STEN.idle,
   cold: COLD_STEN,
   soil:
-    '<path class="l" d="M3 14c3-2 6-2 9 0s6 2 9 0M3 19c3-2 6-2 9 0s6 2 9 0M12 10.5V5"/>' +
-    '<path d="M12 7C9.5 7 8.5 5.8 8.5 3.5 11 3.5 12 4.7 12 7z"/><path d="M12 8.5c2.5 0 3.5-1.2 3.5-3.5C13 5 12 6.2 12 8.5z"/>',
+    '<path d="M2.5 8.5h19V21.5h-19z"/><path class="c" d="M3 13.5c3-1.5 6 1.5 9 0s6-1.5 9 0M7 17.5h.01M12 17.2h.01M16.5 17.8h.01"/>' +
+    '<path class="l" d="M6.5 8.5L5 4.5M9.5 8.5V5.5M14.5 8.5V5.5M17.5 8.5l1.5-4"/>',
   heir: '<path class="l" d="M11.5 12L20 3.5M17 6.5L19.5 9M14.5 9l2 2"/><circle cx="8" cy="15.5" r="4.5"/><circle class="c" cx="8" cy="15.5" r="1.5"/>',
   holder: ACT_STEN.home,
   mood: '<circle cx="12" cy="12" r="8.7"/><path class="c" d="M8.3 14.2c2 2.2 5.4 2.2 7.4 0M9 9.4v1.2M15 9.4v1.2"/>',
@@ -343,7 +366,9 @@ const GOOD_STEN = {
     '<path class="l" d="M3 4h18M7 4v2M17 4v2"/><path d="M7 6c-2.2 3-2.2 9 0 12l-1.8 3.5h3.6L7 18c2.2-3 2.2-9 0-12z' +
     'M17 6c-2.2 3-2.2 9 0 12l-1.8 3.5h3.6L17 18c2.2-3 2.2-9 0-12z"/>',
   story: '<path d="M3.5 4.5h17v11H9.2l-5.7 4.5z"/><path class="c" d="M8 9h8M8 12h5"/>',
-  ill: '<circle cx="12" cy="12" r="4.8"/><path class="l" d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
+  ill:
+    '<path d="M1.8 7.5h2v9h6.2v-5h8c2.5 0 4.2 1.7 4.2 4.2V21h-2v-2.5H3.8V21h-2z"/><circle cx="6.8" cy="13" r="2.3"/>' +
+    '<path class="l" d="M7 8.5c-1.3-1.3 1.3-2.5 0-4M11.5 8.5c-1.3-1.3 1.3-2.5 0-4M16 8.5c-1.3-1.3 1.3-2.5 0-4"/>',
   dress: '<path d="M8 3l-5 4 3 3 2-1v12h8V9l2 1 3-3-5-4c-1 2-2 3-4 3S9 5 8 3z"/>',
   // a pair of turnshoes (VB-1620, sim/leather): a low leather shoe laced at the ankle
   shoes:

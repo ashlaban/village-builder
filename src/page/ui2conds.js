@@ -32,7 +32,7 @@ function agendaFor(P) {
 }
 // The ails of the house (page/ui2land AILS, by their icon) that are alerts too: hunger and lack of sleep (Kim, 10 Dec); the cold is the
 // fire's alert, water the routine's.
-const ALERT_AILS = ['hunger', 'mood'];
+const ALERT_AILS = ['hunger', 'tired'];
 // A crop out on a field of the farm: sown, growing, ripe or in stooks.
 const ALERT_OUT = ['sown', 'growing', 'ripe', 'stooks'];
 // The plan's task of `chain` at tile, if any.
@@ -292,7 +292,7 @@ conditionAlert('ail', {
       ? `${base}: the food is in sheaves, ${sheaves.planned ? 'threshing is in the plan' : sheaves.chore ? 'threshing is a daily chore' : 'thresh them'}`
       : base,
     go:
-      icon === 'mood'
+      icon === 'tired'
         ? { pc: 'sleep', icon: actIcon('idle'), label: 'Sleep', say: 'The sleeping hours' }
         : sheaves && sheaves.chore && !sheaves.planned
           ? {
