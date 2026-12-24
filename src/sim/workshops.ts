@@ -290,6 +290,7 @@ export {
   keeps,
   wantsStone,
   bestAt,
+  spareHours,
   readsAsks,
   smelting,
   unserved,

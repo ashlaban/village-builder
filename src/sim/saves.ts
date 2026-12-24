@@ -460,6 +460,7 @@ function save(st: State) {
     cols: w.COLS,
     rows: w.ROWS,
     landmarks: landmarks(w).length > 0, // false: the world is raised again without them, its land the same (gen/landmarks lay)
+    ...(w.made ? { made: w.made } : {}), // how the editor made its land, where it did: the page makes it so again
     world,
     state: encode(state, new Set([w]), pack, new Set(lists(st).flatMap((x) => x[1]))),
   };

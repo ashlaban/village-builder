@@ -306,11 +306,12 @@ Obligations.kind('loan', {
   },
 });
 // ---- the household's obligations, for the page's Obligations tab (Kim, 14 Dec 2026: repaid from an "Obligations" tab) ----
-// What household hh owes and is owed, live: [{id, kind, as ('debtor' | 'creditor'), with (the other party's name), left, unit ('rations' |
-// 'days' | 'hours', or a loan's good), status, due (the hour, or null once defaulted), payable (it owes it, and pays it by the verb repay),
-// pay (of what it owes: what it can pay now in that unit; else 0), payGrain (of a loan of goods, the units it can repay in grain), animals
-// (of a share, the kinds it can pay it in now and their worth), fetched (what it pays is set down for another to fetch, not put to the
-// savings of one with no other household), each (the grain a unit so costs)}], what it owes first, then the oldest first.
+// What household hh owes and is owed, live: [{id, kind, as ('debtor' | 'creditor'), household (the other party's, or null), with (its
+// name), left, unit ('rations' | 'days' | 'hours', or a loan's good), status, due (the hour, or null once defaulted), payable (it owes it,
+// and pays it by the verb repay), pay (of what it owes: what it can pay now in that unit; else 0), payGrain (of a loan of goods, the units
+// it can repay in grain), animals (of a share, the kinds it can pay it in now and their worth), fetched (what it pays is set down for
+// another to fetch, not put to the savings of one with no other household), each (the grain a unit so costs)}], what it owes first, then
+// the oldest first.
 function debtsOf(st: State, hh: Household) {
   if (!hh || hh.dissolved) return [];
   const out = [];
@@ -331,6 +332,7 @@ function debtsOf(st: State, hh: Household) {
         kind: o.kind,
         source: o.source ?? null,
         as,
+        household: other.type === 'household' ? other.id : null,
         with: name,
         left: Obligations.left(o),
         unit: o.good ?? Obligations.measureOf(o),

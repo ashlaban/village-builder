@@ -116,6 +116,8 @@ const DEBTS = ['loan', 'rent'];
 //   dropped there, or when the loan closes (forgiven, paid, lapsed). Written only here.
 const cases = (st: State) => st.cases || (st.cases = []);
 const caseOf = (st: State, id: number) => (st.cases ? st.cases.find((c) => c.loan === id) : undefined);
+// Whether debt id is pressed and waits for its hearing (sim/debtors)
+const pressed = (st: State, id: number) => !!caseOf(st, id);
 function drop(st: State, id: number) {
   if (!st.cases) return;
   const at = st.cases.findIndex((c) => c.loan === id);
@@ -865,6 +867,9 @@ export {
   BASIS,
   hear,
   isDebt,
+  pressed,
+  choiceWhy,
+  worthLeft,
   forgiveWhy,
   forgiveDebt,
   daysFor,

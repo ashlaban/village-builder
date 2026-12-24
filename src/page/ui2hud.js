@@ -303,6 +303,14 @@ function centreOn(i, always = true) {
   cam.x = w.hx[i];
   cam.y = w.hy[i] - ((top + bot) / 2 - (r.top + r.height / 2)) / cam.z;
 }
+// The map on a farm's house, the panel folded and its tile's ring open (page/ui2pawn: a loan to be had, a tenant or debtor)
+function goToFarm(tile) {
+  centreOn(tile);
+  u2Fold(null);
+  ui.face = ui.finfo = ui.tab = ui.msg = ui.yinfo = null;
+  ui.at = tile;
+  ui.tapAt = performance.now();
+}
 function sayResult(r, done) {
   ui.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
   redraw('sheet');
@@ -495,12 +503,9 @@ const UI_CLICKS = {
   loango: (d) => {
     ui.loanPick = { side: d.side, tile: +d.tile, good: d.good, n: +d.n };
     ui.borrowAt = null;
-    centreOn(+d.tile);
-    u2Fold(null);
-    ui.face = ui.finfo = ui.tab = ui.msg = ui.yinfo = null;
-    ui.at = +d.tile;
-    ui.tapAt = performance.now();
+    goToFarm(+d.tile);
   },
+  oweshow: (d) => goToFarm(+d.tile), // a tenant's or debtor's farm (page/ui2pawn owedRow)
   repaystep: (d) => (ui.repay = { id: +d.k, n: Math.max(1, Math.min(+d.most, +d.n)) }),
   // a share may be paid in an animal (data-a, its kind); a loan of goods is repaid in its good, or (data-g, the grain it costs) in grain at
   // the good's worth and the premium
@@ -557,12 +562,13 @@ const UI_CLICKS = {
       `A ${WORKSHOPS[d.target].label.toLowerCase()} is begun.`,
     );
   },
-  // a defaulted loan owed to the household, brought to the debtor's village meeting (page/ui2pawn faceDebts; the verb press)
-  press: (d, b, id) =>
-    sayResult(
-      Sim.command(st, { actor: id, verb: 'press', target: +d.k, args: {}, source: 'player' }),
-      'Pressed: the debt is heard at its village meeting.',
-    ),
+  // a household's defaulted debts to the played one, brought to its village's meeting (page/ui2pawn owedRow; the verb press, one a debt)
+  press: (d, b, id) => {
+    const said = d.k
+      .split(' ')
+      .map((k) => Sim.command(st, { actor: id, verb: 'press', target: +k, args: {}, source: 'player' }));
+    sayResult(said.find((r) => r !== true) ?? true, 'Pressed: heard at the next meeting of its village.');
+  },
   premove: (d) => {
     sayResult(playerPlan('remove', { i: +d.i }), 'Taken out of the plan.');
     ui.pc = ui.lpop = null;
