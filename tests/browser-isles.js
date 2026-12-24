@@ -1,7 +1,7 @@
 // @suite extended
 // The Villages lens, by taps on a phone's screen (Kim, 23 Dec 2026; page/ui2isles, VB-2238): chosen in the lens corner's People group, it
 // draws a disc a village, none over another far out and each at its green zoomed in, the shapes of its groups and the lines of one of
-// seven views, each its own question; the played village wears a house; a tap on a disc opens the village and fades those it has no tie to; a second tap on the lens puts it all away.
+// seven views, each its own question; the player's gold pointer stands over its village; a tap on a disc opens the village and fades those it has no tie to; a second tap on the lens puts it all away.
 // VB_SHOTS=folder keeps the pictures.
 const { builtPage, dismissLife, routeAssets } = require('./lib/page');
 const assert = require('assert'),
@@ -90,7 +90,11 @@ assert(html.includes('window.__isle'), 'page hook exists');
     const row = await page.locator('#u2Isleviews').boundingBox(),
       strip = await page.locator('#u2KeyBtn').boundingBox();
     assert(row.x >= 0 && row.x + row.width <= strip.x, `the row clear of the key: ${JSON.stringify([row, strip])}`);
-    assert.strictEqual(await page.locator('.u2-isle em').count(), 1, 'the played village wears a house');
+    assert.strictEqual(
+      await page.locator('.u2-isle em[title="Your village"] .u2-yours').count(),
+      1,
+      'the pointer over its village',
+    );
     const views = await page.locator('[data-isle]').evaluateAll((all) => all.map((e) => e.dataset.isle));
     assert.strictEqual(views.length, 7, `the views: ${views}`);
     for (const v of views) {

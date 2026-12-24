@@ -4,8 +4,9 @@
 // flow of goods." Every village is a disc, larger with its people; the view chosen in the row over the plan strip says what the disc, the
 // lines and the coloured shapes tell (Kim, 23 Dec: "don't be afraid of splitting information into more modes"), each view one question:
 // who is kin, who gathers with whom, what they live on, how long the food lasts, what goods pass, who owes whom, and what holds a culture
-// together (sim/villagemap). The played village wears a house. A tap on a disc opens the village, with that view's facts, the others
-// faded. Far out the discs are nudged apart so that none hides another; zoomed in they slide back to their greens. A read of st.
+// together (sim/villagemap). The gold pointer over the played pawn on the map (page/play yoursMark) stands over what is the player's:
+// its village, its gathering's host, its culture's centre (Kim, 24 Dec). A tap on a disc opens the village, with that view's facts, the
+// others faded. Far out the discs are nudged apart so that none hides another; zoomed in they slide back to their greens. A read of st.
 const ISLE_LIVINGS = {
     fields: { say: 'fields', icon: 'grain', color: 0xd9a93a },
     animals: { say: 'animals', icon: 'cow', color: 0xa35a3c },
@@ -47,6 +48,7 @@ const isleSmall = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(Math.
 // its own), groups (the shapes: {color, villages}),
 // disc (what a village's disc wears: {fill, ink, ring: [[share, color]], html, badge}), key ([colour, word, what it says]) and note (its
 // words), and facts (the panel's inside for a village).
+// yours: what beside its village is the player's, and where that is for the played village.
 const ISLE_VIEWS = {
   family: {
     say: 'Family',
@@ -75,6 +77,7 @@ const ISLE_VIEWS = {
     color: ISLE_INK,
     most: Infinity,
     even: true,
+    yours: ['gathering', (v) => isleHost(v.id)?.host],
     near: (l, id) => isleHost(id)?.villages.includes(l.a), // the whole gathering
     links: () =>
       isleMap.gatherings.flatMap((g, k) =>
@@ -225,6 +228,7 @@ const ISLE_VIEWS = {
   },
   culture: {
     say: 'Culture',
+    yours: ['culture’s centre', (v) => v.hold.centre],
     what: 'what binds it',
     icon: () => ICON.customs,
     color: 0x2f8f96,
@@ -274,7 +278,10 @@ const isleTable = (heads, rows) =>
   rows.length
     ? `<table class="u2-isletab"><tr><th></th>${heads.map((h) => `<th>${h}</th>`).join('')}</tr>${rows
         .slice(0, ISLE_CLOSE)
-        .map(([o, ...cells]) => `<tr><td>${isleName(o)}</td>${cells.map((c) => `<td>${c || ''}</td>`).join('')}</tr>`)
+        .map(
+          ([o, ...cells]) =>
+            `<tr><td>${isleName(o)}${isleYours().has(o) ? yoursMark() : ''}</td>${cells.map((c) => `<td>${c || ''}</td>`).join('')}</tr>`,
+        )
         .join('')}</table>`
     : '';
 // ---- the drawing ----
@@ -396,6 +403,11 @@ const isleHome = () => {
   const { hh } = playedHouse();
   return hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead].village : -1;
 };
+// The villages under the gold pointer in this view: the played one, and what else there is the player's
+const isleYours = () => {
+  const home = isleMap.villages.find((v) => v.id === isleHome());
+  return new Set(home ? [home.id, ISLE_VIEWS[isleView].yours?.[1](home)] : []);
+};
 // Every frame: read again as the game's day turns, laid and drawn again when that, the zoom's step, the view or the village chosen changes
 function refreshIsles() {
   if (!isleOn || !st) return;
@@ -447,7 +459,9 @@ function isleDisc(v, r) {
     `<circle r="${r}" fill="${hex6(D.fill)}"/>${ring}</svg>` +
     `<b style="color:${hex6(D.ink)};--s:${size.toFixed(1)}px">${D.html}</b><span>${isleName(v.id)}</span>` +
     (D.badge ? `<s>${D.badge}</s>` : '') +
-    (v.id === isleHome() ? `<em title="Your village">${actIcon('home')}</em>` : '')
+    (isleYours().has(v.id)
+      ? `<em title="${v.id === isleHome() ? 'Your village' : `Your ${ISLE_VIEWS[isleView].yours[0]}`}">${yoursMark()}</em>`
+      : '')
   );
 }
 // Where along its line a chip stands: the middle, or the nearest place to it clear of the discs and of the chips laid before it
@@ -534,7 +548,7 @@ function anchorIsle(id) {
   return {
     title: st.villages[id].name,
     html:
-      `<p class="u2-islehead">${v.people}${goodIcon('people')}<span>${ISLE_VIEWS[isleView].say}</span></p>` +
+      `<p class="u2-islehead">${v.people}${goodIcon('people')}${isleYours().has(id) ? yoursMark() : ''}<span>${ISLE_VIEWS[isleView].say}</span></p>` +
       ISLE_VIEWS[isleView].facts(v),
   };
 }
@@ -556,6 +570,7 @@ u2.isleviews.addEventListener('click', (e) => {
   const b = e.target.closest('[data-isle]');
   if (!b) return;
   isleView = b.dataset.isle; // an open village stays open: its facts and lines change
+  if (isleSel() >= 0) ui.sell.fit = performance.now(); // the taller panel slid clear of the alerts (page/ui2sell sellFit)
   layIslesKey();
   refreshIsles();
   redraw('marks');
@@ -569,7 +584,7 @@ function layIslesKey() {
       ([color, word, say]) =>
         `<li data-word="${word}"><i class="rock" style="background:${hex6(color)}"></i> ${word}${say ? `: ${say}` : ''}</li>`,
     )
-    .join('')}</ul><p>${V.note}</p>`;
+    .join('')}</ul><p>${V.note} The gold pointer marks your village${V.yours ? ` and your ${V.yours[0]}` : ''}.</p>`;
 }
 registerOverlay({
   id: 'isles',

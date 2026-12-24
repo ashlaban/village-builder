@@ -91,7 +91,13 @@ function followCamera() {
   cam.y = a.inside ? w.hy[f.house] : y;
   vel.x = vel.y = 0;
 }
-// The played pawn's mark on the map: a gold pointer over its head, or over its house while it is indoors, the same size on screen at
+// The mark of what is the player's: a gold pointer, drawn on the map over the played pawn, and as an svg over its village and the like
+// (page/ui2isles; Kim, 24 Dec 2026)
+const YOURS = { fill: 0xf2c14e, edge: 0x2c201c };
+const yoursMark = () =>
+  `<svg class="u2-yours" viewBox="-8 -13 16 14"><path d="M0 0L-7-12H7Z" fill="${hex6(YOURS.fill)}" stroke="${hex6(YOURS.edge)}" ` +
+  'stroke-width="1.6" stroke-linejoin="round"/></svg>';
+// The played pawn's mark on the map: the pointer over its head, or over its house while it is indoors, the same size on screen at
 // any zoom, so it can be found among the others and from afar.
 function drawPlayMark() {
   playMark.clear();
@@ -108,8 +114,8 @@ function drawPlayMark() {
     top = tip - 12 * k;
   playMark
     .poly([x, tip, x - 7 * k, top, x + 7 * k, top])
-    .fill({ color: 0xf2c14e })
-    .stroke({ width: 1.6 * k, color: 0x2c201c });
+    .fill({ color: YOURS.fill })
+    .stroke({ width: 1.6 * k, color: YOURS.edge });
 }
 // After the played pawn's death (VB-213, VB-1121; Kim, 4 Dec: "only a notification of the change"): the player goes on at once as
 // its successor by its village's customs (Sim.successor), with no pause and nothing to choose, and the change is told as news

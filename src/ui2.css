@@ -7743,7 +7743,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: var(--s);
   height: var(--s);
 }
-/* the households that went hungry, and the played village's house */
+/* the households that went hungry, and the pointer over what is the player's */
 .u2-isle s,
 .u2-isle em {
   position: absolute;
@@ -7765,17 +7765,12 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   text-decoration: none;
 }
 .u2-isle em {
-  top: calc(14% - 12px);
-  left: calc(14% - 12px);
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  background: var(--ink2);
-  color: #f7f0df;
+  bottom: calc(100% - 3px);
+  border: 0;
 }
 .u2-isle em svg {
-  width: 14px;
-  height: 14px;
+  width: 21px;
+  height: 18px;
 }
 .u2-isle span {
   position: absolute;
@@ -7934,4 +7929,9 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-isletab svg {
   display: inline-block;
   vertical-align: middle;
+}
+:is(.u2-isletab, .u2-islehead) .u2-yours {
+  width: 12px;
+  height: 11px;
+  margin-left: 5px;
 }
