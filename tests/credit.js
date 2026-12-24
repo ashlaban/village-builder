@@ -3,6 +3,7 @@
 // seller, as far as the buyer's owned fields secure it (CREDIT.share of their median harvest, less its loans unpaid), the rest goodwill;
 // a buyer with no field of its own gets goodwill only. On a tiny state: one village of three farms.
 const assert = require('assert');
+const { setTools } = require('./lib/tools.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
@@ -73,14 +74,14 @@ assert.ok(
   VB['sim/facilityrecords'].seedOn(st, forge, 'smithy');
   const works = {
     mending: [
-      I.mendPrice(),
-      (hh) => ((hh.tools = 0.6), Stores.put(st, hh, 'metal/iron', 1, 'smelt'), I.mended(st, hh)),
+      I.mendPrice('ploughshare'),
+      (hh) => (setTools(hh, 0.6), Stores.put(st, hh, 'metal/iron', 1, 'smelt'), I.mended(st, hh, 'ploughshare')),
     ],
     forging: [
-      I.forgePrice(),
+      I.forgePrice('ploughshare'),
       (hh) => (
         Stores.put(st, hh, 'metal/iron', 1, 'smelt'),
-        VB['sim/kinds'].KINDS.forge.done(st, { client: hh.id }, b, null, b.holder)
+        VB['sim/kinds'].KINDS.forge.done(st, { client: hh.id, tool: 'ploughshare' }, b, null, b.holder)
       ),
     ],
     'iron pot': [

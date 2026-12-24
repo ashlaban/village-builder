@@ -91,6 +91,7 @@ check(/being built/.test(Fac.view(st, fac).stage), 'the panel names its stage');
 // the household's hands raise it, stage by stage; the frame takes its iron as it is done
 let sawStage = false;
 for (let d = 0; d < 30 && fac.built === null; d++) {
+  hh.tools = undefined; // sound: no mending takes of the iron counted below
   Sim.advance(st, DAY);
   if (fac.stage === 1) sawStage = true;
 }
@@ -99,10 +100,9 @@ check(
   `the shed is built by the household's hands (${JSON.stringify(fac)})`,
 );
 check(sawStage || fac.built !== null, 'the stages are raised in turn');
-check(
-  Math.abs(Stores.heldOf(hh, 'metal/iron') - 1) < 1e-9,
-  `the frame took its 2 loads of iron (${Stores.heldOf(hh, 'metal/iron')})`,
-);
+// by its ledger: the third bloom may be sold to a neighbour meanwhile (one that means to build a smithy buys iron)
+const took = hh.ledger.reduce((n, e) => (e.kind === 'build' && e.good === 'metal' ? n - e.n : n), 0);
+check(Math.abs(took - 2) < 1e-9, `the frame took its 2 loads of iron (${took})`);
 check(!Projects.projectsOf(st, 'household', hh.id).some((p) => p.what === 'facility'), 'the plan is finished');
 let bad = [...checkState(st), ...checkCaches(st)];
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
@@ -119,7 +119,7 @@ check(
 );
 check(Fac.upkeepWhy(st, fac.id) === 'it is whole' || Fac.conditionOf(st, fac) > 0.9, 'once whole, no upkeep');
 // a half-built facility outlives its dropped plan, and is taken up again where it stood
-Stores.put(st, hh, 'metal/iron', 2, 'smelt');
+Stores.put(st, hh, 'metal/iron', 3 - Stores.heldOf(hh, 'metal/iron'), 'smelt');
 check(found(other) === true, `a second shed (${found(other)})`);
 const fac2 = Rec.at(st, other);
 for (let h = 0; h < 240 * 10 && !(fac2.done > 0); h++) Sim.advance(st, 0.1); // by the tick: several hands may raise a stage within the hour

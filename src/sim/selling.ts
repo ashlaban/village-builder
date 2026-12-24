@@ -89,10 +89,10 @@ function stockOf(st: State, m: Household) {
   return (good: string, a: AskOpen): SaleLot[] => {
     const q = Goods.goodOf(good).quantum,
       price = agreed(good, a),
-      field = Object.hasOwn(Stores.GRADED, good) ? Stores.GRADED[good as keyof typeof Stores.GRADED] : null;
+      graded = Object.hasOwn(Stores.GRADED, good);
     if (!spare.has(good)) {
       spare.set(good, Math.floor((Targets.MADE.get(good).held(st, m) - Targets.need(st, m, good)) / q + TOLERANCE));
-      if (field) grades.set(good, [...(m[field] || [])]);
+      if (graded) grades.set(good, [...(Stores.gradesOf(m, good) || [])]);
     }
     let left = Math.min(spare.get(good)!, Math.ceil(a.n / q - TOLERANCE));
     if (left <= 0) return [];

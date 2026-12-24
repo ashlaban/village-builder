@@ -259,7 +259,7 @@ function report(VB, st, opts = {}) {
     for (const k in hh.ore || {}) into('ore', hh.ore[k]); // the ore heap by kind (VB-736)
     for (const k in hh.metal || {}) into('metal', hh.metal[k]); // the metal by kind (21 Dec 2026)
     // the goods kept by grade (sim/stores GRADED: cloth, spare cooking pots)
-    for (const good in Stores.GRADED) for (const n of hh[Stores.GRADED[good]] || []) into(good, n);
+    for (const good in Stores.GRADED) for (const n of Stores.gradesOf(hh, good) || []) into(good, n);
     for (const b of hh.fresh || []) into(b.food, b.qty);
     for (const l of hh.larder || []) into(l.kind, l.n);
   }

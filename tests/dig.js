@@ -9,6 +9,7 @@ const VB = require('../src/load.js'),
   { island } = require('./lib/probe.js'),
   D = VB['sim/dig'],
   Stores = VB['sim/stores'];
+const { setTools, setHours } = require('./lib/tools.js');
 const trip = require('./lib/trip.js');
 const { KINDS, ASK } = VB['sim/kinds'],
   { DAY, YEAR } = VB['sim/rules'],
@@ -217,8 +218,8 @@ if (hc && bog >= 0) {
     };
     hh.goods.clay = 0;
     hh.ore.bog = 0;
-    hh.tools = 0.3;
-    hh.toolHours = [0, 0, 300];
+    setTools(hh, 0.3);
+    setHours(hh, 300);
     delete hh.workshops;
   };
   for (const hh of farmed) lay(hh, s.farmsteads[hh.farmstead]);
@@ -255,8 +256,8 @@ if (hc && bog >= 0) {
     diggers = hhs.filter((hh) => hh.goods.clay + (hh.ore.bog || 0) > 0);
   check(diggers.length > 0, 'in half a year some household digs');
   check(
-    hhs.every((hh) => hh.goods.clay <= DIG.stock && (hh.ore.bog || 0) <= DIG.stock),
-    'no household holds more than the stock',
+    hhs.every((hh) => hh.goods.clay <= DIG.stock && (hh.ore.bog || 0) <= DIG.stock * DIG.blooms),
+    'no household holds more than the stock (of ore, that of the blooms it is short of)',
   );
   const bad = checkState(s);
   check(bad.length === 0, 'invariants after half a year: ' + bad.slice(0, 3).join('; '));

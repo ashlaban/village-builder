@@ -4,11 +4,34 @@ module.exports = function check(st, bad, $) {
   const { RUNGS } = $;
   // a fence pole carried to a stretch (VB-121, sim/ironwork): absent, or one in hand
   for (const a of st.agents) if (a.pole !== undefined && a.pole !== 1) bad.push(`agent ${a.id}: pole ${a.pole}`);
-  // the set's grade (VB-762): absent, or a grade of sim/workmanship; the year forged absent or a whole year
+  // the tools in use (VB-2243, sim/toolset): of its five kinds, each a condition in [0, 1], a grade of sim/workmanship or none, and the
+  // game day it was forged or none; the spare ones five whole counts by grade
+  const { KIT } = globalThis.VB['sim/toolset'];
   for (const hh of st.households) {
-    if (hh.toolGrade !== undefined && !(Number.isInteger(hh.toolGrade) && hh.toolGrade >= 0 && hh.toolGrade <= 4))
-      bad.push(`household ${hh.id}: toolGrade ${hh.toolGrade}`);
-    if (hh.forged !== undefined && !Number.isInteger(hh.forged)) bad.push(`household ${hh.id}: forged ${hh.forged}`);
+    for (const [t, x] of Object.entries(hh.tools || {}))
+      if (
+        !KIT.includes(t) ||
+        !(Number.isFinite(x.at) && x.at >= 0 && x.at <= 1) ||
+        !(x.grade === undefined || (Number.isInteger(x.grade) && x.grade >= 0 && x.grade <= 4)) ||
+        !(x.forged === undefined || Number.isInteger(x.forged))
+      )
+        bad.push(`household ${hh.id}: ${t} ${JSON.stringify(x)}`);
+    for (const [t, by] of Object.entries(hh.spareTools || {}))
+      if (!KIT.includes(t) || by.length !== 5 || !by.every((n) => Number.isInteger(n) && n >= 0))
+        bad.push(`household ${hh.id}: spare ${t} ${JSON.stringify(by)}`);
+    // the hours of each tool's work, this year's and last's: what orders the smith's work and prices iron
+    const T = hh.toolHours;
+    if (
+      T !== undefined &&
+      !(
+        T.length === 3 &&
+        Number.isInteger(T[0]) &&
+        [T[1], T[2]].every((by) =>
+          Object.entries(by).every(([t, h]) => KIT.includes(t) && Number.isFinite(h) && h >= 0),
+        )
+      )
+    )
+      bad.push(`household ${hh.id}: toolHours ${JSON.stringify(T)}`);
   }
   for (const p of st.pawns) {
     const w = p.wish;

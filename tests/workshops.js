@@ -5,7 +5,8 @@
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
-  { island } = require('./lib/probe.js');
+  { island } = require('./lib/probe.js'),
+  { setTools, setHours } = require('./lib/tools.js');
 const S = VB['sim/workshops'],
   I = VB['sim/ironwork'],
   Records = VB['sim/facilityrecords'],
@@ -31,7 +32,7 @@ const hold = (h, good, n) => {
   Stores.take(st, h, good, Stores.heldOf(h, good), 'plot');
   if (n > 0) Stores.put(st, h, good === 'stone' ? 'stone/granite' : good, n, 'plot');
 };
-for (const h of hs) h.toolHours = [0, 250, 250]; // a farm's year of tool work
+for (const h of hs) setHours(h, 250); // a farm's year of tool work
 
 // --- the smithy: its neighbours' pay counts, where only its own tools did
 const a = hs.map((h) => [hs.filter((o) => o !== h && reach(h, o)).length, h]).sort((x, y) => y[0] - x[0])[0][1],
@@ -86,14 +87,14 @@ Records.raze(st, farm(b), 'smithy');
   hold(a, 'ore/bog', 0);
   assert.strictEqual(S.wantedNow(st, a, B), 0, 'no ore: no bloomery');
   hold(a, 'ore/bog', I.oreLoads('bog'));
-  a.tools = 0.3;
-  a.toolHours = [0, 500, 500];
+  setTools(a, 0.3);
+  setHours(a, 500);
   hold(a, 'metal/iron', 0);
   const P = st.plans.households.get(a.id);
   VB['sim/seasonal'].goodTargets(st, P, a);
   assert.ok(S.wantedNow(st, a, B) > 0, 'ore, and iron to buy else: a bloomery');
-  a.tools = 1;
-  a.toolHours = [0, 20, 20]; // little tool work: hardly any iron a year
+  setTools(a, 1);
+  setHours(a, 20); // little tool work: hardly any iron a year
   VB['sim/seasonal'].goodTargets(st, P, a);
   assert.strictEqual(S.wantedNow(st, a, B), 0, 'hardly any iron used: it does not repay');
   // asked for by a neighbour no maker serves, it does
@@ -107,12 +108,12 @@ Records.raze(st, farm(b), 'smithy');
   st.asks.open['metal/iron'][0].maker = b.id;
   assert.strictEqual(S.unserved(st, a, 'metal/iron').n, 0, 'one a maker has taken on does not');
   delete st.asks.open['metal/iron'];
-  a.toolHours = [0, 250, 250];
+  setHours(a, 250);
 }
 
 // --- the loads: all four gather the stone they lack and fetch clay from afar; the smithy's iron is beyond the tools'
 {
-  a.tools = 0.4;
+  setTools(a, 0.4);
   hold(a, 'stone', 0);
   delete a.workshops;
   assert.ok(!S.wantsStone(st, a), 'none meant: no stone gathered');

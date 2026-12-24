@@ -5,6 +5,7 @@
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js');
+const { setTools } = require('./lib/tools.js');
 const F = VB['sim/finery'],
   Dress = VB['sim/dress'],
   Stores = VB['sim/stores'],
@@ -35,18 +36,22 @@ const fine = (p) => FINE.reduce((s, k) => s + part(p, k), 0);
 
 // --- each its own term, by the grade, and all of them under the cap
 for (const p of [holder, spouse]) wear(p, 1);
-hh.toolGrade = 1;
-hh.tools = 1;
+setTools(hh, 1, 1);
 check(fine(holder) === 0, 'sound clothes and tools give no standing');
 wear(holder, FINERY.grade);
 check(near(part(holder, 'Good clothes'), FINERY.standing), 'good clothes give standing');
 check(part(spouse, 'Good clothes') === 0, 'to the one who wears them');
 wear(holder, FINERY.grade, 0.01);
 check(part(holder, 'Good clothes') === 0, 'worn to rags they give none');
-hh.toolGrade = FINERY.grade;
+hh.tools.axe.grade = FINERY.grade;
+check(
+  near(part(holder, 'Good tools'), FINERY.standing * VB['sim/toolset'].TOOLSET.axe.part),
+  'one good tool: its part of the standing (VB-2243)',
+);
+setTools(hh, 1, FINERY.grade);
 check(
   near(part(holder, 'Good tools'), FINERY.standing) && near(part(spouse, 'Good tools'), FINERY.standing),
-  'good tools',
+  'all five good: the standing of one finer good, not of five',
 );
 wear(holder, 4);
 Stores.put(st, hh, 'crockery/clay', 1, 'plot');
@@ -63,7 +68,7 @@ grain(hh, 20000);
 wear(holder, 1, 0.5);
 wear(spouse, 1, 0.5);
 check(Dress.wantFine(st, hh).length === 0, 'under a full cap none are wanted');
-hh.toolGrade = 1;
+setTools(hh, 1, 1);
 check(Dress.wantFine(st, hh).length === 2, 'the well-off head wants them for the couple');
 grain(hh, 10);
 check(Dress.wantFine(st, hh).length === 0, 'a poor one does not');
