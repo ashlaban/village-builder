@@ -542,30 +542,21 @@ const UI_CLICKS = {
       }),
       `A torp is begun for ${st.pawns[+d.heir].given}.`,
     ),
-  // the pottery's alert (page/ui2cookpot): the head's project of a workshop (the verb project)
-  pottery: (d, b, id) =>
+  // a workshop (page/ui2smith workshopActs): the head's project of the making `target`
+  workshop: (d, b, id) => {
+    const V = Sim.workshopsView(st, st.pawns[id].household).find((x) => x.what === d.target);
+    if (V && V.lacks) return sayResult(`${V.lacks}: ${workshopWorth(V)}`);
     sayResult(
       Sim.command(st, {
         actor: id,
         verb: 'project',
         target: st.pawns[id].household,
-        args: { what: 'pottery' },
+        args: { what: d.target },
         source: 'player',
       }),
-      'A pottery is begun.',
-    ),
-  // a smithy or a bloomery (page/ui2smith workshopActs): the head's project of the making `what`
-  workshop: (d, b, id) =>
-    sayResult(
-      Sim.command(st, {
-        actor: id,
-        verb: 'project',
-        target: st.pawns[id].household,
-        args: { what: d.what },
-        source: 'player',
-      }),
-      `A ${WORKSHOPS[d.what].label.toLowerCase()} is begun.`,
-    ),
+      `A ${WORKSHOPS[d.target].label.toLowerCase()} is begun.`,
+    );
+  },
   // a defaulted loan owed to the household, brought to the debtor's village meeting (page/ui2pawn faceDebts; the verb press)
   press: (d, b, id) =>
     sayResult(

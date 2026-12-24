@@ -12,9 +12,6 @@ import * as VB from '../vb.ts';
 import { onTile } from '../world/grid.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
-import { issue } from './commands.ts';
-import * as Projects from './projects.ts';
-import { declareMaking } from './makings.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
@@ -25,7 +22,8 @@ import * as Iron from './ironwork.ts';
 import * as Workmanship from './workmanship.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
-import { found, distantClay } from './dig.ts';
+import { DIG, found } from './dig.ts';
+import { declareWorkshop, smelting } from './workshops.ts';
 import { hexSteps } from './hex.ts';
 import { isHand } from './ages.ts';
 
@@ -48,16 +46,14 @@ const COPPER = {
 //   well-off house): copper, the bars a kettle takes; hours, the smith's work beating one at the smithy (twice the one bar's 8); life, game
 //   hours from new to worn through, of a sound one (Kim, 22 Dec: about 30 years; one game year a real year), times its grade's (sim/workmanship
 //   WORKMANSHIP.life); barrels and brewHours, a brewing with a kettle (design 08, The kettle: two barrels for 6 hours where one without gives
-//   a barrel for BREW.hours); orders, the households within a smithy's reach (sim/ironwork SMITHY.reach) that want a kettle and have none,
-//   that move a head with the means to raise a smithy (Proposed, 22 Dec 2026: no island had a smith near its copper); standing, the holder's
-//   and the spouse's standing from a kettle in use (sim/finery; as clay on the table, sim/crockery CROCKERY.standing).
+//   a barrel for BREW.hours); standing, the holder's and the spouse's standing from a kettle in use (sim/finery; as clay on the table,
+//   sim/crockery CROCKERY.standing).
 const KETTLE = {
   copper: 3,
   hours: 16,
   life: 30 * YEAR,
   barrels: 2,
   brewHours: 6,
-  orders: 3,
   standing: 0.05,
 };
 const BAR = 'metal/copper';
@@ -232,10 +228,9 @@ Rules.contribute({
   tunables: ['KETTLE.copper'],
   value: Targets.lackWorth(BAR, copperOf),
 });
-// ---- a smithy raised for the kettles asked (Proposed, 22 Dec 2026) ----
+// ---- the kettles a smithy would make (sim/ironwork smithyBrings) ----
 // The households within SMITHY.reach steps of farm f's house (its own among them) that lack a thing a smith makes (`lacks`: a kettle, or
-// sim/ironpot's pot): no smith serves them, for a smithy in reach would. Walks the island's households, only for a head that has the
-// smithy's means and no forge in reach.
+// sim/ironpot's pot), where no forge is in reach: no smith serves them.
 const lacksKettle = (st: State, o: Household) => kettlesHeld(st, o) < Targets.target(st, o, GOOD);
 function unserved(st: State, f: Farmstead, lacks: (st: State, o: Household) => boolean) {
   let n = 0;
@@ -246,81 +241,39 @@ function unserved(st: State, f: Farmstead, lacks: (st: State, o: Household) => b
   }
   return n;
 }
-// A head wants a smithy where KETTLE.orders households or more within reach want a kettle no smith serves (sim/ironwork smithyWanted:
-// it then keeps a bloom for the anvil, and begins one at its stage when the means are free, as one whom iron pays does).
-Iron.wantSmithy(
-  (st: State, hh: Household, f: Farmstead) => !Iron.forgeOf(st, hh) && unserved(st, f, lacksKettle) >= KETTLE.orders,
-);
+Iron.smithOrders((st: State, f: Farmstead) => {
+  const n = unserved(st, f, lacksKettle);
+  return { hours: n * KETTLE.hours, pay: n * Iron.SMITHY.fee };
+});
 // ---- the furnace for copper (VB-738): a farm's facility, as the bloomery is ----
 const oreLoads = () => {
   const r = Goods.kindRow('ore', 'copper')?.richness;
   if (typeof r !== 'number' || !(r > 0)) throw new Error('sim/copper: no richness for ore/copper');
   return Math.round(1 / r);
 };
-Records.declareFacility('furnace/copper', {
+// What it brings: the bars its household lacks, at custom's worth, and those neighbours ask that no maker has taken on, once each (a
+// kettle's copper lasts a generation).
+declareWorkshop({
+  what: 'furnace/copper',
   name: 'copper furnace',
-  farm: true,
-  may: () => null,
-  stages: [
-    { hours: COPPER.hours, loads: { stone: COPPER.stone, clay: COPPER.clay }, name: 'building the copper furnace' },
-  ],
+  hours: COPPER.hours,
+  takes: { stone: COPPER.stone, clay: COPPER.clay },
   can: ['smelt'],
   wear: COPPER.wear,
   upkeep: COPPER.upkeep,
-});
-// Why household hh, holding farm f, may not begin its copper furnace now, or null (as the bloomery's).
-function furnaceWhy(st: State, hh: Household, f: Farmstead) {
-  if (Records.standing(st, f, 'furnace/copper')) return `${f.name} has a copper furnace`;
-  if (Projects.underWay(st, hh.id, 'furnace/copper')) return 'the household has a copper furnace under way';
-  if (freeOf(st, hh, 'stone') < COPPER.stone || freeOf(st, hh, 'clay') < COPPER.clay)
-    return `a copper furnace takes ${COPPER.stone} loads of stone and ${COPPER.clay} of clay, free in the stores`;
-  return null;
-}
-declareMaking('furnace/copper', {
-  small: true,
-  why: furnaceWhy,
-  begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, 'furnace/copper', f),
-  made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, 'furnace/copper', f, plan),
+  ready: (st: State, hh: Household) => Stores.heldOf(hh, 'ore/copper') >= oreLoads(),
+  brings: (st: State, hh: Household) =>
+    smelting(st, hh, {
+      good: BAR,
+      yearly: 0,
+      wood: COPPER.wood,
+      hours: COPPER.smelt + oreLoads() * DIG.hours,
+      lasts: true,
+    }),
 });
 const copperWanted = (st: State, hh: Household) => copperOf(hh) < Targets.target(st, hh, BAR) - 1e-9;
 const canSmelt = (st: State, hh: Household) =>
   Stores.heldOf(hh, 'ore/copper') >= oreLoads() && Stores.freeOf(st, hh, 'wood') >= COPPER.wood;
-// The household's planning day: a household on a farm of its own with no copper furnace, holding the ore of a bar and wanting copper,
-// with the stone and the clay free, has its head begin one (the verb project).
-VB.reviewStage({
-  at: 44,
-  owner: 'sim/copper',
-  on: ['day'],
-  note: 'a copper furnace begun where copper ore is held and copper wanted',
-  run: (st: State, d) => {
-    if (d.plan.holder.type !== 'household') return;
-    const hh = st.households[d.plan.holder.id];
-    if (hh.dissolved || hh.farmstead === null || hh.holder === null) return;
-    if (Stores.heldOf(hh, 'ore/copper') < oreLoads() || !copperWanted(st, hh)) return;
-    const f = st.farmsteads[hh.farmstead];
-    if (f.household !== hh.id || !Projects.mayBegin(st, hh, 'furnace/copper') || furnaceWhy(st, hh, f)) return;
-    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'furnace/copper' }, source: 'pawn' });
-  },
-});
-// Whether household hh means to raise a copper furnace once it has the means: on a farm of its own with none standing or under way,
-// holding a bar's ore and wanting copper
-function furnaceWanted(st: State, hh: Household) {
-  if (hh.dissolved || hh.farmstead === null || Stores.heldOf(hh, 'ore/copper') < oreLoads() || !copperWanted(st, hh))
-    return false;
-  const f = st.farmsteads[hh.farmstead];
-  return (
-    f.household === hh.id &&
-    !Records.standing(st, f, 'furnace/copper') &&
-    !Projects.underWay(st, hh.id, 'furnace/copper')
-  );
-}
-// Whether household hh gathers stone for a copper furnace (sim/building wantsStone, as for a bloomery, BLOOM.gather): it means to raise
-// one and has less stone free than the furnace takes (22 Dec 2026: on seed 7 the one house that held the ore had used its stone, and none
-// gathered more)
-const wantsStone = (st: State, hh: Household) => furnaceWanted(st, hh) && Stores.freeOf(st, hh, 'stone') < COPPER.stone;
-// With no clay in its digging ground, it fetches the furnace's clay from up to a day's walk, as for a bloomery (sim/dig distantClay,
-// VB-2233; 22 Dec 2026: 9 of the 10 households with copper ore on seed 7 had no clay in reach)
-distantClay((st: State, hh: Household) => (furnaceWanted(st, hh) ? COPPER.clay : 0));
 // A smelting finished: the ore and the wood taken and a bar put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
@@ -450,7 +403,6 @@ export {
   brewing,
   brewed,
   kettleWorth,
-  wantsStone,
   kettlePays,
   standing,
   ownForge,

@@ -48,8 +48,7 @@ import * as Fac from './facilityrecords.ts';
 import * as Targets from './targets.ts';
 import { wantsStone as wantsQuern, hewable as hewableQuern } from './quern.ts';
 import * as Whet from './whetstone.ts';
-import * as Potter from './potter.ts';
-import * as Copper from './copper.ts';
+import * as Workshops from './workshops.ts';
 import * as M_sim_ironwork from './ironwork.ts';
 import * as Memorial from './memorial.ts';
 import { keptDone } from './progress.ts';
@@ -99,15 +98,12 @@ export type BoothPlan = ProjectPlan & { booth: number; tile: number; guests: num
 const isBooth = (plan: ProjectPlan): plan is BoothPlan => plan.what === 'booth';
 
 // The load the household's heap lacks for a thing it wants (VB-743 beside the quern): the quern's first, then a whetstone's, then a
-// grindstone's, a bloomery's, a smithy's, a pottery's, a memorial stone's (any rock: sim/memorial); `hewable` tells whether a rock is one it can be had of.
+// grindstone's, a workshop's (sim/workshops), a memorial stone's (any rock: sim/memorial); `hewable` tells whether a rock is one it can be had of.
 const wantsStone = (st: State, hh: Household) =>
   wantsQuern(st, hh) ||
   Whet.wantsCut(st, hh) ||
   Whet.wantsHew(st, hh) ||
-  M_sim_ironwork.bloomStone(st, hh) ||
-  M_sim_ironwork.smithyStone(st, hh) ||
-  Potter.wantsStone(st, hh) ||
-  Copper.wantsStone(st, hh) ||
+  Workshops.wantsStone(st, hh) ||
   Memorial.wantsLoad(st, hh);
 // The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's, else a memorial
 // stone's (sim/memorial carvable); null for none.

@@ -50,8 +50,8 @@ const COOKPOT = Object.freeze({
 // @tunable POTTERY: the potter's workshop (VB-2217; design.md, The pottery: Decided, Kim 21 Dec, cheaper than a smithy, about 25 rations;
 //   the numbers Proposed): a shed with a kick wheel and a small kiln at the house, raised in one stage of `hours` taking `timber`, `stone`
 //   and `clay` loads; wear, upkeep: as a bloomery's, lighter; pieces: the most a firing holds; base, per: a firing's hours, `base` and
-//   `per` a piece; pack: the pieces a load of clay gives there; lift: the skill the wheel adds to the potter's; repay: the years within
-//   which a head wants it repaid (sim/potter).
+//   `per` a piece; pack: the pieces a load of clay gives there; lift: the skill the wheel adds to the potter's
+//   (sim/potter).
 const POTTERY = Object.freeze({
   hours: 16,
   timber: 2,
@@ -64,7 +64,6 @@ const POTTERY = Object.freeze({
   per: 1 / 3,
   pack: 6,
   lift: 0.25,
-  repay: 3,
 });
 // Whether farm f has its pottery standing, and the pieces an hour of firing gives household work there (at the pit, POTS'; a full kiln's)
 const workshop = (st: State, f: Farmstead | null) => !!f && !!Records.standing(st, f, 'pottery');

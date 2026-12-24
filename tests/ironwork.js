@@ -279,14 +279,14 @@ hh.metal.iron = 0;
 }
 
 // --- the head's rule (VB-364): on its planning day a household with the ore of a bloom, wanting iron, and the stone and clay free begins
-// its farm's bloomery, which its hands raise; none with sound tools or short of ore (a fresh state: the one above stands)
+// its farm's bloomery, which its hands raise; none short of ore (a fresh state: the one above stands)
 {
   const st2 = Sim.seed(island(SEED), SEED, 'populous');
   const hhs = st2.liveHouseholds
     .map((id) => st2.households[id])
     .filter((h) => h.farmstead !== null && st2.farmsteads[h.farmstead].household === h.id && h.holder !== null);
   const Stores = VB['sim/stores'],
-    [h2, h3, h4] = hhs;
+    [h2, , h4] = hhs;
   const give = (h, ore, tools) => {
     h.tools = tools;
     h.ore.bog = ore;
@@ -295,7 +295,6 @@ hh.metal.iron = 0;
     if (Stores.heldOf(h, 'stone') < B.stone) Stores.put(st2, h, 'stone/granite', B.stone, 'start');
   };
   give(h2, I.oreLoads('bog'), 0.3);
-  give(h3, I.oreLoads('bog'), 1);
   give(h4, I.oreLoads('bog') - 1, 0.3);
   const fac = (h) =>
     Records.onFarm(st2, st2.farmsteads[h.farmstead])
@@ -304,8 +303,7 @@ hh.metal.iron = 0;
   const begun = (h) => VB['sim/projects'].projectsOf(st2, 'household', h.id).some((x) => x.what === 'furnace/bloomery');
   for (let d = 0; d < 20 && !fac(h2); d++) {
     h2.ore.bog = Math.max(h2.ore.bog || 0, I.oreLoads('bog'));
-    h3.tools = 1;
-    h3.metal.iron = Math.max(h3.metal.iron || 0, 1); // a bloom held, should its head want a smithy's anvil (VB-2220)
+    h2.toolHours = [0, 500, 500]; // a year of much tool work: the iron it takes repays a bloomery (sim/workshops)
     h4.ore.bog = Math.min(h4.ore.bog || 0, I.oreLoads('bog') - 1);
     Sim.advance(st2, Sim.DAY);
   }
@@ -313,10 +311,6 @@ hh.metal.iron = 0;
   check(
     fac(h2) && (begun(h2) || fac(h2).built !== null),
     'with the ore, iron wanted, stone and clay: the bloomery is begun at the farm',
-  );
-  check(
-    !fac(h3) && !begun(h3),
-    `sound tools: none begun (${h3.tools} ${VB['sim/targets'].target(st2, h3, 'metal/iron')} ${h3.metal.iron})`,
   );
   check(!fac(h4) && !begun(h4), 'short of ore: none begun');
   for (let d = 0; d < 48 && !(fac(h2) && fac(h2).built !== null); d++) {
@@ -470,55 +464,16 @@ check(
     KINDS.forge.done(st, { client: b.id }, a, null, a.members[0]);
     check(b.tools === 1, `forged anew by the smith: ${b.tools}`);
     check(near(gb2 - G(b), fp) && near(G(a) - ga2, fp), `the forging's price paid in grain: ${gb2 - G(b)} of ${fp}`);
-    // a head who wants a smithy gathers its stone, once it holds the anvil's iron beyond its tools' mending (VB-2230)
-    {
-      const was = [b.metal.iron, b.stone, b.smithyWant];
-      b.stone = {};
-      b.metal.iron = SMITHY.iron + I.mendingNeed(st, b);
-      check(!I.smithyStone(st, b), 'no smithy wanted: no stone gathered for one');
-      b.smithyWant = 'no forge within reach';
-      check(I.smithyStone(st, b), 'one wanted, the iron held: its stone gathered');
-      b.metal.iron -= 0.5;
-      check(!I.smithyStone(st, b), 'the iron short: the tools and the anvil come first');
-      b.metal.iron += 0.5;
-      b.stone = { granite: SMITHY.stone };
-      check(!I.smithyStone(st, b), 'the stone home: no more gathered');
-      [b.metal.iron, b.stone, b.smithyWant] = was;
-      if (was[2] === undefined) delete b.smithyWant;
-    }
     // a smithy takes no clay (Kim, 22 Dec 2026; VB-2231): the stone and the anvil's iron are enough to begin one
     {
       const was = [b.metal.iron, b.stone, b.goods.clay];
       b.metal.iron = SMITHY.iron + I.mendingNeed(st, b);
       b.stone = { granite: SMITHY.stone };
       b.goods.clay = 0;
-      check(I.smithyWhy(st, b, fb) === null, `with no clay it may be begun: ${I.smithyWhy(st, b, fb)}`);
+      const why = VB['sim/makings'].makingOf('smithy').why(st, b, fb);
+      check(why === null, `with no clay it may be begun: ${why}`);
       [b.metal.iron, b.stone, b.goods.clay] = was;
     }
-    // a second smithy (VB-2220): wanted where the forge in reach is full
-    st.t += Sim.DAY;
-    const full = SMITHY.full;
-    check(
-      !/full/.test(I.smithyWantedNow(st, b) || ''),
-      `a forge with room: no second smithy wanted (${I.smithyWantedNow(st, b)})`,
-    );
-    SMITHY.full = -1;
-    for (const id of b.members) st.pawns[id].skills = { smithing: { level: 1, at: st.t } }; // the best smith of the forge's clients
-    st.t += Sim.DAY;
-    check(
-      /full/.test(I.smithyWantedNow(st, b) || ''),
-      `the forge full: a second smithy wanted (${I.smithyWantedNow(st, b)})`,
-    );
-    for (const o of hs)
-      if (o !== b && o.farmstead !== null && I.forgeOf(st, o) === fa)
-        for (const id of o.members) st.pawns[id].skills = { smithing: { level: 0.5, at: st.t } };
-    for (const id of b.members) st.pawns[id].skills = { smithing: { level: 0.1, at: st.t } };
-    const rivals = SMITHY.rivals;
-    SMITHY.rivals = 1;
-    check(!I.smithyWantedNow(st, b), 'a better smith among its fellow clients (one may want it): not this head');
-    SMITHY.rivals = rivals;
-    SMITHY.full = full;
-    for (const o of hs) for (const id of o.members) delete st.pawns[id].skills;
     // chosen by value (VB-2220): a second forge within reach whose smith is a master wins over a novice's, the walk alike or not
     const d = hs.find((x) => x !== a && x !== b && far(b, x) <= SMITHY.reach && x.members.length);
     check(d !== undefined, 'a second farm within reach to check');

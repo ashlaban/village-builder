@@ -54,31 +54,27 @@ conditionAlert('crockery', {
     ...houseGo(V),
   }),
 });
-// ======== the pottery: a hint once the orders neighbours made would repay a workshop; its fix begins one ========
+// ======== the pottery: a hint once the orders neighbours made would repay a workshop; its fix is its act on the house's ring ========
 conditionAlert('pottery', {
   level: 'info',
   icon: goodIcon('crockery'),
   dismissable: true,
   check: () => {
     const V = houseReading(
-      (hh) => Sim.potteryView(st, hh.id),
+      (hh) => Sim.workshopsView(st, hh.id).find((x) => x.what === 'pottery'),
       () => [],
     );
-    return V && V.pays ? { ...V, fix: V.why ? null : { tile: V.house, hud: 'pottery' } } : null;
+    if (!V || !V.repays) return null;
+    return {
+      ...V,
+      ...Sim.wareOrders(st, playedHouse().hh.id),
+      fix: { tile: V.house, hud: 'workshop', target: 'pottery' },
+    };
   },
   look: (V) => ({
     line:
       `Neighbours ordered ${plural(V.pots, 'pot')} and ${plural(V.sets, 'set')} of crockery: a pottery would repay itself` +
-      (V.why ? `; ${V.why}` : ''),
+      (V.lacks ? `; ${V.lacks}` : ''),
     ...houseGo(V),
   }),
 });
-// The pottery's act on the house's ring, while the household may begin one (sim/potter potteryWhy); null otherwise.
-function potteryAct(hh) {
-  const V = Sim.potteryView(st, hh.id);
-  if (!V || V.why) return null;
-  return act({ hud: 'pottery' }, goodIcon('crockery'), 'Pottery', {
-    group: 'home',
-    say: 'Build a pottery: a wheel and a kiln, for more and better pots from each load of clay',
-  });
-}

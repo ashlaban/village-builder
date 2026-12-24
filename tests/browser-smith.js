@@ -1,5 +1,5 @@
 // @suite extended
-// The smith's workshops on the page (page/ui2smith, VB-2242): Smithy and Bloomery stand in the Home group of the played house's ring
+// The smith's workshops on the page (page/ui2smith, VB-2242): the four workshops stand in the Home group of the played house's ring
 // while the farm has none, dimmed with a tap saying what is lacking, or begun from there; once begun or built they are gone.
 const { builtPage, routeAssets } = require('./lib/page');
 const assert = require('assert'),
@@ -53,7 +53,7 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     });
     await page.waitForTimeout(600);
     // the act of a workshop on the ring, its group unfolded first; and a tap on it, with what the page then says
-    const at = (what) => `#u2Pins button[data-hud="workshop"][data-what="${what}"]`;
+    const at = (what) => `#u2Pins button[data-hud="workshop"][data-target="${what}"]`;
     const show = async (what) => {
       if (await page.locator(at(what)).count()) return true;
       const home = page.locator('#u2Pins button[data-hud="ringgrp"][data-slot="home"][aria-expanded="false"]');
@@ -78,6 +78,8 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     const LACKS = {
       smithy: /smithy needs 3 more loads of stone and 1 more bloom of iron/,
       'furnace/bloomery': /bloomery needs 3 more loads of stone and 2 more loads of clay/,
+      'furnace/copper': /copper furnace needs 2 more loads of stone and 2 more loads of clay/,
+      pottery: /pottery needs 1 more load of stone and 2 more loads of clay.*costs \d+ rations, brings \d+ a year/,
     };
     for (const [what, words] of Object.entries(LACKS)) {
       assert(await show(what), `${what}: on the ring while the farm has none`);
@@ -90,8 +92,8 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     await page.evaluate((house) => {
       const T = window.__smithTest,
         put = (good, n) => T.VB['sim/stores'].put(T.st, T.hh(), good, n, 'plot');
-      put('stone/granite', 11);
-      put('clay', 4);
+      put('stone/granite', 13);
+      put('clay', 8);
       put('metal/iron', 4);
       T.open(house);
     }, farm);
@@ -110,12 +112,12 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     const left = await page.evaluate(() => {
       const T = window.__smithTest,
         R = T.VB['sim/facilityrecords'];
-      for (const what of ['smithy', 'furnace/bloomery']) R.seedOn(T.st, T.farm(), what);
+      for (const what of ['smithy', 'furnace/bloomery', 'furnace/copper', 'pottery']) R.seedOn(T.st, T.farm(), what);
       return T.Sim.workshopsView(T.st, T.hh().id).length;
     });
-    assert.strictEqual(left, 0, 'with both built, none to begin');
+    assert.strictEqual(left, 0, 'with all built, none to begin');
     assert.deepStrictEqual(errors, [], 'no page error');
-    console.log('browser-smith ok: a smithy and a bloomery begun from the ring, dimmed with what is lacking');
+    console.log('browser-smith ok: the four workshops begun from the ring, dimmed with what is lacking');
   } finally {
     await browser.close();
   }

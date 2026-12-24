@@ -74,7 +74,7 @@ assert(html.includes('window.__potTest'), 'page hook exists');
     // the pottery begun from the ring's Home group
     const begun = await page.evaluate(async () => {
       const T = window.__potTest,
-        find = () => document.querySelector('#u2Pins button[data-hud="pottery"]');
+        find = () => document.querySelector('#u2Pins button[data-hud="workshop"][data-target="pottery"]');
       for (const g of document.querySelectorAll('#u2Pins button[data-hud="ringgrp"]')) {
         if (find()) break;
         g.click();
