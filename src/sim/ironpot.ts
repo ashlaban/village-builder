@@ -122,9 +122,9 @@ Rules.contribute({
   value: Targets.lackWorth(GOOD, potsOf, ironpotWorth),
 });
 const lacks = (st: State, o: Household) => potsHeld(st, o) < Targets.target(st, o, GOOD);
-// The iron pots a smithy would make for those no smith serves (as the kettles)
-Iron.smithOrders((st: State, f: Farmstead) => {
-  const hours = Copper.unserved(st, f, lacks) * IRONPOT.hours;
+// The iron pot a smithy would make for one that lacks it (as the kettle)
+Iron.smithOrders((st: State, o: Household) => {
+  const hours = lacks(st, o) ? IRONPOT.hours : 0;
   return { hours, pay: hours * Iron.smithRate() };
 });
 // Whether the smith's household o has a pot to make, for itself or to order (its target; sim/asks), of its own iron: fewer than its

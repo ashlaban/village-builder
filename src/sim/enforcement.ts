@@ -23,7 +23,17 @@ import { register, issue } from './commands.ts';
 import { defineKind, ask } from './questions.ts';
 import type { Question } from './questions.ts';
 import * as Own from './ownership.ts';
-import { personEvent, log, fullName, atHousehold, holdingOf, unplanned, voiceOf, spouseOf } from './records.ts';
+import {
+  personEvent,
+  log,
+  fullName,
+  atHousehold,
+  holdingOf,
+  unplanned,
+  voiceOf,
+  spouseOf,
+  headedBy,
+} from './records.ts';
 import { SOCIAL } from './ties.ts';
 import * as Traits from './traits.ts';
 import { opinionOf, remember, book } from './relations.ts';
@@ -793,11 +803,6 @@ on('debtUnworked', 'sim/enforcement', (st: State, d) => {
 // base + opinion x its opinion of the tenant's holder (-1 to 1) + generosity x its generosity (0 to 1) + short, where the tenant holds
 // less grain than its floor (sim/hunger floorOf); sim/decisions takes it from DECIDE.take (0.5). Starting values.
 const FORGIVE_RENT = { base: 0.1, opinion: 0.4, generosity: 0.2, short: 0.3 };
-const headHh = (st: State, id: number): Household | null => {
-  const h = st.pawns[id].household,
-    hh = h === null ? null : st.households[h];
-  return hh && !hh.dissolved && hh.holder === id ? hh : null;
-};
 // The rents household hh is owed that are still unpaid after a rent day and not on a meeting's agenda
 const rentsUnpaid = (st: State, hh: Household) =>
   Obligations.due(st, { type: 'household', id: hh.id }, 'creditor', 'rent').filter(
@@ -813,13 +818,13 @@ declareDecision('forgiveRent', {
     return `Forgive ${hhName(st, st.households[o.debtor.id])} ${Math.round(Obligations.left(o))} grain of rent`;
   },
   who: (st, id) => {
-    const hh = headHh(st, id);
+    const hh = headedBy(st, id);
     return !!hh && rentsUnpaid(st, hh).length > 0;
   },
-  options: (st, id) => rentsUnpaid(st, headHh(st, id)!).map((o: Obligation) => ({ rent: o.id })),
+  options: (st, id) => rentsUnpaid(st, headedBy(st, id)!).map((o: Obligation) => ({ rent: o.id })),
   prereqs: (st, id, a: any) => {
     const o = st.obligations && st.obligations[a.rent],
-      hh = headHh(st, id),
+      hh = headedBy(st, id),
       owed =
         !!o &&
         !!hh &&

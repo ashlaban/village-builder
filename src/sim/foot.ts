@@ -78,18 +78,40 @@ function fadeFoot(w: World, f: number) {
 // ---- what a small hex costs ----
 // The ground's unevenness about a point, in [0, 1], a lattice point every l map units.
 const rough = (w: World, x: number, y: number, l: number, s: number) => (noise(w, x / l, y / l, s) + 1) / 2;
-// The costs of a world, a level a table, each in the order of the nested grid, so a small hex's number is its place: the 49 of tile t from
-// t x 49, its seven (the mean of the three cheapest in each: a way crosses about three) from t x 7, and what a tile's were worked out from.
-// Derived from the world alone: a tile's are worked out when first asked for, and again when its ground or its stages change.
-type Costs = { key: Int32Array; fine: Float64Array; mid: Float64Array };
+// The costs of a world, a level a table, with room only for the tiles a walk has asked for (few: 1,953 of 56,000 on a medium island after
+// 2 game days, 24 Dec 2026), each given the next place when first asked for: slot[t] is tile t's place, -1 for none, and `n` the places
+// given. Each table is in the order of the nested grid: the 49 small hexes of tile t from slot[t] x 49, its seven (the mean of the three
+// cheapest in each: a way crosses about three) from slot[t] x 7; key[t] is what a tile's were worked out from, -1 for nothing yet.
+// Derived from the world alone: a tile's are worked out when first asked for, and again when its ground or its stages change. The tables
+// are replaced as they grow: read them off Costs after the tiles are priced.
+type Costs = { key: Int32Array; slot: Int32Array; n: number; fine: Float64Array; mid: Float64Array };
+const ROOM = 256; // the places the tables start with; doubled when they are full
 const COSTS = new WeakMap<Map<number, Foot>, Costs>(); // lint-allow: derived, kept by the world's w.foot: a world laid or loaded again has a new one
 function costsOf(w: World): Costs {
   let c = COSTS.get(w.foot);
   if (!c) {
-    c = { key: new Int32Array(w.N).fill(-1), fine: new Float64Array(w.N * 49), mid: new Float64Array(w.N * 7) };
+    c = {
+      key: new Int32Array(w.N).fill(-1),
+      slot: new Int32Array(w.N).fill(-1),
+      n: 0,
+      fine: new Float64Array(ROOM * 49),
+      mid: new Float64Array(ROOM * 7),
+    };
     COSTS.set(w.foot, c);
   }
   return c;
+}
+// Tile t's place in the tables, given it now if it has none.
+function placeIn(c: Costs, t: number) {
+  if (c.slot[t] >= 0) return c.slot[t];
+  if (c.n * 7 === c.mid.length) {
+    const { fine, mid } = c;
+    c.fine = new Float64Array(fine.length * 2);
+    c.mid = new Float64Array(mid.length * 2);
+    c.fine.set(fine);
+    c.mid.set(mid);
+  }
+  return (c.slot[t] = c.n++);
 }
 // What the river's line l makes a point (x, y) of tile t cost: nothing beside it, much in the water, less at the tile's one ford, which is at
 // the middle of its course.
@@ -123,7 +145,8 @@ function price(w: World, c: Costs, t: number) {
       65536 * ((w.soil ? w.soil[t] : 0) * 16 + (w.veg ? w.veg[t] : 0));
   if (c.key[t] === key) return;
   c.key[t] = key;
-  const at = t * 49,
+  const own = placeIn(c, t),
+    at = own * 49,
     stage = w.foot.get(t)?.stage,
     ground = w.dev[t] || w.water[t] ? 1 : Math.min(6, 1 + (terrainCost(w, t) - 1) * SMALL.wild),
     wood = w.dev[t] === 0 && (w.biome[t] === B.FOREST || w.biome[t] === B.PINE),
@@ -140,7 +163,7 @@ function price(w: World, c: Costs, t: number) {
   }
   for (let m = 0; m < 7; m++) {
     const v = [...c.fine.subarray(at + m * 7, at + m * 7 + 7)].sort((a, b) => a - b);
-    c.mid[t * 7 + m] = (v[0] + v[1] + v[2]) / 3;
+    c.mid[own * 7 + m] = (v[0] + v[1] + v[2]) / 3;
   }
 }
 

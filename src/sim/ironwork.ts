@@ -25,7 +25,8 @@ import { kind, jobs } from './tasks.ts';
 import { keptDone } from './progress.ts';
 import { landRate } from './crops.ts';
 import { DIG } from './dig.ts';
-import { WORKSHOP, declareWorkshop, smelting, keeps, bestAt } from './workshops.ts';
+import * as Projects from './projects.ts';
+import { WORKSHOP, declareWorkshop, smelting, keeps, bestAt, spareHours } from './workshops.ts';
 import { hexSteps } from './hex.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
@@ -213,12 +214,8 @@ function forgeCost(st: State, f: Farmstead, g: Farmstead, walk: number) {
   if (g === f) return 0;
   const smith = g.household === null ? null : smithOf(st, st.households[g.household]);
   if (smith === null) return Infinity;
-  return costBy(st, smith, walk);
+  return (SMITHY.visit * smithRate() + 2 * walk * landRate()) / Workmanship.expectedWorth(st, smith, 'smithing');
 }
-// (the price of a visit's work, SMITHY.visit hours of a smith's)
-const visitPrice = () => SMITHY.visit * smithRate();
-const costBy = (st: State, smith: number, walk: number) =>
-  (visitPrice() + 2 * walk * landRate()) / Workmanship.expectedWorth(st, smith, 'smithing');
 // The farm whose forge household hh works its tools at: its own farm's smithy, else of the smithies within SMITHY.reach / SPEED hours'
 // walk over land of its house, the one whose mending costs it least by the smith's work, the price and the walk (forgeCost; VB-2220:
 // chosen by value, not as the nearest), the nearest of equals; null for none (it patches at its own hearth). Kept for the game day: read
@@ -266,9 +263,9 @@ const smithAt = (st: State, j: Partial<Job>) =>
 // ---- what a smithy brings (sim/workshops: the one rule by which a head builds a workshop) ----
 // The visits to a forge a year's mending of household hh's tools takes
 const visitsOf = (st: State, hh: Household) => ((yearBlooms(st, hh) / TOOLS.mendIron) * TOOLS.mendHours) / SMITHY.visit;
-// What else neighbours would have a smith at household hh's farm f make, that no smith serves them (sim/copper: kettles, sim/ironpot:
-// iron pots), registered at load: each (st, f) => the hours of it and what it pays
-type SmithOrders = (st: State, f: Farmstead) => { hours: number; pay: number };
+// What else a household would have a smith make (sim/copper: a kettle, sim/ironpot: an iron pot), registered at load: each (st, o) => the
+// hours of what household o lacks and what it pays, both 0 for nothing
+type SmithOrders = (st: State, o: Household) => { hours: number; pay: number };
 const ORDERS: SmithOrders[] = [];
 function smithOrders(fn: SmithOrders) {
   Rules.atLoad();
@@ -278,34 +275,48 @@ function smithOrders(fn: SmithOrders) {
 const hearthYear = (st: State, hh: Household) =>
   yearBlooms(st, hh) * (SMITHY.waste - 1) * Norms.norm('worth', 'metal/iron') +
   KIT.reduce((n, t) => n + toolYear(hh, t) * shareOf(hh, t), 0) * (1 - SMITHY.patch) * landRate();
+// The hours a year household hh's tools take of a smith; none where iron does not pay it
+const mendYear = (st: State, hh: Household) => (ironPays(st, hh) ? visitsOf(st, hh) * SMITHY.visit : 0);
+// The part of its smithing that the smith of forge g covers (Kim, 24 Dec 2026: demand less what other smiths cover): all while its own and
+// its clients' tools take no more hours than its household has beside the fields (sim/workshops spareHours), else that part of them.
+function covered(st: State, g: Farmstead) {
+  const smith = st.households[g.household!];
+  let asked = mendYear(st, smith);
+  for (const o of clientsOf(st, smith, g)) asked += mendYear(st, o);
+  return asked > 0 ? Math.min(1, spareHours(st, smith) / asked) : 1;
+}
 // What a smithy at farm f would bring its household hh: its own mendings no longer paid at another's forge, or no longer patched at the
-// hearth; the mendings of the households in reach that would come to it, those with no forge or to whom it is the cheaper by the smith's
-// work, the price and the walk (as forgeOf chooses); and once, what else they lack a smith for. Households iron does not pay mend little.
+// hearth; and of the households in reach what no other smith covers: all of one with no forge, unless one is being built in its reach, and
+// of one that goes to a smith the part beyond his hours (covered). Its tools' mending each year, and once what else it lacks a smith for.
 function smithyBrings(st: State, hh: Household, f: Farmstead) {
-  const smith = smithOf(st, hh),
-    out = { saves: 0, paid: 0, hours: 0, once: 0 };
-  if (smith === null) return out;
-  const g = forgeOf(st, hh);
+  const out = { saves: 0, paid: 0, hours: 0, once: 0 };
+  if (smithOf(st, hh) === null) return out;
+  const own = forgeOf(st, hh),
+    live = (st.liveHouseholds || []).map((id) => st.households[id]).filter((o) => !o.dissolved && o.farmstead !== null),
+    farm = (o: Household) => st.farmsteads[o.farmstead!],
+    near = (a: Farmstead, b: Farmstead) =>
+      hexSteps(st.w, a.house, b.house) <= SMITHY.reach && walkHours(st, a, b) <= SMITHY.reach / SPEED + 1e-9,
+    coming = live.filter((o) => o !== hh && Projects.underWay(st, o.id, 'smithy')).map(farm),
+    share = new Map<Farmstead, number>(); // of each forge, what its smith leaves
   if (ironPays(st, hh))
-    out.saves = g ? visitsOf(st, hh) * forgeCost(st, f, g, walkHours(st, f, g)) : hearthYear(st, hh);
-  for (const id of st.liveHouseholds || []) {
-    const o = st.households[id];
-    if (o === hh || o.dissolved || o.farmstead === null) continue;
-    const e = st.farmsteads[o.farmstead];
-    if (hexSteps(st.w, f.house, e.house) > SMITHY.reach || !ironPays(st, o)) continue;
-    const walk = walkHours(st, e, f),
-      now = forgeOf(st, o);
-    if (walk > SMITHY.reach / SPEED + 1e-9 || now === e) continue;
-    if (now && forgeCost(st, e, now, walkHours(st, e, now)) <= costBy(st, smith, walk) + 1e-9) continue;
-    out.paid += visitsOf(st, o) * visitPrice();
-    out.hours += visitsOf(st, o) * SMITHY.visit;
-  }
-  if (!g)
-    for (const fn of ORDERS) {
-      const o = fn(st, f);
-      out.once += o.pay;
-      out.hours += o.hours / WORKSHOP.repay;
+    out.saves = own ? visitsOf(st, hh) * forgeCost(st, f, own, walkHours(st, f, own)) : hearthYear(st, hh);
+  for (const o of live) {
+    if (o !== hh && !near(farm(o), f)) continue;
+    const g = forgeOf(st, o);
+    if (g && !share.has(g)) share.set(g, 1 - covered(st, g));
+    const left = g ? (g === farm(o) ? 0 : share.get(g)!) : coming.some((e) => near(farm(o), e)) ? 0 : 1;
+    if (!(left > 0)) continue;
+    if (o !== hh) {
+      const hours = left * mendYear(st, o);
+      out.paid += hours * smithRate();
+      out.hours += hours;
     }
+    for (const fn of ORDERS) {
+      const x = fn(st, o);
+      out.once += left * x.pay;
+      out.hours += (left * x.hours) / WORKSHOP.repay;
+    }
+  }
   return out;
 }
 // ---- the head's estimate of what sound tools are worth (Kim, 21 Dec 2026: a household head must be able to estimate how valuable tools

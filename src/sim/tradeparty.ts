@@ -20,7 +20,7 @@ import { declareDecision, DECIDE, type Prereq, type Effect } from './decisions.t
 import { issue } from './commands.ts';
 import { on } from './events.ts';
 import { eventKinds } from './eventkinds.ts';
-import { personEvent } from './records.ts';
+import { personEvent, farmerOf } from './records.ts';
 import { rationOf } from './ages.ts';
 import * as Road from './roadpots.ts';
 import { DAY, SPEED, TRAVEL, WORK } from './rules.ts';
@@ -118,11 +118,6 @@ VB.counter('tradeParties', 'Trading parties that set out (sim/tradeparty)');
 VB.counter('partiesCalled', "Trading parties called by an alderman in the village's name (sim/tradeparty)");
 eventKinds('sim/tradeparty', { partyOut: { keep: 'generation' } }); // the alderman's own history: the party it called set out
 
-const headOf = (st: State, id: number): Household | null => {
-  const h = st.pawns[id].household;
-  const hh = h === null ? null : st.households[h];
-  return hh && !hh.dissolved && hh.holder === id && hh.farmstead !== null ? hh : null;
-};
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as number].house;
 // What household hh lacks of a good: its need (iron the mending's, where iron pays it: sim/ironwork; copper its kettles', sim/copper)
 // beyond what it holds.
@@ -233,9 +228,9 @@ const waitPrereq = (since: number, open = true): Prereq => ({
 declareDecision('tradeparty', {
   label: 'Send a trading party',
   icon: 'metal', // the good the party goes for (a good's icon: page/ui2dec decIcon)
-  who: (st, pawn) => headOf(st, pawn) !== null,
+  who: (st, pawn) => farmerOf(st, pawn) !== null,
   options: (st, pawn) => {
-    const hh = headOf(st, pawn);
+    const hh = farmerOf(st, pawn);
     return hh ? GOOD_NAMES.flatMap((good) => sellers(st, hh, good).map((o) => ({ from: o.id, good }))) : [];
   },
   title: (st, pawn, args) => {
@@ -245,7 +240,7 @@ declareDecision('tradeparty', {
       : 'Send a trading party';
   },
   prereqs: (st, pawn, args): Prereq[] => {
-    const hh = headOf(st, pawn),
+    const hh = farmerOf(st, pawn),
       o = sellerOf(st, args);
     if (!hh || !o) return [{ k: 'seller', sort: 'place', have: 0, need: 1, unit: 'household', met: false }];
     const good = goodOf(args),
@@ -258,12 +253,12 @@ declareDecision('tradeparty', {
     ];
   },
   weigh: (st, pawn, args) => {
-    const hh = headOf(st, pawn),
+    const hh = farmerOf(st, pawn),
       o = sellerOf(st, args);
     return hh && o ? weightOf(st, hh, o, goodOf(args)) : 0;
   },
   preview: (st, pawn, args): Effect[] | null => {
-    const hh = headOf(st, pawn),
+    const hh = farmerOf(st, pawn),
       o = sellerOf(st, args);
     const good = goodOf(args);
     return hh && o ? [{ k: 'given', pawn, good, n: blooms(st, hh, o, good) }] : null;
@@ -271,7 +266,7 @@ declareDecision('tradeparty', {
   // the party is called with the sender joined; the households of its village that want the good from the seller are invited, and it
   // sets out once they have answered (PARTY.notice), else at once
   take: (st, pawn, args) => {
-    const hh = headOf(st, pawn) as Household,
+    const hh = farmerOf(st, pawn) as Household,
       o = sellerOf(st, args) as Household,
       good = goodOf(args),
       G = GOODS[good],
@@ -390,9 +385,9 @@ type JoinArgs = { party: number };
 declareDecision('joinparty', {
   label: 'Join the trading party',
   icon: 'metal',
-  who: (st, pawn) => headOf(st, pawn) !== null,
+  who: (st, pawn) => farmerOf(st, pawn) !== null,
   options: (st, pawn) => {
-    const hh = headOf(st, pawn);
+    const hh = farmerOf(st, pawn);
     return hh ? (st.tradeParties ?? []).filter((x) => joinable(st, hh, x)).map((x) => ({ party: x.id })) : [];
   },
   title: (st, pawn, args) => {
@@ -403,24 +398,24 @@ declareDecision('joinparty', {
       : 'Join the trading party';
   },
   prereqs: (st, pawn, args): Prereq[] => {
-    const hh = headOf(st, pawn),
+    const hh = farmerOf(st, pawn),
       x = partyById(st, (args as JoinArgs).party);
     const ok = !!hh && !!x && joinable(st, hh, x);
     return [{ k: 'party', sort: 'social', have: ok ? 1 : 0, need: 1, unit: 'party', met: ok }];
   },
   weigh: (st, pawn, args) => {
-    const hh = headOf(st, pawn),
+    const hh = farmerOf(st, pawn),
       x = partyById(st, (args as JoinArgs).party);
     return hh && x ? joinWeight(st, hh, x) : 0;
   },
   preview: (st, pawn, args): Effect[] | null => {
-    const hh = headOf(st, pawn),
+    const hh = farmerOf(st, pawn),
       x = partyById(st, (args as JoinArgs).party);
     return hh && x ? [{ k: 'given', pawn, good: x.good, n: blooms(st, hh, st.households[x.seller], x.good) }] : null;
   },
   lapses: (st, pawn, args) => partyById(st, (args as JoinArgs).party)?.departs ?? null,
   take: (st, pawn, args) => {
-    const hh = headOf(st, pawn) as Household,
+    const hh = farmerOf(st, pawn) as Household,
       x = partyById(st, (args as JoinArgs).party) as TradeParty,
       G = GOODS[x.good],
       n = blooms(st, hh, st.households[x.seller], x.good);

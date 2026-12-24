@@ -6,7 +6,7 @@ import * as M_sim_rules from './rules.ts';
 import * as M_sim_events from './events.ts';
 import { on } from './events.ts';
 import * as Own from './ownership.ts';
-import { log, fullName, atFarm, atHousehold, settlementIdOf, holdingOf, unplanned } from './records.ts';
+import { log, fullName, atFarm, atHousehold, settlementIdOf, holdingOf, unplanned, headedBy } from './records.ts';
 import { opinionOf } from './relations.ts';
 import { fieldsWorkable, letGoWhy } from './fieldplans.ts';
 import * as Offers from './offers.ts';
@@ -396,11 +396,6 @@ on('fieldSpare', 'sim/tenancy', (st: State, { household, field, proposed }) => {
 // + opinion x its opinion of the tenant's holder (-1 to 1) - unpaid while its tenant owes it rent unpaid, and gives notice when that is
 // below DECIDE.take (sim/decisions), weighing notice at 1 less it. Until the owner decides, the old terms hold. Starting values.
 const LEASE = { years: 6, base: 0.6, opinion: 0.4, unpaid: 0.3 };
-const ownHead = (st: State, id: number): Household | null => {
-  const h = st.pawns[id].household,
-    hh = h === null ? null : st.households[h];
-  return hh && !hh.dissolved && hh.holder === id ? hh : null;
-};
 // The leases of household hh's tenancies run out and not yet renewed or ended: [key, title], one a farm's tenancy (its fields follow it)
 function leasesOut(st: State, hh: Household): [number, Title][] {
   if (!st.titles || !st.titles.size) return [];
@@ -440,7 +435,7 @@ const leaseTitle = (st: State, a: any) => {
   return `${t.kind === 'farm' ? `the farm ${f.name}` : `a field of ${f.name}`} to ${hhName(st, st.households[t.user.id])}`;
 };
 const leasePrereqs = (st: State, id: number, a: any) => {
-  const hh = ownHead(st, id),
+  const hh = headedBy(st, id),
     out = !!hh && leasesOut(st, hh).some(([k]) => k === a.key);
   return [{ k: 'lease run out', sort: 'position' as const, have: out ? 1 : 0, need: 1, unit: '', met: out }];
 };
@@ -451,10 +446,10 @@ declareDecision('renewLease', {
   icon: 'land',
   title: (st, id, a) => `Renew the lease of ${leaseTitle(st, a)}`,
   who: (st, id) => {
-    const hh = ownHead(st, id);
+    const hh = headedBy(st, id);
     return !!hh && leasesOut(st, hh).length > 0;
   },
-  options: (st, id) => leasesOut(st, ownHead(st, id)!).map(([key]) => ({ key })),
+  options: (st, id) => leasesOut(st, headedBy(st, id)!).map(([key]) => ({ key })),
   prereqs: leasePrereqs,
   weigh: (st, id, a: any) => leaseWeight(st, id, st.titles!.get(a.key)!),
   take: (st, id, a: any) => {
@@ -486,10 +481,10 @@ declareDecision('endLease', {
   icon: 'land',
   title: (st, id, a) => `Give notice on ${leaseTitle(st, a)}`,
   who: (st, id) => {
-    const hh = ownHead(st, id);
+    const hh = headedBy(st, id);
     return !!hh && leasesOut(st, hh).length > 0;
   },
-  options: (st, id) => leasesOut(st, ownHead(st, id)!).map(([key]) => ({ key })),
+  options: (st, id) => leasesOut(st, headedBy(st, id)!).map(([key]) => ({ key })),
   prereqs: leasePrereqs,
   weigh: (st, id, a: any) => 1 - leaseWeight(st, id, st.titles!.get(a.key)!),
   take: (st, id, a: any) => {

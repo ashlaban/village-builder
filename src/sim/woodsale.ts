@@ -14,6 +14,7 @@
 // @state st.woodSales: absent until the first sale, else {[good]: {sales, units, rations}} since the start. Written only here.
 import type { Household, State, Agent, Farmstead, Job, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
+import { headedBy } from './records.ts';
 import type { Post } from './kinds.ts';
 import type { Goal } from './methods.ts';
 import { onTile } from '../world/grid.ts';
@@ -282,17 +283,12 @@ const sold: Deal.LotValue = (st, hh, lot, sign) => (sign < 0 ? 0 : Deal.byNeed(s
     floorOk: true,
     value: sold,
   };
-const holderOf = (st: State, id: number) => {
-  const h = st.pawns[id] && st.pawns[id].household;
-  const hh = h === null || h === undefined ? null : st.households[h];
-  return hh && !hh.dissolved && hh.holder === id ? hh : null;
-};
 Offers.basis('sale', {
   books: 'nothing',
   wait: () => 1,
   check: (st: State, o: Offer) => {
-    const buyer = typeof o.from === 'number' ? holderOf(st, o.from) : null,
-      sellerHh = typeof o.to === 'number' ? holderOf(st, o.to) : null;
+    const buyer = typeof o.from === 'number' ? headedBy(st, o.from) : null,
+      sellerHh = typeof o.to === 'number' ? headedBy(st, o.to) : null;
     if (!buyer) return "a sale is ordered by a household's holder";
     if (!sellerHh) return "a sale is made with a household's holder";
     if (buyer === sellerHh) return "one cannot buy from one's own household";
@@ -305,7 +301,7 @@ Offers.basis('sale', {
   },
   answers: (st: State, o: Offer) => [{ key: 'to', by: o.to as number, yes: null }],
   weigh: (st: State, o: Offer) => {
-    const hh = holderOf(st, o.to as number);
+    const hh = headedBy(st, o.to as number);
     if (!hh) return false;
     saleLot.good = o.wants.good;
     saleLot.n = o.wants.n;
@@ -318,8 +314,8 @@ Offers.basis('sale', {
   memory: false,
   what: (st: State, o: Offer) => `an order of ${Math.round(o.wants.n)} ${o.wants.good}`,
   settle: (st: State, o: Offer) => {
-    const buyer = holderOf(st, o.from as number),
-      from = holderOf(st, o.to as number);
+    const buyer = headedBy(st, o.from as number),
+      from = headedBy(st, o.to as number);
     if (!buyer || !from) return 'the buyer or the seller is gone';
     const plan = st.plans.households.get(buyer.id);
     if (!plan) return 'the buyer has no plan';

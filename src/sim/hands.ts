@@ -9,7 +9,7 @@ import * as Traits from './traits.ts';
 import { MATCH, ROLES } from './roles.ts';
 import { emit } from './events.ts';
 import { issue } from './commands.ts';
-import { kinNear, villageOf, age, fullName, unplanned, log, atHousehold, spouseOf } from './records.ts';
+import { kinNear, villageOf, age, fullName, unplanned, log, atHousehold, spouseOf, farmerOf } from './records.ts';
 import { windowEnd } from './windows.ts';
 import { opinionOf, remember } from './relations.ts';
 import * as Stores from './stores.ts';
@@ -93,11 +93,6 @@ function hired(st: State, id: number) {
     e = d && d.by[id];
   return !!(e && !e[3] && e[4]);
 }
-const holderOf = (st: State, id: number | OfferSide) => {
-  const p = typeof id === 'number' && Number.isInteger(id) ? st.pawns[id] : null,
-    hh = p && p.alive && p.household !== null ? st.households[p.household] : null;
-  return hh && !hh.dissolved && hh.holder === id && hh.farmstead !== null ? hh : null;
-};
 // ---- the asker's window (sim/windows windowEnd) ----
 // The working hours from now to the end of day `end` of the year
 const hoursTo = (st: State, c: Cal, end: number) =>
@@ -171,8 +166,8 @@ const askWords = (st: State, o: Offer) => {
 // wants 1 to HANDS.most hands for HANDS.least hours or more, today, within the working day; the asker's household has field work
 // open that help takes (MATCH.help.kinds).
 function check(st: State, o: Offer) {
-  const A = holderOf(st, o.from),
-    B = holderOf(st, o.to);
+  const A = farmerOf(st, o.from),
+    B = farmerOf(st, o.to);
   if (!A) return 'only the head of a household with a farm asks for hands';
   if (!B || B === A) return 'hands are asked of the head of another household';
   if (
@@ -198,7 +193,7 @@ VB.counter('handsLent', 'Hands lent by a head asked for help, a pawn a day (sim/
 function settle(st: State, o: HelpOffer) {
   if (o.day !== today(st) || hoursLeft(st) < HANDS.least) return 'the day is over';
   const A = st.households[o.household],
-    B = holderOf(st, o.to);
+    B = farmerOf(st, o.to);
   if (A.dissolved || A.holder !== o.from || !B) return 'a head has changed';
   const spare = spareOf(st, B).slice(0, o.wants.hands);
   if (!spare.length) return `no one at ${st.farmsteads[B.farmstead].name} is free`;
