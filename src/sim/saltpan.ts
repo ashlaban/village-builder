@@ -282,7 +282,7 @@ const KINDS: Record<string, JobKind> = {
       at: ['spring'],
       needs: ['firewood'],
       gives: ['salt'],
-      anim: 'axe',
+      anim: 'stir',
       spot: onTile('pit'),
     },
     work: {
@@ -325,7 +325,7 @@ const KINDS: Record<string, JobKind> = {
       at: ['spring'],
       needs: ['firewood'],
       gives: ['salt'],
-      anim: 'axe',
+      anim: 'stir',
       spot: onTile('pit'),
     },
     work: {
@@ -369,4 +369,4 @@ M_sim_methods.trip(KINDS.boilsalt, 'salt', {
   },
 });
 jobs('sim/saltpan', KINDS, { boilsalt: [720, ['farmAfterPlans', 320]], boilaway: [730, ['farmAfterPlans', 330]] });
-export { SALT, KINDS, isSpring, springOf, wants, farSpring, saltTrips, tripOf };
+export { SALT, KINDS, isSpring, springs, springOf, wants, farSpring, saltTrips, tripOf };

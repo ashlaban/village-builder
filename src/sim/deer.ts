@@ -282,7 +282,7 @@ const KIND = {
   needs: [],
   gives: ['meat'],
   label: 'Hunting',
-  anim: null,
+  anim: 'bow',
   hours: DEER.hunt.hours,
   hands: 1,
   type: 'foraging',

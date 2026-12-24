@@ -350,6 +350,7 @@ function buildFarms(wd) {
   drawBooths(wd);
   for (const f of st.farmsteads) farmDrawn[f.id] = drawnBy(() => drawFarm(wd, f));
   drawTarPits(wd);
+  drawSaltPans(wd);
   drawFacilities(wd);
   for (const v of st.villages) villageDrawn[v.id] = drawnBy(() => drawVillage(wd, v));
   if (labelsReady && labelSigOf() !== labelSig) buildLabels(wd);
@@ -687,8 +688,8 @@ function drawTarPits(wd) {
   for (const hh of st.households) {
     const pit = hh.tarPit;
     if (hh.dissolved || !pit) continue;
-    const x = wd.hx[pit.tile] + 8,
-      y = wd.hy[pit.tile] + 6,
+    const x = wd.hx[pit.tile] + PIT_AT[0],
+      y = wd.hy[pit.tile] + PIT_AT[1],
       g = new PIXI.Graphics();
     g.ellipse(x, y, 7.5, 4.2).fill({ color: 0x5a4a3a }).stroke({ width: 0.7, color: INK });
     g.ellipse(x, y - 0.6, 4.6, 2.4).fill({ color: 0x2a211b });
@@ -696,7 +697,7 @@ function drawTarPits(wd) {
     g.rect(x + 5.2, y + 1.2, 4, 2.6)
       .fill({ color: 0x7a5636 })
       .stroke({ width: 0.4, color: INK });
-    g.zIndex = y;
+    g.zIndex = y - 4; // flat on the ground: those at work by it, and their tools, are over it
     L.objects.addChild(g);
     addFire({ tile: pit.tile, jobs: ['burntar'], x, y: y - 2, tint: 0x6a625c }); // tar smoke is dark
   }
