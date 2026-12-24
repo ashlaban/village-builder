@@ -945,6 +945,16 @@ function saleStop(st: State, by: number, to: number, at: number) {
     g = j && fetched(j.gift) && j.gift.to === to ? j.gift : null;
   return g ? [...g.stops].reverse().find((s) => s.at === at && s.as === 'sale' && !s.pay) : undefined;
 }
+// The one of household `to` who has just left to fetch its orders at tile `at` carries `pay` out: on the first of them it takes up there
+// (sim/asks); false when none is on its way to one
+function payFor(st: State, to: number, at: number, pay: NonNullable<GiftStop['pay']>) {
+  for (const j of st.away) {
+    if (j.why !== 'fetch' || !fetched(j.gift) || j.gift.to !== to) continue;
+    const stop = j.gift.stops.find((s) => s.at === at && s.as === 'sale' && !s.pay);
+    if (stop) return !!Object.assign(stop, { pay });
+  }
+  return false;
+}
 // Whether pawn `by` is on its way to fetch a sale at tile `at` for household `to` (sim/tradeparty carries its price out with it)
 const fetchesSale = (st: State, by: number, to: number, at: number) => saleStop(st, by, to, at) !== undefined;
 // The grain fetcher's household `buyer` carried out to stop s handed over: into the store of the household it pays (into its village's
@@ -954,9 +964,13 @@ function paid(st: State, s: GiftStop, buyer: Household, n: number) {
   delete s.pay;
   if (pay && pay.lots)
     emit(st, 'fetchPaid', { buyer, seller: st.households[pay.to], n, lots: pay.lots, days: pay.days ?? 0 });
-  if (!pay || !(pay.n > 1e-9)) return;
+  if (!pay) return;
   const seller = st.households[pay.to],
-    at = seller.dissolved ? st.villages[st.farmsteads[seller.farmstead].village] : seller;
+    f = st.farmsteads[seller.farmstead],
+    at = seller.dissolved ? st.villages[f.village] : seller;
+  for (const x of pay.ware ?? [])
+    putBack(st, at, x, x.n, f.house, { kind: 'sale', from: st.farmsteads[buyer.farmstead].name });
+  if (!(pay.n > 1e-9)) return;
   Stores.put(st, at, 'grain', pay.n, { kind: 'sale', from: st.farmsteads[buyer.farmstead].name }, pay.parts);
 }
 VB.counter(
@@ -977,7 +991,8 @@ function payLeft(st: State, s: GiftStop, buyer: Household) {
   const pay = s.pay;
   delete s.pay;
   // goods for grain never taken up: the grain goes back to its seller (unfetched), so the goods are still the buyer's, and no day is owed
-  for (const x of pay?.lots ?? []) {
+  // (and the metal a client brought its smith is its own still)
+  for (const x of [...(pay?.lots ?? []), ...(pay?.ware ?? [])] as { good: string; n: number; grade?: number }[]) {
     const f = st.farmsteads[buyer.farmstead],
       at = buyer.dissolved ? st.villages[f.village] : buyer;
     putBack(st, at, x, x.n, f.house, { kind: 'sale', back: f.name });
@@ -1345,7 +1360,7 @@ const JOURNEYS: Record<string, JourneyKind> = {
     fall: (st, a, j) => {
       const s = j.sell;
       if (!s) return;
-      for (const x of [...s.stops.flatMap((q) => q.lots), ...s.unsold])
+      for (const x of [...s.stops.flatMap((q) => q.lots), ...s.unsold, ...(s.got ?? [])])
         layGift(st, a, x.n, {}, s.seller, undefined, x.good);
       if (s.grain > 1e-9) layGift(st, a, s.grain, s.parts, s.seller);
     },
@@ -1523,6 +1538,7 @@ export {
   AWAY,
   carryOut,
   outFetching,
+  payFor,
   tagSale,
   fetchesSale,
   potBroken,

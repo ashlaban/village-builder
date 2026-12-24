@@ -18,6 +18,7 @@ import * as Skills from './skills.ts';
 import { hasTeam, winterNeed, hayHeld } from './herds.ts';
 import * as Targets from './targets.ts';
 import * as Toolset from './toolset.ts';
+import { forgeHoursOf } from './ironwork.ts';
 import { fieldKey } from './fieldwork.ts';
 import { dayHours } from './byre.ts';
 import { KINDS, goalSteps } from './kinds.ts';
@@ -451,6 +452,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   'metal/copper': () => ({ kind: 'smeltcopper', hours: KINDS.smeltcopper.hours }),
   kettle: () => ({ kind: 'kettle', hours: KINDS.kettle.hours }),
   'cookpot/iron': () => ({ kind: 'ironpot', hours: KINDS.ironpot.hours }),
+  ...Object.fromEntries(Toolset.KIT.map((t) => [Toolset.goodOf(t), () => ({ kind: 'forge', hours: forgeHoursOf(t) })])),
   quern: () => ({ kind: 'hewQuern', hours: KINDS.hewQuern.hours }),
   whetstone: () => ({ kind: 'cutWhet', hours: KINDS.cutWhet.hours / 8 }),
   grindstone: () => ({ kind: 'hewGrind', hours: KINDS.hewGrind.hours }),

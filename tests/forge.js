@@ -89,13 +89,15 @@ assert(
 setTools(hh, 0.4, 2);
 Iron.mended(st, hh, 'axe');
 assert(at('axe') > 0.4 && Toolset.gradeOf(hh, 'axe') === 2, 'mending keeps the grade');
-// a spare tool lies in the store, by grade, until the one in use is worn below a wooden one: then the best takes its place
+// a spare tool lies in the store, by grade, until the one in use is worn to a wooden one's
+// condition: then the best takes its place
 setTools(hh, 1, 1);
 for (const grade of [1, 3, 2]) Stores.put(st, hh, 'tool/axe', 1, { kind: 'forge', grade });
 const felled = { kind: 'fell', owner: job.owner };
 Toolset.wear(st, felled, 50);
 assert(at('axe') < 1 && Stores.heldOf(hh, 'tool/axe') === 3, 'worn, but in use still');
 Toolset.wear(st, felled, 200);
+Iron.putToUse(st, hh); // at its head's review (VB-2244)
 assert(
   at('axe') === 1 && Toolset.gradeOf(hh, 'axe') === 3 && Stores.heldOf(hh, 'tool/axe') === 2,
   'the finest spare taken up',

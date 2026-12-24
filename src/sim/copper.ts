@@ -1,9 +1,9 @@
 // @sys sim/copper [material]: copper and the copper kettle (VB-738, VB-739): copper ore smelted at the furnace for copper into a bar, and
 // the kettle a smith beats from a bar, which brews two barrels where a brewing without one gives one.
 // Design: design.md, Goods, production and animals (Smelting: one furnace with kinds, Kim 21 Dec 2026; The kettle; What copper goods are
-// worth to a household: by what they save, one bar each, over their life). Kim, 22 Dec 2026: the smith beats the kettle at the smithy, to
-// order, as mending works; it wears through after about 30 years and is handed down until then; a household with no copper of its own
-// gets one at the door or through its ask (sim/woodsale, sim/asks).
+// worth to a household: by what they save, one bar each, over their life). Kim, 22 Dec 2026: the smith beats the kettle at the smithy,
+// of its own copper, to order (Kim, 24 Dec 2026: the client orders the finished product; sim/asks); it wears
+// through after about 30 years and is handed down until then.
 import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -168,11 +168,8 @@ const ownForge = (st: State, hh: Household) => {
   const f = Iron.forgeOf(st, hh);
   return f && f.household === hh.id ? f : null;
 };
-// Whether household hh can have a kettle beaten where it lives: a smithy of its own; or one within reach (sim/ironwork forgeOf) and
-// copper of its own, held or in its digging ground (sim/dig, as last searched), which its smith beats to order.
-const beats = (st: State, hh: Household) =>
-  ownForge(st, hh) !== null ||
-  (Iron.forgeOf(st, hh) !== null && (copperOf(hh) >= KETTLE.copper || found(st, hh, 'ore/copper')));
+// Whether household hh beats kettles: a smithy of its own. Any other orders the finished kettle of a smith (sim/asks; VB-2244).
+const beats = (st: State, hh: Household) => ownForge(st, hh) !== null;
 // The bars household hh means to hold: a kettle's for each it means to have beaten (its target beyond those it holds), where it can.
 const copperNeed = (st: State, hh: Household) =>
   beats(st, hh) ? Math.max(0, Targets.target(st, hh, GOOD) - kettlesHeld(st, hh)) * KETTLE.copper : 0;
@@ -195,6 +192,9 @@ Targets.made({
     return smith === null ? 0 : Workmanship.meanAt(Workmanship.skillFor(st, smith, 'smithing'), gradeWorth);
   },
   gradeWorth,
+  near: Iron.forgeOf,
+  quote: () => Iron.quote(KETTLE.hours, BAR, KETTLE.copper),
+  anyDay: true,
   wish: () => true, // the brewing is done without, in more hours
 });
 // Copper as a made good: its need the kettles' to beat; beyond it what the spare hours smelt where its digging ground has copper ore (as
@@ -229,8 +229,8 @@ Rules.contribute({
 });
 // ---- the kettles a smithy would make (sim/ironwork smithyBrings) ----
 Iron.smithOrders((st: State, o: Household) => {
-  const lacks = kettlesHeld(st, o) < Targets.target(st, o, GOOD);
-  return lacks ? { hours: KETTLE.hours, pay: Iron.SMITHY.fee } : { hours: 0, pay: 0 };
+  const hours = kettlesHeld(st, o) < Targets.target(st, o, GOOD) ? KETTLE.hours : 0;
+  return { hours, pay: hours * Iron.smithRate() };
 });
 // ---- the furnace for copper (VB-738): a farm's facility, as the bloomery is ----
 const oreLoads = () => {
@@ -269,19 +269,18 @@ function smelted(st: State, hh: Household) {
   return Stores.put(st, hh, BAR, 1, 'smeltcopper');
 }
 // ---- the kettle beaten ----
-// Whether household o wants a kettle beaten of its own copper: fewer than its target, and a kettle's bars free.
+// Whether the smith's household o has a kettle to beat, for itself or to order (its target; sim/asks), of its own copper:
+// fewer than its target, and a kettle's bars free.
 const wantsBeaten = (st: State, o: Household) =>
   kettlesHeld(st, o) < Targets.target(st, o, GOOD) && freeOf(st, o, BAR) >= KETTLE.copper;
-// A kettle beaten by pawn `by` for household hh (its own, or a client's at the smith's household's forge): its bar taken, the kettle in
-// its store at the grade the smith's skill draws (sound with no smith named) and put to use where none is; at another's forge it pays
-// the smith's household SMITHY.fee rations, as a mending does (sim/ironwork paySmith).
-function beaten(st: State, hh: Household, smith: Household, by?: number) {
+// A kettle beaten by pawn `by` of the smith's household hh: its bars taken, the kettle in its store at the grade the smith's skill draws
+// (sound with no smith named) and put to use where none is.
+function beaten(st: State, hh: Household, by?: number) {
   if (freeOf(st, hh, BAR) < KETTLE.copper) return 0;
   Stores.take(st, hh, BAR, KETTLE.copper, 'beatkettle');
   const grade = by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, 'smithing');
   Stores.put(st, hh, GOOD, 1, { kind: 'beatkettle', grade });
   inUse(st, hh);
-  Iron.paySmith(st, hh, st.farmsteads[smith.farmstead], Iron.SMITHY.fee);
   return 1;
 }
 const KINDS: Record<string, JobKind> = {
@@ -321,8 +320,8 @@ const KINDS: Record<string, JobKind> = {
       },
     },
   }),
-  // the kettle beaten by the household's smith at its smithy, for itself and for the households that bring their copper to its forge
-  // (Kim, 22 Dec 2026: to order, as mending works)
+  // the kettle beaten by the household's smith at its smithy, for itself and for the households that ordered one of it (Kim, 24 Dec
+  // 2026: the client orders the finished product)
   kettle: kind({
     words: {
       verb: 'Beating a kettle',
@@ -345,10 +344,7 @@ const KINDS: Record<string, JobKind> = {
     },
     find: {
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (!ownForge(st, hh)) return;
-        if (wantsBeaten(st, hh)) post(`kettle:h${hh.id}`, f.house, { farm: f });
-        for (const o of Iron.clientsOf(st, hh, f))
-          if (wantsBeaten(st, o)) post(`kettle:h${hh.id}:for${o.id}`, f.house, { farm: f, client: o.id });
+        if (beats(st, hh) && wantsBeaten(st, hh)) post(`kettle:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
@@ -356,8 +352,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-        const who = Iron.clientOf(st, j, hh);
-        if (who) beaten(st, who, hh, by);
+        beaten(st, hh, by);
       },
     },
   }),

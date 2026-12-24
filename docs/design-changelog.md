@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (finished tools to order) | 24 December 2026 | Kim, project thread "Find what a smith is missing", 24 December: "the client should order the finished product. If they have the iron, maybe they can get it cheaper", now built (VB-2244). Goods, production and animals, **The smith's work**, **Tools**, **The kettle**, **The cooking pot's kinds**, **Made goods at the door**: the smith finds the metal, and a client's own comes off the price |
 | 0.4 (separate tools) | 24 December 2026 | Kim, project thread "Find what a smith is missing", 24 December: "separate the tools", now built (VB-2243). Goods, production and animals, **Tools**: five tools, each worn, mended and forged by itself |
 | 0.4 (buying food, built) | 24 December 2026 | Project thread "Let short families buy food", 24 December (Kim: build it). Exchange, goodwill and obligations, **Buying food against working the land**: how it is built for grain, a neighbour's surplus fetched for goods and days of work; its price and numbers Proposed |
 | 0.4 (smithing in any season) | 24 December 2026 | Kim, project thread "Find what a smith is missing", 24 December: smithing all year for whoever has the hours, now built (VB-2241). Goods, production and animals: **Iron**, **The smith's work**, **The grindstone** and **The cooking pot's kinds** no longer hold it to winter; the smithy and the bloomery begun from the house (VB-2242) |
