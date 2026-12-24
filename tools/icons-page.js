@@ -17,7 +17,7 @@ const root = path.join(__dirname, '..');
 // this list when the game first shows it.
 const PLANNED = new Set(
   (
-    'church manor townhouses marketcross guild jetty charcoal pick tongs scales sled net anchor ' +
+    'church manor townhouses marketcross guild jetty charcoal tongs scales sled net anchor ' +
     'broom horseshoe seal oil tithe rent lease torp wedmove endow refuse pig goat horse ox hen rain storm ice skuta rowboat'
   ).split(' '),
 );

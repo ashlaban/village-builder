@@ -160,7 +160,7 @@ function swapView(i) {
         else if (Math.abs(r) >= 0.05)
           facts.push({
             k: 'goodwill',
-            icon: goodIcon('standing'),
+            icon: traitIcon('generosity'),
             n: `${r > 0 ? '+' : ''}${r}`,
             cls: r > 0 ? '' : 'v1',
             label: 'Goodwill',

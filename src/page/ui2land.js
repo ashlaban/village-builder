@@ -5,12 +5,12 @@
 // The day kept is the last one reckoned (its `t`, at the day's end): its cold is of the roof that stood then, so a shelter raised since is
 // said to have come after it. `dry` is a day without water (sim/hunger's dry day, VB-331), not the roof's.
 const AILS = [
-  ['cold', 'cold', ''],
+  ['cold', 'chill', ''],
   ['dry', 'water', 'A day without water: none was fetched for the house. Fetching water is in the daily routine.'],
-  ['damp', 'water', 'Marsh water is wearing down its health.'],
+  ['damp', 'foul', 'Marsh water is wearing down its health.'],
   ['hunger', 'hunger', 'Hunger is wearing down its health.'],
-  ['tired', 'mood', 'Lack of sleep is wearing down its health.'],
-  ['ill', 'health', 'It is ill.'],
+  ['tired', 'tired', 'Lack of sleep is wearing down its health.'],
+  ['ill', 'ill', 'It is ill.'],
 ];
 // The cold of day d in words, by the roof that stood when it was reckoned and what stands now.
 function coldWords(d) {
@@ -457,7 +457,7 @@ function placeView(i, id, hh, f) {
     if (camp === 'camp')
       say(
         'camp',
-        goodIcon('flour'),
+        actIcon('sack'),
         `Nothing is built: the goods are landed here, and the nights are spent under the open sky. ${
           buildTasked() ? 'The farmstead is in the plan.' : 'The build button places a farmstead.'
         }`,
@@ -895,9 +895,9 @@ function landMarks(id, hh, f) {
       id: 'landing',
       tile: mv.tile,
       cls: `u2-round landing${mv.frost && mv.lying ? ' v1' : ''}`,
-      html: roundIcon(goodIcon('flour'), mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : ''),
+      html: roundIcon(actIcon('sack'), mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : ''),
       note: {
-        icon: goodIcon('flour'),
+        icon: actIcon('sack'),
         name: 'Left at the landing',
         n: mv.frost && mv.lying ? fmtDays(daysTo(mv.frost.t), 'icon') : '',
         press: mv.frost && mv.lying ? 1 : 0,

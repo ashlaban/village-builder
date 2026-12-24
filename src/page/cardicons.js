@@ -31,21 +31,28 @@ const TRAIT_PATHS = {
     '<path d="M3 15c3-2 5-2 7-1l4 1c1.5.5 1 2.5-.5 2.5H10M14.5 16l5-2.5c1.5-.5 2.5 1.5 1 2.5L14 20H8l-5-1M12 10' +
     'c-3-2-4.5-3.5-4.5-5.5a2.3 2.3 0 0 1 4.5-.8 2.3 2.3 0 0 1 4.5.8C16.5 6.5 15 8 12 10z"/>',
   piety: '<path d="M12 3v18M7 8h10"/>',
-  ambition: '<path d="M5 21V4M5 5h13l-3 3.5 3 3.5H5"/>',
+  ambition:
+    '<path d="M2.5 21h4.5v-4h4.5v-4H16V9h5.5"/><path d="M6.5 3l1.1 2.3 2.4.3-1.8 1.7.5 2.5-2.2-1.2-2.2 1.2.5-2.5L3 5.6l2.4-.3z"/>',
   honour: '<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM9 12l2 2 4-4"/>',
   sociability: '<path d="M3 5h11v7H8l-3 3v-3H3zM16 9h5v7h-2v3l-3-3h-4v-2"/>',
   temper:
     '<path d="M12 21c-4 0-6.5-2.5-6.5-6 0-3 2-4.5 3-7 1 1 1.5 2 1.5 3.5C11 9 12 6 11.5 3' +
     'c3.5 2 7 6 7 11.5 0 4-2.5 6.5-6.5 6.5zM12 21c-1.5 0-2.5-1-2.5-2.5S11 16 12 14.5' +
     'c1 1.5 2.5 2.5 2.5 4S13.5 21 12 21z"/>',
-  diligence: '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l3 2M9.5 3h5M12 3v3"/>',
+  diligence:
+    '<path d="M6.5 14.5c0-3 2.3-5 5.5-5s5.5 2 5.5 5-2.3 6.5-5.5 6.5-5.5-3.5-5.5-6.5zM6.7 13.3h10.6M7.3 17h9.4"/>' +
+    '<path d="M11 9.5C6 9.5 3 8 3.5 5.5S8.5 4 11 9.5zM13 9.5c5 0 8-1.5 7.5-4S15.5 4 13 9.5z"/>',
   openness: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-  body: '<path d="M2.5 9v6M5.5 6.5v11M18.5 6.5v11M21.5 9v6M5.5 12h13"/>',
+  body:
+    '<path d="M5.5 3.5l4-.8 1.8 2.5-1 2.8-2.3.5c-.6 1.8-.8 3.5-.7 5 1.7-2.2 4.2-3 6.7-2.5 4 .6 7.5 3 7.5 6.5 0 2.5-2.5 4-6.5' +
+    ' 4H4.5c-1.5-5.5-1.2-11.5 1-18z"/><path d="M14.5 16.5c-2.2.6-4.5 0-6-1.5"/>',
   hands:
     '<path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V11V4.5a1.5 1.5 0 0 1 3 0V11V5.5a1.5 1.5 0 0 1 3 0' +
     'V12v-3a1.5 1.5 0 0 1 3 0v6c0 4-2.5 6-6 6h-1c-2.5 0-4-1-5.5-3.5L4 14c-.8-1.5 1-2.8 2-1.5z"/>',
   husbandry: GOOD_PATHS.beast,
-  wits: '<path d="M9 18h6M10 21h4M8.5 15C6.5 13.5 6 11.5 6 10a6 6 0 0 1 12 0c0 1.5-.5 3.5-2.5 5z"/>',
+  wits:
+    '<path d="M5 3.5c1.5 1.5 3.5 2 7 2s5.5-.5 7-2V14c0 4.5-3 7.5-7 7.5S5 18.5 5 14z"/><circle cx="8.7" cy="10" r="2.2"/>' +
+    '<circle cx="15.3" cy="10" r="2.2"/><path d="M11 13.5l1 1.8 1-1.8M8.7 10h.01M15.3 10h.01"/>',
 };
 // The same traits as stencils (VB-1163).
 const TRAIT_STEN = {
@@ -53,26 +60,29 @@ const TRAIT_STEN = {
     '<path d="M12 10.5c-3.3-2.2-5-3.8-5-6a2.5 2.5 0 0 1 5-.9 2.5 2.5 0 0 1 5 .9c0 2.2-1.7 3.8-5 6z"/>' +
     '<path d="M2.5 14.5c3-1.8 5.5-1.8 7.5-.8l4 1c1.3.4 1.3 2.3 0 2.5l4.5-2.2c1.7-.6 2.8 1.5 1.2 2.7L14 21.5H8l-5.5-1.2z"/>',
   piety: '<path d="M10.3 3h3.4v5h5v3.4h-5V21h-3.4v-9.6h-5V8h5z"/>',
-  ambition: ICON_STEN.land,
+  ambition:
+    '<path d="M2.5 21.5v-2.5h4.5v-4h4.5v-4H16V8h5.5v13.5z"/><path d="M6.5 3l1.1 2.3 2.4.3-1.8 1.7.5 2.5-2.2-1.2-2.2 1.2.5-2.5L3 5.6l2.4-.3z"/>',
   honour:
     '<path d="M12 2.8l8 2.7v6c0 5-3.5 8.3-8 10-4.5-1.7-8-5-8-10v-6z"/><path class="c" d="M8.5 12l2.5 2.5 4.5-4.8"/>',
   sociability: '<path d="M2.5 4h12v8.5H8l-3 3v-3H2.5z"/><path d="M16 9h5.5v7.5h-2v3l-3-3h-5V14H16z"/>',
   temper:
     '<path d="M12 21.5c-4 0-6.5-2.7-6.5-6 0-3.5 3-5 3.5-9 .5 1.5 1.5 2.5 2 3.5.5-2.5 1.5-5 1-7.5 3.5 2.5 6.5 7 6.5 12.5 0 3.8-2.5 6.5-6.5 6.5z"/>',
   diligence:
-    '<circle cx="12" cy="13.5" r="7.5"/><rect x="9.5" y="2.5" width="5" height="2.2"/><path class="c" d="M12 9.5v4l3 2"/>',
+    '<path d="M6.5 14.5c0-3 2.3-5 5.5-5s5.5 2 5.5 5-2.3 6.5-5.5 6.5-5.5-3.5-5.5-6.5z"/>' +
+    '<path d="M11 9C6 9 3 7.7 3.5 5.3S8.5 3.7 11 9zM13 9c5 0 8-1.3 7.5-3.7S15.5 3.7 13 9z"/><path class="c" d="M6.7 13.3h10.6M7.3 17h9.4"/>',
   openness: '<circle cx="12" cy="12" r="9"/><path class="c" d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   body:
-    '<path class="l" d="M8.5 12h7"/><rect x="2" y="9" width="2.6" height="6"/><rect x="5.5" y="6.5" width="2.8" height="11"/>' +
-    '<rect x="15.7" y="6.5" width="2.8" height="11"/><rect x="19.4" y="9" width="2.6" height="6"/>',
+    '<path d="M5.5 3.5l4-.8 1.8 2.5-1 2.8-2.3.5c-.6 1.8-.8 3.5-.7 5 1.7-2.2 4.2-3 6.7-2.5 4 .6 7.5 3 7.5 6.5 0 2.5-2.5 4-6.5' +
+    ' 4H4.5c-1.5-5.5-1.2-11.5 1-18z"/><path class="c" d="M14.5 16.5c-2.2.6-4.5 0-6-1.5"/>',
   hands: '<path d="M7 21c-2-2.5-3.5-5-3.5-8l2-1L7 14.5V5h2.5v6h1V3.5H13V11h1V5h2.5v6.5h1V8H20v6c0 3-1 5-2.5 7z"/>',
   husbandry: GOOD_STEN.beast,
-  wits: '<path d="M8.5 15.5C6.5 14 5.5 12 5.5 9.8a6.5 6.5 0 0 1 13 0c0 2.2-1 4.2-3 5.7z"/><rect x="9" y="17" width="6" height="3.8" rx="1"/>',
+  wits:
+    '<path d="M5 3.5c1.5 1.5 3.5 2 7 2s5.5-.5 7-2V14c0 4.5-3 7.5-7 7.5S5 18.5 5 14z"/><circle class="c" cx="8.7" cy="10" r="2.2"/>' +
+    '<circle class="c" cx="15.3" cy="10" r="2.2"/><path class="c" d="M11 13.5l1 1.8 1-1.8"/>',
 };
 // The bonds (VB-1026): what one person is to another, one icon each. The five kin bonds the simulation names (sim/relations, bond):
-// two rings; an elder with a staff; a swaddled child; two of one branch; two under one roof. The four opinion bands (opinionWord): a
-// heart, filled for a close friend; a heart struck through; two crossed blades.
-const HEART = 'M12 20c-5-3.5-8-6.5-8-10a4.2 4.2 0 0 1 8-1.8A4.2 4.2 0 0 1 20 10c0 3.5-3 6.5-8 10z';
+// two rings; an elder with a staff; a swaddled child; two of one branch; two under one roof. The four opinion bands (opinionWord): two
+// people, a heart over them for close friends; a frown; an angry face (Kim, 24 Dec 2026: the heart is health's, and no blades).
 const BOND_PATHS = {
   spouse: GOOD_PATHS.married,
   parent: '<circle cx="10" cy="6.5" r="3.2"/><path d="M4 21c0-5 2.5-9 6-9s6 4 6 9M19.5 9v12M17.5 9.5c0-2 4-2 4 0"/>',
@@ -82,12 +92,16 @@ const BOND_PATHS = {
     '<path d="M3 21c0-3 1.7-4.5 4-4.5s4 1.5 4 4.5M13 21c0-3 1.7-4.5 4-4.5s4 1.5 4 4.5"/>',
   housemate:
     '<path d="M3 11l9-7.5 9 7.5M5.5 9.5V20h13V9.5"/><circle cx="9.5" cy="15" r="1.6"/><circle cx="14.5" cy="15" r="1.6"/>',
-  friend: `<path d="${HEART}"/>`,
-  'close friend': `<path d="${HEART}" fill="currentColor"/>`,
-  dislikes: `<path d="${HEART}M4 4l16 16"/>`,
-  enemy: '<path d="M4 4l13 13M20 4L7 17M14.5 19.5l5-5M9.5 19.5l-5-5M17 17l3 3M7 17l-3 3"/>',
+  friend: GOOD_PATHS.friend,
+  'close friend':
+    '<circle cx="6.5" cy="11.5" r="2.5"/><circle cx="17.5" cy="11.5" r="2.5"/>' +
+    '<path d="M2 21.5c0-3.5 1.7-5.5 4.5-5.5 2.3 0 4.3 1.2 5.5 3 1.2-1.8 3.2-3 5.5-3 2.8 0 4.5 2 4.5 5.5"/>' +
+    '<path fill="currentColor" d="M12 9C9.5 7.3 8.5 6 8.5 4.5A1.8 1.8 0 0 1 12 3.8a1.8 1.8 0 0 1 3.5.7C15.5 6 14.5 7.3 12 9z"/>',
+  dislikes: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 16c2-2 5-2 7 0M9 9.8h.01M15 9.8h.01"/>',
+  enemy:
+    '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 16.5c2-2 5-2 7 0M7.5 8l3 1.7M16.5 8l-3 1.7M9.3 11.7h.01M14.7 11.7h.01"/>',
 };
-// The same bonds as stencils (VB-1163): a friend's heart is its outline, a close friend's is filled, a dislike's is broken.
+// The same bonds as stencils (VB-1163).
 const BOND_STEN = {
   spouse: RINGS_STEN,
   parent:
@@ -100,20 +114,24 @@ const BOND_STEN = {
   housemate:
     '<path d="M2.5 12L12 3.5l9.5 8.5h-3.8L12 7l-5.7 5z"/><path class="l" d="M6 13.5v7h12v-7"/>' +
     '<circle cx="9.5" cy="16" r="1.8"/><circle cx="14.5" cy="16" r="1.8"/>',
-  friend: `<path class="l" d="${HEART}"/>`,
-  'close friend': `<path d="${HEART_STEN}"/>`,
-  dislikes: `<path d="${HEART_STEN}"/><path class="c" d="M12.5 6.5l-2.5 4.5 4 2.5-2.5 6"/>`,
-  enemy: '<path class="l" d="M4 4l13 13M20 4L7 17M14.5 19.5l5-5M9.5 19.5l-5-5M17 17l3 3M7 17l-3 3"/>',
+  friend: GOOD_STEN.friend,
+  'close friend':
+    '<path d="M2 21.5c0-3.8 1.7-6 4.5-6 2.3 0 4.3 1.2 5.5 3 1.2-1.8 3.2-3 5.5-3 2.8 0 4.5 2.2 4.5 6z"/><circle cx="6.5" cy="11.5" r="2.7"/>' +
+    '<circle cx="17.5" cy="11.5" r="2.7"/><path d="M12 9.2C9.3 7.4 8.3 6 8.3 4.5A1.9 1.9 0 0 1 12 3.7a1.9 1.9 0 0 1 3.7.8c0 1.5-1 2.9-3.7 4.7z"/>',
+  dislikes: '<circle cx="12" cy="12" r="9"/><path class="c" d="M8.5 16c2-2 5-2 7 0M9 9v1.2M15 9v1.2"/>',
+  enemy:
+    '<circle cx="12" cy="12" r="9"/><path class="c" d="M8.5 16.5c2-2 5-2 7 0M7.5 8l3 1.7M16.5 8l-3 1.7M9.3 11.7h.01M14.7 11.7h.01"/>',
 };
 // a trait's icon, on the cards and the pawn's panel alike (the icon review, 12 Dec 2026: one drawing a trait)
 const traitIcon = (k) => drawings(svgIcon(24, 24, TRAIT_PATHS[k], ICON_STROKE), { stencil: TRAIT_STEN[k] });
 const bondIcon = (k) => drawings(svgIcon(24, 24, BOND_PATHS[k], ICON_STROKE), { stencil: BOND_STEN[k] });
-// A person's state in its family (VB-1035), where no other person's chip can say it: one ring; the two rings, one of them faded;
+// A person's state in its family (VB-1035), where no other person's chip can say it: a ring not yet there; a ring with a tear;
 // a figure great with child; a mother with a swaddled child.
 const STATE_PATHS = {
-  unmarried: '<circle cx="12" cy="14" r="5.5"/><path d="M10.5 6.5L12 4l1.5 2.5"/>',
+  unmarried: '<circle cx="12" cy="13" r="6.5" stroke-dasharray="2.6 2.8"/>',
   widowed:
-    '<circle cx="9" cy="13" r="5"/><circle cx="15" cy="13" r="5" stroke-dasharray="1.6 2.8"/><path d="M7.5 6L9 3.5 10.5 6"/>',
+    '<circle cx="12" cy="13" r="7.5"/><path d="M10 3.5L12 1.5l2 2"/>' +
+    '<path fill="currentColor" d="M12 9.5c1.6 2.2 2.4 3.2 2.4 4.5a2.4 2.4 0 0 1-4.8 0c0-1.3.8-2.3 2.4-4.5z"/>',
   expecting: '<circle cx="10.5" cy="5.5" r="2.8"/><path d="M9 10.5c-1.2 3.5-1.2 7 0 10.5h4.5v-3c4.2-.6 5-6-.5-7.5z"/>',
   nursing:
     '<circle cx="9" cy="6" r="2.8"/><path d="M4.5 21c0-5 1.5-9 4.5-9 1.8 0 3.2 1 4.2 2.8"/><circle cx="16.5" cy="13" r="1.9"/>' +
@@ -121,10 +139,10 @@ const STATE_PATHS = {
 };
 // The same states as stencils (VB-1163).
 const STATE_STEN = {
-  unmarried: '<circle class="l" cx="12" cy="14.5" r="5.5"/><path d="M10.5 7L12 4l1.5 3z"/>',
+  unmarried: '<circle class="l" cx="12" cy="13" r="6.5" stroke-dasharray="2.2 3.2"/>',
   widowed:
-    '<circle class="l" cx="9" cy="13.5" r="4.8"/><circle class="l" cx="15" cy="13.5" r="4.8" stroke-dasharray="1.2 4.2"/>' +
-    '<path d="M7.5 6.5l1.5-3 1.5 3z"/>',
+    '<circle class="l" cx="12" cy="13" r="7.5"/>' +
+    '<path d="M10 4L12 1.5 14 4zM12 9c1.7 2.3 2.6 3.4 2.6 4.8a2.6 2.6 0 0 1-5.2 0c0-1.4.9-2.5 2.6-4.8z"/>',
   expecting: '<circle cx="10.5" cy="5.5" r="3"/><path d="M9 10.5c-1.2 3.5-1.2 7 0 10.5h4.5v-3c4.2-.6 5-6-.5-7.5z"/>',
   nursing:
     '<circle cx="9" cy="6" r="3"/><path d="M4 21.5c0-5.5 1.8-9.5 5-9.5 2 0 3.5 1.2 4.5 3l-2 6.5z"/><circle cx="16.5" cy="13" r="2"/>' +
