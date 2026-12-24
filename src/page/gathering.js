@@ -21,8 +21,9 @@ function drawGatherings(show) {
 }
 // The loads set out on the host's green for a gathering's days (VB-303; design.md, The gathering, What the player sees): the load of each
 // dealer there (sim/fair's pawn.load), set down in a ring about the spot where its people stand, a lump for each good it holds (a sack of
-// grain, a barrel, a bundle of hides or of fish, a bloom of iron). One Graphics, kept across a new world as moveG is (page/settlement's
-// buildFarms), redrawn only when what is set out changes; the key is read from st.fair.loads, the dealers, not from every agent.
+// grain, a barrel, a bundle of hides or of fish, a bloom of iron). One Graphics, kept across a new world as the selection ring
+// is (page/settlement's buildFarms), redrawn only when what is set out changes; the key is read from st.fair.loads, the dealers, not from
+// every agent.
 // Animals led to the fair are drawn when the fair leads them (VB-1478).
 const greenG = new PIXI.Graphics(),
   LUMP_INK = { width: 0.7, color: 0x2c201c, join: 'round' },

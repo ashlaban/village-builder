@@ -34,8 +34,8 @@ function clearSettlement() {
     ...L.objects.removeChildren(),
     ...L.labels.removeChildren(),
   ])
-    // the move's loads and the green's loads (page/gathering) too: kept, and re-added (buildFarms)
-    if (s !== ring && s !== moveG && s !== greenG) s.destroy({ children: true, context: true });
+    // the green's loads (page/gathering) too: kept, and re-added (buildFarms)
+    if (s !== ring && s !== greenG) s.destroy({ children: true, context: true });
   selPawn = -1;
   selVillage = -1;
   selFarm = -1;
@@ -268,51 +268,6 @@ function clearedGround(g, bx, by) {
   ])
     g.circle(bx + dx, by + dy, r).fill({ color: 0x5d6b33, alpha: 0.9 });
 }
-// The move of a farm placed off its landing (VB-1667): the loads left lying at the landing, marked `of.moving`, drawn as the camp's pile
-// was, smaller as they are fetched; one Graphics, redrawn only when what lies changes (each frame, page/animate).
-const moveG = new PIXI.Graphics();
-let moveKey = '';
-function drawMoveLoads() {
-  const lying = (st.lying || []).filter((x) => x.of && x.of.moving),
-    key = lying.map((x) => `${x.kind}${Math.ceil(x.n)}@${x.tile}`).join();
-  if (key === moveKey) return;
-  moveKey = key;
-  moveG.clear();
-  const line = { width: 0.8, color: INK, join: 'round' },
-    clamp1 = (v, a, b) => Math.max(a, Math.min(b, v));
-  for (const x of lying) {
-    const px = x.x,
-      py = x.y;
-    if (x.kind === 'hay')
-      moveG
-        .ellipse(
-          px,
-          py - 4 * clamp1(Math.sqrt(x.n / 500), 0.45, 1),
-          9 * clamp1(Math.sqrt(x.n / 500), 0.45, 1),
-          6 * clamp1(Math.sqrt(x.n / 500), 0.45, 1),
-        )
-        .fill(0xd9b44a)
-        .stroke(line);
-    else if (x.kind === 'leftTimber')
-      for (let k = 0; k < clamp1(Math.ceil(x.n / 40), 1, 4); k++)
-        moveG
-          .roundRect(px - 7 + (k % 2) * 2, py - 3 - k * 2.6, 14, 2.6, 1.2)
-          .fill(0x9a6a3e)
-          .stroke({ width: 0.6, color: INK });
-    else if (x.kind === 'leftGrain' || x.kind === 'grain')
-      for (let k = 0; k < clamp1(Math.ceil(x.n / 20), 1, 4); k++)
-        moveG
-          .ellipse(px - 6 + k * 3.6, py - 2.6 - (k % 2) * 2, 2.8, 3)
-          .fill(0xd9c79c)
-          .stroke(line);
-    else if (x.kind !== 'leftCart')
-      moveG
-        .roundRect(px - 3, py - 4, 6, 4, 0.8)
-        .fill(0x8a5a36)
-        .stroke(line);
-  }
-  moveG.zIndex = lying.length ? Math.max(...lying.map((x) => x.y)) + 1 : 0;
-}
 // Farm f's barn and storehouse drawn only where the sim has them standing (VB-1898; VB-1911: facilities of the farm): keys of YARD.
 const yardOut = (f) => ['barn', 'harbre'].filter((k) => Sim.standing(st, f, k === 'barn' ? 'barn' : 'storehouse'));
 function drawBooth(wd, f, empty) {
@@ -346,6 +301,7 @@ function addField(wd, fd, th) {
   sp.rotation = th;
   sp.position.set(wd.hx[fd.tile], wd.hy[fd.tile]);
   L.fields.addChild(sp);
+  const ditch = addDitch(wd, fd);
   const stooks = [];
   for (let k = 0; k < 9; k++) {
     const u = ((k % 3) - 1) * 12,
@@ -358,7 +314,7 @@ function addField(wd, fd, th) {
     sk.visible = false;
     stooks.push(sk);
   }
-  fieldSprites.push({ sp, fd, stage: fieldLook(fd), stooks });
+  fieldSprites.push({ sp, fd, stage: fieldLook(fd), stooks, ditch });
 }
 // Farms and pawns. A whole rebuild (st.visualDirty, a load, a new game) takes the settlement layer down and draws it again; a change to
 // one farm or village (st.farmDirty, st.villageDirty) redraws that one alone, and a birth, a death or a wedding remakes the rigs it names
@@ -375,7 +331,7 @@ function drawnBy(draw) {
 }
 function buildFarms(wd) {
   for (const s2 of [...L.fields.removeChildren(), ...L.fences.removeChildren(), ...L.objects.removeChildren()])
-    if (s2 !== ring && s2 !== moveG && s2 !== greenG) s2.destroy({ children: true, context: true });
+    if (s2 !== ring && s2 !== greenG) s2.destroy({ children: true, context: true });
   fieldSprites = [];
   rigs = [];
   houseInfo = [];
@@ -398,8 +354,8 @@ function buildFarms(wd) {
   for (const v of st.villages) villageDrawn[v.id] = drawnBy(() => drawVillage(wd, v));
   if (labelsReady && labelSigOf() !== labelSig) buildLabels(wd);
   for (const p of st.pawns) rigs.push(pawnRig(p));
-  L.objects.addChild(ring, moveG, greenG);
-  moveKey = '';
+  L.objects.addChild(ring, greenG);
+  clearStill(); // the boats and the loads on the ground (page/stillart)
   greenKey = ''; // the loads on a gathering's green (page/gathering), drawn anew on this world
   st.visualDirty = false;
   st.rigDirty.clear();

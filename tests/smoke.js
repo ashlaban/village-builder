@@ -255,8 +255,57 @@ const iv = setInterval(async () => {
     for (const k of looks)
       if (!new RegExp(`\\n  ${k}: `).test(loads) && !page.includes(`carry === '${k}'`))
         fail(`a load of look ${k} is not drawn`);
+    // and every pile left on the ground (page/stillart PILE_LOOK) one among PILES
+    const piles = page.match(/const PILES = \{([\s\S]*?)\};/)[1],
+      lies = [...page.match(/const PILE_LOOK = \{([\s\S]*?)\};/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+    if (lies.length < 5) fail('the looks of the piles are not found in page/stillart');
+    for (const k of [...lies, 'basket'])
+      if (!new RegExp(`\\b${k}: `).test(piles)) fail(`a pile of look ${k} is not drawn`);
     for (const g of win.VB['sim/woodsale'].BUY.goods)
       if (!bought.includes(`${/\W/.test(g) ? `'${g}'` : g}: `)) fail(`${g} bought at a door has no look`);
+  }
+  // a boat on its shore, the loads left on the ground (a cart is drawn by itself) and a field's ditches are drawn while they are there
+  {
+    // a boat's sprite is anchored at 0.49 of its width, a pile's at 0.47 (page/stillart), as nothing else is
+    const sprites = () =>
+        objectsLayer().children.filter((c) => !c.destroyed && c.anchor && [0.49, 0.47].includes(c.anchor.x)).length,
+      f = P.st.farmsteads.find((x) => x.household !== null && x.fields.length),
+      hh = P.st.households[f.household],
+      [x, y] = [P.st.w.hx[f.house], P.st.w.hy[f.house]],
+      was = { boat: hh.boat, lying: P.st.lying },
+      drawn = (what, n) => {
+        const before = sprites();
+        what();
+        tick(1);
+        if (sprites() - before !== n) fail(`${sprites() - before} sprites more are drawn, not ${n}: ${what}`);
+      };
+    tick(2);
+    drawn(() => (hh.boat = null), was.boat ? -1 : 0);
+    const boat = { tile: f.house, water: f.house, house: f.house, built: P.st.t, tarred: P.st.t, structure: 1 };
+    drawn(() => (hh.boat = boat), 1);
+    drawn(() => (hh.boat = null), -1);
+    drawn(() => (P.st.lying = undefined), -(was.lying || []).filter((q) => q.kind !== 'leftCart').length);
+    const kinds = ['wood', 'hay', 'haul', 'leftGrain', 'fish', 'game', 'earth', 'leftCart'];
+    drawn(
+      () =>
+        (P.st.lying = kinds.map((kind, id) => ({
+          id,
+          kind,
+          n: 70,
+          tile: f.house,
+          x: x + id,
+          y,
+          t: P.st.t,
+          owner: {},
+          of: {},
+        }))),
+      kinds.length - 1,
+    );
+    drawn(() => (P.st.lying = undefined), 1 - kinds.length);
+    hh.boat = was.boat;
+    if (was.lying) P.st.lying = was.lying;
+    else delete P.st.lying;
+    tick(1);
   }
   // a farm's outbuildings are drawn by their own art in the yard: no block of a facility without art over it, and one half built is a plot
   // of stakes where it will stand, gone when it stands
