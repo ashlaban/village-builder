@@ -10,6 +10,7 @@ import * as M_gen_currents from './gen/currents.ts';
 import * as M_gen_cliffs from './gen/cliffs.ts';
 import * as M_gen_downs from './gen/downs.ts';
 import * as M_gen_relief from './gen/relief.ts';
+import * as M_gen_isles from './gen/isles.ts';
 import * as M_gen_geology from './gen/geology.ts';
 import * as M_gen_landmarks from './gen/landmarks.ts';
 import { seaOf } from './gen/skerry.ts';
@@ -67,6 +68,9 @@ interface GenOptions {
   cliffs?: number;
   // false: no natural landmarks (gen/landmarks), nor the islet and the warm ground that come with them
   landmarks?: boolean;
+  // one island of a planned archipelago alone (gen/isles): its window on that map, cols by rows of it; landFrac, border and shape are
+  // then the plan's, and the sea's currents are left still, for the whole map's
+  isle?: M_gen_isles.IsleWindow;
 }
 // the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
 const HEIGHT_MODEL = 'provinces';
@@ -83,6 +87,7 @@ const BORDER = { tiles: 8, depth: 30, fade: 6, lower: 0.15, sink: 0.5, from: 130
 // negative outside it); m, f: the band's and the fade's widths in map units (0 with no band: opt.border 0, or a small map, BORDER.from).
 type Band = { dist: (x: number, y: number) => number; m: number; f: number };
 function borderBand(o: { W: number; H: number; shape: 'rect' | 'hex' }, HW: number, opt: GenOptions): Band {
+  if (opt.isle) return { dist: (x, y) => Grid.inside(o, x, y), m: BORDER.tiles * HW, f: 0 };
   const small = Math.min(opt.cols || 280, opt.rows || 200) < BORDER.from,
     tiles = opt.border !== undefined ? opt.border : small ? 0 : BORDER.tiles;
   return { dist: (x, y) => Grid.inside(o, x, y), m: tiles * HW, f: tiles > 0 ? BORDER.fade * HW : 0 };
@@ -275,7 +280,7 @@ function dryLeft(t: WaterTiles, L: Lakes, ocean: Uint8Array) {
 // @notstock w.heightModel, w.metres: the generated world
 function shapeRelief(
   elev: Float32Array,
-  g: { CW: number; CH: number; STEP: number; S: number; HW: number },
+  g: { CW: number; CH: number; STEP: number; S: number; HW: number; tall: number },
   seed: number,
   opt: GenOptions,
   band: Band,
@@ -524,6 +529,23 @@ function groundNoise(n4: ReturnType<typeof makeSimplex>, CW: number, CH: number,
   }
   return { moist, macro };
 }
+// Holds the coarse cells of an island's window under the sea where its plan sinks a loose piece of land (gen/isles).
+function sinkPieces(
+  h0: Float32Array,
+  isle: M_gen_isles.IsleWindow,
+  g: { CW: number; STEP: number } & Pick<World, 'COLS' | 'ROWS' | 'R' | 'AP'>,
+) {
+  const sunk = new Uint8Array(g.COLS * g.ROWS);
+  for (const [c, r] of isle.sunk) {
+    const col = c - isle.col,
+      row = r - isle.row;
+    if (col >= 0 && col < g.COLS && row >= 0 && row < g.ROWS) sunk[row * g.COLS + col] = 1;
+  }
+  for (let k = 0; k < h0.length; k++) {
+    const i = Grid.hexAt(g, (k % g.CW) * g.STEP, ((k / g.CW) | 0) * g.STEP);
+    if (i >= 0 && sunk[i]) h0[k] = Math.min(h0[k], isle.sea - 0.02);
+  }
+}
 function* generate(seed: number, opt: GenOptions = {}) {
   // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
   const COVER = opt.cover ? { ...BASE_COVER, ...opt.cover } : BASE_COVER;
@@ -531,7 +553,10 @@ function* generate(seed: number, opt: GenOptions = {}) {
     { shape, COLS, ROWS, landShare } = outlineOf(opt, R),
     RR = opt.regionRadius || 7;
   const HW = SQ3 * R,
-    AP = (SQ3 / 2) * R;
+    isle = opt.isle,
+    // an island's window starts between two columns of the map's coarse grid: its tiles are moved east by what is over, so its coarse
+    // cells are the map's own
+    AP = (SQ3 / 2) * R + (isle ? (isle.col * HW) % 16 : 0);
   const W = Math.ceil(HW * (COLS + 0.5)),
     H = Math.ceil(1.5 * R * (ROWS - 1) + 2 * R);
   const KS = W / 3264, // relative to the first prototype, for features tuned in map units
@@ -545,42 +570,32 @@ function* generate(seed: number, opt: GenOptions = {}) {
     CW = Math.ceil(W / STEP) + 2,
     CH = Math.ceil(H / STEP) + 2,
     CN = CW * CH;
-  const S = H;
+  const S = isle ? M_gen_isles.isleScale(R) : H, // the map height the noise is scaled by
+    tall = H / S;
   const h0 = new Float32Array(CN),
     wxa = new Float32Array(CN),
-    wya = new Float32Array(CN);
+    wya = new Float32Array(CN),
+    coast = [0, 0, 0],
+    [midX, midY] = isle
+      ? [HW * (isle.midCol - isle.col + 0.5 * (isle.midRow & 1)) + AP, 1.5 * R * (isle.midRow - isle.row) + R]
+      : [0, 0];
   for (let cy = 0; cy < CH; cy++) {
     for (let cx = 0; cx < CW; cx++) {
       const x = cx * STEP,
         y = cy * STEP,
-        u = x / S,
-        v = y / S;
-      const wx = fbm(n2, u * 1.4 + 11.3, v * 1.4 - 4.1, 2) * 0.2;
-      const wy = fbm(n2, u * 1.4 - 7.7, v * 1.4 + 9.2, 2) * 0.2;
-      // warp bends the coastlines; applying it fully to fine octaves would smear them into streaks
-      let h = 0,
-        a = 1,
-        f = 2.3,
-        t = 0;
-      for (let o = 0; o < 8; o++) {
-        const wk = o < 3 ? 1 : 0.12;
-        h += a * n1((u + wx * wk) * f, (v + wy * wk) * f);
-        t += a;
-        a *= 0.5;
-        f *= 2.03;
-      }
-      h /= t;
-      const e = edgeShare({ W, H, shape }, x, y);
-      const k = cy * CW + cx;
-      h0[k] = fallAway(h, e, shape) - bandLower(band, x, y);
-      wxa[k] = wx;
-      wya[k] = wy;
+        k = cy * CW + cx;
+      if (isle) M_gen_isles.isleCoast(n1, n2, isle, S, x - midX, y - midY, coast);
+      else M_gen_isles.coastNoise(n1, n2, x / S, y / S, coast);
+      h0[k] = isle ? coast[0] : fallAway(coast[0], edgeShare({ W, H, shape }, x, y), shape) - bandLower(band, x, y);
+      wxa[k] = coast[1];
+      wya[k] = coast[2];
     }
   }
+  if (isle) sinkPieces(h0, isle, { CW, STEP, COLS, ROWS, R, AP });
   yield 0.3;
   const sorted = Float32Array.from(h0).sort();
   const landFrac = (opt.landFrac || 0.36) * landShare;
-  const sea = sorted[Math.floor((1 - landFrac) * CN)];
+  const sea = isle ? isle.sea : sorted[Math.floor((1 - landFrac) * CN)];
   const hf = new Float32Array(CN);
   let mx = -Infinity,
     mn = Infinity;
@@ -625,8 +640,8 @@ function* generate(seed: number, opt: GenOptions = {}) {
     elev[k] = v >= sea ? Math.pow((v - sea) / (mx - sea), 0.9) : -Math.pow((sea - v) / (sea - mn), 0.7);
   }
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
-    metres = shapeRelief(elev, { CW, CH, STEP, S: H, HW }, seed, opt, band),
-    downs = provinces ? M_gen_downs.raise(elev, { CW, CH, STEP, S: H, HW }, seed, metres, opt.relief?.downs) : null,
+    metres = shapeRelief(elev, { CW, CH, STEP, S, HW, tall }, seed, opt, band),
+    downs = provinces ? M_gen_downs.raise(elev, { CW, CH, STEP, S, HW }, seed, metres, opt.relief?.downs) : null,
     ground0 = downs ? downs.was : elev;
   const pool = M_gen_climate.pools(elev, CW, CH, metres); // where the water pools, at its own level (Kim, 20 Dec 2026)
   const { moist, macro } = groundNoise(n4, CW, CH, STEP / S);
@@ -806,7 +821,9 @@ function* generate(seed: number, opt: GenOptions = {}) {
     hp,
     hm,
     ...climate,
-    current: M_gen_currents.currents({ N, COLS, ROWS, nb, he, water, metres, lat }, climate.flow, rivers).current,
+    current: isle
+      ? new Float32Array(2 * N)
+      : M_gen_currents.currents({ N, COLS, ROWS, nb, he, water, metres, lat }, climate.flow, rivers).current,
     biome,
     soil,
     veg,
