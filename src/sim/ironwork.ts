@@ -137,10 +137,26 @@ const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, goo
 function bloomWhy(st: State, hh: Household, f: Farmstead) {
   if (Records.standing(st, f, 'furnace/bloomery')) return `${f.name} has a bloomery`;
   if (Projects.underWay(st, hh.id, 'furnace/bloomery')) return 'the household has a bloomery under way';
-  if (freeOf(st, hh, 'stone') < BLOOM.stone || freeOf(st, hh, 'clay') < BLOOM.clay)
-    return `a bloomery takes ${BLOOM.stone} loads of stone and ${BLOOM.clay} of clay, free in the stores`;
-  return null;
+  return bloomLacks(st, hh);
 }
+// What household hh's free stores lack of the makings of a workshop, in words ("3 more loads of stone and 1 more bloom of iron"), or null for nothing:
+// `takes` each good's words and the units needed free. A part of a unit short counts as one.
+function lacking(st: State, hh: Household, takes: [good: string, one: string, many: string, n: number][]) {
+  const short = takes
+    .map(([good, one, many, n]) => {
+      const k = Math.ceil(n - freeOf(st, hh, good) - 1e-9);
+      return k > 0 ? `${k} more ${k === 1 ? one : many}` : '';
+    })
+    .filter(Boolean);
+  return short.length ? short.join(' and ') : null;
+}
+const bloomLacks = (st: State, hh: Household) => {
+  const short = lacking(st, hh, [
+    ['stone', 'load of stone', 'loads of stone', BLOOM.stone],
+    ['clay', 'load of clay', 'loads of clay', BLOOM.clay],
+  ]);
+  return short && `a bloomery needs ${short}`;
+};
 // The bloomery, a making begun through the verb project (sim/makings): a small construction at the house, beside any other project.
 declareMaking('furnace/bloomery', {
   small: true,
@@ -280,9 +296,37 @@ const smithAt = (st: State, j: Partial<Job>) =>
 function smithyWhy(st: State, hh: Household, f: Farmstead) {
   if (Records.standing(st, f, 'smithy')) return `${f.name} has a smithy`;
   if (Projects.underWay(st, hh.id, 'smithy')) return 'the household has a smithy under way';
-  if (freeOf(st, hh, 'stone') < SMITHY.stone || freeOf(st, hh, 'metal/iron') < SMITHY.iron + mendingNeed(st, hh))
-    return `a smithy takes ${SMITHY.stone} loads of stone and ${SMITHY.iron} bloom of iron beyond the mending's, free in the stores`;
-  return null;
+  return smithyLacks(st, hh);
+}
+// (the anvil's iron beyond what the household's own mending takes)
+const smithyLacks = (st: State, hh: Household) => {
+  const short = lacking(st, hh, [
+    ['stone', 'load of stone', 'loads of stone', SMITHY.stone],
+    ['metal/iron', 'bloom of iron', 'blooms of iron', SMITHY.iron + mendingNeed(st, hh)],
+  ]);
+  return short && `a smithy needs ${short}`;
+};
+// The workshops of the smith's craft as the page reads them (page/ui2smith; VB-2242): for household hhId's farm, each making it has
+// neither standing nor under way, with what it takes (good and number), its hours, and what is lacking to begin it now (null: nothing).
+function workshopsView(st: State, hhId: number) {
+  const hh = st.households[hhId],
+    f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
+  if (!f || f.household !== hhId) return [];
+  const none = (what: string) => !Records.standing(st, f, what) && !Projects.underWay(st, hhId, what);
+  return [
+    {
+      what: 'smithy',
+      hours: SMITHY.hours,
+      takes: { stone: SMITHY.stone, 'metal/iron': SMITHY.iron } as Record<string, number>,
+      lacks: smithyLacks(st, hh),
+    },
+    {
+      what: 'furnace/bloomery',
+      hours: BLOOM.hours,
+      takes: { stone: BLOOM.stone, clay: BLOOM.clay } as Record<string, number>,
+      lacks: bloomLacks(st, hh),
+    },
+  ].filter((x) => none(x.what));
 }
 // The hours a year the smith's household of farm f works for others: the mending its clients' year of wear takes (yearBlooms, a mending
 // of TOOLS.mendHours a TOOLS.mendIron of iron). Kept for the game day with forgeOf's choices.
@@ -888,7 +932,10 @@ jobs('sim/ironwork', KINDS, {
   forge: [770, ['farmAfterPlans', 380]],
   poles: [780, ['farmAfterPlans', 390]],
 });
+const X_PAGE = ['workshopsView'] as const;
 export {
+  X_PAGE as PAGE,
+  workshopsView,
   TOOLS,
   IRON,
   oreLoads,

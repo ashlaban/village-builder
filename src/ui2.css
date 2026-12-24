@@ -3614,6 +3614,14 @@ p.u2-pinfo {
   width: 16px;
   height: 16px;
 }
+.u2-ract.dim i {
+  border-style: dashed;
+  color: #8d958f;
+  box-shadow: none;
+}
+.u2-ract.dim span {
+  opacity: 0.7;
+}
 .u2-ract.go i {
   background: var(--ink2);
   color: var(--paper);
