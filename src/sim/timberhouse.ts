@@ -66,7 +66,7 @@ const KINDS = stageKinds(
   { go: 'Going to build the farmhouse', label: 'Farmhouse', spot: 'farmhouse', hours: BUILD.timberHouse.hours, done },
   [
     ['timberframe', "Raising the farmhouse's frame", 'Raise the frame', 'chop', []],
-    ['timberroof', 'Roofing the farmhouse', 'Roof the farmhouse', 'mallet', ['house']],
+    ['timberroof', 'Roofing the farmhouse', 'Roof the farmhouse', 'roof', ['house']],
   ],
 );
 jobs('sim/timberhouse', KINDS, { timberframe: 950, timberroof: 960 });

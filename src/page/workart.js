@@ -31,8 +31,9 @@ const WORK_TOOLS = {
     },
   ],
   ...Object.fromEntries(BOW_DRAWS.map((pull, k) => [`bow${k}`, [40, 60, (g) => bowArt(g, pull)]])),
+  ...BUILD_TOOLS, // page/buildart
 };
-const TOOL_GRIP = Object.fromEntries(BOW_DRAWS.map((_, k) => [`bow${k}`, [0.74, 0.5]])),
+const TOOL_GRIP = { ...Object.fromEntries(BOW_DRAWS.map((_, k) => [`bow${k}`, [0.74, 0.5]])), ...BUILD_GRIP },
   GRIP = [0.25, 0.05]; // any other tool's
 function shovelArt(g, turf) {
   loadLine(g, WP.haft, 2.6, [
@@ -119,8 +120,9 @@ const WORK_POSE = {
       tool = `bow${pulled < 0.15 ? 0 : pulled < 0.7 ? 1 : 2}`;
     return { lean, armF: -1.5, armB, tool, toolR: 1.5 - lean * 1.17, legF: -0.28, legB: 0.28, draw: 1 - 0.62 * pulled };
   },
+  ...BUILD_POSE,
 };
-// ---- the work's place on the tile: the tar pit or the salt pan, and those at it, one on each side ----
+// ---- the work's place on the tile: the tar pit, the salt pan, the building or the fire worked at, and those at it round it ----
 /** @type {[number, number][]} */
 const [PIT_AT, PAN_AT] = [
   [8, 6], // the tar pit's middle, from its tile's
@@ -131,19 +133,52 @@ const sides = ([x, y], dx, dy) => [
   [x - dx, y + dy, 1],
   [x + dx, y + dy, -1],
 ];
+// Round a building `half` as wide as a side, its foot at (x, y): on either side of it, then before it.
+const round = ([x, y], half) => [...sides([x, y], half, 0.5), ...sides([x, y], half * 0.5, 3)];
+const AT_PIT = sides(PIT_AT, 12, -2.5),
+  AT_PAN = sides(PAN_AT, 11, -2.5);
+// At a craft building's fire, `from` its foot, on the left of it: one alone, more behind the first.
+const atFire = (kind, from) => () => [[CRAFT[kind].at[0] + from, CRAFT[kind].at[1] + 1, 1]];
+const atYard = (key, half) => () => round(YARD[key], half);
+const atHouse = atYard('stuga', 14); // the cottage, or the farmhouse in its place
+// The stands by the kind of work, each a function of the job, so that the places drawn (page/settlement, page/craftart) are known by then.
 const STANDS = {
-  burntar: sides(PIT_AT, 12, -2.5),
-  boilsalt: sides(PAN_AT, 11, -2.5),
-  boilaway: sides(PAN_AT, 11, -2.5),
+  burntar: () => AT_PIT,
+  boilsalt: () => AT_PAN,
+  boilaway: () => AT_PAN,
+  roof: atHouse,
+  timberroof: atHouse,
+  rebuildroof: atHouse,
+  foundation: atHouse,
+  raise: atHouse,
+  barnbase: atYard('barn', 13),
+  barnroof: atYard('barn', 15),
+  byreroof: atYard('byre', 13),
+  storeroof: atYard('harbre', 11),
+  raisestage: (j) => round(plotAt(j), 13),
+  smelt: atFire('furnace/bloomery', -7),
+  smeltcopper: atFire('furnace/copper', -7),
+  kilnfire: atFire('pottery', -4),
 };
+// The foot, from its tile's middle, of the facility being raised by job j (page/facilityart).
+function plotAt(j) {
+  const fac = (st.facilities || []).find((q) => q.tile === j.site && q.built === null);
+  if (!fac || fac.farm === undefined) return [0, 13];
+  return OUTBUILDING[fac.kind] ? YARD[OUTBUILDING[fac.kind]] : CRAFT[fac.kind] ? CRAFT[fac.kind].at : [0, 13];
+}
 const standing = (a) => !!(a.job && a.leg && a.leg.kind === 'work' && !a.path && !a.inside && STANDS[a.job.kind]);
-// The place of a pawn at such work, as rowPlace gives a field's (page/animate), or null. The simulation has it anywhere on the tile's middle.
-function standPlace(a) {
+// The place of a pawn at such work, as rowPlace gives a field's (page/animate), or null; the simulation has it anywhere by its site. The
+// first hand there takes the first place: `taken` counts, for this frame, those placed at each work so far.
+function standPlace(a, taken) {
   if (!standing(a)) return null;
   const { kind, site } = a.job,
-    before = st.agents.filter((b) => b.id < a.id && standing(b) && b.job.site === site).length,
-    [dx, dy, face] = STANDS[kind][before % 2];
-  return [w.hx[site] + dx, w.hy[site] + dy, face, 0];
+    places = STANDS[kind](a.job),
+    key = `${kind}@${site}`,
+    before = taken.get(key) || 0,
+    [dx, dy, face] = places[before % places.length],
+    back = 4 * Math.floor(before / places.length); // more hands than places: a step behind those there
+  taken.set(key, before + 1);
+  return [w.hx[site] + dx - face * back, w.hy[site] + dy, face, 0];
 }
 // The wide iron pan of brine on its stones, over the fire.
 function saltPanCanvas() {

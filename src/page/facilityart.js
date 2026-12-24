@@ -4,6 +4,7 @@
 // farm's stands in the yard, drawn with its farm (drawYardFacilities). The barn, the byre and the storehouse are page/settlement's, the
 // wells the map's own (`unseen`).
 const OUTBUILDING = { barn: 'barn', byre: 'byre', storehouse: 'harbre' }; // an outbuilding's kind to its key in YARD
+const HALF_ROOFED = { barn: 'lada', byre: 'byre', storehouse: 'harbre' }; // the art of each when it stands, for its width
 const WORN_TINT = 0xb8aca0; // a building due for mending
 function stakes(x, y, fac, K) {
   const g = new PIXI.Graphics(),
@@ -45,7 +46,9 @@ function drawYardFacilities(wd, f) {
       foot = OUTBUILDING[kind] ? YARD[OUTBUILDING[kind]] : CRAFT[kind].at;
     if (!fac || !foot) continue;
     const [x, y] = at(...foot);
-    if (fac.built === null) {
+    if (fac.built === null && /roof$/.test(R.FACILITY[kind].stages[fac.stage].job || ''))
+      place(art.halfRoof, x, y, 0.5, 0.92, L.objects, art[HALF_ROOFED[kind]].width * ART_S * 0.01); // its walls stand
+    else if (fac.built === null) {
       const g = stakes(x, y - 7, fac, R.FACILITY[kind]); // the plot's front on the foot of the building to come
       g.zIndex = y;
       L.objects.addChild(g);
