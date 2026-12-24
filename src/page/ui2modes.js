@@ -54,7 +54,7 @@ const U2_LENSES = [
   { k: 'walks', name: 'Walks', icon: 'walks', under: 'wear' },
   { k: 'freshwater', name: 'Water', icon: 'freshwater' },
   { k: 'wanted', name: 'Wanted', icon: 'land', svg: () => goodIcon(wantIcon()) },
-  { k: 'isles', name: 'Villages', icon: 'regions' },
+  { k: 'isles', name: 'Villages', icon: 'regions', svg: () => actIcon('village') },
   // how the land was made (page/biomemap, page/edmaps; the editor's first, Kim 16 Dec 2026; the game's too, Kim 17 Dec)
   { k: 'biomemap', name: 'Biomes', icon: 'biomes' },
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },

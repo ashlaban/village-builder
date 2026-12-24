@@ -836,6 +836,7 @@ function herdAnimals(hd) {
       lambs = all ? Math.round((n * hd.lambs) / all) : 0;
     for (let k = 0; k < n; k++)
       out.push({
+        id: `${hd.id}:${k}`, // a sheep has no record of its own: its place in the flock
         key: hd.id * 1000 + k * 2,
         tint: SHEEP_TINT[(hash(hd.id * 31 + k) * SHEEP_TINT.length) | 0],
         sc: k < n - lambs ? 0.21 : 0.145,

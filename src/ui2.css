@@ -7707,17 +7707,6 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2 .u2-wantgoods button {
   position: relative;
 }
-/* the iron pot's button beside the clay one's: the same pot, marked by its metal */
-.u2-wantgoods s {
-  position: absolute;
-  right: 1px;
-  bottom: 2px;
-  text-decoration: none;
-}
-.u2-wantgoods s svg {
-  width: 15px;
-  height: 15px;
-}
 .u2-keyp #wantedKey i.dash {
   border: 2px dashed var(--ink2);
   border-radius: 50%;

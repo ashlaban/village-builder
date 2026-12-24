@@ -326,7 +326,7 @@ function makeArt(R) {
       ['hand', 'ox'].map((kind) => [
         kind,
         Object.fromEntries(
-          ['none', 'sheaf', 'hay', 'logs'].map((load) => [
+          ['none', 'sheaf', 'hay', 'logs', 'sack'].map((load) => [
             load,
             [false, true].map((worn) => T(cartCanvas(kind, load, worn))),
           ]),

@@ -224,7 +224,7 @@ function planCard(P, A, S) {
     if (rough >= 0.25)
       facts.push({
         k: 'rough',
-        icon: goodIcon('cold'),
+        icon: goodIcon('chill'),
         n: '',
         cls: 'v2',
         label: 'A cold, damp night',

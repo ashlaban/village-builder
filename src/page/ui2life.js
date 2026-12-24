@@ -492,10 +492,7 @@ function lifeDraw() {
       else if (t && t.closest('[data-life-debts]')) {
         // who owes you: the card goes, the portrait's Obligations tab opens
         lifeClose(true);
-        ui.face = null;
-        u2Fold('face');
-        ui.ftab = 'debts';
-        redraw('facep');
+        openDebts();
       } else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
     document.body.appendChild(el);

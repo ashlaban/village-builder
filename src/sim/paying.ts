@@ -307,10 +307,10 @@ Obligations.kind('loan', {
 });
 // ---- the household's obligations, for the page's Obligations tab (Kim, 14 Dec 2026: repaid from an "Obligations" tab) ----
 // What household hh owes and is owed, live: [{id, kind, as ('debtor' | 'creditor'), with (the other party's name), left, unit ('rations' |
-// 'days' | 'hours', or a loan's good), status, due (the hour, or null once defaulted), pay (of what it owes: what it can pay now in
-// that unit; else 0), payGrain (of a loan of goods, the units it can repay in grain), animals (of a share, the kinds it can pay it in now
-// and their worth), fetched (what it pays is set down for another to fetch, not put to the savings of one with no other household), each
-// (the grain a unit so costs)}], what it owes first, then the oldest first.
+// 'days' | 'hours', or a loan's good), status, due (the hour, or null once defaulted), payable (it owes it, and pays it by the verb repay),
+// pay (of what it owes: what it can pay now in that unit; else 0), payGrain (of a loan of goods, the units it can repay in grain), animals
+// (of a share, the kinds it can pay it in now and their worth), fetched (what it pays is set down for another to fetch, not put to the
+// savings of one with no other household), each (the grain a unit so costs)}], what it owes first, then the oldest first.
 function debtsOf(st: State, hh: Household) {
   if (!hh || hh.dissolved) return [];
   const out = [];
@@ -336,6 +336,7 @@ function debtsOf(st: State, hh: Household) {
         unit: o.good ?? Obligations.measureOf(o),
         status: o.status,
         due: o.status === 'defaulted' ? null : o.due,
+        payable: as === 'debtor' && payable(o),
         pay: as === 'debtor' && payable(o) ? canPay(st, hh, o) : 0,
         payGrain: as === 'debtor' && payable(o) ? canPayGrain(st, hh, o) : 0,
         animals: as === 'debtor' ? canLead(st, hh, o) : [],
