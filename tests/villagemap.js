@@ -1,7 +1,8 @@
 // @suite fast
 // The archipelago at a glance (VB-2238; Kim, 23 Dec 2026). What passes between two villages is booked with its amount, from whom and to
 // whom (sim/traffic), within one it is not, and it is dropped after a year more; the villages are grouped by family within one culture
-// (sim/villagemap groupsOf), the same whether the ties are few or many.
+// (sim/villagemap groupsOf), the same whether the ties are few or many. What is lent is a debt, not goods passed; food, gatherings and
+// what holds a village to its culture are read as the game's rules have them.
 const assert = require('assert');
 const VB = require('./lib/load.js').loadModules();
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
@@ -11,6 +12,9 @@ const { trafficOf } = VB['sim/traffic'],
   { norm } = VB['sim/norms'],
   Stores = VB['sim/stores'],
   Credit = VB['sim/credit'],
+  Gifts = VB['sim/gifts'],
+  Obligations = VB['sim/obligations'],
+  { DIMS } = VB['sim/customs'],
   Droving = VB['sim/droving'],
   { makeHerd } = VB['sim/herds'];
 const rows = Array.from({ length: 12 }, () => 'FFFF' + '.'.repeat(36));
@@ -61,6 +65,56 @@ assert.deepStrictEqual(
   M.villages.map((v) => v.id),
   'every village is in one group',
 );
+// what is lent stands among the debts until it is paid, not among the goods: the nearer household owes the far one 40, which owes 10 back
+Gifts.setAside(st, b, near, 30, 'loan');
+assert.strictEqual(trafficOf(st).length, 2, 'a loan is no goods passed');
+const lend = (from, to, rations) =>
+  Obligations.create(st, {
+    kind: 'loan',
+    debtor: { type: 'household', id: to.id },
+    creditor: { type: 'household', id: from.id },
+    owes: { rations },
+    enforcer: { type: 'village', id: home(to) },
+    lent: rations,
+  });
+lend(b, near, 40);
+lend(a, b, 10);
+lend(a, near, 7);
+const L = villageMap(st);
+assert.deepStrictEqual(
+  L.debts,
+  [{ a: Math.min(A, B), b: Math.max(A, B), n: 50, net: A < B ? 30 : -30 }],
+  'what each owes the other, and the balance; none within a village',
+);
+// food: the days the stores last, and short when that is not to the next harvest
+const food = (m, id) => m.villages.find((v) => v.id === id).food;
+assert(food(L, B).days > 0 && food(L, B).short === food(L, B).days < VB['sim/foodneed'].toHarvest(st.t));
+Stores.put(st, b, 'grain/barley', 1e5, 'away');
+const F = villageMap(st);
+assert(food(F, B).plenty && !food(F, B).short && food(F, B).days > food(L, B).days, 'a full barn lasts');
+assert.strictEqual(food(F, A).days, food(L, A).days, "and is not the other village's");
+// what holds each to its culture: the centre itself wholly, a custom of its own named
+const { settlements, cultures } = st.cenv,
+  far = settlements[B];
+far.practice[0] = (cultures[far.culture].customs[0] + 1) % DIMS[0].opts.length;
+far.tie = 0.1;
+const hold = villageMap(st).villages.find((v) => v.id === B).hold;
+assert.deepStrictEqual(
+  [hold.weak, hold.parting, hold.differs],
+  [true, false, [DIMS[0].label]],
+  'a thin tie, one custom',
+);
+far.divergence = 1;
+assert(villageMap(st).villages.find((v) => v.id === B).hold.parting, 'thin and far apart: it is parting');
+// one gathering for both
+for (const v of st.villages)
+  v.gathering = { chosen: 'asLastYear', hosting: v.id === A, prefs: [A], year: 1, host: A, by: null };
+assert.deepStrictEqual(
+  villageMap(st).gatherings.map((g) => [g.host, [...g.villages].sort((x, y) => x - y)]),
+  [[A, [A, B].sort((x, y) => x - y)]],
+  'who gathers where',
+);
+
 st.t += YEAR;
 assert.strictEqual(trafficOf(st).length, 2, 'last year still shows');
 Droving.sellEwes(st, a, b, 1);

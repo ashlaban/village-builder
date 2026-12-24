@@ -147,7 +147,7 @@ review();
   D.allot(st, hh, c);
   review();
   assert.ok(holder(T) !== null && holder(T) !== id, `given again, to another (${holder(T)})`);
-  delete p.ill;
+  p.ill = undefined;
   assert.deepStrictEqual(checkState(st), [], 'invariants');
 }
 

@@ -4,17 +4,8 @@ import * as VB from '../vb.ts';
 import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
 import { trustOfHolder } from './ownership.ts';
-import {
-  settlementIdOf,
-  kinDegree,
-  spousesOf,
-  wasWidowed,
-  practice,
-  fullName,
-  spouseOf,
-  age,
-  personEvent,
-} from './records.ts';
+import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, age, personEvent } from './records.ts';
+import { freeToWed, notFreeWhy } from './unwed.ts';
 import { hoursBetween, byLand } from './villagehours.ts';
 import { wishOf, authored } from './wishes.ts';
 import { reserved } from './stores.ts';
@@ -334,7 +325,7 @@ function matchRules(st: State) {
   return { rank, place, homeFor, affords, clear, touched };
 }
 // Why the match of pawns a and b (ids, either sex) may not be made at the round now ({why}), or the match ({man, woman, home}: pawns and
-// a household id). The round's rules: both alive, single, of age, fed, not retired, the man in no open offer and the woman asked by
+// a household id). The round's rules: both free to marry (sim/unwed), fed, the man in no open offer and the woman asked by
 // fewer than ASK.held (VB-823); the woman's village within a day's walk of the man's, or visited (VB-288, VB-289); the kin degree the man's village's
 // custom allows; a home that affords it; and a score, with the noise at its mean, that reaches the lowest accepted score.
 function matchBar(st: State, a: number, b: number, rules = matchRules(st), occasion = 'round') {
@@ -346,10 +337,8 @@ function matchBar(st: State, a: number, b: number, rules = matchRules(st), occas
     f = m === pa ? pb : pa;
   for (const p of [m, f]) {
     const nm = fullName(p);
-    if (!p.alive) return { why: `${nm} is dead` };
-    if (spouseOf(st, p.id) !== null) return { why: `${nm} is married` };
-    if (age(st, p) < (p === m ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) return { why: `${nm} is too young to marry` };
-    if (p.retired) return { why: `${nm} is retired` };
+    const bar = notFreeWhy(st, p);
+    if (bar) return { why: bar };
     if (Number.isInteger(p.courting) && p.courting !== (p === m ? f : m).id)
       return { why: `${nm} is courting another` };
     if (!(p.hunger < HUNGER.marryBelow)) return { why: `${nm} is too hungry to marry` };
@@ -426,12 +415,11 @@ function wishedMatches(st: State, wishers: [number, number][], v: number, rules:
   return out;
 }
 // What stands between an unmarried pawn of age and a marriage, as the home holds today (counted, no forecast; VB-631), the first that
-// holds: {kind: 'hungry'|'nohome'|'short'|'means'|'hands', held, asked}; null for a pawn that is not unmarried and of age. The home is
+// holds: {kind: 'hungry'|'nohome'|'short'|'means'|'hands', held, asked}; null for a pawn not free to marry (sim/unwed). The home is
 // the place the pawn would live on (the land custom), else its own household, the partner not being known.
 function marryBar(st: State, id: number) {
   const p = st.pawns[id];
-  if (!p || !p.alive || spouseOf(st, id) !== null || p.household === null) return null;
-  if (age(st, p) < (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom)) return null;
+  if (!p || p.household === null || !freeToWed(st, p)) return null;
   if (!(p.hunger < HUNGER.marryBelow)) return { kind: 'hungry' };
   const cu = practice(st, settlementIdOf(st, p));
   const home = cu.residence === 'land' ? matchRules(st).place(id) : p.servant ? null : p.household;

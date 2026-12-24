@@ -335,6 +335,28 @@ for (const id of st.liveHouseholds) {
   assert.ok(VB.count.dayRose >= 1, `the trip slotted again (${VB.count.dayRose})`);
   assert.deepStrictEqual(checkState(s), [], 'invariants after the review');
 }
+// A client's mending and forging are the work of the smith its head chose the forge for, the household's most skilled, and of no other
+// (Kim, 23 Dec 2026: the best smith does the clients' work); the household's own are any member's.
+for (const kind of ['mendtools', 'forge']) {
+  const s = make(4.5),
+    h = s.households[0],
+    f = s.farmsteads[h.farmstead],
+    { eligible } = VB['sim/eligibility'],
+    able = h.members.filter((m) => VB['sim/ages'].atLeast(s, s.pawns[m], 'youth') && !s.pawns[m].retired);
+  assert.ok(able.length >= 2, 'two who may be the smith');
+  const owner = { type: 'household', id: 0 },
+    job = Jobs.post(s, `${kind}:h0:for1`, kind, owner, f.house, { farm: f, client: 1 }),
+    own = Jobs.post(s, `${kind}:h0`, kind, owner, f.house, { farm: f });
+  for (const best of able) {
+    for (const m of h.members) s.pawns[m].skills = { smithing: { level: m === best ? 0.9 : 0.1, at: s.t } };
+    assert.deepStrictEqual(
+      h.members.filter((m) => eligible(s, job, s.pawns[m])),
+      [best],
+      `${kind}: the smith alone`,
+    );
+    for (const m of able) assert.ok(eligible(s, own, s.pawns[m]), `${kind}: the household's own, any member's`);
+  }
+}
 console.log(
   "day ok: a day for every household, a list for each member; no random draw; best fit first and the hands spread; the first task with room is taken; saved and loaded; a village's review alone allots no day, its task slotted; a holder ill has its tasks slotted to the others; a review re-weighs in place what it made more urgent",
 );

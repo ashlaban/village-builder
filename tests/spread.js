@@ -124,6 +124,7 @@ for (const [label, at] of [
   ["before the village year's reading", start + DAY + 17.9],
   ["just after the village year's reading", start + DAY + 18.1],
   ["in the night's culture", start + 2 * DAY + 0.5],
+  ["in the morning's planning", start + 2 * DAY + 5.4],
 ]) {
   const a = roundRun(at);
   const data = JSON.parse(JSON.stringify(Sim.save(a))),
@@ -134,6 +135,28 @@ for (const [label, at] of [
   );
   assert.deepStrictEqual(bad, [], `saved ${label}: the loaded run differs in ${bad.join(', ')}`);
   saved.push(label);
+}
+// The morning's planning (Kim, 23 Dec 2026): over the steps of the hour before work, each household's day allotted on its own step, all
+// of them before work starts, and nothing left to ask.
+{
+  const { MORNING, morningStep } = VB['sim/plandays'],
+    { planOf } = VB['sim/plans'],
+    a = roundRun(start + 3 * DAY + 4.9);
+  const dayOf = (id) => planOf(a, 'household', id).day,
+    homes = [...a.liveHouseholds].filter((id) => a.households[id].farmstead !== null),
+    was = new Map(homes.map((id) => [id, dayOf(id)])),
+    on = new Map();
+  Sim.advance(a, 0.1); // the first step of the hour
+  for (let k = 0; k < TICKS; k++) {
+    for (const id of homes)
+      if (dayOf(id) !== was.get(id)) (on.set(id, [...(on.get(id) || []), k]), was.set(id, dayOf(id)));
+    Sim.advance(a, 0.1);
+  }
+  assert(homes.length > 1, 'the test needs a few households');
+  for (const id of homes)
+    assert.deepStrictEqual(on.get(id), [morningStep(id)], `household ${id} plans its day once, on its step`);
+  assert.deepStrictEqual(a.plans.short, [], 'the short of hands have asked');
+  assert(MORNING.hour < VB['sim/rules'].WORK[0], 'before work starts');
 }
 // The meetings (VB-278): on autumn day 10, village k's meeting on step k from noon, each culture's year at 18:00 and the land meeting at
 // 18:06, each once whatever the advances' sizes; saves between villages 0 and 1, in the middle of the window, after the last village and

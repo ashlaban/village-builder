@@ -11,7 +11,8 @@ import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declareDecision } from './decisions.ts';
 import { fullName, spouseOf, unplanned, personEvent, holdingOf } from './records.ts';
-import { betrothedOf, wedBetrothed, unbetroth } from './marriage.ts';
+import { betrothedOf } from './unwed.ts';
+import { wedBetrothed, unbetroth } from './marriage.ts';
 import { meansOf } from './matching.ts';
 
 M_sim_eventkinds.eventKinds('sim/betrothal', {

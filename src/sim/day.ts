@@ -39,6 +39,7 @@ import { act } from './traits.ts';
 import { rateOf, doneOf } from './work.ts';
 import { release } from './agents.ts';
 import { planOf, heads, planOp, planFacade } from './plans.ts';
+import { MORNING } from './plandays.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
 import type { OpCmd } from './controller.ts';
@@ -140,8 +141,8 @@ VB.counter(
 // draw. Then the head calls: a member at work leaves its task for the first of its list when that is much more urgent (switchRatio,
 // switchMargin; VB-107), a task with a deadline today (`late`: the meal)
 // calls its hand from work, from the road or from idling. The others take their tasks when they next look for work (takeDay).
-// `asking`, in the morning's allotment (allotDays): the list that gains [household id, hours short] when the household is short of hands.
-function allot(st: State, hh: Household, c: Cal, asking: [number, number][] | null = null) {
+// `morning`, in the morning's allotment (allotDays): a household short of hands is noted in st.plans.short.
+function allot(st: State, hh: Household, c: Cal, morning = false) {
   const plan = planOf(st, 'household', hh.id);
   if (!plan || hh.farmstead === null) return;
   VB.count.dayAllot++;
@@ -160,11 +161,12 @@ function allot(st: State, hh: Household, c: Cal, asking: [number, number][] | nu
   plan.day = day;
   // the morning's allotment: the hours of help the head's estimate says the household lacks to finish its field work in its windows
   const ctx = w.ctx;
-  if (asking && ctx.est.size) {
+  if (morning && ctx.est.size) {
     const tasks: [Job, number, number][] = [];
     for (const [j, left] of ctx.est) if (!HELD.has(j)) tasks.push([j, left, (ctx.manned.get(j) || [0])[0]]);
     const short = Math.max(Hands.shortOf(st, tasks, c), Levies.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
-    if (short > 0) asking.push([hh.id, short]);
+    st.plans.short = st.plans.short.filter((e) => e[0] !== hh.id); // allotted a second time this morning
+    if (short > 0) st.plans.short.push([hh.id, short]);
     undone(st, hh, tasks, w.memo, c);
   }
   demandAtRisk(st, hh, w.H, w.pairs, ctx, c, day);
@@ -1176,19 +1178,22 @@ function abed(st: State, idle: Agent[]) {
 }
 // The days of households `ids` allotted whole, in the order of their ids.
 function allotDays(st: State, ids: Iterable<number>, c: Cal) {
-  // the households short of hands the morning's allotment finds, [[household id, hours short]], asked once it is over
-  const ask: [number, number][] | null = c.hour === WORK[0] - 1 ? [] : null;
+  const morning = c.hour === MORNING.hour && st.tick % TICKS < MORNING.last; // the asks still to come (morningAsks)
   for (const id of [...ids].sort((x, y) => x - y)) {
     const hh = st.households[id];
-    if (hh && !hh.dissolved) allot(st, hh, c, ask);
+    if (hh && !hh.dissolved) allot(st, hh, c, morning);
   }
-  // once every day is allotted, so that the heads asked answer by their own (VB-470)
-  if (ask)
-    for (const [id, short] of ask) if (!st.households[id].dissolved) Hands.askFor(st, st.households[id], short, c);
-  // then hands hired for projects, paid in grain (Kim, 13 Dec 2026: grain buys hours)
-  if (ask)
-    for (const id of [...ids].sort((x, y) => x - y))
-      if (st.households[id] && !st.households[id].dissolved) Builders.hire(st, st.households[id]);
+}
+// @state st.plans.short: [[household id, hours]]: the households the morning's allotment has found short of hands so far, and the hours
+//   of help each lacks; emptied as they ask, on the last step of the first review hour (morningAsks). Empty at any other time.
+// Once every day of the morning is allotted, so that the heads asked answer by their own (VB-470): the households short of hands ask
+// for them, by their ids, then hands are hired for projects, paid in grain (Kim, 13 Dec 2026: grain buys hours).
+function morningAsks(st: State, c: Cal) {
+  const ask = st.plans.short.sort((x, y) => x[0] - y[0]);
+  st.plans.short = [];
+  for (const [id, short] of ask) if (!st.households[id].dissolved) Hands.askFor(st, st.households[id], short, c);
+  for (const id of [...(st.liveHouseholds || [])].sort((x, y) => x - y))
+    if (!st.households[id].dissolved) Builders.hire(st, st.households[id]);
 }
 VB.counter(
   'eveningAsk',
@@ -1720,6 +1725,7 @@ export {
   takeWhy,
   slotIn,
   slotArrived,
+  morningAsks,
   slotOut,
   lostHolder,
   takeDay,

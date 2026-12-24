@@ -66,7 +66,8 @@ import { fairHour } from './fair.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
-import { refreshJobs } from './jobs.ts';
+import { refreshJobs, morningReview } from './jobs.ts';
+import { MORNING } from './plandays.ts';
 import * as M_sim_drinking from './drinking.ts';
 import { ownRung } from './upgrade.ts';
 import { visitsDue } from './visits.ts';
@@ -186,9 +187,16 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: [WORK[0] - 1, WORK[1] + 1] },
+    at: { hour: MORNING.hour, tick: [0, TICKS] },
     owner: 'sim/jobs',
-    note: 'the review of the standing plans (sim/plandays reviewHour)',
+    note: "the morning's planning, spread over the hour before work: the villages, then a share of the households a step (sim/plandays MORNING)",
+    run: (st: State, c: Cal, n: number) => morningReview(st, c, n % TICKS),
+  },
+  {
+    every: 'hour',
+    at: { hour: [WORK[0], WORK[1] + 1] },
+    owner: 'sim/jobs',
+    note: "the day's reviews of the standing plans (sim/plandays reviewHour)",
     run: (st: State, c: Cal) => refreshJobs(st, c),
   },
   {
@@ -202,8 +210,15 @@ const CALENDAR: Entry[] = [
     every: 'hour',
     at: { hour: [WORK[0] - 1, WORK[1]] },
     owner: 'sim/voice',
-    note: "a member's leave (its head's dated grant) begins at its hour; after the morning's allotment, the members' own asks of leave (VB-1555, VB-1763)",
-    run: (st: State, c: Cal) => M_sim_voice.hour(st, c),
+    note: "a member's leave (its head's dated grant) begins at its hour (VB-1763)",
+    run: (st: State) => M_sim_voice.hour(st),
+  },
+  {
+    every: 'hour',
+    at: { hour: MORNING.hour, tick: MORNING.last },
+    owner: 'sim/voice',
+    note: "after the morning's allotment, the members' own asks of leave (VB-1555)",
+    run: (st: State) => M_sim_voice.morning(st),
   },
   {
     every: 'hour',

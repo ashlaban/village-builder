@@ -4,7 +4,7 @@ const GOOD_PATHS = {
   grain:
     '<path d="M12 21V8M12 8c-2-1-2.5-3 0-5 2.5 2 2 4 0 5zM12 12c-3 0-4-2-4-4 2.5 0 4 1.5 4 4zM12 12' +
     'c3 0 4-2 4-4-2.5 0-4 1.5-4 4zM12 16.5c-3 0-4-2-4-4 2.5 0 4 1.5 4 4zM12 16.5c3 0 4-2 4-4-2.5 0-4 1.5-4 4z"/>',
-  seed: ACT_PATHS.sow,
+  seed: SPROUT,
   // a crop each (VB-355): rye's ear is slim and awned beside barley's (the grain icon); a pod of peas; fallow, the resting ground
   wheat: '<path d="M12 21V5m0 3q-5 0-4-5 4 1 4 5Zm0 4q5-1 4-6-4 2-4 6Zm0 3q-6 0-5-6 5 2 5 6Zm0 3q6-1 5-6-5 2-5 6Z"/>',
   oats: '<path d="M10 21Q13 12 11 3m1 3Q6 5 5 10q-3 6 0 5 3-1 0-5m7-2q6-2 7 3 3 6 0 5-3-1 0-5m-7 1q4 0 4 4 2 6-1 4-2-2 1-4"/>',
@@ -185,7 +185,7 @@ const GOOD_STEN = {
     '<path d="M12.8 9.4c2.3.2 3.8-1.1 4.1-3.2-2.3-.2-3.8 1.1-4.1 3.2z"/>' +
     '<path d="M11.2 13.6c-2.3.2-3.8-1.1-4.1-3.2 2.3-.2 3.8 1.1 4.1 3.2z"/><path d="M12.8 13.6c2.3.2 3.8-1.1 4.1-3.2-2.3-.2-3.8 1.1-4.1 3.2z"/>' +
     '<path d="M11.2 17.8c-2.3.2-3.8-1.1-4.1-3.2 2.3-.2 3.8 1.1 4.1 3.2z"/><path d="M12.8 17.8c2.3.2 3.8-1.1 4.1-3.2-2.3-.2-3.8 1.1-4.1 3.2z"/>',
-  seed: ACT_STEN.sow,
+  seed: SPROUT_STEN,
   flour: ACT_STEN.sack,
   meals: ACT_STEN.pot,
   'cookpot/iron': ACT_STEN.pot,

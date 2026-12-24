@@ -59,7 +59,7 @@ const U2_LENSES = [
   { k: 'biomemap', name: 'Biomes', icon: 'biomes' },
   { k: 'edheight', name: 'Height', icon: 'ground', svg: () => goodIcon('mountain') },
   { k: 'edtemp', name: 'Temperature', icon: 'temp' },
-  { k: 'edwarmth', name: 'Growing warmth', icon: 'temp', svg: () => actIcon('sow') },
+  { k: 'edwarmth', name: 'Growing warmth', icon: 'temp', svg: () => goodIcon('seed') },
   { k: 'edsoil', name: 'Soil', icon: 'ground', svg: () => goodIcon('soil'), views: ['edsoil', 'fertility'] },
   { k: 'edwinter', name: 'Winter', icon: 'temp', svg: () => seasonIcon(3) },
   { k: 'edwind', name: 'Wind', icon: 'wind', views: ['edwind', 'edpress'] },

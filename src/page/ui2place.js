@@ -445,9 +445,9 @@ const FIELD_STAGE = {
   stubble: ['hoe', 'To hoe'],
   plowed: ['sow', 'Hoed'],
   sown: ['sow', 'Sown'],
-  growing: ['sow', 'Growing'],
-  ripe: ['mow', 'Ripe'],
-  stooks: ['mow', 'In stooks'],
+  growing: ['seed', 'Growing'],
+  ripe: ['sickle', 'Ripe'],
+  stooks: ['sheaves', 'In stooks'],
   fallow: ['weed', 'Overgrown'],
   scrub: ['weed', 'Overgrown'],
 };
@@ -520,7 +520,7 @@ function fieldReckoning(fd) {
     SO = VB['sim/soil'],
     pct = (x) => `×${x.toFixed(2)}`,
     parts = [
-      [actIcon('sow'), 'Fertility', fd.inherent],
+      [ICON.fertility, 'Fertility', fd.inherent],
       [goodIcon('stone'), 'Soil', fd.nutrients],
       [goodIcon('water'), 'Wetness', SO.wetFactor(st, fd)],
       [actIcon('hoe'), 'Tilth', 1 + SO.tilthOf(st, fd)],
@@ -622,7 +622,7 @@ function placeClimate(i) {
   );
   if (w.gdd)
     rows += placeRow(
-      actIcon('sow'),
+      goodIcon('seed'),
       'Growing',
       `${Math.round(w.gdd[i] / 10) * 10}\u00a0°C·d`,
       'Growing degree-days a year: the degrees above 5 °C, summed over the year',
@@ -643,7 +643,7 @@ function placeLand(i) {
   // the soil the land lies on (w.soil, world/terrain SOIL; Kim, 20 Dec 2026), on every land tile
   const soil = w.soil && !w.water[i] ? SOIL_NAMES[w.soil[i]] : '';
   if (soil) rows += placeRow(goodIcon('soil'), 'Soil', soil);
-  if (C.farmable(w, i)) rows += placeRow(actIcon('sow'), 'Fertility', fertilityNumber(C.fertility(w, i)));
+  if (C.farmable(w, i)) rows += placeRow(ICON.fertility, 'Fertility', fertilityNumber(C.fertility(w, i)));
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity;
   if (walk < VB['sim/water'].WATER.search)
     rows += placeRow(

@@ -1,9 +1,10 @@
 // @sys sim/traffic [material]: the goods that passed from one village's households to another's, this year and the last (VB-2238)
 import type { Household, State } from '../types.ts';
 import { YEAR } from './rules.ts';
-// Every hand-over between two households books here, whatever it was for: a swap at a gathering, a maker's round, goods fetched at a door
-// or by a trading party, a gift, a loan and its repayment, a beast led home, and the grain that pays for them. Within one village
-// nothing is booked. An account for the map of the villages (sim/villagemap): no rule reads it.
+// What a household hands over for good to one of another village books here, whatever it was for: a swap at a gathering, an order handed
+// over there, a maker's round, goods fetched at a door or by a trading party, a smith's work, a gift, a rent, a beast led home, and the
+// grain that pays for them. What is lent and paid back does not: it is owed, and sim/obligations has it (Kim, 23 Dec 2026: the villages'
+// map shows the two apart). Within one village nothing is booked. An account for that map (sim/villagemap): no rule reads it.
 
 /** What passed from one village to another, by good, in the good's own units. */
 export type Passed = Record<string, number>;

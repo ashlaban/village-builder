@@ -21,6 +21,7 @@ import {
   matchByOf,
   unplanned,
 } from './records.ts';
+import { notFreeWhy } from './unwed.ts';
 import { byLand } from './villagehours.ts';
 import { SOCIAL, raiseTie } from './ties.ts';
 import { moveWhy, wishOf } from './wishes.ts';
@@ -431,8 +432,8 @@ function matchWhy(st: State, o: Offer, c: OfferCall) {
   if (![man, woman].every((id) => Number.isInteger(id) && st.pawns[id] && st.pawns[id].died === null))
     return 'a match is of two living pawns';
   if (st.pawns[man].sex !== 'm' || st.pawns[woman].sex !== 'f') return 'a match is of a man and a woman';
-  if (spouseOf(st, man) !== null || spouseOf(st, woman) !== null) return 'one of them is married';
-  if (betrothedOf(st, man) || betrothedOf(st, woman)) return 'one of them is betrothed';
+  const bar = notFreeWhy(st, st.pawns[man]) || notFreeWhy(st, st.pawns[woman]);
+  if (bar) return bar;
   if (!hh || hh.dissolved) return `there is no household ${o.gives.home}`;
   const courted = st.pawns[man].courting === woman,
     own = courted && ((o.from === man && o.to === woman) || (o.from === woman && o.to === man)),
@@ -585,10 +586,8 @@ function settleMatch(st: State, o: Offer) {
     if (m && !m.exempt && m.held < m.asked) return 'the farm cannot feed another mouth';
   }
   for (const id of [o.gives.man, o.wants.woman]) {
-    const p = st.pawns[id];
-    if (!p.alive) return `${fullName(p)} has died`;
-    if (spouseOf(st, id) !== null) return `${fullName(p)} has married`;
-    if (betrothedOf(st, id)) return `${fullName(p)} is betrothed`;
+    const bar = notFreeWhy(st, st.pawns[id]);
+    if (bar) return bar;
   }
   // the terms (VB-276): an offer kept from before them is valued now
   const terms = o.terms || Terms.defaults(st, o.gives.man, o.wants.woman, o.gives.home);
@@ -605,9 +604,6 @@ function settleMatch(st: State, o: Offer) {
   emit(st, 'betrothed', { man: b.man, woman: b.woman }); // a pair not played marries at once (sim/betrothal)
   return true;
 }
-// The betrothal pawn id is in, or null.
-const betrothedOf = (st: State, id: number) =>
-  (st.betrothals || []).find((b) => b.man === id || b.woman === id) || null;
 // Betrothal b ends, unmarried: its entry dropped.
 function unbetroth(st: State, b: Betrothal) {
   const all = st.betrothals || [],
@@ -771,4 +767,4 @@ register('marry', {
           : overSea(st, [c.actor, c.target], c.args.home)),
   run: (st: State, c) => wed(st, c.actor, c.target, c.args.home),
 });
-export { wed, handover, betrothedOf, wedBetrothed, unbetroth };
+export { wed, handover, wedBetrothed, unbetroth };
