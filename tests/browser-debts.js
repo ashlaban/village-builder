@@ -2,7 +2,7 @@
 // The pawn panel's Obligations tab (Kim, 14 Dec 2026: debts repaid from an "Obligations" tab of the pawn menu): what the played household
 // owes, a row each, and its tenants and debtors, a household a row; a loan, a rent, a share or a wage it owes carries Pay with what it can pay above its floor, a sack less at
 // a time; Pay pays it in part by the holder's verb.
-const { builtPage, routeAssets } = require('./lib/page');
+const { builtPage, dismissLife, routeAssets } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
   path = require('path');
@@ -109,6 +109,37 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     assert.match((await owing.innerText()).replace(/\s+/g, ' '), / 1 21 40$/, 'one field, 21 a year, 40 owed');
     assert.match(await page.locator('.u2-owemore').innerText(), /Lease ends/, 'and its lease');
     if (shot) await page.screenshot({ path: path.join(shot, 'obligations-tenant.png') });
+    // the debts one by one, the acts on each and on all (Kim, 24 Dec 2026); Forgive asks once more, and gives up only the one asked
+    await page.evaluate(() => {
+      window.__dbt(`(() => { const o = Object.values(st.obligations).find((x) => x.kind === 'loan' && x.owes.rations === 15);
+        o.status = 'defaulted'; ui.oweActs++; redraw('all'); })()`);
+    });
+    await page.waitForSelector('.u2-owemore > .u2-row2 [data-hud="extend"]');
+    await page.click('[data-hud="oweeach"]');
+    await page.waitForSelector('.u2-owedebt');
+    assert.strictEqual(await page.locator('.u2-owedebt').count(), 2, 'a line a debt');
+    assert.strictEqual(
+      await page.locator('.u2-owedebt [data-hud="press"]').count(),
+      1,
+      'the pressed one is not pressed again',
+    );
+    const one = page.locator('.u2-owedebt', { hasText: '15' });
+    await one.locator('[data-act="forgive"]').click();
+    await page.waitForSelector('.u2-oweask');
+    assert.match(await owing.innerText(), /40$/, 'nothing given up before the answer');
+    if (shot) await page.screenshot({ path: path.join(shot, 'obligations-forgive.png') });
+    await page.click('[data-hud="forgive"]');
+    await page.waitForFunction(() => /25$/.test(document.querySelector('.u2-owerow').innerText.trim()));
+    // its lease run out: Renew
+    await page.evaluate(() =>
+      window.__dbt(`(() => { for (const t of st.titles.values()) if (t.basis === 'let') t.since -= 7 * VB['sim/rules'].YEAR;
+        ui.oweActs++; redraw('all'); })()`),
+    );
+    await page.click('[data-hud="renew"]');
+    await page.waitForFunction(() => !document.querySelector('[data-hud="renew"]'));
+    assert.match(await page.locator('.u2-owemore').innerText(), /Lease ends\s+in/, 'the lease renewed');
+    await page.waitForFunction(() => !document.getElementById('u2Life')?.hidden); // the Decision's card, as from the Decisions list
+    await dismissLife(page);
     const wide = await page.evaluate(() => {
       const e = document.querySelector('.u2-owes');
       return e.scrollWidth - e.clientWidth;

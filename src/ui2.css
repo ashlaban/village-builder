@@ -6434,16 +6434,63 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   margin: 0;
   padding: 3px 0;
 }
-.u2-owemore svg {
+.u2-owemore i svg {
   display: block;
   width: 18px;
   height: 18px;
 }
-.u2-owemore > .u2-row2 {
+.u2-owemore .u2-row2 {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 6px;
   margin-top: 4px;
+}
+.u2 .u2-owemore .u2-oweeach {
+  margin: 4px 0;
+}
+.u2-owedebt {
+  display: grid;
+  grid-template-columns: 20px 44px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+.u2-owedebt > b {
+  text-align: right;
+}
+.u2-owedebt > b.v0 {
+  color: var(--pine);
+}
+.u2-owedebt > b.v1 {
+  color: #8a6a17;
+}
+.u2-owedebt > b.v2 {
+  color: var(--red);
+}
+.u2-owedebt > small {
+  color: var(--soft);
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+.u2-owedebt > span {
+  display: flex;
+  gap: 4px;
+}
+.u2 .u2-owedebt .u2-chip {
+  min-width: 40px;
+  padding: 0 8px;
+  justify-content: center;
+}
+.u2-oweask {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--paper);
+}
+.u2-oweask p {
+  margin: 0;
 }
 /* the Obligations tab's Borrow and Lend (Kim, 14 Dec 2026): the two shortcuts, and the list of loans to be had or made */
 .u2-facep .u2-loanbar {
