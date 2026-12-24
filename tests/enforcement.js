@@ -274,6 +274,67 @@ function another(st, a, b, owes) {
   assert.strictEqual([...st.titles.values()].filter((t) => t.basis === 'foreclosed').length, 1);
   assert.deepStrictEqual(checkState(st), [], 'invariants labour then land');
 }
+{
+  // a debtor's debts to one creditor are judged together (Kim, 22 and 24 Dec 2026): three of 30, none half a field's worth alone, are
+  // one case, one ballot and, their days unworked, one field; one whose days still run, and one owed to another, are left out
+  const { DAY, SHARES } = VB['sim/rules'],
+    { st, a, b, o, v } = defaulted(30),
+    c = st.households.find((h) => h !== a && h !== b && !h.dissolved && h.holder !== null),
+    two = another(st, a, b, 30),
+    three = another(st, a, b, 30),
+    other = another(st, a, c, 30),
+    running = another(st, a, b, 30);
+  for (const q of [o, two, three]) assert.strictEqual(press(st, b.holder, q), true);
+  assert.strictEqual(press(st, c.holder, other), true);
+  const heard0 = VB.count.casesHeard,
+    first = hearWith(st, v, 5);
+  assert.strictEqual(VB.count.casesHeard - heard0, 2, 'a case a creditor');
+  assert(/owes 30 days of work for the 90 grain/.test(first[0]), first[0]);
+  const xs = [o, two, three].map((q) => levyOf(st, q));
+  assert(xs.every(Boolean), 'days for each debt');
+  assert.strictEqual(press(st, b.holder, running), true);
+  hearWith(st, v, 5);
+  // the three end on one day, the fourth's ten days later
+  levyOf(st, running).due += 10 * DAY;
+  st.obligationsDue.sort((x, y) => st.obligations[x].due - st.obligations[y].due || x - y);
+  setClock(st, Math.floor(xs[0].due / DAY) * DAY + 0.1);
+  const g0 = balance(st, a.holder, b.holder),
+    left = () => [o, two, three].reduce((n, q) => n + Obligations.left(q), 0);
+  VB['sim/levies'].step(st); // the day's first step alone: a leap of a year would hold the meeting too
+  assert.strictEqual(
+    st.cases.filter((k) => k.unworked).length,
+    3,
+    `all three go to the meeting (${JSON.stringify(st.cases)})`,
+  );
+  const owed = left(),
+    n0 = VB.count.fieldsForeclosed,
+    l = hearWith(st, v, 5);
+  assert.strictEqual(VB.count.fieldsForeclosed - n0, 1, `one field (${l})`);
+  assert.deepStrictEqual(
+    [o, two, three].map((q) => q.status),
+    ['met', 'met', 'met'],
+  );
+  assert(
+    Math.abs(balance(st, a.holder, b.holder) - g0 - (SHARES.perField - owed)) < 1,
+    'the worth above them, to the debtor',
+  );
+  assert(Obligations.isLive(running) && levyOf(st, running), 'the debt whose days still run stands');
+  assert(Obligations.isLive(other), "another creditor's stands");
+  assert.deepStrictEqual(checkState(st), [], 'invariants joined');
+}
+{
+  // under "land", debts of 80, 80 and 30: a field each for the two of 80 (together they pass a field's worth, and the creditor loses
+  // nothing by the joining), the third met with the first
+  const { st, a, b, o, v } = defaulted(80);
+  setPaid(st, v, 'land');
+  const qs = [o, another(st, a, b, 80), another(st, a, b, 30)];
+  for (const q of qs) assert.strictEqual(press(st, b.holder, q), true);
+  const n0 = VB.count.fieldsForeclosed;
+  hearWith(st, v, 5);
+  assert.strictEqual(VB.count.fieldsForeclosed - n0, 2, 'two fields');
+  assert(qs.every((q) => q.status === 'met'));
+  assert.deepStrictEqual(checkState(st), [], 'invariants two fields');
+}
 for (const pressed of [false, true]) {
   // a day named for the levy's last day: it is worked, and what is left goes to the meeting the next morning, as it does with none
   // named; a case its creditor pressed in between is heard as days unworked
