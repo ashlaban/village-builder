@@ -535,12 +535,12 @@ function leaseActs(r) {
     `<button type="button" class="u2-chip" data-hud="oweask" data-act="notice" data-r="${r.id}" data-at="all">${actIcon('no')} Give notice</button>`
   );
 }
-// A field asked of the household for as many of its debts as one field meets (sim/fieldasked; Kim, 24 Dec 2026): its head may refuse
+// A field asked of the household for as many of its debts as one field meets (sim/fieldasked), named by Kim, 25 Dec 2026: its head may refuse
 function fieldAsk(r) {
   const a = r.ask;
   return a
     ? `<button type="button" class="u2-chip" data-hud="askfield" data-k="${r.id}" data-debt="${a.debt}">${goodIcon('field')} ` +
-        `Ask for ${a.last ? 'the farm' : 'a field'}, ${fmtRations(a.worth)}</button>`
+        `Demand tenancy${a.last ? ' of the farm' : ''}, ${fmtRations(a.worth)}</button>`
     : '';
 }
 // The question before an act that is not taken back

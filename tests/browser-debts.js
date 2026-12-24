@@ -139,6 +139,11 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
           lent: 110, due: st.t + 24 });
         st.obligations[id].status = 'defaulted'; by.grain = { barley: 9999 }; ui.oweActs++; redraw('all'); })()`),
     );
+    assert.match(
+      await page.locator('[data-hud="askfield"]').innerText(),
+      /Demand tenancy, 110/,
+      'by its name, with the debt it meets',
+    );
     await page.click('[data-hud="askfield"]');
     await page.waitForFunction(() => /refuses/.test(document.querySelector('.u2-owesaid')?.textContent || ''));
     if (shot) await page.screenshot({ path: path.join(shot, 'obligations-refused.png') });
