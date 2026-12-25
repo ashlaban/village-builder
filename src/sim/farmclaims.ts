@@ -14,6 +14,7 @@ import type {
 } from '../types.ts';
 import type { Cal } from './rules.ts';
 import type { Post } from './kinds.ts';
+import * as Own from './ownership.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, CLAIMS, MARRIAGE, BUILD } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -72,8 +73,7 @@ M_sim_eventkinds.eventKinds('sim/farmclaims', {
 function lettorOf(st: State, f: Farmstead): Household | null {
   let t: Title | null | undefined = null;
   if (f.household === null && st.tenancyEnds && st.tenancyEnds.get(f.house) === 'vacant') {
-    if (!st.titles) throw new Error(`lettorOf: farm ${f.id} has a vacant tenancy but st.titles is missing`);
-    t = st.titles.get(f.house);
+    t = Own.titles(st).get(f.house);
   }
   const hh = t && t.owner.type === 'household' ? st.households[t.owner.id] : null;
   return hh && !hh.dissolved && hh.holder !== null && st.pawns[hh.holder].alive ? hh : null;

@@ -447,11 +447,9 @@ function fieldsOpen(st: State, o: Obligation): Field[] {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved || hh.farmstead === null || o.creditor.type === 'pawn') return [];
   const f = st.farmsteads[hh.farmstead],
-    farm = st.titles && st.titles.get(f.house);
+    farm = Own.titles(st).get(f.house);
   if (farm && !sameParty(farm.owner, o.debtor)) return [];
-  return f.fields.filter(
-    (fd: Field) => !(st.titles && st.titles.has(fd.tile)) && sameParty(Own.ownerOf(st, fd.tile), o.debtor),
-  );
+  return f.fields.filter((fd: Field) => !Own.titles(st).has(fd.tile) && sameParty(Own.ownerOf(st, fd.tile), o.debtor));
 }
 VB.counter(
   'fieldsForeclosed',

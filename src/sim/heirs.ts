@@ -1,5 +1,6 @@
 // @sys sim/heirs [social]: succession: heir ranking, handovers, moving between households, roles
 import type { CommandOf, Household, State, Pawn, Farmstead, VerbArgs, Agent } from '../types.ts';
+import * as Own from './ownership.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
@@ -555,7 +556,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it', right 
   farmTo(st, f, { type: 'village', id: f.village }); // a farm that stands empty is its village's, with its fields and meadows
   // the land it owned on other farms (taken by a ruling, VB-316) is the village of each's, as an empty farm is; its tenants stay on it
   for (const key of holdingsOf(st, { type: 'household', id: hh.id }, 'own')) {
-    const t = st.titles && st.titles.get(key);
+    const t = Own.titles(st).get(key);
     if (t)
       passOwn(
         st,

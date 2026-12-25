@@ -1,6 +1,7 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
 import type { Field, Household, State, World, Farmstead, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Own from './ownership.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
 import * as Land from './land.ts';
@@ -101,7 +102,7 @@ VB.counter(
 // scrub, nothing held), and no job of the household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
 function letGoWhy(st: State, f: Farmstead, fd: Field) {
   if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
-  const t = st.titles && (st.titles.get(fd.tile) || st.titles.get(f.house)); // its own title, else its farm's
+  const t = Own.titles(st).get(fd.tile) || Own.titles(st).get(f.house); // its own title, else its farm's
   if (t && !(t.owner.type === 'household' && t.owner.id === f.household))
     return 'the field is not its own: only its owner lets it go (VB-2118)';
   if (!IDLE.has(fd.stage) || fd.held > 0)
