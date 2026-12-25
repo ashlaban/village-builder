@@ -925,6 +925,8 @@ export interface Job {
   mill?: number;
   /** a wood trip sent to a tile of the plan's choosing (sim/wood) */
   chosen?: boolean;
+  /** the project plan whose open step the job is, by its id (sim/projects planAt); absent on a save's before it */
+  project?: number;
   /** a blaze job's trail: the pawn whose trail it cuts (sim/trails) */
   trailOf?: number;
 }
