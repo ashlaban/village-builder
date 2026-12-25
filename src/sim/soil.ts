@@ -92,20 +92,19 @@ const DITCH = { share: 0.75, years: 1 / wearOf('drain'), hours: 60 };
 // @state farmstead.fields[].ditch: the ditch's state when last dug (0 to 1, absent: none); ditchAt: the tick it was dug. It silts in a line
 //   over DITCH.years, read in closed form by ditchOf; written only when ditching is done (ditchDug, VB-721).
 const ditchOf = (st: State, fd: Field) => (fd.ditch ? worn(fd.ditch, fd.ditchAt ?? 0, st.t, DITCH.years) : 0);
-// The share of field fd's fertility its wetness leaves now: 1 on dry ground; on wet ground the loss less the share its ditch takes away.
-// Allocates nothing. wetNow: that loss itself, as a crop reads it (sim/crops landFactor).
+// The share of field fd's fertility its wetness takes now, as a crop reads it (sim/crops landFactor): 0 on dry ground; on wet ground the
+// loss less the share its ditch takes away. Allocates nothing.
 const wetNow = (st: State, fd: Field) => {
   const loss = wetLoss(st.w, fd.tile);
   return loss > 0 ? loss * (1 - DITCH.share * ditchOf(st, fd)) : 0;
 };
-const wetFactor = (st: State, fd: Field) => 1 - wetNow(st, fd);
 // The ditches of field fd dug (sim/drain): as new, from now.
 function ditchDug(st: State, fd: Field) {
   fd.ditch = 1;
   fd.ditchAt = st.t;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['wetFactor', 'ditchOf', 'tilthOf'] as const;
+const X_PAGE = ['ditchOf'] as const;
 // @tunable AVRAD: the rent of a let holding (Kim, 7 Dec 2026: a fixed rent in kind, the only rent; 13 Dec: `share` 0.3 of its harvest in
 // a median year, a starting value): set when the holding is let, owed once a year at the reckoning whatever the year brings.
 const AVRAD = { share: 0.3 };
@@ -139,7 +138,6 @@ export {
   manureDone,
   tilthOf,
   ditchOf,
-  wetFactor,
   wetNow,
   ditchDug,
   X_PAGE as PAGE,

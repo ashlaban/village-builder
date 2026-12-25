@@ -35,15 +35,15 @@ check(near(wetLoss(w, a.tile), WET.most), `moisture 1 loses WET.most (${wetLoss(
 w.hm[a.tile] = (1 + WET.from) / 2;
 check(near(wetLoss(w, a.tile), WET.most / 2, 1e-6), 'half way, half the loss');
 w.hm[b.tile] = 0.1;
-check(Soil.wetFactor(st, b) === 1 && Soil.ditchOf(st, b) === 0, 'a dry field keeps its fertility, and has no ditch');
+check(1 - Soil.wetNow(st, b) === 1 && Soil.ditchOf(st, b) === 0, 'a dry field keeps its fertility, and has no ditch');
 // a ditch takes DITCH.share of the loss away, and silts in a line over DITCH.years (VB-2137: the one wear model)
 const loss = wetLoss(w, a.tile);
-check(near(Soil.wetFactor(st, a), 1 - loss), 'an undrained wet field loses its whole loss');
+check(near(1 - Soil.wetNow(st, a), 1 - loss), 'an undrained wet field loses its whole loss');
 st.t = 5 * YEAR;
 Soil.ditchDug(st, a);
 check(
-  near(Soil.wetFactor(st, a), 1 - loss * (1 - DITCH.share)),
-  `a new ditch takes its share away (${Soil.wetFactor(st, a)})`,
+  near(1 - Soil.wetNow(st, a), 1 - loss * (1 - DITCH.share)),
+  `a new ditch takes its share away (${1 - Soil.wetNow(st, a)})`,
 );
 st.t = (5 + DITCH.years / 2) * YEAR;
 check(
