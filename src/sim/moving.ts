@@ -16,6 +16,7 @@ import { declareDecision } from './decisions.ts';
 import type { Prereq } from './decisions.ts';
 import { spouseOf, played, childrenOf } from './records.ts';
 import { goesWith, landed } from './holding.ts';
+import { trustOf } from './ownership.ts';
 import { BETROTH } from './betrothal.ts';
 import { promisedOf, takePlace, dropPlace } from './service.ts';
 import * as Sites from './sites.ts';
@@ -120,10 +121,11 @@ const atBreast = (st: State, id: number) =>
   });
 function prereqs(st: State, w: Way, by: number) {
   if (w.way === 'service') {
-    // a place: the master's household still stands; its master feeds the servant, so no food is brought (sim/service)
+    // a place: the master's household still stands, its farm not held in trust by kin (nobody moves there: sim/heirs, the move verb);
+    // its master feeds the servant, so no food is brought (sim/service)
     const hh = st.households[w.household];
     return [
-      one('a place promised', 'place', hh && !hh.dissolved && hh.holder !== null ? 1 : 0, 1),
+      one('a place promised', 'place', hh && !hh.dissolved && hh.holder !== null && !trustOf(st, hh.id) ? 1 : 0, 1),
       one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
       one('no child at the breast', 'social', atBreast(st, by) ? 0 : 1, 1),
     ];
