@@ -431,10 +431,10 @@ const fired = (hh: Household, hours: number) => Charcoal.held(hh) >= hours * SMI
 function fire(st: State, hh: Household, hours: number, why: string) {
   Stores.take(st, hh, 'charcoal', Math.min(Charcoal.held(hh), hours * SMITHY.fuel), why);
 }
-// Whether the forge household hh's tools go to has its fire for a mending of tool t; true at the household's own hearth, with no forge
-function forgeFired(st: State, hh: Household, t: Tool) {
+// The forge that household hh's tool t is mended at (forgeOf); null, its own hearth, with none in reach or while that one has no charcoal
+function litForge(st: State, hh: Household, t: Tool) {
   const forge = forgeOf(st, hh);
-  return !forge || forge.household === null || fired(st.households[forge.household], mendHoursOf(t));
+  return forge && (forge.household === null || fired(st.households[forge.household], mendHoursOf(t))) ? forge : null;
 }
 // What a household means to hold: for the smithing of a smithy of its own; and, where it smelts, for the blooms it lacks, two at most (burnt
 // while the ore is dug)
@@ -460,32 +460,31 @@ function forgeIron(st: State, hh: Household) {
     ? smithIron(st, st.households[forge.household])
     : 0;
 }
-// The condition a mending of tool t reaches: with iron for it, whole at a forge (forgeOf) and SMITHY.patch at the household's own hearth;
-// else, or at a forge with no charcoal, the wooden ceiling (VB-121).
-const ceiling = (st: State, hh: Household, t: Tool) =>
-  forgeFired(st, hh, t) && freeIron(st, hh) + forgeIron(st, hh) >= TOOLS.mendIron * TOOLSET[t].part - 1e-9
-    ? forgeOf(st, hh)
-      ? 1
-      : SMITHY.patch
-    : WEAR.wooden;
+// The condition a mending of tool t reaches: with iron for it, whole at a forge (litForge) and SMITHY.patch at the household's own hearth;
+// else the wooden ceiling (VB-121).
+function ceiling(st: State, hh: Household, t: Tool) {
+  const forge = litForge(st, hh, t),
+    iron = freeIron(st, hh) + (forge ? forgeIron(st, hh) : 0);
+  return iron < TOOLS.mendIron * TOOLSET[t].part - 1e-9 ? WEAR.wooden : forge ? 1 : SMITHY.patch;
+}
 // A mending of tool t finished: it is TOOLS.mend sounder, up to whole; what is mended above the wooden ceiling takes iron, the tool's part
 // of TOOLS.mendIron for the whole of it, and goes only as far as the iron held. 1 if it mended anything, else 0.
-// At a forge (forgeOf) the mending goes to whole; at the household's own hearth to SMITHY.patch, taking SMITHY.waste times the iron. A
+// At a forge (litForge) the mending goes to whole; at the household's own hearth to SMITHY.patch, taking SMITHY.waste times the iron. A
 // mending above the wooden ceiling at another farm's forge pays its household the price (mendPrice; paySmith), and the worth of what iron
 // the smith put to it, of its own (VB-2244). `wood`: in wood alone, up to the ceiling, as a household whose tools go to another's forge
 // mends at home while it waits for a new one.
 function mended(st: State, hh: Household, t: Tool, wood = false) {
   const c = condition(hh, t),
-    forge = forgeOf(st, hh),
+    forge = litForge(st, hh, t),
     top = forge ? 1 : SMITHY.patch,
     waste = forge ? 1 : SMITHY.waste,
     free = Math.max(0, Math.min(TOOLS.mend, WEAR.wooden - c));
-  let above = wood || !forgeFired(st, hh, t) ? 0 : Math.max(0, Math.min(TOOLS.mend - free, top - c - free)),
+  let above = wood ? 0 : Math.max(0, Math.min(TOOLS.mend - free, top - c - free)),
     metal = 0;
   const iron = (above * TOOLS.mendIron * TOOLSET[t].part * waste) / TOOLS.mend;
   if (iron > 1e-12) {
     const own = Math.min(freeIron(st, hh), iron),
-      lent = Math.min(forgeIron(st, hh), iron - own);
+      lent = forge ? Math.min(forgeIron(st, hh), iron - own) : 0;
     if (own > 1e-12) Stores.take(st, hh, 'metal/iron', own, 'mendtools');
     if (lent > 1e-12) Stores.take(st, st.households[forge!.household!], 'metal/iron', lent, 'mendtools');
     above *= (own + lent) / iron;
@@ -796,13 +795,12 @@ const KINDS: Record<string, JobKind> = {
     find: {
       // while a tool is worn by more than half a mending below its ceiling (whole with iron, else wooden), the most needed first
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        // its own: at its own hearth or its own forge, and in wood up to the ceiling; a mending with iron at another's forge is the
-        // smith's work (Kim, 21 Dec 2026: the smith does the work), posted by the smith's household below
-        const forge = forgeOf(st, hh),
-          own = !forge || forge.household === hh.id,
+        // its own: at its own hearth (the forge it goes to cold, too) or its own forge, and in wood up to the ceiling; a mending with
+        // iron at another's forge is the smith's work (Kim, 21 Dec 2026: the smith does the work), posted by the smith's household below
+        const own = (t: Tool) => (litForge(st, hh, t)?.household ?? hh.id) === hh.id,
           key = (t: Tool) => `mendtools:h${hh.id}:${t}`,
           tool = oneOf(st, hh, TOOLS.mend, key, (t) =>
-            own ? needsMending(st, hh, t) : condition(hh, t) < WEAR.wooden - TOOLS.mend / 2,
+            own(t) ? needsMending(st, hh, t) : condition(hh, t) < WEAR.wooden - TOOLS.mend / 2,
           );
         // (a grindstone shortens the mending: VB-743)
         if (tool) post(key(tool), f.house, { farm: f, tool, hours: mendHoursOf(tool) * Whet.mendFactor(st, hh) });
@@ -815,7 +813,7 @@ const KINDS: Record<string, JobKind> = {
               TOOLS.mend,
               keyFor,
               // (one worn to a wooden one's condition is not mended with iron but ordered new)
-              (t) => needsMending(st, o, t) && mendable(st, o, t),
+              (t) => litForge(st, o, t) === f && needsMending(st, o, t) && mendable(st, o, t),
             );
           if (theirs)
             post(keyFor(theirs), f.house, { farm: f, client: o.id, tool: theirs, hours: mendHoursOf(theirs) });
@@ -828,7 +826,10 @@ const KINDS: Record<string, JobKind> = {
     ends: {
       done: (st: State, j: Job, hh: Household) => {
         const who = clientOf(st, j, hh);
-        if (who && j.tool) mended(st, who, j.tool, who === hh && !!forgeOf(st, hh) && !ownSmithy(st, hh));
+        if (!who || !j.tool) return;
+        // in wood alone what is done at home while a forge waits for it, and for a client once the charcoal is gone
+        const forge = litForge(st, who, j.tool);
+        mended(st, who, j.tool, who === hh ? !!forge && !ownSmithy(st, hh) : !forge);
       },
     },
   }),

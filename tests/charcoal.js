@@ -70,10 +70,14 @@ const pile = (st) => st.households.map((h) => h.goods.wood);
   near(Stores.heldOf(smith, 'charcoal'), CHARCOAL.sacks, 'carried home');
   assert.strictEqual(posts(st, 'burncharcoal', smith).length, 0, 'the stock held: no more burnt');
   assert.deepStrictEqual(pile(st), piles, 'no firewood burnt to charcoal');
-  // a last tree gives its part; a bare tile nothing
+  // a last tree gives its part, and so does the part of one
   st.w.trees[site] = 1;
   KINDS.burncharcoal.make(st, a, { site }, 1, smith);
   near(a.load, CHARCOAL.sacks / CHARCOAL.trees, 'one tree, its part');
+  st.w.trees[site] = 1.25;
+  KINDS.burncharcoal.make(st, a, { site }, 1, smith);
+  near(a.load, (1.25 * CHARCOAL.sacks) / CHARCOAL.trees, 'a tree and a quarter, theirs');
+  near(st.w.trees[site], 0, 'and the tile is bare');
   assert.deepStrictEqual(checkState(st).slice(0, 3), [], 'invariants');
 }
 
@@ -87,22 +91,26 @@ const pile = (st) => st.households.map((h) => h.goods.wood);
     assert.ok(Math.abs(now[k] / was[k] - 1) <= 0.1, `a bloom's ${k}: ${was[k]} before, ${now[k]} now`);
 }
 
-// --- the forge's fire: the smith's charcoal, by the hour; without it no iron work, and the tools mended in wood alone
+// --- the forge's fire: the smith's charcoal, by the hour; without it no work at the forge, and a hearth's patch as with no forge in reach
 {
   const st = village('F'),
     [smith, client] = st.households;
   smithyAt(st, smith);
   for (const h of [smith, client]) {
-    setTools(h, 0.6);
+    setTools(h, 0.75);
     Stores.put(st, h, 'metal/iron', 2, 'smelt');
   }
   assert.strictEqual(I.forgeOf(st, client).household, smith.id, "the client's tools go to the smith");
-  assert.strictEqual(I.mended(st, client, 'axe'), 0, 'no charcoal at the forge: a sound tool waits');
+  assert.strictEqual(I.mended(st, client, 'axe'), 0, 'no charcoal at the forge: the mending waits');
   assert.strictEqual(I.forged(st, smith, smith.holder, 'axe'), 0, 'nor is a tool forged');
   assert.strictEqual(posts(st, 'forge', smith).length + posts(st, 'mendtools', client).length, 0, 'nor posted');
-  setTools(client, 0.4);
-  assert.strictEqual(I.ceiling(st, client, 'axe'), 0.5, 'mended to a wooden one');
-  setTools(client, 0.6);
+  for (const h of [smith, client]) {
+    setTools(h, 0.55);
+    assert.strictEqual(I.ceiling(st, h, 'axe'), I.SMITHY.patch, 'a worn one is patched at the hearth meanwhile');
+    assert.ok(posts(st, 'mendtools', h).length === 1 && I.mended(st, h, 'axe') === 1, 'by its own household');
+    near(VB['sim/toolset'].condition(h, 'axe'), I.SMITHY.patch, 'as far as that goes');
+    setTools(h, 0.75);
+  }
   Stores.put(st, smith, 'charcoal', 2, 'charburn');
   assert.strictEqual(I.mended(st, client, 'axe'), 1, 'with charcoal it is mended');
   const burnt = I.mendHoursOf('axe') * I.SMITHY.fuel;
@@ -112,10 +120,47 @@ const pile = (st) => st.households.map((h) => h.goods.wood);
   assert.deepStrictEqual(checkState(st).slice(0, 3), [], 'invariants');
 }
 
+// --- an iron pot and a kettle: the same fire, and neither made nor posted without it
+{
+  const st = village('F'),
+    [smith] = st.households,
+    f = st.farmsteads[smith.farmstead];
+  smithyAt(st, smith);
+  Stores.put(st, smith, 'metal/iron', 5, 'smelt');
+  Stores.put(st, smith, 'metal/copper', 5, 'smelt');
+  for (const [kind, good, make, hours] of [
+    ['ironpot', 'cookpot/iron', VB['sim/ironpot'].made, VB['sim/ironpot'].IRONPOT.hours],
+    ['kettle', 'kettle', VB['sim/copper'].beaten, VB['sim/copper'].KETTLE.hours],
+  ]) {
+    // its head means to have one
+    const goal = st.plans.households.get(smith.id).season.find((x) => x.what.target && x.what.target.good === good);
+    goal.what.target.level = 1;
+    assert.strictEqual(posts(st, kind, smith).length, 0, `${kind}: not posted without charcoal`);
+    assert.strictEqual(make(st, smith, smith.holder), 0, `${kind}: nor made`);
+    Stores.put(st, smith, 'charcoal', 2, 'charburn');
+    const [p] = posts(st, kind, smith);
+    assert.ok(p && p.site === f.house, `${kind}: posted with it`);
+    assert.ok(make(st, smith, smith.holder) > 0, `${kind}: made`);
+    near(Stores.heldOf(smith, 'charcoal'), 2 - hours * I.SMITHY.fuel, `${kind}: the charcoal of its hours`);
+    Stores.take(st, smith, 'charcoal', Stores.heldOf(smith, 'charcoal'), 'plot');
+  }
+}
+
 // --- where there is no wood it is bought at a neighbour's door, and is a good of the gathering
 {
   const g = Goods.goodOf('charcoal');
   assert.ok(g.unit === 'sack' && g.quantum === CHARCOAL.sacks && Fair.FAIR.goods.includes('charcoal'), 'a back load');
+  // to the gathering goes what is beyond the smith's own stock
+  {
+    const st = village('F'),
+      [smith, other] = st.households;
+    smithyAt(st, smith);
+    for (const h of [smith, other]) Stores.put(st, h, 'charcoal', CHARCOAL.sacks, 'charburn');
+    assert.ok(Fair.spare(st, smith, 'charcoal') < CHARCOAL.sacks, 'a smith keeps its stock');
+    assert.ok(Fair.spare(st, other, 'charcoal') >= CHARCOAL.sacks, 'one that burns none takes a load there');
+    Stores.put(st, smith, 'charcoal', I.SMITHY.stock, 'charburn');
+    assert.ok(Fair.spare(st, smith, 'charcoal') >= CHARCOAL.sacks, 'and a smith what it has beyond');
+  }
   const perHour = VB['sim/norms'].norm('worth', 'charcoal') / CHARCOAL.hours;
   near(perHour, 0.5, "customary worth by its hours, as tar's");
   const st = village('.'),

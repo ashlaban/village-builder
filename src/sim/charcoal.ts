@@ -84,8 +84,8 @@ const KINDS: Record<string, JobKind> = {
       draw: (st: State, j: Job) => farmPick(st, j),
       // the stack burnt: the trees of the tile it took felled, and their part of the sacks in the hand
       make: (st: State, a: Agent, j: Job) => {
-        const n = j.site < 0 ? 0 : Math.min(CHARCOAL.trees, Math.ceil(st.w.trees[j.site]));
-        for (let i = 0; i < n; i++) fellTree(st, j.site);
+        const n = j.site < 0 ? 0 : Math.min(CHARCOAL.trees, st.w.trees[j.site]);
+        for (let i = 0; i < n; i++) fellTree(st, j.site); // (a last part of a tree with it: fellTree leaves none under nothing)
         a.load = (n * CHARCOAL.sacks) / CHARCOAL.trees;
       },
     },
