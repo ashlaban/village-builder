@@ -67,8 +67,17 @@ export const reviewStage = (s: ReviewStage) => {
 };
 // The stages for review d, in the order of `at`, each where its `body` names d's plan's body and its `on` d's why (sim/plans reviewed;
 // the tests).
+const ASKS = new Set(['sim/help', 'sim/loans', 'sim/foodbuy']); // TRIAL: what is asked of others waits for 5:00
+let waiting: [number, ReviewStage, ReviewData][] = [];
+export const runAsks = (st: State, k: number) => {
+  const now = waiting.filter((x) => x[0] % 9 === k);
+  waiting = waiting.filter((x) => x[0] % 9 !== k);
+  for (const [, s, d] of now) if (!st.households[d.plan.holder.id].dissolved) s.run(st, d);
+};
 export const runReviewStages = (st: State, d: ReviewData) => {
+  const night = st.tick % 240 < 50;
   const body: ReviewBody = d.plan && d.plan.holder ? d.plan.holder.type : 'household';
   for (const s of REVIEW_STAGES)
-    if ((s.body ? s.body.includes(body) : body === 'household') && (!s.on || s.on.includes(d.why))) s.run(st, d);
+    if (night && body === 'household' && ASKS.has(s.owner) && (!s.on || s.on.includes(d.why))) waiting.push([d.plan.holder.id, s, d]);
+    else if ((s.body ? s.body.includes(body) : body === 'household') && (!s.on || s.on.includes(d.why))) s.run(st, d);
 };

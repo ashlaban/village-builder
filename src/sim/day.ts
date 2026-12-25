@@ -170,7 +170,7 @@ function allot(st: State, hh: Household, c: Cal, morning = false) {
     undone(st, hh, tasks, w.memo, c);
   }
   demandAtRisk(st, hh, w.H, w.pairs, ctx, c, day);
-  for (const p of w.members) call(st, hh, p, ctx.due.get(p.id), ctx.given.get(p.id), c, w.memo, w.stand);
+  if (st.tick % (24 * TICKS) >= 50) for (const p of w.members) call(st, hh, p, ctx.due.get(p.id), ctx.given.get(p.id), c, w.memo, w.stand);
 }
 // The morning's work the household's hands leave undone, told as dayUndone (sim/levies calls a day owed it, Kim 7 Dec): of its tasks
 // with work left past what its allotment gives them in the horizon, the most urgent (sim/fit urgency: days of survival an hour, for a
@@ -1178,7 +1178,7 @@ function abed(st: State, idle: Agent[]) {
 }
 // The days of households `ids` allotted whole, in the order of their ids.
 function allotDays(st: State, ids: Iterable<number>, c: Cal) {
-  const morning = c.hour === MORNING.hour && st.tick % TICKS < MORNING.last; // the asks still to come (morningAsks)
+  const morning = st.tick % (24 * TICKS) < MORNING.from + MORNING.last; // the asks still to come (morningAsks)
   for (const id of [...ids].sort((x, y) => x - y)) {
     const hh = st.households[id];
     if (hh && !hh.dissolved) allot(st, hh, c, morning);

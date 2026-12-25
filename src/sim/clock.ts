@@ -187,10 +187,10 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: MORNING.hour, tick: [0, TICKS] },
+    at: { hour: 0, tick: [MORNING.from, MORNING.from + MORNING.last + 1] },
     owner: 'sim/jobs',
     note: "the morning's planning, spread over the hour before work: the villages, then a share of the households a step (sim/plandays MORNING)",
-    run: (st: State, c: Cal, n: number) => morningReview(st, c, n % TICKS),
+    run: (st: State, c: Cal, n: number) => morningReview(st, c, n - MORNING.from),
   },
   {
     every: 'hour',
@@ -215,7 +215,7 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: MORNING.hour, tick: MORNING.last },
+    at: { hour: 0, tick: MORNING.from + MORNING.last },
     owner: 'sim/voice',
     note: "after the morning's allotment, the members' own asks of leave (VB-1555)",
     run: (st: State) => M_sim_voice.morning(st),

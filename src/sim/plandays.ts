@@ -27,7 +27,8 @@ const FIRST = WORK[0] - 1; // the first review hour, 5:00, before the morning's 
 // island (Kim, 23 Dec 2026): on step 0 the villages and the island, whose tasks the households' days then weigh; on each of the next
 // steps a share of the households, by their ids, each reviewed and allotted whole in its one step (Kim, 3 Dec: a head plans in one
 // go); on the last, once every day stands, the asks that weigh one household's day against another's (sim/day morningAsks).
-const MORNING = Object.freeze({ hour: FIRST, shares: TICKS - 2, last: TICKS - 1 });
+// TRIAL: over the night, from 0:06; steps counted from midnight.
+const MORNING = Object.freeze({ hour: FIRST, from: 1, shares: FIRST * TICKS - 2, last: (FIRST + 1) * TICKS - 2 });
 // The step of the first review hour on which household id is reviewed and allotted.
 const morningStep = (id: number) => 1 + (id % MORNING.shares);
 // A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).

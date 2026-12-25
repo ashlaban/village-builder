@@ -336,7 +336,8 @@ const looksNow = (st: State, hid: number, only: number | null, step: number | nu
 // the island left to the hour's review. `step`: the step of the first review hour, whose share of the morning's planning is done
 // (sim/plandays MORNING); null: the whole review in one.
 function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null = null, step: number | null = null) {
-  const hour = Math.floor(st.tick / TICKS),
+  // TRIAL: the night's planning is for the day's first review hour
+  const hour = step === null ? Math.floor(st.tick / TICKS) : Math.floor(st.tick / (TICKS * 24)) * 24 + MORNING.hour,
     noted = begin();
   // a rule calls put for each job it would post: of the kind asked, owned by the farm's household, unless it names them; `only` keeps
   // the due-queue's ask to its kind
@@ -478,7 +479,10 @@ function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: 
   if (whole && step === null && c.hour === MORNING.hour) morningAsks(st, c);
 }
 // A step of the first review hour (sim/clock): its share of the morning's planning, or on the last the asks between households.
-function morningReview(st: State, c: Cal, step: number) {
+function morningReview(st: State, now: Cal, step: number) {
+  const c = cal(now.day * 24 + MORNING.hour),
+    k = (st.tick % 240) - 50;
+  if (k >= 0 && k < 9) VB.runAsks(st, k);
   if (step === MORNING.last) morningAsks(st, c);
   else refreshJobs(st, c, false, null, step);
 }

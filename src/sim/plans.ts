@@ -214,7 +214,7 @@ VB.counter(
 // planning day its next is set by its cadence; a review out of turn leaves it. The flag of a store is cleared. Then its body's stages run
 // (VB.reviewStage), each declared by its owner: a household's head's own part first (headStage), a village's alderman's (sim/routines).
 function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'day') {
-  const hour = Math.floor(st.tick / TICKS);
+  const hour = c.day * 24 + c.hour;
   VB.count.planReview++;
   if (hour >= plan.nextReview) plan.nextReview = nextSlot(plan, cadence(st, plan), hour);
   plan.last = c.day;
