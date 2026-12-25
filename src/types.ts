@@ -185,6 +185,8 @@ export interface State {
   away: Stay[];
   /** @state src/sim/journeys.ts:99 */
   awaySeq: number;
+  /** @state src/sim/journeys.ts:153 */
+  consignments: Consignment[];
   /** @state src/sim/visits.ts:46 */
   /** @state src/sim/building.ts:117 */
   booths: Booth[];
@@ -1091,6 +1093,18 @@ export interface Stay {
   pot?: PackedPot; // a spare cooking pot in its pack, cooked in on the road (sim/journeys packPot, sim/pottery)
   /** a save's before VB-473, deleted at load (sim/agents) */
   due?: unknown;
+}
+// A trip for goods agreed and not yet set out (sim/journeys, @state st.consignments[]).
+export interface Consignment {
+  id: number;
+  pawn: number;
+  why: string;
+  from: number;
+  to: number;
+  dest: { village: number; farm: number | null } | null;
+  hours: number;
+  sea: boolean;
+  gift: Gift;
 }
 // A pawn's plan record (sim/steps, st.plans.pawns; VB-1752, VB-1754): its body, its steps by horizon, and its last task once it plans
 // for itself (absent before).

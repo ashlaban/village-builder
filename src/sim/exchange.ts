@@ -20,11 +20,12 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
 import * as Deal from './deal.ts';
-import { HELP, GOODWILL, HERD, TRAVEL, YEAR_DAYS, stalled, setsOut } from './rules.ts';
+import { HELP, GOODWILL, HERD, TRAVEL, YEAR_DAYS, stalled } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { householdPlan } from './steps.ts';
+import { heldForJourney } from './journeyplan.ts';
 import { issue } from './commands.ts';
 import { agentWhy } from './questions.ts';
 import { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } from './records.ts';
@@ -356,11 +357,10 @@ Offers.basis('gift', {
 // The youngest adult of 14 to 59 of household hh who is not on the road (VB-291), or -1: the one who carries a far gift; never the
 // last keeper at home with a child under 7, whose carrying a gift away brings the child nothing (VB-1693: sim/records leaves)
 function carrierOf(st: State, hh: Household) {
-  if (!setsOut(st.t)) return -1; // no trip sets out after 16:00 (Kim, 19 Dec 2026)
   let best = -1;
   for (const id of hh.members) {
     const p = st.pawns[id];
-    if (!isHand(st, p) || st.agents[id].away !== undefined) continue;
+    if (!isHand(st, p) || st.agents[id].away !== undefined || heldForJourney(st, id)) continue;
     if (!leaves(st, id)) continue;
     if (best < 0 || p.age < st.pawns[best].age) best = id;
   }

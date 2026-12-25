@@ -1,5 +1,5 @@
 // @sys sim/pose [material]: where a pawn is, read only: the tile at a map point, and a walker's place, pose and hours left, worked out from its leg
-import type { State, Household, Agent, Stay, Gift, FetchedGift } from '../types.ts';
+import type { State, Household, Agent, Stay, Consignment, Gift, FetchedGift } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TICKS } from './rules.ts';
 import { hexAt } from '../world/grid.ts';
@@ -107,12 +107,15 @@ function stayIn(st: State, id: number): Stay {
 // Whether a stay's gift is fetched or hauled (sim/gifts; VB-461, VB-849): it has the places it lies at; a carried gift has none.
 const fetched = (g: Gift | null | undefined): g is FetchedGift => !!g && 'stops' in g;
 // The boat pawn id's journey goes by (st.away[].boat), or undefined; the journey household hh's boat is out on, if it is; and the one a
-// member of household hh is out on to fetch its gifts (sim/gifts).
-// @asks st.away[].boat, st.away[].why, st.away[].gift: sim/journeys loads after those that ask, so it cannot answer them itself
+// member of household hh is out on, or is named for, to fetch its gifts (sim/gifts).
+// @asks st.away[].boat, st.away[].why, st.away[].gift, st.consignments: sim/journeys loads after those that ask, so it cannot answer them itself
 const boatOf = (st: State, id: number) => stayOf(st, id)?.boat;
 const boatJourney = (st: State, hh: Household) => st.away.find((s) => s.boat !== undefined && s.boat.hh === hh.id);
+// What is on its way or about to be: the open stays and the consignments not yet set out, each with its pawn, why and gift
+const underWay = (st: State): (Stay | Consignment)[] =>
+  st.consignments.length ? [...st.away, ...st.consignments] : st.away;
 const fetchJourney = (st: State, hh: Household) =>
-  st.away.find((s) => s.why === 'fetch' && s.gift?.to === hh.id && st.pawns[s.pawn].household === hh.id);
+  underWay(st).find((s) => s.why === 'fetch' && s.gift?.to === hh.id && st.pawns[s.pawn].household === hh.id);
 // The bed (design: Sleeping away from home, The bed): the tile pawn a's day starts from and ends at. Its household's house; away, its
 // stay's bed; on the road, where it stands; walking home from a stay, the house again.
 function bed(st: State, a: Agent) {
@@ -145,6 +148,7 @@ export {
   boatOf,
   boatJourney,
   fetchJourney,
+  underWay,
   bed,
   X_PAGE as PAGE,
 };

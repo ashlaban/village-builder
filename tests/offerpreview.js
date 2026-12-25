@@ -98,7 +98,7 @@ assert.strictEqual(
 // worth, sim/value: a field under way is sown the same day)
 const farmsOf = () => [ostergarden, sodergarden].map((h) => st.farmsteads[st.households[h].farmstead]),
   unsown = farmsOf().flatMap((F) => F.fields.filter((fd) => fd.stage !== 'sown'));
-Sim.advance(st, (Math.floor(st.t / Sim.DAY) + 1) * Sim.DAY + 1 - st.t); // to the next day's first hour: its care for a farm left alone
+Sim.advance(st, (Math.floor(st.t / Sim.DAY) + 1) * Sim.DAY + 0.1 - st.t); // to the next day's first step: its care for a farm left alone, before the heads plan in the night
 for (const m of pv.moves)
   assert.strictEqual(st.pawns[m.pawn].household, m.to, `pawn ${m.pawn} lives where the preview said`);
 for (const f of pv.farms) {

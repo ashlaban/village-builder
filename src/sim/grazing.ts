@@ -372,8 +372,9 @@ function todaysPasture(st: State, hh: Household, c: Cal) {
   )
     return p.tile;
   let t = way ? pasture(st, hh, way) : -1;
-  if (way && t >= 0) hh.pasture = { tile: t, since: c.day, to: way.to };
-  else if ((t = pasture(st, hh)) >= 0) hh.pasture = { tile: t, since: c.day };
+  const fed = p?.fed; // what they ate yesterday goes with them: this morning's milk is read from it (milkFactor)
+  if (way && t >= 0) hh.pasture = { tile: t, since: c.day, to: way.to, fed };
+  else if ((t = pasture(st, hh)) >= 0) hh.pasture = { tile: t, since: c.day, fed };
   return t;
 }
 // The fleeces herd hd has still to give at the fold on day c (VB-679): those grown by the shearing day and not yet shorn, until the end of

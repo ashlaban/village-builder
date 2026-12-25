@@ -56,7 +56,7 @@ import { ownTime } from './pastimes.ts';
 import { reckonAll } from './work.ts';
 import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
 import { saltTrips } from './saltpan.ts';
-import { fetchGoesOn, feedAway, dayAway, eveningWater, siteLodgers } from './journeys.ts';
+import { fetchGoesOn, feedAway, dayAway, eveningWater, siteLodgers, strayConsignments } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
 import { playerStep } from './player.ts';
 import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
@@ -65,7 +65,7 @@ import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
-import { takeDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
+import { takeDay, startDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
 import { refreshJobs, morningReview } from './jobs.ts';
 import { MORNING } from './plandays.ts';
 import * as M_sim_drinking from './drinking.ts';
@@ -186,10 +186,10 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: MORNING.hour, tick: [0, TICKS] },
+    at: { hour: 0, tick: [MORNING.from, MORNING.from + MORNING.last + 1] },
     owner: 'sim/jobs',
-    note: "the morning's planning, spread over the hour before work: the villages, then a share of the households a step (sim/plandays MORNING)",
-    run: (st: State, c: Cal, n: number) => morningReview(st, c, n % TICKS),
+    note: "the day's planning, spread over the night: the villages, then a share of the households a step (sim/plandays MORNING)",
+    run: (st: State, c: Cal, n: number) => morningReview(st, c, n - MORNING.from),
   },
   {
     every: 'hour',
@@ -203,6 +203,12 @@ const CALENDAR: Entry[] = [
     owner: 'sim/journeyplan',
     note: 'the journeys planned that are due set out in the working day; one whose goer is gone is called off',
     run: (st: State) => journeysDue(st),
+  },
+  {
+    every: 'hour',
+    owner: 'sim/journeys',
+    note: 'the goods set aside whose trip left their plan without setting out are let go',
+    run: (st: State) => strayConsignments(st),
   },
   {
     every: 'hour',
@@ -220,7 +226,7 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: MORNING.hour, tick: MORNING.last },
+    at: { hour: 0, tick: MORNING.from + MORNING.last },
     owner: 'sim/voice',
     note: "after the morning's allotment, the members' own asks of leave (VB-1555)",
     run: (st: State) => M_sim_voice.morning(st),
@@ -848,8 +854,9 @@ function step(st: State) {
   if (!st.w.ground) layGround(st); // the ground compiled at a run's first step (VB-808; a load compiles it at once)
   stepEnds(st);
   playerStep(st); // the player's queue goes before the pawn's own logic (VB-169)
-  const c = cal(st.t),
-    all = stepAgents(st, c),
+  const c = cal(st.t);
+  if (st.tick % (DAY * TICKS) === WORK[0] * TICKS) startDay(st, c); // work starts: the days planned in the night begin
+  const all = stepAgents(st, c),
     own = st.controlled && st.controlled.length ? all.filter((a) => !unplanned(st, a.id)) : all, // any controller's pawn (VB-1745)
     sited = st.sites.length ? siteLodgers(st, own, c) : own, // a site's workers set out to lodge there (VB-787)
     mine = saltTrips(st, sited, c), // a salt trip to a far spring sets out (sim/saltpan; Kim, 6 Dec)

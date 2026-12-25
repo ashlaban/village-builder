@@ -33,12 +33,12 @@ const SHOWN_DOY = 40,
   shownYear = (t: number) => Math.floor((t - SHOWN_DOY * DAY) / YEAR) + 1,
   shownYearOf = (year: number, doy: number) => year - (doy >= SHOWN_DOY ? 0 : 1);
 const WORK = [6, 18];
-// Whether a trip may set out at hour t (Kim, 19 Dec 2026: no trip sets out after 16:00): from the heads' morning review (5:00, an hour
-// before work: what it asks for is fetched as the day starts) to 16:00, while a day's walking is left. A fetch, a haul or a gift carried
-// is not begun outside it (sim/gifts haulerOf, sim/exchange carrierOf), so nobody waits at home overnight on one.
+// Whether a trip may set out at hour t (Kim, 19 Dec 2026: no trip sets out after 16:00; 25 Dec: the travel is within the working hours):
+// from the start of work to 16:00, while a day's walking is left. A fetch, a haul or a gift carried that is agreed outside it waits in
+// the household's plan for the next 6:00 (sim/journeys sendOut), and who is to go works and sleeps at home until then.
 const setsOut = (t: number) => {
   const h = t - Math.floor(t / DAY) * DAY;
-  return h >= WORK[0] - 1 && h < WORK[1] - 2;
+  return h >= WORK[0] && h < WORK[1] - 2;
 };
 // The first hour after the hour of time t at which plans are reviewed (sim/plandays reviewHour: one before work starts to the end of
 // work), as a game hour: the plans' next review, and the hour a raising whose timber is all in is asked (sim/controller).

@@ -344,6 +344,7 @@ const actIcon = (k) =>
 const KIND_ICON = {
   sell: 'walk',
   visit: 'walk',
+  errand: 'walk',
   party: 'walk',
   sow: 'sow',
   gather: 'gathered',
