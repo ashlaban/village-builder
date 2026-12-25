@@ -514,10 +514,17 @@ function layGround(st: State) {
   for (let i = 0; i < w.N; i++) flags[i] = GROUND_OF[tileState(st, i)];
   Walk.compileGround(w, flags);
 }
+const NORMAL_GROUND = normalCache<{ flags: Uint8Array | null }>(); // lint-allow: closure derived from the world alone; holds nothing of a run
 // The ground of a normal winter (warmth 0) of the world's climate, a tile's flags: each tile at the deepest ground its normal winter
 // reaches (sound ice, lake ice, snow, or none). What people know of the winter ways (principle "The future is someone's estimate"), for
 // the winter table of hours (sim/villagehours); null where no tile has lake ice in a normal winter.
+// Worked out once a world: the table asks for it at each of its steps.
 function normalGround(w: World) {
+  let m = NORMAL_GROUND.get(w);
+  if (!m) NORMAL_GROUND.set(w, (m = { flags: layNormalGround(w) }));
+  return m.flags;
+}
+function layNormalGround(w: World) {
   const td = tileDates(w, 0),
     flags = new Uint8Array(w.N),
     L = DATES.indexOf('lakeBears'),

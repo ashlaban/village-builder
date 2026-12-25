@@ -251,17 +251,17 @@ function sellTab(hh, f) {
       '</div>',
   };
 }
-// ---- the plan strip: the round's bar, on the lane of the one who goes (page/ui2ahead laneHTML) ----
+// ---- the plan strip: the bar of a round under way, on the lane of the one who goes (page/ui2ahead laneHTML); one planned is a task ----
 function sellBar(S) {
   const { hh } = playedHouse(),
     P = hh ? sellPlanned(hh) : null;
-  if (!P || P.from >= S.end || !Number.isFinite(P.hours)) return null;
+  if (!P || !P.out || P.from >= S.end || !Number.isFinite(P.hours)) return null;
   const a = S.x(Math.max(st.t, P.from)),
     b = Math.max(a + 0.5, S.x(P.to)),
     key = 'sale';
   LANE_POPS[key] = {
     icon: actIcon('walk'),
-    name: P.out ? 'Out selling' : 'Selling trip',
+    name: 'Out selling',
     t0: Math.max(st.t, P.from),
     t1: P.to,
     hours: P.hours,
@@ -271,7 +271,7 @@ function sellBar(S) {
     html:
       `<button type="button" class="u2-lbar other sale${ui.lpop === key ? ' sel' : ''}" data-lp="${key}" ` +
       `style="left:min(${lanePct(a)}, 100% - 22px);width:${lanePct(b - a)}" aria-expanded="${ui.lpop === key}" ` +
-      `aria-label="${esc(`${st.pawns[P.who].given}: selling trip`)}" title="Selling trip">${actIcon('walk')}</button>`,
+      `aria-label="${esc(`${st.pawns[P.who].given}: out selling`)}" title="Out selling">${actIcon('walk')}</button>`,
   };
 }
 // ---- the status icon of the job, beside the portrait ----
