@@ -423,6 +423,18 @@ assert.deepStrictEqual(
     `the timber the building holds back is left uncut (${hh.goods.timber})`,
   );
   assert(cutSum() - cut0 >= 2 * P - 1e-6, `the unreserved timber cut into firewood (${cutSum() - cut0})`);
+  // a part of a load above what is held back: that part alone is cut, and a cutting whose timber is all held back by now ends
+  {
+    const f0 = VB['sim/kinds'].KINDS.firewood,
+      j = { kind: 'firewood', owner: { type: 'household', id: hid }, site: f.house, farm: f },
+      wood = hh.goods.wood;
+    Stores.put(st, hh, 'timber', 1, 'felling');
+    f0.ops.cut.run(st, j, { owner: hid, job: j });
+    assert(Math.abs(hh.goods.timber - 2 * P) < 1e-6, `the building's timber is not cut with it (${hh.goods.timber})`);
+    assert(Math.abs(hh.goods.wood - wood - 1) < 1e-6, 'one unit cut');
+    assert(f0.need(st, { ...j, amount: hh.goods.wood + 2 * P }) <= 0, 'and no more is wanted of it');
+    Stores.take(st, hh, 'wood', 1, 'burn');
+  }
   CP.farmTimber = farmTimber;
   sound(st, "cut above the season's goal");
   // fell: accepted on a tile the village's wood allows, in every season, the pile full
