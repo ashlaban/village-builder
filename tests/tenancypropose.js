@@ -75,4 +75,16 @@ const offer = (st, O, to, tile) =>
   const t = st.titles && st.titles.get(fd.tile);
   assert.ok(t && t.basis === 'let' && t.owner.id === O.id, 'and let');
 }
+{
+  // a field of a farm owned by another is not its tenant's to let, nor to let go: the farm's title holds it
+  const { st, O, f, fd } = world(),
+    Own = VB['sim/ownership'],
+    [to, X] = st.households.filter((h) => h !== O);
+  Own.transfer(st, f.house, 'own', { type: 'household', id: X.id }, 'foreclosed', 'test');
+  Own.grant(st, f.house, 'use', { type: 'household', id: O.id }, 33, 'test');
+  assert.match(String(offer(st, O, to, fd.tile)), /not its own/);
+  const go = { actor: O.holder, verb: 'letField', target: O.id, args: { field: fd.id }, source: 'player' };
+  assert.match(String(issue(st, go)), /not its own/);
+  assert.ok(f.fields.includes(fd) && Own.ownerOf(st, fd.tile).id === X.id, "the field stays its owner's");
+}
 console.log('tenancypropose: ok');

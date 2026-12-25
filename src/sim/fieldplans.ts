@@ -97,11 +97,11 @@ VB.counter(
   "Jobs read to see whether a field a household might let go has a task on it, on its head's planning day after the harvest " +
     '(sim/fieldplans letGoWhy, VB-768)',
 );
-// Why field fd of farm f cannot be let go now, or null: it bears no crop and no sheaves (stubble, fallow or scrub, nothing held), and no
-// job of its household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
+// Why field fd of farm f cannot be let go now, or null: the farm's household owns it, it bears no crop and no sheaves (stubble, fallow or
+// scrub, nothing held), and no job of the household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
 function letGoWhy(st: State, f: Farmstead, fd: Field) {
   if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
-  const t = st.titles && st.titles.get(fd.tile);
+  const t = st.titles && (st.titles.get(fd.tile) || st.titles.get(f.house)); // its own title, else its farm's
   if (t && !(t.owner.type === 'household' && t.owner.id === f.household))
     return 'the field is not its own: only its owner lets it go (VB-2118)';
   if (!IDLE.has(fd.stage) || fd.held > 0)
