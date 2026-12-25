@@ -77,6 +77,8 @@ import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from
 import { askingDay } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
 import { movingDay } from './moving.ts';
+import { fosterDay } from './fostering.ts';
+import { anyAway } from './fosterlings.ts';
 import { villageYear, matchDay } from './round.ts';
 import { dailyBirths } from './births.ts';
 
@@ -577,6 +579,14 @@ const CALENDAR: Entry[] = [
     owner: 'sim/moving',
     note: "the mended farms: a claimant not played moves in once its head says yes and it has a winter's food",
     run: (st: State) => movingDay(st),
+  },
+  {
+    every: 'day',
+    at: { hour: ASK.hour },
+    when: anyAway,
+    owner: 'sim/fostering',
+    note: 'the children in another house: home at 14, a pupil at 18, or sooner for hunger there or the two heads enemies',
+    run: (st: State) => fosterDay(st),
   },
   {
     every: 'day',

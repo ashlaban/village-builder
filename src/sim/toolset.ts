@@ -10,6 +10,7 @@ declare module '../types.ts' {
     tools?: Partial<Record<Tool, ToolInUse>>;
     spareTools?: Partial<Record<Tool, number[]>>;
     toolHours?: ToolHours;
+    mending?: ToolsAway;
   }
 }
 // Worn tools slow the work they are for and never bar it: with no iron one a household works with a wooden one. sim/ironwork mends and
@@ -36,6 +37,17 @@ const KIT = Object.freeze(Object.keys(TOOLSET)) as readonly Tool[];
 //   make, an old blunt one, Proposed).
 const WEAR = Object.freeze({ hour: 0.0045, share: 0.15, wooden: 0.5 });
 type ToolInUse = { at: number; grade?: number; forged?: number };
+/** The tools of a household taken to a smithy (VB-2247): the smithy's farm; which; the game hour they were laid there (null: on the road,
+ *  there or back); the blooms left of what was brought with them; what is owed for the work so far, in rations; and whether one is on
+ *  the way for them (the smith then works them no more) */
+export interface ToolsAway {
+  forge: number;
+  tools: Tool[];
+  lies: number | null;
+  iron: number;
+  due: number;
+  called: boolean;
+}
 type ToolHours = [year: number, now: Partial<Record<Tool, number>>, last: Partial<Record<Tool, number>>];
 // Each tool a good of the store, of its own kind, kept by grade (sim/stores GRADED): the spare ones, ordered
 // of a smith and traded as pots are (sim/ironwork; VB-2244); the one in use is household.tools'
@@ -66,6 +78,35 @@ Object.freeze(TOOL_OF);
 const condition = (hh: Household, tool: Tool) => hh.tools?.[tool]?.at ?? 1;
 const gradeOf = (hh: Household, tool: Tool) => hh.tools?.[tool]?.grade ?? Workmanship.SOUND;
 const forgedOn = (hh: Household, tool: Tool) => hh.tools?.[tool]?.forged;
+// @state household.mending: its tools away to be mended (ToolsAway), one lot at a time; absent while all are at home; written only here,
+//   as sim/ironwork (the work) and sim/mending (the way) ask
+// @notstock household.mending: a claim on the smith: the blooms brought are in the smith's store, the grain owed still the client's
+// The lot household hh has away, as it stands now (a copy: only this module writes it), or undefined
+const lotOf = (hh: Household): ToolsAway | undefined => hh.mending && { ...hh.mending };
+// The same, if tool t is in it; undefined while that tool is at home
+const awayWith = (hh: Household, tool: Tool) => (hh.mending?.tools.includes(tool) ? lotOf(hh) : undefined);
+const takeAway = (hh: Household, forge: number, tools: Tool[]) =>
+  void (hh.mending = { forge, tools, lies: null, iron: 0, due: 0, called: false });
+const bringHome = (hh: Household) => void (hh.mending = undefined);
+// Its lot laid down at the smithy at game hour t, with `iron` blooms
+function layAtForge(hh: Household, t: number, iron: number) {
+  if (hh.mending) Object.assign(hh.mending, { lies: t, iron });
+}
+// The smith's work on it: `iron` of what was brought used, and `due` more owed
+function workLot(hh: Household, iron: number, due: number) {
+  if (hh.mending) Object.assign(hh.mending, { iron: hh.mending.iron - iron, due: hh.mending.due + due });
+}
+// One sets out for it, and what is owed is settled; or (`on` false) he will not come there, and it lies on
+function callForLot(hh: Household, on: boolean) {
+  if (hh.mending) Object.assign(hh.mending, { called: on, due: 0, iron: 0 });
+}
+// It is taken up at the forge, and on the road again
+function takeUpLot(hh: Household) {
+  if (hh.mending) hh.mending.lies = null;
+}
+// The condition its work goes at now: a wooden one's at most while it is away (a borrowed or an old one)
+const atWork = (hh: Household, tool: Tool) =>
+  awayWith(hh, tool) ? Math.min(WEAR.wooden, condition(hh, tool)) : condition(hh, tool);
 // The condition of the household's tools together, by the iron in each (for the reports and the tests; no rule reads it)
 const meanCondition = (hh: Household) => KIT.reduce((n, t) => n + TOOLSET[t].part * condition(hh, t), 0);
 // The tool's condition set (a mending, sim/ironwork)
@@ -95,14 +136,14 @@ const shareOf = (hh: Household, tool: Tool) => WEAR.share * Workmanship.WORKMANS
 // its households bring are not reckoned) and for any kind no tool serves.
 const ownerOf = (st: State, j: Task) =>
   TOOL_OF[j.kind] && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
-// The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × its tool's condition; 1 where no tool
+// The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × its tool's condition (atWork); 1 where no tool
 // serves. Allocates nothing.
 function rate(st: State, j: Task) {
   const hh = ownerOf(st, j);
   if (!hh) return 1;
   const tool = TOOL_OF[j.kind],
     s = shareOf(hh, tool);
-  return 1 - s + s * condition(hh, tool);
+  return 1 - s + s * atWork(hh, tool);
 }
 // `hours` of work done at job j (as sim/work reckons it: the hours of progress) wear the tool it is done with, and no other. A
 // spare takes its place at its head's review (sim/ironwork putToUse).
@@ -112,7 +153,7 @@ function wear(st: State, j: Job, hours: number) {
   const tool = TOOL_OF[j.kind],
     y = Math.floor(st.t / YEAR),
     T = hh.toolHours;
-  setCondition(hh, tool, condition(hh, tool) - hours * wearOf(st, hh, tool));
+  if (!awayWith(hh, tool)) setCondition(hh, tool, condition(hh, tool) - hours * wearOf(st, hh, tool));
   if (!T) hh.toolHours = [y, { [tool]: hours }, {}];
   else if (T[0] === y) T[1][tool] = (T[1][tool] || 0) + hours;
   else hh.toolHours = [y, { [tool]: hours }, T[0] === y - 1 ? T[1] : {}];
@@ -126,7 +167,7 @@ const toolYear = (hh: Household, tool: Tool) =>
 // The hours of all its tools' work the head expects of a year
 const kitYear = (hh: Household) => (hh.toolHours ? KIT.reduce((n, t) => n + toolYear(hh, t), 0) : 0);
 // The household's tools as the page's stores list shows them: each with its condition, its grade, how many spare ones it
-// holds and whether it is worn below a wooden one.
+// holds, whether it is worn below a wooden one, and whether it is away at a smithy.
 const toolsView = (st: State, hhId: number) =>
   KIT.map((tool) => {
     const hh = st.households[hhId];
@@ -136,6 +177,7 @@ const toolsView = (st: State, hhId: number) =>
       grade: Workmanship.WORKMANSHIP.grades[gradeOf(hh, tool)],
       spare: Stores.heldOf(hh, goodOf(tool)),
       worn: condition(hh, tool) < WEAR.wooden,
+      away: awayWith(hh, tool) !== undefined,
     };
   });
 const X_PAGE = ['toolsView'] as const;
@@ -153,6 +195,14 @@ export {
   forgedOn,
   meanCondition,
   setCondition,
+  awayWith,
+  takeAway,
+  bringHome,
+  lotOf,
+  layAtForge,
+  workLot,
+  callForLot,
+  takeUpLot,
   takeUp,
   wearOf,
   shareOf,
