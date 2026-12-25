@@ -65,6 +65,7 @@ declare module './events.ts' {
     leaves: { a: Agent; to: number | null }; // a pawn at an occasion is sent elsewhere: the tile, or null (home, or to work)
     legDue: Agent;
     legEnd: Agent;
+    noWayOn: Agent; // a journey's leg finds no route to where it goes: its pawn rests on the road
     moveOn: Agent;
     stillAway: Agent;
   }
@@ -728,8 +729,11 @@ function walkLeg(st: State, a: Agent, to: number) {
     walkTo(st, a, to, x, y);
     if (a.path && wet) soak(st, st.pawns[a.id]);
     // no route from where it stands (VB-329: the ice gone, a ferry not running): it rests on the road and tries again at its next leg,
-    // never stands on a walk with no leg (VB-2088: founders seed 42, year 27)
-    if (!a.path) restOnRoad(st, a);
+    // never stands on a walk with no leg (VB-2088: founders seed 42, year 27); one with a home to go back to may give it up (sim/journeys)
+    if (!a.path) {
+      restOnRoad(st, a);
+      emit(st, 'noWayOn', a);
+    }
   } else {
     a.inside = false;
     a.anim = 'walk';

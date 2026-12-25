@@ -861,11 +861,15 @@ function carriedOf(j: Stay): CarriedGift {
   if (!g || fetched(g)) throw new Error(`stay ${j.id} holds no carried gift`);
   return g;
 }
-// Pawn `pawn`, already fetching (sim/gifts goFetch) or about to, fetches at `stop` too: false when it is on no fetch.
+// Pawn `pawn`, already fetching (sim/gifts goFetch) or about to, fetches at `stop` too: false when it is on no fetch. A stop over the sea
+// from where its journey goes is let go instead, as sendOut lets one with no way go: on foot it would wait for a boat until it starved.
 function addFetchStop(st: State, pawn: number, stop: GiftStop) {
   const stay = stayOf(st, pawn) ?? consignedTo(st, pawn);
   if (!stay || !fetched(stay.gift)) return false;
-  stay.gift.stops.push(stop);
+  const near = (tile: number) => hasRoute(st, tile, stop.at),
+    far = 'dest' in stay ? (stay.sea ? stay.gift.stops[0].at : null) : (stay.boat?.far ?? null);
+  if (near(houseOf(st, homeOf(st, pawn))) || (far !== null && near(far))) stay.gift.stops.push(stop);
+  else unfetched(st, { ...stay.gift, stops: [stop] });
   return true;
 }
 // Pawn `pawn`, setting out to its new home in another village (a move's journey, not yet turned back), bears `stops` there (VB-675: a
@@ -1624,6 +1628,27 @@ function eatenUp(st: State, j: Stay, g: FetchedGift) {
   j.to = home;
   turnTo(st, a, home);
 }
+// A fetcher or hauler with empty hands and no way to its next stop (over the sea with no boat, or the ice gone) gives that stop up, where it
+// can reach home: what lies there is fetched no more (unfetched), and it goes for the next it can reach, or home. It waited on the road
+// for the way to open, and starved an hour from its house (25 Dec 2026: populous seed 5).
+function noWayOn(st: State, a: Agent) {
+  const j = stayIn(st, a.id),
+    g = j.gift;
+  if (!fetched(g) || g.held > 0 || !g.stops.length || j.to !== g.stops[0].at) return;
+  const at = tileOf(st, a),
+    home = st.farmsteads[homeOf(st, a.id).farmstead].house,
+    near = (tile: number) => tile === at || hasRoute(st, at, tile);
+  if (!near(home)) return; // cut off from home too: it wades on, or waits (sim/agents walkLeg)
+  while (g.stops.length && !near(g.stops[0].at)) unfetched(st, { ...g, stops: [g.stops.shift()!] });
+  if (g.stops.length) j.to = g.stops[0].at;
+  else {
+    j.gift = null;
+    turn(j, true);
+    if (home === at) return endJourney(st, a);
+    j.to = home;
+  }
+  startLeg(st, a, j);
+}
 // ---- a journey's kinds (VB-1409): what each does of its own; sim/kinds' KINDS in spirit ----
 // A journey's kind is its stay's why, and its course is read here, never saved (a stay keeps only the word). Each hook is optional: one
 // a kind does not name, or a hook that answers false, leaves the common course (a move's). arrive(st, a, j): the leg's end, in
@@ -1889,6 +1914,7 @@ function endJourney(st: State, a: Agent) {
 // leg sets out; one away has died; a move it was told of with a load in hand is made.
 on('legEnd', 'sim/journeys', endJourney);
 on('legDue', 'sim/journeys', legDue);
+on('noWayOn', 'sim/journeys', noWayOn);
 on('stillAway', 'sim/journeys', dropStay);
 on('moveOn', 'sim/journeys', finishMove);
 // A pawn's household changed (sim/heirs' moveTo); a child is born (sim/births).
