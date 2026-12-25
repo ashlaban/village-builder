@@ -122,6 +122,16 @@ for (const seed of [7, 42]) {
       `the chosen site ${pick.house} landed ${near} steps off, on ${st.farmsteads[0].house}`,
     );
   }
+  // reading a tile leaves the land as it was: no house on it, nor any gate moved
+  {
+    const dev = w.dev.slice(),
+      gate = w.gate.slice(),
+      i = [...Array(w.N).keys()].find((j) => !dev[j] && Sim.landing.read(w, j, true).ok);
+    check(
+      i !== undefined && w.dev.every((d, j) => d === dev[j]) && w.gate.every((g, j) => g === gate[j]),
+      `the reading of tile ${i} left a house's mark or a gate on the land`,
+    );
+  }
   // a tile Land here takes: the house stands on it
   {
     const ok = [...Array(w.N).keys()].find((i) => i % 97 === 0 && Sim.landing.read(w, i, true).ok);
