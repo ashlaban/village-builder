@@ -19,6 +19,7 @@ import type { Post } from './kinds.ts';
 import type { Goal } from './methods.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
+import { holds } from './board.ts';
 import { TRAVEL, SPEED, cal, YEAR } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Norms from './norms.ts';
@@ -170,6 +171,8 @@ function ownHours(st: State, hh: Household, f: Farmstead, good: string) {
   for (const t of wood) near = Math.min(near, hexSteps(st.w, f.house, t));
   return (2 * near) / SPEED + load(st) * (WOOD_HOURS.fell + (good === 'wood' ? WOOD_HOURS.cut : 0));
 }
+// Whether household hh, asked by a neighbour, sells `good`: as it shows on the notice board (sim/board), and still so as it is asked.
+const sells = (st: State, hh: Household, good: string) => holds(st, `sells ${good}`, hh, () => takes(st, hh, good));
 VB.counter(
   'goodSeek',
   'Households weighed as sellers of a made good by a household that lacks it and cannot make it (sim/woodsale)',
@@ -186,7 +189,7 @@ function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
       g = farmOf(st, o);
     if (!g) continue;
     const d = hexSteps(st.w, f.house, g.house);
-    if (d > BUY.reach || d >= bestD || !byLand(st, f.village, g.village) || !takes(st, o, good)) continue;
+    if (d > BUY.reach || d >= bestD || !byLand(st, f.village, g.village) || !sells(st, o, good)) continue;
     if (onFoot(good) && !leadable(st, hh, g.house)) continue; // no way home by land in a day
     best = o;
     bestD = d;
@@ -210,7 +213,7 @@ function seek(st: State, hh: Household, f: Farmstead, good: string) {
       g = farmOf(st, o);
     if (!g) continue;
     const d = hexSteps(st.w, f.house, g.house);
-    if (d > BUY.reach || d >= bestD || (2 * d) / SPEED >= own || !takes(st, o, good)) continue;
+    if (d > BUY.reach || d >= bestD || (2 * d) / SPEED >= own || !sells(st, o, good)) continue;
     if (!byLand(st, f.village, g.village)) continue;
     // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
     if ((2 * d) / SPEED + ownHours(st, o, g, good) >= own) continue;

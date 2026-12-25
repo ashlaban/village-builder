@@ -4,6 +4,7 @@ import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
+import { shown } from './board.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
@@ -249,6 +250,11 @@ function forgeOf(st: State, hh: Household): Farmstead | null {
   }
   return best;
 }
+// The farm whose forge a neighbour, household o, goes to, as it shows on the notice board of the night's planning (sim/board).
+function forgeShown(st: State, o: Household): Farmstead | null {
+  const id = shown(st, 'forge', o, () => forgeOf(st, o)?.id ?? null);
+  return id === null ? null : st.farmsteads[id];
+}
 // The households whose tools the smith's household hh works at the smithy of its farm f: those within SMITHY.reach whose forge it is
 // (forgeOf), itself not among them; none where no smithy stands on f. Walks the island's households, only for a farm with a smithy.
 function clientsOf(st: State, hh: Household, f: Farmstead): Household[] {
@@ -257,7 +263,8 @@ function clientsOf(st: State, hh: Household, f: Farmstead): Household[] {
   for (const id of st.liveHouseholds || []) {
     const o = st.households[id];
     if (o === hh || o.dissolved || o.farmstead === null) continue;
-    if (hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house) <= SMITHY.reach && forgeOf(st, o) === f) out.push(o);
+    if (hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house) <= SMITHY.reach && forgeShown(st, o) === f)
+      out.push(o);
   }
   return out;
 }
@@ -288,12 +295,14 @@ const hearthYear = (st: State, hh: Household) =>
   KIT.reduce((n, t) => n + toolYear(hh, t) * shareOf(hh, t), 0) * (1 - SMITHY.patch) * landRate();
 // The hours a year household hh's tools take of a smith; none where iron does not pay it
 const mendYear = (st: State, hh: Household) => (ironPays(st, hh) ? visitsOf(st, hh) * SMITHY.visit : 0);
+// The same of a neighbour, household o, as it shows on the notice board (sim/board)
+const mendShown = (st: State, o: Household) => shown(st, 'mending', o, () => mendYear(st, o));
 // The part of its smithing that the smith of forge g covers (Kim, 24 Dec 2026: demand less what other smiths cover): all while its own and
 // its clients' tools take no more hours than its household has beside the fields (sim/workshops spareHours), else that part of them.
 function covered(st: State, g: Farmstead) {
   const smith = st.households[g.household!];
   let asked = mendYear(st, smith);
-  for (const o of clientsOf(st, smith, g)) asked += mendYear(st, o);
+  for (const o of clientsOf(st, smith, g)) asked += mendShown(st, o);
   return asked > 0 ? Math.min(1, spareHours(st, smith) / asked) : 1;
 }
 // What a smithy at farm f would bring its household hh: its own mendings no longer paid at another's forge, or no longer patched at the
@@ -313,17 +322,17 @@ function smithyBrings(st: State, hh: Household, f: Farmstead) {
     out.saves = own ? visitsOf(st, hh) * forgeCost(st, f, own, walkHours(st, f, own)) : hearthYear(st, hh);
   for (const o of live) {
     if (o !== hh && !near(farm(o), f)) continue;
-    const g = forgeOf(st, o);
-    if (g && !share.has(g)) share.set(g, 1 - covered(st, g));
+    const g = o === hh ? own : forgeShown(st, o);
+    if (g && !share.has(g)) share.set(g, 1 - shown(st, 'covered', st.households[g.household!], () => covered(st, g)));
     const left = g ? (g === farm(o) ? 0 : share.get(g)!) : coming.some((e) => near(farm(o), e)) ? 0 : 1;
     if (!(left > 0)) continue;
     if (o !== hh) {
-      const hours = left * mendYear(st, o);
+      const hours = left * mendShown(st, o);
       out.paid += hours * smithRate();
       out.hours += hours;
     }
-    for (const fn of ORDERS) {
-      const x = fn(st, o);
+    for (const [i, fn] of ORDERS.entries()) {
+      const x = o === hh ? fn(st, o) : shown(st, `orders ${i}`, o, () => fn(st, o));
       out.once += left * x.pay;
       out.hours += (left * x.hours) / WORKSHOP.repay;
     }

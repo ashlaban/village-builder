@@ -96,6 +96,7 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   start: 0,
   answers: 0,
   asks: 0,
+  board: 0,
   betrothals: 0,
   borderCases: 0,
   cases: 0,

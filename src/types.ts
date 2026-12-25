@@ -249,6 +249,8 @@ export interface State {
   workToday?: any;
   /** @state src/sim/asks.ts:18 */
   asks?: AsksState;
+  /** @state src/sim/board.ts:9 */
+  board?: import('./sim/board.ts').Board;
   /** @state src/sim/lying.ts:24 */
   lyingSeq?: number;
   /** @state src/sim/lying.ts:25 */
