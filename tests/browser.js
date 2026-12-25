@@ -58,6 +58,7 @@ const errors = [],
   await page.evaluate(() => {
     document.getElementById('genScenario').value = 'populous';
     document.getElementById('genSize').value = 't';
+    document.getElementById('genIsles').value = ''; // the seed's land as this test knows it
     document.getElementById('genSeed').value = '7';
     document.getElementById('genForm').dispatchEvent(new Event('submit', { cancelable: true }));
   });

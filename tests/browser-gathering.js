@@ -42,6 +42,7 @@ assert(html.includes('window.__gatherTest'), 'page hook exists');
     await page.click('#landNew');
     await page.click('[data-sc="founders"]');
     await page.selectOption('#genSize', 't');
+    await page.selectOption('#genIsles', ''); // the seed's land as this test knows it
     await page.fill('#genSeed', '7');
     await page.locator('#genForm').evaluate((form) => form.dispatchEvent(new Event('submit', { cancelable: true })));
     await page.waitForFunction(() => document.getElementById('loader').classList.contains('done'), null, {
