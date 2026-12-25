@@ -199,24 +199,36 @@ const WORDS: Readonly<Record<string, readonly Word[]>> = Object.freeze({
   husbandry: ['no hand with beasts', 'good with beasts and crops'],
   wits: ['slow', 'sharp'],
 });
-// The word of one trait of pawn id, or null between the labels: for a rule explained to the player ("own reserve: open-handed").
-function wordOf(st: State, id: number, name: string) {
-  const p = st.pawns[id],
-    x = of(st, id, name),
-    w = x < TRAITS.label.low ? WORDS[name][0] : x > TRAITS.label.high ? WORDS[name][1] : null;
-  return w === null || typeof w === 'string' ? w : w[p.sex];
+// Which way trait x stands out: 1 above the labels' high, -1 below their low, 0 between.
+const sideOf = (x: number) => (x > TRAITS.label.high ? 1 : x < TRAITS.label.low ? -1 : 0);
+function wordAt(p: Pawn, i: number, side: number) {
+  if (!side) return null;
+  const w = WORDS[NAMES[i]][side > 0 ? 1 : 0];
+  return typeof w === 'string' ? w : w[p.sex];
 }
-function labelsOf(st: State, id: number) {
+// The word of one trait of pawn id, or null between the labels: for a rule explained to the player ("own reserve: open-handed").
+const wordOf = (st: State, id: number, name: string) => wordAt(st.pawns[id], IDX[name], sideOf(of(st, id, name)));
+// The traits pawn id is known for, in the order of TRAITS.names: {trait, high (over the labels, not under), word, like: those of its
+// parents by birth, the father first, who are known for the same (the family likeness; VB-2250)}.
+type Known = { trait: string; high: boolean; word: string; like: number[] };
+function knownFor(st: State, id: number) {
   const p = st.pawns[id],
     t = p.traits,
-    out: string[] = [];
+    out: Known[] = [];
   if (!t) return out;
   for (let i = 0; i < N; i++) {
-    const w = t[i] < TRAITS.label.low ? WORDS[NAMES[i]][0] : t[i] > TRAITS.label.high ? WORDS[NAMES[i]][1] : null;
-    if (w !== null) out.push(typeof w === 'string' ? w : w[p.sex]);
+    const side = sideOf(t[i]),
+      word = wordAt(p, i, side);
+    if (word === null) continue;
+    const like = [p.father, p.mother].filter((k): k is number => {
+      const x = traitOf(st, k, i);
+      return x !== null && sideOf(x) === side;
+    });
+    out.push({ trait: NAMES[i], high: side > 0, word, like });
   }
   return out;
 }
+const labelsOf = (st: State, id: number) => knownFor(st, id).map((k) => k.word);
 // A culture's reckoning (culture's yearly one, and a split; the hook its caller builds): adds pawn p's four values into `sum` (keyed by
 // the values' names) and returns true, if p is a living adult with its traits; else false.
 function addValues(p: Pawn, sum: NonNullable<Culture['values']>) {
@@ -236,6 +248,7 @@ const biasOf = (st: State, s: number) =>
   Math.round((1 + HEAD.bias * (1 - s) * (2 * rnd(st.rng.traits) - 1)) * 1000) / 1000; // to a thousandth
 const X_PAGE = [
   ['traitLabels', 'labelsOf'],
+  ['knownFor', 'knownFor'],
   ['traitAct', 'act'],
 ] as const;
 export {
@@ -251,6 +264,7 @@ export {
   act,
   bufferOf,
   wordOf,
+  knownFor,
   labelsOf,
   addValues,
   skill,
