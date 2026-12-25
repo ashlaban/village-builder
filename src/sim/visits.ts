@@ -31,6 +31,7 @@ import { pressed } from './levies.ts';
 import { rationOf } from './ages.ts';
 import { travelling, stayOf, placeOf, tileAt } from './pose.ts';
 import { visit, visitDays } from './journeys.ts';
+import { passageTo } from './boating.ts';
 import { command } from './controller.ts';
 import * as M_sim_gathering from './gathering.ts';
 import { kinOk, matchScore, matchRules, meansOf, visitOf } from './matching.ts';
@@ -82,7 +83,17 @@ function spares(st: State, hh: Household, rations: number) {
   const m = meansOf(st, hh.id);
   return m.exempt || m.held - grain / (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)) >= m.asked;
 }
-const hoursFrom = (st: State, hh: Household, v: number) => hoursBetween(st, st.farmsteads[hh.farmstead].village, v);
+// The hours from household hh's to village v: on foot, else by its boat over the sea now (sim/boating passageTo), or Infinity
+const onFoot = (st: State, hh: Household, v: number) => hoursBetween(st, st.farmsteads[hh.farmstead].village, v);
+const hoursFrom = (st: State, hh: Household, v: number) => {
+  const h = onFoot(st, hh, v);
+  return h < Infinity ? h : (passageTo(st, hh, v)?.hours ?? Infinity);
+};
+// The days a visit there takes; over the sea with the boat out or the way shut, as a day's way there and one back
+const daysTo = (st: State, hh: Household, v: number) => {
+  const h = hoursFrom(st, hh, v);
+  return visitDays(h < Infinity ? h : TRAVEL.dayWalk);
+};
 // Why pawn id cannot plan a visit to village v now (the verb `visit`'s check, which holds for any pawn), or null: it is free to
 // marry (sim/unwed), in no service, of a household that has a farm (it may be out on an errand now);
 // the village lies beyond a day's walk and within
@@ -98,8 +109,9 @@ function visitWhy(st: State, id: number, v: number) {
   if (!hh || hh.dissolved || hh.farmstead === null) return `${nm} has no home to go out from`;
   if (!Number.isInteger(v) || !st.villages[v]) return `there is no village ${v}`;
   const hours = hoursFrom(st, hh, v);
-  if (!(hours < Infinity)) return `${st.villages[v].name} lies beyond walking reach`;
-  if (!(hours > TRAVEL.dayWalk)) return `${st.villages[v].name} lies within a day's walk: it needs no visit`;
+  if (!(hours < Infinity)) return `${st.villages[v].name} lies beyond reach, on foot and by boat`;
+  if (!(onFoot(st, hh, v) > TRAVEL.dayWalk))
+    return `${st.villages[v].name} lies within a day's walk: it needs no visit`;
   if (planned(st, id)) return `${nm} has planned a visit already`;
   if (visitOf(st, p) !== null) return `${nm} has made this year's visit`;
   if (!spares(st, hh, visitDays(hours) * rationOf(st, p)))
@@ -128,15 +140,16 @@ VB.counter(
   'visitWalk',
   "Entries of the asking queue read for the unmarried women beyond a day's walk, a visit sought (sim/visits seekVisit, VB-289)",
 );
-// Those pawn p of village v might marry who live beyond a day's walk of it and within walking reach, the nearest village first: the
+// Those pawn p of household hh in village v might marry who live beyond a day's walk of it, within reach on foot or by boat, the nearest village first: the
 // free to marry of the other sex, fed, not wishing otherwise, each {f (the pawn), fv (its village), h (the hours)}.
 // Read from the queue's part of each village beyond a day's walk (askingIn), the nearest village first, the pawns of one by id, village
 // by village as asked for, so that a visit found at the nearest is the only one read; `counted`: a visit sought at the round (visitWalk).
-function* farSingles(st: State, p: Pawn, v: number, counted: boolean) {
+function* farSingles(st: State, p: Pawn, hh: Household, v: number, counted: boolean) {
   const far: { w: number; h: number }[] = [];
   for (let w = 0; w < st.villages.length; w++) {
-    const h = w === v ? 0 : hoursBetween(st, v, w);
-    if (h > TRAVEL.dayWalk && h < Infinity) far.push({ w, h });
+    if (w === v || hoursBetween(st, v, w) <= TRAVEL.dayWalk) continue;
+    const h = hoursFrom(st, hh, w);
+    if (h < Infinity) far.push({ w, h });
   }
   far.sort((a, b) => a.h - b.h || a.w - b.w);
   for (const { w: fv, h } of far) {
@@ -173,9 +186,9 @@ function seekVisit(st: State, id: number, rules = matchRules(st)) {
     v = settlementIdOf(st, p);
   if (!hh || v === null || p.servant || !freeToWed(st, p) || planned(st, id)) return;
   if (visitOf(st, p) !== null || busy(st, hh)) return;
-  for (const { f, fv } of farSingles(st, p, v, true)) {
+  for (const { f, fv } of farSingles(st, p, hh, v, true)) {
     if (!suits(st, p, f, rules)) continue;
-    if (!spares(st, hh, visitDays(hoursFrom(st, hh, fv)) * rationOf(st, p))) return keptHome(st, p, hh, fv);
+    if (!spares(st, hh, daysTo(st, hh, fv) * rationOf(st, p))) return keptHome(st, p, hh, fv);
     const head = spokesmanOf(st, id);
     // a son or daughter of the house goes at its head's sending (VB-1168), the head weighing the hands it keeps at home
     if (head === id) issue(st, { actor: id, verb: 'visit', target: fv, source: 'round' });
@@ -198,10 +211,10 @@ function visitChoices(st: State, id: number) {
   if (!freeToWed(st, p) || !hh || hh.dissolved || hh.farmstead === null || v === null) return out;
   const seen = new Set();
   let rules: MatchRules | null = null;
-  for (const { f, fv } of farSingles(st, p, v, false)) {
+  for (const { f, fv } of farSingles(st, p, hh, v, false)) {
     if (seen.has(fv) || !suits(st, p, f, rules || (rules = matchRules(st)))) continue;
     seen.add(fv);
-    const days = visitDays(hoursFrom(st, hh, fv));
+    const days = daysTo(st, hh, fv);
     out.push({ village: fv, days, rations: days * rationOf(st, p) });
     if (out.length >= VISIT_CHOICES) break;
   }
@@ -269,7 +282,7 @@ journey('sim/visits', 'visit', 2074, {
   same: (s, who) => s.who[0] === who,
   off: 'Did not go visiting',
   goer: () => -1, // the visitor's own: another cannot go for it
-  hours: (st, hh, who, goal) => visitDays(hoursFrom(st, hh, goal.village!)) * TRAVEL.dayWalk,
+  hours: (st, hh, who, goal) => daysTo(st, hh, goal.village!) * TRAVEL.dayWalk,
   later: (st, hh, who) => {
     if (who < 0) return null;
     const going = M_sim_gathering.ahead(st, st.farmsteads[hh.farmstead].village);
@@ -283,21 +296,24 @@ journey('sim/visits', 'visit', 2074, {
     const p = st.pawns[who],
       a = st.agents[who],
       v = st.villages[goal.village!],
-      hours = hoursFrom(st, hh, v.id),
+      land = onFoot(st, hh, v.id),
+      over = land < Infinity ? null : passageTo(st, hh, v.id),
+      hours = over ? over.hours : land,
       bar = notFreeWhy(st, p);
     if (bar) return bar;
     if (p.servant) return 'in service now';
     if (travelling(a)) return 'on the road already';
     if (!leaves(st, who)) return 'a small child would be left alone';
-    if (!(hours > TRAVEL.dayWalk && hours < Infinity)) return `the way to ${v.name} has changed`;
-    if (!hasRoute(st, tileAt(st, ...placeOf(st, a)), v.center)) {
+    if (!(land > TRAVEL.dayWalk)) return `the way to ${v.name} has changed`;
+    if (!(hours < Infinity)) return `no boat can go to ${v.name} now`;
+    if (!over && !hasRoute(st, tileAt(st, ...placeOf(st, a)), v.center)) {
       VB.count.visitNoRoute++;
       return `no way leads to ${v.name} now`;
     }
     if (!(p.hunger < HUNGER.marryBelow)) return 'too hungry for the way';
     if (!spares(st, hh, visitDays(hours) * rationOf(st, p)))
       return `${st.farmsteads[hh.farmstead].name} cannot spare the food for a visit to ${v.name}`;
-    visit(st, a, v.id);
+    visit(st, a, v.id, over);
     return null;
   },
 });
@@ -311,7 +327,7 @@ on('visited', 'sim/visits', (st: State, d) => {
   // visited kept by one married)
   if (spouseOf(st, d.pawn) === null) st.pawns[d.pawn].visited = { village: d.village, t: st.t };
   const hh = st.households[st.pawns[d.pawn].household!];
-  askBy(st, d.pawn, Math.floor(st.t / DAY) + visitDays(hoursFrom(st, hh, d.village)) - 1);
+  askBy(st, d.pawn, Math.floor(st.t / DAY) + daysTo(st, hh, d.village) - 1);
   VB.count.visits++;
   const name = st.villages[d.village].name;
   personEvent(st, d.pawn, 'visited', `Visited ${name}, its guest for a day`, { village: d.village });

@@ -10,7 +10,7 @@ import { register, issue } from './commands.ts';
 import { islandOf, canCross } from './sea.ts';
 import * as M_sim_routes from './routes.ts';
 import { soak } from './hunger.ts';
-import { living, commanded } from './records.ts';
+import { living, commanded, fullName } from './records.ts';
 import * as Skills from './skills.ts';
 import { workedTogether } from './relations.ts';
 import { driveHome, driven } from './grazing.ts';
@@ -35,6 +35,7 @@ import {
   fetched,
   bed,
   boatOf,
+  bringsOf,
 } from './pose.ts';
 import {
   legsOf,
@@ -796,6 +797,10 @@ function describe(st: State, id: number) {
         : a.journey === 'walk'
           ? `On the road to visit ${name}`
           : `Resting on the road to ${name}`;
+    }
+    if (j.why === 'ferry' && !j.back) {
+      const q = bringsOf(st, id);
+      return q === undefined ? 'Rowing one over the sea' : `Going for ${fullName(st.pawns[q])}`;
     }
     const f = st.farmsteads[homeOf(st, a).farmstead];
     return a.journey === 'walk' ? `On the road to ${f.name}` : `Resting on the road to ${f.name}`;

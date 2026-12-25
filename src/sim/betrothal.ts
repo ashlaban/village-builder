@@ -14,6 +14,8 @@ import { fullName, spouseOf, played, personEvent, holdingOf } from './records.ts
 import { betrothedOf } from './unwed.ts';
 import { wedBetrothed, unbetroth } from './marriage.ts';
 import { meansOf } from './matching.ts';
+import { crosser, crossingOf, row } from './ferrying.ts';
+import { sentFor } from './pose.ts';
 
 M_sim_eventkinds.eventKinds('sim/betrothal', {
   betrothalLapsed: { group: 'marriage' },
@@ -23,9 +25,16 @@ M_sim_eventkinds.eventKinds('sim/betrothal', {
 // 8 Dec 2026: only when they can survive; Proposed: a season, the winter).
 const BETROTH = Object.freeze({ years: 3, winter: 0.25 });
 
+// The household betrothed pair b is to live in, or null while it has none
+function homeOf(st: State, b: Betrothal) {
+  const hh = b.promise === undefined ? st.households[b.home] : holdingOf(st, b.promise);
+  return hh && !hh.dissolved && hh.farmstead !== null ? hh : null;
+}
 // Why the pair of betrothal b cannot marry now, by prerequisite: the home stands, each of the two fed.
 function prereqsOf(st: State, b: Betrothal) {
   const hh = st.households[b.home],
+    home = homeOf(st, b),
+    over = home && crosser(st, b, home),
     one = (k: string, sort: 'material' | 'place' | 'social' | 'position', met: boolean) => ({
       k,
       sort,
@@ -42,6 +51,9 @@ function prereqsOf(st: State, b: Betrothal) {
       b.promise === undefined ? !!hh && !hh.dissolved : holdingOf(st, b.promise) !== null,
     ),
     ...(b.promise === undefined ? [] : [one('a living there', 'material', livesThere(st, b))]),
+    ...(home && over !== null
+      ? [one('a boat over the sea', 'place', sentFor(st, over) || crossingOf(st, b, home, over) !== null)]
+      : []),
     one(
       'fed',
       'material',
@@ -73,13 +85,26 @@ declareDecision('wed', {
     const b = betrothedOf(st, pawn);
     if (!b) return 'married';
     const other = b.man === pawn ? b.woman : b.man,
-      r = wedBetrothed(st, b);
+      home = homeOf(st, b),
+      over = home && crosser(st, b, home),
+      c = home && over !== null ? crossingOf(st, b, home, over) : null;
+    if (over !== null) {
+      // over the sea the one who moves is rowed there: fetched first, the two marry when the boat has come (ferryArrives)
+      if (sentFor(st, over)) return `the boat is on its way to ${fullName(st.pawns[over])}`;
+      if (!c) return 'no boat can cross the sea now';
+      row(st, c);
+      if (c.way === 'fetched') return `${fullName(st.pawns[c.rower])} rows over for ${fullName(st.pawns[over])}`;
+    }
+    const r = wedBetrothed(st, b);
     return r === true ? `Married ${fullName(st.pawns[other])}` : `could not marry ${fullName(st.pawns[other])}: ${r}`;
   },
 });
 // The pair of b, neither played, takes the Decision now if they may (by the man, the verb's own check): true if they married.
 function takeIfUnplayed(st: State, b: Betrothal) {
   if (played(st, b.man) || played(st, b.woman)) return false;
+  const home = homeOf(st, b),
+    over = home && crosser(st, b, home);
+  if (over !== null && sentFor(st, over)) return false; // the boat is on its way: they marry when it is there
   if (!prereqsOf(st, b).every((x) => x.met)) return false;
   return (
     issue(st, { actor: b.man, verb: 'choose', args: { key: 'wed', args: {} }, source: 'pawn' }) === true &&
@@ -89,6 +114,13 @@ function takeIfUnplayed(st: State, b: Betrothal) {
 on('betrothed', 'sim/betrothal', (st: State, d: { man: number; woman: number }) => {
   const b = betrothedOf(st, d.man);
   if (b) takeIfUnplayed(st, b);
+});
+// The boat has come for the one of a pair who moves: they marry there, and it is rowed to the new home (sim/journeys moved)
+on('ferryArrives', 'sim/betrothal', (st: State, d) => {
+  const b = betrothedOf(st, d.brings),
+    home = b && homeOf(st, b);
+  if (b && home && home.id === st.pawns[d.rower].household && st.agents[d.brings].away === undefined)
+    wedBetrothed(st, b);
 });
 VB.counter('betrothalWalk', 'Betrothals read each day: their weddings taken, their lapses (sim/betrothal)');
 // Each day: a betrothal whose people have died or married another ends; one past BETROTH.years lapses, told; a pair not played whose

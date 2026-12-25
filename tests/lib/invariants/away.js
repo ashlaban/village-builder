@@ -132,6 +132,7 @@ module.exports = function check(st, bad, $) {
         if (g) {
           const haul = j.why === 'haul',
             house = haul ? st.villages[g.village].center : st.farmsteads[st.households[g.to].farmstead].house,
+            home = p && p.household !== null ? st.farmsteads[st.households[p.household].farmstead].house : null, // to be fed first (sim/journeys eatenUp)
             sum = (o) => Object.values(o || {}).reduce((x, y) => x + y, 0);
           // a fetcher whose household changed on the road brings in the load he holds first (sim/journeys, retarget), then walks to his own
           if (!p || (p.household !== g.to && !(g.held > 0)))
@@ -142,7 +143,9 @@ module.exports = function check(st, bad, $) {
             !Array.isArray(g.stops)
           )
             bad.push(`${at}: a fetch holding ${g.held}, parts ${JSON.stringify(g.parts)}`);
-          else if (g.held > 0 ? j.to !== house : !g.stops.length || (j.to !== g.stops[0].at && j.to !== house))
+          else if (
+            g.held > 0 ? j.to !== house : !g.stops.length || (j.to !== g.stops[0].at && j.to !== house && j.to !== home)
+          )
             bad.push(`${at}: a fetch holding ${g.held} bound for ${j.to}`);
           for (const s of g.stops || [])
             if (
@@ -182,8 +185,10 @@ module.exports = function check(st, bad, $) {
           if (Math.abs(sum - S.grain) > 1e-6 * Math.max(1, S.grain))
             bad.push(`${at}: a round's grain ${S.grain}, by crops ${sum}`);
         }
+        const rowing = j.why === 'ferry' && !j.back; // bound for the farm it takes one to, or brings one from (sim/ferrying)
         if (
           !bearing &&
+          !rowing &&
           !visiting &&
           !S &&
           !g &&
@@ -192,7 +197,7 @@ module.exports = function check(st, bad, $) {
           st.farmsteads[st.households[p.household].farmstead].house !== j.to
         )
           bad.push(`${at}: to ${j.to}, not its household's house`);
-        if (!['move', 'carry', 'fetch', 'haul', 'visit', 'sell'].includes(j.why) || 'due' in j)
+        if (!['move', 'carry', 'fetch', 'haul', 'visit', 'sell', 'ferry'].includes(j.why) || 'due' in j)
           bad.push(`${at}: why ${j.why}, due ${j.due}`);
         const ph = st.agents[j.pawn] && st.agents[j.pawn].journey;
         if (ph !== 'walk' && ph !== 'rest') bad.push(`${at}: its pawn is on no journey (${ph})`);
