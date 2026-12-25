@@ -575,7 +575,7 @@ const copyOf = (o: Record<string, number[]>) => Object.fromEntries(Object.entrie
 //   week (that game week, 0 to 2), servant (the game year of the moving round at which it would take a servant, or absent), and where
 //   short: help [[step id, kind, from day, until day (game days), hours]] (the help it plans to ask in each short step's window),
 //   lowered {store: what it gave up, in the store's units}, demand (the hours left to demand day by day)}: judged once, at the season's
-//   first review. Plain data, saved with the plan. Written only here; sim/seasonal lowerTargets applies `lowered` (told by the event
+//   first review. Plain data, saved with the plan. Written only here; sim/seasonal lowerTarget applies `lowered` (told by the event
 //   targetsLowered), plannedHelp below reads `help` for the morning's ask, sim/service reads `servant` (a lower layer, so not through
 //   servantYear); a standing grant (VB-1763) is not renewed while `short`.
 // The hours of help household hh plans to ask today, its season not fitting its labour budget (sim/levies fit, VB-1778: plan.fit's
@@ -847,7 +847,7 @@ function fit(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
     F.lowered[store] = n;
     rest -= n * per;
   }
-  if (Object.keys(F.lowered).length) emit(st, 'targetsLowered', { plan, c }); // sim/seasonal lowerTargets
+  if (Object.keys(F.lowered).length) emit(st, 'targetsLowered', { plan, c }); // sim/seasonal lowerTarget
   // (3) the rest, demanded day by day
   F.demand = Math.max(0, rest);
   say(st, hh, head, F);

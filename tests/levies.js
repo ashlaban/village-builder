@@ -742,6 +742,9 @@ let fitSeen = '';
     VB.count.fitJudged === m && Math.abs(tar.what.target.level - level) < 1e-9,
     'judged once a season; the lowering stands',
   );
+  // nor does making the goods' targets again between reviews (an order heard or handed over: sim/asks) undo it, nor take it twice
+  VB['sim/seasonal'].goodTargets(s, plan, h);
+  assert.ok(Math.abs(tar.what.target.level - level) < 1e-9, `the lowering stands (${tar.what.target.level}, ${level})`);
   // help in the sowing window, where the sowing is short: its planned hours asked in the morning, spread over the window's days
   assert.ok(
     F.help.reduce((x, r) => x + r[4], 0) <= F.short + 1e-9,
