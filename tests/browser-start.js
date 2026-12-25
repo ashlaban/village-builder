@@ -1,6 +1,7 @@
 // @suite extended
 // The start (VB-340) in real Chromium: New archipelago opens it in place of the form; each built scenario is chosen from its card and shown on
-// the showcase island with its callouts inside the picture; pointing at an archetype lights its people and changes no element's size; each
+// the showcase island, its largest village inside the picture; what it starts with follows the map size; pointing at an archetype lights its
+// people and changes no element's size, a tap opens its line; each
 // scenario is raised from the start into whom to play; a game that is open is kept aside and comes back with Back; one column on a narrow
 // screen and no sideways scroll at 400 px. Runs in verify only.
 const { builtPage, mainMenu, routeAssets } = require('./lib/page');
@@ -39,7 +40,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         html.replace(
           HOOK,
           HOOK +
-            ' window.__start = { get st() { return st; }, get demo() { return demo; }, get choosing() { return !!choose; }, get site() { return site; }, get w() { return w; }, get Sim() { return Sim; }, render() { renderChoose(); } };',
+            ' window.__start = { get st() { return st; }, get demo() { return demo; }, get choosing() { return !!choose; }, get site() { return site; }, get w() { return w; }, get cam() { return cam; }, get Sim() { return Sim; }, render() { renderChoose(); } };',
         ),
       ),
     }),
@@ -58,7 +59,6 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
           s &&
           s.scenario === sc &&
           window.__start.demo &&
-          document.querySelector('#startPins .pin') &&
           document.querySelector('#startStories .story') &&
           document.querySelector(`[data-sc="${sc}"][aria-pressed="true"]`)
         );
@@ -66,14 +66,14 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       sc,
       { timeout: 60000 },
     );
-  // every element of the start, but the callouts (which follow the camera), with its size
+  // every element of the start with its size
   // (relative to the start's sheet, which the pointer may scroll)
   const sizes = () =>
     page.$$eval('#genScreen *', (els) => {
       const o = document.getElementById('genForm').getBoundingClientRect();
       // the bar sticks to the screen; an element not laid out (0 by 0) sits at the screen's corner
       return els
-        .filter((e) => !e.closest('#startPins') && !e.closest('.start-bar') && e.getClientRects().length)
+        .filter((e) => !e.closest('.start-bar') && e.getClientRects().length)
         .map((e) => {
           const r = e.getBoundingClientRect();
           return `${e.tagName}:${Math.round(r.width * 10)}x${Math.round(r.height * 10)}@${Math.round(r.x - o.x)},${Math.round(r.y - o.y)}`;
@@ -83,27 +83,28 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     await page.click(`[data-sc="${sc}"]`);
     await shown(sc);
     await page.waitForTimeout(1500);
-    const pins = await page.evaluate(() => {
-      const v = document.getElementById('startView').getBoundingClientRect();
-      return [...document.querySelectorAll('#startPins .pin')].map((p) => {
-        const m = p.querySelector('.mk').getBoundingClientRect(),
-          b = p.querySelector('b').getBoundingClientRect();
-        const inside = (r) =>
-          r.left >= v.left - 1 && r.right <= v.right + 1 && r.top >= v.top - 1 && r.bottom <= v.bottom + 1;
-        return { text: p.textContent, mark: inside(m), words: inside(b) };
-      });
+    const seen = await page.evaluate(() => {
+      const { st, w, cam } = window.__start,
+        r = document.getElementById('startView').getBoundingClientRect(),
+        g = document.getElementById('stage').getBoundingClientRect(),
+        v = st.villages.reduce((a, b) => (b.farmsteads.length > a.farmsteads.length ? b : a));
+      return {
+        outside: v.farmsteads.filter((id) => {
+          const h = st.farmsteads[id].house,
+            x = g.left + g.width / 2 + (w.hx[h] - cam.x) * cam.z,
+            y = g.top + g.height / 2 + (w.hy[h] - cam.y) * cam.z;
+          return x < r.left || x > r.right || y < r.top || y > r.bottom;
+        }).length,
+        counts: document.querySelectorAll('#startCounts .count').length,
+        bands: document.querySelectorAll('#startWho .pb').length,
+        titles: document.querySelectorAll('#genScreen [title]').length,
+        year: document.querySelectorAll('#startYear > div').length,
+      };
     });
-    if (pins.length < 3 || pins.length > 4) fail(`${sc}: ${pins.length} callouts`);
-    for (const p of pins) if (!p.mark || !p.words) fail(`${sc}: the callout "${p.text}" is outside the picture`);
-    const who = await page.evaluate(() => ({
-      cards: document.querySelectorAll('#startWho .fcard').length,
-      pyr: !!document.querySelector('#startWho .pyr'),
-      titles: document.querySelectorAll('#genScreen [title]').length,
-      year: document.querySelectorAll('#startYear > div').length,
-    }));
-    if (sc === 'populous' ? !who.pyr : !who.cards) fail(`${sc}: who starts is ${JSON.stringify(who)}`);
-    if (who.titles) fail(`${sc}: ${who.titles} elements of the start keep words in a title`);
-    if (who.year !== 4) fail(`${sc}: the year ahead has ${who.year} steps`);
+    if (seen.outside) fail(`${sc}: ${seen.outside} houses of the largest village are outside the picture`);
+    if (seen.counts !== 6 || seen.bands !== 12) fail(`${sc}: the start's numbers are ${JSON.stringify(seen)}`);
+    if (seen.titles) fail(`${sc}: ${seen.titles} elements of the start keep words in a title`);
+    if (seen.year !== 4) fail(`${sc}: the year ahead has ${seen.year} steps`);
     // pointing at each archetype lights its people and moves nothing
     const before = await sizes();
     for (const key of await page.$$eval('#startStories [data-story]', (bs) => bs.map((b) => b.dataset.story))) {
@@ -111,7 +112,6 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       await page.waitForTimeout(50);
       const lit = await page.evaluate(
         () =>
-          document.querySelectorAll('#startWho img.pf.on').length +
           [...document.querySelectorAll('#startWho .pb i')].filter(
             (i) => parseFloat(i.style.getPropertyValue('--on')) > 0,
           ).length,
@@ -122,9 +122,18 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       if (after.length !== before.length || moved.length)
         fail(`${sc}: pointing at ${key} changes ${moved.length} elements, e.g. ${moved[0]}`);
     }
+    await page.click('#startStories [data-story]');
+    if (!(await page.locator('#startStories [aria-pressed="true"] small').count())) fail(`${sc}: a tap opens no line`);
+    await page.click('#startStories [data-story]');
     await page.mouse.move(5, 5);
     if (await page.evaluate(() => window.__start.choosing)) fail(`${sc}: an archetype chose someone`);
   }
+  // the numbers follow the map size
+  const people = () => page.locator('#startCounts .count b').first().innerText();
+  const medium = await people();
+  await page.selectOption('#genSize', 't');
+  if ((await people()) === medium) fail(`the populous start's people do not follow the map size: ${medium}`);
+  await page.selectOption('#genSize', 'm');
   // one column under 860 px; no sideways scroll at 400 px
   await page.setViewportSize({ width: 820, height: 900 });
   await page.waitForTimeout(400);
@@ -190,7 +199,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       () =>
         !document.getElementById('genScreen').hidden &&
         window.__start.demo &&
-        document.querySelector('#startPins .pin'),
+        document.querySelector('#startCounts .count'),
     );
     await page.click('#genMenu');
     await page.waitForFunction(() => !document.getElementById('landing').hidden);
@@ -221,7 +230,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await mainMenu(page);
   await page.click('#landNew');
   await page.waitForFunction(
-    () => window.__start.demo && window.__start.st !== window.__game && document.querySelector('#startPins .pin'),
+    () => window.__start.demo && window.__start.st !== window.__game && document.querySelector('#startCounts .count'),
   );
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.getElementById('landing').hidden);
@@ -271,7 +280,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     process.exit(1);
   }
   console.log(
-    'browser-start: the four scenarios shown with their callouts inside the picture, archetypes a look that moves nothing, each raised, ' +
+    'browser-start: the four scenarios shown with their largest village inside the picture, archetypes a look that moves nothing, each raised, ' +
       'the open game kept aside and brought back',
   );
 })().catch((e) => {
