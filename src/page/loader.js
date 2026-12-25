@@ -169,6 +169,7 @@ async function build(seed, scenario, size, save = null, quick = false) {
   await frame();
   await frame();
   const wd = await drive(G.generate(seed, opt), (p) => setLoad(null, p * 0.5));
+  VB['coast/shape'].begin(wd, opt); // the finer coast's trial (src/coast)
   if (custom && custom.apply) custom.apply(wd);
   // the land's options, kept with the world for its saves
   if (save) wd.made = save.made;

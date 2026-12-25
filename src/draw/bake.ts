@@ -12,6 +12,7 @@ import * as M_draw_rivers from './rivers.ts';
 import * as M_draw_marks from './marks.ts';
 import type { Ctx, Mark, Sprites } from './marks.ts';
 import { soften, type Paint } from './paint.ts';
+import { shoreLocator, dryItems } from '../coast/paint.ts';
 
 // Level-of-detail pyramid: every chunk is TEX x TEX texels; each level up covers 3x3 chunks of the one below.
 const TEX = 512;
@@ -225,7 +226,7 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
   const full = l === 0,
     far = l === 2;
   const D = img.data,
-    loc = hexLocator(w),
+    loc = shoreLocator(w), // loc.off only in the finer coast's trial (src/coast)
     o = [0, 0],
     rgb = [0, 0, 0],
     pr = new Float32Array(6);
@@ -249,11 +250,11 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           of = i;
           meets = meetsOther(w, i, look);
         }
-        const ground = !far && !water[i] && meets ? groundAt(w, tile, i, x, y, dx, dy) : -1;
+        const ground = loc.off === undefined && !far && !water[i] && meets ? groundAt(w, tile, i, x, y, dx, dy) : -1;
         if (ground >= 0) {
           if (ground !== i) dx = dy = 0; // inside the neighbour's ground, clear of its sides
           i = ground;
-        } else if (full) {
+        } else if (full && loc.off === undefined) {
           // hand-painted tile edges: jitter only matters near an edge, and only re-locates within 2.4 units of one
           const ed0 = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
           if (ed0 < 7.6) {
@@ -290,7 +291,7 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           }
           if (far) continue;
           // the shore: a band of limewash along the land and, on the closer levels, one fine line off it
-          let md = 99;
+          let md = loc.off === undefined ? 99 : Math.max(0, -loc.off);
           pr[0] = pa;
           pr[1] = pb;
           pr[2] = pc;
@@ -299,7 +300,7 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           pr[5] = -pc;
           for (let d = 0; d < 6; d++) {
             const j = nb[i * 6 + d];
-            if (j >= 0 && !water[j] && AP - pr[d] < md) md = AP - pr[d];
+            if (loc.off === undefined && j >= 0 && !water[j] && AP - pr[d] < md) md = AP - pr[d];
           }
           const A =
             Math.max(md < 3.2 ? 0.86 : 0, Math.max(0, 1 - Math.abs(md - 7.6) / (0.55 * Math.max(1, inv * 0.6))) * 0.5) *
@@ -333,10 +334,9 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           mp = ac;
           dir = pc > 0 ? 2 : 5;
         }
-        const ed = AP - mp,
-          jn = nb[i * 6 + dir];
-        let k = 0;
-        if (jn >= 0 && water[jn]) k = Math.min(1, Math.max(0, (COAST - ed) / SOFT)) * (far ? 0.8 : 1);
+        const jn = nb[i * 6 + dir],
+          ed = loc.off ?? (jn >= 0 && water[jn] ? AP - mp : Infinity), // how far off the coast
+          k = Math.min(1, Math.max(0, (COAST - ed) / SOFT)) * (far ? 0.8 : 1);
         rgb[0] = tr[i];
         rgb[1] = tg[i];
         rgb[2] = tb[i];
@@ -562,7 +562,7 @@ function decorateChunk(
       }
       fewer(items, from, i, share);
     }
-  const placed = placeItems(w, items, [r0, r1, c0, c1], look);
+  const placed = placeItems(w, dryItems(w, items), [r0, r1, c0, c1], look);
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   M_draw_marks.draw(ctx, placed, S, R, full, mulberry32);
   ctx.setTransform(1, 0, 0, 1, 0, 0);

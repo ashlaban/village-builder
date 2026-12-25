@@ -239,6 +239,10 @@
         <label class="ed-row">Distance<select id="edIsleGap"><option value="0">Close</option><option value="1">Apart</option><option value="2">Far</option><option value="4">Very far</option></select></label>
         </div>
         <p class="hint">As they fall: one relief is raised over the whole map, and what stands above the sea is the land. Planned: the islands are decided first, and each is made on its own.</p>
+        <label class="ed-row" data-icon="landsea">Coast<select id="edCoast">
+          <option value="">Along the tiles</option><option value="fine">Finer (trial)</option>
+        </select></label>
+        <p class="hint">Finer: the shore runs between small hexes inside the tiles. What a tile is and how it can be used stays the same.</p>
         <label class="ed-row ed-range" data-icon="landsea"><span>Land<output id="edLandOut" for="edLand"></output></span>
           <input id="edLand" type="range" min="15" max="60" step="1"></label>
         <p class="hint">The share of the map that stands above the sea: little gives scattered skerries, much gives a few great islands.</p>
