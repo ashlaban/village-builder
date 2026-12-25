@@ -237,6 +237,9 @@ function position(st: State, p: Pawn, kind: DeedKind, now: boolean, full: number
   const v = deedNow(st, p, kind);
   return v >= DEED.forget ? v : 0;
 }
+// What pawn p's office, held now or before, adds to its standing: left out of the vote for the next alderman (sim/meetings).
+const officeStanding = (st: State, p: Pawn) =>
+  position(st, p, 'office', holdsOffice(st, p, isHolder(st, p.id)), OFFICE.standing);
 function mark(st: State, p: Pawn, kind: DeedKind, now: boolean, full: number) {
   if (now) {
     if (!p.deeds) p.deeds = {};
@@ -675,6 +678,7 @@ register('rally', {
 });
 const X_PAGE = ['standingParts', 'statusOf', 'giftAdds', 'hooks', 'refreshInterests', 'updateTies'] as const;
 export {
+  officeStanding,
   X_PAGE as PAGE,
   TIE,
   standingParts,
