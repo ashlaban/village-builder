@@ -43,7 +43,8 @@ const WISH = Object.freeze({
 // @state pawn.wish (VB-680): absent or null for the default wish (WISH.rungs as ranked, any farm, whoever its spokesman's asking finds), else
 //   {rank (WISH.rungs in the pawn's order, best first; a rung ranked after 'stay' is one it would not take), farm (a farm id: only that
 //   farm, or null), partner (a pawn id: that partner, or null), and by: 'pawn' when its controller authored it through the wish verb
-//   (VB-1776; kept so even when it is the default)}. Written by the pawn's own choosing at the start of the moving round (chooseWishes)
+//   (VB-1776; kept so even when it is the default), and told: the bar to its match last told (passedOver), absent until one is, and
+//   again once the wish is written anew}. Written by the pawn's own choosing at the start of the moving round (chooseWishes)
 //   and on its asking day for every living pawn of an age to marry whose wish is not authored (authored: by 'pawn' while the pawn has a
 //   controller), and by the wish verb (setWish) for any pawn; read through wishOf and wishesOf. Plain data, saved with the pawn.
 const RUNGS = WISH.rungs,
@@ -180,6 +181,19 @@ function lapsed(st: State, id: number, q: number, a: number, b: number) {
     why = other ? `${w.sex === 'f' ? 'she' : 'he'} married ${fullName(other)}` : `${w.sex === 'f' ? 'she' : 'he'} died`;
   personEvent(st, id, 'wishLapsed', `Your wish for ${fullName(w)} lapsed: ${why}`, {
     other: q,
+    village: settlementIdOf(st, st.pawns[id]),
+  });
+}
+// An authored wish for a match with `partner` barred now, for the reason `why` (VB-1113; asked daily, sim/round matchDay): told when the
+// reason is another than the one last told of this wish, and the wish stands. `bar` names a reason whose words carry changing figures.
+function passedOver(st: State, id: number, partner: number, why: string, bar = why) {
+  const w = st.pawns[id].wish,
+    told = `${partner}: ${bar}`;
+  if (!w || w.told === told) return;
+  w.told = told;
+  personEvent(st, id, 'wishLapsed', `The round passed over your wish for ${fullName(st.pawns[partner])}: ${why}`, {
+    other: partner,
+    reason: 'passed',
     village: settlementIdOf(st, st.pawns[id]),
   });
 }
@@ -370,6 +384,7 @@ export {
   resetWish,
   authored,
   endPartner,
+  passedOver,
   moveWhy,
   nextAsking,
   seedAsking,
