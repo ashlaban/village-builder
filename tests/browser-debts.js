@@ -388,6 +388,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     assert.match(who, /House/, 'the empty farm unfolded');
     if (shot) await page.screenshot({ path: path.join(shot, 'empty-farm.png') });
     if (await page.locator('[data-hud="offerfarm"]').count()) {
+      await dismissLife(page); // the tenancy's end may be told only after the panel is drawn
       await page.locator('[data-hud="offerfarm"]').first().click();
       await page.waitForFunction(() => /takes it/.test(document.querySelector('.u2-owesaid')?.textContent || ''));
     } else assert.match(who, /No landless adult/, 'or why nobody is listed');
