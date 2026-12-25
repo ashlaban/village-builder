@@ -99,12 +99,29 @@ assert.strictEqual(st.climate.year, cal(st.t).year, 'reckoned on autumn day 1');
 const td = Cl.tileDates(w, st.climate.warmth),
   at = (i, k) => td.dates[6 * i + Cl.DATES.indexOf(k)];
 assert(at(0, 'frost') <= at(w.COLS * 5, 'frost'), 'the colder top row snows no later than the bottom row');
-const kinds = Cl.DATES.filter((k) => at(0, k) !== 255).length;
+// a sea and no lake: the lakes' ice is on no tile, though every tile has a date for it
+const kinds = Cl.DATES.filter((k) => k !== 'lakeBears' && at(0, k) !== 255).length;
 assert(kinds >= 4, `a northern winter: frost, ice and the thaw (${kinds} dates)`);
 const lines0 = st.record.filter((e) => e.kind === 'climate').length;
 Sim.advance(st, YEAR_DAYS * DAY * 0.75);
 const lines = st.record.filter((e) => e.kind === 'climate').length - lines0;
 assert.strictEqual(lines, kinds, 'each date told once, where it falls first');
+assert(!st.record.some((e) => /^The lakes ice over/.test(e.text)), 'no lake ice told where there is no lake');
+{
+  // a lake and no sea: its ice told, the sound's not
+  const lw = tinyWorld(['..........', '..........', '..........', '....oo....', '..........', '..........']);
+  lw.lat = w.lat;
+  lw.tJan = w.tJan;
+  lw.tJul = w.tJul;
+  const ls = tinyState(lw, [{ at: [2, 1], farms: 1 }], { seed: 7 });
+  Cl.reckon(ls, 1, 0);
+  Cl.fallDue(ls, Infinity);
+  assert.deepStrictEqual(
+    ls.record.filter((e) => e.kind === 'climate').map((e) => e.text.split(' ')[1]),
+    ['lies', 'lakes', 'thaw:', 'water'],
+    'the ice of a lake alone',
+  );
+}
 assert(
   Array.from({ length: w.N }, (_, i) => Cl.tileState(st, i)).every((s) => s === 'open'),
   'by summer the water is open',
