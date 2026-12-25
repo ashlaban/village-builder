@@ -37,6 +37,15 @@ for (const i of sea) {
   assert(shut[i] >= CLIMATE.lake, `tile ${i}: shuts before the lakes bear`);
   assert(bears[i] >= shut[i], `tile ${i}: bears before it shuts`);
 }
+// the open water towards the six neighbours, read off each neighbour's own, is what six straight lines over the map count
+const around = Climate.fetchAround(w),
+  apart = Math.sqrt(3) * w.R;
+for (let n = 0; n < sea.length; n += 7) {
+  let lines = 0;
+  for (let a = 0; a < 6; a++)
+    lines += Climate.fetchRay(w, sea[n], Math.cos((a * Math.PI) / 3), Math.sin((a * Math.PI) / 3), apart);
+  assert.strictEqual(around[sea[n]], lines, `tile ${sea[n]}: the open water round it`);
+}
 // lake ice by depth
 const { lake } = Climate.seaIce(w),
   lakes = [];

@@ -128,7 +128,7 @@ function settle(st: State, j: Job, t = workTick(st)) {
     if (j.plot) j.plot.hours[id] = (j.plot.hours[id] || 0) + dt;
     countWork(st, id, dt, t);
     M_sim_occupations.worked(st, id, dt, K.craft); // the hours worked, for the occupation it is called by (VB-365)
-    if (K.craft) Skills.practise(st, id, K.craft, dt); // hours at a craft raise the hand's skill at it (VB-360)
+    Skills.learn(st, id, K.type, K.craft, dt, j.claims); // hours at work raise the hand's practice at its craft, or at its type (VB-360, VB-2254)
     if (j.field && j.farm) bookHours(j.field, st.pawns[id].household === j.farm.household, dt); // VB-462: the class reads it
     if (st.agents[id].basis === 'owed') Days.worked(st, id, dt);
     else if (st.agents[id].basis === 'helper' || st.agents[id].basis === 'hired') Hands.worked(st, id, dt);
