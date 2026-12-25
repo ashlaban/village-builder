@@ -103,7 +103,9 @@ Goods.declareGood({
 VB.counter('kettlesWorn', 'Copper kettles worn through, read in closed form when next asked for (sim/copper; VB-739)');
 const kettlesOf = (hh: Household) => Stores.heldOf(hh, GOOD);
 const copperOf = (hh: Household) => Stores.heldOf(hh, BAR);
-const freeOf = (st: State, hh: Household, good: string) => Stores.heldOf(hh, good) - Stores.reserved(st, hh, good);
+// The bars household hh may beat into a kettle: what it holds less what it holds back, and what it holds for buyers (sim/targets heldFor)
+const freeCopper = (st: State, hh: Household) =>
+  copperOf(hh) - Stores.reserved(st, hh, BAR) - Targets.heldFor(st, hh, BAR);
 // What a kettle of a grade is worth against a sound one: its life's share (it is worth what it saves over its life)
 const gradeWorth = (g: number) => Workmanship.WORKMANSHIP.life[g];
 const lifeOf = (grade: number) => KETTLE.life * Workmanship.WORKMANSHIP.life[grade];
@@ -284,13 +286,11 @@ function smelted(st: State, hh: Household) {
 // Whether the smith's household o has a kettle to beat, for itself or to order (its target; sim/asks), of its own copper:
 // fewer than its target, and a kettle's bars free.
 const wantsBeaten = (st: State, o: Household) =>
-  kettlesHeld(st, o) < Targets.target(st, o, GOOD) &&
-  freeOf(st, o, BAR) >= KETTLE.copper &&
-  Iron.fired(o, KETTLE.hours);
+  kettlesHeld(st, o) < Targets.target(st, o, GOOD) && freeCopper(st, o) >= KETTLE.copper && Iron.fired(o, KETTLE.hours);
 // A kettle beaten by pawn `by` of the smith's household hh: its bars taken, the kettle in its store at the grade the smith's skill draws
 // (sound with no smith named) and put to use where none is.
 function beaten(st: State, hh: Household, by?: number) {
-  if (freeOf(st, hh, BAR) < KETTLE.copper || !Iron.fired(hh, KETTLE.hours)) return 0;
+  if (freeCopper(st, hh) < KETTLE.copper || !Iron.fired(hh, KETTLE.hours)) return 0;
   Iron.fire(st, hh, KETTLE.hours, 'beatkettle');
   Stores.take(st, hh, BAR, KETTLE.copper, 'beatkettle');
   const grade = by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, 'smithing');
