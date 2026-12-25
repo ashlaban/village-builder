@@ -128,7 +128,8 @@ function band(
         };
     const outline = [...points.map(side(1)), ...points.map(side(-1)).reverse()];
     outline.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    ctx.closePath();
+    // no closePath: the fill closes each outline itself, and in Chromium each call measures the whole path so far, which froze the
+    // page for seconds where many roads were in view
     const r = h * (1 - 0.6 * layer.wander);
     for (const [x, y] of [points[0], points[points.length - 1]]) {
       ctx.moveTo(x + r, y);

@@ -28,7 +28,7 @@ import { hexSteps } from './hex.ts';
 import { sellRound, walkHours, walkOn } from './journeys.ts';
 import { hourWorth } from './levies.ts';
 import { book } from './relations.ts';
-import { hasRoute } from './routes.ts';
+import { hasRoute, ROUTE } from './routes.ts';
 
 /** A round planned and not yet set out (sim/selling, @state st.sales): the selling household, who goes, the game hour it sets out, and
  *  the buyers in the order they are seen, each with how it is to pay. */
@@ -174,7 +174,8 @@ function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']
   T.food = T.days * rationOf(st, st.pawns[who]);
   return T;
 }
-// The households that have orders with maker m, each once, in the order a round from its house would see them: the nearest door each time
+// The households that have orders with maker m, each once, in the order a round from its house would see them: the nearest door each time.
+// The doors are tried from the least their walk could be, so no way is looked for to one that cannot be nearer than the best found.
 function buyersOf(st: State, m: Household) {
   const left = [...new Set(ordersOf(st, m).map((o) => o.ask.household))].filter(
       (id) => st.households[id].farmstead !== null && st.households[id].farmstead !== m.farmstead,
@@ -184,10 +185,16 @@ function buyersOf(st: State, m: Household) {
   while (left.length) {
     let best = 0,
       near = Infinity;
-    for (let i = 0; i < left.length; i++) {
+    const order = left.map((id, i) => ({
+      i,
+      least: (hexSteps(st.w, at, houseOf(st, st.households[id])) * ROUTE.minStep) / SPEED,
+    }));
+    order.sort((a, b) => a.least - b.least || a.i - b.i);
+    for (const { i, least } of order) {
+      if (least > near + TOLERANCE) break;
       const to = houseOf(st, st.households[left[i]]),
         h = hasRoute(st, at, to) ? walkHours(st, at, to) : Infinity;
-      if (h < near) {
+      if (h < near || (h === near && h < Infinity && i < best)) {
         near = h;
         best = i;
       }
