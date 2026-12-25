@@ -716,6 +716,7 @@ M_sim_methods.carry(KIND, 'lead', {
 const X_PAGE = ['explainAllowance', 'giftWarning'] as const;
 jobs('sim/exchange', { lead: KIND }, { lead: [520, ['farmAfterPlans', 200]] });
 export {
+  goodsWorth,
   X_PAGE as PAGE,
   carrierOf,
   farOf,

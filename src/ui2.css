@@ -3453,6 +3453,33 @@ p.u2-pinfo {
 .u2-fpawn li.none {
   color: var(--soft);
 }
+.u2-srank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 2px;
+  font-size: 13px;
+}
+.u2-srank b {
+  font-size: 16px;
+}
+.u2-srank small,
+.u2-stand small {
+  color: var(--soft);
+  font-weight: 500;
+}
+.u2-stand li > b {
+  min-width: 42px;
+  text-align: right;
+}
+.u2-sfol {
+  display: flex;
+}
+.u2-sfol .u2-aface {
+  width: 22px;
+  height: 22px;
+  margin-right: -4px;
+}
 .u2-fpawn b.none {
   color: var(--soft);
 }
@@ -4912,6 +4939,7 @@ p.u2-pinfo {
 .u2:has(.u2-facep:not([hidden])) > .u2-acol,
 .u2:has(.u2-calsheet:not([hidden])) > .u2-acol,
 .u2:has(.u2-decp:not([hidden])) > .u2-acol,
+.u2:has(.u2-decp:not([hidden])) > .u2-job,
 .u2 > .u2-acol.empty {
   display: none;
 }
