@@ -226,7 +226,7 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
   const full = l === 0,
     far = l === 2;
   const D = img.data,
-    loc = shoreLocator(w), // loc.off only in the finer coast's trial (src/coast)
+    loc = shoreLocator(w, l), // loc.off only in the finer coast's trial (src/coast)
     o = [0, 0],
     rgb = [0, 0, 0],
     pr = new Float32Array(6);

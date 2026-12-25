@@ -81,12 +81,14 @@ w.dev[at] = 1;
 assert.strictEqual(Shape.marks(w, at), null, 'a field is not cut by the coast');
 w.dev[at] = 0;
 
-// the painter's answer: a tile's middle is its own, and its sign is land or water
-const find = Paint.shoreLocator(w),
-  o = [0, 0];
-for (let t = 0; t < w.N; t += 7) {
-  assert.strictEqual(find(w.hx[t], w.hy[t], o), t);
-  assert.strictEqual(find.off > 0, !w.water[t]);
+// the painter's answer: a tile's middle is its own, and its sign is land or water, at every zoom
+for (const level of [0, 1, 2]) {
+  const find = Paint.shoreLocator(w, level),
+    o = [0, 0];
+  for (let t = 0; t < w.N; t += 7) {
+    assert.strictEqual(find(w.hx[t], w.hy[t], o), t);
+    assert.strictEqual(find.off > 0, !w.water[t]);
+  }
 }
 // walkers: a small hex under water costs what water does
 const wet = Shape.marks(w, at).indexOf(0);

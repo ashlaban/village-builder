@@ -1,32 +1,37 @@
 // @sys coast/paint [presentation]: TRIAL (coast/shape): where a point of the map lies on the finer coast, for the ground's painter (draw/bake)
 import type { World } from '../types.ts';
 import { hexLocator, NX, NY } from '../world/grid.ts';
-import { FINE, beside } from '../world/nested.ts';
+import { FINE, MID, beside } from '../world/nested.ts';
 import { noise } from '../world/courses.ts';
 import { isFine, marks } from './shape.ts';
 
-// The small hexes about a tile's middle by their place on the grid of small hexes (axial, from the middle's): the tile's side a place lies
-// over (-1 for the tile itself) and its seat there. SPAN places either way hold the tile whole and a ring round it.
-const SPAN = 6,
-  WIDE = 2 * SPAN + 1,
-  OVER = new Int8Array(WIDE * WIDE).fill(-2),
-  SEAT = new Uint8Array(WIDE * WIDE);
 const Q3 = Math.sqrt(3);
-// A step from a tile's middle, in tile widths, on the grid of small hexes: each of the two levels between turns it and makes it sqrt 7 as long.
-function toSmall(x: number, y: number): [number, number] {
-  for (let k = 0; k < 2; k++) [x, y] = [2.5 * x - (Q3 / 2) * y, 2.5 * y + (Q3 / 2) * x];
+// The hexes of one size about a tile's middle by their place on the grid of such hexes (axial, from the middle's): the tile's side a place
+// lies over (-1 for the tile itself) and its seat there. `span` places either way hold the tile whole and a ring round it.
+type Size = { levels: number; span: number; over: Int8Array; seat: Uint8Array };
+// A step from a tile's middle, in tile widths, on that grid: each level below the tiles turns it and makes it sqrt 7 as long.
+function toGrid(x: number, y: number, levels: number): [number, number] {
+  for (let k = 0; k < levels; k++) [x, y] = [2.5 * x - (Q3 / 2) * y, 2.5 * y + (Q3 / 2) * x];
   const r = y / (Q3 / 2);
   return [x - r / 2, r];
 }
-for (let d = -1; d < 6; d++)
-  for (let s = 0; s < 49; s++) {
-    const [q, r] = toSmall(FINE.x[s] + (d < 0 ? 0 : NX[d]), FINE.y[s] + (d < 0 ? 0 : (Math.sign(NY[d]) * Q3) / 2)).map(
-      Math.round,
-    );
-    if (Math.abs(q) > SPAN || Math.abs(r) > SPAN) continue;
-    OVER[(r + SPAN) * WIDE + q + SPAN] = d;
-    SEAT[(r + SPAN) * WIDE + q + SPAN] = s;
-  }
+// The place of the hex (q, r) from a tile's middle in a size's tables.
+const placeOf = (z: Size, q: number, r: number) => (r + z.span) * (2 * z.span + 1) + q + z.span;
+function sizeOf(levels: number, span: number, at: { n: number; x: Float64Array; y: Float64Array }): Size {
+  const all = (2 * span + 1) ** 2,
+    z = { levels, span, over: new Int8Array(all).fill(-2), seat: new Uint8Array(all) };
+  for (let d = -1; d < 6; d++)
+    for (let s = 0; s < at.n; s++) {
+      const [dx, dy] = d < 0 ? [0, 0] : [NX[d], (Math.sign(NY[d]) * Q3) / 2],
+        [q, r] = toGrid(at.x[s] + dx, at.y[s] + dy, levels).map(Math.round);
+      if (Math.abs(q) > span || Math.abs(r) > span) continue;
+      z.over[placeOf(z, q, r)] = d;
+      z.seat[placeOf(z, q, r)] = s;
+    }
+  return z;
+}
+const SMALL = sizeOf(2, 6, FINE),
+  SEVENS = sizeOf(1, 3, MID);
 
 // What one chunk's painter has worked out of the coast, kept for that chunk alone, so that a chunk painted again sees the land as it is then:
 // each tile's small hexes (coast/shape), how far each lies from the coast, and whether the coast runs by the tile.
@@ -80,6 +85,17 @@ function rowsOf(b: Book, t: number) {
   }
   return a;
 }
+// The same of its sevens, each as the small hex in its middle: enough where the map is drawn small.
+function sevensOf(b: Book, t: number) {
+  let a = b.rows.get(t);
+  if (a) return a;
+  b.rows.set(t, (a = new Float32Array(7)));
+  for (let s = 0; s < 7; s++) {
+    const land = landAt(b, t * 49 + s * 7);
+    a[s] = rowsOff(b, t * 49 + s * 7, land) * (land ? 1 : -1);
+  }
+  return a;
+}
 // Whether a tile within two steps of tile i is of the other kind: the coast may run in it.
 function isNear(b: Book, i: number) {
   const { nb, water } = b.w,
@@ -96,8 +112,6 @@ function isNear(b: Book, i: number) {
   b.near.set(i, near);
   return near;
 }
-// The place of the small hex (q, r) from a tile's middle in OVER and SEAT.
-const placeOf = (q: number, r: number) => (r + SPAN) * WIDE + q + SPAN;
 // The tile that holds the small hex about (q, r) from tile i's middle.
 function holder(w: World, i: number, q: number, r: number) {
   const p = Math.round(q),
@@ -106,24 +120,24 @@ function holder(w: World, i: number, q: number, r: number) {
     dp = Math.abs(p - q),
     dn = Math.abs(n - r),
     dm = Math.abs(m + q + r),
-    d = OVER[placeOf(dp > dn && dp > dm ? -n - m : p, dn >= dp && dn > dm ? -p - m : n)];
+    d = SMALL.over[placeOf(SMALL, dp > dn && dp > dm ? -n - m : p, dn >= dp && dn > dm ? -p - m : n)];
   return d < 0 || w.nb[i * 6 + d] < 0 ? i : w.nb[i * 6 + d];
 }
-function rowsAt(b: Book, i: number, q: number, r: number) {
-  const k = placeOf(q, r),
-    d = OVER[k],
+function rowsAt(b: Book, z: Size, i: number, q: number, r: number) {
+  const k = placeOf(z, q, r),
+    d = z.over[k],
     j = d < 0 ? i : b.w.nb[i * 6 + d];
-  return j < 0 || d < -1 ? -2.5 : rowsOf(b, j)[SEAT[k]];
+  return j < 0 || d < -1 ? -2.5 : (z === SMALL ? rowsOf : sevensOf)(b, j)[z.seat[k]];
 }
-// How many rows (q, r) lies from the coast: between the middles of the three small hexes about it, so that the coast runs in a line and not
+// How many rows (q, r) lies from the coast: between the middles of the three hexes of that size about it, so that the coast runs in a line and not
 // round each hex.
-function rowsTo(b: Book, i: number, q: number, r: number) {
+function rowsTo(b: Book, z: Size, i: number, q: number, r: number) {
   const x = Math.floor(q),
     y = Math.floor(r),
     u = q - x,
     v = r - y,
-    sides = rowsAt(b, i, x + 1, y) * (u + v < 1 ? u : 1 - v) + rowsAt(b, i, x, y + 1) * (u + v < 1 ? v : 1 - u);
-  return sides + (u + v < 1 ? rowsAt(b, i, x, y) * (1 - u - v) : rowsAt(b, i, x + 1, y + 1) * (u + v - 1));
+    sides = rowsAt(b, z, i, x + 1, y) * (u + v < 1 ? u : 1 - v) + rowsAt(b, z, i, x, y + 1) * (u + v < 1 ? v : 1 - u);
+  return sides + (u + v < 1 ? rowsAt(b, z, i, x, y) * (1 - u - v) : rowsAt(b, z, i, x + 1, y + 1) * (u + v - 1));
 }
 // The tile beside i of the other kind that lies most the way of (dx, dy), or -1.
 function other(w: World, i: number, dx: number, dy: number) {
@@ -145,22 +159,33 @@ function other(w: World, i: number, dx: number, dy: number) {
 // coast in map units, less than 0 out in the water and FAR where none is near; any other world has no `off`.
 type Locator = { (x: number, y: number, o: number[]): number; off?: number };
 const FAR = 99;
-function shoreLocator(w: World): Locator {
+// `level` is the painter's zoom level: close up (0) the coast runs by the small hexes; zoomed out, by the sevens alone, seven to a tile, and
+// without the tiles' own outlines and the brush's tremble, which are too small to see there (Kim, 25 Dec 2026).
+function shoreLocator(w: World, level = 0): Locator {
   const plain = hexLocator(w);
   if (!isFine(w)) return plain;
   const b: Book = { w, land: new Map(), rows: new Map(), near: new Map() },
     row = ((w.HW / 7) * Q3) / 2; // how far apart the rows of small hexes lie
+  const z = level ? SEVENS : SMALL;
+  let last = -1, // the tile last asked about, and whether the coast may run in it
+    near = false;
   const find: Locator = (x, y, o) => {
     const i = plain(x, y, o);
     if (i < 0) return i;
-    const [dx, dy] = o,
-      [q, r] = toSmall(dx / w.HW, dy / w.HW),
-      own = holder(w, i, q, r);
+    if (i !== last) near = isNear(b, (last = i));
+    if (level && !near) {
+      find.off = w.water[i] ? -FAR : FAR;
+      return i;
+    }
+    const dx = o[0],
+      dy = o[1],
+      [q, r] = toGrid(dx / w.HW, dy / w.HW, z.levels),
+      own = level ? i : holder(w, i, q, r);
     let at = own;
     find.off = w.water[own] ? -FAR : FAR;
-    if (isNear(b, i)) {
-      const rows = rowsTo(b, i, q, r);
-      find.off = rows * row + (Math.abs(rows) < 2.4 ? noise(w, x * 0.3, y * 0.3, 47) : 0);
+    if (near) {
+      const rows = rowsTo(b, z, i, q, r);
+      find.off = rows * row + (!level && Math.abs(rows) < 2.4 ? noise(w, x * 0.3, y * 0.3, 47) : 0);
       const land = find.off > 0;
       if (land === !!w.water[own]) at = land === !w.water[i] ? i : other(w, i, dx, dy);
       if (at < 0) {
