@@ -67,12 +67,12 @@ function orderOf(
   };
 }
 // The living of pawn `line`'s blood in the order its customs `cu` give (sex, birth order; under "chosen" those of household `homeId`
-// first, a child sent away among them): its children and their lines (a dead child's children stand in its place), to four generations; then, unless `nested`, its
-// siblings and their lines and its parents' siblings and theirs: the father's side first, and after everyone on it the mother's (Kim, 25
-// Dec 2026): its other siblings by the mother, then the mother's siblings, by the same order and conditions. A side goes up by the father
-// where he is on record, else by the mother. {out, direct, mothers}: direct the first part alone, mothers the mother's side's. A child born
-// outside marriage (pawn.outside) stands by the custom `outside` (VB-555): as the others, after those born in marriage (before sex and
-// birth order), or not at all, nor its line.
+// first, a child sent away among them): its children and their lines (a dead child's children stand in its place), to four generations;
+// then, unless `nested`, its siblings and their lines and its parents' siblings and theirs: the father's side first, and after everyone
+// on it the mother's (Kim, 25 Dec 2026): its other siblings by the mother, then the mother's siblings, by the same order and conditions.
+// A side goes up by the father where he is on record, else by the mother. {out, direct, mothers}: direct the first part alone, mothers
+// the mother's side's. A child born outside marriage (pawn.outside) stands by the custom `outside` (VB-555): as the others, after those
+// born in marriage (before sex and birth order), or not at all, nor its line.
 // The child a parent named (pawn.heir, sim/heirname; Kim, 25 Dec 2026) comes first among that parent's children, before sex, birth order
 // and marriage. `names`: the holder whose word leads among `line`'s children (a widow's, over her husband's before her); false reads none.
 function bloodLine(
