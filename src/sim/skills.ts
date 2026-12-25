@@ -128,7 +128,7 @@ const PRACTICE = Object.freeze({
   ]),
   usual: 1 / 6,
   fade: 0.1,
-  rate: Object.freeze([0.8, 1.18]),
+  rate: Object.freeze([0.8, 1.2]),
   from: 10,
 });
 const CRAFT = Object.freeze(Object.fromEntries(SKILLS.crafts.map((k) => [k, true])));
