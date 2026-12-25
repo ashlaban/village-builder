@@ -263,20 +263,20 @@ function slowReport(slow) {
   const now = performance.now();
   return table(
     ['s ago', 'ms', 'page work', 'speed', 'game hour', 'steps', 'parts (ms)', 'longest in the simulation (ms)'],
-    slow.slice(0, 12).map((f) =>
+    slow.slice(0, 12).map((late) =>
       row(
-        Math.round((now - f.at) / 1000),
-        Math.round(f.gap),
-        Math.round(f.work),
-        speedName(String(f.speed)),
-        ((f.tick / VB['sim/rules'].TICKS) % Sim.DAY).toFixed(1),
-        f.steps,
-        Object.entries(f.parts)
+        Math.round((now - late.at) / 1000),
+        Math.round(late.gap),
+        Math.round(late.work),
+        speedName(String(late.speed)),
+        ((late.tick / VB['sim/rules'].TICKS) % Sim.DAY).toFixed(1),
+        late.steps,
+        Object.entries(late.parts)
           .filter(([, x]) => x >= 1)
           .sort((a, b) => b[1] - a[1])
           .map(([k, x]) => `${k} ${Math.round(x)}`)
           .join(', '),
-        f.sim
+        late.sim
           .filter(([, x]) => x >= 1)
           .map(([i, x]) => `${SIM_PARTS[i].owner} ${Math.round(x)}`)
           .join(', '),
