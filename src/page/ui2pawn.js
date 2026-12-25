@@ -354,7 +354,7 @@ function faceSkills(id) {
         faceVal(`craft-${c.craft}`, esc(c.word), '', [
           ['', 'Pace at this craft', `${Math.round(100 * S.craftRate(c.level))}%`],
           ...(W.GRADED.includes(c.craft)
-            ? [['', 'Fine pieces', `${Math.round(100 * W.fineShare(st, id, c.craft))}%`]]
+            ? [['', 'Fine or better', `${Math.round(100 * W.fineShare(st, id, c.craft))}%`]]
             : []),
           [traitIcon(c.trait), 'Rests on', faceCap(c.trait)],
           ['', 'Taught', `${Math.round(100 * c.taught)}%`],
