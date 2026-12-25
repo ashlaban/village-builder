@@ -48,38 +48,12 @@ const DEMO = {
   rows: 40,
   speed: 3,
 };
-// the main menu's buttons in order: before a game, and over an open one (Kim, 22 Dec 2026): what takes the player to a game first, the
-// game open and a new one foremost, then under a thin line what does not
-const LAND_START = [
-    'landNew',
-    'landEdit',
-    'landQuick',
-    'landLoad',
-    'landGuide',
-    'landOptions',
-    'landEdBack',
-    'landBack',
-    'landRule',
-  ],
-  LAND_PLAYING = [
-    'landBack',
-    'landEdBack',
-    'landNew',
-    'landQuick',
-    'landEdit',
-    'landLoad',
-    'landRule',
-    'landGuide',
-    'landOptions',
-  ];
+// The main menu, one card before a game and over an open one: a game open adds Resume, its name and saving to Saves, nothing else (Kim, 25 Dec 2026)
 function showLanding() {
   $('landBack').hidden = $('gameInfo').hidden = !w || demo; // the open game: its name, its map and settings, at the menu's top left (VB-338)
   $('landEdBack').hidden = !edLeft; // opened from the archipelago editor (page/editor), which a game raised or loaded drops
   const playing = !$('landBack').hidden;
   $('landLoadName').textContent = playing ? 'Saves' : 'Load archipelago'; // with a game open, it can be saved there too
-  // over an open game the menu is in the game's own look
-  $('landCard').classList.toggle('ingame', playing);
-  for (const id of playing ? LAND_PLAYING : LAND_START) $('landCard').insertBefore($(id), $('genDocs'));
   $('genScreen').hidden = true;
   $('landing').hidden = false;
   loader.classList.add('done');

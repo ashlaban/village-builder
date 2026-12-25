@@ -1659,9 +1659,8 @@ img.pf.on {
     min-height: 44px;
   }
 }
-/* Saves, Options and the guide over an open game: paper, ink and lines as the menu they open from (.landing.ingame), in dark mode too.
-   Over the start screen, whose menu is still glass, they are glass as well */
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel {
+/* Saves, Options and the guide: paper, ink and lines as the menu they open from (.landing), in dark mode too */
+.saves-screen > .panel {
   --ink2: #1f2a26;
   --paper: #f7f0df;
   --ink: var(--ink2);
@@ -1679,7 +1678,7 @@ body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .
   color: var(--ink2);
   color-scheme: light;
 }
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel button {
+.saves-screen > .panel button {
   border: 1.5px solid var(--ink2);
   border-radius: 10px;
   background: var(--paper);
@@ -1688,16 +1687,13 @@ body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .
   font-weight: 700;
 }
 /* the choice made and the tab open: filled, as a pressed button in the game */
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame)))
-  .saves-screen
-  > .panel
-  button:is([aria-checked='true'], [aria-selected='true']) {
+.saves-screen > .panel button:is([aria-checked='true'], [aria-selected='true']) {
   background: var(--ink2);
   color: var(--paper);
 }
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel [aria-checked='true'] small {
+.saves-screen > .panel [aria-checked='true'] small {
   color: inherit;
 }
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel .choice-name::before {
+.saves-screen > .panel .choice-name::before {
   display: none;
 }
