@@ -1189,9 +1189,13 @@ body:not(.brushing) .ed-fold {
   display: contents;
 }
 .start-bar label {
-  width: 200px;
+  width: 162px;
   max-width: 100%;
   min-width: 0;
+}
+/* the map size's words and the seed's button need more room than the others */
+.start-bar label:is(:first-child, :last-child) {
+  width: 200px;
 }
 .start-bar select {
   width: 100%;
@@ -1251,7 +1255,7 @@ body:not(.brushing) .ed-fold {
     padding: 8px 12px;
     box-shadow: var(--shadow-1);
   }
-  .start-bar label {
+  .start-bar label:nth-child(n) {
     width: auto;
     flex: 1 1 140px;
     font-size: 13px;
@@ -1260,7 +1264,7 @@ body:not(.brushing) .ed-fold {
   .start-bar label:first-child {
     flex-basis: 156px;
   }
-  .start-bar label + label {
+  .start-bar label:nth-child(n + 2) {
     flex-basis: 132px;
   }
   .start-bar select,

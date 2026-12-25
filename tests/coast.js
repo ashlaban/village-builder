@@ -17,7 +17,9 @@ const HOOKS = {
   'src/page/chunks.js': "the tiles' outlines in the grid",
   'src/page/loader.js': 'the choice told to a new or loaded world',
   'src/page/editor.js': 'the choice in the editor',
-  'src/body.html': 'its control',
+  'src/page/start.js': 'the choice in Play a Scenario',
+  'src/page/input.js': 'that choice handed to the build',
+  'src/body.html': 'its controls',
   'src/load.js': 'generated',
 };
 const root = path.join(__dirname, '..'),
@@ -25,7 +27,7 @@ const root = path.join(__dirname, '..'),
     .readdirSync(path.join(root, 'src'), { recursive: true })
     .map((f) => 'src/' + String(f).split(path.sep).join('/'))
     .filter((f) => !f.startsWith('src/coast') && /\.(ts|js|html)$/.test(f))
-    .filter((f) => /coast\/(shape|paint)|edCoast/.test(fs.readFileSync(path.join(root, f), 'utf8')));
+    .filter((f) => /coast\/(shape|paint)|edCoast|genCoast/.test(fs.readFileSync(path.join(root, f), 'utf8')));
 assert.deepStrictEqual(naming.sort(), Object.keys(HOOKS).sort(), 'the files that name the trial');
 
 const w = generated(7, { cols: 60, rows: 45 });

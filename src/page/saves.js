@@ -12,11 +12,13 @@ const madeKey = (made) =>
     : '';
 const archOf = (s) => `${s.scenario}-${s.w.seed}-${s.w.COLS}x${s.w.ROWS}${madeKey(s.w.made)}`;
 const sizeKey = (cols, rows) => Object.keys(SIZES).find((k) => SIZES[k][0] === cols && SIZES[k][1] === rows);
-// The size of SIZES a world was asked for at, its islands planned or not; none for an editor's own land.
+// The islands and the coast a world was asked for with, as build takes them (page/loader).
+const askedLand = (made) => ({ isles: !!(made && made.isles), coast: (made && made.coast) || '' });
+// The size of SIZES a world was asked for at, whatever its islands and coast; none for an editor's own land.
 const sizeOf = (w) =>
   !w.made
     ? sizeKey(w.COLS, w.ROWS)
-    : Object.keys(SIZES).find((k) => JSON.stringify(w.made) === JSON.stringify(sizeOpt(k, true)));
+    : Object.keys(SIZES).find((k) => JSON.stringify(w.made) === JSON.stringify(sizeOpt(k, askedLand(w.made))));
 const SIZE_NAMES = { t: 'tiny', s: 'small', m: 'medium', l: 'large' };
 function saveLabel(s) {
   const c = Sim.cal(s.t),
@@ -80,7 +82,7 @@ async function storeSave(slot) {
     scenario: s.scenario,
     seed: s.w.seed,
     size: sizeOf(s.w),
-    isles: !!s.w.made,
+    ...askedLand(s.w.made),
     bytes: p.blob.size,
   };
   await saveTx('readwrite', (m, b) => {
@@ -249,7 +251,7 @@ $('savesBody').addEventListener('click', async (e) => {
       const l = saveLines.find((x) => x.key === d.new);
       if (l) {
         showSaves(false);
-        build(l.seed, l.scenario, l.size, null, false, l.isles);
+        build(l.seed, l.scenario, l.size, null, false, { isles: l.isles, coast: l.coast });
       }
       return;
     } else if (d.file === 'save') {

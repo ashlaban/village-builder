@@ -235,7 +235,8 @@ $('genMenu').addEventListener('click', () => startBack());
 $('landNew').addEventListener('click', () => openStart());
 // Quick start: a tiny populous island at one of the seeds that hold its villages, with no start screen and no choice of whom to play
 $('landQuick').addEventListener('click', () => {
-  if (!building) build(DEMO.seeds[(Math.random() * DEMO.seeds.length) | 0], 'populous', 't', null, true, true);
+  if (!building)
+    build(DEMO.seeds[(Math.random() * DEMO.seeds.length) | 0], 'populous', 't', null, true, { isles: true });
 });
 $('landLoad').addEventListener('click', () => showSaves(true));
 $('landBack').addEventListener('click', () => {
@@ -252,7 +253,8 @@ $('genForm').addEventListener('submit', (e) => {
     return;
   }
   choice.lat = +$('genClimate').value; // VB-807
-  if (!building) build(+seed, $('genScenario').value, $('genSize').value, null, false, genIsles().value === 'planned');
+  const land = { isles: genIsles().value === 'planned', coast: genCoast().value };
+  if (!building) build(+seed, $('genScenario').value, $('genSize').value, null, false, land);
 });
 // Panel choices and folds belong to the page, never to saved simulation state.
 let activePanel = null,

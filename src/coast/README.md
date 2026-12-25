@@ -2,7 +2,7 @@
 
 Kim, 25 December 2026: a part kept well apart from the game, to be tried on one map and easy to delete.
 
-In the archipelago editor, under Islands, set **Coast** to **Finer (trial)**, then Regenerate and Play. No other map changes. A saved game keeps
+In Play a Scenario, set **Coast** to **Finer (trial)**; or in the archipelago editor, under Islands, then Regenerate and Play. No other map changes. A saved game keeps
 the choice with the land's other options.
 
 - `shape.ts`: which of a tile's 49 small hexes are land and which are water. Nothing is stored; it is worked out from the land.
