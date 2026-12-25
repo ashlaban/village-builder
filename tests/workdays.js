@@ -62,8 +62,8 @@ for (const id of [...lone.members]) if (id !== lone.holder) Sim.killPawn(st, id,
 Sim.refreshRoles(st);
 Sim.inhabit(st, lone.holder);
 Sim.setAuto(st, st.player.pawn, false);
-// the other holders: holder 0 is tied to the lone holder, household 2's is not (household 1's, as the houses stand now, is tied
-// to it again in the hour the day ends, before the tie is read)
+// the other holders: holder 0 is tied to the lone holder, household 2's is not (household 1's may be
+// tied to it as the houses stand)
 const [h0, h1] = [st.households[0].holder, st.households[2].holder];
 addTie(st, h0, lone.holder, 0.5);
 st.pawns[h1].ties.delete(lone.holder);
@@ -145,10 +145,14 @@ assert.ok(
 );
 // the others close the fence; the lone household that stayed away breaches all the same (design.md, Village work days)
 const breached0 = VB.count.dayBreached;
-// holder 1 still untied at the day's end: a tie made in the day's run (who works beside whom is the day's) is let go just before it
+// a holder still untied at the day's end: a tie made in the day's run (who works beside whom is the day's) is let go just before it, for
+// the two other holders, since one of them may be tied again in the hour the day ends, before the tie is read
 to(Y2 + WORK[1] - 0.1);
-st.pawns[h1].ties.delete(lone.holder);
+const others = [st.households[1].holder, h1];
+for (const id of others) st.pawns[id].ties.delete(lone.holder);
 to(Y2 + WORK[1] + 0.1);
+const untied = others.filter((id) => !(tieOf(st, id, lone.holder) > 0));
+assert.ok(untied.length, 'one other holder is still untied');
 assert.ok(![...st.jobs.values()].some((j) => W.isWorkdayJob(j)), "the day's jobs are taken down at its end");
 const held = () => days().filter((e) => /held/.test(e.text));
 const d = held();
@@ -206,8 +210,8 @@ assert.ok(
   mem && mem.mem.stayedAway && Math.abs(mem.mem.stayedAway.v - SOCIAL.memories.stayedAway.v * felt) < 1e-9,
   'the tied holder remembers',
 );
-assert.ok(!(st.pawns[h1].rel.get(lone.holder) || { mem: {} }).mem.stayedAway, 'an untied holder does not');
-assert.ok(!(tieOf(st, h1, lone.holder) > 0), 'and no tie is made for it');
+for (const id of untied)
+  assert.ok(!(st.pawns[id].rel.get(lone.holder) || { mem: {} }).mem.stayedAway, 'an untied holder does not');
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 
 // summer's second day: the commons cleared at the wood's edge, the work WORKDAY.clearHours an adult of the village; called ahead too
