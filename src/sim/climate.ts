@@ -486,6 +486,14 @@ function reckon(st: State, year: number, warmth: number) {
   st.climate = { year, warmth, day: -1, told: 0 };
   if (st.w.ground) layGround(st); // a new winter: every tile open again until its first date
 }
+// The date (its number in DATES) that tile i coming to date d tells of: only a lake tells of lake ice and only the sea of sound ice; a tile
+// without that ice tells of the last date before it that it has (every tile has dates for all of them, for its ground).
+const [FROST, LAKE_BEARS, SOUND_SHUT, SOUND_BEARS] = [0, 1, 2, 3];
+function toldAs(w: World, i: number, d: number) {
+  if (d < LAKE_BEARS || d > SOUND_BEARS) return d;
+  if (w.ocean[i]) return d >= SOUND_SHUT ? d : FROST;
+  return w.water[i] ? LAKE_BEARS : FROST;
+}
 // The days whose DATE_HOUR has come by hour t fall: each tile a date falls on comes to the ground of its state, and the first fall of
 // each date this winter is told, with where it came first (none when `quiet`: a run's start, or the rest of a winter at the next).
 function fallDue(st: State, t: number, quiet = false) {
@@ -501,7 +509,7 @@ function fallDue(st: State, t: number, quiet = false) {
     for (const i of td.byDay[k]) {
       const s = stateIn(td, i, k);
       if (w.ground) changed += Walk.setTile(w, i, GROUND_OF[s]);
-      const d = DATES.indexOf(s);
+      const d = toldAs(w, i, DATES.indexOf(s));
       if (!(cl.told & (1 << d))) first[d].push(i);
     }
     cl.day = k;

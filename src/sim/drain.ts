@@ -100,6 +100,7 @@ function fieldFor(st: State, f: Farmstead, args: DrainArgs | undefined) {
 // pick, fieldFor): a large project, on its own farm's wet field, beside any other (VB-1668); the head's own look begins one only with
 // no large project under way, its prudence.
 declareMaking('drain', {
+  name: 'ditch',
   why: (st: State, hh: Household, f: Farmstead, args: DrainArgs | undefined) => {
     const id = fieldFor(st, f, args);
     if (id < 0 && !(args && Number.isInteger(args.field))) return `${f.name} has no wet field to ditch`;

@@ -329,9 +329,19 @@ function choose(st: State, by: number, o: Obligation) {
       CASE.opinion * (dh !== null ? opinionOf(st, by, dh) : 0);
   return x > CASE.press ? 'press' : x < CASE.forgive ? 'forgive' : 'extend';
 }
-// Whether holder `by` would press debt o at its next planning day, and may
+// Whether holder `by` has asked debt o's debtor for a field and waits for the answer: the debt is chosen for once it is refused
+// (sim/fieldasked)
+const fieldAsked = (st: State, by: number, o: Obligation) =>
+  o.creditor.type === 'household' &&
+  st.offers.some((x) => x.basis === 'fieldForDebt' && x.from === by && x.to === debtorHolder(st, o));
+// Whether holder `by` would press debt o at its next planning day, and may, with no ask for a field open for it
 const wouldPress = (st: State, by: number, o: Obligation) =>
-  choiceWhy(st, by, o.id) === null && choose(st, by, o) === 'press';
+  !fieldAsked(st, by, o) && choiceWhy(st, by, o.id) === null && choose(st, by, o) === 'press';
+// The choice of holder `by` for debt o carried out, where it may choose
+function decide(st: State, by: number, o: Obligation) {
+  if (choiceWhy(st, by, o.id) === null)
+    issue(st, { actor: by, verb: choose(st, by, o), target: o.id, args: {}, source: 'planner' });
+}
 // At a household's planning day its holder chooses for each loan defaulted it is owed, and, as alderman, for its village store's
 VB.reviewStage({
   at: 150,
@@ -351,8 +361,7 @@ VB.reviewStage({
         for (const o of Obligations.due(st, party, 'creditor', kind)) {
           if (o.status !== 'defaulted') continue;
           VB.count.debtsWeighed++;
-          if (choiceWhy(st, by, o.id) === null)
-            issue(st, { actor: by, verb: choose(st, by, o), target: o.id, args: {}, source: 'planner' });
+          if (!fieldAsked(st, by, o)) decide(st, by, o);
         }
   },
 });
@@ -438,11 +447,9 @@ function fieldsOpen(st: State, o: Obligation): Field[] {
   const hh = st.households[o.debtor.id];
   if (!hh || hh.dissolved || hh.farmstead === null || o.creditor.type === 'pawn') return [];
   const f = st.farmsteads[hh.farmstead],
-    farm = st.titles && st.titles.get(f.house);
+    farm = Own.titles(st).get(f.house);
   if (farm && !sameParty(farm.owner, o.debtor)) return [];
-  return f.fields.filter(
-    (fd: Field) => !(st.titles && st.titles.has(fd.tile)) && sameParty(Own.ownerOf(st, fd.tile), o.debtor),
-  );
+  return f.fields.filter((fd: Field) => !Own.titles(st).has(fd.tile) && sameParty(Own.ownerOf(st, fd.tile), o.debtor));
 }
 VB.counter(
   'fieldsForeclosed',
@@ -902,6 +909,7 @@ export {
   worthLeft,
   wouldWin,
   wouldPress,
+  decide,
   fieldFor,
   DEBTS,
   forgiveWhy,

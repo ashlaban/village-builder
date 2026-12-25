@@ -7,7 +7,7 @@ import { taskPlan as planOf } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { frostExpected, ripeExpected } from './weather.ts';
 import { hayWanted } from './meadows.ts';
-import { haying, sowSpan, doyOf } from './windows.ts';
+import { HAYING, hoursOf, sowSpan, doyOf } from './windows.ts';
 import { timberOf, timberFree, pileOf } from './wood.ts';
 import { heldOf } from './stores.ts';
 import { GOALS, goalOf, goalSteps } from './kinds.ts';
@@ -161,13 +161,14 @@ function planGaps(st: State, id: number) {
     const deadline = GOALS[name].deadline(st, hid, where, frost);
     if (deadline) out.push({ tile, goal: name, deadline, days: Math.floor(deadline.t / DAY) - d0 });
   };
-  const doy = doyOf(c);
+  // whether window `span` is open now: from its first day to its last one's end of work, as its deadline has it (sim/windows hoursOf)
+  const open = (span: readonly number[]) => doyOf(c) >= span[0] && !hoursOf(st, span).next;
   for (const f of farms) {
     for (const fd of f.fields) {
       const C = CROPS[fd.crop];
       if (isOpen(fd) && !C.fallow && C.sow && C.seed > 0) {
         const S = sowSpan(fd.crop, st.w, fd.tile);
-        if (S && doy >= S[0] && doy <= S[1]) gap('plant', fd.tile, { f, fd });
+        if (S && open(S)) gap('plant', fd.tile, { f, fd });
       } else if (
         fd.stage === 'ripe' ||
         fd.stage === 'stooks' ||
@@ -175,7 +176,7 @@ function planGaps(st: State, id: number) {
       )
         gap('harvest', fd.tile, { f, fd });
     }
-    const mowing = haying(c);
+    const mowing = open(HAYING);
     let want = null;
     for (const m of f.meadows)
       if (m.stage === 'grass' && mowing && (want ?? (want = hayWanted(st, f, hh)))) gap('hay', m.tile, { f, m });

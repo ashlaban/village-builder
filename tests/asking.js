@@ -255,4 +255,19 @@ const askingOf = (st, id) => {
   const [a] = twins(hungry, 8, (st) => askingOf(st, 8), 'callAround, his asking finding nobody');
   assert.strictEqual(a.pawns[8].called, a.t, 'he calls at her farm, played or not (sim/occasions callAt)');
 }
+// 6. The Decision "Ask for the hand" is open for no one of a settlers' party (sim/sites), as an asking asks nobody for it; nor for one
+// who holds an open offer of another basis about its future, whose match offer the verb would refuse
+{
+  const asks = (st, by) => VB.sim.decisions(st, by).some((d) => d.key === 'ask' && d.args.for === 8);
+  const st = world(),
+    by = R.spokesmanOf(st, 8);
+  assert.ok(asks(st, by), 'a son of age may be asked for');
+  st.sites = [{ id: 0, leader: 8, party: { all: [8], followers: [] } }];
+  assert.ok(!asks(st, by), 'not while he is of a party building a new farm');
+  st.sites = [];
+  assert.ok(asks(st, by), 'and again when he is not');
+  const plot = VB['sim/farmclaims'].askLand(st, 8, 0, { plot: 0 }, dueAnswer(st), false);
+  assert.strictEqual(plot, true, `he asks for a plot: ${plot}`);
+  assert.ok(!asks(st, by), 'not while he waits for the answer to it');
+}
 console.log('asking: the queue and its days, an offer a seeker, the caps, a lapse, the played pawn');

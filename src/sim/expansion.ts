@@ -16,6 +16,7 @@ import { gateSide, gateSteps } from './entrances.ts';
 import { FIELD_REACH, farmedLand } from './layout.ts';
 import { carryFrom, carryRank, fieldOption, type CarryOption } from './carry.ts';
 import { siteMeadows, housesOf } from './livelihood.ts';
+import { MEADOW_MAX } from './meadows.ts';
 import { stock } from './fish.ts';
 import { setOwner } from './ownership.ts';
 import { log, fullName } from './records.ts';
@@ -183,6 +184,8 @@ function roomAt(
 // The field options of [tile, steps out] pairs (sim/carry fieldOption).
 const fieldsAt = (w: World, near: [number, number][]) =>
   near.map(([t, d]) => fieldOption(w, t, d)).filter((o): o is CarryOption => o !== null);
+// The most meadows a site is reckoned with, as a household may have (sim/livelihood carryOf).
+const MOST = { meadow: MEADOW_MAX };
 function findSite(st: State, v: Village, water = true) {
   if (newHearthWhy(st, v)) return null;
   const w = st.w,
@@ -229,7 +232,7 @@ function findSite(st: State, v: Village, water = true) {
     // what the site carries (sim/carry: hours a person a year to feed a household; Kim, 14 Dec 2026), its fields by the walk out of the
     // gate; the water plotFetch's when weighed, else the walk to the green's well, as the generator's
     const fetchHours = water ? (fetch ||= plotFetch(w, v, reach, PLOT_PEOPLE)).get(h) : (2 * d) / SPEED,
-      c = carryFrom(w, h, fieldsAt(w, near), fetchHours, siteMeadows(st, h), (j) => stock(st, j), {}, houses),
+      c = carryFrom(w, h, fieldsAt(w, near), fetchHours, siteMeadows(st, h), (j) => stock(st, j), MOST, houses),
       s = carryRank(c),
       f = (c.options.find((o) => o.kind === 'field') ?? { tile: -1 }).tile;
     if (f < 0 || roomAt(st, h, (t) => t === f || t === h || fields.has(t) || built.has(t), v.id) < FIELDS.room)
@@ -271,7 +274,7 @@ function splitSite(st: State, v: Village, fields: number[]) {
         (2 * hexSteps(w, v.center, h)) / SPEED,
         siteMeadows(st, h),
         (j) => stock(st, j),
-        {},
+        MOST,
         housesOf(st),
       ),
     ); // as findSite's
@@ -464,8 +467,8 @@ function workTile(st: State, tr: SitePlace, wallsOf: () => { wood?: number }) {
     setStones(w, tr.tile, 0);
     clearScrub(st, tr.tile);
   } else if (tr.kind === 'field') {
-    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a given-up site's house (dev 3, VB-789)
-    // that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
+    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or, in an older save,
+    // from a given-up site's house (dev 3, VB-789) that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
     tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
   }
   tended(st, tr.tile);

@@ -241,6 +241,13 @@ assert.deepStrictEqual(
     fuelFree(st, hh),
     'a firewood goal cuts none of the timber the walls count on',
   );
+  // nor does the outlook count it as firewood, were the household left to its head
+  const control = st.pawns[st.player.pawn].control,
+    plan = st.plans.households.get(hh.id);
+  control.auto = true; // lint-allow: owner a constructed state
+  const { store } = VB['sim/outlook'].reckon(st, hh, plan).fuel.parts;
+  control.auto = false; // lint-allow: owner a constructed state
+  assert(Math.abs(store - Math.max(0, fuelFree(st, hh))) < 0.06, `the walls' timber is no firewood: ${store}`);
   Stores.put(st, hh, 'timber', lack, 'felling');
   assert(fireAmount(st, hh) > fuelFree(st, hh), 'only the timber above what the walls lack may be cut');
   closes('kept');

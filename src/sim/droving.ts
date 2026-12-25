@@ -30,7 +30,7 @@ M_sim_eventkinds.eventKinds('sim/droving', {
 // @state herd.at @open: the farmstead the herd stands at while it is on st.herdsAway (its `home` the grazing tile by that farm); absent otherwise.
 //   A herd standing away is listed by no household's herds: its animals are not milked, fed or worked by anyone until they are home.
 // @state herd.tile @open: absent, or the tile a herd on st.herdsAway stands at when that is not its farm's house: the landing its own farm's
-//   house moved from (VB-1667; herd.at its own farm), its `home` the grazing tile by it. Written only here, with herd.at.
+//   house moved from (VB-1667; herd.at that farm, its own until it is inherited), its `home` the grazing tile by it. Written only here, with herd.at.
 const away = (st: State) => st.herdsAway || [];
 function standAway(st: State, herd: Herd, owner: Household | null, at: number, tile?: number) {
   herd.household = owner === null ? null : owner.id;
@@ -231,13 +231,14 @@ function leaveAt(st: State, hh: Household, tile: number) {
   hh.herds = [];
 }
 // The herd is home: its animals join the household's herd (sim/kinds' `drove`, delivered at the barn); a herd driven from the landing
-// (herd.tile) is the household's herd again, as it was, unless it has one of the species already.
+// (herd.tile) is the household's herd again, as it was, unless it has one of the species already. One inherited at another farm's landing
+// is led home from that farm like any other.
 function ledHome(st: State, j: Job, hh: Household) {
   const herd = st.herds[j.herd];
   if (!herd || herd.at === undefined || herd.household !== hh.id) return;
   const from = st.farmsteads[herd.at],
     text = what(herd);
-  if (herd.tile !== undefined) {
+  if (herd.tile !== undefined && herd.at === hh.farmstead) {
     unlist(st, herd);
     if (herdOf(st, hh, herd.species)) merge(st, herd, hh);
     else {

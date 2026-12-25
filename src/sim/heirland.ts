@@ -63,7 +63,7 @@ function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: 
     v = st.villages[f.village],
     given = new Map<number, number>(),
     want = sibs.filter((q: number) => wantsLand(st, q, f));
-  let pool = f.fields.filter((fd: Field) => !(st.titles && st.titles.has(fd.tile)));
+  let pool = f.fields.filter((fd: Field) => !Own.titles(st).has(fd.tile));
   if (!want.length || pool.length < 2 || !v) return given;
   const parts: Part[] = [[heir, wt(heir)], ...want.map((q): Part => [q, wt(q)])],
     got = apportion(pool.length, parts);
@@ -106,12 +106,11 @@ VB.counter('rentsLaid', 'Avrads laid at the reckoning, one a let holding a year 
 // 2026: "They clear new fields, which are yours").
 function clearedFields(st: State, t: Title, counted: number[]) {
   for (const fd of st.farmsteads[t.farm].fields)
-    if ((fd.reaped !== null || fd.bore !== undefined) && !counted.includes(fd.tile) && !st.titles!.has(fd.tile))
+    if ((fd.reaped !== null || fd.bore !== undefined) && !counted.includes(fd.tile) && !Own.titles(st).has(fd.tile))
       Own.countField(st, st.farmsteads[t.farm].house, fd.tile, avradOf(st, [fd]));
 }
 function layRents(st: State) {
-  if (!st.titles || !st.titles.size) return;
-  for (const t of st.titles.values()) {
+  for (const t of Own.titles(st).values()) {
     if (t.counted) clearedFields(st, t, t.counted);
     if (!(t.rent > 0) || t.user.type !== 'household') continue;
     const hh = st.households[t.user.id];
@@ -131,18 +130,17 @@ function layRents(st: State) {
 // An heir who dies before its house stands: its fields go back to the farm they were split from (the title ends), and the rent still
 // owed it lapses. (Who inherits an heir's land in turn is not said by design.md: noted, VB-034.)
 on('died', 'sim/heirland', (st: State, { pawn }) => {
-  if (st.titles && st.titles.size)
-    for (const [key, t] of [...st.titles])
-      if (t.owner.type === 'pawn' && t.owner.id === pawn) {
-        Own.end(st, key, 'its owner died');
-        st.farmDirty.add(t.farm);
-      }
+  for (const [key, t] of [...Own.titles(st)])
+    if (t.owner.type === 'pawn' && t.owner.id === pawn) {
+      Own.end(st, key, 'its owner died');
+      st.farmDirty.add(t.farm);
+    }
 });
 // The fields of split plot `plot` that its holder (plot.to) still owns, as [farm, field] pairs (VB-034).
 function heldOf(st: State, plot: ProjectPlan) {
   const out: [Farmstead, Field][] = [];
   for (const tile of plot.split || []) {
-    const t = st.titles && st.titles.get(tile);
+    const t = Own.titles(st).get(tile);
     if (!t || t.owner.type !== 'pawn' || t.owner.id !== plot.to) continue;
     const from = st.farmsteads[t.farm],
       fd = from.fields.find((x) => x.tile === tile);

@@ -1,10 +1,10 @@
 // @sys sim/forest [kernel]: felling, regrowth and clearing of forest tiles
-import type { State, World, Village } from '../types.ts';
+import type { State, World, Village, ProjectPlan } from '../types.ts';
 import { treeStage, wooded } from '../world/biomes.ts';
 import { VEG, setVeg } from '../world/terrain.ts';
 import { fullTrees } from '../gen/cover.ts';
 import { YEAR_DAYS, WOOD } from './rules.ts';
-import { emit } from './events.ts';
+import { emit, on } from './events.ts';
 import { costChanged } from './routes.ts';
 import { woodTaken } from './territory.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -87,7 +87,7 @@ function fellTree(st: State, tile: number) {
 }
 
 // Every tree standing on `tile` felled at once (a plot's or a new field's felling step, VB-031, VB-1525): the stumps stay until grubbed
-// (clearTile), nothing grows back. Returns the trees felled, whole ones (ECON.woodPerTrip loads each: a plot's walls, a field's wood).
+// (clearTile), nothing grows back while the work goes on. Returns the trees felled, whole ones (ECON.woodPerTrip loads each: a plot's walls, a field's wood).
 function fellAll(st: State, tile: number) {
   const w = st.w,
     n = Math.floor(w.trees[tile]);
@@ -96,6 +96,16 @@ function fellAll(st: State, tile: number) {
   st.treeDirty.add(tile);
   return n;
 }
+
+// A project given up with a felled tile not yet grubbed: still a wood, it grows back from its stumps (growTrees), until felled or grubbed
+// again. The tile is its open step's own, or those of a plot's clearing at that step (sim/expansion).
+on('projectDropped', 'sim/forest', (st: State, { plan }: { plan: ProjectPlan }) => {
+  const s = plan.steps[plan.open];
+  if (!s) return;
+  const tiles =
+    s.kind === 'grub' ? [s.place] : (s.places ?? []).filter((q) => q.steps[q.i] === 'grub').map((q) => q.tile);
+  for (const t of tiles) if (t !== undefined && wooded(st.w, t)) st.regrow.add(t);
+});
 
 // Once a game day: tiles with some trees but fewer than their maximum grow back.
 function growTrees(st: State) {

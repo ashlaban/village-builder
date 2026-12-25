@@ -129,8 +129,36 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
   assert.strictEqual(fallow.crop, 'barley', 'the better one takes the barley');
   assert.deepStrictEqual([fallow.step, barley.step], [2, 0], 'they exchange their steps: the farm stays staggered');
   ok(s.st, 'the worn field rests');
+  assert.match(
+    s.st.record.at(-1).text,
+    /rests its poorer field and sows barley on the better one\.$/,
+    'and is told so',
+  );
   s.review(at(0, 1));
   assert.strictEqual(barley.crop, 'fallow', 'and stays so');
+}
+{
+  // barley and peas by turns: the worn field takes the peas, which mend it, and the log says which field took what
+  const s = farm('peas', 'peas', { barley: 400, peas: 100 }, ORDINARY),
+    [b1, peas, worn] = s.f.fields; // barley, peas, barley
+  b1.stage = 'growing';
+  worn.nutrients = 0.8;
+  peas.nutrients = 1;
+  s.review(at(0, 0));
+  assert.deepStrictEqual([worn.crop, peas.crop], ['peas', 'barley'], 'the worn field takes the peas');
+  const told = () => s.st.record.at(-1).text;
+  assert.match(told(), / sows peas on its poorer field and barley on the better one\.$/);
+  // the head's own swap of two courses that rest nothing, or that rests the better field, is no rest of the poorer
+  const t = farm('three', 'three', { barley: 400, rye: 100 }, ORDINARY),
+    [fallow, rye, barley] = t.f.fields;
+  const swap = (a, b) => {
+    VB['sim/courses'].swapSteps(t.st, t.f, a.tile, b.tile);
+    return t.st.record.at(-1).text;
+  };
+  assert.match(swap(rye, barley), / exchanges the courses of two fields: barley and rye\.$/);
+  fallow.nutrients = 0.8;
+  rye.nutrients = 1;
+  assert.match(swap(fallow, rye), / exchanges the courses of two fields: barley and fallow\.$/);
 }
 {
   // ordinary: a field above SOWING.worn is not rested; a good head rests the poorer of the two all the same

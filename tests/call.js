@@ -92,6 +92,23 @@ assert.strictEqual(calls().length, 0, 'the call is over');
 assert.strictEqual(st.agents[man].occasion, null, 'and he is free of it');
 set(st.t - (st.t % DAY) + 8 + 7 * DAY);
 assert.strictEqual(call(), true, 'a week on he may call again');
+// sent elsewhere by a command, he is at the occasion no longer; a walk on its own tile does not leave it, and he counts once if he returns
+{
+  const o = calls()[0],
+    g = st.agents[man],
+    order = (verb, target) => assert.strictEqual(issue(st, { actor: man, verb, target, source: 'player' }), true, verb);
+  A.release(st, g);
+  A.standStill(st, g);
+  order('attend', o.id);
+  order('walkTo', o.tile);
+  assert.strictEqual(g.occasion, o.id, 'still there');
+  order('walkTo', st.farmsteads[hm.farmstead].house);
+  assert.strictEqual(g.occasion, null, 'he has left it');
+  order('attend', o.id);
+  assert.strictEqual(o.come.filter((id) => id === man).length, 1, 'come again, counted once');
+  order('goHome');
+  assert.strictEqual(g.occasion, null, 'and home from it');
+}
 t0 = tie();
 evening();
 assert.ok(tie() > t0, `a second call raises it again (${t0} to ${tie()})`);

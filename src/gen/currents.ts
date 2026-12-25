@@ -55,6 +55,7 @@ type CurrentTiles = {
   he: Float32Array;
   water: Uint8Array;
   metres: number;
+  level?: Float32Array; // the water's surface, in he's units (0 when not given: the sea's)
   lat?: number; // degrees north (59 when not given): the earth's turn
 };
 type CurrentRivers = { river: Uint16Array; riverTo: Int32Array };
@@ -64,7 +65,7 @@ type CurrentRivers = { river: Uint16Array; riverTo: Int32Array };
 // sum and push: a and s summed over each tile's faces.
 function faces(t: CurrentTiles, flow: Float32Array) {
   const C = CURRENTS,
-    { N, nb, he, water, metres } = t,
+    { N, nb, he, water, level, metres } = t,
     tau = (C.airRho * C.dragAir) / C.waterRho, // kinematic stress per (m/s)^2 of wind
     f = 2 * C.omega * Math.sin(((t.lat ?? 59) * Math.PI) / 180),
     h = new Float64Array(N),
@@ -72,7 +73,8 @@ function faces(t: CurrentTiles, flow: Float32Array) {
     s = new Float64Array(6 * N),
     sum = new Float64Array(N),
     push = new Float64Array(N);
-  for (let i = 0; i < N; i++) if (water[i]) h[i] = Math.min(C.mix, Math.max(C.least, -he[i] * metres));
+  for (let i = 0; i < N; i++)
+    if (water[i]) h[i] = Math.min(C.mix, Math.max(C.least, ((level ? level[i] : 0) - he[i]) * metres));
   for (let i = 0; i < N; i++) {
     if (!water[i]) continue;
     for (let k = 0; k < 6; k++) {
@@ -162,7 +164,7 @@ function surface(t: CurrentTiles, { a, sum, push }: Faces, q: Float64Array) {
 }
 
 // The current of each tile, x then y, in m/s (0 on land), the water's surface eta and the solver's rounds. t: the world's tiles,
-// their elevation (water below 0, w.metres a unit); flow, the wind over the relief (w.flow, in open winds); rivers, w.river and
+// their elevation and the water's level (w.metres a unit); flow, the wind over the relief (w.flow, in open winds); rivers, w.river and
 // w.riverTo. The speed across each face is (stress - g h slope) / friction, and the tile's current is read from its six faces (on
 // a hex, a uniform current u gives faces u.e_k, and the sum of (u.e_k) e_k is 3u).
 function currents(t: CurrentTiles, flow: Float32Array, rivers?: CurrentRivers) {

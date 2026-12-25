@@ -509,6 +509,21 @@ const founders = () => {
   roll(t.st, () => (none = S.settleAsk(t.st, t.m.id)));
   check(none === false && !t.st.sites.length, 'with room, no draw');
 }
+// no land in reach: said once a village until the next year's reading, however many ask meanwhile
+{
+  const { st, v, m, sib } = setUp(),
+    told = () => st.record.filter((e) => e.kind === 'noLand').length;
+  for (let t = 0; t < st.w.N; t++) st.used.add(t);
+  st.demand = [m.id, sib.id];
+  const year = () => {
+    S.markCrowded(st);
+    for (const id of [m.id, sib.id, m.id]) roll(st, () => S.settleAsk(st, id));
+  };
+  year();
+  check(v.crowded === 2 && told() === 1, `no land told once a year (${told()} times, crowded ${v.crowded})`);
+  year();
+  check(told() === 2, `and again the next year (${told()})`);
+}
 if (failed) process.exit(1);
 console.log(
   `settle ok: ${m.given} founded ${nv.name} ${trail.toFixed(1)} hours along a trail from ${v.name}; cottage built on day ${built}, first field sown on day ${sown}${joined}`,

@@ -84,6 +84,21 @@ for (const seed of [7, 42]) {
   }
   check(!err, `${tag}: a year throws: ${err && err.stack}`);
 }
+// The cottage roofed on the farm's own site is a new house, whatever wear its farm has had while the settler slept in the shelter.
+{
+  const st = scenario('solo', 7),
+    f = st.farmsteads[0],
+    plan = VB['sim/sites'].planOf(st, VB['sim/sites'].ofFarm(st, f.id));
+  st.t += 2 * Sim.YEAR;
+  plan.steps[0].places[0].i = plan.steps[0].places[0].steps.length;
+  plan.open = plan.steps.length - 1;
+  VB['sim/cottageplan'].finishCottageStage(st, plan);
+  const { houseCondition, houseStructure } = VB['sim/house'];
+  check(
+    f.rung === null && houseCondition(st, f) === 1 && houseStructure(st, f) === 1,
+    `the new cottage is whole (rung ${f.rung}, condition ${houseCondition(st, f)}, structure ${houseStructure(st, f)})`,
+  );
+}
 // VB-1613: the sites offered with their water, a choice landing near its tile, the default unchanged.
 {
   const seed = 7,
@@ -105,6 +120,16 @@ for (const seed of [7, 42]) {
     check(
       (exact ? near === 0 : near <= 3) && st.farmsteads[0].house !== def.farmsteads[0].house,
       `the chosen site ${pick.house} landed ${near} steps off, on ${st.farmsteads[0].house}`,
+    );
+  }
+  // reading a tile leaves the land as it was: no house on it, nor any gate moved
+  {
+    const dev = w.dev.slice(),
+      gate = w.gate.slice(),
+      i = [...Array(w.N).keys()].find((j) => !dev[j] && Sim.landing.read(w, j, true).ok);
+    check(
+      i !== undefined && w.dev.every((d, j) => d === dev[j]) && w.gate.every((g, j) => g === gate[j]),
+      `the reading of tile ${i} left a house's mark or a gate on the land`,
     );
   }
   // a tile Land here takes: the house stands on it
