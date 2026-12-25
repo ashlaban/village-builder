@@ -112,6 +112,15 @@ const seen = E.estimate(st, head, j, [head]);
   if (f === 1) assert.ok(near(seen.lo, seen.mid) && near(seen.hi, seen.mid), 'and is no longer in doubt');
 }
 j.done = 0;
+// salt meat put by is counted in rations, and a cow gives many: its work is a part of a slaughter a ration, and the salting
+{
+  const { HERD } = VB['sim/rules'],
+    slaughter = VB['sim/kinds'].KINDS.slaughter.hours,
+    step = { what: { target: { store: 'salt meat', good: 'salt meat', level: 2 * HERD.meat.cow } } };
+  hh.goods['salt meat'] = 0;
+  const w = E.workOfTarget(st, hh, c, step);
+  assert.ok(near(w.hours, 2 * slaughter + (2 * HERD.meat.cow) / HERD.saltPerHour), `two cows' meat: ${w.hours} hours`);
+}
 // nothing written by reading
 const before = JSON.stringify([st.rng, plan]);
 E.estimate(st, head, j);

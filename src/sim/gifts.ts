@@ -16,7 +16,7 @@ import { stayOf, fetchJourney } from './pose.ts';
 import { sendOut, addFetchStop, bear, onBearer } from './journeys.ts';
 import { atLeast } from './ages.ts';
 import { toRef } from './party.ts';
-import { heldForJourney } from './journeyplan.ts';
+import { heldFor, freeToGo } from './journeyplan.ts';
 // hauled or fetched (sim/journeys) between places, booked at once within one farmstead (sim/exchange); and a new household's start in life,
 // laid at the homes it was taken from and borne or fetched (VB-675, layStart)
 
@@ -54,27 +54,16 @@ function worth(st: State, hh: Household) {
   for (const id of hh.members) if (st.pawns[id].alive) w += hungerLoss(st, st.pawns[id]);
   return w;
 }
-// Whether an occasion not yet over is held for pawn id (a wedding's couple, VB-276): it bears and fetches nothing until it is over
-const heldFor = (st: State, id: number) => st.occasions.some((o) => o.for.includes(id));
-// Whether pawn id carries its household's goods to the fair (sim/fair, a later module, gives the question at load; none before it)
-let dealing: (st: State, id: number) => boolean = () => false;
-const onDealing = (fn: (st: State, id: number) => boolean) => (dealing = fn);
-// The youngest member of household hh of 14 or more who is not away nor carrying a load home, or -1: who goes for a gift, or takes the
+// The youngest member of household hh of 14 or more who is free to go (sim/journeyplan freeToGo), or -1: who goes for a gift, or takes the
 // household's quarter to the green (VB-849); the last keeper at home with a child under 7 goes only when what the going brings its
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
-// leaves), and a keeper who leaves none behind goes before it; nor one
-// an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding), nor one fetching a
-// child home (VB-1240: it would set out with the child left waiting)
+// leaves), and a keeper who leaves none behind goes before it
 function haulerOf(st: State, hh: Household, worth = 0) {
   let best = -1,
     bound = false;
   for (const id of hh.members) {
-    const p = st.pawns[id],
-      a = st.agents[id];
-    if (!p.alive || !atLeast(st, p, 'youth') || a.away !== undefined || (a.load ?? 0) > 0) continue;
-    if (heldFor(st, id) || a.fetching !== undefined) continue; // nor one going for a child of its household (VB-1240)
-    if (heldForJourney(st, id)) continue; // nor one about to set out on a journey planned (Kim, 25 Dec 2026)
-    if (dealing(st, id)) continue; // nor its dealer with the fair's load packed (sim/fair: the load set down on the way, no fair dealt)
+    const p = st.pawns[id];
+    if (!p.alive || !atLeast(st, p, 'youth') || !freeToGo(st, id)) continue;
     const free = leaveCost(st, id) === 0;
     if (!free && !leaves(st, id, worth)) continue;
     if (best < 0 || (free && bound) || (free === !bound && age(st, p) < age(st, st.pawns[best]))) {
@@ -420,4 +409,4 @@ register('deliver', {
   },
 });
 on('startLaid', 'sim/gifts', (st: State, e) => layStart(st, e.hh, e.piles));
-export { setAside, startShares, fetchStakes, onDealing, fetcherOf, worth };
+export { setAside, startShares, fetchStakes, fetcherOf, worth };

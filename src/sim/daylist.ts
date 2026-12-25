@@ -3,8 +3,8 @@
 //   the head's plan, whose tasks given to members are laid where their day puts them (sim/ahead layAway). Writes nothing
 import type { State, Job, HouseholdDay } from '../types.ts';
 import * as VB from '../vb.ts';
-import { SPEED, DAY } from './rules.ts';
-import { routeHours } from './routes.ts';
+import { SPEED, DAY, WORK } from './rules.ts';
+import { routeHours, crow } from './routes.ts';
 import { KINDS } from './kinds.ts';
 import { atWork, placeOf, tileAt } from './pose.ts';
 import { doneOf } from './work.ts';
@@ -49,7 +49,8 @@ VB.counter(
 // ---- today's list (VB-477's timetable) ----
 // Member id's list in household day `day`, as pawn `who` reckons it (head: the head's pawn, whose share of hours a part is given by):
 // {now (the key of the task in hand, or null), entries, rest (the keys of its list it was given no hours of: taken when the others are
-// done or closed), free (its hours of the horizon given no task)}. An entry: {key, kind, label, site, walk (hours from the last place),
+// done or closed; once the working day is over, also of those it was given a part of, but for the one in hand), free (its hours of the
+// horizon given no task)}. An entry: {key, kind, label, site, walk (hours from the last place),
 // lo, mid, hi (its hours, the looker's range, with the hands the day gives it: sim/estimate handsFor, and the walk home laden:
 // homeLeg), start and end ({lo, mid, hi}, hours from now, laid end to end), part (the member is given a part of it: its range is
 // the share of the head's hours), done (the share done, exact), unseen (the causes the looker's judgement does not reckon
@@ -74,12 +75,18 @@ function listOf(st: State, day: HouseholdDay, head: number | null, who: number |
       continue;
     }
     const e = entryOf(st, day, head, who, id, i, j, at);
+    if (e.part && !(leftToday(st) > 0) && a.job !== j) {
+      rest.push(key);
+      continue;
+    }
     at = Estimate.homeLeg(st, j).home ?? j.site; // a load carried home leaves it at home
     entries.push(e);
   }
   const all = layAround(entries, fixed);
   return { now: a.job ? a.job.key : null, entries: all, rest, free: day.free && id in day.free ? day.free[id] : null };
 }
+// The hours of today's working day still to come.
+const leftToday = (st: State) => WORK[1] - Math.min(WORK[1], Math.max(WORK[0], st.t - Math.floor(st.t / DAY) * DAY));
 // Entry i of member id's list, task j, as pawn `who` reckons it, walked from tile `at`; its start and end laid by layAround.
 function entryOf(
   st: State,
@@ -97,10 +104,15 @@ function entryOf(
     r = Estimate.estimate(st, who, j, hands),
     given = day.hours ? day.hours[id][i] : 0;
   let f = 1;
-  // a member given fewer hours than the task takes is given its part: the looker's range at the head's share
+  // a member given fewer hours than the task takes is given its part: the looker's range at the head's share. The hours given hold the
+  // walk out, the work and the walks beside it, the walks by the crow (sim/day man): what is left after the walk out is the share's. They
+  // are the hours of the whole day, not lessened as it is worked: a part ends with the working day at the latest
   if (given > 0) {
-    const h = who === head ? r : Estimate.estimate(st, head, j, hands);
-    if (Number.isFinite(h.mid) && given < h.mid - 1e-9) f = given / h.mid;
+    const h = who === head ? r : Estimate.estimate(st, head, j, hands),
+      whole = h.mid + Estimate.legsHours(Estimate.homeLeg(st, j)),
+      out = crow(st, at, j.site);
+    if (Number.isFinite(whole) && given - out < whole - 1e-9)
+      f = Math.max(0, Math.min(given, leftToday(st)) - out) / whole;
   }
   // the walks home laden after the work, and out again between its loads, are the task's steps too (Kim, 3 Dec), in its hours; a part
   // given has its share of them

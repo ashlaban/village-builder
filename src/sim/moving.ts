@@ -16,6 +16,7 @@ import { declareDecision } from './decisions.ts';
 import type { Prereq } from './decisions.ts';
 import { spouseOf, played, childrenOf } from './records.ts';
 import { goesWith, landed } from './holding.ts';
+import { trustOf } from './ownership.ts';
 import { BETROTH } from './betrothal.ts';
 import { promisedOf, takePlace, dropPlace } from './service.ts';
 import * as Sites from './sites.ts';
@@ -25,7 +26,7 @@ import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaim
 import { livePlots, cottageAt } from './expansion.ts';
 import { villageOf, COTTAGE } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
-import { bookHerd } from './torpgrant.ts';
+import { bookHerd, isTorp, roofedOf, waiting } from './torpgrant.ts';
 import { atLeast, isHand } from './ages.ts';
 
 type Way =
@@ -43,17 +44,6 @@ function mendedOf(st: State, id: number) {
 function plotNo(p: ProjectPlan) {
   if (p.plot === undefined) throw new Error(`sim/moving: plot plan ${p.id} has no plot number`);
   return p.plot;
-}
-// A plot whose cottage is roofed, waiting for its one to move in: a torp once its head has granted it (sim/torpgrant).
-const isTorp = (p: ProjectPlan) => p.by !== undefined && !p.split;
-const waiting = (p: ProjectPlan) =>
-  cottageAt(p) === COTTAGE.length && p.to !== null && p.to !== undefined && (!isTorp(p) || p.granted !== undefined);
-// The roofed plot pawn id (or its spouse) is to have, or null.
-function roofedOf(st: State, id: number) {
-  const sp = spouseOf(st, id);
-  for (const v of st.villages)
-    for (const p of livePlots(st, v)) if (waiting(p) && (p.to === id || (sp !== null && p.to === sp))) return p;
-  return null;
 }
 function waysOf(st: State, id: number): Way[] {
   const f = mendedOf(st, id),
@@ -120,10 +110,11 @@ const atBreast = (st: State, id: number) =>
   });
 function prereqs(st: State, w: Way, by: number) {
   if (w.way === 'service') {
-    // a place: the master's household still stands; its master feeds the servant, so no food is brought (sim/service)
+    // a place: the master's household still stands, its farm not held in trust by kin (nobody moves there: sim/heirs, the move verb);
+    // its master feeds the servant, so no food is brought (sim/service)
     const hh = st.households[w.household];
     return [
-      one('a place promised', 'place', hh && !hh.dissolved && hh.holder !== null ? 1 : 0, 1),
+      one('a place promised', 'place', hh && !hh.dissolved && hh.holder !== null && !trustOf(st, hh.id) ? 1 : 0, 1),
       one("the head's yes", 'social', headYes(st, by) ? 1 : 0, 1),
       one('no child at the breast', 'social', atBreast(st, by) ? 0 : 1, 1),
     ];
@@ -148,16 +139,14 @@ function prereqs(st: State, w: Way, by: number) {
       ]
     : [one('the cottage roofed', 'place', 0, 1)];
 }
-const nameOf = (st: State, w: Way) =>
-  w.way === 'farm'
-    ? st.farmsteads[w.farm].name
-    : w.way === 'plot'
-      ? plotOf(st, w) && isTorp(plotOf(st, w)!)
-        ? 'the torp'
-        : plotOf(st, w) && plotOf(st, w)!.newLand !== undefined
-          ? 'the new land'
-          : `the new cottage in ${st.villages[w.village].name}`
-      : `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
+// The place way w leads to, named; a plot's only while it stands waiting (its plan is gone once its people have moved in).
+function nameOf(st: State, w: Way) {
+  if (w.way === 'farm') return st.farmsteads[w.farm].name;
+  if (w.way === 'service') return `service at ${st.farmsteads[st.households[w.household].farmstead].name}`;
+  const p = plotOf(st, w);
+  if (p && isTorp(p)) return 'the torp';
+  return p && p.newLand !== undefined ? 'the new land' : `the new cottage in ${st.villages[w.village].name}`;
+}
 const same = (a: Way, b: Way) => JSON.stringify(a) === JSON.stringify(b);
 declareDecision('move', {
   label: 'Move',
@@ -184,10 +173,11 @@ declareDecision('move', {
     const p = plotOf(st, w);
     if (!p || p.to === null || p.to === undefined) return 'could not move: the cottage is gone';
     const to = p.to,
+      name = nameOf(st, w), // before the move, which ends the plot's plan
       torp = isTorp(p) ? p.by : undefined,
       party = partyOf(st, p),
       prov = partyProvisions(st, party.all);
-    if (!prov) return `could not move to ${nameOf(st, w)}: the family cannot spare the grain`;
+    if (!prov) return `could not move to ${name}: the family cannot spare the grain`;
     const { grain, piles } = takeProvisions(st, party.all, prov),
       r = issue(st, {
         actor: null,
@@ -197,7 +187,7 @@ declareDecision('move', {
         source: 'construction',
       });
     if (r === true && torp !== undefined) bookHerd(st, to, torp); // the animals led away, on the advance
-    return r === true ? `Moved to ${nameOf(st, w)}` : `could not move to ${nameOf(st, w)}: ${r}`;
+    return r === true ? `Moved to ${name}` : `could not move to ${name}: ${r}`;
   },
 });
 // The one to move by way w, neither it nor its spouse played, takes the Decision now if it may: true if it was taken.

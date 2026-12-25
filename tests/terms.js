@@ -217,6 +217,62 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     "an unplayed head's match for his son is offered on the day",
   );
 }
+// 4b. The played pawn's wish is offered on the day it is made whichever of the two wishes and wherever each lives (sim/round matchDay)
+{
+  const across = (who, partner) => {
+    const st = world(),
+      son = st.households[2].members.find((id) => R.spouseOf(st, id) === null);
+    Object.assign(st.pawns[son], { sex: 'm', born: st.t - 23 * YEAR - DAY, age: 23 });
+    st.households[2].grain.barley += 5e4; // the means to marry
+    VB['sim/heirs'].refreshRoles(st);
+    const [w, x] = [who === 'son' ? son : who, partner === 'son' ? son : partner];
+    assert.strictEqual(Sim.inhabit(st, w), true);
+    assert.strictEqual(Sim.wish(st, w, 'match', x), true);
+    assert.strictEqual(VB['sim/matching'].matchBar(st, w, x).why, undefined, 'the rules allow the pair');
+    VB['sim/round'].matchDay(st);
+    const pair = VB['sim/unwed'].betrothedOf(st, w);
+    VB['sim/round'].matchDay(st); // betrothed to the one it wished for, it is not told the next day that the wish was passed over
+    assert.ok(!st.record.some((e) => e.kind === 'wishLapsed'), 'a wish come to a betrothal is under way');
+    return pair;
+  };
+  assert.ok(across('son', 2), 'he wishes for a woman of another village: offered and answered on the day');
+  assert.ok(across(2, 'son'), 'she wishes for a man of another village: offered and answered on the day');
+}
+// 4c. A match refused is offered again on the asking day of the one it is for, not every day, or at once when it is wished anew
+{
+  const refusals = (st) => st.record.filter((e) => e.kind === 'matchRefused' && !e.self).length;
+  const check = (what, set) => {
+    const st = world();
+    for (const k of ['refusedKin', 'hardBargain', 'refusedUs', 'refusedThem']) {
+      const rel = st.pawns[2].rel;
+      if (!rel.get(8)) rel.set(8, { mem: {} });
+      rel.get(8).mem[k] = { v: -1, t: st.t }; // she holds him at enmity
+    }
+    st.t = 8 * DAY + ASK.hour; // his asking day (sim/wishes askingAfter)
+    set(st);
+    VB['sim/round'].matchDay(st);
+    assert.strictEqual(refusals(st), 1, `${what}: offered and refused`);
+    for (let d = 1; d < SEASON_DAYS; d++) {
+      st.t += DAY;
+      VB['sim/round'].matchDay(st);
+    }
+    assert.strictEqual(refusals(st), 1, `${what}: not offered again before his next asking day`);
+    st.t += DAY;
+    VB['sim/round'].matchDay(st);
+    assert.strictEqual(refusals(st), 2, `${what}: offered again on it`);
+    set(st);
+    VB['sim/round'].matchDay(st);
+    assert.strictEqual(refusals(st), 3, `${what}: set anew, offered at once`);
+  };
+  check('a wish', (st) => {
+    if (!st.player) Sim.inhabit(st, 8);
+    assert.strictEqual(Sim.wish(st, 8, 'match', 2), true);
+  });
+  check("a head's match for his son", (st) => {
+    if (!st.player) Sim.inhabit(st, 6);
+    assert.strictEqual(Sim.wish(st, 6, 'match', 2, { for: 8 }), true);
+  });
+}
 // 5. A widow's dower when her household dissolves: paid her from its grain before the estate is taken; no later household owes it;
 // her death ends it
 {
@@ -343,6 +399,16 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     settle(st, 2);
     assert.strictEqual(Stores.grainOf(hh), g0, 'death: no portion');
     assert.strictEqual(st.pawns[2].advance, undefined, 'death: no advance');
+  }
+  {
+    // only a child of the head or of its spouse: a brother or sister who leaves is given none, and the played head is told of none
+    const st = world();
+    VB['sim/heirs'].transfer(st, st.households[0], 2, 'retirement');
+    VB['sim/heirs'].refreshRoles(st);
+    VB['sim/player'].inhabit(st, 2);
+    settle(st, 4);
+    assert.strictEqual(st.pawns[4].portion, undefined, "the head's sister waits for no portion");
+    assert.ok(!st.record.some((e) => e.kind === 'portionDue'), 'and nobody is told of one');
   }
   {
     // the played head: offered the Decision, gives when it takes it, and the offer lapses after a year (Kim, 11 Dec 2026)

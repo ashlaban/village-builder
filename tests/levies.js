@@ -484,6 +484,23 @@ function handsOf(s, id) {
   s.tick = tick;
   s.t = t0;
 }
+// A demand refused is refused once: a member weighed twice for a task in the allotment (a hand joined it first) is not asked again
+{
+  const { GIVE, DEMAND } = Levies,
+    kept = [GIVE.press, DEMAND.weight],
+    s = make(1),
+    no0 = VB.count.demandRefused;
+  GIVE.press = -10; // every demand refused
+  DEMAND.weight = 0; // and each task at risk demanded
+  while (VB.count.demandRefused === no0 && s.t < 3 * DAY) Sim.advance(s, 0.1);
+  [GIVE.press, DEMAND.weight] = kept;
+  const days = s.households.map((x) => s.plans.households.get(x.id).day),
+    refusers = s.households.flatMap((x) =>
+      x.members.filter((id) => s.pawns[x.holder].rel.get(id)?.mem.refusedUs !== undefined),
+    );
+  assert.ok(refusers.length > 0 && days.every((d) => (d.risk || []).length <= 1), 'refused, of one task a household');
+  assert.strictEqual(VB.count.demandRefused - no0, refusers.length, 'each asked once for it');
+}
 // 11. (VB-1779) assign past the levy left is a demand, named by its check before it is issued; issued with demand: true, it is an offer
 // the member answers by its judgement, and at a yes the task is moved. breach: a levied member keeps hours of its levy, refused for the
 // head pair. The default author's points: take for a levied member in the working day.
@@ -742,6 +759,9 @@ let fitSeen = '';
     VB.count.fitJudged === m && Math.abs(tar.what.target.level - level) < 1e-9,
     'judged once a season; the lowering stands',
   );
+  // nor does making the goods' targets again between reviews (an order heard or handed over: sim/asks) undo it, nor take it twice
+  VB['sim/seasonal'].goodTargets(s, plan, h);
+  assert.ok(Math.abs(tar.what.target.level - level) < 1e-9, `the lowering stands (${tar.what.target.level}, ${level})`);
   // help in the sowing window, where the sowing is short: its planned hours asked in the morning, spread over the window's days
   assert.ok(
     F.help.reduce((x, r) => x + r[4], 0) <= F.short + 1e-9,
@@ -1146,6 +1166,12 @@ let fitSeen = '';
     Math.abs(balance(st, A.holder, B.holder) - g0 - OU2.worth) < 1e-6,
     "the grant booked as the agent's goodwill",
   );
+  O.forgive(st, L.id, A.holder);
+  // a lot done together is n adults on one date (VB-1768): released, the whole day is let go
+  L = construct('keep', { substitute: false, names: 'together' }, null);
+  O.setLevy(st, L.id, { named: [0, 1].map(() => ({ day: today(), pawn: null })) });
+  issue(st, { actor: A.holder, verb: 'release', target: L.id, args: { day: today() }, source: 'player' });
+  assert.ok(O.left(L) === 3 && !L.named.length, `both adults' day let go (${O.left(L)})`);
   O.forgive(st, L.id, A.holder);
   // (4) the agent on its own commands: the ask stays open for it; the day is commuted at the terms' rate, from the store to the levier's
   const agentCtl = st.pawns[A.holder].control;

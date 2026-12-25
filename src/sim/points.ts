@@ -48,11 +48,21 @@ function seasonReview(st: State, plan: HouseholdPlan) {
   return nextSlot(plan, cadence(st, plan), s0 + SEASON - 1);
 }
 // Whether the rule's day would put work on a member it did not stand for (tasks done since, or no longer owed, drop out of the day and
-// change nothing): some member's list holds a task not in its standing list.
-function moved(would: HouseholdDay['lists'], standing: HouseholdDay['lists']) {
-  for (const id in would) {
-    const had = new Set(standing[id] || []);
-    for (const t of would[id]) if (!had.has(t)) return true;
+// change nothing): some member's list holds a task not in its standing list, or a task passes from one member to another, though both
+// lists hold it: each goes on, past what it is given hands at (its fit null or above 0: sim/day given), with the tasks it may take.
+type Given = Pick<HouseholdDay, 'lists' | 'fits'>;
+const gives = (d: Given, id: string, key: string) => {
+  const i = d.lists[id] ? d.lists[id].indexOf(key) : -1;
+  return i >= 0 && (d.fits?.[id]?.[i] ?? 1) > 0;
+};
+function moved(would: Given, standing: Given) {
+  for (const id in would.lists) {
+    const had = new Set(standing.lists[id] || []);
+    for (const t of would.lists[id]) {
+      if (!had.has(t)) return true;
+      if (!gives(would, id, t) || gives(standing, id, t)) continue;
+      for (const m in standing.lists) if (gives(standing, m, t) && !gives(would, m, t)) return true;
+    }
   }
   return false;
 }
@@ -63,7 +73,7 @@ function choice(st: State, hh: Household, plan: HouseholdPlan) {
   let n = 0;
   for (const id of hh.members) if (st.pawns[id].died === null && allotted(st, st.pawns[id])) n++;
   if (!plan.day) return n > 0;
-  return moved(weighDay(st, hh, cal(allotAfter(st.t).at)).lists, plan.day.lists);
+  return moved(weighDay(st, hh, cal(allotAfter(st.t).at), true), plan.day);
 }
 // A decision point: its kind, its deadline (a game hour), and the kind's own fields (the reviews' body is the holder it is agent of).
 type Body = PlanBase['body'];
@@ -95,16 +105,16 @@ function headPoints(st: State, hid: number, out: Point[]) {
   // the days-ahead review's duties to give (VB-1771): the types no member holds, and whom the default author would give each
   const give = dutiesToGive(st, hh, plan);
   if (give.length) out.push({ point: 'duty', body, give, deadline: plan.nextReview });
+  if (hh.farmstead === null) return;
   const a = allotAfter(st.t);
-  if (hh.farmstead !== null && choice(st, hh, plan)) {
+  if (choice(st, hh, plan))
     out.push({ point: 'allot', body, which: a.which ? 'afternoon' : 'morning', deadline: a.at });
-    // work at risk with the levies spent (VB-1779): demand more, or not, by the hour
-    const day = plan.day,
-      risk = day && day.risk;
-    if (day && risk && day.made === Math.floor(st.tick / TICKS))
-      for (const [key, work] of risk)
-        if (st.jobs.has(key)) out.push({ point: 'demand', body, key, work, deadline: Math.floor(st.t) + 1 });
-  }
+  // work at risk with the levies spent (VB-1779): demand more, or not, by the hour, whatever the next allotment would change
+  const day = plan.day,
+    risk = day && day.risk;
+  if (day && risk && day.made === Math.floor(st.tick / TICKS))
+    for (const [key, work] of risk)
+      if (st.jobs.has(key)) out.push({ point: 'demand', body, key, work, deadline: Math.floor(st.t) + 1 });
 }
 VB.counter(
   'pointLevy',

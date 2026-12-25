@@ -46,6 +46,7 @@ function rebuildWhy(st: State, hh: Household) {
   return null;
 }
 declareMaking('rebuild', {
+  name: 'house',
   why: (st: State, hh: Household) => rebuildWhy(st, hh),
   begin: (st: State, hh: Household, f: Farmstead) => ({ steps: rebuildSteps(f) }),
   look: {

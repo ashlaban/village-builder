@@ -48,18 +48,29 @@ const needCtx: NeedCtx = {
 // kept: the customary worth of the keeping goods it already holds to pass on. The greater of its need and, taking a keeping good, its
 // worth as one.
 function needValue(st: State, hh: Household, good: string, n: number, kept = 0) {
-  const g = Goods.goodOf(good);
+  return Math.max(needOnly(st, hh, good, n, kept), keptWorth(good, n, kept));
+}
+// By its need alone
+function needOnly(st: State, hh: Household, good: string, n: number, kept: number) {
   needCtx.hh = hh;
-  needCtx.good = g;
+  needCtx.good = Goods.goodOf(good);
   needCtx.n = n;
   needCtx.kept = kept;
   const v = Rules.value(st, 'need', needCtx);
   needCtx.hh = null;
-  if (!(n > 0) || !g.keeping) return v;
+  return v;
+}
+// What n quanta taken are worth as a keeping good, beside `kept` held already; -Infinity where it is none, or there is no room
+function keptWorth(good: string, n: number, kept: number) {
+  if (!(n > 0) || !Goods.goodOf(good).keeping) return -Infinity;
   const worth = Norms.norm('worth', good),
     keep = Math.min(n, Math.floor((KEEPING.cap - kept) / worth + 1e-9));
-  return keep > 0 ? Math.max(v, keep * worth) : v;
+  return keep > 0 ? keep * worth : -Infinity;
 }
+// How much of KEEPING.cap n quanta taken fill, in customary worth: what they are worth as a keeping good beyond hh's need of them. The
+// next good of the same deal is weighed with that much more kept.
+const fills = (st: State, hh: Household, good: string, n: number, kept: number) =>
+  Math.max(0, keptWorth(good, n, kept) - needOnly(st, hh, good, n, kept));
 // A lot's worth by need, the default
 const byNeed: LotValue = (st, hh, lot, sign) => needValue(st, hh, lot.good, sign * lot.n, lot.kept ?? 0);
 
@@ -69,15 +80,20 @@ function daysOf(st: State, hh: Household, r: number) {
   const need = dailyNeed(st, hh);
   return need > 0 ? r / need : r;
 }
-// How side s weighs a deal (allocates nothing but its verdict).
+// How side s weighs a deal. The keeping goods of several lots taken share the one room (fills).
 function weigh(st: State, s: Side): Verdict {
   const v = s.value ?? byNeed;
-  let r = 0;
-  for (const lot of s.gets) r += v(st, s.hh, lot, 1);
+  let r = 0,
+    filled = 0;
+  for (const lot of s.gets) {
+    const kept = (lot.kept ?? 0) + filled;
+    r += v(st, s.hh, filled ? { ...lot, kept } : lot, 1);
+    if (lot.kept !== undefined && s.gets.length > 1) filled += fills(st, s.hh, lot.good, lot.n, kept);
+  }
   for (const lot of s.gives) r += v(st, s.hh, lot, -1);
   const gain = daysOf(st, s.hh, r),
     allowance = daysOf(st, s.hh, s.allowance);
   return { gain, allowance, floorOk: s.floorOk, accept: s.floorOk && gain + allowance >= -TOLERANCE };
 }
 
-export { weigh, byNeed, needValue, KEEPING };
+export { weigh, byNeed, needValue, fills, KEEPING };

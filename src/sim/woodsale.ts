@@ -42,6 +42,7 @@ import * as Obligations from './obligations.ts';
 import * as Deal from './deal.ts';
 import { issue } from './commands.ts';
 import { eventKinds } from './eventkinds.ts';
+import { on } from './events.ts';
 import type { Offer } from '../types.ts';
 import { refOf } from './party.ts';
 
@@ -137,6 +138,29 @@ function release(st: State, b: WoodBuy) {
   const plan = st.plans.households.get(b.from);
   if (plan) plan.sold = Math.max(0, plan.sold - b.n);
 }
+// The order of a household's plan let go before its load came home: its seller's promise ends with it.
+function dropBuy(st: State, plan: HouseholdPlan, why: string) {
+  const b = plan.buy;
+  if (!b) return;
+  release(st, b);
+  plan.buy = null;
+  if (b.ob !== undefined) Obligations.lapse(st, b.ob, why);
+}
+on('householdEnds', 'sim/woodsale', (st: State, d) => {
+  const plan = st.plans.households.get(d.household);
+  if (plan) dropBuy(st, plan, 'the buyer household is gone');
+});
+// A save from before (25 Dec 2026) kept the promises made to buyers since gone: counted anew from the orders out.
+VB.migration(143, (st: State) => {
+  const sold = new Map<number, number>();
+  for (const { buy: b } of st.plans.households.values())
+    if (b && b.good === 'wood') sold.set(b.from, (sold.get(b.from) ?? 0) + b.n);
+  for (const id of st.plans.households.keys()) {
+    const plan = st.plans.households.get(id)!,
+      n = sold.get(id) ?? 0;
+    if (Math.abs(plan.sold - n) > TOLERANCE) plan.sold = n;
+  }
+});
 // The hours household hh would spend on a back load of `good` itself: the walk to its village's nearest wood and back, the felling and,
 // for firewood, the cutting; Infinity with no wood to fell.
 function ownHours(st: State, hh: Household, f: Farmstead, good: string) {
@@ -205,9 +229,8 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
       from = st.households[b.from];
     const gone =
       from.dissolved || (b.good !== 'wood' && spare(st, from, b.good) + TOLERANCE < Math.min(b.n, tripOf(st, b.good)));
-    if (!f || short <= TOLERANCE || gone || st.t > b.made + (isGood(b.good) ? BUY.goodsLapse : BUY.lapse)) {
-      orderMet(st, hh, b, 0);
-    }
+    if (!f || short <= TOLERANCE || gone || st.t > b.made + (isGood(b.good) ? BUY.goodsLapse : BUY.lapse))
+      dropBuy(st, plan, 'the order is no longer wanted');
   }
   if (plan.buy || !f || why !== 'day' || asking(st, hh)) return;
   // firewood for a pile below its goal is bought here only where no head plans the warmth (sim/ways orders it, by the needs graph)
@@ -321,6 +344,8 @@ Offers.basis('sale', {
     if (!plan) return 'the buyer has no plan';
     const good = o.wants.good,
       n = o.wants.n;
+    // one order at a time: an earlier one still out (timber's or a made good's, when its head finds the fuel short) is let go
+    dropBuy(st, plan, 'another order took its place');
     // the yes is the seller's promise, owed to the buyer in the order's customary worth until it lapses (sim/obligations)
     const ob = Obligations.create(st, {
       kind: 'order',
@@ -360,19 +385,14 @@ function boughtHome(st: State, j: Job, hh: Household) {
   settle(st, from, hh, unitPrice(st, b.good) * got);
   orderMet(st, hh, b, got);
 }
-// `got` of order b handed over and paid for: off the order and the seller's promise; the order closed once all is home, or with none got,
-// no longer wanted (the promise ends with it)
+// `got` of order b handed over and paid for: off the order and the seller's promise; the order closed once all is home
 function orderMet(st: State, hh: Household, b: WoodBuy, got: number) {
   const plan = st.plans.households.get(hh.id)!;
-  const left = got > 0 ? b.n - got : 0;
-  release(st, got > 0 ? { ...b, n: got } : b);
-  plan.buy = left > TOLERANCE ? { ...b, n: left } : null;
-  if (!(got > 0)) {
-    if (b.ob !== undefined) Obligations.lapse(st, b.ob, 'the order is no longer wanted');
-    return;
-  }
   const owed = unitPrice(st, b.good) * got,
-    S = salesOf(st, b.good);
+    S = salesOf(st, b.good),
+    left = b.n - got;
+  release(st, { ...b, n: got });
+  plan.buy = left > TOLERANCE ? { ...b, n: left } : null;
   if (b.ob !== undefined && owed > TOLERANCE) Obligations.fulfil(st, b.ob, owed, 'sale');
   S.sales++;
   S.units += got;
@@ -443,6 +463,7 @@ export {
   KIND,
   reviewBuy,
   orderMet,
+  dropBuy,
   purchaseOf,
   notOnFoot,
   order,

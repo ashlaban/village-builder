@@ -313,14 +313,21 @@ function siteWater(st: State, i: number, people = WATER.hand, v = joins(st, i)) 
     fetch = (walk: number) => dayFetch(walk, people).hours,
     opts: [string, number][] = [];
   let walk = w.freshWalk[i] < WATER.search ? w.freshWalk[i] : Infinity,
-    village = null;
+    village = null,
+    cls: number = FRESH.NONE;
   if (v && v.well !== null) {
     const s = source(w, i, v);
     if (s.cls === FRESH.WELL) village = { name: v.name, walk: s.walk, hours: fetch(s.walk) };
-    else if (s.tile >= 0 && s.cls !== FRESH.MARSH) walk = Math.min(walk, s.walk); // good water nearer than the green, as walked now
+    else if (s.tile >= 0 && s.cls !== FRESH.MARSH && s.walk < walk) {
+      walk = s.walk; // good water nearer than the green, as walked now
+      cls = s.cls;
+    }
   }
-  const near = walk < Infinity ? sourceNear(w, i) : -1,
-    src = near < 0 ? null : { name: FRESHES[w.fresh[near]].name, walk, hours: fetch(walk) },
+  if (!cls) {
+    const near = walk < Infinity ? sourceNear(w, i) : -1;
+    if (near >= 0) cls = w.fresh[near];
+  }
+  const src = cls ? { name: FRESHES[cls].name, walk, hours: fetch(walk) } : null,
     k = band(w.waterDepth[i]),
     well =
       w.waterDepth[i] < NO_WELL

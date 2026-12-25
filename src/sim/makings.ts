@@ -11,12 +11,14 @@ import { atLoad, afterLoad, byName } from './registry.ts';
 // made(st, hh, f, plan): what its module does as the plan is made, optional (a farm's outbuilding founded, sim/facilities); small (a
 // small construction, VB-1414); look (absent for a large project, which sim/projectmenu' menu offers): {from (the day of the year from
 // which the head weighs it, once a year at its first review on or after it), want(st, hh, f, c): the args the head's rule
-// begins it with, or null: what makes it possible and attractive to the head}}.
+// begins it with, or null: what makes it possible and attractive to the head}; name: what it makes, in a word or two, where its key does
+// not read so (a tar pit; a facility's is its kind's: sim/facilityrecords)}.
 export type Making = {
   why(st: State, hh: Household, f: Farmstead, args?: any): string | null;
   begin(st: State, hh: Household, f: Farmstead, args?: any): any;
   made?(st: State, hh: Household, f: Farmstead, plan: any): void;
   small?: boolean;
+  name?: string;
   look?: { from: number; want(st: State, hh: Household, f: Farmstead, c: Cal): any };
   what?: string;
 };

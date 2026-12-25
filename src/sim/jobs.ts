@@ -190,7 +190,7 @@ function handed(st: State, j: Job, s: true | RecordStep | typeof SUGGEST): Job {
   }
   delete j.suggested;
   if (s === true) {
-    if (j.named && !j.named.length) delete j.named; // a suggestion planned
+    delete j.named; // a suggestion planned, or the task that named its hands removed
     return j;
   }
   drawnAt(s, j.key, j.site); // an adopted task by key: at its job's drawn tile

@@ -195,9 +195,10 @@ VB.counter(
   'dayWould',
   "Days weighed without being allotted: a head's allotment point asked whether the rule would change the day standing (sim/points, VB-1848)",
 );
-// The day the rule would allot household hh, as it stands now, and nothing written (allot's first part; sim/points reads it, VB-1848):
+// The day the rule would allot household hh, as it stands now, and the day not written (allot's first part; sim/points reads it, VB-1848,
+// as a `view`: then nothing at all is, the members' levies of a season just begun or to come neither):
 // {lists, fits, hours, free, members (those allotted), ctx, memo, stand, H (the head's estimate), pairs}. Counts dayWould.
-function weighDay(st: State, hh: Household, c: Cal) {
+function weighDay(st: State, hh: Household, c: Cal, view = false) {
   VB.count.dayWould++;
   const lists: HouseholdDay['lists'] = {},
     fits: HouseholdDay['fits'] = {},
@@ -226,7 +227,7 @@ function weighDay(st: State, hh: Household, c: Cal) {
   byNeeds(st, hh, pairs);
   pairs.sort((x, y) => y[0] - x[0] || x[2].id - y[2].id || x[1] - y[1]);
   if (plan) dutyFirst(st, plan, members, pairs);
-  vitalFirst(st, hh, pairs);
+  vitalFirst(st, hh, pairs, view);
   heldFirst(pairs);
   const H = Estimate.headOf(st, hh),
     ctx: Ctx = {
@@ -235,13 +236,13 @@ function weighDay(st: State, hh: Household, c: Cal) {
       hours,
       est: new Map(), // job -> the work left as the head sees it, once an allotment
       // a member's levy left today (sim/levies capacity); the head pair, not levied, their working hours of the horizon (VB-1760)
-      cap: new Map(members.map((p: Pawn) => [p.id, Levies.capacity(st, hh, p, c)])),
+      cap: new Map(members.map((p: Pawn) => [p.id, Levies.capacity(st, hh, p, c, view)])),
       manned: new Map(), // job -> [hours of work given, hands]
       given: new Map(), // pawn -> its first task of the first pass, with its fit
       due: new Map(), // pawn -> the task with a deadline today it is the hand for
       heads: new Map(), // pawn -> the tasks that come first at the head of its list (`first`: the water, each of the day's trips)
       at: new Map(members.map((p: Pawn) => [p.id, tileHere(st, st.agents[p.id])])), // pawn -> where its last task given leaves it
-      levied: new Set(members.filter((p: Pawn) => Levies.levied(st, hh, p)).map((p: Pawn) => p.id)),
+      levied: new Set(members.filter((p: Pawn) => Levies.levied(st, hh, p, view)).map((p: Pawn) => p.id)),
     };
   man(st, H, pairs, ctx);
   const free: HouseholdDay['free'] = {};
@@ -292,9 +293,10 @@ function demandAtRisk(st: State, hh: Household, H: Head, pairs: Pair[], ctx: Ctx
     dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour));
   for (const [j, u0, R] of risk) {
     let u = u0;
+    const asked = new Set<number>(); // a member stands twice in the pairs where `man` weighed it again: asked once
     if (!own)
       for (const [s, id, pj] of pairs) {
-        if (pj !== j || u <= 1e-9) continue;
+        if (pj !== j || u <= 1e-9 || asked.has(id)) continue;
         const p = st.pawns[id];
         if (capOf(ctx, id) > 1e-9 || !Levies.levied(st, hh, p) || (day.off && day.off.includes(id))) continue;
         if (ctx.lists[id].includes(j.key) && (ctx.fits[id][ctx.lists[id].indexOf(j.key)] ?? 0) > 0) continue;
@@ -302,6 +304,7 @@ function demandAtRisk(st: State, hh: Household, H: Head, pairs: Pair[], ctx: Ctx
           had = ctx.hours[id].reduce((x: number, y: number) => x + y, 0),
           h = r > 0 ? Math.min(u / r, dayLeft - had) : 0;
         if (h < 1 || !Levies.demands(st, hh, p, h, (R * h * r) / u0)) continue;
+        asked.add(id);
         VB.count.demandMade++;
         const o = Offers.make(st, {
           actor: hh.holder,
@@ -410,7 +413,7 @@ function demand(st: State, c: CommandOf<'assign'> | CommandOf<'call'>, id: numbe
 // hours come out of the levy before lesser work's. Only the task's best pair, so the head pair, not levied, keep a vital task they fit
 // best (a meal the wife cooks), and the hand a vital task goes to is the one it went to before. A task due today (dueToday: the meal) goes
 // first whoever its best pair is (Kim, 3 Dec: the day planned whole, never past its end, has its hours for it before lesser work's).
-function vitalFirst(st: State, hh: Household, pairs: Pair[]) {
+function vitalFirst(st: State, hh: Household, pairs: Pair[], view = false) {
   const seen = new Set<Job>(),
     first: Pair[] = [],
     rest: Pair[] = [];
@@ -418,7 +421,10 @@ function vitalFirst(st: State, hh: Household, pairs: Pair[]) {
     const j = pair[2],
       best = !seen.has(j);
     seen.add(j);
-    if (best && ((carriedOn(st, j) && Levies.levied(st, hh, st.pawns[pair[1]])) || dueToday(st, j) || pressing(st, j)))
+    if (
+      best &&
+      ((carriedOn(st, j) && Levies.levied(st, hh, st.pawns[pair[1]], view)) || dueToday(st, j) || pressing(st, j))
+    )
       first.push(pair);
     else rest.push(pair);
   }

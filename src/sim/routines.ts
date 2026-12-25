@@ -27,6 +27,7 @@ import { fenceCondition, belongingOf } from './belongings.ts';
 declare module './events.ts' {
   interface EventData {
     workdayCalled: { v: Village; actor: number; days: number; day: number };
+    workdayCalledOff: { v: Village; actor: number };
   }
 }
 // it chooses, the founders' first choice, the meeting's verb that sets them, and the steps the village's review takes for them, each
@@ -330,11 +331,15 @@ function editWhy(st: State, actor: number, vid: number, k: unknown, on: unknown)
   return VILLAGE_ROUTINES[k].available(st, st.villages[vid]) ? null : `the village has no work for ${k} this year`;
 }
 // Routine k added to (on) or dropped from village vid's year, by its alderman's own hand: its step's author `alderman`. Its work is
-// posted, or taken down, at the village's next review.
-function editRoutine(st: State, vid: number, k: string, on: boolean) {
+// posted, or taken down, at the village's next review; with the work days goes the one called and not yet begun, its lots released.
+function editRoutine(st: State, actor: number, vid: number, k: string, on: boolean) {
   const plan = Steps.villagePlan(st, vid);
   if (on) Steps.addRoutine(st, plan, { routine: k, kinds: [...VILLAGE_ROUTINES[k].kinds] }, 'alderman');
-  else Steps.dropRoutine(plan, k);
+  else {
+    Steps.dropRoutine(plan, k);
+    if (k === 'workdays' && Workdays.callOff(st, st.villages[vid]))
+      emit(st, 'workdayCalledOff', { v: st.villages[vid], actor });
+  }
 }
 // routines({routines, by}): the village's routines this year (VB-257) become args.routines, set by the meeting's decision (by
 // 'meeting') or, when it did not decide, by its culture's practice (by 'nothing' or 'asLastYear'; sim/lifecycle)
@@ -390,7 +395,7 @@ VB.counter('trailKin', "Kin households read for a village's trail to its kin, at
 // its households' members: sim/exchange kinHouseholds) that lies beyond a day there and back (more than SETTLE.hours by the villages'
 // table) with wood with no path on the way; one trail at a time. Its tiles are the village's work, taken by its households as the
 // village's other work (sim/day daysOf); not to a village already blazing its trail to this one. At most `TRAIL_TRIES` routes searched a
-// review (sim/trails trailSteps).
+// review (sim/trails trailSteps): the nearest's each day, and one of the others' in turn, a day each.
 const TRAIL_TRIES = 2;
 function trailStep(st: State, v: Village, a: number) {
   let busy = false;
@@ -413,7 +418,9 @@ function trailStep(st: State, v: Village, a: number) {
     }
   }
   const order = [...far].sort((x, y) => x[1] - y[1] || x[0] - y[0]);
-  for (const [u] of order.slice(0, TRAIL_TRIES)) {
+  const others = order.splice(1),
+    turn = others.length ? Math.floor(st.t / DAY) % others.length : 0;
+  for (const [u] of [...order, ...others.slice(turn), ...others.slice(0, turn)].slice(0, TRAIL_TRIES)) {
     const to = st.villages[u].center,
       steps = Trails.trailSteps(st, v.center, to);
     if (!steps || !steps.length) continue;

@@ -6,7 +6,7 @@
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Goods from './goods.ts';
-import { BUY, notOnFoot, order, orderMet, purchaseOf, spare, takes, unitPrice } from './woodsale.ts';
+import { BUY, dropBuy, notOnFoot, order, orderMet, purchaseOf, spare, takes, unitPrice } from './woodsale.ts';
 import { canMake, payOut, unmade } from './asks.ts';
 import { passage, seaLink, wayFrom } from './boating.ts';
 import { landingOf, rowHours, seaWay } from './sea.ts';
@@ -92,7 +92,8 @@ function fetchOver(st: State, hh: Household) {
   if (!b) return;
   const from = st.households[b.from];
   if (from.dissolved || byLand(st, villageOf(st, hh), villageOf(st, from))) return; // sim/woodsale's
-  if (!seaLink(st, hh, villageOf(st, from))) return orderMet(st, hh, b, 0);
+  if (!seaLink(st, hh, villageOf(st, from)))
+    return dropBuy(st, st.plans.households.get(hh.id)!, 'no boat to fetch it with');
   if (outFetching(st, hh) || fetcherOf(st, hh) < 0 || !passage(st, hh, from.farmstead)) return;
   const n = Math.min(b.n, tripOf(st, from, b.good, b.n, payable(st, hh)));
   if (n <= TOLERANCE || setAside(st, from, hh, n, 'sale', b.good) !== true) return;

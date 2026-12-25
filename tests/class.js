@@ -93,6 +93,20 @@ assert(Class.isElite(D) && Class.isLanded(D), 'landed as well, still elite');
   Class.reckon(st, A);
   assert(fd.hoursOwn === undefined && fd.hoursOther === undefined);
 }
+// a load carried into the barn books the income in a world where no land has a title of its own
+{
+  const s = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 1 }], { seed: 7 }),
+    hh = s.households[0],
+    f = s.farmsteads[hh.farmstead],
+    fd = f.fields[0],
+    a = s.agents[hh.members[0]];
+  assert(!s.titles || !s.titles.size, 'no title');
+  Object.assign(fd, { hoursOwn: 1, hoursOther: 2 });
+  a.load = 6;
+  VB['sim/doing'].said('haul').deliver(s, { field: fd, farm: f, crop: 'barley' }, hh, f, a);
+  Class.reckon(s, hh);
+  assert(Math.abs(Class.classOf(s, hh).parts.hours - 4) < 1e-9, 'two thirds of the load is income from others');
+}
 // what elite stood for reads the measure, not the label: field work priority falls to 2 of 10 at 1.25, standing rises to 0.2
 {
   const prio = (hh) => Rules.value(st, 'fieldPrio', { pr: 8, hh });

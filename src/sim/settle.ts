@@ -36,12 +36,17 @@ import { addSettlement } from './society.ts';
 import { rationOf, ofAge } from './ages.ts';
 import * as Land from './land.ts';
 import { formed } from './forms.ts';
-// The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+// The pawn and village fields this module owns, declared beside their code (the shared records are src/types.ts's; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
     landWait?: number;
   }
+  interface Village {
+    noLandTold?: boolean;
+  }
 }
+// @state village.noLandTold: whether the log has said since the last moving round that a crowded village has no land in reach (absent: not)
+// @notstock village.noLandTold: a mark of the log, no goods
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/settle', {
@@ -88,6 +93,7 @@ function markCrowded(st: State) {
     const ids = waiting.get(v.id) || [];
     v.crowded = ids.length && findSite(st, v, false) === null ? ids.length : 0;
     if (v.crowded) for (const id of ids) crowded.add(id);
+    if (v.noLandTold) v.noLandTold = undefined;
   }
   for (const id of st.living || []) {
     const p = st.pawns[id];
@@ -453,6 +459,8 @@ function settleOne(st: State, ctx: SettleCtx, id: number, chance: (felt: number)
   const site = newSite(st, v, u, ctx.cands);
   if (!site) {
     ctx.noLand = true;
+    if (v.noLandTold) return false; // said this year, to another who asked
+    v.noLandTold = true;
     const text = `No land worth clearing lies within ${SETTLE.hours} hours' walk of crowded ${v.name}, along a trail cut through the wood.`;
     log(st, text, { kind: 'noLand', village: v.id });
     return false;

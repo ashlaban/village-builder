@@ -15,6 +15,7 @@ import { toRef } from './party.ts';
 // being worked off: as many debts as one field meets, worth half a field at least, as at a hearing (sim/enforcement forOneField). The
 // debtor's holder answers. A yes is what a ruling of land would give, by agreement: the debts met, the field the creditor's, the debtor's
 // household its tenant at its avrad (sim/enforcement foreclose), and no grudge. A no leaves the debts as they were: they can be pressed.
+// While an answer is open the creditor's holder, not played, waits with its choice, and makes it at the no.
 // Design: design.md, Exchange, Loans, obligations and cases (Asking for a field; the numbers Proposed).
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -86,6 +87,12 @@ Offers.basis('fieldForDebt', {
       { kind: 'fieldGiven', pawn: C.holder, other: D.holder, n: Math.round(ask.worth), ...atHousehold(st, D) },
     );
     return true;
+  },
+  refused: (st: State, o: Offer, no) => {
+    Offers.refused(st, o, no);
+    if (o.id === undefined || typeof o.from !== 'number' || unplanned(st, o.from)) return; // answered at once: chosen for the same day
+    const { C, D } = parties(st, o);
+    if (C && D && C.holder === o.from) for (const x of defaulted(st, C, D)) Enforcement.decide(st, o.from, x);
   },
 });
 // At a household's planning day its holder, not played, asks each debtor whose debts it is about to press for a field first

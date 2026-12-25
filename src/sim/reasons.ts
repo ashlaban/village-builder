@@ -58,7 +58,7 @@ function windowLeft(st: State, j: Job, c: Cal) {
   return end === null ? null : end - doyOf(c);
 }
 // What presses at task j, in a few words, or null: a deadline today (`late`), a field window closing, a store under the head's target,
-// a kind that falls due each day (`window`). Read from the kind's record and the head's own figures.
+// a kind that falls due each day (its rhythm's `every`; the herding, each grazing day). Read from the kind's record and the head's own figures.
 function cause(st: State, j: Job, c: Cal) {
   const K = KINDS[j.kind];
   if (K.rhythm?.late) return 'to be done before the day is out';
@@ -97,7 +97,7 @@ function cause(st: State, j: Job, c: Cal) {
         return `${Math.round(held)} ${M.unit}${Math.round(held) === 1 ? '' : 's'} of ${g} held, the head wants ${Math.round(want)}`;
     }
   }
-  if (K.window) return 'due every day';
+  if (K.window && (K.rhythm?.every === 1 || j.kind === 'herd')) return 'due every day';
   return null;
 }
 // The job pawn id has in hand.

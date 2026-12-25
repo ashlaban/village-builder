@@ -65,7 +65,8 @@ function agentWhy(st: State, body: number, actor: Actor | OfferSide) {
   return agentOf(st, body) === null ? `the alderman of village ${body} is away` : null;
 }
 // @state village.acts: absent, or the acts its meeting decided that wait for its alderman, away when they were decided ([{verb, args}],
-//   in order; VB-2130): carried out by him through the verbs when he is back (actsWaiting). Written only here; plain data, saved.
+//   in order; VB-2130): carried out by him through the verbs when he is back (actsWaiting), `waited` among their args. Written only here;
+//   plain data, saved.
 // @notstock village.acts: acts to be done, no goods
 // A body's act (VB-2130; Kim, 4 Dec 2026: a village acts through its head): its alderman carries out what its meeting decided, through
 // the verb, with the village in its args; with him away it waits for him (village.acts). True when done now, 'waits', or why not.
@@ -76,7 +77,7 @@ function actFor(st: State, body: number, act: BodyAct): true | string {
   const args = { ...act.args, village: body };
   if (agentOf(st, body) === null) {
     const v = st.villages[body];
-    (v.acts || (v.acts = [])).push({ verb: act.verb, args });
+    (v.acts || (v.acts = [])).push({ verb: act.verb, args: { ...args, waited: true } });
     return 'waits';
   }
   return issue(st, { actor: p, verb: act.verb, args, source: 'meeting' } as Parameters<typeof issue>[1]);

@@ -120,16 +120,9 @@ function villageYear(st: State, draw = false) {
   });
   st.visualDirty = true;
 }
-// The played pawn's wished matches of village v (VB-274, VB-680), each offered by the man's spokesman with the wisher's own yes given.
-function offerWished(
-  st: State,
-  v: number,
-  ws: [number, number][],
-  rules: ReturnType<typeof matchRules>,
-  taken: Set<number>,
-  married: [number, number][],
-) {
-  for (const w of wishedMatches(st, ws, v, rules, taken).values()) {
+// The played pawn's wished matches (VB-274, VB-680), each offered by the man's spokesman with the wisher's own yes given.
+function offerWished(st: State, ws: [number, number][], rules: Rules, taken: Set<number>, married: [number, number][]) {
+  for (const w of wishedMatches(st, ws, rules).values()) {
     const m = w.man.id,
       f = w.woman.id;
     if (taken.has(m) || taken.has(f)) continue;
@@ -154,10 +147,10 @@ function offerWished(
 VB.counter('matchDayWalk', 'The living read daily for a wished match or a proposal to offer (sim/round matchDay)');
 // Daily (when asked, not at the round: Kim, 9 Dec 2026): the played pawn's wished match (VB-274, VB-680) that passes the matching's
 // rules (sim/matching matchBar) is offered by the man's spokesman, the wisher's own yes given, the others answering by their judgement;
-// a spokesman's proposal for a member (VB-276) is offered; and half a season after its own asking day one still free to marry plans a visit
-// (sim/visits). One walk of the living (matchDayWalk).
+// a spokesman's proposal for a member (VB-276) is offered; either, once refused, not before the next asking day of the one it is for; and
+// half a season after its own asking day one still free to marry plans a visit (sim/visits). One walk of the living (matchDayWalk).
 function matchDay(st: State) {
-  const wishers = new Map<number, [number, number][]>(),
+  const wishers: [number, number][] = [],
     proposers: number[] = [];
   const today = cal(st.t).sday, // a visit is sought half a season after each pawn's own asking day, its own offers answered by then
     visitors: number[] = [];
@@ -167,13 +160,10 @@ function matchDay(st: State) {
     if (p.proposal) proposers.push(id);
     if ((id + SEASON_DAYS / 2) % SEASON_DAYS === today) visitors.push(id);
     if (!p.wish || Number.isInteger(p.courting) || spouseOf(st, id) !== null) continue;
-    const wish = wishOf(st, id, 'match'),
-      v = settlementIdOf(st, p);
-    if (typeof wish !== 'number' || v === null) continue;
-    if (!wishers.has(v)) wishers.set(v, []);
-    wishers.get(v)?.push([id, wish]);
+    const wish = wishOf(st, id, 'match');
+    if (typeof wish === 'number' && settlementIdOf(st, p) !== null) wishers.push([id, wish]);
   }
-  if (!wishers.size && !proposers.length && !visitors.length) return;
+  if (!wishers.length && !proposers.length && !visitors.length) return;
   const rules = matchRules(st),
     taken = new Set<number>(),
     married: [number, number][] = [];
@@ -185,7 +175,7 @@ function matchDay(st: State) {
   // one free to marry and held by no match plans a visit on its own day (sim/visits, VB-289); a played pawn plans its own
   for (const id of visitors)
     if (!st.pawns[id].control && freeToMarry(st, st.pawns[id], taken)) seekVisit(st, id, rules);
-  for (const [v, ws] of wishers) offerWished(st, v, ws, rules, taken, married);
+  offerWished(st, wishers, rules, taken, married);
   for (const id of proposers) {
     const pr = st.pawns[id].proposal,
       man =
@@ -223,6 +213,7 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
     st.pawns[by].proposal = undefined; // lint-allow: owner read daily, a proposal the rules bar is told once and dropped
     return;
   }
+  if (pr.again > st.t) return; // refused lately
   const m = w.man.id,
     f = w.woman.id;
   if (taken.has(m) || taken.has(f)) return;

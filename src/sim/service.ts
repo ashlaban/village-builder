@@ -118,12 +118,17 @@ function moveFamily(st: State, id: number, target: number, reason: string) {
 }
 function careForOrphans(st: State) {
   // The households whose membership changed since the last round (VB-323); extinction may dissolve one while this round is in progress.
-  for (const liveId of takePeopleCheck(st)) {
-    const hh = st.households[liveId];
-    if (hh.dissolved || !hh.members.length || hh.members.some((id) => adult(st, st.pawns[id]))) continue;
-    const ward = st.pawns[hh.holder],
-      f = farmOf(st, hh),
-      memo = new Map();
+  for (const liveId of takePeopleCheck(st)) careForOrphan(st, st.households[liveId]);
+}
+// One household with no adult: its kin asked in their order, until one says yes or a played one has still to answer. `after`: the one who
+// kept them waiting and said no, a relative asked to come or (`heads`) a head asked to hold the farm: those after it are asked.
+function careForOrphan(st: State, hh: Household, after: number | null = null, heads = false) {
+  if (hh.dissolved || !hh.members.length || hh.members.some((id) => adult(st, st.pawns[id]))) return;
+  const ward = st.pawns[hh.holder],
+    f = farmOf(st, hh),
+    memo = new Map();
+  let r = 'no';
+  if (!heads) {
     // each in turn offers to come as guardian (the basis care, due at once: VB-695), by kinship, then the oldest, among those within
     // walking reach of the farm's village only (VB-290; VB-436: nobody is sent over the sea)
     const kin = [];
@@ -135,15 +140,15 @@ function careForOrphans(st: State) {
       if (k > 0) kin.push([k, q.born, id]);
     }
     kin.sort((a, b) => b[0] - a[0] || a[1] - b[1] || a[2] - b[2]);
-    let r = 'no';
-    for (const [, , id] of kin) if ((r = askCare(st, ward.id, id, 'guardian', hh.id)) !== 'no') break;
-    // else the heads of kin who would take the children are asked to hold the farm in trust until the heir is 18 (Kim, 13 Nov;
-    // VB-309), else it stands empty
-    if (r === 'no') r = askTrust(st, hh, 'is a child with no grown kin to come', ward.id);
-    if (r === 'no') extinct(st, hh, `its heir ${fullName(ward)} is a child, with no grown kin to keep it`);
-    refreshRoles(st);
-    st.visualDirty = true;
+    const rest = kin.slice(kin.findIndex((k) => k[2] === after) + 1);
+    for (const [, , id] of rest) if ((r = askCare(st, ward.id, id, 'guardian', hh.id)) !== 'no') break;
   }
+  // else the heads of kin who would take the children are asked to hold the farm in trust until the heir is 18 (Kim, 13 Nov;
+  // VB-309), else it stands empty
+  if (r === 'no') r = askTrust(st, hh, 'is a child with no grown kin to come', ward.id, heads ? after : null);
+  if (r === 'no') extinct(st, hh, `its heir ${fullName(ward)} is a child, with no grown kin to keep it`);
+  refreshRoles(st);
+  st.visualDirty = true;
 }
 
 // ---- a servant for the lone (stability review; a slice of VB-090) ----
@@ -345,6 +350,12 @@ function careSettle(st: State, o: Offer, hh: Household) {
   });
   return true;
 }
+// Care offer o came to nothing. One kept for a played pawn's answer held up the asking for an orphan's household hh, which goes on now;
+// one answered as it was made did not: its asker asks the next.
+function askNext(st: State, o: Offer, hh: Household) {
+  if (o.id !== undefined && (o.gives.kind === 'guardian' || o.gives.kind === 'trust'))
+    careForOrphan(st, hh, Offers.pawnSide(o.to, 'care'), o.gives.kind === 'trust');
+}
 Offers.basis('care', {
   books: 'nothing',
   wait: () => MARRIAGE.offerDays,
@@ -366,6 +377,7 @@ Offers.basis('care', {
       other: o.from,
       ...(hh ? atHousehold(st, hh) : {}),
     });
+    if (hh) askNext(st, o, hh);
   },
   settle: (st: State, o) => {
     const hh = careHome(st, o);
@@ -373,6 +385,7 @@ Offers.basis('care', {
     const holders = careHolders(st, o), // before the people move
       r = careSettle(st, o, hh);
     if (r === true) careMemory(st, o, 'tookUsIn', holders);
+    else askNext(st, o, hh);
     return r;
   },
   subject: (st: State, o: Offer) => (o.gives.kind === 'home' ? o.from : o.gives.kind === 'trust' ? null : o.to),
@@ -393,10 +406,10 @@ function askCare(st: State, from: number, to: number, kind: string, household: n
   if (kind === 'trust') return trustOf(st, household) ? 'yes' : 'no';
   return st.pawns[kind === 'home' ? from : to].household === household ? 'yes' : 'no';
 }
-// Household hh's holder goes to kin who hold its farm in trust (goToKin, sim/trust: it asks each kin head in turn, the basis care, kind
-// trust): 'yes', 'no' or 'open' (a played head has still to answer)
-function askTrust(st: State, hh: Household, why: string, ward: number | null = null) {
-  const args = { why, ...(ward !== null ? { ward } : {}) };
+// Household hh's holder goes to kin who hold its farm in trust (goToKin, sim/trust: it asks each kin head in turn, or each after head `after`,
+// the basis care, kind trust): 'yes', 'no' or 'open' (a played head has still to answer)
+function askTrust(st: State, hh: Household, why: string, ward: number | null = null, after: number | null = null) {
+  const args = { why, ...(ward !== null ? { ward } : {}), ...(after !== null ? { after } : {}) };
   if (issue(st, { actor: hh.holder, verb: 'goToKin', target: hh.id, args, source: 'help' }) !== true) return 'no';
   if (trustOf(st, hh.id)) return 'yes';
   return st.offers.some((o) => o.basis === 'care' && o.from === hh.holder && o.gives.household === hh.id)

@@ -53,8 +53,8 @@ function held(st: State, hh: Household, id: number) {
 // @state agent.due: a member's windows on the tasks its household's day gives it (Due, types.ts), absent until its first; a window
 //   closed on an earlier day leaves at the next step; plain data, saved. Written only here.
 // Member a's windows on its household's day: a task given it hours (the morning's allotment, or a slot-in since) with no window today
-// gets one, its given hours laid end to end after the others' from the working day's start (or now), closing at that planned end
-// plus LATE.slack of its hours, and never before the end of today's working day. A window judged stays, its hours 0, until the day's end.
+// gets one, its given hours laid end to end after what is left of the others' from the working day's start (or now), closing at that
+// planned end plus LATE.slack of its hours, and never before the end of today's working day. A window judged stays, its hours 0, until the day's end.
 function open(st: State, a: Agent, day: HouseholdDay, today: number) {
   const k = String(a.id),
     list = day.lists[k],
@@ -65,10 +65,14 @@ function open(st: State, a: Agent, day: HouseholdDay, today: number) {
   let t = Math.max(st.t, today + WORK[0]);
   list.forEach((key, i) => {
     const h = hours[i] || 0;
-    if (!(h > 0)) return;
+    if (!(h > 0) || !(st.jobs.has(key) || day.held?.[key])) return; // done, its key still in the list: no hours ahead
+    const x = w.find((x) => x[0] === key);
+    if (x) {
+      if (x[1] > 0) t += Math.max(0, h - x[3]); // its hours still to work
+      return;
+    }
     const from = t,
       end = (t += h);
-    if (w.some((x) => x[0] === key)) return;
     w.push([key, h, Math.max(close, end + LATE.slack * h), 0, from, end, 0]);
     VB.count.lateWindows++;
   });
@@ -84,7 +88,8 @@ function obligedStep(st: State) {
       hh = p && p.alive && a && p.household !== null ? st.households[p.household] : null,
       plan = hh ? planOf(st, 'household', hh.id) : null;
     if (!hh || !plan || !held(st, hh, id)) continue;
-    if (a.due) a.due = a.due.filter((x) => x[2] >= today); // a window closed on an earlier day leaves
+    // a window closed on an earlier day leaves, and one of an earlier day judged since midnight
+    if (a.due) a.due = a.due.filter((x) => x[2] >= today && (x[1] > 0 || x[4] >= today));
     if (plan.day && h >= WORK[0] && h < WORK[1]) open(st, a, plan.day, today);
     if (!a.due || !a.due.length) continue;
     const j = a.job,

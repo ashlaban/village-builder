@@ -11,7 +11,8 @@ const check = (ok, m) => {
     console.error('PLOTS FAIL:', m);
   }
 };
-const { scenario } = require('./lib/probe.js');
+const { scenario } = require('./lib/probe.js'),
+  aged = require('./lib/aged.js');
 // A fresh heirs-scenario state with villager `a` (single, older), a married couple `b`, `c` and a plot started for `a`.
 function setup(newLand) {
   const st = scenario('heirs', 1), // 7 until rivers laid silt (20 Dec 2026)
@@ -56,6 +57,11 @@ for (const rule of ['village', 'labour', 'intended']) {
     `${rule}: a plot is started for the first in demand`,
   );
   check(live.length === 2 && live[1].plot === 1, `${rule}: two projects at a time (got ${live.length})`);
+  // the couple's plot, still being cleared, is both halves' (VB-032): no second is begun for the other
+  const theirs = live[1].intended;
+  check([b.id, c.id].includes(theirs), `${rule}: the second plot is the couple's (${theirs})`);
+  for (const id of [b.id, c.id])
+    check(VB['sim/allotment'].hasPlot(st, id), `${rule}: ${id} of the couple has a plot coming`);
   for (const tr of X.tilesOf(plot)) {
     check(
       Sim.ownerOf(st, tr.tile) && Sim.ownerOf(st, tr.tile).type === 'village',
@@ -66,6 +72,12 @@ for (const rule of ['village', 'labour', 'intended']) {
   check(X.plotJobs(st).length >= 2, `${rule}: jobs are posted`);
   plot.hours[c.id] = 30;
   plot.hours[b.id] = 10;
+  // a lad who worked the most of all: no plot for one under age, whatever the custom
+  const lad = st.pawns.find(
+    (p) => p.alive && p.age < 18 && Sim.settlementIdOf(st, p) === 0 && !st.demand.includes(p.id),
+  );
+  aged(st, lad, 15);
+  plot.hours[lad.id] = 60;
   // each tile's step ends through its kind's `done`, as every job does (VB-1821: sim/expansion plotted; no inline case in sim/agents)
   for (const tr of X.tilesOf(plot))
     for (let n = 0; tr.i < tr.steps.length && n < 9; n++) {

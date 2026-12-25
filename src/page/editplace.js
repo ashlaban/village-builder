@@ -101,6 +101,7 @@ async function edRelay() {
   edMark(wd, edit.sim);
   edRestore(wd, edit.kept);
   edit.sim = edLay(wd, edit.kept, edit.p.seed);
+  if (!edit.sim) edWalk(wd);
   edMark(wd, edit.sim);
   const tiles = [...edStale];
   edStale.clear();

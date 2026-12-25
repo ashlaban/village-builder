@@ -264,6 +264,24 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
   check(!checkState(s).length, 'autumn count by lots: ' + checkState(s).slice(0, 3).join('; '));
 }
 
+// two farms in reach of each other with a ram each and hay enough: the count sends one and keeps the other, whichever counts first
+{
+  const s = fresh(),
+    flocks = s.herds.filter((hd) => hd.species === 'sheep' && hd.household !== null),
+    houseAt = (hd) => s.farmsteads[s.households[hd.household].farmstead].house,
+    a = flocks[0],
+    near = flocks.filter((hd) => VB['sim/hex'].hexSteps(s.w, houseAt(a), houseAt(hd)) <= Sim.HERD.reach);
+  check(near.length > 1, 'rams: two flocks in reach');
+  for (const hd of flocks) hd.rams = near.indexOf(hd) >= 0 && near.indexOf(hd) < 2 ? 1 : 0;
+  for (const hd of near.slice(0, 2)) {
+    const h = s.households[hd.household];
+    h.goods.hay = 1000;
+    Y.autumnCount(s, h);
+  }
+  const sent = near.slice(0, 2).map((hd) => hd.cull.filter((e) => e.sheep === 'ram').length);
+  check(sent.join() === '1,0', `rams: marked at the two farms ${sent}, wanted the first's alone`);
+}
+
 if (failed) process.exit(1);
 console.log(
   `byre ok: founders 10, 3 years: ${counts} counts with culls, ${spoiled} lots of meat spoiled, ${slaughtered.toFixed(1)} salt meat in larders, ` +

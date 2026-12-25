@@ -90,6 +90,20 @@ const yes = (st, m, f) =>
     'told to both',
   );
 }
+// 4. a betrothal whose home has died out ends, told to both: they are free to be betrothed anew
+{
+  const st = state();
+  const { m, f } = pair(st);
+  Sim.inhabit(st, m);
+  yes(st, m, f);
+  VB['sim/heirs'].extinct(st, st.households[st.pawns[m].household]);
+  B.betrothalDay(st);
+  assert.ok(R.spouseOf(st, m) === null && !U.betrothedOf(st, m) && !U.betrothedOf(st, f), 'ended, unmarried');
+  assert.ok(
+    [m, f].every((id) => st.pawns[id].events.some((i) => st.record[i].kind === 'betrothalLapsed')),
+    'told to both',
+  );
+}
 console.log(
   'betrothal: a yes betroths; not played they marry at once, played by "Marry and move"; a betrothal lapses after its years',
 );

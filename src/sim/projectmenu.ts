@@ -268,7 +268,7 @@ function tryCrop(st: State, hh: Household, f: Farmstead, A: Aim, c: Cal) {
     return true;
   }
   const fields = [...f.fields].sort((x, y) => (CROPS[y.crop].fallow ? 1 : 0) - (CROPS[x.crop].fallow ? 1 : 0)),
-    fd = inWindow(k, c) ? fields.find((q) => turnWhy(st, f, hh, q.tile, k, c) === null && !q.turn) : undefined; // sown now: its window open
+    fd = fields.find((q) => !q.turn && inWindow(st, k, c, q.tile) && turnWhy(st, f, hh, q.tile, k, c) === null); // sown now: its window open
   if (!fd) return false;
   const done =
     issue(st, {

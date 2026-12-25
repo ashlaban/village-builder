@@ -152,6 +152,7 @@ const cutPlanned = (st: State, hh: Household) => {
 const fireNeed = (st: State, j: Job) => {
   const hh = st.households[j.owner.id];
   if (cutPlanned(st, hh)) return Math.ceil(timberFree(st, hh) / st.ECON.woodPerTrip - 1e-9);
+  if (timberOf(hh) > 0 && !timberFree(st, hh)) return 0; // what is home is a building's: none of it is cut
   // a task of a save from before VB-1775 has no amount: the pile's now
   return Math.ceil(((j.amount ?? fireAmount(st, hh)) - fuelFree(st, hh)) / st.ECON.woodPerTrip - 1e-9);
 };
@@ -218,7 +219,8 @@ const cut = {
   eff: [{ met: true }],
 };
 // The work legs' effects (sim/agents runs one when its leg ends, at the tile `at` where it was done): a tree of the tile felled and its
-// load of timber lying there, the household's; a load of the timber home cut and stacked on the woodpile.
+// load of timber lying there, the household's; a load of the timber home that no building
+// holds back cut and stacked on the woodpile.
 const OPS = {
   fell: {
     hours: WOOD_HOURS.fell,
@@ -235,7 +237,7 @@ const OPS = {
     hours: WOOD_HOURS.cut,
     run: (st: State, j: Job, g: M_sim_methods.Goal) => {
       const hh = st.households[g.owner],
-        n = Stores.take(st, hh, 'timber', Math.min(timberOf(hh), st.ECON.woodPerTrip), 'cutting');
+        n = Stores.take(st, hh, 'timber', Math.min(timberFree(st, hh), st.ECON.woodPerTrip), 'cutting');
       if (n > 0) Stores.put(st, hh, 'wood', n, 'cutting');
     },
   },
