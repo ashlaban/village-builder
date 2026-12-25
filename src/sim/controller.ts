@@ -669,7 +669,8 @@ const WAITS = {
 // ---- the household's own rule that holds an open step's job back (VB-1652): the one closed list, HOLDS, each {rule, text} ----
 // sowing: its sowing refused
 // (sim/fieldwork sowWhy: the seed, the thaw); window: hoeing and sowing no longer fit the sowing window's work hours left (sim/fieldwork
-// plantFits, VB-2121); hay: no hay wanted (sim/meadows hayWanted); timber: no timber home to cut; woodpile: the
+// plantFits, VB-2121); hay: no hay wanted (sim/meadows hayWanted); timber: no timber home to cut; firewood: too little of it
+// free for a rock ore's fire-setting (sim/dig MINE); woodpile: the
 // pile at the season's goal (sim/wood, the firewood job's rule); booth: the booth's timber not all fetched to its tile; wood: no wood
 // to fetch the booth's (or an outbuilding's) timber from; stone: no stone in reach for the foundation (the wait `project`, its step not
 // opened while a project is under way, VB-1663, is gone with the limit, VB-1668); review: none of those,
@@ -679,6 +680,7 @@ const HOLDS: Record<string, (...a: any[]) => string> = {
   window: (crop: string) => `too late to hoe and sow the ${crop} before its sowing window closes`,
   hay: () => "the household wants no more hay: it holds its animals' winters, or keeps none",
   timber: () => 'no timber is home to cut yet',
+  firewood: () => 'the fire that cracks the rock wants more firewood than the household has to spare',
   woodpile: () => "the woodpile holds the season's goal",
   booth: () => "the shelter's timber is not all fetched",
   wood: (what = 'booth') => `there is no wood to fetch the ${what}'s timber from`,

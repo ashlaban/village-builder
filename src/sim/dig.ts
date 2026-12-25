@@ -84,6 +84,11 @@ function cost(st: State, i: number) {
     deep = left(st, i) < MINE.deep * full;
   return { hours: deep ? MINE.deepHours : MINE.hours, wood: deep ? MINE.deepWood : MINE.wood };
 }
+// Whether household hh has the firewood free that a load of tile i's deposit takes: without it the rock does not crack.
+const fireHome = (st: State, hh: Household, i: number) => {
+  const { wood } = cost(st, i);
+  return wood === 0 || Stores.freeOf(st, hh, 'wood') >= wood;
+};
 // Whether household hh's head wants iron: it holds less than its target of blooms (sim/ironwork's need, by the tools' wear and whether
 // iron pays). Rock iron ore is dug only for a smelting that would take it: with no iron wanted, none (VB-736).
 const ironWanted = (st: State, hh: Household) =>
@@ -342,9 +347,11 @@ const diggingGoal: GoalKind = {
     got < n ? [{ kind: 'dig', n: n - got, from: -Infinity, keys: [digKey(hid, tile)] }] : [],
   gone: (st: State, { n, got, tile }) => (got >= n ? 'dug' : left(st, tile) <= 0 ? 'gone' : null),
   deadline: () => null,
-  hold: () => null,
+  // a rock ore's trip waits for the firewood it burns
+  hold: (st: State, hid: number, { hh, tile }) => (fireHome(st, hh, tile) ? null : ['firewood']),
   // the plan asks its head at once for a trip it would post but has not, so a task added is dug the same day
-  ask: (st: State, hid: number, task) => !!task && !st.jobs.has(digKey(hid, task.site)),
+  ask: (st: State, hid: number, task) =>
+    !!task && !st.jobs.has(digKey(hid, task.site)) && fireHome(st, st.households[hid], task.site),
 };
 goals('sim/dig', { digging: [diggingGoal, 2095] });
 // Whether household hh has no pot to cook in and no clay to fire one (VB-2227)
@@ -382,20 +389,20 @@ const KIND = {
       want = planned || (wanted(j.good) && wants(st, hh, j.good));
     // a rock ore's fire-setting burns its firewood from the pile (MINE): without the wood the rock does not crack and nothing is got
     const { wood } = cost(st, j.site),
-      fire = want && wood > 0 && left(st, j.site) > 0 && Stores.freeOf(st, hh, 'wood') >= wood;
+      fire = want && wood > 0 && left(st, j.site) > 0 && fireHome(st, hh, j.site);
     if (fire) Stores.take(st, hh, 'wood', wood, 'dig');
     a.load = want && (wood === 0 || fire) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
   },
   // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
-    // the trips of the digging tasks of its plans, at each task's tile while it may be dug
+    // the trips of the digging tasks of its plans, at each task's tile while it may be dug and its firewood is home
     for (const x of diggingTasks(st, hh.id)) {
       const good = goodOf(st.w, x.site);
-      if (good && digWhy(st, hh, f, x.site) === null)
+      if (good && digWhy(st, hh, f, x.site) === null && fireHome(st, hh, x.site))
         post(digKey(hh.id, x.site), x.site, { farm: f, good, hours: cost(st, x.site).hours });
     }
     const at = digSite(st, hh, f);
-    if (at && Stores.freeOf(st, hh, 'wood') >= cost(st, at.tile).wood)
+    if (at && fireHome(st, hh, at.tile))
       post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good, hours: cost(st, at.tile).hours });
     if (Stores.heldOf(hh, 'clay') < clayKept(st, hh)) {
       const t = distantTile(st, hh, f);
