@@ -85,6 +85,39 @@ assert(
   orders.some((o) => o.status === 'met'),
   `an order was met: ${orders.map((o) => o.status).join(' ')}`,
 );
+// two households with no order out, the seller by the wood and the buyer far from it
+const Sale = VB['sim/woodsale'];
+const pair = () => {
+  const s = tinyState(
+    tinyWorld(rows),
+    [
+      { at: [8, 6], farms: 2 },
+      { at: [33, 6], farms: 2 },
+    ],
+    { seed: 3 },
+  );
+  const [seller, buyer] = s.villages.map((v) => s.households[s.farmsteads[v.farmsteads[0]].household]),
+    planOf = (hh) => s.plans.households.get(hh.id);
+  assert(!planOf(buyer).buy && !Sale.asking(s, buyer), 'no order out');
+  return { s, seller, buyer, planOf, P: s.ECON.woodPerTrip };
+};
+// a buyer that dies out lets its order go, off its seller's goal
+{
+  const { s, seller, buyer, planOf, P } = pair(),
+    was = planOf(seller).sold;
+  Sale.order(s, buyer, seller, 'wood', P);
+  const { ob } = planOf(buyer).buy;
+  assert.strictEqual(planOf(seller).sold, was + P, 'promised by its seller');
+  VB['sim/heirs'].extinct(s, buyer, 'a test');
+  assert(buyer.dissolved, 'the buyer dies out');
+  assert.strictEqual(planOf(seller).sold, was, 'its seller fells for it no more');
+  assert.strictEqual(s.obligations[ob].status, 'lapsed', 'its order lapsed');
+  // a save from before kept such a promise: counted anew as it loads
+  planOf(seller).sold = was + P;
+  const old = Sim.save(s);
+  const back = Sim.load(tinyWorld(rows), JSON.parse(JSON.stringify(old)));
+  assert.strictEqual(back.plans.households.get(seller.id).sold, was, 'an older save: the promise counted anew');
+}
 console.log(
   `woodsale ok: ${sales} sales, ${JSON.stringify(S)}, pay fetched ${paid.toFixed(1)} rations, ${credit} on credit, orders ${orders.length}`,
 );
