@@ -1,5 +1,5 @@
 // @sys page/options: the main menu's Options screen: how many decorations the map draws and whether new archipelagos have landmarks, kept in localStorage
-// The interface has one look, Glass (styles/panels.css), set in the markup. The choice of a second, Mural (VB-1161), went on 22 Dec 2026
+// The interface has one look, Paper (styles/panels.css), set in the markup. The choice of a second, Mural (VB-1161), went on 22 Dec 2026
 // (Kim): the game's own interface (ui2) did not follow it.
 // The element that matches sel at or above where an event fell.
 const under = (e, sel) => /** @type {HTMLElement} */ (e.target).closest(sel);

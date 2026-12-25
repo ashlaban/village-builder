@@ -144,6 +144,7 @@ const atHouse = atYard('stuga', 14); // the cottage, or the farmhouse in its pla
 // The stands by the kind of work, each a function of the job, so that the places drawn (page/settlement, page/craftart) are known by then.
 const STANDS = {
   burntar: () => AT_PIT,
+  burncharcoal: () => AT_PIT,
   boilsalt: () => AT_PAN,
   boilaway: () => AT_PAN,
   roof: atHouse,

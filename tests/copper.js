@@ -121,10 +121,13 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
     'the copper furnace: one stage of its hours and stone',
   );
   hh.ore.copper = 4;
-  hh.goods.wood = 50;
+  Stores.put(st, hh, 'charcoal', COPPER.charcoal + 1, 'charburn');
   check(posted(KINDS.smeltcopper, hh, f, 2).length === 0, 'no furnace, or no want: no smelting');
   check(KINDS.smeltcopper.when === undefined, 'copper is smelted in any season');
-  check(C.smelted(st, hh) === 1 && hh.metal.copper === 1 && !hh.ore.copper, 'four loads of ore and the wood: a bar');
+  check(
+    C.smelted(st, hh) === 1 && hh.metal.copper === 1 && !hh.ore.copper,
+    'four loads of ore and the charcoal: a bar',
+  );
 }
 
 // --- the smith beats the kettle at the smithy, of its own copper; a neighbour orders it (tests/toolorder.js; VB-2244)

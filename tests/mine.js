@@ -114,7 +114,7 @@ check(
 {
   hh.ore = { iron: I.oreLoads('iron'), bog: I.oreLoads('bog') };
   check(I.smeltOre(hh) === 'iron', 'rock iron ore is smelted before bog ore');
-  plenty();
+  Stores.put(st, hh, 'charcoal', I.IRON.charcoal, 'charburn');
   const iron0 = hh.metal.iron || 0;
   check(I.smelted(st, hh) === 1, 'a smelting');
   check(

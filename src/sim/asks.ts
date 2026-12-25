@@ -6,6 +6,7 @@ import { YEAR, TRAVEL, SPEED, cal } from './rules.ts';
 import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
 import { hexSteps } from './hex.ts';
+import { passage } from './boating.ts';
 import { district, whenHeld } from './gathering.ts';
 import * as Fair from './fair.ts';
 import { FAIR } from './fair.ts';
@@ -62,10 +63,10 @@ export interface AskOpen {
 }
 
 // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
-//   sixteen such goods today: tar, dried fish, salt, iron, copper, kettles, cooking pots, iron pots, clay crockery, wool, cloth and the
+//   seventeen such goods today: tar, charcoal, dried fish, salt, iron, copper, kettles, cooking pots, iron pots, clay crockery, wool, cloth and the
 //   five iron tools); season, the season from
 //   whose first review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
-const ASKS = Object.freeze({ cap: 16, season: 2 });
+const ASKS = Object.freeze({ cap: 17, season: 2 });
 // @state plan.bought (a household's standing plan): null until its head first weighs making against buying, else {at (the season it did,
 //   counted from the start), goods (those it could make and buys)}, read by sim/seasonal's goodTargets. Written only here.
 // @tunable BARGAIN (VB-2219; Proposed): gain, the least part of its own cost a household must save to buy what it could make; share, how far
@@ -496,12 +497,14 @@ function sooner(st: State, v: number, a: AskOpen) {
   const until = untilGathering(st, v);
   return lapsesAt(a) < st.t + until ? 1 : Math.min(1, until / YEAR);
 }
-// The walk from household hh's house to household m's and back, in hours: over land between their villages, at least the crow's between
-// the houses (Infinity by no land route)
+// The way from household hh's house to household m's and back, in hours: over land between their villages, at least the crow's between
+// the houses; with no way by land, by hh's own boat over the sea (sim/boating passage), and Infinity where that cannot go either
 function fetchWalk(st: State, hh: Household, m: Household) {
   const f = farmOf(st, hh)!,
     g = farmOf(st, m)!;
-  return 2 * Math.max(hoursBetween(st, f.village, g.village, 'land'), hexSteps(st.w, f.house, g.house) / SPEED);
+  const land = hoursBetween(st, f.village, g.village, 'land');
+  if (land === Infinity) return 2 * (passage(st, hh, g.id)?.hours ?? Infinity);
+  return 2 * Math.max(land, hexSteps(st.w, f.house, g.house) / SPEED);
 }
 // What household hh gains by fetching its orders ready at maker m now, in rations: what they save it (its need's worth, a year's) over the
 // part of a year the gathering is off, less the hours of the walk at what an hour of land work brings. The price is paid either way.

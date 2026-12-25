@@ -231,6 +231,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
       'metal/iron',
       'ore/bog',
       'ore/iron',
+      'charcoal',
       'clay',
       'tar',
     ]),

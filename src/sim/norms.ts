@@ -16,6 +16,7 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   // the pile's units), at tar's ~0.5 rations a game hour of work: felling and carrying 1 hour a unit, cutting 0.5 more for firewood
   timber: 1.5,
   wood: 2.25,
+  charcoal: 4.5, // a back load, a burning's 9 hours at the same rate (VB-2246; Proposed)
   ale: 14,
   'cattle/cow': 40,
   'cattle/ox': 50,
