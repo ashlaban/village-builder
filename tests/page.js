@@ -270,6 +270,14 @@ async function main() {
   $('u2Dbg').click();
   tick(3);
   if (!$('dbgWhen').textContent) fail('the Debug panel says nothing of when');
+  // the performance report (page/perf): with no clipboard here it stands in a box to copy by hand
+  q('[data-act="perf"]').click();
+  await new Promise((r) => setTimeout(r, 0));
+  const report = $('dbgReport').value;
+  for (const part of ['seed', '## Frames while running', '## Simulation', 'ms a game day', 'Work counters'])
+    if (!report.includes(part)) fail(`the performance report lacks "${part}": ${report.slice(0, 600)}`);
+  if (/undefined|NaN/.test(report))
+    fail(`the performance report holds an unknown: ${/.{40}(undefined|NaN).{0,20}/s.exec(report)[0]}`);
   q('[data-act="move"]').click();
   if (!/^Everyone asked/.test($('dbgMsg').textContent)) fail(`everyone asks now: ${$('dbgMsg').textContent}`);
   const S = win.__lod.st(),
