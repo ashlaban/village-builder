@@ -1,7 +1,7 @@
 // @sys sim/windows [kernel]: the land year's season windows (VB-2131): for each task with one, its last day of the year and what closes it;
 // the asker's window (sim/hands), the reasons (sim/reasons), the deadlines (sim/ahead) and the haymaking (sim/meadows) read it
 import type { Job, State, World } from '../types.ts';
-import { SEASON_DAYS, DAY, WORK, YEAR, HERD, shownYear } from './rules.ts';
+import { SEASON_DAYS, DAY, WORK, YEAR, HERD, shownYear, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { frostExpected, frostExpectedAt, sowSpanAt } from './weather.ts';
 
@@ -27,7 +27,8 @@ const lostOf = (k: keyof typeof CROPS) => {
 const sowSpan = (k: keyof typeof CROPS, w?: World | null, tile?: number | null) => sowSpanAt(String(k), w, tile);
 // For each task kind with a season window: `by`, what closes it (the sowing of its job's field's crop; the frost the head expects,
 // sim/weather frostExpected, never this year's draw: VB-1175; the haymaking); `due`, the task in a few words; `presses`, whether the
-// window presses the asker (sim/hands: help asked, levies at risk, the voice, the reasons). Haymaking presses too (land year step 6,
+// window presses the asker (sim/hands: help asked, levies at risk, the voice, the reasons); the slaughter's is closed by the household's
+// hay (`onHayEnd`, below; Kim, 25 Dec 2026). Haymaking presses too (land year step 6,
 // Kim 30 Nov: a closing window, as the field tasks' are).
 const WINDOWS: Readonly<Record<string, { by: string; due: string; presses: boolean }>> = Object.freeze({
   plow: { by: 'sowing', due: 'to be ploughed', presses: true },
@@ -35,9 +36,15 @@ const WINDOWS: Readonly<Record<string, { by: string; due: string; presses: boole
   reap: { by: 'frost', due: 'to be reaped', presses: true },
   haul: { by: 'frost', due: 'to be carried in', presses: true },
   mow: { by: 'haymaking', due: 'to be mown', presses: true },
+  slaughter: { by: 'hay', due: 'to be slaughtered', presses: true },
 });
-// The last day of the year of task j's window, or null for a task with none
-function lastDay(st: State, j: Job) {
+// The last day a household's hay feeds the animals of slaughter job j (sim/byre's, given at load: it reads the herds, a later module's), as a
+// day of the year (past the year's end where the hay lasts into the spring), or null while it is not known to run out.
+type HayEnd = (st: State, j: Job, c: Day) => number | null;
+let hayEnd: HayEnd | null = null;
+const onHayEnd = (fn: HayEnd) => (hayEnd = fn);
+// The last day of the year of task j's window, or null for a task with none; c, the day it is asked on
+function lastDay(st: State, j: Job, c: Day = cal(st.t)) {
   const W = WINDOWS[j.kind];
   if (!W) return null;
   if (W.by === 'sowing') {
@@ -45,6 +52,7 @@ function lastDay(st: State, j: Job) {
     return s && s[1];
   }
   if (W.by === 'haymaking') return HAYING[1];
+  if (W.by === 'hay') return hayEnd && hayEnd(st, j, c);
   // a crop lost standing on a day of its own (rye, CROPS lost: Kim 1 Dec) is reaped and carried in by the day before it, else by the frost
   // (its field's tile's; with no tile, the usual field's)
   const L = j.field ? lostOf(j.field.crop) : null,
@@ -56,7 +64,7 @@ function lastDay(st: State, j: Job) {
 // The asker's window: the last day of the year on which task j can be done, or null when it has none that presses or it is past
 function windowEnd(st: State, j: Job, c: Day) {
   const W = WINDOWS[j.kind],
-    end = W && W.presses ? lastDay(st, j) : null;
+    end = W && W.presses ? lastDay(st, j, c) : null;
   return end === null || end < doyOf(c) ? null : end;
 }
 // A window of days of the year, span [first, last], in game hours: this year's, or next year's once this year's has closed: {opens
@@ -73,4 +81,4 @@ function hoursOf(st: State, span: readonly number[]) {
 // Whether c falls in the haymaking window, and whether this year's is over
 const haying = (c: Day) => doyOf(c) >= HAYING[0] && doyOf(c) <= HAYING[1];
 const hayOver = (c: Day) => doyOf(c) > HAYING[1];
-export { MOW_LAST, HAYING, WINDOWS, lostOf, hoursOf, doyOf, sowSpan, lastDay, windowEnd, haying, hayOver };
+export { MOW_LAST, HAYING, WINDOWS, onHayEnd, lostOf, hoursOf, doyOf, sowSpan, lastDay, windowEnd, haying, hayOver };
