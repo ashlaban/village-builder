@@ -229,6 +229,16 @@ function letFarm(st: State, f: Farmstead, hh: Household) {
   const t = st.titles && st.titles.size ? st.titles.get(f.house) : null;
   if (!t || endOf(st, f.house) !== 'vacant' || !hh || hh.dissolved || t.owner.id === hh.id) return;
   setEnd(st, f.house, null);
+  const fds = fieldsOfHolding(st, f.house, t); // its avrad set as it is let: nothing for a farm with no field yet
+  Own.grant(
+    st,
+    f.house,
+    'use',
+    { type: 'household', id: hh.id },
+    fds.length ? avradOf(st, fds) : 0,
+    'let again',
+    fds.map((fd) => fd.tile),
+  );
   VB.count.tenanciesLet++;
   const by = holderOf(st, t.owner.id);
   log(st, `${hhName(st, st.households[t.owner.id])} lets ${f.name} to ${fullName(st.pawns[hh.holder])}.`, {
@@ -237,6 +247,18 @@ function letFarm(st: State, f: Farmstead, hh: Household) {
     other: by,
     ...atHousehold(st, hh),
   });
+}
+// The empty farms household hh owns and may let (a vacant tenancy), and who is mending each to move in, or null
+function emptyFarmsOf(st: State, hh: Household) {
+  const out: { farm: Farmstead; by: number | null }[] = [];
+  for (const [key, how] of st.tenancyEnds || []) {
+    const t = how === 'vacant' && st.titles ? st.titles.get(key) : undefined,
+      f = t && st.farmsteads[t.farm];
+    if (!f || f.household !== null || t.owner.type !== 'household' || t.owner.id !== hh.id) continue;
+    const c = FC.claimOn(st, f);
+    out.push({ farm: f, by: c ? c.by : null });
+  }
+  return out;
 }
 on('stepDone', 'sim/tenancy', (st: State, { plan }) => {
   if (!plan || plan.what !== 'restore') return;
@@ -493,14 +515,16 @@ declareDecision('renewLease', {
     const t = st.titles!.get(a.key)!,
       words = leaseTitle(st, a);
     for (const k of leaseKeys(st, a.key, t)) {
-      const x = st.titles!.get(k)!;
+      const x = st.titles!.get(k)!,
+        fds = fieldsOfHolding(st, k, x);
       Own.grant(
         st,
         k,
         'use',
         { type: 'household', id: x.user.id },
-        avradOf(st, fieldsOfHolding(st, k, x)),
+        fds.length ? avradOf(st, fds) : 0,
         'the lease renewed',
+        x.kind === 'farm' ? fds.map((fd) => fd.tile) : null,
       );
     }
     VB.count.leasesRenewed++;
@@ -538,4 +562,15 @@ declareDecision('endLease', {
     return `Gave notice on ${words}`;
   },
 });
-export { LEASE, TENANCY, isTenancy, endTenancies, firstTenants, leasesOut, leasesOf, tenantFor, proposeWhy };
+export {
+  LEASE,
+  TENANCY,
+  isTenancy,
+  endTenancies,
+  firstTenants,
+  leasesOut,
+  leasesOf,
+  tenantFor,
+  proposeWhy,
+  emptyFarmsOf,
+};

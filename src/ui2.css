@@ -6551,6 +6551,50 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-facep .u2-loanop.o0 {
   color: var(--soft);
 }
+/* the empty farms of the Obligations tab (page/ui2pawn emptyFarms): the landless adults who may be offered one */
+.u2-letico svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.u2-owemore > p.u2-letwood {
+  grid-template-columns: 22px 1fr;
+  color: var(--red);
+}
+.u2-letrow {
+  display: grid;
+  grid-template-columns: 52px 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+.u2-letfaces {
+  display: flex;
+}
+.u2-letfaces .u2-aface {
+  width: 30px;
+  height: 30px;
+}
+.u2-letfaces .u2-aface + .u2-aface {
+  margin-left: -10px;
+}
+.u2-letrow .u2-loanop,
+.u2-letno {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.u2-letrow .u2-loanop svg,
+.u2-letno svg {
+  width: 18px;
+  height: 18px;
+}
+.u2-letno {
+  justify-content: center;
+  min-width: 44px;
+  color: var(--soft);
+}
 /* whose land a tapped tile is (page/ui2land ownerFact; Kim, 14 Dec): a small tag beside the panel's title, gold where it is not yours */
 .u2-abody header .u2-owner {
   font: 700 11px/1.2 var(--body);
