@@ -706,7 +706,6 @@ function orderHour(st: State, hh: Household, goods?: readonly string[]) {
 VB.reviewStage({
   at: 160,
   owner: 'sim/asks',
-  on: ['rethink'],
   note: 'asks for goods closed or opened',
   run: (st: State, d) => {
     const plan = d.plan;
@@ -715,15 +714,7 @@ VB.reviewStage({
     if (!hh || hh.dissolved) return;
     review(st, hh);
     read(st, plan, hh, d.c);
-  },
-});
-VB.reviewStage({
-  at: 161,
-  owner: 'sim/asks',
-  note: 'goods ordered and ready fetched',
-  run: (st: State, d) => {
-    const hh = st.households[d.plan.holder.id];
-    if (hh && !hh.dissolved) fetchOrders(st, hh);
+    fetchOrders(st, hh);
   },
 });
 // The open asks of a good, live ones (for the page and the measures); allocates.

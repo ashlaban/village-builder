@@ -1,10 +1,10 @@
 // @sys sim/surprise [agency]: when a head thinks its household's year over again, and when it holds the plan it has
 // A long-term plan updated step by step, which a poor head plans worse by itself (Kim's question, 25 Dec 2026; design.md section 7,
 // Planning days). The head holds the year's balance it last reckoned: of each supply, what is held and what is to come, less what will
-// be needed. Work done as planned leaves the balance as it was; only what the
-// head did not expect moves it. The review's stages that think of the year (VB.reviewStage, on 'rethink') run when it moved further than
-// the head lets pass, and at the few times named in whyRethink; the other stages, and the work laid and given out, run as before.
-
+// be needed. Work done as planned leaves the balance as it was; only what the head did not expect moves it. The review's year decisions
+// (its targets, the workshops, the grain bought: VB.reviewStage, on 'rethink') are made when it moved further than the head lets pass, and
+// at the few times named in whyRethink. All else runs at every review as before, the asks for goods too: a broken pot is no matter of the
+// year's food, fuel or hay.
 import type { Household, HouseholdPlan, State, Supply } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -14,6 +14,7 @@ import { dailyNeed } from './hunger.ts';
 import { reckon } from './outlook.ts';
 import { headSkill } from './seasonal.ts';
 import { byHand } from './steps.ts';
+
 // @tunable SURPRISE (Proposed, 25 Dec 2026): how far the year's balance of a supply moves, in days of its need, before the head notices:
 // `least` for a head of full skill, `most` for one of none, by the square of what it lacks (about 7 days at the middle skill, 12 at 0.33,
 // where a head only reacts); `window`, the days after its last thought at which a window closing on the household has it think again.

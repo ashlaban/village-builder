@@ -213,7 +213,9 @@ const fetchJob = () => {
   while (Math.floor(st.t + 1e-9) % 24 !== 7) Sim.advance(st, 0.1);
   Stores.put(st, hh, 'stone/granite', 3, 'clear');
   const stone0 = Stores.heldOf(hh, 'stone');
-  const grown = hh.members.filter((id) => st.pawns[id].alive && st.pawns[id].age >= 14);
+  const grown = hh.members.filter(
+    (id) => st.pawns[id].alive && st.pawns[id].age >= 14 && st.agents[id].away === undefined,
+  );
   const a = st.agents[grown[0]];
   A.release(st, a);
   A.placeAtHome(st, a);
@@ -268,7 +270,7 @@ const fetchJob = () => {
   const villagers = st.households
     .filter((h) => !h.dissolved && h.id !== hh.id && st.farmsteads[h.farmstead].village === v.id)
     .flatMap((h) => h.members)
-    .filter((id) => st.pawns[id].alive && st.pawns[id].age >= 18);
+    .filter((id) => st.pawns[id].alive && st.pawns[id].age >= 18 && st.agents[id].away === undefined); // none on a journey
   const c = st.agents[villagers[0] ?? grown[1]]; // a hand of another household: the village's stone is any villager's to carry
   A.release(st, c);
   A.placeAtHome(st, c);

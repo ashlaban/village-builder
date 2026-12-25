@@ -511,6 +511,7 @@ const born = (st, hh) => {
   assert.ok(want > workable && workable >= 1, `hands-limited: wants ${want}, can till ${workable}`);
   const fieldsAt = (b) => {
     plan.head.bias.fields = b;
+    plan.thought = null; // the head thinks the year over (sim/surprise)
     P.reviewed(st, plan, c, 'store');
     return Tg.fields;
   };
