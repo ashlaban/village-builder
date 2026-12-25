@@ -47,7 +47,8 @@ declare module '../types.ts' {
 //   plans a visit there by the verb `visit`: a journey in his household's plan (sim/journeyplan), set out in winter as one of sim/journeys;
 //   the villages any pawn might visit (visitChoices), a visit's state for its sheet and the played pawn's order for one (VB-292)
 
-/** A visit planned and not yet set out, read off its task in the plan (sim/journeyplan): who goes, where, the game time he sets out, and the household he planned it from. */
+//  A visit planned and not yet set out, read off its task in the plan (sim/journeyplan): who goes, where, the game time he sets out, and the
+// household he planned it from. */
 export interface VisitPlan {
   pawn: number;
   village: number;

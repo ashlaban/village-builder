@@ -88,7 +88,8 @@ function stepOf(st: State, hid: number, name: string, who?: number): RecordStep 
   return null;
 }
 // Household hid's plan holds the journey `goal` ({kind, site, and its kind's own fields}) for game day `on` (the next
-// morning, when not said or past), `who` going, in place of any of its kind (of the same goer, for a kind each has its own of); `mine`: planned by a head who plans by hand, so its own task, else the default author's
+// morning, when not said or past), `who` going, in place of any of its kind (of the same goer, for a kind each has its own of); `mine`:
+// planned by a head who plans by hand, so its own task, else the default author's
 function planJourney(st: State, hid: number, who: number, goal: PawnTask, mine: boolean, on = 0) {
   callOff(st, hid, goal.kind, JOURNEYS.get(goal.kind)?.each ? who : undefined);
   const day = Math.floor(st.t / DAY),
