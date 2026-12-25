@@ -122,7 +122,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2201](backlog/VB-2201.md)<a id="VB-2201"></a> | Debts, credit and tenancies in the new interface | debt | 3 | S | ui2 shows nothing of a household's loans, promises, rents, leases or cases; the player can press, extend, forgive, renew a lease or forgive a rent only where a Decision card appears. A view of what one owes and is owed, and the verbs beside it. |
 | [VB-2216](backlog/VB-2216.md)<a id="VB-2216"></a> | Cooking needs a pot: the cooking pot as its own good | mill | 3 | M | Cooking needs a cooking pot (clay, soapstone, sheet iron, cast bronze) that breaks by its kind; with none, the household eats uncooked. |
 | [VB-2237](backlog/VB-2237.md)<a id="VB-2237"></a> | A head asks for grain before its harvest's seed is set aside | debt | 3 | S | Gift or loan asked before the seed reserve jumps, so that fewer families go hungry beside their seed |
-| [VB-2245](backlog/VB-2245.md)<a id="VB-2245"></a> | The Wanted lens shows the smith's potential clients | mill | 3 | S | The lens of 22 Dec shows wanted goods only; add the tools and the mending, so a smith sees whose tools are worn and who serves them |
 | [VB-2246](backlog/VB-2246.md)<a id="VB-2246"></a> | Charcoal is burnt in the wood and feeds the smithy and the furnaces | mill | 3 | M | Charcoal as a good of place: a household burns it from wood, smelting and forging use it, and it is sold to those who lack it |
 
 </details>
