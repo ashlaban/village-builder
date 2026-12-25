@@ -27,6 +27,7 @@ const ED = {
   small: VB['gen/isles'].ISLES.small,
   main: Math.round(100 * VB['gen/isles'].ISLES.main),
   gap: VB['gen/isles'].ISLES.gap,
+  goods: '', // the Goods choice: '' alike on all islands, 'own' each island rich in a good of its own (gen/geology RICH)
   coast: '', // the Coast choice: '' along the tiles' sides, 'fine' the trial of src/coast
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
@@ -120,6 +121,7 @@ const edOptions = (p) => ({
   shape: p.shape || ED.shape,
   isles: edIslesOpt(p),
   coast: p.coast || undefined,
+  goods: p.goods || undefined,
   windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
   lat: typeof p.lat === 'number' ? p.lat : ED.lat,
   erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
@@ -149,6 +151,7 @@ const edDefaults = (seed) => ({
   main: ED.main,
   gap: ED.gap,
   coast: ED.coast,
+  goods: ED.goods,
   windFrom: ED.windFrom,
   lat: ED.lat,
 });
@@ -184,6 +187,7 @@ function edFill(p) {
   edShape().value = p.shape || ED.shape;
   edIsles().value = p.isles || ED.isles;
   edField('edCoast').value = p.coast || ED.coast;
+  edField('edGoods').value = p.goods || ED.goods;
   for (const [k, id] of Object.entries(ED_ISLES)) edField(id).value = String(p[k] ?? ED[k]);
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
@@ -211,6 +215,7 @@ function edRead() {
     shape: edShape().value,
     isles: edIsles().value,
     coast: edField('edCoast').value,
+    goods: edField('edGoods').value,
     ...Object.fromEntries(Object.entries(ED_ISLES).map(([k, id]) => [k, Number(edField(id).value)])),
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
@@ -230,6 +235,7 @@ const edSame = (a, b) =>
     'shape',
     'isles',
     'coast',
+    'goods',
     ...Object.keys(ED_ISLES),
     'land',
     'region',

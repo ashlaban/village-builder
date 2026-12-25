@@ -118,6 +118,39 @@ for (const seed of [3, 7, 11, 42, 99]) {
   const none = JSON.parse(JSON.stringify(Sim.save(st)));
   check(springs(Sim.load(island(none.seed, none), none).w) === 0, 'a save with no spring was given one');
 }
+// ---- each island rich in a good of its own (a choice of the new game, `own`): two islands made by hand, a marsh and damp low meadows ----
+{
+  const N = 60 * 30,
+    isle = (i) => {
+      const c = i % 60,
+        r = (i / 60) | 0;
+      return r < 3 || r > 26 || c < 3 || c > 56 || (c > 25 && c < 30) ? 0 : c < 28 ? 1 : 2;
+    },
+    { tinyWorld } = require('./lib/tiny.js'),
+    grid = tinyWorld(
+      Array.from({ length: 30 }, (_, r) =>
+        Array.from({ length: 60 }, (_, c) => (isle(r * 60 + c) ? '.' : '~')).join(''),
+      ),
+    ),
+    of = (f) => Array.from({ length: N }, (_, i) => f(isle(i))),
+    g = {
+      ...grid,
+      N,
+      seed: 5,
+      hp: of((k) => (k === 1 ? 0.45 : 0.2)),
+      hm: of(() => 0.8),
+      water: of((k) => (k ? 0 : 1)),
+      river: of(() => 0),
+      biome: of((k) => (k === 1 ? B.MARSH : k ? B.MEADOW : B.SEA)),
+    },
+    count = (w, k, d) => w.deposit.reduce((n, x, i) => n + (x === d && isle(i) === k ? 1 : 0), 0),
+    own = Geo.lay({ ...g, own: true }),
+    alike = Geo.lay(g);
+  check(count(own, 1, DEPOSIT.BOG_IRON) > count(alike, 1, DEPOSIT.BOG_IRON), 'more iron on the marsh island');
+  check(count(own, 1, DEPOSIT.CLAY) > 0, 'and clay by it, for the furnaces');
+  check(count(own, 2, DEPOSIT.CLAY) > 5 * count(own, 1, DEPOSIT.CLAY), 'plenty of clay on the other');
+}
+
 if (failed) process.exit(1);
 console.log(
   `geology ok: ${deposits} deposit tiles on three maps, ${new Set(differ).size} sets of kinds on ${differ.length} islands`,
