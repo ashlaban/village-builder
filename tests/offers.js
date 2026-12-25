@@ -215,7 +215,7 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   sound(st, 'an offer refused');
 }
 
-// 5. No answer: at the round the man answers as he would unplayed, and they are betrothed; on automatic he marries, the handover following.
+// 5. No answer: at the round the man answers as he would unplayed, and they are betrothed; he marries by his Decision, on automatic too, the handover following.
 {
   const { st, o } = offered();
   Sim.advance(st, 3);
@@ -225,8 +225,19 @@ const round = (st) => roll(st, () => Sim.askAll(st));
     !st.offers.some((x) => x.basis === 'match') && VB['sim/unwed'].betrothedOf(st, man),
     'the match is closed: betrothed, the played man to marry by his Decision',
   );
-  Sim.setAuto(st, man, true); // on automatic, he takes "Marry and move" on the next day as any pawn would // his own logic again: his household's asks of leave answered at once (VB-1776), the handover left open
-  Sim.advance(st, 8 * Sim.DAY);
+  Sim.setAuto(st, man, true); // his own logic again: his household's asks of leave answered at once (VB-1776), the handover left open
+  Sim.advance(st, 2 * Sim.DAY);
+  assert.strictEqual(
+    R.spouseOf(st, man),
+    null,
+    'on automatic too, the wedding waits for the player (Kim, 25 Dec 2026)',
+  );
+  assert.strictEqual(
+    Sim.command(st, { actor: man, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
+    true,
+    'he takes "Marry and move"',
+  );
+  Sim.advance(st, 6 * Sim.DAY);
   assert.strictEqual(R.spouseOf(st, man), woman, 'married');
   // none left of theirs (others ask in the days since: a match of another pair, a place in service; at seed 17 the man, holder now,
   // answers another pair's match, no match of his own)

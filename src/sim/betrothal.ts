@@ -1,8 +1,8 @@
 // @sys sim/betrothal [agency]: the betrothed pair's Decision "Marry and move" (docs/plans/move-chain.md, `wed`; Kim, 5 Dec 2026): a yes to
 //   a match betroths (sim/marriage settleMatch); the two marry, and the one who moves sets out, once one of them takes this Decision, its
 //   prerequisites met: the home stands, and both are fed. A pair neither of whom is played takes it at once, and each day after while
-//   it waits; a played pair waits for the player. A betrothal not taken within BETROTH.years lapses, and one whose people have died
-//   or married another ends.
+//   it waits; a pair one of whom is played waits for the player, on automatic too (Kim, 25 Dec 2026). A betrothal not
+//   taken within BETROTH.years lapses, and one whose people have died or married another ends.
 import type { State, Betrothal } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -10,7 +10,7 @@ import { YEAR, HUNGER } from './rules.ts';
 import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declareDecision } from './decisions.ts';
-import { fullName, spouseOf, unplanned, personEvent, holdingOf } from './records.ts';
+import { fullName, spouseOf, played, personEvent, holdingOf } from './records.ts';
 import { betrothedOf } from './unwed.ts';
 import { wedBetrothed, unbetroth } from './marriage.ts';
 import { meansOf } from './matching.ts';
@@ -79,7 +79,7 @@ declareDecision('wed', {
 });
 // The pair of b, neither played, takes the Decision now if they may (by the man, the verb's own check): true if they married.
 function takeIfUnplayed(st: State, b: Betrothal) {
-  if (unplanned(st, b.man) || unplanned(st, b.woman)) return false;
+  if (played(st, b.man) || played(st, b.woman)) return false;
   if (!prereqsOf(st, b).every((x) => x.met)) return false;
   return (
     issue(st, { actor: b.man, verb: 'choose', args: { key: 'wed', args: {} }, source: 'pawn' }) === true &&

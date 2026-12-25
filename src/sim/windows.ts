@@ -46,10 +46,12 @@ function lastDay(st: State, j: Job) {
   }
   if (W.by === 'haymaking') return HAYING[1];
   // a crop lost standing on a day of its own (rye, CROPS lost: Kim 1 Dec) is reaped and carried in by the day before it, else by the frost
-  const L = j.field ? lostOf(j.field.crop) : null;
+  // (its field's tile's; with no tile, the usual field's)
+  const L = j.field ? lostOf(j.field.crop) : null,
+    tile = j.field?.tile;
   return L
     ? L[0] * SEASON_DAYS + L[1] - 1
-    : 2 * SEASON_DAYS + (j.field ? frostExpectedAt(st.w, j.field.tile) : frostExpected(st));
+    : 2 * SEASON_DAYS + (tile === undefined ? frostExpected(st) : frostExpectedAt(st.w, tile));
 }
 // The asker's window: the last day of the year on which task j can be done, or null when it has none that presses or it is past
 function windowEnd(st: State, j: Job, c: Day) {

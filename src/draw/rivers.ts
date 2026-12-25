@@ -83,7 +83,7 @@ function details(w: World, ctx: Ctx, all: Line[], full: boolean) {
         tx = (q[0] - o[0]) / l,
         ty = (q[1] - o[1]) / l;
       const hw = p[2] / 2,
-        inside = pts.trib && s > 5; // a tributary's end lies in the main course
+        inside = pts.trib && s > 7; // a tributary's end lies in the main course
       if (hw > 3 && p[3] === 1 && !inside && dot(w, p[0], p[1], 31) < 0.45) {
         // a glint: a short light streak with the current
         const off = (dot(w, p[0], p[1], 32) - 0.5) * hw,
@@ -500,7 +500,12 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: 
     all = far ? [] : linesNear(w, x0, y0, lv.size, full),
     courses = far
       ? coursesFar(w, look)
-      : all.map((pts) => ({ pts, sea: toSea(w, pts.tile), spring: pts.spring, ice: iceOf(look, pts.tile) }));
+      : all.map((pts) => ({
+          pts,
+          sea: !pts.trib && toSea(w, pts.tile),
+          spring: pts.spring,
+          ice: iceOf(look, pts.tile),
+        }));
   if (!courses.length) return;
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   ctx.globalCompositeOperation = 'source-atop';

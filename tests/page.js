@@ -35,6 +35,10 @@ const P = openPage({
         patched++;
         return '/^#([sohp]?)([tsmlx]?)(\\d{1,9})$/';
       })
+      .replace('function fieldReckoning(fd) {', () => {
+        patched++;
+        return 'window.__reckon = (fd) => ({ ...fieldReckoning(fd), icons: YIELD_PARTS }); function fieldReckoning(fd) {';
+      })
       .replace('const chunks = new Map();', () => {
         patched++;
         return 'const chunks = new Map(); window.__lod = { chunks, w: () => w, st: () => st, T: () => T, size: (l) => LV[l].size, zoom(z) { cam.z = zt = z; }, zMin: () => zMin(), intro: () => !!intro, pending: () => pending, over: () => stagePainted.over };';
@@ -45,9 +49,9 @@ const P = openPage({
       }),
 });
 const { doc, win, fail, tick, q, qa, $ } = P;
-if (patched !== 7) {
+if (patched !== 8) {
   fail(
-    `the page's sizes, its hash, its chunks or the painter's budget were not found to patch (${patched} of 7 patched)`,
+    `the page's sizes, its hash, its chunks or the painter's budget were not found to patch (${patched} of 8 patched)`,
   );
   process.exit(1);
 }
@@ -86,6 +90,25 @@ async function main() {
   console.log('ran', days, 'days');
   win.__speed(1);
   tick(2);
+  // The field's panel lays out the yield the simulation itself reckons (sim/fields yieldParts, standing), never a copy of the rule: on a
+  // field with every factor at work, each has its row, and the rows' product is what stands
+  {
+    const F = win.VB['sim/fields'],
+      own = st().farmsteads.flatMap((f) => f.fields)[0],
+      fd = { ...own, crop: 'wheat', bore: 'wheat', stage: 'growing', nutrients: 0.8, inherent: 0.7, part: 0.5 };
+    Object.assign(fd, { tilth: 0.1, tilthAt: st().t, trampled: 1, browsed: 1 });
+    const R = win.__reckon(fd),
+      parts = F.yieldParts(st(), fd),
+      nameless = parts.filter(([k]) => !R.icons[k]).map(([k]) => k),
+      shown = parts.filter(([, x]) => Math.abs(x - 1) > 0.005);
+    if (nameless.length) fail(`factors of a field's yield the panel has no name for: ${nameless.join(' ')}`);
+    if (R.total !== Math.round(F.standing(st(), fd))) fail(`the field's panel says ${R.total}, not what stands`);
+    if (
+      R.lines.length !== shown.length + 2 ||
+      !['Same crop again', 'Part sown'].every((n) => R.lines.some((l) => l[1] === n))
+    )
+      fail(`the field's reckoning leaves a factor out: ${R.lines.map((l) => l[1]).join()}`);
+  }
   // VB-1492: the close chunks over a tile whose trees changed stay on screen, every frame, until their replacements are painted; dropped
   // at once, they showed the blurry overview through their holes for the frames the repaints took
   {

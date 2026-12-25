@@ -99,8 +99,11 @@ function u2Marks(list) {
     }
   noteLines(list); // the outlines of the groups whose pins these are (page/ui2notes)
 }
+let u2Seen = ''; // the camera the marks and panels were last placed for: their boxes on the screen are read only when it is the camera's
+const u2Cam = () => `${cam.x},${cam.y},${cam.z}`;
 function u2Place() {
   if (!u2Anchor.size || !w) return;
+  u2Seen = u2Cam();
   const r = stage.getBoundingClientRect(),
     key = `${cam.x.toFixed(1)},${cam.y.toFixed(1)},${cam.z.toFixed(4)},${r.width},${r.height}`;
   if (!needsDraw('place', key)) return;

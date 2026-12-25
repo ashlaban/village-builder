@@ -228,6 +228,11 @@ assert.ok(courtChance(22) < BIRTH.peak, 'less than a married woman');
   assert.deepStrictEqual(rank('equal'), equal, 'equal: she keeps her place');
   assert.deepStrictEqual(rank('after'), [...equal.slice(1), first], 'after: she follows those born in marriage');
   assert.deepStrictEqual(rank('none'), equal.slice(1), 'none: she does not inherit');
+  // legitimated (births writes false; one born in marriage holds nothing): the eldest daughter keeps her place before her sisters
+  st.pawns[first].outside = undefined;
+  const eldest = Math.min(...equal.filter((id) => st.pawns[id].sex === 'f'));
+  st.pawns[eldest].outside = false;
+  assert.deepStrictEqual(rank('after'), equal, 'legitimated: she ranks as those born in marriage');
   assert.strictEqual(cu.outside, 'after', 'the default');
 }
 

@@ -96,7 +96,7 @@ function renderPlan() {
       ui.msg ? ui.msg.text : '',
       ui.pmove ? `${ui.pmove.from}>${ui.pmove.to}` : '',
       ui.pinfo || '',
-      ui.planOff ? 'off' : '', // the strip put away (page/ui2ahead)
+      ui.planOff || ui.planAside ? 'off' : '', // the strip put away (page/ui2ahead)
       ui.brole || '', // the role its lanes are for
       ui.laneSpan || '',
       ui.laneBig ? 'big' : '', // the strip made larger

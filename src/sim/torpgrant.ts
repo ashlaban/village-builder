@@ -16,7 +16,17 @@ import { COTTAGE } from './cottageplan.ts';
 import { landed } from './holding.ts';
 import { ofAge } from './ages.ts';
 import { opinionOf } from './relations.ts';
-import { childrenOf, farmPractice, fullName, log, personEvent, atHousehold, spouseOf, headedBy } from './records.ts';
+import {
+  childrenOf,
+  farmPractice,
+  fullName,
+  log,
+  personEvent,
+  atHousehold,
+  spouseOf,
+  headedBy,
+  played,
+} from './records.ts';
 import { spokenFor } from './unwed.ts';
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
@@ -42,9 +52,6 @@ M_sim_eventkinds.eventKinds('sim/torpgrant', {
 // the most children offered for one torp
 const GRANT = { house: 2 * SHARES.perField, meant: 0.1, choices: 4 };
 
-// A head with a controller (the player's, sim/controller) takes its Decisions through it; one without decides by its judgement (as an
-// offer's answer is the controller's or the pawn's own, sim/offers; wishes.authored)
-const played = (st: State, id: number | null) => id !== null && !!st.pawns[id].control;
 // The torps household hh is building or has roofed for a child (sim/torp: a household's plot for its heir, VB-255; not a house by
 // fields split off to an heir, VB-034, whose holder is its own).
 // A torp granted waits for its child's move (plan.granted), and is not offered for grant again.

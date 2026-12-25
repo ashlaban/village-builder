@@ -114,23 +114,27 @@ const trample = (fd: Field, deer = false) => {
   if (deer) fd.browsed = (fd.browsed || 0) + 1;
   else fd.trampled = (fd.trampled || 0) + 1;
 };
-// The crop as it stands on field fd, in rations (VB-475): what the field would give at reaping but for the reaping's own draw: its
-// crop's yield by the field's fertility, wetness (VB-721), summers' warmth (w.gdd), soil and tilth, its crop's reading of the seasons
-// (sim/weather, VB-354), the strays' trampling and the deer's browsing. Read by the reaping's hours (sim/fieldwork) and by the reaping.
-function standing(st: State, fd: Field) {
-  return (
-    (CROPS[fd.crop].yield ?? NaN) *
-    landFactor(fd.crop, fd.inherent, wetNow(st, fd)) * // the crop's answer to rich land and wet ground (sim/crops)
-    warmthOf(st.w, fd.tile) * // and to the warmth of the tile's summers (Kim, 19 Dec 2026)
-    soilFactor(fd.crop, fd.nutrients) * // wheat answers more to the dung (sim/crops)
-    (fd.bore === fd.crop && fd.stage !== 'stooks' ? 1 - SOIL.again : 1) * // the same crop again on its own stubble
-    (1 + tilthOf(st, fd)) *
-    cropFactor(st, fd.crop) *
-    (1 - HERD.stray.loss) ** (fd.trampled || 0) *
-    (1 - DEER.crop.loss) ** (fd.browsed || 0) *
-    (fd.part ?? 1) // a field sown in part yields in part (Kim, 7 Dec)
-  );
+// What the crop on field fd stands at, factor by factor: [key, factor], each multiplying the crop's yield. The one list of them, summed up
+// by standing and laid out by the field's panel (page/ui2place fieldReckoning), so that a factor added here reaches both.
+// `weather` is the seasons as they have come so far, those not come yet as normal ones (sim/weather).
+function yieldParts(st: State, fd: Field): [string, number][] {
+  const C = fd.crop;
+  return [
+    ['fertility', landFactor(C, fd.inherent, 0)], // the crop's answer to rich land (sim/crops)
+    ['wetness', landFactor(C, 1, wetNow(st, fd))], // and to wet ground
+    ['warmth', warmthOf(st.w, fd.tile)], // and to the warmth of the tile's summers (Kim, 19 Dec 2026)
+    ['soil', soilFactor(C, fd.nutrients)], // wheat answers more to the dung (sim/crops)
+    ['again', fd.bore === C && fd.stage !== 'stooks' ? 1 - SOIL.again : 1], // the same crop again on its own stubble
+    ['tilth', 1 + tilthOf(st, fd)],
+    ['weather', cropFactor(st, C)],
+    ['trampled', (1 - HERD.stray.loss) ** (fd.trampled || 0)],
+    ['browsed', (1 - DEER.crop.loss) ** (fd.browsed || 0)],
+    ['part', fd.part ?? 1], // a field sown in part yields in part (Kim, 7 Dec)
+  ];
 }
+// The crop as it stands on field fd, in rations (VB-475): what the field would give at reaping but for the reaping's own draw: its
+// crop's yield by every factor of yieldParts. Read by the reaping's hours (sim/fieldwork), by the reaping and by the Yield overlay.
+const standing = (st: State, fd: Field) => yieldParts(st, fd).reduce((n, [, x]) => n * x, CROPS[fd.crop].yield ?? NaN);
 // A reaping ends on a field still ripe; one whose crop was lost meanwhile, to the frost or left standing (fieldsFrost, lostRipe: in
 // stubble, gone on to its next course), is reaped of nothing (VB-356: a lost crop was reaped all the same, and a next course of fallow
 // gave a NaN load).
@@ -432,6 +436,7 @@ export {
   sown,
   trample,
   reaped,
+  yieldParts,
   standing,
   carried,
   laidDown,

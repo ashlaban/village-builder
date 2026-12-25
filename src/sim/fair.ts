@@ -417,6 +417,26 @@ function together(st: State, a: number, b: number) {
 }
 const termsOk = (t: Quanta | undefined): boolean =>
   !!t && FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0;
+// Why pawns `from` and `to` could swap nothing, whatever the goods, wherever they stand, or null (swapWhy's first part)
+function dealersWhy(st: State, from: number, to: number | OfferSide) {
+  const q = typeof to === 'number' && Number.isInteger(to) ? st.pawns[to] : null;
+  if (!q || !q.alive || from === to) return `there is no other pawn ${to} to deal with`;
+  const pl = st.pawns[from].load,
+    ql = q.load;
+  if (!pl || !ql) return 'each deals from a load it carries';
+  if (pl.household === ql.household) return 'one does not deal with its own household';
+  if (st.households[pl.household].dissolved || st.households[ql.household].dissolved)
+    return 'one deals for a household that is gone';
+  return null;
+}
+// Whether load l, of weight w, would be more than its dealer carries once `out` of its weight is given and `got` taken
+const tooHeavy = (l: Load, w: number, out: number, got: number) => w - out + got > l.cap + TOLERANCE;
+// Whether custom allows `give` for `take`, from both sides: how much food a household has makes a deal hard, never forbidden, so none is read
+const allowed = (give: string, take: string) => {
+  const a = Goods.goodOf(give).class,
+    b = Goods.goodOf(take).class;
+  return Norms.norm('proper', a, b, Infinity) !== 'none' && Norms.norm('proper', b, a, Infinity) !== 'none';
+};
 // Why pawn `from` may not swap `gives` (quanta of a good from its load) for `wants` (quanta from pawn to's), or null: both living with a
 // load, in one place, the goods held, custom allows them (land is never offered), and both loads still within a back load after.
 function swapWhy(
@@ -426,15 +446,12 @@ function swapWhy(
   gives: Quanta | undefined,
   wants: Quanta | undefined,
 ) {
+  const why = dealersWhy(st, from, to);
+  if (why || typeof to !== 'number') return why;
   const p = st.pawns[from],
-    q = typeof to === 'number' && Number.isInteger(to) ? st.pawns[to] : null;
-  if (typeof to !== 'number' || !q || !q.alive || from === to) return `there is no other pawn ${to} to deal with`;
-  const pl = p.load,
-    ql = q.load;
-  if (!pl || !ql) return 'each deals from a load it carries';
-  if (pl.household === ql.household) return 'one does not deal with its own household';
-  if (st.households[pl.household].dissolved || st.households[ql.household].dissolved)
-    return 'one deals for a household that is gone';
+    q = st.pawns[to],
+    pl = loadOf(st, from),
+    ql = loadOf(st, to);
   if (!gives || !wants || !termsOk(gives) || !termsOk(wants) || gives.good === wants.good)
     return `cannot swap ${JSON.stringify(gives)} for ${JSON.stringify(wants)}`;
   if (!together(st, from, to)) return `${fullName(p)} and ${fullName(q)} are not in one place`;
@@ -444,12 +461,9 @@ function swapWhy(
   if (held(ql, wants.good) + TOLERANCE < t) return `${fullName(q)} carries no ${t} ${wants.good}`;
   const wg = gives.n * weightOf(gives.good),
     wt = wants.n * weightOf(wants.good);
-  if (weight(pl) - wg + wt > pl.cap + TOLERANCE || weight(ql) - wt + wg > ql.cap + TOLERANCE)
+  if (tooHeavy(pl, weight(pl), wg, wt) || tooHeavy(ql, weight(ql), wt, wg))
     return 'it would load one of them beyond its load';
-  const hp = st.households[pl.household],
-    hq = st.households[ql.household];
-  if (propriety(st, hp, gives.good, wants.good) === 'none' || propriety(st, hq, wants.good, gives.good) === 'none')
-    return 'custom does not allow it';
+  if (!allowed(gives.good, wants.good)) return 'custom does not allow it';
   return null;
 }
 const ctx: { giver: number | null; receiver: number | null; from: Household | null; to: Household | null } = {
@@ -468,44 +482,57 @@ const swapValue: Deal.LotValue = (st, hh, lot, sign) => {
   const v = Deal.byNeed(st, hh, lot, sign);
   return sign > 0 || !Goods.goodOf(lot.good).keeping ? v : -Math.max(-v, lot.n * worth(lot.good));
 };
-// reused by weigh, so a swap's weighing allocates only its verdict
-const giveLot: Deal.DealLot = { good: '', n: 0 },
-  getLot: Deal.DealLot = { good: '', n: 0, kept: 0 },
+// A lot as one dealer weighs it, given or taken: its value to that dealer (swapValue) and its need alone, with no room left for goods to
+// pass on (needAlone), each reckoned when first read and kept with the lot, for a meeting weighs the same lot in many swaps and nothing
+// changes hands before its offer. Made for one meeting or one weighing, never saved.
+type Weighed = Deal.DealLot & { value?: number; need?: number };
+const lotValue = (st: State, hh: Household, x: Weighed, sign: 1 | -1) => (x.value ??= swapValue(st, hh, x, sign));
+const needAlone = (st: State, hh: Household, x: Weighed, sign: 1 | -1) =>
+  (x.need ??= needValue(st, hh, x.good, sign * x.n, sign > 0 ? KEEPING.cap : 0));
+// reused by weighAs, so a swap's weighing allocates only its verdict
+const giveLots: Weighed[] = [],
+  getLots: Weighed[] = [],
   side: Deal.Side = {
     hh: null as unknown as Household,
-    gives: [giveLot],
-    gets: [getLot],
+    gives: giveLots,
+    gets: getLots,
     allowance: 0,
     floorOk: true,
-    value: swapValue,
+    value: lotValue,
   };
-// How pawn `me` (dealing for its load's household) weighs giving `gives` for `wants` from pawn `other`: {gain (by need), allowance
-// (toward the other: goodwill and opinion, near zero between strangers), both in days of survival (sim/deal), floorOk, accept}.
-// The quanta may be fractional, to ask what a deal at an exact ratio would do (the count of deals that failed for want of change).
-function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quanta) {
-  VB.count.fairWeigh++;
+// A dealer toward another, the same for every swap between the two: its load's household, its allowance toward the other (rations), the
+// grain that household has with what the dealer carries, the floor it keeps (reckoned when it first gives grain), and the customary worth
+// it carries to pass on (kept).
+type Dealer = { hh: Household; allowance: number; grain: number; floor?: number; kept: number };
+function dealerOf(st: State, me: number, other: number): Dealer {
   const l = loadOf(st, me),
-    hh = st.households[l.household],
-    oh = st.households[loadOf(st, other).household];
+    hh = st.households[l.household];
   ctx.giver = me;
   ctx.receiver = other;
   ctx.from = hh;
-  ctx.to = oh;
+  ctx.to = st.households[loadOf(st, other).household];
   const allowance = Rules.value(st, 'dealAllowance', ctx);
   ctx.from = ctx.to = null;
+  return { hh, allowance, grain: Stores.grainOf(hh) + held(l, 'grain'), kept: kept(l) };
+}
+// How dealer d weighs giving lot `gives` for lot `wants`: {gain (by need), allowance (toward the other: goodwill and opinion, near zero
+// between strangers), both in days of survival (sim/deal), floorOk, accept}.
+function weighAs(st: State, d: Dealer, gives: Weighed, wants: Weighed) {
+  VB.count.fairWeigh++;
+  giveLots[0] = gives;
+  getLots[0] = wants;
+  side.hh = d.hh;
+  side.allowance = d.allowance;
   // food given from the load leaves the household its floor, counting what it carries (the store itself is not touched by a deal)
-  const floorOk =
-    gives.good !== 'grain' ||
-    Stores.grainOf(hh) + held(l, 'grain') - gives.n * quantum('grain') >= floorOf(st, hh) - TOLERANCE;
-  giveLot.good = gives.good;
-  giveLot.n = gives.n;
-  getLot.good = wants.good;
-  getLot.n = wants.n;
-  getLot.kept = kept(l);
-  side.hh = hh;
-  side.allowance = allowance;
-  side.floorOk = floorOk;
+  side.floorOk =
+    gives.good !== 'grain' || d.grain - gives.n * quantum('grain') >= (d.floor ??= floorOf(st, d.hh)) - TOLERANCE;
   return Deal.weigh(st, side); // gain and allowance in days of survival of hh (sim/deal)
+}
+// How pawn `me` (dealing for its load's household) weighs giving `gives` for `wants` from pawn `other` (weighAs). The quanta may be
+// fractional, to ask what a deal at an exact ratio would do (the count of deals that failed for want of change).
+function weigh(st: State, me: number, other: number, gives: Quanta, wants: Quanta) {
+  const d = dealerOf(st, me, other);
+  return weighAs(st, d, { good: gives.good, n: gives.n }, { good: wants.good, n: wants.n, kept: d.kept });
 }
 const words = (t: Quanta) => {
   const g = Goods.goodOf(t.good);
@@ -677,41 +704,56 @@ function swapTerms(st: State, id: number, other: number, gives: Quanta, wants: Q
   };
 }
 // ---- finding deals (design.md, The fair: Trade partners; Cost) ----
-// Whether a deal would only pass one keeping good for another: dealer `me` needs what it would take (its need alone, with no room left
+// Whether a deal would only pass one keeping good for another: household hh needs what it would take (its need alone, with no room left
 // for goods to pass on) no more than what it would give. Such a deal moves no need, only lumps between friends; nobody proposes it.
-function passesOnly(st: State, me: number, gives: Quanta, wants: Quanta) {
+function passesOnly(st: State, hh: Household, gives: Weighed, wants: Weighed) {
   if (!Goods.goodOf(gives.good).keeping || !Goods.goodOf(wants.good).keeping) return false;
-  const hh = st.households[loadOf(st, me).household];
-  return needValue(st, hh, wants.good, wants.n, KEEPING.cap) <= -needValue(st, hh, gives.good, -gives.n) + TOLERANCE;
+  return needAlone(st, hh, wants, 1) <= -needAlone(st, hh, gives, -1) + TOLERANCE;
 }
+// The goods of load l to haggle over with a dealer that carries `keeps` to pass on: of each, 1 to FAIR.haggle whole quanta it holds, with
+// their weight, as the holder weighs giving them (given) and as the other weighs taking them (taken).
+const haggled = (l: Load, keeps: number) =>
+  goodsIn(l).map((good) => {
+    const has = held(l, good),
+      most = Math.min(FAIR.haggle, Math.floor(has / quantum(good) + TOLERANCE)),
+      lots: { n: number; weight: number; given: Weighed; taken: Weighed }[] = [];
+    for (let n = 1; n <= most && has + TOLERANCE >= n * quantum(good); n++)
+      lots.push({ n, weight: n * weightOf(good), given: { good, n }, taken: { good, n, kept: keeps } });
+    return { good, lots };
+  });
 // Dealer `me` haggles with `other` (Kim, 4 Dec: offers go back and forth until one both take): among whole quanta of each of its goods
 // for whole quanta of each of the other's, 1 to FAIR.haggle on each side, it offers the deal best for itself that the other would take,
 // and the other answers. A pawn its controller answers for (the player's) is offered the deal best for the proposer alone, as before
 // haggling, since its answer cannot be read ahead. Where no deal in whole quanta suits both but the proposer's own best would at the
 // exact ratio of worth, the meeting failed for want of change (counted; no offer is made).
+// What a swap's check asks (swapWhy) is asked here a part at a time, of the two, of the goods and of the quanta: the offer asks it whole.
 function propose(st: State, fair: FairDay, me: number, other: number) {
   const pl = st.pawns[me].load,
     ql = st.pawns[other].load;
-  if (!pl || !ql || pl.household === ql.household) return;
+  if (!pl || !ql || dealersWhy(st, me, other) || !together(st, me, other)) return;
   const asks = unplanned(st, other); // its controller answers: the proposer cannot haggle with it
   let best: { gives: Quanta; wants: Quanta; score: number } | null = null,
     mine: { gives: Quanta; wants: Quanta; score: number } | null = null;
-  for (const g of goodsIn(pl))
-    for (const t of goodsIn(ql)) {
-      if (g === t) continue;
-      const gMax = Math.min(FAIR.haggle, Math.floor(held(pl, g) / quantum(g) + TOLERANCE)),
-        tMax = Math.min(FAIR.haggle, Math.floor(held(ql, t) / quantum(t) + TOLERANCE));
-      for (let gn = 1; gn <= gMax; gn++)
-        for (let tn = 1; tn <= tMax; tn++) {
-          const gives = { good: g, n: gn },
-            wants = { good: t, n: tn };
-          if (swapWhy(st, me, other, gives, wants) || passesOnly(st, me, gives, wants)) continue;
-          const w = weigh(st, me, other, gives, wants);
+  const i = dealerOf(st, me, other),
+    it = dealerOf(st, other, me),
+    its = haggled(ql, i.kept),
+    wp = weight(pl),
+    wq = weight(ql);
+  for (const g of haggled(pl, it.kept))
+    for (const t of its) {
+      if (g.good === t.good || !allowed(g.good, t.good)) continue;
+      for (const a of g.lots)
+        for (const b of t.lots) {
+          if (tooHeavy(pl, wp, a.weight, b.weight) || tooHeavy(ql, wq, b.weight, a.weight)) continue;
+          if (passesOnly(st, i.hh, a.given, b.taken)) continue;
+          const w = weighAs(st, i, a.given, b.taken);
           if (!w.accept) continue;
-          const score = w.gain + w.allowance;
-          if (!mine || score > mine.score) mine = { gives, wants, score };
-          if (!asks && (!best || score > best.score) && weigh(st, other, me, wants, gives).accept)
-            best = { gives, wants, score };
+          const score = w.gain + w.allowance,
+            better = !asks && (!best || score > best.score) && weighAs(st, it, b.given, a.taken).accept;
+          if (mine && score <= mine.score && !better) continue;
+          const deal = { gives: { good: g.good, n: a.n }, wants: { good: t.good, n: b.n }, score };
+          if (!mine || score > mine.score) mine = deal;
+          if (better) best = deal;
         }
     }
   const offer = asks ? mine : best;

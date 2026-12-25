@@ -28,6 +28,7 @@ function closeChoose() {
   const back = choose.speed;
   choose = null;
   $('choose').hidden = true;
+  $('chooseCard').innerHTML = ''; // its rows are the game's own pieces: none is left behind the game, hidden and out of date
   document.body.classList.remove('choosing');
   sel = -1;
   selectionPinned = false;
@@ -85,7 +86,7 @@ function chooseAt(sx, sy) {
   );
   if (f) chooseFarm(f.id, -1, false);
 }
-// The household's panel: the farm's icon, name and village and its food as the supply component shows it; its people as portraits (a
+// The household's panel: the farm's icon, name and village and its food as the game's stores panel shows it; its people as portraits (a
 // child may be chosen too: mayPlay, VB-1121); then the person chosen: name, age and position, one line on the life, whom the player would
 // go on as after a death (Sim.successor, by the village's custom), and what the position can do and what lies ahead, as chips.
 function renderChoose() {
@@ -98,7 +99,7 @@ function renderChoose() {
   else {
     const v = st.villages[f.village];
     h += `<div class="hhead">${iconImg(farmIcon(f), `fi${hh ? '' : ' gone'}`)}<h2 class="head">${esc(f.name)}</h2><span>${esc(v.name)}</span></div>`;
-    if (hh) h += suppliesHTML(Sim.supplyOutlook(st, hh.id), ['food']); // the cards' supply component (VB-667), the head's estimate
+    if (hh) h += foodLine(hh); // the stores panel's own row (page/ui2anchor)
     if (!hh) {
       const yrs =
         f.emptySince !== null && f.emptySince !== undefined ? Math.floor((st.t - f.emptySince) / Sim.YEAR) : null;

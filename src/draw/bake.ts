@@ -322,9 +322,9 @@ function factsOf(w: World, P: Paint, i: number, far: boolean, look: Looks): Fact
     wood: bt === B.FOREST || bt === B.PINE,
   };
 }
-// The tile under each texel of a row, into `out`, -1 off the map, looked up `run` texels apart, less than a tile's width, and between two
-// that differ: a tile has no dents, so where both ends of a run lie in one tile, all of the run does.
-function tilesOfRow(w: World, xs: Float64Array, y: number, run: number, out: Int32Array) {
+// The tile under each texel of a row from `first` to `last`, into `out`, -1 off the map, looked up `run` texels apart, less than a tile's
+// width, and between two that differ: a tile has no dents, so where both ends of a run lie in one tile, all of the run does.
+function tilesOfRow(w: World, xs: Float64Array, y: number, run: number, out: Int32Array, [first, last]: number[]) {
   const between = (a: number, b: number) => {
     if (b - a < 2) return;
     if (out[a] === out[b] && out[a] >= 0) {
@@ -336,9 +336,9 @@ function tilesOfRow(w: World, xs: Float64Array, y: number, run: number, out: Int
     between(a, m);
     between(m, b);
   };
-  out[0] = hexAt(w, xs[0], y);
-  for (let from = 0; from < TEX - 1; from += run) {
-    const to = Math.min(TEX - 1, from + run);
+  out[first] = hexAt(w, xs[first], y);
+  for (let from = first; from < last; from += run) {
+    const to = Math.min(last, from + run);
     out[to] = hexAt(w, xs[to], y);
     between(from, to);
   }
@@ -359,10 +359,80 @@ function fineRow(
   }
 }
 
+// ---- a chunk's land painted again ----
+// What the land of each tile was painted by, a number a tile (signOf), in the paint P: kept beside a chunk's picture, it tells which tiles
+// must be painted again (bakeChunk `last`), whatever changed them: the season, a clearing, a field.
+type LandSigns = { P: Paint; signs: Uint32Array };
+// The tiles whose land shows in a chunk of level l or tells on it, as [first column, last column, first row, last row].
+function tilesUnder(w: World, l: number, cx: number, cy: number) {
+  const s = LV[l].size,
+    spare = 3;
+  return [
+    Math.max(0, Math.floor((cx * s) / w.HW) - spare),
+    Math.min(w.COLS - 1, Math.ceil(((cx + 1) * s) / w.HW) + spare),
+    Math.max(0, Math.floor((cy * s) / (1.5 * w.R)) - spare),
+    Math.min(w.ROWS - 1, Math.ceil(((cy + 1) * s) / (1.5 * w.R)) + spare),
+  ];
+}
+// Everything the land layer reads of a tile that can change: its cover and that a field or yard lies on it, its tint on land or its ice on
+// water, and, for the editor's brush, whether it is water, the sea's and by the shore, and its cliffs.
+function signOf(w: World, i: number, look: Looks) {
+  const wet = w.water[i],
+    shown = !look ? 0 : wet ? iceOf(w, i, look) : Season.tintOf(look[i]);
+  return (
+    w.biome[i] |
+    (shown << 5) |
+    ((w.dev && w.dev[i] ? 1 : 0) << 8) |
+    ((wet ? 1 : 0) << 9) |
+    ((w.ocean[i] ? 1 : 0) << 10) |
+    ((w.landDist[i] > 1 ? 1 : 0) << 11) |
+    ((w.cliff ? w.cliff[i] : 0) << 12)
+  );
+}
+// The signs of the tiles `under` a chunk, row by row.
+function signsOf(w: World, P: Paint, look: Looks, [c0, c1, r0, r1]: number[]): LandSigns {
+  const signs = new Uint32Array((c1 - c0 + 1) * (r1 - r0 + 1));
+  let n = 0;
+  for (let row = r0; row <= r1; row++)
+    for (let col = c0; col <= c1; col++) signs[n++] = signOf(w, tileOn(w, col, row), look);
+  return { P, signs };
+}
+// The tiles to paint again between two signs, 1 each: those changed and their neighbours, whose grounds run into each other, and round one
+// that alone changed its tint no more; round any other the next ring too, as ice strays over a side and breaks up toward open water beyond.
+const LAND_TINT = 7 << 5;
+function repainted(w: World, was: LandSigns, now: LandSigns, [c0, c1, r0, r1]: number[]) {
+  const out = new Uint8Array(w.N);
+  const round = (i: number, rings: number) => {
+    out[i] = 1;
+    for (let d = 0; d < 6 && rings > 0; d++) {
+      const j = w.nb[i * 6 + d];
+      if (j >= 0) round(j, rings - 1);
+    }
+  };
+  let n = 0;
+  for (let row = r0; row <= r1; row++)
+    for (let col = c0; col <= c1; col++, n++) {
+      const change = was.signs[n] ^ now.signs[n],
+        i = tileOn(w, col, row);
+      if (change) round(i, !w.water[i] && (change & ~LAND_TINT) === 0 ? 1 : 2);
+    }
+  return out;
+}
+
 // One chunk of the land layer at level l (0 = full detail), in the world's paint P. Transparent over open water.
 // Generator: yields every 16 texel rows so the caller can spread work across frames. look: the tiles' season looks (draw/season
-// tileLooks), or none for summer's: the land tinted and under snow, the water iced, a tile at a time (VB-083).
-function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: ImageData, look: Looks = null) {
+// tileLooks), or none for summer's: the land tinted and under snow, the water iced, a tile at a time (VB-083). last: what an earlier call
+// returned, where img still holds the picture it painted of the same chunk: only the tiles changed since are painted.
+function* bakeChunk(
+  w: World,
+  P: Paint,
+  l: number,
+  cx: number,
+  cy: number,
+  img: ImageData,
+  look: Looks = null,
+  last: LandSigns | null = null,
+): Generator<number, LandSigns> {
   const { W, H, AP } = w,
     { tile } = P,
     lv = LV[l],
@@ -386,6 +456,11 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
     rows = [plaster, grain, strayX, strayY, jitterX, jitterY, light];
   const find = shoreLocator(w, l),
     offs = isFine(w) ? new Float64Array(TEX) : null; // only in the finer coast's trial (src/coast)
+  const under = tilesUnder(w, l, cx, cy),
+    now = signsOf(w, P, look, under),
+    again = last && last.P === P && !offs ? repainted(w, last, now, under) : null,
+    part = [0, TEX - 1],
+    texels = new Uint32Array(D.buffer, D.byteOffset, TEX * TEX);
   const known = new Map<number, Facts>();
   const facts = (i: number) => {
     let f = known.get(i);
@@ -400,19 +475,23 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
     rgb = [0, 0, 0];
   for (let ty = 0; ty < TEX; ty++) {
     const y = y0 + (ty + 0.5) * inv;
-    if (y < H) {
+    if (y < H && (!again || onLine(w, again, xs, y, part))) {
       for (const r of rows) r.row(y);
       if (offs) fineRow(find, xs, y, tiles, offs);
-      else tilesOfRow(w, xs, y, run, tiles);
-      let under: Facts | null = null; // the tile of the last texel, and the one whose ground was painted there
+      else tilesOfRow(w, xs, y, run, tiles, part);
+      let at: Facts | null = null; // the tile of the last texel, and the one whose ground was painted there
       let other: Facts | null = null;
-      for (let tx = 0, p = ty * TEX * 4; tx < end; tx++, p += 4) {
+      for (let tx = part[0], p = (ty * TEX + tx) * 4; tx < end && tx <= part[1]; tx++, p += 4) {
         const i = tiles[tx];
         if (i < 0) continue;
-        if (!under || under.i !== i) under = facts(i);
-        if (!under.shown) continue;
+        if (again) {
+          if (!again[i]) continue;
+          texels[p >> 2] = 0;
+        }
+        if (!at || at.i !== i) at = facts(i);
+        if (!at.shown) continue;
         const x = xs[tx];
-        let f: Facts = under,
+        let f: Facts = at,
           dx = x - f.x,
           dy = y - f.y,
           ed = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
@@ -467,6 +546,27 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
     }
     if ((ty & 15) === 15) yield ty / TEX;
   }
+  return now;
+}
+// The part of a row of texels, at height y, that may lie in tiles marked in `again`, set in `part` as its first and last; false for none.
+function onLine(w: World, again: Uint8Array, xs: Float64Array, y: number, part: number[]) {
+  const row = Math.floor(y / (1.5 * w.R)),
+    c0 = Math.max(0, Math.floor(xs[0] / w.HW) - 1),
+    c1 = Math.min(w.COLS - 1, Math.ceil(xs[TEX - 1] / w.HW));
+  let first = Infinity,
+    last = -Infinity;
+  for (let r = Math.max(0, row - 1); r <= Math.min(w.ROWS - 1, row); r++)
+    // the two rows of tiles that reach y
+    for (let c = c0; c <= c1; c++) {
+      const i = tileOn(w, c, r);
+      if (!again[i]) continue;
+      first = Math.min(first, w.hx[i]);
+      last = Math.max(last, w.hx[i]);
+    }
+  const texel = xs[1] - xs[0];
+  part[0] = Math.max(0, Math.floor((first - w.AP - xs[0]) / texel) - 1);
+  part[1] = Math.min(TEX - 1, Math.ceil((last + w.AP - xs[0]) / texel) + 1);
+  return part[0] <= part[1];
 }
 // The side of its tile that a point dx, dy from the middle lies toward.
 function sideOf(dx: number, dy: number) {
@@ -763,4 +863,5 @@ function decorateChunk(...args: Parameters<typeof decorateSteps>) {
   for (const _ of decorateSteps(...args));
 }
 
+export type { LandSigns };
 export { bakeWater, SEA_FINE, bakeChunk, groundAt, summit, decorateChunk, decorateSteps, LV, TEX };

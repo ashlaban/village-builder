@@ -272,7 +272,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     lack = rest - late - avail,
     dip = lack > 1e-9 && seed > 0 && Pot.seedLast(st, hh) ? Math.min(lack, seed) : 0; // the seed the meal needs, only near starving (Kim, 8 Dec)
   let had = Infinity; // what the store held for the day's meal, when it was short
-  if (avail + dip >= rest - late) {
+  if (lack - dip <= 1e-9 /* a rounding error is no lack */) {
     // the larder's pieces may sum past what was asked by a rounding error, so what is left to eat is never below 0 (populous 3, year 15)
     const left = Math.max(0, rest - late),
       cooked = Math.min(Stores.heldOf(hh, 'meals'), left),

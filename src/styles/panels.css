@@ -1,7 +1,7 @@
-/* The bar and the panels (VB-1948): the list of tokens and Glass, the top bar, the menu screens, the dock and its panels, the map's
+/* The bar and the panels (VB-1948): the list of tokens and the paper look, the top bar, the menu screens, the dock and its panels, the map's
    tools, notifications, the action bar, customs and culture. */
-/* The theme tokens (VB-1530): a theme is mostly a set of their values, and every theme sets every one: Glass light just below,
-   Glass dark where it differs, under prefers-color-scheme. Glass is the one theme now. One token a line, by group.
+/* The theme tokens (VB-1530): a theme is mostly a set of their values, and every theme sets every one. Paper, just below,
+   is the one theme now. One token a line, by group.
    colour
    --sea: the sea behind the map and the loader
    --panel: a panel's colour, and what lies on it as its ground
@@ -50,29 +50,46 @@
    .card: one of a choice of cards (a scenario, a story, a person, a voice); chosen, the accent ring, as a row
    .meter: a level on its scale (page/meter)
 */
-[data-theme='glass'] {
+/* The paper palette, once, for every screen: the menus, the screens before a game, the game's interface (.u2), the editor and the family
+   tree (Kim, 25 Dec 2026: what looks alike shares its code). It is paper in light and dark mode alike. */
+:root {
+  --paper: #f7f0df;
+  --paper2: #efe5cd;
+  --glass: rgba(247, 240, 223, 0.86);
+  --ink2: #1f2a26;
+  --soft: #55605a;
+  --rule: rgba(31, 42, 38, 0.18);
+  --red: #a8392b;
+  --red2: #8a2c20;
+  --pine: #2f6b4f;
+  --gold2: #c08a1e;
+  --line: 1.5px solid var(--ink2);
+  --lift: 0 2px 8px rgba(15, 22, 19, 0.35);
+  --r: 14px;
+}
+[data-theme='paper'] {
   --sea: #16395f;
-  --panel: rgba(238, 245, 242, 0.88);
-  --ink: #17313a;
-  --muted: #526d75;
-  --edge: rgba(23, 49, 58, 0.14);
-  --accent: #23685a;
-  --on-accent: #f2f8f6;
+  --panel: var(--paper);
+  --ink: var(--ink2);
+  --muted: var(--soft);
+  --edge: rgba(31, 42, 38, 0.14);
+  --accent: var(--pine);
+  --on-accent: var(--paper);
   --node: #fbfdfc;
-  --good: #2f7a4b;
-  --bad: #a8432f;
-  --gold: #b3862c;
+  --good: var(--pine);
+  --bad: var(--red);
+  --gold: var(--gold2);
   --plate: var(--node);
   --r-0: 4px;
-  --r-1: 8px;
-  --r-2: 16px;
+  --r-1: 10px;
+  --r-2: var(--r);
   --body: 'Alegreya Sans', 'Gill Sans', 'Trebuchet MS', system-ui, sans-serif;
   --head: 'Alegreya', Georgia, serif;
   --head-ink: currentColor;
   --scroll: 'Alegreya', Georgia, serif;
   --panel-ground: var(--panel);
-  --panel-border: 1px solid var(--edge);
-  --panel-backdrop: blur(10px);
+  --panel-border: var(--line);
+  --panel-backdrop: none;
   --btn-ground: transparent;
   --btn-border: 1px solid var(--edge);
   --btn-on-edge: transparent;
@@ -85,21 +102,6 @@
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-@media (prefers-color-scheme: dark) {
-  [data-theme='glass'] {
-    --panel: rgba(11, 27, 34, 0.86);
-    --ink: #e1ebe7;
-    --muted: #93adae;
-    --edge: rgba(225, 235, 231, 0.14);
-    --accent: #84c9b5;
-    --on-accent: #0c1f25;
-    --node: #17323b;
-    --good: #8fd0a2;
-    --bad: #f0a08c;
-    --gold: #d9b45a;
-    color-scheme: dark;
-  }
 }
 *,
 *::before,
@@ -419,22 +421,35 @@ body:has(.genscreen:not([hidden])) .editor {
   color: var(--bad);
   font-size: 14px !important;
 }
-/* the main menu, one card before a game and over an open one (page/loader showLanding): paper, ink and icons as the game's own panels (.u2), in
-   dark mode too */
+/* the buttons of the screens round a game (the menu, Saves, Options, the guide, Play a Scenario, Whom to play): paper with an ink line */
+:is(.genscreen, .saves-screen, .choose) button:where(:not(.icon-btn, .person)) {
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink2);
+  font-weight: 700;
+}
+:is(.genscreen, .choose) button.card {
+  font-weight: 500;
+}
+:is(.genscreen, .saves-screen, .choose) button.primary {
+  background: var(--pine);
+  color: var(--paper);
+}
+/* the choice made and the tab open: filled, as a pressed button in the game */
+.saves-screen button:is([aria-checked='true'], [aria-selected='true']) {
+  background: var(--ink2);
+  color: var(--paper);
+}
+.saves-screen > .panel {
+  gap: 12px;
+  padding: 16px;
+}
+/* the main menu, one card before a game and over an open one (page/loader showLanding) */
 .genscreen > .landing {
-  --ink2: #1f2a26;
-  --paper: #f7f0df;
-  --muted: #55605a;
-  --accent: #2f6b4f;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   padding: 16px;
-  border: 1.5px solid var(--ink2);
-  border-radius: 14px;
-  background: var(--paper);
-  backdrop-filter: none;
-  color: var(--ink2);
-  color-scheme: light;
 }
 .landing > :not(#landQuick, #landEdit, #landGuide, #landOptions) {
   grid-column: 1 / -1;
@@ -454,12 +469,6 @@ body:has(.genscreen:not([hidden])) .editor {
   gap: 12px;
   min-height: 46px;
   padding: 0 14px;
-  border: 1.5px solid var(--ink2);
-  border-radius: 10px;
-  background: var(--paper);
-  box-shadow: none;
-  color: var(--ink2);
-  font-weight: 700;
   font-size: 16px;
   text-align: left;
 }
@@ -483,10 +492,6 @@ body:has(.genscreen:not([hidden])) .editor {
 }
 .genscreen .landing #landBack {
   background: var(--ink2);
-  color: var(--paper);
-}
-.genscreen .landing #landNew {
-  background: var(--accent);
   color: var(--paper);
 }
 .genscreen .gen-docs {

@@ -44,6 +44,14 @@ assert(html.includes('window.__give'), 'page hook exists');
     assert.match(await give.textContent(), /Give 10/, 'Give offers 10 rations first');
     await give.click();
     await page.waitForSelector('.u2-fslider[data-of="give"]');
+    // the unfolded act says what the gift adds to one's status (Kim, 25 Dec 2026)
+    const adds = () =>
+      page.evaluate(() => {
+        const m = /Status \+([\d.]+)/.exec(document.getElementById('u2').innerHTML);
+        return m ? Number(m[1]) : null;
+      });
+    const small = await adds();
+    assert.ok(small > 0, `what 10 rations add to the status: ${small}`);
     await dismissLife(page); // a life-event card would take the drag (page/ui2life)
     await page.waitForTimeout(300); // the slider laid out before it is read
     // the slider's far end: the most one carrier takes; a slow machine may drop the first drag, so it is tried again
@@ -72,6 +80,7 @@ assert(html.includes('window.__give'), 'page hook exists');
       await page.waitForTimeout(300);
     }
     assert.strictEqual(await given(), last, 'the drag set the most rations');
+    assert.ok((await adds()) > small, `more rations add more: ${small} to ${await adds()}`);
     await page.locator('.u2-ract', { hasText: 'Give' }).first().click();
     const tasks = await page.evaluate(() =>
       window.__give(`JSON.stringify((planNow() || { tasks: [] }).tasks.filter((t) => t.kind === 'give'))`),
@@ -79,6 +88,17 @@ assert(html.includes('window.__give'), 'page hook exists');
     const T = JSON.parse(tasks);
     assert.strictEqual(T.length, 1, `the gift is a task of the plan: ${tasks}`);
     assert.strictEqual(String(T[0].n), last, `of the rations chosen: ${tasks}`);
+    // the portrait's status (Kim, 25 Dec 2026): the crown's chip, and a tap on it unfolds the parts and the place among the farms
+    await page.click('#u2Face');
+    await page.waitForSelector('#u2Facep [data-k="status"]');
+    await page.waitForTimeout(500); // a panel just opened takes no tap (page/ui2hud)
+    await page.click('#u2Facep [data-k="status"]');
+    await page.waitForSelector('#u2Facep .u2-stand li');
+    assert.match(
+      await page.locator('#u2Facep .u2-srank').innerText(),
+      /In the village[\s\S]*Of all farms/,
+      'the place',
+    );
     assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
     console.log(`browser-give: Give at ${name}, ${last} rations by the slider, planned as a task`);
   } finally {

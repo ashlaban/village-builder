@@ -8,26 +8,6 @@ body.ui2 .succession {
   z-index: 20;
 }
 .u2 {
-  --paper: #f7f0df;
-  --glass: rgba(247, 240, 223, 0.86);
-  --paper2: #efe5cd;
-  --ink2: #1f2a26;
-  --soft: #55605a;
-  --red: #a8392b;
-  --red2: #8a2c20;
-  --pine: #2f6b4f;
-  --gold2: #c08a1e;
-  --line: 1.5px solid var(--ink2);
-  --lift: 0 2px 8px rgba(15, 22, 19, 0.35);
-  --r: 14px;
-  /* the interface is paper in light and dark alike: the page theme's tokens, which turn light-on-dark when the phone is in dark mode,
-     are pinned to the paper palette here, for the parts that read them (the overlays' keys moved in from page/overlays, the key strip) */
-  --ink: var(--ink2);
-  --muted: var(--soft);
-  --edge: rgba(31, 42, 38, 0.14);
-  --panel: var(--paper);
-  --node: #fbfdfc;
-  color-scheme: light;
   position: fixed;
   inset: 0;
   z-index: 7;
@@ -3102,7 +3082,7 @@ p.u2-pinfo {
   display: grid;
   place-items: center;
 }
-.u2 .u2-aday {
+:is(.u2, .choose) .u2-aday {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3120,15 +3100,15 @@ p.u2-pinfo {
   width: 15px;
   height: 15px;
 }
-.u2 .u2-aday.v0 {
+:is(.u2, .choose) .u2-aday.v0 {
   background: var(--pine);
   color: #f3fbf4;
 }
-.u2 .u2-aday.v1 {
+:is(.u2, .choose) .u2-aday.v1 {
   background: var(--gold2);
   color: #20170a;
 }
-.u2 .u2-aday.v2 {
+:is(.u2, .choose) .u2-aday.v2 {
   background: var(--red);
   color: #fff7ec;
 }
@@ -3252,7 +3232,7 @@ p.u2-pinfo {
   color: var(--red);
 }
 /* the chip as near a circle as it goes: the seasons over a small wheel (Kim) */
-.u2 .u2-aday {
+:is(.u2, .choose) .u2-aday {
   flex-direction: column;
   gap: 0;
   width: 32px;
@@ -3286,7 +3266,7 @@ p.u2-pinfo {
 }
 /* a store's seasons as text after its amount, not a chip (Kim): "4+" and the wheel, coloured by its verdict, in a column of one
    width so that 3 and 4+ line up; a tap still unfolds the reckoning */
-.u2 .u2-astore .u2-aday {
+:is(.u2, .choose) .u2-astore .u2-aday {
   flex-direction: row;
   justify-content: flex-end;
   gap: 2px;
@@ -3301,21 +3281,21 @@ p.u2-pinfo {
   font-variant-numeric: tabular-nums;
   outline: 0;
 }
-.u2 .u2-astore .u2-aday .u2-seasons {
+:is(.u2, .choose) .u2-astore .u2-aday .u2-seasons {
   flex: none;
   width: 14px;
   height: 14px;
 }
-.u2 .u2-astore .u2-aday.v0 {
+:is(.u2, .choose) .u2-astore .u2-aday.v0 {
   color: var(--pine);
 }
-.u2 .u2-astore .u2-aday.v1 {
+:is(.u2, .choose) .u2-astore .u2-aday.v1 {
   color: #8a6a17;
 }
-.u2 .u2-astore .u2-aday.v2 {
+:is(.u2, .choose) .u2-astore .u2-aday.v2 {
   color: var(--red);
 }
-.u2 .u2-astore .u2-aday[aria-pressed='true'] {
+:is(.u2, .choose) .u2-astore .u2-aday[aria-pressed='true'] {
   background: rgba(31, 42, 38, 0.1);
   outline: 0;
 }
@@ -3472,6 +3452,33 @@ p.u2-pinfo {
 }
 .u2-fpawn li.none {
   color: var(--soft);
+}
+.u2-srank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 8px 0 2px;
+  font-size: 13px;
+}
+.u2-srank b {
+  font-size: 16px;
+}
+.u2-srank small,
+.u2-stand small {
+  color: var(--soft);
+  font-weight: 500;
+}
+.u2-stand li > b {
+  min-width: 48px;
+  text-align: right;
+}
+.u2-sfol {
+  display: flex;
+}
+.u2-sfol .u2-aface {
+  width: 22px;
+  height: 22px;
+  margin-right: -4px;
 }
 .u2-fpawn b.none {
   color: var(--soft);
@@ -4932,6 +4939,7 @@ p.u2-pinfo {
 .u2:has(.u2-facep:not([hidden])) > .u2-acol,
 .u2:has(.u2-calsheet:not([hidden])) > .u2-acol,
 .u2:has(.u2-decp:not([hidden])) > .u2-acol,
+.u2:has(.u2-decp:not([hidden])) > .u2-job,
 .u2 > .u2-acol.empty {
   display: none;
 }
@@ -5701,12 +5709,6 @@ body.ui2 .u2 #drawer[data-tab='debug']:not([hidden]) {
 /* the whole tree (page/family, #tree): a paper sheet in the new interface's look, over its layers; only the views Kim kept
    (household, village, line). Its old interface styles are gone (Kim, 8 Dec). */
 .tree {
-  --paper: #f7f0df;
-  --paper2: #efe5cd;
-  --ink2: #1f2a26;
-  --soft: #55605a;
-  --pine: #2f6b4f;
-  --gold2: #c08a1e;
   position: fixed;
   inset: 0;
   z-index: 60;

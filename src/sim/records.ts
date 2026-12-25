@@ -904,6 +904,9 @@ const unplanned = (st: State, id: number) => {
   const c = st.pawns[id] && st.pawns[id].control;
   return !!c && (c.queue.length > 0 || !c.auto);
 };
+// played: it has a controller at all, automatic or not: its Decisions, and its own wedding and move among them, wait for that
+// controller (Kim, 25 Dec 2026), whatever its automatic behaviour does with its days.
+const played = (st: State, id: number | null) => id !== null && !!st.pawns[id].control;
 const settlement = (st: State, c: { actor?: { settlement: number } | null }) =>
   c.actor && st.cenv && st.cenv.settlements[c.actor.settlement]
     ? null
@@ -934,6 +937,7 @@ export {
   settlement,
   commanded,
   unplanned,
+  played,
   living,
   home,
   rebuildLiving,
