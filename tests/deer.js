@@ -125,6 +125,7 @@ if (fd) {
     reap = (n) => {
       fd.stage = 'ripe';
       fd.nutrients = soil;
+      delete fd.bore; // neither reaping is on its own stubble (SOIL.again)
       if (n) fd.browsed = n;
       else delete fd.browsed;
       st.rng.fields.fix = 0.5;

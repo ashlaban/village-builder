@@ -48,6 +48,7 @@ for (const soil of [1, 0.8, 0.76]) {
   fd.nutrients = soil;
   fd.weedMiss = 0;
   fd.stage = 'ripe';
+  delete fd.bore; // not on its own stubble (below)
   reap(st, { field: fd }, hh0, cal(30)); // a ripe field (VB-356: only one is reaped)
   ratios.push(fd.held / (CROPS.barley.yield * fd.inherent * soil * VB['sim/weather'].cropFactor(st, 'barley')));
   check(near(fd.nutrients, Math.max(S.floor, soil - CROPS.barley.wear)), `soil ${soil} after a crop: ${fd.nutrients}`);
@@ -56,6 +57,23 @@ check(
   ratios.every((x) => x > 0.88 && x < 1.12),
   `yield not in proportion to the soil: ${ratios.map((x) => x.toFixed(2))}`,
 );
+
+// --- a crop on its own stubble is reaped at SOIL.again less, as it stood, and lies in stooks at what was reaped
+{
+  st.rng.fields.fix = 0.5; // the reaping's draw at its middle: the crop as it stood
+  const held = [undefined, 'barley'].map((bore) => {
+    Object.assign(fd, { nutrients: 1, stage: 'ripe', bore });
+    const stood = F.standing(st, fd);
+    reap(st, { field: fd }, hh0, cal(30));
+    check(fd.held === Math.round(stood), `${fd.held} reaped of a crop of ${stood} on the stubble of ${bore}`);
+    return fd.held;
+  });
+  delete st.rng.fields.fix;
+  check(
+    Math.abs(held[1] - held[0] * (1 - S.again)) <= 1,
+    `barley on its own stubble gave ${held[1]}, on other ground ${held[0]}`,
+  );
+}
 
 // --- fodder puts the day's dung on the heap
 const animals = H.herdsOf(st, hh0),
