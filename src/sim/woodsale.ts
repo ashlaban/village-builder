@@ -342,6 +342,8 @@ Offers.basis('sale', {
     if (!plan) return 'the buyer has no plan';
     const good = o.wants.good,
       n = o.wants.n;
+    // one order at a time: an earlier one still out (timber's or a made good's, when its head finds the fuel short) is let go
+    dropBuy(st, plan, 'another order took its place');
     // the yes is the seller's promise, owed to the buyer in the order's customary worth until it lapses (sim/obligations)
     const ob = Obligations.create(st, {
       kind: 'order',

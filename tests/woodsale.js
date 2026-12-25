@@ -118,6 +118,17 @@ const pair = () => {
   const back = Sim.load(tinyWorld(rows), JSON.parse(JSON.stringify(old)));
   assert.strictEqual(back.plans.households.get(seller.id).sold, was, 'an older save: the promise counted anew');
 }
+// one order at a time: a firewood order takes the place of a timber order still out, whose promise lapses
+{
+  const { s, seller, buyer, planOf, P } = pair();
+  VB['sim/stores'].put(s, seller, 'timber', 60, 'plot');
+  Sale.order(s, buyer, seller, 'timber', P);
+  const timber = planOf(buyer).buy;
+  assert.strictEqual(timber && timber.good, 'timber', 'timber ordered');
+  Sale.order(s, buyer, seller, 'wood', P);
+  assert.strictEqual(planOf(buyer).buy.good, 'wood', 'then firewood');
+  assert.strictEqual(s.obligations[timber.ob].status, 'lapsed', 'the timber order is let go, not left open');
+}
 console.log(
   `woodsale ok: ${sales} sales, ${JSON.stringify(S)}, pay fetched ${paid.toFixed(1)} rations, ${credit} on credit, orders ${orders.length}`,
 );
