@@ -180,7 +180,7 @@ const VERDICT_TONE = { 'in time': 0, tight: 1, late: 2 };
 const entryVerdict = (e) => (e.then && e.then.verdict) || e.verdict || null;
 // ---- a job's recipe (Kim: every job shows what it needs and what it gives, as icons) ----
 // Where it is done and what it takes, an arrow, and what it gives: read from the kind's own record (sim/kinds `at`, `needs`, `gives`),
-// a chain of the plan by its own row. Places and goods with no glyph are left out of the icons, never out of the sentence.
+// a chain of the plan by its own row. A thing's icon is thingIcon's (page/kindicons), as in the guide; a place with no glyph is left out.
 const RECIPE_PLACE = {
   woods: ['tree', 'a forest tile'],
   field: ['field', 'a field'],
@@ -194,60 +194,30 @@ const RECIPE_PLACE = {
   site: ['!build', 'the building site'],
   byre: ['beast', 'the byre'],
 };
-const RECIPE_GOOD = {
-  timber: 'timber',
-  firewood: 'wood',
-  sheaves: 'sheaves',
-  grain: 'grain',
-  seed: 'seed',
-  water: 'water',
-  stone: 'stone',
-  hay: 'hay',
-  meals: '!pot',
-  field: 'field',
-  meadow: 'meadow',
-  house: '!home',
-  fish: 'fish',
-  meat: 'meat',
-  milk: 'milk',
-  butter: 'butter',
-  flour: 'flour',
-  cattle: 'beast',
-  cart: 'cart',
-  boat: 'boat',
-  peat: 'peat',
-  clay: 'clay',
-  ore: 'ore',
-  tar: 'tar',
-  charcoal: 'charcoal',
-  quern: 'quern',
-};
 // The recipes of the plan's chains: each goal's own (sim/kinds TileAct recipe).
 const RECIPE_CHAIN = Object.fromEntries(
   Object.entries(TILE_CHAINS)
     .filter(([, c]) => c.recipe)
     .map(([k, c]) => [k, c.recipe]),
 );
-const recipeIcon = (k) => (k[0] === '!' ? actIcon(k.slice(1)) : goodIcon(k));
 // The recipe of a job kind or a plan's chain: a fact for factChips (its icons the chip, its sentence behind the tap), or null.
 function recipeFact(kind, k = 'recipe') {
   const r = RECIPE_CHAIN[kind] || (Sim.KINDS[kind] ? Sim.KINDS[kind] : null);
   if (!r) return null;
   const at = (r.at || []).map((x) => RECIPE_PLACE[x]).filter(Boolean),
-    needs = (r.needs || []).filter((x) => RECIPE_GOOD[x]),
-    gives = (r.gives || []).filter((x) => RECIPE_GOOD[x]);
+    needs = r.needs || [],
+    gives = r.gives || [];
   if (!at.length && !needs.length && !gives.length) return null;
-  const list = (xs) => xs.join(' and ');
+  const list = (xs) => xs.join(' and '),
+    names = (xs) => list(xs.map((x) => VB['sim/kinds'].THINGS[x].name));
   const icon =
-    at.map(([g]) => `<span class="u2-rat">${recipeIcon(g)}</span>`).join('') +
-    needs.map((x) => recipeIcon(RECIPE_GOOD[x])).join('') +
-    (gives.length
-      ? `<span class="u2-rto">${actIcon('next')}</span>` + gives.map((x) => recipeIcon(RECIPE_GOOD[x])).join('')
-      : '');
+    at.map(([g]) => `<span class="u2-rat">${iconOf(g)}</span>`).join('') +
+    needs.map(thingIcon).join('') +
+    (gives.length ? `<span class="u2-rto">${actIcon('next')}</span>` + gives.map(thingIcon).join('') : '');
   const why =
     (at.length ? `Done on ${list(at.map(([, w]) => w))}` : 'Done') +
-    (needs.length ? `; uses ${list(needs)}` : '') +
-    (gives.length ? `; gives ${r.says || list(gives)}` : '') +
+    (needs.length ? `; uses ${names(needs)}` : '') +
+    (gives.length ? `; gives ${r.says || names(gives)}` : '') +
     '.';
   return { k, icon, n: '', cls: 'recipe', label: why.slice(0, -1), why };
 }

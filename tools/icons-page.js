@@ -36,7 +36,7 @@ function read(dir = root) {
       .map(src)
       .join('\n')
       .replace(/^for \(const b of document[^\n]*\n/gm, '') +
-    '\n;this.out = { ICON, ACT_PATHS, GOOD_PATHS, TRAIT_PATHS, BOND_PATHS, STATE_PATHS, KIND_ICON, actIcon, goodIcon, traitIcon, ' +
+    '\n;this.out = { ICON, ACT_PATHS, GOOD_PATHS, TRAIT_PATHS, BOND_PATHS, STATE_PATHS, KIND_ICON, actIcon, goodIcon, thingIcon, traitIcon, ' +
     'bondIcon, stateIcon, seasonIcon };';
   const ctx = {};
   vm.createContext(ctx);
