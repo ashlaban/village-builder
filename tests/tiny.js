@@ -142,6 +142,13 @@ check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
       ww.fresh[sourceNear(ww, at(11, 7))] === FRESH.LAKE,
     'the nearest source is the lake, from beside the marsh too',
   );
+  const wellAt = at(5, 4);
+  ww.fresh[wellAt] = FRESH.WELL; // dug since, beside the way to the lake
+  check(
+    ww.fresh[sourceNear(ww, at(6, 4))] === FRESH.LAKE && sourceNear(ww, wellAt) === wellAt,
+    'a well beside the way is not what the walk leads to; on its own tile it is the source',
+  );
+  ww.fresh[wellAt] = FRESH.NONE;
   check(settled > 0 && settled <= ww.N, `the walk settles each land tile once: ${settled}`);
   check(
     st.w.freshWalk && st.w.freshWalk.length === st.w.N && st.w.freshWalk.every((x, i) => x === Infinity),
