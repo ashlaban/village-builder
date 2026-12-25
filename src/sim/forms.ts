@@ -195,6 +195,7 @@ const pawn: Record<Exclude<keyof Pawn, Old['pawn']>, 0> = {
   outside: 0,
   patronym: 0,
   portion: 0,
+  raised: 0,
   pregnantBy: 0,
   pregnantCourting: 0,
   pregnantUntil: 0,

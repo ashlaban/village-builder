@@ -3,12 +3,13 @@ import type { State, Pawn, Culture } from '../types.ts';
 import { YEAR, TRAITS, HELP } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { settlementIdOf, spouseOf } from './records.ts';
-import { atLeast, AGES } from './ages.ts';
+import { atLeast, ageOf, AGES } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
     traits: number[];
     leanDays: number | null;
+    raised?: number[][];
     diligence?: any;
     buffer?: any;
   }
@@ -25,6 +26,8 @@ declare module '../types.ts' {
 // @state pawn.leanDays (VB-519): the days a child went hungry (its hunger at TRAITS.lean.hunger or more), counted from birth (or from the
 //   start of a run, or the load of a save without it) until its values set at youth (sim/ages), then null; null for those past that age
 //   at the start, and kept as it was by the dead.
+// @state pawn.raised (VB-2257): absent, or one entry for each birthday from the 8th to the 13th: the ids of those who raised the child then
+//   (raisers); dropped as its values set at youth, which weigh each year alike. Written only here.
 const NAMES = TRAITS.names,
   N = NAMES.length,
   IDX = Object.freeze(Object.fromEntries(NAMES.map((k, i) => [k, i])));
@@ -122,19 +125,30 @@ function raisers(st: State, id: number) {
   if (sp !== null && sp !== id && st.pawns[sp].alive && st.pawns[sp].household === hh.id) out.push(sp);
   return out;
 }
+// A child's birthday, from its 8th (sim/lifecycle's daily walk): who raises it is noted for the year gone by.
+function yearRaised(st: State, id: number) {
+  const p = st.pawns[id];
+  if (atLeast(st, p, 'child') && ageOf(st, p) > AGES.child) (p.raised || (p.raised = [])).push(raisers(st, id));
+}
 // At youth (sim/ages), once (sim/lifecycle's daily walk, where the age rolls over): the values drawn again, for good, from those who raised
-// it (one of them alone if there is one, its culture's means if none), around its culture's means (four draws, in order); and a hungry
+// it, each year since its 7th alike (a child sent to another house takes after both by the years: Kim, 25 Dec 2026), a year's the mean of its
+// raisers (one of them alone if there is one, its culture's means if none in any year), around its culture's means (four draws, in order); and a hungry
 // childhood takes from body and wits (no draw). The hungry days are dropped.
 function setAtAge(st: State, id: number) {
   const p = st.pawns[id],
     t = p.traits;
   if (!t) return void (p.leanDays = null);
   const cv = cultureValues(st, id),
-    by = raisers(st, id),
-    a = by.length ? by[0] : null,
-    c = by.length > 1 ? by[1] : null;
-  for (let i = 0; i < VALUES.length; i++)
-    t[i] = pass(st, cv[NAMES[i]], TRAITS.b.values, traitOf(st, a, i), traitOf(st, c, i), by.length);
+    years = [...(p.raised || []), raisers(st, id)].filter((by) => by.length),
+    two = 2 * years.filter((by) => by.length > 1).length >= years.length;
+  for (let i = 0; i < VALUES.length; i++) {
+    const m = years.length
+      ? years.reduce((s, by) => s + by.reduce((x, q) => x + (traitOf(st, q, i) ?? cv[NAMES[i]]), 0) / by.length, 0) /
+        years.length
+      : null;
+    t[i] = pass(st, cv[NAMES[i]], TRAITS.b.values, m, two ? m : null, m === null ? 0 : two ? 2 : 1);
+  }
+  p.raised = undefined;
   const L = TRAITS.lean,
     share = Math.min(1, (p.leanDays || 0) / L.days);
   if (share > 0) {
@@ -258,6 +272,7 @@ export {
   pass,
   born,
   setAtAge,
+  yearRaised,
   hungryDay,
   seedTraits,
   of,
