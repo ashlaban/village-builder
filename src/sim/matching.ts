@@ -16,7 +16,7 @@ import { heldBy } from './offers.ts';
 import { heirRanking, firstHeir } from './heirranking.ts';
 import { heirFor } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
-import { foodSum, FOOD_LASTING } from './foodneed.ts';
+import { foodSum, yearToHarvest, FOOD_LASTING } from './foodneed.ts';
 import { roomOf } from './house.ts';
 import { ofAge } from './ages.ts';
 //   what
@@ -35,10 +35,16 @@ const NONE: number[] = [];
 
 // ---- the means to marry (VB-153, VB-631; design.md, Marriage, nursing and growth: The setpoint) ----
 // A rule of the registry, `marriage.means`: the years of food a home must hold above its seed for its members and one more. Base
-// MARRIAGE.means, no contribution yet; a later one (a custom, a head's caution, a servant's portion: VB-637) joins with
-// `Rules.contribute({ rule: 'marriage.means', ... })` from its own module, the context the home's household, and shows with its cause in
-// the pawn panel's words through meansOf's `asked`. Its value is moved only in a tuning run.
-Rules.declare({ id: 'marriage.means', owner: 'sim/matching', combine: 'product', base: () => MARRIAGE.means });
+// MARRIAGE.means as the harvest comes in, falling evenly to a year less just before the next (Kim, 25 Dec 2026: the food is counted to
+// the next harvest, so that a couple may marry in any season); no contribution yet; a later one (a custom, a head's caution, a servant's
+// portion: VB-637) joins with `Rules.contribute({ rule: 'marriage.means', ... })` from its own module, the context the home's household,
+// and shows with its cause in the pawn panel's words through meansOf's `asked`. Its value is moved only in a tuning run.
+Rules.declare({
+  id: 'marriage.means',
+  owner: 'sim/matching',
+  combine: 'product',
+  base: (st) => MARRIAGE.means - 1 + yearToHarvest(st.t),
+});
 // One formula for the gate (`affords`) and the words (the pawn panel, matchBar's reason): {held, asked, exempt} of household h. held:
 // years of food above the seed for its members and one more (grain, grain in sheaf, meals, the larder, less what is reserved); asked: the
 // rule's value; exempt: fewer than two adults, who need the spouse's hands. `ids`: the two who would marry there (VB-637), whose stakes

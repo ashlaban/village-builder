@@ -234,7 +234,7 @@ text and the code disagree, the code is right.
   `conclude(st, o, null, true)`: the played pawn keeps the basis's days) or makes one due now (`askCourted(st, id, st.t, false)`),
   put off a day at a time while either is hungry (`COURT.wait`), never for a servant. A child born to an unmarried mother is
   `pawn.outside` (events `bornOutside`, `legitimated` at its parents' wedding); the custom `outside` ranks it in `sim/heirranking`.
-  The means to marry is the registry rule `marriage.means` (declared there, base `MARRIAGE.means`, context the home's household; VB-631), read by `affords` and by `Sim.meansOf`, which also feeds `matchBar`'s reason and the pawn panel (`marryBar`). A later contribution (a custom, a head's caution, a servant's portion: VB-637) joins by `Rules.contribute({ rule: 'marriage.means', ... })` from its own module.
+  The means to marry is the registry rule `marriage.means` (declared there, base `MARRIAGE.means` less the part of the year gone since autumn began, context the home's household; VB-631), read by `affords` and by `Sim.meansOf`, which also feeds `matchBar`'s reason and the pawn panel (`marryBar`). A later contribution (a custom, a head's caution, a servant's portion: VB-637) joins by `Rules.contribute({ rule: 'marriage.means', ... })` from its own module.
 - The suitor's visit (`src/sim/visits.ts`, VB-289; design, Between villages: The suitor's visit): a match joins two villages only
   within a day's walk (`TRAVEL.dayWalk`), or when one of the two has visited the other's village within the last year
   (`sim/matching` `courts`, read by the asking and `matchBar`; `poolFor` is the villages within a day's walk
