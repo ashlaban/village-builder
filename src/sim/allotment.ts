@@ -28,10 +28,15 @@ M_sim_eventkinds.eventKinds('sim/allotment', {
 });
 
 const VACANT_YEARS = 2; // moving rounds a cleared plot waits for someone to have it before the village gives it up (VB-646)
-// A plot already waits for the pawn, or for their spouse, until a cottage stands on it (VB-032): no second plot.
-function hasPlot(st: State, id: number) {
+// A plot already waits for the pawn, or for their spouse, until a cottage stands on it (VB-032): no second plot is begun for either.
+const hasPlot = (st: State, id: number) => plotWaits(st, id, spouseOf(st, id));
+// A plot waits for the pawn: cleared, one it or its spouse is to have; still being cleared, one meant for it or for pawn `clearedFor`.
+function plotWaits(st: State, id: number, clearedFor: number | null) {
   const sp = spouseOf(st, id);
-  const mine = (p: ProjectPlan) => (p.open < 1 ? p.intended === id : p.to === id || (sp !== null && p.to === sp));
+  const mine = (p: ProjectPlan) =>
+    p.open < 1
+      ? p.intended === id || (clearedFor !== null && p.intended === clearedFor)
+      : p.to === id || (sp !== null && p.to === sp);
   const built = (p: { holder: number }) => p.holder === id || (sp !== null && p.holder === sp);
   return st.villages.some((v) => v.plots.some(built) || livePlots(st, v).some(mine));
 }
@@ -87,8 +92,9 @@ function awaitsCottage(st: State, id: number) {
 }
 // The village's pick among those still waiting, by `village` rule: married couples first, then by age, single adults once no couple waits.
 // A pawn with a farm already (landed), who holds a cleared plot, or is meant to have another still being cleared, is not allotted a second
-// (VB-142): the way `plot` of sim/holding's table, whose bar `plot` this module gives.
-contribute('plot', hasPlot); // a cottage awaited is a plot hasPlot finds
+// (VB-142): the way `plot` of sim/holding's table, whose bar `plot` this module gives. One still being cleared for the spouse bars none:
+// a couple may be allotted the plot cleared first, and the other then goes to another who waits.
+contribute('plot', (st: State, id: number) => plotWaits(st, id, null)); // a cottage awaited is a plot it finds
 const open = (st: State, id: number) => mayHoldFarm(st, id, 'plot');
 function byVillage(st: State, v: Village, ids: number[]) {
   const live = ids.filter((id: number) => st.pawns[id].alive && open(st, id));

@@ -57,6 +57,11 @@ for (const rule of ['village', 'labour', 'intended']) {
     `${rule}: a plot is started for the first in demand`,
   );
   check(live.length === 2 && live[1].plot === 1, `${rule}: two projects at a time (got ${live.length})`);
+  // the couple's plot, still being cleared, is both halves' (VB-032): no second is begun for the other
+  const theirs = live[1].intended;
+  check([b.id, c.id].includes(theirs), `${rule}: the second plot is the couple's (${theirs})`);
+  for (const id of [b.id, c.id])
+    check(VB['sim/allotment'].hasPlot(st, id), `${rule}: ${id} of the couple has a plot coming`);
   for (const tr of X.tilesOf(plot)) {
     check(
       Sim.ownerOf(st, tr.tile) && Sim.ownerOf(st, tr.tile).type === 'village',
