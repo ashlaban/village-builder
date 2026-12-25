@@ -336,6 +336,7 @@ function makeArt(R) {
     craft: craftTextures(T), // by the facility's kind: [its fire out, its fire lit] (page/craftart)
     pile: Object.fromEntries(Object.keys(PILES).map((look) => [look, T(pileCanvas(look))])), // page/stillart
     boat: T(boatCanvas()),
+    rowed: T(rowedCanvas()), // a boat at sea (page/stillart)
     saltPan: T(saltPanCanvas()), // page/workart
     halfRoof: T(halfRoofCanvas()), // page/buildart
     ditch: T(ditchCanvas()),

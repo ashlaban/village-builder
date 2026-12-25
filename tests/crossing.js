@@ -1,0 +1,164 @@
+// @suite integration
+// A boat between islands (Kim, 25 Dec 2026; sim/sea, sim/boating): one of a household takes its boat over the open sea with grain for kin, or
+// to fetch what kin give, and home again; the boat is out meanwhile and not fished from; none goes while the sea is shut by its ice, nor
+// is anyone out on it at night; a boat whose rower dies on the other island is lost.
+const assert = require('assert');
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
+const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+  { checkState } = require('./lib/invariants.js');
+const { passage } = VB['sim/boating'],
+  { BOATS, landingOf, seaWay, rowHours, islandOf } = VB['sim/sea'],
+  { fishingPlace } = VB['sim/drying'],
+  { tileAt, placeOf } = VB['sim/pose'],
+  { killPawn } = VB['sim/lifecycle'],
+  Stores = VB['sim/stores'];
+const { DAY, SPEED } = VB['sim/rules'];
+const LAND = 14;
+// two villages on islands `sea` tiles of water apart, the first one's household with a boat (`owner`: whose)
+function islands(sea, owner = 0) {
+  const row = '~~~' + '.'.repeat(LAND) + '~'.repeat(sea) + '.'.repeat(LAND) + '~~~',
+    open = Array(3).fill('~'.repeat(row.length)),
+    w = tinyWorld([...open, ...Array(9).fill(row), ...open], { seed: 7 }),
+    st = tinyState(
+      w,
+      [
+        { at: [4 + LAND / 2, 7], farms: 1, sizes: [5] },
+        { at: [2 + LAND + sea + LAND / 2, 7], farms: 1, sizes: [5] },
+      ],
+      { seed: 7 },
+    ),
+    [a, b] = st.households;
+  for (const hh of [a, b]) VB['sim/projectplans'].dropAll(st, 'household', hh.id);
+  const hh = st.households[owner],
+    f = st.farmsteads[hh.farmstead],
+    tile = landingOf(w, st.villages[f.village].center),
+    water = [0, 1, 2, 3, 4, 5].map((k) => w.nb[tile * 6 + k]).find((j) => j >= 0 && w.ocean[j]);
+  hh.boat = { tile, water, house: f.house, built: st.t, tarred: st.t };
+  return { st, w, a, b };
+}
+const to = (st, h) => Sim.advance(st, (((h - (st.t % DAY)) % DAY) + DAY) % DAY || DAY); // to the next h:00
+const summer = (st) => {
+  while (VB['sim/rules'].cal(st.t).season !== 1) Sim.advance(st, DAY);
+  to(st, 7);
+};
+const give = (st, a, b, n) => {
+  Stores.put(st, a, 'grain', 2000, 'harvest', { barley: 2000 });
+  const carrier = VB['sim/exchange'].carrierOf(st, a);
+  assert(carrier >= 0, 'one of the household is free to go');
+  const r = VB['sim/commands'].issue(st, {
+    actor: a.holder,
+    verb: 'give',
+    target: b.id,
+    args: { good: 'grain', n, carrier },
+    source: 'help',
+  });
+  assert.strictEqual(r, true, 'the gift is given: ' + r);
+  return carrier;
+};
+
+// ---- the way: shore to shore over the sea, straight, bounded by a day's rowing ----
+{
+  const { st, w, a, b } = islands(20),
+    [u, v] = st.villages.map((x) => landingOf(w, x.center)),
+    p = seaWay(w, u, v);
+  assert(p && p[0] === u && p[p.length - 1] === v, 'a way from landing to landing');
+  assert(
+    p.slice(1, -1).every((t) => w.ocean[t]),
+    'over the sea alone',
+  );
+  assert(islandOf(w, u) !== islandOf(w, v), 'on two islands');
+  assert.deepStrictEqual(seaWay(w, v, u), p.slice().reverse(), 'the same way back');
+  assert.strictEqual(rowHours(p), (BOATS.put + BOATS.pace * (p.length - 1)) / SPEED);
+  summer(st);
+  const go = passage(st, a, b.farmstead);
+  assert(
+    go && go.hours > rowHours(p) && go.hours < rowHours(p) + 4,
+    `the walks and the rowing: ${go && go.hours} hours`,
+  );
+  assert.strictEqual(passage(st, b, a.farmstead), null, 'none for a household with no boat');
+  const wide = islands(170);
+  summer(wide.st);
+  assert.strictEqual(passage(wide.st, wide.a, wide.b.farmstead), null, 'none over a sea wider than a day at the oars');
+}
+
+// ---- there and back with a gift ----
+{
+  const { st, w, a, b } = islands(20);
+  summer(st);
+  const f = st.farmsteads[a.farmstead],
+    id = give(st, a, b, 40),
+    j = st.away.find((x) => x.pawn === id),
+    home = a.boat.tile;
+  assert(j && j.why === 'carry' && j.boat && j.boat.hh === a.id && j.boat.home === home, 'he goes by the boat');
+  const place = fishingPlace(st, a, f);
+  assert(!place || !place.boat, 'nobody fishes from a boat that is out');
+  assert.strictEqual(passage(st, a, b.farmstead), null, 'nor does another go by it');
+  let rowed = 0,
+    landed = false;
+  const t0 = st.t;
+  while (st.away.includes(j) && st.t < t0 + 3 * DAY) {
+    Sim.advance(st, 0.2);
+    const at = tileAt(st, ...placeOf(st, st.agents[id]));
+    if (w.ocean[at]) rowed++;
+    if (islandOf(w, at) === islandOf(w, st.farmsteads[b.farmstead].house)) landed = true;
+    assert.deepStrictEqual(checkState(st), [], 'invariants on the way');
+  }
+  assert(landed && rowed > 2, `he rows over and lands (${rowed} looks, five an hour)`);
+  assert(!st.away.includes(j), 'and is home again');
+  assert(a.boat && a.boat.tile === home, 'the boat with him, at its shore');
+  assert.strictEqual(st.routeFallbacks, 0, 'no walk was a line drawn over the sea');
+}
+
+// ---- asked of kin over the sea: the asker's household fetches it by its own boat ----
+{
+  const { st, a, b } = islands(20);
+  summer(st);
+  const { farOf } = VB['sim/exchange'];
+  assert.strictEqual(farOf(st, b, a), false, 'fetched by the asker, whose boat it is');
+  assert.strictEqual(farOf(st, a, b), true, 'carried by the giver, whose boat it is');
+  a.boat = null;
+  assert.strictEqual(farOf(st, a, b), null, 'with no boat, beyond reach');
+}
+
+// ---- nobody is out at sea at night: too late in the day, he waits by the boat ----
+{
+  const { st, w, a, b } = islands(60);
+  summer(st);
+  to(st, 14);
+  const id = give(st, a, b, 40);
+  for (let k = 0; k < 4 * DAY; k++) {
+    Sim.advance(st, 1);
+    const h = st.t % DAY;
+    if (h >= 19 || h < 6) assert(!w.ocean[tileAt(st, ...placeOf(st, st.agents[id]))], `at ${h}:00 he is on land`);
+  }
+  assert.strictEqual(st.agents[id].away, undefined, 'home within four days');
+}
+
+// ---- shut by its ice the sea is not crossed ----
+{
+  const { st, w, a, b } = islands(20);
+  summer(st);
+  const td = VB['sim/climate'].tileDates(w, st.climate.warmth),
+    p = seaWay(w, a.boat.tile, landingOf(w, st.villages[1].center)),
+    was = td.dates.slice(),
+    D = VB['sim/climate'].DATES;
+  assert(passage(st, a, b.farmstead), 'open in summer');
+  td.dates[6 * p[5] + D.indexOf('soundShut')] = 0;
+  td.dates[6 * p[5] + D.indexOf('open')] = 1000;
+  assert.strictEqual(passage(st, a, b.farmstead), null, 'shut by one tile of ice on the way');
+  td.dates.set(was);
+}
+
+// ---- a rower who dies on the other island leaves the boat there ----
+{
+  const { st, w, a, b } = islands(20);
+  summer(st);
+  const id = give(st, a, b, 40),
+    over = islandOf(w, st.farmsteads[b.farmstead].house);
+  for (let k = 0; k < 60 && islandOf(w, tileAt(st, ...placeOf(st, st.agents[id]))) !== over; k++) Sim.advance(st, 0.2);
+  killPawn(st, id, 'illness');
+  assert.strictEqual(a.boat, null, 'the boat is lost');
+  assert.deepStrictEqual(checkState(st), [], 'invariants after it');
+}
+console.log('crossing ok');

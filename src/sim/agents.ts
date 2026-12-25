@@ -7,6 +7,7 @@ import * as Methods from './methods.ts';
 import { spotOn } from '../world/grid.ts';
 import { on, emit } from './events.ts';
 import { register, issue } from './commands.ts';
+import { islandOf, canCross } from './sea.ts';
 import * as M_sim_routes from './routes.ts';
 import { soak } from './hunger.ts';
 import { living, commanded } from './records.ts';
@@ -33,9 +34,11 @@ import {
   stayIn,
   fetched,
   bed,
+  boatOf,
 } from './pose.ts';
 import {
   legsOf,
+  setOutOver,
   waitLeg,
   roadWait,
   unleg,
@@ -684,8 +687,10 @@ function restOnRoad(st: State, a: Agent) {
 }
 // A journey's leg to tile `to`: the route is found at the first (a journey costs one search), and walked on from where the pawn stopped
 // at the others. Its walk stops for the night at the last step before WORK[1] (begin), and its rest on the road ends at 6:00.
+// One on another island than `to` goes by the boat its journey has (rowed).
 function walkLeg(st: State, a: Agent, to: number) {
   a.journey = 'walk';
+  if (rowed(st, a, to)) return;
   if (!a.path) {
     const [x, y] = doorSpot(st, a, to),
       wet = cutOff(st, a) ? M_sim_routes.wadeHome(st, tileAt(st, a.x, a.y), to) : 0; // cut off from home by the thaw: it wades on
@@ -700,6 +705,24 @@ function walkLeg(st: State, a: Agent, to: number) {
     begin(st, a); // the walk goes on from where it stopped
   }
 }
+// The leg to tile `to` of one whose journey has a boat (st.away[].boat), where the sea lies between: walked and rowed in one (sim/legs
+// setOutOver), found afresh each morning, since the sea may have frozen; while it is shut he waits where he is, unless the ice bears him
+// home (walkLeg's route). False when he goes on foot.
+function rowed(st: State, a: Agent, to: number) {
+  const s = boatOf(st, a.id);
+  if (!s) return false;
+  if (a.path) halt(st, a);
+  const at = tileAt(st, a.x, a.y);
+  if (islandOf(st.w, at) === islandOf(st.w, to)) return false;
+  const over = canCross(st, s, at, to),
+    [x, y] = doorSpot(st, a, to);
+  if (!over) return !M_sim_routes.hasRoute(st, at, to) && (restOnRoad(st, a), true);
+  a.errand = undefined;
+  a.inside = false;
+  a.anim = 'walk';
+  setOutOver(st, a, over, to, x, y);
+  return true;
+}
 // Whether pawn a is cut off from its household's house by land (the ice gone under a journey: seed 2 of 12 Dec 2026, a carrier stood on
 // an islet all spring with the grain it carried): then it may wade (Kim, 12 Dec 2026: only when cut off). False with no house.
 function cutOff(st: State, a: Agent) {
@@ -713,6 +736,7 @@ function cutOff(st: State, a: Agent) {
 // where it stopped.
 function turnTo(st: State, a: Agent, to: number) {
   if (a.journey === 'walk') {
+    if (rowed(st, a, to)) return;
     const [x, y] = doorSpot(st, a, to);
     walkTo(st, a, to, x, y);
     if (!a.path) restOnRoad(st, a); // no route from where it has come to: it rests, as walkLeg's
