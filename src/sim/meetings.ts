@@ -288,7 +288,13 @@ function villagesOfStep(st: State, n: number, f: (v: number) => void) {
 }
 function meetingStage(st: State, n: number) {
   st.cenv.t = st.t / YEAR;
-  if (n === 0) reckonIsland(st); // the year's reckoning, the island's part, before any village meets (sim/reckoning)
+  if (n === 0) {
+    // before any village meets: the year's reckoning, the island's part (sim/reckoning), and the island's roles and standing, which
+    // every meeting reads
+    reckonIsland(st);
+    refreshRoles(st);
+    refreshStanding(st);
+  }
   if (n < VILLAGE_STEPS)
     villagesOfStep(st, n, (v: number) => (villageMeeting(st, v), reckonVillage(st, v))); // its part after
   else if (n === CULTURE_STEP) {
@@ -298,21 +304,18 @@ function meetingStage(st: State, n: number) {
 }
 VB.counter(
   'meetingWalk',
-  "Pawn records walked by a village's meeting: its living, and at the first village's the island's (sim/lifecycle, VB-278)",
+  "Pawn records walked by a village's meeting: its living, and at village 0's the island's (sim/lifecycle, VB-278)",
 );
-// At the first village's step: the island's roles and standing (every meeting reads them), and the living of no settlement, to join its meeting.
-function islandFirst(st: State) {
+// The living of no settlement, who join village 0's meeting.
+function homeless(st: State) {
   const all: Pawn[] = [];
-  refreshRoles(st);
-  refreshStanding(st);
   if (st.living === undefined) throw new Error('villageMeeting: the living are not built (st.living)');
   VB.count.meetingWalk += st.living.length;
   for (const id of st.living) if (st.pawns[id].household === null) all.push(st.pawns[id]);
   return all;
 }
 // Village v's meeting: its living's interests, its tie to its culture's centre, the causes its adults take up, and its meeting, whose lines
-// go to the head of st.meetingLog. At the first village's step, the island's roles and standing (every meeting reads them), and the living
-// of no settlement have their interests and causes with that village's.
+// go to the head of st.meetingLog. The living of no settlement have their interests and causes with village 0's.
 // The causes taken up and let lapse among the pawns `all` at a village's meeting (sim/culture entrepreneurs).
 function causesTaken(st: State, hk: ReturnType<typeof hooks>, all: Pawn[]) {
   const starters = Culture.entrepreneurs(st.cenv, { ...hk, living: all.map((p) => p.id) }, drawer(st.rng.culture));
@@ -327,7 +330,7 @@ function villageMeeting(st: State, v: number) {
   usualRotation(st, st.villages[v]); // its usual rotation, the one most of its farms hold (sim/fields, VB-350)
   VB.count.meetingWalk += people.length;
   const all = people.slice();
-  if (v === 0) all.push(...islandFirst(st));
+  if (v === 0) all.push(...homeless(st));
   refreshInterests(st, all);
   if (s) updateTie(st, v, people);
   const hk = hooks(st);

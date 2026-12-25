@@ -102,4 +102,22 @@ assert.strictEqual(Sim.eventLine(st, ev), `${Sim.fullName(p)} took up the cause:
 assert.strictEqual(Sim.notable(st, { ...ev, reason: 'lapsed', text: 'x' }), null);
 assert.strictEqual(Sim.notable(st, { ...ev, reason: undefined, text: 'Dropped the cause: heirs' }), null);
 assert.ok(Sim.NOTABLE.cause);
+// the first village to meet, whichever's turn it is, votes on this year's standing
+{
+  const st2 = tinyState(
+    w,
+    [
+      { at: [3, 5], farms: 2 },
+      { at: [10, 5], farms: 2 },
+    ],
+    { seed: 5 },
+  );
+  const met = [0, 1].map((v) => Sim.membersOf(st2, v));
+  for (const e of met.flat()) e.standing = -1; // lint-allow: owner a constructed state
+  M.meetingStage(st2, 0);
+  assert.ok(
+    met.flat().every((e) => e.standing > 0),
+    'the standing of all is refreshed before the first village meets',
+  );
+}
 console.log('customlog: ok');
