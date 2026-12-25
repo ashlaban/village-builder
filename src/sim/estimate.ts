@@ -460,7 +460,8 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   grindstone: () => ({ kind: 'hewGrind', hours: KINDS.hewGrind.hours }),
   'crockery/clay': () => ({ kind: 'fireware', hours: KINDS.fireware.hours }),
   butter: () => ({ kind: 'milk', hours: KINDS.milk.hours }),
-  'salt meat': () => ({ kind: 'slaughter', hours: KINDS.slaughter.hours }),
+  // a ration: its part of a cow's slaughter, and its salting
+  'salt meat': () => ({ kind: 'slaughter', hours: KINDS.slaughter.hours / HERD.meat.cow + 1 / HERD.saltPerHour }),
   'dried fish': () => ({ kind: 'rackfish', hours: KINDS.rackfish.hours / 4 + KINDS.dry.hours / 10 }),
   tar: () => ({ kind: 'burntar', hours: KINDS.burntar.hours }),
 };
