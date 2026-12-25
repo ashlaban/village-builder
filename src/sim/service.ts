@@ -996,6 +996,8 @@ export {
   careForOrphans,
   takeIn,
   hands,
+  meanHunger,
+  reachHours,
   handsLeft,
   handsPerField,
   unfit,

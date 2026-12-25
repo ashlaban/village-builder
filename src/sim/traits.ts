@@ -1,6 +1,7 @@
 // @sys sim/traits [kernel]: the twelve traits (design.md, People, Traits, talk and stories; VB-519, on VB-254's stand-ins): four values, four of
-import type { State, Pawn, Culture } from '../types.ts';
+import type { State, Pawn, Culture, Household } from '../types.ts';
 import { YEAR, TRAITS, HELP } from './rules.ts';
+import { on } from './events.ts';
 import { next as rnd } from './rng.ts';
 import { settlementIdOf, spouseOf } from './records.ts';
 import { atLeast, ageOf, AGES } from './ages.ts';
@@ -10,6 +11,7 @@ declare module '../types.ts' {
     traits: number[];
     leanDays: number | null;
     raised?: number[][];
+    raisedIn?: { by: number[]; until: number }[];
     diligence?: any;
     buffer?: any;
   }
@@ -26,8 +28,10 @@ declare module '../types.ts' {
 // @state pawn.leanDays (VB-519): the days a child went hungry (its hunger at TRAITS.lean.hunger or more), counted from birth (or from the
 //   start of a run, or the load of a save without it) until its values set at youth (sim/ages), then null; null for those past that age
 //   at the start, and kept as it was by the dead.
-// @state pawn.raised (VB-2257): absent, or one entry for each birthday from the 8th to the 13th: the ids of those who raised the child then
-//   (raisers); dropped as its values set at youth, which weigh each year alike. Written only here.
+// @state pawn.raised (VB-2257): absent, or one entry for each birthday from the 8th to the 13th: the ids of those who raised the child for
+//   the most of the year gone by (yearsRaisers); dropped as its values set at youth, which weigh each year alike. Written only here.
+// @state pawn.raisedIn (VB-2258): absent, or for a child of 7 to 13 who moved house since its last birthday, each house it left, in order: {by
+//   (the ids of those who raised it there), until (the game hour it left)}; dropped at the birthday. Written only here.
 const NAMES = TRAITS.names,
   N = NAMES.length,
   IDX = Object.freeze(Object.fromEntries(NAMES.map((k, i) => [k, i])));
@@ -113,11 +117,9 @@ function born(st: State, id: number) {
   p.leanDays = 0;
   return t;
 }
-// Those who raise pawn `id` now: the holder and the mistress (the holder's spouse) of the household it lives in, living, not itself.
-function raisers(st: State, id: number) {
-  const p = st.pawns[id],
-    hh = p.household !== null ? st.households[p.household] : null,
-    out: number[] = [];
+// Those who raise pawn `id` in household hh: its holder and its mistress (the holder's spouse), living, not itself.
+function raisersIn(st: State, hh: Household | null, id: number) {
+  const out: number[] = [];
   if (!hh || hh.holder === null || hh.holder === undefined) return out;
   const h = hh.holder,
     sp = spouseOf(st, h);
@@ -125,11 +127,38 @@ function raisers(st: State, id: number) {
   if (sp !== null && sp !== id && st.pawns[sp].alive && st.pawns[sp].household === hh.id) out.push(sp);
   return out;
 }
-// A child's birthday, from its 8th (sim/lifecycle's daily walk): who raises it is noted for the year gone by.
+// Those who raised pawn `id` for the most of the year to its last birthday: of the houses it lived in (raisedIn) and the one it lives in now,
+// the one with the most hours of that year that had raisers. The year's houses are then done with.
+function yearsRaisers(st: State, id: number) {
+  const p = st.pawns[id],
+    segs = [
+      ...(p.raisedIn || []),
+      { by: raisersIn(st, p.household === null ? null : st.households[p.household], id), until: st.t },
+    ];
+  let from = p.born + (ageOf(st, p) - 1) * YEAR,
+    best: number[] = [],
+    most = 0;
+  for (const { by, until } of segs) {
+    if (by.length && until - from > most) [best, most] = [by, until - from];
+    from = Math.max(from, until);
+  }
+  p.raisedIn = undefined;
+  return best;
+}
+// A child moves house: who raised it until now is noted for the year's reckoning on its birthday.
+on('rehoused', 'sim/traits', (st: State, { a, old }) => {
+  const p = st.pawns[a.id];
+  if (atLeast(st, p, 'child') && !atLeast(st, p, 'youth'))
+    (p.raisedIn || (p.raisedIn = [])).push({ by: raisersIn(st, old, a.id), until: st.t });
+});
+// A child's birthday, from its 8th (sim/lifecycle's daily walk): who raised it is noted for the year gone by.
 function yearRaised(st: State, id: number) {
   const p = st.pawns[id];
-  if (atLeast(st, p, 'child') && ageOf(st, p) > AGES.child) (p.raised || (p.raised = [])).push(raisers(st, id));
+  if (atLeast(st, p, 'child') && ageOf(st, p) > AGES.child) (p.raised || (p.raised = [])).push(yearsRaisers(st, id));
 }
+// The values of those who raise a child, the mean of each in the order of VALUES, or null for nobody.
+const valuesOf = (st: State, ids: number[]) =>
+  ids.length ? VALUES.map((k) => ids.reduce((s, q) => s + of(st, q, k), 0) / ids.length) : null;
 // At youth (sim/ages), once (sim/lifecycle's daily walk, where the age rolls over): the values drawn again, for good, from those who raised
 // it, each year since its 7th alike (a child sent to another house takes after both by the years: Kim, 25 Dec 2026), a year's the mean of its
 // raisers (one of them alone if there is one, its culture's means if none in any year), around its culture's means (four draws, in order); and a hungry
@@ -139,7 +168,7 @@ function setAtAge(st: State, id: number) {
     t = p.traits;
   if (!t) return void (p.leanDays = null);
   const cv = cultureValues(st, id),
-    years = [...(p.raised || []), raisers(st, id)].filter((by) => by.length),
+    years = [...(p.raised || []), yearsRaisers(st, id)].filter((by) => by.length),
     two = 2 * years.filter((by) => by.length > 1).length >= years.length;
   for (let i = 0; i < VALUES.length; i++) {
     const m = years.length
@@ -271,6 +300,9 @@ export {
   HEAD,
   pass,
   born,
+  VALUES,
+  raisersIn,
+  valuesOf,
   setAtAge,
   yearRaised,
   hungryDay,
