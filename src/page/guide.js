@@ -23,6 +23,7 @@ function guideChains() {
   }
   return by;
 }
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const thingBtn = (t) => {
   const T = VB['sim/kinds'].THINGS[t];
   return (
