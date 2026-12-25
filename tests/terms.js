@@ -345,6 +345,16 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     assert.strictEqual(st.pawns[2].advance, undefined, 'death: no advance');
   }
   {
+    // only a child of the head or of its spouse: a brother or sister who leaves is given none, and the played head is told of none
+    const st = world();
+    VB['sim/heirs'].transfer(st, st.households[0], 2, 'retirement');
+    VB['sim/heirs'].refreshRoles(st);
+    VB['sim/player'].inhabit(st, 2);
+    settle(st, 4);
+    assert.strictEqual(st.pawns[4].portion, undefined, "the head's sister waits for no portion");
+    assert.ok(!st.record.some((e) => e.kind === 'portionDue'), 'and nobody is told of one');
+  }
+  {
     // the played head: offered the Decision, gives when it takes it, and the offer lapses after a year (Kim, 11 Dec 2026)
     const st = world(),
       hh = st.households[0];
