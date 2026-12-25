@@ -329,6 +329,9 @@ function choose(st: State, by: number, o: Obligation) {
       CASE.opinion * (dh !== null ? opinionOf(st, by, dh) : 0);
   return x > CASE.press ? 'press' : x < CASE.forgive ? 'forgive' : 'extend';
 }
+// Whether holder `by` would press debt o at its next planning day, and may
+const wouldPress = (st: State, by: number, o: Obligation) =>
+  choiceWhy(st, by, o.id) === null && choose(st, by, o) === 'press';
 // At a household's planning day its holder chooses for each loan defaulted it is owed, and, as alderman, for its village store's
 VB.reviewStage({
   at: 150,
@@ -478,11 +481,19 @@ function forOneField(debts: Obligation[]) {
   for (const o of debts) if (!met.length || worthOf(met) + worthLeft(o) <= SHARES.perField + 1e-9) met.push(o);
   return met.length && worthOf(met) >= TENANCY.least - 1e-9 ? met : null;
 }
+// What one field asked of a debtor for `debts` (all its own, to one creditor) would meet, before any meeting (sim/fieldasked): {met: the
+// debts, worth, words, last: the farm goes with it}, or null when they are too small or it has no field to give
+function fieldFor(st: State, debts: Obligation[]) {
+  const met = forOneField([...debts].sort((a, b) => worthLeft(b) - worthLeft(a) || a.id - b.id)),
+    take = met && fieldToTake(st, met[0]);
+  return met && take ? { met, worth: worthOf(met), words: debtWords(...met), last: take.last } : null;
+}
 // The debts `met` (one debtor's, to one creditor) are met by a field of the debtor's (design.md, Remedies: Land; Land and rights:
 // Foreclosure): split off its farm (or, the last, the farm with it), its own passed to the creditor, its use kept by the debtor's
 // household at its avrad (sim/soil AVRAD); the field's worth above the debts booked as goodwill to the debtor's holder, their days owed
-// lapsed, the debts met. Returns {f, last}, or null.
-function foreclose(st: State, met: Obligation[]) {
+// lapsed, the debts met. `agreed`: given by the debtor's holder when asked (sim/fieldasked), so nobody remembers it as taken. Returns
+// {f, last}, or null.
+function foreclose(st: State, met: Obligation[], agreed = false) {
   const o = met[0],
     take = fieldToTake(st, o);
   if (!take) return null;
@@ -490,7 +501,7 @@ function foreclose(st: State, met: Obligation[]) {
     by = agentFor(st, o.creditor),
     dh = debtorHolder(st, o),
     left = worthOf(met),
-    why = `foreclosed for a debt of ${debtWords(...met)}`,
+    why = `${agreed ? 'given' : 'foreclosed'} for a debt of ${debtWords(...met)}`,
     key = last ? f.house : Own.split(st, f, fd, why);
   Own.transfer(st, key, 'own', partyOf(o.creditor), BASIS, why);
   Own.grant(st, key, 'use', partyOf(o.debtor), avradOf(st, [fd]), why); // its avrad, a fixed rent a year (sim/fields)
@@ -499,7 +510,8 @@ function foreclose(st: State, met: Obligation[]) {
     for (const x of levies(st, m)) Obligations.lapse(st, x.id, 'the debt they worked off was met by a field');
   if (by !== null && dh !== null && by !== dh && SHARES.perField - left > 1e-9)
     book(st, dh, by, SHARES.perField - left);
-  for (const m of met) Obligations.fulfil(st, m.id, Obligations.left(m), 'foreclosed');
+  for (const m of met) Obligations.fulfil(st, m.id, Obligations.left(m), agreed ? 'a field given' : 'foreclosed');
+  if (agreed) return { f, last };
   VB.count.fieldsForeclosed++;
   if (last) {
     VB.count.farmsForeclosed++;
@@ -889,6 +901,9 @@ export {
   choiceWhy,
   worthLeft,
   wouldWin,
+  wouldPress,
+  fieldFor,
+  DEBTS,
   forgiveWhy,
   forgiveDebt,
   daysFor,

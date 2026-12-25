@@ -80,7 +80,7 @@ const KINDS = stageKinds(
   { go: 'Going to rebuild the house', label: 'Rebuilding', spot: 'farmhouse', hours: REBUILD_HOURS, done },
   [
     ['rebuildwalls', "Raising the house's new walls", 'Raise the new walls', 'chop', []],
-    ['rebuildroof', 'Roofing the rebuilt house', 'Roof the house', 'mallet', ['house']],
+    ['rebuildroof', 'Roofing the rebuilt house', 'Roof the house', 'roof', ['house']],
   ],
 );
 jobs('sim/rebuild', KINDS, { rebuildwalls: 970, rebuildroof: 980 });

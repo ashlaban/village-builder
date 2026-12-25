@@ -85,6 +85,7 @@ const ui = {
   repay: null, // the Obligations tab's repayment being chosen: {id (the loan), n} (page/ui2pawn faceDebts)
   oweAsk: null, // the Obligations tab's act asked once more: {act ('forgive' or 'notice'), r (the household), at ('all' or a debt)}
   oweEach: null, // the household whose debts are listed one by one there (page/ui2pawn owedMore)
+  /** @type {{ r: number, text: string } | null} */ oweSaid: null, // the answer of the household asked for a field there
   oweActs: 0, // the acts done on that list, so that it is drawn anew while the game is paused
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
   /** @type {string | null} */ pinfo: null, // the plan bar
@@ -452,7 +453,7 @@ const UI_CLICKS = {
   pinfo: (d) => {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)
     ui[k] = ui[k] === d.k ? null : d.k;
-    if (k === 'finfo') ui.oweAsk = ui.oweEach = null;
+    if (k === 'finfo') ui.oweAsk = ui.oweEach = ui.oweSaid = null;
     if (k !== 'ainfo' || !ui.panel || ui.panel.kind !== 'market') return;
     ui.panel.rows = ui.panel.more = 0; // another of its lists, as long as there is room for: page/ui2sell sellFit
     ui.sell.fit = performance.now();
@@ -592,6 +593,22 @@ const UI_CLICKS = {
   notice: (d, b, id) => {
     ui.oweAsk = null;
     sayEach(d.k, (k) => owedChoice(id, 'endLease', { key: +k }), 'Notice given: the tenancy ends at the moving round.');
+  },
+  askfield: (d, b, id) => {
+    const to = st.households[+d.k].holder,
+      r = Sim.command(st, { actor: id, verb: 'offer', target: to, args: { basis: 'fieldForDebt' }, source: 'player' }),
+      met = VB['sim/obligations'].isLive(st.obligations[+d.debt]) !== true;
+    const name = st.pawns[to].given;
+    ui.oweActs++;
+    ui.oweSaid = {
+      r: +d.k,
+      text:
+        r !== true
+          ? cap(plainWords(String(r)))
+          : met
+            ? `${name} agrees, and is your tenant.`
+            : `${name} refuses. The debts stand.`,
+    };
   },
   oweask: (d) => (ui.oweAsk = d.act ? { act: d.act, r: +d.r, at: d.at } : null), // page/ui2pawn owedAsk
   oweeach: (d) => {

@@ -6492,6 +6492,11 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-oweask p {
   margin: 0;
 }
+.u2-owemore > p.u2-owesaid {
+  display: block;
+  margin: 6px 0 0;
+  font-weight: 700;
+}
 /* the Obligations tab's Borrow and Lend (Kim, 14 Dec 2026): the two shortcuts, and the list of loans to be had or made */
 .u2-facep .u2-loanbar {
   display: flex;

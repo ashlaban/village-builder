@@ -481,12 +481,13 @@ function owedMore(r, head, f) {
       ? `<button type="button" class="u2-chip u2-oweeach" data-hud="oweeach" data-k="${r.id}" aria-expanded="${each}">` +
         `${each ? '▾' : '▸'} Each debt</button>${each ? r.debts.map((x) => owedDebt(r, x, head)).join('') : ''}`
       : '') +
+    (ui.oweSaid && ui.oweSaid.r === r.id ? `<p class="u2-owesaid">${esc(ui.oweSaid.text)}</p>` : '') +
     owedAsk(r, 'all') +
     '<div class="u2-row2">' +
     (f
       ? `<button type="button" class="u2-chip" data-hud="oweshow" data-tile="${f.house}">${actIcon('target')} Show</button>`
       : '') +
-    (head ? leaseActs(r) + debtActs(r, r.debts, 'all') : '') +
+    (head ? leaseActs(r) + fieldAsk(r) + debtActs(r, r.debts, 'all') : '') +
     '</div></li>'
   );
 }
@@ -533,6 +534,14 @@ function leaseActs(r) {
     `<button type="button" class="u2-chip" data-hud="renew" data-k="${keys}">${goodIcon('lease')} Renew, ${fmtRations(r.rentAnew)} a year</button>` +
     `<button type="button" class="u2-chip" data-hud="oweask" data-act="notice" data-r="${r.id}" data-at="all">${actIcon('no')} Give notice</button>`
   );
+}
+// A field asked of the household for as many of its debts as one field meets (sim/fieldasked), named by Kim, 25 Dec 2026: its head may refuse
+function fieldAsk(r) {
+  const a = r.ask;
+  return a
+    ? `<button type="button" class="u2-chip" data-hud="askfield" data-k="${r.id}" data-debt="${a.debt}">${goodIcon('field')} ` +
+        `Demand tenancy${a.last ? ' of the farm' : ''}, ${fmtRations(a.worth)}</button>`
+    : '';
 }
 // The question before an act that is not taken back
 function owedAsk(r, at) {

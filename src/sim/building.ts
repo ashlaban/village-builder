@@ -796,7 +796,7 @@ const KINDS: Record<string, JobKind> = {
       'Going to lay a foundation',
       'Lay the foundation',
       'Foundation',
-      'mallet',
+      'heave',
       ROW.foundation,
     ),
   ),
@@ -817,13 +817,13 @@ const KINDS: Record<string, JobKind> = {
     ['site'],
     [],
     ['house'],
-    stage('Laying the turf roof', 'Going to lay the roof', 'Lay the roof', 'Roof', 'mallet', ROW.roof),
+    stage('Laying the turf roof', 'Going to lay the roof', 'Lay the roof', 'Roof', 'roof', ROW.roof),
   ),
   barnbase: info(
     ['farm'],
     ['stone'],
     [],
-    barnStage_("Laying the barn's sill stones", 'Going to build the barn', "Lay the barn's sills", 'Barn', 'mallet', 0),
+    barnStage_("Laying the barn's sill stones", 'Going to build the barn', "Lay the barn's sills", 'Barn', 'heave', 0),
   ),
   barnwalls: info(
     ['farm'],
@@ -835,7 +835,7 @@ const KINDS: Record<string, JobKind> = {
     ['farm'],
     [],
     ['barn'],
-    barnStage_('Roofing the barn', 'Going to build the barn', 'Roof the barn', 'Barn', 'mallet', 2),
+    barnStage_('Roofing the barn', 'Going to build the barn', 'Roof the barn', 'Barn', 'roof', 2),
   ),
   timber: kind({
     words: {
@@ -910,7 +910,7 @@ const KINDS: Record<string, JobKind> = {
       at: ['site'],
       needs: [],
       gives: ['booth'],
-      anim: 'mallet',
+      anim: 'lift',
     },
     work: {
       hours: BOOTH.hours,
@@ -940,7 +940,7 @@ const KINDS: Record<string, JobKind> = {
       at: ['site'],
       needs: [],
       gives: ['house'],
-      anim: 'mallet',
+      anim: 'lift',
     },
     work: {
       hours: BOOTH.hours,
@@ -1076,7 +1076,7 @@ const KINDS: Record<string, JobKind> = {
       at: ['hills'],
       needs: [],
       gives: ['stone'],
-      anim: 'mallet',
+      anim: 'pick',
     },
     work: {
       hours: BUILD.quarryHours,
@@ -1104,7 +1104,7 @@ const KINDS: Record<string, JobKind> = {
       at: ['house'],
       needs: ['stone'],
       gives: ['house'],
-      anim: 'mallet',
+      anim: 'heave',
       spot: onTile('foundation'),
     },
     work: {

@@ -3,6 +3,7 @@ import type { Household, Obligation, State } from '../types.ts';
 import * as Obligations from './obligations.ts';
 import * as Tenancy from './tenancy.ts';
 import * as Enforcement from './enforcement.ts';
+import { askOf } from './fieldasked.ts';
 // It reads what the ownership of land (sim/ownership), the tenancies (sim/tenancy) and the obligations hold, and writes nothing.
 // The kinds of debt gathered: each other thing owed to a household (a keep, a wage, a share) stays a line of its own (sim/paying debtsOf)
 const GATHERED = ['loan', 'rent', 'days'];
@@ -33,6 +34,9 @@ interface Debtor {
   debts: Debt[];
   /** what the next meeting would give for the debts pressed and those that can be, if it upheld them (sim/enforcement wouldWin) */
   wins: { fields: number; days: number };
+  /** the field that can be asked of it for its debts (sim/fieldasked): the first debt met, the worth of those met, and whether the
+   *  farm goes with it; null when none can */
+  ask: { debt: number; worth: number; last: boolean } | null;
 }
 interface Debt {
   id: number;
@@ -48,6 +52,26 @@ interface Debt {
   press: boolean;
   forgive: 'forgive' | 'forgiveRent' | null;
 }
+const blank = (id: number): Debtor => ({
+  id,
+  tenant: false,
+  fields: 0,
+  rent: 0,
+  leaseEnds: null,
+  notice: false,
+  rentOwed: 0,
+  loans: 0,
+  loansOwed: 0,
+  days: 0,
+  overdue: 0,
+  defaulted: 0,
+  atMeeting: 0,
+  leasesOut: [],
+  rentAnew: 0,
+  debts: [],
+  wins: { fields: 0, days: 0 },
+  ask: null,
+});
 // Every household that holds land of household hh by a tenancy or owes it a loan, a rent or days of work: the tenants first, the most
 // rent a year first, then the others, the most owed first.
 function debtorsOf(st: State, hh: Household): Debtor[] {
@@ -56,25 +80,7 @@ function debtorsOf(st: State, hh: Household): Debtor[] {
   const of = (id: number) => {
     let r = by.get(id);
     if (!r) {
-      r = {
-        id,
-        tenant: false,
-        fields: 0,
-        rent: 0,
-        leaseEnds: null,
-        notice: false,
-        rentOwed: 0,
-        loans: 0,
-        loansOwed: 0,
-        days: 0,
-        overdue: 0,
-        defaulted: 0,
-        atMeeting: 0,
-        leasesOut: [],
-        rentAnew: 0,
-        debts: [],
-        wins: { fields: 0, days: 0 },
-      };
+      r = blank(id);
       by.set(id, r);
     }
     return r;
@@ -96,6 +102,8 @@ function debtorsOf(st: State, hh: Household): Debtor[] {
   for (const o of owed) owes(st, hh, of(o.debtor.id), o);
   for (const r of by.values()) {
     r.debts.sort((a, b) => (a.due ?? -1) - (b.due ?? -1) || a.id - b.id);
+    const ask = askOf(st, hh, st.households[r.id]);
+    if (ask) r.ask = { debt: ask.met[0].id, worth: ask.worth, last: ask.last };
     const next = new Set(r.debts.filter((x) => x.press || x.at === 'meeting').map((x) => x.id));
     r.wins = Enforcement.wouldWin(
       st,

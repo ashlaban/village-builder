@@ -717,6 +717,9 @@ function makeRig(p, married) {
     root.addChild(c);
     return { c, low, shoe: sh };
   };
+  const prop = new PIXI.Sprite(); // what its work stands by: a ladder, a rock, a fire (page/buildart)
+  prop.anchor.set(0.5, 1);
+  root.addChild(prop);
   const stool = S('stool', undefined, 0.5, 1);
   stool.position.set(-3, 0);
   stool.visible = false;
@@ -864,6 +867,7 @@ function makeRig(p, married) {
     skirt,
     cloak,
     stool,
+    prop,
     apron,
     belt,
     age: p.age,
@@ -899,7 +903,9 @@ function pose(R, a, t, winter, stride = a.stride) {
     shoulder = null,
     heldF = null,
     heldB = null,
-    draw = 1; // the length of the far arm, less as it draws a bow
+    draw = 1, // the length of the far arm, less as it draws a bow
+    prop = null, // what the work stands by, and how high above its foot the pawn is
+    high = 0;
   if (walking || anim === 'sow' || anim === 'plough') {
     const k = anim === 'sow' && !walking ? 0.35 : 0.5;
     legF = Math.sin(s) * k;
@@ -1039,7 +1045,20 @@ function pose(R, a, t, winter, stride = a.stride) {
       }
       default:
         if (WORK_POSE[anim])
-          ({ lean, armF, armB, tool, toolR, legF, legB, kneeF = 0, kneeB = 0, draw = 1 } = WORK_POSE[anim](cyc)); // page/workart
+          ({
+            lean,
+            armF,
+            armB,
+            tool,
+            toolR,
+            legF,
+            legB,
+            kneeF = 0,
+            kneeB = 0,
+            draw = 1,
+            prop = null,
+            up: high = 0,
+          } = WORK_POSE[anim](cyc)); // page/workart
     }
   if (anim === 'forage') heldB = 'basket'; // gathering wild food (VB-118): stooping, the basket on the arm
   if (carry === 'basket') {
@@ -1139,6 +1158,9 @@ function pose(R, a, t, winter, stride = a.stride) {
   R.tool.rotation = toolR;
   R.tool.anchor.set(...(TOOL_GRIP[tool] || GRIP));
   R.armB.scale.y = draw;
+  set(R.prop, prop);
+  R.prop.position.set(PROP_AT[prop] || 0, high);
+  R.root.pivot.y = high;
   set(R.back, back);
   set(R.shoulder, shoulder);
   set(R.heldF, heldF);

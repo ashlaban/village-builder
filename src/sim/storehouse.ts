@@ -31,7 +31,7 @@ const KINDS = stageKinds(
   { go: 'Going to build the storehouse', label: 'Storehouse', spot: 'storehouse', hours: BUILD.storehouse.hours },
   [
     ['storewalls', "Raising the storehouse's walls", 'Raise the storehouse', 'chop', []],
-    ['storeroof', 'Roofing the storehouse', 'Roof the storehouse', 'mallet', ['storehouse']],
+    ['storeroof', 'Roofing the storehouse', 'Roof the storehouse', 'roof', ['storehouse']],
   ],
 );
 // ---- the grain it keeps ----
