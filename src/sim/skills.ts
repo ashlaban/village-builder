@@ -281,13 +281,14 @@ const learn = (
   practise(st, id, craft, hours, fellows);
   helpers(st, id, craft, hours);
 };
-// The children of a hand's house (7 to 13, sim/ages) who know its craft less than it does learn it at the hand's side (VB-2257; Kim, 25 Dec
+// The children of a house (7 to 13, sim/ages) who know a craft less than its best hand learn it at that hand's side (VB-2257; Kim, 25 Dec
 // 2026): the same hours at the child's rate (sim/roles CHILD), beside a teacher. They make nothing, and spend no hours of their own. The
 // same for a child of the house and one sent there to learn (docs/plans/VB-2249.md).
 VB.counter('craftWatched', 'Times a child learnt a craft at the side of a hand of its house (sim/skills, VB-2257)');
 function helpers(st: State, id: number, craft: string, hours: number) {
   const h = st.pawns[id].household;
   if (h === null || !CRAFT[craft]) return;
+  if (teacherOf(st, id, craft) > 0) return; // they watch the best hand of the house alone, so two at one craft do not teach twice
   for (const q of st.households[h].members) {
     const p = st.pawns[q];
     if (q === id || !p.alive || stage(st, p) !== 'child' || level(st, q, craft) >= level(st, id, craft)) continue;

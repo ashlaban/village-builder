@@ -129,6 +129,13 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
   pupil.skills = { smithing: { level: 0.9, at: s.t } }; // lint-allow: owner a test sets the skill
   Skills.learn(s, a, 'crafts', 'smithing', 10, [a]);
   assert(near(level(s, q, 'smithing'), 0.9), 'nor from one who knows less');
+  // a second, lesser hand of the house at the same work teaches the child nothing more
+  const second = hh.members.find((id) => id !== a && id !== q),
+    alone = at(10);
+  s.pawns[second].born = s.t - 30 * YEAR;
+  s.pawns[second].skills = { smithing: { level: 0.5, at: s.t } }; // lint-allow: owner a test sets the skill
+  Skills.learn(s, second, 'crafts', 'smithing', 10, [a, second]);
+  assert(near(level(s, q, 'smithing'), alone), 'the best hand alone is watched');
 }
 // a gifted hand (the trait at 1) learns SKILLS.gift times as fast
 p.traits[hands] = 1;
