@@ -130,6 +130,25 @@ assert.ok(Sim.NOTABLE.cause);
   assert.ok(q.anc[o + y] > 0, 'its voices hold to it');
   assert.ok(!q.advocate || q.advocate.won, 'the cause for it is won');
 }
+// a change of who speaks that waited so is held to by those who spoke before it, not by those it gives a voice
+{
+  const v = Customs.IDX.voice,
+    [few, all] = ['landholders', 'adults'].map((k) => Customs.optIndex('voice', k)),
+    at = Customs.OFF[v],
+    speaks = (e) => VB['sim/records'].voiceOf(st, e, s) > 0;
+  s.practice[v] = few;
+  const spoke = people.filter(speaks);
+  for (const e of people)
+    for (let j = 0; j < Customs.NOPT[v]; j++) {
+      e.att[at + j] = j === all ? 1 : 0;
+      e.anc[at + j] = j === few ? 1 : 0;
+    }
+  const args = { dim: v, option: all, village: 0, waited: true };
+  Sim.command(st, { actor: st.villages[0].alderman, verb: 'decide', args, source: 'meeting' });
+  assert.strictEqual(s.practice[v], all, 'every adult speaks from now on');
+  assert.ok(people.filter(speaks).length > spoke.length, 'more speak than before');
+  for (const e of people) assert.strictEqual(e.anc[at + all] > 0, spoke.includes(e), `pawn ${e.id} holds to it`);
+}
 // the first village to meet, whichever's turn it is, votes on this year's standing
 {
   const st2 = tinyState(

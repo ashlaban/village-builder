@@ -335,14 +335,14 @@ function causesWon(st: State, hk: ReturnType<typeof hooks>, people: Pawn[], dim:
 }
 // A custom decided while the village's alderman was away, now carried out (sim/society's decide): told, held to and its causes won, as
 // at the meeting when he is at home.
-on('customWaited', 'sim/meetings', (st: State, { village, dim, from, to }) => {
+on('customWaited', 'sim/meetings', (st: State, { village, dim, from, to, voices }) => {
   const s = st.cenv.settlements[village],
     hk = hooks(st),
     d = Customs.DIMS[dim],
     text = `${s.name} carries out what was decided while its alderman was away: ${d.label.toLowerCase()} is now “${d.opts[to][1]}” (was “${d.opts[from][1]}”).`;
   log(st, text, { kind: 'custom', village });
   toMeetingLog(st, [{ year: cal(st.t).year, text }]);
-  Culture.holdTo(hk, s, dim, from, to);
+  Culture.holdTo(voices, dim, from, to);
   causesWon(st, hk, membersOf(st, village), dim, to);
 });
 function villageMeeting(st: State, v: number) {

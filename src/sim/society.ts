@@ -605,7 +605,7 @@ const causeWait = (st: State, p: Pawn) => {
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    customWaited: { village: number; dim: number; from: number; to: number };
+    customWaited: { village: number; dim: number; from: number; to: number; voices: Pawn[] };
   }
 }
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
@@ -630,10 +630,12 @@ register('decide', {
     (inForceAt(st, c.args.dim, c.args.village) === c.args.option ? 'the practice is that already' : null),
   run: (st: State, c) => {
     const { village, dim, option: to, waited } = c.args,
-      from = inForceAt(st, dim, village);
-    Culture.setPractice(st.cenv.settlements[village], dim, to);
+      from = inForceAt(st, dim, village),
+      s = st.cenv.settlements[village],
+      voices = waited ? membersOf(st, village).filter((p) => voiceOf(st, p, s) > 0) : []; // before a change of who speaks
+    Culture.setPractice(s, dim, to);
     // one that waited for the alderman is told now (sim/meetings); one carried out at once, by the meeting that decided it
-    if (waited) emit(st, 'customWaited', { village, dim, from, to });
+    if (waited) emit(st, 'customWaited', { village, dim, from, to, voices });
   },
 });
 // argue({dim, option}): the pawn takes up the cause for Culture.P.causeEvery years (the debug's, and the player's for its pawn: VB-211); it

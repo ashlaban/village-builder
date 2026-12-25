@@ -264,13 +264,17 @@ function support(
 const margin = (s: Settlement, x: number, y: number, cust: number) =>
   x === cust ? P.margin + P.tieMargin * s.tie : y === cust ? P.returnMargin : P.margin;
 const fewVoices = (n: number) => 1 + Math.max(0, 10 - n) * P.fewVoices;
-// A change passed holds (P.hold, VB-1104): each voice of the settlement s that favours the new way y over the old x moves its anchor,
-// what it holds to, P.hold of the way towards its attitude on the custom d, having carried the change in public. Returns their number.
-function holdTo(hooks: Hooks, s: Settlement, d: number, x: number, y: number) {
+// Those of settlement s who have a voice at its meeting, by its practice in force now: asked before a change is written, as a change of
+// who speaks changes the answer.
+const voicesOf = (hooks: Hooks, s: Settlement) => hooks.membersOf(s).filter((p) => hooks.voiceOf(p, s) > 0);
+// A change passed holds (P.hold, VB-1104): each of `voices`, those who spoke when it was decided (voicesOf), that favours the new way y
+// over the old x moves its anchor, what it holds to, P.hold of the way towards its attitude on the custom d, having carried the change in
+// public. Returns their number.
+function holdTo(voices: Pawn[], d: number, x: number, y: number) {
   const o = OFF[d];
   let held = 0;
-  for (const p of hooks.membersOf(s)) {
-    if (!p.alive || !p.anc || hooks.voiceOf(p, s) <= 0 || !(p.att[o + y] > p.att[o + x])) continue;
+  for (const p of voices) {
+    if (!p.alive || !p.anc || !(p.att[o + y] > p.att[o + x])) continue;
     A.hold(p, d, P.hold);
     held++;
   }
@@ -280,11 +284,12 @@ function holdTo(hooks: Hooks, s: Settlement, d: number, x: number, y: number) {
 function meeting(env: CultureEnv, hooks: Hooks, s: Settlement) {
   const c = env.cultures[s.culture],
     changes: { dim: number; from: number; to: number; sy: number; sx: number }[] = [];
-  const { S, W } = support(env, hooks.membersOf(s), (p: Pawn) => hooks.voiceOf(p, s), hooks.leanOf, hooks.lean);
+  const voices = voicesOf(hooks, s),
+    { S, W } = support(env, voices, (p: Pawn) => hooks.voiceOf(p, s), hooks.leanOf, hooks.lean);
   s.lastSupport = S;
   s.lastVoices = W;
   if (W <= 0) return changes;
-  const small = fewVoices(hooks.membersOf(s).filter((p: Pawn) => hooks.voiceOf(p, s) > 0).length);
+  const small = fewVoices(voices.length);
   for (let d = 0; d < DIMS.length; d++) {
     const o = OFF[d],
       n = NOPT[d],
@@ -302,7 +307,7 @@ function meeting(env: CultureEnv, hooks: Hooks, s: Settlement) {
     // the change itself: through the caller's decide (the simulation issues a command, VB-170), else written here
     if (hooks.decide ? hooks.decide(s, d, y) : (setPractice(s, d, y), true)) {
       changes.push({ dim: d, from: x, to: y, sy: S[o + y], sx: S[o + x] });
-      holdTo(hooks, s, d, x, y);
+      holdTo(voices, d, x, y);
     }
   }
   return changes;
@@ -314,6 +319,17 @@ const valueSum = (hooks: Hooks, c: CultureRecord): Record<string, number> | null
   hooks.addValues && c.values ? Object.fromEntries(Object.keys(c.values).map((k) => [k, 0])) : null;
 function setValues(c: CultureRecord, sum: Record<string, number> | null, n: number) {
   if (sum && n > 0 && c.values) for (const k of Object.keys(sum)) c.values[k] = Math.round((sum[k] / n) * 1000) / 1000;
+}
+// A village takes up its culture's change on the custom d, to option y, by its own act, as at its meeting (VB-1240: through the caller's
+// decide, the verb, else written here), and its voices hold to it; the culture's custom itself is a reckoning of its villages' voices, not
+// an act. `spoke`: each village's voices before the first change it takes up this year, filled here. Returns whether it took it up.
+function takeUp(hooks: Hooks, s: Settlement, d: number, y: number, spoke: Map<Settlement, Pawn[]>) {
+  const x = s.practice[d],
+    voices = spoke.get(s) ?? voicesOf(hooks, s);
+  spoke.set(s, voices);
+  if (!(hooks.decide ? hooks.decide(s, d, y) : (setPractice(s, d, y), true))) return false;
+  holdTo(voices, d, x, y);
+  return true;
 }
 // ---- yearly reckoning of the whole culture ----
 function cultureYear(env: CultureEnv, hooks: Hooks, c: CultureRecord) {
@@ -339,7 +355,8 @@ function cultureYear(env: CultureEnv, hooks: Hooks, c: CultureRecord) {
     for (let k = 0; k < TOTAL; k++) agg[k] += w * ls[k];
     W += w;
   }
-  const changes: { dim: number; from: number; to: number; took: number[]; kept: number[] }[] = [];
+  const changes: { dim: number; from: number; to: number; took: number[]; kept: number[] }[] = [],
+    spoke = new Map<Settlement, Pawn[]>(); // (takeUp)
   if (W > 0) {
     for (let k = 0; k < TOTAL; k++) agg[k] /= W;
     // larger cultures move more slowly; a tiny culture also gets extra inertia, since its few voices are noisy
@@ -365,11 +382,7 @@ function cultureYear(env: CultureEnv, hooks: Hooks, c: CultureRecord) {
             kept.push(s.id);
             continue;
           }
-          // the village takes it up by its own act, as at its meeting (VB-1240: through the caller's decide, the verb, else written here);
-          // the culture's custom itself is a reckoning of its villages' voices, not an act
-          if (!(hooks.decide ? hooks.decide(s, d, y) : (setPractice(s, d, y), true))) continue;
-          took.push(s.id);
-          holdTo(hooks, s, d, x, y);
+          if (takeUp(hooks, s, d, y, spoke)) took.push(s.id);
         }
         changes.push({ dim: d, from: x, to: y, took, kept });
       }
