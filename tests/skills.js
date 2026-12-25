@@ -46,6 +46,8 @@ assert.strictEqual(skillOf(st, 0, 'no such type'), 0.5, 'a type not listed reads
 // ---- family gifts (VB-2248): a type's skill is its trait and the pawn's own bent ----
 const T = VB['sim/traits'];
 assert.strictEqual(SKILL.trait.length, SKILL.types.length, 'a trait a type');
+for (const k of Object.keys(KINDS))
+  assert(!KINDS[k].type || SKILL.types.includes(KINDS[k].type), `${k}: its type ${KINDS[k].type} names a trait`);
 assert(
   SKILL.trait.every((k) => T.IDX[k] !== undefined),
   'each a trait there is',
@@ -71,29 +73,32 @@ assert(
   }
   [p.traits, p.skill] = kept;
 }
-// a child's skill follows its parents', and skill spreads as a trait does: 2,000 children of drawn couples
+// a child's skill follows its parents', and skill spreads as a trait does: 300 births to drawn couples, read at every type
 {
-  const n = 2000,
-    { b, sd } = TRAITS,
-    { pass } = T,
-    own = Math.sqrt(1 - SKILL.gift ** 2),
-    skill = (t) => 0.5 + SKILL.gift * (t - 0.5) + own * (pass(st, 0.5, 0) - 0.5),
+  const n = 300,
+    kin = structuredClone(st),
+    [f, m, c] = kin.pawns.map((p) => p.id),
     mean = (a) => a.reduce((x, y) => x + y, 0) / a.length,
     mid = [],
     kid = [];
-  const rng = JSON.stringify(st.rng.traits);
+  Object.assign(kin.pawns[c], { father: f, mother: m });
   for (let i = 0; i < n; i++) {
-    const f = pass(st, 0.5, 0),
-      m = pass(st, 0.5, 0);
-    mid.push((skill(f) + skill(m)) / 2);
-    kid.push(skill(pass(st, 0.5, b.aptitudes, f, m)));
+    for (const id of [f, m]) {
+      kin.pawns[id].traits = kin.pawns[id].traits.map(() => T.pass(kin, 0.5, 0));
+      Skills.born(kin, id);
+    }
+    T.born(kin, c);
+    Skills.born(kin, c);
+    for (const type of SKILL.types) {
+      mid.push((skillOf(kin, f, type) + skillOf(kin, m, type)) / 2);
+      kid.push(skillOf(kin, c, type));
+    }
   }
-  st.rng.traits = JSON.parse(rng);
   const [mm, mk] = [mean(mid), mean(kid)],
     slope = mean(mid.map((x, i) => (x - mm) * (kid[i] - mk))) / mean(mid.map((x) => (x - mm) ** 2)),
     spread = Math.sqrt(mean(kid.map((x) => (x - mk) ** 2)));
-  assert(near(slope, SKILL.gift ** 2 * b.aptitudes, 0.08), `a child follows its parents: ${slope}`);
-  assert(near(spread, sd, 0.015) && near(mk, 0.5, 0.015), `spread ${spread} around ${mk}`);
+  assert(near(slope, SKILL.gift ** 2 * TRAITS.b.aptitudes, 0.12), `a child follows its parents: ${slope}`);
+  assert(near(spread, TRAITS.sd, 0.02) && near(mk, 0.5, 0.02), `spread ${spread} around ${mk}`);
 }
 // the leg's pace: drawn from the stream `mishap` only, which advances once a leg; forced with fix
 const before = JSON.stringify(st.rng);

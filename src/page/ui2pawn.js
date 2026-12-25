@@ -32,6 +32,7 @@ const FACE_WORK = {
   husbandry: 'milk',
   foraging: 'gather',
   herding: 'beast',
+  crafts: 'forge',
 };
 const faceWorkIcon = (k) => (k === 'herding' ? goodIcon('beast') : actIcon(KIND_ICON[FACE_WORK[k]] || FACE_WORK[k]));
 const faceCap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -244,7 +245,7 @@ function faceTraits(id) {
 }
 // A known trait's glyph, with a small arrow for which way it stands out: strong and frail share a picture.
 const traitMark = (t) => `<span class="u2-trait">${traitIcon(t.trait)}<i>${t.high ? '▴' : '▾'}</i></span>`;
-// Skills: the twelve types of work, the best first, as four pips (Kim's fixed scale of four), the value the pace a hand works at
+// Skills: the types of work, the best first, as four pips (Kim's fixed scale of four), the value the pace a hand works at
 // (sim/skills SKILL.rate, without a mishap), with the trait it rests on (SKILL.trait); then the crafts learnt by doing, as the sim lists them (craftsOf).
 function faceSkills(id, p) {
   const S = VB['sim/skills'],

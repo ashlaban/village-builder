@@ -40,6 +40,7 @@ const SKILL = Object.freeze({
     'husbandry',
     'foraging',
     'herding',
+    'crafts',
   ]),
   trait: Object.freeze([
     'body', // workday
@@ -54,6 +55,7 @@ const SKILL = Object.freeze({
     'husbandry', // husbandry
     'wits', // foraging
     'husbandry', // herding
+    'hands', // crafts (the smith's)
   ]),
   gift: 0.8,
   rate: Object.freeze([0.8, 1.2]),
@@ -117,15 +119,13 @@ function seedSkills(st: State) {
 }
 // ---- read ----
 const OWN = Math.sqrt(1 - SKILL.gift * SKILL.gift);
-// What the trait a type of work rests on adds to pawn id's skill at it (below 0: takes from it); 0 for a type not in SKILL.types.
-const giftOf = (st: State, id: number, type: string) =>
-  IDX[type] === undefined ? 0 : SKILL.gift * (traitOf(st, id, SKILL.trait[IDX[type]]) - MIDDLE);
 // The pawn's skill at a type of work, 0 to 1: the middle, its trait's gift and its own bent; a type not in SKILL.types reads the middle.
 function skillOf(st: State, id: number, type: string) {
   const t = st.pawns[id].skill,
     i = IDX[type];
   if (i === undefined) return MIDDLE;
-  const s = MIDDLE + giftOf(st, id, type) + (t ? OWN * (t[i] - MIDDLE) : 0);
+  const gift = SKILL.gift * (traitOf(st, id, SKILL.trait[i]) - MIDDLE),
+    s = MIDDLE + gift + (t ? OWN * ((t[i] ?? MIDDLE) - MIDDLE) : 0);
   return s < 0 ? 0 : s > 1 ? 1 : s;
 }
 // What skill s and a mishap's draw u (in [0, 1)) make of a hand's rate over a leg: skill's multiplier, lowered by the mishap, over the norm.
@@ -192,7 +192,6 @@ export {
   NORM,
   born,
   seedSkills,
-  giftOf,
   skillOf,
   paceOf,
   legPace,
