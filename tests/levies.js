@@ -911,6 +911,7 @@ let fitSeen = '';
   h.loom = { built: s.t };
   plan.placed = { year: cal(s.t).year, goods: { yarn: 600, cloth: 100, cookpot: 400 }, heard: [] };
   delete plan.fit;
+  plan.thought = null;
   VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
   const left = (good) => plan.season.find((x) => x.what.target && x.what.target.good === good).left.mid;
   assert.ok(left('yarn') > 0 && left('cloth') > 0 && left('cookpot') > 0, 'the spinning, the weaving and the firing');
