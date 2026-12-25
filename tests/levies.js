@@ -822,8 +822,9 @@ let fitSeen = '';
       n = days + (open.length || h.cookDay === c.day ? 0 : 1),
       want =
         open.reduce((a, j) => a + E.estimate(s, head, j).mid, 0) + E.estimate(s, head, job(n * KINDS.cook.hours)).mid;
+    // to a hundredth: the cook's practice fades a little between the review and now (VB-2254)
     assert.ok(
-      days > 0 && Math.abs(cook.left.mid - want) < 1e-6,
+      days > 0 && Math.abs(cook.left.mid - want) < 0.01,
       `the meal's hours left each day (${cook.left.mid}, ${want})`,
     );
     // the same review with no meal standing nor cooked today: today's meal counted (F1)
@@ -834,7 +835,7 @@ let fitSeen = '';
     review();
     const all = E.estimate(s, head, job((days + 1) * KINDS.cook.hours)).mid;
     assert.ok(
-      Math.abs(cook.left.mid - all) < 1e-6,
+      Math.abs(cook.left.mid - all) < 0.01,
       `before the meal is posted, today's counted (${cook.left.mid}, ${all})`,
     );
     if (saved) s.jobsBy.set(`household:${h.id}`, saved);
@@ -842,7 +843,8 @@ let fitSeen = '';
     h.cookDay = was;
     review();
   }
-  assert.ok(water.left.mid >= W.hours * days - 1e-9, `the water's fetch each day left (${water.left.mid}, ${W.hours})`);
+  // (its hours at the norm; a hand practised at the household's work is a little quicker, VB-2254)
+  assert.ok(water.left.mid >= 0.9 * W.hours * days, `the water's fetch each day left (${water.left.mid}, ${W.hours})`);
   assert.ok(plan.fit && plan.fit.short === 0, 'its season, daily work and all, fits');
   // tar placed to fill the budget but for half the daily work: its targets fit, and the daily work with them does not
   const D = sum(daily),
