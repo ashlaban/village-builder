@@ -921,7 +921,7 @@ function countDemand(st: State) {
 }
 // Why a pawn changes household (VB-822; docs/plans/VB-682.md, section 5); whether pawn id keeps the minor m: its child, its spouse's
 // child or its ward, under 18.
-const MOVE_REASONS = ['marriage', 'heir', 'service', 'guardian', 'care', 'home', 'settle', 'found'];
+const MOVE_REASONS = ['marriage', 'heir', 'service', 'guardian', 'care', 'home', 'settle', 'found', 'foster'];
 const keeps = (st: State, id: number, m: number) => {
   if (m === id || ofAge(st, st.pawns[m])) return false;
   const sp = spouseOf(st, id);
