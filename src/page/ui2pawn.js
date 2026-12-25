@@ -334,6 +334,8 @@ function faceStories(id) {
 const DEBT_WORDS = { loan: 'Loan', rent: 'Rent', days: 'Days of work', keep: 'Keep', share: 'Share', wage: 'Wage' },
   DEBT_TONE = { open: 'v0', part: 'v0', overdue: 'v1', defaulted: 'v2' },
   DEBT_STATE = { open: 'Due', part: 'Part paid', overdue: 'Overdue', defaulted: 'Unpaid after two harvests' };
+// An amount to pay in words: to a tenth, up, as what is owed is shown rounded up
+const payWords = (n) => Math.ceil(n * 10 - 1e-9) / 10;
 const debtName = (x) => (x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind);
 // The played pawn's panel opened at its Obligations tab (from an alert, page/ui2conds, or a life event's card, page/ui2life)
 function openDebts() {
@@ -363,15 +365,16 @@ function faceDebts(id, p, me) {
             ['', DEBT_STATE[x.status] || x.status, x.due === null ? '' : whenWords(x.due)],
           ];
         let pay = '';
-        if (head && owe && x.pay > 0) {
-          const most = Math.min(n, Math.floor(x.pay)),
-            at = ui.repay && ui.repay.id === x.id ? Math.max(1, Math.min(most, ui.repay.n)) : most;
+        // whole units, but the most clears the debt, its last part of a unit too, where the household can pay it all
+        const most = x.pay >= x.left ? x.pay : Math.floor(x.pay);
+        if (head && owe && most > 0) {
+          const at = ui.repay && ui.repay.id === x.id ? Math.min(most, Math.max(1, ui.repay.n)) : most;
           pay =
-            `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at - step}" ` +
+            `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${Math.ceil(at - step)}" ` +
             `data-most="${most}"${at <= 1 ? ' disabled' : ''}>${actIcon('minus')}</button>` +
             `<button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${at}"` +
             `${goods ? ` data-good="${esc(x.unit)}"` : ''}${x.fetched ? ' data-f="1"' : ''}>` +
-            `${actIcon('purse')} Pay ${at}</button>` +
+            `${actIcon('purse')} Pay ${payWords(at)}</button>` +
             `<button type="button" class="u2-chip" data-hud="repaystep" data-k="${x.id}" data-n="${at + step}" ` +
             `data-most="${most}"${at >= most ? ' disabled' : ''}>${actIcon('plus')}</button></li>`;
         }
