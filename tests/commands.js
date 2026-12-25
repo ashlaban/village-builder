@@ -1365,6 +1365,7 @@ console.log(
     'waits',
     'moodWord',
     'traitLabels',
+    'knownFor',
     'traitAct',
     'settlementIdOf',
     'membersOf',

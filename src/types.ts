@@ -1086,6 +1086,7 @@ export interface Stay {
   noWater?: number;
   until?: number;
   carry?: Record<string, number>;
+  boat?: { hh: number; home: number; far: number }; // the boat it goes by to another island (sim/boating)
   sell?: SaleRound; // a maker's round with ordered goods (sim/selling)
   pot?: PackedPot; // a spare cooking pot in its pack, cooked in on the road (sim/journeys packPot, sim/pottery)
   /** a save's before VB-473, deleted at load (sim/agents) */

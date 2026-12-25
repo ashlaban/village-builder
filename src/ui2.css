@@ -6255,6 +6255,81 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   width: 16px;
   height: 16px;
 }
+/* a known trait's glyph, its arrow up for strong, down for frail (page/ui2pawn traitMark) */
+.u2-trait {
+  display: inline-flex;
+  align-items: center;
+}
+.u2-trait i {
+  font: 700 11px/1 var(--body);
+  margin-left: -1px;
+}
+/* the family likeness (page/ui2dynasty): a child and its traits, those a parent has too ringed in gold */
+.u2-like {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.u2-like .u2-fstates {
+  flex: 1;
+  margin-top: 0;
+}
+.u2 .u2-like .u2-fst {
+  height: 28px;
+  min-width: 34px;
+  padding: 0 5px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  color: var(--ink2);
+}
+.u2 .u2-like .u2-fst.like {
+  border-color: var(--gold2);
+}
+.u2 .u2-likewho {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 104px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font: 600 13px/1.1 var(--body);
+  text-align: left;
+}
+.u2-likewho span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.u2-likewho img,
+.u2-dwho img {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink2);
+  background: var(--paper2);
+  object-fit: cover;
+}
+/* whom an Ask is for the hand of (page/ui2dec) */
+.u2-dwho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  cursor: pointer;
+}
+.u2-dtraits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u2-dtraits svg {
+  width: 18px;
+  height: 18px;
+}
 .u2-fst small {
   font: 700 12px/1 var(--body);
 }

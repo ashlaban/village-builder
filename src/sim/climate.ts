@@ -593,6 +593,17 @@ function tileState(st: State, i: number): ClimateDate {
   const cl = st.climate;
   return cl && cl.day >= 0 ? stateIn(tileDates(st.w, cl.warmth), i, cl.day) : 'open';
 }
+// Whether tile i of the sea is shut to boats by its ice now: from its freeze-up until its open water; or, with `ahead`, would be within so
+// many days in a normal winter.
+function seaShut(st: State, i: number, ahead = 0) {
+  const cl = st.climate; // drawn-allow: this winter's dates compared with today only
+  if (!cl) return false;
+  const day = (warmth: number, d: ClimateDate) => tileDates(st.w, warmth).dates[6 * i + DATES.indexOf(d)],
+    fallen = (d: ClimateDate) => day(cl.warmth, d) !== NONE && day(cl.warmth, d) <= cl.day;
+  if (fallen('soundShut') && !fallen('open')) return true;
+  const shuts = ahead ? day(0, 'soundShut') : NONE;
+  return shuts !== NONE && shuts > cl.day && shuts <= cl.day + ahead;
+}
 // Whether the run has a climate yet (a run seeded before its first winter is reckoned has none).
 const hasClimate = (st: State) => !!st.climate;
 // The ground of tile i's state now (sim/walking's flags, GROUND_OF).
@@ -635,6 +646,7 @@ export {
   frostOf,
   tileDates,
   tileState,
+  seaShut,
   groundOf,
   hasClimate,
   normalState,

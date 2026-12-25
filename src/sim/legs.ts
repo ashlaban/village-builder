@@ -14,7 +14,9 @@ import { treadCell } from './foot.ts';
 import { driven, droveRoute } from './grazing.ts';
 import { workTick } from './progress.ts';
 import * as Carts from './carts.ts';
-import { unbound, tileAt, along, poseAt } from './pose.ts';
+import { unbound, tileAt, along, poseAt, boatOf } from './pose.ts';
+import { BOATS } from './sea.ts';
+import type { Over } from './sea.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -212,23 +214,27 @@ function begin(st: State, a: Agent) {
 // Nobody sleeps on the ice (VB-808; design.md, The ground by season): a journey's leg that would stop for the night on ice, or on the
 // way onto it, stops instead at the end of the last stretch of its walk wholly on land, the shore, to cross in the morning. Segment k
 // of the walk runs from point k - 1 (the start for k = 0) to point k, reached at h[k] hours; a point's tile is the one it entered.
+// Nor at sea: one who goes by boat puts out only when it is over before the night, and waits by the boat till morning if it is not.
 function ashore(st: State, a: Agent, h: number[], t: number, due: number) {
   const w = st.w,
     P = a.path,
+    boat = !!boatOf(st, a.id),
     tiles = [tileAt(st, a.x, a.y)];
   if (!P) throw new Error(`pawn ${a.id}'s walk has no path`);
   for (let k = 0; k < h.length; k++) {
     const p = P[a.seg + 1 + k];
     // over the small hexes, the tile the point lies on
-    tiles.push(p[4] !== undefined ? tileAt(st, p[0], p[1]) : p[3] !== undefined && p[3] >= 0 ? p[3] : tiles[k]);
+    tiles.push(p[4] !== undefined || boat ? tileAt(st, p[0], p[1]) : p[3] !== undefined && p[3] >= 0 ? p[3] : tiles[k]);
   }
   const e = (due - t) / TICKS,
-    wet = (k: number) => iced(w, tiles[k]) || iced(w, tiles[k + 1]);
+    bad = (t: number) => iced(w, t) || (boat && t >= 0 && !!w.ocean[t]),
+    wet = (k: number) => bad(tiles[k]) || bad(tiles[k + 1]);
   let k = 0;
   while (k < h.length && h[k] <= e) k++;
   if (k >= h.length || !wet(k)) return due;
   let j = k - 1;
   while (j >= 0 && wet(j)) j--;
+  if (j < 0 && boat && !w.ocean[tiles[0]]) return t + 1; // at the boat, too late in the day
   return j < 0 ? due : Math.max(t + 1, t + Math.floor(h[j] * TICKS));
 }
 VB.counter(
@@ -285,9 +291,18 @@ function nextLeg(t: number) {
   return day * DAY + WORK[0] + (t - day * DAY < WORK[0] ? 0 : DAY);
 }
 // The way to (x, y) in `tile` from tile to tile along route p (null: straight there): from middle to middle, through the gates.
-function tileWay(st: State, a: Agent, p: number[] | null, tile: number, x: number, y: number): PathPoint[] {
+// It starts where the pawn is, or at `at` (a boat's landing, from which it walks on).
+function tileWay(
+  st: State,
+  a: Agent,
+  p: number[] | null,
+  tile: number,
+  x: number,
+  y: number,
+  at = [a.x, a.y],
+): PathPoint[] {
   const w = st.w,
-    way: PathPoint[] = [[a.x, a.y]];
+    way: PathPoint[] = [[at[0], at[1]]];
   if (!p || p.length < 2) {
     way.push([x, y, tile >= 0 && tileCost(w, tile) < Infinity ? tileCost(w, tile) : 1, p ? tile : -1]);
     return way;
@@ -328,6 +343,27 @@ function setOut(st: State, a: Agent, tile: number, x: number, y: number, near?: 
   const ok = !!p && p[0] === from,
     tiles = tileWay(st, a, ok ? p : null, tile, x, y),
     way = (ok && p.length > 1 ? smallWay(w, p, tiles) : null) || tiles;
+  a.path = way;
+  if (walkListener !== null) walkListener(way);
+  a.seg = 0;
+  begin(st, a);
+}
+// The way to (x, y) in `tile` on another island by a boat (sim/sea partsOver, a way found: canCross): walked to the boat, rowed over the
+// sea, walked on, all one walk of the pawn's. A point at sea carries no tile: nothing is trodden there.
+function setOutOver(st: State, a: Agent, over: Over, tile: number, x: number, y: number) {
+  if (a.path) halt(st, a, false, true);
+  const w = st.w,
+    cls = loadClass(st, a),
+    onFoot = (from: number, to: number, tx: number, ty: number, at?: number[]) => {
+      const p = from === to ? [from] : route(st, from, to, cls),
+        tiles = tileWay(st, a, p, to, tx, ty, at);
+      return (p.length > 1 ? smallWay(w, p, tiles) : null) || tiles;
+    },
+    { walk, row, on } = over,
+    boat = walk[1],
+    toBoat: PathPoint[] = w.ocean[boat] ? [[a.x, a.y]] : onFoot(walk[0], boat, w.hx[boat], w.hy[boat]),
+    atSea = row.slice(1).map((t, k): PathPoint => [w.hx[t], w.hy[t], BOATS.pace + (k ? 0 : BOATS.put), -1]),
+    way = [...toBoat, ...atSea, ...onFoot(on[0], on[1], x, y, [w.hx[on[0]], w.hy[on[0]]]).slice(1)];
   a.path = way;
   if (walkListener !== null) walkListener(way);
   a.seg = 0;
@@ -407,6 +443,7 @@ export {
   begin,
   repace,
   setOut,
+  setOutOver,
   listenWalks,
   putAt,
   workAt,

@@ -50,7 +50,9 @@ import { goingHome } from './standing.ts';
 import { atLeast, AGES, rationOf } from './ages.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { route, routeCost } from './routes.ts';
+import { route, routeCost, hasRoute } from './routes.ts';
+import { BOATS, islandOf } from './sea.ts';
+import { boatLeft } from './boating.ts';
 import * as Kin from './records.ts';
 import * as M_sim_thirst from './thirst.ts';
 import { ate, nightCost } from './hunger.ts';
@@ -169,8 +171,12 @@ function unlodge(stay: Stay) {
   delete stay.back;
   delete stay.until;
 }
+// @state st.away[].boat: absent, or {hh, home, far}: the journey goes by household hh's boat, kept on shore tile `home`, and lands at
+//   `far`, the landing by the village it goes to (Kim, 25 Dec 2026: boats between islands; sim/boating). The boat is out for as long as
+//   the journey is, on the side of the water its rower is, and is not fished from (sim/drying). Set as the journey opens (setOut).
 // Stay s ends: out of st.away and the index.
 function close(st: State, s: Stay) {
+  boatLeft(st, s);
   st.away.splice(st.away.indexOf(s), 1);
   st.agents[s.pawn].away = undefined;
 }
@@ -253,7 +259,11 @@ function feedAway(st: State) {
 // ---- a lodger: a stay at a bed, by the verbs lodge and comeHome (design: Sleeping away from home) ----
 // The walking hours between two tiles, by the route a pawn would take (its estimate of the walk).
 const walkHours = (st: State, from: number, to: number) =>
-  from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED;
+  from === to
+    ? 0
+    : islandOf(st.w, from) !== islandOf(st.w, to) && !hasRoute(st, from, to)
+      ? (BOATS.pace * hexSteps(st.w, from, to) + BOATS.put) / SPEED // over the sea, by a boat
+      : routeCost(st.w, route(st, from, to)) / SPEED;
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
 // The pack for `days` planned away: a ration a day, at most AWAY.pack.
 const packOf = (st: State, p: Pawn, days: number) => Math.min(days, AWAY.pack) * rationOf(st, p);
@@ -759,6 +769,7 @@ function setOut(
   carry: boolean,
   hours: number,
   gift: Gift | null = null,
+  boat?: Stay['boat'], // the boat it goes by to another island (sim/boating passage)
 ) {
   const p = st.pawns[a.id],
     f = st.farmsteads[hh.farmstead],
@@ -779,6 +790,7 @@ function setOut(
     j.gift = gift; // VB-291: {to (household), n (grain), parts (by crop)}; null from its arrival on, the pawn walking home
     turn(j, false);
   }
+  if (boat) j.boat = boat;
   // provisions (design: Provisions and the season): a ration (half below 14) a day of walking, from the grain above the seed of the
   // household it leaves, never of the one it joins (VB-676: nothing is carried from a store the pawn has not reached); with none to give
   // it goes unprovisioned, and hungry. Settlers (carry false) walk on the stakes booked to their new household. A gift's bearer walks
@@ -795,7 +807,7 @@ function setOut(
     st,
     a.id,
     'setOut',
-    `Set out from ${left} for ${fetch ? gift.stops[0].name : f.name}, ${Math.round(hours)} hours' walk`,
+    `Set out from ${left} for ${fetch ? gift.stops[0].name : f.name}, ${Math.round(hours)} hours' ${boat ? 'way by boat' : 'walk'}`,
     false,
   );
   stop(st, a); // a walk in hand (to a task it was released from) ends where it has come to: the journey sets out from there
