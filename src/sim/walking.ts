@@ -229,9 +229,10 @@ const through = (w: World, i: number) => i >= 0 && tileCost(w, i) < Infinity;
 const gateOff = (w: World, h: number, o: number) => {
   const s = w.gate[h];
   if (s < 0 || (w.dev && w.dev[h] !== 3)) return 0;
-  const n = w.nb[h * 6 + s];
-  return n !== o && through(w, n) && !cliffSide(w, h, s) ? 1 : 0; // a gate onto a cliff is missed by nobody, as one onto water
+  return w.nb[h * 6 + s] !== o && opens(w, h, s) ? 1 : 0;
 };
+// Whether side s of the house on tile h opens on land a route may cross, not water, a house or a cliff.
+const opens = (w: World, h: number, s: number) => through(w, w.nb[h * 6 + s]) && !cliffSide(w, h, s);
 const gateMiss = (w: World, i: number, j: number) => (w.gate ? gateOff(w, j, i) + gateOff(w, i, j) : 0);
 // A tile a route may end at but not cross: a house (fields and meadows are crossed, Kim 29 Nov).
 const ended = (w: World, i: number) => !!w.dev && w.dev[i] === 3;
@@ -479,6 +480,7 @@ export {
   ruleCost,
   iced,
   passable,
+  opens,
   through,
   ended,
   gateMiss,
