@@ -4,16 +4,17 @@ import * as VB from '../vb.ts';
 import { SPEED } from './rules.ts';
 import { axialOf, colOf, hexSteps, rowOf } from '../world/grid.ts';
 import { cliffSide } from '../world/cliffs.ts';
+import type { Steps } from './walking.ts';
 import * as M_sim_walking from './walking.ts';
 import {
   through,
   gateMiss,
   stepCost,
   trailStep,
-  discomfort,
-  standingCost,
+  chosen,
   invalidateReach,
   recost,
+  stepsOf,
   PATHS,
   DISCOMFORT,
 } from './walking.ts';
@@ -47,6 +48,7 @@ function buffers(w: World) {
       shut: new Uint32Array(w.N),
       tgt: new Uint32Array(w.N),
       time: new Float64Array(w.N),
+      bound: new Float64Array(w.N),
       run: 0,
       open: null as Heap | null,
     };
@@ -122,6 +124,63 @@ class Heap {
 const heap = () => new Heap();
 VB.counter('routeSearch', 'A* searches started');
 VB.counter('routeExpand', 'Tiles removed from the A* heap (including duplicates)');
+// The route a search found to `to`, from its start; its choice cost is noted.
+function arrived(S: ReturnType<typeof buffers>, to: number) {
+  const p = [to];
+  for (let j = S.prev[to]; j >= 0; j = S.prev[j]) p.push(j);
+  S.found = S.g[to]; // the route's key at the goal, its choice cost: what bounds the tiles this search popped (kept, below)
+  return p.reverse();
+}
+// findRoute for a walker on the compiled ground (sim/walking stepsOf): the same search over the same costs, made in the same order so that
+// every sum is the same to the bit, but with a tile's cost, footing, crop and slopes read from tables, and its bound worked out once.
+function findByGround(w: World, T: Steps, from: number, to: number, maxCost: number, cls: number) {
+  const S = buffers(w),
+    { g, prev, mark, shut, time, bound } = S,
+    { nb, dev } = w,
+    { cost, ice, foot, crop, slope } = T,
+    run = ++S.run,
+    open = S.open || (S.open = heap()),
+    k = DISCOMFORT.weight * DISCOMFORT.load[cls],
+    h = ahead(w, from, to);
+  let expanded = 0;
+  g[from] = time[from] = 0;
+  prev[from] = -1;
+  mark[from] = run;
+  open.clear();
+  open.push(h(from), from);
+  while (open.size) {
+    const i = open.pop();
+    expanded++;
+    if (shut[i] === run) continue;
+    shut[i] = run;
+    if (i === to) {
+      VB.count.routeExpand += expanded;
+      return arrived(S, to);
+    }
+    const ci = cost[i] < Infinity ? cost[i] : 1,
+      home = dev && dev[i] === 3;
+    for (let d = 0; d < 6; d++) {
+      const j = nb[i * 6 + d],
+        rise = slope[i * 6 + d];
+      if (rise === Infinity || shut[j] === run || (j !== to && !(cost[j] < Infinity))) continue;
+      if ((home || (dev && dev[j] === 3)) && gateMiss(w, i, j)) continue;
+      const t = ((ci + (cost[j] < Infinity ? cost[j] : 1)) / 2) * (ice[i] && ice[j] ? 1 : rise),
+        tj = time[i] + t,
+        n = crop[i] + crop[j],
+        gj =
+          g[i] + (k ? t * (1 + (k * (foot[i] + foot[j])) / 2) : t) + (n / 2) * DISCOMFORT.crop * DISCOMFORT.load[cls];
+      if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
+      if (mark[j] !== run) bound[j] = h(j);
+      g[j] = gj;
+      time[j] = tj;
+      prev[j] = i;
+      mark[j] = run;
+      open.push(gj + bound[j], j);
+    }
+  }
+  VB.count.routeExpand += expanded;
+  return null;
+}
 // The route from `from` to `to` a walker of load class `cls` (sim/walking DISCOMFORT.load: 0 unladen, 1 on the back, 2 with a cart)
 // chooses, both ends included, or null when every route takes more than maxCost. It is the one least costly to choose (choiceCost:
 // its time weighed with its discomfort, VB-448), which with DISCOMFORT.weight 0 is the quickest; maxCost bounds its time, as before,
@@ -155,6 +214,11 @@ function ahead(w: World, from: number, to: number) {
 function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cls = 0, step = stepCost, wade = false) {
   if (from === to) return [from];
   VB.count.routeSearch++;
+  // a walker's search on the compiled ground, all but a few of them: the same routes, by the steps kept
+  if (step === stepCost && !wade && !(w.water[from] && !through(w, from))) {
+    const T = stepsOf(w);
+    if (T) return findByGround(w, T, from, to, maxCost, cls);
+  }
   let expanded = 0;
   const S = buffers(w),
     { g, prev, mark, shut, time } = S,
@@ -174,14 +238,10 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
     if (shut[i] === run) continue;
     shut[i] = run;
     if (i === to) {
-      const p = [to];
-      for (let j = prev[to]; j >= 0; j = prev[j]) p.push(j);
       VB.count.routeExpand += expanded;
-      S.found = g[to]; // the route's key at the goal, its choice cost: what bounds the tiles this search popped (kept, below)
-      return p.reverse();
+      return arrived(S, to);
     }
-    const di = k ? discomfort(w, i) : 0, // tile i's, the same for its six steps
-      ti = time[i],
+    const ti = time[i],
       gi = g[i];
     for (let d = 0; d < 6; d++) {
       const j = w.nb[i * 6 + d];
@@ -196,7 +256,7 @@ function findRoute(w: World, from: number, to: number, maxCost = ROUTE.reach, cl
         continue;
       const t = wet ? ROUTE.wade : step(w, i, j),
         tj = ti + t,
-        gj = gi + (k ? t * (1 + (k * (di + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, cls);
+        gj = gi + chosen(w, i, j, t, cls);
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;
       time[j] = tj;
@@ -222,8 +282,7 @@ function reachCosts(w: World, from: number, maxCost: number, targets: number[], 
   const S = buffers(w),
     { g, mark, shut, tgt, time } = S,
     run = ++S.run,
-    open = S.open || (S.open = heap()),
-    k = DISCOMFORT.weight * DISCOMFORT.load[0];
+    open = S.open || (S.open = heap());
   let left = 0,
     settled = 0;
   for (let i = 0; i < targets.length; i++)
@@ -252,7 +311,7 @@ function reachCosts(w: World, from: number, maxCost: number, targets: number[], 
       // chosen as findRoute chooses (its time weighed with discomfort, the standing crop added), bounded and reported by its time
       const t = stepCost(w, i, j),
         tj = time[i] + t,
-        gj = g[i] + (k ? t * (1 + (k * (discomfort(w, i) + discomfort(w, j))) / 2) : t) + standingCost(w, i, j, 0);
+        gj = g[i] + chosen(w, i, j, t, 0);
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;
       time[j] = tj;
