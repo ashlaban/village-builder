@@ -282,16 +282,26 @@ const PASTIMES: Record<string, Pastime> = {
         ? 'children play'
         : !farmOf(st, p)
           ? 'it has no home to practise at'
-          : Skills.bestCraft(st, p.id)
+          : bestCraft(st, p.id)
             ? null
             : 'it has no craft',
     at: () => ({ home: true }),
     words: (st: State, a) => {
-      const k = Skills.bestCraft(st, a.id);
+      const k = bestCraft(st, a.id);
       return a.path ? 'Going home to practise' : k ? `Practising ${k}` : 'At home';
     },
   },
 };
+// The craft pawn id is best at (sim/skills level), or null where it has practised none.
+function bestCraft(st: State, id: number) {
+  let best: string | null = null,
+    at = 0;
+  for (const k of Skills.SKILLS.crafts) {
+    const l = Skills.level(st, id, k);
+    if (l > at) [best, at] = [k, l];
+  }
+  return best;
+}
 const DRAWN = Object.keys(PASTIMES).filter((k) => PASTIMES[k].weight);
 
 // ---- the pawn's pastime ----
@@ -390,7 +400,7 @@ function begin(st: State, c: CommandOf<'pastime'>) {
   // the practice counts its hours at once, to the wait's end or the working day's, whichever is first (a call to work cuts it short
   // seldom: the member is through its list)
   if (c.target === 'practise') {
-    const k = Skills.bestCraft(st, a.id),
+    const k = bestCraft(st, a.id),
       end = Math.floor(st.t / DAY) * DAY + WORK[1];
     // counted at SKILLS.idle of work's hours; the children of the house learn too
     if (k) Skills.learn(st, a.id, 'crafts', k, Skills.SKILLS.idle * Math.max(0, Math.min(until, end) - st.t), []);

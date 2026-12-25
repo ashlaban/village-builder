@@ -73,7 +73,7 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
     third = lives(0.6, busy, 25, second);
   assert(first < 0.65 && second < third, 'each generation passes the last');
   assert(Skills.wordOf(third).endsWith('master'), `a master by the third generation: ${first}, ${second}, ${third}`);
-  assert(lives(0.6, busy, 25, 0.8) < 0.875 && lives(0.95, 1.5 * busy, 25, 0.8) > 0.875, 'a great master is gifted too');
+  assert(lives(0.6, busy, 25, 0.8) < 0.875 && lives(0.95, 1.5 * busy, 25, 0.8) > 0.875, 'a grand master is gifted too');
   assert(word(0.5, 6000, 20, 0).endsWith('master'), 'no hard cap: any hand gets there with hours enough');
   // two beginners a little better than most side by side, no better hand about, do not raise each other to master
   clear();
@@ -173,7 +173,7 @@ assert(ahead > level(st, id, 'milling') && JSON.stringify(p.skills.milling) === 
 }
 assert.deepStrictEqual(
   [0, 0.13, 0.25, 0.4, 0.5, 0.7, 0.75, 1].map(Skills.wordOf),
-  ['untrained', 'novice', 'able', 'practised', 'skilled', 'expert', 'master', 'great master'],
+  ['untrained', 'novice', 'able', 'practised', 'skilled', 'expert', 'master', 'grand master'],
   'the scale of eight steps',
 );
 // a craft not declared is not learnt
