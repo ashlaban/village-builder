@@ -426,6 +426,24 @@ const iv = setInterval(async () => {
     P.st.farmDirty.add(f.id);
     tick(3);
     if (shapes(foot).length !== none) fail('the stakes of a barn that stands are still drawn');
+    // a tar pit just dug is drawn once with its farm's redraw
+    {
+      const hh = P.st.households[f.household],
+        kept = hh.tarPit,
+        flat = () => shapes(y + 2).length; // where the pit lies (page/workart PIT_AT, page/settlement drawTarPit)
+      hh.tarPit = { tile: f.house, village: f.village, built: P.st.t };
+      const before = flat();
+      P.st.farmDirty.add(f.id);
+      tick(3);
+      if (flat() !== before + 1) fail(`a tar pit just dug is drawn ${flat() - before} times`);
+      P.st.farmDirty.add(f.id);
+      tick(3);
+      if (flat() !== before + 1) fail('a tar pit is drawn again each time its farm is');
+      hh.tarPit = kept;
+      P.st.visualDirty = true;
+      tick(3);
+      if (flat() !== before) fail('a tar pit taken away is still drawn');
+    }
     // every other kind of a farm's is drawn as a building when it stands (the barn, read as each in turn; a village's stand on their own tile)
     const sprites = () => objectsLayer().children.filter((c) => !c.destroyed && c.texture && c.visible).length,
       redrawn = (kind) => {

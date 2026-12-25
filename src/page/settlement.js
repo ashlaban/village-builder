@@ -321,7 +321,8 @@ function addField(wd, fd, th) {
 // (st.rigDirty; VB-442). What is taken down is destroyed with its context (VB-441): PixiJS frees a Graphics' own geometry only when asked
 // to, and the renderer otherwise keeps every fence ever drawn.
 let farmDrawn = [], // by farm id: the display objects its drawing added to the layers, taken down when it alone is redrawn
-  villageDrawn = []; // by village id, the same
+  villageDrawn = [], // by village id, the same
+  pitsDrawn = new Map(); // by household id: its tar pit, and the display objects that draw it
 const settlementLayers = () => [L.fields, L.fences, L.objects];
 // The display objects draw() adds to the three layers: each is appended, and no frame sorts a layer while draw() runs.
 function drawnBy(draw) {
@@ -389,6 +390,7 @@ function buildFarms(wd) {
   ledDraw = new Map();
   farmDrawn = [];
   villageDrawn = [];
+  pitsDrawn = new Map();
   L.objects.sortableChildren = true;
   drawBooths(wd);
   for (const f of st.farmsteads) farmDrawn[f.id] = drawnBy(() => drawFarm(wd, f));
@@ -417,6 +419,7 @@ function redrawSettlement(wd) {
     };
     for (const id of st.farmDirty) redraw(farmDrawn, id, () => drawFarm(wd, st.farmsteads[id]));
     for (const id of st.villageDirty) redraw(villageDrawn, id, () => drawVillage(wd, st.villages[id]));
+    drawTarPits(wd);
     // the frame's lists keep only what still stands
     fieldSprites = fieldSprites.filter((o) => !o.sp.destroyed);
     meadowSprites = meadowSprites.filter((o) => !o.sp.destroyed);
@@ -729,24 +732,30 @@ function addFire({ tile, jobs, x, y, tint, show = null }) {
   }
   fireInfo.push({ tile, jobs, x, y, puffs, smoke: 0, show, lit: false });
 }
-// the tar pits (VB-301): a funnel of dark earth on the pine slope, a barrel by its run-off, and smoke while tar is burnt (page/animate)
+// the tar pits (VB-301): a funnel of dark earth on the pine slope, a barrel by its run-off, and smoke while tar is burnt (page/animate).
+// Of every household that has one; those drawn already are left as they stand, so that a pit just dug costs its own drawing alone
 function drawTarPits(wd) {
   for (const hh of st.households) {
-    const pit = hh.tarPit;
-    if (hh.dissolved || !pit) continue;
-    const x = wd.hx[pit.tile] + PIT_AT[0],
-      y = wd.hy[pit.tile] + PIT_AT[1],
-      g = new PIXI.Graphics();
-    g.ellipse(x, y, 7.5, 4.2).fill({ color: 0x5a4a3a }).stroke({ width: 0.7, color: INK });
-    g.ellipse(x, y - 0.6, 4.6, 2.4).fill({ color: 0x2a211b });
-    g.ellipse(x + 0.4, y + 0.2, 1.6, 0.8).fill({ color: 0x120d0a });
-    g.rect(x + 5.2, y + 1.2, 4, 2.6)
-      .fill({ color: 0x7a5636 })
-      .stroke({ width: 0.4, color: INK });
-    g.zIndex = y - 4; // flat on the ground: those at work by it, and their tools, are over it
-    L.objects.addChild(g);
-    addFire({ tile: pit.tile, jobs: ['burntar'], x, y: y - 2, tint: 0x6a625c }); // tar smoke is dark
+    const pit = hh.dissolved ? null : hh.tarPit,
+      was = pitsDrawn.get(hh.id);
+    if (!pit || (was && was.pit === pit)) continue;
+    for (const o of was ? was.drawn : []) o.destroy({ children: true, context: true }); // its old pit, by the farm it left
+    pitsDrawn.set(hh.id, { pit, drawn: drawnBy(() => drawTarPit(wd, pit)) });
   }
+}
+function drawTarPit(wd, pit) {
+  const x = wd.hx[pit.tile] + PIT_AT[0],
+    y = wd.hy[pit.tile] + PIT_AT[1],
+    g = new PIXI.Graphics();
+  g.ellipse(x, y, 7.5, 4.2).fill({ color: 0x5a4a3a }).stroke({ width: 0.7, color: INK });
+  g.ellipse(x, y - 0.6, 4.6, 2.4).fill({ color: 0x2a211b });
+  g.ellipse(x + 0.4, y + 0.2, 1.6, 0.8).fill({ color: 0x120d0a });
+  g.rect(x + 5.2, y + 1.2, 4, 2.6)
+    .fill({ color: 0x7a5636 })
+    .stroke({ width: 0.4, color: INK });
+  g.zIndex = y - 4; // flat on the ground: those at work by it, and their tools, are over it
+  L.objects.addChild(g);
+  addFire({ tile: pit.tile, jobs: ['burntar'], x, y: y - 2, tint: 0x6a625c }); // tar smoke is dark
 }
 // A stack of wood under turf, there while charcoal is burnt on tile `t` (sim/charcoal: made anew each time, no pit is kept), its smoke
 // white; laid as the work there is first seen (page/animate) and gone with it.
