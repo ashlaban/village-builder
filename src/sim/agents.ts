@@ -981,6 +981,7 @@ export {
   haltForTalk,
   stillAtDeath,
   walkTo,
+  noWay,
   workSpot,
   start,
   release,
