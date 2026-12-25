@@ -373,9 +373,7 @@ function timetable(st: State, hh: Household, viewer: number | null = null) {
 }
 // Sim.agenda(st, pawn): pawn id's own strip of today, its queue, open work and plan laid in days (sim/ahead agenda), by its own estimate.
 function agenda(st: State, id: number) {
-  if (!Number.isInteger(id)) return null;
-  const S = strip(st, { type: 'pawn', id }, 'today', id);
-  return S ? S.rows[0].agenda : null;
+  return Ahead.agenda(st, id);
 }
 // The default author weighs a pawn's own plan by its plan laid out, the estimate its card's verdict reads (sim/authored; Kim, 11 Dec).
 onLaid((st, id) => {

@@ -330,7 +330,8 @@ function sayResult(r, done) {
   ui.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
   redraw('sheet');
 }
-function renderHud() {
+const renderHud = () => askingOnce(drawHud); // the game asked once for what several parts show (page/ui2kit)
+function drawHud() {
   const { id, hh, f } = playedHouse();
   if (id < 0 || !hh || !f) return;
   alertTick(hh, f); // the events' time on screen (page/ui2alerts)

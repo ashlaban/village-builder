@@ -67,7 +67,7 @@ function movingFact(hh, f) {
   if (herds.length) parts.push(herds.length === 1 ? 'a herd' : `${herds.length} herds`);
   const P = planNow(),
     t = P && P.tasks.find((q) => q.kind === 'farmstead'),
-    e = t ? taskEntry(Sim.agenda(st, st.player.pawn), t) : null,
+    e = t ? taskEntry(agendaNow(), t) : null,
     frost = e && e.deadline ? e.deadline : null;
   return { tile, parts, frost, lying: lying.length };
 }
@@ -760,7 +760,7 @@ function landMarks(id, hh, f) {
   // the plan's pins: each queued job at its tile, its place in the queue at one shoulder and the days until it is done at the other;
   // a tile shows one pin, the plan's before the field's. Shown while the plan strip is (Kim, 14 Dec: "the plan as shown in the landscape
   // should be easily toggleable; show it when the plan is shown"), put away with it by its button; a tap opens the task's panel in the strip.
-  const A = Sim.agenda(st, st.player.pawn),
+  const A = agendaNow(),
     planned = new Map();
   const P = planNow(),
     list = ui.planOff

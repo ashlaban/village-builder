@@ -28,7 +28,7 @@ const agendaSeen = { at: -1, sig: '', st: null, A: null };
 function agendaFor(P) {
   const sig = P.tasks.map((t) => `${t.kind}:${t.site}:${t.key}`).join(',');
   if (agendaSeen.at !== st.t || agendaSeen.sig !== sig || agendaSeen.st !== st)
-    Object.assign(agendaSeen, { at: st.t, sig, st, A: Sim.agenda(st, st.player.pawn) });
+    Object.assign(agendaSeen, { at: st.t, sig, st, A: agendaNow() });
   return agendaSeen.A;
 }
 // The ails of the house (page/ui2land AILS, by their icon) that are alerts too: hunger and lack of sleep (Kim, 10 Dec); the cold is the
