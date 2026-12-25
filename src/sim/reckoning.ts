@@ -7,6 +7,7 @@
 //   islandFirst).
 import type { State } from '../types.ts';
 import { oweWages } from './service.ts';
+import { oweTeachers } from './fostering.ts';
 import { layRents } from './heirland.ts';
 import { payDues } from './paying.ts';
 import * as M_sim_keep from './keep.ts';
@@ -17,6 +18,7 @@ import * as M_sim_mill from './mill.ts';
 // The island's part, once a year before the first village meets.
 function reckonIsland(st: State) {
   oweWages(st); // a year served is owed its wage (VB-637)
+  oweTeachers(st); // a pupil's teacher is owed its year's pay (Kim, 25 Dec 2026)
   layRents(st); // the rent day: each let holding owes its avrad for the year (sim/soil AVRAD; Kim, 13 Dec 2026)
   layFarmRents(st); // a torp's or a village plot's yearly rent, where its culture holds one (sim/torp)
   payDues(st); // and each household pays what it can of the wages, shares and rents it owes (Kim, 24 Dec 2026)

@@ -45,6 +45,7 @@ const OWNERS = [
   'ironwork',
   'courting',
   'births',
+  'fostering',
   'relations',
   'legs',
   'spread',

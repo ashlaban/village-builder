@@ -12,9 +12,13 @@ const madeKey = (made) =>
     : '';
 const archOf = (s) => `${s.scenario}-${s.w.seed}-${s.w.COLS}x${s.w.ROWS}${madeKey(s.w.made)}`;
 const sizeKey = (cols, rows) => Object.keys(SIZES).find((k) => SIZES[k][0] === cols && SIZES[k][1] === rows);
-// The islands and the coast a world was asked for with, as build takes them (page/loader).
-const askedLand = (made) => ({ isles: !!(made && made.isles), coast: (made && made.coast) || '' });
-// The size of SIZES a world was asked for at, whatever its islands and coast; none for an editor's own land.
+// The islands, the coast and the goods a world was asked for with, as build takes them (page/loader).
+const askedLand = (made) => ({
+  isles: !!(made && made.isles),
+  coast: (made && made.coast) || '',
+  goods: (made && made.goods) || '',
+});
+// The size of SIZES a world was asked for at, whatever its islands, coast and goods; none for an editor's own land.
 const sizeOf = (w) =>
   !w.made
     ? sizeKey(w.COLS, w.ROWS)

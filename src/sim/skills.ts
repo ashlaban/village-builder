@@ -1,10 +1,11 @@
 // @sys sim/skills [kernel]: a pawn's skill at each type of work (VB-475; VB-2248: from its trait and a bent of its own) and
 import * as VB from '../vb.ts';
-import type { Craft, State } from '../types.ts';
+import type { Craft, Pawn, State } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { pass, of as traitOf } from './traits.ts';
-import { stage, ageOf } from './ages.ts';
+import { stage, ageOf, AGES } from './ages.ts';
+import { pupilOf } from './fosterlings.ts';
 import { workRate } from './roles.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
@@ -315,15 +316,18 @@ const learn = (
 // 2026): the same hours at the child's rate (sim/roles CHILD), beside a teacher. They make nothing, and spend no hours of their own. The
 // same for a child of the house and one sent there to learn (docs/plans/VB-2249.md).
 VB.counter('craftWatched', 'Times a child learnt a craft at the side of a hand of its house (sim/skills, VB-2257)');
+// Who watches the best hand of its house at a craft: a child, and one of 14 to 17 sent there to learn it (sim/fostering), at the rate of 13.
+const watches = (st: State, p: Pawn, craft: string) =>
+  stage(st, p) === 'child' || (stage(st, p) === 'youth' && pupilOf(st, p.id, craft));
 function helpers(st: State, id: number, craft: string, hours: number) {
   const h = st.pawns[id].household;
   if (h === null || !CRAFT[craft]) return;
   if (teacherOf(st, id, craft) > 0) return; // they watch the best hand of the house alone, so two at one craft do not teach twice
   for (const q of st.households[h].members) {
     const p = st.pawns[q];
-    if (q === id || !p.alive || stage(st, p) !== 'child' || level(st, q, craft) >= level(st, id, craft)) continue;
+    if (q === id || !p.alive || !watches(st, p, craft) || level(st, q, craft) >= level(st, id, craft)) continue;
     VB.count.craftWatched++;
-    practise(st, q, craft, hours * workRate('child', ageOf(st, p)), [id]);
+    practise(st, q, craft, hours * workRate('child', Math.min(ageOf(st, p), AGES.youth - 1)), [id]);
   }
 }
 // What practice makes of a hand's rate at a kind of work: its craft's level, or its practice at the type.
@@ -372,6 +376,7 @@ VB.migration(45, seedSkills);
 const paceFor = (st: State, id: number, type: string) =>
   paceOf(skillOf(st, id, type), 0.5) * learntRate(st, id, type, undefined);
 export {
+  craftTrait,
   SKILL,
   SKILLS,
   PRACTICE,

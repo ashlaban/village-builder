@@ -380,6 +380,7 @@ function panelTab(tab) {
     const { f } = playedHouse(),
       open = ui.panel && ui.panel.kind === 'stores';
     ui.panel = open || !f ? null : { kind: 'stores', tile: f.house, over: 'house', down: true };
+    if (ui.panel) ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
     ui.ainfo = null;
     ui.at = -1;
   } else return false;
