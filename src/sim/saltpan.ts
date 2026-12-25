@@ -303,6 +303,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: () => SALT.urgency,
+      orders: () => ['salt'],
     },
     ends: {
       // the boiling done (VB-1748: made where the work is done): the tree its fire burnt is felled (none if it was cut meanwhile: the pan
@@ -346,6 +347,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: () => SALT.urgency,
+      orders: () => ['salt'],
     },
     ends: {
       done: (st: State, j: Job, hh: Household) => {

@@ -120,7 +120,7 @@ function joinJobs() {
 //   work    how it is worked: hours, hands, type, craft, who, pace, minAge, methods, met, ops, can, rate, together, led,
 //           accrues, stock, spills, strayCart, project
 //   find    when and where the household finds it: when, available, window
-//   value   what it is worth: worth (days of survival an hour), urgency (a rule of its own), norm, rank, need
+//   value   what it is worth: worth (days of survival an hour), urgency (a rule of its own), orders (the goods it makes to order), norm, rank, need
 //   rhythm  how it is timed in the day (sim/kinds Rhythm), as it stands
 //   ends    what its work does: done, worked, make, draw, strays
 const FACETS = {
@@ -148,7 +148,7 @@ const FACETS = {
     'project',
   ],
   find: ['when', 'available', 'window'],
-  value: ['worth', 'urgency', 'norm', 'rank', 'need', 'loads', 'carried', 'tripMost'],
+  value: ['worth', 'urgency', 'orders', 'norm', 'rank', 'need', 'loads', 'carried', 'tripMost'],
   ends: ['done', 'worked', 'make', 'draw', 'strays'],
 } as const;
 type Of<F extends keyof typeof FACETS> = Pick<JobKind, Exclude<(typeof FACETS)[F][number], 'of'> & keyof JobKind>;

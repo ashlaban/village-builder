@@ -91,6 +91,27 @@ assert.strictEqual(P.headView(st, maker.id).goods.tar.placed, want, "the panel s
 VB.resetCounts();
 review(maker);
 assert.strictEqual(VB.count.asksRead, 0, 'read once a year');
+// the work for the orders is ordinary work, no craft for the slack, till the barrels are made (VB-2224); worth more to one with no grain
+{
+  const Fit = VB['sim/fit'],
+    other = VB['sim/roles'].MATCH.urgency.other,
+    weight = (kind, hh) =>
+      Fit.urgency(st, { kind, owner: { type: 'household', id: hh.id }, farm: st.farmsteads[hh.farmstead] }, cal(st.t)),
+    kept = maker.grain;
+  assert.ok(weight('burntar', maker) >= other, 'ordered: weighed as other work at least');
+  assert.strictEqual(weight('burntar', asker), T.TAR.urgency, 'nothing ordered of it: a craft for the slack');
+  assert.strictEqual(weight('tarhouse', maker), T.TAR.urgency, "its own house's tarring is not ordered");
+  const pay = plan.placed.pay.tar;
+  plan.placed.pay.tar = 3 * pay; // lint-allow: owner a test raises the price
+  const fed = weight('burntar', maker);
+  maker.grain = 0; // lint-allow: owner a test empties the store
+  assert.ok(weight('burntar', maker) > fed, 'good pay is worth more to a household short of food');
+  maker.grain = kept; // lint-allow: owner a test fills it again
+  plan.placed.pay.tar = pay; // lint-allow: owner a test sets the price back
+  maker.goods.tar = need + want; // lint-allow: owner a test makes the barrels
+  assert.strictEqual(weight('burntar', maker), T.TAR.urgency, 'made: a craft for the slack again');
+  maker.goods.tar = 0; // lint-allow: owner a test empties the store
+}
 st.villages.forEach((v, i) => (v.gathering = kept[i])); // lint-allow: owner a test restores the gathering
 sound('read');
 

@@ -174,6 +174,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: () => Copper.COPPER.urgency,
+      orders: () => [GOOD],
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
