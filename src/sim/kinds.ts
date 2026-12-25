@@ -230,6 +230,7 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   tools: { name: 'tools' },
   poles: { name: 'fence poles' },
   tar: { name: 'tar', good: 'tar' },
+  charcoal: { name: 'charcoal', good: 'charcoal' },
   salt: { name: 'salt', good: 'salt' },
   meat: { name: 'meat', food: 'meat' },
   'salt meat': { name: 'salt meat', good: 'salt meat', food: 'salt meat' },

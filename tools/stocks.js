@@ -191,6 +191,17 @@ const QUANTITIES = [
     none: 'no bloom is smelted at home: the tools wear to the wooden ceiling unless iron is bought (sim/ironwork; VB-359, VB-736)',
   },
   {
+    id: 'charcoal',
+    of: 'household',
+    name: 'charcoal',
+    unit: 'sacks',
+    fields: ['household.goods.charcoal'],
+    good: 'charcoal',
+    holder: 'household',
+    kinds: ['charburn', 'smelt', 'smeltcopper', 'mendtools', 'forge', 'beatkettle', 'beatpot'],
+    none: 'nothing is smelted, and a forge does no iron work until a burning is carried home (sim/charcoal, sim/ironwork, VB-2246)',
+  },
+  {
     id: 'peat',
     of: 'household',
     name: 'the peat stack',

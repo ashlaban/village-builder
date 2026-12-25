@@ -557,6 +557,10 @@ function updateSettlement(dt) {
       if (h.heap.texture !== art.manure[k]) h.heap.texture = art.manure[k];
     }
   }
+  // a charcoal stack stands where one is burnt (page/settlement drawStack)
+  for (const a of st.agents)
+    if (a.job && a.job.kind === 'burncharcoal' && a.leg && a.leg.kind === 'work')
+      if (!fireInfo.some((q) => q.tile === a.job.site && q.jobs[0] === 'burncharcoal')) drawStack(w, a.job.site);
   // the tar pits (VB-301) and the craft buildings' fires burn and smoke while someone works at them
   if (fireInfo.length) {
     const burning = new Set();

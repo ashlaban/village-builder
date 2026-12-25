@@ -38,6 +38,7 @@ function setting(iron = 0) {
   st.tick = Math.round(st.t * TICKS); // lint-allow: owner a test sets the clock
   const [smith, client, other] = st.households;
   VB['sim/facilityrecords'].seedOn(st, st.farmsteads[smith.farmstead], 'smithy');
+  Stores.put(st, smith, 'charcoal', 10, 'charburn');
   for (const h of st.households) {
     setTools(h, 1, 1);
     Stores.take(st, h, IRON, Stores.heldOf(h, IRON), 'plot');

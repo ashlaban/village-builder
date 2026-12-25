@@ -60,6 +60,7 @@ check(P.ironpotWorth(st, hh) < far && !P.ironpotPays(st, hh), `clay at the door:
 // --- the smith makes it at the smithy, of its own iron, after its tools' iron; a neighbour orders it (tests/toolorder.js)
 for (const fac of st.facilities) if (fac && fac.kind === 'smithy') Records.raze(st, st.farmsteads[fac.farm], 'smithy');
 Records.seedOn(st, f, 'smithy');
+Stores.put(st, hh, 'charcoal', 2, 'charburn');
 const steps = (x) => VB['sim/hex'].hexSteps(st.w, f.house, st.farmsteads[x.farmstead].house),
   o = hs.find((x) => x !== hh && steps(x) <= I.SMITHY.reach);
 check(o !== undefined, 'a neighbour within reach to check');
