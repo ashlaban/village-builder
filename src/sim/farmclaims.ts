@@ -345,23 +345,26 @@ const plotFull = (st: State, vid: number) =>
   activePlots(st, st.villages[vid]).filter((p: ProjectPlan) => p.holder.type === 'village').length >= MAX_PLOTS;
 const landYesPlot = (st: State, o: Offer) =>
   !hasPlot(st, Offers.pawnSide(o.from, 'land')) && !plotFull(st, o.wants.plot);
-// The line of the custom that stood in the way of a no, for the log and the asker's record (no memory is booked against the alderman).
-function landNo(st: State, o: Offer) {
+// Why the ask was refused, for the log and the asker's record (no memory is booked against the alderman): the rule that stood in the way,
+// else the word of the one who said no.
+function landNo(st: State, o: Offer, no: Answer) {
   const w = o.wants,
     from = Offers.pawnSide(o.from, 'land'),
-    p = st.pawns[from];
+    said = `${fullName(st.pawns[no.by])} said no`;
   if (w.farm === undefined)
-    return hasPlot(st, from)
-      ? 'it has a plot coming'
+    return !plotFull(st, w.plot)
+      ? said
       : `${st.villages[w.plot].name} clears ${MAX_PLOTS} plots at a time and both are under way`;
   const f = st.farmsteads[w.farm],
     rule = practice(st, f.village).claims,
-    ids = st.demand.includes(from) ? st.demand : [...st.demand, from],
-    first = claimants(st, f, ids)[0];
+    wood = newHearthWhy(st, st.villages[f.village]),
+    lettor = lettorOf(st, f),
+    first = firstWith(st, f, from);
   if (!claimable(st, f)) return `${f.name} cannot be claimed now`;
-  if (first === undefined || first === from)
-    return `the claims custom of ${st.villages[f.village].name} (${rule}) allows it no claim`;
-  return `by the claims custom of ${st.villages[f.village].name} (${rule}), ${fullName(st.pawns[first])} stands before ${fullName(p)}`;
+  if (wood) return wood;
+  if (first === from || (lettor && !lets(st, lettor, from))) return said;
+  if (first === null) return `the claims custom of ${st.villages[f.village].name} (${rule}) allows it no claim`;
+  return `by the claims custom of ${st.villages[f.village].name} (${rule}), ${fullName(st.pawns[first])} stands before ${fullName(st.pawns[from])}`;
 }
 // A plot asked while another came to the asker (a cleared plot allotted it while the ask was open) lapses: nobody refused it.
 function landRefused(st: State, o: Offer, no: Answer) {
@@ -370,7 +373,7 @@ function landRefused(st: State, o: Offer, no: Answer) {
     coming = o.wants.farm === undefined && hasPlot(st, from),
     txt = coming
       ? `${fullName(p)}'s ask for ${landWhat(st, o)} lapsed: a plot is coming.`
-      : `${fullName(p)} is refused ${landWhat(st, o)}: ${landNo(st, o)}.`;
+      : `${fullName(p)} is refused ${landWhat(st, o)}: ${landNo(st, o, no)}.`;
   log(st, txt, { kind: coming ? 'offerLapsed' : 'offerRefused', pawn: from, other: no.by });
 }
 function settleLand(st: State, o: Offer) {

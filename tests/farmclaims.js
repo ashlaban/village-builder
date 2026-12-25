@@ -237,6 +237,47 @@ const refusals = (st) => Sim.villageLog(st, Infinity).filter((e) => / is refused
   check(FC.claimOn(st, f)?.by === who.gunhild, `the farm goes to the couple: ${refusals(st).map((e) => e.text)}`);
 }
 {
+  // a no is told by its own reason: the one asked, the custom, or the wood
+  const { WOOD } = VB['sim/rules'],
+    { hearths } = WOOD;
+  const refuse = (wants, before = () => {}, yes = false) => {
+    const { st, f, who } = scene('anyone');
+    st.pawns[who.gunnar].wish = null;
+    st.demand = [who.gunnar];
+    const w = wants(f);
+    FC.askLand(st, who.gunnar, f.village, w, st.t + VB['sim/rules'].DAY);
+    const o = st.offers.find((x) => x.from === who.gunnar);
+    if (!o) throw new Error('the ask is not open');
+    const speaker = Sim.fullName(st.pawns[o.to]);
+    before(st, st.villages[f.village]);
+    if (yes) VB['sim/offers'].conclude(st, o);
+    else VB['sim/offers'].answer(st, o.to, o.id, false);
+    return {
+      txt: refusals(st)
+        .map((e) => e.text)
+        .join('; '),
+      speaker,
+    };
+  };
+  for (const [what, wants] of [
+    ['farm', (f) => ({ farm: f.id })],
+    ['plot', (f) => ({ plot: f.village })],
+  ]) {
+    const { txt, speaker } = refuse(wants);
+    check(txt.endsWith(`: ${speaker} said no.`), `a ${what} refused by the one asked: ${txt}`);
+  }
+  const wood = refuse(
+    (f) => ({ farm: f.id }),
+    (st, v) => {
+      WOOD.hearths = true;
+      v.hearths = 0;
+    },
+    true,
+  );
+  WOOD.hearths = hearths;
+  check(/wood can warm no more households/.test(wood.txt), `a farm refused for the wood: ${wood.txt}`);
+}
+{
   const { st, who } = scene('anyone');
   const B = st.villages[1],
     al = B.farmsteads
