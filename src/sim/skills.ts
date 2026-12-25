@@ -142,8 +142,8 @@ const mostOf = (s: number) => lerp(SKILL.mishap, s),
 // The pawn's own bents, one draw of the stream `traits` a type, in the order of SKILL.types; those it has already (a save from before a
 // type was added) stay.
 function draw(st: State, id: number) {
-  const t = (st.pawns[id].skill || []).slice(0, SKILL.types.length);
-  for (let i = t.length; i < SKILL.types.length; i++) t[i] = pass(st, MIDDLE, 0);
+  const has = st.pawns[id].skill || [],
+    t = SKILL.types.map((_, i) => has[i] ?? pass(st, MIDDLE, 0));
   st.pawns[id].skill = t;
   return t;
 }
