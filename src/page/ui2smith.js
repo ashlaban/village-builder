@@ -43,8 +43,8 @@ const workshopActs = (hh) =>
           },
     });
   });
-// Under the five tools of the Stores list (page/ui2anchor), what can be done about the worn ones (VB-2247): one of the household sent to the smithy with them, or to fetch those that lie
-// there, unless it is in the plan already; nothing where no tool needs the smith or none is in reach.
+// Under the five tools of the Stores list (page/ui2anchor), what can be done about the worn ones (VB-2247): one of the household sent
+// to the smithy with them, or to fetch those that lie there, unless it is in the plan already; nothing where no tool needs the smith or none is in reach.
 function smithWay(hh) {
   const V = Sim.smithView(st, hh.id);
   if (!V || (V.why !== null && !V.planned)) return '';

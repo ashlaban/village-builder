@@ -145,9 +145,9 @@ declareWorkshop({
 // Made goods and mending by the hour: between the two worths of an hour; halfway as a hired hand's project wage, VB-2220, Proposed);
 // ahead: the most blooms a smith holds for the mendings of clients with no iron (VB-2244, Proposed: some ten tools' mending); fuel: the sacks of
 // charcoal an hour's work at a forge burns, the smith's, in the price of its hour as the fee's words say (VB-2246, Proposed: a busy smith's
-// year of 200 hours takes some 10 sacks, three or four burnings); stock: the sacks a household with a smithy means to hold; waited: the urgency of mending the tools that lie at the
-// forge, their household at work without them (VB-2247, Proposed: as a burning a furnace waits for, sim/charcoal; at a side craft's 0.5 most
-// lay a season and went home as they came).
+// year of 200 hours takes some 10 sacks, three or four burnings); stock: the sacks a household with a smithy means to hold;
+// waited: the urgency of mending the tools that lie at the forge, their household at work without them (VB-2247, Proposed: as a burning a
+// furnace waits for, sim/charcoal; at a side craft's 0.5 most lay a season and went home as they came).
 const SMITHY = {
   hours: 40,
   stone: 4,

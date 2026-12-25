@@ -246,7 +246,8 @@ function storeTools(hh) {
           (away ? ', at the smithy' : '');
       return (
         `<li data-tool="${tool}"><span class="u2-aico">${goodIcon('tool/' + tool)}</span><span>${name}</span>` +
-        `<span class="u2-adaywrap">${away ? `<span class="u2-aico u2-aaway">${actIcon('anvil')}</span>` : ''}${spare ? `<span class="u2-anum">+${spare}</span>` : ''}</span>` +
+        `<span class="u2-adaywrap">${away ? `<span class="u2-aico u2-aaway">${actIcon('anvil')}</span>` : ''}` +
+        `${spare ? `<span class="u2-anum">+${spare}</span>` : ''}</span>` +
         `<span class="u2-adaywrap"><span class="u2-anum u2-atool${worn ? ' worn' : ''}" title="${esc(words)}" aria-label="${esc(words)}">` +
         `${n}%</span></span></li>`
       );
