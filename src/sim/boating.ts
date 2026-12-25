@@ -28,11 +28,14 @@ function passageTo(st: State, hh: Household, v: number, at = st.villages[v].cent
 }
 // Whether household hh's boat could take one of it to village v on another island when the sea is open: it has one there is a way for.
 function seaLink(st: State, hh: Household, v: number) {
+  const b = hh.boat;
+  return !!b && !!st.w.ocean[b.water] && wayFrom(st, b.tile, v);
+}
+// Whether a boat put out from shore tile `shore` has a way over the sea to village v on another island
+function wayFrom(st: State, shore: number, v: number) {
   const w = st.w,
-    b = hh.boat;
-  if (!b || !w.ocean[b.water]) return false;
-  const far = landingOf(w, st.villages[v].center);
-  return far >= 0 && islandOf(w, far) !== islandOf(w, b.tile) && seaWay(w, b.tile, far) !== null;
+    far = landingOf(w, st.villages[v].center);
+  return far >= 0 && islandOf(w, far) !== islandOf(w, shore) && seaWay(w, shore, far) !== null;
 }
 // The shores of a boat rowed now between the islands of tiles `from` and `to` to take one over to its new home (a journey `ferry`,
 // sim/ferrying), or null.
@@ -61,4 +64,4 @@ function boatSeen(st: State, hh: Household): { tile: number; rower: number | nul
   return { tile: at === islandOf(st.w, s.boat.home) ? s.boat.home : s.boat.far, rower: null };
 }
 export type { Passage };
-export { passage, passageTo, seaLink, aboard, boatLeft, boatSeen };
+export { passage, passageTo, seaLink, wayFrom, aboard, boatLeft, boatSeen };
