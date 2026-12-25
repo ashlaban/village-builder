@@ -27,7 +27,7 @@ import {
   headedBy,
   played,
 } from './records.ts';
-import { spokenFor } from './unwed.ts';
+import { betrothedOf, spokenFor } from './unwed.ts';
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -65,6 +65,11 @@ const roofed = (p: ProjectPlan) => cottageAt(p) >= COTTAGE.length;
 // alive, of age and married or betrothed (a torp begun for a youth waits roofed until it is grown and wed: Kim, 13-14 Dec 2026), neither it
 // nor its spouse holding a farm (sim/holding). `now` false: also the children who may take it once grown and wed, for whom it waits.
 const meantOf = (p: ProjectPlan) => p.to ?? p.intended;
+// Pawn id's other half, wed or betrothed, or null.
+const mateOf = (st: State, id: number) => {
+  const b = betrothedOf(st, id);
+  return spouseOf(st, id) ?? (b && (b.man === id ? b.woman : b.man));
+};
 // Married (a living spouse), or betrothed: a torp is granted to a couple, not to one alone (Kim, 14 Dec 2026: the grant waits); the
 // betrothed on the promise of a torp marry once it is theirs (sim/betrothal), so their betrothal counts.
 function granteesOf(st: State, hh: Household, p: ProjectPlan, now = true): number[] {
@@ -97,10 +102,10 @@ function croftersFor(st: State, hh: Household, p: ProjectPlan, free: (id: number
       if (!k || k.dissolved) continue;
       for (const id of k.members) {
         if (id === head || seen.has(id) || !free(id)) continue;
-        const sp = spouseOf(st, id);
-        if (sp !== null) seen.add(sp);
+        const mate = mateOf(st, id);
+        if (mate !== null) seen.add(mate);
         seen.add(id);
-        out.push(sp !== null && st.pawns[sp].sex === 'm' ? sp : id);
+        out.push(mate !== null && st.pawns[mate].sex === 'm' && free(mate) ? mate : id);
       }
     }
   }

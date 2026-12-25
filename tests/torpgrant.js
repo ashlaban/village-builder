@@ -316,6 +316,15 @@ const crofterWorld = {
     else check(!Projects.projectsOf(st, 'household', hh.id).includes(p) && !p.crofter, 'held back, it is handed on');
   }
 }
+{
+  // a betrothed couple is offered the torp once, in the man's name, as a wed one is
+  const { st, hh, p } = world(true);
+  crofterWorld.childless(st, hh);
+  const [man, woman] = crofterWorld.couple(st, hh);
+  finishCottageStage(st, p);
+  const offered = VB['sim/torpgrant'].granteesOf(st, hh, p);
+  check(offered.length === 1 && offered[0] === man, `one row a couple (${offered}; the pair ${man}, ${woman})`);
+}
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
   process.exit(1);
