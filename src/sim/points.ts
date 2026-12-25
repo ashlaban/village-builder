@@ -95,16 +95,16 @@ function headPoints(st: State, hid: number, out: Point[]) {
   // the days-ahead review's duties to give (VB-1771): the types no member holds, and whom the default author would give each
   const give = dutiesToGive(st, hh, plan);
   if (give.length) out.push({ point: 'duty', body, give, deadline: plan.nextReview });
+  if (hh.farmstead === null) return;
   const a = allotAfter(st.t);
-  if (hh.farmstead !== null && choice(st, hh, plan)) {
+  if (choice(st, hh, plan))
     out.push({ point: 'allot', body, which: a.which ? 'afternoon' : 'morning', deadline: a.at });
-    // work at risk with the levies spent (VB-1779): demand more, or not, by the hour
-    const day = plan.day,
-      risk = day && day.risk;
-    if (day && risk && day.made === Math.floor(st.tick / TICKS))
-      for (const [key, work] of risk)
-        if (st.jobs.has(key)) out.push({ point: 'demand', body, key, work, deadline: Math.floor(st.t) + 1 });
-  }
+  // work at risk with the levies spent (VB-1779): demand more, or not, by the hour, whatever the next allotment would change
+  const day = plan.day,
+    risk = day && day.risk;
+  if (day && risk && day.made === Math.floor(st.tick / TICKS))
+    for (const [key, work] of risk)
+      if (st.jobs.has(key)) out.push({ point: 'demand', body, key, work, deadline: Math.floor(st.t) + 1 });
 }
 VB.counter(
   'pointLevy',

@@ -326,3 +326,22 @@ console.log(
   assert.strictEqual(hash(st), h1, 'asking writes nothing');
   assert.ok(VB.count.dayWould > n0, 'the day weighed, counted');
 }
+
+// 4. Work at risk with the levies spent is the head's to answer in the hour its day was made (VB-1779), whether or not the next allotment
+// would change that day.
+{
+  const st = make(4.5),
+    hh = st.households[0],
+    body = { type: 'household', id: hh.id };
+  VB['sim/day'].allot(st, hh, VB['sim/rules'].cal(st.t));
+  const day = st.plans.households.get(hh.id).day,
+    key = Object.values(day.lists).flat()[0];
+  day.risk = [[key, 6]];
+  const pts = Sim.points(st, hh.holder);
+  assert.strictEqual(of(pts, 'allot', body).length, 0, 'the day as the rule would make it');
+  assert.deepStrictEqual(
+    of(pts, 'demand', body),
+    [{ point: 'demand', body, key, work: 6, deadline: Math.floor(st.t) + 1 }],
+    'and its work at risk told all the same',
+  );
+}
