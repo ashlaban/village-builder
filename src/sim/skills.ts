@@ -67,16 +67,19 @@ const SKILL = Object.freeze({
 //   crafts: the crafts a pawn can learn (the declared cap of pawn.skills; a job kind names its craft as `craft`, sim/kinds);
 //   hours, slow: an hour's practice at level l adds 1 / hours x (1 - l) to the power of `slow`: the higher, the slower, with no level past
 //   which nothing is learnt (Kim, 25 Dec: no hard caps); where a year's gain is no more than its fade, a hand stays about where it is;
+//   hours, by craft, are 1.8 times what a busy hand at it works a year (measured, populous small, 8 years: a spinner 110, a smith 90, a
+//   potter or a weaver 40), so that a family that keeps to any craft can expect a master in two or three generations (Kim, 25 Dec);
 //   slow is [never taught, wholly taught], linear between by what one has been taught;
 //   fade: the share of its level a craft loses a year unused (in closed form from the time it was last practised);
-//   novice, master: the rate a hand works a craft at, times its rate, at level 0 and at level 1, linear between;
+//   rate: what a craft's level makes of a hand's rate, at level 0, 0.5 (skilled) and 1, linear between: past skilled each step gives more
+//   (Kim, 25 Dec: a master is both faster and better, at the top twice a skilled hand's pace);
 //   gift: how many times faster than a middling hand one learns at the trait's 1 (at its 0 as many times slower; the trait a craft reads is
 //   `aptitude`: hands for the crafts of the hands, body for heavy work);
-//   taught: what makes a pawn half taught, twice it two thirds, and so on: hours beside a teacher, each times how much better it is, so
-//   that two beginners teach each other next to nothing and the best teacher has the most to give. A gift, a teacher and the hours
+//   taught: what makes a pawn half taught, as a share of the craft's hours, twice it two thirds, and so on: hours beside a teacher, each times how
+//   much better it is, so that two beginners teach each other next to nothing and the best teacher has the most to give. A gift, a teacher and the hours
 //   together make a master (Kim, 25 Dec); any alone seldom does;
-//   shown: the level from which the pawn panel lists a craft; words: the fixed scale of four steps (Kim, 18 Nov, VB-1123: an absolute
-//   standard), each [the level from which it holds, its word], in quarters as the mocks drew them.
+//   shown: the level from which the pawn panel lists a craft; words: the fixed scale (Kim, 18 Nov, VB-1123: an absolute
+//   standard; 25 Dec: more named levels), each [the level from which it holds, its word], in eighths: two to each of the panel's four pips.
 const SKILLS = Object.freeze({
   crafts: Object.freeze([
     'spinning',
@@ -89,26 +92,39 @@ const SKILLS = Object.freeze({
     'stonework',
     'casting',
   ] as const),
-  hours: 300,
-  slow: Object.freeze([3, 1.5]),
+  hours: Object.freeze({
+    spinning: 200,
+    weaving: 70,
+    smelting: 45,
+    smithing: 160,
+    pottery: 70,
+    building: 145,
+    milling: 110,
+    stonework: 45,
+    casting: 45,
+  }),
+  slow: Object.freeze([3, 1.1]),
   fade: 0.1,
-  novice: 0.6,
-  master: 1.3,
+  rate: Object.freeze([0.6, 0.95, 1.9]),
   gift: 3.7,
-  taught: 15,
+  taught: 1 / 9,
   aptitude: Object.freeze<Partial<Record<string, string>>>({ smelting: 'body', milling: 'body', stonework: 'body' }),
-  shown: 0.1,
+  shown: 0.125,
   words: Object.freeze([
-    Object.freeze([0, 'novice'] as const),
+    Object.freeze([0, 'untrained'] as const),
+    Object.freeze([0.125, 'novice'] as const),
     Object.freeze([0.25, 'able'] as const),
+    Object.freeze([0.375, 'practised'] as const),
     Object.freeze([0.5, 'skilled'] as const),
+    Object.freeze([0.625, 'expert'] as const),
     Object.freeze([0.75, 'master'] as const),
+    Object.freeze([0.875, 'great master'] as const),
   ]),
 });
 // @tunable PRACTICE (Kim, 25 Dec: all work is learnt by practice): a pawn's practice at each type of work without a craft, 0 to 1:
 //   hours: as SKILLS.hours, by type in the order of SKILL.types: about six years of a grown hand's usual hours at it (measured, populous
-//   small), so each type is learnt in the first years of grown work; it is learnt at home, so as one wholly taught; usual: the share of
-//   `hours` a grown hand works a year; fade: the share lost a year;
+//   small), so each type is learnt in the first years of grown work; slow: as SKILLS.slow, one for all, as it is learnt at home; usual: the
+//   share of `hours` a grown hand works a year; fade: the share lost a year;
 //   rate: what it makes of a hand's rate, at 0 and at 1; from: the age a placed pawn is reckoned to have practised from, at the usual hours.
 const PRACTICE = Object.freeze({
   hours: Object.freeze([
@@ -118,14 +134,15 @@ const PRACTICE = Object.freeze({
     30, // tending
     240, // harvest
     120, // threshing
-    240, // wood
-    180, // upkeep
-    600, // household
+    190, // wood
+    130, // upkeep
+    420, // household
     100, // husbandry
-    80, // foraging
-    60, // herding
+    105, // foraging
+    90, // herding
     30, // crafts (each kind of it names its craft, which is what is learnt)
   ]),
+  slow: 1.5,
   usual: 1 / 6,
   fade: 0.1,
   rate: Object.freeze([0.8, 1.2]),
@@ -170,7 +187,7 @@ function seedSkills(st: State) {
             l * (1 - PRACTICE.fade),
             PRACTICE.usual * PRACTICE.hours[i],
             PRACTICE.hours[i],
-            1,
+            PRACTICE.slow,
           );
         return l;
       });
@@ -207,20 +224,22 @@ function level(st: State, id: number, craft: string) {
   const years = (st.t - s.at) / YEAR;
   return years > 0 ? s.level * Math.pow(1 - SKILLS.fade, years) : s.level;
 }
-// Where so many hours of practice take level l, by the pawn's trait `name`, what it has been taught (0 to 1) and the hours of the work
-// (SKILLS.hours, PRACTICE.hours): the gain an hour of SKILLS.hours, summed in closed form.
-function grown(st: State, id: number, name: string, l: number, hours: number, full: number, taught: number) {
+// Where so many hours of practice take level l, by the pawn's trait `name`, the hours of the work (SKILLS.hours, PRACTICE.hours) and
+// how much slower each step is than the last (`slow`, over 1): the gain an hour of SKILLS.hours, summed in closed form.
+function grown(st: State, id: number, name: string, l: number, hours: number, full: number, slow: number) {
   const speed = Math.pow(SKILLS.gift, 2 * traitOf(st, id, name) - 1),
-    q = lerp(SKILLS.slow, taught) - 1; // over 0: each step up takes longer than the last
+    q = slow - 1;
   return 1 - Math.pow(Math.pow(1 - l, -q) + (q * speed * hours) / full, -1 / q);
 }
+// The hours a craft is learnt by (SKILLS.hours).
+const hoursAt = (craft: string) => SKILLS.hours[craft as Craft];
 // The trait a craft is learnt by: hands, or body for heavy work.
 const craftTrait = (craft: string) => SKILLS.aptitude[craft] || 'hands';
 // The hours pawn id has practised a craft beside a teacher, and how far that makes it taught, 0 to 1: never wholly.
 const taughtHours = (st: State, id: number, craft: string): number => st.pawns[id].skills?.[craft]?.taught ?? 0;
 const taughtOf = (st: State, id: number, craft: string) => {
   const h = taughtHours(st, id, craft);
-  return h / (h + SKILLS.taught);
+  return h / (h + SKILLS.taught * hoursAt(craft));
 };
 // How much better pawn id's teacher at a craft is than it now, 0 for none: the best of its household and of those at its task, living.
 function teacherOf(st: State, id: number, craft: string, fellows: readonly number[] = []) {
@@ -234,7 +253,15 @@ function teacherOf(st: State, id: number, craft: string, fellows: readonly numbe
 // Hours of practice at a craft (sim/work, as a craft's task is reckoned): the level read now rises (grown).
 // What so many hours of practice from now would bring the pawn's level to, in closed form, writing nothing (plan mode's estimate, VB-1123).
 const grownBy = (st: State, id: number, craft: string, hours: number) =>
-  grown(st, id, craftTrait(craft), level(st, id, craft), Math.max(0, hours), SKILLS.hours, taughtOf(st, id, craft));
+  grown(
+    st,
+    id,
+    craftTrait(craft),
+    level(st, id, craft),
+    Math.max(0, hours),
+    hoursAt(craft),
+    lerp(SKILLS.slow, taughtOf(st, id, craft)),
+  );
 function practise(st: State, id: number, craft: string, hours: number, fellows: readonly number[] = []) {
   if (!CRAFT[craft] || !(hours > 0)) return;
   const p = st.pawns[id],
@@ -264,7 +291,7 @@ function practiseType(st: State, id: number, type: string, hours: number) {
   const k = kept(st, p.at);
   if (k < 1) for (let n = 0; n < p.by.length; n++) p.by[n] *= k;
   p.at = Math.max(p.at, st.t);
-  p.by[i] = grown(st, id, traitFor(type), p.by[i], hours, PRACTICE.hours[i], 1);
+  p.by[i] = grown(st, id, traitFor(type), p.by[i], hours, PRACTICE.hours[i], PRACTICE.slow);
 }
 // Hours worked at a kind of work beside `fellows` (the task's hands): at its craft where it names one, else at its type.
 const learn = (
@@ -278,8 +305,11 @@ const learn = (
 // What practice makes of a hand's rate at a kind of work: its craft's level, or its practice at the type.
 const learntRate = (st: State, id: number, type: string, craft: string | undefined) =>
   craft ? craftRate(level(st, id, craft)) : lerp(PRACTICE.rate, practiceOf(st, id, type));
-// What a craft's level makes of a hand's rate: SKILLS.novice at 0 to SKILLS.master at 1.
-const craftRate = (l: number) => SKILLS.novice + (SKILLS.master - SKILLS.novice) * l;
+// What a craft's level makes of a hand's rate: SKILLS.rate, in a straight line between its three.
+const craftRate = (l: number) => {
+  const [low, mid, top] = SKILLS.rate;
+  return l <= 0.5 ? low + (mid - low) * 2 * l : mid + (top - mid) * (2 * l - 1);
+};
 // The pawn's word for a level on the fixed scale.
 function wordOf(l: number) {
   let word = SKILLS.words[0][1];

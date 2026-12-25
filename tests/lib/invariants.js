@@ -103,12 +103,12 @@ function checkState(st) {
     [lo, hi] = TR.bounds;
   // skill at each type of work (VB-475; sim/skills): every pawn has one a type, each finite within TRAITS.bounds; a hand's pace over a work
   // leg is absent or within what the slowest and the fastest skill, with the worst and no mishap, give
-  // (times a craft's rate, VB-360: from a novice's to a master's); a pawn's crafts (pawn.skills) are absent, or crafts of SKILLS.crafts
+  // (times a craft's rate, VB-360: from an untrained hand's to the best's); a pawn's crafts (pawn.skills) are absent, or crafts of SKILLS.crafts
   // each with a level within 0 to 1 and the hour it was set, not after now
   const SK = globalThis.VB['sim/skills'],
     SKS = SK.SKILLS,
-    paceLo = SK.paceOf(0, 1) * Math.min(1, SKS.novice) - 1e-3,
-    paceHi = SK.paceOf(1, 0) * Math.max(1, SKS.master) + 1e-3;
+    paceLo = SK.paceOf(0, 1) * Math.min(1, ...SKS.rate) - 1e-3,
+    paceHi = SK.paceOf(1, 0) * Math.max(1, ...SKS.rate) + 1e-3;
   // a pawn's wish at the moving round (VB-680): absent or null (the default), else a ranking that holds each rung once, a farm that exists
   // or null, a pawn of the other sex or null, `by` absent or 'pawn' (authored by its controller, VB-1776); a living pawn's is not the
   // default written out unless authored

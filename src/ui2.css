@@ -3534,6 +3534,9 @@ p.u2-pinfo {
 .u2-fpips i.f {
   background: var(--ink2);
 }
+.u2-fpips i.h {
+  background: linear-gradient(90deg, var(--ink2) 50%, transparent 50%);
+}
 .u2 .u2-fpawn li.u2-fperson {
   grid-template-columns: 1fr auto auto;
 }

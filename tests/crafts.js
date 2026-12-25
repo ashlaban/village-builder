@@ -19,7 +19,10 @@ const p = st.pawns[0],
   id = p.id,
   traits0 = p.traits.slice();
 // the rate: a novice at 0.6, a master at 1.3, linear between
-assert(near(craftRate(0), 0.6) && near(craftRate(1), 1.3) && near(craftRate(0.5), 0.95), 'a novice 60%, a master 130%');
+assert(
+  near(craftRate(0), 0.6) && near(craftRate(1), 1.9) && near(craftRate(0.5), 0.95),
+  'untrained 60%, skilled 95%, the top twice that',
+);
 // every stage of a building is of the craft building, the barn's as the byre's (Kim, 14 Dec 2026)
 for (const k of ['foundation', 'walls', 'hearth', 'roof', 'barnbase', 'barnwalls', 'barnroof', 'byrewalls'])
   assert.strictEqual(KINDS[k].craft, 'building', `${k} is of the craft building`);
@@ -32,10 +35,10 @@ const HALF = 1 - 1 / Math.sqrt(2),
 const trait = SKILLS.aptitude.milling || 'hands';
 p.traits[VB['sim/traits'].IDX[trait]] = 0.5;
 for (const q of st.households[p.household].members) delete st.pawns[q].skills; // no teacher at home
-practise(st, id, 'milling', SKILLS.hours / 2);
+practise(st, id, 'milling', SKILLS.hours.milling / 2);
 assert(near(level(st, id, 'milling'), HALF), `after half of SKILLS.hours: ${level(st, id, 'milling')}`);
 p.traits[hands] = 0.5;
-for (let i = 0; i < 400; i++) practise(st, id, 'building', SKILLS.hours / 800);
+for (let i = 0; i < 400; i++) practise(st, id, 'building', SKILLS.hours.building / 800);
 assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small practices: ${level(st, id, 'building')}`);
 // the gift, the teacher and the hours (Kim, 25 Dec), and no level past which nothing is learnt
 {
@@ -58,16 +61,18 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
       return l;
     },
     word = (...x) => Skills.wordOf(lives(...x));
-  assert.strictEqual(word(0.5, 126, 20, 0), 'skilled', 'an ordinary busy smith, never taught: skilled');
-  assert.strictEqual(word(0.5, 126, 20, 0.8), 'skilled', 'nor does a teacher alone make a master of it');
-  assert.strictEqual(word(0.85, 126, 20, 0), 'skilled', 'nor a gift alone');
-  assert.strictEqual(word(0.85, 50, 20, 0.8), 'skilled', 'nor both without the hours');
-  assert.strictEqual(word(0.85, 126, 8, 0.8), 'master', 'a gift, a teacher and the hours: a master in a few years');
-  assert(
-    lives(0.85, 126, 20, 0.8) > lives(0.85, 126, 20, 0.6),
-    'a better teacher leads further: skill builds over generations',
-  );
-  assert.strictEqual(word(0.5, 2000, 20, 0), 'master', 'no hard cap: any hand gets there with hours enough');
+  const busy = SKILLS.hours.smithing / 1.8; // a busy smith's year
+  assert.strictEqual(word(0.5, busy, 20, 0), 'skilled', 'an ordinary busy smith, never taught: skilled');
+  assert.strictEqual(word(0.85, busy, 20, 0), 'expert', 'a gift alone does not make a master');
+  assert.strictEqual(word(0.85, busy / 4, 20, 0.8), 'expert', 'nor a gift and a teacher without the hours');
+  // a family that keeps to its craft (Kim, 25 Dec): each generation taught by the last, with hands a little better than most
+  const first = lives(0.6, busy, 25, 0),
+    second = lives(0.6, busy, 25, first),
+    third = lives(0.6, busy, 25, second);
+  assert(first < 0.65 && second < third, 'each generation passes the last');
+  assert(Skills.wordOf(third).endsWith('master'), `a master by the third generation: ${first}, ${second}, ${third}`);
+  assert(lives(0.6, busy, 25, 0.8) < 0.875 && lives(0.95, 1.5 * busy, 25, 0.8) > 0.875, 'a great master is gifted too');
+  assert(word(0.5, 2000, 20, 0).endsWith('master'), 'no hard cap: any hand gets there with hours enough');
   // two gifted beginners side by side, no better hand about, do not raise each other to master
   clear();
   s.pawns[a].traits[hands] = 0.85;
@@ -75,9 +80,9 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
   const start = s.t;
   for (let m = 0; m < 240; m++) {
     s.t = start + (m * YEAR) / 12;
-    for (const q of [a, b]) practise(s, q, 'smithing', 126 / 12);
+    for (const q of [a, b]) practise(s, q, 'smithing', busy / 12);
   }
-  assert(level(s, a, 'smithing') < 0.7 && level(s, b, 'smithing') < 0.7, 'two beginners stay skilled');
+  assert(level(s, a, 'smithing') < 0.72 && level(s, b, 'smithing') < 0.72, 'two beginners do not make masters');
   s.t = start;
   // who teaches: the best of the household or of the task's hands that is better than the pupil
   clear();
@@ -90,7 +95,10 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
   practise(s, a, 'smithing', 1);
   assert(near(s.pawns[a].skills.smithing.taught, 0.4), 'an hour counts by how much better the teacher is');
   assert(Skills.teacherOf(s, a, 'smithing') < 0.4, 'less as the pupil comes nearer');
-  assert(near(Skills.taughtOf(s, a, 'smithing'), 0.4 / (0.4 + SKILLS.taught)), 'taught, never wholly');
+  assert(
+    near(Skills.taughtOf(s, a, 'smithing'), 0.4 / (0.4 + SKILLS.taught * SKILLS.hours.smithing)),
+    'taught, never wholly',
+  );
   practise(s, a, 'smithing', 60);
   assert(near(craftsOf(s, a)[0].taught, Skills.taughtOf(s, a, 'smithing')), 'the panel is told');
   s.pawns[a].household = null;
@@ -102,7 +110,7 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
 }
 // a gifted hand (the trait at 1) learns SKILLS.gift times as fast
 p.traits[hands] = 1;
-practise(st, id, 'pottery', SKILLS.hours / 2 / SKILLS.gift);
+practise(st, id, 'pottery', SKILLS.hours.pottery / 2 / SKILLS.gift);
 assert(near(level(st, id, 'pottery'), HALF), 'a gifted hand learns faster');
 // a tenth a year unused, read in closed form, and practice goes on from the faded level
 const t0 = st.t;
@@ -128,8 +136,8 @@ assert(ahead > level(st, id, 'milling') && JSON.stringify(p.skills.milling) === 
   assert(near(level(s, id, 'milling'), ahead), 'and says what the hours bring');
 }
 assert.deepStrictEqual(
-  [0, 0.1, 0.25, 0.5, 0.75, 1].map(Skills.wordOf),
-  ['novice', 'novice', 'able', 'skilled', 'master', 'master'],
+  [0, 0.13, 0.25, 0.4, 0.5, 0.7, 0.75, 1].map(Skills.wordOf),
+  ['untrained', 'novice', 'able', 'practised', 'skilled', 'expert', 'master', 'great master'],
   'the scale of four steps',
 );
 // a craft not declared is not learnt
