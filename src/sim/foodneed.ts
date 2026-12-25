@@ -28,6 +28,12 @@ function toHarvest(t: number) {
       ? AUTUMN * SEASON_DAYS - doy
       : YEAR_DAYS - doy + AUTUMN * SEASON_DAYS;
 }
+// The part of a year, of 1, from time t to the harvest of the coming autumn, or, in autumn, to next year's: 1 as autumn starts, and
+// falling evenly to 0 as the next one does.
+function yearToHarvest(t: number) {
+  const y = (t / DAY - AUTUMN * SEASON_DAYS) / YEAR_DAYS;
+  return 1 - (y - Math.floor(y));
+}
 // ---- the food a household holds (Kim, 11 Dec 2026): the one reading of it, part by part, in rations. A rule that asks "how much food
 // has this household" names the parts it means and asks foodSum; nobody else adds up the stores' fields. The parts: the threshed grain
 // (seed included: a rule that holds the seed back takes Stores.reserved from it itself), the flour, the cooked meals, the sheaves in the
@@ -131,6 +137,7 @@ export {
   foodSum,
   grainWorth,
   toHarvest,
+  yearToHarvest,
   foodHeld,
   foodReach,
   daysOfFood,

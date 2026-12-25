@@ -270,6 +270,7 @@ const MARRIAGE = {
   // with fewer than two adults is exempt: it needs the spouse's hands. Proposed 1.5 (stability review): the round falls just after the harvest,
   // when stores are at their highest, and at 1 the check seldom bound (births and hunger as before); at 1.5, over four tiny-map runs of 80
   // years, deaths from hunger fell by about 40% and women married 2 to 3 years later.
+  // That is asked as autumn starts; it falls evenly to half a year just before the next (Kim, 25 Dec 2026: sim/matching marriage.means).
   means: 1.5,
   // an offer the player must answer stays open this many days; unanswered, it is answered as the pawn would unplayed (VB-293)
   offerDays: 7,
