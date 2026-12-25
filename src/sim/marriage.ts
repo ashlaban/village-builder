@@ -23,6 +23,7 @@ import {
 } from './records.ts';
 import { notFreeWhy } from './unwed.ts';
 import { byLand } from './villagehours.ts';
+import { aboard } from './boating.ts';
 import { SOCIAL, raiseTie } from './ties.ts';
 import { moveWhy, wishOf } from './wishes.ts';
 import { remember, opinionOf } from './relations.ts';
@@ -740,14 +741,14 @@ Offers.basis('match', {
 // marry(target, {home}): the actor and the target marry and live in household args.home. The other's consent is a match offered and
 // answered yes by all it asks (sim/offers' match basis, matchWhy and matchAnswers), which the round settles (settleMatch): no pawn
 // marries by its own command (VB-681)
-// Why one of pawns ids cannot walk to its home household `to`, or null: nobody marries over the sea (VB-436; design.md, Between villages,
-// Over the sea), as nobody moves there (sim/heirs, the move verb).
+// Why one of pawns ids cannot come to its home household `to`, or null: over the sea it is rowed there by one with a boat, who is on the
+// way with it (sim/ferrying; design.md, Between villages, Over the sea), as for any move there (sim/heirs, the move verb).
 function overSea(st: State, ids: number[], to: number) {
-  const v = (h: number) => st.farmsteads[st.households[h].farmstead].village;
+  const f = (h: number) => st.farmsteads[st.households[h].farmstead];
   for (const id of ids) {
     const h = st.pawns[id].household;
-    if (h !== null && h !== to && !byLand(st, v(h), v(to)))
-      return `there is no way by land from household ${h} to household ${to}`;
+    if (h !== null && h !== to && !byLand(st, f(h).village, f(to).village) && !aboard(st, f(h).house, f(to).house))
+      return `there is no way by land, and no boat, from household ${h} to household ${to}`;
   }
   return null;
 }

@@ -355,12 +355,13 @@ Offers.basis('gift', {
 // back-load at most (VB-291), and with no one free to go the yes lapses. The worth is booked as goodwill, as a gift's.
 // The youngest adult of 14 to 59 of household hh who is not on the road (VB-291), or -1: the one who carries a far gift; never the
 // last keeper at home with a child under 7, whose carrying a gift away brings the child nothing (VB-1693: sim/records leaves)
-function carrierOf(st: State, hh: Household) {
+// `not`: ids left out.
+function carrierOf(st: State, hh: Household, not: number[] = []) {
   if (!setsOut(st.t)) return -1; // no trip sets out after 16:00 (Kim, 19 Dec 2026)
   let best = -1;
   for (const id of hh.members) {
     const p = st.pawns[id];
-    if (!isHand(st, p) || st.agents[id].away !== undefined) continue;
+    if (!isHand(st, p) || not.includes(id) || st.agents[id].away !== undefined) continue;
     if (!leaves(st, id)) continue;
     if (best < 0 || p.age < st.pawns[best].age) best = id;
   }

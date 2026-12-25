@@ -27,7 +27,7 @@ import { conclude, askOf } from './offers.ts';
 import { claimableFarm, askLand, barred } from './farmclaims.ts';
 import { heirRanking } from './heirranking.ts';
 import { placeIfMarried, staysWhy } from './heirs.ts';
-import { kinOk, sideScore, matchRules, courts, askerOf, askedOf, askedBy, poolFor } from './matching.ts';
+import { kinOk, sideScore, matchRules, courts, visitOf, askerOf, askedOf, askedBy, poolFor } from './matching.ts';
 import * as Customs from './customs.ts';
 import { COURT, review, leavers } from './courting.ts';
 import { askPlace, headPlace, servantOf, unpaid, unpaidLeave } from './service.ts';
@@ -103,12 +103,14 @@ function staleWhy(st: State, o: Offer) {
 // the fancy is drawn once for each weighed and the best one's is kept on the offer, and his opinion of the other spokesman counts.
 // The unmarried of 18 or more are read from the queue's part of each village within reach (askingIn; askWalk). `not`: one it may not ask
 // (who has just refused it); `only`: the one it wishes. 'made', or what stood in the way: 'nobody', or why the offer was refused.
-// The villages by land from v (ids), the nearest first, v itself first, the ties by id: [{w, h}].
-function villagesByReach(st: State, v: number) {
+// The villages by land from v (ids), the nearest first, v itself first, the ties by id: [{w, h}]; and `seen`, the one the asker visited
+// (null: none), where it lies over the sea, as one a day's walk away.
+function villagesByReach(st: State, v: number, seen: number | null) {
   const out = [{ w: v, h: 0 }];
   for (let w = 0; w < st.villages.length; w++) {
     const h = w === v ? Infinity : hoursBetween(st, v, w);
     if (h < Infinity) out.push({ w, h });
+    else if (w === seen && w !== v) out.push({ w, h: TRAVEL.dayWalk });
   }
   return out.sort((a, b) => a.h - b.h || a.w - b.w);
 }
@@ -181,7 +183,7 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
   let n = 0;
   // The villages by land, the nearest first (the own village first), each read from its own part of the queue; the reading stops once
   // ASK.pool are weighed, so the villages beyond are never read (VB-1169).
-  for (const { w: qv } of villagesByReach(st, v)) {
+  for (const { w: qv } of villagesByReach(st, v, visitOf(st, p))) {
     if (n >= ASK.pool) break;
     const [vm, vf] = man ? [v, qv] : [qv, v];
     let cu = null;

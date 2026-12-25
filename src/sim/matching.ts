@@ -7,6 +7,7 @@ import { trustOfHolder } from './ownership.ts';
 import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, age } from './records.ts';
 import { freeToWed, notFreeWhy } from './unwed.ts';
 import { hoursBetween, byLand } from './villagehours.ts';
+import { seaLink } from './boating.ts';
 import { wishOf, authored, passedOver } from './wishes.ts';
 import { reserved } from './stores.ts';
 import { dailyNeed } from './hunger.ts';
@@ -122,7 +123,7 @@ function poolFor(st: State, v: number) {
     if (
       k >= 0 &&
       (u === v ||
-        !(hoursBetween(st, v, u) <= TRAVEL.dayWalk || ((seen.has(u) || gathers(st, u, met)) && byLand(st, v, u))))
+        !(hoursBetween(st, v, u) <= TRAVEL.dayWalk || seen.has(u) || (gathers(st, u, met) && byLand(st, v, u))))
     )
       continue;
     inPool.add(u);
@@ -151,6 +152,10 @@ function poolFor(st: State, v: number) {
   }
   return out;
 }
+// Whether the household of m, of village vm, or of f, of vf, has a boat to go over the sea to the other's by (sim/ferrying)
+const boatBetween = (st: State, m: Pawn, f: Pawn, vm: number, vf: number) =>
+  (m.household !== null && seaLink(st, st.households[m.household], vf)) ||
+  (f.household !== null && seaLink(st, st.households[f.household], vm));
 // The villages' term of the score for two villages (ids): MARRIAGE.sameVillage within one, falling as exp(-hours / nearHours) with the
 // walking hours between their greens (the tie's own scale), 0 beyond reach or over the sea; one table read.
 const nearTerm = (st: State, a: number | null, b: number | null) =>
@@ -344,7 +349,7 @@ function matchBar(st: State, a: number, b: number, rules = matchRules(st), occas
   }
   const vm = settlementIdOf(st, m),
     vf = settlementIdOf(st, f);
-  if (vm !== null && vf !== null && !byLand(st, vm, vf))
+  if (vm !== null && vf !== null && !byLand(st, vm, vf) && !boatBetween(st, m, f, vm, vf))
     return { why: `${fullName(f)} lives beyond walking reach of ${fullName(m)}'s village` };
   if (vm !== null && vf !== null && !courts(st, m, f, vm, vf))
     return {
@@ -424,6 +429,7 @@ export {
   X_PAGE as PAGE,
   kinOk,
   poolFor,
+  boatBetween,
   matchScore,
   sideScore,
   askerOf,

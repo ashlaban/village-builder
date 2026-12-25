@@ -1,7 +1,7 @@
-// @sys sim/boating [agency]: a household's boat taken on a journey to another island and back: whether it may go, its hours, and where it is left
+// @sys sim/boating [material]: a household's boat taken on a journey to another island and back: whether it may go, its hours, and where it is left
 import type { State, Household, Stay } from '../types.ts';
 import { routeHours } from './routes.ts';
-import { BOATS, landingOf, islandOf, rowHours, canCross } from './sea.ts';
+import { BOATS, landingOf, islandOf, rowHours, seaWay, canCross } from './sea.ts';
 import type { Shores } from './sea.ts';
 import { boatAfloat, boatLost } from './drying.ts';
 import { tileAt, placeOf, boatJourney } from './pose.ts';
@@ -10,20 +10,39 @@ type Passage = { boat: Shores & { hh: number }; hours: number };
 // @reads household.boat, st.away[].boat: this module's subject, kept by sim/drying (it is fished from) and sim/journeys (the journey)
 // The passage household hh's boat gives one of it to farmstead `to` on another island now, or null: a sound boat on the open sea, lying at
 // home, a landing by the farmstead's village, and a way free of ice there and back.
-function passage(st: State, hh: Household, to: number): Passage | null {
+const passage = (st: State, hh: Household, to: number) =>
+  passageTo(st, hh, st.farmsteads[to].village, st.farmsteads[to].house);
+// The same to village v's green, or tile `at` of it.
+function passageTo(st: State, hh: Household, v: number, at = st.villages[v].center): Passage | null {
   const w = st.w,
     b = hh.boat,
-    from = st.farmsteads[hh.farmstead],
-    f = st.farmsteads[to];
-  if (!b || !w.ocean[b.water] || islandOf(w, from.house) === islandOf(w, f.house) || !boatAfloat(st, hh, from))
-    return null;
-  const far = landingOf(w, st.villages[f.village].center);
+    from = st.farmsteads[hh.farmstead];
+  if (!b || !w.ocean[b.water] || islandOf(w, from.house) === islandOf(w, at) || !boatAfloat(st, hh, from)) return null;
+  const far = landingOf(w, st.villages[v].center);
   if (far < 0) return null;
   const boat = { hh: hh.id, home: b.tile, far },
-    p = canCross(st, boat, from.house, f.house, BOATS.ahead);
+    p = canCross(st, boat, from.house, at, BOATS.ahead);
   return (
     p && { boat, hours: routeHours(st, p.walk[0], p.walk[1]) + rowHours(p.row) + routeHours(st, p.on[0], p.on[1]) }
   );
+}
+// Whether household hh's boat could take one of it to village v on another island when the sea is open: it has one there is a way for.
+function seaLink(st: State, hh: Household, v: number) {
+  const w = st.w,
+    b = hh.boat;
+  if (!b || !w.ocean[b.water]) return false;
+  const far = landingOf(w, st.villages[v].center);
+  return far >= 0 && islandOf(w, far) !== islandOf(w, b.tile) && seaWay(w, b.tile, far) !== null;
+}
+// The shores of a boat rowed now between the islands of tiles `from` and `to` to take one over to its new home (a journey `ferry`,
+// sim/ferrying), or null.
+function aboard(st: State, from: number, to: number): Shores | null {
+  const isle = (t: number) => islandOf(st.w, t),
+    [a, b] = [isle(from), isle(to)];
+  for (const { why, boat } of st.away)
+    if (why === 'ferry' && boat && a !== b && [isle(boat.home), isle(boat.far)].every((k) => k === a || k === b))
+      return { home: boat.home, far: boat.far };
+  return null;
 }
 // The journey `stay` is over, or its pawn has died: a boat not brought home lies on the other shore, or drifts, and is its household's no more.
 function boatLeft(st: State, stay: Stay) {
@@ -42,4 +61,4 @@ function boatSeen(st: State, hh: Household): { tile: number; rower: number | nul
   return { tile: at === islandOf(st.w, s.boat.home) ? s.boat.home : s.boat.far, rower: null };
 }
 export type { Passage };
-export { passage, boatLeft, boatSeen };
+export { passage, passageTo, seaLink, aboard, boatLeft, boatSeen };

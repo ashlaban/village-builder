@@ -106,10 +106,16 @@ function stayIn(st: State, id: number): Stay {
 }
 // Whether a stay's gift is fetched or hauled (sim/gifts; VB-461, VB-849): it has the places it lies at; a carried gift has none.
 const fetched = (g: Gift | null | undefined): g is FetchedGift => !!g && 'stops' in g;
-// The boat pawn id's journey goes by (st.away[].boat), or undefined; the journey household hh's boat is out on, if it is; and the one a
-// member of household hh is out on to fetch its gifts (sim/gifts).
-// @asks st.away[].boat, st.away[].why, st.away[].gift: sim/journeys loads after those that ask, so it cannot answer them itself
-const boatOf = (st: State, id: number) => stayOf(st, id)?.boat;
+// The shores of the boat pawn id's journey goes by, its own (st.away[].boat) or one it is rowed over in (ferry), or undefined; the
+// journey household hh's boat is out on, if it is; and the one a member of household hh is out on to fetch its gifts (sim/gifts).
+// @asks st.away[].brings, st.away[].ferry, st.away[].boat, st.away[].why, st.away[].gift: sim/journeys loads after those that ask
+const boatOf = (st: State, id: number) => {
+  const s = stayOf(st, id);
+  return s?.boat ?? s?.ferry;
+};
+// The pawn that pawn id is out to bring back over the sea, until it is there, or undefined; whether one is out for pawn id (sim/ferrying)
+const bringsOf = (st: State, id: number) => stayOf(st, id)?.brings;
+const sentFor = (st: State, id: number) => st.away.some((j) => j.brings === id);
 const boatJourney = (st: State, hh: Household) => st.away.find((s) => s.boat !== undefined && s.boat.hh === hh.id);
 const fetchJourney = (st: State, hh: Household) =>
   st.away.find((s) => s.why === 'fetch' && s.gift?.to === hh.id && st.pawns[s.pawn].household === hh.id);
@@ -144,6 +150,8 @@ export {
   stayOf,
   boatOf,
   boatJourney,
+  bringsOf,
+  sentFor,
   fetchJourney,
   bed,
   X_PAGE as PAGE,
