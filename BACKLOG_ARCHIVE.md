@@ -1141,3 +1141,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2249](backlog/VB-2249.md) | Plan: a child sent away to be raised or taught | - | 3 | M | One Decision for ages 7 to 14: a child goes to another house or a master and comes home with its values and a start in the craft. |
 | [VB-2257](backlog/VB-2257.md) | A child learns a craft at the master's side, and is raised by years | - | 2 | M | Children of 7 to 13 learn the craft practised in their house; values at 14 weigh each house by years |
 | [VB-2258](backlog/VB-2258.md) | The Decision to send a child away | - | 2 | M | A head sends a child of 7 to 13 to another house or a master |
+| [VB-2247](backlog/VB-2247.md) | The worn tool is carried to the smithy, with the iron and the grain that pay | mill | 2 | M | A client's mending at another's forge still happens with nobody walking: the tool, its iron and the way back |
