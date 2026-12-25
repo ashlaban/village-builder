@@ -14,7 +14,7 @@ import { emit } from './events.ts';
 import { targetOf, taskAt, byHand } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { log, atFarm } from './records.ts';
-import { sowOpen, frostExpected, frostExpectedAt, frostSeenAt, ripeExpected, groundOpen } from './weather.ts';
+import { sowOpen, frostExpected, frostExpectedAt, ripeExpected, groundOpen } from './weather.ts';
 import { onProject, landProject } from './projects.ts';
 import { workStake } from './claims.ts';
 import { scrubHours, SPREAD } from './spread.ts';
@@ -787,9 +787,6 @@ const shut = (st: State, k: string, tile?: number | null) => {
 };
 // The loads of a carrying: `amount` (rations of sheaves) at a back's load (TRAVEL.load rations).
 const loads = (amount: number, per: number) => Math.max(1, Math.ceil(amount / per - 1e-9));
-// Whether the year's frost has come on field fd's tile (sim/weather frostSeenAt: seen fallen, not foreseen, VB-1686; what a stage
-// reached at it means).
-const frosted = (st: State, fd: Field) => frostSeenAt(st, fd.tile) !== null;
 const plant: GoalKind = {
   noun: 'field',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
@@ -927,11 +924,12 @@ const harvest: GoalKind = {
       },
     ];
   },
-  // the sheaves in (the field reaped this year and back in stubble before the frost), or the crop lost to the frost or left standing
+  // the sheaves in (the field reaped this year and back in stubble, whatever the day), or the crop lost: to the frost or left standing,
+  // so not reaped this year, or rotted in its stooks with none of it home (`bin` -1, sim/fields stooksDecay)
   gone: (st: State, { fd }) => {
     if (SOWN.includes(fd.stage)) return null;
     const y = Math.floor(st.t / YEAR) * (YEAR / DAY);
-    return fd.reaped !== null && fd.reaped !== undefined && fd.reaped >= y && !frosted(st, fd) ? 'in' : 'lost';
+    return fd.reaped !== null && fd.reaped !== undefined && fd.reaped >= y && fd.bin !== -1 ? 'in' : 'lost';
   },
   // the frost the head expects on the field's tile (frostExpectedAt, an autumn day), or the crop's day of loss left standing when that
   // comes first; next year's for a crop not ripe before this year's

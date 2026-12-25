@@ -426,6 +426,7 @@ function stooksDecay(st: State, days = 1) {
     }
     if (!gone.has(f)) gone.set(f, new Set());
     gone.get(f).add(fd.crop);
+    if (fd.bin === undefined) fd.bin = -1; // none of it came home
     failed(st, f, fd);
     cropEnds(fd);
   });

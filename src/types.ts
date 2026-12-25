@@ -620,7 +620,7 @@ export interface Field {
   /** the year's work hours by its own household and by others (VB-462) */
   hoursOwn?: number;
   hoursOther?: number;
-  /** the barn entry of its harvest (sim/fields) */
+  /** the barn entry of its harvest, or -1 when it rotted in the stooks with none home (sim/fields) */
   bin?: number;
   /** times cattle or deer got into the standing crop since it was sown (VB-136) */
   trampled?: number;
