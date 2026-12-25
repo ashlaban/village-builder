@@ -28,6 +28,13 @@ assert.deepStrictEqual(blank, [], `goods drawn as the blank tile: ${blank.join('
 for (const k of ['salt herring', 'dried fish', 'salt meat', 'smoked meat'])
   assert.notStrictEqual(I.goodIcon(k), tile, k);
 
+// a thing the kinds need or give (the guide, the recipes) draws an icon, and one that is a good draws that good's
+const { THINGS } = VB['sim/kinds'];
+const bare = Object.keys(THINGS).filter((t) => I.thingIcon(t) === tile);
+assert.deepStrictEqual(bare, [], `things drawn as the blank tile: ${bare.join(', ')}`);
+const other = Object.keys(THINGS).filter((t) => THINGS[t].good && I.thingIcon(t) !== I.goodIcon(THINGS[t].good));
+assert.deepStrictEqual(other, [], `things drawn as another good than their own: ${other.join(', ')}`);
+
 // an act's name the acts do not draw shows the good's icon
 assert.strictEqual(I.actIcon('timber'), I.goodIcon('timber'));
 assert.strictEqual(I.actIcon('no such icon'), I.actIcon('hoe'));
