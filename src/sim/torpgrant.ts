@@ -109,11 +109,14 @@ function croftersFor(st: State, hh: Household, p: ProjectPlan, free: (id: number
 }
 // Whether pawn id is a child of household hh's head: a torp granted to one is counted against its share; one granted to a crofter is not.
 const kinOf = (st: State, hh: Household, id: number) => hh.holder !== null && childrenOf(st, hh.holder).includes(id);
+// Whether a child of the head may take torp p, now or once grown and wed; and whether nobody may, neither a child nor a crofter.
+const childFor = (st: State, hh: Household, p: ProjectPlan) => granteesOf(st, hh, p, false).length > 0;
+const nobodyFor = (st: State, hh: Household, p: ProjectPlan) => !childFor(st, hh, p) && !granteesOf(st, hh, p).length;
 // The roofed torps of household hh that no one can take, now or once grown and wed: for the played head's alert (page/ui2conds), each
 // with its house tile.
 function emptyTorps(st: State, hh: Household): { plan: number; house: number }[] {
   return torpsOf(st, hh)
-    .filter((p) => roofed(p) && granteesOf(st, hh, p, false).length === 0 && granteesOf(st, hh, p).length === 0)
+    .filter((p) => roofed(p) && nobodyFor(st, hh, p))
     .map((p) => ({ plan: p.id, house: Projects.stepOf(p, 'walls')!.place as number }));
 }
 
@@ -201,11 +204,12 @@ VB.counter('torpsGranted', 'Torps granted by their heads to a child through the 
 
 // A head not played grants by its judgement at its season review (sim/decisions reviewDecisions, VB-1793): a torp roofed for a child
 // waits until it does, and while a child of the head may yet take it once grown and wed. A roofed torp nobody can take is handed
-// on as before (sim/cottage: it passes to the village or stands empty).
-function handOnUntaken(st: State, hh: Household) {
+// on as before (sim/cottage: it passes to the village or stands empty): at the roof one no crofter could take either; after the review,
+// which has weighed the crofters, any still not granted with no child to wait for.
+function handOnUntaken(st: State, hh: Household, reviewed: boolean) {
   if (hh.dissolved || hh.holder === null || played(st, hh.holder)) return;
   for (const p of [...torpsOf(st, hh)])
-    if (roofed(p) && granteesOf(st, hh, p, false).length === 0)
+    if (roofed(p) && (reviewed ? !childFor(st, hh, p) : nobodyFor(st, hh, p)))
       issue(st, {
         actor: null,
         verb: 'finishCottage',
@@ -235,9 +239,9 @@ on('torpRoofed', 'sim/torpgrant', (st: State, d) => {
     });
     return;
   }
-  handOnUntaken(st, hh);
+  handOnUntaken(st, hh, false);
 });
 // At a household's season review (after sim/decisions' review has weighed the grants): a torp nobody can take is handed on.
-on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh));
+on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh, true));
 
 export { GRANT, torpsOf, granteesOf, bookHerd, emptyTorps };

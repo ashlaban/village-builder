@@ -7,7 +7,8 @@
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { tinyWorld, tinyState } = require('./lib/tiny.js'),
-  { checkState } = require('./lib/invariants.js');
+  { checkState } = require('./lib/invariants.js'),
+  aged = require('./lib/aged.js');
 const { issue } = VB['sim/commands'],
   Projects = VB['sim/projects'],
   { GRANT } = VB['sim/torpgrant'],
@@ -203,7 +204,6 @@ function world(playHead) {
 {
   // a torp begun for a youth (Kim, 13 Dec 2026: from 14) waits roofed until the child is grown: not granted to a 15-year-old
   const { st, hh, heir, p } = world(true);
-  const aged = require('./lib/aged.js');
   finishCottageStage(st, p);
   aged(st, st.pawns[heir], 15);
   check(!VB['sim/torpgrant'].granteesOf(st, hh, p).includes(heir), 'a youth is not granted the torp');
@@ -224,6 +224,30 @@ function world(playHead) {
   check(Projects.projectsOf(st, 'household', hh.id).includes(p), 'the torp waits for its child to wed');
   check(st.households.length === homes && st.pawns[heir].household === hh.id, 'no household founded for it meanwhile');
 }
+// the head's children gone, and a landless pair of the other farms betrothed: [the man, the woman]
+const crofterWorld = {
+  childless(st, hh) {
+    for (const id of VB['sim/records'].childrenOf(st, hh.holder))
+      if (st.pawns[id].alive) VB['sim/lifecycle'].killPawn(st, id);
+    st.betrothals = [];
+  },
+  couple(st, hh) {
+    const free = (sex) =>
+      st.pawns.find(
+        (q) =>
+          q.alive &&
+          q.sex === sex &&
+          q.age >= 14 &&
+          ![null, hh.id].includes(q.household) &&
+          !VB['sim/holding'].landed(st, q.id),
+      );
+    const pair = [free('m'), free('f')];
+    for (const q of pair) aged(st, q, 20);
+    const [man, woman] = pair.map((q) => q.id);
+    st.betrothals = [{ man, woman, home: pair[0].household, terms: {}, courted: false, since: st.t }];
+    return [man, woman];
+  },
+};
 {
   // no child of the head can take it (Kim, 21 Dec 2026): the played head is warned that it stands empty, and once a landless couple of
   // the village is there it may put them on it as crofters: no advance on a share, the torp's days owed all the same
@@ -268,6 +292,29 @@ function world(playHead) {
     'on his record',
   );
   check(!checkState(st).length, 'invariants hold');
+}
+{
+  // a head not played, no child to take the torp and a landless couple in the village: the torp waits for the head's season review, which
+  // may put them on it as crofters; held back there, it is handed on as before
+  const { emptyTorps } = VB['sim/torpgrant'],
+    { childless, couple } = crofterWorld;
+  for (const grants of [true, false]) {
+    const { st, hh, p } = world(false),
+      Ch = VB['sim/decisions'],
+      take = Ch.DECIDE.take;
+    childless(st, hh);
+    const pair = couple(st, hh);
+    finishCottageStage(st, p);
+    check(
+      Projects.projectsOf(st, 'household', hh.id).includes(p) && !emptyTorps(st, hh).length,
+      'roofed, the torp waits for its head to weigh the couple',
+    );
+    Ch.DECIDE.take = grants ? -9 : 9;
+    VB['sim/events'].emit(st, 'seasonJudged', { hh, c: Sim.cal(st.t) });
+    Ch.DECIDE.take = take;
+    if (grants) check(p.crofter === true && pair.includes(p.to), `at the review granted to the couple (${p.to})`);
+    else check(!Projects.projectsOf(st, 'household', hh.id).includes(p) && !p.crofter, 'held back, it is handed on');
+  }
 }
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
