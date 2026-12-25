@@ -340,6 +340,16 @@ function wordOf(l: number) {
   for (const [at, w] of SKILLS.words) if (l >= at) word = w;
   return word;
 }
+// The craft pawn id is best at, or null where it has practised none.
+function bestCraft(st: State, id: number) {
+  let best: string | null = null,
+    at = 0;
+  for (const k of SKILLS.crafts) {
+    const l = level(st, id, k);
+    if (l > at) [best, at] = [k, l];
+  }
+  return best;
+}
 type CraftLevel = { craft: Craft; level: number; word: string; trait: string; taught: number };
 // The pawn's crafts at SKILLS.shown or above, each {craft, level, word, trait, taught}, in the order of SKILLS.crafts (the pawn panel).
 function craftsOf(st: State, id: number) {
@@ -383,5 +393,6 @@ export {
   craftRate,
   wordOf,
   craftsOf,
+  bestCraft,
   workPace,
 };

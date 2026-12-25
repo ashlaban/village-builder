@@ -270,19 +270,15 @@ function mark(st: State, p: Pawn, kind: DeedKind, now: boolean, full: number) {
     p.deeds[kind] = [full, st.t];
   } else if (p.deeds && p.deeds[kind] && deedNow(st, p, kind) < DEED.forget) delete p.deeds[kind];
 }
-// Pawn p's best craft and its level's name, or null for none that gives standing.
-function bestCraft(st: State, p: Pawn): { craft: string; word: CraftWord } | null {
-  let craft = '',
-    top = -1;
-  for (const c in p.skills) {
-    const l = Skills.level(st, p.id, c);
-    if (l > top) ((top = l), (craft = c));
-  }
-  const word = Skills.wordOf(top) as CraftWord;
+// Pawn p's best craft and its level's name, or null where it gives no standing.
+function craftName(st: State, p: Pawn): { craft: string; word: CraftWord } | null {
+  const craft = Skills.bestCraft(st, p.id);
+  if (craft === null) return null;
+  const word = Skills.wordOf(Skills.level(st, p.id, craft)) as CraftWord;
   return CRAFT_STANDING[word] > 0 ? { craft, word } : null;
 }
 function stamp(st: State, p: Pawn) {
-  const b = bestCraft(st, p),
+  const b = craftName(st, p),
     v = b ? CRAFT_STANDING[b.word] : 0;
   mark(st, p, 'craft', v >= CRAFT_KEPT && v >= deedNow(st, p, 'craft'), v); // one better than now, once reached, goes on fading
   const holder = isHolder(st, p.id);
@@ -340,7 +336,7 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
     if (ale > 0) parts.push(['Ale poured', ale, 'ale']);
   }
   // its best craft (Kim, 25 Dec), or a better name it once had, as that fades
-  const b = bestCraft(st, p),
+  const b = craftName(st, p),
     skill = b ? CRAFT_STANDING[b.word] : 0,
     name = position(st, p, 'craft', false, 0);
   if (b && skill >= name)
