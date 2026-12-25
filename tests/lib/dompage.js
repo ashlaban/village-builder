@@ -122,7 +122,7 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
     async init(o) {
       this.canvas = origCreate('div');
       this.screen = { width: 1440, height: 900 };
-      this.renderer = { gl: null };
+      this.renderer = { gl: null, runners: { postrender: { add() {} } } };
       this.ticker = { add: (f) => tickers.push(f) };
       this.stage = new Obj();
     }

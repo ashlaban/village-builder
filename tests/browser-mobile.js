@@ -15,6 +15,7 @@ const rawHTML = builtPage().replace(
   'let st = null,\n  speed = 1,\n  selPawn = -1;',
   'let st = null,\n  speed = 1,\n  selPawn = -1; window.__mobile = { get st() { return st; }, get speed() { return speed; }, ' +
     'get cam() { return { ...cam }; }, ' +
+    'get shown() { return !!(start && start.shown); }, ' +
     'play: (id) => playAs(id), lines: () => { drawLens(); return lens.getLocalBounds().width > 0; }, ' +
     'houseRow: () => { const h = playedHouse().f.house; return [...u2Anchor].filter(([k, a]) => a.tile === h && !a.anchor).map(([k, a]) => [k, a.off]); }, ' +
     'later: (d) => { Sim.advance(st, d * Sim.DAY); }, ' +
@@ -124,6 +125,30 @@ assert(html.includes('window.__mobile'), 'page hook exists');
       await touch('touchEnd', []);
       await page.waitForFunction(() => document.getElementById('genScreen').scrollTop > 50, null, { timeout: 5000 });
     }
+    // the picture is carried by the page: the map behind stands still while it scrolls (Kim, 25 Dec 2026: a map that follows lags)
+    await page.waitForFunction(() => window.__mobile.shown, null, { timeout: 60000 });
+    const carried = () =>
+      page.evaluate(async () => {
+        const c = document.getElementById('startPic'),
+          v = document.getElementById('startView').getBoundingClientRect(),
+          r = c.getBoundingClientRect(),
+          px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data,
+          seen = new Set();
+        for (let k = 0; k < px.length; k += 4 * 97) seen.add((px[k] << 16) | (px[k + 1] << 8) | px[k + 2]);
+        const { x, y, z } = window.__mobile.cam;
+        return { cam: [x, y, z].join(), fits: r.top === v.top && r.width === v.width, colours: seen.size };
+      });
+    await page.evaluate(() => (document.getElementById('genScreen').scrollTop = 0));
+    await page.waitForTimeout(2500);
+    const shownTop = await carried();
+    await page.evaluate(() => (document.getElementById('genScreen').scrollTop = 250));
+    await page.waitForTimeout(300);
+    const down = await carried();
+    assert(
+      shownTop.colours > 50 && shownTop.fits && down.fits,
+      `the picture on a phone: ${JSON.stringify([shownTop, down])}`,
+    );
+    assert.strictEqual(down.cam, shownTop.cam, 'the map moves as the start scrolls');
     assert.strictEqual(
       await page.evaluate(() => getComputedStyle(document.getElementById('genScreen')).pointerEvents),
       'auto',

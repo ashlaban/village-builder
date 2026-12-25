@@ -332,11 +332,45 @@ $('genReroll').addEventListener('click', () => {
 });
 
 // ---- the framed view: the camera keeps the frame's world in the picture (page/frame) ----
+// With a mouse the picture is a hole in the page: the map shows through it, can be dragged in it, and the camera follows it as the page
+// scrolls. Under a finger the browser scrolls the page ahead of the script, and a map that follows comes late (Kim, 25 Dec 2026): there
+// the picture is a canvas of the page's own, which each frame is given the middle of the stage. The same widths as in styles/screens.css.
+const START_CARRIED = matchMedia('(max-width: 859px), (pointer: coarse)');
+function carryPicture() {
+  if (!startOpen() || !START_CARRIED.matches) return;
+  const c = /** @type {HTMLCanvasElement} */ ($('startPic')),
+    v = c.getBoundingClientRect();
+  if (!v.width || v.bottom < 0 || v.top > innerHeight) return;
+  const res = app.renderer.resolution,
+    W = Math.round(v.width * res),
+    H = Math.round(v.height * res),
+    from = app.canvas,
+    g = c.getContext('2d');
+  if (c.width !== W || c.height !== H) {
+    c.width = W;
+    c.height = H;
+  }
+  g.drawImage(from, Math.round((from.width - W) / 2), Math.round((from.height - H) / 2), W, H, 0, 0, W, H);
+  // the dusk and the dark lie over the stage, not in it (page/setup dayLight)
+  g.globalAlpha = Number(dayLight.style.opacity);
+  g.fillStyle = dayLight.style.backgroundColor;
+  g.fillRect(0, 0, W, H);
+  g.globalAlpha = 1;
+}
+// as soon as the stage is drawn: its picture is gone when the frame is over
+app.renderer.runners.postrender.add({
+  postrender: ({ container }) => {
+    if (container === app.stage) carryPicture();
+  },
+});
 function startCamera() {
   const v = $('startView').getBoundingClientRect(),
     r = stage.getBoundingClientRect();
   if (!v.width || !v.height) return clampCam();
-  const off = { x: v.left + v.width / 2 - (r.left + r.width / 2), y: v.top + v.height / 2 - (r.top + r.height / 2) };
+  // where the picture scrolls with the page, the map stands still behind it, its frame at the middle of the stage
+  const off = START_CARRIED.matches
+    ? { x: 0, y: 0 }
+    : { x: v.left + v.width / 2 - (r.left + r.width / 2), y: v.top + v.height / 2 - (r.top + r.height / 2) };
   const b = start.place;
   if (b) {
     const z = clamp(
