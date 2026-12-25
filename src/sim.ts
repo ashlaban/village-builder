@@ -75,6 +75,7 @@ import * as M_sim_plans from './sim/plans.ts';
 import * as M_sim_levies from './sim/levies.ts';
 import { leviesOf } from './sim/levies.ts';
 import * as M_sim_fit from './sim/fit.ts';
+import * as M_sim_fosterlings from './sim/fosterlings.ts';
 import * as M_sim_heirranking from './sim/heirranking.ts';
 import * as M_sim_heirs from './sim/heirs.ts';
 import * as M_sim_ladder from './sim/ladder.ts';
@@ -170,6 +171,7 @@ const PAGE_MODULES = [
   ['sim/plans', M_sim_plans],
   ['sim/levies', M_sim_levies],
   ['sim/fit', M_sim_fit],
+  ['sim/fosterlings', M_sim_fosterlings],
   ['sim/heirranking', M_sim_heirranking],
   ['sim/heirs', M_sim_heirs],
   ['sim/ladder', M_sim_ladder],

@@ -37,7 +37,7 @@ import * as Targets from './targets.ts';
 import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import { receive } from './exchange.ts';
-import { placeOf, tileAt, travelling, stayOf, stayIn, fetched, endTile, underWay } from './pose.ts';
+import { placeOf, tileAt, travelling, stayOf, stayIn, fetched, endTile, underWay, boatJourney } from './pose.ts';
 import {
   placeAtHome,
   restOnRoad,
@@ -57,7 +57,8 @@ import { atLeast, AGES, rationOf } from './ages.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { route, routeCost, hasRoute } from './routes.ts';
-import { BOATS, islandOf } from './sea.ts';
+import { BOATS, canCross, islandOf } from './sea.ts';
+import { boatWith, seaShore } from './drying.ts';
 import type { Passage } from './boating.ts';
 import { boatLeft, passage, aboard } from './boating.ts';
 import * as Kin from './records.ts';
@@ -65,6 +66,7 @@ import * as M_sim_thirst from './thirst.ts';
 import { ate, nightCost } from './hunger.ts';
 import * as M_sim_building from './building.ts';
 import * as Sites from './sites.ts';
+import type { StakedSite } from './sites.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -311,11 +313,20 @@ function unlodge(stay: Stay) {
 // @state st.away[].boat: absent, or {hh, home, far}: the journey goes by household hh's boat, kept on shore tile `home`, and lands at
 //   `far`, the landing by the village it goes to (Kim, 25 Dec 2026: boats between islands; sim/boating). The boat is out for as long as
 //   the journey is, on the side of the water its rower is, and is not fished from (sim/drying). Set as the journey opens (setOut).
-// @state st.away[].ferry: absent, or {home, far}: the shores of the boat another rows this pawn over in, to its new home (moved)
+// @state st.away[].ferry: absent, or {home, far}: the shores of the boat another rows this pawn over in, to its new home (moved) or to a
+//   site over the sea and home again (crewOut)
 // @state st.away[].brings: absent, or, on a journey 'ferry' on its way out, the pawn it is to bring back (sim/ferrying)
+// Stay `stay`'s pawn, rowed by another until now, has the boat itself.
+function takeOver(stay: Stay, boat: NonNullable<Stay['boat']>) {
+  stay.boat = boat;
+  delete stay.ferry;
+}
 // Stay s ends: out of st.away and the index.
 function close(st: State, s: Stay) {
-  boatLeft(st, s);
+  const next = crewOf(st, s).find((x) => x !== s);
+  if (s.boat && next)
+    takeOver(next, s.boat); // the boat is with the rest of its crew
+  else boatLeft(st, s);
   st.away.splice(st.away.indexOf(s), 1);
   st.agents[s.pawn].away = undefined;
 }
@@ -395,6 +406,9 @@ function feedAway(st: State) {
       issue(st, { actor: j.pawn, verb: 'comeHome', source: 'pawn' });
   }
 }
+// Whether the boat `over` names (lodge's arg) is kept on its shore, fit for the sea
+const boatAt = (st: State, over: NonNullable<VerbArgs['lodge']['over']>) =>
+  !!st.households[over.hh] && seaShore(st, st.households[over.hh]) === over.home;
 // ---- a lodger: a stay at a bed, by the verbs lodge and comeHome (design: Sleeping away from home) ----
 // The walking hours between two tiles, by the route a pawn would take (its estimate of the walk).
 const walkHours = (st: State, from: number, to: number) =>
@@ -426,7 +440,8 @@ function lodgeWhy(st: State, id: number, at: number, args: VerbArgs['lodge'] | u
     if (host && host.id === hh.id) return `there is no other household ${o.host} to stay with`;
     const why = hostWhy(st, id, host);
     if (why) return why;
-  } else if (!(Number.isInteger(at) && at >= 0 && at < st.w.N)) return `there is no tile ${at}`;
+  } else if (o.over && !boatAt(st, o.over)) return 'there is no boat to go over the sea by';
+  else if (!(Number.isInteger(at) && at >= 0 && at < st.w.N)) return `there is no tile ${at}`;
   else {
     // a booth's bed (VB-784): for its household and whom its maker let in, BOOTH.sleeps at most
     const b = M_sim_building.boothAt(st, at);
@@ -504,6 +519,11 @@ function lodge(st: State, a: Agent, at: number, args: VerbArgs['lodge']) {
   if (host) s.host = host.id;
   if (host && args.barn) s.roof = 'barn';
   if (args.until !== undefined) s.until = args.until;
+  if (args.over) {
+    const { home, far } = args.over;
+    if (boatJourney(st, st.households[args.over.hh])) s.ferry = { home, far };
+    else s.boat = args.over; // the first of the crew has the boat
+  }
   setDown(st, a);
   provide(st, s, [hh], packOf(st, p, args.days));
   open(st, s);
@@ -537,9 +557,54 @@ function comeHomeWhy(st: State, id: number) {
 }
 // Pawn a turns for home (the verb `comeHome`, its only caller): its bed is its household's house again; the verb walks it there, now in
 // the working hours, else when its day starts (dayAway). Its stay ends when it is home (atBed).
+// Those who went over the sea in one boat go home in it together.
 function comeHome(st: State, a: Agent) {
-  stayIn(st, a.id).back = true;
+  const s = stayIn(st, a.id);
+  turn(s, true);
+  for (const x of crewOf(st, s)) turn(x, true);
 }
+// ---- the crew of a site over the sea (sim/sites, its `landing`): rowed over in one boat, lodging there, and home again in it ----
+// The stays of the crew of stay s, its own among them; none for a stay on foot.
+const crewOf = (st: State, s: Stay) =>
+  s.boat || s.ferry ? st.away.filter((x) => x.why === 'site' && x.bed === s.bed && (x.boat || x.ferry)) : [];
+// The crew of stay s sets out for home once all of it is free, while the sea is open and the day long enough (sim/agents goHome).
+function crewHome(st: State, s: Stay) {
+  const crew = crewOf(st, s),
+    busy = (a: Agent) => !!a.job || !!a.path || travelling(a);
+  if (crew.some((x) => busy(st.agents[x.pawn]))) return;
+  for (const x of crew) issue(st, { actor: x.pawn, verb: 'goHome', source: 'pawn' });
+}
+// The workers of site s over the sea set out, once a day: those of its party who live with the boat, are free at home and are spared, in one
+// boat, for as long as its work wants, their packs last and the sea stays open in a normal winter.
+function crewOut(st: State, s: StakedSite, day: number) {
+  const hid = st.pawns[s.leader].household,
+    hh = hid === null ? null : st.households[hid],
+    crew = s.party.all.filter((id) => {
+      const a = st.agents[id];
+      return (
+        st.pawns[id].household === hid &&
+        s.tried[id] !== day &&
+        Sites.worksAt(st, s, id) &&
+        !Kin.unplanned(st, id) &&
+        a.away === undefined &&
+        a.occasion === null &&
+        !travelling(a) &&
+        !a.job &&
+        atHouse(st, a) &&
+        Kin.leaves(st, id)
+      );
+    });
+  if (!hh || !crew.length) return;
+  const days = siteDays(st, s, crew.length),
+    over = Sites.passageOver(st, s, days);
+  for (const id of crew) s.tried[id] = day;
+  if (!over) return;
+  const args = { why: 'site', days, jobs: Sites.jobKeys(s), walk: over.hours, over: over.boat };
+  for (const id of crew) issue(st, { actor: id, verb: 'lodge', target: s.booth, args, source: 'pawn' });
+}
+// The days a site's work wants of `workers`, at most a pack's
+const siteDays = (st: State, s: StakedSite, workers: number) =>
+  Math.max(1, Math.min(AWAY.pack, Math.ceil(Sites.hoursLeft(st, s) / (workers * (WORK[1] - WORK[0])))));
 // Whether lodger s's stay is over at its meal: its household changed (it wed, its head died: from is no longer its farm), it went hungry
 // (`hungry`: its pack fell short) or is ill (health below HEALTH.riskBelow), or its pack is down to the walk home's ration (none for a walk
 // home within the day: it eats at home that night).
@@ -598,7 +663,8 @@ function dayAway(st: State, idle: Agent[]) {
     }
     if (!rest) rest = idle.slice(0, i);
     if (s.back) {
-      issue(st, { actor: a.id, verb: 'goHome', source: 'pawn' });
+      if (s.boat || s.ferry) crewHome(st, s);
+      else issue(st, { actor: a.id, verb: 'goHome', source: 'pawn' });
       continue;
     }
     if (s.until !== undefined) {
@@ -616,7 +682,11 @@ function dayAway(st: State, idle: Agent[]) {
       }
     }
     // its work is done, or none is open; one whose booth is staked at its bed waits for its wood and its raising to be posted (VB-1172)
-    if (!got && !M_sim_building.stakedAt(st, s.bed)) issue(st, { actor: a.id, verb: 'comeHome', source: 'pawn' });
+    if (got || M_sim_building.stakedAt(st, s.bed)) continue;
+    // over the sea: not while one of the crew still works, nor too late in the day to row home (it sleeps there once more)
+    const crew = crewOf(st, s);
+    if (crew.some((x) => st.agents[x.pawn].job) || (crew.length && (st.t % DAY) + (s.walk ?? 0) > WORK[1])) continue;
+    issue(st, { actor: a.id, verb: 'comeHome', source: 'pawn' });
   }
   return rest || idle;
 }
@@ -630,10 +700,25 @@ function siteLodgers(st: State, idle: Agent[], c: Cal) {
   const day = Math.floor(st.t / DAY);
   let out: Agent[] | null = null;
   for (let i = 0; i < idle.length; i++) {
+    const mine = Sites.siteOf(st, idle[i].id);
+    if (mine && mine.landing !== undefined && mine.stage === 'building' && mine.booth !== null) crewOut(st, mine, day);
+  }
+  for (let i = 0; i < idle.length; i++) {
     const a = idle[i],
       s = a.away === undefined && !travelling(a) ? Sites.siteOf(st, a.id) : null,
       keep = () => out && out.push(a);
-    if (!s || s.stage !== 'building' || s.booth === null || s.tried[a.id] === day || !Sites.worksAt(st, s, a.id)) {
+    if (a.away !== undefined && Sites.siteOf(st, a.id)?.landing !== undefined && stayOf(st, a.id)?.why === 'site') {
+      out ||= idle.slice(0, i); // just rowed out (crewOut)
+      continue;
+    }
+    if (
+      !s ||
+      s.landing !== undefined ||
+      s.stage !== 'building' ||
+      s.booth === null ||
+      s.tried[a.id] === day ||
+      !Sites.worksAt(st, s, a.id)
+    ) {
       keep();
       continue;
     }
@@ -645,8 +730,7 @@ function siteLodgers(st: State, idle: Agent[], c: Cal) {
       keep();
       continue;
     }
-    const workers = s.party.all.filter((id: number) => Sites.worksAt(st, s, id)).length,
-      days = Math.max(1, Math.min(AWAY.pack, Math.ceil(Sites.hoursLeft(st, s) / (workers * (WORK[1] - WORK[0])))));
+    const days = siteDays(st, s, s.party.all.filter((id: number) => Sites.worksAt(st, s, id)).length);
     const args = { why: 'site', days, jobs: Sites.jobKeys(s), walk };
     if (!Kin.leaves(st, a.id)) {
       keep(); // the last keeper at home with a child under 7 weighs the stay, which brings the child nothing, and walks (VB-1693)
@@ -689,7 +773,16 @@ on('boothRaised', 'sim/journeys', roofOver); // VB-1172: a booth raised where pa
 declare module '../types.ts' {
   interface VerbArgs {
     comeHome: Record<string, any>;
-    lodge: { barn?: any; days?: any; host?: any; jobs?: string[]; until?: any; walk?: any; why?: any };
+    lodge: {
+      over?: { hh: number; home: number; far: number };
+      barn?: any;
+      days?: any;
+      host?: any;
+      jobs?: string[];
+      until?: any;
+      walk?: any;
+      why?: any;
+    };
   }
 }
 // lodge(tile, {why, days, jobs, host}) (VB-783; design.md, Sleeping away from home): walk to the tile and sleep there, working only
@@ -718,8 +811,10 @@ register('comeHome', {
   check: (st: State, c) => living(st, c.actor) || comeHomeWhy(st, c.actor),
   run: (st: State, c) => {
     const a = st.agents[c.actor],
-      h = cal(st.t).hour;
+      h = cal(st.t).hour,
+      s = stayIn(st, a.id);
     comeHome(st, a);
+    if (s.boat || s.ferry) return; // with its crew, once all are free (dayAway)
     if (a.inside && (h < WORK[0] || h >= WORK[1])) return; // it walks when its day starts (dayAway)
     release(st, a);
     goHome(st, a);
@@ -861,7 +956,7 @@ function moved(st: State, a: Agent, old: Household | null, hh: Household, carry 
     a.fetching = undefined;
   }
   const from = old ? st.farmsteads[old.farmstead] : null,
-    boat = aboard(st, from ? from.house : tileAt(st, ...placeOf(st, a)), f.house);
+    boat = settlersBoat(st, a.id, old, hh) ?? aboard(st, from ? from.house : tileAt(st, ...placeOf(st, a)), f.house);
   if (a.load !== undefined && a.load > 0 && a.job && !boat) {
     // a hand with a load on its way home brings it in first, and then goes (VB-581: the load is carried, not booked from the road)
     if (!a.moving) a.moving = { old: old ? old.id : null, carry };
@@ -893,6 +988,21 @@ function moved(st: State, a: Agent, old: Household | null, hh: Household, carry 
     for (const m of hh.members)
       if (st.agents[m] && st.agents[m].awaits === -1)
         issue(st, { actor: a.id, verb: 'fetchChild', target: m, source: 'pawn' });
+}
+// The boat a party moves over the sea by, from household `old` to its new one, hh, at its site (sim/sites `landing`): the old household's,
+// which goes with them and is theirs from now, the first of them at its oars and the rest rowed in it. Null for any other move.
+function settlersBoat(
+  st: State,
+  id: number,
+  old: Household | null,
+  hh: Household,
+): Stay['boat'] | Stay['ferry'] | null {
+  const s = Sites.siteOf(st, id);
+  if (!old || !s || s.landing === undefined || st.farmsteads[hh.farmstead].house !== s.house) return null;
+  const far = boatWith(st, old.id, hh.id, s.landing);
+  if (far >= 0) return { hh: hh.id, home: s.landing, far };
+  const out = boatJourney(st, hh)?.boat;
+  return out ? { home: out.home, far: out.far } : null;
 }
 // @state st.away[].why, to, from, gift, village, stay, guest: a stay's journey fields, written here (st.away[], above)
 // @state agent.moving @open: absent, or {old (the household it left, or null), carry}: a move it was told of with a load on its way home, made when
@@ -1263,7 +1373,8 @@ function unfetched(st: State, g: FetchedGift) {
       continue;
     }
     // a loan's grain or goods, lent or repaid, are no longer the one's they lie at (VB-312): they lie there for the fetcher's household's hands
-    if (s.loan && !st.households[g.to].dissolved) {
+    // so is a start in life's over the sea, which its household fetches another day by its boat (sim/gifts fetchLeft)
+    if ((s.loan || (s.start && startOver(st, g, s))) && !st.households[g.to].dissolved) {
       Lying.leaveGoods(st, s, s.left, s.at, { type: 'household', id: g.to });
       continue;
     }
@@ -1271,6 +1382,8 @@ function unfetched(st: State, g: FetchedGift) {
   }
   g.stops = [];
 }
+const startOver = (st: State, g: FetchedGift, s: GiftStop) =>
+  islandOf(st.w, s.at) !== islandOf(st.w, st.farmsteads[st.households[g.to].farmstead].house);
 // A part of pawn id's stake, n of it, at farmstead f: its own again where it lies; a dead pawn's (its title passed at its death, sim/lifecycle
 // leaveStake) passes as its stake did, to the household there, else to the village's store (VB-1696).
 function stakeBack(st: State, id: number, f: number, n: number, why: { kind: string; [detail: string]: any }) {
@@ -1335,7 +1448,14 @@ const FETCH = { rest: 85 };
 function dropped(st: State, a: Agent, j: Stay, g: FetchedGift, hh: Household, here: number) {
   g.held = 0;
   g.parts = {};
-  const fit = here !== st.farmsteads[hh.farmstead].house || st.pawns[a.id].health >= FETCH.rest;
+  const fit =
+    here !== st.farmsteads[hh.farmstead].house ||
+    (st.pawns[a.id].health >= FETCH.rest &&
+      // by boat, not if the sea is about to shut
+      (!j.boat ||
+        !g.stops.length ||
+        islandOf(st.w, here) === islandOf(st.w, g.stops[0].at) ||
+        !!canCross(st, j.boat, here, g.stops[0].at, BOATS.ahead)));
   if (g.stops.length && fit && !hh.dissolved && st.pawns[a.id].household === hh.id) {
     // his meals for the next trip, there and back, as a carrier's at the start (setOut): with one meal only, a far stop's load was eaten
     // on the way home and the fetcher walked on hungry (playtest 21 Dec 2026: repayments of many debtors, carriers starved on the road)

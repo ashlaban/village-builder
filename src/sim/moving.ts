@@ -59,7 +59,7 @@ function waysOf(st: State, id: number): Way[] {
 // a party, by default the couple and their children).
 function partyOf(st: State, p: ProjectPlan): { all: number[]; followers: number[] } {
   const s = p.siteNo === undefined ? null : Sites.byId(st, p.siteNo);
-  if (s) return { all: s.party.all, followers: s.party.followers };
+  if (s && s.farm === undefined) return Sites.movers(st, s);
   return { all: goesWith(st, p.to as number), followers: [] };
 }
 const plotOf = (st: State, w: { village: number; plot: number }) =>
@@ -126,7 +126,9 @@ function prereqs(st: State, w: Way, by: number) {
       ? prereqsOf(st, c.by, mended(c), 'the house mended', f.fields.length)
       : [one('the house mended', 'place', 0, 1)];
   }
-  const p = plotOf(st, w);
+  const p = plotOf(st, w),
+    s = p?.siteNo === undefined ? null : Sites.byId(st, p.siteNo),
+    over = s && s.farm === undefined && s.landing !== undefined ? s : null; // over the sea: together, in their boat
   // one who came to hold a household meanwhile (took over its own, married a holder) moves into no cottage: it stands empty (movingDay);
   // food to the next harvest and seed for all who go, from their stakes and what their homes can spare (sim/settle provisions: one rule
   // for every new farm, Kim 14 Dec 2026)
@@ -136,6 +138,12 @@ function prereqs(st: State, w: Way, by: number) {
         one("the head's yes", 'social', headYes(st, p.to) ? 1 : 0, 1),
         one('provisions to the harvest', 'material', partyProvisions(st, partyOf(st, p).all) ? 1 : 0, 1),
         one('no household of its own', 'social', landed(st, p.to) ? 0 : 1, 1),
+        ...(over
+          ? [
+              one('all of them at home', 'social', Sites.crossingWhy(st, over) === 'home' ? 0 : 1, 1),
+              one('a boat and open sea', 'place', Sites.crossingWhy(st, over) === 'boat' ? 0 : 1, 1),
+            ]
+          : []),
       ]
     : [one('the cottage roofed', 'place', 0, 1)];
 }

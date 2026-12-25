@@ -6,6 +6,7 @@ import { MATCH } from './roles.ts';
 import { emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { farmTo } from './ownership.ts';
+import { islandOf } from './sea.ts';
 import * as M_sim_graph from './graph.ts';
 import { living, makeHousehold, joinHousehold, setServant, home } from './records.ts';
 import { onFarm } from './projects.ts';
@@ -65,10 +66,12 @@ type FoundOpts = {
 function carryWood(st: State, hh: Household, homes: Set<number>) {
   let laid = Stores.heldOf(hh, 'wood');
   for (const h of homes) {
-    const old = st.households[h],
-      trips = Math.floor(
-        Math.min(ECON.startWood - laid, Stores.heldOf(old, 'wood') - MATCH.urgency.woodLow) / ECON.woodPerTrip,
-      );
+    const old = st.households[h];
+    if (islandOf(st.w, st.farmsteads[old.farmstead].house) !== islandOf(st.w, st.farmsteads[hh.farmstead].house))
+      continue; // no hands to fetch it over the sea
+    const trips = Math.floor(
+      Math.min(ECON.startWood - laid, Stores.heldOf(old, 'wood') - MATCH.urgency.woodLow) / ECON.woodPerTrip,
+    );
     if (!(trips > 0)) continue;
     Stores.take(st, old, 'wood', trips * ECON.woodPerTrip, 'start');
     Lying.leave(st, 'leftTimber', trips * TRAVEL.load, st.farmsteads[old.farmstead].house, {

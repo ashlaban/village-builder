@@ -12,7 +12,8 @@ import { findRoute, routeCost, reachCosts } from './routes.ts';
 import { kinNear, membersOf, voiceOf, fullName, log, atFarm, unplanned, meets } from './records.ts';
 import { freeToWed, notFreeWhy } from './unwed.ts';
 import { SOCIAL } from './ties.ts';
-import { unbound, stayOf, travelling } from './pose.ts';
+import { unbound, stayOf, tileAt, travelling } from './pose.ts';
+import { seaBetween } from './sea.ts';
 import { release, walkTo, idle, free } from './agents.ts';
 import { pourAle, feast, surplus, FEAST } from './feast.ts';
 import { goingHome } from './standing.ts';
@@ -425,6 +426,7 @@ function cannotAttend(st: State, id: number, oid: number) {
   if (st.t >= o.end) return `occasion ${oid} is over`;
   if (held(a, o)) return `pawn ${id} is at occasion ${a.occasion}`;
   if ((a.load ?? 0) > 0) return `pawn ${id} is carrying a load home`;
+  if (seaBetween(st, tileAt(st, a.x, a.y), o.tile)) return 'the sea lies between'; // asked before it moved to another island
   return null;
 }
 // Pawn a sets out for occasion oid (the attend verb, which then walks it there and has it stand about until the end): where it stands,

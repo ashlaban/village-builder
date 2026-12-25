@@ -7,7 +7,8 @@ import * as Methods from './methods.ts';
 import { spotOn } from '../world/grid.ts';
 import { on, emit } from './events.ts';
 import { register, issue } from './commands.ts';
-import { islandOf, canCross } from './sea.ts';
+import { islandOf, canCross, overHours } from './sea.ts';
+import type { Over } from './sea.ts';
 import * as M_sim_routes from './routes.ts';
 import { soak } from './hunger.ts';
 import { living, commanded, fullName } from './records.ts';
@@ -406,11 +407,35 @@ function arrived(st: State, a: Agent) {
   } else if (a.journey === 'walk') emit(st, 'legEnd', a); // a journey's leg has arrived (sim/journeys)
   if (!a.leg && !a.path && unbound(a) && st.pawns[a.id].alive) waitLeg(st, a, st.tick + 1);
 }
+// The way of a pawn who lodges over the sea (its stay's boat) to its bed on the other island: null when there is no sea between, or the
+// ice bears it over; 'waits' while the sea is shut, or the day too far gone to be over it by the end of work.
+function overToBed(st: State, a: Agent, to: number): Over | 'waits' | null {
+  const s = boatOf(st, a.id),
+    at = tileAt(st, a.x, a.y);
+  if (!s || islandOf(st.w, at) === islandOf(st.w, to) || M_sim_routes.canWalk(st, at, to)) return null;
+  const over = canCross(st, s, at, to),
+    h = st.t % DAY;
+  return over && h >= WORK[0] && h + overHours(st, over) <= WORK[1] ? over : 'waits';
+}
 // Home.
 function goHome(st: State, a: Agent) {
   const to = bed(st, a),
     [x, y] = doorSpot(st, a, to),
-    wet = M_sim_routes.wadeHome(st, tileAt(st, a.x, a.y), to); // cut off by the thaw, it wades (Kim, 12 Dec 2026)
+    over = overToBed(st, a, to);
+  if (over === 'waits') {
+    if (a.path) halt(st, a);
+    a.anim = 'idle';
+    return;
+  }
+  if (over) {
+    a.errand = undefined;
+    a.inside = false;
+    a.anim = 'walk';
+    setOutOver(st, a, over, to, x, y);
+    a.homeward = true;
+    return;
+  }
+  const wet = M_sim_routes.wadeHome(st, tileAt(st, a.x, a.y), to); // cut off by the thaw, it wades (Kim, 12 Dec 2026)
   walkTo(st, a, to, x, y);
   if (a.path) a.homeward = true; // with no way home it stays where it is, idle (VB-329)
   if (a.path && wet) soak(st, st.pawns[a.id]); // and comes home cold in the cold seasons
@@ -937,6 +962,13 @@ register('walkTo', {
   active: (st, c) => !!st.agents[c.actor].path,
   frees: true,
 });
+// Why pawn a cannot go to its bed now, or null.
+function homeWhy(st: State, a: Agent) {
+  const to = bed(st, a),
+    over = overToBed(st, a, to);
+  if (over === 'waits') return 'the sea is shut, or the day too far gone to row over it';
+  return !over && noWay(st, a, to) ? 'no way there' : null;
+}
 // goHome: walk home and go in (agent.homeward)
 register('goHome', {
   name: 'Go home',
@@ -944,7 +976,7 @@ register('goHome', {
   check: (st, c) =>
     free(st, c.actor) ||
     (st.pawns[c.actor].household === null ? `pawn ${c.actor} has no home` : null) ||
-    (noWay(st, st.agents[c.actor], bed(st, st.agents[c.actor])) ? 'no way there' : null),
+    homeWhy(st, st.agents[c.actor]),
   run: (st, c) => {
     // the job in hand is let go first, whoever sends it home (the queue, the day's end, a lent hand's hours given, its own time):
     // a hand on its way home works no task (VB-1565)

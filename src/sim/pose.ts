@@ -113,6 +113,8 @@ const boatOf = (st: State, id: number) => {
   const s = stayOf(st, id);
   return s?.boat ?? s?.ferry;
 };
+// Whether pawn id is out with a boat itself, and not rowed by another
+const rowsBoat = (st: State, id: number) => stayOf(st, id)?.boat !== undefined;
 // The pawn that pawn id is out to bring back over the sea, until it is there, or undefined; whether one is out for pawn id (sim/ferrying)
 const bringsOf = (st: State, id: number) => stayOf(st, id)?.brings;
 const sentFor = (st: State, id: number) => st.away.some((j) => j.brings === id);
@@ -152,6 +154,7 @@ export {
   unbound,
   stayOf,
   boatOf,
+  rowsBoat,
   boatJourney,
   bringsOf,
   sentFor,

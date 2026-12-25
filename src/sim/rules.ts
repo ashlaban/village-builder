@@ -629,6 +629,8 @@ const SETTLE = {
   maxFollow: 2,
   provisionDays: 42,
   hours: 6,
+  sea: 10, // over the sea, where no land is left on foot: the most hours from house to site by boat, a day's crossing at most
+  openSea: 8, // the days the sea must stay open yet, in a normal winter, for a party to move over it: its grain follows load by load
   apart: 5,
   centreApart: 12,
   fields: 3,
