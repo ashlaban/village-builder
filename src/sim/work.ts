@@ -37,7 +37,8 @@ const ownerKey = (o: OwnerRef) => `${o.type}:${o.id}`;
 const rateOf = (st: State, p: Pawn) =>
   workRate(p.role, age(st, p)) * (1 - HUNGER.slow * p.hunger) * (1 - (HEALTH.slow * (100 - p.health)) / 100);
 // The pawn drives the household's oxen (VB-138): it is the first hand on the household's earliest hoeing or breaking job that has hands,
-// and the household has a team. Derived each time, so the team is never in two fields.
+// and the household has a team that no hand has out with the ox cart (VB-649; Kim, 25 Dec 2026: with one left standing it is home).
+// Derived each time, so the team is never in two places.
 function withOxen(st: State, a: Agent) {
   const j = a.job;
   if (!j || !inWork(a) || j.claims[0] !== a.id || j.owner.type !== 'household' || !HERD.team.kinds.includes(j.kind))
@@ -45,9 +46,10 @@ function withOxen(st: State, a: Agent) {
   let first = null;
   for (const q of st.jobsBy.get(ownerKey(j.owner)) || [])
     if (HERD.team.kinds.includes(q.kind) && q.claims.length && (!first || q.id < first.id)) first = q;
-  return first === j && hasTeam(st, st.households[j.owner.id]);
+  const hh = st.households[j.owner.id];
+  return first === j && hasTeam(st, hh) && !Carts.oxOut(st, hh);
 }
-// The household's team may draw the ox cart: it has a team, at no plough and with no other cart on the road (VB-335; sim/carts).
+// The household's team may draw the ox cart: it has a team, at no plough and with no hand's cart on the road (VB-335; sim/carts).
 function teamFree(st: State, hh: Household) {
   if (!hasTeam(st, hh) || Carts.oxOut(st, hh)) return false;
   // whoever drives it: a helper of another household ploughs with this one's team, and a member lent with the other's
@@ -188,7 +190,7 @@ function rerate(st: State, j: Job, others = true) {
       rerate(st, q, false);
     }
 }
-// The ox team or a cart of household hh is free again (a team task dropped, a cart home or left): its tasks under work that the team or
+// The ox team or a cart of household hh is taken or free again (a team task dropped, a cart taken, home or left): its tasks under work that the team or
 // a cart speeds are reckoned again, so the next takes them up at once, as the stepping did at its next step.
 function retune(st: State, hh: Household) {
   if (!hh || hh.dissolved) return;

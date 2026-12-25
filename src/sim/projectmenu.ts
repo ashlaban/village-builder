@@ -39,7 +39,7 @@ import * as Seasonal from './seasonal.ts';
 import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
-import { foodSum, FOOD_LASTING } from './foodneed.ts';
+import { foodSum, grainWorth, FOOD_LASTING } from './foodneed.ts';
 import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -125,10 +125,11 @@ function torpShare(st: State, hh: Household) {
     if (o.source === 'torp') days += Obligations.left(o);
   return hands ? (days * OUTER.hours) / (hands * (WORK[1] - WORK[0]) * SEASON_DAYS) : 0;
 }
-// Food held beyond the seed (all that lasts: sim/foodneed's FOOD_LASTING, less the grain reserved), against MENU.years of need.
+// Food held beyond the seed (all that lasts: sim/foodneed's FOOD_LASTING, less the grain reserved at its
+// grainWorth), against MENU.years of need.
 function foodSpare(st: State, hh: Household) {
   const store = foodSum(st, hh, FOOD_LASTING);
-  return store - Stores.reserved(st, hh, 'grain') - MENU.years * YEAR_DAYS * dailyNeed(st, hh);
+  return store - Stores.reserved(st, hh, 'grain') * grainWorth(st, hh) - MENU.years * YEAR_DAYS * dailyNeed(st, hh);
 }
 // Every target of the plan met now: the fields it wants, the woodpile's goal of the season, the hay for its herds' winters; the stores
 // against the head's reserve (the template's targets times its bias), not what its horizon adds to lay in before the season's end

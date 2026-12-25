@@ -37,6 +37,7 @@ import { propriety, spares } from './exchange.ts';
 import * as Deal from './deal.ts';
 import { needValue, KEEPING } from './deal.ts';
 import * as Carts from './carts.ts';
+import { retune } from './work.ts';
 import { onDealing } from './journeyplan.ts';
 import { bed, travelling, placeOf, tileAt } from './pose.ts';
 import { ofAge } from './ages.ts';
@@ -333,6 +334,7 @@ function loadUp(st: State, d: { pawn: number; household: number | null; until: n
     return;
   }
   p.load = { household: hh.id, until: d.until, lots, cap };
+  retune(st, hh); // the team is off with the cart, at no plough
   f.loads.push(p.id);
 }
 on('gatheringSetOut', 'sim/fair', loadUp);
@@ -352,7 +354,10 @@ function unload(st: State, p: Pawn, lost = false) {
     if (hh && !lost && (!x.head || hh.farmstead !== null)) unpackLot(st, hh, x);
     else tally(st, x.good).lost += x.n;
   const owner = st.households[l.household];
-  if (!owner.dissolved) Carts.unlend(st, owner, p.id); // the cart and its team are home
+  if (!owner.dissolved) {
+    Carts.unlend(st, owner, p.id); // the cart and its team are home
+    retune(st, owner);
+  }
   p.load = null;
   f.loads.splice(f.loads.indexOf(p.id), 1);
 }

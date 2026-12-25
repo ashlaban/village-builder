@@ -448,7 +448,7 @@ on('sellerHome', 'sim/selling', (st: State, { stay: j }) => {
   if (m.dissolved) {
     const owner = { type: 'village' as const, id: st.farmsteads[m.farmstead].village };
     if (S.grain > TOLERANCE) Lying.leave(st, 'leftGrain', S.grain, houseOf(st, m), owner, { of: { parts: S.parts } });
-    for (const x of [...S.unsold, ...(S.got ?? [])]) Lying.leave(st, x.good, x.n, houseOf(st, m), owner);
+    for (const x of [...S.unsold, ...(S.got ?? [])]) Lying.leaveGoods(st, x, x.n, houseOf(st, m), owner);
     return;
   }
   if (S.grain > TOLERANCE) Stores.put(st, m, 'grain', S.grain, { kind: 'sale' }, S.parts);

@@ -156,13 +156,30 @@ assert.notStrictEqual(
 // a seller who dies on the way: the pots lie where it fell, its household's
 for (let i = 0; i < 30 && !S.saleOutOf(few.st, few.maker.id); i++) Sim.advance(few.st, 1);
 const who = S.saleOutOf(few.st, few.maker.id).pawn;
-VB['sim/events'].emit(few.st, 'stillAway', few.st.agents[who]);
-const laid = few.st.lying.filter((l) => l.kind === 'cookpot' && l.owner.id === few.maker.id);
+VB['sim/lifecycle'].killPawn(few.st, who, 'illness');
+const laid = few.st.lying.filter(
+  (l) => l.kind === 'leftGoods' && l.of.good === 'cookpot' && l.owner.id === few.maker.id,
+);
 assert.strictEqual(
   laid.reduce((n, l) => n + l.n, 0),
   2,
   'what it carried lies on the road, its household’s',
 );
+// a hand of its household fetches the pots home, each of the grade it was (Kim, 25 Dec 2026)
+const grades = laid.map((l) => l.of.grade).sort(),
+  potsOf = (g) => Stores.gradeHeld(few.maker, 'cookpot', g),
+  had = grades.map(potsOf);
+assert(
+  grades.every((g) => g !== undefined),
+  'the pots lie with their grade',
+);
+attach(few.st, few.st.households[few.maker.id].holder).auto = true;
+const lies = () => (few.st.lying || []).some((l) => l.kind === 'leftGoods' && l.owner.id === few.maker.id),
+  borne = () => few.st.agents.some((a) => a.job?.kind === 'leftGoods' && a.load > 0);
+for (let i = 0; i < 192 && (lies() || borne()); i++) Sim.advance(few.st, 0.5);
+assert(!lies() && !borne(), 'the pots are fetched');
+grades.forEach((g, i) => assert(potsOf(g) > had[i], `a pot of grade ${g} is home: ${had[i]} before, ${potsOf(g)} now`));
+assert.deepStrictEqual(checkState(few.st), [], 'invariants, the pots home');
 assert(
   Asks.ordersOf(few.st, few.maker).some((o) => o.ask.household === few.buyers[1].id),
   'the order it was bringing stands',

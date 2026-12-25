@@ -242,7 +242,7 @@ function release(st: State, a: Agent, homeward = false) {
       at = tileAt(st, x, y);
     // a pile with title where it stands (VB-1775: it cannot walk on), or at its site back where its method took it up (VB-1821)
     Doing.unload(st, a, Methods.RULE.drop, x, y);
-    standCart(st, a, at, x, y); // its cart stands where it was, with the team that drew it, until a hand fetches them (VB-649)
+    standCart(st, a, at, x, y); // its cart stands where it was until a hand fetches it (VB-649)
     a.carry = null;
     laid = a.job;
   }
@@ -329,11 +329,14 @@ function cutTrip(st: State, a: Agent, j: Job) {
 // the pawn out of j.claims, which skipped the next worker; VB-136.)
 function freeHands(st: State, j: Job, finisher: number) {
   settle(st, j);
+  const carts = new Set<Household>(); // the households of those who had a cart out: it is free as they stop
   for (const id of [...j.claims]) {
     if (id === finisher) continue;
     const b = st.agents[id];
     if (held(b) > 0) continue; // a load on the road stays the job's (VB-335)
     if (b.path) halt(st, b); // it stands where its walk had come to
+    const hid = st.pawns[id].household;
+    if (hid !== null && Carts.cartOf(st, st.households[hid], id)) carts.add(st.households[hid]);
     b.job = null;
     unbind(b);
     b.inside = false;
@@ -342,6 +345,7 @@ function freeHands(st: State, j: Job, finisher: number) {
   }
   j.claims = j.claims.filter((id: number) => id === finisher || held(st.agents[id]) > 0);
   rerate(st, j);
+  for (const hh of carts) retune(st, hh);
 }
 // Household hh is going (sim/heirs' extinct): the jobs it posted and those on its farm f go, and those working them stop, as freeHands
 // stops them (a neighbour helping, VB-106, would finish a job of no household); a load on its way home, its own people's or a helper's,

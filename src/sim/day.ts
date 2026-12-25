@@ -807,8 +807,8 @@ function loadsIn(L: ReturnType<typeof Estimate.homeLeg>, free: number, work: num
     h = Math.max(0, Math.min(k * per, free - k * L.back - (k - 1) * L.out));
   return [h, k * L.back + (k - 1) * L.out];
 }
-// A task with a deadline today, whose hand is called: a kind due before the day is out (`late`, the cook), or a sowing whose season window
-// closes today (sim/windows windowEnd; VB-2121), which waits for no morning.
+// A task with a deadline today, whose hand is called: a kind due before the day is out (`late`, the cook), or a sowing or a slaughter whose window
+// closes today (sim/windows windowEnd; VB-2121; the slaughter's with the hay: Kim, 25 Dec 2026), which waits for no morning.
 // A daily task whose own vital rule holds now (sim/kinds carriedOn, a rule and not `true`): the fire of a cold house, or of one whose
 // pile will not feed tonight's fire. It comes first in the day and heads its hand's list, as the water does, whatever its fit.
 const pressing = (st: State, j: Job) => {
@@ -818,7 +818,7 @@ const pressing = (st: State, j: Job) => {
 const dueToday = (st: State, j: Job) => {
   if (KINDS[j.kind].rhythm?.late) return true;
   const c = cal(st.t);
-  return j.kind === 'sow' && windowEnd(st, j, c) === doyOf(c);
+  return (j.kind === 'sow' || j.kind === 'slaughter') && windowEnd(st, j, c) === doyOf(c);
 };
 // The head calls member p (design.md section 7, The head calls): to `dj`, the task with a deadline today it is the hand for, from work,
 // from the road or from idling; else from its work to `top`, the first of its list, when that is much more urgent (switchRatio,

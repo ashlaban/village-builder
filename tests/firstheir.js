@@ -81,4 +81,59 @@ for (const own of opts('ownHeir'))
       }
     }
 assert.ok(ranked > n / 4, `rankings with an heir: ${ranked} of ${n}`);
+// The mother's side inherits after everyone on the father's (Kim, 25 Dec 2026): the holder of 0 has no child; its half-brother and
+// half-sister by the mother, her brother and his son live landless at 1; its father's brother holds 2, with a son there first in line
+// for 2.
+{
+  const { successorOf } = VB['sim/heirranking'],
+    who = {};
+  function sides(R, farms, K) {
+    const P = (sex, age, o = {}) => K.person(R, { sex, age, ...o }),
+      gf = P('m', 90, { diedYearsAgo: 20 }),
+      mf = P('m', 88, { diedYearsAgo: 20 }),
+      father = P('m', 65, { father: gf, diedYearsAgo: 5 }),
+      mother = P('f', 62, { father: mf, diedYearsAgo: 5 }),
+      first = P('m', 66, { diedYearsAgo: 36 }), // her husband before
+      by = { father: first, mother };
+    Object.assign(who, {
+      mother,
+      holder: P('m', 30, { father, mother }),
+      halfSister: P('f', 40, by),
+      halfBrother: P('m', 38, by),
+      mothersBrother: P('m', 58, { father: mf }),
+      fathersBrother: P('m', 60, { father: gf }),
+      other: P('m', 45),
+    });
+    who.mothersNephew = P('m', 25, { father: who.mothersBrother });
+    who.cousin = P('m', 28, { father: who.fathersBrother });
+    const home = (k, members) => K.makeHousehold(R, k, farms[k], members, members[0]);
+    return [
+      home(0, [who.holder]),
+      home(1, [who.other, who.halfSister, who.halfBrother, who.mothersBrother, who.mothersNephew]),
+      home(2, [who.fathersBrother, who.cousin]),
+    ];
+  }
+  const s = tinyState(tinyWorld(rows), [{ at: [10, 7], farms: 3, sizes: [4, 4, 4] }], { seed: 5, people: sides });
+  const set = (dim, key) => (s.cenv.settlements[0].practice[Customs.IDX[dim]] = Customs.optIndex(dim, key));
+  set('ownHeir', 'behind');
+  set('heirSex', 'sonsFirst');
+  set('birthOrder', 'eldest');
+  const hh = s.households[0],
+    line = (...names) => {
+      const ids = names.map((k) => who[k]);
+      assert.deepStrictEqual(heirRanking(s, hh), ids, names.join(', '));
+      assert.strictEqual(firstHeir(s, hh), ids[0], `the first alone: ${names[0]}`);
+    },
+    maternal = ['halfBrother', 'halfSister', 'mothersBrother', 'mothersNephew'];
+  line('cousin', ...maternal); // first in line for 2 too, yet of the father's side; the father's brother has as many fields
+  assert.strictEqual(successorOf(s, who.holder), who.fathersBrother, 'the line goes on by the father');
+  set('heirSex', 'sons');
+  line('cousin', 'halfBrother', 'mothersBrother', 'mothersNephew');
+  set('heirSex', 'sonsFirst');
+  for (const k of ['cousin', 'fathersBrother']) VB['sim/lifecycle'].killPawn(s, who[k]);
+  line(...maternal);
+  assert.strictEqual(successorOf(s, who.holder), who.halfBrother, "nobody left there: on by the mother's");
+  VB['sim/heirranking'].nameHeir(s, who.mother, who.halfSister);
+  line('halfSister', 'halfBrother', 'mothersBrother', 'mothersNephew'); // whom the mother named comes first among hers
+}
 console.log(`firstheir ok: ${n} rankings, ${ranked} with an heir, ${st.living.length} living`);

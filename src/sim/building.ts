@@ -43,6 +43,7 @@ import { fellTree } from './forest.ts';
 import { pickWood, resite } from './woodpick.ts';
 import { level } from './skills.ts';
 import * as Lying from './lying.ts';
+import { goodOf } from './goods.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_thirst from './thirst.ts';
 import * as Fac from './facilityrecords.ts';
@@ -1061,6 +1062,29 @@ const KINDS: Record<string, JobKind> = {
       urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.haul,
     },
   }),
+  // Trade goods left lying (pots, cloth, salted food: sim/lying leaveGoods), where their carrier died or their store was gone: a goal of the
+  // owner's while any lies, its piles the stray method's, home to the store with their grade (Kim, 25 Dec 2026).
+  leftGoods: kind({
+    words: {
+      verb: 'Taking up goods',
+      go: 'Going for goods left lying',
+      name: 'Fetch goods left lying',
+      label: 'Goods',
+    },
+    where: {
+      at: ['road'],
+      needs: [],
+      gives: ['pots', 'cookpot', 'cloth', 'dried fish', 'salt meat', 'butter'],
+    },
+    work: {
+      hours: 0.5,
+      type: 'upkeep',
+      hands: 1,
+    },
+    value: {
+      urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.haul,
+    },
+  }),
   pick: kind({
     words: {
       verb: 'Picking stones',
@@ -1359,6 +1383,21 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
     Stores.put(st, at, 'grain', load, j.moving ? 'moving' : { kind: 'gift', from: 'where it lay' }, parts);
   },
 });
+Methods.bring(KINDS.leftGoods, 'leftGoods', {
+  look: 'basket',
+  words: 'Carrying goods home from where they were left',
+  deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
+    const { good, grade } = j as { good?: string; grade?: number }; // as its pile recorded them (sim/lying leaveGoods)
+    if (good === undefined) throw new Error('sim/building: goods brought home with no good');
+    const load = a.load ?? 0,
+      n = goodOf(good).whole ? Math.round(load) : load; // ale sours by the barrel
+    return Stores.put(st, hh, good, n, {
+      kind: 'gift',
+      from: 'where it lay',
+      ...(grade === undefined ? {} : { grade }),
+    });
+  },
+});
 const X_PAGE = ['boothCondition'] as const;
 jobs('sim/building', KINDS, {
   foundation: 250,
@@ -1375,6 +1414,7 @@ jobs('sim/building', KINDS, {
   boothwater: [340, ['island', 50]],
   leftTimber: 350,
   leftGrain: 360,
+  leftGoods: 365,
   pick: 370,
   quarry: 380,
   raise: 390,

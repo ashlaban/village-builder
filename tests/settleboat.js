@@ -101,6 +101,10 @@ const at = (st, id) => tileAt(st, ...placeOf(st, st.agents[id])),
   assert(farm !== hh && st.farmsteads[farm.farmstead].house === s.house, 'the leader heads the new farm');
   assert.strictEqual(st.villages.length, 2, 'a village is founded there');
   assert(!hh.boat && farm.boat && farm.boat.tile === s.landing, 'the boat is the new farm’s');
+  // a trade good of theirs left at the old home comes by the boat too, with its grade
+  const old = st.farmsteads[hh.farmstead].house,
+    mine = { type: 'household', id: farm.id };
+  VB['sim/lying'].leaveGoods(st, { good: 'pot', grade: 2 }, 4, old, mine);
   let boatless = 0;
   for (let k = 0; k < 14 * DAY || (st.away.length && k < 18 * DAY); k++) {
     Sim.advance(st, 1);
@@ -111,6 +115,9 @@ const at = (st, id) => tileAt(st, ...placeOf(st, st.agents[id])),
   const loads = farm.ledger.filter((x) => x.kind === 'provisions' && x.n > 0 && x.from).length;
   assert(loads > 3, `their grain follows, a load at a time (${loads})`);
   assert(boatless < 5, `nobody waits on the shore with no boat (${boatless} hours)`);
+  const pots = farm.ledger.find((x) => x.kind === 'provisions' && x.good === 'pot');
+  assert(pots && pots.n === 4 && pots.grade === 2, 'the pots left at the old home are fetched over');
+  assert(!(VB['sim/lying'].ownedPiles(st, mine) ?? []).some((l) => l.kind === 'leftGoods'), 'none is left there');
   assert(farm.boat, 'the boat is by the new farm');
   assert.strictEqual(st.routeFallbacks, 0, 'no walk was a line drawn over the sea');
   assert(

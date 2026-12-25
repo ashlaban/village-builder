@@ -337,11 +337,11 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
   for (const s of lying)
     Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'household', id: hh.id }, { of: { parts: s.parts } });
 }
-// ---- grain of its own lying on another island (Kim, 25 Dec 2026: settlers by boat): a start or a portion laid at the old home over the sea, or
+// ---- grain or goods of its own lying on another island (Kim, 25 Dec 2026: settlers by boat): a start or a portion laid at the old home over the sea, or
 // what a fetcher gone home to rest left there: no work for its hands at home, but fetched by its boat, load by load ----
 const overSea = (st: State, hh: Household, tile: number) => seaBetween(st, st.farmsteads[hh.farmstead].house, tile);
 const leftOver = (st: State, l: LyingLoad) => {
-  if (l.kind !== 'leftGrain' || l.owner.type !== 'household') return false;
+  if ((l.kind !== 'leftGrain' && l.kind !== 'leftGoods') || l.owner.type !== 'household') return false;
   const hh = st.households[l.owner.id];
   return !hh.dissolved && overSea(st, hh, l.tile);
 };
@@ -360,7 +360,17 @@ function fetchLeft(st: State, hh: Household) {
       whole = Object.values(had).reduce((x, y) => x + y, 0),
       parts: Record<string, number> = {};
     for (const c in had) parts[c] = (had[c] * l.n) / whole; // less what has spoilt
-    const stop = { at: l.tile, from: f.household, village: null, name: f.name, start: true, left: l.n, parts };
+    const stop: GiftStop = {
+      at: l.tile,
+      from: f.household,
+      village: null,
+      name: f.name,
+      start: true,
+      left: l.n,
+      parts,
+    };
+    if (l.of.good !== undefined) stop.good = l.of.good;
+    if (l.of.grade !== undefined) stop.grade = l.of.grade;
     Lying.take(st, l.id, l.n);
     sendOut(
       st,
