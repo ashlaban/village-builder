@@ -6,6 +6,7 @@
 // @merge union
 const DYNASTY_PARTS = [
   ['tree', (id) => treeCompact(id)], // the compact tree, first
+  ['like', (id) => familyLikeness(id)], // what its children are known for, and whom they take after
   ['chron', (id) => chronicleLadder(id)], // the chronicle of the line (page/ui2chron)
 ];
 function faceDynasty(id, p, me) {
@@ -48,6 +49,33 @@ function treeCompact(id) {
     `<button type="button" class="u2-chip u2-twhole" data-hud="wholetree" data-pawn="${id}">` +
     `${svgIcon(24, 24, ICON_STEN.family, ICON_STROKE)}Whole tree</button>`
   );
+}
+// ---- the family likeness (Kim, 25 Dec 2026) ----
+// Each living child, the eldest first: its face and the traits it is known for as icons; a trait a parent is known for too is ringed. A
+// tap on an icon says its word and whom it takes after; a tap on the face makes the panel the child's.
+function familyLikeness(id) {
+  const rows = Sim.childrenOf(st, id)
+    .filter((k) => st.pawns[k] && st.pawns[k].died === null)
+    .sort((a, b) => st.pawns[a].born - st.pawns[b].born)
+    .map((k) => {
+      const q = st.pawns[k],
+        marks = Sim.knownFor(st, k).map((t) => {
+          const key = `like-${k}-${t.trait}`,
+            open = ui.finfo === key,
+            words = t.word + (t.like.length ? `, like ${t.like.map((x) => st.pawns[x].given).join(' and ')}` : '');
+          return (
+            `<button type="button" class="u2-fst${t.like.length ? ' like' : ''}" data-hud="pinfo" data-slot="finfo" data-k="${key}" ` +
+            `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}">${traitMark(t)}` +
+            `${open ? `<small>${esc(words)}</small>` : ''}</button>`
+          );
+        });
+      return marks.length
+        ? `<div class="u2-like"><button type="button" class="u2-likewho" data-hud="faceof" data-pawn="${k}">` +
+            `${faceImg(k, 'face') || actIcon('me')}<span>${esc(q.given)}</span></button><div class="u2-fstates">${marks.join('')}</div></div>`
+        : '';
+    })
+    .join('');
+  return rows ? `<div class="u2-fcap">Takes after</div>${rows}` : '';
 }
 // ---- the whole tree (Kim, 6 Dec 2026: its views household, village and line) ----
 // The family records' tree (page/family, page/treelayout) over the new interface, opened on the pawn shown in the last of the three views

@@ -347,6 +347,9 @@ module.exports = function check(st, bad, $) {
       // has died or left since stands until the task leaves
       const handOk = (body, s, p) =>
         body.type === 'pawn' && !!s.what && !!s.what.goal && s.who.length === 1 && Number.isInteger(p) && !!st.pawns[p];
+      // a journey's goer who has died or left stands until the next hour calls it off (sim/journeyplan)
+      const goes = (body, s, p) =>
+        body.type === 'household' && !!VB['sim/tasks'].GOALS[s.what?.goal?.kind]?.journey && !!st.pawns[p];
       const step = (body, s, where) => {
         const duty = !!s.what && s.what.duty !== undefined;
         if (
@@ -366,7 +369,10 @@ module.exports = function check(st, bad, $) {
               s.who.length !== 1 ||
               s.state !== 'open' ||
               Sx.planFor(st, 'household', body.id).ahead.filter((x) => x.what.duty === s.what.duty).length !== 1)) ||
-          !s.who.every((p) => within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive) || handOk(body, s, p))
+          !s.who.every(
+            (p) =>
+              within(body, p) || (duty && st.pawns[p] && st.pawns[p].alive) || handOk(body, s, p) || goes(body, s, p),
+          )
         )
           bad.push(
             `plans: ${body.type} ${body.id}'s step ${s.id} (${where}) ${JSON.stringify({ why: s.why, who: s.who, author: s.author, state: s.state })}`,

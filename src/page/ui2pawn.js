@@ -18,16 +18,6 @@ const FACE_TABS = [
   ['debts', () => actIcon('scales'), 'Obligations'], // what the household owes and is owed (Kim, 14 Dec 2026)
   ['dyn', () => ICON.family, 'Dynasty'], // page/ui2dynasty (VB-2157)
 ];
-const FACE_TRAITS = [
-  'generosity',
-  'piety',
-  'ambition',
-  'honour',
-  'sociability',
-  'temper',
-  'diligence',
-  'openness',
-].concat(['body', 'hands', 'husbandry', 'wits']);
 // a type of work's icon (sim/skills SKILL.types): the act or kind it is mostly done by
 const FACE_WORK = {
   workday: 'village',
@@ -246,12 +236,14 @@ const faceTags = (tags) =>
   tags
     .map(([icon, word, tone]) => `<span class="u2-ftag${tone ? ` ${tone}` : ''}">${icon}${esc(word)}</span>`)
     .join('');
-// the traits the sim names (those beyond the reference's 15th and 85th percentiles, sim/traits wordOf), each with its glyph
+// the traits the sim names (those beyond the reference's 15th and 85th percentiles, Sim.knownFor), each with its glyph
+const traitTags = (id) => faceTags(Sim.knownFor(st, id).map((t) => [traitMark(t), t.word, '']));
 function faceTraits(id) {
-  const T = VB['sim/traits'],
-    tags = FACE_TRAITS.map((k) => [traitIcon(k), T.wordOf(st, id, k), '']).filter((t) => t[1]);
-  return tags.length ? `<div class="u2-fcap">Traits</div><div class="u2-ftags">${faceTags(tags)}</div>` : '';
+  const tags = traitTags(id);
+  return tags ? `<div class="u2-fcap">Traits</div><div class="u2-ftags">${tags}</div>` : '';
 }
+// A known trait's glyph, with a small arrow for which way it stands out: strong and frail share a picture.
+const traitMark = (t) => `<span class="u2-trait">${traitIcon(t.trait)}<i>${t.high ? '▴' : '▾'}</i></span>`;
 // Skills: the twelve types of work, the best first, as four pips (Kim's fixed scale of four), the value the pace a hand works at
 // (sim/skills SKILL.rate, without a mishap); then the crafts learnt by doing, as the sim lists them (craftsOf).
 function faceSkills(id, p) {
