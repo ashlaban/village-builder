@@ -31,7 +31,7 @@ import { next as rnd } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import { log, atFarm, atHousehold, living } from './records.ts';
 import { unherded, milkFactor, unshorn } from './grazing.ts';
-import { herdsOf, dailyHay, winterNeed, hayHeld, stalled, years, bullsNear, inMilk, milkCows } from './herds.ts';
+import { herdsOf, dailyHay, winterNeed, hayHeld, stalled, years, bullsNear, inMilk } from './herds.ts';
 import * as M_sim_droving from './droving.ts';
 import { dayLoss } from './goods.ts';
 import { addFood, larderOf, takeAll, spoilFood } from './larder.ts';
@@ -382,11 +382,14 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
     elsewhere = false;
   const f = milkFactor(st, hh); // a crowded pasture lowers the milk (VB-709, sim/grazing)
   for (const herd of herdsOf(st, hh)) {
-    // a herd is milked where it is (VB-679): one that went out to pasture, or came home, since the job was posted waits for the next
+    // a herd is milked where it is (VB-679), once a day: one that went out to pasture, or came home, since the job was posted waits for
+    // the next
+    if (!toMilk(st, herd, c)) continue;
     if (j && !milkedAt(herd, j)) {
-      if (inMilk(st, herd, c).length || inMilkEwes(st, herd, c)) elsewhere = true;
+      elsewhere = true;
       continue;
     }
+    herd.milked = c.day;
     const un = unherded(st, herd, c),
       n =
         (inMilk(st, herd, c).length + inMilkEwes(st, herd, c) * (HERD.eweMilk / HERD.milk)) *
@@ -641,6 +644,9 @@ function starveAway(st: State, herd: Herd) {
 // Ewes in milk now (VB-144): those that lambed this spring, from turn-out to the end of summer.
 const inMilkEwes = (st: State, herd: Herd, c: Cal) =>
   herd.species !== 'sheep' || stalled(c) || c.doy >= HERD.eweEnd ? 0 : Math.min(herd.lambed || 0, herd.ewes);
+// Whether the herd has animals in milk not yet milked on the day of c.
+const toMilk = (st: State, herd: Herd, c: Cal) =>
+  herd.milked !== c.day && (inMilk(st, herd, c).length > 0 || inMilkEwes(st, herd, c) > 0);
 const milkEwes = (st: State, hh: Household, c: Cal) => herdsOf(st, hh).reduce((s, hd) => s + inMilkEwes(st, hd, c), 0);
 // Summer day 1 (VB-144): each sheep of a year or more has grown a fleece, to be shorn at the fold (the job `shear`, VB-679): the flock is
 // kept in until it is (sim/grazing's driveOut), and a fleece still on the sheep at the end of summer is shed and lost (sim/herds, unshorn).
@@ -701,11 +707,11 @@ function fodderAhead(st: State, hh: Household, c: Cal) {
 }
 const hasAnimals = (st: State, hh: Household) =>
   herdsOf(st, hh).some((hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs) > 0);
-// The hours of a milking of household hh's animals in milk on the day of c (0 with none in milk, or the herds in the byre): the job's.
-function milkHours(st: State, hh: Household, c: Cal) {
+// The hours of a milking of the animals in milk of `herds` on the day of c (0 with none in milk, or the herds in the byre): the job's.
+function milkHours(st: State, herds: Herd[], c: Cal) {
   if (stalled(c)) return 0;
-  const cows = milkCows(st, hh, c),
-    ewes = milkEwes(st, hh, c);
+  const cows = herds.reduce((s, hd) => s + inMilk(st, hd, c).length, 0),
+    ewes = herds.reduce((s, hd) => s + inMilkEwes(st, hd, c), 0);
   return cows || ewes ? HERD.milkHours[0] + HERD.milkHours[1] * cows + HERD.eweHours * ewes : 0;
 }
 // The hours of household hh's daily byre work of `kind` (fodder, milk) on the day of c, as its job would be posted then; 0 where none
@@ -716,7 +722,7 @@ const dayHours = (st: State, hh: Household, kind: string, c: Cal) =>
       ? fodderHours(st, hh)
       : 0
     : kind === 'milk' && (hh.herds.length || hh.larder.length)
-      ? milkHours(st, hh, c)
+      ? milkHours(st, herdsOf(st, hh), c)
       : 0;
 // The byre's jobs for a household now: [key, kind, extra]; refreshJobs posts them.
 function byreJobs(st: State, hh: Household, c: Cal) {
@@ -734,18 +740,20 @@ function byreJobs(st: State, hh: Household, c: Cal) {
   if (meat > 0 && Stores.heldOf(hh, 'salt meat') < Targets.target(st, hh, 'salt meat'))
     out.push([`salt:h${hh.id}`, 'salt', { hours: Math.max(1, meat / HERD.saltPerHour) }]);
   // milking from 6:00 while the herds are out (VB-135); the cows in milk are counted only then (no cow is in milk in the byre, VB-227)
-  const milk = hh.milkDay !== c.day && c.hour >= WORK[0] ? milkHours(st, hh, c) : 0;
-  if (milk > 0) out.push([`milk:h${hh.id}:${c.day}`, 'milk', { hours: milk }, milkSite(st, hh)]);
+  const due = hh.milkDay !== c.day && c.hour >= WORK[0] ? herdsOf(st, hh).filter((hd) => toMilk(st, hd, c)) : [],
+    milk = milkHours(st, due, c);
+  if (milk > 0) out.push([`milk:h${hh.id}:${c.day}`, 'milk', { hours: milk }, milkSite(hh, due)]);
   // shearing at the fold (VB-679), while the flock waits there with its fleeces
   const fleeces = atFold(st, hh, c);
   if (fleeces > 0) out.push([`shear:h${hh.id}`, 'shear', { hours: HERD.shearHours * fleeces }]);
   return out;
 }
-// Where the household's animals in milk are milked (VB-679): at the byre while its herds are by the farm, at the day's pasture while a
-// herder has them out (the milker walks to them); null for the house.
-function milkSite(st: State, hh: Household) {
+// Where the household's herds still to be milked (`due`) are milked (VB-679): at the byre while they are by the farm, at the day's
+// pasture while a herder has them out (the milker walks to them; a flock waiting at the fold to be shorn is milked next); null for the
+// house.
+function milkSite(hh: Household, due: Herd[]) {
   if (!hh.pasture) return null;
-  for (const herd of herdsOf(st, hh)) if (herd.herder != null) return hh.pasture.tile;
+  for (const herd of due) if (herd.herder != null) return hh.pasture.tile;
   return null;
 }
 // Whether the herd is where the milking job j is (VB-679): out with its herder for a job at the pasture, by the farm for one at the byre.

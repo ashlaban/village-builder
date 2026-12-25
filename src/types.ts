@@ -774,6 +774,7 @@ export interface HerdBase {
   unfed: number;
   herder: number | null;
   herded: number;
+  milked?: number;
   /** @state src/sim/droving.ts:19 */
   at?: number;
   // documented by an @state line, not seen in the probe runs
