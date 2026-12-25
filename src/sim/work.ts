@@ -50,7 +50,9 @@ function withOxen(st: State, a: Agent) {
 // The household's team may draw the ox cart: it has a team, at no plough and with no other cart on the road (VB-335; sim/carts).
 function teamFree(st: State, hh: Household) {
   if (!hasTeam(st, hh) || Carts.oxOut(st, hh)) return false;
-  for (const id of hh.members) if (withOxen(st, st.agents[id])) return false;
+  // whoever drives it: a helper of another household ploughs with this one's team, and a member lent with the other's
+  for (const j of st.jobsBy.get(`household:${hh.id}`) || [])
+    if (teamKind(j) && j.claims.length && withOxen(st, st.agents[j.claims[0]])) return false;
   return true;
 }
 // ---- work as a block (VB-472; design.md section 7, A leg, and its end; docs/review-blocks.md, step 2): a worker is not stepped ----
