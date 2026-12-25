@@ -755,6 +755,8 @@ function* ground(seed: number, opt: GenOptions = {}) {
     downs = provinces ? M_gen_downs.raise(elev, size, seed, metres, opt.relief?.downs) : null,
     ground0 = downs ? downs.was : elev;
   const pool = M_gen_climate.pools(elev, CW, CH, metres); // where the water pools, at its own level (Kim, 20 Dec 2026)
+  // the lakes' clay (pools lays it in elev) is on the relief the tiles are read from too, a copy where the world has downs
+  if (downs) for (let k = 0; k < elev.length; k++) if (pool.lake[k] >= 0) downs.was[k] = elev[k];
   const { moist, macro } = groundNoise(n4, CW, CH, STEP / S);
   const csample = (arr: Float32Array, x: number, y: number) => Grid.csample({ STEP, CW, CH }, arr, x, y);
   yield 0.75;

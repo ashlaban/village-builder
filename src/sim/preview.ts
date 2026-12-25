@@ -7,6 +7,7 @@ import { trustOf } from './ownership.ts';
 import { holdingOf, childrenOf } from './records.ts';
 import { grainOf, heldOf, larderFood } from './stores.ts';
 import { seedReserve } from './hunger.ts';
+import { betrothedOf } from './unwed.ts';
 import { heirRanking, ownFirstOf } from './heirranking.ts';
 import { refreshRoles } from './heirs.ts';
 import { careForOrphans } from './service.ts';
@@ -64,6 +65,18 @@ VB.counter(
   'previewWalk',
   "Live households ranked for their first heir by an offer's preview, when the page shows it (sim/preview, VB-1100)",
 );
+// The yes on the copy c: every answer still owed given as yes by its pawn. Of a match, the pair of whom one is played waits betrothed for
+// its Decision (sim/betrothal): shown as it is once they take it. Why the offer lapsed at that, or null.
+function allYes(c: State, co: State['offers'][number], first: number) {
+  const mark = c.record.length;
+  for (const a of co.answers.slice())
+    if (a.yes === null && c.offers.includes(co))
+      issue(c, { actor: a.by, verb: 'answer', target: co.id, args: { yes: true }, source: 'preview' });
+  const ev = c.record.slice(mark).find((e) => e && e.kind === 'offerLapsed');
+  if (co.basis === 'match' && betrothedOf(c, first))
+    issue(c, { actor: first, verb: 'choose', args: { key: 'wed', args: {} }, source: 'preview' });
+  return ev ? ev.text : null;
+}
 // What a yes to the open offer `offerId` would bring, as `viewer` estimates it (principle "The future is someone's estimate"), or null when there is no
 // such offer:
 // {offer, by (the viewer), home (the household it settles at), lapses (why the settling would fail, else null), moves [{pawn, from, to
@@ -100,13 +113,7 @@ function offerPreview(st: State, offerId: number, viewer = null) {
   const c = copyOf(st),
     co = c.offers.find((x) => x.id === offerId);
   if (!co) throw new Error(`offerPreview: offer ${offerId} is missing from the copy of the state`);
-  let lapses = null;
-  const mark = c.record.length;
-  for (const a of co.answers.slice())
-    if (a.yes === null && c.offers.includes(co))
-      issue(c, { actor: a.by, verb: 'answer', target: co.id, args: { yes: true }, source: 'preview' });
-  const ev = c.record.slice(mark).find((e) => e && e.kind === 'offerLapsed');
-  if (ev) lapses = ev.text;
+  const lapses = allYes(c, co, people[0]);
   careForOrphans(c);
   refreshRoles(c);
   const kids = new Set(people.flatMap((id) => childrenOf(st, id))),

@@ -4,10 +4,10 @@ import * as VB from '../vb.ts';
 import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
 import { trustOfHolder } from './ownership.ts';
-import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, age, personEvent } from './records.ts';
+import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, age } from './records.ts';
 import { freeToWed, notFreeWhy } from './unwed.ts';
 import { hoursBetween, byLand } from './villagehours.ts';
-import { wishOf, authored } from './wishes.ts';
+import { wishOf, authored, passedOver } from './wishes.ts';
 import { reserved } from './stores.ts';
 import { dailyNeed } from './hunger.ts';
 import * as M_sim_offers from './offers.ts';
@@ -368,6 +368,7 @@ function matchBar(st: State, a: number, b: number, rules = matchRules(st), occas
   if (!rules.affords(home, [m.id, f.id])) {
     const n = meansOf(st, home, [m.id, f.id]);
     return {
+      bar: 'means', // its figures change by the day
       why: `their home holds ${fig(n.held)} of the ${fig(n.asked)} years of food it needs${n.portion > 0 ? ', their portions counted' : ''}`,
     };
   }
@@ -395,21 +396,12 @@ function wishedMatches(st: State, wishers: [number, number][], v: number, rules:
       wv = wished.man ? settlementIdOf(st, wished.man) : null;
     if (wished.man && wv === v) out.set(wished.man.id, { ...wished, wisher: w });
     else if (wished.why && authored(st, w)) {
-      // the round passes an authored wish by (VB-1113): told at the round of the man's village, with the reason the round had;
-      // the wish stands for the next round
-      const man = st.pawns[w].sex === 'm' ? st.pawns[w] : st.pawns[partner];
-      if ((settlementIdOf(st, man) ?? 0) === v)
-        personEvent(
-          st,
-          w,
-          'wishLapsed',
-          `The round passed over your wish for ${fullName(st.pawns[partner])}: ${wished.why}`,
-          {
-            other: partner,
-            reason: 'passed',
-            village: settlementIdOf(st, st.pawns[w]),
-          },
-        );
+      // an authored wish barred (VB-1113): told with the matches of the man's village, once a reason (passedOver); the wish stands and
+      // is asked again the next day. The two's own open offer is the wish under way, no bar to tell
+      const [man, woman] = st.pawns[w].sex === 'm' ? [w, partner] : [partner, w],
+        offered = st.offers.some((o) => o.basis === 'match' && o.gives.man === man && o.wants.woman === woman);
+      if (!offered && (settlementIdOf(st, st.pawns[man]) ?? 0) === v)
+        passedOver(st, w, partner, wished.why, wished.bar);
     } else if (wished.woman && wv !== null && wv > v) taken.add(wished.woman.id);
   }
   return out;

@@ -4,7 +4,8 @@ import * as VB from '../vb.ts';
 import * as Offers from './offers.ts';
 import * as FC from './farmclaims.ts';
 import { TENANCY, emptyFarmsOf } from './tenancy.ts';
-import { staysWhy } from './heirs.ts';
+import { firstHeirs, staysWhy } from './heirs.ts';
+import { ownFirstOf } from './heirranking.ts';
 import { issue } from './commands.ts';
 import { newHearthWhy } from './expansion.ts';
 import { opinionOf } from './relations.ts';
@@ -37,12 +38,27 @@ function offerWhy(st: State, f: Farmstead, id: number): string | null {
   if (!withinDay(st, settlementIdOf(st, p), f.village, CLAIMS.farmHours)) return `${fullName(p)} lives too far away`;
   return null;
 }
+// The first heirs of every farm, ranked when first asked for, once for all the pawns weighed (as sim/heirs countDemand)
+type Ranks = () => { own: ReturnType<typeof ownFirstOf>; heirs: Set<number> };
+function ranksOf(st: State): Ranks {
+  let r: ReturnType<Ranks> | null = null;
+  return () => {
+    if (!r) {
+      const own = ownFirstOf(st);
+      r = { own, heirs: firstHeirs(st, own) };
+    }
+    return r;
+  };
+}
+function wants(st: State, id: number, ranks: Ranks) {
+  const { own, heirs } = ranks();
+  return staysWhy(st, st.pawns[id], heirs, own) === null && wishOf(st, id, 'claim') !== false;
+}
 // Whether pawn id, not played, would take a farm of O's: it, or its spouse, wants to leave home for land and it bears O's holder no enmity
-const wants = (st: State, id: number) => staysWhy(st, st.pawns[id]) === null && wishOf(st, id, 'claim') !== false;
-function takes(st: State, O: Household, id: number) {
+function takes(st: State, O: Household, id: number, ranks = ranksOf(st)) {
   const sp = spouseOf(st, id);
   if (O.holder === null || opinionOf(st, id, O.holder) < TENANCY.enmity) return false;
-  return wants(st, id) || (sp !== null && wants(st, sp));
+  return wants(st, id, ranks) || (sp !== null && wants(st, sp, ranks));
 }
 /** One who may be offered an empty farm: the pawn asked, its living spouse, its opinion of the owner's holder, whether it would refuse. */
 interface Candidate {
@@ -55,7 +71,8 @@ interface Candidate {
 // farm's own villagers, then the best disposed. A walk over the living, when asked.
 function tenantsFor(st: State, O: Household, f: Farmstead): Candidate[] {
   const out: Candidate[] = [],
-    seen = new Set<number>();
+    seen = new Set<number>(),
+    ranks = ranksOf(st);
   if (O.holder === null || farmWhy(st, f) !== null) return out;
   for (const id of st.living ?? []) {
     VB.count.farmOffersWeighed++;
@@ -63,7 +80,7 @@ function tenantsFor(st: State, O: Household, f: Farmstead): Candidate[] {
     const sp = spouseOf(st, id),
       spouse = sp !== null && st.pawns[sp].alive ? sp : null;
     if (spouse !== null) seen.add(spouse);
-    out.push({ id, spouse, opinion: opinionOf(st, id, O.holder), refuses: !takes(st, O, id) });
+    out.push({ id, spouse, opinion: opinionOf(st, id, O.holder), refuses: !takes(st, O, id, ranks) });
   }
   const near = (x: Candidate) => Number(settlementIdOf(st, st.pawns[x.id]) === f.village);
   return out.sort(

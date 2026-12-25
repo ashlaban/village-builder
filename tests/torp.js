@@ -178,8 +178,9 @@ check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('
   );
 }
 // new land (Kim, 13 Dec 2026: "in a new village as well"): its own wood full and no village in reach with room, a torp on wilderness
-// far enough from every village's centre founds a new village when it is moved into
-{
+// far enough from every village's centre founds a new village when it is moved into:
+// a torp on new land for a grown child of household 0, begun by its own alderman's leave, its cottage roofed
+function newLandTorp() {
   const rows = Array(16).fill('.'.repeat(30) + 'F'.repeat(6) + '.'.repeat(24));
   const s3 = tinyState(tinyWorld(rows, { seed: 7 }), [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }], {
     seed: 7,
@@ -215,10 +216,14 @@ check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('
       s3.villages.every((u) => VB['sim/hex'].hexSteps(s3.w, house, u.center) >= VB['sim/rules'].SETTLE.centreApart),
     'on new land, apart',
   );
-  p.to = kid;
   p.open = p.steps.length - 1;
   for (const s of p.steps) if (s.wood !== undefined) s.wood = 99;
   p.steps[p.open].done = p.steps[p.open].hours;
+  return { s3, a, h0, kid, p, house };
+}
+{
+  const { s3, a, kid, p, house } = newLandTorp();
+  p.to = kid;
   const n = s3.villages.length;
   VB['sim/cottage'].finishCottage(s3, p);
   check(s3.villages.length === n + 1, 'moved into: a village founded');
@@ -228,6 +233,35 @@ check(!checkState(st).length, 'invariants: ' + checkState(st).slice(0, 3).join('
     `its first farm, from ${a.name}`,
   );
   check(nv && s3.farmsteads[nv.farmsteads[0]].household === s3.pawns[kid].household, 'the child holds it');
+  check(!checkState(s3).length, 'invariants: ' + checkState(s3).slice(0, 3).join('; '));
+}
+{
+  // its child dead, the roofed torp passes to the village, whose pick moves in by the Decision "Move to …" as into any plot: not while a
+  // provision is short, and its village is founded only then, as the child's would be
+  const { s3, a, h0, kid, p, house } = newLandTorp();
+  p.to = kid;
+  VB['sim/lifecycle'].killPawn(s3, kid, 'killed');
+  s3.demand = s3.living.filter((id) => s3.pawns[id].age >= 18 && !VB['sim/holding'].landed(s3, id));
+  check(s3.demand.length > 0, 'a landless adult waits');
+  const grain = s3.households.map((h) => h.grain),
+    n = s3.villages.length,
+    farms = s3.farmsteads.length;
+  for (const h of s3.households) h.grain = { barley: 0 };
+  VB['sim/cottage'].finishCottage(s3, p);
+  check(p.by === undefined && p.to !== null && p.to !== kid, `the village's pick is to have it (${p.to})`);
+  check(
+    s3.villages.length === n && s3.farmsteads.length === farms && s3.pawns[p.to].household !== null,
+    'no grain for the winter: the pick does not move, nothing is founded',
+  );
+  s3.households.forEach((h, i) => (h.grain = { ...grain[i], barley: 5000 }));
+  VB['sim/moving'].movingDay(s3);
+  const nv = s3.villages[n];
+  check(
+    nv && nv.center === house && nv.founded.from === a.id && nv.farmsteads.length === 1 && a.farmsteads.length === 3,
+    `moved once it could: a village founded on the new land (${JSON.stringify(nv && nv.farmsteads)})`,
+  );
+  check(nv && s3.farmsteads[nv.farmsteads[0]].household === s3.pawns[p.to].household, 'the pick holds its farm');
+  check(s3.pawns[p.to].household !== h0.id, 'a household of its own');
   check(!checkState(s3).length, 'invariants: ' + checkState(s3).slice(0, 3).join('; '));
 }
 if (failed) process.exit(1);

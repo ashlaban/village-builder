@@ -118,7 +118,9 @@ function moveTo(st: State, id: number, hhId: number, text = null, carry = true, 
 // the holder's spouse, takes a larger farm as its heir: handOn's 'heir') or 'claim' (a landless adult takes a farm left with no heir;
 // nobody is owed shares of it) or 'reclaim' (the old holder, retired in the house, given the farm back by a hearing of its keep, VB-1315:
 // the holder it displaces stays a member, not retired, and nobody is owed shares). An heir who holds a place, or lives on a spouse's,
-// hands that place on first (heirsPlace; VB-1141).
+// hands that place on first (heirsPlace; VB-1141). `from`: the dead holder of an inheritance asked (VB-1142), taken up by the heir, who
+// holds already, or renounced by it to the next: the stone is for the dead, and the one who renounces keeps its goodwill, with the share
+// the dead holder left it (succession).
 // Pawn id moves to household target (the move command), for this module's acts.
 const move = (st: State, id: number, target: number, args: VerbArgs['move']) =>
   issue(st, { actor: id, verb: 'move', target, args, source: 'succession' });
@@ -193,12 +195,12 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
   }
   hh.holder = heir;
   f.line = heir;
-  if (reason === 'death' && old !== null && old !== heir) M_sim_memorial.inherit(st, heir, f, old); // VB-745: a stone for the dead
+  if (reason === 'death' && op && op.id !== heir) M_sim_memorial.inherit(st, heir, f, op.id); // VB-745: a stone for the dead
   noteHolder(st, hh);
   if (old !== heir) emit(st, 'newHead', { household: hh.id }); // the head's bias, drawn once (sim/plans, VB-254)
   noteLine(st, f);
-  // at a retirement or a holder's death, a share of the old holder's goodwill passes to the new holder (design.md, The gift: Who books)
-  if (old !== null && old !== heir && (reason === 'retirement' || reason === 'death'))
+  // at a retirement or a death a share of its goodwill passes on (design.md, Who books), but not from an heir who renounces (above)
+  if (op && op.id === old && old !== heir && (reason === 'retirement' || reason === 'death'))
     passGoodwill(st, old, heir, GOODWILL.share);
   if (reason === 'reclaim') {
     // the farm given back to its old holder by a hearing of its keep (VB-1315): it and its spouse hold again, retired no longer

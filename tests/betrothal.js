@@ -59,7 +59,7 @@ const yes = (st, m, f) =>
   const st = state();
   const { m, f } = pair(st);
   assert.strictEqual(Sim.inhabit(st, m), true);
-  Sim.setAuto(st, m, false);
+  assert.strictEqual(Sim.controlOf(st, m).auto, true, 'on automatic, as at the start of a game');
   assert.strictEqual(yes(st, m, f), true, 'the yes');
   assert.ok(U.betrothedOf(st, m) && R.spouseOf(st, m) === null, 'betrothed, not yet married');
   B.betrothalDay(st);
