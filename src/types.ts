@@ -1065,6 +1065,17 @@ export interface SaleRound {
   unsold: SaleLot[];
   got?: { good: string; n: number }[]; // the metal buyers gave for a smith's wares, brought home (sim/selling, VB-2244)
 }
+// A way to the smithy at farm `forge` for a household's tools (sim/mending; household.mending says which): `fetch`, to bring them home; the
+// blooms carried there for them; and the grain, by crop, that pays household `to` for the work
+export interface SmithTrip {
+  household: number;
+  forge: number;
+  fetch: boolean;
+  iron: number;
+  to: number | null;
+  grain: number;
+  parts: Record<string, number>;
+}
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
 // A cooking pot packed for the road (sim/journeys, sim/pottery): its good (a clay cooking pot or an iron one) and its grade
 export interface PackedPot {
@@ -1096,6 +1107,7 @@ export interface Stay {
   ferry?: { home: number; far: number }; // the shores of the boat another rows it over in, to its new home (sim/ferrying)
   brings?: number; // the pawn one who rows is to bring back, until it is there (sim/ferrying)
   sell?: SaleRound; // a maker's round with ordered goods (sim/selling)
+  smith?: SmithTrip; // on the way to a smithy with worn tools, or for the mended ones (sim/mending)
   pot?: PackedPot; // a spare cooking pot in its pack, cooked in on the road (sim/journeys packPot, sim/pottery)
   /** a save's before VB-473, deleted at load (sim/agents) */
   due?: unknown;
