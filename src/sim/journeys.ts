@@ -199,7 +199,7 @@ const consignedTo = (st: State, pawn: number) =>
 // Consignment e sets out now with pawn a, at home
 function leaveOn(st: State, e: Consignment, a: Agent): Outcome {
   const { hours, boat } = wayTo(st, st.households[e.from], e.dest);
-  if (e.sea && !boat && !Number.isFinite(hours)) return { away: 'no way over the sea was open' }; // the ice, or its boat is out: it waits
+  if (!boat && !Number.isFinite(hours)) return { away: 'no way over the sea was open' }; // the ice, or its boat is out: it waits
   setDown(st, a);
   st.consignments.splice(st.consignments.indexOf(e), 1);
   setOut(st, a, st.households[e.from], st.households[e.to], false, hours, e.gift, boat);
@@ -208,19 +208,23 @@ function leaveOn(st: State, e: Consignment, a: Agent): Outcome {
 // Consignment e will not be made: what was set aside for it goes back, or lies for the hands of the one it is owed to (unfetched)
 function dropConsignment(st: State, e: Consignment) {
   st.consignments.splice(st.consignments.indexOf(e), 1);
-  const g = e.gift;
+  letGo(st, st.households[e.from], e.gift);
+}
+// Gift g, which household hh was to bear or fetch, goes nowhere
+function letGo(st: State, hh: Household, g: Gift) {
   if (fetched(g)) return unfetched(st, g);
-  const hh = st.households[e.from],
-    f = st.farmsteads[hh.farmstead],
+  const f = st.farmsteads[hh.farmstead],
     why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   putBack(st, hh.dissolved ? st.villages[f.village] : hh, g, g.n, f.house, why, g.parts);
 }
 // Pawn a of household `old` sets out to `dest` with, or for, `gift` of household `to`: now, within a day's walking (sim/rules setsOut), else as a
-// journey of its household's plan at the next 6:00, what it is for being set aside at once (consign)
+// journey of its household's plan at the next 6:00, what it is for being set aside at once (consign). With no way there, by land or by its
+// boat, nobody goes (it would wait on the shore and starve): what was set aside is let go. Who asks looks for a way first.
 function sendOut(st: State, a: Agent, old: Household, to: Household, dest: Dest, gift: Gift) {
+  const { hours, boat } = wayTo(st, old, dest);
+  if (!boat && !Number.isFinite(hours)) return letGo(st, old, gift);
   if (setsOut(st.t)) {
     setDown(st, a);
-    const { hours, boat } = wayTo(st, old, dest);
     setOut(st, a, old, to, false, hours, gift, boat);
     return;
   }
