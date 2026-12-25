@@ -32,7 +32,7 @@ import { stillAtDeath, dropJob } from './agents.ts';
 import { playerDied, clearMatchWish } from './player.ts';
 import { funeral } from './occasions.ts';
 import { heirRanking, successorOf } from './heirranking.ts';
-import { transfer, succession, comeOfAge, refreshRoles, setGuardian } from './heirs.ts';
+import { transfer, heirFor, succession, comeOfAge, refreshRoles, setGuardian } from './heirs.ts';
 import { closeTrust, wardsOfAge, inheritedHeld } from './trust.ts';
 import { careForOrphans } from './service.ts';
 import { conclude } from './offers.ts';
@@ -151,13 +151,16 @@ function killNow(st: State, id: number, cause: string) {
   endGoodwill(st, id); // after succession, which passes a holder's share on
   if (u) st.rigDirty.add(u.a === id ? u.b : u.a); // the widowed's rig (VB-442); a farm left empty or inherited asks for its own redraw (sim/heirs)
 }
+// The heir a holder who retires hands the farm to, as at any handover (sim/heirs heirFor), or null
+const retiresTo = (st: State, hh: Household) => heirFor(st, hh, heirRanking(st, hh), hh.holder);
 function retireHolder(st: State, hhId: number) {
   const hh = st.households[hhId];
   if (!hh || hh.dissolved) return false;
-  const r = heirRanking(st, hh);
-  if (!r.length) return false;
+  const heir = retiresTo(st, hh);
+  if (heir === null) return false;
   const touched = trackRoles(st, [], () => {
-    transfer(st, hh, r[0], 'retirement');
+    if (!ofAge(st, st.pawns[heir])) setGuardian(st, hh, heir);
+    transfer(st, hh, heir, 'retirement');
     inheritedHeld(st);
   });
   if (touched) refreshRoles(st, touched);
@@ -228,7 +231,7 @@ register('retire', {
     const hh = holdingOf(st, c.actor);
     return !hh || hh.dissolved
       ? `pawn ${c.actor} holds no farm`
-      : !heirRanking(st, hh).length
+      : retiresTo(st, hh) === null
         ? 'the farm has no heir'
         : null;
   },

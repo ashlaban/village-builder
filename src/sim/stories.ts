@@ -349,8 +349,10 @@ on('spoke', 'sim/stories', (st: State, e) => {
   s.by ??= e.by;
   for (const id of e.heard) {
     if (!holds(st, st.pawns[id]) || find(st.pawns[id], s.id) >= 0) continue;
-    if (s.lie && knowsBetter(st, id, s)) expose(st, e.by, id, s, best.v, best);
-    else if (hold(st, id, s, best.v, best.hops + 1, true, e.by)) {
+    if (s.lie && knowsBetter(st, id, s)) {
+      expose(st, e.by, id, s, best.v, best);
+      if (find(p, s.id) < 0) return; // the counter-story took its place with the speaker: it tells it no further
+    } else if (hold(st, id, s, best.v, best.hops + 1, true, e.by)) {
       heard(st, id, s, best.v, best.hops + 1);
       notice(st, id, s, e.by);
     }
@@ -414,13 +416,15 @@ function expose(st: State, a: number, b: number, s: Story, v: number, e: KnownSt
     c.by = b;
     s.counter = c.id;
   }
-  hold(st, b, c, x, 0, true);
+  const fresh = hold(st, b, c, x, 0, true);
   if (b !== liar) remember(st, b, liar, 'lied', x);
-  notice(st, b, c, b);
+  if (fresh) notice(st, b, c, b);
   if (a !== b && holds(st, st.pawns[a])) {
     const mine = a === liar;
-    if (hold(st, a, c, x, mine ? 0 : 1, mine, b) && !mine) heard(st, a, c, x, 1);
-    notice(st, a, c, b);
+    if (hold(st, a, c, x, mine ? 0 : 1, mine, b)) {
+      if (!mine) heard(st, a, c, x, 1);
+      notice(st, a, c, b);
+    }
   }
   personEvent(
     st,

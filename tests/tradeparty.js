@@ -211,6 +211,37 @@ if (kin.length >= 2) {
     );
   }
 }
+// a back carries a bloom by its weight (sim/goods), not 70 of them: a party for more than a load sends a second carrier
+if (kin.length >= 2) {
+  const [C, E] = kin,
+    back = Math.floor(VB['sim/rules'].TRAVEL.load / VB['sim/goods'].goodOf('metal/iron').weight);
+  for (const h of [C, E]) {
+    h.metal.iron = 0;
+    h.partyBack = undefined;
+    setTools(h, 0.6);
+    setHours(h, 9000, 0, Math.floor(st.t / Sim.YEAR));
+    st.pawns[h.holder].control = false;
+    Stores.put(st, h, 'grain', 500, 'harvest', { barley: 500 });
+  }
+  B.metal.iron = 100;
+  const offer = D.decisionsOf(st, C.holder).find((d) => d.key === 'tradeparty' && d.args.from === B.id);
+  assert.strictEqual(P.blooms(st, C, B), back, 'a household buys at most what its one carrier bears');
+  VB['sim/commands'].issue(st, {
+    actor: C.holder,
+    verb: 'choose',
+    args: { key: 'tradeparty', args: offer.args },
+    source: 'player',
+  });
+  const x = st.tradeParties.find((p) => p.by === C.id);
+  const total = P.joinedOf(st, x).reduce((m, j) => m + j.n, 0);
+  assert(total >= 2 * back, `more than one can carry: ${total}`);
+  for (let i = 0; i < 24 * 12 && x.due === undefined; i++) Sim.advance(st, 1);
+  const loads = st.away.filter((j) => j.gift?.stops?.some((s) => s.party === x.id)).map((j) => j.gift.stops[0].left);
+  assert(
+    loads.every((m) => m <= back) && loads.reduce((m, k) => m + k, 0) === total,
+    `a carrier a back load: ${loads} of ${total}`,
+  );
+}
 console.log(
   `tradeparty ok: ${n} blooms fetched over ${far} steps, the wait until day ${Math.floor(A.partyBack / Sim.DAY)}`,
 );

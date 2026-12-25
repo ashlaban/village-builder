@@ -1,5 +1,5 @@
 // @sys sim/rebuild [material]: a house rebuilt in place (VB-2137 part 2b; design.md, Belongings: Two conditions; Kim, 1 Dec): near the
-import type { Household, State, Job, Farmstead } from '../types.ts';
+import type { Household, State, Job, Farmstead, ProjectPlan } from '../types.ts';
 import { stageKinds } from './outbuildings.ts';
 import { BUILD, SEASON_DAYS } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
@@ -57,11 +57,11 @@ declareMaking('rebuild', {
 });
 // A stage done: the next opens (sim/plans); with the roof on, the house is whole again and the old one's timber is firewood. The holder
 // is the farm's household (j.owner).
-function built(st: State, j: Job) {
+function built(st: State, j: Job, hh: Household, P: ProjectPlan) {
   if (j.kind !== 'rebuildroof') return;
-  const f = j.farm,
-    hh = st.households[f.household];
-  Stores.put(st, hh, 'wood', plan(f).timber * REBUILD.firewood, 'timber'); // timber left over, as a site's
+  const f = j.farm;
+  // timber left over, as a site's: by the walls of its own plan (the farm's rung may have risen meanwhile)
+  Stores.put(st, hh, 'wood', (Projects.stepOf(P, 'rebuildwalls')?.timber ?? 0) * REBUILD.firewood, 'timber');
   newHouse(st, f);
   st.biomeDirty.add(f.house);
   st.farmDirty.add(f.id);

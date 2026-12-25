@@ -197,6 +197,7 @@ function firedWare(st: State, hh: Household, by?: number) {
 }
 // n clay sets made by `by`, one put to use where none of clay is; `lift`: the wheel's (sim/potter)
 function setsMade(st: State, hh: Household, n: number, by?: number, lift = 0) {
+  inUse(st, hh); // settled first: a new set does not begin its life at an old one's end
   for (let i = 0; i < n; i++)
     Stores.put(st, hh, GOOD, 1, { kind: 'fireware', grade: gradeBy(st, by, 'pottery', lift) });
   inUse(st, hh);

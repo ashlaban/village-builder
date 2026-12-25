@@ -127,6 +127,21 @@ st.front.add(f.house);
 days(1);
 check(!st.front.has(f.house) && w.trees[f.house] === 0, 'a house leaves the front');
 
+// the tile of a house razed beside the wood joins the front again
+{
+  const Land = VB['sim/land'],
+    wood = (x) => w.biome[x] === B.FOREST,
+    t = [...st.front].find(
+      (x) => !w.dev[x] && !st.used.has(x) && [0, 1, 2, 3, 4, 5].some((d) => wood(w.nb[x * 6 + d])),
+    );
+  w.dev[t] = Land.GROUND.house;
+  st.front.add(t);
+  days(1);
+  check(!st.front.has(t), 'a house beside the wood is out of the front');
+  Land.raze(st, t);
+  check(st.front.has(t), 'razed, its tile joins it again');
+}
+
 // --- clearing: light scrub adds SPREAD.scrubHours, thick scrub a felling and a grubbing; clearing takes it, and tends the tile
 const c = tileAt(w, 8, 4);
 w.treesMax[c] = 60;

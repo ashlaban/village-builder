@@ -7,7 +7,7 @@ import { targetOf, chain, stepOfKey } from './steps.ts';
 import { age, fullName, commanded, unplanned } from './records.ts';
 import { shiftOf } from './climate.ts';
 import { MADE, target } from './targets.ts';
-import { fuelFree } from './wood.ts';
+import { fuelFree, goalNow } from './wood.ts';
 import { KINDS } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
@@ -94,7 +94,7 @@ function cause(st: State, j: Job, c: Cal) {
     const plan = planOf(st, hh.id);
     // a kind that brings timber to its owner's store fills the woodpile (VB-1820: read from its method, not a field `to`)
     if (carriesTo(j.kind) === 'store' && (K.gives || []).includes('timber') && targetOf(plan, 'wood')) {
-      const goal = targetOf(plan, 'wood').seasons[c.season],
+      const goal = goalNow(st, hh, c.season), // with the firewood promised to buyers, as the work is posted
         held = fuelFree(st, hh);
       if (held < goal) return `the woodpile holds ${Math.round(held)} of the ${Math.round(goal)} the head wants`;
     }

@@ -285,7 +285,8 @@ function distantTile(st: State, hh: Household, f: Farmstead) {
   }
   return at.distant;
 }
-// The tile the household would dig next, and its good, or null: the good it holds fewer loads of among those it wants and has in reach.
+// The tile the household would dig next, and its good, or null: the good it holds fewer loads of among those it wants and has in reach
+// (a rock ore only with the firewood it burns at home).
 function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: Good } | null {
   const want = DUG.filter((g) => wants(st, hh, g));
   if (!want.length) return null;
@@ -302,7 +303,13 @@ function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: 
     return { tile: at.peat, good: 'peat' };
   let best: Good | null = null;
   for (const g of want)
-    if (g !== 'peat' && at[g] >= 0 && (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best))) best = g;
+    if (
+      g !== 'peat' &&
+      at[g] >= 0 &&
+      fireHome(st, hh, at[g]) &&
+      (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best))
+    )
+      best = g;
   return best ? { tile: at[best], good: best } : null;
 }
 // ---- digging as a task of the plan (Kim, 14 Dec 2026: "Fix it!", an act on any tile with clay, bog iron or peat, as Fell is on any
@@ -381,7 +388,7 @@ const KIND = {
     const hh = st.households[j.farm.household],
       goal = targetOf(st.plans.households.get(hh.id), 'wood').seasons[1],
       free = Stores.fuelFree(st, hh);
-    return Math.max(DIG.urgency, (goal - free) / goal);
+    return goal > 0 ? Math.max(DIG.urgency, (goal - free) / goal) : DIG.urgency; // (the player may set a goal of none)
   },
   orders: (j: Job) => (j.good ? [j.good] : []),
   // the load, dug as the work ends (VB-1748): the tile falls by one, and the basket holds what it gave (none if the tile was spent
@@ -405,8 +412,7 @@ const KIND = {
         post(digKey(hh.id, x.site), x.site, { farm: f, good, hours: cost(st, x.site).hours });
     }
     const at = digSite(st, hh, f);
-    if (at && fireHome(st, hh, at.tile))
-      post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good, hours: cost(st, at.tile).hours });
+    if (at) post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good, hours: cost(st, at.tile).hours });
     if (distantWanted(st, hh)) {
       const t = distantTile(st, hh, f);
       if (t >= 0) post(`dig:h${hh.id}:${t}`, t, { farm: f, good: 'clay', hours: DIG.hours });

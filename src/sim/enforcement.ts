@@ -262,7 +262,8 @@ function writeOff(st: State, o: Obligation) {
   const by = agentFor(st, o.creditor),
     dh = debtorHolder(st, o),
     left = worthLeft(o),
-    hh = st.households[o.debtor.id];
+    debt = debtWords(o),
+    was = at(st, o);
   drop(st, o.id);
   for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the debt they worked off was written off');
   if (by !== null) Obligations.forgive(st, o.id, by);
@@ -270,17 +271,10 @@ function writeOff(st: State, o: Obligation) {
   if (by !== null && dh !== null && by !== dh && left > 0) book(st, by, dh, left);
   VB.count.debtsWrittenOff++;
   if (by !== null)
-    personEvent(
-      st,
-      by,
-      'debtForgiven',
-      `Wrote off a debt of ${Math.round(left)} grain, refused at ${CASE.writeOff} hearings`,
-      {
-        n: Math.round(left),
-        other: dh,
-        ...atHousehold(st, hh),
-      },
-    );
+    personEvent(st, by, 'debtForgiven', `Wrote off a debt of ${debt}, refused at ${CASE.writeOff} hearings`, {
+      ...was,
+      other: dh,
+    });
 }
 // extend(target: a loan defaulted): its creditor's agent gives it a year more
 register('extend', {
@@ -305,17 +299,14 @@ function forgiveDebt(st: State, c: CommandOf<'forgive'>) {
   const o = oblOf(st, c.target),
     n = worthLeft(o),
     dh = debtorHolder(st, o),
-    name = hhName(st, st.households[o.debtor.id]);
+    text = `Forgave ${hhName(st, st.households[o.debtor.id])} a debt of ${debtWords(o)}`,
+    was = at(st, o);
   drop(st, o.id);
   for (const x of levies(st, o)) Obligations.lapse(st, x.id, 'the debt they worked off was forgiven');
   Obligations.forgive(st, o.id, c.actor);
   if (dh !== null && dh !== c.actor && n > 0) book(st, c.actor, dh, n);
   VB.count.debtsForgiven++;
-  personEvent(st, c.actor, 'debtForgiven', `Forgave ${name} a debt of ${Math.round(n)} grain`, {
-    n: Math.round(n),
-    other: dh,
-    ...atHousehold(st, st.households[o.debtor.id]),
-  });
+  personEvent(st, c.actor, 'debtForgiven', text, { ...was, other: dh });
 }
 // The creditor's holder's choice for loan o (design.md, Pressing): the verb it issues
 function choose(st: State, by: number, o: Obligation) {

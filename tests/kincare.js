@@ -118,6 +118,8 @@ const ask = (st, from, to, kind, household) =>
   st.pawns[c].rel.delete(a);
   ask(st, a, c, 'home', h2.id);
   check(st.pawns[a].household === h2.id && mem(st, a, c, 'tookUsIn'), 'the uncle not at enmity took him in');
+  const came = st.record.findLast((e) => e.kind === 'joined' && e.pawn === a);
+  check(came && came.reason === 'takenIn', `its coming, told by no other event, says so: ${came && came.reason}`);
 }
 // 3. A relative asked to come: not free (it holds a farm) it says no; free but at enmity with the household's grown member, no; else yes.
 {

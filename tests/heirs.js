@@ -160,4 +160,19 @@ if (extended) {
     crops.map((b) => b.join('/')).join('  '),
   );
 }
+// a holder who dies with no heir, on an island with no other household: the eldest stays on, and the log says he died
+{
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const s = tinyState(tinyWorld(Array(14).fill('.'.repeat(20))), [{ at: [9, 7], farms: 1, sizes: [6] }], { seed: 3 }),
+    home = s.households[0],
+    old = home.holder,
+    wife = VB['sim/records'].spouseOf(s, old);
+  if (wife !== null) Sim.killPawn(s, wife);
+  for (const p of s.pawns) p.father = p.mother = null; // no kin: nobody is its heir
+  s.idx = null;
+  Sim.killPawn(s, old);
+  const e = s.record.find((x) => x.kind === 'inherited' && x.other === old);
+  assert(!home.dissolved && home.holder !== old && e, 'one of the house holds on');
+  assert(/left with no heir when .* died/.test(e.text), `told as a death: ${e.text}`);
+}
 console.log(`heirs ok${extended ? ' (extended)' : ''}`);

@@ -92,6 +92,22 @@ const atTile = (t) => t.key === undefined && !WARMTH.includes(t.kind);
     assert.ok(!Steps.isProposed(at[0][1]), "the head's own now");
   }
 }
+// a task added at a place lands there, though the adopted one it takes over stood before it
+{
+  const h = st.households.find((x) => {
+    const ts = (!x.dissolved && Steps.householdTasks(st, x.id)?.tasks) || [];
+    const i = ts.findIndex(atTile);
+    return i >= 0 && i < ts.length - 1 && Steps.isProposed(Steps.householdTasks(st, x.id).steps[i]);
+  });
+  assert.ok(h, 'a household with an adopted task at a tile before another');
+  const ts = Steps.householdTasks(st, h.id).tasks.slice(),
+    i = ts.findIndex(atTile),
+    next = ts[i + 1];
+  assert.strictEqual(Sim.plan(st, h.holder, 'add', { [ts[i].kind]: ts[i].site, at: i + 1 }), true);
+  const now = Steps.householdTasks(st, h.id).tasks;
+  assert.strictEqual(now[i].site, ts[i].site, 'before the task it was put before');
+  assert.strictEqual(now[i + 1].kind + now[i + 1].site, next.kind + next.site, 'which follows it');
+}
 // a head turned to planning by hand keeps them as its own (Kim, 3 Dec)
 const proposed = (id) => (Steps.householdTasks(st, id)?.steps || []).filter((s) => Steps.isProposed(s)).length;
 const hh = st.households.find((h) => !h.dissolved && proposed(h.id));

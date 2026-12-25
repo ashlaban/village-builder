@@ -172,6 +172,20 @@ function run(st, days = 40) {
   assert(!back.farmsteads[0].rung);
   sound(back, 'loaded mid-chain');
 }
+// ---- 5. a task just added is read for itself, not for another upgrade task still in the plan ----
+{
+  const st = booth(),
+    f = st.farmsteads[0];
+  assert.strictEqual(add(st, 'cottage'), true);
+  f.rung = undefined; // the scene: the roof just on, the cottage's task not yet dropped
+  const gone = (task) => VB['sim/kinds'].goalGone(st, 0, 'upgrade', f.house, task);
+  assert.strictEqual(gone({ kind: 'upgrade', site: f.house, what: 'cottage' }), 'roof');
+  assert.strictEqual(
+    gone({ kind: 'upgrade', site: f.house, what: 'timber' }),
+    null,
+    'the timber house is still to build',
+  );
+}
 console.log(
   'upgrade: the refusals; the booth to the cottage by the plan alone, its waits and agenda; the timber at home first; ' +
     'farmView next with the task check and planned; a save mid-chain the same',

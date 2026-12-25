@@ -7,6 +7,13 @@ import { LANDMARK, kindAt } from '../world/landmarks.ts';
 import { costChanged, byLandAllYear } from './routes.ts';
 import { woodTaken } from './territory.ts';
 import { faceGate, clearGate } from './entrances.ts';
+import { emit } from './events.ts';
+// The data of the event this module emits (sim/events), declared beside its emit.
+declare module './events.ts' {
+  interface EventData {
+    razed: { tile: number };
+  }
+}
 
 // The ground's marks (w.dev)
 const GROUND = { wild: 0, worked: 1, green: 2, house: 3 } as const;
@@ -37,12 +44,13 @@ function raise(st: State, t: number, toward: number) {
   costChanged(st, t);
   st.biomeDirty.add(t);
 }
-// The house on tile t razed: wild ground again, its gate gone with it.
+// The house on tile t razed: wild ground again, its gate gone with it, which the forest may take (sim/spread, on `razed`).
 function raze(st: State, t: number) {
   st.w.dev[t] = GROUND.wild;
   clearGate(st.w, t);
   costChanged(st, t);
   st.biomeDirty.add(t);
+  emit(st, 'razed', { tile: t });
 }
 // ---- why not here: one answer for every use, the heads' searches and the player's verbs alike (VB-253) ----
 // A use of land (a field, a hay meadow, ...) declared by the module whose land it is: `ground(st, t)` why tile t's own ground cannot

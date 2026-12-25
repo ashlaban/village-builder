@@ -136,6 +136,21 @@ expect(
   },
   (r) => assert(/the woodpile holds 0 of the \d+ the head wants/.test(r.why), r.line),
 );
+// and with firewood promised to buyers, the goal the felling is posted by
+{
+  const sold = plan.sold;
+  expect(
+    'day',
+    () => {
+      a.job = wood;
+      plan.day.lists[id] = [wood.key];
+      hh.goods.wood = 0;
+      plan.sold = 400; // lint-allow: owner a promise made
+    },
+    (r) => assert(new RegExp(`of the ${Math.round(VB['sim/wood'].goalNow(st, hh))} the head`).test(r.why), r.line),
+  );
+  plan.sold = sold; // lint-allow: owner put back
+}
 // field work whose window is closing: the reaping, two days before the frost the head expects on the field's tile (never this year's
 // drawn one; sim/weather frostExpectedAt)
 const crop = Object.keys(VB['sim/crops'].CROPS).find((k) => VB['sim/crops'].CROPS[k].sow),

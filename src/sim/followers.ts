@@ -391,10 +391,16 @@ VB.reviewStage({
 // A death: its followers look to nobody, the dead to nobody.
 on('died', 'sim/followers', (st: State, d) => {
   const id = d.pawn;
+  // one whose head looks to him too goes quietly with its head's tie; read before any tie ends, as the head's may be the first
+  const through = new Set(
+    byId(st, id).filter((f) => {
+      const h = headOf(st, st.pawns[f]);
+      return h !== null && lordOf(st, h) === id;
+    }),
+  );
   for (const f of byId(st, id)) {
-    const own = !!bondTo(st, f, id) || headOf(st, st.pawns[f]) === null;
-    if (own) end(st, f, 'died');
-    else setLord(st, f, null);
+    if (through.has(f)) setLord(st, f, null);
+    else end(st, f, 'died');
   }
   // its own tie ends, told (its members who followed it through no bond of their own go with it); one through its head, quietly
   const lord = lordOf(st, id);

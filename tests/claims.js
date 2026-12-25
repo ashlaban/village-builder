@@ -162,6 +162,19 @@ check(
   `household 0 holds ${JSON.stringify(h0)}`,
 );
 check(v0 && v0.green === 1 && v0.claims === 1, `village 0 holds ${JSON.stringify(v0)}`);
+// a village's common field under way is its outland still, no green
+{
+  const t = tileAt(st.w, 1, 8),
+    P = VB['sim/projects'],
+    was = P.projectsOf(st, 'village', 0).slice();
+  VB['sim/ownership'].setOwner(st, t, V(0));
+  const row = () => CL.holdings(st).villages.get(0),
+    before = row();
+  P.projectsOf(st, 'village', 0).push({ what: 'commons', started: st.t, steps: [{ kind: 'break', place: t }] });
+  check(P.projectsOf(st, 'village', 0).length === was.length + 1, 'a project under way');
+  check(JSON.stringify(row()) === JSON.stringify(before), `counted ${JSON.stringify(row())}`);
+  P.projectsOf(st, 'village', 0).pop();
+}
 // two households' stakes on one tile are this test's fixture of the dispute rules; in play a stake is its household's project and a staked
 // tile is free for nobody else (VB-158, tests/stakes.js), so the fixture goes before the invariants
 CL.clearClaims(st, tileAt(st.w, 8, 7));

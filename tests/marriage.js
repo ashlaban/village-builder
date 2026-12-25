@@ -249,5 +249,21 @@ for (const grain of [0, 5000]) {
     'they hold one farm',
   );
 }
+// 10. a betrothed pair left with no farm to live on when the trusts end is not wed, and stays betrothed
+{
+  const { st, a, b, man, woman } = setUp(1000),
+    { VERBS } = VB['sim/commands'],
+    run = VERBS.marry.run;
+  const bond = { man: man.id, woman: woman.id, home: a.id, terms: {}, courted: true, since: st.t };
+  st.betrothals = [bond];
+  VERBS.marry.run = (s, c) => {
+    a.dissolved = b.dissolved = true; // as the trusts' end may leave them
+    return run(s, c);
+  };
+  const r = VB['sim/marriage'].wedBetrothed(st, bond);
+  VERBS.marry.run = run;
+  check(typeof r === 'string' && R.spouseOf(st, man.id) === null, `not wed, with a reason: ${r}`);
+  check(st.betrothals.includes(bond), 'still betrothed');
+}
 if (failed) process.exit(1);
 console.log('marriage ok');

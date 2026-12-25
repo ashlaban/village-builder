@@ -148,12 +148,18 @@ function brewed(st: State, hh: Household, n: number) {
   else if (T[0] === y) T[1] += n;
   else hh.brews = [y, n, T[0] === y - 1 ? T[1] : 0];
 }
+// The barrels its head expects of a year: last year's, or this year's so far where that is more; none of a tally older than that
+function brewYear(st: State, hh: Household) {
+  const T = hh.brews,
+    ago = T ? Math.floor(st.t / YEAR) - T[0] : 2;
+  return !T || ago > 1 ? 0 : ago === 1 ? T[1] : Math.max(T[1], T[2]);
+}
 // What a kettle is worth to household hh, in rations, by its head's reckoning (design 08: by what it saves, over its life): the barrels
-// it brews a year (last year's, or this year's so far where that is more) each brewed in KETTLE.brewHours / KETTLE.barrels hours instead
+// it brews a year (brewYear) each brewed in KETTLE.brewHours / KETTLE.barrels hours instead
 // of BREW.hours, at the food an hour of land work brings (sim/crops landRate), over the kettle's life; and its standing (sim/finery prideOf). A
 // household with no year of brewing to reckon by goes by custom: the kettle's customary worth.
 function kettleWorth(st: State, hh: Household) {
-  const B = hh.brews ? Math.max(hh.brews[1], hh.brews[2]) : 0;
+  const B = brewYear(st, hh);
   if (!(B > 0)) return Norms.norm('worth', GOOD);
   return (
     B * (BREW.hours - KETTLE.brewHours / KETTLE.barrels) * landRate() * (KETTLE.life / YEAR) + Finery.prideOf(st, hh)

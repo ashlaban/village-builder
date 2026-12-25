@@ -189,6 +189,25 @@ function run(st, kind, days = 80) {
     'by hand, the plan says when',
   );
 }
+// ---- 3b. the task on the household's plan with no step open, by a head with no plan of its own: a review is asked for ----
+{
+  const st = tinyState(world(), [{ at: [8, 7], farms: 3 }], { seed: 4 }),
+    hh = st.households[0],
+    f = st.farmsteads[hh.farmstead];
+  Sim.advance(st, 3);
+  VB['sim/steps'].addTask(st, { type: 'household', id: hh.id }, { kind: 'stonebase', site: f.house }, 0, {});
+  assert(!VB['sim/steps'].planners(st).includes(hh.holder), 'the scene: no plan of its own');
+  const plan = st.plans.households.get(hh.id);
+  plan.build = null; // lint-allow: owner the scene: no building step opened
+  plan.dirty = false; // lint-allow: owner the scene
+  plan.nextReview = st.t + 5 * DAY; // lint-allow: owner the scene: its planning day is far off
+  let asked = false;
+  for (let i = 0; i < 15; i++) {
+    Sim.advance(st, 0.1);
+    asked ||= plan.dirty || !!plan.build;
+  }
+  assert(asked, 'its household asks for the review');
+}
 // ---- 4. the barn by the plan alone, the timber at home first; a save and a load mid-chain go on the same ----
 {
   const { st, hh, f } = village();

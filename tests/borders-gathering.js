@@ -103,6 +103,16 @@ const log = (st) => VB.sim.villageLog(st, Infinity);
   assert.ok(st.cairns.get(t));
 }
 {
+  // three villages claim a tile: the cairn bars both losers from it
+  const { st, t } = scene('first', false);
+  CL.addClaim(st, t, { type: 'village', id: 2 }, 'outland');
+  moveClock(st, YEAR);
+  T.settleOutland(st);
+  const c = st.cairns.get(t);
+  assert.strictEqual(c.a, 0, 'the oldest claim wins');
+  assert.deepStrictEqual([c.b, ...(c.also || [])].sort(), [1, 2], 'both losers on the cairn');
+}
+{
   // a claim on a neighbour's outland, whose last farm empties before the gathering: nobody defends it, and the claim stands, as at a meeting
   const { st } = scene('first'),
     t = st.owner.findIndex((o, i) => o === -2 && !st.used.has(i));

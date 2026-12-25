@@ -19,7 +19,7 @@ type Sprites = Record<string, CanvasImageSource[]>;
 // and the landmarks (world/landmarks).
 type Mark =
   | { t: 'broad'; x: number; y: number; sc: number; v: number; k: number }
-  | { t: 'pine'; x: number; y: number; sc: number; v: number; k?: number }
+  | { t: 'pine'; x: number; y: number; sc: number; v: number; k: number }
   | { t: 'shrub'; x: number; y: number; v: number; snow: boolean }
   | { t: 'stone'; x: number; y: number; r: number; snow: boolean }
   | { t: 'flowers'; x: number; y: number; s: number }

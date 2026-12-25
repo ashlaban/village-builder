@@ -23,6 +23,14 @@ const ale = () => Stores.aleOf(st, hh),
 assert.strictEqual(Sim.plan(st, id, 'add', { brewing: f.house, n: 2 }), true);
 const task = () => Sim.planView(st, id).tasks.find((t) => t.kind === 'brewing');
 assert(task(), 'the brewing task is in the plan');
+{
+  // the task's job, posted with a kettle's hours and not begun, takes a barrel's once the kettle is worn out
+  const job = st.jobs.get(`brew:h${hh.id}:plan`);
+  assert(job && !job.claims.length && !job.done, 'the brewing is posted');
+  job.hours = 6; // a test's write
+  K.KINDS.brew.available(st, hh, f, Sim.cal(st.t), () => {});
+  assert.strictEqual(job.hours, undefined, "a barrel's own hours again");
+}
 for (let h = 0; h < 24 * 6 && task(); h++) Sim.advance(st, 1);
 const P = Sim.planView(st, id);
 assert(!task(), 'the brewing task ended within 6 days');

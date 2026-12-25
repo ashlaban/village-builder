@@ -265,6 +265,12 @@ console.log(
   assert.strictEqual(occupation(q, p), null, 'under a fifth: dropped');
   q.t += 3 * YEAR;
   assert.strictEqual(occupation(q, p), null, 'old hours leave the ring');
+  // a name gone under a fifth is gone: it takes a third again, not a fifth
+  const q2 = { t: 10 * YEAR, pawns: [{}] };
+  worked(q2, 0, 100, 'smithing');
+  worked(q2, 0, 401, null);
+  worked(q2, 0, 1, 'smithing');
+  assert.strictEqual(occupation(q2, q2.pawns[0]), null, 'a dropped name does not come back at a fifth');
   // a held name against a rival: kept while the rival is not over a third, lost to it when over
   for (const [rival, name] of [
     [30, 'smithing'],

@@ -16,20 +16,20 @@ function askBed(st: State, id: number, v: number) {
   const p = st.pawns[id];
   if (p.household === null) throw new Error(`askBed: pawn ${id} has no household`);
   const own = st.households[p.household],
-    seen = new Set(),
-    want = [];
+    houses = new Map<number, { hid: number; kin: number; at: number }>(); // each by the first of its pawns in the order he asks
+  const before = (x: { kin: number; at: number }, y: { kin: number; at: number }) => y.kin - x.kin || x.at - y.at;
   for (const e of M_sim_wishes.askingIn(st, v)) {
     const q = st.pawns[e.pawn],
       hid = q.household;
-    if (!q.alive || hid === null || hid === own.id || seen.has(hid)) continue;
+    if (!q.alive || hid === null || hid === own.id) continue;
     const kin = Kin.kinship(st, id, q.id) > 0;
     if (kin || (q.sex !== p.sex && freeToWed(st, q))) {
-      seen.add(hid);
-      want.push({ hid, kin: kin ? 1 : 0, at: e.pawn });
+      const h = { hid, kin: kin ? 1 : 0, at: e.pawn },
+        was = houses.get(hid);
+      if (!was || before(h, was) < 0) houses.set(hid, h);
     }
   }
-  want.sort((x, y) => y.kin - x.kin || x.at - y.at);
-  for (const w of want.slice(0, HOSTING.asks)) {
+  for (const w of [...houses.values()].sort(before).slice(0, HOSTING.asks)) {
     const host = st.households[w.hid];
     if (!hostWhy(st, id, host)) return host;
   }

@@ -58,7 +58,7 @@ function nextSlot(plan: PlanBase, cad: number, hour: number) {
 // the frost: sim/weather frostExpected, VB-354, VB-1175) and the day the year's frost falls (frostSeen: seen, not foreseen, VB-1686), and the
 // first day of winter (the ice: fishing taken down, VB-117).
 const SOWN = Object.keys(CROPS).filter((k) => !CROPS[k].fallow && CROPS[k].sow);
-// Barley's window closes for every holder; another crop's (rye's in autumn, VB-999) only for a household whose farm sows it.
+// Barley's window closes for every holder; another crop's (rye's in autumn, VB-999) only for a household a farm of which sows it.
 const closes = (k: string, c: Cal) => {
   const W = CROPS[k].sow;
   return c.season === W[0] && (c.sday === W[2] || c.sday === W[2] + 1);
@@ -74,30 +74,30 @@ function closing(st: State, c: Cal, plan: PlanBase) {
 }
 function cropClosing(st: State, c: Cal, plan: PlanBase) {
   if (plan.holder.type !== 'household' || !SOWN.some((k) => closes(k, c))) return false;
-  const hh = st.households[plan.holder.id],
-    f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  return (
-    !!f &&
+  return farmsWorked(st, plan.holder.id).some((f) =>
     f.fields.some((fd: Field) =>
       ROTATIONS[fd.rotation || 'every'].courses.some((k: string) => SOWN.includes(k) && closes(k, c)),
-    )
+    ),
   );
+}
+// The farms household hid works: its own, and those it holds in trust (VB-309); none without a farm of its own.
+function farmsWorked(st: State, hid: number) {
+  const id = st.households[hid].farmstead,
+    f = id === null ? null : st.farmsteads[id];
+  return f && f.household === hid ? [f, ...heldFarms(st, hid)] : [];
 }
 // A household whose field is ripe, or that has a field still to hoe or sow while the sowing window is open, at the first review hour:
 // its fields' window is closing on it (a crop that waits for a planning day meets the frost; VB-322). Walks its own fields and those of a
 // farm it holds in trust (VB-309).
 function fieldsDue(st: State, plan: PlanBase, c: Cal) {
   if (plan.holder.type !== 'household' || c.hour !== FIRST) return false;
-  const hh = st.households[plan.holder.id],
-    f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (!f || f.household !== hh.id) return false;
   const due = (g: Farmstead) =>
     g.fields.some((fd: Field) => {
       const sow = sowOpen(st, fd.crop, c, fd.tile);
       const idle = fd.stage === 'plowed' || (fd.stage === 'stubble' && !(CROPS[fd.crop].fallow && fd.rest === 1)); // fallow: tilled once
       return fd.stage === 'ripe' || (sow && idle);
     });
-  return due(f) || heldFarms(st, hh.id).some(due);
+  return farmsWorked(st, plan.holder.id).some(due);
 }
 // A village whose meeting chose work days, at the first review hour of a work day: it calls its village out (VB-120).
 const workdayDue = (plan: HouseholdPlan | VillagePlan, c: Cal) => {

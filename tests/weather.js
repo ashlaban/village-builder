@@ -159,6 +159,25 @@ assert.ok(
   W.cropFactor(bare, 'rye') < 0.6 && W.cropFactor(bare, 'barley') === W.factorOf(0),
   'a bare frost touches only the rye',
 );
+// a hard last year is seeded with its hard summer and autumn, as a year drawn in play
+{
+  const st = {
+    rng: { weather: makeStream(5, 'weather'), hardYears: makeStream(5, 'hardYears') },
+    weather: [],
+    record: [],
+  };
+  st.rng.hardYears.fix = 0;
+  W.seedWeather(st, { year: 3, season: 0 });
+  const [last] = st.weather,
+    { summer, autumn } = W.WEATHER.hard,
+    in_ = (x, [lo, hi]) => x >= lo && x <= hi;
+  assert.ok(last.hard && last.seasons.length === 4, 'last year is hard, and whole');
+  for (const [s, H] of [
+    [1, summer],
+    [2, autumn],
+  ])
+    assert.ok(in_(last.seasons[s][0], H.warmth) && in_(last.seasons[s][1], H.wetness), `season ${s} is a hard year's`);
+}
 // ---- ripening by degree-days (sim/weather GROW; Kim, 19 Dec 2026) ----
 // three tiles: the usual field (the middle world at sea level, GROW.hold of the open sea's hold), one a degree colder, one a degree warmer
 {

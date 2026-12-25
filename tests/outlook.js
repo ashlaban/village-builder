@@ -308,6 +308,36 @@ check(!Sim.supplyOutlook(st, h0.id).stale && p0.outlook.season === 1, 'made anew
   T.splice(0, T.length, ...keep);
   Object.assign(p1.head.bias, bias);
 }
+// a household planned by hand: the fellings it planned count toward the season's goal, so the cutting left out is what is still short of it
+{
+  const s2 = probe.state(),
+    v = s2.villages[0],
+    hh = s2.households[s2.farmsteads[v.farmsteads[0]].household],
+    f = s2.farmsteads[hh.farmstead],
+    p = s2.plans.households.get(hh.id),
+    P1 = s2.ECON.woodPerTrip;
+  Sim.advance(s2, DAY);
+  Sim.inhabit(s2, hh.holder);
+  require('./lib/byhand.js')(VB).setAutoOff(s2, hh.holder);
+  empty(hh);
+  v.wood = [f.house]; // a wood to cut in, for this reckoning
+  const cutting = () => reckon(s2, hh, p).fuel.parts.left.find((x) => x.what === 'cutting'),
+    goal = 2 * P1;
+  TG(p).wood = [goal, 0, 0, 0];
+  const none = cutting(),
+    plan = (g) => Sim.plan(s2, hh.holder, 'add', g);
+  const tile = [0, 1, 2, 3, 4, 5].map((k) => s2.w.nb[f.house * 6 + k]).find((j) => !s2.w.dev[j] && !s2.w.water[j]);
+  VB['world/biomes'].setBiome(s2.w, tile, VB['world/biomes'].B.FOREST);
+  s2.w.trees[tile] = s2.w.treesMax[tile] = 60; // lint-allow: owner a wood beside the house
+  v.wood = [tile];
+  const said = [plan({ wood: tile, n: 1 }), plan({ firewood: f.house })];
+  check(said.join() === 'true,true', `a felling and its cutting planned: ${said}`);
+  const one = cutting();
+  check(
+    none && one && near(none.n - one.n, P1, 0.1),
+    `left out ${none && none.n}, with a load planned ${one && one.n}`,
+  );
+}
 if (failed) process.exit(1);
 console.log(
   "outlook ok: a year's food and a month's; fuel for the summer, not the winter; hay for half a winter and the meadows to mow; review, wake, save, stale; the head's doubt",

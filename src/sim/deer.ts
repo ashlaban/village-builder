@@ -145,7 +145,7 @@ VB.counter(
 // DEER.hunt.least deer or more (ties by the search's order), or -1.
 // Whether household hh of farm f may hunt on tile t under its culture's rule of hunting (VB-713): under `landed` only a tile its household
 // or its village holds; under `leave` those, and only with the village's leave for the year (v.huntRights, given by its alderman at the
-// autumn meeting); with no alderman `leave` acts as `landed`, said in the log once a village.
+// autumn meeting); with no alderman `leave` acts as `landed`, said in the log once a village (tellNoLeave).
 function mayHunt(st: State, f: Farmstead, hh: Household, t: number, rule: string) {
   if (rule === 'free') return true;
   const o = M_sim_ownership.ownerOf(st, t);
@@ -156,17 +156,23 @@ function holdsLeave(st: State, v: Village, hh: Household) {
   const g = v.huntRights;
   return !!g && g.year === M_sim_rules.cal(st.t).year && g.hh.includes(hh.id);
 }
-// The hunting rule in force for hh of farm f: 'free', 'landed' or 'leave' (a `leave` with no alderman acts as `landed`, once told).
+const leaveless = (v: Village) => v.alderman === undefined || v.alderman === null;
+// The option of farm f's culture for hunting, as it stands.
+function customOf(st: State, f: Farmstead): string {
+  const s = st.cenv && st.cenv.settlements[f.village];
+  return s ? M_sim_customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') : 'free';
+}
+// The hunting rule in force for farm f: 'free', 'landed' or 'leave' (a `leave` with no alderman acts as `landed`).
 function ruleFor(st: State, f: Farmstead) {
-  const v = st.villages[f.village],
-    s = st.cenv && st.cenv.settlements[f.village],
-    rule = s ? M_sim_customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') : 'free';
-  if (rule !== 'leave' || (v.alderman !== undefined && v.alderman !== null)) return rule;
-  if (!v.huntNoLeave) {
-    v.huntNoLeave = true;
-    log(st, `${v.name} has no alderman to give leave to hunt: its own land only.`, { kind: 'hunt', village: v.id });
-  }
-  return 'landed';
+  const rule = customOf(st, f);
+  return rule === 'leave' && leaveless(st.villages[f.village]) ? 'landed' : rule;
+}
+// Told once a village, as its households look for game: its custom asks for leave and it has no alderman to give it.
+function tellNoLeave(st: State, f: Farmstead) {
+  const v = st.villages[f.village];
+  if (v.huntNoLeave || !leaveless(v) || customOf(st, f) !== 'leave') return;
+  v.huntNoLeave = true;
+  log(st, `${v.name} has no alderman to give leave to hunt: its own land only.`, { kind: 'hunt', village: v.id });
 }
 function ground(st: State, house: number, hh: Household | null = null, f: Farmstead | null = null) {
   const rule = hh && f ? ruleFor(st, f) : 'free',
@@ -297,6 +303,7 @@ const KIND = {
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     if (!huntSeason(c)) return;
+    tellNoLeave(st, f);
     // the trips of the hunting tasks of its plans, at each task's tile while it may be hunted
     for (const x of huntingTasks(st, hh.id))
       if (huntWhy(st, hh, f, x.site) === null) post(huntKey(hh.id, x.site), x.site, { farm: f });

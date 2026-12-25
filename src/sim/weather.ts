@@ -117,7 +117,7 @@ function seedWeather(st: State, c: Cal) {
   st.weather = [];
   newYear(st, c.year - 1);
   const r = st.rng.weather;
-  for (let s = 0; s < 4; s++) st.weather[0].seasons.push([tri(r), tri(r)]);
+  for (let s = 0; s < 4; s++) st.weather[0].seasons.push(drawSeason(r, st.weather[0].hard, s));
   for (let s = 0; s <= c.season; s++) seasonBegins(st, { year: c.year, season: s }, true);
 }
 const WARM = ['cold', '', 'warm'],

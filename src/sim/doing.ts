@@ -242,9 +242,9 @@ function unload(st: State, a: Agent, s: Leg, x: number, y: number) {
   const drop = s === Methods.RULE.drop || storeOf(st, owner) === null;
   const K = KINDS[a.job.kind],
     S = said(a.job.kind, good);
-  if (drop && S && S.setDown && at === a.job.site)
-    S.setDown(st, a.job, a); // set down at its site: back with the stooks or the cocks there (VB-1812; its load step's, VB-1821)
-  else if (drop && K.spills) {
+  if (drop && S && S.setDown && at === a.job.site && S.setDown(st, a.job, a) !== false) {
+    // set down at its site: back with the stooks or the cocks there (VB-1812; its load step's, VB-1821), unless they are no more
+  } else if (drop && K.spills) {
     // a load no pile keeps (the water in its buckets or barrel, VB-1604) is spilt: nothing lies
   } else if (drop && K.led) {
     // animals led, let go on the road (VB-1750 review, F1): they were never taken from the giver's herd (sim/exchange and sim/droving

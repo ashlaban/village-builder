@@ -67,11 +67,12 @@ function keepHouse(st: State, f: Farmstead, cond = houseCondition(st, f)) {
   f.condition = cond;
   f.condAt = st.t;
 }
-// A house newly built on farm f: whole, both conditions, from now.
+// A house newly built on farm f: whole, both conditions, from now, and not yet tarred.
 function newHouse(st: State, f: Farmstead) {
   f.structure = 1;
   f.condition = 1;
   f.condAt = st.t;
+  f.tarredUntil = 0; // lint-allow: owner the old walls' tar goes with them (sim/tar)
 }
 const houseTerm = (st: State, f: Farmstead) =>
   ((onStone(f) ? HOUSE.termStone : HOUSE.term) + (houseTarred(st, f) ? HOUSE.termTarred - HOUSE.term : 0)) *

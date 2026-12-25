@@ -12,7 +12,8 @@ import { byLand } from './villagehours.ts';
 import { coming } from './loans.ts';
 // Each day, after the meals, every keep met at the table sets aside KEEP.spare of an adult's ration from its household's free grain as
 // the retired's own (sim/obligations keeps it, held back from the household's spending), at most a year's keep and what the store
-// holds; a hungry household's meal that ate into it has eaten it. An unplayed retired gives from it, at most once a game season, to the
+// holds (of two keeps in one house the first member's comes first); a hungry household's meal that ate into it has eaten it.
+// An unplayed retired gives from it, at most once a game season, to the
 // household of a child or grandchild below its floor (HELP.floorDays of its need above its seed), counting what is on its way to it
 // (sim/loans coming): the verb `give` from its keep, the
 // offer the receiver's holder answers, the grain set aside where it lies and fetched (sim/gifts).
@@ -28,6 +29,7 @@ function keepDay(st: State) {
   for (const liveId of st.liveHouseholds) {
     const hh = st.households[liveId];
     if (hh.dissolved) continue;
+    let kept = 0; // the store's grain that is the keeps' of the members before
     for (const id of hh.members) {
       const p = st.pawns[id];
       if (!p.alive || !p.retired) continue;
@@ -36,12 +38,13 @@ function keepDay(st: State) {
       const held = M_sim_stores.grainOf(hh),
         free = Math.max(0, held - M_sim_stores.reserved(st, hh, 'grain')),
         add = Math.min(margin, free),
-        saved = Math.min(o.saved + add, o.owes.rations ?? 0, held);
+        saved = Math.min(o.saved + add, o.owes.rations ?? 0, Math.max(0, held - kept));
       if (saved > o.saved) {
         VB.count.keepSaved += saved - o.saved;
       }
       if (saved !== o.saved) Obligations.setKeep(st, o.id, { saved });
       if (!unplanned(st, id)) keepGift(st, id, o, hh);
+      kept += o.saved;
     }
   }
 }

@@ -44,8 +44,12 @@ rule('leave');
 setOwner(st, farT, { type: 'village', id: f.village });
 v.alderman = null;
 assert.strictEqual(g(), farT, 'leave without an alderman acts as landed');
-assert.strictEqual(said(), 1, 'said once');
-g();
+assert.strictEqual(said(), 0, 'asking says nothing: the page asks too');
+const look = () =>
+  VB['sim/kinds'].KINDS.hunt.available(st, hh, f, { season: 2, sday: 1, doy: 25, day: 25, hour: 8 }, () => {});
+look();
+assert.strictEqual(said(), 1, 'said as the household looks for game');
+look();
 assert.strictEqual(said(), 1, 'said once a village');
 const a = st.households[st.farmsteads[v.farmsteads[0]].household].holder;
 v.alderman = a;

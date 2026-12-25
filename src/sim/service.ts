@@ -302,7 +302,7 @@ function careWhat(st: State, o: Offer) {
 }
 // The minors pawn id keeps in its own household: its children and its spouse's under 18 who live with it, holding nothing
 const keptMinors = (st: State, id: number) => familyOf(st, id).filter((m) => m !== id && !ofAge(st, st.pawns[m]));
-// A yes: the moves, by verbs (move, reasons guardian and care; goToKin). True, or why it did not hold.
+// A yes: the moves, by verbs (move, reasons guardian, care and takenIn; goToKin). True, or why it did not hold.
 function careSettle(st: State, o: Offer, hh: Household) {
   const k = o.gives.kind,
     asker = Offers.pawnSide(o.from, 'care'),
@@ -315,7 +315,7 @@ function careSettle(st: State, o: Offer, hh: Household) {
   if (k === 'home') {
     const p = st.pawns[asker],
       kids = ofAge(st, p) ? keptMinors(st, p.id) : [],
-      args = { reason: 'care', ...(kids.length ? { with: kids } : {}) };
+      args = { reason: 'takenIn', ...(kids.length ? { with: kids } : {}) };
     return issue(st, { actor: p.id, verb: 'move', target: hh.id, args, source: 'succession' });
   }
   if (!fitToCome(st, q, k)) return `${fullName(q)} can no longer come`;

@@ -395,7 +395,11 @@ function boothTile(st: State, house: number, field: number) {
 function hoursLeft(st: State, s: Site) {
   const plot = plotOf(st, s);
   let h = 0;
-  for (const tr of plot.places) for (let i = tr.i; i < tr.steps.length; i++) h += stepHours(st, { ...tr, i });
+  for (const tr of plot.places)
+    for (let i = tr.i; i < tr.steps.length; i++) {
+      const hours = stepHours(st, { ...tr, i });
+      h += hours - (i === tr.i ? keptDone(st, `site:s${s.id}.${tr.tile}`, hours, tr.done ?? 0) : 0);
+    }
   for (let i = plot.open; i < plot.steps.length; i++) h += plot.steps[i].hours - (plot.steps[i].done || 0);
   return h;
 }

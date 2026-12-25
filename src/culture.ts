@@ -24,7 +24,9 @@ export type LastCause = {
   since: number | null;
   end: number;
   how: string;
-} & ({ sup: null; vs: null; vsOpt: null; need: null } | { sup: number; vs: number; vsOpt: number; need: number });
+} & (
+  { sup: null; vs: null; vsOpt: null; need: null } | { sup: number; vs: number; vsOpt: number; need: number | null }
+);
 
 // Years and shares: the causes, the meetings' margins, the hold of a change, the reckoning and the split.
 const P = {
@@ -126,7 +128,7 @@ function makeCulture(
 // @state pawn.advocate, pawn.causeSince: kept with pawn.lastCause
 // @state culture.practices, culture.values: described with st.cenv (sim/scenarios); written here
 // @state pawn.lastCause (VB-1112): null, or the pawn's last cause that ended: { dim, opt, since, end (years), how: 'lapsed' | 'won',
-//   sup, vs, vsOpt, need } (the shares its village's last meeting gave it; null before one)
+//   sup, vs, vsOpt, need } (the shares its village's last meeting gave it; null before one; need null where opt is the practice)
 // Initialize seeded and newborn pawns alike; the caller supplies the seeded or inherited attitude.
 function initPerson(p: Pawn, att: Parameters<typeof A.initAttitude>[1]) {
   A.initAttitude(p, att);
@@ -171,7 +173,7 @@ function endCause(env: CultureEnv, hooks: Hooks, p: Pawn, adv: Cause, how: strin
   return lc;
 }
 // What village s's last meeting (its support S) gave cause adv: the support for its option, the practice's (or, where the option is the
-// practice, the best other's), and the share the option needed to pass the practice.
+// practice, the best other's), and the share the option needed to pass the practice (null where it is the practice).
 function lastVote(env: CultureEnv, hooks: Hooks, s: Settlement, S: Float32Array, adv: Cause) {
   const o = OFF[adv.dim],
     n = NOPT[adv.dim],
@@ -185,7 +187,7 @@ function lastVote(env: CultureEnv, hooks: Hooks, s: Settlement, S: Float32Array,
     sup: Math.round(S[o + adv.opt] * 100) / 100,
     vs: Math.round(S[o + y] * 100) / 100,
     vsOpt: y,
-    need: Math.round(S[o + x] * (1 + h) * 100) / 100,
+    need: x === adv.opt ? null : Math.round(S[o + x] * (1 + h) * 100) / 100,
   };
 }
 // The year from which the pawn may take up a new cause (it is free when t has reached it).
