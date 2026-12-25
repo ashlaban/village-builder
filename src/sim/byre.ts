@@ -203,6 +203,46 @@ function listWords(n: Map<string, number>) {
 }
 // The option of the custom `stocking` in force in the household's village, a key of HERD.margins (its head counts; the custom is his norm).
 const marginOf = (st: State, hh: Household) => inForce(st, 'stocking', st.farmsteads[hh.farmstead].village);
+// The cattle and rams of `list` (household hh's animals) that the count sends to slaughter whatever the hay: the old, the bulls and rams
+// not needed for breeding, the male young beyond the oxen's replacements and a future bull.
+function unneeded(st: State, hh: Household, list: Animal[]) {
+  const out = new Set<Animal>();
+  let replacements = Math.max(0, 2 - list.filter((a) => a.head && a.head.kind === 'ox').length);
+  let futureBull = bullsNear(st, houseOf(st, hh), 0).some((b) => years(st, b.head) < HERD.keepBullUnder);
+  for (const a of list) {
+    const h = a.head;
+    if (h) {
+      if (HERD.old[h.kind] && years(st, h) >= HERD.old[h.kind] && !(h.kind === 'bull' && a.value >= 6))
+        out.add(a); // the farms' only bull stays
+      else if (h.kind === 'bull' && a.value < 1) out.add(a);
+      else if (h.kind === 'steer' || (h.kind === 'calf' && h.sex === 'm')) {
+        if (h.kind === 'calf' && !futureBull) futureBull = true;
+        else if (replacements > 0) replacements--;
+        else out.add(a);
+      }
+    } else if (a.sheep === 'ram' && a.value < 1) out.add(a);
+  }
+  return out;
+}
+// The ram lambs of a flock, half its lambs, that go at the count
+function ramLambs(st: State, herd: SheepHerd, house: number) {
+  const males = Math.round(herd.lambs / 2);
+  return males && !herd.rams && !otherRam(st, herd, house) ? males - 1 : males; // a ram lamb is kept to serve the ewes
+}
+// The hay the winter takes of household hh's animals beside its ewes: those the count will keep (no `unneeded`, no ram lambs) and none
+// already marked for slaughter (sim/flock, VB-2236)
+function hayBesideEwes(st: State, hh: Household) {
+  const list = animals(st, hh),
+    sent = unneeded(st, hh, list),
+    house = houseOf(st, hh);
+  let hay = 0;
+  for (const a of list) {
+    if (a.sheep === 'ewe' || sent.has(a)) continue;
+    const n = a.sheep === 'lamb' && a.herd.species === 'sheep' ? a.herd.lambs - ramLambs(st, a.herd, house) : a.n;
+    hay += a.hay * Math.min(a.n, n);
+  }
+  return hay * HERD.stallDays;
+}
 // The autumn count (autumn day 8): old animals go; bulls and rams not needed for breeding go; male young beyond the oxen's replacements
 // and a future bull go; half the lambs, the ram lambs, go; then, while the hay (with what still lies mown on the meadows) cannot carry the
 // winter's need × margin, or the byre is over full, the least valuable animal goes.
@@ -222,20 +262,9 @@ function autumnCount(st: State, hh: Household) {
     gone += k;
   };
   let list = animals(st, hh);
-  let replacements = Math.max(0, 2 - list.filter((a) => a.head && a.head.kind === 'ox').length);
-  let futureBull = bullsNear(st, house, 0).some((b) => years(st, b.head) < HERD.keepBullUnder);
+  const sent = unneeded(st, hh, list);
   for (const a of list) {
-    const h = a.head;
-    if (h) {
-      if (HERD.old[h.kind] && years(st, h) >= HERD.old[h.kind] && !(h.kind === 'bull' && a.value >= 6))
-        go(a); // the farms' only bull stays
-      else if (h.kind === 'bull' && a.value < 1) go(a);
-      else if (h.kind === 'steer' || (h.kind === 'calf' && h.sex === 'm')) {
-        if (h.kind === 'calf' && !futureBull) futureBull = true;
-        else if (replacements > 0) replacements--;
-        else go(a);
-      }
-    } else if (a.sheep === 'ram' && a.value < 1) go(a);
+    if (sent.has(a)) go(a);
     else if (a.sheep === 'ewe') {
       let old = 0;
       for (let k = 0; k < a.n; k++) if (rnd(st.rng.herds) < HERD.oldEwe) old++;
@@ -244,8 +273,7 @@ function autumnCount(st: State, hh: Household) {
   }
   for (const herd of herdsOf(st, hh)) {
     if (herd.species !== 'sheep') continue;
-    let males = Math.round(herd.lambs / 2);
-    if (males && !herd.rams && !otherRam(st, herd, house)) males--; // a ram lamb is kept to serve the ewes
+    const males = ramLambs(st, herd, house);
     if (males > 0) go({ herd, sheep: 'lamb' }, 'a ram lamb', males);
   }
   const hay = hayHeld(st, hh);
@@ -1054,6 +1082,7 @@ sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
   butterNeedOf,
   marginOf,
+  hayBesideEwes,
   KINDS,
   byreWork,
   spoilHay,

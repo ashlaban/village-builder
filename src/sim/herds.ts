@@ -106,12 +106,8 @@ function hayWinters(st: State, hh: Household) {
   const need = winterNeed(st, hh);
   return need > 0 ? hayHeld(st, hh) / need : Infinity;
 }
-// The ewes of household hh's flock at its farm (0 with none), and the hay its winter takes beside them (VB-2236), the ram lambs left out:
-// they go at the autumn count in any case
+// The ewes of household hh's flock at its farm (0 with none)
 const ewesOf = (st: State, hh: Household) => herdOf(st, hh, 'sheep')?.ewes || 0;
-const needBesideEwes = (st: State, hh: Household) =>
-  winterNeed(st, hh) -
-  (ewesOf(st, hh) * HERD.hay.ewe + ((herdOf(st, hh, 'sheep')?.lambs || 0) / 2) * HERD.hay.lamb) * HERD.stallDays;
 // Whether household hh may part with a beast of `kind` (given, sold, led away): a cow is never its last, and the hay held still feeds
 // the beasts that stay through the winter (one rule for sim/droving's gift and sim/exchange's offer); a household with no cow may still
 // part with a ewe or a young beast (Kim, 8 Dec 2026).
@@ -587,7 +583,6 @@ export {
   hayWinters,
   canSpare,
   ewesOf,
-  needBesideEwes,
   stalled,
   byreRoom,
   herdOf,
