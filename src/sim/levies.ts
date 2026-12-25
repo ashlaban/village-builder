@@ -710,7 +710,9 @@ function weeksOf(st: State, hh: Household, c: Cal): [number[], number] {
 }
 VB.counter('fitRow', 'Season steps with hours left set against the labour budget at a fit (sim/levies fit, VB-1778)');
 // The hours of plan's season due by each game week against `weeks` (levy hours a week), by the cumulative weekly comparison of fit:
-// {short (the largest shortfall), week (where it falls), rows ([week, step]), ends}.
+// {short (the largest shortfall), week (where it falls), rows ([week, step]), ends}. The work of a spare-time craft (sim/targets `spare`:
+// spinning, weaving, pot firing) is left out of both: it waits for idle hours, so it calls for no hands and lowers no target (Kim, 25 Dec
+// 2026).
 function shortOf(st: State, plan: HouseholdPlan, hh: Household, c: Cal, weeks: number[]) {
   const ends = new Map<number, number>();
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
@@ -721,7 +723,7 @@ function shortOf(st: State, plan: HouseholdPlan, hh: Household, c: Cal, weeks: n
   const need = [0, 0, 0],
     rows: [number, SeasonStep][] = [];
   for (const s of (plan.season || []) as SeasonStep[]) {
-    if (!s.left || !(s.left.mid > 0)) continue;
+    if (!s.left || !(s.left.mid > 0) || MADE.get(s.what?.target?.good)?.spare) continue;
     VB.count.fitRow++;
     const k = weekOf(s, c, ends),
       R = s.what && s.what.routine;

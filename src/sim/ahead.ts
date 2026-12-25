@@ -97,12 +97,13 @@ type PlanEntry = Omit<Entry, 'walk' | 'starts' | 'ends' | 'key' | 'kind'> & {
 };
 type Sleep = { from: number; until: number } | null;
 // What presses at job j, {t (game hour), what}, or null: the end of its season window (sim/windows): the sowing window of its field's
-// crop for hoeing and sowing, the frost the head expects for reaping and carrying in (never this year's draw), the haymaking for mowing.
+// crop for hoeing and sowing, the frost the head expects for reaping and carrying in (never this year's draw), the haymaking for mowing,
+// the end of the household's hay for a slaughter.
 // A field task's deadline is read only for a job on a field.
 function deadlineOf(st: State, j: Job, c: Cal): Deadline | null {
   const W = WINDOWS[j.kind];
-  if (!W || (W.by !== 'haymaking' && !j.field)) return null;
-  const last = lastDay(st, j);
+  if (!W || (W.by !== 'haymaking' && W.by !== 'hay' && !j.field)) return null;
+  const last = lastDay(st, j, c);
   if (last === null || last < doyOf(c)) return null;
   const what =
     W.by === 'frost'
@@ -111,7 +112,9 @@ function deadlineOf(st: State, j: Job, c: Cal): Deadline | null {
         : 'the frost'
       : W.by === 'sowing'
         ? `the end of the ${j.field.crop} sowing`
-        : 'the end of haymaking';
+        : W.by === 'hay'
+          ? 'the end of the hay'
+          : 'the end of haymaking';
   return { t: closeOf(st.t, last - doyOf(c)), what };
 }
 // `late` when the middle of the range ends past the deadline, `tight` when its top does, else `in time`; null with no deadline.

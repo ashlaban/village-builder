@@ -442,7 +442,7 @@ function missed(st: State, d: EventData['windowMissed']) {
 // seed: a sowing a field's seed it lacks; a made good: its maker's hours a unit it lacks), a routine's:
 // the head's estimate of the open tasks it opened (VB-1868), and a daily routine's its work on the days left (VB-1906). One estimate a target step with work
 // left; it feeds no rule yet (VB-1778 sets it against the labour budget).
-// The hours a unit of each made good takes, by its maker's kind (VB-1867).
+// The hours a unit of each made good takes, by its maker's kind (VB-1867); a spare-time craft's its maker says (sim/targets `spare`).
 const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   ale: () => ({ kind: 'brew', hours: KINDS.brew.hours }),
   clay: () => ({ kind: 'dig', hours: KINDS.dig.hours }),
@@ -497,10 +497,14 @@ function workOfTarget(st: State, hh: Household, c: Cal, T: RecordStep) {
     if (!(lack > 0)) return null;
     return { kind: 'sow', lack, hours: (lack / CROPS.barley.seed) * KINDS.sow.hours };
   }
-  if (k.good && PER[k.good]) {
-    const M = Targets.MADE.get(k.good),
-      lack = k.level - (M ? M.held(st, hh) : 0);
+  const M = k.good ? Targets.MADE.get(k.good) : null;
+  if (k.good && (PER[k.good] || M?.spare)) {
+    const lack = k.level - (M ? M.held(st, hh) : 0);
     if (!(lack > 0) || !Number.isFinite(lack)) return null;
+    if (M?.spare) {
+      const hours = M.spare.hours(st, hh, lack);
+      return hours > 0 ? { kind: M.spare.kind, lack, hours } : null;
+    }
     const P = PER[k.good](st);
     return { kind: P.kind, lack, hours: lack * P.hours };
   }

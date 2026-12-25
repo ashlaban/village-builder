@@ -435,6 +435,7 @@ const KIND_ICON = {
   cutpile: 'wood',
   leftTimber: 'timber',
   leftGrain: 'grain',
+  leftGoods: 'sack',
   leftHay: 'hay',
   leftCart: 'cart',
   cart: 'cart',

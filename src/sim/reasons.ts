@@ -68,7 +68,15 @@ function cause(st: State, j: Job, c: Cal) {
       crop = j.field && j.field.crop,
       frost = W.by === 'frost',
       what =
-        W.by === 'haymaking' ? 'the meadow' : frost ? (crop ? `the ${crop}` : 'the sheaves') : `the field for ${crop}`,
+        W.by === 'hay'
+          ? 'the animal'
+          : W.by === 'haymaking'
+            ? 'the meadow'
+            : frost
+              ? crop
+                ? `the ${crop}`
+                : 'the sheaves'
+              : `the field for ${crop}`,
       lost = frost && crop && lostOf(crop),
       before = lost
         ? ', before it is lost'
@@ -76,7 +84,9 @@ function cause(st: State, j: Job, c: Cal) {
           ? ', before the frost'
           : W.by === 'haymaking'
             ? ', before the haymaking ends'
-            : '';
+            : W.by === 'hay'
+              ? ', before the hay runs out'
+              : '';
     return `${what} is ${W.due} ${days(left)}${before}`;
   }
   const hh = j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;

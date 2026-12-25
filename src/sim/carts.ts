@@ -1,6 +1,6 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
 import type { JobKind } from './kinds.ts';
-import type { CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan } from '../types.ts';
+import type { CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan, LyingOf } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
 import { lastsOf, structureWorn, STRUCTURE } from './belongings.ts';
@@ -77,8 +77,9 @@ const CART = {
 // back's on the way to the work, VB-1586); a `by` left by a pawn that died or dropped the job is free again.
 // @state household.carts[].at: absent, or {tile, x, y, t}: a cart left standing where its carrier was released on the road with a load
 //   (VB-649: it dies or its household dissolves), until a hand of the household fetches it home (the lying load 'leftCart', sim/lying);
-//   while it stands the cart is out, and the team that drew it stands with it. Written only here; it stands until fetched (Kim, 20 Dec 2026:
-//   no longer lost at the frost); `kept`: a cart its household left standing at the landing when its house moved (VB-1667).
+//   while it stands the cart is out, but the team that drew it counts as led home (oxOut; Kim, 25 Dec 2026). Written only here; it
+//   stands until fetched (Kim, 20 Dec 2026: no longer lost at the frost); `kept`: a cart its household left standing at the landing
+//   when its house moved (VB-1667).
 // @notstock household.carts: land, buildings and their records (fields, meadows, a site's timber)
 const out = (st: State, c: Cart) => {
   if (c.at || c.fair) return true; // standing on the road, or out with a dealer at the fair (VB-1478)
@@ -129,7 +130,7 @@ function bestCart(hh: Household) {
   if (ox) return { load: TRAVEL.cart, pace: TRAVEL.pace.ox };
   return hh.carts.length ? { load: TRAVEL.hand, pace: TRAVEL.pace.hand } : { load: 0, pace: TRAVEL.pace.back };
 }
-// The pawn is released on the road with its load: the cart it has out stands where it is (tile, x, y), with the team that drew it (VB-649);
+// The pawn is released on the road with its load: the cart it has out stands where it is (tile, x, y) (VB-649);
 // that cart, or null when it had none. Its fetching is the lying load the caller puts down.
 type Stand = { tile: number; x: number; y: number };
 function strand(st: State, hh: Household, id: number, { tile, x, y }: Stand) {
@@ -160,7 +161,10 @@ on('houseMoved', 'sim/carts', (st: State, { f, from, walk }) => {
       );
     }
 });
-// The cart (kind, built) standing out is fetched home: it is free again, with its team (Kim, 20 Dec 2026: one left standing is no
+// Whether a lying cart's record (`of.cart`) is cart c; a cart named by its kind alone (a job's, lay's string) is none.
+const lyingIs = (w: LyingOf['cart'], c: Cart) =>
+  !!w && typeof w !== 'string' && w.kind === c.kind && w.built === c.built;
+// The cart (kind, built) standing out is fetched home: it is free again (Kim, 20 Dec 2026: one left standing is no
 // longer lost at the frost; it stands until fetched).
 const standing = (hh: Household, kind: CartKind, built: number) =>
   hh.carts.find((c) => c.at && c.kind === kind && c.built === built) || null;
@@ -188,8 +192,14 @@ function cartingRate(st: State, hh: Household, id: number, teamFree: boolean) {
   const c = cartOf(st, hh, id) || (teamFree && free(st, hh, 'ox')) || free(st, hh, 'hand');
   return c ? CART.manure[c.kind] : 1;
 }
-// The ox cart is out (the team with it).
-const oxOut = (st: State, hh: Household) => hh.carts.some((c) => c.kind === 'ox' && out(st, c));
+// Whether cart c stands on the road with nobody at it: its lying cart lies there (a hand that has taken that up is leading it home).
+const unmanned = (st: State, hh: Household, c: Cart) =>
+  !!c.at &&
+  (Lying.ownedPiles(st, { type: 'household', id: hh.id }) || []).some(
+    (l) => l.kind === 'leftCart' && l.tile === c.at?.tile && lyingIs(l.of.cart, c),
+  );
+// A hand has the ox cart out, and the team with it. The oxen of one left standing count as led home (Kim, 25 Dec 2026).
+const oxOut = (st: State, hh: Household) => hh.carts.some((c) => c.kind === 'ox' && out(st, c) && !unmanned(st, hh, c));
 // How fast a laden pawn walks, of an unladen one's pace: with the load on its back, with a hand cart, or beside the oxen.
 // A pawn's pace a walk (sim/legs): a cart it holds walks at the cart's pace, laden or not (the water's barrel out, VB-1586; a goal's cart
 // fetched before its load, VB-1812); else a load in hand at the back's, and none at 1.
@@ -405,7 +415,7 @@ function takeUp(st: State, hh: Household, id: number, tile: number) {
     w = l && l.of.cart;
   // a cart named by its kind alone (a job's, lay's string) matches no cart of the household's, as its kind and built read as nothing
   if (!w || typeof w === 'string') return 0;
-  const c = hh.carts.find((q) => q.at && q.kind === w.kind && q.built === w.built);
+  const c = hh.carts.find((q) => q.at && lyingIs(w, q));
   if (!c) return 0;
   Lying.take(st, l.id, 1);
   delete c.at;

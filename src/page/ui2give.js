@@ -107,9 +107,9 @@ function giveView(i, g, id, hh, facts) {
   });
 }
 // ======== borrowing: a loan of grain asked of another farm, or of the village store at its green (Kim, 14 Dec 2026) ========
-// Borrow on the ring at another farm's house: the walk there and the sacks asked, on the slider in sacks; a tap adds it to the plan, an
-// ordinary task (sim/borrowplan): a pawn walks there and the holder asks, as a head's loan is asked (sim/loans). The lender lends no more
-// than the household lacks to reach the harvest, so Borrow is offered only when it lacks a sack or more.
+// Borrow on the ring at another farm's house: the walk to fetch it and the sacks asked, on the slider in sacks; a tap adds it to the plan,
+// an ordinary task (sim/borrowplan): the holder asks at once from where it stands, as a head's loan is asked (sim/loans). The lender
+// lends no more than the household lacks to reach the harvest, so Borrow is offered only when it lacks a sack or more.
 const BORROW_STOPS = [10, 20, 30, 40, 50, 60, 80, 100];
 // The loan of `good` (any, when null) in the plan at tile i: Borrow's (kind 'borrow') or Lend's
 const borrowTask = (i, kind = 'borrow', good = 'grain') =>
@@ -125,7 +125,8 @@ function unitStops(most) {
 }
 // Borrow or Lend of a good on the ring at another farm's house (Kim, 14 Dec 2026: any good is borrowed or lent; a line of the Obligations
 // tab's list brings its act here): `most`, what the list found the lender spares and the borrower lacks, on the slider in whole units
-// (sacks of grain); a tap adds the task to the plan (sim/borrowplan borrow, lend), a pawn walks there and the holder asks or offers.
+// (sacks of grain); a tap adds the task to the plan (sim/borrowplan borrow, lend), and the holder asks or offers at once from where it
+// stands; the borrower's household fetches what is lent.
 function goodLoanView(side, i, name, id, facts, other, good, most) {
   const borrow = side === 'borrow',
     t = borrowTask(i, side, good),
@@ -166,10 +167,12 @@ function goodLoanView(side, i, name, id, facts, other, good, most) {
     chip: false,
     icon,
     why: borrow
-      ? `Ask ${name} for a loan of ${good}: one of yours walks there to ask, and ${other} answers. Repaid at the harvest with what ` +
-        `custom adds, about ${back}; what you lack of it then is paid in grain at a premium. Hold Borrow to choose how much.`
-      : `Offer ${name} a loan of ${good}: one of yours walks there, and ${other} says yes only if short of it, taking what it lacks. ` +
-        `Repaid at the harvest with what custom adds, about ${back}. Hold Lend to choose how much.`,
+      ? `Ask ${name} for a loan of ${good}: you ask at once, from where you stand, and ${other} answers. One of ` +
+        `yours then fetches what is lent. Repaid at the harvest with what custom adds, about ${back}; ` +
+        `what you lack of it then is paid in grain at a premium. Hold Borrow to choose how much.`
+      : `Offer ${name} a loan of ${good}: you offer at once, from where you stand, and ${other} says yes only if ` +
+        `short of it, taking what it lacks. One of theirs then fetches it. Repaid at the harvest with what custom adds, ` +
+        `about ${back}. Hold Lend to choose how much.`,
   });
   const walk = walkHours(playedHouse().f.house, i);
   return act({ hud: side, tile: i, n, good }, icon, `${borrow ? 'Borrow' : 'Lend'} ${n}`, {
@@ -178,15 +181,10 @@ function goodLoanView(side, i, name, id, facts, other, good, most) {
     go: true,
     plan: true,
     recipe: {
-      needs: borrow
-        ? [{ icon: actIcon('walk'), n: '' }]
-        : [
-            { icon: actIcon('walk'), n: '' },
-            { icon: goodIcon(good), n: String(n) },
-          ],
+      needs: borrow ? [{ icon: actIcon('walk'), n: '' }] : [{ icon: goodIcon(good), n: String(n) }],
       gives: borrow ? [{ icon: goodIcon(good), n }] : [{ icon: actIcon('back') + goodIcon(good), n: back }],
       hours: 0,
-      ...(walk === undefined ? {} : { walk }),
+      ...(borrow && walk !== undefined ? { walk } : {}), // to fetch it; what is lent, the other household fetches
     },
     slider: { tile: i, max, stops, of: side },
   });
@@ -239,8 +237,9 @@ function borrowView(i, name, id, hh, facts, lender) {
     chip: false,
     icon: actIcon('purse'),
     why:
-      `Ask ${name} for a loan of grain: one of yours walks there to ask, and ${lender} answers. Repaid at the harvest with what ` +
-      `custom adds. Your household lacks ${plural(lack, 'ration')} to reach the harvest. Hold Borrow to choose how much.`,
+      `Ask ${name} for a loan of grain: you ask at once, from where you stand, and ${lender} answers. One of yours then ` +
+      `fetches what is lent. Repaid at the harvest with what custom adds. Your household lacks ` +
+      `${plural(lack, 'ration')} to reach the harvest. Hold Borrow to choose how much.`,
   });
   const walk = walkHours(playedHouse().f.house, i);
   return act({ hud: 'borrow', tile: i, n }, actIcon('purse'), `Borrow ${n}`, {
