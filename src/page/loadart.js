@@ -237,6 +237,52 @@ const vesselLoad = (metal, shine, legs) => (g) => {
     [5.4, 17, 8.4, 19],
   ]);
 };
+// Worn tools for the smith, tied in a bundle: a spade and an axe by their hafts, a scythe's blade over them
+function toolLoad(g) {
+  const [haft, dark] = LP.wood,
+    [iron, shine] = LP.iron;
+  for (const [from, to] of [
+    [
+      [7, 27],
+      [12, 5],
+    ],
+    [
+      [15, 27],
+      [16, 4],
+    ],
+    [
+      [21, 26],
+      [20, 7],
+    ],
+  ]) {
+    loadLine(g, dark, 2.6, [from, to]);
+    loadLine(g, haft, 1.6, [from, to]);
+  }
+  loadShape(g, iron, (q) => {
+    q.moveTo(8.4, 8);
+    q.lineTo(9.6, 1);
+    q.lineTo(15.4, 2.2);
+    q.lineTo(14.6, 9);
+  });
+  loadShape(g, iron, (q) => {
+    q.moveTo(18.6, 6);
+    q.quadraticCurveTo(25, 4, 27, 8);
+    q.quadraticCurveTo(26, 13, 19.4, 11);
+  });
+  loadShape(g, iron, (q) => {
+    q.moveTo(17, 5);
+    q.quadraticCurveTo(6, 6, 1, 16);
+    q.quadraticCurveTo(7, 10, 16.4, 8.4);
+  });
+  loadLine(g, shine, 1, [
+    [2.4, 14],
+    [8, 7.4, 16, 6.2],
+  ]);
+  loadLine(g, LP.rope, 2, [
+    [6.6, 19],
+    [21, 18],
+  ]);
+}
 // Each load by its look: its canvas' size and drawing, and `on`, where a pawn has it (page/rigs pose): the back, the neck (over both
 // shoulders, held by the hands) or the hand.
 const LOADS = {
@@ -248,6 +294,7 @@ const LOADS = {
   charcoal: { w: 22, h: 28, draw: sackLoad(LP.coal[0], LP.coal[1]), on: 'back' },
   wool: { w: 32, h: 28, draw: woolLoad, on: 'back' },
   kettle: { w: 24, h: 25, draw: vesselLoad(LP.copper[0], LP.copper[1], false), on: 'hand' },
+  tools: { w: 28, h: 28, draw: toolLoad, on: 'back' },
   pot: { w: 24, h: 26, draw: vesselLoad(LP.iron[0], LP.iron[1], true), on: 'hand' },
 };
 // The look of each good a household buys at a door (sim/woodsale BUY.goods); timber and firewood are logs, sheep walk (page/animate).
@@ -267,9 +314,16 @@ function buying(a) {
   const plan = st.plans.households.get(st.pawns[a.id].household);
   return (plan && plan.buy) || null;
 }
+// Whether agent a is on its way with its household's tools: there with the worn ones, or home with the mended (sim/mending)
+function bearsTools(a) {
+  const j = a.away === undefined ? null : VB['sim/pose'].stayOf(st, a.id),
+    m = j && j.smith && st.households[j.smith.household].mending;
+  return !!m && m.lies === null;
+}
 // The look of agent a's load: its own (agent.carry), or the bought good's; none for a cart led home empty (the job `leftCart`).
 function carryLook(a) {
   if (a.carry && a.job && a.job.kind === 'leftCart') return null;
+  if (!a.carry && bearsTools(a)) return 'tools';
   const b = buying(a);
   return b && b.good in BOUGHT_LOOK ? BOUGHT_LOOK[b.good] : a.carry;
 }

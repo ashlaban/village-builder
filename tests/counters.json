@@ -281,12 +281,14 @@
   "ruleValue": 4.056999161777033,
   "saleRounds": 0,
   "saleStops": 0,
+  "smithTrips": 0,
+  "smithWalk": 0,
+  "toolsCarried": 0,
   "saltGround": 2.8488404582285556,
   "saltTrip": 0.07935177423861414,
   "seaBought": 0,
   "seaBoughtRations": 0,
   "seaSellers": 0,
-  "seaTiles": 0,
   "seedAsks": 0,
   "seedLent": 0,
   "seedLentFreed": 0,
@@ -353,5 +355,6 @@
   "woodSeek": 2.503492595697122,
   "workReckon": 2.008382229673093,
   "workdayHolders": 0,
-  "roundRank": 0.03464654931545124
+  "roundRank": 0.03464654931545124,
+  "seaTiles": 0
 }

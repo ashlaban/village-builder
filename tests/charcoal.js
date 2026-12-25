@@ -8,7 +8,7 @@ const VB = require('./lib/load.js').loadModules(),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { checkState } = require('./lib/invariants.js'),
-  { setTools } = require('./lib/tools.js');
+  { setTools, layTools } = require('./lib/tools.js');
 const { CHARCOAL, KINDS } = VB['sim/charcoal'],
   I = VB['sim/ironwork'],
   Stores = VB['sim/stores'],
@@ -118,7 +118,10 @@ const pile = (st) => st.households.map((h) => h.goods.wood);
     Stores.put(st, h, 'metal/iron', 2, 'smelt');
   }
   assert.strictEqual(I.forgeOf(st, client).household, smith.id, "the client's tools go to the smith");
+  const forge = st.farmsteads[smith.farmstead];
+  layTools(st, client, forge, ['axe'], 1);
   assert.strictEqual(I.mended(st, client, 'axe'), 0, 'no charcoal at the forge: the mending waits');
+  VB['sim/toolset'].bringHome(client);
   assert.strictEqual(I.forged(st, smith, smith.holder, 'axe'), 0, 'nor is a tool forged');
   assert.strictEqual(posts(st, 'forge', smith).length + posts(st, 'mendtools', client).length, 0, 'nor posted');
   for (const h of [smith, client]) {
@@ -129,6 +132,7 @@ const pile = (st) => st.households.map((h) => h.goods.wood);
     setTools(h, 0.75);
   }
   Stores.put(st, smith, 'charcoal', 2, 'charburn');
+  layTools(st, client, forge, ['axe'], 1);
   assert.strictEqual(I.mended(st, client, 'axe'), 1, 'with charcoal it is mended');
   const burnt = I.mendHoursOf('axe') * I.SMITHY.fuel;
   near(Stores.heldOf(smith, 'charcoal'), 2 - burnt, "the smith's charcoal burnt");
