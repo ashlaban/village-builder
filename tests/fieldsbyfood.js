@@ -90,6 +90,28 @@ if (TG(planA).fields < Math.min(n0, alone(A))) {
     check(F.fieldToLetGo(st, planA, fa, A, c) === null, 'a second field the same year');
   }
 } else check(false, `no field freed: wants ${TG(planA).fields} of ${n0}`);
+// the head's own review on its winter planning day: planned by hand (its controller's automatic behaviour off) the household keeps every
+// field; planned by its rule again, it lets the freed one go
+{
+  const { reviewed } = VB['sim/plans'],
+    ctl = VB['sim/controller'].attach(st, A.holder),
+    w = { ...cal(st.t), year: c.year + 1, season: 3 }, // the next year's, as one a year is let go
+    review = () => {
+      const was = fa.fields.length;
+      reviewed(st, planA, w);
+      return was - fa.fields.length;
+    };
+  for (const fd of fa.fields) fd.stage = 'stubble';
+  remember(
+    A,
+    years.map((x) => 40 * x),
+  );
+  ctl.auto = false;
+  check(review() === 0, 'a field of a household planned by hand let go by its head’s rule');
+  ctl.auto = true;
+  check(review() === 1, 'planned by its rule, the freed field is let go');
+  VB['sim/controller'].detach(st, A.holder);
+}
 // a field with a crop is not let go
 const sown = fb.fields[0];
 sown.stage = 'growing';
