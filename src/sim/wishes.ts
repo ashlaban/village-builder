@@ -239,8 +239,9 @@ function moveWhy(st: State, id: number, hh: number | null, reason: string): stri
 }
 // ---- the asking day (VB-823; plan VB-682, sections 2 and 7) ----
 // @state st.asking[]: the due-queue of the askings, {t (game hours), pawn}, in order of t (after those due at the same time): one entry
-//   a living pawn who seeks or will, at its next asking day (season day pawn mod SEASON_DAYS, at ASK.hour): one of 18 or more but the
-//   married who hold a place (the holder or the holder's spouse), and a child for the first asking day after its 18th birthday (written
+//   a living pawn who seeks or will, at its next asking day (season day pawn mod SEASON_DAYS, at ASK.hour; sooner home from a visit,
+//   askBy): one of 18 or more but the married who hold a place (the holder or the holder's spouse), and a child for the first asking
+//   day after its 18th birthday (written
 //   at its birth, so that nothing polls for its coming of age: Rules for cost, 4). Written at the birth, a widowing, a marriage, a new
 //   head and a move (the events below), and by each asking for the next season (nextAsking); dropped where the pawn dies, or marries or
 //   moves into a place. Plain data, saved; read only at its head (sim/asking).
@@ -330,6 +331,15 @@ function nextAsking(st: State) {
   enqueue(st, id, askingAfter(id, st.t));
   return id;
 }
+// Pawn id asks at ASK.hour of game day `day`, if its asking is later (one home from a visit, sim/visits: it asks while the visit is fresh);
+// its next is on its own day again
+function askBy(st: State, id: number, day: number) {
+  const i = entryOf(st, id),
+    t = day * DAY + ASK.hour;
+  if (i < 0 || t <= st.t || st.asking![i].t <= t) return;
+  dropAt(st, i);
+  enqueue(st, id, t);
+}
 // The queue at the start of a run (a scenario's people, an older save's): every living pawn, as seek writes it.
 function seedAsking(st: State) {
   st.asking = [];
@@ -372,6 +382,7 @@ export {
   endPartner,
   moveWhy,
   nextAsking,
+  askBy,
   seedAsking,
   seek,
   askingIn,

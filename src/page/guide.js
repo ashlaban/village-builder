@@ -106,7 +106,7 @@ const DEED_WHO = {
   player: 'the player',
   pawn: 'a pawn',
   meeting: 'a village meeting',
-  round: 'the moving round',
+  round: 'custom, on its day',
   debug: 'the debug drawer',
 };
 function guideDeeds() {

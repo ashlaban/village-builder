@@ -1,7 +1,7 @@
 // @sys sim/round [agency]: what was the moving round's (gone: Kim, 9-11 Dec 2026; each job done when asked): the village year's reading
 import type { State, Pawn, Offer, Village } from '../types.ts';
 import * as VB from '../vb.ts';
-import { DAY, YEAR, SEASON_DAYS, ASK } from './rules.ts';
+import { cal, DAY, YEAR, SEASON_DAYS, ASK } from './rules.ts';
 import { issue } from './commands.ts';
 import * as Crowding from './crowding.ts';
 import { spouseOf, settlementIdOf, practice, spokesmanOf, personEvent, fullName } from './records.ts';
@@ -154,21 +154,18 @@ function offerWished(
 VB.counter('matchDayWalk', 'The living read daily for a wished match or a proposal to offer (sim/round matchDay)');
 // Daily (when asked, not at the round: Kim, 9 Dec 2026): the played pawn's wished match (VB-274, VB-680) that passes the matching's
 // rules (sim/matching matchBar) is offered by the man's spokesman, the wisher's own yes given, the others answering by their judgement;
-// a spokesman's proposal for a member (VB-276) is offered; and on each pawn's own autumn day one free to marry plans a winter visit
+// a spokesman's proposal for a member (VB-276) is offered; and half a season after its own asking day one still free to marry plans a visit
 // (sim/visits). One walk of the living (matchDayWalk).
 function matchDay(st: State) {
   const wishers = new Map<number, [number, number][]>(),
     proposers: number[] = [];
-  // the visits' days: the rest of autumn from its day ASK.day, each pawn on its own (id mod those days), planned before the winter
-  const span = Math.max(1, SEASON_DAYS - ASK.day),
-    since = Math.floor((st.t - (Math.floor(st.t / YEAR) * YEAR + (2 * SEASON_DAYS + ASK.day) * DAY)) / DAY),
-    visitDay = since >= 0 && since < span ? since : -1,
+  const today = cal(st.t).sday, // a visit is sought half a season after each pawn's own asking day, its own offers answered by then
     visitors: number[] = [];
   for (const id of st.living || []) {
     const p = st.pawns[id];
     VB.count.matchDayWalk++;
     if (p.proposal) proposers.push(id);
-    if (id % span === visitDay) visitors.push(id);
+    if ((id + SEASON_DAYS / 2) % SEASON_DAYS === today) visitors.push(id);
     if (!p.wish || Number.isInteger(p.courting) || spouseOf(st, id) !== null) continue;
     const wish = wishOf(st, id, 'match'),
       v = settlementIdOf(st, p);
@@ -185,7 +182,7 @@ function matchDay(st: State) {
       taken.add(o.gives.man);
       taken.add(o.wants.woman);
     }
-  // one free to marry and held by no match plans a winter's visit on its own day (sim/visits, VB-289); a played pawn plans its own
+  // one free to marry and held by no match plans a visit on its own day (sim/visits, VB-289); a played pawn plans its own
   for (const id of visitors)
     if (!st.pawns[id].control && freeToMarry(st, st.pawns[id], taken)) seekVisit(st, id, rules);
   for (const [v, ws] of wishers) offerWished(st, v, ws, rules, taken, married);

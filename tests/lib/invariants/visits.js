@@ -2,7 +2,7 @@
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
   // the visits planned (VB-289; sim/visits): tasks of the households' plans, one a pawn, each to a village; and
-  // a pawn's last visit, {village, year}, null on the dead and the married
+  // a pawn's last visit, {village, t}, null on the dead and the married
   const R = globalThis.VB['sim/rules'],
     Rec = globalThis.VB['sim/records'],
     once = new Set();
@@ -25,7 +25,7 @@ module.exports = function check(st, bad, $) {
       bad.push(`pawns[${p.id}]: gathered ${JSON.stringify(gd)}`);
     const v = p.visited;
     if (v === undefined || v === null) continue;
-    if (!st.villages[v.village] || !Number.isInteger(v.year)) bad.push(`pawns[${p.id}]: visited ${JSON.stringify(v)}`);
+    if (!st.villages[v.village] || !(v.t <= st.t)) bad.push(`pawns[${p.id}]: visited ${JSON.stringify(v)}`);
     if (!p.alive || Rec.spouseOf(st, p.id) !== null) bad.push(`pawns[${p.id}]: visited kept by one dead or married`);
   }
   // the stays away (VB-783; the journeys, VB-287, among them): in the order they began (by id; VB-473: a journey's legs are its pawn's), ids below
