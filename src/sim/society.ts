@@ -1,5 +1,5 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
-import type { State, Household, Pawn, Obligation, ObligationSide, Village, VerbArgs } from '../types.ts';
+import type { Craft, State, Household, Pawn, Obligation, ObligationSide, Village, VerbArgs } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -8,6 +8,7 @@ import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR, YEAR_DAYS, SPEED, OFFICE, BREW, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
 import { houseTerm } from './house.ts';
+import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
@@ -216,9 +217,35 @@ const DEED = {
   breachScale: 20,
   breachHalf: 3,
 };
-// @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, office (v the term when the position was last seen held,
+// @tunable CRAFT_STANDING (Kim, 25 Dec: a little from just below competent, then rising a lot): what each named level of a craft (sim/skills
+// SKILLS.words) adds, by the one craft of a pawn that gives it most. Measured, 4 populous small worlds at 20 years: 10% of the grown are aldermen;
+// 83% reach able, 44% practised, 11% skilled, 0.7% expert, none master.
+// CRAFT_WEIGHT (Kim, 25 Dec: each trade its own): what a craft's standing is multiplied by, 1 for one not named; spinning and milling are
+// work of every home (110 of the 133 skilled hands were spinners).
+// CRAFT_KEPT: the least that is remembered, fading in heldHalf years, once the level is lost.
+type CraftWord = (typeof Skills.SKILLS.words)[number][1];
+const CRAFT_STANDING: Readonly<Record<CraftWord, number>> = Object.freeze({
+  untrained: 0,
+  novice: 0,
+  able: 0.02,
+  practised: 0.1,
+  skilled: 0.2,
+  expert: 0.5,
+  master: 0.8,
+  'grand master': 1.2,
+});
+const CRAFT_WEIGHT: Readonly<Partial<Record<Craft, number>>> = Object.freeze({ spinning: 0.25, milling: 0.25 });
+const CRAFT_KEPT = 0.1;
+// @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, craft (v the standing of its best
+//   craft's level when last seen), office (v the term when the position was last seen held,
 //   t that hour), gift (v the rations given) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
-const HALF = { held: DEED.heldHalf, office: DEED.heldHalf, gift: DEED.giftHalf, breach: DEED.breachHalf };
+const HALF = {
+  held: DEED.heldHalf,
+  office: DEED.heldHalf,
+  gift: DEED.giftHalf,
+  breach: DEED.breachHalf,
+  craft: DEED.heldHalf,
+};
 type DeedKind = keyof typeof HALF;
 function deedNow(st: State, p: Pawn, kind: DeedKind) {
   const d = p.deeds && p.deeds[kind];
@@ -246,7 +273,20 @@ function mark(st: State, p: Pawn, kind: DeedKind, now: boolean, full: number) {
     p.deeds[kind] = [full, st.t];
   } else if (p.deeds && p.deeds[kind] && deedNow(st, p, kind) < DEED.forget) delete p.deeds[kind];
 }
+// The craft that gives pawn p most standing, its level's name and what it gives, or null for none.
+function craftName(st: State, p: Pawn): { craft: Craft; word: CraftWord; v: number } | null {
+  let best = null;
+  for (const craft of Skills.SKILLS.crafts) {
+    const word = Skills.wordOf(Skills.level(st, p.id, craft)) as CraftWord,
+      v = CRAFT_STANDING[word] * (CRAFT_WEIGHT[craft] ?? 1);
+    if (v > (best ? best.v : 0)) best = { craft, word, v };
+  }
+  return best;
+}
 function stamp(st: State, p: Pawn) {
+  const b = craftName(st, p),
+    v = b ? b.v : 0;
+  mark(st, p, 'craft', v >= CRAFT_KEPT && v >= deedNow(st, p, 'craft'), v); // one better than now, once reached, goes on fading
   const holder = isHolder(st, p.id);
   mark(st, p, 'held', holder, DEED.held);
   mark(st, p, 'office', holdsOffice(st, p, holder), OFFICE.standing);
@@ -254,7 +294,19 @@ function stamp(st: State, p: Pawn) {
   if (p.deeds && p.deeds.breach && deedNow(st, p, 'breach') < DEED.forget) delete p.deeds.breach;
 }
 // What a part of standing comes from: the rows the page adds the parts up into (statusOf)
-const FROM = ['farm', 'followers', 'house', 'gifts', 'office', 'ale', 'others', 'fine', 'days', 'shame'] as const;
+const FROM = [
+  'farm',
+  'followers',
+  'house',
+  'gifts',
+  'office',
+  'ale',
+  'others',
+  'fine',
+  'craft',
+  'days',
+  'shame',
+] as const;
 type StandingFrom = (typeof FROM)[number];
 type StandingPart = [string, number, StandingFrom];
 // The parts of a pawn's standing, [label, value, what it comes from]: the base, a farm held (or held before), age from 55, an office, for a
@@ -289,6 +341,17 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
     const ale = aleStanding(st, farm);
     if (ale > 0) parts.push(['Ale poured', ale, 'ale']);
   }
+  // its best craft (Kim, 25 Dec), or a better name it once had, as that fades
+  const b = craftName(st, p),
+    skill = b ? b.v : 0,
+    name = position(st, p, 'craft', false, 0);
+  if (b && skill >= name)
+    parts.push([
+      `${/^[aeiou]/.test(b.word) ? 'An' : 'A'} ${b.word}${/master|expert/.test(b.word) ? '' : ' hand'} at ${b.craft}`,
+      skill,
+      'craft',
+    ]);
+  else if (name > 0) parts.push(['Once better known for its craft', name, 'craft']);
   if (Dress.rags(st, p)) parts.push(['In rags', -Dress.DRESS.shame, 'shame']); // VB-363
   const broke = deedNow(st, p, 'breach'); // faith broken (VB-707): a debt refused that it could have met, fading in breachHalf years
   if (broke >= DEED.forget)
@@ -324,6 +387,7 @@ const MOST: { readonly [k in StandingFrom]?: number } = {
   ale: BREW.standing * BREW.maxBarrels,
   others: CLASS.standing,
   fine: Finery.FINERY.cap,
+  craft: CRAFT_STANDING['grand master'],
 };
 // Pawn id's status as the player reads it: its standing now, by what it comes from, each with the most it can give (null: no bound), and
 // for a holder its place among the holders of its village and of the whole map (their standing as last reckoned): [place, of how many].
@@ -691,6 +755,8 @@ register('rally', {
 const X_PAGE = ['standingParts', 'statusOf', 'giftAdds', 'hooks', 'refreshInterests', 'updateTies'] as const;
 export {
   officeStanding,
+  CRAFT_STANDING,
+  CRAFT_WEIGHT,
   X_PAGE as PAGE,
   TIE,
   standingParts,

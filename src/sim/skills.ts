@@ -114,7 +114,7 @@ const SKILLS = Object.freeze({
     Object.freeze([0.5, 'skilled'] as const),
     Object.freeze([0.625, 'expert'] as const),
     Object.freeze([0.75, 'master'] as const),
-    Object.freeze([0.875, 'great master'] as const),
+    Object.freeze([0.875, 'grand master'] as const),
   ]),
 });
 // @tunable PRACTICE (Kim, 25 Dec: all work is learnt by practice): a pawn's practice at each type of work without a craft, 0 to 1:

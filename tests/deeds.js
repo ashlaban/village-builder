@@ -49,6 +49,43 @@ near(holder.standing, sum(holder), 'standing is the sum of its parts');
   assert.ok(s.all[0] <= above.length + 1, `its place among all, ${s.all[0]}, no lower than those above it say`);
 }
 
+// the best craft alone, by its level's name (Kim, 25 Dec): a little from able, then rising a lot, each trade by its own weight; a name once made
+// outlives the level, fading as a farm once held does
+{
+  const { wordOf, SKILLS } = VB['sim/skills'],
+    p = st.pawns[sp],
+    craft = () => S.statusOf(st, sp).from.find((r) => r.k === 'craft').v,
+    worth = SKILLS.words.map(([, w]) => S.CRAFT_STANDING[w]);
+  assert.deepStrictEqual(
+    worth,
+    [...worth].sort((a, b) => a - b),
+    'no level gives less than the one under it',
+  );
+  for (const [at, word] of SKILLS.words) {
+    p.skills = { pottery: { level: at + 0.01, at: st.t }, weaving: { level: at / 2, at: st.t } };
+    assert.strictEqual(wordOf(at + 0.01), word);
+    near(craft(), S.CRAFT_STANDING[word], `${word}: its own worth, the lesser craft adding nothing`);
+  }
+  p.skills = { spinning: { level: 0.7, at: st.t } };
+  near(craft(), S.CRAFT_STANDING.expert * S.CRAFT_WEIGHT.spinning, 'a trade of every home counts by its weight');
+  p.skills.pottery = { level: 0.55, at: st.t };
+  near(craft(), 0.2, 'the craft that gives most, not the one best known');
+  p.skills = { pottery: { level: 0.55, at: st.t } };
+  S.refreshStanding(st);
+  near(part(p, 'A skilled hand at pottery'), 0.2, 'a skilled hand, by name');
+  p.skills = { pottery: { level: 0.4, at: st.t } };
+  S.refreshStanding(st);
+  near(craft(), 0.2, 'the name outlives the level');
+  p.deeds.craft[1] = st.t - DEED.heldHalf * YEAR;
+  near(craft(), 0.1, 'and halves in heldHalf years');
+  p.deeds.craft[1] = st.t - 4 * DEED.heldHalf * YEAR;
+  near(craft(), 0.1, 'until what it can do now is worth more');
+  delete p.skills;
+  delete p.deeds.craft;
+  S.refreshStanding(st);
+  near(craft(), 0, 'no craft, no term');
+}
+
 // a gift of 50 rations: its term, and the sum halving in giftHalf years
 const giver = st.pawns[st.households[1].holder];
 const before = giver.standing,
