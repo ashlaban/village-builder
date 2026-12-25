@@ -1,7 +1,6 @@
 // @sys sim/gifts [agency]: how a gift gets from here to there (VB-228): the verbs `give`, the offer of a gift, and `deliver`, what a yes settles: carried,
 import type { State, Household, Village, CommandOf, GiftStop } from '../types.ts';
 import * as Obligations from './obligations.ts';
-import * as M_sim_rules from './rules.ts';
 import * as M_sim_roles from './roles.ts';
 import { on } from './events.ts';
 import { register } from './commands.ts';
@@ -14,9 +13,7 @@ import { cannotOffer, giftOf, make, delivery } from './offers.ts';
 import type { Goods } from './offers.ts';
 import { booked, settleGift } from './exchange.ts';
 import { stayOf, fetchJourney } from './pose.ts';
-import { setDown } from './agents.ts';
-import { passage } from './boating.ts';
-import { setOut, addFetchStop, bear } from './journeys.ts';
+import { sendOut, addFetchStop, bear, onBearer } from './journeys.ts';
 import { atLeast } from './ages.ts';
 import { toRef } from './party.ts';
 import { heldForJourney } from './journeyplan.ts';
@@ -36,16 +33,8 @@ function carryGift(st: State, o: Goods) {
     parts: Record<string, number> = {};
   Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
   passed(st, o.from, o.to, o.good, o.n);
-  setDown(st, a);
-  const f = st.farmsteads[o.to.farmstead],
-    way = wayTo(st, o.from, f.village, f.id);
-  setOut(st, a, o.from, o.to, false, way.hours, { to: o.to.id, n: o.n, parts, ...goodOf(o.good) }, way.boat);
-}
-// The hours from household hh's village to village v by land, or with no way by land the passage its boat gives to farmstead f there.
-function wayTo(st: State, hh: Household, v: number, f: number | null) {
-  const hours = hoursBetween(st, st.farmsteads[hh.farmstead].village, v),
-    over = Number.isFinite(hours) || f === null ? null : passage(st, hh, f);
-  return over ?? { hours, boat: undefined };
+  const f = st.farmsteads[o.to.farmstead];
+  sendOut(st, a, o.from, o.to, { village: f.village, farm: f.id }, { to: o.to.id, n: o.n, parts, ...goodOf(o.good) });
 }
 // ---- a gift fetched (VB-461; AGENTS.md, the hard rule: a gift changes owner where it lies and waits there until someone fetches it) ----
 // A gift to household hh from another farmstead, or from a village store, is set aside where it lies (the giver's house, the green where
@@ -53,7 +42,7 @@ function wayTo(st: State, hh: Household, v: number, f: number | null) {
 // load comes in. One member fetches all of hh's gifts of the day, a stop after the other.
 // j.gift of a fetch: {to (household), held (the grain on his back, 0 on the way out), parts, stops: [{at (tile), from (household id, or
 // null), village (the store's village, or null), name, left (grain still lying there), parts}]}.
-// The member of household hh who fetches its gift: the one already fetching, else its youngest of 14 or more who is not away nor
+// The member of household hh who fetches its gift: the one already fetching or about to, else its youngest of 14 or more who is not away nor
 // carrying a load home; -1 when none can go.
 function fetcherOf(st: State, hh: Household) {
   return fetchJourney(st, hh)?.pawn ?? haulerOf(st, hh, worth(st, hh));
@@ -75,9 +64,8 @@ const onDealing = (fn: (st: State, id: number) => boolean) => (dealing = fn);
 // household (`worth`, health a day: a fetch the hunger it eases; a haul nothing) outweighs the child's day alone (VB-1693: sim/records
 // leaves), and a keeper who leaves none behind goes before it; nor one
 // an occasion is held for and not yet over (VB-276: a bride does not go for her dowry on the eve of her wedding), nor one fetching a
-// child home (VB-1240: it would set out with the child left waiting); none after 16:00 (sim/rules setsOut)
+// child home (VB-1240: it would set out with the child left waiting)
 function haulerOf(st: State, hh: Household, worth = 0) {
-  if (!M_sim_rules.setsOut(st.t)) return -1; // no trip sets out after 16:00 (Kim, 19 Dec 2026)
   let best = -1,
     bound = false;
   for (const id of hh.members) {
@@ -96,6 +84,8 @@ function haulerOf(st: State, hh: Household, worth = 0) {
   }
   return best;
 }
+// Who makes an errand whose goer cannot (sim/journeys): a fetch as any fetcher's, weighed by what it brings home
+onBearer((st, hh, fetching) => haulerOf(st, hh, fetching ? worth(st, hh) : 0));
 // The verb `give`'s gift o {from, to, n} set aside and fetched by o.fetcher (fetcherOf): its records at once (sim/exchange booked), its
 // grain taken from the giver to lie where it is, a stop of the fetcher's journey.
 function fetchGift(st: State, o: Goods & { to: Household; fetcher: number }) {
@@ -123,17 +113,14 @@ function fetchGift(st: State, o: Goods & { to: Household; fetcher: number }) {
     ...goodOf(o.good),
   };
   if (o.loan) stop.loan = true;
-  if (o.fetcher >= 0) goFetch(st, o.fetcher, o.to, stop, store ? from.id : st.farmsteads[from.farmstead].village);
-  // after 16:00 no trip sets out (sim/rules setsOut): the grain lies where it is for the household's hands, as with none free to fetch it
-  else Lying.leave(st, 'leftGrain', o.n, stop.at, { type: 'household', id: o.to.id }, { of: { parts } });
+  goFetch(st, o.fetcher, o.to, stop, store ? from.id : st.farmsteads[from.farmstead].village);
 }
 // Pawn `by` of household `to` fetches what lies at `stop` (in village v): a stop more of the fetch he is on, or a fetch of its own
 function goFetch(st: State, by: number, to: Household, stop: GiftStop, v: number) {
   const a = st.agents[by];
   if (addFetchStop(st, a.id, stop)) return;
-  setDown(st, a);
-  const way = wayTo(st, to, v, stop.from === null ? null : st.households[stop.from].farmstead);
-  setOut(st, a, to, to, false, way.hours, { to: to.id, held: 0, parts: {}, stops: [stop] }, way.boat);
+  const farm = stop.from === null ? null : st.households[stop.from].farmstead;
+  sendOut(st, a, to, to, { village: v, farm }, { to: to.id, held: 0, parts: {}, stops: [stop] });
 }
 // A loan's repayment to village v's store: grain of household `from`, n of it, set aside at its house and hauled to the green by one of
 // it (haulerOf). True, or why not.
@@ -143,9 +130,7 @@ function haulToStore(st: State, from: Household, v: Village, n: number) {
     by = haulerOf(st, from);
   if (by < 0) return noneWhy(st, from, 'no one of the household can carry it');
   Stores.take(st, from, 'grain', n, { kind: 'loan', to: v.name + "'s store" }, parts);
-  const a = st.agents[by];
-  setDown(st, a);
-  setOut(st, a, from, from, false, 1, {
+  sendOut(st, st.agents[by], from, from, null, {
     to: from.id,
     village: v.id,
     haul: true,
@@ -258,14 +243,7 @@ function haulGift(st: State, o: Goods & { from: Household; hauler: number }) {
   const parts: Record<string, number> = {},
     house = st.farmsteads[o.from.farmstead];
   Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: 'the village store' }, parts);
-  if (o.hauler < 0) {
-    // after 16:00 no trip sets out (sim/rules setsOut): it lies at the house for the village's hands, as a haul cut off on its way does
-    Lying.leave(st, 'leftGrain', o.n, house.house, { type: 'village', id: o.to.id }, { of: { parts } });
-    return;
-  }
-  const a = st.agents[o.hauler];
-  setDown(st, a);
-  setOut(st, a, o.from, o.from, false, 1, {
+  sendOut(st, st.agents[o.hauler], o.from, o.from, null, {
     to: o.from.id,
     village: o.to.id,
     haul: true,
@@ -355,16 +333,9 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
   if (!lying.length) return;
   const by = fetcherOf(st, hh);
   if (by >= 0) {
-    const a = st.agents[by];
     if (!lying.every((s) => addFetchStop(st, by, s))) {
-      setDown(st, a);
-      const to = st.farmsteads[hh.farmstead];
-      setOut(st, a, hh, hh, false, hoursBetween(st, to.village, to.village), {
-        to: hh.id,
-        held: 0,
-        parts: {},
-        stops: lying,
-      });
+      const dest = { village: st.farmsteads[hh.farmstead].village, farm: null };
+      sendOut(st, st.agents[by], hh, hh, dest, { to: hh.id, held: 0, parts: {}, stops: lying });
     }
     return;
   }
@@ -381,7 +352,6 @@ const hauled = (g: Goods): g is Goods & { from: Household } =>
 // Why none of household hh can go: `other`, unless the one who could weighed a child under 7 left alone and stays (VB-1693), and the
 // reason names that.
 function noneWhy(st: State, hh: Household, other: string) {
-  if (!M_sim_rules.setsOut(st.t)) return `${other}: no trip sets out after 16:00`;
   for (const id of hh.members)
     if (leaveCost(st, id) > 0)
       return `${other}: the last keeper at home weighs a child left alone, which the going would cost more than it brings`;

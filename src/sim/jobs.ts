@@ -4,7 +4,7 @@ import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../
 import type { PartyKind } from './party.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { WORK, TICKS, cal } from './rules.ts';
+import { WORK, TICKS, DAY, cal } from './rules.ts';
 import {
   stepFor,
   byHand,
@@ -333,10 +333,10 @@ const looksNow = (st: State, hid: number, only: number | null, step: number | nu
 // it is available for the holder (sim/kinds, `available`), asked in the order of ASK, which is the jobs' ids; what it reports is posted
 // and the holder's tasks it no longer reports are taken down. Between reviews the tasks stand. `everyone` reviews every holder now (tests).
 // `only`: the household whose plan the player has just edited, reviewed at once and alone (editedNow), the due-queue, the villages and
-// the island left to the hour's review. `step`: the step of the first review hour, whose share of the morning's planning is done
+// the island left to the hour's review. `step`: the step of the night, whose share of the day's planning is done
 // (sim/plandays MORNING); null: the whole review in one.
 function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null = null, step: number | null = null) {
-  const hour = Math.floor(st.tick / TICKS),
+  const hour = c.day * DAY + c.hour,
     noted = begin();
   // a rule calls put for each job it would post: of the kind asked, owned by the farm's household, unless it names them; `only` keeps
   // the due-queue's ask to its kind
@@ -477,8 +477,9 @@ function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: 
   hourly = null;
   if (whole && step === null && c.hour === MORNING.hour) morningAsks(st, c);
 }
-// A step of the first review hour (sim/clock): its share of the morning's planning, or on the last the asks between households.
-function morningReview(st: State, c: Cal, step: number) {
+// A step of the night (sim/clock): its share of the day's planning, or on the last the asks between households.
+function morningReview(st: State, now: Cal, step: number) {
+  const c = cal(now.day * DAY + MORNING.hour); // planned as of the first review hour
   if (step === MORNING.last) morningAsks(st, c);
   else refreshJobs(st, c, false, null, step);
 }

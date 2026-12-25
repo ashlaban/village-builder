@@ -91,12 +91,17 @@ const modules = new Set(
 );
 for (const r of rows) assert(modules.has(r.owner), `calendar: ${r.note}: its owner ${r.owner} is not a module of src/`);
 assert(Object.isFrozen(CALENDAR) && CALENDAR.every((e) => Object.isFrozen(e)), 'the calendar is frozen');
-// the plans' review hours are the calendar's (sim/plans reviewHour, which reviewAfter also reads): the first on every step of its hour,
-// the morning's planning (sim/plandays MORNING), done before work starts; the others in one
+// the plans' review hours are the calendar's (sim/plans reviewHour, which reviewAfter also reads): the first over the steps of the night,
+// the morning's planning (sim/plandays MORNING), done by that hour and before work starts; the others in one
 const { reviewHour, MORNING } = VB['sim/plandays'],
   [morning, review] = CALENDAR.filter((e) => e.owner === 'sim/jobs' && e.every === 'hour');
-assert.deepStrictEqual(morning.at, { hour: MORNING.hour, tick: [0, TICKS] }, "the morning's planning fills its hour");
-assert.strictEqual(MORNING.hour + 1, WORK[0], 'and ends as work starts');
+assert.deepStrictEqual(
+  morning.at,
+  { hour: 0, tick: [MORNING.from, MORNING.from + MORNING.last + 1] },
+  "the morning's planning is spread over the night",
+);
+assert.strictEqual(MORNING.from + MORNING.last, MORNING.hour * TICKS, 'and its last step is the first review hour');
+assert.strictEqual(MORNING.hour + 1, WORK[0], 'the hour before work starts');
 for (let h = 0; h < DAY; h++)
   assert.strictEqual(
     h === MORNING.hour || (h >= review.at.hour[0] && h < review.at.hour[1]),

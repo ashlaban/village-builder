@@ -23,12 +23,14 @@ import * as VB from '../vb.ts';
 const reviewHour = (h: number) => h >= WORK[0] - 1 && h <= WORK[1];
 // ---- planning days (design.md section 7, Planning days; VB-249) ----
 const FIRST = WORK[0] - 1; // the first review hour, 5:00, before the morning's allotment
-// The morning's planning is spread over the steps of the first review hour, before work starts, so that no one step plans for the whole
-// island (Kim, 23 Dec 2026): on step 0 the villages and the island, whose tasks the households' days then weigh; on each of the next
-// steps a share of the households, by their ids, each reviewed and allotted whole in its one step (Kim, 3 Dec: a head plans in one
-// go); on the last, once every day stands, the asks that weigh one household's day against another's (sim/day morningAsks).
-const MORNING = Object.freeze({ hour: FIRST, shares: TICKS - 2, last: TICKS - 1 });
-// The step of the first review hour on which household id is reviewed and allotted.
+// The morning's planning is spread over the steps of the night, so that no one step plans for the whole island (Kim, 25 Dec 2026: the
+// heads plan through the night, and plan the working hours): on step 0, the day's step `from` (0:06, after midnight's own work), the
+// villages and the island, whose tasks the households' days then weigh; on each of the next `shares` steps a share of the households, by
+// their ids, each reviewed and allotted whole in its one step (Kim, 3 Dec: a head plans in one go); on the last, at 5:00, once every day
+// stands, the asks that weigh one household's day against another's (sim/day morningAsks). All of it is planned as of `hour`, the first
+// review hour of that day, for which its reviews are due.
+const MORNING = Object.freeze({ hour: FIRST, from: 1, shares: FIRST * TICKS - 2, last: FIRST * TICKS - 1 });
+// The step of the morning's planning on which household id is reviewed and allotted.
 const morningStep = (id: number) => 1 + (id % MORNING.shares);
 // A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).
 type DueEntry = Plans['due'][number];

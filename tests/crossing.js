@@ -163,6 +163,38 @@ const give = (st, a, b, n) => {
   assert.strictEqual(st.agents[id].away, undefined, 'home within four days');
 }
 
+// ---- given in the evening, he rows over from 6:00; the sea shut or the boat gone by then, he stays and what he was to bring goes back ----
+for (const lost of [false, true]) {
+  const { st, w, a, b } = islands(20);
+  summer(st);
+  to(st, 18);
+  const id = give(st, a, b, 40),
+    e = st.consignments[0];
+  assert(e && e.pawn === id && e.sea, 'the gift waits for the morning');
+  if (lost) a.boat = null;
+  while (st.t % DAY > 7 || st.t % DAY < 5.85) {
+    Sim.advance(st, 0.1);
+    assert.strictEqual(st.agents[id].away, undefined, 'at home until 6:00');
+  }
+  Sim.advance(st, 0.1);
+  const j = st.away.find((x) => x.gift === e.gift);
+  assert.strictEqual(!!j, !lost, 'sets out by the boat, if there is one');
+  if (j) assert(j.boat && j.boat.hh === a.id, 'the boat goes with him');
+  let back = 0;
+  for (let k = 0; k < 6 * DAY; k++) {
+    const waits = st.consignments.length,
+      had = Stores.grainOf(a);
+    Sim.advance(st, 1);
+    if (waits && !st.consignments.length) back = Stores.grainOf(a) - had;
+    assert.deepStrictEqual(checkState(st), [], 'invariants all along');
+  }
+  assert(st.consignments.length === 0 && !st.away.some((x) => x.gift === e.gift), 'over and home, or let go');
+  const got = b.ledger.some((x) => x.kind === 'gift' && x.n > 0);
+  assert.strictEqual(got, !lost, `the grain ${lost ? 'never came' : 'came'}`);
+  if (lost) assert(back > 30, `and is in its own store again (${back})`);
+  assert(!w.ocean[tileAt(st, ...placeOf(st, st.agents[id]))]);
+}
+
 // ---- shut by its ice the sea is not crossed ----
 {
   const { st, w, a, b } = islands(20);

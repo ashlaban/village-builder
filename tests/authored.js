@@ -269,8 +269,9 @@ for (const kept of [false, true]) {
   if (kept) assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
   assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 9, until: 8 }), true);
   P.nextReview = 1e9; // a cadence that would not look for days
-  const first = (d) => d * DAY + WORK[0] - 1;
-  while (s.t < first(4) - 0.5) Sim.advance(s, 0.1);
+  const { MORNING, morningStep } = VB['sim/plandays'],
+    first = (d) => d * DAY + (MORNING.from + morningStep(0)) / VB['sim/rules'].TICKS; // the household's step of the night
+  while (s.t < first(4) - 0.15) Sim.advance(s, 0.1);
   assert(Steps.taskPlan(s, 0).steps.length === 1 && !P.ahead.some((x) => x.tookBack), 'still its own on the by day');
   const r0 = VB.count.riskCheck;
   while (s.t < first(4) + 0.3) Sim.advance(s, 0.1);
