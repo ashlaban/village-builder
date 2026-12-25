@@ -23,7 +23,7 @@ const WORKMANSHIP = Object.freeze({
   odds: Object.freeze({
     novice: Object.freeze([60, 35, 5, 0, 0]),
     practised: Object.freeze([15, 45, 33, 6, 1]),
-    master: Object.freeze([2, 23, 50, 20, 5]),
+    master: Object.freeze([0, 10, 40, 37, 13]),
   }),
   hands: 0.2,
 });
@@ -58,9 +58,16 @@ function draw(st: State, id: number, craft: string, lift = 0) {
   for (let g = 0; g < N - 1; g++) if (u < (acc += oddsAt(s, g))) return g;
   return N - 1;
 }
+// The crafts whose pieces are graded, and the share of pawn id's pieces at one that are fine or a masterwork (the pawn panel);
+// `lift` as in draw.
+const GRADED: readonly string[] = Object.freeze(['smithing', 'pottery', 'weaving', 'stonework']);
+function fineShare(st: State, id: number, craft: string, lift = 0) {
+  const s = clamp01(skillFor(st, id, craft) + lift);
+  return oddsAt(s, 3) + oddsAt(s, 4);
+}
 // The head's estimate (principle "The future is someone's estimate") of what a piece of its own hand id's making is worth, against a sound one: the mean
 // of custom's
-// multipliers by grade over the odds at the hand's skill (a novice 0.77, practised 1.11, a master 1.47). Offered to VB-698 and VB-699.
+// multipliers by grade over the odds at the hand's skill (a novice 0.77, practised 1.11, a master 1.86). Offered to VB-698 and VB-699.
 const worthOf = (g: number) => Norms.norm('workmanship', g);
 const expectedWorth = (st: State, id: number, craft: string) => meanAt(skillFor(st, id, craft), worthOf);
 // Who of a household takes a making: of the pawns `ids` that may take it, the most skilled at the craft (by the skill its odds read),
@@ -74,4 +81,4 @@ function maker(st: State, ids: number[], craft: string) {
   }
   return best;
 }
-export { WORKMANSHIP, SOUND, oddsAt, skillFor, meanAt, draw, expectedWorth, maker };
+export { WORKMANSHIP, SOUND, GRADED, fineShare, oddsAt, skillFor, meanAt, draw, expectedWorth, maker };

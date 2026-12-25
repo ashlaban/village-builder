@@ -18,8 +18,11 @@ const st = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
 const p = st.pawns[0],
   id = p.id,
   traits0 = p.traits.slice();
-// the rate: a novice at 0.6, a master at 1.3, linear between
-assert(near(craftRate(0), 0.6) && near(craftRate(1), 1.3) && near(craftRate(0.5), 0.95), 'a novice 60%, a master 130%');
+// the rate: untrained 0.6, skilled 0.95, the best 1.9, linear between
+assert(
+  near(craftRate(0), 0.6) && near(craftRate(1), 1.9) && near(craftRate(0.5), 0.95),
+  'untrained 60%, skilled 95%, the top twice that',
+);
 // every stage of a building is of the craft building, the barn's as the byre's (Kim, 14 Dec 2026)
 for (const k of ['foundation', 'walls', 'hearth', 'roof', 'barnbase', 'barnwalls', 'barnroof', 'byrewalls'])
   assert.strictEqual(KINDS[k].craft, 'building', `${k} is of the craft building`);
@@ -58,26 +61,30 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
       return l;
     },
     word = (...x) => Skills.wordOf(lives(...x));
-  assert.strictEqual(word(0.5, 126, 20, 0), 'skilled', 'an ordinary busy smith, never taught: skilled');
-  assert.strictEqual(word(0.5, 126, 20, 0.8), 'skilled', 'nor does a teacher alone make a master of it');
-  assert.strictEqual(word(0.85, 126, 20, 0), 'skilled', 'nor a gift alone');
-  assert.strictEqual(word(0.85, 50, 20, 0.8), 'skilled', 'nor both without the hours');
-  assert.strictEqual(word(0.85, 126, 8, 0.8), 'master', 'a gift, a teacher and the hours: a master in a few years');
-  assert(
-    lives(0.85, 126, 20, 0.8) > lives(0.85, 126, 20, 0.6),
-    'a better teacher leads further: skill builds over generations',
-  );
-  assert.strictEqual(word(0.5, 2000, 20, 0), 'master', 'no hard cap: any hand gets there with hours enough');
-  // two gifted beginners side by side, no better hand about, do not raise each other to master
+  const busy = 250, // the year of one who lives by the craft: about all a grown hand works (measured, populous small)
+    side = 45; // a farmer's who weaves or pots beside the fields
+  assert.strictEqual(word(0.5, busy, 20, 0), 'skilled', 'an ordinary full-time smith, never taught: skilled');
+  assert.strictEqual(word(0.85, busy, 20, 0), 'expert', 'a gift alone does not make a master');
+  assert(lives(0.85, side, 25, 0.8) < 0.7, 'nor a gift and a teacher without the hours');
+  assert(lives(0.5, side, 25, 0.6) < 0.5, 'beside the fields an ordinary hand does not even become skilled');
+  // a family that lives by its craft (Kim, 25 Dec): each generation taught by the last, with hands a little better than most
+  const first = lives(0.6, busy, 25, 0),
+    second = lives(0.6, busy, 25, first),
+    third = lives(0.6, busy, 25, second);
+  assert(first < 0.65 && second < third, 'each generation passes the last');
+  assert(Skills.wordOf(third).endsWith('master'), `a master by the third generation: ${first}, ${second}, ${third}`);
+  assert(lives(0.6, busy, 25, 0.8) < 0.875 && lives(0.95, 1.5 * busy, 25, 0.8) > 0.875, 'a great master is gifted too');
+  assert(word(0.5, 6000, 20, 0).endsWith('master'), 'no hard cap: any hand gets there with hours enough');
+  // two beginners a little better than most side by side, no better hand about, do not raise each other to master
   clear();
-  s.pawns[a].traits[hands] = 0.85;
-  s.pawns[b].traits[hands] = 0.8;
+  s.pawns[a].traits[hands] = 0.6;
+  s.pawns[b].traits[hands] = 0.55;
   const start = s.t;
   for (let m = 0; m < 240; m++) {
     s.t = start + (m * YEAR) / 12;
-    for (const q of [a, b]) practise(s, q, 'smithing', 126 / 12);
+    for (const q of [a, b]) practise(s, q, 'smithing', busy / 12);
   }
-  assert(level(s, a, 'smithing') < 0.7 && level(s, b, 'smithing') < 0.7, 'two beginners stay skilled');
+  assert(level(s, a, 'smithing') < 0.72 && level(s, b, 'smithing') < 0.72, 'two beginners do not make masters');
   s.t = start;
   // who teaches: the best of the household or of the task's hands that is better than the pupil
   clear();
@@ -165,9 +172,9 @@ assert(ahead > level(st, id, 'milling') && JSON.stringify(p.skills.milling) === 
   assert(near(level(s, id, 'milling'), ahead), 'and says what the hours bring');
 }
 assert.deepStrictEqual(
-  [0, 0.1, 0.25, 0.5, 0.75, 1].map(Skills.wordOf),
-  ['novice', 'novice', 'able', 'skilled', 'master', 'master'],
-  'the scale of four steps',
+  [0, 0.13, 0.25, 0.4, 0.5, 0.7, 0.75, 1].map(Skills.wordOf),
+  ['untrained', 'novice', 'able', 'practised', 'skilled', 'expert', 'master', 'great master'],
+  'the scale of eight steps',
 );
 // a craft not declared is not learnt
 practise(st, id, 'juggling', 100);
@@ -237,7 +244,7 @@ Sim.advance(st, 24 * 30);
 const learnt = st.pawns.filter((q) => q.skills).length;
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 console.log(
-  `crafts ok: the gift, the teacher and the hours, a tenth a year, the rate 0.6 to 1.3, the words, a save; ${learnt} pawns practised a craft in a month`,
+  `crafts ok: the gift, the teacher and the hours, a tenth a year, the rate 0.6 to 1.9, the words, a save; ${learnt} pawns practised a craft in a month`,
 );
 
 // ---- occupations (VB-365): the craft with most of the last 3 years' hours, over a third; dropped under a fifth

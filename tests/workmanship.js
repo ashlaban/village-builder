@@ -24,14 +24,15 @@ for (const s of [0, 0.25, 0.5, 0.75, 1]) {
   for (let g = 0; g < 5; g++) sum += oddsAt(s, g);
   assert(near(sum, 1), `the odds at ${s} sum to 1`);
 }
-// the plan's means (VB-702, 13.2): a novice 0.83 life and 0.91 working, practised 1.01 and 1.00, a master 1.12 and 1.06
+// the plan's means (VB-702, 13.2): a novice 0.83 life and 0.91 working, practised 1.01 and 1.00, a master 1.20 and 1.10 (Kim, 25 Dec: half its pieces fine or better)
 const life = (g) => WORKMANSHIP.life[g],
   work = (g) => WORKMANSHIP.work[g],
   worth = (g) => Norms.norm('workmanship', g);
+assert(near(oddsAt(1, 3) + oddsAt(1, 4), 0.5), "half of the best hand's pieces are fine or better");
 assert(near(meanAt(0, life), 0.83, 0.005) && near(meanAt(0, work), 0.91, 0.005), 'a novice');
 assert(near(meanAt(0.5, life), 1.01, 0.005) && near(meanAt(0.5, work), 1.0, 0.005), 'practised');
-assert(near(meanAt(1, life), 1.12, 0.005) && near(meanAt(1, work), 1.06, 0.005), 'a master');
-assert(near(meanAt(0, worth), 0.77, 0.005) && near(meanAt(1, worth), 1.47, 0.005), 'worth: 0.77 to 1.47');
+assert(near(meanAt(1, life), 1.2, 0.005) && near(meanAt(1, work), 1.1, 0.005), 'a master');
+assert(near(meanAt(0, worth), 0.77, 0.005) && near(meanAt(1, worth), 1.86, 0.005), 'worth: 0.77 to 1.86');
 
 // ---- the registry: a graded good's kind carries one row a grade (sim/goods) ----
 const Goods = VB['sim/goods'],
@@ -76,6 +77,10 @@ const mean = (row) => count.reduce((s, c, g) => s + c * row(g), 0) / n;
 assert(
   near(mean(life), 1, 0.02) && near(mean(work), 1, 0.02),
   `a practised maker averages sound: ${mean(life)}, ${mean(work)}`,
+);
+assert(
+  near(W.fineShare(st, p.id, 'pottery', 0.75), oddsAt(0.75, 3) + oddsAt(0.75, 4)),
+  "the panel's share reads the wheel's lift",
 );
 assert(near(expectedWorth(st, p.id, 'stonework'), meanAt(0.5, worth)), 'the head estimates in closed form');
 // the most skilled hand takes the making; a tie goes to the first named

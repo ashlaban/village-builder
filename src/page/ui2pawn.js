@@ -47,10 +47,13 @@ function faceVal(k, txt, tone, rec) {
 }
 const faceBar = (n, tone) =>
   `<span class="u2-fbar ${tone}"><u style="width:${Math.max(0, Math.min(100, Math.round(n)))}%"></u></span>`;
-const facePips = (v) =>
-  `<span class="u2-fpips" aria-label="${Math.round(v * 4)} of 4">${[0, 1, 2, 3]
-    .map((k) => `<i${v > k / 4 + 0.02 ? ' class="f"' : ''}></i>`)
+// A skill as four pips, two of the named levels to each (SKILLS.words): a half pip for the first, a whole one for the second.
+const facePips = (v) => {
+  const n = Math.max(1, Math.min(8, Math.floor(v * 8 + 1e-9) + 1));
+  return `<span class="u2-fpips" aria-label="${n} of 8">${[1, 3, 5, 7]
+    .map((k) => `<i${n > k ? ' class="f"' : n === k ? ' class="h"' : ''}></i>`)
     .join('')}</span>`;
+};
 const faceRow = (icon, label, mid, value, cls = '') =>
   `<li${cls ? ` class="${cls}"` : ''}><span class="u2-aico">${icon}</span><span>${label}</span>${mid}${value}</li>`;
 const faceList = (rows, cls = '') => `<ul class="u2-alist u2-astore u2-fpawn ${cls}">${rows.join('')}</ul>`;
@@ -315,11 +318,16 @@ function faceTraits(id) {
 }
 // A known trait's glyph, with a small arrow for which way it stands out: strong and frail share a picture.
 const traitMark = (t) => `<span class="u2-trait">${traitIcon(t.trait)}<i>${t.high ? '▴' : '▾'}</i></span>`;
-// Skills: the types of work, the best first, its practice as four pips (Kim's fixed scale of four), the value the pace a hand works at
+// Skills: the types of work, the best first, its practice as pips (facePips), the value the pace a hand works at
 // (its trait and bent, times its practice, without a mishap); above them the crafts, as the sim lists them (craftsOf). A tap says what each
-// rests on; a craft's, how far it has been taught it, which eases the way to master.
+// rests on; a craft's, the pace it works at, how often a piece of it is fine or a masterwork (for the crafts whose goods are graded), and how
+// far it has been taught it, which eases the way to master.
 function faceSkills(id) {
   const S = VB['sim/skills'],
+    W = VB['sim/workmanship'],
+    P = VB['sim/pottery'],
+    hh = st.pawns[id].household,
+    liftAt = (craft) => (craft === 'pottery' && hh !== null ? P.liftOf(st, st.households[hh]) : 0), // the wheel's, at home
     [lo, hi] = S.SKILL.rate,
     rows = S.SKILL.types
       .map((k, i) => {
@@ -347,6 +355,10 @@ function faceSkills(id) {
         faceCap(c.craft),
         facePips(c.level),
         faceVal(`craft-${c.craft}`, esc(c.word), '', [
+          ['', 'Pace at this craft', `${Math.round(100 * S.craftRate(c.level))}%`],
+          ...(W.GRADED.includes(c.craft)
+            ? [['', 'Fine or better', `${Math.round(100 * W.fineShare(st, id, c.craft, liftAt(c.craft)))}%`]]
+            : []),
           [traitIcon(c.trait), 'Rests on', faceCap(c.trait)],
           ['', 'Taught', `${Math.round(100 * c.taught)}%`],
         ]),

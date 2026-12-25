@@ -402,7 +402,8 @@ function begin(st: State, c: CommandOf<'pastime'>) {
   if (c.target === 'practise') {
     const k = bestCraft(st, a.id),
       end = Math.floor(st.t / DAY) * DAY + WORK[1];
-    if (k) Skills.learn(st, a.id, 'crafts', k, Math.max(0, Math.min(until, end) - st.t), []); // the children of the house learn too
+    // counted at SKILLS.idle of work's hours; the children of the house learn too
+    if (k) Skills.learn(st, a.id, 'crafts', k, Skills.SKILLS.idle * Math.max(0, Math.min(until, end) - st.t), []);
   }
   a.pastime = {
     kind: c.target,
