@@ -10,9 +10,11 @@ import { workRate } from './roles.ts';
 import { AGES } from './ages.ts';
 import { age } from './records.ts';
 import { stock } from './fish.ts';
-import { FIELD_REACH } from './layout.ts';
+import { FIELD_REACH, farmedLand } from './layout.ts';
+import { freeFor } from './territory.ts';
+import * as Land from './land.ts';
 import { BOAT, fishingPlace } from './drying.ts';
-import { yearlyRations, fieldsWorkable, makingHours, SITE } from './fieldplans.ts';
+import { yearlyRations, fieldsWorkable, makingHours, builtTiles, SITE } from './fieldplans.ts';
 import { wooded, FELL_HOURS, GRUB_HOURS } from './forest.ts';
 import { meadowOptions, MEADOW_MAX } from './meadows.ts';
 import { fieldOptions, fishOptions, fill, siteCarry, type Carry, type CarryOption } from './carry.ts';
@@ -40,7 +42,8 @@ function housesOf(st: State) {
 // The hay meadows of a farm (or of a site's house before a farm stands there): sim/meadows' options, as rations an hour.
 function meadowsOf(st: State, hh: Household | null, house: number): CarryOption[] {
   const f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
-  return meadowOptions(st, f, house).map((m) => ({
+  const free = f ? (t: number) => freeFor(st, t, f.village) : undefined; // as sim/meadows chooseMeadow asks
+  return meadowOptions(st, f, house, free).map((m) => ({
     kind: 'meadow',
     tile: m.tile,
     perHour: m.rations / m.hours,
@@ -48,19 +51,23 @@ function meadowsOf(st: State, hh: Household | null, house: number): CarryOption[
     own: m.own,
   }));
 }
-// What household hh's place carries (sim/carry Carry), or null without a farm.
+// What household hh's place carries (sim/carry Carry), or null without a farm. The land it may break is that its head would choose from
+// (sim/fieldplans chooseTile: no other's land or claim, no house or green there, inside its farm's block).
 function carryOf(st: State, hh: Household): Carry | null {
   if (hh.farmstead === null) return null;
   const f = st.farmsteads[hh.farmstead],
     w = st.w,
     own = new Set(f.fields.map((fd) => fd.tile)),
     place = fishingPlace(st, hh, f),
+    free = (t: number) => freeFor(st, t, f.village),
+    built = builtTiles(st),
+    may = farmedLand(w, st.villages, st.villages[f.village], f.house, st),
     boatWater = place && place.boat ? place.water : -1;
   const options = fieldOptions(
     w,
     f.house,
     FIELD_REACH,
-    (t) => own.has(t) || (clearable(w, t) && !st.used.has(t)), // a wood it may break as well (as siteCarry reads it)
+    (t) => own.has(t) || (clearable(w, t) && Land.bar(st, t, 'field', free, built, may) === null), // a wood it may break as well (as siteCarry reads it)
     (t) => own.has(t),
   );
   options.push(
