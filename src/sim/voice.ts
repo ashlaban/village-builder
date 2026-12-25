@@ -510,15 +510,15 @@ function dutyCheck(st: State, o: Offer) {
   return { household: hh.id };
 }
 // Would head h give member id the duty `type`: where none holds it, yes; where another does, only if member id is more skilled at the
-// type as the head sees it (sim/estimate skillSeen) than the holder.
+// type as the head sees it (sim/estimate paceSeen) than the holder.
 function dutyWilling(st: State, h: number, id: number, type: string) {
   const hh = homeOf(st, id);
   if (!hh || hh.holder !== h) return false;
   const s = M_sim_steps.dutyOf(M_sim_steps.householdPlan(st, hh.id), type);
   if (!s) return true;
   if (s.who[0] === id) return false;
-  const { skillSeen } = M_sim_estimate;
-  return skillSeen(st, h, id, type) > skillSeen(st, h, s.who[0], type);
+  const { paceSeen } = M_sim_estimate;
+  return paceSeen(st, h, id, type) > paceSeen(st, h, s.who[0], type);
 }
 VB.counter('dutyGiven', 'Duties given by a head to a member that asked (sim/voice, VB-1556)');
 VB.counter('dutyRefused', 'Asks of a duty refused by a head (sim/voice, VB-1556)');
@@ -570,7 +570,7 @@ function dutyLook(st: State, hh: Household, day: number) {
   const plan = planOf(st, 'household', hh.id);
   if (!plan || !plan.ahead) return;
   for (const s of plan.ahead) if (s.what.duty !== undefined && st.pawns[s.who[0]]) st.pawns[s.who[0]].dutied = day;
-  const { skillOf } = M_sim_skills,
+  const { paceFor } = M_sim_skills,
     types = [...dutyTypes().keys()];
   for (const pid of hh.members) {
     VB.count.dutyLook++;
@@ -579,7 +579,7 @@ function dutyLook(st: State, hh: Household, day: number) {
     if (Number.isInteger(p.dutied) && day - p.dutied < VOICE.dutyDays) continue;
     if (Number.isInteger(p.dutyAsked) && day - p.dutyAsked < VOICE.dutyDays) continue;
     let best = null;
-    for (const T of types) if (best === null || skillOf(st, pid, T) > skillOf(st, pid, best)) best = T;
+    for (const T of types) if (best === null || paceFor(st, pid, T) > paceFor(st, pid, best)) best = T;
     if (best === null || !dutyWilling(st, hh.holder, pid, best)) continue; // it asks where it would be given (everyone knows what the head sees)
     p.dutyAsked = day;
     askDuty(st, pid, best);

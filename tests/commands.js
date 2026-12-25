@@ -161,14 +161,14 @@ const living = st.agents.filter((x) => st.pawns[x.id].died === null);
 // and one that lies on the villages' land: a household may want the clay of an island it cannot walk to (24 Dec 2026)
 const parts = VB['sim/hex'].landComponents(st.w).id,
   onLand = (x) => parts[x.site] === parts[st.villages[0].center];
+// a pawn that may do the job and is not on its tile: it has a way to go
+const Pose = VB['sim/pose'];
+const sentTo = (y, x) =>
+  y.job !== x && Pose.tileAt(st, ...Pose.placeOf(st, y)) !== x.site && eligible(st, x, st.pawns[y.id]);
 const j = [...st.jobs.values()].find(
-  (x) =>
-    isOpen(st, x) &&
-    x.claims.length === 0 &&
-    onLand(x) &&
-    living.some((y) => y.job !== x && eligible(st, x, st.pawns[y.id])),
+  (x) => isOpen(st, x) && x.claims.length === 0 && onLand(x) && living.some((y) => sentTo(y, x)),
 );
-const a = j && living.find((x) => x.job !== j && eligible(st, j, st.pawns[x.id]));
+const a = j && living.find((x) => sentTo(x, j));
 assert.ok(j && a, 'an open job and a living pawn');
 const had = a.job;
 assert.strictEqual(issue(st, { actor: a.id, verb: 'work', target: j.key, source: 'planner' }), true);
@@ -1243,7 +1243,8 @@ console.log(
       `${id} has landed: the act ${act} is reached now, move it from ACTS_LEFT to ACTS with its verb`,
     );
   // seed 1 (7 until frost hollows and south slopes went into the normal, 21 Dec 2026: there the first field was sown the day it was broken)
-  const s = Sim.seed(island(1), 1, 'founders', null, { spring: true });
+  // (seed 2 since practice, 25 Dec 2026: in seed 1 the first field is sown the day it is broken)
+  const s = Sim.seed(island(2), 2, 'founders', null, { spring: true });
   // on to a morning when a household has its first field (founders break their ground in their first days)
   const fielded = (h) => !h.dissolved && h.members.length > 1 && s.farmsteads[h.farmstead].fields.length > 0;
   Sim.advance(s, 3 * Sim.DAY + 4);

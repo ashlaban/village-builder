@@ -3142,6 +3142,16 @@ p.u2-pinfo {
   font-size: 13px;
   gap: 2px;
 }
+/* the last rows of a panel's list unfold theirs upwards: below, the panel's foot would cut it */
+.u2-fpawn.tail > li:nth-last-child(-n + 3) .u2-arecp {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+.u2-fpawn.tail > li:nth-last-child(-n + 3) .u2-arecp::after {
+  top: auto;
+  bottom: -8.5px;
+  transform: rotate(45deg);
+}
 /* a pin's badge explained: a thin reckoning above the pin (page/ui2land badgeMark; Kim, 15 Dec) */
 .u2-abody.u2-badgep {
   min-width: 160px;
@@ -3161,7 +3171,8 @@ p.u2-pinfo {
   right: 20px;
   margin-left: 0;
 }
-.u2 .u2-astore .u2-aname[aria-pressed='true'] {
+.u2 .u2-astore .u2-aname[aria-pressed='true'],
+.u2 .u2-astore .u2-aday[aria-pressed='true'] {
   background: rgba(31, 42, 38, 0.1);
   color: inherit;
   border-radius: 6px;
