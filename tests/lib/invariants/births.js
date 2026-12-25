@@ -1,6 +1,13 @@
 // State invariants owned by sim/births (VB-1949: tests/lib/invariants.js joins every owner's checks in its declared order). Each check
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
+  // the child a pawn named to follow it (sim/heirranking pawn.heir; VB-2251) is a child of its own
+  for (const p of st.pawns)
+    if (
+      p.heir !== undefined &&
+      !(st.pawns[p.heir] && [st.pawns[p.heir].father, st.pawns[p.heir].mother].includes(p.id))
+    )
+      bad.push(`pawn ${p.id}: named ${p.heir} its heir, no child of its own`);
   const { TR, checked, hi, lo } = $;
   // a child on the way (VB-555; sim/births, sim/asking): pawn.outside is absent or a boolean, true only of one with a mother, whose
   // parents are not married to each other now; pawn.pregnantCourting only while pregnant; st.courtDue's entries in order of t, each of

@@ -102,6 +102,33 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     const card = await page.evaluate(() => getComputedStyle(document.getElementById('landCard')).backgroundColor);
     assert.strictEqual(card, 'rgb(247, 240, 223)', 'the first menu is paper');
     await page.click('#landNew');
+    // the start scrolls under a finger, from its cards, its picture and the room between its panels; Safari on iOS scrolls it only while it
+    // takes the pointer itself (WebKit bug 183870), which Chromium does not show
+    const finger = await page.context().newCDPSession(page),
+      touch = (type, points) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    for (const [from, at] of [
+      ['.scard', 0.5],
+      ['#startView', 0.3],
+      ['.start-top', 1],
+    ]) {
+      const y0 = await page.evaluate(
+        ([q, k]) => {
+          document.getElementById('genScreen').scrollTop = 0;
+          const r = document.querySelector(q).getBoundingClientRect();
+          return Math.min(r.top + r.height * k + (k === 1 ? 6 : 0), innerHeight - 110); // over the bar at the foot
+        },
+        [from, at],
+      );
+      await touch('touchStart', [{ x: 195, y: y0 }]);
+      for (let k = 1; k <= 10; k++) await touch('touchMove', [{ x: 195, y: y0 - 15 * k }]);
+      await touch('touchEnd', []);
+      await page.waitForFunction(() => document.getElementById('genScreen').scrollTop > 50, null, { timeout: 5000 });
+    }
+    assert.strictEqual(
+      await page.evaluate(() => getComputedStyle(document.getElementById('genScreen')).pointerEvents),
+      'auto',
+      'the start takes the finger itself',
+    );
     await page.selectOption('#genSize', 't');
     await page.selectOption('#genIsles', ''); // the seed's land as this test knows it
     await page.click('[data-sc="founders"]');

@@ -51,6 +51,11 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (await page.locator('#genScreen').isHidden()) fail('New archipelago does not open the start');
   const cards = await page.$$eval('#startCards [data-sc]', (bs) => bs.map((b) => b.dataset.sc));
   if (cards.join() !== 'founders,solo,heirs,populous') fail(`the start offers ${cards}, not the four built scenarios`);
+  const pics = await page.$$eval('#startCards .spic', async (is) => {
+    await Promise.all(is.map((i) => i.decode().catch(() => {})));
+    return is.filter((i) => i.naturalWidth === 520).length;
+  });
+  if (pics !== 4) fail(`${pics} of the four scenario cards show their picture`);
   const shown = (sc) =>
     page.waitForFunction(
       (sc) => {

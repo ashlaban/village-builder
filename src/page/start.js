@@ -5,7 +5,7 @@
 // painted overview), the chosen one shown on the stage; a game that is open is kept aside meanwhile (`aside`) and comes back with Back.
 // design.md, Starting a game: one choice made once (the scenario, size and seed here; the person after the land is raised), nothing that
 // moves under the pointer, and nothing placed by hand (Kim, 25 Dec 2026): all it says is the scenario's own (START_WORDS), a range
-// measured over many maps (page/startfacts), or worked out by the game (the picture and its frame).
+// measured over many maps (page/startfacts), or worked out by the game (the picture and its frame; the cards' pictures, tools/startpics).
 let start = null,
   aside = null;
 const START_ORDER = ['founders', 'solo', 'heirs', 'populous'];
@@ -233,7 +233,8 @@ function renderStart() {
     words = START_WORDS[start.sc];
   $('startCards').innerHTML = START_ORDER.map(
     (k) =>
-      `<button type="button" class="card scard" data-sc="${k}" aria-pressed="${k === start.sc}"><b>${esc(START_WORDS[k].name)}</b>` +
+      `<button type="button" class="card scard" data-sc="${k}" aria-pressed="${k === start.sc}">` +
+      `<img class="spic" src="assets/start/${k}.webp" alt="" width="520" height="300"><b>${esc(START_WORDS[k].name)}</b>` +
       `<span class="counts">${START_COUNTS.filter((c) => START_CARD.includes(c[0]))
         .map((c) => countHTML(c, factsOf(k).n[c[0]]))
         .join('')}</span></button>`,
