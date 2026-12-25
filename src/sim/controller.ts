@@ -748,6 +748,9 @@ function goalCmd(st: State, id: number, tk: PawnTask) {
 const ownCmd = (st: State, id: number, pp: PawnPlan, i: number) => {
   const s = pp.steps[i];
   if (s && s.who.length && !s.who.includes(id)) return WAITS.refused(`it is ${fullName(st.pawns[s.who[0]])}'s to do`);
+  // a journey sets out by itself at its hour (sim/journeyplan), a new morning each while its goer is away
+  if (s && GOALS[s.what.goal.kind]?.journey)
+    return WAITS.opens(Math.max(Steps.startsAt(s), reviewAfter(st.t)), 'the morning it sets out');
   return s && s.from !== undefined && s.from > today(st)
     ? WAITS.opens(s.from * DAY, 'the day it is planned for')
     : taskCmd(st, id, pp.tasks[i]);
