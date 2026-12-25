@@ -116,7 +116,7 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       first = await rows(),
       seen = [...first];
     await shot('want');
-    if (M.wants.length > seen.length) {
+    for (let k = 0; k < 5 && M.wants.length > seen.length; k++) {
       await panel.locator('[data-hud="mktmore"]').tap();
       await page.waitForTimeout(100);
       await whole('the goods after the first');

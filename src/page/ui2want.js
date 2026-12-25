@@ -234,7 +234,7 @@ function anchorWant(mark) {
   });
   const clients = wantMends() || want.good.startsWith('tool/'); // rows of two lines, a few at a time
   const wants = list.map(wantRow),
-    here = clients ? marketRows(wants) : wants.join('');
+    shown = clients ? marketRows(wants) : wants.join('');
   const seg = (icon, name, body) =>
     body
       ? `<section class="u2-aseg" data-seg="want">${sellHead(icon, name)}<ul class="u2-alist">${body}</ul></section>`
@@ -242,7 +242,7 @@ function anchorWant(mark) {
   return {
     title: `${sellName(want.good)}, ${mark.startsWith('wantv') ? st.villages[id].name : sellWho(id).given}`,
     html:
-      `<div class="u2-atab">${seg(actIcon('purse'), wantMends() ? 'Worn here' : 'Wanted here', here)}` +
+      `<div class="u2-atab">${seg(actIcon('purse'), wantMends() ? 'Worn here' : 'Wanted here', shown)}` +
       `${seg(actIcon('build'), wantMends() ? 'Mended here' : 'Made here', rows.join(''))}</div>`,
   };
 }
