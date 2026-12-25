@@ -274,6 +274,9 @@ VB.counter(
 );
 // fn() on the summer's ground, for a world no run has compiled yet (an archipelago being settled): what tileCost answers there.
 const onSummer = <T>(w: World, fn: () => T) => withGround(w, new Uint8Array(w.N), fn);
+// fn() on the ground as it stands, or on the summer's before a run has compiled it: for several searches together, which would each
+// compile the whole map anew.
+const onGround = <T>(w: World, fn: () => T) => (stepsOf(w) ? fn() : onSummer(w, fn));
 // The tiles sought by search `run` marked with it in tgt: how many there are, each counted once.
 function markTargets(tgt: Uint32Array, run: number, targets: number[]) {
   let n = 0;
@@ -731,6 +734,7 @@ export {
   findRoute,
   routeCost,
   reachCosts,
+  onGround,
   trailReach,
   route,
   hasRoute,
