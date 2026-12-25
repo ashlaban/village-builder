@@ -50,7 +50,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     );
     await page.goto('https://village.test/', { waitUntil: 'domcontentloaded', timeout: 60000 });
     await page.waitForFunction(() => !document.getElementById('landing').hidden);
-    // Saves, Options and the guide look as the menu that opens them does (Kim, 22 Dec 2026): glass over the start screen, paper over a game
+    // Saves, Options and the guide look as the menu that opens them does (Kim, 22 Dec 2026): paper, over the start screen and over a game
     const looks = async () => {
       const seen = [];
       for (const [open, screen] of [
@@ -75,11 +75,32 @@ assert(html.includes('window.__mobile'), 'page hook exists');
       }
       return seen;
     };
-    const glass = await looks();
+    const first = await looks();
     assert(
-      glass.every((x) => !x.paper && x.fits),
-      `glass over the start screen: ${JSON.stringify(glass)}`,
+      first.every((x) => x.paper && x.fits),
+      `paper over the start screen: ${JSON.stringify(first)}`,
     );
+    // the main menu as it is drawn, from the top: what leads to a game above the line, the rest under it (Kim, 22 Dec 2026)
+    const menu = () =>
+      page.evaluate(() => {
+        const css = ['color', 'background-color', 'border', 'border-radius', 'font', 'padding', 'width', 'height'];
+        const look = (e) => css.map((k) => getComputedStyle(e).getPropertyValue(k)).join(' | ');
+        return [...document.querySelectorAll('#landCard > :is(h1, button, hr)')]
+          .map((e) => ({ id: e.id || 'logo', r: e.getBoundingClientRect(), look: `${e.id} ${look(e)}` }))
+          .filter((x) => x.r.width > 0)
+          .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)
+          .map((x) => ({ id: x.id, top: Math.round(x.r.top), look: x.look }));
+      });
+    const firstMenu = await menu(),
+      top = (id) => firstMenu.find((x) => x.id === id).top;
+    assert.deepStrictEqual(
+      firstMenu.map((x) => x.id),
+      ['logo', 'landNew', 'landQuick', 'landEdit', 'landLoad', 'landRule', 'landGuide', 'landOptions'],
+      "the first menu's order",
+    );
+    assert(top('landQuick') === top('landEdit') && top('landGuide') === top('landOptions'), 'two pairs share a row');
+    const card = await page.evaluate(() => getComputedStyle(document.getElementById('landCard')).backgroundColor);
+    assert.strictEqual(card, 'rgb(247, 240, 223)', 'the first menu is paper');
     await page.click('#landNew');
     await page.selectOption('#genSize', 't');
     await page.selectOption('#genIsles', ''); // the seed's land as this test knows it
@@ -189,23 +210,13 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     console.log('mobile: gestures passed');
     // a pawn played from the main menu's game: the dock and the bottom corners
     await mainMenu(page);
-    // the menu over an open game (Kim, 22 Dec 2026): what leads to a game above the line, the game open first, and the rest under it
-    const menu = await page.evaluate(() =>
-      [...document.querySelectorAll('#landCard > :is(h1, button, hr)')]
-        .map((e) => ({ id: e.id || 'logo', r: e.getBoundingClientRect() }))
-        .filter((x) => x.r.width > 0)
-        .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left)
-        .map((x) => `${x.id}@${Math.round(x.r.top)}`),
-    );
+    // one menu (Kim, 25 Dec 2026): over an open game it is the first menu with Resume added, every other button the same
+    const over = await menu();
+    assert.strictEqual(over[1].id, 'landBack', 'the open game comes first');
     assert.deepStrictEqual(
-      menu.map((x) => x.split('@')[0]),
-      ['logo', 'landBack', 'landNew', 'landQuick', 'landEdit', 'landLoad', 'landRule', 'landGuide', 'landOptions'],
-      `the menu's order: ${menu}`,
-    );
-    const top = (id) => menu.find((x) => x.startsWith(`${id}@`)).split('@')[1];
-    assert(
-      top('landQuick') === top('landEdit') && top('landGuide') === top('landOptions'),
-      `two pairs share a row: ${menu}`,
+      over.filter((x) => x.id !== 'landBack').map((x) => x.look),
+      firstMenu.map((x) => x.look),
+      'the menu over a game and the first menu are the same',
     );
     const paper = await looks();
     assert(

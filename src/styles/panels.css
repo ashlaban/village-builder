@@ -379,8 +379,9 @@ body:has(.genscreen:not([hidden])) .editor {
 }
 .title-logo img {
   display: block;
-  width: min(300px, 100%, 38vh); /* a short phone keeps the menu's links in view */
+  width: min(230px, 100%, 30vh); /* a short phone keeps the menu's links in view */
   height: auto;
+  margin: 0 auto;
   filter: drop-shadow(0 2px 6px rgba(8, 24, 36, 0.45));
 }
 .screen-head {
@@ -418,21 +419,9 @@ body:has(.genscreen:not([hidden])) .editor {
   color: var(--bad);
   font-size: 14px !important;
 }
-.landing button small {
-  display: block;
-  color: var(--muted);
-  font: 400 13px/1.2 var(--body);
-}
-.landing button.primary small {
-  color: inherit;
-  opacity: 0.85;
-}
-.landing:not(.ingame) :is(button svg, .land-short, #landRule),
-.landing.ingame .land-long {
-  display: none;
-}
-/* the menu over an open game (page/loader showLanding): paper, ink and icons as the game's own panels (.u2), in dark mode too */
-.landing.ingame {
+/* the main menu, one card before a game and over an open one (page/loader showLanding): paper, ink and icons as the game's own panels (.u2), in
+   dark mode too */
+.genscreen > .landing {
   --ink2: #1f2a26;
   --paper: #f7f0df;
   --muted: #55605a;
@@ -447,26 +436,19 @@ body:has(.genscreen:not([hidden])) .editor {
   color: var(--ink2);
   color-scheme: light;
 }
-.landing.ingame small {
-  display: none;
-}
-.landing.ingame > :not(#landQuick, #landEdit, #landGuide, #landOptions) {
+.landing > :not(#landQuick, #landEdit, #landGuide, #landOptions) {
   grid-column: 1 / -1;
 }
-.genscreen .landing.ingame h1.title-logo {
+.genscreen .landing h1.title-logo {
   justify-self: stretch;
 }
-.landing.ingame .title-logo img {
-  width: min(230px, 100%, 30vh);
-  margin: 0 auto;
-}
-.landing.ingame #landRule {
+.genscreen .landing #landRule {
   width: 100%;
   margin: 6px 0;
   border: 0;
   border-top: 1px solid rgba(31, 42, 38, 0.35);
 }
-.landing.ingame button:not([hidden]) {
+.genscreen .landing button:not([hidden]) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -481,29 +463,29 @@ body:has(.genscreen:not([hidden])) .editor {
   font-size: 16px;
   text-align: left;
 }
-.landing.ingame button svg {
+.genscreen .landing button svg {
   flex: none;
   width: 22px;
   height: 22px;
 }
 @media (max-width: 350px) {
-  .landing.ingame button:not([hidden]) {
+  .genscreen .landing button:not([hidden]) {
     gap: 8px;
     padding: 0 10px;
     font-size: 15px;
   }
 }
 /* the two that matter most: the game open, and a new one */
-.landing.ingame :is(#landBack, #landNew):not([hidden]) {
+.genscreen .landing :is(#landBack, #landNew):not([hidden]) {
   justify-content: center;
   min-height: 56px;
   font-size: 19px;
 }
-.landing.ingame #landBack {
+.genscreen .landing #landBack {
   background: var(--ink2);
   color: var(--paper);
 }
-.landing.ingame #landNew {
+.genscreen .landing #landNew {
   background: var(--accent);
   color: var(--paper);
 }
