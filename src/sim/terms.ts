@@ -25,6 +25,7 @@ import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { opinionOf } from './relations.ts';
 import * as Traits from './traits.ts';
+import { byLand } from './villagehours.ts';
 import { foodReach } from './foodneed.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
@@ -211,8 +212,10 @@ function settle(st: State, man: number, woman: number, t: Agreed, fromId: number
     });
   }
   if (!(t.dowry > 0) || !to || !live(st, fromId) || fromId === to.id) return;
-  const from = st.households[fromId],
-    paid = pay(st, from, to, t.dowry, woman);
+  const from = st.households[fromId];
+  // nothing is led or borne over the sea with her yet: she marries without one
+  if (!byLand(st, st.farmsteads[from.farmstead].village, st.farmsteads[to.farmstead].village)) return;
+  const paid = pay(st, from, to, t.dowry, woman);
   if (!(paid > 0)) return;
   addAdvance(st, woman, fromId, paid);
   const name = st.farmsteads[from.farmstead].name;

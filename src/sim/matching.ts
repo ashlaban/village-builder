@@ -7,6 +7,7 @@ import { trustOfHolder } from './ownership.ts';
 import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, age } from './records.ts';
 import { freeToWed, notFreeWhy } from './unwed.ts';
 import { hoursBetween, byLand } from './villagehours.ts';
+import { seaLink } from './boating.ts';
 import { wishOf, authored, passedOver } from './wishes.ts';
 import { reserved } from './stores.ts';
 import { dailyNeed } from './hunger.ts';
@@ -15,7 +16,7 @@ import { heldBy } from './offers.ts';
 import { heirRanking, firstHeir } from './heirranking.ts';
 import { heirFor } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
-import { foodSum, FOOD_LASTING } from './foodneed.ts';
+import { foodSum, yearToHarvest, FOOD_LASTING } from './foodneed.ts';
 import { roomOf } from './house.ts';
 import { ofAge } from './ages.ts';
 //   what
@@ -34,10 +35,16 @@ const NONE: number[] = [];
 
 // ---- the means to marry (VB-153, VB-631; design.md, Marriage, nursing and growth: The setpoint) ----
 // A rule of the registry, `marriage.means`: the years of food a home must hold above its seed for its members and one more. Base
-// MARRIAGE.means, no contribution yet; a later one (a custom, a head's caution, a servant's portion: VB-637) joins with
-// `Rules.contribute({ rule: 'marriage.means', ... })` from its own module, the context the home's household, and shows with its cause in
-// the pawn panel's words through meansOf's `asked`. Its value is moved only in a tuning run.
-Rules.declare({ id: 'marriage.means', owner: 'sim/matching', combine: 'product', base: () => MARRIAGE.means });
+// MARRIAGE.means as the harvest comes in, falling evenly to a year less just before the next (Kim, 25 Dec 2026: the food is counted to
+// the next harvest, so that a couple may marry in any season); no contribution yet; a later one (a custom, a head's caution, a servant's
+// portion: VB-637) joins with `Rules.contribute({ rule: 'marriage.means', ... })` from its own module, the context the home's household,
+// and shows with its cause in the pawn panel's words through meansOf's `asked`. Its value is moved only in a tuning run.
+Rules.declare({
+  id: 'marriage.means',
+  owner: 'sim/matching',
+  combine: 'product',
+  base: (st) => MARRIAGE.means - 1 + yearToHarvest(st.t),
+});
 // One formula for the gate (`affords`) and the words (the pawn panel, matchBar's reason): {held, asked, exempt} of household h. held:
 // years of food above the seed for its members and one more (grain, grain in sheaf, meals, the larder, less what is reserved); asked: the
 // rule's value; exempt: fewer than two adults, who need the spouse's hands. `ids`: the two who would marry there (VB-637), whose stakes
@@ -122,7 +129,7 @@ function poolFor(st: State, v: number) {
     if (
       k >= 0 &&
       (u === v ||
-        !(hoursBetween(st, v, u) <= TRAVEL.dayWalk || ((seen.has(u) || gathers(st, u, met)) && byLand(st, v, u))))
+        !(hoursBetween(st, v, u) <= TRAVEL.dayWalk || seen.has(u) || (gathers(st, u, met) && byLand(st, v, u))))
     )
       continue;
     inPool.add(u);
@@ -151,6 +158,10 @@ function poolFor(st: State, v: number) {
   }
   return out;
 }
+// Whether the household of m, of village vm, or of f, of vf, has a boat to go over the sea to the other's by (sim/ferrying)
+const boatBetween = (st: State, m: Pawn, f: Pawn, vm: number, vf: number) =>
+  (m.household !== null && seaLink(st, st.households[m.household], vf)) ||
+  (f.household !== null && seaLink(st, st.households[f.household], vm));
 // The villages' term of the score for two villages (ids): MARRIAGE.sameVillage within one, falling as exp(-hours / nearHours) with the
 // walking hours between their greens (the tie's own scale), 0 beyond reach or over the sea; one table read.
 const nearTerm = (st: State, a: number | null, b: number | null) =>
@@ -344,7 +355,7 @@ function matchBar(st: State, a: number, b: number, rules = matchRules(st), occas
   }
   const vm = settlementIdOf(st, m),
     vf = settlementIdOf(st, f);
-  if (vm !== null && vf !== null && !byLand(st, vm, vf))
+  if (vm !== null && vf !== null && !byLand(st, vm, vf) && !boatBetween(st, m, f, vm, vf))
     return { why: `${fullName(f)} lives beyond walking reach of ${fullName(m)}'s village` };
   if (vm !== null && vf !== null && !courts(st, m, f, vm, vf))
     return {
@@ -433,6 +444,7 @@ export {
   X_PAGE as PAGE,
   kinOk,
   poolFor,
+  boatBetween,
   matchScore,
   sideScore,
   askerOf,

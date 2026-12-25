@@ -221,4 +221,71 @@ for (const lost of [false, true]) {
   assert.strictEqual(a.boat, null, 'the boat is lost');
   assert.deepStrictEqual(checkState(st), [], 'invariants after it');
 }
+
+// ---- a suitor's visit over the sea, and the one who moves rowed over: by one of its old home's, or fetched by the new home's ----
+for (const owner of [0, 1]) {
+  const { st, w, a, b } = islands(20, owner);
+  summer(st);
+  to(st, 5); // the two come of age on the day, so that neither has gone courting before
+  const { YEAR } = VB['sim/rules'],
+    grown = (hh, sex, years) => {
+      const id = hh.members.find((k) => k !== hh.holder && VB['sim/records'].spouseOf(st, k) === null),
+        p = st.pawns[id];
+      Object.assign(p, { sex, born: st.t - (years + 0.5) * YEAR, age: years });
+      return id;
+    },
+    man = grown(a, 'm', 25),
+    woman = grown(b, 'f', 22);
+  VB['sim/wishes'].seedAsking(st);
+  VB['sim/heirs'].refreshRoles(st);
+  for (const hh of [a, b]) Stores.put(st, hh, 'grain', 5000, 'harvest', { barley: 5000 });
+  const [guest, village] = owner ? [woman, 0] : [man, 1],
+    home = owner ? b : a,
+    r = VB['sim/commands'].issue(st, { actor: guest, verb: 'visit', target: village, source: 'player' });
+  assert.strictEqual(r, true, 'a visit over the sea is planned: ' + r);
+  const M = VB['sim/matching'];
+  assert(!M.poolFor(st, 0).includes(owner ? woman : man) || !owner, 'before it nobody there may be asked');
+  Sim.advance(st, 1.2);
+  const j = st.away.find((x) => x.pawn === guest);
+  assert(j && j.why === 'visit' && j.boat && j.boat.hh === home.id, 'the guest goes by the boat');
+  for (let k = 0; k < 8 * 24 && st.away.includes(j); k++) {
+    Sim.advance(st, 1);
+    assert.deepStrictEqual(checkState(st), [], 'invariants on the visit');
+  }
+  assert(!st.away.includes(j) && st.pawns[guest].visited && home.boat, 'there and home again, and the boat');
+  // home again, the guest's side soon asks there of itself
+  const asked = () => st.offers.some((o) => o.basis === 'match' && o.gives.man === man && o.wants.woman === woman);
+  for (let k = 0; k < 2 * 24 && !asked(); k++) Sim.advance(st, 1);
+  assert(asked(), 'a match is asked over the sea');
+  // the two betrothed, to live with him: she is fetched by his household's boat, or rowed over by one of her own
+  for (const id of [man, woman]) assert.strictEqual(VB['sim/unwed'].notFreeWhy(st, st.pawns[id]), null);
+  assert.strictEqual(M.boatBetween(st, st.pawns[man], st.pawns[woman], 0, 1), true, 'a boat joins the two houses');
+  to(st, 7);
+  st.betrothals = [
+    { man, woman, home: a.id, terms: VB['sim/terms'].defaults(st, man, woman, a.id), courted: true, since: st.t },
+  ];
+  VB['sim/events'].emit(st, 'betrothed', { man, woman });
+  const f = st.away.find((x) => x.why === 'ferry');
+  assert(f && f.boat.hh === home.id, 'one of the household with the boat rows');
+  assert.strictEqual(f.brings, owner ? undefined : woman, 'to fetch her, or with her');
+  assert.strictEqual(VB['sim/records'].spouseOf(st, man) === woman, !!owner, 'fetched, she marries when he is there');
+  let atSea = 0;
+  for (let k = 0; k < 5 * 24 * 5 && (st.away.length || VB['sim/records'].spouseOf(st, man) !== woman); k++) {
+    Sim.advance(st, 0.2);
+    const s = st.agents[woman];
+    if (w.ocean[tileAt(st, ...placeOf(st, s))]) atSea++;
+    assert.deepStrictEqual(checkState(st), [], 'invariants on the way to the wedding');
+  }
+  assert.strictEqual(VB['sim/records'].spouseOf(st, man), woman, 'they are married');
+  assert(atSea > 2, 'she is rowed over: ' + atSea);
+  assert(!st.away.length, 'all are home');
+  assert.strictEqual(st.pawns[woman].household, a.id, 'she lives with him');
+  assert.strictEqual(
+    islandOf(w, tileAt(st, ...placeOf(st, st.agents[woman]))),
+    islandOf(w, st.farmsteads[a.farmstead].house),
+    'on his island',
+  );
+  assert(home.boat, 'and the boat is home');
+  assert.strictEqual(st.routeFallbacks, 0, 'no walk was a line drawn over the sea');
+}
 console.log('crossing ok');

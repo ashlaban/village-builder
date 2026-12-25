@@ -397,6 +397,26 @@ function openTab(tab) {
   redraw('sheet');
   u2.sheet.scrollTop = 0;
 }
+// Closes the topmost thing open over the map, and says whether there was one: Esc's rule (page/input), so that it opens the main menu
+// only over a bare map. A new panel, card or mode adds its row here. What is being placed has its own Esc (page/ui2build), before this.
+const onScreen = (id) => !!$(id) && !$(id).hidden;
+const OPEN_THINGS = [
+  [() => onScreen('u2LifeSet'), () => lifeSetClose()],
+  [() => onScreen('u2Life'), () => lifeClose(life.open === null || life.open.view === undefined)], // as its OK
+  [() => onScreen('u2Chron'), () => ($('u2Chron').hidden = true)],
+  [() => u2Folds().some(([, fold]) => !fold.hidden), () => u2Fold(null)],
+  [() => ui.at >= 0 || !!ui.panel || !!ui.badge, () => closePlace()],
+  [
+    () => !!ui.lpop || !!ui.pc,
+    () => ((ui.lpop = ui.lhands = ui.lstep = ui.pc = null), (ui.aheadHTML = ''), redraw('plan', 'marks')),
+  ],
+  [() => !!ui.tab || ui.bmode, () => u2Open(null)],
+];
+function closeTop() {
+  const open = u2 && u2Live() && OPEN_THINGS.find(([is]) => is());
+  if (open) open[1]();
+  return !!open;
+}
 // What a tap on a button marked data-hud does, by its data-hud: each takes the button's data-* (d), the button (b) and the played pawn
 // (id). The plan's acts answer through sayResult: the refusal, or the words of what was done.
 const playerPlan = (verb, args) => Sim.plan(st, st.player.pawn, verb, args);

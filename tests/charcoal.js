@@ -81,6 +81,23 @@ const pile = (st) => st.households.map((h) => h.goods.wood);
   assert.deepStrictEqual(checkState(st).slice(0, 3), [], 'invariants');
 }
 
+// --- a burning a furnace waits for comes sooner than a side craft: its ore dug and its iron wanted, and no longer than that
+{
+  const st = village('F'),
+    [hh] = st.households,
+    job = { kind: 'burncharcoal', owner: { type: 'household', id: hh.id } },
+    urgency = () => KINDS.burncharcoal.urgency(st, job);
+  assert.strictEqual(urgency(), CHARCOAL.urgency, 'no furnace: a side craft');
+  VB['sim/facilityrecords'].seedOn(st, st.farmsteads[hh.farmstead], 'furnace/bloomery');
+  const goal = st.plans.households.get(hh.id).season.find((x) => x.what.target && x.what.target.good === 'metal/iron');
+  goal.what.target.level = 5;
+  assert.strictEqual(urgency(), CHARCOAL.urgency, 'a furnace with no ore: a side craft');
+  hh.ore.bog = I.oreLoads('bog');
+  assert.ok(CHARCOAL.waited > CHARCOAL.urgency && urgency() === CHARCOAL.waited, 'the ore of a bloom dug: sooner');
+  Stores.put(st, hh, 'charcoal', I.IRON.charcoal, 'charburn');
+  assert.strictEqual(urgency(), CHARCOAL.urgency, 'its charcoal home: a side craft again');
+}
+
 // --- a bloom costs what it did: the wood of two trees, 6 loads of firewood, and the hours of felling and cutting them
 {
   const loads = 6,

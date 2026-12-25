@@ -260,12 +260,19 @@ declareWorkshop({
     }),
 });
 const smeltsHere = (st: State, hh: Household) =>
-  hh.farmstead !== null && Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/copper');
+  hh.farmstead !== null && Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/copper') !== null;
 const copperWanted = (st: State, hh: Household) => copperOf(hh) < Targets.target(st, hh, BAR) - 1e-9;
 const canSmelt = (st: State, hh: Household) =>
   Stores.heldOf(hh, 'ore/copper') >= oreLoads() && Charcoal.held(hh) >= COPPER.charcoal - 1e-9;
 // (the charcoal is burnt while the ore is dug: wanted with the copper, wherever a furnace stands)
-Charcoal.burntBy((st: State, hh: Household) => (smeltsHere(st, hh) && copperWanted(st, hh) ? COPPER.charcoal : 0));
+Charcoal.burntBy(
+  (st: State, hh: Household) => (smeltsHere(st, hh) && copperWanted(st, hh) ? COPPER.charcoal : 0),
+  (st: State, hh: Household) =>
+    Stores.heldOf(hh, 'ore/copper') >= oreLoads() &&
+    Charcoal.held(hh) < COPPER.charcoal - 1e-9 &&
+    smeltsHere(st, hh) &&
+    copperWanted(st, hh),
+);
 // A smelting finished: the ore and the charcoal taken and a bar put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;

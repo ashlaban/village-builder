@@ -33,6 +33,7 @@ import {
   unplanned,
 } from './records.ts';
 import { hoursBetween, byLand } from './villagehours.ts';
+import { aboard } from './boating.ts';
 import { moveWhy, wishOf } from './wishes.ts';
 import { landed } from './holding.ts';
 import { passGoodwill } from './relations.ts';
@@ -288,9 +289,10 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
   );
   st.visualDirty = true;
 }
-// Whether households a's and b's villages lie within walking reach of each other (VB-290).
+// Whether households a's and b's villages lie within walking reach of each other (VB-290), or one is rowed over now (sim/ferrying).
 const reachable = (st: State, a: Household, b: Household) =>
-  byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village);
+  byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village) ||
+  aboard(st, st.farmsteads[a.farmstead].house, st.farmsteads[b.farmstead].house) !== null;
 // The smallest undissolved household of the village, or of the nearest village by walking hours when it has none (VB-290); with none
 // within walking reach, null: nobody is sent over the sea (VB-436), until slice 10's boats.
 function serviceHome(st: State, hh: Household) {

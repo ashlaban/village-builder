@@ -181,7 +181,8 @@ window.addEventListener('keydown', (e) => {
   }
   const choosing = editing || (!$('choose').hidden && $('landing').hidden && $('genScreen').hidden);
   if (choosing && !/^(arrow(left|right|up|down)|[wasd+=-])$/.test(e.key.toLowerCase())) return;
-  // Esc closes what is open; with nothing open it opens the main menu, and on the main menu it goes back to the game (VB-338)
+  // Esc closes what is open, one thing at a time (page/ui2hud closeTop); with nothing open it opens the main menu, and on the main menu
+  // it goes back to the game (VB-338)
   if (e.key === 'Escape' && !(e.target.closest && e.target.closest('input, select, textarea'))) {
     if (!$('landing').hidden) {
       if (!$('landEdBack').hidden)
@@ -193,9 +194,9 @@ window.addEventListener('keydown', (e) => {
       startBack();
       return;
     } // on the start, Main menu
-    const open = activePanel !== null;
-    openPanel(null);
-    if (!open && st && !demo && !building && !skipping && $('genScreen').hidden) showLanding();
+    if (activePanel !== null) openPanel(null);
+    else if (closeTop()) return;
+    else if (st && !demo && !building && !skipping && $('genScreen').hidden) showLanding();
     return;
   }
   if (!$('genScreen').hidden || !$('landing').hidden) return; // a menu screen is up: the game's keys wait
@@ -218,7 +219,8 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     setSpeed(speed === 0 ? lastSpeed : 0);
   }
-  if (/^[1-5]$/.test(k)) setSpeed({ 1: 1, 2: 3, 3: 10, 4: 30, 5: Infinity }[k]);
+  const pace = [...PACES, Infinity][+k - 1]; // 1 to 3 are the corner's buttons, 4 runs as fast as it goes
+  if (pace) setSpeed(pace);
   if (k === '+' || k === '=' || k === '-') {
     stopIntro();
     const r = stage.getBoundingClientRect();
@@ -233,7 +235,8 @@ $('genMenu').addEventListener('click', () => startBack());
 $('landNew').addEventListener('click', () => openStart());
 // Quick start: a tiny populous island at one of the seeds that hold its villages, with no start screen and no choice of whom to play
 $('landQuick').addEventListener('click', () => {
-  if (!building) build(DEMO.seeds[(Math.random() * DEMO.seeds.length) | 0], 'populous', 't', null, true, true);
+  if (!building)
+    build(DEMO.seeds[(Math.random() * DEMO.seeds.length) | 0], 'populous', 't', null, true, { isles: true });
 });
 $('landLoad').addEventListener('click', () => showSaves(true));
 $('landBack').addEventListener('click', () => {
@@ -250,7 +253,8 @@ $('genForm').addEventListener('submit', (e) => {
     return;
   }
   choice.lat = +$('genClimate').value; // VB-807
-  if (!building) build(+seed, $('genScenario').value, $('genSize').value, null, false, genIsles().value === 'planned');
+  const land = { isles: genIsles().value === 'planned', coast: genCoast().value };
+  if (!building) build(+seed, $('genScenario').value, $('genSize').value, null, false, land);
 });
 // Panel choices and folds belong to the page, never to saved simulation state.
 let activePanel = null,
@@ -278,7 +282,8 @@ document.querySelectorAll('.sheet-expand').forEach((button) =>
   }),
 );
 let lastSpeed = 1;
-// Pause and the paces (page/ui2's corner, the keys Space and 1-5): the speed the run goes at.
+const PACES = [1, 10, 30]; // a day at 1× is a slow walk; a week wants 10×; the corner's buttons and their keys both read this
+// Pause and the paces (page/ui2's corner, the keys Space and 1-4): the speed the run goes at.
 function setSpeed(v) {
   if (v > 0) lastSpeed = v;
   speed = v;

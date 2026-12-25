@@ -106,11 +106,14 @@ function runOf(sc) {
 // Play a Scenario, or a build that found no room (msg, shown in the bar). A game that is open is kept aside.
 // the Islands choice of the generation screen: 'planned' (gen/isles), or '' as one relief leaves them
 const genIsles = () => /** @type {HTMLSelectElement} */ ($('genIsles'));
+// its Coast choice: '' along the tiles' sides, 'fine' the trial of src/coast
+const genCoast = () => /** @type {HTMLSelectElement} */ ($('genCoast'));
 function openStart(msg) {
   $('genSeed').value = String(choice.seed);
   $('genSize').value = choice.size;
   $('genClimate').value = String(choice.lat);
   genIsles().value = choice.isles ? 'planned' : '';
+  genCoast().value = choice.coast;
   $('genMsg').hidden = !msg;
   $('genMsg').textContent = msg || '';
   if (!start) {
