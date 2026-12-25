@@ -661,6 +661,11 @@ function startTask(st: State, id: Holder, i: number, start: number | null) {
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
 // The game hour task step s sets out or begins: the hour the player gave it, else the start of work on the day it is dated from
 const startsAt = (s: RecordStep) => s.start ?? (s.from === undefined ? -Infinity : s.from * DAY + WORK[0]);
+// Task step s is put off to game day `day`, at the start of work
+function openFrom(s: RecordStep, day: number) {
+  delete s.start;
+  s.from = day;
+}
 // Task i's `by` reckoned (auto true: marked as reckoned), or, auto false, as it is; a step re-dated so is planned again until the
 // household's next review weighs it.
 function autoBy(st: State, id: Holder, i: number, by: number | undefined) {
@@ -858,6 +863,7 @@ export {
   dateTask,
   startTask,
   startsAt,
+  openFrom,
   autoBy,
   atRisk,
   takeBack,

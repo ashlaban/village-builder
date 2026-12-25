@@ -28,7 +28,10 @@ export interface Journey {
   noun: string;
   name: string; // its name in the plan ('Selling trip')
   icon: string; // as a TileAct's (sim/kinds)
+  each?: boolean; // one a goer, not one a household (a visit)
   off: string; // what is said of one called off ('Stayed at home and sold nothing')
+  /** The game day it is put off to, whoever goes and wherever they are, or null (the village's gathering comes first) */
+  later?(st: State, hh: Household, who: number, goal: PawnTask): number | null;
   /** Who goes when the plan names nobody (it was given to no one by hand), or -1 */
   goer(st: State, hh: Household): number;
   /** The walking hours, there and back */
@@ -59,7 +62,7 @@ function journey(owner: string, name: string, order: number, J: Journey) {
     why: () => null,
     // one step, its walk, from the hour it sets out
     steps: (st: State, hid: number, { hh, task }: Where): GoalStep[] => {
-      const s = stepOf(st, hid, name),
+      const s = Steps.taskSteps(st, hid).find((x) => x.what.goal === task),
         who = s ? s.who[0] : hh.holder,
         h = who === undefined || who === null ? 0 : J.hours(st, hh, who, task);
       return [
@@ -78,23 +81,24 @@ function journey(owner: string, name: string, order: number, J: Journey) {
   };
   goals(owner, { [name]: [goal, order] });
 }
-// The journey of kind `name` in household hid's plan, or null: at most one a kind
-function stepOf(st: State, hid: number, name: string): RecordStep | null {
-  for (const s of Steps.taskSteps(st, hid)) if (s.what.goal.kind === name) return s;
+// The journey of kind `name` in household hid's plan, `who` going (anyone, when not said), or null: at most one a kind, or one a goer
+function stepOf(st: State, hid: number, name: string, who?: number): RecordStep | null {
+  for (const s of Steps.taskSteps(st, hid))
+    if (s.what.goal.kind === name && (who === undefined || s.who[0] === who)) return s;
   return null;
 }
-// Household hid's plan holds the journey `goal` ({kind, site, and its kind's own fields}) for the next morning, `who` going, in place of
-// any of its kind; `mine`: planned by a head who plans by hand, so its own task, else the default author's
-function planJourney(st: State, hid: number, who: number, goal: PawnTask, mine: boolean) {
-  callOff(st, hid, goal.kind);
+// Household hid's plan holds the journey `goal` ({kind, site, and its kind's own fields}) for game day `on` (the next
+// morning, when not said or past), `who` going, in place of any of its kind (of the same goer, for a kind each has its own of); `mine`: planned by a head who plans by hand, so its own task, else the default author's
+function planJourney(st: State, hid: number, who: number, goal: PawnTask, mine: boolean, on = 0) {
+  callOff(st, hid, goal.kind, JOURNEYS.get(goal.kind)?.each ? who : undefined);
   const day = Math.floor(st.t / DAY),
-    from = day * DAY + WORK[0] > st.t ? day : day + 1;
+    from = Math.max(on, day * DAY + WORK[0] >= st.t ? day : day + 1);
   if (mine) Steps.addTask(st, { type: 'household', id: hid }, goal, Infinity, { from }, [who]);
   else Object.assign(Steps.headTask(st, hid, goal, 'journey'), { from, who: [who] });
 }
-// The journey of kind `name` leaves household hid's plan, if there is one: whether there was
-function callOff(st: State, hid: number, name: string) {
-  const s = stepOf(st, hid, name);
+// The journey of kind `name` (and goer `who`, when said) leaves household hid's plan, if there is one: whether there was
+function callOff(st: State, hid: number, name: string, who?: number) {
+  const s = stepOf(st, hid, name, who);
   if (s) Steps.dropTaken(st, hid, s);
   return !!s;
 }
@@ -120,12 +124,14 @@ function journeysDue(st: State) {
     }
   }
 }
-// The journey of step s, due since game hour `at`: out, called off, or waiting on
+// The journey of step s, due since game hour `at`: out, put off, called off, or waiting on
 function dueNow(st: State, hh: Household, s: RecordStep, J: Journey, at: number) {
   if (hh.farmstead === null) return; // the hour's tidy drops it (sim/controller)
   const who: number = s.who.length ? s.who[0] : J.goer(st, hh),
     p = who >= 0 ? st.pawns[who] : null;
   let why: string | null = null;
+  const later = p && J.later ? J.later(st, hh, who, s.what.goal) : null;
+  if (later !== null) return Steps.openFrom(s, later);
   if (p && (!p.alive || p.household !== hh.id))
     why = `${fullName(p)} ${p.alive ? 'is no longer of the household' : 'has died'}`;
   else if (!p || !st.agents[who] || st.agents[who].away !== undefined) {
