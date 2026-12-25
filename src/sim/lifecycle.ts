@@ -23,7 +23,7 @@ import {
   isHolder,
 } from './records.ts';
 import { dropTies } from './ties.ts';
-import { setAtAge } from './traits.ts';
+import { setAtAge, yearRaised } from './traits.ts';
 import { forget, dailyTies, endGoodwill } from './relations.ts';
 import * as Stores from './stores.ts';
 import { dayOfDeath, CAUSES, COLD } from './deaths.ts';
@@ -176,7 +176,10 @@ function dailyLife(st: State) {
     p.age = age(st, p);
     if (p.role === 'child' && atLeast(st, p, 'youth')) (grown || (grown = [])).push(id); // a child's role ends on its birthday (VB-1685)
     if (typeof p.leanDays === 'number' && atLeast(st, p, 'youth')) setAtAge(st, id); // its values set for good (sim/traits, VB-519)
-    if ((st.t - p.born) % YEAR < DAY && isHolder(st, id)) (holders || (holders = [])).push(id);
+    if ((st.t - p.born) % YEAR < DAY) {
+      if (isHolder(st, id)) (holders || (holders = [])).push(id);
+      if (!atLeast(st, p, 'youth')) yearRaised(st, id); // who raised it this year (sim/traits, VB-2257)
+    }
   }
   // a holder's birthday: its day to consider handing the farm on (sim/asking, VB-824)
   if (grown) refreshRoles(st, grown);
