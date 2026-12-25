@@ -1,5 +1,5 @@
 // @sys sim/fields [material]: a field's crop year: hoed, sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
-import type { Field, FieldStage, State, Farmstead, Village } from '../types.ts';
+import type { Field, FieldStage, State, Farmstead, Village, World } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -10,7 +10,7 @@ import { next as rnd } from './rng.ts';
 import * as M_sim_ownership from './ownership.ts';
 import { setOwner } from './ownership.ts';
 import { log, atFarm } from './records.ts';
-import { cropFactor, ripeBy, frostDayAt } from './weather.ts';
+import { cropFactor, ripeBy, frostDayAt, sowSpanAt } from './weather.ts';
 import * as Projects from './projects.ts';
 import { clearScrub, lapse, wild, SPREAD, LAPSE } from './spread.ts';
 import { lossOver, keepToday } from './lying.ts';
@@ -47,27 +47,32 @@ M_sim_eventkinds.eventKinds('sim/fields', {
 const missed = (st: State, f: FieldHolder, fd: Field, kind: string, why: string) => {
   if (!isVillage(f)) emit(st, 'windowMissed', { farm: f, field: fd, kind, why });
 };
-// The days after the crops' sowing windows close: [season, day, crop].
 type FieldHolder = Farmstead | Village; // a field's holder: a farm, or a village for its common fields (VB-100)
-const CLOSED = Object.keys(CROPS)
-  .filter((k) => (CROPS[k].seed ?? 0) > 0)
-  .map((k) => {
-    const [s, , last] = CROPS[k].sow;
-    return last + 1 < SEASON_DAYS ? [s, last + 1, k] : [(s + 1) % 4, 0, k];
-  });
+const SEEDED = Object.keys(CROPS).filter((k) => (CROPS[k].seed ?? 0) > 0);
+// The day of the year after crop k's sowing window closes on tile `tile` (the usual field's with none): its own there where the tile is
+// colder and it stays open longer, never before the usual field's (a window the frost cuts short, or shuts from the start).
+const closed = (k: string, w?: World, tile?: number) =>
+  Math.max(CROPS[k].sow[0] * SEASON_DAYS + CROPS[k].sow[2], sowSpanAt(k, w, tile)?.[1] ?? 0) + 1;
 // A crop's course whose sowing window closed with its field unsown is a year lost: the field goes on to its next step, so that the farm's
-// fields stay staggered. Walked on those days only; a household planned by hand (the player's) keeps its field's crop until it sows it or
-// chooses another, since it sows any day its ground is open (Kim, 19 Dec 2026).
+// fields stay staggered. Walked from the usual field's closing to its season's end only; a household planned by hand (the player's)
+// keeps its field's crop until it sows it or chooses another, since it sows any day its ground is open (Kim, 19 Dec 2026).
 function unsown(st: State, c: Cal) {
-  for (const [s, d, k] of CLOSED) {
-    if (c.season !== s || c.sday !== d) continue;
+  const moved = new Set<Field>(); // gone on today: a next course whose window has closed already is lost with it
+  for (const k of SEEDED) {
+    const usual = closed(k);
+    if (c.doy < usual || c.doy > (CROPS[k].sow[0] + 1) * SEASON_DAYS) continue;
     for (const f of st.farmsteads)
       if (f.household !== null && !byHand(st, f.household))
-        for (const fd of f.fields)
-          if (fd.crop === k && isOpen(fd)) {
-            missed(st, f, fd, fd.stage === 'stubble' ? 'plow' : 'sow', `the window for sowing ${k} closed`);
-            nextStep(fd);
-          }
+        for (const fd of f.fields) {
+          if (fd.crop !== k || !isOpen(fd)) continue;
+          const day = closed(k, st.w, fd.tile);
+          if (day !== c.doy && !(moved.has(fd) && day < c.doy)) continue;
+          missed(st, f, fd, fd.stage === 'stubble' ? 'plow' : 'sow', `the window for sowing ${k} closed`);
+          nextStep(fd);
+          moved.add(fd);
+          // its hoeing or sowing is taken down at a review today; on the usual day every holder has one (sim/plandays closing)
+          if (c.doy !== usual) emit(st, 'planAsks', { household: f.household });
+        }
   }
 }
 // @state farmstead.fields[]: crop (a key of CROPS, sim/crops: a crop, or the course fallow, VB-348), stage, sown/reaped days, held sheaves;

@@ -119,6 +119,37 @@ assert(rk.got < rk.need, `the reckoning: needs ${rk.need}, gets ${rk.got}`);
   assert.strictEqual(W.frostSeenAt(s3, b.tile), day, 'the frost is seen on the cold field');
   assert.strictEqual(W.frostSeenAt(s3, a.tile), null, 'and not yet on the other');
 }
+// ---- the window's end per tile: on a field two degrees colder barley is sown to spring day 12, not 10, and a field unsown keeps its
+// course until that window has closed (sim/fields unsown); one on the usual climate goes on at the usual day's end.
+{
+  const { setClock } = require('./lib/clock.js'),
+    { DAY, YEAR_DAYS } = VB['sim/rules'],
+    { fieldsDay } = VB['sim/fields'];
+  const w4 = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24))),
+    s4 = tinyState(w4, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 }),
+    [a, b] = s4.farmsteads[0].fields;
+  s4.w = { ...s4.w, tJan: s4.w.tJan.slice(), tJul: s4.w.tJul.slice() };
+  s4.w.tJan[b.tile] = mean - amp + CLIMATE.seaJan * W.GROW.hold - 2;
+  s4.w.tJul[b.tile] = mean + amp + CLIMATE.seaJul * W.GROW.hold - 2;
+  const ends = [a, b].map((q) => W.sowSpanAt('barley', s4.w, q.tile)[1]);
+  assert.deepStrictEqual(ends, [9, 11], 'the last sowing days of the two fields');
+  const spring = Math.ceil(s4.t / DAY / YEAR_DAYS) * YEAR_DAYS;
+  for (const q of [a, b])
+    Object.assign(q, { rotation: 'two', step: 0, crop: 'barley', stage: 'stubble', sown: null, turn: undefined });
+  const crops = [];
+  for (let d = 9; d <= 12; d++) {
+    setClock(s4, (spring + d) * DAY + 1);
+    fieldsDay(s4, cal(s4.t));
+    crops.push([a, b].map((q) => q.crop).join());
+  }
+  assert.deepStrictEqual(
+    crops,
+    ['barley,barley', 'fallow,barley', 'fallow,barley', 'fallow,fallow'],
+    'each goes on the day after its own window',
+  );
+  const plan = s4.plans.households.get(s4.farmsteads[0].household);
+  assert(plan.dirty, "the household's plan is reviewed that day");
+}
 console.log(
   `coldcrops ok: wheat warned of a degree and a half colder (needs ${Math.round(rk.need)} °C·d, gets ${Math.round(rk.got)}); ` +
     `the head leaves barley and wheat for ${ch.to}`,
