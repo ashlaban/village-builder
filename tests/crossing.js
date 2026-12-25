@@ -288,4 +288,33 @@ for (const owner of [0, 1]) {
   assert(home.boat, 'and the boat is home');
   assert.strictEqual(st.routeFallbacks, 0, 'no walk was a line drawn over the sea');
 }
+// ---- a reason for a boat: one of the household has nobody to marry on foot and somebody over the sea (sim/drying boatUse, sim/visits) ----
+{
+  const { st, w, a, b } = islands(20);
+  a.boat = null;
+  const { YEAR, FISH } = VB['sim/rules'],
+    f = st.farmsteads[a.farmstead],
+    v = st.villages[f.village],
+    [m, s] = a.members.filter((k) => k !== a.holder && VB['sim/records'].spouseOf(st, k) === null),
+    q = b.members.find((k) => k !== b.holder && VB['sim/records'].spouseOf(st, k) === null),
+    be = (id, sex, years) => {
+      Object.assign(st.pawns[id], { sex, born: st.t - (years + 0.5) * YEAR, age: years });
+      VB['sim/wishes'].seedAsking(st);
+      VB['sim/heirs'].refreshRoles(st);
+    },
+    { boatShore } = VB['sim/drying'],
+    want = () => !!VB['sim/makings'].makingOf('boat').look.want(st, a, f, VB['sim/rules'].cal(st.t));
+  assert(boatShore(st, f.house) && w.ocean[boatShore(st, f.house).water], `the sea within ${FISH.reach} steps`);
+  if (!v.wood.length) v.wood.push(v.center);
+  for (const id of [m, s, q]) be(id, 'm', 8);
+  Stores.put(st, a, 'grain', 1500 - Stores.grainOf(a), 'harvest', { barley: 1500 - Stores.grainOf(a) });
+  assert(!want(), 'no use for a boat, with no one of an age to marry');
+  be(m, 'm', 25);
+  assert(!want(), 'nor with nobody over the sea to marry');
+  be(q, 'f', 22);
+  assert(want(), 'a boat is wanted to court over the sea');
+  const held = Stores.grainOf(a);
+  Stores.take(st, a, 'grain', held, 'gift');
+  assert(!want(), 'not by a household short of food');
+}
 console.log('crossing ok');

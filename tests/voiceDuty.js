@@ -37,9 +37,12 @@ const ask = (id, type) =>
     source: 'pawn',
   });
 const holder = () => (Steps.dutyOf(plan, T) ? Steps.dutyOf(plan, T).who[0] : null);
+// its skill at T: its bent and the trait T rests on both at v
 const setSkill = (id, v) => {
+  st.pawns[id].traits[VB['sim/traits'].IDX[SKILL.trait[ti]]] = v;
   st.pawns[id].skill = st.pawns[id].skill.slice();
   st.pawns[id].skill[ti] = v;
+  delete st.pawns[id].practice; // the norm
 };
 const E = VB['sim/estimate'];
 assert.ok(E.reckoned(E.judgement(st, A.holder).skill).skill || true);
@@ -64,8 +67,8 @@ assert.ok(VB.count.dutyRefused >= 1);
 for (const k of ['wits', 'husbandry']) st.pawns[A.holder].traits[VB['sim/traits'].IDX[k]] = 0.9;
 setSkill(n, 0.9);
 setSkill(m, 0.3);
-const sk = E.skillSeen(st, A.holder, n, T);
-assert.strictEqual(sk, 0.9, 'a skilled head sees the skill');
+const sk = E.paceSeen(st, A.holder, n, T);
+assert.strictEqual(sk, VB['sim/skills'].paceFor(st, n, T), 'a skilled head sees the skill');
 assert.strictEqual(Voice.dutyLikely(st, n, T), true);
 assert.strictEqual(ask(n, T), true);
 assert.strictEqual(holder(), n, 'a more skilled asker takes it');

@@ -31,7 +31,8 @@ import { pressed } from './levies.ts';
 import { rationOf } from './ages.ts';
 import { travelling, stayOf, placeOf, tileAt } from './pose.ts';
 import { visit, visitDays } from './journeys.ts';
-import { passageTo } from './boating.ts';
+import { passageTo, wayFrom } from './boating.ts';
+import { boatUse } from './drying.ts';
 import { command } from './controller.ts';
 import * as M_sim_gathering from './gathering.ts';
 import { kinOk, matchScore, matchRules, meansOf, visitOf } from './matching.ts';
@@ -177,6 +178,27 @@ function suits(st: State, p: Pawn, q: Pawn, rules: MatchRules) {
   const widowed = wasWidowed(st, m.id) || wasWidowed(st, f.id);
   return matchScore(st, { ...m, age: age(st, m) }, { ...f, age: age(st, f) }, 0.5, widowed) >= MARRIAGE.minScore;
 }
+// What a boat would bring household hh (sim/drying boatUse): a member free to marry has nobody to marry in any village on foot, and
+// somebody over the sea.
+boatUse('match', (st, hh, shore) => {
+  const v = st.farmsteads[hh.farmstead].village,
+    rules = matchRules(st),
+    has = (p: Pawn, w: number) =>
+      askingIn(st, w).some((e) => {
+        const q = st.pawns[e.pawn];
+        return q.sex !== p.sex && freeToWed(st, q) && q.household !== null && suits(st, p, q, rules);
+      });
+  for (const id of hh.members) {
+    const p = st.pawns[id];
+    if (p.servant || !freeToWed(st, p)) continue;
+    const ids = st.villages.map((x) => x.id),
+      land = ids.filter((w) => w === v || hoursBetween(st, v, w) < Infinity);
+    if (land.some((w) => has(p, w))) continue;
+    if (ids.some((w) => !land.includes(w) && wayFrom(st, shore, w) && has(p, w)))
+      return `${fullName(p)} has nobody to marry on foot`;
+  }
+  return null;
+});
 // Man id found nobody he could ask at his village's round (sim/round): the nearest village beyond a day's walk and within walking reach
 // that holds a free woman he could marry (farSingles, suits), and his plan to visit it, by the verb. A man whose household cannot
 // spare the food stays, and the log says so. `rules`: the round's memos of homes and heirs (sim/matching matchRules).
