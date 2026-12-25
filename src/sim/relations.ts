@@ -740,7 +740,7 @@ function reasonsOf(st: State, a: number, b: number) {
   const f = affinityFelt(st, a, b, tieOf(st, a, b));
   if (Math.abs(f) >= 0.005) out.push({ label: f > 0 ? 'Get on well' : 'Do not get on', value: f });
   const gr = GOODWILL.acts ? gratitude(st, st.pawns[a], b) : 0;
-  if (gr > 0) out.push({ label: 'Owes us for help', value: gr });
+  if (gr > 0) out.push({ label: 'Helped us, and we owe them', value: gr });
   const held = grudge(st, a, st.pawns[b]);
   if (held > 0) out.push({ label: 'Has not handed on the farm', value: -held });
   out.sort((x, y) => Math.abs(y.value) - Math.abs(x.value));
