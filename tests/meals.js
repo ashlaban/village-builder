@@ -150,6 +150,22 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   assert.strictEqual(hh.hungryDays, 0, 'the larder fed them');
 }
 {
+  // meals for a part of the day and the larder for the rest: the two may come a rounding error short of the need, and that is no hungry
+  // day (a need of 3, 0.6 of meals: 0.6 < 3 - (3 - 0.6))
+  const st = fresh(),
+    hh = st.households[0];
+  setup(st, hh);
+  const adults = hh.members.filter((id) => VB['sim/records'].age(st, st.pawns[id]) >= 14).length;
+  st.ECON = { ...st.ECON, ration: { adult: 3 / adults, child: 0 } };
+  hh.goods.meals = 0.6;
+  hh.grain = { barley: seedReserve(st, hh) };
+  hh.larder = [{ kind: 'salt meat', n: 100, until: st.t + 40 * DAY }];
+  assert(0.6 < 3 - (3 - 0.6) && dailyNeed(st, hh) === 3, 'setup: the sum misses the need by a rounding error');
+  feedHousehold(st, hh);
+  assert(Math.abs(hh.larder[0].n - 97.6) < 1e-9 && hh.goods.meals === 0, 'the day was eaten whole');
+  assert.strictEqual(hh.hungryDays, 0, 'fed from meals and the larder: no hungry day');
+}
+{
   // VB-259: a ration is only the unit; the foods table names every food, and the cook makes meals by a food's worth
   const { FOODS } = VB['sim/goods'],
     S = VB['sim/stores'];
