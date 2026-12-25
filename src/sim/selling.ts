@@ -1,14 +1,14 @@
 // @sys sim/selling [agency]: a maker's round with ordered goods (VB-2224; Kim, 22 Dec 2026: ordered goods change hands on any day, "the
 //   trade-off is time lost to making other things"): a head plans that one of its household carries what is finished of the orders made of
 //   it (sim/asks) from buyer to buyer, and how each pays: in the grain it can spare, on credit, or with goodwill for a gift (the verb
-//   `sell`). The plan waits in st.sales for the next morning (salesDue); the goods leave the store as the seller does, those named first
-//   served first, are handed over at each door and paid into the seller's own hands (sim/credit payInHand), and what was paid and what
-//   nobody took come home with it (sim/journeys, the kind `sell`). saleTrip reckons a round before it is planned: its hours, its food, its
-//   load and what it brings.
+//   `sell`). The round is a journey in the household's plan (sim/journeyplan), for the next morning; the goods leave the store as the
+//   seller does, those named first served first, are handed over at each door and paid into the seller's own hands (sim/credit payInHand),
+//   and what was paid and what nobody took come home with it (sim/journeys, the kind `sell`). saleTrip reckons a round before it is
+//   planned: its hours, its food, its load and what it brings.
 import type { Household, SaleDone, SaleLot, SalePay, SaleRound, SaleStop, State, Stay } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, SPEED, TRAVEL, WORK } from './rules.ts';
+import { SPEED, TRAVEL } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { atLeast, rationOf } from './ages.ts';
@@ -26,11 +26,13 @@ import { FAIR } from './fair.ts';
 import { fetcherOf } from './gifts.ts';
 import { hexSteps } from './hex.ts';
 import { sellRound, walkHours, walkOn } from './journeys.ts';
+import { callOff, journey, journeyOf, planJourney } from './journeyplan.ts';
+import { byHand, startsAt } from './steps.ts';
 import { hourWorth } from './levies.ts';
 import { book } from './relations.ts';
 import { hasRoute, ROUTE } from './routes.ts';
 
-/** A round planned and not yet set out (sim/selling, @state st.sales): the selling household, who goes, the game hour it sets out, and
+/** A round planned and not yet set out, read off its task in the plan: the selling household, who goes, the game hour it sets out, and
  *  the buyers in the order they are seen, each with how it is to pay. */
 export interface SalePlan {
   household: number;
@@ -49,8 +51,8 @@ export interface SaleReport {
 }
 // The fields this module owns, declared beside their code (the shared records are in src/types.ts; TypeScript merges them).
 declare module '../types.ts' {
-  interface State {
-    sales?: SalePlan[];
+  interface PawnTask {
+    stops?: SalePlan['stops']; // a selling round's: its buyers in turn
   }
   interface Household {
     sold?: SaleReport;
@@ -59,13 +61,10 @@ declare module '../types.ts' {
     sell: { stops?: { household: number; pay: SalePay }[] };
   }
 }
-// @state st.sales: absent until the first, else the rounds planned (SalePlan), at most one a household, in the order planned; one leaves
-//   the list as it sets out, or as it falls through. Written only here.
 // @state household.sold: absent until its first, else its last round (SaleReport), overwritten by the next. Written only here.
 // @notstock household.sold: an account of goods handed over, none of them held
 M_sim_eventkinds.eventKinds('sim/selling', {
   sold: { keep: 'short' }, // a maker's round with ordered goods is over
-  saleOff: { keep: 'short' }, // a planned round fell through
 });
 VB.counter('saleRounds', 'Rounds set out with ordered goods, from buyer to buyer (sim/selling)');
 VB.counter('saleStops', 'Buyers dealt with on a round with ordered goods (sim/selling)');
@@ -238,23 +237,20 @@ function sellWhy(st: State, actor: number, who: number, stops: SalePlan['stops']
   return roundWhy(st, m, who, stops);
 }
 // The round household id has planned, and the stay of its member out on one (for the page too)
-const planOf = (st: State, id: number) => (st.sales || []).find((x) => x.household === id);
+function planOf(st: State, id: number): SalePlan | undefined {
+  const s = journeyOf(st, id, 'sell');
+  return s
+    ? { household: id, pawn: s.who[0] ?? st.households[id].holder, due: startsAt(s), stops: s.what.goal.stops }
+    : undefined;
+}
 const outOf = (st: State, id: number) => st.away.find((j) => j.sell && j.sell.seller === id);
 // The round is planned in place of any the household had: it sets out the next morning; with no buyers, the one planned is called off.
 function planRound(st: State, actor: number, who: number, stops: SalePlan['stops']) {
   const m = farmerOf(st, actor)!;
-  if (!st.sales) st.sales = [];
-  const i = st.sales.findIndex((x) => x.household === m.id);
-  if (i >= 0) st.sales.splice(i, 1);
-  if (stops.length) {
-    const day = Math.floor(st.t / DAY) * DAY + WORK[0];
-    st.sales.push({
-      household: m.id,
-      pawn: who,
-      due: day > st.t ? day : day + DAY,
-      stops: stops.map((s) => ({ household: s.household, pay: s.pay })),
-    });
-  }
+  if (!stops.length) return callOff(st, m.id, 'sell');
+  const site = houseOf(st, st.households[stops[0].household]),
+    goal = { kind: 'sell', site, stops: stops.map((s) => ({ household: s.household, pay: s.pay })) };
+  planJourney(st, m.id, who, goal, byHand(st, m.id));
   return true;
 }
 // ---- a round of a maker's own, no player's (Kim, 27 Nov 2026: whatever a player can do, a pawn can) ----
@@ -346,37 +342,27 @@ VB.reviewStage({
     if (m && !m.dissolved) ownRound(st, m);
   },
 });
-// Whether any household has a round planned
-const anyPlanned = (st: State) => !!st.sales && st.sales.length > 0;
-// Daily at 6:00: the rounds due set out (sim/clock). A buyer gone, or with nothing ready for it any more, is left out; a round that can no
-// longer be made falls through, and its seller's life says so; one whose seller is away waits for the next morning.
-function salesDue(st: State) {
-  const wait: SalePlan[] = [];
-  for (const e of st.sales || []) {
-    const m = st.households[e.household],
-      p = st.pawns[e.pawn],
-      a = st.agents[e.pawn];
-    if (m.dissolved || m.farmstead === null || !p.alive || p.household !== m.id) continue;
-    if (e.due > st.t || !a || a.away !== undefined) {
-      wait.push(e);
-      continue;
-    }
+// The round as a journey of the plan. As it sets out a buyer gone, or with nothing ready for it any more, is left out.
+journey('sim/selling', 'sell', 2073, {
+  noun: 'selling trip',
+  name: 'Selling trip',
+  icon: 'act:walk',
+  off: 'Stayed at home and sold nothing',
+  goer: (st, m) => sellersOf(st, m).find((id) => st.agents[id].away === undefined) ?? -1,
+  hours: (st, m, who, goal) => saleTrip(st, m, who, goal.stops!).hours,
+  setOut: (st, m, who, goal) => {
     const known = new Set(buyersOf(st, m)),
       stops = saleTrip(
         st,
         m,
-        e.pawn,
-        e.stops.filter((s) => known.has(s.household)),
+        who,
+        goal.stops!.filter((s) => known.has(s.household)),
       ).stops.filter((s) => s.lots.length);
-    const why = stops.length ? roundWhy(st, m, e.pawn, stops) : 'nothing ordered is ready';
-    if (why) {
-      personEvent(st, e.pawn, 'saleOff', `Stayed at home and sold nothing: ${why}`);
-      continue;
-    }
-    setOutSelling(st, m, e.pawn, stops);
-  }
-  st.sales = wait;
-}
+    const why = stops.length ? roundWhy(st, m, who, stops) : 'nothing ordered is ready';
+    if (why === null) setOutSelling(st, m, who, stops);
+    return why;
+  },
+});
 // Pawn `who` of household m takes the goods of the round out of the store and leaves with them
 function setOutSelling(st: State, m: Household, who: number, stops: SalePlan['stops']) {
   const T = saleTrip(st, m, who, stops),
@@ -502,15 +488,4 @@ register('sell', {
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'] as const;
-export {
-  X_PAGE as PAGE,
-  saleTrip,
-  buyersOf,
-  sellersOf,
-  sellWhy,
-  planOf as salePlanOf,
-  outOf as saleOutOf,
-  salesDue,
-  anyPlanned,
-  ownRound,
-};
+export { X_PAGE as PAGE, saleTrip, buyersOf, sellersOf, sellWhy, planOf as salePlanOf, outOf as saleOutOf, ownRound };

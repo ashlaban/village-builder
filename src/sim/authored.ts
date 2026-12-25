@@ -264,6 +264,8 @@ for (const k of ['pawn', 'household'] as Side[]) {
     run: OPS.date.run,
   });
 }
+// A journey planned (sim/journeyplan) is no work to weigh in the days before it, and waits for its goer by its own rule: never taken back
+const journeys = (s: RecordStep) => !!GOALS[s.what.goal.kind]?.journey;
 // Whether the task of step s a household took back is done or gone.
 const over = (st: State, hid: number, g: PawnTask) =>
   g.key !== undefined ? !st.jobs.has(g.key) : !!goalGone(st, hid, g.kind, g.site, g);
@@ -285,7 +287,7 @@ function reviewAuthored(st: State, plan: HouseholdPlan, c: Cal) {
     hp = Steps.householdTasks(st, hid),
     head = hh.holder,
     // the household's own tasks its head authored (Kim, 3 Dec: the head's tasks are the household's), weighed in the head's hours
-    own = hp && head !== null ? hp.steps.filter((s) => s.author === 'pawn') : [];
+    own = hp && head !== null ? hp.steps.filter((s) => s.author === 'pawn' && !journeys(s)) : [];
   if (!ids.length && !own.length) return;
   const H = Estimate.headOf(st, hh),
     d = today(st),
@@ -383,7 +385,11 @@ function giveBack(st: State, id: number, why: string, dead: boolean) {
   const pp = Steps.plannersIn(st, hh.id).includes(id) ? Steps.pawnPlan(st, id) : null,
     hp = Steps.householdTasks(st, hh.id, false),
     // the household's tasks it cannot work: named for it, or, its head's, for no one
-    held = hp ? hp.steps.filter((s) => !s.tookBack && (s.who.includes(id) || (hh.holder === id && !s.who.length))) : [],
+    held = hp
+      ? hp.steps.filter(
+          (s) => !s.tookBack && !journeys(s) && (s.who.includes(id) || (hh.holder === id && !s.who.length)),
+        )
+      : [],
     steps = [...(pp ? pp.steps : []), ...held];
   if (!steps.length) return;
   const H = Estimate.headOf(st, hh),

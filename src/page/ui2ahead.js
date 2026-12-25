@@ -38,6 +38,7 @@ const LANE_NOUN = {
   farmstead: 'The farmstead',
   wood: 'The felling',
   give: 'The gift',
+  sell: 'The selling trip',
   firewood: 'The firewood',
   upgrade: 'The building',
   stonebase: 'The foundation',
@@ -461,7 +462,7 @@ function laneHTML(A, P) {
   // out of the overlaps: the day lays the other work round the chores' hours (sim/daylist layAround). Today's is left
   // to the plan's task of it, when it has one, and to the day's own bar.
   laneChores(S, H, day, P, own).forEach((c) => lanes.set(c.lane, (lanes.get(c.lane) || '') + c.html));
-  // a round with ordered goods, planned or under way (page/ui2sell)
+  // a round with ordered goods under way (page/ui2sell)
   const sale = sellBar(S);
   if (sale) lanes.set(sale.who, (lanes.get(sale.who) || '') + sale.html);
   // the other lanes' bars no longer in their day's timetable: done, their pins let go (a later one of the same kind is pinned anew)

@@ -206,4 +206,80 @@ assert.strictEqual(
 S.ownRound(own.st, own.maker);
 assert.strictEqual(planned().length, 3, 'the far door too, where it pays');
 steady(own.st);
+// ---- the round as a journey of the plan (sim/journeyplan; Kim, 25 Dec 2026): a dated task with its goer named, which waits up to four days
+// for a goer who is away, is told when it is called off, may be moved, given to another or removed like any task, and keeps its goer from
+// other errands ----
+const J = VB['sim/journeyplan'],
+  Steps = VB['sim/steps'],
+  { fetcherOf } = VB['sim/gifts'];
+const today = (s) => Math.floor(s.t / DAY),
+  offs = (s) => s.record.filter((e) => e.kind === 'journeyOff'),
+  plans = (g, op, args) =>
+    command(g.st, {
+      actor: g.maker.holder,
+      verb: 'plan',
+      target: { type: 'household', id: g.maker.id },
+      args: { op, ...args },
+      source: 'player',
+    });
+// a round of its head's planned in a fresh setting, with `who` going
+function plannedRound(pick = (m) => m.holder) {
+  const g = setting([1], 2);
+  g.who = pick(g.maker, g.st);
+  assert.strictEqual(sell(g.st, g.maker, [{ household: g.buyers[0].id, pay: 'gift' }], g.who), true, 'planned');
+  g.task = () => Steps.householdTasks(g.st, g.maker.id, false)?.steps.find((s) => s.what.goal.kind === 'sell');
+  // the clock on to 5:00 of the day `n` days on, and past that morning
+  g.pass = (n) => {
+    const to = (today(g.st) + n) * DAY + 7;
+    while (g.st.t < to) Sim.advance(g.st, 1);
+  };
+  return g;
+}
+{
+  const g = plannedRound(),
+    s = g.task();
+  assert(s && s.from === today(g.st) + 1 && s.who[0] === g.who, 'a dated task of the plan, its goer named');
+  assert.notStrictEqual(fetcherOf(g.st, g.maker), g.who, 'it goes on no other errand before it');
+  assert.strictEqual(J.heldForJourney(g.st, g.who), true, 'held for it');
+  const i = Steps.householdTasks(g.st, g.maker.id, false).steps.indexOf(s);
+  assert.strictEqual(plans(g, 'date', { i, from: today(g.st) + 3 }), true, 'moved, as any task');
+  assert.strictEqual(J.heldForJourney(g.st, g.who), false, 'and free until then');
+  g.pass(1);
+  assert(g.task() && !g.maker.sold, 'not on the first morning');
+  g.pass(2);
+  assert(
+    !g.task() && g.maker.sold && g.maker.sold.out === today(g.st) * DAY + 6,
+    'out at 6:00 of the day it was moved to',
+  );
+  steady(g.st);
+}
+{
+  const g = plannedRound(),
+    i = Steps.householdTasks(g.st, g.maker.id, false).steps.indexOf(g.task());
+  assert.strictEqual(plans(g, 'remove', { i }), true, 'removed, as any task');
+  assert.strictEqual(S.salePlanOf(g.st, g.maker.id), undefined, 'called off');
+}
+{
+  const g = plannedRound(),
+    a = g.st.agents[g.who];
+  a.away = -1; // lint-allow: owner a test sends the goer away: only journeysDue is asked, nothing else runs
+  for (let d = 1; d <= J.JOURNEY.wait; d++) {
+    g.st.t = (today(g.st) + 1) * DAY + 6; // lint-allow: owner a test sets the clock
+    J.journeysDue(g.st);
+    assert(g.task() && !offs(g.st).length, `it waits on morning ${d}`);
+  }
+  g.st.t += DAY; // lint-allow: owner a test sets the clock
+  J.journeysDue(g.st);
+  assert(!g.task(), 'called off after four days');
+  assert.match(offs(g.st)[0].text, /sold nothing: away from home for 4 days/, 'and told');
+  assert.strictEqual(offs(g.st)[0].pawn, g.who, 'in its goer’s life');
+}
+{
+  const g = plannedRound((m, st) => S.sellersOf(st, m).find((id) => id !== m.holder));
+  g.st.pawns[g.who].household = g.buyers[0].id; // lint-allow: owner a test moves the goer out: only journeysDue is asked
+  g.st.t = (today(g.st) + 1) * DAY + 6; // lint-allow: owner a test sets the clock
+  J.journeysDue(g.st);
+  assert(!g.task(), 'called off: its goer has moved');
+  assert.strictEqual(offs(g.st)[0].pawn, g.maker.holder, 'told in the head’s life');
+}
 console.log('selling ok: three buyers on one round, paying in grain, debt and goodwill');

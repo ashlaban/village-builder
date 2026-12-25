@@ -379,6 +379,7 @@ export type GoalKind = {
   ask?: (st: State, hid: number, task: any, steps: () => any) => boolean;
   whole?: string[];
   keyed?: boolean; // its jobs are its own by their keys only, not every job of its kinds (sim/drying's fishing: the rule's own trips are not)
+  journey?: boolean; // a journey planned for its day: it sets out by itself then (sim/journeyplan), never fed to a pawn as a command
   once?: boolean; // its act done once is the whole task (sim/giftplan): met when begun (sim/controller planBegun)
 };
 // The goal kinds, as their modules declare them (sim/tasks goals); sim/upgrade's are declared after this module loads.
