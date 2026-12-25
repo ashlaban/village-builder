@@ -66,16 +66,19 @@ function deathRoll(st: State, p: Pawn, u = rnd(st.rng.deaths)): string | null {
   if (p.health <= 0) return gaveOut(st, p);
   return Rules.draw(st, 'death.hazard', p, u);
 }
+// The health a day the illness pawn p has takes: ILLNESS.fall over its days (ILLNESS.passing of it for one that passes); 0 for one not ill.
+const illDrain = (p: Pawn) =>
+  p.ill === undefined ? 0 : ((p.ill.passes ? ILLNESS.passing : 1) * ILLNESS.fall * DAY) / (p.ill.until - p.ill.from);
 // The cause of a death at health 0 (VB-1541, VB-2030): the largest of the drains the household's days kept put on it (hh.dry and hh.cold,
-// the means of the days kept, at HEALTH.dry and HEALTH.cold a day, against hunger's drain now): thirst, cold (a house without wood, with
-// grain in the barn: the pawn froze, not starved), or starvation, which is also the cause when none of them stands out.
+// the means of the days kept, at HEALTH.dry and HEALTH.cold a day, against hunger's drain now) and its illness's: thirst, cold (a house
+// without wood, with grain in the barn: the pawn froze, not starved), the illness, or starvation, which is also the cause when none stands out.
 // @reads pawn.soaked: a wader's chill (sim/hunger), read beside the house's cold as hh.cold is; sim/hunger's exports are full (VB-1737)
 function gaveOut(st: State, p: Pawn) {
   const hh = p.household == null || !st.households ? null : st.households[p.household];
-  if (!hh) return 'starvation';
   const hungry = HEALTH.drain * p.hunger * p.hunger,
-    thirst = hh.dry > 0 ? HEALTH.dry * hh.dry : 0,
-    chill = (hh.cold > 0 ? HEALTH.cold * hh.cold : 0) + (p.soaked ? HEALTH.cold * HEALTH.soak * p.soaked : 0); // a wader not warmed
+    thirst = hh && hh.dry > 0 ? HEALTH.dry * hh.dry : 0,
+    chill = (hh && hh.cold > 0 ? HEALTH.cold * hh.cold : 0) + (p.soaked ? HEALTH.cold * HEALTH.soak * p.soaked : 0); // a wader not warmed
+  if (illDrain(p) > Math.max(hungry, thirst, chill)) return p.ill.cause;
   if (thirst > hungry && thirst >= chill) return 'thirst';
   return chill > hungry ? 'cold' : 'starvation';
 }
@@ -100,7 +103,7 @@ function dayOfDeath(st: State, p: Pawn) {
   if (I !== undefined) {
     if (p.health <= 0) {
       p.ill = undefined;
-      return p.hunger > 0 ? 'starvation' : I.cause; // its health gave out: the illness took it, unless hunger did
+      return cause; // its health gave out: of the largest drain on it (gaveOut)
     }
     if (days !== undefined) {
       p.ill = { cause, from: I.from, until: Math.max(I.until, st.t + days * DAY) }; // the course turns to one that kills
