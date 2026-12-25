@@ -1298,11 +1298,12 @@ console.log(
     ...['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'], // a round with ordered goods (sim/selling, VB-2224)
     ...['marketRound', 'marketWhen', 'marketWalk'], // the market round a gathering (sim/market, VB-2224)
     'villageMap', // the map of the villages (sim/villagemap, VB-2238)
-    ...['villageWants', 'wantedGoods'], // who wants a good on the whole map (sim/market)
+    ...['villageWants', 'smithClient', 'wantedGoods'], // who wants a good on the whole map (sim/market)
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/paying; Kim, 14 Dec 2026)
     'debtorsOf', // who rents of a household and who owes it, for the Obligations tab (sim/debtors; Kim, 24 Dec 2026)
+    'emptyFarms', // the empty farms a household owns and the landless adults it may offer them to (sim/farmoffered; Kim, 25 Dec 2026)
     'loanChances', // the loans to be had or made, for the Obligations tab's Borrow and Lend lists (sim/loans; Kim, 14 Dec 2026)
     'loanLack', // the grain a household lacks to reach the harvest, what a lender lends at most (sim/loans lack)
     'levyOf',

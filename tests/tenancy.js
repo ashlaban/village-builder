@@ -156,6 +156,44 @@ const heirOf = (st, hh) =>
   assert.deepStrictEqual(checkState(st), [], 'invariants let');
 }
 {
+  // nobody lives on the farm, its people with the kin who hold it in trust (Kim, 25 Dec 2026): no rent is laid, the tenancy ends, the
+  // heir keeps no claim on the farm, and the household's debts go with its people
+  const emptied = (n) => {
+    const s = setup(),
+      { st, a, b } = s,
+      f = st.farmsteads[a.farmstead],
+      c = st.households.find((h) => !h.dissolved && h.holder !== null && h.id !== a.id && h.id !== b.id);
+    for (let k = 0; k < (n ?? f.fields.length); k++) foreclosed(st, a, b, 80);
+    const laid = () => {
+      const was = VB.count.rentsLaid;
+      VB['sim/heirland'].layRents(st);
+      return VB.count.rentsLaid - was;
+    };
+    assert(laid() > 0, 'setup: lived on, the holding owes its rent');
+    VB['sim/trust'].holdInTrust(st, a, 'cannot keep it alone', null, c.id);
+    VB['sim/heirs'].refreshRoles(st);
+    assert.strictEqual(laid(), 0, 'empty, it owes none');
+    return { ...s, c, f };
+  };
+  const { st, a, b, c, f } = emptied(),
+    rent = Obligations.due(st, { type: 'household', id: a.id }, 'debtor', 'rent')[0],
+    n = f.fields.length;
+  Tenancy.endTenancies(st);
+  assert(a.dissolved && f.household === null, 'the tenant household is over');
+  assert.strictEqual(FC.lettorOf(st, f), b, 'its owner may let the farm');
+  assert.strictEqual(f.fields.length, n, 'with its fields');
+  assert(!FC.birthrightOn(st, f), 'the old family has no claim on it');
+  assert.deepStrictEqual([rent.debtor.id, Obligations.isLive(rent)], [c.id, true], 'what it owed goes with its people');
+  assert.deepStrictEqual(checkState(st), [], 'invariants emptied farm');
+  // one field of its own farm let to it: the field goes back, and the farm stays the heir's, in trust
+  const one = emptied(1);
+  Tenancy.endTenancies(one.st);
+  assert(!one.a.dissolved && one.f.household === one.a.id, 'its own farm stays its own');
+  const [t] = [...one.st.titles.values()].filter((x) => x.basis === 'foreclosed');
+  assert(!t || t.user.id !== one.a.id, 'the field is its tenant no longer');
+  assert.deepStrictEqual(checkState(one.st), [], 'invariants emptied field');
+}
+{
   // a farm foreclosed whole, refused at the handover: its household leaves it, the farm vacant with all its fields (review F1)
   const { st, a, b } = setup();
   const f = st.farmsteads[a.farmstead];

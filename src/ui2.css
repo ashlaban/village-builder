@@ -6551,6 +6551,50 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-facep .u2-loanop.o0 {
   color: var(--soft);
 }
+/* the empty farms of the Obligations tab (page/ui2pawn emptyFarms): the landless adults who may be offered one */
+.u2-letico svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.u2-owemore > p.u2-letwood {
+  grid-template-columns: 22px 1fr;
+  color: var(--red);
+}
+.u2-letrow {
+  display: grid;
+  grid-template-columns: 52px 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+.u2-letfaces {
+  display: flex;
+}
+.u2-letfaces .u2-aface {
+  width: 30px;
+  height: 30px;
+}
+.u2-letfaces .u2-aface + .u2-aface {
+  margin-left: -10px;
+}
+.u2-letrow .u2-loanop,
+.u2-letno {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.u2-letrow .u2-loanop svg,
+.u2-letno svg {
+  width: 18px;
+  height: 18px;
+}
+.u2-letno {
+  justify-content: center;
+  min-width: 44px;
+  color: var(--soft);
+}
 /* whose land a tapped tile is (page/ui2land ownerFact; Kim, 14 Dec): a small tag beside the panel's title, gold where it is not yours */
 .u2-abody header .u2-owner {
   font: 700 11px/1.2 var(--body);
@@ -7778,7 +7822,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   outline-offset: 1px;
 }
 .u2-anch.want .u2-abody {
-  width: 290px;
+  width: 324px;
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
 }
@@ -7808,6 +7852,28 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-wantli em.none {
   color: var(--red);
+}
+/* a smith's client: its tools with their condition, and the grain it could pay */
+.u2-wantcli {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 5px;
+  padding-bottom: 4px;
+  color: var(--ink2);
+  font: 600 12px/1.1 var(--body);
+}
+.u2-wantcli > span {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+}
+.u2-wantcli .pay {
+  margin-left: auto;
+}
+.u2-wantcli svg {
+  width: 15px;
+  height: 15px;
 }
 .u2 .u2-wantli button {
   width: 30px;

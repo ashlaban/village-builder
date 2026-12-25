@@ -54,6 +54,15 @@ assert(html.includes('window.__want'), 'page hook exists');
           ask = (household, maker) => ({ household, n: 1, made: st.t, basis: 'swap', maker, sought: 0 });
         st.asks = { open: { cookpot: [ask(a, m), ask(b, m)], kettle: [ask(a, null)] }, tally: {} };
         for (const h of [a, b]) st.households[h].cookpot = null; // their pots broken
+        // and a's tools are worn, those of b a little; the third has a smithy
+        const T = VB['sim/toolset'];
+        VB['sim/facilityrecords'].seedOn(st, st.farmsteads[st.households[m].farmstead], 'smithy');
+        T.setCondition(st.households[a], 'ploughshare', 0.62);
+        T.setCondition(st.households[a], 'axe', 0.71);
+        T.setCondition(st.households[b], 'scythe', 0.8);
+        st.households[a].toolHours = [0, { ploughshare: 100, axe: 90 }, {}];
+        st.households[b].toolHours = [0, { scythe: 150 }, {}];
+        T.setCondition(st.households[b], 'spade', 0.5);
         cam.x = w.hx[v.center];
         cam.y = w.hy[v.center];
         cam.z = zt = 0.4;
@@ -109,6 +118,33 @@ assert(html.includes('window.__want'), 'page hook exists');
     assert.match(await panel.innerText(), /no maker/, 'and the panel says so');
     await shot('no-maker');
     await run('closePlace()');
+    // a smith's clients (VB-2245): the mending of tools among the goods, its key in its own words; a tap lists the clients, each with its
+    // worn tools, their condition and what it can pay, and the smith it goes to
+    await page.locator('[data-want="mending"]').tap();
+    await page.waitForFunction(
+      (k) => window.__want(`u2Anchor.get('${k}').el.querySelector('.maker')?.textContent === '3'`),
+      mark,
+    );
+    assert.match(await run(`$('wantedKey').textContent`), /no smithy in reach/, 'the key of the mending');
+    await shot('mending');
+    await tapMark(mark);
+    await panel.waitFor();
+    const text = await panel.innerText();
+    assert.match(text, /62%[\s\S]*71%/, 'the tools worn and how far');
+    assert((await panel.locator('.u2-wantcli .pay').count()) >= 2, 'what each client can pay');
+    assert((await faces(made.m)) >= 3, 'the smith beside both clients and in a row of its own');
+    await page.waitForFunction(() => window.__want('ui.sell.fit === 0'));
+    const wide = await panel.evaluate((e) => e.scrollWidth <= e.clientWidth);
+    assert(wide, 'the rows fit the panel');
+    await shot('clients');
+    await run('closePlace()');
+    await page.locator('[data-want="tool/spade"]').tap();
+    await tapMark(mark);
+    await panel.waitFor();
+    assert.match(await panel.innerText(), /Spades[\s\S]*50%/, 'a tool worn out, among the goods');
+    await shot('spades');
+    await run('closePlace()');
+    assert.match(await run(`$('wantedKey').textContent`), /no maker for it yet/, "a good's key again");
     // zoomed in: a mark a house
     await page.locator('[data-want="cookpot"]').tap();
     await run('cam.z = zt = 0.9; 0');

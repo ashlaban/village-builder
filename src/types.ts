@@ -659,6 +659,9 @@ export interface Title {
   basis: string | null;
   rent: number;
   why: string;
+  /** a farm let anew or its lease renewed: the fields its rent counts, by tile; one cleared since adds its own once it has borne a crop
+   *  (sim/ownership countField; Kim, 25 Dec 2026) */
+  counted?: number[];
 }
 export interface Farmstead {
   id: number;

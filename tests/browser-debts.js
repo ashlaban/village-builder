@@ -326,6 +326,26 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await lendAct.click();
     await page.waitForSelector('.u2-fslider[data-of="lend"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'lend-tar-ring.png') });
+    // an empty farm it owns, its tenants dead: listed, unfolding to those who may be offered it (Kim, 25 Dec 2026)
+    await page.evaluate(() =>
+      window.__dbt(`(() => { const me = st.households[st.pawns[played()].household], Own = VB['sim/ownership'],
+        g = st.farmsteads.find((x) => x.household !== null && x.household !== me.id), a = st.households[g.household];
+        Own.transfer(st, g.house, 'own', { type: 'household', id: me.id }, 'foreclosed', 'test');
+        for (const m of [...a.members]) VB['sim/lifecycle'].killPawn(st, m);
+        Sim.advance(st, 0.1); VB['sim/tenancy'].endTenancies(st);
+        for (const id of st.living) st.pawns[id].wish = { rank: ['match', 'farm', 'plot', 'party', 'service', 'stay', 'heir'], farm: null,
+          partner: null };
+        ui.loanList = null; ui.at = -1; u2Fold('face'); ui.ftab = 'debts'; ui.finfo = 'let-' + g.id; redraw('all'); })()`),
+    );
+    await dismissLife(page);
+    await page.waitForSelector('.u2-letico');
+    const who = await page.locator('.u2-owemore').innerText();
+    assert.match(who, /House/, 'the empty farm unfolded');
+    if (shot) await page.screenshot({ path: path.join(shot, 'empty-farm.png') });
+    if (await page.locator('[data-hud="offerfarm"]').count()) {
+      await page.locator('[data-hud="offerfarm"]').first().click();
+      await page.waitForFunction(() => /takes it/.test(document.querySelector('.u2-owesaid')?.textContent || ''));
+    } else assert.match(who, /No landless adult/, 'or why nobody is listed');
     assert.deepStrictEqual(errors, [], 'no page errors');
     console.log('browser-debts ok');
   } finally {

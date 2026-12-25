@@ -570,7 +570,7 @@ for (const t of KIT) {
     frees: (st: State, hh: Household) => mendIronOf(hh, t, forgeOf(st, hh) !== null),
     anyDay: true,
     stands: true,
-    wish: () => true, // a wooden one digs
+    wish: (st: State, hh: Household) => condition(hh, t) > WEAR.wooden + 1e-9, // the one in use still has its iron: a finer one is a wish
   });
   Rules.contribute({
     rule: 'need',
@@ -663,6 +663,17 @@ function layDown(st: State, hh: Household) {
 // Worn by more than half a mending below its ceiling, on any day of the year (Kim, 24 Dec 2026: a farmer mends in winter since the
 // fields leave no other time, by the work's ordinary value and no rule; VB-2241).
 const needsMending = (st: State, hh: Household, t: Tool) => condition(hh, t) < ceiling(st, hh, t) - TOOLS.mend / 2;
+// Whether a smith would mend tool t of household o with iron: not one worn to a wooden one's condition, nor one it wants new, which are
+// ordered finished
+const mendable = (st: State, o: Household, t: Tool) => condition(o, t) >= WEAR.wooden - 1e-9 && !wantsNew(st, o, t);
+// The tools of household hh worn enough for a smith's mending, whatever iron is at hand, in the order of TOOLSET (the map of wants,
+// sim/market; VB-2245): the condition of each, and the hours of its own work the wear costs in a year, as its head reckons a year.
+const wornTools = (st: State, hh: Household) =>
+  KIT.filter((t) => condition(hh, t) < 1 - TOOLS.mend / 2 && mendable(st, hh, t)).map((tool) => ({
+    tool,
+    at: condition(hh, tool),
+    lost: toolYear(hh, tool) * shareOf(hh, tool) * (1 - condition(hh, tool)),
+  }));
 // ---- fence poles (VB-121) ----
 // The household's fence poles (household.goods.poles, sim/stores): put by a poles trip, carried out by a mender of the fence (takePole).
 const polesOf = (hh: Household) => Stores.heldOf(hh, 'poles');
@@ -776,7 +787,7 @@ const KINDS: Record<string, JobKind> = {
               TOOLS.mend,
               keyFor,
               // (one worn to a wooden one's condition is not mended with iron but ordered new)
-              (t) => condition(o, t) >= WEAR.wooden - 1e-9 && needsMending(st, o, t) && !wantsNew(st, o, t),
+              (t) => needsMending(st, o, t) && mendable(st, o, t),
             );
           if (theirs)
             post(keyFor(theirs), f.house, { farm: f, client: o.id, tool: theirs, hours: mendHoursOf(theirs) });
@@ -932,6 +943,7 @@ export {
   forged,
   putToUse,
   wantsNew,
+  wornTools,
   takesOf,
   ownSmithy,
   smithIron,

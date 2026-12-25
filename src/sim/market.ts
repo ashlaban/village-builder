@@ -15,7 +15,9 @@ import { needValue } from './deal.ts';
 import { FAIR, spare } from './fair.ts';
 import { district, whenHeld } from './gathering.ts';
 import { walkHours } from './journeys.ts';
+import { forgeOf, ownSmithy, wornTools } from './ironwork.ts';
 import { cal } from './rules.ts';
+import { KIT, condition, goodOf } from './toolset.ts';
 import { hoursBetween } from './villagehours.ts';
 
 /** A good wanted: whole pieces (quanta) ordered of the asking household, of others and of nobody yet, those lacked by farms that make
@@ -47,6 +49,18 @@ export interface VillageWant {
   maker: number | null;
   own: boolean;
 }
+/** A client of a smith's, as its want is unfolded: the tools of its the want is of, each with its condition (0 to 1), and the grain it
+ *  could pay, in rations. */
+export interface SmithClient {
+  tools: { tool: string; at: number }[];
+  pay: number;
+}
+// The mending of tools as an entry of the map of wants beside the goods (VB-2245; Kim, 24 Dec 2026: an overview of a smith's possible
+// clients): no good, nothing is ordered or held of it; a household wants a piece for each tool worn enough for a smith.
+const MENDING = 'mending';
+// @tunable WORN (VB-2245; Proposed: the map's colours only, no head reads it): the hours of its work a year a household loses to its worn
+//   tools from which its mending is wanted badly, and from which it is running low; under them it would do its tools good.
+const WORN = { badly: 8, low: 4 };
 VB.counter('marketFarm', "A farm's goods read for the market round a gathering, a panel's view (sim/market, VB-2224)");
 const TOLERANCE = 1e-9;
 const finite = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
@@ -130,25 +144,51 @@ function wantOf(st: State, hh: Household, village: number, good: string, ask?: A
     own: !ask && canMake(st, hh, good),
   };
 }
-// Who wants a good on the whole map, a household each
+// What household hh wants of a smith's mending, or null: its worn tools (sim/ironwork wornTools), how badly by the hours they cost its work
+// a year; its maker the household whose forge it goes to, none where no smithy is in its reach, its own at a smithy of its own
+function mendingOf(st: State, hh: Household, village: number): VillageWant | null {
+  const worn = wornTools(st, hh);
+  if (!worn.length) return null;
+  const lost = worn.reduce((n, x) => n + x.lost, 0),
+    own = ownSmithy(st, hh);
+  return {
+    household: hh.id,
+    village,
+    n: worn.length,
+    level: lost >= WORN.badly ? 0 : lost >= WORN.low ? 1 : 2,
+    maker: own ? null : (forgeOf(st, hh)?.household ?? null),
+    own,
+  };
+}
+// Household hh as a client of a smith's, for the want of `good` (a tool, or the mending of tools); null for any other good
+function smithClient(st: State, hh: Household, good: string): SmithClient | null {
+  const tools =
+    good === MENDING
+      ? wornTools(st, hh)
+      : KIT.filter((t) => goodOf(t) === good).map((tool) => ({ tool, at: condition(hh, tool) }));
+  return tools.length ? { tools: tools.map(({ tool, at }) => ({ tool, at })), pay: payable(st, hh) } : null;
+}
+// Who wants a good, or the mending of tools, on the whole map, a household each
 function villageWants(st: State, good: string) {
   const out: VillageWant[] = [],
-    asks = new Map(openOf(st, good).map((a) => [a.household, a]));
-  if (!Targets.isMade(good)) return out;
+    mending = good === MENDING,
+    asks = new Map(mending ? [] : openOf(st, good).map((a) => [a.household, a]));
+  if (!mending && !Targets.isMade(good)) return out;
   for (const f of st.farmsteads) {
     const hh = f.household === null ? null : st.households[f.household];
     if (!hh || hh.dissolved || hh.holder === null) continue;
     VB.count.wantRead++;
-    const x = wantOf(st, hh, f.village, good, asks.get(hh.id));
+    const x = mending ? mendingOf(st, hh, f.village) : wantOf(st, hh, f.village, good, asks.get(hh.id));
     if (x) out.push(x);
   }
   return out;
 }
-// The goods of the fair anyone on the map wants, in the fair's order, foods last
+// The goods of the fair anyone on the map wants, in the fair's order, the mending of tools after them, foods last
 function wantedGoods(st: State) {
   const goods = FAIR.goods.filter((good) => Targets.isMade(good) && villageWants(st, good).length > 0),
     food = (good: string) => Goods.goodOf(good).rations > 0;
-  return [...goods.filter((g) => !food(g)), ...goods.filter(food)];
+  const mending = villageWants(st, MENDING).length > 0 ? [MENDING] : [];
+  return [...goods.filter((g) => !food(g)), ...mending, ...goods.filter(food)];
 }
 // The hours household hh walks to the gathering at village `host`, one way: from its house to its own village's green, else between the
 // villages over the winter's ground, as its going is planned (sim/gathering). Infinity where no way leads there.
@@ -167,5 +207,5 @@ function marketWhen(st: State, host: number) {
   return { start: next[0], end: next[1] };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['marketRound', 'marketWhen', 'marketWalk', 'villageWants', 'wantedGoods'] as const;
-export { X_PAGE as PAGE, marketRound, marketWhen, marketWalk, villageWants, wantedGoods };
+const X_PAGE = ['marketRound', 'marketWhen', 'marketWalk', 'villageWants', 'wantedGoods', 'smithClient'] as const;
+export { X_PAGE as PAGE, marketRound, marketWhen, marketWalk, villageWants, wantedGoods, smithClient };

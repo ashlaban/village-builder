@@ -210,8 +210,8 @@ const valid = (st: State, f: Farmstead) => {
   return p.alive && p.household !== null && !landed(st, p.id) && f.household === null;
 };
 // Pawn id claims farm f: the claim, the claimant's unrealised claim on the house, renewed by the restoration (`worked`); no longer waiting
-// for land (st.demand; sim/heirs' wantsOut leaves claimants out).
-function startClaim(st: State, f: Farmstead, id: number) {
+// for land (st.demand; sim/heirs' wantsOut leaves claimants out). `let_`: the owner that offered it the farm's tenancy (sim/farmoffered).
+function startClaim(st: State, f: Farmstead, id: number, let_: Household | null = null) {
   const p = st.pawns[id],
     sp = spouseOf(st, id),
     right = birthrightOn(st, f),
@@ -230,6 +230,16 @@ function startClaim(st: State, f: Farmstead, id: number) {
   CL.addClaim(st, f.house, PAWN(id), 'farm', { state: 'unrealised', until: null }); // the last holder's own birthright is taken up by it
   st.demand = st.demand.filter((q) => q !== id && q !== sp);
   const kin = right && Number.isFinite(kinDegree(st, id, right.by.id)) && practice(st, f.village).claims === 'kin';
+  if (let_) {
+    const owner = st.farmsteads[let_.farmstead].name;
+    personEvent(st, id, 'claim', `Took the tenancy of ${f.name} in ${v.name}, offered by ${owner}`, false); // recorded below
+    log(
+      st,
+      `${fullName(p)} takes the tenancy of ${f.name} in ${v.name}, offered by ${owner}, and sets about mending it (${Math.round(hours)} hours).`,
+      { kind: 'claim', pawn: id, other: let_.holder, ...atFarm(f) },
+    );
+    return;
+  }
   personEvent(st, id, 'claim', `Claimed the empty farm ${f.name} in ${v.name}${kin ? ' by birthright' : ''}`, false); // recorded below
   log(
     st,
