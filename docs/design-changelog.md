@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (a child away, on the page) | 25 December 2026 | Project thread "Explore shaping a bloodline through traits", 25 December: the child sent away on the page (VB-2259). People, households and family records, **Sent away to be raised**: what the player is shown |
 | 0.4 (a child sent away, built) | 25 December 2026 | Kim, project thread "Explore shaping a bloodline through traits", 25 December: a child learning a craft may stay with its master until 18. People, households and family records, **Sent away to be raised**: the Decision as built (VB-2258), who is asked, what is paid, what brings the child home |
 | 0.4 (worn tools carried to the smithy) | 25 December 2026 | Kim, project thread "Find what a smith is missing", 25 December, "Merge, then carry worn tools" (VB-2247). Goods, production and animals, **The smith's work**: a household carries its worn tools to the smithy, works without them meanwhile, and fetches them with the grain that pays |
 | 0.4 (each island its own goods) | 25 December 2026 | Kim, project thread "Specialise islands to encourage trade", 25 December: "Rich here, thin elsewhere", and "make the specialised start a setting for now". World, climate and travel: **Each island its own goods** new, off by default |

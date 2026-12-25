@@ -40,4 +40,6 @@ function sent(st: State, e: Fosterling) {
 function dropped(st: State, child: number) {
   if (st.fosters) st.fosters = st.fosters.filter((x) => x.child !== child);
 }
-export { away, anyAway, fosterOf, homeOf, pupilOf, sent, dropped };
+// PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
+const PAGE = ['fosterOf'] as const;
+export { PAGE, away, anyAway, fosterOf, homeOf, pupilOf, sent, dropped };

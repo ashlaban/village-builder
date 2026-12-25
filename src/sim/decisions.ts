@@ -27,8 +27,9 @@ export type Prereq = {
 // owed more than can be spared (the rest is not owed); `counted`, n rations of customary worth are counted against pawn's share, with
 // the animals led away at the move added then where `plus` is 'herd'; `follows`, pawn is first in line to follow the one deciding;
 // `resents`, pawn holds it against the one deciding; `frowned`, n of the village hold it against pawn;
-// `raised`, pawn grows up in the house of `by` until that age; `taught`, pawn learns the craft from `by` until that age at most; `pays`, pawn
-// is owed n of a good a year.
+// `raised`, pawn grows up in the house of `by` until that age, and grows toward the values `marks`; `taught`, pawn learns the
+// craft from `by` until that age at most, and could be `word` at it by then; `pays`, pawn
+// is owed n of a good a year, or (`once`) for the year begun alone.
 export type Effect =
   | { k: 'granted'; pawn: number; place: 'torp' }
   | { k: 'given'; pawn: number; good: string; n: number; due?: number }
@@ -36,9 +37,9 @@ export type Effect =
   | { k: 'follows'; pawn: number }
   | { k: 'resents'; pawn: number }
   | { k: 'frowned'; pawn: number; n: number }
-  | { k: 'raised'; pawn: number; by: number; until: number }
-  | { k: 'taught'; pawn: number; by: number; craft: string; until: number }
-  | { k: 'pays'; pawn: number; n: number; good: string };
+  | { k: 'raised'; pawn: number; by: number; until: number; marks: { trait: string; high: boolean; word: string }[] }
+  | { k: 'taught'; pawn: number; by: number; craft: string; until: number; word: string }
+  | { k: 'pays'; pawn: number; n: number; good: string; once?: true };
 // A kind (decisions.md section 2): `who`, the pawn's position only (a head, the one to marry, a grown member); `options`, what it may be
 // taken for now (which son, which farm), each plain data; `prereqs` for one of them; `take` carries it out once the verb's check holds,
 // and gives the record's words. `weigh` (the judgement of a pawn not played, 0 to 1: taken at its season review from DECIDE.take;
