@@ -612,8 +612,8 @@ function unbetroth(st: State, b: Betrothal) {
   if (at >= 0) all.splice(at, 1);
 }
 // The wedding of betrothed pair b (the Decision "Marry and move" taken, sim/betrothal): the marriage, through the marry verb, the terms
-// settled, and the handover it brings to its home. True, or why the verb refused (one has died or married); the betrothal ends either way
-// but for a refusal that may pass (the home gone for now).
+// settled, and the handover it brings to its home. True, or why the verb refused; the betrothal ends with the wedding only (what ends
+// it unmarried: sim/betrothal betrothalDay).
 function wedBetrothed(st: State, b: Betrothal) {
   const torp = b.promise === undefined ? null : holdingOf(st, b.promise);
   if (b.promise !== undefined && !torp) return 'the promised farm is not yet held';
