@@ -159,7 +159,8 @@ function dueNow(st: State, hh: Household, s: RecordStep, J: Journey, at: number)
   if (later !== null) return Steps.openFrom(s, later);
   const out = J.shared ? J.shared.setOut(st, goal) : alone(st, hh, who, J, goal);
   let why: string | null;
-  if (out === null || typeof out === 'string') why = out;
+  if (out === null) why = null;
+  else if (typeof out === 'string') why = out;
   else if (Math.floor(st.t / DAY) - Math.floor(at / DAY) < JOURNEY.wait) return;
   else why = out.away;
   endIt(st, J.shared ? J.shared.members(st, goal) : [{ hh, s }], J, goal, why);
