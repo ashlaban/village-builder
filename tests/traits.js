@@ -262,6 +262,33 @@ const born = (st, hh) => {
   );
   assert.deepStrictEqual(Sim.traitLabels(st, id), T.labelsOf(st, id), 'through the Sim API');
 }
+// the family likeness (VB-2250): each known trait with the parents known for the same, not one known for its opposite
+{
+  const st = make(),
+    [kid, dad, mum] = st.living,
+    set = (id, o) => {
+      st.pawns[id].traits.fill(0.5);
+      for (const k in o) st.pawns[id].traits[T.IDX[k]] = o[k];
+    };
+  Object.assign(st.pawns[kid], { father: dad, mother: mum });
+  set(kid, { temper: 0.7, hands: 0.8, wits: 0.3 });
+  set(dad, { temper: 0.9, hands: 0.7, wits: 0.9 });
+  set(mum, { temper: 0.6, hands: 0.66 });
+  assert.deepStrictEqual(
+    Sim.knownFor(st, kid).map((t) => [t.trait, t.high, t.like]),
+    [
+      ['temper', true, [dad]],
+      ['hands', true, [dad, mum]],
+      ['wits', false, []],
+    ],
+    'whom the child takes after',
+  );
+  st.pawns[kid].father = st.pawns[kid].mother = null;
+  assert.ok(
+    Sim.knownFor(st, kid).every((t) => !t.like.length),
+    'no parents on record, no likeness',
+  );
+}
 
 // skill as head: the mean of wits and husbandry, 0.02 a year as head up to 0.2, capped at 1; the horizon by its thirds
 {
