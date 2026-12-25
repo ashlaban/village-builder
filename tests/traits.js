@@ -141,6 +141,43 @@ const born = (st, hh) => {
   assert.deepStrictEqual(checkState(st), [], 'invariants after the birth');
 }
 
+// raised by years: a child of two houses takes its values from both, by the birthdays it had in each (VB-2257)
+{
+  const st = make(),
+    [h0, h1] = st.households;
+  st.rng.traits.fix = 0.5;
+  const { kid } = born(st, h0),
+    p = st.pawns[kid],
+    raise = (h, v) => [h.holder, spouseOf(st, h.holder)].forEach((q) => st.pawns[q].traits.fill(v, 0, 4));
+  raise(h0, 0.4);
+  raise(h1, 0.9);
+  Object.assign(st.pawns[p.mother], { nursling: null, nursingUntil: null });
+  const birthday = (age) => {
+    p.born = st.t - age * YEAR;
+    VB['sim/lifecycle'].dailyLife(st);
+  };
+  birthday(7);
+  assert.strictEqual(p.raised, undefined, 'the seventh birthday closes no year');
+  for (const a of [8, 9, 10]) birthday(a);
+  leaveHousehold(st, kid);
+  joinHousehold(st, h1, kid);
+  for (const a of [11, 12, 13]) birthday(a);
+  assert.strictEqual(p.raised.length, 6, 'a year at each birthday');
+  delete st.rng.traits.fix;
+  assert.deepStrictEqual(checkState(st), [], 'invariants with the years kept');
+  st.rng.traits.fix = 0.5;
+  birthday(14);
+  const cv = st.cenv.cultures[0].values,
+    m = (3 * 0.4 + 4 * 0.9) / 7;
+  TRAITS.names
+    .slice(0, 4)
+    .forEach((k, i) =>
+      assert.ok(near(p.traits[i], Math.round((cv[k] + 0.6 * (m - cv[k])) * 1000) / 1000), `${k}: three years and four`),
+    );
+  assert.strictEqual(p.raised, undefined, 'and the years are dropped');
+  delete st.rng.traits.fix;
+}
+
 // at 15, once: a child raised in another house takes its values from that house (its holder and mistress) and keeps the temperament and
 // aptitudes of its birth; a hungry childhood takes from body and wits and nothing else; the hungry days counted at hunger 0.5 and over
 {

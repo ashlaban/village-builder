@@ -43,6 +43,7 @@
   "courtCheck": 0.20787929589270746,
   "courtWalk": 0,
   "cowSeek": 0.04694048616932104,
+  "craftWatched": 0.10729253981559095,
   "creditRations": 0.08941044984632579,
   "creditSales": 0.0044705224923162895,
   "crockeryWorn": 0.003352891869237217,
@@ -263,7 +264,6 @@
   "riskWeighed": 1.329980441464096,
   "riteCalled": 0.003352891869237217,
   "rotationWalk": 0,
-  "roundRank": 0.03464654931545124,
   "roundsOwn": 0,
   "roundsWeighed": 0,
   "routeAskedTwice": 0.06817546800782341,
@@ -352,5 +352,6 @@
   "wishWalk": 0.032411288069293095,
   "woodSeek": 2.503492595697122,
   "workReckon": 2.008382229673093,
-  "workdayHolders": 0
+  "workdayHolders": 0,
+  "roundRank": 0.03464654931545124
 }
