@@ -171,13 +171,19 @@ function compileGround(w: World, flags: Uint8Array) {
 }
 // fn() run on the ground of seasons `flags` (a tile's GROUND flags) in place of the ground as it stands, which is put back after: the
 // ground of a normal winter, for the winter table of hours (sim/villagehours). Compiled afresh each call, so that nothing is kept aside;
-// what the season does not change of the steps kept (stepsOf) is the standing ground's.
+// what the season does not change of the steps kept (stepsOf) is the standing ground's; the fords it freezes or opens are
+// worked out again.
 function withGround<T>(w: World, flags: Uint8Array, fn: () => T): T {
   const was = w.ground,
     kept = stepsOf(w);
   w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(flags) }; // lint-allow: owner as compileGround's
   for (let i = 0; i < w.N; i++) recost(w, i);
-  if (kept) w.ground.steps = { ...kept, cost: w.ground.cost, ice: w.ground.ice, stale: [] };
+  if (kept) {
+    const { cost, ice } = w.ground,
+      stale: number[] = [];
+    for (let i = 0; i < w.N; i++) if (w.river && w.crossing[i] === 1 && ice[i] !== kept.ice[i]) stale.push(i);
+    w.ground.steps = { ...kept, foot: stale.length ? kept.foot.slice() : kept.foot, cost, ice, stale };
+  }
   try {
     return fn();
   } finally {
@@ -337,10 +343,10 @@ const trailStep = (w: World, a: number, b: number) => {
 };
 
 // The discomfort of tile i (DISCOMFORT): its footing, less what its wear has cleared, and its wet; 0 where it is firm (a field, a
-// meadow, the green, a house, a bridge) or closed. Read by the route search only when DISCOMFORT.weight is not 0.
+// meadow, the green, a house, a bridge, a ford frozen over) or closed. Read by the route search only when DISCOMFORT.weight is not 0.
 function discomfort(w: World, i: number) {
   if (w.water[i] || (w.dev && w.dev[i])) return 0;
-  if (w.river && w.river[i]) return w.crossing[i] === 1 ? DISCOMFORT.ford : DISCOMFORT.bridge;
+  if (w.river && w.river[i]) return w.crossing[i] === 1 && !iced(w, i) ? DISCOMFORT.ford : DISCOMFORT.bridge;
   const b = w.biome[i],
     s = w.worn ? w.worn[i] : 0,
     [soil, veg] = layers(w, i),
@@ -366,7 +372,8 @@ const standing = (w: World, i: number) => !!w.shut && w.shut[i] === 1 && (w.worn
 // What the searches of sim/routes ask of a tile at every step, on the ground compiled: its cost and whether ice bears it (w.ground's), its
 // discomfort (foot), 1 where it stands in crop off a way (crop), its cost once a trail is blazed through it (trail; 0 where none would
 // be: its cost stands), and slopeFactor to each of its six neighbours (slope, by i * 6 + d; Infinity over a cliff or off the map).
-// Choosing by them is choosing by choiceCost, to the bit (tests/steps.js). Only cost and ice are the season's.
+// Choosing by them is choosing by choiceCost, to the bit (tests/steps.js). Only cost and ice are the
+// season's, and whether a ford is waded (foot).
 type Steps = {
   cost: Float64Array;
   ice: Uint8Array;
