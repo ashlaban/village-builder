@@ -100,9 +100,9 @@ assert(
   assert(near(slope, SKILL.gift ** 2 * TRAITS.b.aptitudes, 0.12), `a child follows its parents: ${slope}`);
   assert(near(spread, TRAITS.sd, 0.02) && near(mk, 0.5, 0.02), `spread ${spread} around ${mk}`);
 }
-// ---- practice (VB-2254): every type is learnt by the hours worked at it, as far as its trait leads ----
+// ---- practice (VB-2254): every type is learnt by the hours worked at it, ever slower ----
 {
-  const { PRACTICE, SKILLS, practiceOf, learn, learntRate } = Skills,
+  const { PRACTICE, practiceOf, learn, learntRate } = Skills,
     s = structuredClone(st),
     id = s.pawns[0].id,
     p = s.pawns[id],
@@ -115,7 +115,7 @@ assert(
       const t0 = s.t;
       for (let y = 0; y < years; y++) {
         s.t = t0 + y * YEAR;
-        learn(s, id, 'tilling', undefined, PRACTICE.half[i] * PRACTICE.usual, []);
+        learn(s, id, 'tilling', undefined, PRACTICE.hours[i] * PRACTICE.usual, []);
       }
       const r = {
         l: practiceOf(s, id, 'tilling'),
@@ -124,16 +124,16 @@ assert(
       s.t = t0;
       return r;
     };
-  assert.strictEqual(PRACTICE.half.length, SKILL.types.length, 'half a type');
+  assert.strictEqual(PRACTICE.hours.length, SKILL.types.length, 'hours a type');
   const fresh = grownTo(0.5, 0),
     [young, prime, gifted] = [grownTo(0.5, 3), grownTo(0.5, 15), grownTo(0.8, 15)];
   assert(fresh.l === 0 && near(fresh.pace, PRACTICE.rate[0]), 'a new hand is the slowest');
   assert(young.pace > 0.92 && prime.pace > young.pace, `quick at first: ${young.pace}, then ${prime.pace}`);
   assert(near(prime.pace, 1, 0.05), `an ordinary hand in its prime works at about the norm: ${prime.pace}`);
   const more = gifted.pace / prime.pace;
-  assert(more >= 1.1 && more <= 1.17, `a gifted hand in its prime about 10 to 15% faster: ${more}`);
+  assert(more >= 1.1 && more <= 1.15, `a gifted hand in its prime about 10 to 15% faster: ${more}`);
   assert(prime.pace / fresh.pace > more, 'practice matters more than the gift');
-  assert(prime.l < SKILLS.cap[0] + (SKILLS.cap[1] - SKILLS.cap[0]) * 0.5, 'never past what its trait leads to');
+  assert(grownTo(0.5, 30).l < prime.l + 0.02, 'the usual hours keep a hand about where it is in its prime');
   delete p.practice;
   assert(near(learntRate(s, id, 'tilling'), 1), 'no record reads the norm');
   // a placed pawn has its years' practice, a child of 8 none

@@ -317,7 +317,7 @@ function faceTraits(id) {
 const traitMark = (t) => `<span class="u2-trait">${traitIcon(t.trait)}<i>${t.high ? '▴' : '▾'}</i></span>`;
 // Skills: the types of work, the best first, its practice as four pips (Kim's fixed scale of four), the value the pace a hand works at
 // (its trait and bent, times its practice, without a mishap); above them the crafts, as the sim lists them (craftsOf). A tap says what each
-// rests on; a craft's, whether a skilled hand has taught it, which a master must have been.
+// rests on; a craft's, how far it has been taught it, which eases the way to master.
 function faceSkills(id) {
   const S = VB['sim/skills'],
     [lo, hi] = S.SKILL.rate,
@@ -348,11 +348,7 @@ function faceSkills(id) {
         facePips(c.level),
         faceVal(`craft-${c.craft}`, esc(c.word), '', [
           [traitIcon(c.trait), 'Rests on', faceCap(c.trait)],
-          [
-            '',
-            'Taught',
-            S.isTaught(st, id, c.craft) ? 'yes' : `${Math.floor(c.taught)} of ${S.SKILLS.teach.hours} hours`,
-          ],
+          ['', 'Taught', `${Math.round(100 * c.taught)}%`],
         ]),
       ),
     );

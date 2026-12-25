@@ -1243,7 +1243,8 @@ console.log(
       `${id} has landed: the act ${act} is reached now, move it from ACTS_LEFT to ACTS with its verb`,
     );
   // seed 1 (7 until frost hollows and south slopes went into the normal, 21 Dec 2026: there the first field was sown the day it was broken)
-  const s = Sim.seed(island(1), 1, 'founders', null, { spring: true });
+  // (seed 2 since practice, 25 Dec 2026: in seed 1 the first field is sown the day it is broken)
+  const s = Sim.seed(island(2), 2, 'founders', null, { spring: true });
   // on to a morning when a household has its first field (founders break their ground in their first days)
   const fielded = (h) => !h.dissolved && h.members.length > 1 && s.farmsteads[h.farmstead].fields.length > 0;
   Sim.advance(s, 3 * Sim.DAY + 4);

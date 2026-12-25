@@ -307,8 +307,9 @@ function linkJoin(w: World, i: number) {
   S.loaded[i] = 1;
   for (let k = 0; k < 6; k++) {
     const u = w.nb[t * 6 + k],
-      in_ = u >= 0 && may[u] === J.run && !barred(w, t, k);
-    S.to[i * 6 + k] = in_ ? openJoin(w, u) : -1;
+      in_ = u >= 0 && may[u] === J.run && !barred(w, t, k),
+      j = in_ ? openJoin(w, u) : -1; // first: opening may grow the scratch, and S.to is then another array
+    S.to[i * 6 + k] = j;
     S.gate[i * 6 + k] = in_ && (w.dev[t] === 3 || w.dev[u] === 3) ? 1 : 0;
   }
 }
