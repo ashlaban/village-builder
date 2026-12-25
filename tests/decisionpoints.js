@@ -330,12 +330,12 @@ console.log(
 // 4. Work at risk with the levies spent is the head's to answer in the hour its day was made (VB-1779), whether or not the next allotment
 // would change that day.
 {
-  const st = make(4.5),
-    hh = st.households[0],
+  const st = make(DAY - 0.8), // the second morning, the day just allotted
+    hh = st.households[1],
     body = { type: 'household', id: hh.id };
-  VB['sim/day'].allot(st, hh, VB['sim/rules'].cal(st.t));
   const day = st.plans.households.get(hh.id).day,
     key = Object.values(day.lists).flat()[0];
+  day.made = Math.floor(st.tick / TICKS);
   day.risk = [[key, 6]];
   const pts = Sim.points(st, hh.holder);
   assert.strictEqual(of(pts, 'allot', body).length, 0, 'the day as the rule would make it');
@@ -357,4 +357,34 @@ console.log(
     assert.strictEqual(hash(st), before, `asking writes nothing on ${at}`);
     Sim.advance(st, 14);
   }
+}
+
+// 6. An allotment is a point where a task changes hands, though both members' lists hold it (each goes on with what it may take, given no
+// hours); and the hours a member has worked today are not taken off the next day's.
+{
+  const st = make(DAY - 0.8), // the second morning, the day just allotted
+    hh = st.households[1],
+    body = { type: 'household', id: hh.id };
+  const day = st.plans.households.get(hh.id).day,
+    ids = Object.keys(day.lists),
+    fitOf = (id, key) => day.fits[id][day.lists[id].indexOf(key)] ?? null,
+    [from, to, key] = ids
+      .flatMap((a) => ids.flatMap((b) => day.lists[a].map((k) => [a, b, k])))
+      .find(([a, b, k]) => day.lists[b].includes(k) && fitOf(a, k) > 0 && fitOf(b, k) < 0);
+  const n = () => of(Sim.points(st, hh.holder), 'allot', body).length;
+  assert.strictEqual(n(), 0, 'the day as the rule would make it');
+  for (const id of [from, to]) day.fits[id][day.lists[id].indexOf(key)] *= -1;
+  assert.strictEqual(n(), 1, `${key} given to pawn ${to}, where the rule would give it to pawn ${from}: a point`);
+
+  Sim.advance(st, 13); // the evening, the day's levies worked
+  const Levies = VB['sim/levies'],
+    { cal } = VB['sim/rules'],
+    p = st.pawns.find((q) => q.died === null && Levies.levied(st, st.households[q.household], q)),
+    morning = cal((Math.floor(st.t / DAY) + 1) * DAY + WORK[0] - 1),
+    leftAfter = (h) => {
+      st.workToday = { day: Math.floor(st.t / DAY), by: { [p.id]: h } }; // lint-allow: owner the hours it has worked today
+      return Levies.capacity(st, st.households[p.household], p, morning);
+    };
+  assert.ok(leftAfter(0) > 0);
+  assert.strictEqual(leftAfter(6), leftAfter(0), "tomorrow's levy is whole, whatever today's work");
 }
