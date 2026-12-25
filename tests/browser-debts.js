@@ -276,6 +276,19 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.waitForTimeout(500);
     const lend = page.locator('.u2-ract', { hasText: 'Borrow' }).first();
     assert.match(await lend.textContent(), /Borrow \d+/, 'Borrow on the ring at another farm');
+    // its words, and Lend's: asked at once, what is lent fetched after; nobody walks there to ask (Kim, 25 Dec 2026)
+    const words = JSON.parse(
+      await page.evaluate(() =>
+        window.__dbt(`JSON.stringify((() => { const facts = [], me = played(), hh = st.households[st.pawns[me].household], i = ui.at;
+          borrowView(i, 'Theirs', me, hh, facts, 'Olof');
+          goodLoanView('borrow', i, 'Theirs', me, facts, 'Olof', 'tar', 2);
+          const a = goodLoanView('lend', i, 'Theirs', me, facts, 'Olof', 'tar', 2);
+          return { how: facts.filter((x) => /how$/.test(x.k)).map((x) => x.why), walk: a.recipe.walk }; })())`),
+      ),
+    );
+    assert.strictEqual(words.how.length, 3, JSON.stringify(words));
+    for (const w of words.how) assert(/at once, .* then fetches/.test(w) && !/walks/.test(w), w);
+    assert.strictEqual(words.walk, undefined, 'no walk of yours to lend');
     await lend.click();
     await page.waitForSelector('.u2-fslider[data-of="borrow"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'borrow-ring.png') });

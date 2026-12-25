@@ -259,6 +259,11 @@ Targets.made({
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     Math.min(Math.floor(woolOf(hh) * TEXTILE.hanks + 1e-9), Math.floor(spare / TEXTILE.spinHours)),
   held: (st: State, hh: Household) => yarnOf(hh),
+  spare: {
+    kind: 'spin', // as far as its wool goes
+    hours: (st: State, hh: Household, lack: number) =>
+      Math.min(lack, Math.floor(woolOf(hh) * TEXTILE.hanks + 1e-9)) * TEXTILE.spinHours,
+  },
 });
 // The lengths ordered of household hh, as its head reckons it can place them (sim/asks @state plan.placed)
 // @reads plan.placed: as sim/asks placedOf gives it, whose module is loaded after this one
@@ -316,6 +321,14 @@ Targets.made({
   gradeWorth: (g: number) => Norms.norm('workmanship', g),
   seeks: true,
   wish: () => true, // it is dressed without
+  spare: {
+    kind: 'weave', // at its loom, as far as its yarn and its wool go; the spinning is the yarn's
+    hours: (st: State, hh: Household, lack: number) =>
+      hasLoom(st, hh)
+        ? Math.min(lack, Math.floor((woolOf(hh) * TEXTILE.hanks + yarnOf(hh)) / TEXTILE.perLength + 1e-9)) *
+          TEXTILE.weaveHours
+        : 0,
+  },
 });
 Rules.contribute({
   rule: 'need',
