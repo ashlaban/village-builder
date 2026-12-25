@@ -618,6 +618,10 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   };
   const segAt = (r, t) => r.days.flat().find((g) => t >= g.from && t < g.to);
   const P = alone();
+  // a hand of middling skill (VB-2248): a head reckons every hand as middling, so a slower one would run past the hours laid
+  const { SKILL } = VB['sim/skills'];
+  P.pawns[0].skill = SKILL.types.map(() => 0.5);
+  for (const k of SKILL.trait) P.pawns[0].traits[VB['sim/traits'].IDX[k]] = 0.5;
   assert.strictEqual(Sim.plan(P, P.player.pawn, 'routine', { kinds: ['water', 'wood'] }), true);
   assert.strictEqual(Sim.plan(P, P.player.pawn, 'sleep', { from: 22, until: 6 }), true);
   for (const key of ['clear:f0', 'plow:f0.1']) assert.strictEqual(Sim.plan(P, P.player.pawn, 'add', { key }), true);

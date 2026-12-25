@@ -100,10 +100,12 @@ function reckoned(s: number) {
   for (const [k, from] of ESTIMATE.reckons) out[k] = s >= from;
   return out;
 }
-// Pawn id's skill at a type of work as pawn `head` judges it (VB-1556): the truth where the head's judgement reckons with skill, else the
-// middle, the same for every hand.
-function skillSeen(st: State, head: number, id: number, type: string) {
-  return reckoned(judgement(st, head).skill).skill ? Skills.skillOf(st, id, type) : 0.5;
+// The pace pawn id works a type of work at, as pawn `head` judges it (VB-1556): its practice, which all see, and its gift where the head's
+// judgement reckons with skill, else the middle's, the same for every hand.
+function paceSeen(st: State, head: number, id: number, type: string) {
+  return reckoned(judgement(st, head).skill).skill
+    ? Skills.paceFor(st, id, type)
+    : Skills.learntRate(st, id, type, undefined);
 }
 // ---- the parts ----
 const hoursOf = (j: Task) => j.hours ?? KINDS[j.kind].hours ?? 0;
@@ -196,11 +198,11 @@ function rateBelieved(st: State, r: Record<string, boolean>, id: number, j: Task
   }
   return rate * known(st, id, j, first);
 }
-// What every judgement reckons with besides role and age: the hand's level at the kind's craft (its word is on an absolute scale, seen by
+// What every judgement reckons with besides role and age: the hand's practice at the kind's craft or type (its word is on an absolute scale, seen by
 // all; VB-360) and the ox team for the task's first hand at a team's work in a household with a team.
 function known(st: State, id: number, j: Task, first: boolean) {
-  const craft = KINDS[j.kind].craft;
-  let k = craft ? Skills.craftRate(Skills.level(st, id, craft)) : 1;
+  const K = KINDS[j.kind];
+  let k = Skills.learntRate(st, id, K.type, K.craft);
   if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= HERD.team.rate;
   return k * Toolset.rate(st, j); // the household knows its tools (VB-701)
 }
@@ -622,7 +624,7 @@ export {
   ESTIMATE,
   judgement,
   reckoned,
-  skillSeen,
+  paceSeen,
   estimate,
   handsFor,
   goalEstimate,

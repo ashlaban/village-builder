@@ -2,7 +2,7 @@
 import type { State } from '../types.ts';
 import { SPEED, TRAVEL, DAY } from './rules.ts';
 import { withGround } from './walking.ts';
-import { ROUTE, reachCosts } from './routes.ts';
+import { ROUTE, reachCosts, onGround } from './routes.ts';
 import { normalGround, firstDate, tileState } from './climate.ts';
 // and its distance queries
 
@@ -26,11 +26,14 @@ function refreshHoursRow(st: State, k: number) {
     T[u][k] = h;
   }
 }
-// The whole table: at the seed, and at a load of a save made before it.
+// The whole table: at the seed, and at a load of a save made before it. The ground is
+// compiled once for all the rows.
 function buildHours(st: State) {
   const n = st.villages.length;
   st.villageHours = Array.from({ length: n }, () => new Array(n).fill(null));
-  for (let k = 0; k < n; k++) refreshHoursRow(st, k);
+  onGround(st.w, () => {
+    for (let k = 0; k < n; k++) refreshHoursRow(st, k);
+  });
 }
 // A village was added to st.villages: the table grows by a row and a column, and the new row is found at once. The winter table grows
 // by an empty row and column, found at the next winter's building: until then the land table answers for it.

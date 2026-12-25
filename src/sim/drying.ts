@@ -9,6 +9,7 @@ import { on } from './events.ts';
 import { FISH, FIELDS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
 import { FOODS } from './goods.ts';
 import { boatJourney } from './pose.ts';
+import { atLoad, afterLoad, byName } from './registry.ts';
 import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 import * as M_sim_methods from './methods.ts';
 import { bfs } from './hex.ts';
@@ -295,6 +296,20 @@ function boatable(st: State, hh: Household, f: Farmstead) {
   const free = hands(st, hh) - Math.ceil(f.fields.length / FIELDS.perHand);
   return free >= BOAT.hands && Stores.grainOf(hh) - floorOf(st, hh) >= dailyNeed(st, hh) * YEAR_DAYS;
 }
+// The uses a household has for a boat beyond fishing (over the sea: sim/visits' suitor), each given at load by the module that knows it:
+// what the household would do with a boat put out from shore tile `shore`, in words, or null.
+type BoatUse = (st: State, hh: Household, shore: number) => string | null;
+const USES = new Map<string, BoatUse>();
+const boatUse = (what: string, use: BoatUse) => void (atLoad(), USES.set(what, use));
+afterLoad('sim/drying', 0, () => byName(USES)); // in the order of the names, never the load order
+// Whether household hh wants a boat to cross the sea: fed (grain above its floor), and one of the uses holds from its shore.
+function wantedOver(st: State, hh: Household, f: Farmstead) {
+  if (Stores.grainOf(hh) < floorOf(st, hh)) return false;
+  const s = boatShore(st, f.house);
+  if (!s || !st.w.ocean[s.water]) return false;
+  for (const use of USES.values()) if (use(st, hh, s.shore) !== null) return true;
+  return false;
+}
 VB.counter(
   'tarAsk',
   "Farms asked once a year whether a boat is lost for want of tar or a tar pit is begun, and pine tiles of a village's wood walked " +
@@ -332,7 +347,7 @@ VB.counter(
 // The boat, a making the head begins through the verb project (VB-678; sim/projects' declare): possible with no boat for the house nor
 // one under way, a village wood to fell its timber in, fishing water in the village's reach and a shore by the sea or a large lake in
 // the house's; the head weighs it once a year from the start of the drying season, when the fishing is ahead, and wants it with grain
-// and hands to spare (boatable). A small construction, beside any other project (VB-1414).
+// and hands to spare (boatable), or a use for one over the sea (wantedOver). A small construction, beside any other project (VB-1414).
 declareMaking('boat', {
   small: true,
   why: (st: State, hh: Household, f: Farmstead) => {
@@ -357,7 +372,12 @@ declareMaking('boat', {
     want: (st: State, hh: Household, f: Farmstead) => {
       VB.count.boatAsk++;
       const v = st.villages[f.village];
-      return !hasBoat(st, hh, f) && v.wood.length && villageFishes(st, v) && boatable(st, hh, f) ? {} : null;
+      return !hasBoat(st, hh, f) &&
+        v.wood.length &&
+        villageFishes(st, v) &&
+        (boatable(st, hh, f) || wantedOver(st, hh, f))
+        ? {}
+        : null;
     },
   },
 });
@@ -609,6 +629,7 @@ export {
   wanted,
   drying,
   boatShore,
+  boatUse,
   boatsRot,
   boatAfloat,
   boatLost,

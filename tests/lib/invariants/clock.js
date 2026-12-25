@@ -146,6 +146,16 @@ module.exports = function check(st, bad, $) {
       )
     )
       bad.push(`pawn ${p.id}: hours ${JSON.stringify(hr)}`);
+    const pr = p.practice; // its practice at each type of work, {at, by}
+    if (
+      pr !== undefined &&
+      !(
+        pr.at <= st.t + 1e-9 &&
+        pr.by.length === SK.SKILL.types.length &&
+        pr.by.every((x) => Number.isFinite(x) && x >= 0 && x <= 1)
+      )
+    )
+      bad.push(`pawn ${p.id}: practice ${JSON.stringify(pr)}`);
     const k = p.skills;
     if (k === undefined) continue;
     if (
@@ -156,7 +166,8 @@ module.exports = function check(st, bad, $) {
           !SKS.crafts.includes(c) ||
           !s ||
           !(Number.isFinite(s.level) && s.level >= 0 && s.level <= 1) ||
-          !(Number.isFinite(s.at) && s.at <= st.t + 1e-9),
+          !(Number.isFinite(s.at) && s.at <= st.t + 1e-9) ||
+          !(s.taught === undefined || (Number.isFinite(s.taught) && s.taught > 0)),
       )
     )
       bad.push(`pawn ${p.id}: skills ${JSON.stringify(k)}`);

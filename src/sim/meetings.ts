@@ -38,7 +38,7 @@ import { VILLAGE_ROUTINES } from './routinekinds.ts';
 import * as M_sim_levies from './levies.ts';
 import { refreshRoles } from './heirs.ts';
 import { setAlderman } from './membership.ts';
-import { updateTie, refreshStanding, refreshInterests, hooks } from './society.ts';
+import { officeStanding, updateTie, refreshStanding, refreshInterests, hooks } from './society.ts';
 import * as M_sim_class from './class.ts';
 import { ofAge } from './ages.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
@@ -97,7 +97,8 @@ VB.counter(
   "Voices times candidates weighed when a village's meeting elects its alderman: once a vacancy, never daily (sim/meetings, VB-314)",
 );
 // The office is filled by a question of its own: each voice for the holder it thinks most of, by its opinion of him and his standing, and
-// a follower's term for its lord (PATRON.ballot, VB-708)
+// a follower's term for its lord (PATRON.ballot, VB-708); the standing the office itself gives its holder, now or before, is not weighed,
+// so that he who sits has no start on the others (Kim, 25 Dec 2026)
 // (elected), or the farm next in the order of founding (by turns, each farm a year in its turn). A tie at the top, with no alderman to
 // decide it, goes to the holder of most standing.
 defineKind('alderman', {
@@ -109,14 +110,15 @@ defineKind('alderman', {
       const next = q.last === null ? -1 : q.farms.findIndex((f: number) => f > q.last); // the next farm founded after the last turn's
       S[next < 0 ? 0 : next] = 1;
     } else if (heir >= 0) S[heir] = 1;
-    else
+    else {
+      const own = q.cands.map((c: number) => st.pawns[c].standing - officeStanding(st, st.pawns[c]));
       for (const voice of q.voices) {
         let best = 0,
           top = -Infinity;
         for (let j = 0; j < q.cands.length; j++) {
           const x =
             opinionOf(st, voice, q.cands[j]) +
-            OFFICE.weighStanding * st.pawns[q.cands[j]].standing +
+            OFFICE.weighStanding * own[j] +
             (st.pawns[voice].looksTo === q.cands[j] ? PATRON.ballot : 0); // a follower leans to its lord (VB-708)
           VB.count.aldermanBallots++;
           if (x > top) {
@@ -126,6 +128,7 @@ defineKind('alderman', {
         }
         S[best]++;
       }
+    }
     return { support: S, need: S.map(() => 0) };
   },
   fallback: (st: State, q) => {
@@ -221,7 +224,9 @@ function fillOffice(st: State, s: Settlement, people: Pawn[], told = true) {
     farms = [];
   for (const fid of v.farmsteads) {
     const hh = st.farmsteads[fid].household === null ? null : st.households[st.farmsteads[fid].household];
-    if (hh && !hh.dissolved && hh.holder !== null && st.pawns[hh.holder].alive) {
+    // one who holds a farm here and lives elsewhere (settlers not yet moved in) is no candidate: the next meeting would find him gone
+    if (!hh || hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) continue;
+    if (settlementIdOf(st, st.pawns[hh.holder]) === s.id) {
       cands.push(hh.holder);
       farms.push(fid);
     }
