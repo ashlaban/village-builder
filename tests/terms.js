@@ -217,6 +217,27 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     "an unplayed head's match for his son is offered on the day",
   );
 }
+// 4b. The played pawn's wish is offered on the day it is made whichever of the two wishes and wherever each lives (sim/round matchDay)
+{
+  const across = (who, partner) => {
+    const st = world(),
+      son = st.households[2].members.find((id) => R.spouseOf(st, id) === null);
+    Object.assign(st.pawns[son], { sex: 'm', born: st.t - 23 * YEAR - DAY, age: 23 });
+    st.households[2].grain.barley += 5e4; // the means to marry
+    VB['sim/heirs'].refreshRoles(st);
+    const [w, x] = [who === 'son' ? son : who, partner === 'son' ? son : partner];
+    assert.strictEqual(Sim.inhabit(st, w), true);
+    assert.strictEqual(Sim.wish(st, w, 'match', x), true);
+    assert.strictEqual(VB['sim/matching'].matchBar(st, w, x).why, undefined, 'the rules allow the pair');
+    VB['sim/round'].matchDay(st);
+    const pair = VB['sim/unwed'].betrothedOf(st, w);
+    VB['sim/round'].matchDay(st); // betrothed to the one it wished for, it is not told the next day that the wish was passed over
+    assert.ok(!st.record.some((e) => e.kind === 'wishLapsed'), 'a wish come to a betrothal is under way');
+    return pair;
+  };
+  assert.ok(across('son', 2), 'he wishes for a woman of another village: offered and answered on the day');
+  assert.ok(across(2, 'son'), 'she wishes for a man of another village: offered and answered on the day');
+}
 // 5. A widow's dower when her household dissolves: paid her from its grain before the estate is taken; no later household owes it;
 // her death ends it
 {

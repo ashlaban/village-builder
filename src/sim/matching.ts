@@ -5,7 +5,7 @@ import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal }
 import * as Rules from './registry.ts';
 import { trustOfHolder } from './ownership.ts';
 import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, age } from './records.ts';
-import { freeToWed, notFreeWhy } from './unwed.ts';
+import { betrothedOf, freeToWed, notFreeWhy } from './unwed.ts';
 import { hoursBetween, byLand } from './villagehours.ts';
 import { seaLink } from './boating.ts';
 import { wishOf, authored, passedOver } from './wishes.ts';
@@ -387,31 +387,21 @@ function wishView(st: State, a: number, b: number): { why: string | null } | nul
   if (!kinOk(st, a, b, practice(st, settlementIdOf(st, p.sex === 'm' ? p : q)))) return null;
   return { why: matchBar(st, a, b).why || null };
 }
-// The wished matches of village v's round (VB-274, VB-680): of `wishers` ([pawn, the partner it wishes]), those that pass matchBar, by
-// the man's id ({man, woman, home, wisher}), when he is of v; a woman wished by a man of a village whose round comes later is held for
-// him in `taken`. A wish its controller authored counts wherever its pawn lives, since it may name a woman of v's pool (VB-288):
-// `wishers` are those of the pool, and every other pawn's partner is cleared by its own choosing at the round's start (sim/wishes).
-// The controlled pawns are walked for it (st.controlled, VB-1776).
+// The wished matches of the day (VB-274, VB-680): of `wishers` ([pawn, the partner it wishes]), those that pass matchBar, by the man's
+// id ({man, woman, home, wisher}), whichever of the two wishes and wherever they live (VB-288).
 type Rules = ReturnType<typeof matchRules>;
-function wishedMatches(st: State, wishers: [number, number][], v: number, rules: Rules, taken: Set<number>) {
+function wishedMatches(st: State, wishers: [number, number][], rules: Rules) {
   const out = new Map();
-  for (const id of st.controlled || []) {
-    if (!authored(st, id) || !st.pawns[id].alive) continue;
-    const w = wishOf(st, id, 'match');
-    if (typeof w === 'number' && !wishers.some(([x]) => x === id)) wishers = [...wishers, [id, w]];
-  }
   for (const [w, partner] of wishers) {
-    const wished = matchBar(st, w, partner, rules),
-      wv = wished.man ? settlementIdOf(st, wished.man) : null;
-    if (wished.man && wv === v) out.set(wished.man.id, { ...wished, wisher: w });
+    const wished = matchBar(st, w, partner, rules);
+    if (wished.man) out.set(wished.man.id, { ...wished, wisher: w });
     else if (wished.why && authored(st, w)) {
-      // an authored wish barred (VB-1113): told with the matches of the man's village, once a reason (passedOver); the wish stands and
-      // is asked again the next day. The two's own open offer is the wish under way, no bar to tell
+      // an authored wish barred (VB-1113): told once a reason (passedOver); the wish stands and is asked again the next day. The
+      // two's own open offer or betrothal is the wish under way, no bar to tell
       const [man, woman] = st.pawns[w].sex === 'm' ? [w, partner] : [partner, w],
         offered = st.offers.some((o) => o.basis === 'match' && o.gives.man === man && o.wants.woman === woman);
-      if (!offered && (settlementIdOf(st, st.pawns[man]) ?? 0) === v)
-        passedOver(st, w, partner, wished.why, wished.bar);
-    } else if (wished.woman && wv !== null && wv > v) taken.add(wished.woman.id);
+      if (!offered && betrothedOf(st, man)?.woman !== woman) passedOver(st, w, partner, wished.why, wished.bar);
+    }
   }
   return out;
 }
