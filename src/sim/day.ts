@@ -1695,8 +1695,30 @@ VB.counter(
   'dayAhead',
   "Members through their day's list early who chose to get ahead (sim/day getAhead): the draw taken, by diligence",
 );
+// The tasks no hand has and no list of `day` holds that member id of household hh may take, in the order the day would weigh them now for
+// it: weighDay's pairs in weighDay's order, of these tasks alone, for the pairs of one task never move those of another. Few are left
+// over, so nothing else is weighed and no day is laid out.
+function leftOver(st: State, hh: Household, plan: HouseholdPlan, day: HouseholdDay, id: number, c: Cal) {
+  const members = hh.members.map((m: number) => st.pawns[m]).filter((p: Pawn) => p.died === null && allotted(st, p)),
+    listed = new Set(Object.values(day.lists).flat()),
+    memo: Memo = new Map(),
+    stand = standIn(hh, members),
+    pairs: Pair[] = [];
+  if (!members.length) return [];
+  for (const p of members) Levies.levied(st, hh, p); // compiles the levy of a member new to the season's plan now, as weighDay does
+  for (const j of jobsFor(st, members[0])) {
+    if (j.claims.length || listed.has(j.key)) continue;
+    VB.count.dayPair += members.length;
+    weigh(st, hh, members, j, c, memo, stand, pairs);
+  }
+  byNeeds(st, hh, pairs);
+  pairs.sort((x, y) => y[0] - x[0] || x[2].id - y[2].id || x[1] - y[1]);
+  dutyFirst(st, plan, members, pairs);
+  vitalFirst(st, hh, pairs);
+  return pairs.filter((x) => x[1] === id).map((x) => x[2]);
+}
 // Free member a of an automatic household, its list through in the working hours: by its diligence (AHEAD, on the
-// stream `work`), it gets ahead: it takes the task the head would give it next, as the day would weigh it now (weighDay, nothing written),
+// stream `work`), it gets ahead: it takes the task the head would give it next, as the day would weigh it now (leftOver, nothing written),
 // one no list of today's day holds and no hand has; else it practises its craft at home (the pastime `practise`). True when it did; else
 // its own time follows. An honest timetable lays no more than the day holds, so a member often finishes early (sim/estimate homeLeg).
 function getAhead(st: State, a: Agent, c: Cal) {
@@ -1706,13 +1728,8 @@ function getAhead(st: State, a: Agent, c: Cal) {
   if (!plan || !plan.day || !plan.day.lists) return false;
   VB.count.dayAhead++;
   if (rnd(st.rng.work) >= AHEAD * act(st, a.id, 'diligence', 'ahead')) return false;
-  const lists = Object.values(plan.day.lists),
-    w = weighDay(st, st.households[p.household], c);
-  for (const [, id, j] of w.pairs) {
-    if (id !== a.id || j.claims.length || HELD.has(j)) continue;
-    if (lists.some((l) => l.includes(j.key))) continue;
+  for (const j of leftOver(st, st.households[p.household], plan, plan.day, a.id, c))
     if (issue(st, workCommand(a.id, j.key, 'pawn')) === true) return true;
-  }
   return issue(st, { actor: a.id, verb: 'pastime', target: 'practise', source: 'pawn' }) === true;
 }
 export {
