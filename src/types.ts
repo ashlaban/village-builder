@@ -322,8 +322,10 @@ export interface World {
   name: string;
   /** @state src/gen.ts:456 */
   shape: 'rect' | 'hex';
-  /** the options an editor's land was made with (gen.ts GenOptions), set by page/loader and kept in its saves; none on another world */
+  /** the options an editor's or a planned land was made with (gen.ts GenOptions), set by page/loader and kept in its saves; none on another world */
   made?: Record<string, unknown>;
+  /** the tiles of the map asked for, where its islands were planned (gen.ts generate; world/grid sizeAsked) */
+  asked?: number;
   /** @state src/gen.ts:347 */
   R: number;
   /** @state src/gen.ts:347 */

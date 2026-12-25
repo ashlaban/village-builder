@@ -54,6 +54,7 @@ const start = Date.now();
 const generate = (scenario, size, seed) => {
   doc.getElementById('genScenario').value = scenario;
   doc.getElementById('genSize').value = size;
+  doc.getElementById('genIsles').value = ''; // the seed's land as this test knows it
   doc.getElementById('genSeed').value = seed;
   doc.getElementById('genForm').dispatchEvent(new win.Event('submit', { cancelable: true }));
 };
