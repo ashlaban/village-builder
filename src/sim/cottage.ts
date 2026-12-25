@@ -51,18 +51,23 @@ const canMoveIn = (st: State, id: number | null) => id !== null && st.pawns[id].
 // The roof is on: the plot's holder and spouse (and their minor children) move into a new farmstead of the plot's house and field.
 // Their stakes (shares already paid out, VB-032) become the household's grain; shares still owed stay a debt of the farm they came from.
 // `plot`: the plot's project plan (sim/plans), finished here and kept as the village's record of the plot (village.plots, sim/expansion).
-// a household's plot whose heir can no longer take it passes to the village, which allots it (VB-255)
+// a household's plot whose heir can no longer take it passes to the village, which allots it (VB-255): true where it now waits for the
+// one picked, who moves in by its own Decision "Move to …" as into any roofed plot (sim/moving), and only then founds its village
 // A torp on new land that its holder moves into founds its village first (sim/torp, the event founding).
 function plotToVillage(st: State, plot: ProjectPlan, to: number | null) {
   if (plot.newLand !== undefined && to !== null && canMoveIn(st, to)) emit(st, 'founding', { plot });
-  if (plot.by !== undefined && !canMoveIn(st, to))
-    issue(st, {
-      actor: null,
-      verb: 'plotToVillage',
-      target: plot.by,
-      args: { plan: plot.id, why: 'the heir it was built for cannot take it' },
-      source: 'construction',
-    });
+  if (plot.by === undefined || canMoveIn(st, to)) return false;
+  issue(st, {
+    actor: null,
+    verb: 'plotToVillage',
+    target: plot.by,
+    args: { plan: plot.id, why: 'the heir it was built for cannot take it' },
+    source: 'construction',
+  });
+  // nobody picked, or a house by an heir's fields that are not the pick's: the cottage stands empty (finishCottage)
+  if (plot.to === null || (plot.split && !heldOf(st, plot).length)) return false;
+  emit(st, 'plotRoofed', { plan: plot });
+  return true;
 }
 // The cottage's farm raised on tile `house` in village v: its gate faces its way (sim/entrances faceGate), so routes are reckoned from it
 // anew (sim/routes).
@@ -114,7 +119,7 @@ function movedIn(
 }
 function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   if (plot.to === undefined) throw new Error(`The plot ${plot.id} has no holder to move in`); // null is none yet; the old code crashed here
-  plotToVillage(st, plot, plot.to);
+  if (plotToVillage(st, plot, plot.to)) return;
   const v = st.villages[plot.village !== undefined ? plot.village : plot.holder.id]; // a household's plot for its heir names it (VB-255)
   if (plot.to === null) {
     log(st, `The new cottage in ${v.name} stands empty.`, { kind: 'empty', village: v.id });
