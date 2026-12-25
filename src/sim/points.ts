@@ -63,7 +63,7 @@ function choice(st: State, hh: Household, plan: HouseholdPlan) {
   let n = 0;
   for (const id of hh.members) if (st.pawns[id].died === null && allotted(st, st.pawns[id])) n++;
   if (!plan.day) return n > 0;
-  return moved(weighDay(st, hh, cal(allotAfter(st.t).at)).lists, plan.day.lists);
+  return moved(weighDay(st, hh, cal(allotAfter(st.t).at), true).lists, plan.day.lists);
 }
 // A decision point: its kind, its deadline (a game hour), and the kind's own fields (the reviews' body is the holder it is agent of).
 type Body = PlanBase['body'];

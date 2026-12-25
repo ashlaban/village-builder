@@ -126,6 +126,14 @@ function entry(st: State, hh: Household, p: Pawn, c = cal(st.t)) {
   if (!e || e[2] !== p.role) e = L.of[p.id] = compile(st, hh, p, c.season);
   return e;
 }
+// The same, read only (for a view that weighs a day: sim/points): the compiled entry where it stands, else worked out and not written.
+function entryRead(st: State, hh: Household, p: Pawn, c = cal(st.t)) {
+  const plan = planOf(st, 'household', hh.id);
+  if (!plan) return null;
+  const L = plan.levies,
+    e = L && L.at === seasonKey(c) ? L.of[p.id] : null;
+  return e && e[2] === p.role ? e : compileRead(st, hh, p, c.season);
+}
 // levyOf(st, pawn, day): the hours a day pawn `pawn` (an id) owes its household on game day `day` (default today), its levy in force
 // (its row less its head's grants) times its hands; null when it is not levied or in no household. This season's from the compiled
 // entry; another season's worked out, not written.
@@ -142,9 +150,9 @@ function compileRead(st: State, hh: Household, p: Pawn, season: number) {
   const row = rowOf(st, hh, p);
   return [row === null ? null : levyNorm(st, row, season, villageOf(st, p)), handsOf(st, p), p.role];
 }
-// Whether member p of household hh is levied this season (not the head pair, not a child under 7).
-function levied(st: State, hh: Household, p: Pawn) {
-  const e = entry(st, hh, p);
+// Whether member p of household hh is levied this season (not the head pair, not a child under 7); `view`: nothing written (entryRead).
+function levied(st: State, hh: Household, p: Pawn, view = false) {
+  const e = (view ? entryRead : entry)(st, hh, p);
   return !!e && e[0] !== null;
 }
 // The hours of an outer levy pawn id has worked today: a day owed (sim/days) or lent (sim/hands), by the clock.
@@ -167,8 +175,9 @@ function takenToday(st: State, id: number, day: number) {
 // working day left; for the head pair, not levied, the working hours of the allotment's horizon (MATCH.day.horizon), at most the
 // working day left (Kim, 3 Dec: the day is never over-scheduled).
 // A clock hour of a member is its hands' worth of the levy, so the levy left in clock hours is the row's hours less the hours done.
-function capacity(st: State, hh: Household, p: Pawn, c: Cal) {
-  const e = entry(st, hh, p, c),
+// `view`: nothing written (entryRead).
+function capacity(st: State, hh: Household, p: Pawn, c: Cal, view = false) {
+  const e = (view ? entryRead : entry)(st, hh, p, c),
     dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour));
   if (!e || e[0] === null) return Math.min(MATCH.day.horizon * (WORK[1] - WORK[0]), dayLeft); // never past the day's end (Kim, 3 Dec)
   const day = Math.floor(st.t / DAY),

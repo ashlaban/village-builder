@@ -345,3 +345,16 @@ console.log(
     'and its work at risk told all the same',
   );
 }
+
+// 5. Asking writes nothing on a season's last day, when the next allotment is the next season's, nor before the first allotment of a season
+// (the members' levies of either are not compiled by a look).
+{
+  const { SEASON_DAYS } = VB['sim/rules'],
+    st = make((SEASON_DAYS - 1) * DAY + 12);
+  for (const at of ['the last day of a season', 'the first hours of the next']) {
+    const before = hash(st);
+    for (const hh of st.households) if (!hh.dissolved) Sim.points(st, hh.holder);
+    assert.strictEqual(hash(st), before, `asking writes nothing on ${at}`);
+    Sim.advance(st, 14);
+  }
+}
