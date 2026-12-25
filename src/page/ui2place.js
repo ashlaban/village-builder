@@ -514,27 +514,35 @@ function placeField(fd) {
   }
   return placeSeg('field', goodIcon('field'), 'Field', rows, ' u2-afield');
 }
-// What field fd is expected to give, in rations, as the sim reckons the crop standing (sim/fields standing) but for this year's
-// weather, which the page may not read (tests/dependencies): its crop's yield, each factor that is not one, and the product. {total, html}.
+// The factors of a field's yield as its panel names them: each its icon and its word (sim/fields yieldParts).
+const YIELD_PARTS = {
+  fertility: [() => ICON.fertility, 'Fertility'],
+  wetness: [() => goodIcon('water'), 'Wetness'],
+  warmth: [() => ICON.temp, 'Warmth'],
+  soil: [() => goodIcon('stone'), 'Soil'],
+  again: [() => actIcon('round'), 'Same crop again'],
+  tilth: [() => actIcon('hoe'), 'Tilth'],
+  weather: [() => goodIcon('storm'), 'Weather so far'],
+  trampled: [() => goodIcon('beast'), 'Trampled'],
+  browsed: [() => goodIcon('beast'), 'Browsed'],
+  part: [() => actIcon('sow'), 'Part sown'],
+};
+// What field fd is expected to give, in rations: the crop as the sim has it standing (sim/fields standing, as the Yield overlay and the
+// reaping read it), laid out as its crop's yield, each factor that is not one, and the product. {total, lines, html}.
 function fieldReckoning(fd) {
-  const C = VB['sim/crops'].CROPS[fd.crop],
-    SO = VB['sim/soil'],
-    pct = (x) => `×${x.toFixed(2)}`,
-    parts = [
-      [ICON.fertility, 'Fertility', fd.inherent],
-      [goodIcon('stone'), 'Soil', fd.nutrients],
-      [goodIcon('water'), 'Wetness', SO.wetFactor(st, fd)],
-      [actIcon('hoe'), 'Tilth', 1 + SO.tilthOf(st, fd)],
-      [goodIcon('beast'), 'Trampled', (1 - VB['sim/rules'].HERD.stray.loss) ** (fd.trampled || 0)],
-      [goodIcon('beast'), 'Browsed', (1 - VB['sim/rules'].DEER.crop.loss) ** (fd.browsed || 0)],
-    ].filter(([, , x]) => Number.isFinite(x) && Math.abs(x - 1) > 0.005),
-    total = Math.round(parts.reduce((t, [, , x]) => t * x, C.yield)),
-    u = goodIcon('meals');
-  const lines = [
-    [u2CropIcon(fd.crop), cap(fd.crop), `${C.yield}${u}`],
-    ...parts.map(([icon, label, x]) => [icon, label, pct(x)]),
-    ['<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum'],
-  ];
+  const F = VB['sim/fields'],
+    total = Math.round(F.standing(st, fd)),
+    u = goodIcon('meals'),
+    lines = [
+      [u2CropIcon(fd.crop), cap(fd.crop), `${VB['sim/crops'].CROPS[fd.crop].yield}${u}`],
+      ...F.yieldParts(st, fd)
+        .filter(([, x]) => Math.abs(x - 1) > 0.005)
+        .map(([k, x]) => {
+          const [icon, label] = YIELD_PARTS[k];
+          return [icon(), label, `×${x.toFixed(2)}`];
+        }),
+      ['<i class="u2-sigma">Σ</i>', '', `${total}${u}`, 'sum'],
+    ];
   return { total, lines, html: reckonHTML(lines) };
 }
 // The tile's information as thin lists, as the stores are listed (Kim): an icon, a name, a number, in sections by where it comes from
