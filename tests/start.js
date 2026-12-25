@@ -23,8 +23,6 @@ const check = (ok, m) => {
     console.error('START FAIL:', m);
   }
 };
-// each seed's island generated once and handed out as a fresh copy for each scenario (tests/lib/probe.js; VB-862: three times a seed before)
-const world = (seed, cols, rows) => require('./lib/probe.js').island(seed, { cols, rows, cover: null }); // the page's island, at the game's cover
 // a map as the page makes it, its islands as they fall or planned (the start offers these first; Kim, 25 Dec 2026): made once, and copied
 // as it is handed out
 const maps = new Map();
@@ -41,19 +39,22 @@ const map = (seed, cols, rows, isles) => {
 const SCENARIOS = ['founders', 'solo', 'heirs', 'populous'];
 const living = (st) => st.pawns.filter((p) => p.alive).length;
 const fits = [],
-  heirsAt = [];
+  heirsAt = [],
+  bare = []; // seeds that hold no village, where the menu would show an empty sea
 for (const seed of DEMO.seeds) {
-  const ok = SCENARIOS.every((sc) => {
+  const ok = SCENARIOS.map((sc) => {
     try {
-      const st = Sim.seed(world(seed, DEMO.cols, DEMO.rows), seed, sc);
+      const st = Sim.seed(map(seed, DEMO.cols, DEMO.rows, false), seed, sc);
       if (sc === 'heirs') heirsAt.push(seed);
       return living(st) > 0;
     } catch (e) {
+      if (sc === 'populous') bare.push(seed);
       return false;
     }
   });
-  if (ok) fits.push(seed);
+  if (ok.every(Boolean)) fits.push(seed);
 }
+check(!bare.length, `no village fits the showcase at ${bare.join(', ')} of DEMO.seeds`);
 check(
   heirsAt.length >= 4, // eight before the forested island (VB-780), where the heirs' villages fit at four
   `heirs seeds on the ${DEMO.cols} by ${DEMO.rows} showcase at only ${heirsAt.join(', ')} of ${DEMO.seeds.join(', ')}`,
