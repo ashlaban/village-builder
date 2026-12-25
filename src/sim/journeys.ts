@@ -1504,6 +1504,27 @@ function eatenUp(st: State, j: Stay, g: FetchedGift) {
   j.to = home;
   turnTo(st, a, home);
 }
+// A fetcher or hauler with empty hands and no way to its next stop (the ice gone, a ferry not running) gives that stop up, where it can
+// reach home: what lies there is fetched no more (unfetched), and it goes for the next it can reach, or home. It waited on the road for
+// the way to open, and starved an hour from its house (25 Dec 2026: populous seed 5).
+function noWayOn(st: State, a: Agent) {
+  const j = stayIn(st, a.id),
+    g = j.gift;
+  if (!fetched(g) || g.held > 0 || !g.stops.length || j.to !== g.stops[0].at) return;
+  const at = tileOf(st, a),
+    home = st.farmsteads[homeOf(st, a.id).farmstead].house,
+    near = (tile: number) => tile === at || hasRoute(st, at, tile);
+  if (!near(home)) return; // cut off from home too: it wades on, or waits (sim/agents walkLeg)
+  while (g.stops.length && !near(g.stops[0].at)) unfetched(st, { ...g, stops: [g.stops.shift()!] });
+  if (g.stops.length) j.to = g.stops[0].at;
+  else {
+    j.gift = null;
+    turn(j, true);
+    if (home === at) return endJourney(st, a);
+    j.to = home;
+  }
+  startLeg(st, a, j);
+}
 // ---- a journey's kinds (VB-1409): what each does of its own; sim/kinds' KINDS in spirit ----
 // A journey's kind is its stay's why, and its course is read here, never saved (a stay keeps only the word). Each hook is optional: one
 // a kind does not name, or a hook that answers false, leaves the common course (a move's). arrive(st, a, j): the leg's end, in
@@ -1769,6 +1790,7 @@ function endJourney(st: State, a: Agent) {
 // leg sets out; one away has died; a move it was told of with a load in hand is made.
 on('legEnd', 'sim/journeys', endJourney);
 on('legDue', 'sim/journeys', legDue);
+on('noWayOn', 'sim/journeys', noWayOn);
 on('stillAway', 'sim/journeys', dropStay);
 on('moveOn', 'sim/journeys', finishMove);
 // A pawn's household changed (sim/heirs' moveTo); a child is born (sim/births).
