@@ -95,6 +95,12 @@ assert(rk.got < rk.need, `the reckoning: needs ${rk.need}, gets ${rk.got}`);
     [a, b] = s3.farmsteads[0].fields;
   assert(a && b, 'the farm has two fields');
   assert.strictEqual(W.frostExpectedAt(s3.w, a.tile), W.frostExpected(s3), "the usual field's frost is the world's");
+  // a crop asked of with no tile (the page's calendar, page/ui2cal) is reaped until the usual field's frost
+  assert.strictEqual(
+    VB['sim/windows'].lastDay(s3, { kind: 'reap', field: { crop: 'barley' } }),
+    2 * SEASON_DAYS + W.frostExpected(s3),
+    'a harvest with no tile closes at the usual frost',
+  );
   s3.w = { ...s3.w, tJan: s3.w.tJan.slice(), tJul: s3.w.tJul.slice() };
   s3.w.tJan[b.tile] = mean - amp + CLIMATE.seaJan * W.GROW.hold - 3;
   s3.w.tJul[b.tile] = mean + amp + CLIMATE.seaJul * W.GROW.hold - 3;

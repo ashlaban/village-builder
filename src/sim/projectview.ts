@@ -7,7 +7,7 @@
 // more (PROJECT.min), the wood and the building each one project. The work is counted in hand-hours, not days on the calendar: a step's
 // days are its hand-hours over its crew's free hours a day. The view flags clashes and closing windows first (Kim: primarily flag
 // conflicts, concerns and problems; pointers second). The household level only for now; a village's projects later, at its own level.
-import type { State, Field } from '../types.ts';
+import type { State, Field, Job } from '../types.ts';
 import { DAY, YEAR, YEAR_DAYS, WORK, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { ripeAfter } from './weather.ts';
@@ -97,7 +97,11 @@ type Ctx = {
   y0: number;
   yEnd: number;
   planned: Planned[];
-  est: (tile: number, x: { kind: string; hours?: number; n: number }, on: Record<string, unknown> | null) => number;
+  est: (
+    tile: number,
+    x: { kind: string; hours?: number; n: number; job?: Job | null },
+    on: Record<string, unknown> | null,
+  ) => number;
 };
 // The plan's one-off tasks, laid by its agenda where it lays them (sim/strip agenda), and the hands they are given to
 function plannedTasks(st: State, id: number, hands: number[]): Planned[] {
@@ -135,14 +139,14 @@ function context(st: State, id: number): Ctx | null {
     y0,
     yEnd: y0 + PROJECT.days * DAY,
     planned: plannedTasks(st, id, hands),
-    // a step's hours by the one estimate (sim/estimate), for one hand, walks included
+    // a step's hours left by the one estimate (sim/estimate), for one hand, walks included: its posted job's, where it has one
     est: (tile, x, on) =>
       stepEstimate(
         st,
         head,
         hid,
         tile,
-        { kind: x.kind, hours: x.hours ?? KINDS[x.kind].hours ?? 0, n: x.n, job: null },
+        { kind: x.kind, hours: x.hours ?? KINDS[x.kind].hours ?? 0, n: x.n, job: x.job ?? null },
         on,
         [crew0[0]],
       ).mid,

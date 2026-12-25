@@ -9,6 +9,7 @@ const { BIOMES, B } = VB['world/biomes'];
 const { ROCK } = VB['world/geology'];
 const { mulberry32 } = VB['gen/noise'];
 const { DOWNS } = VB['gen/downs'];
+const { CLIMATE } = VB['gen/climate'];
 const raise = (seed, downs) => {
   const it = VB.gen.generate(seed, { cols: 180, rows: 130, relief: { downs } });
   let r;
@@ -38,5 +39,18 @@ for (const seed of [2, 5]) {
     if (w.ocean[i] !== plain.ocean[i]) moved++;
   }
   assert(moved < land * 0.02, `seed ${seed}: the coast stays where it was (${moved} of ${land} tiles)`);
+  // the lakes get their clay with the cliffs as without them: none is deeper than the clay leaves it (gen/climate clayBeds)
+  const deepest = (x) => {
+    let most = 0;
+    for (let i = 0; i < x.N; i++) {
+      if (x.water[i] && !x.ocean[i] && x.level[i] * x.metres < CLIMATE.clayLine)
+        most = Math.max(most, (x.level[i] - x.he[i]) * x.metres);
+    }
+    return most;
+  };
+  assert(
+    deepest(w) <= CLIMATE.clayDepth,
+    `seed ${seed}: the lakes lie on their clay (${deepest(w).toFixed(1)} m deep)`,
+  );
 }
 console.log('downs ok');

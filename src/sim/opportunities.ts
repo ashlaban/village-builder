@@ -546,29 +546,33 @@ function workFor(st: State, id: number) {
 }
 
 // ---- a choice the moving round will read (VB-1101), for the skip's stop at the round's eve ----
-// The first thing the played pawn, or a member of its household it answers for as head, may do at the round with its wish or custom
-// letting it: {text, spot (a farm's house tile)} or null. Offers it holds are the skip's own stop. Reads only; writes nothing.
+// What the played pawn, or a member of its household it answers for as head, may do at the round with its wish or custom letting it:
+// {text, spot (a farm's house tile)} or null. The first of CHOICES open to any of them: whoever may claim or serve may also move out,
+// so moving out is named only when nothing nearer is open. Offers it holds are the skip's own stop. Reads only; writes nothing.
+const CHOICES = ['claim', 'serve', 'match', 'leave'];
 function roundChoice(st: State, id: number) {
   const view = actorView(st),
     p = view.pawns[id],
     hh = p && p.household !== null ? view.households[p.household] : null;
   if (!hh || hh.dissolved) return null;
   const who = hh.holder === id ? hh.members.filter((m) => view.pawns[m].died === null) : [id];
-  for (const m of who.slice(0, 8)) {
-    const mine = m === id ? 'you' : fullName(view.pawns[m]),
-      out: Opportunity[] = [];
+  const open = who.slice(0, 8).map((m) => {
+    const out: Opportunity[] = [];
     round(view, view.pawns[m], out);
-    for (const o of out) {
-      if (o.when !== 'round' || o.why !== null) continue;
-      const f = o.verb === 'claim' && typeof o.target === 'number' ? view.farmsteads[o.target] : null;
-      if (f) return { text: `${f.name} stands empty: ${mine} may claim it`, spot: null, farm: f.id };
-      if (o.verb === 'serve' && o.target !== null)
-        return { text: `${mine} may take service in a lone holder's house`, spot: null };
-      if (o.verb === 'match' && o.target !== null && o.partner)
-        return { text: `${mine} may wish for a match with ${o.partner.name}`, spot: null };
-      if (o.verb === 'leave') return { text: `${mine} may move out, as the custom allows`, spot: null };
-    }
-  }
+    return { mine: m === id ? 'you' : fullName(view.pawns[m]), acts: out.filter((o) => o.when === 'round' && !o.why) };
+  });
+  for (const verb of CHOICES)
+    for (const { mine, acts } of open)
+      for (const o of acts) {
+        if (o.verb !== verb) continue;
+        const f = o.verb === 'claim' && typeof o.target === 'number' ? view.farmsteads[o.target] : null;
+        if (f) return { text: `${f.name} stands empty: ${mine} may claim it`, spot: null, farm: f.id };
+        if (o.verb === 'serve' && o.target !== null)
+          return { text: `${mine} may take service in a lone holder's house`, spot: null };
+        if (o.verb === 'match' && o.target !== null && o.partner)
+          return { text: `${mine} may wish for a match with ${o.partner.name}`, spot: null };
+        if (o.verb === 'leave') return { text: `${mine} may move out, as the custom allows`, spot: null };
+      }
   return null;
 }
 
