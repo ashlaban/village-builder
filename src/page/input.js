@@ -253,7 +253,7 @@ $('genForm').addEventListener('submit', (e) => {
     return;
   }
   choice.lat = +$('genClimate').value; // VB-807
-  const land = { isles: genIsles().value === 'planned', coast: genCoast().value };
+  const land = { isles: genIsles().value === 'planned', coast: genCoast().value, goods: genGoods().value };
   if (!building) build(+seed, $('genScenario').value, $('genSize').value, null, false, land);
 });
 // Panel choices and folds belong to the page, never to saved simulation state.
