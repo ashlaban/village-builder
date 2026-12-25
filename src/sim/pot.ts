@@ -152,16 +152,17 @@ function driedHeld(hh: Household) {
   for (const kind of KEPT_FISH) s += Stores.larderFood(hh, kind);
   return s;
 }
-// Fills `units` with a pot of `target` rations: fresh food oldest first, then dried fish (`lean`: only up to WINTER_FISH of the pot with
-// the fresh fish in it), then flour, then grain (spare at most: the grain above the seed reserve, and the seed the cook may take). Returns
-// the rations it could not fill. Reads only.
+// Fills `units` with a pot of `target` rations meant to hold `sources` sources (0: whatever there is, in order): fresh food oldest first,
+// then dried fish (only up to what leaves each other source its share, of a pot of two WINTER_FISH, with
+// the fresh fish in it), then peas (up to what leaves flour or grain a source), then flour, then grain (spare at most: the grain
+// above the seed reserve, and the seed the cook may take). Returns the rations it could not fill. Reads only.
 function fill(
   st: State,
   hh: Household,
   target: number,
   spare: number,
   dried: number,
-  lean: boolean,
+  sources: number,
   units: Record<string, number>,
   pulses: number,
 ) {
@@ -177,22 +178,22 @@ function fill(
   const d = Math.min(
     dried,
     left,
-    lean ? Math.max(0, WINTER_FISH * target - mealsFrom('fish', units.fish || 0)) : Infinity,
+    sources ? Math.max(0, (1 - ECON.potShare * (sources - 1)) * target - mealsFrom('fish', units.fish || 0)) : Infinity,
   );
   if (d > 0) {
     units['dried fish'] = d / FOODS['dried fish'].worth;
     left -= d;
   }
+  // pulses (peas, VB-349) are a source of their own: first, up to what leaves flour or grain a source, else after the grain
+  let pu = sources ? Math.min(pulses, (left - ECON.potShare * target) / FOODS.pulses.worth) : 0;
+  if (pu > 0) {
+    units.pulses = pu;
+    left -= mealsFrom('pulses', pu);
+  } else pu = 0;
   const fl = Math.min(Stores.heldOf(hh, 'flour'), left / FOODS.flour.worth);
   if (fl > 0) {
     units.flour = fl;
     left -= mealsFrom('flour', fl);
-  }
-  // pulses (peas, VB-349) are a source of their own: first, up to what leaves grain a source (`lean`), else after the grain
-  let pu = lean ? Math.min(pulses, left / FOODS.pulses.worth, WINTER_FISH * target) : 0;
-  if (pu > 0) {
-    units.pulses = pu;
-    left -= mealsFrom('pulses', pu);
   }
   const g = Math.min(spare - pulses, left / FOODS.grain.worth);
   if (g > 0) {
@@ -222,19 +223,19 @@ function pot(st: State, hh: Household, want: number, seed = 0, waste = 0) {
   let k = 0;
   if (want > 0 && waste > 0) {
     // improvised: one plain pot of what the meals need before the waste
-    if (fill(st, hh, want / waste, spare, dried, false, units, pulses) > 1e-9)
-      fill(st, hh, Infinity, spare, dried, false, units, pulses);
+    if (fill(st, hh, want / waste, spare, dried, 0, units, pulses) > 1e-9)
+      fill(st, hh, Infinity, spare, dried, 0, units, pulses);
     k = sourcesOf(units);
   } else if (want > 0) {
     let done = false;
     for (let s = ECON.pot.length - 1; s >= 1 && !done; s--) {
       // the factor a pot of s sources needs; the last, a full pot of any
-      const left = fill(st, hh, want * potFactor(s), spare, dried, s > 1, units, pulses);
+      const left = fill(st, hh, want * potFactor(s), spare, dried, s > 1 ? s : 0, units, pulses);
       k = sourcesOf(units);
       done = left <= 1e-9 && (s === 1 || Math.min(k, ECON.pot.length - 1) === s);
     }
     if (!done) {
-      fill(st, hh, Infinity, spare, dried, false, units, pulses);
+      fill(st, hh, Infinity, spare, dried, 0, units, pulses);
       k = sourcesOf(units);
     } // short of food: all there is
   } else for (const f in units) delete units[f];
