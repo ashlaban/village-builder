@@ -18,7 +18,7 @@ import * as Records from './facilityrecords.ts';
 import * as Whet from './whetstone.ts';
 import { KIT, TOOLSET, WEAR, condition, gradeOf, forgedOn, goodOf, setCondition, takeUp } from './toolset.ts';
 import { awayWith, bringHome, lotOf, workLot } from './toolset.ts';
-import { shareOf, wearOf, toolYear, kitYear, type Tool, type ToolsAway } from './toolset.ts';
+import { shareOf, wearOf, toolYear, kitWorked, type Tool, type ToolsAway } from './toolset.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
 import { YEAR, DAY, SPEED } from './rules.ts';
@@ -102,8 +102,9 @@ const smeltOre = (hh: Household): IronOre | null =>
   IRON_ORES.find((k) => Stores.heldOf(hh, 'ore/' + k) >= oreLoads(k)) ?? null;
 // Whether household hh has iron ore of its own: held, or in its digging ground as last searched (sim/dig).
 const ownOre = (hh: Household) =>
-  IRON_ORES.some((k) => Stores.heldOf(hh, 'ore/' + k) > 0) ||
-  (hh.digAt !== undefined && (hh.digAt['ore/bog'] >= 0 || hh.digAt['ore/iron'] >= 0));
+  (hh.digAt !== undefined && (hh.digAt['ore/bog'] >= 0 || hh.digAt['ore/iron'] >= 0)) ||
+  Stores.heldOf(hh, 'ore/iron') > 0 ||
+  Stores.heldOf(hh, 'ore/bog') > 0;
 // @tunable BLOOM: the bloomery (VB-364; Proposed, slice 6's plan, VB-185): a small furnace of stone lined with clay, raised at the
 // household's house (within the plan's 3 steps: at the farmstead, so the ore, the wood and the bloom never leave its stores' place) in one
 // stage of `hours` taking `stone` and `clay` loads; wear: the condition it loses a year (a furnace relined every few years), upkeep: the
@@ -337,17 +338,24 @@ const yearBlooms = (st: State, hh: Household) =>
   KIT.reduce((n, t) => n + toolYear(hh, t) * wearOf(st, hh, t) * TOOLSET[t].part, 0) * (TOOLS.mendIron / TOOLS.mend);
 // What iron saves household hh a year of tool t's work, in hours: kept between whole and what the year's work wears off, no lower than a
 // mending below whole, since it is mended as it wears (VB-2241), instead of at the wooden ceiling; by the tool's share of the rate.
-const savedHours = (st: State, hh: Household, t: Tool) => {
+const savedHours = (st: State, hh: Household, t: Tool, wear = wearOf(st, hh, t)) => {
   const H = toolYear(hh, t),
-    worn = Math.min(H * wearOf(st, hh, t), TOOLS.mend);
+    worn = Math.min(H * wear, TOOLS.mend);
   return H * shareOf(hh, t) * Math.max(0, 1 - worn / 2 - WEAR.wooden);
 };
 // What a bloom is worth to household hh, in rations, by its head's reckoning: the hours iron saves it of its year of tooled work
 // (savedHours), at the food an hour of land work brings (sim/crops landRate: tooled work is the land's and the wood's), over the blooms
 // the year's wear takes. A household with no year of tooled work to reckon by yet goes by custom: the bloom's customary worth.
 function bloomWorth(st: State, hh: Household) {
-  if (!(kitYear(hh) > 0)) return Norms.norm('worth', 'metal/iron');
-  return (KIT.reduce((n, t) => n + savedHours(st, hh, t), 0) * landRate()) / yearBlooms(st, hh);
+  if (!kitWorked(hh)) return Norms.norm('worth', 'metal/iron');
+  let saved = 0,
+    worn = 0; // the kit's wear of the year, by the iron in each (yearBlooms)
+  for (const t of KIT) {
+    const wear = wearOf(st, hh, t);
+    saved += savedHours(st, hh, t, wear);
+    worn += toolYear(hh, t) * wear * TOOLSET[t].part;
+  }
+  return (saved * landRate()) / (worn * (TOOLS.mendIron / TOOLS.mend));
 }
 // Whether iron pays household hh: a bloom is worth more to it than it costs, the hours of a smelting where it has ore of its own to
 // dig (held, or in its digging ground as last searched), else custom's worth of a bloom, the opening ask at a door and at the fair.
@@ -550,7 +558,7 @@ function broughtTo(st: State, hh: Household, f: Farmstead): Household[] {
 // TOOLSET for equals, as before a first year is worked).
 const byWorth = (hh: Household, gives: number) => {
   const w = (t: Tool) => (toolYear(hh, t) * shareOf(hh, t) * Math.min(gives, 1 - condition(hh, t))) / TOOLSET[t].part;
-  return kitYear(hh) > 0 ? [...KIT].sort((a, b) => w(b) - w(a)) : KIT;
+  return kitWorked(hh) ? [...KIT].sort((a, b) => w(b) - w(a)) : KIT;
 };
 // The one tool to be worked on now, of those `wanted` says are: the one whose job (`key` of a tool) is already begun, so that no work is
 // left half done, else the first by worth; null for none.

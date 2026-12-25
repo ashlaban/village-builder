@@ -351,6 +351,38 @@ for (const seed of EXT ? [7, 42] : [10, 15]) {
     `in the overview no river begins at the lake a brook joins: ${starts.map((p) => p.slice(0, 2)).join(' ')}`,
   );
 }
+// the overview leaves out of a chunk only the courses that do not show there: whatever a chunk that holds the whole island draws inside a
+// smaller chunk, or a texel off it, the smaller one draws too
+{
+  const isle = world(EXT ? 7 : 10),
+    w = { ...isle, river: isle.river.map((x) => 8 * x) }, // the small island's brooks as streams, which the overview shows
+    scale = 0.25,
+    drawn = (size, cx, cy) => {
+      const at = [],
+        put = (x, y) => at.push(x, y),
+        ctx = { moveTo: put, lineTo: put, createLinearGradient: () => ({ addColorStop() {} }) };
+      for (const k of ['setTransform', 'beginPath', 'closePath', 'fill']) ctx[k] = () => {};
+      Dr.drawChunk(w, ctx, { size, scale }, cx, cy, false);
+      return at;
+    },
+    all = drawn(1e5, 0, 0),
+    size = 400,
+    px = 1 / scale;
+  let missed = 0,
+    fewer = 0;
+  for (let cy = 0; cy * size < w.H; cy++)
+    for (let cx = 0; cx * size < w.W; cx++) {
+      const here = drawn(size, cx, cy),
+        has = new Set();
+      for (let k = 0; k < here.length; k += 2) has.add(`${here[k]},${here[k + 1]}`);
+      if (here.length < all.length) fewer++;
+      for (let k = 0; k < all.length; k += 2) {
+        const [x, y] = [all[k] - cx * size, all[k + 1] - cy * size];
+        if (x > -px && y > -px && x < size + px && y < size + px && !has.has(`${all[k]},${all[k + 1]}`)) missed++;
+      }
+    }
+  check(all.length > 0 && fewer > 0 && !missed, `the overview's chunks miss ${missed} points of the rivers in them`);
+}
 if (EXT) check(lakeCourses > 0, 'no river runs through a lake at seeds 7 and 42');
 check(watered > 0, 'no field is watered by a river');
 check(made > 0, 'no field is made in play');

@@ -104,14 +104,17 @@ type TempsWorld = Pick<
 // The local warmth of every land tile (see NORMAL: local warmth): [sun, hollow], the sun as tan of the slope towards the south (the map's
 // y grows southwards; negative facing north), capped at sunMost either way, and the hollow 0 to 1. The slope is the least-squares
 // gradient over the tile's neighbours, a hex apart; the hollow the ground within hollowRing steps over the tile, by hollowDepth.
-function localWarmth(w: TempsWorld) {
+// only: the tiles asked for, 0 elsewhere; all of them if not given.
+function localWarmth(w: TempsWorld, only?: number[]) {
   const { N, nb, he, hx, hy } = w,
     C = NORMAL,
     z = (i: number) => (w.water[i] ? (w.level ? w.level[i] : 0) : Math.max(0, he[i])) * w.metres, // a lake at its own level
     sun = new Float32Array(N),
     hollow = new Float32Array(N),
-    seen = new Int32Array(N).fill(-1);
-  for (let i = 0; i < N; i++) {
+    seen = new Int32Array(N).fill(-1),
+    count = only ? only.length : N;
+  for (let n = 0; n < count; n++) {
+    const i = only ? only[n] : n;
     if (w.water[i]) continue;
     let gy = 0,
       ee = 0;
@@ -144,16 +147,19 @@ function localWarmth(w: TempsWorld) {
 // The normal's January and July means of every tile (°C): its row's latitude (rowLat), colder with its height (lapse; a lake at its level, the sea at 0)
 // and milder in winter and cooler in summer by the open sea's hold (seaHold), warmer on a south slope and colder in a frost hollow
 // (localWarmth); and the growing degree-days of that curve (growDegrees). What the generator keeps as w.tJan, w.tJul and w.gdd.
-function tiles(w: TempsWorld) {
+// only: the tiles asked for, 0 elsewhere (world/landmarks layNormal); all of them if not given.
+function tiles(w: TempsWorld, only?: number[]) {
   const { N, ROWS } = w,
     hold = seaHold(w),
-    { sun, hollow } = localWarmth(w),
+    { sun, hollow } = localWarmth(w, only),
     C = NORMAL,
     tJan = new Float32Array(N),
     tJul = new Float32Array(N),
-    gdd = new Float32Array(N);
+    gdd = new Float32Array(N),
+    count = only ? only.length : N;
   // @reads w.lat: the world's latitude, read by the generator once a tile as it keeps the normal
-  for (let i = 0; i < N; i++) {
+  for (let n = 0; n < count; n++) {
+    const i = only ? only[n] : n;
     const { mean, amp } = curve(rowLat(w.lat, ROWS, rowOf(w, i))),
       cold = lapse((w.water[i] ? (w.level ? w.level[i] : 0) : Math.max(0, w.he[i])) * w.metres); // a lake at its own level
     tJan[i] = mean - amp - cold + C.seaJan * hold[i] + (C.sunJan * sun[i]) / C.sunSlope - C.hollowJan * hollow[i];

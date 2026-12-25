@@ -1348,13 +1348,13 @@ function bought(st: State, g: FetchedGift, buyer: Household) {
 // What household hh holds in its store for the fetchers on their way to take it up (stop.hold), of a good (of one grade, given one)
 Targets.holds((st, hh, good, grade) => {
   let n = 0;
-  for (const j of underWay(st)) {
-    const g = j.why === 'fetch' ? j.gift : null;
-    if (!g || !('stops' in g)) continue;
-    for (const s of g.stops)
-      if (s.hold && s.from === hh.id && (s.good ?? 'grain') === good && (grade === undefined || s.grade === grade))
-        n += s.left;
-  }
+  for (const list of [st.away, st.consignments])
+    for (const { why, gift } of list) {
+      if (why !== 'fetch' || !gift || !('stops' in gift)) continue;
+      for (const s of gift.stops)
+        if (s.hold && s.from === hh.id && (s.good ?? 'grain') === good && (grade === undefined || s.grade === grade))
+          n += s.left;
+    }
   return n;
 });
 function unfetched(st: State, g: FetchedGift) {

@@ -128,11 +128,13 @@ const timberKept = (st: State, hh: Household) => {
 Stores.follow('walls', (st: State, hh: Household) => timberKept(st, hh));
 // The timber home that no building holds back (VB-1932; its reservation timber:walls): what a firewood task cuts, whatever the pile
 // holds.
-const timberFree = (st: State, hh: Household) => Math.max(0, timberOf(hh) - timberKept(st, hh));
+const timberFree = (st: State, hh: Household) =>
+  timberOf(hh) > 0 ? Math.max(0, timberOf(hh) - timberKept(st, hh)) : 0;
 // A firewood task at the house holds back the timber it will cut (its reservation timber:cut, following it): no sale takes it.
 Stores.follow('cut', (st: State, hh: Household) => (cutPlanned(st, hh) ? timberFree(st, hh) : 0));
 // The timber home that no plan holds back (sim/stores reserved): what may be sold.
-const timberSpare = (st: State, hh: Household) => Math.max(0, timberOf(hh) - Stores.reserved(st, hh, 'timber'));
+const timberSpare = (st: State, hh: Household) =>
+  timberOf(hh) > 0 ? Math.max(0, timberOf(hh) - Stores.reserved(st, hh, 'timber')) : 0;
 const fireAmount = (st: State, hh: Household) => {
   const free = fuelFree(st, hh),
     want = Math.max(goalNow(st, hh) - free, hh.cold > 0 ? st.ECON.woodPerTrip : 0);

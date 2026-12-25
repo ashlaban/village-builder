@@ -116,6 +116,13 @@ const dr = C.drainage(after, 60, 60);
 let climbs = 0;
 for (const k of dr.order) if (dr.down[k] < 0) climbs++;
 check(dr.order.length === after.filter((v) => v > 0).length && !climbs, 'not every land cell drains to water');
+check(
+  dr.order.every(
+    (k, n) =>
+      !n || dr.fill[dr.order[n - 1]] < dr.fill[k] || (dr.fill[dr.order[n - 1]] === dr.fill[k] && dr.order[n - 1] < k),
+  ),
+  'the drainage is not listed by water level, then cell',
+);
 
 // 2b. Lakes (gen/climate pools): a bowl with no way out fills to its rim and is one lake, at its own level, low by the sea or high in
 // the hills; a hollow of a few cells is no lake; the sea is not touched. Below the old shoreline (clayLine) the bowl's floor is clay:

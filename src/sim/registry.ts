@@ -49,6 +49,7 @@ function loaded() {
   for (const j of [...joins].sort((a, b) => a.order - b.order || (a.owner < b.owner ? -1 : a.owner > b.owner ? 1 : 0)))
     j.fn();
 }
+afterLoad('vb', 0, VB.sortCounters);
 // Puts the rows of a table (a record or a Map, keyed by name) in the order of their names, in place.
 function byName(table: Record<string, unknown> | Map<string, unknown>) {
   if (table instanceof Map) {

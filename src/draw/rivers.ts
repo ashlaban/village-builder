@@ -382,7 +382,8 @@ function layersNear(w: World, sc: number): Layer[] {
 }
 // Far off, a river is drawn wider than it is and swells more than it does, from a hair where a stream begins to five texels where a river
 // is `full` wide, its banks with it, so that it can be seen to grow on its way (Kim, 22 Dec 2026). `px` is a texel in map units.
-const FAR = { hair: 7, full: 20 };
+// No layer reaches further than `most` texels from a course's middle (layersFar: 6), an edge's blending included.
+const FAR = { hair: 7, full: 20, most: 8 };
 function layersFar(px: number): Layer[] {
   const grown = (p: Point) => Math.max(0, Math.min(1, (p[2] - FAR.hair) / (FAR.full - FAR.hair))),
     half = (p: Point) => px * (0.4 + 2.2 * grown(p));
@@ -440,9 +441,37 @@ const iceOf = (look: TileLooks, i: number) => (look ? M_draw_season.lakeOf(look[
 const toSea = (w: World, i: number) => !!w.water[w.riverTo[i]] && !!w.ocean[w.riverTo[i]];
 // The overview's courses: each stream and river whole, from its head to the water or to the course it joins, the longest first, smoothed
 // over its tiles' turns, and cut where its ice changes.
-function coursesFar(w: World, look: TileLooks): Course[] {
-  const seen = new Uint8Array(w.N);
-  return heads(w, KIND.brook).flatMap((head) => course(w, head, seen, look));
+// Kept for the looks they were last asked in, as the overview's chunks are painted one after another in the same: a world's rivers never
+// change, and a new season's looks are a new array (page/chunks refreshSeason). boxes: what each course lies in (boxOf).
+const FAR_COURSES = new WeakMap<World, { look: TileLooks; courses: Course[]; boxes: number[][] }>(); // lint-allow: derived from the world
+function coursesFar(w: World, look: TileLooks) {
+  const had = FAR_COURSES.get(w);
+  if (had && had.look === look) return had;
+  const seen = new Uint8Array(w.N),
+    courses = heads(w, KIND.brook).flatMap((head) => course(w, head, seen, look)),
+    made = { look, courses, boxes: courses.map(boxOf) };
+  FAR_COURSES.set(w, made);
+  return made;
+}
+// The box a course's points lie in: [left, top, right, bottom].
+function boxOf({ pts }: Course) {
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of pts) {
+    if (x < box[0]) box[0] = x;
+    if (y < box[1]) box[1] = y;
+    if (x > box[2]) box[2] = x;
+    if (y > box[3]) box[3] = y;
+  }
+  return box;
+}
+// Those of them that show in the chunk (x0, y0, size units wide), a texel `px` units.
+function coursesIn(w: World, look: TileLooks, x0: number, y0: number, size: number, px: number) {
+  const { courses, boxes } = coursesFar(w, look),
+    m = FAR.most * px;
+  return courses.filter((_, n) => {
+    const [a, b, c, d] = boxes[n];
+    return c > x0 - m && a < x0 + size + m && d > y0 - m && b < y0 + size + m;
+  });
 }
 function course(w: World, head: number, seen: Uint8Array, look: TileLooks): Course[] {
   const { pts: raw, tiles, ends: wet } = downstream(w, head, seen),
@@ -500,7 +529,7 @@ function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, full: 
     far = sc < 1 / 3, // the overview
     all = far ? [] : linesNear(w, x0, y0, lv.size, full),
     courses = far
-      ? coursesFar(w, look)
+      ? coursesIn(w, look, x0, y0, lv.size, 1 / sc)
       : all.map((pts) => ({
           pts,
           sea: !pts.trib && toSea(w, pts.tile),

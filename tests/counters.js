@@ -22,6 +22,11 @@ const st = tinyState(
 assert.strictEqual(st.villages.length, 2);
 // The counters are declared by their modules at load (VB.counter, VB-1934); VB.COUNTERS is the joined list, read as before.
 assert.deepStrictEqual(Object.keys(VB.count), Object.keys(VB.COUNTERS), 'every counter is declared through VB.counter');
+assert.deepStrictEqual(
+  Object.keys(VB.COUNTERS),
+  Object.keys(VB.COUNTERS).sort(),
+  'in the order of their names (sortCounters)',
+);
 assert.throws(() => VB.counter('routeSearch', 'again'), /declared twice/);
 VB.resetCounts();
 const from = st.t;

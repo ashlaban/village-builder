@@ -1,5 +1,5 @@
 // @sys sim/legs [agency]: a pawn's leg (a walk, a wait or work) and the one due-queue of walks and waits: a walk set out on, begun, cut, its pace
-import type { State, Agent } from '../types.ts';
+import type { State, Agent, World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, TICKS, WORK, SPEED, HERD, TRAVEL } from './rules.ts';
 import { emit } from './events.ts';
@@ -322,6 +322,11 @@ function tileWay(
   way.push([x, y, last, tile]);
   return way;
 }
+// The side of tile `from` that neighbour `tile` lies on, 0 to 5, or -1 for a tile not beside it
+function sideTo(w: World, from: number, tile: number) {
+  for (let d = 0; d < 6; d++) if (w.nb[from * 6 + d] === tile) return d;
+  return -1;
+}
 // The way to (x, y) in `tile`: each point [x, y, cost, tile] carries the cost of the step that ends there, so a pawn walks slower over
 // rough ground, and the tile it enters there (-1 when it stays in the tile), whose wear the step adds to (sim/paths).
 // `near` (an idle stroll, VB-468): to a neighbouring tile it walks straight over, with no route search.
@@ -330,9 +335,9 @@ function setOut(st: State, a: Agent, tile: number, x: number, y: number, near?: 
   if (a.path) halt(st, a, false, true);
   const w = st.w,
     from = tileAt(st, a.x, a.y),
-    k = near && from >= 0 ? w.nb.indexOf(tile, from * 6) : -1,
+    side = near && from >= 0 ? sideTo(w, from, tile) : -1,
     // not through a house's side that is no gate (VB-1951), nor over a cliff (world/cliffs)
-    step = k >= from * 6 && k < from * 6 + 6 && !gateMiss(w, from, tile) && !cliffSide(w, from, k - from * 6),
+    step = side >= 0 && !gateMiss(w, from, tile) && !cliffSide(w, from, side),
     cls = loadClass(st, a),
     // a herder with its herds goes by its village's way out (sim/grazing, VB-446)
     p = step
