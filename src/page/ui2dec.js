@@ -16,7 +16,7 @@ const decUI = { row: null, pre: null, later: false, any: false, msg: null };
 // a prerequisite's icon: its own good's if the page draws one, else its sort's
 const DEC_SORT_ICON = { material: 'timber', place: 'field', social: 'people', position: 'heir' };
 const decPreIcon = (p) => goodIcon(GOOD_PATHS[p.k] ? p.k : DEC_SORT_ICON[p.sort] || 'tile');
-const decIcon = (k) => (GOOD_PATHS[k] ? goodIcon(k) : ICON[k] || goodIcon('tile'));
+const decIcon = (k) => (GOOD_PATHS[k] ? goodIcon(k) : ICON[k] || (ACT_PATHS[k] ? actIcon(k) : goodIcon('tile')));
 const decId = (d) => `${d.key}:${JSON.stringify(d.args)}`;
 const decWords = (p) =>
   `${cap(p.k)}: ${p.met ? 'met' : 'not yet'}${p.need > 1 || p.unit ? `, ${p.have} of ${p.need}${p.unit ? ` ${p.unit}` : ''}` : ''}`;
@@ -33,7 +33,7 @@ function decEffect(e) {
           ]
         : e.k === 'counted'
           ? [
-              'sack',
+              'grain',
               `${e.n} counted against ${who}'s share${e.plus === 'herd' ? ', and the animals led away at the move' : ''}`,
             ]
           : e.k === 'follows'
@@ -45,29 +45,58 @@ function decEffect(e) {
                 : e.k === 'taught'
                   ? [
                       'people',
-                      `${who} learns ${e.craft} from ${Sim.fullName(st.pawns[e.by])}, until ${e.until} at most`,
+                      `${who} learns ${e.craft} from ${Sim.fullName(st.pawns[e.by])}, and could be ${e.word} by ${e.until}`,
                     ]
                   : e.k === 'pays'
-                    ? ['sack', `${who} is owed ${e.n} ${e.good} a year`]
+                    ? [
+                        'grain',
+                        `${who} ${e.once ? `is owed ${e.n} more ${e.good} for the year begun` : `is owed ${e.n} ${e.good} a year`}`,
+                      ]
                     : e.k === 'frowned'
                       ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
                       : [null, ''];
   return words ? `<p class="u2-dwords u2-deff">${decIcon(icon)}<span>${esc(words)}.</span></p>` : '';
 }
-// Whom an Ask is for the hand of (its option's partner): the face, the age and the traits it is known for as icons, their words once the
-// row is open (Kim, 25 Dec 2026)
+// Whom a Decision is about, as faces: an Ask's partner with its age and the traits it is known for as icons, their words once the row is
+// open; a child sent away and the one it goes to, with what it could come home with: the craft's word, the values it grows toward (Kim,
+// 25 Dec 2026)
 function decPartner(d, open) {
   const p = d.key === 'ask' ? st.pawns[d.args.partner] : null;
+  if (d.key === 'send' || d.key === 'callHome') return decChild(d, open);
   if (!p) return '';
-  const known = Sim.knownFor(st, p.id),
-    words = known.map((t) => t.word).join(', ');
-  const shut =
-    `<span class="u2-dtraits" role="img" aria-label="${esc(words)}" title="${esc(words)}">` +
-    `${known.map(traitMark).join('')}</span>`;
+  return decWho(
+    d,
+    `${faceImg(p.id, 'face')}<span class="u2-anum">${Math.floor(p.age)}</span>`,
+    Sim.knownFor(st, p.id),
+    open,
+  );
+}
+const decWho = (d, faces, marks, open) => {
+  const words = marks.map((t) => t.word).join(', '),
+    shut =
+      `<span class="u2-dtraits" role="img" aria-label="${esc(words)}" title="${esc(words)}">` +
+      `${marks.map(traitMark).join('')}</span>`,
+    tags = `<div class="u2-ftags">${faceTags(marks.map((t) => [traitMark(t), t.word, '']))}</div>`;
   return (
-    `<div class="u2-dwho" data-dec="row" data-id="${esc(decId(d))}">${faceImg(p.id, 'face')}<span class="u2-anum">${Math.floor(p.age)}</span>` +
-    (open ? `<div class="u2-ftags">${traitTags(p.id)}</div>` : known.length ? shut : '') +
+    `<div class="u2-dwho" data-dec="row" data-id="${esc(decId(d))}">${faces}` +
+    (marks.length ? (open ? tags : shut) : '') +
     '</div>'
+  );
+};
+function decChild(d, open) {
+  const k = d.args.to,
+    e = (d.preview || []).find((x) => x.k === 'taught'),
+    raised = (d.preview || []).find((x) => x.k === 'raised'),
+    away = Sim.fosterOf(st, k),
+    by = e ? e.by : raised ? raised.by : away ? (away.teacher ?? st.households[away.house].holder) : null,
+    face = (id) => faceImg(id, 'face') || actIcon('me');
+  return decWho(
+    d,
+    `${face(k)}<span class="u2-anum">${Math.floor(st.pawns[k].age)}</span>` +
+      (by === null ? '' : `<span class="u2-dto">${d.key === 'send' ? '→' : '←'}</span>${face(by)}`) +
+      (e ? `<span class="u2-anum">${esc(e.word)}</span>` : ''),
+    raised ? raised.marks : [],
+    open,
   );
 }
 function decRow(d) {
@@ -129,10 +158,17 @@ function renderDec() {
   u2.dec.title = 'Decisions';
   if (u2.decp.hidden) return;
   for (const d of list) if (d.band === 'ready') ui.decSeen.add(decId(d)); // one look clears their alerts (Kim, 10 Dec)
-  u2.decp.innerHTML = decListHTML(list);
+  const at = u2.decp.firstElementChild?.scrollTop ?? 0;
+  u2.decp.innerHTML = `<div class="u2-dlist">${decListHTML(list)}</div>`;
+  u2.decp.firstElementChild.scrollTop = at; // the list stays where it was scrolled to
   // the panel spans the screen's width under the top row; its pointer at the button
   const b = u2.dec.getBoundingClientRect();
   u2.decp.style.setProperty('--px', `${Math.round(b.left + b.width / 2 - u2.decp.getBoundingClientRect().left)}px`);
+}
+// The words of the Decision the pawn has just taken, as its life keeps them ("Asked Olof to take in Signe"), or ''.
+function decTaken(id) {
+  const ev = st.record.findLast((e) => e && e.kind === 'decided' && e.pawn === id);
+  return ev && ev.t === st.t && ev.text ? `${ev.text}.` : '';
 }
 // A tap in the list: a row opens or shuts, a prerequisite says its words, Later unfolds, Decide takes it.
 function decClick(e) {
@@ -156,7 +192,10 @@ function decClick(e) {
     const r = d
       ? Sim.command(st, { actor: played(), verb: 'choose', args: { key: d.key, args: d.args }, source: 'player' })
       : 'it is no longer open';
-    decUI.msg = r === true ? { text: `${d.label}: done.` } : { text: cap(plainWords(String(r))), bad: true };
+    decUI.msg =
+      r === true
+        ? { text: decTaken(played()) || `${d.label}: done.` }
+        : { text: cap(plainWords(String(r))), bad: true };
     decUI.row = null;
   }
   renderDec();

@@ -329,6 +329,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: () => COPPER.urgency,
+      orders: () => ['metal/copper'],
     },
     ends: {
       done: (st: State, j: Job, hh: Household) => {
@@ -365,6 +366,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: () => COPPER.urgency,
+      orders: () => [GOOD],
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {

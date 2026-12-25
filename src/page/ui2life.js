@@ -100,7 +100,11 @@ function lifeRow(ev, me, hhs) {
     lifeChildOf(ev.pawn, me)
   ) {
     const to = ev.farm !== undefined ? st.farmsteads[ev.farm].name : '';
-    return { kind: 'move', ev, faces: [ev.pawn], title: `${lifeGiven(ev.pawn)} moves out${to ? ` to ${to}` : ''}` };
+    const who = lifeGiven(ev.pawn);
+    if (ev.reason === 'foster') return { kind: 'move', ev, faces: [ev.pawn], title: `${who} goes to live at ${to}` };
+    if (ev.reason === 'home' && hhs.has(ev.household))
+      return { kind: 'move', ev, faces: [ev.pawn], title: `${who} comes home`, words: [`${ev.text}.`] };
+    return { kind: 'move', ev, faces: [ev.pawn], title: `${who} moves out${to ? ` to ${to}` : ''}` };
   }
   if (
     k === 'died' &&

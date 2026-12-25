@@ -228,6 +228,62 @@ const sane = (st) =>
   assert(!fosterOf(st, girl) && st.pawns[girl].household === hh.id, 'home: her teacher is gone');
   assert.strictEqual(owed(), was);
 }
+// what the row says: the word the child could come home with is what the years at the teacher's side make of it, never above the teacher's; a
+// value the house has more of; what a call home adds
+{
+  for (const t of [0.2, 0.3, 0.6, 0.9]) {
+    const { st, head, girl, smith } = world();
+    st.pawns[smith].skills.smithing.level = t;
+    const d = Sim.decisions(st, head).find(
+        (x) => x.key === 'send' && x.args.to === girl && x.args.craft === 'smithing',
+      ),
+      said = d.preview.find((x) => x.k === 'taught').word,
+      from = st.t;
+    issue(st, {
+      actor: girl,
+      verb: 'move',
+      target: st.pawns[smith].household,
+      args: { reason: 'foster' },
+      source: 'pawn',
+    });
+    for (let y = 1; y <= 9; y++) {
+      at(st, from + y * YEAR);
+      st.pawns[smith].skills.smithing = { level: t, at: st.t };
+      for (let k = 0; k < 12; k++)
+        if (Skills.level(st, girl, 'smithing') < t) Skills.practise(st, girl, 'smithing', FOSTER.hours / 12, [smith]);
+    }
+    assert.strictEqual(said, Skills.wordOf(Math.min(t, Skills.level(st, girl, 'smithing'))), `a teacher of ${t}`);
+  }
+  const { st, hh, forge, head, girl, smith } = world();
+  for (const id of forge.members) st.pawns[id].traits[Traits.IDX.piety] = 0.95;
+  for (const id of hh.members) st.pawns[id].traits[Traits.IDX.piety] = 0.4;
+  const d = Sim.decisions(st, head).find((x) => x.key === 'send' && x.args.house === forge.id),
+    marks = d.preview.find((x) => x.k === 'raised').marks;
+  assert.deepStrictEqual(
+    marks.find((m) => m.trait === 'piety'),
+    { trait: 'piety', high: true, word: 'more piety' },
+  );
+  assert.strictEqual(take(st, head, 'send', { to: girl, house: forge.id, craft: 'smithing' }), true);
+  at(st, st.t + 0.75 * YEAR);
+  oweTeachers(st);
+  const E = Sim.decisions(st, head).find((x) => x.key === 'callHome').preview,
+    before = wages(st, smith).reduce((n, o) => n + o.owes.rations, 0);
+  assert.strictEqual(take(st, head, 'callHome', { to: girl }), true);
+  assert.strictEqual(
+    wages(st, smith).reduce((n, o) => n + o.owes.rations, 0) - before,
+    E[0].n,
+    'the call adds what it said',
+  );
+}
+// a head short of the pay may still have its child raised at the teacher's house, for nothing
+{
+  const { st, hh, forge, plain, head, girl } = world();
+  for (const id of forge.members) for (const k of Traits.VALUES) st.pawns[id].traits[Traits.IDX[k]] = 0.95;
+  const free = () => placesFor(st, head).some((x) => x.to === girl && x.house === forge.id && x.craft === null);
+  assert(!free(), 'with the pay, it is raised where it is taught');
+  for (const c of Object.keys(hh.grain)) hh.grain[c] = 0;
+  assert(free() && plain);
+}
 // a head not played sends a gifted child to a teacher near, and keeps one with no gift for it; a played head is asked
 {
   const { st, head, girl, boy, forge } = world();

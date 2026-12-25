@@ -17,7 +17,7 @@ import * as Offers from './offers.ts';
 import * as Obligations from './obligations.ts';
 import * as Traits from './traits.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { SKILLS, level, craftTrait } from './skills.ts';
+import { SKILLS, level, craftTrait, taughtBy, wordOf } from './skills.ts';
 import { aboveFloor } from './hunger.ts';
 import { trustOf } from './ownership.ts';
 import { toRef } from './party.ts';
@@ -43,8 +43,10 @@ Object.assign(SOCIAL.memories, {
 // @tunable FOSTER (Proposed, starting values): most: the houses put before a head for a child; better: how much better a hand must be than
 //   the best of the child's own house to be a teacher worth going to (0 to 1, the crafts' scale); pay: the rations of grain a teacher is
 //   paid for a year, what a servant earns in one; known: the game hours after which the child and its raiser remember each other;
-//   ill: the opinion of the asker below which a head takes in no child of its.
-const FOSTER = { most: 4, better: 0.15, pay: SERVICE.wage, known: YEAR, ill: -0.1 };
+//   ill: the opinion of the asker below which a head takes in no child of its;
+//   mark: how much more or less of a value a house must have for the page to say so; hours: the hours a year a pupil is reckoned to learn
+//   beside its teacher, when the page says what it could come home with (measured, 60 to 126 at a craft worked in earnest: VB-2249).
+const FOSTER = { most: 4, better: 0.15, pay: SERVICE.wage, known: YEAR, ill: -0.1, mark: 0.1, hours: 60 };
 // @tunable SENDING (Proposed, starting values): how a head not played weighs sending a child (taken from DECIDE.take, 0.5): base, plus
 //   learn times what there is to learn (the teacher's lead over the child's own house, times 0.5 to 1.5 by the child's gift), plus values
 //   times how much more the other house has of the values the head holds dear, plus hunger times the hunger of its own house, plus
@@ -88,6 +90,19 @@ function dearer(st: State, id: number, a: Household, b: Household, child: number
   });
   return own > 0 ? sum / own : 0;
 }
+// The values a child grows toward in house b rather than in its own, a: those of b's raisers that differ from its own raisers' by FOSTER.mark.
+function marksOf(st: State, a: Household, b: Household, child: number) {
+  const mine = Traits.valuesOf(st, Traits.raisersIn(st, a, child)),
+    theirs = Traits.valuesOf(st, Traits.raisersIn(st, b, child));
+  if (!mine || !theirs) return [];
+  return Traits.VALUES.flatMap((trait, i) => {
+    const d = theirs[i] - mine[i];
+    return Math.abs(d) < FOSTER.mark ? [] : [{ trait, high: d > 0, word: `${d > 0 ? 'more' : 'less'} ${trait}` }];
+  });
+}
+// The word for a child's level at a craft if it stays with teacher t until 18: FOSTER.hours a year beside it, at about a child's rate.
+const comes = (st: State, child: number, t: { level: number }, craft: string) =>
+  wordOf(taughtBy(st, child, craft, FOSTER.hours, Math.max(0, AGES.adult - ageOf(st, st.pawns[child])), t.level));
 VB.counter('fosterHouses', 'Houses read as a place to send a child to (sim/fostering, VB-2258)');
 // The houses within a day's walk by land (SERVICE.hours) that could take a child of household hh.
 function housesNear(st: State, hh: Household) {
@@ -106,7 +121,8 @@ function housesNear(st: State, hh: Household) {
 // dear, more than its own. Among equals the head it thinks more of.
 function placesFor(st: State, id: number): Sending[] {
   const hh = headedBy(st, id)!,
-    kids = sendable(st, id, hh);
+    kids = sendable(st, id, hh),
+    pays = aboveFloor(st, hh) >= FOSTER.pay;
   if (!kids.length) return [];
   const near = housesNear(st, hh).sort(
       (a, b) => opinionOf(st, id, b.holder) - opinionOf(st, id, a.holder) || a.id - b.id,
@@ -127,6 +143,7 @@ function placesFor(st: State, id: number): Sending[] {
         .sort((a, b) => b.w - a.w)
         .slice(0, FOSTER.most - 1),
       raises = near
+        .filter((o) => !pays || !learns.some((x) => x.house === o.id)) // it is raised where it is taught
         .map((o) => ({ to, house: o.id, craft: null as string | null, w: dearer(st, id, hh, o, to) }))
         .filter((x) => x.w > 0)
         .sort((a, b) => b.w - a.w)
@@ -242,13 +259,17 @@ function send(st: State, by: number, a: Sending): true | string {
 
 // ---- the teacher's pay ----
 VB.counter('teachingOwed', "Rations of teachers' pay laid as owed (sim/fostering)");
-// The pay of child e's teacher since it was last laid: by the time, or (`whole`) for all of the year of its stay now begun; owed as a wage
-// (sim/paying) by the house the child would go home to.
+// The rations still to lay of the pay of child e's teacher: by the time since it was last laid, or (`whole`) for all of the year of its stay
+// now begun.
+function payLeft(st: State, e: Fosterling, whole = false) {
+  const laid = (e.paid - e.since) / YEAR,
+    stay = (st.t - e.since) / YEAR;
+  return Math.round(FOSTER.pay * ((whole ? Math.max(1, Math.ceil(stay)) : stay) - laid));
+}
+// That pay is owed as a wage (sim/paying) by the house the child would go home to.
 function owePay(st: State, e: Fosterling, whole = false) {
   const home = homeNow(st, e),
-    laid = (e.paid - e.since) / YEAR,
-    stay = (st.t - e.since) / YEAR,
-    rations = Math.round(FOSTER.pay * ((whole ? Math.max(1, Math.ceil(stay)) : stay) - laid));
+    rations = payLeft(st, e, whole);
   if (e.teacher === null || !st.pawns[e.teacher].alive || !home || rations < 1) return;
   VB.count.teachingOwed += rations;
   Obligations.create(st, {
@@ -383,10 +404,18 @@ declareDecision('send', {
     const o = standing(st, a.house),
       hh = headedBy(st, id);
     if (!o || !hh || !st.pawns[a.to]) return null;
-    if (a.craft === null) return [{ k: 'raised', pawn: a.to, by: o.holder, until: AGES.youth }];
+    const E: Effect[] = [{ k: 'raised', pawn: a.to, by: o.holder, until: AGES.youth, marks: marksOf(st, hh, o, a.to) }];
+    if (a.craft === null) return E;
     const t = bestAt(st, o, a.craft);
     if (t.id === null) return null;
-    const E: Effect[] = [{ k: 'taught', pawn: a.to, by: t.id, craft: a.craft, until: AGES.adult }];
+    E.unshift({
+      k: 'taught',
+      pawn: a.to,
+      by: t.id,
+      craft: a.craft,
+      until: AGES.adult,
+      word: comes(st, a.to, t, a.craft),
+    });
     E.push({ k: 'pays', pawn: t.id, n: FOSTER.pay, good: 'grain' });
     return E;
   },
@@ -439,7 +468,9 @@ declareDecision('callHome', {
   },
   preview: (st, _id, a: any) => {
     const e = fosterOf(st, a.to);
-    return e && e.teacher !== null ? [{ k: 'pays', pawn: e.teacher, n: FOSTER.pay, good: 'grain' }] : [];
+    if (!e || e.teacher === null) return [];
+    const n = payLeft(st, e, true);
+    return n < 1 ? [] : [{ k: 'pays', pawn: e.teacher, n, good: 'grain', once: true }];
   },
   take: (st, _id, a: any) => {
     const child = fullName(st.pawns[a.to]);

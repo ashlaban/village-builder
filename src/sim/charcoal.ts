@@ -85,6 +85,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: (st: State, j: Job) => (waited(st, st.households[j.owner.id]) ? CHARCOAL.waited : CHARCOAL.urgency),
+      orders: () => [GOOD],
     },
     ends: {
       // a tile of the village's wood, chosen as a firewood trip's

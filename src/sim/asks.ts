@@ -667,17 +667,39 @@ on('fairPacks', 'sim/asks', (st, d) => {
 });
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
 const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
-// What an hour at the orders household hh has placed and not yet made pays at best, in rations: the price agreed, by its own work's grade,
-// over the hours a unit takes; 0 with none left to make, or none whose hours a maker declares
-function orderHour(st: State, hh: Household) {
+// The wares a material goes into: the work of getting it serves the orders for them
+const TOOLWARE = ['tool/ploughshare', 'tool/spade', 'tool/sickle', 'tool/scythe', 'tool/axe', 'cookpot/iron'];
+const GOES_INTO: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  clay: ['cookpot', 'crockery/clay'],
+  'ore/bog': ['metal/iron', ...TOOLWARE],
+  'ore/iron': ['metal/iron', ...TOOLWARE],
+  'metal/iron': TOOLWARE,
+  'ore/copper': ['metal/copper', 'kettle'],
+  'metal/copper': ['kettle'],
+  charcoal: ['metal/iron', ...TOOLWARE, 'metal/copper', 'kettle'],
+});
+// What an hour of its work on a unit of `good` pays household hh at price `pays` a quantum of a sound piece, in rations: over the hours it
+// declares, by its own work's grade; of a smith's ware the work's part, the metal's left out; of a good with neither, its price against
+// custom's worth, which is set at BUY.perHour rations an hour of its making
+function hourPays(st: State, hh: Household, good: string, pays: number) {
+  const M = Targets.MADE.get(good),
+    graded = pays * (M.skilled ? M.skilled(st, hh) : 1);
+  if (M.hours) return graded / Math.max(TOLERANCE, M.hours(st, hh) * Goods.goodOf(good).quantum);
+  const Q = M.quote?.();
+  if (Q) return Math.max(0, graded - Q.metal.n * Q.metal.each) / Q.hours;
+  return (BUY.perHour * graded) / Norms.norm('worth', good);
+}
+// What an hour at the orders household hh has placed and not yet made pays at best, in rations: of all of them, or of those that `goods`
+// or what is made of them would meet; 0 with none left to make
+function orderHour(st: State, hh: Household, goods?: readonly string[]) {
   const placed = st.plans.households.get(hh.id)?.placed;
+  if (!placed) return 0;
   let top = 0;
-  for (const good of Object.keys(placed?.goods || {})) {
-    const M = Targets.MADE.get(good),
-      n = placed.goods[good];
-    if (!M.hours || heldOf(st, hh, good) - needOf(st, hh, good) >= n - TOLERANCE) continue;
-    const pays = (placed.pay[good] / n) * (M.skilled ? M.skilled(st, hh) : 1);
-    top = Math.max(top, pays / Math.max(TOLERANCE, M.hours(st, hh)));
+  for (const good in placed.goods) {
+    const n = placed.goods[good];
+    if (goods && !goods.some((g) => g === good || GOES_INTO[g]?.includes(good))) continue;
+    if (heldOf(st, hh, good) - needOf(st, hh, good) >= n - TOLERANCE) continue;
+    top = Math.max(top, hourPays(st, hh, good, (placed.pay[good] / n) * Goods.goodOf(good).quantum));
   }
   return top;
 }

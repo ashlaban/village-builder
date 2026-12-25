@@ -117,6 +117,42 @@ assert(html.includes('window.__dyn'), 'page hook exists');
     await page.locator('.u2-drow.open .u2-dgo').click();
     const now = await page.evaluate((h) => window.__dyn(`st.pawns[Sim.successor(st, ${h}).id].given`), head);
     assert(said.includes(now), `${said}: ${now} follows`);
+    const shut = async () => {
+      await page.waitForTimeout(400);
+      if (await page.locator('[data-life-ok]').count()) await page.locator('[data-life-ok]').first().click(); // the Decision's own card
+    };
+    await shut();
+    // a child sent away (VB-2259): the Decision's row shows both faces; the tab marks the child and calls it home
+    const sent = await page.evaluate(() =>
+      window.__dyn(`(() => {
+        for (const q of st.living) {
+          const d = Sim.decisions(st, q).find((x) => x.key === 'send' && x.band === 'any');
+          if (!d) continue;
+          st.pawns[st.households[d.args.house].holder].rel.clear();
+          VB['sim/player'].inhabit(st, q);
+          ui.face = q;
+          redraw('all');
+          return { to: d.args.to, id: decId(d), title: d.title };
+        }
+        return null;
+      })()`),
+    );
+    assert(sent, 'some head may send a child');
+    if (!(await page.locator('#u2Decp').isVisible())) await page.click('#u2Dec');
+    if (await page.locator('[data-dec="any"][aria-expanded="false"]').count()) await page.click('[data-dec="any"]');
+    const line = page.locator('.u2-drow', { hasText: sent.title }).first();
+    assert.strictEqual(await line.locator('.u2-dwho img').count(), 2, 'the child and whom it goes to');
+    await line.locator('.u2-dgo').click();
+    const told = await page.locator('#u2Decp .u2-msg').innerText();
+    await shut();
+    assert(/^Sent /.test(told), told);
+    await page.click('#u2Dec');
+    if (!(await page.locator('.u2-ftab[data-k="dyn"]').isVisible())) await page.click('#u2Face');
+    await page.click('.u2-ftab[data-k="dyn"]');
+    await page.waitForSelector('.u2-taway');
+    await page.locator('.u2-callhome').first().click();
+    await page.locator('.u2-drow.open .u2-dgo').click();
+    assert(/^Called .* home/.test(await page.locator('#u2Decp .u2-msg').innerText()));
     assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
     console.log(`browser-dynasty: ${me}'s tree, ${kids} living children${other ? `; tapped ${other}` : ''}`);
   } finally {

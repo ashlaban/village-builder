@@ -361,6 +361,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: () => TAR.urgency,
+      orders: () => ['tar'],
     },
     ends: {
       // the barrel burnt, in the hand, carried home
