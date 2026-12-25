@@ -76,13 +76,17 @@ assert(K.carryRank({ ...site, perPerson: 10 }) > K.carryRank({ ...site, perPerso
 }
 // water that runs down is shared by a site as by a house standing there: by the other houses in reach of it and itself
 {
-  const { tinyWorld } = require('./lib/tiny.js'),
+  const { tinyWorld, tinyState } = require('./lib/tiny.js'),
     w = tinyWorld(['..........', '..........', '....o.....', '..........', '..........']),
     [site, other] = [3 * 10 + 3, 3 * 10 + 6];
   const caps = (...at) => K.fishOptions(w, site, undefined, undefined, (t) => at.includes(t)).map((o) => o.hours);
   assert(caps().length === 1 && caps()[0] > 0, 'one lake tile to fish');
   assert(Math.abs(caps(other)[0] - caps()[0] / 2) < 1e-9, 'a site by a water one house fishes gets half of it');
   assert.deepStrictEqual(caps(site, other), caps(other), 'and as much once its house stands');
+  // the House sites overlay shares it with the houses standing, as the plot search does
+  const ts = tinyState(w, [{ at: [6, 3], farms: 1 }], { seed: 4 }),
+    fish = C.siteCarried(ts, site).options.find((o) => o.kind === 'fish');
+  assert(Math.abs(fish.hours - caps(other)[0]) < 1e-9, `the overlay's site gets half too: ${fish.hours}`);
 }
 const { adults, children } = K.CARRY.people;
 assert.strictEqual(site.people, adults + children, "a site is reckoned for CARRY's household");

@@ -176,6 +176,7 @@ function siteCarry(
   more: CarryOption[] = [],
   stockOf?: (j: number) => number,
   most: Record<string, number> = {},
+  houses?: (t: number) => boolean,
 ): Carry | null {
   if (!clearable(w, h) || !free(h)) return null;
   return carryFrom(
@@ -186,6 +187,7 @@ function siteCarry(
     more,
     stockOf,
     most,
+    houses,
   );
 }
 // A site's rank, higher better: fewer hours a person first; a site that does not carry its household after every one that does, by the

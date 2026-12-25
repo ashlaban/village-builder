@@ -79,12 +79,18 @@ function carryOf(st: State, hh: Household): Carry | null {
   });
 }
 // What a free site h carries in play (a plot's site, the House sites overlay): sim/carry siteCarry over the land `free` allows (by
-// default: not in use), the fishing at its stocks now and the meadows it could make; its water `fetch` hours a day. A wood is read as
+// default: not in use), the fishing at its stocks now, shared with the `houses` standing (housesOf, made once by a caller that asks of many
+// tiles), and the meadows it could make; its water `fetch` hours a day. A wood is read as
 // the ground it is once felled and grubbed (sim/crops clearable), as the generator's sites read it (sim/layout siteRank; Kim, 20 Dec).
-function siteCarried(st: State, h: number, free = (t: number) => !st.used.has(t), fetch?: number) {
-  return siteCarry(st.w, h, FIELD_REACH, free, fetch, meadowsOf(st, null, h), (j) => stock(st, j), {
-    meadow: MEADOW_MAX,
-  });
+function siteCarried(
+  st: State,
+  h: number,
+  free = (t: number) => !st.used.has(t),
+  fetch?: number,
+  houses = housesOf(st),
+) {
+  const most = { meadow: MEADOW_MAX };
+  return siteCarry(st.w, h, FIELD_REACH, free, fetch, meadowsOf(st, null, h), (j) => stock(st, j), most, houses);
 }
 
 // The start-up cost of founding a farm on free site h whose reckoning is c (siteCarried; Kim, 20 Dec 2026): the hours of work before its
