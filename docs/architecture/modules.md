@@ -78,7 +78,7 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
   (`registerOverlay`), a journey kind (`JOURNEYS`). A calendar entry stays a line of `CALENDAR` in `src/sim/clock.ts`: there the
   order is the rule itself, declared in one place and held by `tests/clock.js`.
 
-To time or count a function in Node, call `loadModules({ wrap })` from `tests/lib/load.js` before loading the simulation. Key each wrapper factory by module and export name, as in `tools/perf.js`.
+To time or count a function in Node, call `loadModules({ wrap })` from `tests/lib/load.js` before loading the simulation. Key each wrapper factory by module and export name, as in `tools/perf.js`. In the page, `page/perf` always records the last two minutes: the debug drawer's "Copy for Claude" gives them as a report, its simulation parts told by `sim/clock` `watch`.
 - Put the module in its load list and name what it owns or supplies in the first-line `@sys` declaration. Describe the boundary
   in terms of the work and state the module handles. A module that changes another's state calls the owner's operations.
 - A module has no cap on its length or on how many names it exports (Kim, 13 Dec 2026). The lint flags a pair of modules when 5 or more functions of one are used by the other alone (the page and the `Sim` facade count as users; a registry such as `sim/kinds` does not, `REGISTRIES` in `tests/lint.js`, VB-454): merge them back into their user, or narrow them to questions that hide a decision (Principle 16). If not now, the task adds a line with `node tools/backlog.js collect split where=<owner> what=...` to "Refactor: module boundaries, collected" (VB-1737). Put code where its concern lives, not where there is room.

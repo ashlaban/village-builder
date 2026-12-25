@@ -29,6 +29,10 @@ function renderDrawer() {
 function buildDebug() {
   const dims = Customs.DIMS.map((d, k) => `<option value="${k}">${esc(d.label)}</option>`).join('');
   $('drawerBody').innerHTML = `<p class="dm" id="dbgWhen"></p>
+      <h3 class="dh3">Performance</h3>
+      <p class="dm" id="dbgPerf"></p>
+      <div class="dbg-row"><button type="button" data-act="perf">Copy for Claude</button></div>
+      <textarea id="dbgReport" aria-label="Performance report" readonly hidden></textarea>
       <div class="dbg-row"><button type="button" data-act="skip1">Skip a year</button><button type="button" data-act="skip10">Skip ten years</button></div>
       <div class="dbg-row"><button type="button" data-act="meet">Hold the meetings now</button><button
         type="button" data-act="move">Everyone asks now</button></div>
@@ -73,6 +77,7 @@ function updateDebug() {
   $('dbgWhen').textContent = skipping
     ? $('dbgWhen').textContent
     : `Year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]} day ${c.sday + 1}. Next meetings in ${days} ${days === 1 ? 'day' : 'days'}.`;
+  $('dbgPerf').textContent = perfLine();
   const id = selected(),
     p = id >= 0 ? st.pawns[id] : null;
   $('dbgSel').textContent = p
@@ -90,6 +95,24 @@ function updateDebug() {
         )
         .join(', ')
     : 'Nobody right now.';
+}
+// The performance report (page/perf) on the clipboard; where the browser refuses it, in a box, selected, to copy by hand.
+async function copyPerf() {
+  const text = perfReport(),
+    box = /** @type {HTMLTextAreaElement} */ ($('dbgReport')),
+    b = drawer.querySelector('[data-act="perf"]');
+  try {
+    await navigator.clipboard.writeText(text);
+    box.hidden = true;
+    b.textContent = 'Copied';
+  } catch (e) {
+    box.value = text;
+    box.hidden = false;
+    box.focus();
+    box.select();
+    b.textContent = 'Copy the text below';
+  }
+  setTimeout(() => (b.textContent = 'Copy for Claude'), 2500);
 }
 const dmsg = (t) => {
   const m = $('dbgMsg');
@@ -124,6 +147,9 @@ drawer.addEventListener('click', (e) => {
     return;
   }
   switch (b.dataset.act) {
+    case 'perf':
+      copyPerf();
+      break;
     case 'skip1':
       skipYears(1);
       break;

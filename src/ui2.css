@@ -5637,6 +5637,16 @@ body.ui2 .u2 #drawer[data-tab='debug']:not([hidden]) {
   font: inherit;
   padding: 4px 8px;
 }
+.u2 #drawer textarea {
+  width: 100%;
+  height: 120px;
+  box-sizing: border-box;
+  border: var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink2);
+  font: 16px/1.3 monospace;
+}
 .u2 #drawer .dchk input {
   accent-color: var(--pine);
 }

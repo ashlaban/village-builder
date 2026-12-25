@@ -812,6 +812,21 @@ const calendarRows = () =>
     note: e.note,
   }));
 
+// ---- the meter's laps (page/perf) ----
+// Where a step's time goes, for a watcher outside: it is told -1 as a step begins and then each part's place in PARTS as the part ends,
+// and reads a clock of its own, since the modules have none. It is told, never asked, so play is the same with or without one.
+const PARTS = [
+  ...calendarRows(),
+  { every: 'step', at: '', when: '', owner: 'sim/player', note: "the player's queue, and the day's start" },
+  { every: 'step', at: '', when: '', owner: 'sim/agents', note: 'the agents step: walking and working' },
+  { every: 'step', at: '', when: '', owner: 'sim/day', note: 'free pawns decide what next, rest, obliged tasks' },
+];
+const OWN = CALENDAR.length; // the first part that is not a calendar entry
+let watcher: ((part: number) => void) | null = null;
+const watch = (f: ((part: number) => void) | null) => {
+  watcher = f;
+};
+
 // ---- the clock (VB-235) ----
 // @state st.tick: integer >= 0; the 6-minute steps done since hour 0, the clock's source of truth: an hour begins when st.tick % TICKS
 //   is 0, and the hour, the day and the year the clock is working through are read from it (Math.floor(st.tick / TICKS) is the hour).
@@ -828,6 +843,7 @@ function stepEnds(st: State) {
     if (!e.steps[n]) continue;
     if (e.bare) {
       e.run(st, null, n);
+      if (watcher !== null) watcher(i);
       continue;
     }
     if (c === null) c = cal(hour);
@@ -839,6 +855,7 @@ function stepEnds(st: State) {
       continue;
     if (e.when !== null && !e.when(st, c)) continue;
     e.run(st, c, n);
+    if (watcher !== null) watcher(i);
   }
 }
 // The clock's arithmetic: moves st by `hours`, which must be whole 6-minute steps, a step at a time, calling each(st) after each. The
@@ -861,13 +878,16 @@ function ticking(st: State, hours: number, each: (st: State) => void) {
   }
 }
 function step(st: State) {
+  if (watcher !== null) watcher(-1);
   if (!st.w.ground) layGround(st); // the ground compiled at a run's first step (VB-808; a load compiles it at once)
   stepEnds(st);
   playerStep(st); // the player's queue goes before the pawn's own logic (VB-169)
   const c = cal(st.t);
   if (st.tick % (DAY * TICKS) === WORK[0] * TICKS) startDay(st, c); // work starts: the days planned in the night begin
-  const all = stepAgents(st, c),
-    own = st.controlled && st.controlled.length ? all.filter((a) => !unplanned(st, a.id)) : all, // any controller's pawn (VB-1745)
+  if (watcher !== null) watcher(OWN);
+  const all = stepAgents(st, c);
+  if (watcher !== null) watcher(OWN + 1);
+  const own = st.controlled && st.controlled.length ? all.filter((a) => !unplanned(st, a.id)) : all, // any controller's pawn (VB-1745)
     sited = st.sites.length ? siteLodgers(st, own, c) : own, // a site's workers set out to lodge there (VB-787)
     mine = saltTrips(st, sited, c), // a salt trip to a far spring sets out (sim/saltpan; Kim, 6 Dec)
     idle = abed(st, st.away.length ? dayAway(st, mine) : mine); // a lodger works only what its stay names (VB-783); the ill keep to bed
@@ -881,6 +901,7 @@ function step(st: State) {
   }
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
   obligedStep(st); // the windows of the tasks a household gave its members (sim/obliged)
+  if (watcher !== null) watcher(OWN + 2);
 }
 // A pawn on a plan of its own goes where the automatic step sends a free pawn (Kim, 5 Dec; step 5c-1, sim/controller feed): in the working
 // hours to a day it owes or is lent for (dutyRound); to the work of the stay it is away on (dayAway: a stay's course, a journey's, is its
@@ -927,4 +948,4 @@ register('skip', {
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['advance'] as const;
-export { CALENDAR, calendarRows, advance, ticking, stepsIn, X_PAGE as PAGE };
+export { CALENDAR, calendarRows, PARTS, watch, advance, ticking, stepsIn, X_PAGE as PAGE };
