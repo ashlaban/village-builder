@@ -249,6 +249,19 @@ near(needValue(st, hh, 'grain', 1), NEED.lacking * (30 - (2 * 100) / (2 * reach)
 assert(reach / 2 > NEED.lackingShare * days * need + 10, 'halfway, the pot has grain');
 stock(reach / 2);
 near(needValue(st, hh, 'grain', 1), 10 * (3 - (2 * (reach / 2 + 5)) / reach), 'halfway down the line');
+// with no quern or mill a unit of grain feeds 1 / ECON.unground, held and dealt alike: giving all of it empties the store, no more
+{
+  const { stockWorth, foodHeld } = VB['sim/foodneed'],
+    quern = hh.quern;
+  hh.quern = null;
+  stock(100);
+  const held = foodHeld(hh, st),
+    share = NEED.lackingShare * days * need;
+  near(held, 100 / st.ECON.unground, 'no way to grind: grain cooked whole');
+  const gives = (1 + ((NEED.lacking - 1) * Math.min(share, held)) / held) * stockWorth(held, reach, ample);
+  near(needValue(st, hh, 'grain', -10), -gives, 'the ten sacks held are the whole store');
+  hh.quern = quern;
+}
 stock(reach);
 near(
   needValue(st, hh, 'grain', -1),
