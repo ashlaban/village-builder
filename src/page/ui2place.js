@@ -117,16 +117,16 @@ function ringUnfold(a, at) {
 function actRecipe(kind, n = {}, hours = undefined, legs = {}) {
   const r = RECIPE_CHAIN[kind] || (Sim.KINDS[kind] ? Sim.KINDS[kind] : null);
   if (!r) return null;
-  const part = (x) => ({ icon: recipeIcon(RECIPE_GOOD[x]), n: n[x] === undefined ? '' : n[x] });
+  const part = (x) => ({ icon: thingIcon(x), n: n[x] === undefined ? '' : n[x] });
   return {
     needs: [
       ...(r.at || [])
         .map((x) => RECIPE_PLACE[x])
         .filter(Boolean)
-        .map(([g]) => ({ icon: recipeIcon(g) })),
-      ...(r.needs || []).filter((x) => RECIPE_GOOD[x]).map(part),
+        .map(([g]) => ({ icon: iconOf(g) })),
+      ...(r.needs || []).map(part),
     ],
-    gives: (r.gives || []).filter((x) => RECIPE_GOOD[x]).map(part),
+    gives: (r.gives || []).map(part),
     hours,
     ...legs,
   };
@@ -214,10 +214,15 @@ function haulCalc(R) {
     '</table></div>'
   );
 }
-// Whether a kind gives something that is carried home from where it is done (not a field, a meadow or a building).
+// Whether a kind gives something that is carried home from where it is done: not one of what stays there (land laid out, a building).
+const STAYS = new Set(
+  'field,meadow,house,barn,byre,storehouse,booth,fence,green,well,trail,tar pit,facility,memorial,bloomery,copper furnace'.split(
+    ',',
+  ),
+);
 const givesLoad = (kind) => {
   const r = RECIPE_CHAIN[kind] || Sim.KINDS[kind];
-  return !!r && (r.gives || []).some((x) => RECIPE_GOOD[x] && !['field', 'meadow', 'house'].includes(x));
+  return !!r && (r.gives || []).some((x) => !STAYS.has(x));
 };
 // The hours of work of goal `name` (a chain of the plan) at tile i as the sim reckons its steps, or undefined where it cannot say.
 function chainHours(name, i) {
