@@ -204,6 +204,7 @@ const pawn: Record<Exclude<keyof Pawn, Old['pawn']>, 0> = {
   servant: 0,
   servedSince: 0,
   sex: 0,
+  practice: 0,
   skill: 0,
   skills: 0,
   sleep: 0,

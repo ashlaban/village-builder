@@ -63,7 +63,7 @@ const ESTIMATE = Object.freeze({
   unseen: Object.freeze({
     health: Object.freeze([0, 0.15]),
     size: Object.freeze([0.3, 0.3]),
-    skill: Object.freeze([0.2, 0.2]),
+    skill: Object.freeze([0.1, 0.1]),
   }),
   claims: 0.8,
   z: 1.28,
@@ -196,11 +196,11 @@ function rateBelieved(st: State, r: Record<string, boolean>, id: number, j: Task
   }
   return rate * known(st, id, j, first);
 }
-// What every judgement reckons with besides role and age: the hand's level at the kind's craft (its word is on an absolute scale, seen by
+// What every judgement reckons with besides role and age: the hand's practice at the kind's craft or type (its word is on an absolute scale, seen by
 // all; VB-360) and the ox team for the task's first hand at a team's work in a household with a team.
 function known(st: State, id: number, j: Task, first: boolean) {
-  const craft = KINDS[j.kind].craft;
-  let k = craft ? Skills.craftRate(Skills.level(st, id, craft)) : 1;
+  const K = KINDS[j.kind];
+  let k = Skills.learntRate(st, id, K.type, K.craft);
   if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= HERD.team.rate;
   return k * Toolset.rate(st, j); // the household knows its tools (VB-701)
 }

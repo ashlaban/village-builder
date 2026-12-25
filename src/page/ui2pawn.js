@@ -32,7 +32,6 @@ const FACE_WORK = {
   husbandry: 'milk',
   foraging: 'gather',
   herding: 'beast',
-  crafts: 'forge',
 };
 const faceWorkIcon = (k) => (k === 'herding' ? goodIcon('beast') : actIcon(KIND_ICON[FACE_WORK[k]] || FACE_WORK[k]));
 const faceCap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -54,7 +53,7 @@ const facePips = (v) =>
     .join('')}</span>`;
 const faceRow = (icon, label, mid, value, cls = '') =>
   `<li${cls ? ` class="${cls}"` : ''}><span class="u2-aico">${icon}</span><span>${label}</span>${mid}${value}</li>`;
-const faceList = (rows) => `<ul class="u2-alist u2-astore u2-fpawn">${rows.join('')}</ul>`;
+const faceList = (rows, cls = '') => `<ul class="u2-alist u2-astore u2-fpawn ${cls}">${rows.join('')}</ul>`;
 function faceFacts(id) {
   const p = st.pawns[id],
     a = st.agents[id],
@@ -316,31 +315,52 @@ function faceTraits(id) {
 }
 // A known trait's glyph, with a small arrow for which way it stands out: strong and frail share a picture.
 const traitMark = (t) => `<span class="u2-trait">${traitIcon(t.trait)}<i>${t.high ? '▴' : '▾'}</i></span>`;
-// Skills: the types of work, the best first, as four pips (Kim's fixed scale of four), the value the pace a hand works at
-// (sim/skills SKILL.rate, without a mishap), with the trait it rests on (SKILL.trait); then the crafts learnt by doing, as the sim lists them (craftsOf).
-function faceSkills(id, p) {
+// Skills: the types of work, the best first, its practice as four pips (Kim's fixed scale of four), the value the pace a hand works at
+// (its trait and bent, times its practice, without a mishap); above them the crafts, as the sim lists them (craftsOf). A tap says what each
+// rests on; a craft's, whether a skilled hand has taught it, which a master must have been.
+function faceSkills(id) {
   const S = VB['sim/skills'],
     [lo, hi] = S.SKILL.rate,
     rows = S.SKILL.types
-      .map((k, i) => ({ k, v: S.skillOf(st, id, k), from: S.SKILL.trait[i] }))
+      .map((k, i) => {
+        const own = lo + (hi - lo) * S.skillOf(st, id, k);
+        return { k, own, v: own * S.learntRate(st, id, k), from: S.SKILL.trait[i] };
+      })
+      .filter(({ k }) => k !== 'crafts') // the smith's work is learnt as its craft, below
       .sort((x, y) => y.v - x.v)
-      .map(({ k, v, from }) => {
-        const pace = Math.round(100 * (lo + (hi - lo) * v));
+      .map(({ k, own, v, from }) => {
+        const l = S.practiceOf(st, id, k);
         return faceRow(
           faceWorkIcon(k),
           faceCap(k),
-          facePips(v),
-          faceVal(`skill-${k}`, `${pace}%`, '', [
-            ['', 'Pace at this work', `${pace}%`],
-            ['', 'Mishaps', v >= 0.5 ? 'fewer' : 'more'],
-            [traitIcon(from), 'Rests on', faceCap(from)],
+          facePips(l),
+          faceVal(`skill-${k}`, `${Math.round(100 * v)}%`, '', [
+            ['', 'Pace at this work', `${Math.round(100 * v)}%`],
+            ['', 'Practice', S.wordOf(l)],
+            [traitIcon(from), `Gift (${from})`, `${Math.round(100 * own)}%`],
           ]),
         );
       }),
     crafts = S.craftsOf(st, id).map((c) =>
-      faceRow(actIcon('build'), faceCap(c.craft), facePips(c.level), `<b>${esc(c.word || '')}</b>`),
+      faceRow(
+        actIcon('build'),
+        faceCap(c.craft),
+        facePips(c.level),
+        faceVal(`craft-${c.craft}`, esc(c.word), '', [
+          [traitIcon(c.trait), 'Rests on', faceCap(c.trait)],
+          [
+            '',
+            'Taught',
+            S.isTaught(st, id, c.craft) ? 'yes' : `${Math.floor(c.taught)} of ${S.SKILLS.teach.hours} hours`,
+          ],
+        ]),
+      ),
     );
-  return faceList(rows) + (crafts.length ? `<div class="u2-fcap">Crafts</div>${faceList(crafts)}` : '');
+  // the crafts first: a list whose last rows unfold upwards (`tail`), inside the panel, has no room for it when it is short
+  const all = faceList(rows, 'tail');
+  return crafts.length
+    ? `<div class="u2-fcap">Crafts</div>${faceList(crafts)}<div class="u2-fcap">Work</div>${all}`
+    : all;
 }
 // Attitudes: each custom, whether the pawn's own preference is the custom in force where it lives (a tick, or a cross in red), and how
 // strongly it holds that preference; a tap unfolds every option's share, the one in force marked.

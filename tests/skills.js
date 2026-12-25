@@ -6,7 +6,7 @@ const assert = require('assert'),
   Sim = VB.sim;
 const Skills = VB['sim/skills'],
   { SKILL, paceOf, legPace, skillOf } = Skills;
-const { TRAITS } = VB['sim/rules'],
+const { TRAITS, YEAR } = VB['sim/rules'],
   { CROPS } = VB['sim/crops'];
 const { KINDS } = VB['sim/kinds'];
 const { standing } = VB['sim/fields'];
@@ -17,8 +17,8 @@ const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 
 // ---- the rule ----
 assert(SYSTEMS.includes('mishap'), 'a stream of its own');
-// skill alone moves the rate 0.8 to 1.2 (no mishap: u = 0), the norm at the middle
-assert(near(paceOf(0, 0) * Skills.NORM, 0.8) && near(paceOf(1, 0) * Skills.NORM, 1.2), 'skill: 0.8 to 1.2');
+// skill alone moves the rate 0.9 to 1.1 (no mishap: u = 0), the norm at the middle
+assert(near(paceOf(0, 0) * Skills.NORM, 0.9) && near(paceOf(1, 0) * Skills.NORM, 1.1), 'skill: 0.9 to 1.1');
 // the most a mishap takes: a fifth at skill 0, a twentieth at skill 1
 assert(
   near(1 - paceOf(0, 1) / paceOf(0, 0), 0.2) && near(1 - paceOf(1, 1) / paceOf(1, 0), 0.05),
@@ -66,7 +66,7 @@ assert(
   for (const type of SKILL.types) {
     assert(near(at(type, 0.5, 0.5), 1), `${type}: a middling hand works at the norm`);
     const gifted = at(type, 0.8, 0.5);
-    assert(gifted >= 1.1 && gifted <= 1.15, `${type}: a gifted hand 10 to 15% faster (${gifted})`);
+    assert(gifted > 1.05 && gifted < 1.1, `${type}: a gifted hand is faster before any practice (${gifted})`);
     assert(at(type, 0.5, 0.8) > 1 && at(type, 0.5, 0.8) < gifted, `${type}: its own bent counts, for less`);
     const [lo, hi] = [at(type, 0.02, 0.02), at(type, 0.98, 0.98)];
     assert(lo >= paceOf(0, 0.5) && hi <= paceOf(1, 0.5), `${type}: within the scale at the bounds`);
@@ -99,6 +99,48 @@ assert(
     spread = Math.sqrt(mean(kid.map((x) => (x - mk) ** 2)));
   assert(near(slope, SKILL.gift ** 2 * TRAITS.b.aptitudes, 0.12), `a child follows its parents: ${slope}`);
   assert(near(spread, TRAITS.sd, 0.02) && near(mk, 0.5, 0.02), `spread ${spread} around ${mk}`);
+}
+// ---- practice (VB-2254): every type is learnt by the hours worked at it, as far as its trait leads ----
+{
+  const { PRACTICE, SKILLS, practiceOf, learn, learntRate } = Skills,
+    s = structuredClone(st),
+    id = s.pawns[0].id,
+    p = s.pawns[id],
+    i = SKILL.types.indexOf('tilling'),
+    // the pace at tilling after 15 years at the usual hours, of a pawn born with this trait and a middling bent
+    grownTo = (trait, years) => {
+      p.traits[T.IDX.body] = trait;
+      Skills.born(s, id);
+      p.skill[i] = 0.5;
+      const t0 = s.t;
+      for (let y = 0; y < years; y++) {
+        s.t = t0 + y * YEAR;
+        learn(s, id, 'tilling', undefined, PRACTICE.half[i] * PRACTICE.usual, []);
+      }
+      const r = {
+        l: practiceOf(s, id, 'tilling'),
+        pace: paceOf(skillOf(s, id, 'tilling'), 0.5) * learntRate(s, id, 'tilling'),
+      };
+      s.t = t0;
+      return r;
+    };
+  assert.strictEqual(PRACTICE.half.length, SKILL.types.length, 'half a type');
+  const fresh = grownTo(0.5, 0),
+    [young, prime, gifted] = [grownTo(0.5, 3), grownTo(0.5, 15), grownTo(0.8, 15)];
+  assert(fresh.l === 0 && near(fresh.pace, PRACTICE.rate[0]), 'a new hand is the slowest');
+  assert(young.pace > 0.92 && prime.pace > young.pace, `quick at first: ${young.pace}, then ${prime.pace}`);
+  assert(near(prime.pace, 1, 0.05), `an ordinary hand in its prime works at about the norm: ${prime.pace}`);
+  const more = gifted.pace / prime.pace;
+  assert(more >= 1.1 && more <= 1.17, `a gifted hand in its prime about 10 to 15% faster: ${more}`);
+  assert(prime.pace / fresh.pace > more, 'practice matters more than the gift');
+  assert(prime.l < SKILLS.cap[0] + (SKILLS.cap[1] - SKILLS.cap[0]) * 0.5, 'never past what its trait leads to');
+  delete p.practice;
+  assert(near(learntRate(s, id, 'tilling'), 1), 'no record reads the norm');
+  // a placed pawn has its years' practice, a child of 8 none
+  const grownup = st.pawns.find((q) => q.age >= 30),
+    small = st.pawns.find((q) => q.age < 9);
+  assert(practiceOf(st, grownup.id, 'tilling') > 0.2, 'a grown hand has practised');
+  assert(!small || practiceOf(st, small.id, 'tilling') < 0.1, 'a small child has not');
 }
 // the leg's pace: drawn from the stream `mishap` only, which advances once a leg; forced with fix
 const before = JSON.stringify(st.rng);
