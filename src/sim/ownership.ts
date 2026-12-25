@@ -67,6 +67,11 @@ function trustOf(st: State, hhId: number | null): Trust | null {
   for (let i = 0; i < live.length; i++) if (trusts[live[i]].household === hhId) return trusts[live[i]];
   return null;
 }
+// The kin household that holds the farm of household hhId in trust, by id, or null
+const kinHolding = (st: State, hhId: number): number | null => trustOf(st, hhId)?.trustee ?? null;
+// Whether nobody lives on the farm of household hhId: its people live with the kin who hold it in trust, or it has none
+const standsEmpty = (st: State, hhId: number) =>
+  trustOf(st, hhId) !== null || !st.households[hhId].members.some((id) => st.pawns[id].alive);
 // The live trust whose farm pawn `id` holds (it lives with the trustee), or null.
 function trustOfHolder(st: State, id: number): Trust | null {
   const live = st.liveTrusts || NONE;
@@ -214,12 +219,30 @@ function transfer(st: State, key: number, right: 'own' | 'use', to: Party, basis
   return t;
 }
 // The holding's use is granted to party `to` for `rent`, its owner unchanged: its tiles are worked by `to` (st.owner).
-function grant(st: State, key: number, right: 'own' | 'use', to: Party, rent: number, why: string): Title {
+// `counted`: the fields a farm's rent counts, where one cleared later is to add its own (countField).
+function grant(
+  st: State,
+  key: number,
+  right: 'own' | 'use',
+  to: Party,
+  rent: number,
+  why: string,
+  counted: number[] | null = null,
+): Title {
   if (right !== 'use') throw new Error(`grant: only use is granted (${right})`);
   const t = titleFor(st, key, why);
   Object.assign(t, { user: { type: to.type, id: to.id }, since: st.t, rent, why });
+  if (counted) t.counted = [...counted];
+  else delete t.counted;
   for (const tile of tilesOf(st, key, t)) setOwner(st, tile, t.user);
   return t;
+}
+// Field `tile`, cleared by the tenants of farm holding `key`, adds `rent` a year to the farm's from now.
+function countField(st: State, key: number, tile: number, rent: number) {
+  const t = st.titles && st.titles.get(key);
+  if (!t || !t.counted) throw new Error(`countField: the rent of holding ${key} counts no fields`);
+  t.counted = [...t.counted, tile];
+  t.rent += rent;
 }
 // The title ends: the holding is one with its farm again, owned and worked as the farm is (a farm: by its household, or its village when it
 // stands empty). Returns whether there was one.
@@ -248,6 +271,8 @@ export {
   seedOwners,
   farmTo,
   trustOf,
+  kinHolding,
+  standsEmpty,
   trustOfHolder,
   heldFarms,
   titleAt,
@@ -257,5 +282,6 @@ export {
   split,
   transfer,
   grant,
+  countField,
   end,
 };

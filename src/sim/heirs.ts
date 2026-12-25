@@ -6,7 +6,7 @@ import { SHARES, GOODWILL, KEEP, YEAR_DAYS, ECON, TRAVEL } from './rules.ts';
 import { keepHouse } from './house.ts';
 import { emit, on } from './events.ts';
 import { issue, register } from './commands.ts';
-import { farmTo, heldFarms, trustOf, holdingsOf, transfer as passOwn } from './ownership.ts';
+import { farmTo, heldFarms, trustOf, kinHolding, holdingsOf, transfer as passOwn } from './ownership.ts';
 import {
   home,
   setServant,
@@ -499,9 +499,19 @@ function trustsEnd(st: State, hh: Household) {
   for (const g of heldFarms(st, hh.id)) trustGoesBack(st, g);
   emit(st, 'householdEnds', { household: hh.id });
 }
-// why: the end of the log line ("no heir would take it").
-function extinct(st: State, hh: Household, why = 'no heir would take it') {
-  const f = st.farmsteads[hh.farmstead];
+// Farm f stands empty from now, its house as it was kept (VB-306).
+function standEmpty(st: State, f: Farmstead) {
+  keepHouse(st, f);
+  f.household = null;
+  f.state = 'derelict';
+  f.emptySince = st.t;
+  abandoned(f);
+}
+// why: the end of the log line ("no heir would take it"); right: the old family keeps its claim on the farm (not on one it held as a tenant
+// and left: Kim, 25 Dec 2026).
+function extinct(st: State, hh: Household, why = 'no heir would take it', right = true) {
+  const f = st.farmsteads[hh.farmstead],
+    kin = kinHolding(st, hh.id); // its people live there already
   // nobody is sent over the sea (VB-436): with no household by land to take its people in (serviceHome finds one wherever kin by land
   // live), it does not empty. They stay where they are and the eldest holds the farm (QUESTION_ARCHIVE.md, VB-329, question 2), until
   // slice 10's boats.
@@ -528,11 +538,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
   // its work stops first, while it stands: a load on its way home is put down where it is (sim/agents, VB-611)
   stopWorkFor(st, hh, f);
   trustsEnd(st, hh);
-  keepHouse(st, f);
-  f.household = null;
-  f.state = 'derelict';
-  f.emptySince = st.t; // the house as it was kept (VB-306)
-  abandoned(f);
+  standEmpty(st, f);
   // its plans go while it still stands: timber at a building step is put on its woodpile (sim/plans' leftWood), which a dissolved
   // holder refuses (VB-779); then the woodpile and the barn are laid at the house for its heir (takeEstate, layEstate)
   dropPlan(st, 'household', hh.id);
@@ -556,7 +562,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
         'its owner household is gone',
       );
   }
-  birthright(st, f, hh.holder); // the old family's claim on the farm for a generation (sim/farmclaims)
+  if (right) birthright(st, f, hh.holder); // the old family's claim on the farm for a generation (sim/farmclaims)
   // anyone left asks for a home of its nearest kin (the basis care, sim/service; VB-695), each kin household's head in turn, nearest
   // first; a grown member takes the minors it keeps, a child left asks for itself, its yes not asked; else it goes into service elsewhere
   // in the village
@@ -581,7 +587,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it') {
   }
   // the animals go with the first of its people to find a new home
   // (read from those it had: a move takes them off its members; VB-1175 found the herds had gone to no one)
-  const firstHome = firstNewHome(st, hh, people);
+  const firstHome = firstNewHome(st, hh, people) ?? kin;
   passHerds(st, hh, firstHome);
   M_sim_leather.passShoes(st, hh, firstHome === null ? null : st.households[firstHome]); // what none could carry (VB-1620)
   layEstate(st, hh, f, estate, firstHome);

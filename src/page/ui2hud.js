@@ -85,7 +85,9 @@ const ui = {
   repay: null, // the Obligations tab's repayment being chosen: {id (the loan), n} (page/ui2pawn faceDebts)
   oweAsk: null, // the Obligations tab's act asked once more: {act ('forgive' or 'notice'), r (the household), at ('all' or a debt)}
   oweEach: null, // the household whose debts are listed one by one there (page/ui2pawn owedMore)
-  /** @type {{ r: number, text: string } | null} */ oweSaid: null, // the answer of the household asked for a field there
+  /** @type {{ r: number | string, text: string } | null} */ oweSaid: null, // the answer there of the household asked for a field, or of
+  // the one offered an empty farm (r its row: the household, or 'let-' and the farm)
+  letAll: false, // every landless adult listed under an empty farm there, not the first few
   oweActs: 0, // the acts done on that list, so that it is drawn anew while the game is paused
   ftab: 'sum', // the tab open on the portrait's panel (page/ui2pawn): Summary, where it opens
   /** @type {string | null} */ pinfo: null, // the plan bar
@@ -454,6 +456,7 @@ const UI_CLICKS = {
     const k = d.slot || 'pinfo'; // a chip's words, or all of them under "i" (page/ui2kit factChips)
     ui[k] = ui[k] === d.k ? null : d.k;
     if (k === 'finfo') ui.oweAsk = ui.oweEach = ui.oweSaid = null;
+    if (k === 'finfo') ui.letAll = false;
     if (k !== 'ainfo' || !ui.panel || ui.panel.kind !== 'market') return;
     ui.panel.rows = ui.panel.more = 0; // another of its lists, as long as there is room for: page/ui2sell sellFit
     ui.sell.fit = performance.now();
@@ -610,6 +613,24 @@ const UI_CLICKS = {
             : `${name} refuses. The debts stand.`,
     };
   },
+  offerfarm: (d, b, id) => {
+    const farm = st.farmsteads[+d.farm],
+      args = { basis: 'farmTenancy', gives: { farm: farm.id } },
+      r = Sim.command(st, { actor: id, verb: 'offer', target: +d.to, args, source: 'player' }),
+      name = st.pawns[+d.to].given,
+      took = Sim.emptyFarms(st, playedHouse().hh).some((e) => e.farm === farm.id && e.by === +d.to);
+    ui.oweActs++;
+    ui.oweSaid = {
+      r: `let-${farm.id}`,
+      text:
+        r !== true
+          ? cap(plainWords(String(r)))
+          : took
+            ? `${name} takes it, and mends the house to move in.`
+            : `${name} refuses.`,
+    };
+  },
+  letall: () => (ui.letAll = true),
   oweask: (d) => (ui.oweAsk = d.act ? { act: d.act, r: +d.r, at: d.at } : null), // page/ui2pawn owedAsk
   oweeach: (d) => {
     ui.oweEach = ui.oweEach === +d.k ? null : +d.k;

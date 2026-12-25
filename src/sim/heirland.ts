@@ -1,5 +1,5 @@
 // @sys sim/heirland [social]: land split between heirs (VB-034; design.md, Handover and shares: Splitting land; Land and rights: Splitting between
-import type { Farmstead, Field, Household, ProjectPlan, State } from '../types.ts';
+import type { Farmstead, Field, Household, ProjectPlan, State, Title } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, cal } from './rules.ts';
@@ -99,14 +99,24 @@ function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: 
 }
 // The rent day (the year's reckoning, sim/reckoning, before any rent is paid): each let holding owes its owner its avrad (the title's
 // rent, a fixed amount set when it was let: sim/soil AVRAD), one obligation a year whatever the harvest (Kim, 7 Dec 2026: the tenant
-// carries the bad year unless the owner forgives it). A holding worked by its own owner's household owes nothing. A walk over the titles.
+// carries the bad year unless the owner forgives it). A holding worked by its own owner's household owes nothing, nor does one whose
+// tenants no longer live on their farm: the tenancy ends (sim/tenancy; Kim, 25 Dec 2026). A walk over the titles.
 VB.counter('rentsLaid', 'Avrads laid at the reckoning, one a let holding a year (sim/heirland)');
+// A field the tenants of a farm let anew cleared on it is its owner's, and adds its avrad to the rent once it has borne a crop (Kim, 25 Dec
+// 2026: "They clear new fields, which are yours").
+function clearedFields(st: State, t: Title, counted: number[]) {
+  for (const fd of st.farmsteads[t.farm].fields)
+    if ((fd.reaped !== null || fd.bore !== undefined) && !counted.includes(fd.tile) && !st.titles!.has(fd.tile))
+      Own.countField(st, st.farmsteads[t.farm].house, fd.tile, avradOf(st, [fd]));
+}
 function layRents(st: State) {
   if (!st.titles || !st.titles.size) return;
   for (const t of st.titles.values()) {
+    if (t.counted) clearedFields(st, t, t.counted);
     if (!(t.rent > 0) || t.user.type !== 'household') continue;
     const hh = st.households[t.user.id];
     if (!hh || hh.dissolved || (t.owner.type === 'household' && t.owner.id === hh.id)) continue;
+    if (Own.standsEmpty(st, hh.id)) continue;
     if (t.owner.type === 'household' && st.households[t.owner.id].dissolved) continue;
     if (t.owner.type === 'pawn' && !st.pawns[t.owner.id].alive) continue;
     Obligations.create(st, {

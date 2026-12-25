@@ -431,11 +431,78 @@ function owedList(hh, head) {
       all.filter((r) => r.tenant),
       [[goodIcon('field'), 'Fields', (r) => r.fields], [goodIcon('rent'), 'Rent a year', (r) => r.rent], debt],
     ) +
+    emptyFarms(hh, head) +
     part(
       'Debtors',
       all.filter((r) => !r.tenant),
       [debt],
     )
+  );
+}
+// The empty farms household hh owns (Sim.emptyFarms; Kim, 25 Dec 2026): a farm a row, its fields and the rent they would bring; a tap
+// unfolds the landless adults near who may be offered it, a couple as one, with their ages, their village and what they think of the
+// played head, and Offer. One that would refuse is marked so, below the others.
+function emptyFarms(hh, head) {
+  const open = /^let-/.test(ui.finfo || '') ? +ui.finfo.slice(4) : null,
+    farms = Sim.emptyFarms(st, hh, head ? open : null);
+  if (!farms.length) return '';
+  return (
+    `<ul class="u2-alist u2-owes"><li class="u2-owehead"><span>Empty farms ${farms.length}</span>` +
+    `<span title="Fields">${goodIcon('field')}</span><span title="Rent a year">${goodIcon('rent')}</span><span></span></li>` +
+    farms.map((e) => emptyFarm(e, open === e.farm, head)).join('') +
+    '</ul>'
+  );
+}
+function emptyFarm(e, open, head) {
+  const f = st.farmsteads[e.farm],
+    k = `let-${e.farm}`,
+    row =
+      `<li><button type="button" class="u2-owerow" data-hud="pinfo" data-slot="finfo" data-k="${k}" aria-expanded="${open}">` +
+      `<span class="u2-letico">${actIcon('home')}</span>` +
+      `<span class="u2-owewho">${esc(f.name)}<small>${esc(st.villages[f.village].name)}</small></span>` +
+      `<b>${e.fields}</b><b>${e.rent ? fmtRations(e.rent) : '–'}</b><b></b></button></li>`;
+  if (!open) return row;
+  const some = ui.letAll ? e.tenants : e.tenants.slice(0, 5),
+    more = e.tenants.length - some.length,
+    said = ui.oweSaid && ui.oweSaid.r === k ? `<p class="u2-owesaid">${esc(ui.oweSaid.text)}</p>` : '',
+    none =
+      e.by !== null
+        ? `${esc(st.pawns[e.by].given)} is mending it to move in.`
+        : e.why
+          ? `${esc(e.why)}.`
+          : e.tenants.length
+            ? ''
+            : 'No landless adult lives within a day’s walk.';
+  return (
+    row +
+    `<li class="u2-owemore"><p><i>${actIcon('home')}</i><span>House</span><b>${Math.round(100 * e.condition)}%</b></p>` +
+    (e.wood && !none ? `<p class="u2-letwood"><i>${goodIcon('wood')}</i><span>${esc(e.wood)}</span></p>` : '') +
+    said +
+    (none && !said ? `<p class="u2-owesaid">${none}</p>` : '') +
+    some.map((x) => letRow(e, x, head)).join('') +
+    (more > 0 ? `<button type="button" class="u2-chip u2-oweeach" data-hud="letall">▸ ${more} more</button>` : '') +
+    '<div class="u2-row2"><button type="button" class="u2-chip" data-hud="oweshow" ' +
+    `data-tile="${f.house}">${actIcon('target')} Show</button></div></li>`
+  );
+}
+function letRow(e, x, head) {
+  const two = x.spouse !== null,
+    p = st.pawns[x.id],
+    years = (id) => Math.floor(st.pawns[id].age),
+    op = Math.round(100 * x.opinion),
+    v = st.villages[Sim.settlementIdOf(st, p)],
+    home = v && v.name,
+    names = `${esc(p.given)}${two ? ` &amp; ${esc(st.pawns[x.spouse].given)}` : ''}`;
+  return (
+    `<div class="u2-letrow"><span class="u2-letfaces">${faceImg(x.id, 'u2-aface')}${two ? faceImg(x.spouse, 'u2-aface') : ''}</span>` +
+    `<span class="u2-owewho">${names}<small>${years(x.id)}${two ? ` &amp; ${years(x.spouse)}` : ''}${home ? ` · ${esc(home)}` : ''}</small></span>` +
+    `<span class="u2-loanop ${op > 0 ? 'o1' : op < 0 ? 'o-1' : 'o0'}" title="What they think of you">${goodIcon('friend')}${op > 0 ? '+' : ''}${op}</span>` +
+    (x.refuses
+      ? `<span class="u2-letno" title="Would refuse">${actIcon('no')}</span>`
+      : head
+        ? `<button type="button" class="u2-chip" data-hud="offerfarm" data-farm="${e.farm}" data-to="${x.id}">${goodIcon('lease')} Offer</button>`
+        : '<span></span>') +
+    '</div>'
   );
 }
 const fmtRations = (n) => Math.ceil(n - 1e-9).toLocaleString('en');
@@ -634,7 +701,7 @@ function faceRender(me) {
   if (u2.facep.hidden) return;
   const tab = FACE_BODY[ui.ftab] ? ui.ftab : 'sum',
     repay = ui.repay ? `${ui.repay.id}:${ui.repay.n}` : '',
-    owes = `${ui.oweEach}|${ui.oweActs}|${ui.oweAsk ? Object.values(ui.oweAsk).join() : ''}`, // the tenants' and debtors' list
+    owes = `${ui.letAll}|${ui.oweEach}|${ui.oweActs}|${ui.oweAsk ? Object.values(ui.oweAsk).join() : ''}`, // the tenants' and debtors' list
     key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
