@@ -26,6 +26,7 @@ import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
 import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
+import { byLand } from './villagehours.ts';
 import { targetOf, byHead } from './steps.ts';
 import { sellEwes, leadable } from './droving.ts';
 import { stalled } from './herds.ts';
@@ -185,7 +186,7 @@ function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
       g = farmOf(st, o);
     if (!g) continue;
     const d = hexSteps(st.w, f.house, g.house);
-    if (d > BUY.reach || d >= bestD || !takes(st, o, good)) continue;
+    if (d > BUY.reach || d >= bestD || !byLand(st, f.village, g.village) || !takes(st, o, good)) continue;
     if (onFoot(good) && !leadable(st, hh, g.house)) continue; // no way home by land in a day
     best = o;
     bestD = d;
@@ -210,6 +211,7 @@ function seek(st: State, hh: Household, f: Farmstead, good: string) {
     if (!g) continue;
     const d = hexSteps(st.w, f.house, g.house);
     if (d > BUY.reach || d >= bestD || (2 * d) / SPEED >= own || !takes(st, o, good)) continue;
+    if (!byLand(st, f.village, g.village)) continue;
     // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
     if ((2 * d) / SPEED + ownHours(st, o, g, good) >= own) continue;
     best = o;
@@ -378,19 +380,34 @@ function boughtHome(st: State, j: Job, hh: Household) {
     Stores.put(st, hh, b.good, got, { kind: 'sale', from: st.farmsteads[from.farmstead].name });
     passed(st, from, hh, b.good, got);
   }
-  const owed = unitPrice(st, b.good) * got;
   // paid at the fetching (sim/credit settle): the grain set down at the buyer's house as the seller's, brought home by the seller's
   // household as any grain of its own left lying (the job leftGrain) when its head plans it; the rest on credit, else goodwill
-  settle(st, from, hh, owed);
+  settle(st, from, hh, unitPrice(st, b.good) * got);
+  orderMet(st, hh, b, got);
+}
+// `got` of order b handed over and paid for: off the order and the seller's promise; the order closed once all is home
+function orderMet(st: State, hh: Household, b: WoodBuy, got: number) {
+  const plan = st.plans.households.get(hh.id)!;
+  const owed = unitPrice(st, b.good) * got,
+    S = salesOf(st, b.good),
+    left = b.n - got;
+  release(st, { ...b, n: got });
+  plan.buy = left > TOLERANCE ? { ...b, n: left } : null;
   if (b.ob !== undefined && owed > TOLERANCE) Obligations.fulfil(st, b.ob, owed, 'sale');
-  const S = salesOf(st, b.good);
   S.sales++;
   S.units += got;
   S.rations += owed;
-  // a back load fetched: off the order and the seller's promise; the order closed once all is home
-  release(st, { ...b, n: got });
-  const left = b.n - got;
-  plan.buy = left > TOLERANCE ? { ...b, n: left } : null;
+}
+// What household hh means to buy now, or null; and the goods of the door it lacks, may order now and finds on no farm it can walk to
+// ([good, units]): what it looks for over the sea (sim/seabuy). Sheep are led on foot.
+const purchaseOf = (st: State, hh: Household) => st.plans.households.get(hh.id)?.buy ?? null;
+function notOnFoot(st: State, hh: Household): [string, number][] {
+  const f = farmOf(st, hh);
+  if (!f || purchaseOf(st, hh) || asking(st, hh)) return [];
+  return BUY.goods
+    .filter((good) => !onFoot(good))
+    .map((good): [string, number] => [good, goodShort(st, hh, good)])
+    .filter(([good, n]) => n > TOLERANCE && !seekGood(st, hh, f, good));
 }
 // The kind `buy`: a member walks to the seller's woodpile and carries the back load home, posted at the household's farm while its plan
 // means to buy.
@@ -420,6 +437,7 @@ const KIND = {
       spare(st, from, b.good) + TOLERANCE < Math.min(b.n, tripOf(st, b.good))
     )
       return; // once ready
+    if (!byLand(st, f.village, st.farmsteads[from.farmstead].village)) return; // fetched by boat (sim/seabuy)
     if (onFoot(b.good) && stalled(c)) return; // no sheep is led through the winter
     post(`buy:h${hh.id}:${b.from}`, st.farmsteads[from.farmstead].house, { farm: f, from: b.from });
   },
@@ -444,6 +462,10 @@ export {
   BUY,
   KIND,
   reviewBuy,
+  orderMet,
+  dropBuy,
+  purchaseOf,
+  notOnFoot,
   order,
   asking,
   onOrder,
