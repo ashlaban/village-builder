@@ -48,9 +48,9 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
     await setPace(page, 0);
     await page.evaluate(() => window.__speedTest.village());
     let positionsChecked = 0;
-    // 30x from the pace corner, uncapped by its key (5; the new interface's corner offers 1x, 10x and 30x)
+    // 30x from the pace corner, uncapped by its key (4; the new interface's corner offers 1x, 10x and 30x)
     for (const speed of ['30', 'Infinity']) {
-      if (speed === 'Infinity') await page.keyboard.press('5');
+      if (speed === 'Infinity') await page.keyboard.press('4');
       else {
         await setPace(page, 30);
         await page.waitForFunction(
@@ -127,13 +127,13 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
     assert.strictEqual(await drawnAt(0.6), 0, 'no pawn is drawn zoomed out');
     assert((await drawnAt(0.8)) > 0, 'pawns are drawn zoomed in again');
     await page.locator('body').click({ position: { x: 700, y: 650 } });
-    await page.keyboard.press('5');
+    await page.keyboard.press('4');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed === Infinity), true);
     await page.keyboard.press('Space');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed), 0);
     await page.keyboard.press('Space');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed === Infinity), true);
-    await page.keyboard.press('4');
+    await page.keyboard.press('3');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed), 30);
     await setPace(page, 0);
     for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
@@ -151,7 +151,7 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.st.t), returning, 'blur pauses the run');
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await page.waitForFunction((t) => window.__speedTest.st.t > t, returning);
-    await page.keyboard.press('5');
+    await page.keyboard.press('4');
     await page.waitForTimeout(700);
     if (process.env.VB_SCREENSHOTS) {
       fs.mkdirSync(process.env.VB_SCREENSHOTS, { recursive: true });

@@ -6,8 +6,6 @@
 // u2Live() says it shows now.
 const u2Live = () => !demo && (!!site || (!!st && !choose)); // every scenario (Kim); whom to play has its own screen
 let u2Shown = false;
-// The speeds offered: pause and three paces, named by what they are for (a day at 1× is a slow walk; a week wants 10×).
-const U2_SPEEDS = [1, 10, 30]; // a day at 1× is a slow walk; a week wants 10×
 // a pace as chevrons, one to three: the speed button's face and its unfolded choices
 const u2Chevrons = (n) => {
   let d = '';
@@ -22,22 +20,23 @@ const u2Chevrons = (n) => {
 const u2PaceButtons = () =>
   '<button type="button" id="u2Pause" data-u2speed="0" aria-pressed="false" aria-label="Pause" title="Pause (Space)">' +
   `<span>Pause</span><b>${ICON.pause}</b></button>` +
-  U2_SPEEDS.map(
+  PACES.map(
     (v, k) =>
-      `<button type="button" data-u2speed="${v}" aria-pressed="false" aria-label="Speed ${v}×" title="Speed ${v}×">` +
+      `<button type="button" data-u2speed="${v}" aria-pressed="false" aria-label="Speed ${v}×" title="Speed ${v}× (${k + 1})">` +
       `<b>${u2Chevrons(k + 1)}</b></button>`,
   ).join('');
 // One unfolded corner at a time: 'paces', 'cal', 'dec', 'modes', 'lenses', 'key', 'face' or null.
+const u2Folds = () => [
+  ['paces', u2.paces, u2.pace],
+  ['cal', u2.calp, u2.cal],
+  ['dec', u2.decp, u2.dec], // the Decisions' list (page/ui2dec)
+  ['modes', u2.modes, u2.mode],
+  ['lenses', u2.lenses, u2.lensbtn],
+  ['key', u2.keyp, u2.keybtn], // the overlay's key over the lens corner (page/ui2key)
+  ['face', u2.facep, u2.face], // the pawn's panel under the portrait (page/ui2anchor faceRender)
+];
 function u2Fold(which) {
-  for (const [k, fold, btn] of [
-    ['paces', u2.paces, u2.pace],
-    ['cal', u2.calp, u2.cal],
-    ['dec', u2.decp, u2.dec], // the Decisions' list (page/ui2dec)
-    ['modes', u2.modes, u2.mode],
-    ['lenses', u2.lenses, u2.lensbtn],
-    ['key', u2.keyp, u2.keybtn], // the overlay's key over the lens corner (page/ui2key)
-    ['face', u2.facep, u2.face], // the pawn's panel under the portrait (page/ui2anchor faceRender)
-  ]) {
+  for (const [k, fold, btn] of u2Folds()) {
     fold.hidden = which !== k;
     btn.setAttribute('aria-expanded', String(which === k));
     btn.classList.toggle('on', which === k);
@@ -294,11 +293,12 @@ function u2Frame() {
   const pace = speed === 0 ? `p${lastSpeed}` : `r${speed}`;
   if (pace !== u2Pace) {
     u2Pace = pace;
-    const k = U2_SPEEDS.indexOf(speed === 0 ? lastSpeed : speed);
-    u2.pace.innerHTML = speed === 0 ? ICON.pause : u2Chevrons(k + 1);
+    const k = PACES.indexOf(speed),
+      word = speed === Infinity ? 'As fast as it goes' : `Speed ${speed}×`; // its key alone (page/input): a chevron more than the last button
+    u2.pace.innerHTML = speed === 0 ? ICON.pause : u2Chevrons((k < 0 ? PACES.length : k) + 1);
     u2.pace.classList.toggle('paused', speed === 0);
-    u2.pace.setAttribute('aria-label', speed === 0 ? 'Paused: game speed' : `Speed ${speed}×: game speed`);
-    u2.pace.title = speed === 0 ? 'Paused' : `Speed ${speed}×`;
+    u2.pace.setAttribute('aria-label', speed === 0 ? 'Paused: game speed' : `${word}: game speed`);
+    u2.pace.title = speed === 0 ? 'Paused' : word;
     for (const b of u2.paces.querySelectorAll('[data-u2speed]'))
       b.setAttribute('aria-pressed', String(+b.dataset.u2speed === speed));
     u2.pause.innerHTML =

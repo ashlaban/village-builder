@@ -180,11 +180,15 @@ for (const modifier of ['ctrlKey', 'metaKey', 'altKey', 'defaultPrevented', 'isC
   key('4', { [modifier]: true });
   assert.strictEqual(input.speed, 0, 'modified number keys leave speed unchanged');
 }
-key('5', { target: { closest: () => controls } });
+key('3', { target: { closest: () => controls } });
 assert.strictEqual(input.speed, 0, 'editing a form leaves speed unchanged');
+// the keys 1 to 3 are the corner's buttons, in their order; 4 is as fast as it goes
+const paces = vm.runInContext('PACES', input);
+paces.forEach((v, k) => {
+  key(String(k + 1));
+  assert.strictEqual(input.speed, v, `key ${k + 1} presses the button of ${v}×`);
+});
 key('4');
-assert.strictEqual(input.speed, 30);
-key('5');
 assert.strictEqual(input.speed, Infinity);
 key(' ');
 assert.strictEqual(input.speed, 0);
