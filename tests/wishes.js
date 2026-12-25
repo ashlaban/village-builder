@@ -325,6 +325,11 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     return out;
   };
   const married = (st, id) => R.spouseOf(st, id);
+  // a played pawn's wedding waits for its Decision, on automatic too (Kim, 25 Dec 2026): taken here
+  const wedIfBetrothed = (st, id) => {
+    if (VB['sim/unwed'].betrothedOf(st, id))
+      Sim.command(st, { actor: id, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' });
+  };
   const after = (seed, wish, who) => {
     const st = world(seed);
     if (who !== undefined) {
@@ -332,6 +337,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
       if (wish !== undefined) assert.strictEqual(Sim.wish(st, st.player.pawn, 'match', wish), true);
     }
     Sim.askAll(st);
+    if (who !== undefined) wedIfBetrothed(st, who);
     return st;
   };
   const matchItem = (st, who, partner) =>
@@ -363,7 +369,12 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     assert.strictEqual(matchItem(st, m, f).why, null, 'nothing bars the wished match');
     sound(st, 'a wish for a match');
     Sim.askAll(st);
-    assert.strictEqual(married(st, m), f, 'the wished partner is offered at the round and married at its close');
+    assert.ok(
+      VB['sim/unwed'].betrothedOf(st, m) && married(st, m) === null,
+      'the wished partner is offered at the round; the wedding waits for the player',
+    );
+    wedIfBetrothed(st, m);
+    assert.strictEqual(married(st, m), f, 'the wished partner is offered at the round and married by the Decision');
     assert.strictEqual(W(st).match, null, 'and the wish is cleared by the marriage');
     // the other side answered at once: no match is left waiting; the handover the marriage brings asks the played heir (VB-692)
     assert.ok(
@@ -384,6 +395,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     const hers = w.offers.find((o) => o.id === w.pawns[f].ask);
     assert.ok(hers && hers.asker === 'woman' && hers.gives.man === m && hers.wants.woman === f, 'her side asks him');
     Sim.askAll(w);
+    wedIfBetrothed(w, f);
     assert.ok(
       married(w, m) !== null && !w.offers.some((o) => o.basis === 'match'),
       'his side took the best offer it held, and the rest lapsed',
@@ -416,6 +428,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     Sim.wish(wished, wished.player.pawn, 'match', partner);
     assert.ok(why.test(matchItem(wished, who, partner).why), `bar ${why}: ${matchItem(wished, who, partner).why}`);
     Sim.askAll(wished);
+    wedIfBetrothed(wished, who);
     const plain = after(sd, undefined, who);
     assert.notStrictEqual(married(wished, who), partner, 'the barred wish makes no match');
     assert.strictEqual(married(wished, who), married(plain, who), 'and the played pawn is matched as usual');
@@ -445,6 +458,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     Sim.wish(st, st.player.pawn, 'match', f);
     assert.ok(/ill matched/.test(matchItem(st, m, f).why), matchItem(st, m, f).why);
     Sim.askAll(st);
+    wedIfBetrothed(st, m);
     assert.notStrictEqual(married(st, m), f, 'the partner 30 years older is no offer');
   }
   // the panel's partners: the other sex, unmarried, of age, at most 8; and the wish is cleared by the death of the partner

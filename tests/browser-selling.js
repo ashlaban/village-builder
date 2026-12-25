@@ -102,6 +102,13 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
     // the icon opens the round, on the farm
     await tap('#u2Job');
     await shot('round');
+    // the whole panel is in view, the plan strip standing aside if it must (Kim, 25 Dec 2026), and the strip back once it is closed
+    await page.waitForFunction(() => {
+      const el = [...document.querySelectorAll('.u2-anch')].find((x) => x.querySelector('.u2-sellb'));
+      if (!el) return false;
+      const b = el.getBoundingClientRect();
+      return b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+    });
     assert.strictEqual(await page.locator('.u2-sellbs:not(.who) .u2-sellb').count(), 3, 'its three buyers');
     await tap(`.u2-sellb[data-h="${buyers[1]}"]`);
     // it owns no field yet: no debt can be taken of it (sim/credit trusts)

@@ -83,6 +83,14 @@ function giveView(i, g, id, hh, facts) {
       holder ? holder.given : 'they'
     } answer${holder ? 's' : ''} it. One task of the plan. Hold Give to choose how much.`,
   });
+  const adds = Math.round(1000 * Sim.giftAdds(st, id, VB['sim/exchange'].goodsWorth('grain', n))) / 10; // in the portrait's hundredths
+  facts.push({
+    k: 'status',
+    icon: goodIcon('standing'),
+    n: `+${adds}`,
+    label: `Status +${adds}`,
+    why: `A gift of ${plural(n, 'ration')} adds ${adds} to your status. The more you have given lately, the less one more adds.`,
+  });
   const walk = walkHours(playedHouse().f.house, i);
   return act({ hud: 'give', tile: i, n }, actIcon('gift'), `Give ${n}`, {
     group: 'home',

@@ -116,6 +116,22 @@ function world(playHead) {
   check(!bad.length, `invariants hold: ${bad.slice(0, 3).join('; ')}`);
 }
 {
+  // the heir played, on automatic too: its move is ready and waits for the player (Kim, 25 Dec 2026)
+  const { st, hh, heir, p } = world(true);
+  finishCottageStage(st, p);
+  const g = Sim.decisions(st, hh.holder).find((d) => d.key === 'grant');
+  issue(st, { actor: hh.holder, verb: 'choose', args: { key: 'grant', args: g.args }, source: 'player' });
+  VB['sim/player'].inhabit(st, heir);
+  check(Sim.controlOf(st, heir).auto === true, 'the heir is played, on automatic');
+  hh.grain = { barley: 2000 };
+  VB['sim/moving'].movingDay(st);
+  check(st.pawns[heir].household === hh.id, 'a winter’s food in store: the played heir has not moved by itself');
+  const mv = Sim.decisions(st, heir).find((d) => d.key === 'move');
+  check(mv && mv.band === 'ready', `its move is ready (${mv && mv.band})`);
+  const r = issue(st, { actor: heir, verb: 'choose', args: { key: 'move', args: mv.args }, source: 'player' });
+  check(r === true && st.pawns[heir].household !== hh.id, `it moves by the Decision (${r})`);
+}
+{
   // a head not played: nothing at the roof; at its season review it weighs the grant: held back below DECIDE.take, granted past it,
   // and the heir, with a winter's food to bring, moves in at once
   const { st, hh, heir, p } = world(false),

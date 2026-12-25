@@ -35,14 +35,30 @@ assert.strictEqual(
 );
 assert.ok(!S.standingParts(st, st.pawns[sp]).some((x) => /spouse/i.test(x[0])), 'no base by status for the spouse');
 near(holder.standing, sum(holder), 'standing is the sum of its parts');
+// as the portrait tells it: the rows add up to the standing, each within its most, and the rank counts those above
+{
+  const s = S.statusOf(st, holder.id),
+    above = st.living.filter((id) => st.pawns[id].standing > holder.standing + 1e-9);
+  near(s.total, holder.standing, 'the portrait shows the standing');
+  near(
+    s.from.reduce((n, r) => n + r.v, 0),
+    s.total,
+    'its rows add up',
+  );
+  assert.ok(s.village && s.all && s.village[0] <= s.village[1] && s.village[0] <= s.all[0], JSON.stringify(s));
+  assert.ok(s.all[0] <= above.length + 1, `its place among all, ${s.all[0]}, no lower than those above it say`);
+}
 
 // a gift of 50 rations: its term, and the sum halving in giftHalf years
 const giver = st.pawns[st.households[1].holder];
-const before = giver.standing;
+const before = giver.standing,
+  told = S.giftAdds(st, giver.id, 50);
 emit(st, 'gift', { giver: giver.id, worth: 50 });
 const term = DEED.gift * (1 - Math.exp(-50 / DEED.giftScale));
 near(part(giver, 'Gifts given'), term, 'a gift of 50 rations');
 near(giver.standing - before, term, 'the giver gains at once');
+near(told, term, 'as Give told it before');
+assert.ok(S.giftAdds(st, giver.id, 50) < told, 'and the next one adds less');
 assert.ok(term > 0.1 && term < 0.15, `50 rations give about 0.12 (${term})`);
 emit(st, 'gift', { giver: giver.id, worth: 50 });
 near(part(giver, 'Gifts given'), DEED.gift * (1 - Math.exp(-100 / DEED.giftScale)), 'two gifts sum their worth');
