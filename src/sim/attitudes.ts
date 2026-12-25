@@ -104,6 +104,8 @@ function leanOn(p: Pawn, d: number) {
   for (let j = 1; j < n; j++) if (p.att[o + j] > p.att[o + top]) top = j;
   p.leans[d] = top;
 }
+// The option of custom `dim` (a key of the customs) the pawn's attitude favours most.
+const leaning = (p: Pawn, dim: string) => DIMS[M_sim_customs.IDX[dim]].opts[p.leans[M_sim_customs.IDX[dim]]][0];
 // Every custom's leaning compiled afresh (a person made, or a save made before VB-520 loaded).
 function compileLeans(p: Pawn) {
   if (!p.leans || p.leans.length !== DIMS.length) p.leans = new Uint8Array(DIMS.length);
@@ -354,6 +356,7 @@ export {
   P,
   WEIGH,
   seedAttitude,
+  leaning,
   initAttitude,
   inherit,
   compileLeans,

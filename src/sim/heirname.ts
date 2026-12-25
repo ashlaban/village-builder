@@ -7,12 +7,12 @@ import * as VB from '../vb.ts';
 import { YEAR_DAYS } from './rules.ts';
 import { SOCIAL, tieOf } from './ties.ts';
 import { declareDecision, type Effect } from './decisions.ts';
-import { heirRanking, customHeir } from './heirranking.ts';
+import { heirRanking, customHeir, nameHeir } from './heirranking.ts';
 import { atLeast, ofAge } from './ages.ts';
 import { spokenFor } from './unwed.ts';
 import { opinionOf, remember } from './relations.ts';
 import { heldBy } from './offers.ts';
-import * as Customs from './customs.ts';
+import { leaning } from './attitudes.ts';
 import * as Traits from './traits.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import {
@@ -25,13 +25,6 @@ import {
   log,
   personEvent,
 } from './records.ts';
-
-// The pawn field this module owns, declared beside its code (the shared record is src/types.ts's Pawn; TypeScript merges them).
-declare module '../types.ts' {
-  interface Pawn {
-    heir?: number;
-  }
-}
 
 M_sim_eventkinds.eventKinds('sim/heirname', {
   heirNamed: { group: 'life', personal: true }, // named by its parent to follow it
@@ -49,9 +42,6 @@ Object.assign(SOCIAL.memories, {
 const NAMING = { base: 0.35, opinion: 0.5, fit: 0.8, custom: 0.25 };
 const FARMS: readonly string[] = ['body', 'husbandry', 'wits'];
 
-// @state pawn.heir: absent, or the id of the child the pawn named to follow it. Written only here, and never cleared: a child who dies
-// leaves its own children in its place, and one who holds a better farm is passed over as any heir is (sim/heirranking).
-
 // The children of the head of hh who could follow it (in the line by the customs, and who would take the farm) but do not stand first,
 // and who does: {first, others}.
 function choicesOf(st: State, hh: Household): { first: number | null; others: number[] } {
@@ -65,14 +55,13 @@ const against = (st: State, hh: Household, to: number) =>
 // Those of the village who hold it against the head: grown, of another household, with a tie to it, and leaning to another custom than
 // the parent's choice.
 function frowning(st: State, hh: Household): number[] {
-  const D = Customs.IDX.birthOrder,
-    chosen = Customs.optIndex('birthOrder', 'chosen'),
-    out: number[] = [];
+  const out: number[] = [];
   for (const o of householdsIn(st, st.villages[st.farmsteads[hh.farmstead].village])) {
     if (o.id === hh.id) continue;
     for (const id of o.members) {
       const p = st.pawns[id];
-      if (p.alive && ofAge(st, p) && p.leans[D] !== chosen && tieOf(st, id, hh.holder) > 0) out.push(id);
+      if (p.alive && ofAge(st, p) && leaning(p, 'birthOrder') !== 'chosen' && tieOf(st, id, hh.holder) > 0)
+        out.push(id);
     }
   }
   return out;
@@ -130,7 +119,7 @@ declareDecision('heir', {
       { first } = choicesOf(st, hh),
       cost = against(st, hh, to),
       farm = st.farmsteads[hh.farmstead].name;
-    st.pawns[id].heir = to;
+    nameHeir(st, id, to);
     VB.count.heirsNamed++;
     personEvent(st, to, 'heirNamed', `Was named to follow ${fullName(st.pawns[id])} at ${farm}`, {
       other: id,
