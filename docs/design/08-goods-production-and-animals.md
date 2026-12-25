@@ -481,7 +481,7 @@ from general reading not checked by search, for each task to report and the wrap
 | --- | --- | --- |
 | When the metals enter | The island's own metals (copper, tin, lead, silver, gold) enter with slice 6's second half, as goods of place: mined from their veins, smelted, and made into the goods below. The bell's use by the church, and coin, wait for the church and the Crown (slice 8) | Decided, 16 Nov |
 | Quality | Two things make it. The kind's physical properties, with worth following: no single number stands for a kind. And the workmanship of the piece, one of five grades (Workmanship, below). Two things of one good, kind and grade are alike | Decided, 16 Nov |
-| Workmanship | A made good has a grade: shoddy (a malus), sound (neutral), good (a small bonus, quite common), fine (a medium bonus, rare), masterwork (a large bonus, rarer still). It is drawn when the piece is made, from odds that shift with the maker's skill at the craft: a novice's work is mostly shoddy, a practised maker's mostly sound or good, a master's mostly good with fine and masterwork possible. The grade acts on everything the kind's properties do (how long the piece lasts, how well it works) and on its worth: "a shoddily made spade will break more easily, and can have a worse edge" (Kim). Grades are counted; no piece has a record or a maker's name (VB-761) | Decided, 16 Nov (five grades; by the maker's skill; on all that the kind acts on, and worth; counted); Proposed (the numbers, below) |
+| Workmanship | A made good has a grade: shoddy (a malus), sound (neutral), good (a small bonus, quite common), fine (a medium bonus, rare but from the best), masterwork (a large bonus, rarer still). It is drawn when the piece is made, from odds that shift with the maker's skill at the craft: an untrained hand's work is mostly shoddy, a skilled maker's mostly sound or good, a master's good or fine with masterwork possible, and half of the very best hand's fine or better. The grade acts on everything the kind's properties do (how long the piece lasts, how well it works) and on its worth: "a shoddily made spade will break more easily, and can have a worse edge" (Kim). Grades are counted; no piece has a record or a maker's name (VB-761) | Decided, 16 Nov (five grades; by the maker's skill; on all that the kind acts on, and worth; counted) and 25 Dec (Kim: a high skill makes clearly better goods); Proposed (the numbers, below) |
 | Which goods are graded | The made goods a household keeps and uses or shows: a farm's tools (their ironwork), whetstone, grindstone, quern, millstones, pot, kettle, cloth and the dress made of it, bell, memorial stone. Not graded: materials (ore, blooms and bars, stone, lime, brick, tiles, yarn) and food and ale, whose making skill only speeds; the thing of worth, which goes by weight (a worked ornament is the town's silversmith's); and what is built (houses, facilities, boats, carts), whose quality is a condition | Proposed |
 | What a grade scales | Life: a durable's years, or the share that breaks a year, or the hours that wear a set of tools. Working: the effect the good's use reads, measured from having none (the wear a whetstone saves, a quern's speed, the edge tools give); not what a thing holds, which is its size. Worth: custom's, five multipliers a culture, rising faster than use. A good's table is kind by grade, compiled from the kind's properties and these rows | Proposed |
 | Choosing among grades | A head keeps the best for its own use (dress by rank in the household), pays what it owes in the least, and gives in the best where the gift is for standing; what is left it deals, each grade a lot at its own worth. A target is on a good or a kind, never on a grade: a head chooses who makes, the most skilled hand it has, or gets the piece from a better maker, by its estimate of what its own hand's work will be worth. The played pawn has the same choices | Proposed |
@@ -554,14 +554,14 @@ one draw a piece, from a stream of its own):
 
 | Maker's skill | Shoddy | Sound | Good | Fine | Masterwork |
 | --- | --- | --- | --- | --- | --- |
-| 0, a novice | 60% | 35% | 5% | none | none |
-| 0.5, practised | 15% | 45% | 33% | 6% | 1% |
+| 0, untrained | 60% | 35% | 5% | none | none |
+| 0.5, skilled | 15% | 45% | 33% | 6% | 1% |
 | 1, the best | none | 10% | 40% | 37% | 13% |
 
-A practised maker's pieces average the sound row (life 1.01, working 1.00), so the numbers of every good stand as written and the
-grades spread around them; a novice's average 0.83 of the life, the best hand's 1.20. The best hand works at 1.9 of the rate and its
-pieces are worth 1.86 sound ones, a novice at 0.6 and 0.77: an hour of its making is worth over three of a skilled hand's and seven
-of a novice's; a new master's is worth twice a skilled hand's. That is what draws a village towards "the smith" and "the potter".
+A skilled maker's pieces average the sound row (life 1.01, working 1.00), so the numbers of every good stand as written and the
+grades spread around them; an untrained hand's average 0.83 of the life, the best hand's 1.20. The best hand works at 1.9 of the rate and its
+pieces are worth 1.86 sound ones, an untrained one at 0.6 and 0.77: an hour of its making is worth over three of a skilled hand's and seven
+of an untrained one's; a new master's is worth twice a skilled hand's. That is what draws a village towards "the smith" and "the potter".
 The hands trait moves the odds as a tenth of skill either way (People,
 The twelve traits). A mishap (Work, The time taken) costs time, never a grade.
 

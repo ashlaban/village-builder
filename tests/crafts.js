@@ -18,7 +18,7 @@ const st = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
 const p = st.pawns[0],
   id = p.id,
   traits0 = p.traits.slice();
-// the rate: a novice at 0.6, a master at 1.3, linear between
+// the rate: untrained 0.6, skilled 0.95, the best 1.9, linear between
 assert(
   near(craftRate(0), 0.6) && near(craftRate(1), 1.9) && near(craftRate(0.5), 0.95),
   'untrained 60%, skilled 95%, the top twice that',
@@ -175,7 +175,7 @@ assert(ahead > level(st, id, 'milling') && JSON.stringify(p.skills.milling) === 
 assert.deepStrictEqual(
   [0, 0.13, 0.25, 0.4, 0.5, 0.7, 0.75, 1].map(Skills.wordOf),
   ['untrained', 'novice', 'able', 'practised', 'skilled', 'expert', 'master', 'great master'],
-  'the scale of four steps',
+  'the scale of eight steps',
 );
 // a craft not declared is not learnt
 practise(st, id, 'juggling', 100);
@@ -245,7 +245,7 @@ Sim.advance(st, 24 * 30);
 const learnt = st.pawns.filter((q) => q.skills).length;
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 console.log(
-  `crafts ok: the gift, the teacher and the hours, a tenth a year, the rate 0.6 to 1.3, the words, a save; ${learnt} pawns practised a craft in a month`,
+  `crafts ok: the gift, the teacher and the hours, a tenth a year, the rate 0.6 to 1.9, the words, a save; ${learnt} pawns practised a craft in a month`,
 );
 
 // ---- occupations (VB-365): the craft with most of the last 3 years' hours, over a third; dropped under a fifth
