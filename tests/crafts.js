@@ -68,6 +68,17 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
     'a better teacher leads further: skill builds over generations',
   );
   assert.strictEqual(word(0.5, 2000, 20, 0), 'master', 'no hard cap: any hand gets there with hours enough');
+  // two gifted beginners side by side, no better hand about, do not raise each other to master
+  clear();
+  s.pawns[a].traits[hands] = 0.85;
+  s.pawns[b].traits[hands] = 0.8;
+  const start = s.t;
+  for (let m = 0; m < 240; m++) {
+    s.t = start + (m * YEAR) / 12;
+    for (const q of [a, b]) practise(s, q, 'smithing', 126 / 12);
+  }
+  assert(level(s, a, 'smithing') < 0.7 && level(s, b, 'smithing') < 0.7, 'two beginners stay skilled');
+  s.t = start;
   // who teaches: the best of the household or of the task's hands that is better than the pupil
   clear();
   assert.strictEqual(Skills.teacherOf(s, a, 'smithing'), 0, 'nobody knows it');
@@ -76,10 +87,12 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
     near(Skills.teacherOf(s, a, 'smithing'), 0.4) && Skills.teacherOf(s, b, 'smithing') === 0,
     'one better than it',
   );
-  practise(s, a, 'smithing', 100);
-  assert(near(s.pawns[a].skills.smithing.taught, 40), "an hour counts by the teacher's level");
-  assert(near(Skills.taughtOf(s, a, 'smithing'), 40 / (40 + SKILLS.taught)), 'taught, never wholly');
-  assert(near(craftsOf(s, a)[0].taught, 40 / (40 + SKILLS.taught)), 'the panel is told');
+  practise(s, a, 'smithing', 1);
+  assert(near(s.pawns[a].skills.smithing.taught, 0.4), 'an hour counts by how much better the teacher is');
+  assert(Skills.teacherOf(s, a, 'smithing') < 0.4, 'less as the pupil comes nearer');
+  assert(near(Skills.taughtOf(s, a, 'smithing'), 0.4 / (0.4 + SKILLS.taught)), 'taught, never wholly');
+  practise(s, a, 'smithing', 60);
+  assert(near(craftsOf(s, a)[0].taught, Skills.taughtOf(s, a, 'smithing')), 'the panel is told');
   s.pawns[a].household = null;
   delete s.pawns[a].skills;
   assert(
@@ -156,11 +169,24 @@ const data = JSON.parse(JSON.stringify(Sim.save(st))),
 assert.deepStrictEqual(back.pawns[id].skills, p.skills, 'a save keeps them');
 assert.deepStrictEqual(back.pawns[id].practice, p.practice, 'and the practice at the other work');
 // a save from before the practice loads with its years', and learns on
-for (const q of data.state.pawns) delete q.practice;
+const bents = data.state.pawns.map((q) => q.skill.slice(0, 12));
+for (const q of data.state.pawns) {
+  delete q.practice;
+  q.skill.length = 12; // nor the smith's work
+}
 const older = Sim.load(w, data);
 assert(
   older.pawns.every((q) => q.practice),
   "an older save's pawns have their years' practice",
+);
+assert.deepStrictEqual(
+  older.pawns.map((q) => q.skill.slice(0, 12)),
+  bents,
+  'and the bents they had',
+);
+assert(
+  older.pawns.every((q) => q.skill.length === 13),
+  'with the one missing',
 );
 {
   const was = Skills.practiceOf(older, id, 'tilling');

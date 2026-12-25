@@ -72,8 +72,9 @@ const SKILL = Object.freeze({
 //   novice, master: the rate a hand works a craft at, times its rate, at level 0 and at level 1, linear between;
 //   gift: how many times faster than a middling hand one learns at the trait's 1 (at its 0 as many times slower; the trait a craft reads is
 //   `aptitude`: hands for the crafts of the hands, body for heavy work);
-//   taught: the hours beside a wholly skilled teacher that make a pawn half taught, twice as many more two thirds, and so on; an hour
-//   counts as much as the teacher's level. A gift, a teacher and the hours together make a master (Kim, 25 Dec); any alone seldom does;
+//   taught: what makes a pawn half taught, twice it two thirds, and so on: hours beside a teacher, each times how much better it is, so
+//   that two beginners teach each other next to nothing and the best teacher has the most to give. A gift, a teacher and the hours
+//   together make a master (Kim, 25 Dec); any alone seldom does;
 //   shown: the level from which the pawn panel lists a craft; words: the fixed scale of four steps (Kim, 18 Nov, VB-1123: an absolute
 //   standard), each [the level from which it holds, its word], in quarters as the mocks drew them.
 const SKILLS = Object.freeze({
@@ -94,7 +95,7 @@ const SKILLS = Object.freeze({
   novice: 0.6,
   master: 1.3,
   gift: 3.7,
-  taught: 75,
+  taught: 15,
   aptitude: Object.freeze<Partial<Record<string, string>>>({ smelting: 'body', milling: 'body', stonework: 'body' }),
   shown: 0.1,
   words: Object.freeze([
@@ -138,16 +139,18 @@ const MIDDLE = 0.5,
 const mostOf = (s: number) => lerp(SKILL.mishap, s),
   NORM = 1 - mostOf(MIDDLE) / 2;
 // ---- the draw ----
-// The pawn's own bents, one draw of the stream `traits` a type, in the order of SKILL.types.
+// The pawn's own bents, one draw of the stream `traits` a type, in the order of SKILL.types; those it has already (a save from before a
+// type was added) stay.
 function draw(st: State, id: number) {
-  const t = new Array(SKILL.types.length);
-  for (let i = 0; i < t.length; i++) t[i] = pass(st, MIDDLE, 0);
+  const t = (st.pawns[id].skill || []).slice(0, SKILL.types.length);
+  for (let i = t.length; i < SKILL.types.length; i++) t[i] = pass(st, MIDDLE, 0);
   st.pawns[id].skill = t;
   return t;
 }
 // A child born (sim/births, after its traits): its bents, and no practice.
 function born(st: State, id: number) {
   st.pawns[id].practice = { at: st.t, by: SKILL.types.map(() => 0) };
+  st.pawns[id].skill = [];
   return draw(st, id);
 }
 // Every pawn without skills gets them, in id order (sim/scenarios, after the traits: those a scenario places, the living and the dead),
@@ -193,7 +196,7 @@ const legPace = (st: State, id: number, type: string) =>
   Math.round(paceOf(skillOf(st, id, type), rnd(st.rng.mishap)) * 1000) / 1000;
 // ---- crafts, learnt by doing (VB-360) ----
 // @state pawn.skills (VB-360): the pawn's crafts practised, {[craft]: {level, at, taught}}: the level (0 to 1) when it was last set, the
-//   game hour it was set, and the hours practised beside a teacher, each times the teacher's level (absent for none); only crafts of
+//   game hour it was set, and the hours practised beside a teacher, each times how much better it was (absent for none); only crafts of
 //   SKILLS.crafts; absent until the pawn first practises one (it then reads 0 at every craft). The level
 //   now is read in closed form (level): no yearly pass. Written only here (practise).
 // The pawn's level at a craft now: its stored level, less SKILLS.fade of itself a year since it was set.
@@ -219,14 +222,14 @@ const taughtOf = (st: State, id: number, craft: string) => {
   const h = taughtHours(st, id, craft);
   return h / (h + SKILLS.taught);
 };
-// The level of pawn id's teacher at a craft now, 0 for none: the best of its household and of those at its task, living and better than it.
+// How much better pawn id's teacher at a craft is than it now, 0 for none: the best of its household and of those at its task, living.
 function teacherOf(st: State, id: number, craft: string, fellows: readonly number[] = []) {
   const own = level(st, id, craft),
     h = st.pawns[id].household;
   let best = 0;
   for (const who of [fellows, h === null ? [] : st.households[h].members])
     for (const q of who) if (q !== id && st.pawns[q].alive) best = Math.max(best, level(st, q, craft));
-  return best > own ? best : 0;
+  return Math.max(0, best - own);
 }
 // Hours of practice at a craft (sim/work, as a craft's task is reckoned): the level read now rises (grown).
 // What so many hours of practice from now would bring the pawn's level to, in closed form, writing nothing (plan mode's estimate, VB-1123).
