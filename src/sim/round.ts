@@ -147,8 +147,8 @@ function offerWished(st: State, ws: [number, number][], rules: Rules, taken: Set
 VB.counter('matchDayWalk', 'The living read daily for a wished match or a proposal to offer (sim/round matchDay)');
 // Daily (when asked, not at the round: Kim, 9 Dec 2026): the played pawn's wished match (VB-274, VB-680) that passes the matching's
 // rules (sim/matching matchBar) is offered by the man's spokesman, the wisher's own yes given, the others answering by their judgement;
-// a spokesman's proposal for a member (VB-276) is offered; and half a season after its own asking day one still free to marry plans a visit
-// (sim/visits). One walk of the living (matchDayWalk).
+// a spokesman's proposal for a member (VB-276) is offered; either, once refused, not before the next asking day of the one it is for; and
+// half a season after its own asking day one still free to marry plans a visit (sim/visits). One walk of the living (matchDayWalk).
 function matchDay(st: State) {
   const wishers: [number, number][] = [],
     proposers: number[] = [];
@@ -213,6 +213,7 @@ function proposed(st: State, by: number, v: number, rules: Rules, taken: Set<num
     st.pawns[by].proposal = undefined; // lint-allow: owner read daily, a proposal the rules bar is told once and dropped
     return;
   }
+  if (pr.again > st.t) return; // refused lately
   const m = w.man.id,
     f = w.woman.id;
   if (taken.has(m) || taken.has(f)) return;

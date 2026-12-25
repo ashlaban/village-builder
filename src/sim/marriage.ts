@@ -31,7 +31,7 @@ import * as Offers from './offers.ts';
 import { startInLife } from './exchange.ts';
 import { stayOf } from './pose.ts';
 import * as Terms from './terms.ts';
-import { clearMatchWish } from './player.ts';
+import { clearMatchWish, matchRefused } from './player.ts';
 import { wedding } from './occasions.ts';
 import { heirRanking } from './heirranking.ts';
 import { refreshRoles, membersOf, handOn, heirFor, extinct, setGuardian, transfer } from './heirs.ts';
@@ -672,6 +672,7 @@ function refusedMatch(st: State, o: Offer, no: Answer) {
     });
     return;
   }
+  matchRefused(st, o.gives.man, o.wants.woman);
   for (const a of o.answers) {
     const side = a.yes === false && o.answers.find((b) => b.key === a.key + 'Side');
     if (side && side.by !== a.by && st.pawns[side.by].alive) {

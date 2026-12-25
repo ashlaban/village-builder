@@ -388,14 +388,15 @@ function wishView(st: State, a: number, b: number): { why: string | null } | nul
   return { why: matchBar(st, a, b).why || null };
 }
 // The wished matches of the day (VB-274, VB-680): of `wishers` ([pawn, the partner it wishes]), those that pass matchBar, by the man's
-// id ({man, woman, home, wisher}), whichever of the two wishes and wherever they live (VB-288).
+// id ({man, woman, home, wisher}), whichever of the two wishes and wherever they live (VB-288); one refused waits (wish.again).
 type Rules = ReturnType<typeof matchRules>;
 function wishedMatches(st: State, wishers: [number, number][], rules: Rules) {
   const out = new Map();
   for (const [w, partner] of wishers) {
     const wished = matchBar(st, w, partner, rules);
-    if (wished.man) out.set(wished.man.id, { ...wished, wisher: w });
-    else if (wished.why && authored(st, w)) {
+    if (wished.man) {
+      if (!((st.pawns[w].wish?.again ?? 0) > st.t)) out.set(wished.man.id, { ...wished, wisher: w });
+    } else if (wished.why && authored(st, w)) {
       // an authored wish barred (VB-1113): told once a reason (passedOver); the wish stands and is asked again the next day. The
       // two's own open offer or betrothal is the wish under way, no bar to tell
       const [man, woman] = st.pawns[w].sex === 'm' ? [w, partner] : [partner, w],

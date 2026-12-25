@@ -62,13 +62,14 @@ export type { AskEntry } from './sim/wishes.ts';
 import type { HouseholdYields } from './sim/yields.ts';
 export type { HouseholdYields } from './sim/yields.ts';
 
-/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), by 'pawn' when its controller authored it, and the bar to its match last told. */
+/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), by 'pawn' when its controller authored it, the bar to its match last told, and when a refused match is offered again. */
 export interface Wish {
   rank: readonly string[];
   farm: number | null;
   partner: number | null;
   by?: string;
   told?: string;
+  again?: number;
 }
 
 export interface State {

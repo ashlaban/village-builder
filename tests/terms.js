@@ -238,6 +238,41 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   assert.ok(across('son', 2), 'he wishes for a woman of another village: offered and answered on the day');
   assert.ok(across(2, 'son'), 'she wishes for a man of another village: offered and answered on the day');
 }
+// 4c. A match refused is offered again on the asking day of the one it is for, not every day, or at once when it is wished anew
+{
+  const refusals = (st) => st.record.filter((e) => e.kind === 'matchRefused' && !e.self).length;
+  const check = (what, set) => {
+    const st = world();
+    for (const k of ['refusedKin', 'hardBargain', 'refusedUs', 'refusedThem']) {
+      const rel = st.pawns[2].rel;
+      if (!rel.get(8)) rel.set(8, { mem: {} });
+      rel.get(8).mem[k] = { v: -1, t: st.t }; // she holds him at enmity
+    }
+    st.t = 8 * DAY + ASK.hour; // his asking day (sim/wishes askingAfter)
+    set(st);
+    VB['sim/round'].matchDay(st);
+    assert.strictEqual(refusals(st), 1, `${what}: offered and refused`);
+    for (let d = 1; d < SEASON_DAYS; d++) {
+      st.t += DAY;
+      VB['sim/round'].matchDay(st);
+    }
+    assert.strictEqual(refusals(st), 1, `${what}: not offered again before his next asking day`);
+    st.t += DAY;
+    VB['sim/round'].matchDay(st);
+    assert.strictEqual(refusals(st), 2, `${what}: offered again on it`);
+    set(st);
+    VB['sim/round'].matchDay(st);
+    assert.strictEqual(refusals(st), 3, `${what}: set anew, offered at once`);
+  };
+  check('a wish', (st) => {
+    if (!st.player) Sim.inhabit(st, 8);
+    assert.strictEqual(Sim.wish(st, 8, 'match', 2), true);
+  });
+  check("a head's match for his son", (st) => {
+    if (!st.player) Sim.inhabit(st, 6);
+    assert.strictEqual(Sim.wish(st, 6, 'match', 2, { for: 8 }), true);
+  });
+}
 // 5. A widow's dower when her household dissolves: paid her from its grain before the estate is taken; no later household owes it;
 // her death ends it
 {
