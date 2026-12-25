@@ -340,16 +340,17 @@ const PRACTICES = Object.freeze({
   }),
   // How the alderman is chosen (VB-314; design.md, The alderman): at the autumn meeting, when the office is vacant. A practice a culture
   // holds, not a custom: its malleability (0.3) is how readily a culture changes it, kept with its declaration. VB-465 (Kim, 15 Nov):
-  // the heir follows (the holder of the old alderman's farm takes the office, else elected), and elected for a term (OFFICE.term years).
+  // the heir follows (the holder of the old alderman's farm takes the office, else elected), and elected for a term (OFFICE.term years),
+  // the way every culture starts with (Kim, 25 Dec 2026; until then elected for life).
   alderman: Object.freeze({
     label: 'How the alderman is chosen',
     opts: Object.freeze([
-      ['elected', 'Elected by the meeting'],
+      ['elected', 'Elected by the meeting, for life'],
       ['byTurns', 'By turns among the farms, a year each'],
       ['heir', 'The heir follows'],
       ['term', 'Elected for a term of years'],
     ]),
-    base: 'elected',
+    base: 'term',
     malleability: 0.3,
   }),
   // On which days a village keeps its rites (VB-775; design.md, The season's rite): its own, drawn at its founding, as a parish kept its

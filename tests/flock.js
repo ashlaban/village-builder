@@ -77,7 +77,11 @@ Droving.sellEwes(st, poor, seller, 2);
 flock.cull = [];
 
 // played: the neighbour fetches them within the season and pays their custom's worth
-for (let h = 0; h < YEAR / 4 && !(st.woodSales && st.woodSales.sheep) && Flock.weighed(st); h++) Sim.advance(st, 1);
+// (the seller's hay held at what carries `kept`: hay it brings in meanwhile would carry the whole flock, and leave none for sale)
+for (let h = 0; h < YEAR / 4 && !(st.woodSales && st.woodSales.sheep) && Flock.weighed(st); h++) {
+  setHay(seller, 6 * ewe + 1);
+  Sim.advance(st, 1);
+}
 const S = st.woodSales && st.woodSales.sheep;
 assert(S && S.sales === 1, `sheep were sold at the door: ${JSON.stringify(st.woodSales)}`);
 assert.strictEqual(S.rations, S.units * norm('worth', 'sheep'), "at custom's worth");

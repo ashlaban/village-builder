@@ -1,5 +1,5 @@
 // @suite fast
-// Crafts learnt by doing (VB-360; sim/skills): a pawn's level at a craft rises with its hours (halfway in SKILLS.half at aptitude 1,
+// Crafts learnt by doing (VB-360; sim/skills): a pawn's level at a craft rises with its hours (quickly at first, ever slower,
 // faster with the trait), fades a tenth a year unused, read in closed form, and sets a craft job's rate from a novice's to a master's;
 // a save keeps it. On a tiny farm at seed 7.
 const assert = require('assert'),
@@ -26,39 +26,107 @@ for (const k of ['foundation', 'walls', 'hearth', 'roof', 'barnbase', 'barnwalls
 // nothing practised: every craft reads 0, and the panel lists none
 assert.strictEqual(level(st, id, 'milling'), 0, 'unpractised reads 0');
 assert.deepStrictEqual(craftsOf(st, id), [], 'no crafts listed');
-// halfway in SKILLS.half hours at aptitude 1 (the trait at its middle), in one practice or in many
+// an hour adds less the higher the level, in one practice as in many; a middling hand never taught is at HALF after SKILLS.hours / 2
+const HALF = 1 - 1 / Math.sqrt(2),
+  hands = VB['sim/traits'].IDX.hands;
 const trait = SKILLS.aptitude.milling || 'hands';
 p.traits[VB['sim/traits'].IDX[trait]] = 0.5;
-practise(st, id, 'milling', SKILLS.half);
-assert(near(level(st, id, 'milling'), 0.5), `halfway in ${SKILLS.half} hours: ${level(st, id, 'milling')}`);
-p.traits[VB['sim/traits'].IDX.hands] = 0.5;
-for (let i = 0; i < 400; i++) practise(st, id, 'building', SKILLS.half / 400);
-assert(near(level(st, id, 'building'), 0.5, 1e-9), `halfway in many small practices: ${level(st, id, 'building')}`);
-// aptitude: a deft hand (the trait at 1) learns at 1.25 times
-p.traits[VB['sim/traits'].IDX.hands] = 1;
-practise(st, id, 'pottery', SKILLS.half / 1.25);
-assert(near(level(st, id, 'pottery'), 0.5), 'a deft hand learns at 1.25');
+for (const q of st.households[p.household].members) delete st.pawns[q].skills; // no teacher at home
+practise(st, id, 'milling', SKILLS.hours / 2);
+assert(near(level(st, id, 'milling'), HALF), `after half of SKILLS.hours: ${level(st, id, 'milling')}`);
+p.traits[hands] = 0.5;
+for (let i = 0; i < 400; i++) practise(st, id, 'building', SKILLS.hours / 800);
+assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small practices: ${level(st, id, 'building')}`);
+// the gift, the teacher and the hours (Kim, 25 Dec), and no level past which nothing is learnt
+{
+  const s = structuredClone(st),
+    home = s.households[0].members,
+    [a, b] = home,
+    clear = () => home.forEach((q) => delete s.pawns[q].skills),
+    // level at smithing after `years` of `hours` a year, with this trait, beside a teacher kept at level `by` (0: none)
+    lives = (x, hours, years, by) => {
+      clear();
+      const t0 = s.t;
+      s.pawns[a].traits[hands] = x;
+      for (let m = 0; m < years * 12; m++) {
+        s.t = t0 + (m * YEAR) / 12;
+        if (by) s.pawns[b].skills = { smithing: { level: by, at: s.t } }; // lint-allow: owner a test sets the skill
+        practise(s, a, 'smithing', hours / 12);
+      }
+      const l = level(s, a, 'smithing');
+      s.t = t0;
+      return l;
+    },
+    word = (...x) => Skills.wordOf(lives(...x));
+  assert.strictEqual(word(0.5, 126, 20, 0), 'skilled', 'an ordinary busy smith, never taught: skilled');
+  assert.strictEqual(word(0.5, 126, 20, 0.8), 'skilled', 'nor does a teacher alone make a master of it');
+  assert.strictEqual(word(0.85, 126, 20, 0), 'skilled', 'nor a gift alone');
+  assert.strictEqual(word(0.85, 50, 20, 0.8), 'skilled', 'nor both without the hours');
+  assert.strictEqual(word(0.85, 126, 8, 0.8), 'master', 'a gift, a teacher and the hours: a master in a few years');
+  assert(
+    lives(0.85, 126, 20, 0.8) > lives(0.85, 126, 20, 0.6),
+    'a better teacher leads further: skill builds over generations',
+  );
+  assert.strictEqual(word(0.5, 2000, 20, 0), 'master', 'no hard cap: any hand gets there with hours enough');
+  // two gifted beginners side by side, no better hand about, do not raise each other to master
+  clear();
+  s.pawns[a].traits[hands] = 0.85;
+  s.pawns[b].traits[hands] = 0.8;
+  const start = s.t;
+  for (let m = 0; m < 240; m++) {
+    s.t = start + (m * YEAR) / 12;
+    for (const q of [a, b]) practise(s, q, 'smithing', 126 / 12);
+  }
+  assert(level(s, a, 'smithing') < 0.7 && level(s, b, 'smithing') < 0.7, 'two beginners stay skilled');
+  s.t = start;
+  // who teaches: the best of the household or of the task's hands that is better than the pupil
+  clear();
+  assert.strictEqual(Skills.teacherOf(s, a, 'smithing'), 0, 'nobody knows it');
+  s.pawns[b].skills = { smithing: { level: 0.4, at: s.t } }; // lint-allow: owner a test sets the skill
+  assert(
+    near(Skills.teacherOf(s, a, 'smithing'), 0.4) && Skills.teacherOf(s, b, 'smithing') === 0,
+    'one better than it',
+  );
+  practise(s, a, 'smithing', 1);
+  assert(near(s.pawns[a].skills.smithing.taught, 0.4), 'an hour counts by how much better the teacher is');
+  assert(Skills.teacherOf(s, a, 'smithing') < 0.4, 'less as the pupil comes nearer');
+  assert(near(Skills.taughtOf(s, a, 'smithing'), 0.4 / (0.4 + SKILLS.taught)), 'taught, never wholly');
+  practise(s, a, 'smithing', 60);
+  assert(near(craftsOf(s, a)[0].taught, Skills.taughtOf(s, a, 'smithing')), 'the panel is told');
+  s.pawns[a].household = null;
+  delete s.pawns[a].skills;
+  assert(
+    Skills.teacherOf(s, a, 'smithing') === 0 && near(Skills.teacherOf(s, a, 'smithing', [a, b]), 0.4),
+    'at one task',
+  );
+}
+// a gifted hand (the trait at 1) learns SKILLS.gift times as fast
+p.traits[hands] = 1;
+practise(st, id, 'pottery', SKILLS.hours / 2 / SKILLS.gift);
+assert(near(level(st, id, 'pottery'), HALF), 'a gifted hand learns faster');
 // a tenth a year unused, read in closed form, and practice goes on from the faded level
 const t0 = st.t;
 st.t = t0 + YEAR;
-assert(near(level(st, id, 'milling'), 0.45), `a tenth lost in a year: ${level(st, id, 'milling')}`);
+assert(near(level(st, id, 'milling'), 0.9 * HALF), `a tenth lost in a year: ${level(st, id, 'milling')}`);
 st.t = t0 + 2 * YEAR;
-assert(near(level(st, id, 'milling'), 0.405), 'two years: 0.81 of it');
+assert(near(level(st, id, 'milling'), 0.81 * HALF), 'two years: 0.81 of it');
 practise(st, id, 'milling', 0);
-assert(near(level(st, id, 'milling'), 0.405) && p.skills.milling.at === t0, 'no hours, no write');
+assert(near(level(st, id, 'milling'), 0.81 * HALF) && p.skills.milling.at === t0, 'no hours, no write');
 practise(st, id, 'milling', 1e-6);
 assert(
-  near(p.skills.milling.level, 0.405, 1e-6) && p.skills.milling.at === st.t,
+  near(p.skills.milling.level, 0.81 * HALF, 1e-6) && p.skills.milling.at === st.t,
   'a practice sets it from the faded level, now',
 );
 st.t = t0;
-// the closed-form estimate: what 400 hours more would bring milling to, writing nothing
-const m0 = JSON.stringify(p.skills.milling);
-assert(
-  near(Skills.grownBy(st, id, 'milling', SKILLS.half), 1 - (1 - level(st, id, 'milling')) / 2) &&
-    JSON.stringify(p.skills.milling) === m0,
-  'grownBy reads, in closed form',
-);
+// the closed-form estimate: what more hours would bring milling to, writing nothing, is what they bring it to
+const m0 = JSON.stringify(p.skills.milling),
+  ahead = Skills.grownBy(st, id, 'milling', 100);
+assert(ahead > level(st, id, 'milling') && JSON.stringify(p.skills.milling) === m0, 'grownBy reads, in closed form');
+{
+  const s = structuredClone(st);
+  practise(s, id, 'milling', 100);
+  assert(near(level(s, id, 'milling'), ahead), 'and says what the hours bring');
+}
 assert.deepStrictEqual(
   [0, 0.1, 0.25, 0.5, 0.75, 1].map(Skills.wordOf),
   ['novice', 'novice', 'able', 'skilled', 'master', 'master'],
@@ -75,7 +143,7 @@ assert.deepStrictEqual(
   'listed in the order of SKILLS.crafts',
 );
 assert(
-  listed.every((c) => c.word === Skills.wordOf(c.level)) && listed[0].word === 'skilled' && listed[2].word === 'able',
+  listed.every((c) => c.word === Skills.wordOf(c.level)) && listed[0].word === 'able' && listed[2].word === 'novice',
   'each with its word',
 );
 // a work leg's pace at a craft is the type's pace times the craft's rate, one draw of the stream `mishap`
@@ -85,7 +153,11 @@ assert.strictEqual(
   Math.round(legPace(st, id, 'household') * craftRate(level(st, id, 'milling')) * 1000) / 1000,
   'a craft leg',
 );
-assert.strictEqual(workPace(st, id, 'household', undefined), legPace(st, id, 'household'), 'no craft: as before');
+assert.strictEqual(
+  workPace(st, id, 'household', undefined),
+  Math.round(legPace(st, id, 'household') * Skills.learntRate(st, id, 'household') * 1000) / 1000,
+  'no craft: its practice at the type',
+);
 delete st.rng.mishap.fix;
 // the craft kinds name crafts that are declared
 for (const [k, K] of Object.entries(KINDS))
@@ -95,6 +167,32 @@ assert.strictEqual(KINDS.grind.craft, 'milling', 'grinding is milling');
 const data = JSON.parse(JSON.stringify(Sim.save(st))),
   back = Sim.load(w, data);
 assert.deepStrictEqual(back.pawns[id].skills, p.skills, 'a save keeps them');
+assert.deepStrictEqual(back.pawns[id].practice, p.practice, 'and the practice at the other work');
+// a save from before the practice loads with its years', and learns on
+const bents = data.state.pawns.map((q) => q.skill.slice(0, 12));
+for (const q of data.state.pawns) {
+  delete q.practice;
+  q.skill.length = 12; // nor the smith's work
+}
+const older = Sim.load(w, data);
+assert(
+  older.pawns.every((q) => q.practice),
+  "an older save's pawns have their years' practice",
+);
+assert.deepStrictEqual(
+  older.pawns.map((q) => q.skill.slice(0, 12)),
+  bents,
+  'and the bents they had',
+);
+assert(
+  older.pawns.every((q) => q.skill.length === 13),
+  'with the one missing',
+);
+{
+  const was = Skills.practiceOf(older, id, 'tilling');
+  Skills.learn(older, id, 'tilling', undefined, 50, []);
+  assert(Skills.practiceOf(older, id, 'tilling') > was, 'and learn on');
+}
 // a run: the forced state put back, a month of work; those who worked a craft hold it, and the invariants hold
 p.traits = traits0;
 delete p.skills;
@@ -102,7 +200,7 @@ Sim.advance(st, 24 * 30);
 const learnt = st.pawns.filter((q) => q.skills).length;
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 console.log(
-  `crafts ok: halfway in ${SKILLS.half} hours, a tenth a year, the rate 0.6 to 1.3, the words, a save; ${learnt} pawns practised a craft in a month`,
+  `crafts ok: the gift, the teacher and the hours, a tenth a year, the rate 0.6 to 1.3, the words, a save; ${learnt} pawns practised a craft in a month`,
 );
 
 // ---- occupations (VB-365): the craft with most of the last 3 years' hours, over a third; dropped under a fifth

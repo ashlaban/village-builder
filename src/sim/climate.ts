@@ -296,6 +296,23 @@ function fetchRay(w: World, i: number, dx: number, dy: number, step: number) {
   }
   return SEA_ICE.reach;
 }
+// The open water from each tile to land towards its six neighbours, together: fetchRay's six straight lines, each read off the neighbour's
+// own, so that a wide sea costs a step a tile and not a ray.
+function fetchAround(w: World) {
+  const N = w.N,
+    all = new Uint16Array(N),
+    run = new Uint8Array(N); // the line's length from each tile, one direction at a time (up to SEA_ICE.reach)
+  for (let d = 0; d < 6; d++) {
+    const back = d === 0 || d > 3; // E, SW, SE: the neighbour has the higher number, so the last tile goes first
+    for (let n = 0; n < N; n++) {
+      const i = back ? N - 1 - n : n,
+        j = w.nb[i * 6 + d];
+      run[i] = j < 0 ? SEA_ICE.reach : !w.water[j] ? 0 : Math.min(SEA_ICE.reach, 1 + run[j]);
+      all[i] += run[i];
+    }
+  }
+  return all;
+}
 // Each sea tile's fetch, in tiles (SEA_ICE): 0 off the sea; on a world with no wind, none.
 // @reads w.hx, w.hy, w.wind, w.ocean, w.water: the tile's place, the prevailing wind and the open water it runs over
 function seaFetch(w: World) {
@@ -305,12 +322,8 @@ function seaFetch(w: World) {
   const step = Math.sqrt(3) * w.R,
     [wx, wy] = w.wind,
     P = SEA_ICE.prevail;
-  for (let i = 0; i < N; i++) {
-    if (!w.ocean[i]) continue;
-    let all = 0;
-    for (let a = 0; a < 6; a++) all += fetchRay(w, i, Math.cos((a * Math.PI) / 3), Math.sin((a * Math.PI) / 3), step);
-    f[i] = P * fetchRay(w, i, -wx, -wy, step) + ((1 - P) * all) / 6;
-  }
+  const all = fetchAround(w);
+  for (let i = 0; i < N; i++) if (w.ocean[i]) f[i] = P * fetchRay(w, i, -wx, -wy, step) + ((1 - P) * all[i]) / 6;
   for (let n = 0; n < SEA_ICE.smooth; n++) {
     const g = f.slice();
     for (let i = 0; i < N; i++) {
@@ -647,6 +660,8 @@ export {
   tileDates,
   tileState,
   seaShut,
+  fetchRay,
+  fetchAround,
   groundOf,
   hasClimate,
   normalState,

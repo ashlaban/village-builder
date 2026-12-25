@@ -25,11 +25,22 @@ st.naturalDeaths = false;
 function adults(x) {
   return x.members.filter((i) => st.pawns[i].alive && st.pawns[i].age >= 18).length;
 }
-// 1. the rule: base MARRIAGE.means, no parts
+// 1. the rule: MARRIAGE.means as autumn starts, a year less just before the next, evenly between (Kim, 25 Dec 2026); no parts
+const { yearToHarvest } = VB['sim/foodneed'],
+  { DAY, SEASON_DAYS } = VB['sim/rules'];
+for (const [day, left] of [
+  [2 * SEASON_DAYS, 1],
+  [3 * SEASON_DAYS, 0.75],
+  [0, 0.5],
+  [SEASON_DAYS, 0.25],
+])
+  assert(Math.abs(yearToHarvest((YEAR_DAYS + day) * DAY) - left) < 1e-9, `day ${day}`);
+assert(yearToHarvest((2 * SEASON_DAYS - 0.01) * DAY) < 0.001, 'none left just before the harvest');
+const asks = Sim.meansOf(st, st.households.find((x) => !x.dissolved).id).asked;
 const hh0 = st.households.find((x) => !x.dissolved);
 const e = Rules.explain(st, 'marriage.means', hh0);
-assert.strictEqual(e.base, MARRIAGE.means);
-assert.strictEqual(e.value, MARRIAGE.means);
+assert.strictEqual(e.base, MARRIAGE.means - 1 + yearToHarvest(st.t));
+assert.strictEqual(e.value, asks);
 assert.deepStrictEqual(e.parts, []);
 // 2. meansOf and affords agree over every household
 let n = 0;
@@ -66,10 +77,10 @@ const set = (years) => {
   h.goods.meals = (years - Sim.meansOf(st, h.id).held) * YEAR_DAYS * (dailyNeed(st, h) + st.ECON.ration.adult);
   return Sim.meansOf(st, h.id);
 };
-let m = set(MARRIAGE.means - 0.05);
-assert(!m.exempt && m.held < m.asked && Math.abs(m.held - (MARRIAGE.means - 0.05)) < 1e-9);
+let m = set(asks - 0.05);
+assert(!m.exempt && m.held < m.asked && Math.abs(m.held - (asks - 0.05)) < 1e-9);
 assert(!matchRules(st).affords(h.id), 'just under: no');
-m = set(MARRIAGE.means + 0.05);
+m = set(asks + 0.05);
 assert(matchRules(st).affords(h.id), 'just over: yes');
 // the words: a man of that home and a woman of his village; the reason names the numbers
 const mm = st.pawns[h.members.find(single)];
@@ -85,12 +96,12 @@ const ff = st.pawns.find(
     kinOk(st, mm.id, p.id, R.practice(st, v)),
 );
 R.practice(st, v).residence = 'husband';
-set(0.9);
+set(asks - 0.3);
 const s = Sim.marryBar(st, mm.id);
-assert(s && s.kind === 'short' && Math.abs(s.held - 0.9) < 1e-9 && s.asked === MARRIAGE.means, JSON.stringify(s));
+assert(s && s.kind === 'short' && Math.abs(s.held - (asks - 0.3)) < 1e-9 && s.asked === asks, JSON.stringify(s));
 if (ff) {
   const bar = matchBar(st, mm.id, ff.id, matchRules(st));
-  assert(/their home holds 0\.9 of the 1\.5 years of food it needs/.test(bar.why || ''), bar.why);
+  assert(/their home holds [\d.]+ of the [\d.]+ years of food it needs/.test(bar.why || ''), bar.why);
 }
 set(2.1);
 assert.strictEqual(Sim.marryBar(st, mm.id).kind, 'means');
