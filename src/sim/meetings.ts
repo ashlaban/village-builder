@@ -8,6 +8,7 @@ import * as Customs from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR_DAYS, YEAR, OFFICE, cal, DAY } from './rules.ts';
+import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { defineKind, setPresider, ask, actFor } from './questions.ts';
 import type { Question } from './questions.ts';
@@ -322,6 +323,28 @@ function causesTaken(st: State, hk: ReturnType<typeof hooks>, all: Pawn[]) {
   for (const p of starters) causeTaken(st, p);
   for (const p of starters.lapsed) causeEnded(st, p);
 }
+// The causes of a village's people whose option has become its practice.
+function causesWon(st: State, hk: ReturnType<typeof hooks>, people: Pawn[], dim: number, opt: number) {
+  for (const p of people) {
+    const a = p.advocate;
+    if (!a || a.won || a.dim !== dim || a.opt !== opt) continue;
+    a.won = true;
+    Culture.endCause(st.cenv, hk, p, a, 'won');
+    causeEnded(st, p);
+  }
+}
+// A custom decided while the village's alderman was away, now carried out (sim/society's decide): told, held to and its causes won, as
+// at the meeting when he is at home.
+on('customWaited', 'sim/meetings', (st: State, { village, dim, from, to }) => {
+  const s = st.cenv.settlements[village],
+    hk = hooks(st),
+    d = Customs.DIMS[dim],
+    text = `${s.name} carries out what was decided while its alderman was away: ${d.label.toLowerCase()} is now “${d.opts[to][1]}” (was “${d.opts[from][1]}”).`;
+  log(st, text, { kind: 'custom', village });
+  toMeetingLog(st, [{ year: cal(st.t).year, text }]);
+  Culture.holdTo(hk, s, dim, from, to);
+  causesWon(st, hk, membersOf(st, village), dim, to);
+});
 function villageMeeting(st: State, v: number) {
   const env = st.cenv,
     s = env.settlements[v],
@@ -348,14 +371,7 @@ function villageMeeting(st: State, v: number) {
       txt = `At the ${s.name} meeting: ${d.label.toLowerCase()} is now “${d.opts[x.to][1]}” (was “${d.opts[x.from][1]}”)${votes}.`;
     log(st, txt, { kind: 'custom', village: s.id });
     out.push({ year: c.year, text: txt });
-    // the causes of its people whose option has become the practice
-    for (const p of people) {
-      const a = p.advocate;
-      if (!a || a.won || a.dim !== x.dim || a.opt !== x.to) continue;
-      a.won = true;
-      Culture.endCause(env, hk, p, a, 'won');
-      causeEnded(st, p);
-    }
+    causesWon(st, hk, people, x.dim, x.to);
   }
   // the customs that came close to changing (VB-082): the meeting log only, not the record, since nothing changed
   for (const b of ballots) {

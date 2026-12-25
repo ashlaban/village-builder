@@ -9,7 +9,7 @@ import * as Culture from '../culture.ts';
 import { YEAR, YEAR_DAYS, SPEED, OFFICE, BREW, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
 import { houseTerm } from './house.ts';
 import * as Rules from './registry.ts';
-import { on } from './events.ts';
+import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { ask, actFor, agentWhy } from './questions.ts';
 import { next as rnd, drawer } from './rng.ts';
@@ -602,11 +602,17 @@ const causeWait = (st: State, p: Pawn) => {
     ? `took up a cause ${(Culture.P.causeEvery - left).toFixed(1)} years ago: ${left.toFixed(1)} more before a new one`
     : null;
 };
+// The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
+declare module './events.ts' {
+  interface EventData {
+    customWaited: { village: number; dim: number; from: number; to: number };
+  }
+}
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
     argue: { dim?: any; option?: any };
-    decide: { dim?: any; option?: any; village: number };
+    decide: { dim?: any; option?: any; village: number; waited?: boolean };
     dropCause: Record<string, any>;
     rally: { dim?: any; option?: any };
   }
@@ -623,7 +629,11 @@ register('decide', {
     option(c) ||
     (inForceAt(st, c.args.dim, c.args.village) === c.args.option ? 'the practice is that already' : null),
   run: (st: State, c) => {
-    Culture.setPractice(st.cenv.settlements[c.args.village], c.args.dim, c.args.option);
+    const { village, dim, option: to, waited } = c.args,
+      from = inForceAt(st, dim, village);
+    Culture.setPractice(st.cenv.settlements[village], dim, to);
+    // one that waited for the alderman is told now (sim/meetings); one carried out at once, by the meeting that decided it
+    if (waited) emit(st, 'customWaited', { village, dim, from, to });
   },
 });
 // argue({dim, option}): the pawn takes up the cause for Culture.P.causeEvery years (the debug's, and the player's for its pawn: VB-211); it

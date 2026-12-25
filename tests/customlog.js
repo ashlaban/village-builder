@@ -102,6 +102,34 @@ assert.strictEqual(Sim.eventLine(st, ev), `${Sim.fullName(p)} took up the cause:
 assert.strictEqual(Sim.notable(st, { ...ev, reason: 'lapsed', text: 'x' }), null);
 assert.strictEqual(Sim.notable(st, { ...ev, reason: undefined, text: 'Dropped the cause: heirs' }), null);
 assert.ok(Sim.NOTABLE.cause);
+// decided while the alderman is away, a custom is told, held to and its cause won when he is back and carries it out
+{
+  st.villages[0].acts = undefined; // lint-allow: owner a constructed state
+  s.practice[d] = x;
+  minds(0.2, 0.8);
+  const q = people.find((e) => st.cenv && VB['sim/records'].voiceOf(st, e, s) > 0),
+    boss = st.agents[st.villages[0].alderman];
+  VB.culture.advocate(q, d, y, st.cenv.t + 5, st.cenv.t);
+  for (const e of people) for (let j = 0; j < n; j++) e.anc[o + j] = j === x ? 1 : 0;
+  boss.away = 0; // lint-allow: owner a constructed state
+  meet();
+  const now = `${label} is now “${way(y)}”`,
+    from = st.record.length;
+  assert.ok(s.practice[d] === x && !st.meetingLog.some((e) => e.text.includes(now)), 'it waits, and nothing is told');
+  boss.away = undefined; // lint-allow: owner a constructed state
+  VB['sim/questions'].actsWaiting(st, 0);
+  assert.strictEqual(s.practice[d], y, 'carried out');
+  assert.ok(
+    st.meetingLog.some((e) => e.text.includes(now)),
+    "in the meeting's log",
+  );
+  assert.ok(
+    st.record.slice(from).some((e) => e.kind === 'custom' && e.text.includes(now)),
+    'and the record',
+  );
+  assert.ok(q.anc[o + y] > 0, 'its voices hold to it');
+  assert.ok(!q.advocate || q.advocate.won, 'the cause for it is won');
+}
 // the first village to meet, whichever's turn it is, votes on this year's standing
 {
   const st2 = tinyState(
