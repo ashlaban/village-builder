@@ -484,6 +484,23 @@ function handsOf(s, id) {
   s.tick = tick;
   s.t = t0;
 }
+// A demand refused is refused once: a member weighed twice for a task in the allotment (a hand joined it first) is not asked again
+{
+  const { GIVE, DEMAND } = Levies,
+    kept = [GIVE.press, DEMAND.weight],
+    s = make(1),
+    no0 = VB.count.demandRefused;
+  GIVE.press = -10; // every demand refused
+  DEMAND.weight = 0; // and each task at risk demanded
+  while (VB.count.demandRefused === no0 && s.t < 3 * DAY) Sim.advance(s, 0.1);
+  [GIVE.press, DEMAND.weight] = kept;
+  const days = s.households.map((x) => s.plans.households.get(x.id).day),
+    refusers = s.households.flatMap((x) =>
+      x.members.filter((id) => s.pawns[x.holder].rel.get(id)?.mem.refusedUs !== undefined),
+    );
+  assert.ok(refusers.length > 0 && days.every((d) => (d.risk || []).length <= 1), 'refused, of one task a household');
+  assert.strictEqual(VB.count.demandRefused - no0, refusers.length, 'each asked once for it');
+}
 // 11. (VB-1779) assign past the levy left is a demand, named by its check before it is issued; issued with demand: true, it is an offer
 // the member answers by its judgement, and at a yes the task is moved. breach: a levied member keeps hours of its levy, refused for the
 // head pair. The default author's points: take for a levied member in the working day.

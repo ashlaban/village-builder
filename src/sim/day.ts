@@ -292,9 +292,10 @@ function demandAtRisk(st: State, hh: Household, H: Head, pairs: Pair[], ctx: Ctx
     dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour));
   for (const [j, u0, R] of risk) {
     let u = u0;
+    const asked = new Set<number>(); // a member stands twice in the pairs where `man` weighed it again: asked once
     if (!own)
       for (const [s, id, pj] of pairs) {
-        if (pj !== j || u <= 1e-9) continue;
+        if (pj !== j || u <= 1e-9 || asked.has(id)) continue;
         const p = st.pawns[id];
         if (capOf(ctx, id) > 1e-9 || !Levies.levied(st, hh, p) || (day.off && day.off.includes(id))) continue;
         if (ctx.lists[id].includes(j.key) && (ctx.fits[id][ctx.lists[id].indexOf(j.key)] ?? 0) > 0) continue;
@@ -302,6 +303,7 @@ function demandAtRisk(st: State, hh: Household, H: Head, pairs: Pair[], ctx: Ctx
           had = ctx.hours[id].reduce((x: number, y: number) => x + y, 0),
           h = r > 0 ? Math.min(u / r, dayLeft - had) : 0;
         if (h < 1 || !Levies.demands(st, hh, p, h, (R * h * r) / u0)) continue;
+        asked.add(id);
         VB.count.demandMade++;
         const o = Offers.make(st, {
           actor: hh.holder,
