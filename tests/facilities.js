@@ -125,6 +125,22 @@ const fac2 = Rec.at(st, other);
 for (let h = 0; h < 240 * 10 && !(fac2.done > 0); h++) Sim.advance(st, 0.1); // by the tick: several hands may raise a stage within the hour
 const p2 = Projects.projectsOf(st, 'household', hh.id).find((p) => p.facility === fac2.id);
 if (p2) issue(st, { actor: hh.holder, verb: 'dropProject', target: hh.id, args: { id: p2.id }, source: 'player' });
+{
+  // told by what it builds, never by the plan's key: a facility's kind, a mending, and every making
+  const told = st.record.filter((e) => e.kind === 'projectDropped').at(-1);
+  check(told && / gives up its new test shed: /.test(told.text), `given up by name (${told && told.text})`);
+  const { dropWords } = VB['sim/projectplans'],
+    words = (what, more) => dropWords(st, { id: 0, holder: me, what, steps: [], ...more }, 'it must')[0];
+  check(
+    / its mending of the test shed: it must\.$/.test(words('upkeep', { facility: fac2.id })),
+    words('upkeep', { facility: fac2.id }),
+  );
+  check(/ its new tar pit: it must\.$/.test(words('tarpit')), words('tarpit'));
+  for (const what of Object.keys(VB['sim/makings'].MAKINGS))
+    if (what !== 'heirFarm')
+      // its plan is a plot (sim/expansion)
+      check(!/tarpit|rebuild|timberhouse|drain|\//.test(words(what)), `${what} has its words (${words(what)})`);
+}
 check(
   fac2.done > 0 && fac2.built === null && Rec.at(st, other) === fac2,
   `half-built, it stands (${JSON.stringify(fac2)})`,

@@ -43,6 +43,7 @@ function timberWhy(st: State, hh: Household) {
   return null;
 }
 declareMaking('timberhouse', {
+  name: 'timber house',
   why: (st: State, hh: Household) => timberWhy(st, hh),
   begin: (st: State, hh: Household, f: Farmstead) => ({ steps: timberSteps(f.house) }),
 });
