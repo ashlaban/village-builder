@@ -62,7 +62,7 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   yield 1;
   if (out) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look);
   yield 1;
-  Bake.decorateChunk(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare());
+  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare())) yield 1;
 }
 // ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a tile at a time ----
 // The page shows each tile in a look (seasonShown, draw/season's codes) and paints its chunks in it. The looks are worked out again when
@@ -365,10 +365,13 @@ function gridPiece(cx, cy) {
           x = w.hx[i],
           y = w.hy[i];
         if (x < cx * s || x >= (cx + 1) * s || y < cy * s || y >= (cy + 1) * s || ring(x, y) !== f) continue;
-        g.moveTo(x + vx[2], y + vy[2])
-          .lineTo(x + vx[3], y + vy[3])
-          .lineTo(x + vx[4], y + vy[4])
-          .lineTo(x + vx[5], y + vy[5]);
+        const fine = VB['coast/paint'].outline(w, i); // the finer coast's trial (src/coast)
+        if (fine) for (const [x1, y1, x2, y2] of fine) g.moveTo(x1, y1).lineTo(x2, y2);
+        else
+          g.moveTo(x + vx[2], y + vy[2])
+            .lineTo(x + vx[3], y + vy[3])
+            .lineTo(x + vx[4], y + vy[4])
+            .lineTo(x + vx[5], y + vy[5]);
         any = true;
       }
     if (any) g.stroke({ width: 1, color: 0x0a2830, alpha: (0.22 * f) / FADE, pixelLine: true });

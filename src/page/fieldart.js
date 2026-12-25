@@ -296,14 +296,8 @@ function bloomTex(m, part) {
       g = c.getContext('2d');
     c.width = c.height = Math.ceil(2 * half * K);
     g.scale(K, K);
-    VB['draw/marks'].draw(
-      g,
-      [{ t: 'blooms', x: half, y: half, sc: u, k, mown, part }],
-      {},
-      w.R,
-      true,
-      Noise.mulberry32,
-    );
+    const figure = { t: 'blooms', x: half, y: half, sc: u, k, mown, part };
+    for (const _ of VB['draw/marks'].draw(g, [figure], {}, w.R, true, Noise.mulberry32));
     fieldTex[key] = texFrom(c, { autoGenerateMipmaps: true, resolution: K });
   }
   return fieldTex[key];
@@ -342,6 +336,7 @@ function makeArt(R) {
     craft: craftTextures(T), // by the facility's kind: [its fire out, its fire lit] (page/craftart)
     pile: Object.fromEntries(Object.keys(PILES).map((look) => [look, T(pileCanvas(look))])), // page/stillart
     boat: T(boatCanvas()),
+    rowed: T(rowedCanvas()), // a boat at sea (page/stillart)
     saltPan: T(saltPanCanvas()), // page/workart
     halfRoof: T(halfRoofCanvas()), // page/buildart
     ditch: T(ditchCanvas()),

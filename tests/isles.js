@@ -71,6 +71,30 @@ assert.strictEqual(planned(7, { large: 2, medium: 0, small: 3 }).isles.length, 5
   );
 }
 
+// islands gather in groups (Kim, 25 Dec 2026): the larger ones have open water round them, and small ones lie close beside others
+{
+  const steps = (a, b) => {
+    let least = Infinity;
+    for (const [q, r] of a.groups)
+      for (const [u, v] of b.groups)
+        least = Math.min(least, Math.max(Math.abs(q - u), Math.abs(r - v), Math.abs(q + r - u - v)));
+    return least;
+  };
+  let close = 0,
+    all = 0;
+  for (const seed of [1, 2, 3, 5, 7, 42]) {
+    const { isles } = planned(seed, { gap: 8 }),
+      large = isles.filter((i) => i.size !== 'small');
+    for (const i of isles) {
+      const near = Math.min(...(i.size === 'small' ? isles : large).filter((j) => j !== i).map((j) => steps(i, j)));
+      if (i.size !== 'small')
+        assert(near >= 5, `seed ${seed}: open water round a ${i.size} island: ${near} large hexes`);
+      else (all++, (close += near <= 4));
+    }
+  }
+  assert(close > all / 3 && close < all, `small islands beside another: ${close} of ${all}`);
+}
+
 // the islands made: last first and again, each is the same; no two touch
 {
   const p = planned(3),

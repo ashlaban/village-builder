@@ -905,7 +905,12 @@ function* generate(seed: number, opt: GenOptions = {}) {
     done += part;
   }
   const rand = mulberry32(seed);
-  return settle({ ...M_gen_join.join(p, made, R, rand), name: mapName(rand) }, seed, opt);
+  // @state w.asked: number; the tiles of the ordinary map a planned one stands for (the size asked for): its own count more sea. None on another
+  // @notstock w.asked: the generated world
+  return {
+    ...settle({ ...M_gen_join.join(p, made, R, rand), name: mapName(rand) }, seed, opt),
+    asked: (cols || 280) * (rows || 200),
+  };
 }
 
 export type { Ground };

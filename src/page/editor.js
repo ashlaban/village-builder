@@ -27,6 +27,7 @@ const ED = {
   small: VB['gen/isles'].ISLES.small,
   main: Math.round(100 * VB['gen/isles'].ISLES.main),
   gap: VB['gen/isles'].ISLES.gap,
+  coast: '', // the Coast choice: '' along the tiles' sides, 'fine' the trial of src/coast
   windFrom: '',
   lat: VB['sim/climate'].CLIMATE.worlds.middle,
   start: Sim.SHOWN_DOY / 4,
@@ -118,6 +119,7 @@ const edOptions = (p) => ({
   ...edReliefOpt(p),
   shape: p.shape || ED.shape,
   isles: edIslesOpt(p),
+  coast: p.coast || undefined,
   windFrom: p.windFrom === '' ? undefined : Number(p.windFrom),
   lat: typeof p.lat === 'number' ? p.lat : ED.lat,
   erosion: { water: p.water || 0, wind: p.wind || 0, river: p.river || 0 },
@@ -146,6 +148,7 @@ const edDefaults = (seed) => ({
   small: ED.small,
   main: ED.main,
   gap: ED.gap,
+  coast: ED.coast,
   windFrom: ED.windFrom,
   lat: ED.lat,
 });
@@ -180,6 +183,7 @@ function edFill(p) {
   edDowns().value = p.downs || ED.downs;
   edShape().value = p.shape || ED.shape;
   edIsles().value = p.isles || ED.isles;
+  edField('edCoast').value = p.coast || ED.coast;
   for (const [k, id] of Object.entries(ED_ISLES)) edField(id).value = String(p[k] ?? ED[k]);
   edWindFrom().value = p.windFrom || '';
   edLat().value = String(typeof p.lat === 'number' ? p.lat : ED.lat);
@@ -206,6 +210,7 @@ function edRead() {
     downs: edDowns().value,
     shape: edShape().value,
     isles: edIsles().value,
+    coast: edField('edCoast').value,
     ...Object.fromEntries(Object.entries(ED_ISLES).map(([k, id]) => [k, Number(edField(id).value)])),
     windFrom: edWindFrom().value,
     lat: Number(edLat().value),
@@ -224,6 +229,7 @@ const edSame = (a, b) =>
     'rows',
     'shape',
     'isles',
+    'coast',
     ...Object.keys(ED_ISLES),
     'land',
     'region',
@@ -415,6 +421,7 @@ function edRaise(again) {
       const wd = await drive(G.generate(p.seed, edOptions(p)), (x) => {
         $('edBarFill').style.width = `${(x * 60).toFixed(1)}%`;
       });
+      VB['coast/shape'].begin(wd, edOptions(p));
       if (!edit) return;
       const base = VB['gen/cover'].keep(wd);
       if (again) edApply(wd);

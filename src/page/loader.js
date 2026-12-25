@@ -20,7 +20,8 @@ async function drive(gen, onP) {
 
 let building = false;
 const SIZES = { t: [120, 85], s: [180, 130], m: [280, 200], l: [380, 270] };
-let choice = { seed: (Math.random() * 1e6) | 0, scenario: 'founders', size: 'm', lat: 59 }; // what the generation screen shows (lat: VB-807's climate)
+// what the generation screen shows (lat: VB-807's climate; isles: the islands planned, Kim, 25 Dec 2026)
+let choice = { seed: (Math.random() * 1e6) | 0, scenario: 'founders', size: 'm', lat: 59, isles: true };
 // The landing page: Play a Scenario (the start; page/start), Archipelago editor (page/editor) and Load archipelago
 // (the Saves overlay; page/saves). A game that is open
 // stays as it is, paused, until another is generated or loaded: Resume (Back to game until 22 Dec 2026) returns to it (Kim, 10 Nov).
@@ -39,10 +40,11 @@ let demo = false,
 // `start`, those where every scenario fits, for the start's picture (page/start; tests/start.js): all of them, since the weather
 // began to place the biomes and the list was chosen again by that fit (VB-342), and again when the villages were laid out anew (VB-402);
 // on the forested island (VB-780) the heirs' two villages fit at four of them, and at all again once houses and fields clear woods
-// (Kim, 16 Dec); all again once lakes stood at their own level, and once rivers laid silt and clay filled the low lakes (20 Dec 2026)
+// (Kim, 16 Dec); all again once lakes stood at their own level, and once rivers laid silt and clay filled the low lakes (20 Dec 2026);
+// chosen again on the islands the page itself makes (25 Dec 2026): 19 holds no village there, and 45 and 114 no heirs
 const DEMO = {
-  seeds: [18, 19, 29, 32, 33, 45, 93, 114, 128],
-  start: [18, 19, 29, 32, 33, 45, 93, 114, 128],
+  seeds: [18, 29, 32, 33, 45, 93, 114, 128],
+  start: [18, 29, 32, 33, 93, 128],
   cols: 56,
   rows: 40,
   speed: 3,
@@ -141,24 +143,22 @@ async function swapWorld(wd, sim, { wc, over }) {
 // The title line's words for a world's climate: a listed one by its name, another latitude (the editor's slider) in degrees.
 const climateWords = (label, lat) =>
   label === String(lat) ? `, ${lat}° N` : `, ${label.split(' (')[0].toLowerCase()} climate`;
+// The generator's options for a map of one of SIZES, its islands planned or as they fall.
+const sizeOpt = (size, isles) => ({ cols: SIZES[size][0], rows: SIZES[size][1], ...(isles ? { isles: {} } : {}) });
 // save: a save of this build to go on from (Sim.save's data; page/saves), on the world regenerated from its seed and size.
 // size: one of SIZES, or the editor's generation options {cols, rows, landFrac, regionRadius, ..., apply, byHand, places} (page/editor),
 // `apply(wd)` laying what was changed by hand on the land raised and `places` what was placed, for the manual scenario. A game on land
 // changed by hand (byHand) is `unsaved`.
-// A save of an editor's world names no size: its land's options are in the save (`made`).
-async function build(seed, scenario, size, save = null, quick = false) {
+// isles: the map's islands planned (gen/isles; Kim, 25 Dec 2026: the quick start and the scenarios), as `size` asks for otherwise.
+// A save of an editor's or a planned world has its land's options in it (`made`).
+async function build(seed, scenario, size, save = null, quick = false, isles = false) {
   const custom = typeof size === 'object' ? size : null,
     // a new world in the climate chosen (the editor's world in its own centre latitude); a loaded one takes its own from the save (sim/saves)
     lat = save ? undefined : custom && typeof custom.lat === 'number' ? custom.lat : choice.lat,
-    opt =
-      save && save.made
-        ? { ...save.made, lat }
-        : custom
-          ? { ...custom, lat }
-          : { cols: SIZES[size][0], rows: SIZES[size][1], lat };
+    opt = save && save.made ? { ...save.made, lat } : custom ? { ...custom, lat } : { ...sizeOpt(size, isles), lat };
   // natural landmarks: as the Options say in a new world, as it was made in a loaded or an edited one
   opt.landmarks = save ? save.landmarks !== false : custom ? custom.landmarks : landmarksOn();
-  if (!custom && size) choice = { seed, scenario, size, lat: choice.lat };
+  if (!custom && size) choice = { seed, scenario, size, lat: choice.lat, isles: quick || save ? choice.isles : isles };
   $('genScreen').hidden = true;
   $('landing').hidden = true;
   $('editor').hidden = true;
@@ -169,13 +169,14 @@ async function build(seed, scenario, size, save = null, quick = false) {
   await frame();
   await frame();
   const wd = await drive(G.generate(seed, opt), (p) => setLoad(null, p * 0.5));
+  VB['coast/shape'].begin(wd, opt); // the finer coast's trial (src/coast)
   if (custom && custom.apply) custom.apply(wd);
   // the land's options, kept with the world for its saves
   if (save) wd.made = save.made;
   else if (custom) {
     const { apply, places, week, byHand, ...made } = custom;
     wd.made = made;
-  }
+  } else if (isles) wd.made = sizeOpt(size, true);
   setLoad(
     save ? 'Returning to the villages' : scenario === 'solo' ? 'Landing the lone settler' : 'Settling the founders',
     0.52,
@@ -238,7 +239,7 @@ async function build(seed, scenario, size, save = null, quick = false) {
   };
   const scName = (START_WORDS[scenario] || { name: scenario }).name;
   $('meta').textContent =
-    `${scName}, ${wd.made ? 'custom' : named('genSize', size).split(' (')[0].toLowerCase()} map, seed ${wd.seed}: ` +
+    `${scName}, ${sizeOf(wd) ? named('genSize', sizeOf(wd)).split(' (')[0].toLowerCase() : 'custom'} map, seed ${wd.seed}: ` +
     `${wd.COLS} by ${wd.ROWS} tiles, ${landRegions} regions` +
     (wd.lat === 59 ? '' : climateWords(named('genClimate', String(wd.lat)), wd.lat));
   document.title = `${wd.name}, a hex archipelago`;
