@@ -130,13 +130,15 @@ function keptBull(st: State, house: number) {
   const live = bullsNear(st, house, 1).filter((b) => !marked(b.herd, b.head));
   return live.sort((a, b) => b.head.born - a.head.born || a.head.id - b.head.id)[0] || null;
 }
+// The rams of a flock not already marked for slaughter: another farm relies on those alone, as on a bull.
+const ramsLeft = (hd: SheepHerd) => hd.cull.reduce((n, e) => n - (e.sheep === 'ram' ? e.lot : 0), hd.rams);
 const otherRam = (st: State, herd: Herd, house: number) =>
   st.herds.some(
     (hd) =>
       hd !== herd &&
       hd.species === 'sheep' &&
       hd.household !== null &&
-      hd.rams > 0 &&
+      ramsLeft(hd) > 0 &&
       hexSteps(st.w, house, houseOf(st, st.households[hd.household])) <= HERD.reach,
   );
 // The household's animals not yet marked for slaughter, least valuable first: {herd, head or sheep, n, hay (a stall day, of one), room
