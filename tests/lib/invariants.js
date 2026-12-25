@@ -70,6 +70,7 @@ const OWNERS = [
   'advice',
   'wishes',
   'visits',
+  'tradeparty',
   'building',
   'occasions',
 ];
