@@ -493,6 +493,10 @@ const HERD = {
 };
 // In the byre: from autumn day 9 to spring day 5; the herds graze out of it (sim/herds, sim/grazing).
 const stalled = (c: Pick<Cal, 'doy'>) => c.doy >= HERD.stall[0] || c.doy < HERD.stall[1];
+// The stall days whose hay is still to come on day c: a day's hay leaves the barn as the day begins (sim/byre byreDay), so in the byre
+// today's is not among them; out of it, the whole of the next stall. The one count, for the head's reckonings and the page's.
+const stallAhead = (c: Pick<Cal, 'doy'>) =>
+  !stalled(c) ? HERD.stallDays : (c.doy >= HERD.stall[0] ? YEAR_DAYS : 0) + HERD.stall[1] - 1 - c.doy;
 // A food's row: rations a unit, shelf life in game days (null: none by date), its source in the pot, where it is held, eaten raw.
 // `surplus` (VB-718): the most loads of manure a field takes in a year beyond what its soil asks, for its tilth only (an estimate, no source).
 // Ale (VB-305; design.md, Goods, Ale and standing; Kim, 10 Nov): a side craft in autumn and winter. `grain` rations of grain from the
@@ -883,6 +887,7 @@ export {
   BOOTH,
   HERD,
   stalled,
+  stallAhead,
   SPEED,
   BREW,
   ALE_EVENING,
