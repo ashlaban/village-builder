@@ -2,7 +2,7 @@
 import type { Field, Household, State, Village, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { FIELDS, cal, YEAR_DAYS } from './rules.ts';
+import { FIELDS, SEASON_DAYS, cal, YEAR_DAYS } from './rules.ts';
 import { CROPS, ROTATIONS, SOIL } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { next as rnd } from './rng.ts';
@@ -10,7 +10,7 @@ import { log } from './records.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
 import { isOpen, underCrop } from './landyear.ts';
-import { sowSpan } from './windows.ts';
+import { sowSpan, doyOf } from './windows.ts';
 import { ripensOn } from './weather.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
@@ -70,18 +70,17 @@ const unripe = (st: State, f: Farmstead, key: string) =>
 // Has it every crop of rotation `key` (design.md, The rotation, Seed bounds them).
 const hasSeed = (st: State, f: Farmstead, hh: Household, key: string) =>
   ROTATIONS[key].courses.every((k) => CROPS[k].fallow || hasCrop(st, f, hh, k));
+// Whether crop k may be sown on tile `tile` on day c: its sowing window there is open (sim/windows sowSpan).
+const inWindow = (st: State, k: string, c: Cal, tile: number) => {
+  const span = CROPS[k].seed ? sowSpan(k, st.w, tile) : null;
+  return !!span && doyOf(c) >= span[0] && doyOf(c) <= span[1];
+};
 // The crop of a field due for sowing, in its window, that the household holds less than a field's seed of; null for none.
-function shortOf(f: Farmstead, hh: Household, c: Cal) {
+function shortOf(st: State, f: Farmstead, hh: Household, c: Cal) {
   for (const fd of f.fields) {
     const C = CROPS[fd.crop];
     if (!((C.seed ?? 0) > 0) || fd.turn || !isOpen(fd)) continue; // a field out of turn waits (VB-355)
-    if (
-      c.season === C.sow[0] &&
-      c.sday >= C.sow[1] &&
-      c.sday <= C.sow[2] &&
-      Stores.grainOf(hh, fd.crop) < (C.seed ?? 0)
-    )
-      return fd.crop;
+    if (Stores.grainOf(hh, fd.crop) < (C.seed ?? 0) && inWindow(st, fd.crop, c, fd.tile)) return fd.crop;
   }
   return null;
 }
@@ -143,7 +142,7 @@ function rotationChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: He
   if (own && head && c.season === TURN[0] && c.sday === TURN[1]) to = bestRotation(st, f, hh, head, from);
   else if (!own && tier !== 'poor' && usual !== from && hasSeed(st, f, hh, usual) && !unripe(st, f, usual)) to = usual;
   if (to === from) to = null;
-  if (to === null && (short = shortOf(f, hh, c)) !== null) to = fallback(st, f, hh, from, short);
+  if (to === null && (short = shortOf(st, f, hh, c)) !== null) to = fallback(st, f, hh, from, short);
   // a rotation with a crop that will not ripen on the farm's land is left for one that does (Kim, 19 Dec 2026), whatever the foresight
   const cold = to === null ? unripe(st, f, from) : undefined;
   if (cold) to = fallback(st, f, hh, from, cold);
@@ -236,10 +235,6 @@ function bestRotation(st: State, f: Farmstead, hh: Household, head: Head, from: 
   return best;
 }
 const free = (fd: Field) => isOpen(fd) && !fd.turn;
-const inWindow = (k: string, c: Cal) => {
-  const W = CROPS[k].sow;
-  return !!CROPS[k].seed && c.season === W[0] && c.sday >= W[1] && c.sday <= W[2];
-};
 const resting = (k: string) => !!CROPS[k].fallow || !!CROPS[k].gain; // fallow, or peas, which mend the soil
 // The household's grain beyond its seed will not feed it to the year's end: a hungry year, as a poor head sees it.
 const hungryYear = (st: State, hh: Household, c: Cal) =>
@@ -259,7 +254,10 @@ function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: Head
     const k =
       fd &&
       SEEDED.find(
-        (x) => inWindow(x, c) && Stores.grainOf(hh, x) >= (CROPS[x].seed ?? Infinity) && ripensOn(st.w, fd.tile, x),
+        (x) =>
+          inWindow(st, x, c, fd.tile) &&
+          Stores.grainOf(hh, x) >= (CROPS[x].seed ?? Infinity) &&
+          ripensOn(st.w, fd.tile, x),
       );
     return k ? { verb: 'sowOutOfTurn' as const, args: { tile: fd.tile, crop: k } } : null;
   }
@@ -267,7 +265,7 @@ function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: Head
     rest: Field | null = null;
   for (const fd of f.fields) {
     if (!free(fd)) continue;
-    if (inWindow(fd.crop, c) && !resting(fd.crop)) {
+    if (inWindow(st, fd.crop, c, fd.tile) && !resting(fd.crop)) {
       if (!crop || fd.nutrients < crop.nutrients) crop = fd;
     } else if (resting(fd.crop) && fd.rest === undefined && (!rest || fd.nutrients > rest.nutrients)) rest = fd;
   }
@@ -286,18 +284,19 @@ function fieldsChoice(st: State, f: Farmstead, hh: Household, c: Cal, head: Head
 function failedChoice(st: State, f: Farmstead, hh: Household, c: Cal) {
   const F = f.failed;
   if (!F || F.year !== c.year - 1) return null;
+  const fd =
+    f.fields.find((q) => free(q) && q.crop === F.crop) || f.fields.find((q) => free(q) && CROPS[q.crop].fallow);
+  if (!fd) return null;
   const R = ROTATIONS[f.fields[0].rotation].courses,
     k = R.find(
       (x) =>
         x !== F.crop &&
-        inWindow(x, c) &&
+        inWindow(st, x, c, fd.tile) &&
         Stores.grainOf(hh, x) >= (CROPS[x].seed ?? Infinity) &&
         f.fields.every((q: Field) => ripensOn(st.w, q.tile, x)),
     );
-  if (!k || f.fields.some((fd: Field) => fd.turn && fd.crop === k)) return null;
-  const fd =
-    f.fields.find((q) => free(q) && q.crop === F.crop) || f.fields.find((q) => free(q) && CROPS[q.crop].fallow);
-  return fd ? { verb: 'sowOutOfTurn' as const, args: { tile: fd.tile, crop: k } } : null;
+  if (!k || f.fields.some((q: Field) => q.turn && q.crop === k)) return null;
+  return { verb: 'sowOutOfTurn' as const, args: { tile: fd.tile, crop: k } };
 }
 // Why the fields of farm f on tiles a and b cannot exchange their courses (the verb courses), or null: two of its fields, both free (in
 // stubble or hoed, none out of turn), at different steps, neither a fallow field tilled this year.
@@ -315,7 +314,11 @@ const waitsFor = (f: Farmstead, key: string) =>
 // ---- the head's choice (VB-355; design.md, How the head chooses what to sow, The player as head): the checks and the acts of the verbs
 // `rotation` and `sowOutOfTurn` (sim/commands), which bind any holder alike: the seed, the window, a free field ----
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
-const windowOf = (k: string) => `in ${SEASONS[CROPS[k].sow[0]]}, days ${CROPS[k].sow[1] + 1} to ${CROPS[k].sow[2] + 1}`;
+// crop k's sowing window on tile `tile` in words; the usual field's where the crop would not ripen there (the view says so: `cold`)
+const windowOf = (st: State, k: string, tile: number) => {
+  const [first, last] = (ripensOn(st.w, tile, k) && sowSpan(k, st.w, tile)) || sowSpan(k)!;
+  return `in ${SEASONS[CROPS[k].sow[0]]}, days ${(first % SEASON_DAYS) + 1} to ${(last % SEASON_DAYS) + 1}`;
+};
 const noSeed = (f: Farmstead, hh: Household, k: string) =>
   `${f.name} has no seed of ${k}: a field takes ${CROPS[k].seed} and its store holds ${Math.floor(Stores.grainOf(hh, k))}`;
 // Why household hh cannot take rotation `key` on its farm f, or null. null as the key gives the choice back to its rule.
@@ -375,7 +378,7 @@ function fieldView(st: State, tile: number) {
     courses: [...R],
     step: fd.step,
     kept: hh !== null && f.rotationBy === hh.id,
-    next: next === null ? null : { crop: next, when: windowOf(next) },
+    next: next === null ? null : { crop: next, when: windowOf(st, next, fd.tile) },
     seed: hh
       ? Object.keys(CROPS)
           .filter((k) => (CROPS[k].seed ?? 0) > 0)

@@ -150,6 +150,31 @@ assert(rk.got < rk.need, `the reckoning: needs ${rk.need}, gets ${rk.got}`);
   const plan = s4.plans.households.get(s4.farmsteads[0].household);
   assert(plan.dirty, "the household's plan is reviewed that day");
 }
+// ---- the head's choices and the field's panel read the tile's own window (sim/rotations inWindow): two degrees colder, rye is sown to
+// autumn day 4, not 6: a poor head in a hungry year sows its fallow field with it on day 4 and not on day 5; barley to spring day 12
+{
+  const { DAY, YEAR_DAYS, SEASON_DAYS } = VB['sim/rules'],
+    w5 = tinyWorld(Array.from({ length: 18 }, () => '.'.repeat(24))),
+    s5 = tinyState(w5, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 }),
+    f5 = s5.farmsteads[0],
+    h5 = s5.households[f5.household],
+    q = f5.fields[0],
+    poor = { skill: 0, pawn: h5.holder };
+  s5.w = { ...s5.w, tJan: s5.w.tJan.slice(), tJul: s5.w.tJul.slice() };
+  s5.w.tJan[q.tile] = mean - amp + CLIMATE.seaJan * W.GROW.hold - 2;
+  s5.w.tJul[q.tile] = mean + amp + CLIMATE.seaJul * W.GROW.hold - 2;
+  for (const x of f5.fields)
+    Object.assign(x, { rotation: 'two', step: 1, crop: 'fallow', stage: 'stubble', sown: null, turn: undefined });
+  f5.fields.length = 1;
+  h5.grain = { rye: 60 };
+  const spring = Math.ceil(s5.t / DAY / YEAR_DAYS) * YEAR_DAYS,
+    on = (sday) => cal((spring + 2 * SEASON_DAYS + sday) * DAY + 5),
+    act = (sday) => R.fieldsChoice(s5, f5, h5, on(sday), poor);
+  assert.strictEqual(W.sowSpanAt('rye', s5.w, q.tile)[1], 2 * SEASON_DAYS + 3, 'the last sowing day of rye there');
+  assert.strictEqual(act(3)?.args.crop, 'rye', 'on its last day there rye is chosen');
+  assert.strictEqual(act(4), null, 'the day after, on which it could not be sown, it is not');
+  assert.strictEqual(R.fieldView(s5, q.tile).next.when, 'in spring, days 3 to 12', "the panel says the tile's window");
+}
 console.log(
   `coldcrops ok: wheat warned of a degree and a half colder (needs ${Math.round(rk.need)} °C·d, gets ${Math.round(rk.got)}); ` +
     `the head leaves barley and wheat for ${ch.to}`,
