@@ -199,13 +199,19 @@ if (typeof document !== 'undefined') {
   for (const ev of ['click', 'pointerup', 'keyup', 'change']) document.addEventListener(ev, () => u2Epoch++, true);
   window.addEventListener('resize', () => u2Epoch++);
 }
-/** @type {Map<string, {st: object, key: string}>} */
+// At most every U2_READ_MS of the player's own time: at 10x and 30x a quarter game hour passes 20 to 60 times a second, more often than
+// anyone reads, and the panels cost more than the simulation (the flame graph of 25 Dec 2026). What the player does shows at once.
+const U2_READ_MS = 250;
+/** @type {Map<string, {st: object, act: string, quarter: number, at: number}>} */
 const U2_READ = new Map();
 function needsRead(part) {
-  const key = `${played()}|${Math.floor(st.t * 4)}|${u2Epoch}|${ui.at}|${ui.tab}|${ui.place}`,
-    last = U2_READ.get(part);
-  if (last && last.st === st && last.key === key) return false;
-  U2_READ.set(part, { st, key });
+  const act = `${played()}|${u2Epoch}|${ui.at}|${ui.tab}|${ui.place}`,
+    quarter = Math.floor(st.t * 4),
+    last = U2_READ.get(part),
+    now = performance.now();
+  if (last && last.st === st && last.act === act && (last.quarter === quarter || now - last.at < U2_READ_MS))
+    return false;
+  U2_READ.set(part, { st, act, quarter, at: now });
   return true;
 }
 // ---- the fact: icons first, the words a tap away (Kim: "informational text should be used sparingly, and only after at least one click"),

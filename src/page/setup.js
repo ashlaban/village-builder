@@ -244,6 +244,13 @@ function zoomAt(sx, sy, f) {
   cam.x = wx - ox / cam.z;
   cam.y = wy - oy / cam.z;
 }
+// The stage's place on the screen, kept until its size or the window's changes: read each frame (page/ui2 u2Place), where asking the
+// browser has it lay the page out again.
+/** @type {DOMRect | null} */
+let stageAt = null;
+const stageBox = () => stageAt || (stageAt = stage.getBoundingClientRect());
+window.addEventListener('resize', () => (stageAt = null));
+if (typeof ResizeObserver === 'function') new ResizeObserver(() => (stageAt = null)).observe(stage);
 const toWorld = (sx, sy) => {
   const r = stage.getBoundingClientRect();
   return [cam.x + (sx - r.left - r.width / 2) / cam.z, cam.y + (sy - r.top - r.height / 2) / cam.z];

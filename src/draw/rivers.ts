@@ -57,8 +57,7 @@ function outline(ctx: Ctx, pts: Point[], h: (p: Point) => number) {
     start = pts[0][4] ? cap(pts[0], tan[0], -1) : [];
   const ring = [...left, ...end, ...right.reverse(), ...start];
   ctx.moveTo(ring[0][0], ring[0][1]);
-  for (let k = 1; k < ring.length; k++) ctx.lineTo(ring[k][0], ring[k][1]);
-  ctx.closePath();
+  for (let k = 1; k < ring.length; k++) ctx.lineTo(ring[k][0], ring[k][1]); // left open: a fill closes it, and closePath costs more the longer the path
 }
 // Adds to the current path an uneven round pool of radius r at (x, y), wound like the outlines.
 function pool(w: World, ctx: Ctx, x: number, y: number, r: number) {

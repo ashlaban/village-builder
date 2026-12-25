@@ -219,11 +219,24 @@ const overOf = (cx, cy) => stagePainted && stagePainted.over.find((o) => o.cx ==
 // Repaint the roads that changed since they were last painted (draw/roads network: the wear, a house, a gate): the close levels over
 // them are marked stale and painted again on demand, within the frame budget, and shown until then; the overview shows no roads. Asked
 // when a tile's stage changed (sim/paths) and once a game hour.
+// While the game plays, at most every ROADS_MS of the player's time, the network held meanwhile (draw/roads hold): at 10x a game hour
+// passes 5 times a second.
+const ROADS_MS = 1000;
 let roadsShown = null,
-  roadsFor = null;
+  roadsFor = null,
+  roadsAt = 0,
+  roadsDue = false;
+function roadsRound(asked) {
+  const playing = speed !== 0 && !edLensOn();
+  Roads.hold(w, playing);
+  roadsDue = roadsDue || asked;
+  if (roadsDue && (!playing || roadsFor !== w || performance.now() - roadsAt >= ROADS_MS)) refreshPaths();
+}
 function refreshPaths() {
+  roadsDue = false;
+  roadsAt = performance.now();
   st.pathDirty.clear();
-  const now = Roads.network(w),
+  const now = Roads.network(w, true),
     was = roadsShown;
   roadsShown = now;
   if (roadsFor === w) repaintTiles(Roads.changed(was, now), []);

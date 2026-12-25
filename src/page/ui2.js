@@ -103,7 +103,7 @@ const u2Cam = () => `${cam.x},${cam.y},${cam.z}`;
 function u2Place() {
   if (!u2Anchor.size || !w) return;
   u2Seen = u2Cam();
-  const r = stage.getBoundingClientRect(),
+  const r = stageBox(),
     key = `${cam.x.toFixed(1)},${cam.y.toFixed(1)},${cam.z.toFixed(4)},${r.width},${r.height}`;
   if (!needsDraw('place', key)) return;
   const hex = w.R * cam.z; // a tile's radius on the screen
