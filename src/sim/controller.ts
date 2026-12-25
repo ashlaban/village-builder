@@ -40,7 +40,7 @@ const PLAN_MAX = 24;
 //   ref}, in turn; `begun` is null until the command is issued, then the game time: only the head is ever begun, and it stays the head
 //   while its act lasts; `ref` is null, or once begun the reference its verb gave to the act it began (sim/commands perform, VB-1405),
 //   plain data; `plan` {from: 'routine' | 'vital' | 'task' | 'sleep' | 'day' (its list of its household's day), kind, key, and `goal`
-//   (its goal kind) and `site` (its tile)
+//   (its goal kind), `site` (its tile) and `what` (absent, or the task's own: two of one kind at a tile differ by it)
 //   when a task at a tile fed it,
 //   kind 'project' for the project a marked tile begins} in a command the pawn's own plan fed, nextOf below), refused (null, or {verb,
 //   why, t}: the last command refused when its turn came)}; plain data, saved with the pawn, made by the first verb a pawn issues for
@@ -634,7 +634,7 @@ function planBegun(st: State, id: number, mark: PlanMark) {
   if (mark.from === 'routine' && mark.kind !== null) Steps.routineBegun(st, id, mark.kind);
   // a goal done by its act alone (a gift: sim/giftplan) is met once that act is begun
   if (mark.from === 'task' && mark.goal && GOALS[mark.goal] && GOALS[mark.goal].once)
-    Steps.goalMet(st, st.pawns[id].household, mark.goal, mark.site);
+    Steps.goalMet(st, st.pawns[id].household, mark.goal, mark.site, mark.what);
 }
 // ---- what the pawn's own plan has it do next (VB-1646, VB-1651; sim/plannext's before VB-1754) ----
 const workCmd = (id: number, key: string): Command => ({
@@ -716,7 +716,7 @@ function goalCmd(st: State, id: number, tk: PawnTask) {
     hid = st.pawns[id].household,
     C = GOALS[name],
     s = goalSteps(st, hid, name, tile, tk),
-    mark = { from: 'task', goal: name, site: tile };
+    mark = { from: 'task', goal: name, site: tile, ...(tk.what === undefined ? {} : { what: tk.what }) };
   if (!s) return WAITS.refused(C.none(tile));
   if (s.where.mark) {
     const cmd = headCmd(id, hid, { what: s.where.mark, tile }),
@@ -846,7 +846,9 @@ function nextOf(st: State, id: number) {
 }
 // Whether plan mark m (a command the plan fed) is task t's.
 const markOf = (m: PlanMark | null | undefined, t: PawnTask) =>
-  !!m && m.from === 'task' && (goalOf(t) ? m.goal === t.kind && m.site === t.site : !m.goal && m.key === t.key);
+  !!m &&
+  m.from === 'task' &&
+  (goalOf(t) ? m.goal === t.kind && m.site === t.site && m.what === t.what : !m.goal && m.key === t.key);
 // Why each task of pawn id's plan waits now (VB-1651; Sim.waits(st, pawn)), in the plan's order: null for the one in hand and the one
 // the plan does next, else a
 // WAITS reason: its own (taskCmd) first, then what goes before it (a command by hand, the sleeping hours, a routine kind, an earlier
