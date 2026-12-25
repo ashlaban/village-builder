@@ -40,46 +40,21 @@ let demo = false,
 // `start`, those where every scenario fits, for the start's picture (page/start; tests/start.js): all of them, since the weather
 // began to place the biomes and the list was chosen again by that fit (VB-342), and again when the villages were laid out anew (VB-402);
 // on the forested island (VB-780) the heirs' two villages fit at four of them, and at all again once houses and fields clear woods
-// (Kim, 16 Dec); all again once lakes stood at their own level, and once rivers laid silt and clay filled the low lakes (20 Dec 2026)
+// (Kim, 16 Dec); all again once lakes stood at their own level, and once rivers laid silt and clay filled the low lakes (20 Dec 2026);
+// chosen again on the islands the page itself makes (25 Dec 2026): 19 holds no village there, and 45 and 114 no heirs
 const DEMO = {
-  seeds: [18, 19, 29, 32, 33, 45, 93, 114, 128],
-  start: [18, 19, 29, 32, 33, 45, 93, 114, 128],
+  seeds: [18, 29, 32, 33, 45, 93, 114, 128],
+  start: [18, 29, 32, 33, 93, 128],
   cols: 56,
   rows: 40,
   speed: 3,
 };
-// the main menu's buttons in order: before a game, and over an open one (Kim, 22 Dec 2026): what takes the player to a game first, the
-// game open and a new one foremost, then under a thin line what does not
-const LAND_START = [
-    'landNew',
-    'landEdit',
-    'landQuick',
-    'landLoad',
-    'landGuide',
-    'landOptions',
-    'landEdBack',
-    'landBack',
-    'landRule',
-  ],
-  LAND_PLAYING = [
-    'landBack',
-    'landEdBack',
-    'landNew',
-    'landQuick',
-    'landEdit',
-    'landLoad',
-    'landRule',
-    'landGuide',
-    'landOptions',
-  ];
+// The main menu, one card before a game and over an open one: a game open adds Resume, its name and saving to Saves, nothing else (Kim, 25 Dec 2026)
 function showLanding() {
   $('landBack').hidden = $('gameInfo').hidden = !w || demo; // the open game: its name, its map and settings, at the menu's top left (VB-338)
   $('landEdBack').hidden = !edLeft; // opened from the archipelago editor (page/editor), which a game raised or loaded drops
   const playing = !$('landBack').hidden;
   $('landLoadName').textContent = playing ? 'Saves' : 'Load archipelago'; // with a game open, it can be saved there too
-  // over an open game the menu is in the game's own look
-  $('landCard').classList.toggle('ingame', playing);
-  for (const id of playing ? LAND_PLAYING : LAND_START) $('landCard').insertBefore($(id), $('genDocs'));
   $('genScreen').hidden = true;
   $('landing').hidden = false;
   loader.classList.add('done');

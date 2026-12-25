@@ -29,6 +29,8 @@ import { issue } from './commands.ts';
 import { agentWhy } from './questions.ts';
 import { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } from './records.ts';
 import { withinDay, byLand } from './villagehours.ts';
+import { passage } from './boating.ts';
+import { fetchJourney } from './pose.ts';
 import { addTie } from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import { book, balance, remember } from './relations.ts';
@@ -364,12 +366,17 @@ function carrierOf(st: State, hh: Household) {
   }
   return best;
 }
-// Whether the asked party `from` lies beyond a day's walk of the asker's household `to` (its gift is carried), null when beyond reach by land
+// Whether the asked party `from` lies beyond a day's walk of the asker's household `to` (its gift is carried); null when beyond reach by
+// land and by boat. Over the sea the asker's household fetches it by its own boat, if one is free to go and none of it is out fetching
+// already, else one of the giver's carries it by theirs (sim/boating passage).
 function farOf(st: State, from: Party, to: Household) {
   if (!isHousehold(from)) return false;
   const a = st.farmsteads[from.farmstead].village,
     b = st.farmsteads[to.farmstead].village;
-  return withinDay(st, a, b) ? false : byLand(st, a, b) ? true : null;
+  if (withinDay(st, a, b)) return false;
+  if (byLand(st, a, b)) return true;
+  if (passage(st, to, from.farmstead) && !fetchJourney(st, to)) return false;
+  return passage(st, from, to.farmstead) ? true : null;
 }
 // What `from` (a household or a village store) would give to an ask of n grain by household `to`: what its floor and allowance allow,
 // up to n; under ASK.least, 0
@@ -418,7 +425,8 @@ Offers.basis('ask', {
     if (typeof to === 'string') return to;
     if (vid === undefined) {
       if (to.id === p.household) return "one cannot ask one's own household";
-      if (farOf(st, to, st.households[p.household]) === null) return `${nameOf(st, to)} is beyond reach by land`;
+      if (farOf(st, to, st.households[p.household]) === null)
+        return `${nameOf(st, to)} is beyond reach by land and by boat`;
     }
     return { parties: { from: toRef('household', p.household), to: refOf(to) } };
   },
@@ -710,6 +718,7 @@ jobs('sim/exchange', { lead: KIND }, { lead: [520, ['farmAfterPlans', 200]] });
 export {
   X_PAGE as PAGE,
   carrierOf,
+  farOf,
   assessGift,
   settleGift,
   receive,

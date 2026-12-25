@@ -38,6 +38,22 @@ function decEffect(e) {
           : [null, ''];
   return words ? `<p class="u2-dwords u2-deff">${decIcon(icon)}<span>${esc(words)}.</span></p>` : '';
 }
+// Whom an Ask is for the hand of (its option's partner): the face, the age and the traits it is known for as icons, their words once the
+// row is open (Kim, 25 Dec 2026)
+function decPartner(d, open) {
+  const p = d.key === 'ask' ? st.pawns[d.args.partner] : null;
+  if (!p) return '';
+  const known = Sim.knownFor(st, p.id),
+    words = known.map((t) => t.word).join(', ');
+  const shut =
+    `<span class="u2-dtraits" role="img" aria-label="${esc(words)}" title="${esc(words)}">` +
+    `${known.map(traitMark).join('')}</span>`;
+  return (
+    `<div class="u2-dwho" data-dec="row" data-id="${esc(decId(d))}">${faceImg(p.id, 'face')}<span class="u2-anum">${Math.floor(p.age)}</span>` +
+    (open ? `<div class="u2-ftags">${traitTags(p.id)}</div>` : known.length ? shut : '') +
+    '</div>'
+  );
+}
 function decRow(d) {
   const id = decId(d),
     open = decUI.row === id,
@@ -57,7 +73,8 @@ function decRow(d) {
   return (
     `<div class="u2-drow${open ? ' open' : ''}"><button type="button" class="u2-dic${d.band === 'ready' ? ' ready' : ''}" ` +
     `data-dec="row" data-id="${esc(id)}" aria-expanded="${open}" aria-label="${esc(d.title || d.label)}">${decIcon(d.icon)}</button>` +
-    `<div class="u2-dtxt"><b data-dec="row" data-id="${esc(id)}">${esc(d.title || d.label)}</b><div class="u2-dpres">${pres}</div>${pre}${preview}</div>` +
+    `<div class="u2-dtxt"><b data-dec="row" data-id="${esc(id)}">${esc(d.title || d.label)}</b>` +
+    `${decPartner(d, open)}<div class="u2-dpres">${pres}</div>${pre}${preview}</div>` +
     (d.band === 'ready'
       ? `<button type="button" class="u2-dgo" data-dec="take" data-id="${esc(id)}">Decide</button>`
       : '') +

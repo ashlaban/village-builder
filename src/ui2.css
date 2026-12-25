@@ -8,26 +8,6 @@ body.ui2 .succession {
   z-index: 20;
 }
 .u2 {
-  --paper: #f7f0df;
-  --glass: rgba(247, 240, 223, 0.86);
-  --paper2: #efe5cd;
-  --ink2: #1f2a26;
-  --soft: #55605a;
-  --red: #a8392b;
-  --red2: #8a2c20;
-  --pine: #2f6b4f;
-  --gold2: #c08a1e;
-  --line: 1.5px solid var(--ink2);
-  --lift: 0 2px 8px rgba(15, 22, 19, 0.35);
-  --r: 14px;
-  /* the interface is paper in light and dark alike: the page theme's tokens, which turn light-on-dark when the phone is in dark mode,
-     are pinned to the paper palette here, for the parts that read them (the overlays' keys moved in from page/overlays, the key strip) */
-  --ink: var(--ink2);
-  --muted: var(--soft);
-  --edge: rgba(31, 42, 38, 0.14);
-  --panel: var(--paper);
-  --node: #fbfdfc;
-  color-scheme: light;
   position: fixed;
   inset: 0;
   z-index: 7;
@@ -3102,7 +3082,7 @@ p.u2-pinfo {
   display: grid;
   place-items: center;
 }
-.u2 .u2-aday {
+:is(.u2, .choose) .u2-aday {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3120,15 +3100,15 @@ p.u2-pinfo {
   width: 15px;
   height: 15px;
 }
-.u2 .u2-aday.v0 {
+:is(.u2, .choose) .u2-aday.v0 {
   background: var(--pine);
   color: #f3fbf4;
 }
-.u2 .u2-aday.v1 {
+:is(.u2, .choose) .u2-aday.v1 {
   background: var(--gold2);
   color: #20170a;
 }
-.u2 .u2-aday.v2 {
+:is(.u2, .choose) .u2-aday.v2 {
   background: var(--red);
   color: #fff7ec;
 }
@@ -3252,7 +3232,7 @@ p.u2-pinfo {
   color: var(--red);
 }
 /* the chip as near a circle as it goes: the seasons over a small wheel (Kim) */
-.u2 .u2-aday {
+:is(.u2, .choose) .u2-aday {
   flex-direction: column;
   gap: 0;
   width: 32px;
@@ -3286,7 +3266,7 @@ p.u2-pinfo {
 }
 /* a store's seasons as text after its amount, not a chip (Kim): "4+" and the wheel, coloured by its verdict, in a column of one
    width so that 3 and 4+ line up; a tap still unfolds the reckoning */
-.u2 .u2-astore .u2-aday {
+:is(.u2, .choose) .u2-astore .u2-aday {
   flex-direction: row;
   justify-content: flex-end;
   gap: 2px;
@@ -3301,21 +3281,21 @@ p.u2-pinfo {
   font-variant-numeric: tabular-nums;
   outline: 0;
 }
-.u2 .u2-astore .u2-aday .u2-seasons {
+:is(.u2, .choose) .u2-astore .u2-aday .u2-seasons {
   flex: none;
   width: 14px;
   height: 14px;
 }
-.u2 .u2-astore .u2-aday.v0 {
+:is(.u2, .choose) .u2-astore .u2-aday.v0 {
   color: var(--pine);
 }
-.u2 .u2-astore .u2-aday.v1 {
+:is(.u2, .choose) .u2-astore .u2-aday.v1 {
   color: #8a6a17;
 }
-.u2 .u2-astore .u2-aday.v2 {
+:is(.u2, .choose) .u2-astore .u2-aday.v2 {
   color: var(--red);
 }
-.u2 .u2-astore .u2-aday[aria-pressed='true'] {
+:is(.u2, .choose) .u2-astore .u2-aday[aria-pressed='true'] {
   background: rgba(31, 42, 38, 0.1);
   outline: 0;
 }
@@ -5701,12 +5681,6 @@ body.ui2 .u2 #drawer[data-tab='debug']:not([hidden]) {
 /* the whole tree (page/family, #tree): a paper sheet in the new interface's look, over its layers; only the views Kim kept
    (household, village, line). Its old interface styles are gone (Kim, 8 Dec). */
 .tree {
-  --paper: #f7f0df;
-  --paper2: #efe5cd;
-  --ink2: #1f2a26;
-  --soft: #55605a;
-  --pine: #2f6b4f;
-  --gold2: #c08a1e;
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -6254,6 +6228,81 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-fst svg {
   width: 16px;
   height: 16px;
+}
+/* a known trait's glyph, its arrow up for strong, down for frail (page/ui2pawn traitMark) */
+.u2-trait {
+  display: inline-flex;
+  align-items: center;
+}
+.u2-trait i {
+  font: 700 11px/1 var(--body);
+  margin-left: -1px;
+}
+/* the family likeness (page/ui2dynasty): a child and its traits, those a parent has too ringed in gold */
+.u2-like {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.u2-like .u2-fstates {
+  flex: 1;
+  margin-top: 0;
+}
+.u2 .u2-like .u2-fst {
+  height: 28px;
+  min-width: 34px;
+  padding: 0 5px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  color: var(--ink2);
+}
+.u2 .u2-like .u2-fst.like {
+  border-color: var(--gold2);
+}
+.u2 .u2-likewho {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 104px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink2);
+  font: 600 13px/1.1 var(--body);
+  text-align: left;
+}
+.u2-likewho span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.u2-likewho img,
+.u2-dwho img {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink2);
+  background: var(--paper2);
+  object-fit: cover;
+}
+/* whom an Ask is for the hand of (page/ui2dec) */
+.u2-dwho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  cursor: pointer;
+}
+.u2-dtraits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u2-dtraits svg {
+  width: 18px;
+  height: 18px;
 }
 .u2-fst small {
   font: 700 12px/1 var(--body);

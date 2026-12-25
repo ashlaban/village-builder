@@ -166,6 +166,36 @@ const STORE_GOODS = [
 const SEASONS_ICON =
   '<svg class="u2-seasons" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8">' +
   '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/><path d="M12 3.5A8.5 8.5 0 0 1 20.5 12H12z" fill="currentColor" stroke="none"/></svg>';
+// One store read as seasons from today, on the store alone (`ahead`) and with the plan (`aheadPlan`), its verdict's colour and its words.
+function storeReading(O, s) {
+  // hay's reading is its stall's season and the share of the stall's need met (sim/outlook), read here as seasons like the rest
+  const ahead = anchorAhead(O, s),
+    aheadPlan = s.with >= 4 ? 4 : Math.max(0, s.with - anchorGone(O)),
+    words =
+      s.own >= 4
+        ? 'Lasts a year or more on the store alone'
+        : `Lasts ${anchorSeasons(ahead)} ${ahead === 1 ? 'season' : 'seasons'} on the store alone` +
+          (s.with >= 4 ? '; a year or more with the plan' : `; ${anchorSeasons(aheadPlan)} with the plan`);
+  return { ahead, aheadPlan, tone: anchorTone(s), words };
+}
+const storeSeasons = (r) => `<b>${anchorSeasons(r.ahead)}</b>${SEASONS_ICON}`;
+const storeRow = (good, amount, seasons) =>
+  `<li><span class="u2-aico">${goodIcon(good.icon)}</span><span>${good.name}</span>${amount}<span class="u2-adaywrap">${seasons}</span></li>`;
+// A household's food as a row to read only, with nothing to unfold, for whom to play (page/choose): reckoned now, since no head has
+// reviewed a plan when a game begins (Sim.supplyOutlook is null until then).
+function foodLine(hh) {
+  const O = Sim.giftOutlook(st, hh.id),
+    s = O && O.food;
+  if (!s || s.state === 'none') return '';
+  const good = STORE_GOODS.find((g) => g.k === 'food'),
+    r = storeReading(O, s),
+    n = Math.round(s.parts.store);
+  return `<ul class="u2-alist u2-astore">${storeRow(
+    good,
+    `<span class="u2-anum" title="${n} ${good.unit}" aria-label="${n} ${good.unit}">${n}<i class="u2-unit">${good.unitIcon()}</i></span>`,
+    `<span class="u2-aday ${r.tone}" title="${esc(r.words)}" aria-label="${esc(r.words)}">${storeSeasons(r)}</span>`,
+  )}</ul>`;
+}
 // The stores as a thin list (Kim): a row a good, its icon, its name, how much is held (the unit an icon), and a chip of the seasons
 // the store alone lasts from today, spoilage taken off (the head's reckoning, Sim.supplyOutlook: `own`, in seasons from the start of
 // this one, at most a year): green when it lasts a year on the store alone, gold when the store and the plan's intakes do (`with`), else
@@ -173,31 +203,21 @@ const SEASONS_ICON =
 function anchorStores(hh) {
   const O = Sim.supplyOutlook(st, hh.id);
   if (!O) return null;
-  const gone = anchorGone(O); // the share of this season already past
   let rows = '';
-  for (const { k: key, icon, name, unitIcon, unit } of STORE_GOODS) {
-    const s = O[key];
+  for (const good of STORE_GOODS) {
+    const { k: key, unitIcon, unit } = good,
+      s = O[key];
     if (!s || s.state === 'none') continue;
-    // hay's reading is its stall's season and the share of the stall's need met (sim/outlook), read here as seasons like the rest
-    const own = s.own,
-      plan = s.with,
-      ahead = anchorAhead(O, s), // seasons from today
-      aheadPlan = plan >= 4 ? 4 : Math.max(0, plan - gone),
-      tone = anchorTone(s),
-      words =
-        own >= 4
-          ? 'Lasts a year or more on the store alone'
-          : `Lasts ${anchorSeasons(ahead)} ${ahead === 1 ? 'season' : 'seasons'} on the store alone` +
-            (plan >= 4 ? '; a year or more with the plan' : `; ${anchorSeasons(aheadPlan)} with the plan`),
+    const r = storeReading(O, s),
       open = ui.ainfo === key;
-    rows +=
-      `<li><span class="u2-aico">${goodIcon(icon)}</span><span>${name}</span>` +
-      anchorAmount(hh, s, O, key, unit, unitIcon) +
-      `<span class="u2-adaywrap"><button type="button" class="u2-aday ${tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
-      `aria-pressed="${open}" aria-label="${esc(words)}" title="${esc(words)}"><b>${anchorSeasons(ahead)}</b>${SEASONS_ICON}</button>` +
-      // the reckoning a panel of its own, unfolded from the seasons (Kim: explicitly another unfolding panel)
-      (open ? anchorReckoning(s, O, unitIcon, ahead, aheadPlan) : '') +
-      '</span></li>';
+    rows += storeRow(
+      good,
+      anchorAmount(hh, s, O, key, unit, unitIcon),
+      `<button type="button" class="u2-aday ${r.tone}" data-hud="pinfo" data-slot="ainfo" data-k="${key}" ` +
+        `aria-pressed="${open}" aria-label="${esc(r.words)}" title="${esc(r.words)}">${storeSeasons(r)}</button>` +
+        // the reckoning a panel of its own, unfolded from the seasons (Kim: explicitly another unfolding panel)
+        (open ? anchorReckoning(s, O, unitIcon, r.ahead, r.aheadPlan) : ''),
+    );
   }
   // every other good the household holds (Kim, 10 Dec: each resource stored is shown, a new one by itself: Sim.heldGoods reads the
   // stores' one table), its amount and no seasons: what the food and the fuel above already count is left out
@@ -251,6 +271,7 @@ const STORE_COUNTED = new Set([
     'ore/leadSilver': 'Lead and silver ore',
     ore: 'Ore',
     'metal/iron': 'Iron',
+    charcoal: 'Charcoal',
     'metal/copper': 'Copper',
     'metal/tin': 'Tin',
     'metal/lead': 'Lead',

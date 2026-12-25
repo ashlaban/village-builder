@@ -42,6 +42,39 @@ assert(html.includes('window.__dyn'), 'page hook exists');
         window.__dyn('Sim.childrenOf(st, played()).filter((k) => st.pawns[k].died === null).length'),
       );
     assert.strictEqual(kids, n, `a face for each living child: ${kids} of ${n}`);
+    // the family likeness (VB-2250): a child known for what its father is known for is marked, and a tap says so
+    if (n) {
+      const kid = await page.evaluate(() =>
+        window.__dyn(`(() => {
+          const k = Sim.childrenOf(st, played()).find((x) => st.pawns[x].died === null), i = VB['sim/traits'].IDX.wits;
+          st.pawns[k].traits[i] = st.pawns[played()].traits[i] = 0.9;
+          ui.finfo = 'like-' + k + '-wits';
+          return k;
+        })()`),
+      );
+      const mark = page.locator(`.u2-like [data-k="like-${kid}-wits"]`);
+      await page.waitForFunction(
+        (k) => /sharp, like /.test(document.querySelector(`[data-k="like-${k}-wits"]`)?.textContent),
+        kid,
+      );
+      assert(/\blike\b/.test(await mark.getAttribute('class')), 'a shared trait is marked');
+      await page.screenshot({ path: process.env.SHOT_LIKE || '/tmp/dyn-like.png' });
+      await mark.click();
+      await page.waitForFunction((k) => !document.querySelector(`[data-k="like-${k}-wits"] small`), kid);
+    }
+    // whom an Ask is for: the partner's face, age and traits in the Decisions row, the words once it is open
+    const ask = await page.evaluate(() =>
+      window.__dyn(`(() => {
+        const p = st.living.find((k) => Sim.knownFor(st, k).length), d = { key: 'ask', args: { for: played(), partner: p }, label: 'Ask', prereqs: [], band: 'ready' },
+          shut = decRow(d);
+        decUI.row = decId(d);
+        const open = decRow(d);
+        decUI.row = null;
+        return { shut, open, word: esc(Sim.knownFor(st, p)[0].word) };
+      })()`),
+    );
+    assert(/u2-dtraits/.test(ask.shut) && !/u2-ftag"/.test(ask.shut), 'the partner’s traits as icons');
+    assert(ask.open.includes(`</span>${ask.word}</span>`), `their words in the open row: ${ask.word}`);
     let other = '';
     if (kids) {
       other = await page.locator('.u2-trow.kids button.u2-tnode span').first().innerText();

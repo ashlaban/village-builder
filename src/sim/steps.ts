@@ -666,6 +666,10 @@ function openFrom(s: RecordStep, day: number) {
   delete s.start;
   s.from = day;
 }
+// Task step s is member `who`'s to do, or nobody's in particular (-1)
+function handStep(s: RecordStep, who: number) {
+  s.who = who < 0 ? [] : [who];
+}
 // Task i's `by` reckoned (auto true: marked as reckoned), or, auto false, as it is; a step re-dated so is planned again until the
 // household's next review weighs it.
 function autoBy(st: State, id: Holder, i: number, by: number | undefined) {
@@ -864,6 +868,7 @@ export {
   startTask,
   startsAt,
   openFrom,
+  handStep,
   autoBy,
   atRisk,
   takeBack,

@@ -18,6 +18,7 @@ import * as Targets from './targets.ts';
 import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
 import * as Norms from './norms.ts';
+import * as Charcoal from './charcoal.ts';
 import * as Iron from './ironwork.ts';
 import * as Workmanship from './workmanship.ts';
 import { kind, jobs } from './tasks.ts';
@@ -27,7 +28,7 @@ import { declareWorkshop, smelting } from './workshops.ts';
 import { isHand } from './ages.ts';
 
 // @tunable COPPER: the furnace for copper (VB-738; Proposed, the plan of VB-702): a furnace of stone lined with clay at the house, raised in
-//   one stage of `hours` taking `stone` and `clay` loads; wear and upkeep as the bloomery's. A smelting takes `wood` units of firewood and
+//   one stage of `hours` taking `stone` and `clay` loads; wear and upkeep as the bloomery's. A smelting takes `charcoal` sacks (VB-2246) and
 //   the ore of a bar (one over copper ore's richness, sim/goods ORE: 4 loads), `smelt` hours by up to `hands` hands, any day of the
 //   year (as iron's; Kim, 22 Dec 2026), at a side craft's urgency; a bar of copper (about 10 kg) out.
 const COPPER = {
@@ -36,7 +37,7 @@ const COPPER = {
   clay: 2,
   wear: 0.1,
   upkeep: 10,
-  wood: 8,
+  charcoal: 4,
   smelt: 12,
   hands: 2,
   urgency: 0.5,
@@ -253,30 +254,37 @@ declareWorkshop({
     smelting(st, hh, {
       good: BAR,
       yearly: 0,
-      wood: COPPER.wood,
+      charcoal: COPPER.charcoal,
       hours: COPPER.smelt + oreLoads() * DIG.hours,
       lasts: true,
     }),
 });
+const smeltsHere = (st: State, hh: Household) =>
+  hh.farmstead !== null && Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/copper');
 const copperWanted = (st: State, hh: Household) => copperOf(hh) < Targets.target(st, hh, BAR) - 1e-9;
 const canSmelt = (st: State, hh: Household) =>
-  Stores.heldOf(hh, 'ore/copper') >= oreLoads() && Stores.freeOf(st, hh, 'wood') >= COPPER.wood;
-// A smelting finished: the ore and the wood taken and a bar put in the store; none if either was used meanwhile.
+  Stores.heldOf(hh, 'ore/copper') >= oreLoads() && Charcoal.held(hh) >= COPPER.charcoal - 1e-9;
+// (the charcoal is burnt while the ore is dug: wanted with the copper, wherever a furnace stands)
+Charcoal.burntBy((st: State, hh: Household) => (smeltsHere(st, hh) && copperWanted(st, hh) ? COPPER.charcoal : 0));
+// A smelting finished: the ore and the charcoal taken and a bar put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   if (!canSmelt(st, hh)) return 0;
   Stores.take(st, hh, 'ore/copper', oreLoads(), 'smeltcopper');
-  Stores.take(st, hh, 'wood', COPPER.wood, 'smeltcopper');
+  Stores.take(st, hh, 'charcoal', COPPER.charcoal, 'smeltcopper');
   return Stores.put(st, hh, BAR, 1, 'smeltcopper');
 }
 // ---- the kettle beaten ----
 // Whether the smith's household o has a kettle to beat, for itself or to order (its target; sim/asks), of its own copper:
 // fewer than its target, and a kettle's bars free.
 const wantsBeaten = (st: State, o: Household) =>
-  kettlesHeld(st, o) < Targets.target(st, o, GOOD) && freeOf(st, o, BAR) >= KETTLE.copper;
+  kettlesHeld(st, o) < Targets.target(st, o, GOOD) &&
+  freeOf(st, o, BAR) >= KETTLE.copper &&
+  Iron.fired(o, KETTLE.hours);
 // A kettle beaten by pawn `by` of the smith's household hh: its bars taken, the kettle in its store at the grade the smith's skill draws
 // (sound with no smith named) and put to use where none is.
 function beaten(st: State, hh: Household, by?: number) {
-  if (freeOf(st, hh, BAR) < KETTLE.copper) return 0;
+  if (freeOf(st, hh, BAR) < KETTLE.copper || !Iron.fired(hh, KETTLE.hours)) return 0;
+  Iron.fire(st, hh, KETTLE.hours, 'beatkettle');
   Stores.take(st, hh, BAR, KETTLE.copper, 'beatkettle');
   const grade = by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, 'smithing');
   Stores.put(st, hh, GOOD, 1, { kind: 'beatkettle', grade });
@@ -293,7 +301,7 @@ const KINDS: Record<string, JobKind> = {
     },
     where: {
       at: ['farm'],
-      needs: ['copper ore', 'firewood', 'copper furnace'],
+      needs: ['copper ore', 'charcoal', 'copper furnace'],
       gives: ['copper'],
       anim: 'stoke',
       spot: onTile('smelter'),
@@ -305,7 +313,8 @@ const KINDS: Record<string, JobKind> = {
       craft: 'smelting',
     },
     find: {
-      // any day of the year, while its farm's copper furnace stands and the household wants copper and holds the ore and the wood
+      // any day of the year, while its farm's copper furnace stands and the household wants copper and holds the ore and the
+      // charcoal
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (copperWanted(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'furnace/copper'))
           post(`smeltcopper:h${hh.id}`, f.house, { farm: f });

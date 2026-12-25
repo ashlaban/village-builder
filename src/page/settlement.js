@@ -702,6 +702,30 @@ function drawTarPits(wd) {
     addFire({ tile: pit.tile, jobs: ['burntar'], x, y: y - 2, tint: 0x6a625c }); // tar smoke is dark
   }
 }
+// A stack of wood under turf, there while charcoal is burnt on tile `t` (sim/charcoal: made anew each time, no pit is kept), its smoke
+// white; laid as the work there is first seen (page/animate) and gone with it.
+function drawStack(wd, t) {
+  const x = wd.hx[t] + PIT_AT[0],
+    y = wd.hy[t] + PIT_AT[1],
+    g = new PIXI.Graphics();
+  g.moveTo(x - 9, y + 2)
+    .quadraticCurveTo(x - 7, y - 9, x, y - 9.5)
+    .quadraticCurveTo(x + 7, y - 9, x + 9, y + 2)
+    .quadraticCurveTo(x, y + 5.5, x - 9, y + 2);
+  g.fill({ color: 0x5d5a34 }).stroke({ width: 0.7, color: INK });
+  for (const [dx, dy] of [
+    [-4.5, -3],
+    [1, -5.5],
+    [4.5, -1.5],
+    [-1, 0.5],
+  ])
+    g.ellipse(x + dx, y + dy, 2.2, 1.1).fill({ color: 0x43402a });
+  g.ellipse(x, y - 9, 1.8, 0.9).fill({ color: 0x1b1613 });
+  g.visible = false;
+  g.zIndex = y;
+  L.objects.addChild(g);
+  addFire({ tile: t, jobs: ['burncharcoal'], x, y: y - 9, tint: 0xe4e0d8, show: (on) => (g.visible = on) });
+}
 // One village: its common fields, its well sweep, its fence and the plots under way.
 function drawVillage(wd, v) {
   for (const fd of v.commonFields || []) addField(wd, fd, 0); // the village's common fields (VB-100)

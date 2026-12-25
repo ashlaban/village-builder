@@ -131,11 +131,14 @@ Iron.smithOrders((st: State, o: Household) => {
 // target, and a pot's iron free beyond what its tools' mending takes (its tools first: Proposed, 22 Dec 2026).
 const wantsMade = (st: State, o: Household) =>
   lacks(st, o) &&
+  Iron.fired(o, IRONPOT.hours) &&
   Stores.heldOf(o, IRON) - Stores.reserved(st, o, IRON) >= IRONPOT.iron + Iron.mendingNeed(st, o) - 1e-9;
 // A pot made by pawn `by` of the smith's household hh: its iron taken, the pot in its store at the grade the smith's skill draws (sound
 // with no smith named) and put to use where none is.
 function made(st: State, hh: Household, by?: number) {
-  if (Stores.heldOf(hh, IRON) - Stores.reserved(st, hh, IRON) < IRONPOT.iron - 1e-9) return 0;
+  if (Stores.heldOf(hh, IRON) - Stores.reserved(st, hh, IRON) < IRONPOT.iron - 1e-9 || !Iron.fired(hh, IRONPOT.hours))
+    return 0;
+  Iron.fire(st, hh, IRONPOT.hours, 'beatpot');
   Stores.take(st, hh, IRON, IRONPOT.iron, 'beatpot');
   const grade = by === undefined ? Workmanship.SOUND : Workmanship.draw(st, by, 'smithing');
   Stores.put(st, hh, GOOD, 1, { kind: 'beatpot', grade });

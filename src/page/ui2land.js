@@ -219,6 +219,7 @@ const RECIPE_GOOD = {
   clay: 'clay',
   ore: 'ore',
   tar: 'tar',
+  charcoal: 'charcoal',
   quern: 'quern',
 };
 // The recipes of the plan's chains: each goal's own (sim/kinds TileAct recipe).

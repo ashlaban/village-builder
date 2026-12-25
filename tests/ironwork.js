@@ -1,7 +1,7 @@
 // @suite integration
 // Iron tools (VB-701, sim/ironwork): a household's tools have a condition from 0 to 1 that ploughing, reaping and felling wear by
 // WEAR.hour an hour, each tool by its own work (VB-2243), and that slows that work to 1 - WEAR.share + WEAR.share × condition of a
-// hand's rate (never barred); bog ore and firewood smelted at the household's bloomery into a bloom (VB-364: the bloomery founded by the
+// hand's rate (never barred); bog ore and charcoal smelted at the household's bloomery into a bloom (VB-364: the bloomery founded by the
 // head's rule, where it may stand); a mending takes a tool's part of TOOLS.mendIron and restores TOOLS.mend. Iron's target is its
 // mending need; it is a keeping good of the fair. Populous at seed 1 on the small island (8 until frost hollows and south slopes
 // went into the normal, 21 Dec 2026: there the household's own hands raised nothing in the half year) of tests/lib/probe.js.
@@ -154,9 +154,10 @@ check(M2 && M2.small, 'begun as a small making');
 hh.goods.clay = 0;
 VB['sim/stores'].put(st, hh, 'stone/granite', B.stone, 'start');
 check(/clay/.test(M2.why(st, hh, f) || ''), 'beginning it wants the clay free in the stores');
-// --- smelting: at the farm's standing bloomery, needs the ore and the wood, any day of the year, while iron is wanted
+// --- smelting: at the farm's standing bloomery, needs the ore and the charcoal (VB-2246), any day of the year, while iron is wanted
 hh.ore.bog = I.oreLoads('bog');
 hh.goods.wood = 50;
+VB['sim/stores'].put(st, hh, 'charcoal', 30, 'charburn');
 check(posted(S, 2).length === 0, 'no bloomery: no smelting');
 const MI = VB['sim/targets'].MADE.get('metal/iron');
 check(MI.most(st, hh, f, 100) === 0, 'no bloomery: no iron made beyond the need, so none made to order');
@@ -190,10 +191,15 @@ check(
   p.length === 1 && p[0].site === f.house && p[0].key === `smelt:h${hh.id}`,
   "smelting at the farm's bloomery in autumn",
 );
-const wood0 = hh.goods.wood;
+const wood0 = hh.goods.wood,
+  coal0 = hh.goods.charcoal;
 check(
-  I.smelted(st, hh) === 1 && hh.metal.iron === 1 && (hh.ore.bog || 0) === 0 && near(hh.goods.wood, wood0 - IRON.wood),
-  `a bloom from ${I.oreLoads('bog')} ore and ${IRON.wood} wood`,
+  I.smelted(st, hh) === 1 &&
+    hh.metal.iron === 1 &&
+    (hh.ore.bog || 0) === 0 &&
+    near(hh.goods.charcoal, coal0 - IRON.charcoal) &&
+    hh.goods.wood === wood0,
+  `a bloom from ${I.oreLoads('bog')} ore and ${IRON.charcoal} sacks of charcoal, no firewood`,
 );
 check(
   hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'metal' && e.n === 1) &&
@@ -483,6 +489,7 @@ check(
   const b = hs.find((x) => x !== a && far(a, x) <= SMITHY.reach),
     c = hs.find((x) => x !== a && far(a, x) > SMITHY.reach);
   Records.seedOn(st, fa, 'smithy');
+  VB['sim/stores'].put(st, a, 'charcoal', 5, 'charburn');
   check(I.ceiling(st, a, first) === 1, 'its own forge: whole');
   check(b !== undefined, 'a neighbour within reach to check');
   if (b) {

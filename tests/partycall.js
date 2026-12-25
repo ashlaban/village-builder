@@ -60,29 +60,131 @@ const spareOf = () => VB['sim/woodsale'].spare(st, B, 'metal/iron'),
   spare0 = spareOf();
 assert.strictEqual(choose(alder, 'callparty', call.args), true);
 const x = st.tradeParties && st.tradeParties[0];
+const joined = x && P.joinedOf(st, x);
 assert(x && x.seller === B.id && x.village === v, 'the party is called');
 assert.deepStrictEqual(
-  x.joined.map((j) => j.hh).sort((a, b) => a - b),
+  joined.map((j) => j.hh).sort((a, b) => a - b),
   joiners.map((h) => h.id).sort((a, b) => a - b),
   'each household wanting iron joined, none other',
 );
 assert(
-  x.joined.every((j) => j.n >= 1),
-  `each staked for whole blooms: ${JSON.stringify(x.joined)}`,
+  joined.every((j) => j.n >= 1),
+  `each staked for whole blooms: ${JSON.stringify(joined)}`,
 );
 // from the call the blooms are held for the party: what the seller spares to anyone else falls by them (Kim, 23 Dec 2026)
-const held = x.joined.reduce((k, j) => k + j.n, 0);
+const held = joined.reduce((k, j) => k + j.n, 0);
 assert(
   Math.abs(spareOf() - (spare0 - held)) < 1e-9,
   `the seller holds ${held} blooms for the party: ${spare0} -> ${spareOf()}`,
 );
+// ---- the party in the plans (Kim, 25 Dec 2026): each case from a copy of the game as the party is called ----
+const { DAY } = VB['sim/rules'],
+  J = VB['sim/journeyplan'],
+  Steps = VB['sim/steps'],
+  partyChecks = require('./lib/invariants/tradeparty.js'); // its own alone: this test hands the heads over by hand
+const called = JSON.stringify(Sim.save(st));
+const copy = () => {
+  const g = Sim.load(st.w, JSON.parse(called));
+  return {
+    st: g,
+    party: () => g.tradeParties.find((p) => p.id === x.id),
+    taskOf: (h) => J.journeyOf(g, h.id, 'party'),
+    seller: g.households[B.id],
+    offs: () => g.record.filter((e) => e.kind === 'journeyOff'),
+    // the morning `n` days from the party's own
+    morning(n) {
+      g.t = (Math.floor(x.departs / DAY) + n) * DAY + 6; // lint-allow: owner a test sets the clock
+      J.journeysDue(g);
+    },
+  };
+};
+{
+  const g = copy();
+  const bad = [];
+  partyChecks(g.st, bad);
+  assert.deepStrictEqual(bad, [], 'invariants with a party planned');
+  const named = joiners.filter((h) => g.taskOf(h).who.length);
+  assert.strictEqual(named.length, 1, 'one load, one carrier named');
+  assert(J.heldForJourney(g.st, g.taskOf(named[0]).who[0]) === false, 'free until the day before it');
+  // one household leaves: the rest go, and its blooms are held no longer
+  const off = joiners.find((h) => h !== named[0]),
+    left = joined.filter((j) => j.hh !== off.id).reduce((k, j) => k + j.n, 0),
+    i = Steps.householdTasks(g.st, off.id, false).steps.indexOf(g.taskOf(off));
+  g.st.pawns[off.holder].control = { auto: false, queue: [] }; // lint-allow: owner a test plays the head: one not played would join again by its own reckoning
+  const ok = VB['sim/commands'].issue(g.st, {
+    actor: off.holder,
+    verb: 'plan',
+    target: { type: 'household', id: off.id },
+    args: { op: 'remove', i },
+    source: 'player',
+  });
+  assert.strictEqual(ok, true, 'a household leaves by removing the task');
+  assert(
+    Math.abs(VB['sim/targets'].heldFor(g.st, g.seller, 'metal/iron') - left) < 1e-9,
+    `its blooms are let go: ${VB['sim/targets'].heldFor(g.st, g.seller, 'metal/iron')} of ${left}`,
+  );
+  g.morning(0);
+  assert(g.party().due && !(off.id in g.party().due), 'the rest set out without it');
+  assert(!joiners.some((h) => g.taskOf(h)) && !g.offs().length, 'out of every plan, and nobody was let down');
+}
+{
+  // a household's task moved to another day is set back: the day is the party's
+  const g = copy(),
+    s = g.taskOf(joiners[1]);
+  Steps.openFrom(s, s.from + 5);
+  P.partyDay(g.st);
+  assert.strictEqual(s.from, Math.floor(x.departs / DAY), "the party's day");
+}
+{
+  // everyone away: it waits four days, then each household is told
+  const g = copy();
+  for (const h of joiners)
+    for (const id of g.st.households[h.id].members) if (g.st.agents[id]) g.st.agents[id].away = -1; // lint-allow: owner a test sends them away: only journeysDue is asked
+  for (let d = 0; d < J.JOURNEY.wait; d++) {
+    g.morning(d);
+    assert(joiners.every((h) => g.taskOf(h)) && !g.offs().length, `it waits on morning ${d}`);
+  }
+  g.morning(J.JOURNEY.wait);
+  P.partyDay(g.st);
+  assert(!joiners.some((h) => g.taskOf(h)) && !g.party(), 'then it is called off');
+  assert.strictEqual(g.offs().length, joiners.length, 'and each household told');
+  assert.match(g.offs()[0].text, /nobody was free to carry/, 'why');
+}
+{
+  // the blooms are the party's from its call: a need of the seller's own that has grown since does not take them back
+  const g = copy();
+  g.seller.metal.iron = joined.reduce((k, j) => k + j.n, 0); // lint-allow: owner a test leaves the seller the party's blooms alone
+  assert(VB['sim/woodsale'].spare(g.st, g.seller, 'metal/iron') <= 0, 'it spares none beyond them');
+  g.morning(0);
+  assert.deepStrictEqual(
+    Object.values(g.party().due),
+    joined.map((j) => j.n),
+    'each its stake',
+  );
+}
+{
+  // the seller has none left: called off, and each told why
+  const g = copy();
+  g.seller.metal.iron = 0; // lint-allow: owner a test empties the seller's store
+  g.morning(0);
+  assert(!g.party() && g.offs().length === joiners.length, 'called off, each told');
+  assert.match(g.offs()[0].text, /no iron left/, 'why');
+}
+{
+  // everyone leaves: the party is given up on its day
+  const g = copy();
+  for (const h of joiners) J.callOff(g.st, h.id, 'party');
+  g.st.t = Math.floor(x.departs); // lint-allow: owner a test sets the clock
+  P.partyDay(g.st);
+  assert(!g.party(), 'no party without anyone in it');
+}
 // Q6: no household of the village sends its own party for iron meanwhile
 for (const h of joiners) assert.strictEqual(P.sellers(st, h).length, 0, 'no own party while the party is called');
 assert.strictEqual(calls().length, 0, 'no second party while one is called');
 // sets out on its day: the purchase set aside at the seller's, one carrier fetches it with the price, tagged for the party
 const was = new Map(joiners.map((h) => [h.id, Stores.heldOf(h, 'metal/iron')])),
-  want = new Map(x.joined.map((j) => [j.hh, j.n])),
-  total = x.joined.reduce((s, j) => s + j.n, 0),
+  want = new Map(joined.map((j) => [j.hh, j.n])),
+  total = joined.reduce((s, j) => s + j.n, 0),
   ironB = Stores.heldOf(B, 'metal/iron');
 for (let i = 0; i < 4 && x.due === undefined; i++) Sim.advance(st, Sim.DAY);
 assert(x.due, 'the party set out');
@@ -96,7 +198,7 @@ const stays = st.away.filter((j) => j.why === 'fetch' && j.gift && j.gift.stops.
 assert.strictEqual(stays.length, 1, 'one carrier for one back load');
 const stop = stays[0].gift.stops.find((s) => s.party === x.id),
   carrier = st.households[stays[0].gift.to];
-const biggest = Math.max(...x.joined.map((j) => j.n));
+const biggest = Math.max(...joined.map((j) => j.n));
 assert(want.get(carrier.id) === biggest, 'the carrier is of the biggest stake');
 assert(stop.pay && stop.pay.to === B.id && stop.pay.n > 0, `the price is carried out: ${JSON.stringify(stop.pay)}`);
 assert(st.villages[v].partyBack > st.t, 'the wait counts from the reckoned return');
