@@ -1460,6 +1460,8 @@ function keepDay(st: State, o: DaysObligation, e: Named, by: OnDuty) {
 // The day named `day` of levy o, or null; the days named without it.
 const namedOn = (o: DaysObligation, day: number) => o.named.find((e) => e.day === day) || null;
 const without = (o: DaysObligation, day: number) => o.named.filter((e) => e.day !== day);
+// The adults named for that day: a together lot's, all on its one date (VB-1768); else one.
+const adultsOn = (o: DaysObligation, day: number) => o.named.filter((e) => e.day === day).length;
 // Why `actor` may not act on day a.day of levy id on the levied side (substitute, commute, breach), or null: only its levied head.
 function leviedWhy(st: State, actor: number, id: number, a: { day?: number } | undefined) {
   const o = st.obligations && (st.obligations[id] as DaysObligation);
@@ -1552,7 +1554,7 @@ function breach(st: State, actor: number, a: BreachArgs) {
     agent = agentOf(st, o.creditor),
     K = Math.min(CANNOT, a.K ?? costOf(st, hh, a.day)),
     B = breachCost(o);
-  const n = o.named.filter((e) => e.day === a.day).length; // a together lot's adults of the day (VB-1768); else one
+  const n = adultsOn(o, a.day);
   Obligations.setLevy(st, o.id, { named: without(o, a.day) });
   VB.count.dayBreached++;
   if (o.source !== 'debt') Obligations.lapse(st, o.id, 'breached', Math.min(n, Obligations.left(o)));
@@ -1600,8 +1602,9 @@ register('release', {
   run: (st: State, c) => {
     const o = levyAt(st, c.target),
       a = c.args;
+    const n = Number.isInteger(a.day) ? Math.min(adultsOn(o, a.day), Obligations.left(o)) : a.days;
     if (Number.isInteger(a.day)) Obligations.setLevy(st, o.id, { named: without(o, a.day) });
-    Obligations.forgive(st, o.id, c.actor, Number.isInteger(a.day) ? Math.min(1, Obligations.left(o)) : a.days);
+    Obligations.forgive(st, o.id, c.actor, n);
     VB.count.dayReleased++;
   },
 });
@@ -1610,7 +1613,7 @@ VB.counter(
   "Days of an outer levy lent by its levier's agent to another household (sim/levies transfer, VB-1769)",
 );
 // transfer({day, to}): the levier's agent lends the day named to household `to` of the levied's village: the day worked there on the
-// basis `owed`, a levy of one day of its own (the alderman lends a day of his keep to a household in need).
+// basis `owed`, a levy of its own of one day (the alderman lends a day of his keep to a household in need), or of a day an adult named.
 register('transfer', {
   name: 'Lend a day',
   does: "The levier's agent lends a day named to another household of the village.",
@@ -1638,26 +1641,29 @@ register('transfer', {
   },
   run: (st: State, c) => {
     const o = levyAt(st, c.target),
-      e = namedOn(o, c.args.day);
-    if (!e) return; // never: the check found the day named
-    Obligations.setLevy(st, o.id, { named: without(o, e.day) });
-    Obligations.forgive(st, o.id, c.actor, Math.min(1, Obligations.left(o)));
+      day: number = c.args.day,
+      lent = o.named.filter((e) => e.day === day);
+    Obligations.setLevy(st, o.id, { named: without(o, day) });
+    Obligations.forgive(st, o.id, c.actor, Math.min(lent.length, Obligations.left(o)));
     const id = Obligations.create(st, {
       kind: 'days',
       debtor: o.debtor,
       creditor: hhRef(c.args.to),
-      owes: { days: 1 },
-      due: (e.day + 1) * DAY,
+      owes: { days: lent.length },
+      due: (day + 1) * DAY,
       source: o.source,
       terms: { ...o.terms, carry: false, lent: true },
-      window: [e.day, e.day],
+      window: [day, day],
     });
     const d = st.daysToday;
-    if (e.day === today(st) && d && d.day === e.day) {
-      const hh = st.households[o.debtor.id],
-        p = e.pawn !== null && comes(st, hh, e.pawn, d.by) ? e.pawn : hh.members.find((x) => comes(st, hh, x, d.by));
-      if (p !== undefined && p !== null) Days.seat(st, p, id);
-    } else Obligations.setLevy(st, id, { named: [e] });
+    if (day === today(st) && d && d.day === day) {
+      const hh = st.households[o.debtor.id];
+      for (const e of lent) {
+        const p =
+          e.pawn !== null && comes(st, hh, e.pawn, d.by) ? e.pawn : hh.members.find((x) => comes(st, hh, x, d.by));
+        if (p !== undefined && p !== null) Days.seat(st, p, id);
+      }
+    } else Obligations.setLevy(st, id, { named: lent });
     VB.count.dayTransferred++;
   },
 });

@@ -233,6 +233,30 @@ assert.strictEqual(lp.workdays.missed, 2, 'away again');
 const back = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
 assert.deepStrictEqual(back.villages[v.id].workday, v.workday);
 assert.deepStrictEqual(checkState(st), [], 'invariants');
+// a lot of two adults on one date is lent whole (sim/levies transfer): both serve the household it is lent to, nothing left to judge
+{
+  const boss = st.households[0].holder,
+    day = Math.floor(st.t / DAY),
+    lot = (args) => C.issue(st, { actor: boss, source: 'player', ...args });
+  const from = st.households[2], // two of its adults free today
+    to = st.households[1];
+  const args = {
+    debtor: { type: 'household', id: from.id },
+    creditor: { type: 'village', id: v.id },
+    source: 'routine',
+    days: 2,
+    window: [day, day],
+    terms: { names: 'together' },
+  };
+  assert.strictEqual(lot({ verb: 'levy', args }), true);
+  const o = st.obligations[st.obligationSeq - 1];
+  assert.strictEqual(o.named.length, 2);
+  assert.strictEqual(lot({ verb: 'transfer', target: o.id, args: { day, to: to.id } }), true);
+  const lent = st.obligations[st.obligationSeq - 1];
+  assert.ok(!VB['sim/obligations'].isLive(o), 'nothing of the lot left');
+  assert.deepStrictEqual([lent.creditor.id, lent.owes.days], [to.id, 2], 'both days lent');
+  assert.strictEqual(Object.values(st.daysToday.by).filter((e) => e[0] === lent.id).length, 2, 'both adults on duty');
+}
 console.log(
   `workdays ok: called ${D2 - Math.floor(call.t / DAY)} days ahead in ${lots.length} lots; spring's day worked by ${d[0].n} of ` +
     `${adults.length} adults; the lone household stayed away, breached its lot and its tied neighbour remembers`,

@@ -1165,6 +1165,12 @@ let fitSeen = '';
     "the grant booked as the agent's goodwill",
   );
   O.forgive(st, L.id, A.holder);
+  // a lot done together is n adults on one date (VB-1768): released, the whole day is let go
+  L = construct('keep', { substitute: false, names: 'together' }, null);
+  O.setLevy(st, L.id, { named: [0, 1].map(() => ({ day: today(), pawn: null })) });
+  issue(st, { actor: A.holder, verb: 'release', target: L.id, args: { day: today() }, source: 'player' });
+  assert.ok(O.left(L) === 3 && !L.named.length, `both adults' day let go (${O.left(L)})`);
+  O.forgive(st, L.id, A.holder);
   // (4) the agent on its own commands: the ask stays open for it; the day is commuted at the terms' rate, from the store to the levier's
   const agentCtl = st.pawns[A.holder].control;
   st.pawns[A.holder].control = { auto: false, queue: [] };
