@@ -117,6 +117,24 @@ function movedIn(
     ...atHousehold(st, hh),
   });
 }
+// The plot's household founded on its farm f. The plot's wood (VB-328) is its pile up to its winter goal, then goes to the piles of those
+// who worked the plot; the rest is burnt (loads). A settlers' party leaves for new land: its old homes give it no wood, and a head may
+// give a child of its a portion (sim/membership `carry`, sim/terms endow).
+function foundOn(st: State, plot: ProjectPlan, f: Farmstead, holder: Pawn, members: number[], start: Start) {
+  const left = Math.max(0, wallsOf(plot).wood || 0),
+    mine = Math.min(left, ECON.woodWinter),
+    { grain, piles, followers } = start;
+  const hh = foundHousehold(st, f, members, holder.id, {
+    stakes: true,
+    unhomed: true,
+    wood: mine,
+    grain,
+    piles,
+    followers,
+    carry: plot.siteNo === undefined,
+  });
+  return { hh, burnt: shareWood(st, plot, left - mine) };
+}
 function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   if (plot.to === undefined) throw new Error(`The plot ${plot.id} has no holder to move in`); // null is none yet; the old code crashed here
   if (plotToVillage(st, plot, plot.to)) return;
@@ -157,19 +175,7 @@ function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   });
   emit(st, 'stepDone', { type: plot.holder.type, id: plot.holder.id, plan: plot }); // the roof on: the plan is finished (sim/plans)
   const from = new Set(members.map((id) => st.pawns[id].household));
-  // the plot's wood (VB-328): the new household's pile up to its winter goal, then the piles of those who worked the plot; the rest is burnt
-  const left = Math.max(0, wallsOf(plot).wood || 0),
-    mine = Math.min(left, ECON.woodWinter);
-  const { grain, piles, followers } = start,
-    hh = foundHousehold(st, f, members, holder.id, {
-      stakes: true,
-      unhomed: true,
-      wood: mine,
-      grain,
-      piles,
-      followers,
-    });
-  const burnt = shareWood(st, plot, left - mine);
+  const { hh, burnt } = foundOn(st, plot, f, holder, members, start);
   reckonWood(st, v); // a farm founded: the village's wood is reckoned again (VB-326)
   // a cow and two ewes from the old household, when that leaves it a cow and its winter hay (VB-140)
   const oldId = [...from].find((id): id is number => id !== null && id !== hh.id),

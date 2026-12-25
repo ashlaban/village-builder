@@ -142,6 +142,17 @@ check(
   'the household is founded at the move, the leader its head',
 );
 check(st.villages.length === villages + 1, 'the village is founded at the move');
+// they leave as settlers, for new land: their old head may give each child of its a portion (sim/terms, the Decision endow)
+const head0 = st.households[home].holder,
+  gifts = VB['sim/decisions'].decisionsOf(st, head0).filter((d) => d.key === 'endow');
+check(
+  [m.id, sib.id].every((id) => st.record.some((e) => e.kind === 'joined' && e.pawn === id && e.reason === 'settle')),
+  'the party moves for new land',
+);
+check(
+  [m.id, sib.id].every((id) => gifts.some((d) => d.args.to === id)),
+  `the old head is offered a portion for each (${JSON.stringify(gifts.map((d) => d.args))})`,
+);
 const f = st.farmsteads[st.households[m.household].farmstead];
 check(f && f.rung !== 'shelter' && !f.shelter, 'its cottage stands: no booth, no shelter');
 for (const k of ['siteRoofed', 'left']) check(told(st, k), `the ${k} is told`);
