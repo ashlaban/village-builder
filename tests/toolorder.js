@@ -195,6 +195,7 @@ for (const poor of [false, true]) {
   assert.strictEqual(st.pawns[client.holder].load.lots.find((x) => x.good === AXE).grade, 3, 'with its grade');
   assert(near(Fair.inHand(st, smith.holder, IRON), I.takesOf('axe')), 'the iron in the smith’s');
   assert.strictEqual(Asks.openOf(st, AXE).length, 0, 'the order met');
+  assert.strictEqual(Targets.target(st, smith, AXE), 0, 'and out of the smith’s target: no second axe is made');
   if (!poor) assert(near(grain - Stores.grainOf(client), price), 'paid in grain, the metal off');
   else {
     const lent = VB['sim/obligations']
