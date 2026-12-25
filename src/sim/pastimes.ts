@@ -400,7 +400,7 @@ function begin(st: State, c: CommandOf<'pastime'>) {
   if (c.target === 'practise') {
     const k = bestCraft(st, a.id),
       end = Math.floor(st.t / DAY) * DAY + WORK[1];
-    if (k) Skills.practise(st, a.id, k, Math.max(0, Math.min(until, end) - st.t));
+    if (k) Skills.practise(st, a.id, k, Skills.SKILLS.idle * Math.max(0, Math.min(until, end) - st.t));
   }
   a.pastime = {
     kind: c.target,

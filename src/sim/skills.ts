@@ -67,10 +67,12 @@ const SKILL = Object.freeze({
 //   crafts: the crafts a pawn can learn (the declared cap of pawn.skills; a job kind names its craft as `craft`, sim/kinds);
 //   hours, slow: an hour's practice at level l adds 1 / hours x (1 - l) to the power of `slow`: the higher, the slower, with no level past
 //   which nothing is learnt (Kim, 25 Dec: no hard caps); where a year's gain is no more than its fade, a hand stays about where it is;
-//   hours, by craft, are 1.8 times what a busy hand at it works a year (measured, populous small, 8 years: a spinner 110, a smith 90, a
-//   potter or a weaver 40), so that a family that keeps to any craft can expect a master in two or three generations (Kim, 25 Dec);
+//   hours, by craft, are 1.8 times what a busy hand at it works a year (measured, populous small: a spinner 120, a smith 90, a
+//   potter or a weaver 45), so that a family that keeps to any craft can expect a master in two or three generations (Kim, 25 Dec);
 //   slow is [never taught, wholly taught], linear between by what one has been taught;
 //   fade: the share of its level a craft loses a year unused (in closed form from the time it was last practised);
+//   idle: what an hour of practice for its own sake at home (the pastime `practise`) counts for beside an hour of work: a hand learns by
+//   what it makes, and at the full count idle hours were more than the work's (building 5,130 a year against 2,106) and made masters;
 //   rate: what a craft's level makes of a hand's rate, at level 0, 0.5 (skilled) and 1, linear between: past skilled each step gives more
 //   (Kim, 25 Dec: a master is both faster and better, at the top twice a skilled hand's pace);
 //   gift: how many times faster than a middling hand one learns at the trait's 1 (at its 0 as many times slower; the trait a craft reads is
@@ -93,18 +95,19 @@ const SKILLS = Object.freeze({
     'casting',
   ] as const),
   hours: Object.freeze({
-    spinning: 200,
-    weaving: 70,
-    smelting: 45,
+    spinning: 220,
+    weaving: 85,
+    smelting: 65,
     smithing: 160,
-    pottery: 70,
-    building: 145,
-    milling: 110,
-    stonework: 45,
-    casting: 45,
+    pottery: 75,
+    building: 150,
+    milling: 145,
+    stonework: 60,
+    casting: 60,
   }),
   slow: Object.freeze([3, 1.1]),
   fade: 0.1,
+  idle: 0.25,
   rate: Object.freeze([0.6, 0.95, 1.9]),
   gift: 3.7,
   taught: 1 / 9,
