@@ -185,7 +185,6 @@ export interface State {
   /** @state src/sim/journeys.ts:99 */
   awaySeq: number;
   /** @state src/sim/visits.ts:46 */
-  visits: VisitPlan[];
   /** @state src/sim/building.ts:117 */
   booths: Booth[];
   /** @state src/sim/building.ts:117 */
@@ -451,6 +450,8 @@ export interface World {
   worn: Uint8Array;
   /** By tile, the wear of its 49 small hexes: their crossings and stages (sim/foot); a tile nobody crosses has none. */
   foot: Map<number, { n: Float32Array; stage: Uint8Array }>;
+  /** By small hex, the ways walked to it, for others to join (sim/footways). */
+  footways: Map<number, { days: number; next: Map<number, number>; ground: Map<number, number> }>;
   /** @state src/sim/fish.ts:9 */
   fish: Float32Array;
   /** @state src/sim/fish.ts:9 */

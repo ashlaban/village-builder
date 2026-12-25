@@ -1,5 +1,5 @@
 // @sys sim/debtors [agency]: who rents of a household and who owes it, gathered a household at a time (VB-2201), for the page's list
-import type { Household, Obligation, State } from '../types.ts';
+import type { Household, Obligation, State, Title } from '../types.ts';
 import * as Obligations from './obligations.ts';
 import * as Tenancy from './tenancy.ts';
 import * as Enforcement from './enforcement.ts';
@@ -147,5 +147,40 @@ function owes(st: State, hh: Household, r: Debtor, o: Obligation) {
     forgive: dead ? 'forgive' : o.kind === 'rent' && o.status === 'overdue' ? 'forgiveRent' : null,
   });
 }
-const PAGE = ['debtorsOf'] as const;
-export { PAGE, GATHERED, debtorsOf };
+/** One household hh rents land of (or a village, or an heir), all its leases together. */
+interface Landlord {
+  owner: Title['owner'];
+  fields: number;
+  rent: number;
+  /** the rent unpaid, and of it what is overdue and unpaid after two harvests */
+  owed: number;
+  overdue: number;
+  defaulted: number;
+  leases: ReturnType<typeof Tenancy.leasesHeld>;
+}
+// Those household hh rents land of (Kim, 25 Dec 2026), the most rent a year first; its leases with each, the first to run out first.
+function landlordsOf(st: State, hh: Household): Landlord[] {
+  if (!hh || hh.dissolved) return [];
+  const by = new Map<string, Landlord>(),
+    key = (o: { type: string; id: number }) => `${o.type}:${o.id}`;
+  for (const x of Tenancy.leasesHeld(st, hh)) {
+    const k = key(x.owner),
+      l = by.get(k) || { owner: x.owner, fields: 0, rent: 0, owed: 0, overdue: 0, defaulted: 0, leases: [] };
+    l.fields += x.fields;
+    l.rent += x.rent;
+    l.leases.push(x);
+    by.set(k, l);
+  }
+  for (const o of Obligations.due(st, { type: 'household', id: hh.id }, 'debtor', 'rent')) {
+    const l = by.get(key(o.creditor));
+    if (!l || !Obligations.isLive(o)) continue;
+    const n = Enforcement.worthLeft(o);
+    l.owed += n;
+    if (o.status === 'overdue') l.overdue += n;
+    if (o.status === 'defaulted') l.defaulted += n;
+  }
+  for (const l of by.values()) l.leases.sort((a, b) => (a.ends ?? Infinity) - (b.ends ?? Infinity) || a.tile - b.tile);
+  return [...by.values()].sort((a, b) => b.rent - a.rent || a.owner.id - b.owner.id);
+}
+const PAGE = ['debtorsOf', 'landlordsOf'] as const;
+export { PAGE, landlordsOf, GATHERED, debtorsOf };

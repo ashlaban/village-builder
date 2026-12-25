@@ -18,6 +18,7 @@ import { setDown } from './agents.ts';
 import { setOut, addFetchStop, bear } from './journeys.ts';
 import { atLeast } from './ages.ts';
 import { toRef } from './party.ts';
+import { heldForJourney } from './journeyplan.ts';
 // hauled or fetched (sim/journeys) between places, booked at once within one farmstead (sim/exchange); and a new household's start in life,
 // laid at the homes it was taken from and borne or fetched (VB-675, layStart)
 
@@ -78,6 +79,7 @@ function haulerOf(st: State, hh: Household, worth = 0) {
       a = st.agents[id];
     if (!p.alive || !atLeast(st, p, 'youth') || a.away !== undefined || (a.load ?? 0) > 0) continue;
     if (heldFor(st, id) || a.fetching !== undefined) continue; // nor one going for a child of its household (VB-1240)
+    if (heldForJourney(st, id)) continue; // nor one about to set out on a journey planned (Kim, 25 Dec 2026)
     if (dealing(st, id)) continue; // nor its dealer with the fair's load packed (sim/fair: the load set down on the way, no fair dealt)
     const free = leaveCost(st, id) === 0;
     if (!free && !leaves(st, id, worth)) continue;

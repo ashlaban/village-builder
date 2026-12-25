@@ -480,6 +480,35 @@ function leasesOf(st: State, hh: Household) {
   }
   return out;
 }
+// The holdings household hh works for a rent, one line each: whom it rents of (a household, a village or an heir), the farm and the tile it
+// is named by, its fields, the rent a year, the hour its lease runs out (null: no lease runs on it, as on a village's), and whether its
+// owner has given notice
+function leasesHeld(st: State, hh: Household) {
+  const out: {
+    owner: Title['owner'];
+    farm: number;
+    tile: number;
+    fields: number;
+    rent: number;
+    ends: number | null;
+    notice: boolean;
+  }[] = [];
+  for (const [key, t] of st.titles || []) {
+    if (t.user.type !== 'household' || t.user.id !== hh.id) continue;
+    if (t.owner.type === 'household' && (t.owner.id === hh.id || !live(st, t.owner.id))) continue;
+    const lead = isTenancy(st, t) && followsFarm(st, t) ? st.farmsteads[t.farm].house : key;
+    out.push({
+      owner: t.owner,
+      farm: t.farm,
+      tile: key,
+      fields: fieldsOfHolding(st, key, t).length,
+      rent: t.rent,
+      ends: isTenancy(st, t) ? st.titles!.get(lead)!.since + LEASE.years * M_sim_rules.YEAR : null,
+      notice: endOf(st, lead) === 'refused',
+    });
+  }
+  return out;
+}
 function leaseWeight(st: State, id: number, t: Title) {
   const th = holderOf(st, t.user.id),
     owes = Obligations.due(st, { type: 'household', id: t.owner.id }, 'creditor', 'rent').some(
@@ -570,6 +599,7 @@ export {
   firstTenants,
   leasesOut,
   leasesOf,
+  leasesHeld,
   tenantFor,
   proposeWhy,
   emptyFarmsOf,

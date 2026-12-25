@@ -24,6 +24,7 @@ import { landRate } from './crops.ts';
 import { hoursBetween } from './villagehours.ts';
 import { setAside, fetcherOf } from './gifts.ts';
 import { BUY } from './woodsale.ts';
+import { journeyOf } from './journeyplan.ts';
 import { readsAsks } from './workshops.ts';
 //   pawn's"):
 //   a household that lacks a good it needs and
@@ -245,9 +246,10 @@ function carried(good: string) {
 }
 // Whether maker `id` is on its way to household `to`, or has a round planned that sees it (sim/selling): it waits for the maker then, and
 // neither fetches its order nor orders elsewhere
-// @reads st.sales: the rounds planned (sim/selling, which reads this module's orders)
+const sells = (st: State, id: number, to: number) =>
+  !!journeyOf(st, id, 'sell')?.what.goal.stops.some((s: { household: number }) => s.household === to);
 const brings = (st: State, id: number | null, to: number) =>
-  (st.sales !== undefined && st.sales.some((x) => x.household === id && x.stops.some((s) => s.household === to))) ||
+  (id !== null && live(st, id) && sells(st, id, to)) ||
   st.away.some((j) => !!j.sell && j.sell.seller === id && j.sell.stops.some((s) => s.household === to));
 // What an ask is for of a lack: at most a back load (carried), where the good has a weight
 const lotOf = (good: string, lack: number) => (carried(good) > 0 ? Math.min(lack, carried(good)) : lack);

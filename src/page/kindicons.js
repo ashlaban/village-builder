@@ -342,6 +342,8 @@ const actIcon = (k) =>
       : drawings(svgIcon(24, 24, ACT_PATHS.hoe, ICON_STROKE), { stencil: ACT_STEN.hoe });
 // a job kind's icon (sim/kinds); a kind not named here takes the hoe
 const KIND_ICON = {
+  sell: 'walk',
+  visit: 'walk',
   sow: 'sow',
   gather: 'gathered',
   reap: 'sickle',

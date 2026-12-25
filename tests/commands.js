@@ -1302,6 +1302,7 @@ console.log(
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/paying; Kim, 14 Dec 2026)
+    'landlordsOf', // whom a household rents land of, for the Obligations tab (sim/debtors; Kim, 25 Dec 2026)
     'debtorsOf', // who rents of a household and who owes it, for the Obligations tab (sim/debtors; Kim, 24 Dec 2026)
     'emptyFarms', // the empty farms a household owns and the landless adults it may offer them to (sim/farmoffered; Kim, 25 Dec 2026)
     'loanChances', // the loans to be had or made, for the Obligations tab's Borrow and Lend lists (sim/loans; Kim, 14 Dec 2026)

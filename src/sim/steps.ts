@@ -16,7 +16,7 @@ import type {
   OwnerRef,
 } from '../types.ts';
 import * as VB from '../vb.ts';
-import { DAY } from './rules.ts';
+import { DAY, WORK } from './rules.ts';
 import { headedBy } from './records.ts';
 import { on } from './events.ts';
 import { toRef } from './party.ts';
@@ -98,6 +98,8 @@ function goalTaskOf(st: State, hid: number, test: (g: PawnTask) => boolean): Rec
     for (const s of pawnRecord(st, id)?.ahead ?? NONE) if (s.what.goal && test(s.what.goal)) return s;
   return null;
 }
+// The task steps of household hid's own plan, in their order: a walk of its few days-ahead steps.
+const taskSteps = (st: State, hid: number) => householdPlan(st, hid).ahead.filter((s) => s.what.goal);
 // Whether plan holds a recurring chore of kind k.
 const recursKind = (plan: { ahead: RecordStep[] }, k: string) => plan.ahead.some((s) => s.what.recur === k);
 // The plan a key names ('household:3'), or null.
@@ -657,6 +659,13 @@ function startTask(st: State, id: Holder, i: number, start: number | null) {
 }
 // @state step.byAuto: true on a task step whose `by` was reckoned when it was added (sim/authored byOf), not set by the player: it is
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
+// The game hour task step s sets out or begins: the hour the player gave it, else the start of work on the day it is dated from
+const startsAt = (s: RecordStep) => s.start ?? (s.from === undefined ? -Infinity : s.from * DAY + WORK[0]);
+// Task step s is put off to game day `day`, at the start of work
+function openFrom(s: RecordStep, day: number) {
+  delete s.start;
+  s.from = day;
+}
 // Task i's `by` reckoned (auto true: marked as reckoned), or, auto false, as it is; a step re-dated so is planned again until the
 // household's next review weighs it.
 function autoBy(st: State, id: Holder, i: number, by: number | undefined) {
@@ -833,6 +842,7 @@ export {
   recurringOf,
   householdRecurring,
   goalTaskOf,
+  taskSteps,
   recursKind,
   setRecurring,
   recurDue,
@@ -852,6 +862,8 @@ export {
   handTask,
   dateTask,
   startTask,
+  startsAt,
+  openFrom,
   autoBy,
   atRisk,
   takeBack,

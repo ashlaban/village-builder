@@ -271,7 +271,7 @@ const of = (list, point, body) =>
   const back = Sim.load(world3(), saved);
   Sim.replay(back, entries);
   Sim.advance(back, (s.tick - back.tick) / TICKS);
-  const visits = (st) => st.visits.filter((e) => e.pawn === man).map((e) => e.village);
+  const visits = (st) => VB['sim/visits'].visitPlanOf(st, man)?.village;
   assert.deepStrictEqual(visits(back), visits(s), 'the replay plans the same visit');
   assert.strictEqual(hash(back), hash(s), 'and reaches the same state');
 }

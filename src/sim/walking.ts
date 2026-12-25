@@ -157,10 +157,10 @@ function tileCost(w: World, i: number) {
 // GROUND: the flags of a tile's season: snow lies, the marsh is frozen, lake and river ice bears, sea ice bears near land, the thaw's soft
 // ground. Which date sets which is sim/climate's (its table of the ground); what each does to a tile is groundCost's.
 const GROUND = Object.freeze({ snow: 1, marsh: 2, lake: 4, sea: 8, soft: 16 });
-// @state w.ground: {cost, ice, season}: derived, never saved: cost[i] the cost of crossing tile i (groundCost on its season), ice[i] 1
-//   where ice bears it, season[i] tile i's season (GROUND's flags). Compiled once a run (sim/climate layGround: at a run's first step, at
-//   a load and as a winter is reckoned), a tile again where its cost changed (sim/routes costChanged) or a winter's date fell on it
-//   (setTile). Equal to the rule computed afresh (an invariant).
+// @state w.ground: {cost, ice, season, steps}: derived, never saved: cost[i] the cost of crossing tile i (groundCost on its season),
+//   ice[i] 1 where ice bears it, season[i] tile i's season (GROUND's flags), steps the route search's tables (Steps, below). Compiled once
+//   a run (sim/climate layGround: at a run's first step, at a load and as a winter is reckoned), a tile again where its cost changed
+//   (sim/routes costChanged) or a winter's date fell on it (setTile). Equal to the rule computed afresh (an invariant).
 // @notstock w.ground: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
 function compileGround(w: World, flags: Uint8Array) {
   // derived from the world and the season, rebuilt on load; never saved
@@ -190,6 +190,7 @@ function dropGround(w: World) {
 function recost(w: World, i: number) {
   const g = w.ground;
   if (!g) return false;
+  if (g.steps) g.steps.stale.push(i); // its wear, crop or footing may have changed though its cost did not
   const f = g.season[i],
     c = groundCost(w, i, f),
     ice = f && onIce(w, i, f) ? 1 : 0,
@@ -346,14 +347,61 @@ function discomfort(w: World, i: number) {
 // What a step from a to b costs a walker of load class `cls` to choose (sim/routes): its time (stepCost) weighed by the mean of its
 // tiles' discomfort; its time alone when the weight is 0.
 function choiceCost(w: World, a: number, b: number, cls = 0) {
-  const t = stepCost(w, a, b),
-    k = DISCOMFORT.weight * DISCOMFORT.load[cls];
+  return chosen(w, a, b, stepCost(w, a, b), cls);
+}
+// The same for a step that takes time t (a wader's, a herd's).
+function chosen(w: World, a: number, b: number, t: number, cls: number) {
+  const k = DISCOMFORT.weight * DISCOMFORT.load[cls];
   return (k ? t * (1 + (k * (discomfort(w, a) + discomfort(w, b))) / 2) : t) + standingCost(w, a, b, cls);
 }
 // Whether tile i stands in crop or hay off a way (DISCOMFORT.crop): marked shut by sim/passage, worn below OPEN_WAY.
 const standing = (w: World, i: number) => !!w.shut && w.shut[i] === 1 && (w.worn ? w.worn[i] : 0) < OPEN_WAY;
 // What the standing crop adds to choosing the step from a to b (DISCOMFORT.crop): half a hex's worth for each of its two tiles that
 // stands, in meadow steps (TERRAIN's meadow, a step's time on flat untrodden meadow), times the walker's load; 0 off the fields.
+// ---- the steps compiled ----
+// What the route search asks of a tile at every step, on the ground compiled: its cost and whether ice bears it (w.ground's), its
+// discomfort (foot), 1 where it stands in crop off a way (crop), and slopeFactor to each of its six neighbours (slope, by i * 6 + d;
+// Infinity over a cliff or off the map). Choosing by them is choosing by choiceCost, to the bit (tests/steps.js).
+type Steps = {
+  cost: Float64Array;
+  ice: Uint8Array;
+  foot: Float64Array;
+  crop: Uint8Array;
+  slope: Float64Array;
+  stale: number[];
+};
+// The steps of the ground as it stands, or null before the run has compiled it: worked out for the whole map when first asked for, then
+// again for the tiles recost was told of since (`stale`).
+function stepsOf(w: World): Steps | null {
+  const g = w.ground;
+  if (!g) return null;
+  if (!g.steps) {
+    g.steps = {
+      cost: g.cost,
+      ice: g.ice,
+      foot: new Float64Array(w.N),
+      crop: new Uint8Array(w.N),
+      slope: new Float64Array(w.N * 6),
+      stale: [],
+    };
+    for (let i = 0; i < w.N; i++) {
+      stepsAt(w, g.steps, i);
+      for (let d = 0; d < 6; d++) {
+        const j = w.nb[i * 6 + d];
+        g.steps.slope[i * 6 + d] = j < 0 || cliffSide(w, i, d) ? Infinity : slopeFactor(w, i, j);
+      }
+    }
+  } else if (g.steps.stale.length) {
+    for (const i of g.steps.stale) stepsAt(w, g.steps, i);
+    g.steps.stale.length = 0;
+  }
+  return g.steps;
+}
+// Tile i's, all but its slopes, which nothing in play changes.
+function stepsAt(w: World, { foot, crop }: Steps, i: number) {
+  foot[i] = discomfort(w, i);
+  crop[i] = standing(w, i) ? 1 : 0;
+}
 // A herd's step (VB-329; Kim, 29 Nov: herds keep off standing crops, as cattle went by fenced lanes): stepCost, but never onto a tile
 // standing in crop or hay off a way, for sim/routes findRoute's `step`.
 const herdStep = (w: World, a: number, b: number) => (standing(w, b) ? Infinity : stepCost(w, a, b));
@@ -407,6 +455,7 @@ function partOf(w: World, tile: number) {
   }
   return tile >= 0 && tile < w.N ? r.parts[tile] : -1;
 }
+export type { Steps };
 export {
   TERRAIN,
   terrainCost,
@@ -437,8 +486,10 @@ export {
   unblazed,
   discomfort,
   choiceCost,
+  chosen,
   standingCost,
   standing,
+  stepsOf,
   herdStep,
   invalidateReach,
 };

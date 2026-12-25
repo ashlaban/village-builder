@@ -407,7 +407,7 @@ function faceDebts(id, p, me) {
   // Borrow and Lend (Kim, 14 Dec 2026): shortcuts to the loans to be had or made, a list of who with, how much and what comes back; a
   // line goes to that household's tile with its act (page/ui2hud loango)
   const top = head ? loanButtons(hh) : '';
-  return top + (rows.length ? faceList(rows) : '') + owedList(hh, head);
+  return top + (rows.length ? faceList(rows) : '') + rentedList(hh) + owedList(hh, head);
 }
 // The tenants and debtors of household hh (Sim.debtorsOf; Kim, 24 Dec 2026: "One list, tenants first"): a household a row, its head's
 // face, its farm and village, the fields it rents, the rent a year and what it owes in all, coloured as a debt's row (DEBT_TONE: gold
@@ -437,6 +437,60 @@ function owedList(hh, head) {
       all.filter((r) => !r.tenant),
       [debt],
     )
+  );
+}
+// The land household hh rents (Sim.landlordsOf; Kim, 25 Dec 2026): an owner a row, its face and farm, or its village's name, the fields,
+// the rent a year and the rent unpaid; a tap unfolds a line a lease, its rent and when it ends, with its field on the map.
+function rentedList(hh) {
+  const all = Sim.landlordsOf(st, hh),
+    sum = (f) => fmtRations(all.reduce((n, l) => n + f(l), 0)),
+    owed = sum((l) => l.owed);
+  if (!all.length) return '';
+  return (
+    `<ul class="u2-alist u2-owes"><li class="u2-owehead"><span>Rented from ${all.length}</span>` +
+    `<span title="Fields">${goodIcon('field')}<b>${sum((l) => l.fields)}</b></span>` +
+    `<span title="Rent a year">${goodIcon('rent')}<b>${sum((l) => l.rent)}</b></span>` +
+    `<span title="Rent unpaid">${goodIcon('grain')}<b>${owed === '0' ? '' : owed}</b></span></li>` +
+    all.map(rentedRow).join('') +
+    '</ul>'
+  );
+}
+function rentedRow(l) {
+  const { type, id } = l.owner,
+    h = type === 'household' ? st.households[id] : null,
+    f = h && h.farmstead !== null ? st.farmsteads[h.farmstead] : null,
+    who = h ? h.holder : type === 'pawn' ? id : null,
+    v = type === 'village' ? st.villages[id] : f && st.villages[f.village],
+    name = f ? f.name : type === 'pawn' ? st.pawns[id].given : v ? v.name : '',
+    k = `rents-${type}-${id}`,
+    open = ui.finfo === k,
+    tone = DEBT_TONE[l.defaulted > 0 ? 'defaulted' : l.overdue > 0 ? 'overdue' : 'open'],
+    row =
+      `<li><button type="button" class="u2-owerow" data-hud="pinfo" data-slot="finfo" data-k="${k}" aria-expanded="${open}">` +
+      `<span${who === null ? ' class="u2-letico"' : ''}>${who === null ? actIcon('home') : faceImg(who, 'u2-aface')}</span>` +
+      `<span class="u2-owewho">${esc(name)}<small>${type === 'village' ? 'The village' : v ? esc(v.name) : ''}</small></span>` +
+      `<b>${l.fields}</b><b>${fmtRations(l.rent)}</b><b class="${tone}">${l.owed > 0 ? fmtRations(l.owed) : ''}</b></button></li>`;
+  if (!open) return row;
+  const ends = (x) =>
+    x.notice
+      ? 'Notice given: ends at the moving round'
+      : x.ends === null
+        ? 'No end set'
+        : x.ends <= st.t
+          ? 'Lease run out'
+          : `Lease ends ${whenWords(x.ends)}`;
+  return (
+    row +
+    '<li class="u2-owemore">' +
+    l.leases
+      .map(
+        (x) =>
+          `<div class="u2-owedebt"><i>${goodIcon('field')}</i><b>${fmtRations(x.rent)}</b><small>${ends(x)}</small>` +
+          `<span><button type="button" class="u2-chip" data-hud="oweshow" data-tile="${x.tile}" aria-label="Show" title="Show">` +
+          `${actIcon('target')}</button></span></div>`,
+      )
+      .join('') +
+    '</li>'
   );
 }
 // The empty farms household hh owns (Sim.emptyFarms; Kim, 25 Dec 2026): a farm a row, its fields and the rent they would bring; a tap
@@ -505,7 +559,7 @@ function letRow(e, x, head) {
     '</div>'
   );
 }
-const fmtRations = (n) => Math.ceil(n - 1e-9).toLocaleString('en');
+const fmtRations = (n) => (Math.ceil(n - 1e-9) || 0).toLocaleString('en');
 function owedRow(r, head) {
   const h = st.households[r.id],
     f = h.farmstead === null ? null : st.farmsteads[h.farmstead],

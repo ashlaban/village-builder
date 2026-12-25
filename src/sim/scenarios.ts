@@ -908,7 +908,6 @@ function makeState(
     occasionSeq: 0,
     away: [],
     awaySeq: 0,
-    visits: [], // the suitors' visits planned (sim/visits, VB-289)
     booths: [],
     boothSeq: 0,
     sites: [], // the sites of new farms under way (sim/sites, VB-787)
