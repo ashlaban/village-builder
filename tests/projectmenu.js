@@ -130,6 +130,26 @@ function betrothKids(st, hh) {
   const { st, hh, f, plan, c } = surplusState();
   const s = A.surplusOf(st, plan, hh, f, c);
   assert.deepStrictEqual(s, { met: true, food: true, idle: true, all: true }, 'a surplus');
+  // with nothing to grind it by, grain feeds less, the seed held back too: a ration above the years of food kept is spare
+  {
+    const { grain, quern } = hh,
+      { meals } = hh.goods,
+      { foodSum, grainWorth, FOOD_LASTING } = VB['sim/foodneed'];
+    hh.quern = null; // lint-allow: owner a constructed state
+    const seed = Stores.reserved(st, hh, 'grain'),
+      need = A.MENU.years * VB['sim/rules'].YEAR_DAYS * VB['sim/hunger'].dailyNeed(st, hh),
+      food = (over) => {
+        hh.goods.meals = 0; // lint-allow: owner a constructed state
+        hh.goods.meals = need + seed * grainWorth(st, hh) + over - foodSum(st, hh, FOOD_LASTING); // lint-allow: owner as above
+        assert.ok(hh.goods.meals > 0);
+        return A.surplusOf(st, plan, hh, f, c).food;
+      };
+    hh.grain = { barley: seed }; // lint-allow: owner a constructed state
+    assert.ok(seed > 5 && grainWorth(st, hh) < 1, `${seed} held back, ${grainWorth(st, hh)} a unit`);
+    assert.deepStrictEqual([food(1), food(-1)], [true, false], 'food to spare, and not');
+    Object.assign(hh, { grain, quern });
+    hh.goods.meals = meals; // lint-allow: owner as it was
+  }
   const ambition = 0.6;
   st.pawns[hh.holder].traits[Traits.IDX.ambition] = ambition; // lint-allow: owner the test sets the head's lean
   const withHeir = A.menu(st, plan, hh, f).map((o) => o.what);
