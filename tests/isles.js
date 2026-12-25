@@ -45,6 +45,21 @@ for (const seed of [1, 2, 3, 5, 7, 42]) {
   [0.5, 0.4, 0.1].forEach((s, c) => assert(Math.abs(share[c] - s) < 0.01, `the land's shares are held: ${share}`));
 }
 assert.strictEqual(planned(7, { large: 2, medium: 0, small: 3 }).isles.length, 5, 'the number asked for');
+// a medium island has bays and capes of its own, not one plain side after another (Kim, 25 Dec 2026): the edges of its shore for the root of its
+// tiles were 10.3 on these maps before its noise was scaled with it, and are 15.4
+{
+  const rough = [];
+  for (let seed = 1; seed <= 8; seed++)
+    for (const i of planned(seed, {}, 8424).isles.filter((x) => x.size === 'medium')) {
+      const land = new Set(i.land.map((t) => t.join()));
+      let edges = 0;
+      for (const [c, r] of i.land)
+        for (const [dc, dr] of r & 1 ? DIR_ODD : DIR_EVEN) if (!land.has([c + dc, r + dr].join())) edges++;
+      rough.push(edges / Math.sqrt(land.size));
+    }
+  const mean = rough.reduce((a, b) => a + b, 0) / rough.length;
+  assert(mean > 13, `the medium islands' shores are plain: ${mean.toFixed(1)}`);
+}
 {
   const near = planned(7, { gap: 0 }),
     wide = planned(7, { gap: 2 });

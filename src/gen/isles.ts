@@ -15,8 +15,8 @@ const SQ3 = Math.sqrt(3);
 // round its planned land in the window it is made in. `from`: the fewest tiles an island is planned with.
 // `islet`: a piece of land loose from its island is left as a skerry up to so many tiles; a larger one is sunk, so that the map has the
 // number of islands asked for; `neck`: how far, in the coast's noise, land must stand over the sea to hold two pieces together
-// (landAt). `rows`: the rows of the map whose height the noise is scaled by, so an island's bays and hills have the size they have on a
-// medium map whatever the window.
+// (landAt). `rows`: the rows of the map whose height the noise is scaled by, so an island's hills have the size they have on a
+// medium map whatever the window; its bays go by its own size (finer).
 const ISLES = {
   large: 1,
   medium: 2,
@@ -30,14 +30,16 @@ const ISLES = {
   spare: 2,
   margin: 12,
   from: 60,
-  islet: 40,
+  islet: 30,
   neck: 0.03,
   rows: 200,
 };
 // @tunable COAST: an island's outline. The noise falls away from its middle, by `fall` from `core` to `rim` of its half width and half
 // height, bent by `bend` of a slow noise so that it is not an ellipse. `share`: its land's share of the box of that width and height.
 // `long`: how much longer than broad it may be; `upright`: the share of islands that stand north to south. Past
-// the rim it falls by `far` more, to nothing but sea at `reach`.
+// the rim it falls by `far` more, to nothing but sea at `reach`. `finer`: how much of the way a smaller island's noise is scaled down with it
+// (0: bays of one size on every island; 1: as many bays on each), and `wide`: the rows of its half width it takes for each time finer, so that
+// the bays of a very small one do not cut it in pieces.
 const COAST = {
   fall: 0.85,
   core: 0.3,
@@ -48,6 +50,8 @@ const COAST = {
   upright: 0.3,
   far: 2,
   reach: 1.45,
+  finer: 0.75,
+  wide: 5,
 };
 // What the options may ask of the islands (the archipelago editor); ISLES' own where not given.
 type IslesShape = { large?: number; medium?: number; small?: number; main?: number; gap?: number };
@@ -101,6 +105,12 @@ function coastNoise(n1: Noise, n2: Noise, u: number, v: number, out: number[]) {
   out[1] = wx;
   out[2] = wy;
 }
+// How much finer the coast's noise is on an island than on a map of height S: the smaller the island beside that map, the finer (COAST finer),
+// so that it has bays and capes of its own, not a piece of one large bay's shore, which looks cut straight (Kim, 25 Dec 2026).
+function finer(o: { rx: number; ry: number }, S: number) {
+  const half = Math.sqrt(o.rx * o.ry) / S; // the island's half width, in map heights
+  return Math.max(1, Math.min((0.5 / half) ** COAST.finer, (half * ISLES.rows) / COAST.wide));
+}
 // An island's coast at dx, dy map units from its middle (written over out as coastNoise does): the noise, falling away from the middle.
 // S: the map height the noise is scaled by.
 function isleCoast(
@@ -112,7 +122,10 @@ function isleCoast(
   dy: number,
   out: number[],
 ) {
-  coastNoise(n1, n2, dx / S, dy / S, out);
+  const m = finer(o, S);
+  coastNoise(n1, n2, (dx * m) / S, (dy * m) / S, out);
+  out[1] /= m; // the warp is in map heights, whatever the noise's own scale
+  out[2] /= m;
   const x = dx / o.rx,
     y = dy / o.ry,
     r = Math.hypot(x, y) + COAST.bend * fbm(n2, (x + 9) * 1.1, (y - 5) * 1.1, 2);
