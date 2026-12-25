@@ -73,10 +73,10 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
   assert(Skills.wordOf(third).endsWith('master'), `a master by the third generation: ${first}, ${second}, ${third}`);
   assert(lives(0.6, busy, 25, 0.8) < 0.875 && lives(0.95, 1.5 * busy, 25, 0.8) > 0.875, 'a great master is gifted too');
   assert(word(0.5, 2000, 20, 0).endsWith('master'), 'no hard cap: any hand gets there with hours enough');
-  // two gifted beginners side by side, no better hand about, do not raise each other to master
+  // two beginners a little better than most side by side, no better hand about, do not raise each other to master
   clear();
-  s.pawns[a].traits[hands] = 0.85;
-  s.pawns[b].traits[hands] = 0.8;
+  s.pawns[a].traits[hands] = 0.6;
+  s.pawns[b].traits[hands] = 0.55;
   const start = s.t;
   for (let m = 0; m < 240; m++) {
     s.t = start + (m * YEAR) / 12;

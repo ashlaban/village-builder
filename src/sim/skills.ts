@@ -112,7 +112,7 @@ const SKILLS = Object.freeze({
   idle: 0.25,
   rate: Object.freeze([0.6, 0.95, 1.9]),
   gift: 3.7,
-  taught: 1 / 9,
+  taught: 1 / 30,
   aptitude: Object.freeze<Partial<Record<string, string>>>({ smelting: 'body', milling: 'body', stonework: 'body' }),
   shown: 0.125,
   words: Object.freeze([
