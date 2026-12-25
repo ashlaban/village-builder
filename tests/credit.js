@@ -59,8 +59,8 @@ assert.ok(
   'out of the buyer’s store, set down at its house as the seller’s',
 );
 // work done for a client (sim/ironwork paySmith; Kim, 24 Dec 2026, VB-2240) is always paid in full: grain above its floor at once, then a
-// promise as far as it is trusted, then goodwill; a mending (what is
-// ordered finished is paid as any order: tests/toolorder.js)
+// promise as far as it is trusted, then goodwill; a mending on one farmstead
+// (a tool carried to the smithy is paid for as it is fetched: tests/mending.js; one ordered finished as any order: tests/toolorder.js)
 {
   const I = VB['sim/ironwork'],
     Yields = VB['sim/yields'],
@@ -78,10 +78,7 @@ assert.ok(
   VB['sim/facilityrecords'].seedOn(st, forge, 'smithy');
   Stores.put(st, b, 'charcoal', 10, 'charburn');
   const works = {
-    mending: [
-      I.mendPrice('ploughshare'),
-      (hh) => (setTools(hh, 0.6), Stores.put(st, hh, 'metal/iron', 1, 'smelt'), I.mended(st, hh, 'ploughshare')),
-    ],
+    mending: [I.mendPrice('ploughshare'), (hh) => I.paySmith(st, hh, forge, I.mendPrice('ploughshare'))],
   };
   // a owns fields: free the credit its earlier loans took; c owns none, so it is trusted for nothing
   for (const x of Obligations.due(st, { type: 'household', id: a.id }, 'debtor', 'loan'))

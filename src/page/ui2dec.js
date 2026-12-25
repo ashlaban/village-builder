@@ -40,9 +40,18 @@ function decEffect(e) {
             ? ['heir', `${who} follows you at the farm`]
             : e.k === 'resents'
               ? ['people', `${who} stood first, and will hold it against you for years`]
-              : e.k === 'frowned'
-                ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
-                : [null, ''];
+              : e.k === 'raised'
+                ? ['people', `${who} grows up with ${Sim.fullName(st.pawns[e.by])} until ${e.until}`]
+                : e.k === 'taught'
+                  ? [
+                      'people',
+                      `${who} learns ${e.craft} from ${Sim.fullName(st.pawns[e.by])}, until ${e.until} at most`,
+                    ]
+                  : e.k === 'pays'
+                    ? ['sack', `${who} is owed ${e.n} ${e.good} a year`]
+                    : e.k === 'frowned'
+                      ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
+                      : [null, ''];
   return words ? `<p class="u2-dwords u2-deff">${decIcon(icon)}<span>${esc(words)}.</span></p>` : '';
 }
 // Whom an Ask is for the hand of (its option's partner): the face, the age and the traits it is known for as icons, their words once the
