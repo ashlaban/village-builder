@@ -3,6 +3,8 @@ import type { Farmstead, Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine, ancestorsOf } from './records.ts';
 
+// 1 for a pawn born outside marriage, else 0: its field is false once legitimated (sim/births) and absent for one born in marriage.
+const bornOutside = (p: Pawn) => (p.outside === true ? 1 : 0);
 // The living of pawn `line`'s blood in the order its customs `cu` give (sex, birth order; under "chosen" those of household `homeId`
 // first): its children and their lines (a dead child's children stand in its place), to four generations; then, unless `nested`, its
 // siblings and their lines and its parents' siblings and theirs. {out, direct}: direct the first part alone. A child born outside
@@ -25,7 +27,7 @@ function bloodLine(st: State, line: number, cu: ReturnType<typeof practice>, hom
     [...ids].sort((a, b) => {
       const pa = st.pawns[a],
         pb = st.pawns[b],
-        s = after && pa.outside !== pb.outside ? (pa.outside === true ? 1 : -1) : sexRank(pa) - sexRank(pb);
+        s = (after ? bornOutside(pa) - bornOutside(pb) : 0) || sexRank(pa) - sexRank(pb);
       if (s) return s;
       if (cu.birthOrder === 'youngest') return pb.born - pa.born;
       if (cu.birthOrder === 'chosen') {
