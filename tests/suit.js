@@ -2,8 +2,8 @@
 // An arranged match is a spokesman's offer, and the side asked takes the best (VB-693; docs/plans/VB-682.md, section 4.1), on a
 // constructed state (tests/lib/tiny.js), the fancy given so that nothing is drawn: the side asked answers the best offer it holds, the
 // other lapses and is no slight; a spokesman who refuses a suit is remembered by the one who offered it (refusedSuit); one who courts
-// another refuses the match made for it, and yields when it holds its spokesman dearer (marriedAgainst); a woman's side asks from the
-// summer, and a woman who holds a farm from the first; nobody is asked by more than ASK.held, whichever side asks.
+// another refuses the match made for it, and yields when it holds its spokesman dearer (marriedAgainst); a woman's side asks
+// where nobody asks for her; nobody is asked by more than ASK.held, whichever side asks.
 const assert = require('assert');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
@@ -161,15 +161,11 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   }
 }
 
-// 4. A woman's side asks from the summer; a woman who holds a farm and speaks for herself, from the first.
+// 4. A woman's side asks on any day of the year where nobody asks for her (Kim, 25 Dec 2026).
 {
-  const SEASON = SEASON_DAYS * DAY;
   const st = world({ 13: 20, 8: 23 });
   for (const v of st.villages) v.crowded = 1; // her match only: no plot asked of the village (land asked when asked, Kim 9 Dec 2026)
-  assert.notStrictEqual(askFor(st, 13), 'match', "in spring a daughter's side does not ask");
-  assert.strictEqual(st.offers.length, 0);
-  st.t += ASK.womenFrom * SEASON; // the same day of the summer (nothing is stepped: only the asking is read)
-  assert.strictEqual(askFor(st, 13), 'match', 'in summer her father asks for her');
+  assert.strictEqual(askFor(st, 13), 'match', 'in spring her father asks for her');
   const o = st.offers.find((x) => x.id === st.pawns[13].ask);
   assert.ok(
     o && o.asker === 'woman' && o.from === 11 && o.to === 6 && o.gives.man === 8 && o.wants.woman === 13,
@@ -224,5 +220,5 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   sound(st, 'the caps');
 }
 console.log(
-  "suit ok: the better of two offers; a suit refused and remembered; courting, refusing and yielding; a woman's side asks from the summer; the caps",
+  "suit ok: the better of two offers; a suit refused and remembered; courting, refusing and yielding; a woman's side asks in spring; the caps",
 );

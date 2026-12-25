@@ -12,7 +12,7 @@ import type {
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import type { Cal } from './rules.ts';
-import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal } from './rules.ts';
+import { SEASON_DAYS, YEAR_DAYS, FIELDS, HERD, BUILD, PEAT, HELP, TRAVEL, cal, stalled } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { fireOf, burnBySeason } from './house.ts';
 import { targetOf, plansIn } from './steps.ts';
@@ -381,10 +381,8 @@ function hay(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numbe
     k = (3 - c.season + 4) % 4,
     winter = F + k * SEASON_DAYS,
     to = winter + SEASON_DAYS + HERD.stall[1],
-    stall = (d: number) => {
-      const doy = ((d % YEAR_DAYS) + YEAR_DAYS) % YEAR_DAYS;
-      return doy >= HERD.stall[0] || doy < HERD.stall[1];
-    };
+    // a day in the byre whose hay is still to come: today's left the barn as the day began (sim/rules stallAhead)
+    stall = (d: number) => d > c.day && stalled({ doy: ((d % YEAR_DAYS) + YEAR_DAYS) % YEAR_DAYS });
   const ins: Intake[] = [],
     hand = handOf(st, hh),
     left: LeftOut[] = [];

@@ -1,11 +1,12 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
 import type { State, Household, Pawn, Obligation, ObligationSide, Village, VerbArgs } from '../types.ts';
+import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
-import { YEAR, YEAR_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
+import { YEAR, YEAR_DAYS, SPEED, OFFICE, BREW, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
 import { houseTerm } from './house.ts';
 import * as Rules from './registry.ts';
 import { on } from './events.ts';
@@ -42,6 +43,7 @@ import * as Finery from './finery.ts';
 import * as Followers from './followers.ts';
 import * as Memorial from './memorial.ts';
 import { WORKDAY } from './workdays.ts';
+import { CLASS } from './class.ts';
 import { helpLean } from './commons.ts';
 import { heirRanking } from './heirranking.ts';
 import { atLeast, rationOf, ofAge } from './ages.ts';
@@ -248,58 +250,110 @@ function stamp(st: State, p: Pawn) {
   if (p.deeds && p.deeds.gift && deedNow(st, p, 'gift') < 1) delete p.deeds.gift;
   if (p.deeds && p.deeds.breach && deedNow(st, p, 'breach') < DEED.forget) delete p.deeds.breach;
 }
-type StandingPart = [string, number];
-// The parts of a pawn's standing, [label, value]: the base, a farm held (or held before), age from 55, an office, for a holder and a holder's
-// spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the condition), ale poured,
-// the gifts given and the work days. It only reads (the page's Standing line calls it).
+// What a part of standing comes from: the rows the page adds the parts up into (statusOf)
+const FROM = ['farm', 'followers', 'house', 'gifts', 'office', 'ale', 'others', 'fine', 'days', 'shame'] as const;
+type StandingFrom = (typeof FROM)[number];
+type StandingPart = [string, number, StandingFrom];
+// The parts of a pawn's standing, [label, value, what it comes from]: the base, a farm held (or held before), age from 55, an office, for a
+// holder and a holder's spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the
+// condition), ale poured, the gifts given and the work days. It only reads (the page's Standing line calls it).
 function standingParts(st: State, p: Pawn): StandingPart[] {
   const sp = spouseOf(st, p.id),
     holder = isHolder(st, p.id),
     spHolder = sp !== null && isHolder(st, sp);
-  const parts: StandingPart[] = [['A member of the village', DEED.base]];
+  const parts: StandingPart[] = [['A member of the village', DEED.base, 'farm']];
   const held = position(st, p, 'held', holder, DEED.held);
-  if (held > 0) parts.push([holder ? 'Holds a farm' : 'Held a farm', held]);
-  if (p.age >= 55) parts.push(['Age', 0.2]);
+  if (held > 0) parts.push([holder ? 'Holds a farm' : 'Held a farm', held, 'farm']);
+  if (p.age >= 55) parts.push(['Age', 0.2, 'farm']);
   const inOffice = holdsOffice(st, p, holder),
     office = position(st, p, 'office', inOffice, OFFICE.standing);
-  if (office > 0) parts.push([inOffice ? 'Alderman' : 'Was alderman', office]);
+  if (office > 0) parts.push([inOffice ? 'Alderman' : 'Was alderman', office, 'office']);
   const hh = (holder || spHolder) && p.household !== null ? st.households[p.household] : null,
     f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   let house = 0;
   if (f && hh && f.household === hh.id && f.rung !== 'shelter') {
     house = houseTerm(st, f);
-    parts.push([f.grade === 'stone' ? 'A well-kept house on stone' : 'A well-kept house', house]);
+    parts.push([f.grade === 'stone' ? 'A well-kept house on stone' : 'A well-kept house', house, 'house']);
   }
-  if (hh && !hh.dissolved) parts.push(...Finery.parts(st, hh, p)); // VB-2221: good clothes and tools, clay on the table, a copper kettle
+  // VB-2221: good clothes and tools, clay on the table, a copper kettle
+  if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);
   // the stones raised for its dead (VB-745), by custom's worth, fading over MEMORIAL.fade years, under one cap with the house's term
   const stones = Memorial.capped(Memorial.termOf(st, p), house);
-  if (stones > 0) parts.push(['Stones raised for the dead', stones]);
+  if (stones > 0) parts.push(['Stones raised for the dead', stones, 'house']);
   if (holder) {
     const farm = holdingOf(st, p.id);
     if (farm === null) throw new Error(`standingParts: pawn ${p.id} is a holder with no farm`);
     const ale = aleStanding(st, farm);
-    if (ale > 0) parts.push(['Ale poured', ale]);
+    if (ale > 0) parts.push(['Ale poured', ale, 'ale']);
   }
-  if (Dress.rags(st, p)) parts.push(['In rags', -Dress.DRESS.shame]); // VB-363
+  if (Dress.rags(st, p)) parts.push(['In rags', -Dress.DRESS.shame, 'shame']); // VB-363
   const broke = deedNow(st, p, 'breach'); // faith broken (VB-707): a debt refused that it could have met, fading in breachHalf years
-  if (broke >= DEED.forget) parts.push(['Broke faith', -DEED.breach * (1 - Math.exp(-broke / DEED.breachScale))]);
+  if (broke >= DEED.forget)
+    parts.push(['Broke faith', -DEED.breach * (1 - Math.exp(-broke / DEED.breachScale)), 'shame']);
   const led = Followers.followerTerm(st, p.id); // followers (VB-708): each by its bond's weight, their own at a discount
-  if (led > 0) parts.push(['Followers', led]);
+  if (led > 0) parts.push(['Followers', led, 'followers']);
   if (holder) {
     const lives = Rules.value(st, 'standing.livelihood', { hh }); // VB-318: income from others
-    if (lives > 0) parts.push(['Lives on others', lives]);
+    if (lives > 0) parts.push(['Lives on others', lives, 'others']);
   }
   const given = deedNow(st, p, 'gift');
-  if (given >= 1) parts.push(['Gifts given', DEED.gift * (1 - Math.exp(-given / DEED.giftScale))]);
+  if (given >= 1) parts.push(['Gifts given', giftTerm(given), 'gifts']);
   // the village's work days this year (VB-120): turned out (staying away costs goodwill owed the alderman now, a breach of the
   // routine's levy, VB-1768; pawn.workdays.missed is its record)
   const wd = p.workdays;
   if (wd && wd.year === cal(st.t).year) {
-    if (wd.came) parts.push(['Turned out for the work days', wd.came * WORKDAY.came]);
+    if (wd.came) parts.push(['Turned out for the work days', wd.came * WORKDAY.came, 'days']);
   }
   return parts;
 }
 const sumOf = (parts: StandingPart[]) => parts.reduce((s, x) => s + x[1], 0);
+// The standing a sum of gifts gives, and what a gift of `worth` rations more would add to pawn id's (the page's Give).
+const giftTerm = (sum: number) => DEED.gift * (1 - Math.exp(-sum / DEED.giftScale));
+function giftAdds(st: State, id: number, worth: number) {
+  const given = deedNow(st, st.pawns[id], 'gift');
+  return giftTerm(given + worth) - (given >= 1 ? giftTerm(given) : 0);
+}
+// The most a source can give, where it has a bound
+const MOST: { readonly [k in StandingFrom]?: number } = {
+  house: Memorial.MEMORIAL.cap,
+  gifts: DEED.gift,
+  office: OFFICE.standing,
+  ale: BREW.standing * BREW.maxBarrels,
+  others: CLASS.standing,
+  fine: Finery.FINERY.cap,
+};
+// Pawn id's status as the player reads it: its standing now, by what it comes from, each with the most it can give (null: no bound), and
+// for a holder its place among the holders of its village and of the whole map (their standing as last reckoned): [place, of how many].
+// It only reads.
+function statusOf(st: State, id: number) {
+  const p = st.pawns[id],
+    parts = standingParts(st, p),
+    total = sumOf(parts),
+    from = FROM.map((k) => ({ k, v: sumOf(parts.filter((x) => x[2] === k)), most: MOST[k] ?? null })),
+    home = settlementIdOf(st, p);
+  let village: [number, number] | null = null,
+    all: [number, number] | null = null;
+  if (isHolder(st, id)) {
+    village = [1, 0];
+    all = [1, 0];
+    for (const h of st.liveHouseholds || []) {
+      VB.count.statusWalk++;
+      const hh = st.households[h];
+      if (hh.dissolved || hh.farmstead === null || hh.holder === null) continue;
+      const above = hh.holder !== id && st.pawns[hh.holder].standing > total + 1e-9 ? 1 : 0;
+      all[0] += above;
+      all[1]++;
+      if (st.farmsteads[hh.farmstead].village !== home) continue;
+      village[0] += above;
+      village[1]++;
+    }
+  }
+  return { total, from, village, all };
+}
+VB.counter(
+  'statusWalk',
+  "Live households read for a holder's place by standing, when its panel is drawn (sim/society statusOf)",
+);
 function refreshStanding(st: State) {
   for (const id of livingIds(st)) {
     const p = st.pawns[id];
@@ -619,11 +673,13 @@ register('rally', {
       Culture.advocate(q, c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
   },
 });
-const X_PAGE = ['standingParts', 'hooks', 'refreshInterests', 'updateTies'] as const;
+const X_PAGE = ['standingParts', 'statusOf', 'giftAdds', 'hooks', 'refreshInterests', 'updateTies'] as const;
 export {
   X_PAGE as PAGE,
   TIE,
   standingParts,
+  statusOf,
+  giftAdds,
   DEED,
   hooks,
   initCulture,

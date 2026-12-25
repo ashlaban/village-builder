@@ -109,7 +109,7 @@ function planJourney(st: State, hid: number, who: number, goal: PawnTask, mine: 
   for (const s of Steps.taskSteps(st, hid))
     if (s.what.goal.kind === goal.kind && (!same || same(s, who, goal))) Steps.dropTaken(st, hid, s);
   const day = Math.floor(st.t / DAY),
-    from = Math.max(on, day * DAY + WORK[0] >= st.t ? day : day + 1),
+    from = Math.max(on, day * DAY + WORK[0] > st.t ? day : day + 1), // at 6:00 itself the day's journeys have set out
     hands = who < 0 ? [] : [who];
   if (mine) Steps.addTask(st, { type: 'household', id: hid }, goal, Infinity, { from }, hands);
   else Object.assign(Steps.headTask(st, hid, goal, 'journey'), { from, who: hands });

@@ -14,7 +14,7 @@ import { on } from './events.ts';
 import { issue } from './commands.ts';
 import { declareDecision } from './decisions.ts';
 import type { Prereq } from './decisions.ts';
-import { spouseOf, unplanned, childrenOf } from './records.ts';
+import { spouseOf, played, childrenOf } from './records.ts';
 import { goesWith, landed } from './holding.ts';
 import { BETROTH } from './betrothal.ts';
 import { promisedOf, takePlace, dropPlace } from './service.ts';
@@ -204,7 +204,7 @@ declareDecision('move', {
 function takeIfUnplayed(st: State, by: number, w: Way) {
   if (!st.pawns[by] || !st.pawns[by].alive) return false; // a claim outlives its claimant until the claims are swept: the dead move nowhere
   const sp = spouseOf(st, by);
-  if (unplanned(st, by) || (sp !== null && unplanned(st, sp))) return false;
+  if (played(st, by) || played(st, sp)) return false;
   if (!prereqs(st, w, by).every((x) => x.met)) return false;
   return issue(st, { actor: by, verb: 'choose', args: { key: 'move', args: w }, source: 'pawn' }) === true;
 }

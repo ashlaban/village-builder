@@ -493,6 +493,10 @@ const HERD = {
 };
 // In the byre: from autumn day 9 to spring day 5; the herds graze out of it (sim/herds, sim/grazing).
 const stalled = (c: Pick<Cal, 'doy'>) => c.doy >= HERD.stall[0] || c.doy < HERD.stall[1];
+// The stall days whose hay is still to come on day c: a day's hay leaves the barn as the day begins (sim/byre byreDay), so in the byre
+// today's is not among them; out of it, the whole of the next stall. The one count, for the head's reckonings and the page's.
+const stallAhead = (c: Pick<Cal, 'doy'>) =>
+  !stalled(c) ? HERD.stallDays : (c.doy >= HERD.stall[0] ? YEAR_DAYS : 0) + HERD.stall[1] - 1 - c.doy;
 // A food's row: rations a unit, shelf life in game days (null: none by date), its source in the pot, where it is held, eaten raw.
 // `surplus` (VB-718): the most loads of manure a field takes in a year beyond what its soil asks, for its tilth only (an estimate, no source).
 // Ale (VB-305; design.md, Goods, Ale and standing; Kim, 10 Nov): a side craft in autumn and winter. `grain` rations of grain from the
@@ -644,8 +648,8 @@ const SETTLE = {
 // The asking day (VB-823; plan, sections 2 and 7): a pawn who seeks reviews its wish once a season, on season day id mod SEASON_DAYS
 // at `hour`, and makes an offer due at the round; nobody is asked on one basis by more than `held` open offers (the next asker turns
 // to its next best), and an asking weighs at most `pool` candidates, the nearest villages first.
-// The man's side asks a match; a woman's side that holds no offer asks from the asking day of season `womenFrom` (1: the summer) until
-// the round, and a woman who holds a farm and speaks for herself asks as a man does (VB-693; plan, section 4.1).
+// The man's side asks a match; a woman's side asks where nobody asks for her, and a woman who holds a farm and speaks for herself asks as
+// a man does (VB-693; plan, section 4.1), all on any day of the year (Kim, 25 Dec 2026).
 const ASK = Object.freeze({
   passes: 3,
   day: 10,
@@ -653,7 +657,6 @@ const ASK = Object.freeze({
   hour: 6,
   held: 5,
   pool: 40,
-  womenFrom: 1,
 });
 // The village's wood (VB-326; design, Land and ecology, The village's wood; Agreed, Kim, 10 Nov): an allotted area of wooded tiles, v.wood
 // (sim/territory), perHousehold tiles for each live household of the village (a hearth burns about 22 trees a year since #784 and a tile of
@@ -883,6 +886,7 @@ export {
   BOOTH,
   HERD,
   stalled,
+  stallAhead,
   SPEED,
   BREW,
   ALE_EVENING,

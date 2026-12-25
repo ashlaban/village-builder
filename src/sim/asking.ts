@@ -235,14 +235,11 @@ function offerMatch(st: State, speaker: number, c: Cand, due: number, source: So
   });
 }
 // Whether a woman's side asks a match now (VB-693; plan, section 4.1): one who holds a farm and speaks for herself asks as a man
-// does; another, asked by nobody, from the asking day of season ASK.womenFrom until the round is over.
-// `late`: as on the last asking day before the round, whatever the season (everyone asking at once: sim/round askAll).
-function herSideAsks(st: State, id: number, late: boolean) {
+// does; another where nobody asks for her, on any day of the year (Kim, 25 Dec 2026: heads negotiate a marriage on any day).
+function herSideAsks(st: State, id: number) {
   if (matchByOf(st, st.pawns[id]) === 'couple') return true; // the couple: she asks as he does, from the first day (VB-826)
   if (holdingOf(st, id) !== null && spokesmanOf(st, id) === id) return true;
-  const c = cal(st.t),
-    before = c.season < AUTUMN || (c.season === AUTUMN && c.sday < ASK.day + ASK.passes);
-  return (late || (before && c.season >= ASK.womenFrom)) && askedBy(st, id) === 0;
+  return askedBy(st, id) === 0;
 }
 // ---- the courting pair's own offer (VB-036; plan VB-682, sections 3 and 4.1) ----
 // Pawn id courts: the pair's offer, due at `due` (the round), if they hold none and the gate allows them: the ages to marry, the kin
@@ -480,7 +477,7 @@ function askFor(st: State, id: number, at: number | null = null) {
     if (r === 'match') {
       if ((courting && !headsOf(st, p)) || !freeToWed(st, p)) continue;
       // one asked by an open match asks none itself: its side answers the best it holds at the round (VB-693)
-      if (p.sex === 'm' ? askedBy(st, id) > 0 : !herSideAsks(st, id, late)) continue;
+      if (p.sex === 'm' ? askedBy(st, id) > 0 : !herSideAsks(st, id)) continue;
       const w = wishOf(st, id, 'match');
       tried = true;
       if (askMatch(st, id, answered, { only: typeof w === 'number' ? w : null }) === 'made') return 'match';

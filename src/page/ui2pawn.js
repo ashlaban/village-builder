@@ -107,11 +107,60 @@ function faceFacts(id) {
   return facts;
 }
 // ---- the tabs ----
+// Status (Kim, 25 Dec 2026): the crown chip; a tap unfolds the place among the farms of the village and of the whole map, and what the
+// status comes from, each with how much of it there is to have. Shown in hundredths.
+const STATUS_ROWS = {
+  farm: ['Farm and age', () => actIcon('field')],
+  followers: ['Followers', () => goodIcon('people')],
+  house: ['House', () => actIcon('home')],
+  gifts: ['Gifts', () => actIcon('gift')],
+  office: ['Alderman', () => goodIcon('standing')],
+  ale: ['Ale poured', () => goodIcon('ale')],
+  others: ['Lives on others', () => goodIcon('rent')],
+  fine: ['Fine things', () => goodIcon('crockery')],
+  days: ['Work days', () => actIcon('hoe')],
+  shame: ['Shame', () => actIcon('no')],
+};
+const statusN = (v) => String(Math.round(100 * v)).replace('-', '−');
+function faceStatus(id, S) {
+  const place = (words, [n, of]) => `<span>${words} <b>${n}</b><small>/${of}</small></span>`,
+    rows = S.from
+      .filter((x) => x.v || (x.most !== null && S.village))
+      .map((x) => {
+        const [label, icon] = STATUS_ROWS[x.k],
+          part = x.most === null ? 0 : x.v / x.most,
+          mid =
+            x.k === 'followers'
+              ? `<span class="u2-sfol">${VB['sim/followers']
+                  .followers(st, id)
+                  .slice(0, 5)
+                  .map((f) => faceImg(f.id, 'u2-aface'))
+                  .join('')}</span>`
+              : x.most === null
+                ? '<span></span>'
+                : faceBar(100 * part, FACE_VERDICT(part, 0.85, 0.01));
+        return faceRow(
+          icon(),
+          label,
+          mid,
+          `<b>${statusN(x.v)}${x.most === null ? '' : `<small>/${statusN(x.most)}</small>`}</b>`,
+          x.v < 0 ? 'differs' : '',
+        );
+      });
+  return (
+    (S.village
+      ? `<div class="u2-srank">${place('In the village', S.village)}${place('Of all farms', S.all)}</div>`
+      : '') + `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`
+  );
+}
 // Summary (Kim: the main tab, to be filled out later): the chips, each one's words a tap away, and Follow for the played pawn.
 function faceSummary(id, p, me) {
-  const facts = faceFacts(id);
+  const facts = faceFacts(id),
+    S = VB['sim/ages'].ofAge(st, p) ? Sim.statusOf(st, id) : null,
+    crown = S && { k: 'status', icon: goodIcon('standing'), n: statusN(S.total), label: `Status ${statusN(S.total)}` };
   return (
-    `<div class="u2-facts">${factChips(facts, 'finfo')}</div>${factWords(facts, 'finfo')}` +
+    `<div class="u2-facts">${factChips([...facts, crown], 'finfo')}</div>${factWords(facts, 'finfo')}` +
+    (S && ui.finfo === 'status' ? faceStatus(id, S) : '') +
     (id === me
       ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
         `${actIcon('target')} Follow</button></div>`
@@ -468,7 +517,7 @@ function rentedRow(l) {
   if (!open) return row;
   const ends = (x) =>
     x.notice
-      ? 'Notice given: ends at the moving round'
+      ? 'Notice given: ends at the autumn moving day'
       : x.ends === null
         ? 'No end set'
         : x.ends <= st.t
@@ -578,7 +627,7 @@ function owedRow(r, head) {
 function owedMore(r, head, f) {
   const line = (icon, label, val) => `<p><i>${icon}</i><span>${label}</span><b>${val}</b></p>`,
     out = r.leaseEnds <= st.t,
-    ends = r.notice ? 'at the moving round' : out ? 'run out' : whenWords(r.leaseEnds),
+    ends = r.notice ? 'at the autumn moving day' : out ? 'run out' : whenWords(r.leaseEnds),
     wins = [r.wins.fields && plural(r.wins.fields, 'field'), r.wins.days && plural(r.wins.days, 'day')].filter(Boolean),
     each = ui.oweEach === r.id;
   return (
@@ -671,7 +720,7 @@ function owedAsk(r, at) {
       ? `data-hud="notice" data-k="${r.leasesOut.join(' ')}">${actIcon('no')} Give notice`
       : `data-hud="forgive" data-k="${xs.map((x) => `${x.forgive}:${x.id}`).join(' ')}">${goodIcon('friend')} Forgive ${n}`;
   return (
-    `<div class="u2-oweask"><p>${notice ? 'The tenancy ends at the moving round, for good.' : `Give up ${n}? They owe you goodwill instead.`}</p>` +
+    `<div class="u2-oweask"><p>${notice ? 'The tenancy ends at the autumn moving day, for good.' : `Give up ${n}? They owe you goodwill instead.`}</p>` +
     '<div class="u2-row2"><button type="button" class="u2-chip" data-hud="oweask">Keep</button>' +
     `<button type="button" class="u2-chip" ${yes}</button></div></div>`
   );

@@ -80,15 +80,10 @@ const affinityOk = (st: State, a: number, b: number, opt = 'line') => {
   return true;
 };
 // ---- a day's walk and the visit (VB-289; design.md, Between villages: The suitor's visit) ----
-// The year (floor(t / YEAR)) of the last moving round over by time t: this year's once its last day has ended, else last year's.
-const roundYear = (t: number) => {
-  const y = Math.floor(t / YEAR);
-  return t >= y * YEAR + (2 * SEASON_DAYS + ASK.day + ASK.passes) * DAY ? y : y - 1;
-};
-// The village pawn p visited since the last round (pawn.visited, sim/visits), or null.
-const visitOf = (st: State, p: Pawn) => (p.visited && p.visited.year === roundYear(st.t) ? p.visited.village : null);
+// The village pawn p visited within the last year (pawn.visited, sim/visits), or null.
+const visitOf = (st: State, p: Pawn) => (p.visited && st.t - p.visited.t < YEAR ? p.visited.village : null);
 // Whether man m of village vm and woman f of village vf may be matched across their villages: one village, or two within a day's walk
-// (TRAVEL.dayWalk hours between their greens), or one of the two has visited the other's village since the last round.
+// (TRAVEL.dayWalk hours between their greens), or one of the two has visited the other's village within the last year.
 // Whether pawns a and b were at one gathering within MARRIAGE.gatheredYears years (pawn.gathered, written by sim/gathering; VB-298).
 const metAt = (st: State, a: Pawn, b: Pawn) => {
   const x = a.gathered,
@@ -107,7 +102,7 @@ VB.counter(
   "Entries of the asking queue read at a village's round for the women who visited it (sim/matching poolFor, VB-292)",
 );
 // ---- the pool and the villages' term (VB-288, VB-289; design.md, Between villages: Ease of mixing) ----
-// The villages within a day's walk of village v (v itself first) and those its living have visited since the last round, and their
+// The villages within a day's walk of village v (v itself first) and those its living have visited within the last year, and their
 // living: the pool of v's round, built from those villages' households, not from the island's living filtered. A pawn of no household
 // is in no village's pool. One table read a village, and a member read a pawn of the pool;
 // and the asking queue read once for the women who came as guests (`guestWalk`).
@@ -144,7 +139,7 @@ function poolFor(st: State, v: number) {
       }
     }
   }
-  // A woman of a village outside these who has visited v since the last round is in its pool herself (VB-292): her visit
+  // A woman of a village outside these who has visited v within the last year is in its pool herself (VB-292): her visit
   // is read from her side, as a man's puts her village in his. Read from the asking queue, which holds the unmarried.
   if (!st.asking) throw new Error('sim/matching poolFor: the asking queue (st.asking) is not set');
   for (const e of st.asking) {
@@ -345,7 +340,7 @@ function matchBar(st: State, a: number, b: number, rules = matchRules(st), occas
     if (p === m ? heldBy(st, p.id, 'match') : asksMatch(st, p.id) || askedBy(st, p.id) >= ASK.held)
       return { why: `${nm} is in an open offer` };
     // Service is by the year (VB-634): an offer out of the round waits for the round, when a servant leaves service to marry.
-    if (p.servant && occasion !== 'round') return { why: `${nm} is in service until the moving round` };
+    if (p.servant && occasion !== 'round') return { why: `${nm} is in service until the autumn moving day` };
   }
   const vm = settlementIdOf(st, m),
     vf = settlementIdOf(st, f);
@@ -440,7 +435,7 @@ export {
   wishedMatches,
   meansOf,
   marryBar,
-  roundYear,
+  visitOf,
   courts,
   metAt,
 };
