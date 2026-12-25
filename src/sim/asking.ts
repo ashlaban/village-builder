@@ -278,8 +278,8 @@ function askCourted(st: State, id: number, due = dueAnswer(st), round = false) {
 // asking day (askFor), which is its review for this Decision: it weighs the partners with its fancy and takes the Decision through the
 // same verb, check and record as the player (Kim, 13 Dec 2026: one path), its `fancy` and `answerBy` carried in the args.
 const ASK_SHOWN = 3;
-// The unmarried of age pawn speaks for who hold no open match, are of no settlers' party (askMatch) and court nobody (a courting pair asks
-// for itself, askCourted).
+// The unmarried of age pawn speaks for who are in no open match, hold no other open offer about their future (a pawn holds one:
+// sim/offers), are of no settlers' party (askMatch) and court nobody (a courting pair asks for itself, askCourted).
 function askFors(st: State, pawn: number) {
   const p = st.pawns[pawn],
     ids = p.household === null ? [pawn] : [...new Set([pawn, ...st.households[p.household].members])];
@@ -290,6 +290,7 @@ function askFors(st: State, pawn: number) {
       q.household !== null &&
       spokesmanOf(st, id) === pawn &&
       !heldBy(st, id, 'match') &&
+      askOf(st, id) === null &&
       !siteOf(st, id) &&
       !(Number.isInteger(q.courting) && !headsOf(st, q))
     );
