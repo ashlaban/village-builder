@@ -62,7 +62,7 @@ const ESTIMATE = Object.freeze({
   unseen: Object.freeze({
     health: Object.freeze([0, 0.15]),
     size: Object.freeze([0.3, 0.3]),
-    skill: Object.freeze([0.1, 0.1]),
+    skill: Object.freeze([0.2, 0.2]),
   }),
   claims: 0.8,
   z: 1.28,

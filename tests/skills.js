@@ -17,8 +17,8 @@ const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 
 // ---- the rule ----
 assert(SYSTEMS.includes('mishap'), 'a stream of its own');
-// skill alone moves the rate 0.9 to 1.1 (no mishap: u = 0), the norm at the middle
-assert(near(paceOf(0, 0) * Skills.NORM, 0.9) && near(paceOf(1, 0) * Skills.NORM, 1.1), 'skill: 0.9 to 1.1');
+// skill alone moves the rate 0.8 to 1.2 (no mishap: u = 0), the norm at the middle
+assert(near(paceOf(0, 0) * Skills.NORM, 0.8) && near(paceOf(1, 0) * Skills.NORM, 1.2), 'skill: 0.8 to 1.2');
 // the most a mishap takes: a fifth at skill 0, a twentieth at skill 1
 assert(
   near(1 - paceOf(0, 1) / paceOf(0, 0), 0.2) && near(1 - paceOf(1, 1) / paceOf(1, 0), 0.05),
@@ -43,6 +43,58 @@ for (const p of st.pawns) {
 const skills = st.pawns.flatMap((p) => p.skill);
 assert(new Set(skills).size > skills.length / 2, 'drawn, not all alike');
 assert.strictEqual(skillOf(st, 0, 'no such type'), 0.5, 'a type not listed reads the middle');
+// ---- family gifts (VB-2248): a type's skill is its trait and the pawn's own bent ----
+const T = VB['sim/traits'];
+assert.strictEqual(SKILL.trait.length, SKILL.types.length, 'a trait a type');
+assert(
+  SKILL.trait.every((k) => T.IDX[k] !== undefined),
+  'each a trait there is',
+);
+{
+  const p = st.pawns[0],
+    kept = [p.traits, p.skill],
+    at = (type, trait, bent) => {
+      const i = SKILL.types.indexOf(type);
+      p.traits = kept[0].slice();
+      p.skill = kept[1].slice();
+      p.traits[T.IDX[SKILL.trait[i]]] = trait;
+      p.skill[i] = bent;
+      return paceOf(skillOf(st, p.id, type), 0.5);
+    };
+  for (const type of SKILL.types) {
+    assert(near(at(type, 0.5, 0.5), 1), `${type}: a middling hand works at the norm`);
+    const gifted = at(type, 0.8, 0.5);
+    assert(gifted >= 1.1 && gifted <= 1.15, `${type}: a gifted hand 10 to 15% faster (${gifted})`);
+    assert(at(type, 0.5, 0.8) > 1 && at(type, 0.5, 0.8) < gifted, `${type}: its own bent counts, for less`);
+    const [lo, hi] = [at(type, 0.02, 0.02), at(type, 0.98, 0.98)];
+    assert(lo >= paceOf(0, 0.5) && hi <= paceOf(1, 0.5), `${type}: within the scale at the bounds`);
+  }
+  [p.traits, p.skill] = kept;
+}
+// a child's skill follows its parents', and skill spreads as a trait does: 2,000 children of drawn couples
+{
+  const n = 2000,
+    { b, sd } = TRAITS,
+    { pass } = T,
+    own = Math.sqrt(1 - SKILL.gift ** 2),
+    skill = (t) => 0.5 + SKILL.gift * (t - 0.5) + own * (pass(st, 0.5, 0) - 0.5),
+    mean = (a) => a.reduce((x, y) => x + y, 0) / a.length,
+    mid = [],
+    kid = [];
+  const rng = JSON.stringify(st.rng.traits);
+  for (let i = 0; i < n; i++) {
+    const f = pass(st, 0.5, 0),
+      m = pass(st, 0.5, 0);
+    mid.push((skill(f) + skill(m)) / 2);
+    kid.push(skill(pass(st, 0.5, b.aptitudes, f, m)));
+  }
+  st.rng.traits = JSON.parse(rng);
+  const [mm, mk] = [mean(mid), mean(kid)],
+    slope = mean(mid.map((x, i) => (x - mm) * (kid[i] - mk))) / mean(mid.map((x) => (x - mm) ** 2)),
+    spread = Math.sqrt(mean(kid.map((x) => (x - mk) ** 2)));
+  assert(near(slope, SKILL.gift ** 2 * b.aptitudes, 0.08), `a child follows its parents: ${slope}`);
+  assert(near(spread, sd, 0.015) && near(mk, 0.5, 0.015), `spread ${spread} around ${mk}`);
+}
 // the leg's pace: drawn from the stream `mishap` only, which advances once a leg; forced with fix
 const before = JSON.stringify(st.rng);
 const p0 = st.pawns[0].id;

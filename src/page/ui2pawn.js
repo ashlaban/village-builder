@@ -245,14 +245,14 @@ function faceTraits(id) {
 // A known trait's glyph, with a small arrow for which way it stands out: strong and frail share a picture.
 const traitMark = (t) => `<span class="u2-trait">${traitIcon(t.trait)}<i>${t.high ? '▴' : '▾'}</i></span>`;
 // Skills: the twelve types of work, the best first, as four pips (Kim's fixed scale of four), the value the pace a hand works at
-// (sim/skills SKILL.rate, without a mishap); then the crafts learnt by doing, as the sim lists them (craftsOf).
+// (sim/skills SKILL.rate, without a mishap), with the trait it rests on (SKILL.trait); then the crafts learnt by doing, as the sim lists them (craftsOf).
 function faceSkills(id, p) {
   const S = VB['sim/skills'],
     [lo, hi] = S.SKILL.rate,
     rows = S.SKILL.types
-      .map((k, i) => ({ k, v: p.skill && p.skill[i] !== undefined ? p.skill[i] : 0.5 }))
+      .map((k, i) => ({ k, v: S.skillOf(st, id, k), from: S.SKILL.trait[i] }))
       .sort((x, y) => y.v - x.v)
-      .map(({ k, v }) => {
+      .map(({ k, v, from }) => {
         const pace = Math.round(100 * (lo + (hi - lo) * v));
         return faceRow(
           faceWorkIcon(k),
@@ -261,6 +261,7 @@ function faceSkills(id, p) {
           faceVal(`skill-${k}`, `${pace}%`, '', [
             ['', 'Pace at this work', `${pace}%`],
             ['', 'Mishaps', v >= 0.5 ? 'fewer' : 'more'],
+            [traitIcon(from), 'Rests on', faceCap(from)],
           ]),
         );
       }),

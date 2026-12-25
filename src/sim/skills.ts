@@ -1,4 +1,4 @@
-// @sys sim/skills [kernel]: a pawn's skill at each type of work (VB-475: a stand-in drawn once, from the stream `traits`, that does not grow) and
+// @sys sim/skills [kernel]: a pawn's skill at each type of work (VB-475; VB-2248: from its trait and a bent of its own) and
 import type { Craft, State } from '../types.ts';
 import { YEAR } from './rules.ts';
 import { next as rnd } from './rng.ts';
@@ -14,12 +14,14 @@ declare module '../types.ts' {
 // skill speeds the work, and a mishap drawn at a work leg's start (the stream `mishap`) slows it, less for a skilled hand; a hand of
 // middling skill works at the norm on average; a craft's level multiplies the rate from a novice's to a master's.
 
-// @state pawn.skill (VB-475): the pawn's skill at each type of work, in the order of SKILL.types (an array, to keep the save small),
+// @state pawn.skill (VB-475): the pawn's own bent for each type of work, in the order of SKILL.types (an array, to keep the save small),
 //   each to a thousandth within TRAITS.bounds (0.5 the middle); drawn from the stream `traits` around the middle, as a placed pawn's
-//   temperament is (Traits.pass), at birth (born, after its traits) and at seed for those a scenario places (seedSkills); it does not grow.
-//   A pawn without it (a save made before VB-475) reads the middle. Written only here; read through skillOf.
+//   temperament is (Traits.pass), at birth (born, after its traits) and at seed for those a scenario places (seedSkills); it does not
+//   change. Its skill is this and its trait together (skillOf; VB-2248). A pawn without it reads the middle. Written only here.
 // The tunables (Kim, 15 Nov: variation in the time taken has a cause, and is small):
 //   types: the types of work a kind declares (`type`, sim/kinds; the keys ROLES rank in sim/roles), in a fixed order: the save's;
+//   trait: the trait each type rests on (Kim, 25 Dec: family gifts), in the order of types; gift: its weight, the pawn's own bent taking
+//   √(1 − gift²), so skill spreads as a trait does (TRAITS.sd) and a child's follows its parents' mean by gift² × TRAITS.b.aptitudes;
 //   rate: a hand's rate is multiplied by rate[0] at skill 0 to rate[1] at skill 1, linearly (1 at the middle);
 //   mishap: the most a mishap lowers a leg's rate by, mishap[0] at skill 0 to mishap[1] at skill 1, linearly; the draw is uniform
 //   between 0 and that most, so it lowers the rate by half of it on average. A hand at the middle skill averages the norm: the rate is
@@ -39,7 +41,22 @@ const SKILL = Object.freeze({
     'foraging',
     'herding',
   ]),
-  rate: Object.freeze([0.9, 1.1]),
+  trait: Object.freeze([
+    'body', // workday
+    'body', // duty
+    'body', // tilling
+    'husbandry', // tending
+    'body', // harvest
+    'body', // threshing
+    'body', // wood
+    'hands', // upkeep
+    'hands', // household
+    'husbandry', // husbandry
+    'wits', // foraging
+    'husbandry', // herding
+  ]),
+  gift: 0.8,
+  rate: Object.freeze([0.8, 1.2]),
   mishap: Object.freeze([0.2, 0.05]),
 });
 // @tunable SKILLS (VB-360; design.md, Goods, production and animals, The mill and the loom: Skills; slice 6's plan, VB-185):
@@ -85,7 +102,7 @@ const MIDDLE = 0.5,
 const mostOf = (s: number) => lerp(SKILL.mishap, s),
   NORM = 1 - mostOf(MIDDLE) / 2;
 // ---- the draw ----
-// The pawn's skills, one draw of the stream `traits` a type, in the order of SKILL.types.
+// The pawn's own bents, one draw of the stream `traits` a type, in the order of SKILL.types.
 function draw(st: State, id: number) {
   const t = new Array(SKILL.types.length);
   for (let i = 0; i < t.length; i++) t[i] = pass(st, MIDDLE, 0);
@@ -99,11 +116,17 @@ function seedSkills(st: State) {
   for (const p of st.pawns) if (!p.skill || p.skill.length !== SKILL.types.length) draw(st, p.id);
 }
 // ---- read ----
-// The pawn's skill at a type of work; a type not in SKILL.types, or a pawn without skills, reads the middle.
+const OWN = Math.sqrt(1 - SKILL.gift * SKILL.gift);
+// What the trait a type of work rests on adds to pawn id's skill at it (below 0: takes from it); 0 for a type not in SKILL.types.
+const giftOf = (st: State, id: number, type: string) =>
+  IDX[type] === undefined ? 0 : SKILL.gift * (traitOf(st, id, SKILL.trait[IDX[type]]) - MIDDLE);
+// The pawn's skill at a type of work, 0 to 1: the middle, its trait's gift and its own bent; a type not in SKILL.types reads the middle.
 function skillOf(st: State, id: number, type: string) {
   const t = st.pawns[id].skill,
     i = IDX[type];
-  return t && i !== undefined ? t[i] : MIDDLE;
+  if (i === undefined) return MIDDLE;
+  const s = MIDDLE + giftOf(st, id, type) + (t ? OWN * (t[i] - MIDDLE) : 0);
+  return s < 0 ? 0 : s > 1 ? 1 : s;
 }
 // What skill s and a mishap's draw u (in [0, 1)) make of a hand's rate over a leg: skill's multiplier, lowered by the mishap, over the norm.
 const paceOf = (s: number, u: number) => (lerp(SKILL.rate, s) * (1 - u * mostOf(s))) / NORM;
@@ -169,6 +192,7 @@ export {
   NORM,
   born,
   seedSkills,
+  giftOf,
   skillOf,
   paceOf,
   legPace,
