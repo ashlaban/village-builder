@@ -1,4 +1,7 @@
 // @sys gen/currents [kernel]: the prevailing water current of a generated world, driven by its wind over the sea and the lakes
+import { axialOf, rowOf } from '../world/grid.ts';
+import { groupOf } from '../world/groups.ts';
+import { settled } from './settle.ts';
 // ===== Currents: the wind drives the water, the water piles up against the shores and runs back where it is deep =====
 // Listed before gen.js, which calls it with the world's tiles once the wind over the relief is known (gen/climate winds).
 
@@ -36,7 +39,6 @@ const CURRENTS = Object.freeze({
   tolerance: 1e-7,
   runoff: 0.3,
   year: 365.25 * 86400,
-  rounds: 6,
   omega: 7.292e-5,
   turnMost: Math.PI / 4,
 });
@@ -130,41 +132,44 @@ function inflow(t: CurrentTiles, rv?: CurrentRivers) {
 }
 
 // The water's surface eta, metres above still water (0 beyond the map's edge): each tile's net outflow nil, sum_j a (eta_j - eta_i) =
-// sum_j s - friction Q / side, Q the rivers' water in (inflow); Gauss-Seidel over-relaxed until no tile moves by `tolerance`
-// metres, at most `rounds` times the map's longer side.
-function surface(t: CurrentTiles, { a, sum, push }: Faces, q: Float64Array, rounds: number) {
+// sum_j s - friction Q / side, Q the rivers' water in (inflow); settled over the tiles and their nested groups of seven (gen/settle) until
+// no tile moves by `tolerance` metres. A lake's is measured from one of its tiles.
+function surface(t: CurrentTiles, { a, sum, push }: Faces, q: Float64Array) {
   const { N, nb, water } = t,
     side = CURRENTS.hexMetres / Math.sqrt(3), // a hex's side: the width of a face
-    eta = new Float64Array(N),
-    omega = 2 / (1 + Math.sin(Math.PI / Math.max(t.COLS, t.ROWS)));
-  let it = 0;
-  for (; it < rounds * Math.max(t.COLS, t.ROWS); it++) {
-    let most = 0;
-    for (let i = 0; i < N; i++) {
-      if (!sum[i]) continue;
-      let acc = (CURRENTS.friction * q[i]) / side - push[i];
-      for (let k = 0; k < 6; k++) {
-        const j = nb[i * 6 + k];
-        if (j >= 0 && water[j]) acc += a[6 * i + k] * eta[j];
-      }
-      const d = omega * (acc / sum[i] - eta[i]);
-      eta[i] += d;
-      if (Math.abs(d) > most) most = Math.abs(d);
+    start = new Int32Array(N + 1),
+    to = new Int32Array(6 * N),
+    by = new Float64Array(6 * N);
+  let n = 0;
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < 6; k++) {
+      const j = nb[i * 6 + k];
+      if (!a[6 * i + k] || j < 0 || !water[j]) continue;
+      to[n] = j;
+      by[n++] = a[6 * i + k];
     }
-    if (most < CURRENTS.tolerance) break;
+    start[i + 1] = n;
   }
-  return { eta, rounds: it };
+  const put = push.map((s, i) => (CURRENTS.friction * q[i]) / side - s),
+    { x: eta, rounds } = settled(
+      { sum, start, to, by },
+      put,
+      (i) => [axialOf(t, i), rowOf(t, i)],
+      groupOf,
+      CURRENTS.tolerance,
+    );
+  return { eta, rounds };
 }
 
 // The current of each tile, x then y, in m/s (0 on land), the water's surface eta and the solver's rounds. t: the world's tiles,
 // their elevation (water below 0, w.metres a unit); flow, the wind over the relief (w.flow, in open winds); rivers, w.river and
 // w.riverTo. The speed across each face is (stress - g h slope) / friction, and the tile's current is read from its six faces (on
 // a hex, a uniform current u gives faces u.e_k, and the sum of (u.e_k) e_k is 3u).
-function currents(t: CurrentTiles, flow: Float32Array, rivers?: CurrentRivers, rounds = CURRENTS.rounds) {
+function currents(t: CurrentTiles, flow: Float32Array, rivers?: CurrentRivers) {
   const C = CURRENTS,
     { N, nb, water } = t,
     f = faces(t, flow),
-    { eta, rounds: done } = surface(t, f, inflow(t, rivers), rounds),
+    { eta, rounds: done } = surface(t, f, inflow(t, rivers)),
     out = new Float32Array(2 * N);
   for (let i = 0; i < N; i++) {
     if (!water[i]) continue;
