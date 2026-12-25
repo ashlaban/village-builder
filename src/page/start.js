@@ -54,10 +54,10 @@ const START_WORDS = {
 // planned and as they fall (tests/start.js runs them).
 // Founders land as two villages of 4 to 6 households (VB-2093, Kim 28 Nov).
 const START_PEOPLE = {
-  founders: { t: [18, 26], s: [18, 26], m: [18, 26], l: [20, 26] },
+  founders: { t: [18, 26], s: [18, 26], m: [18, 26], l: [18, 26] },
   solo: { t: [1, 1], s: [1, 1], m: [1, 1], l: [1, 1] },
   heirs: { t: [18, 18], s: [18, 18], m: [18, 18], l: [18, 18] },
-  populous: { t: [79, 160], s: [320, 357], m: [800, 853], l: [801, 867] },
+  populous: { t: [133, 157], s: [320, 363], m: [800, 850], l: [801, 883] },
 };
 const START_SIGNS = {
   well: 'M6 21V7M3 10l14-6M17 4v7M15 11h4v4h-4zM10 21h10',
