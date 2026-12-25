@@ -50,6 +50,27 @@ assert.ok(
 );
 assert.ok(st.pawns[hh.holder].goodwill.get(w).v > 0, 'and is owed the hours');
 assert.deepStrictEqual(checkState(st), [], 'invariants');
+// a task slotted in at 16:00 has its window after what is left of the others: a task done (its key still in the list) takes no time
+// and one half worked its other half; a window judged since midnight leaves, and its task gets one of the new day
+{
+  const { TICKS } = VB['sim/rules'],
+    day = st.plans.households.get(hh.id).day,
+    keys = [...st.jobsBy.get(`household:${hh.id}`)].map((j) => j.key).slice(0, 3),
+    now = (d2 + 1) * D + 16;
+  assert.strictEqual(keys.length, 3, 'the scene: three tasks open');
+  // a test's writes: the hour, her list and her windows
+  [st.t, st.tick] = [now, now * TICKS];
+  day.lists[w] = ['plow:done', ...keys];
+  day.hours[w] = [3, 8, 1, 2];
+  day.fits[w] = [4, 3, 2, 1];
+  const half = [keys[0], 8, now + 4, 7, now - 10, now - 2, 0],
+    old = [keys[1], 0, now - 14, 0, now - 20, now - 17, 0];
+  st.agents[w].due = [half, old];
+  VB['sim/obliged'].obligedStep(st);
+  const at = (k) => (windows().find((x) => x[0] === k && x[1] > 0) || []).slice(4, 6).map((t) => t - now);
+  assert.deepStrictEqual(at(keys[1]), [1, 2], "after the first task's last hour");
+  assert.deepStrictEqual(at(keys[2]), [2, 4], 'and the next after it');
+}
 console.log(
   `obliged ok: ${VB.count.lateWindows} windows, ${VB.count.ranLate} late, the head's opinion ${before.toFixed(2)} to ${opinionOf(st, hh.holder, w).toFixed(2)}`,
 );
