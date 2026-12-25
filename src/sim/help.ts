@@ -8,11 +8,12 @@ import * as M_sim_commands from './commands.ts';
 import { agentOf, agentWhy } from './questions.ts';
 import { unplanned, holdingOf } from './records.ts';
 import { hoursBetween, withinDay, byLand } from './villagehours.ts';
+import { passage } from './boating.ts';
 import { tieOf } from './ties.ts';
 import { bufferOf } from './traits.ts';
 import { reserved, grainOf } from './stores.ts';
 import { dailyNeed, storeRoom } from './hunger.ts';
-import { kinHouseholds, carrierOf, assessGift } from './exchange.ts';
+import { kinHouseholds, carrierOf, farOf, assessGift } from './exchange.ts';
 import { memoryOf } from './relations.ts';
 import { ofAge } from './ages.ts';
 import { toRef } from './party.ts';
@@ -114,6 +115,22 @@ function askerOf(st: State, hh: Household) {
     if (st.pawns[id].alive && (best === null || st.pawns[id].age > st.pawns[best].age)) best = id;
   return best;
 }
+// The kin households of hh by the way to them: near, within a day's walk; far, further away by land, nearest first, then those on another
+// island, reached by a boat of theirs or its own (sim/boating).
+function kinByWay(st: State, hh: Household) {
+  const near: number[] = [],
+    land: number[] = [],
+    over: number[] = [],
+    b = st.farmsteads[hh.farmstead].village;
+  for (const k of kinHouseholds(st, hh)) {
+    const a = st.farmsteads[st.households[k].farmstead].village;
+    if (withinDay(st, a, b)) near.push(k);
+    else if (byLand(st, a, b)) land.push(k);
+    else if (farOf(st, st.households[k], hh) !== null) over.push(k);
+  }
+  land.sort((p, q) => hoursOf(st, p, hh) - hoursOf(st, q, hh) || p - q);
+  return { near, far: [...land, ...over] };
+}
 VB.counter(
   'foodAsked',
   'Asks for food made by a hungry head at its plan review, one an asked party (sim/help askFood, VB-691)',
@@ -156,15 +173,7 @@ function askFood(st: State, hh: Household) {
     const m = memoryOf(st, by, h, 'refusedUs');
     return m && seasonOf(m.t) === season ? null : h;
   };
-  const near = [],
-    far = [];
-  for (const k of kinHouseholds(st, hh)) {
-    const a = st.farmsteads[st.households[k].farmstead].village,
-      b = st.farmsteads[hh.farmstead].village;
-    if (withinDay(st, a, b)) near.push(k);
-    else if (byLand(st, a, b)) far.push(k);
-  }
-  far.sort((a, b) => hoursOf(st, a, hh) - hoursOf(st, b, hh) || a - b);
+  const { near, far } = kinByWay(st, hh);
   for (const k of near) {
     if (want < HELP.askLeast) break;
     const h = head(k);
@@ -324,7 +333,7 @@ function goodYearGift(st: State, hh: Household) {
     if (need <= 0 || spare(st, to) >= GIFT.shortBelow * need) continue;
     const a = st.farmsteads[hh.farmstead].village,
       b = st.farmsteads[to.farmstead].village;
-    if (a !== b && !(withinDay(st, a, b) && byLand(st, a, b))) {
+    if (a !== b && !withinDay(st, a, b) && !((passage(st, hh, to.farmstead)?.hours ?? Infinity) <= TRAVEL.dayWalk)) {
       why = 'no route to the one who is short';
       continue;
     }

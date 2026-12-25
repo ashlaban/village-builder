@@ -7,6 +7,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { FISH, FIELDS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
 import { FOODS } from './goods.ts';
+import { boatJourney } from './pose.ts';
 import { lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 import * as M_sim_methods from './methods.ts';
 import { bfs } from './hex.ts';
@@ -126,8 +127,21 @@ const boatGone = (st: State, b: Boat) => untarred(st, b) >= BOAT.lostYears || bo
 // The household's boat is due a barrel of tar: untarred for BOAT.tarYears less `lead` years (tarred in the season before it leaks).
 const boatDue = (st: State, hh: Household, f: Farmstead, lead = 0) =>
   !!hh.boat && hh.boat.house === f.house && !boatGone(st, hh.boat) && untarred(st, hh.boat) >= BOAT.tarYears - lead;
+// The household's boat is out on a journey to another island (sim/boating): nobody fishes from it.
+const boatOut = (st: State, hh: Household) => !!hh.boat && boatJourney(st, hh) !== undefined;
+// The household's boat may put out for another island: a sound one for its house, at its shore. Who fishes from it then goes on from the
+// bank (catchOf).
+const boatAfloat = (st: State, hh: Household, f: Farmstead) =>
+  !!hh.boat && hasBoat(st, hh, f) && untarred(st, hh.boat) < BOAT.tarYears && !boatOut(st, hh);
+// The household's boat is gone: `how` it was lost.
+function boatLost(st: State, hh: Household, how: string) {
+  if (!hh.boat) return;
+  hh.boat = null;
+  const f = st.farmsteads[hh.farmstead];
+  log(st, `${f.name}'s boat is lost, ${how}.`, { kind: 'boatLost', ...atFarm(f) });
+}
 function fishingPlace(st: State, hh: Household, f: Farmstead) {
-  const b = hh.boat;
+  const b = boatOut(st, hh) ? null : hh.boat;
   if (b && b.house === f.house && !boatGone(st, b))
     return { shore: b.tile, water: b.water, boat: true, leaky: untarred(st, b) >= BOAT.tarYears };
   const g = ground(st, f.house);
@@ -137,7 +151,7 @@ function fishingPlace(st: State, hh: Household, f: Farmstead) {
 // The bank household hh fishes water tile `water` from: its boat where the boat lies on that water, else the nearest bank (walkable
 // land, not a river) next to it within FISH.reach walking steps of the house; or null.
 function bankFor(st: State, hh: Household, f: Farmstead, water: number) {
-  const b = hh.boat;
+  const b = boatOut(st, hh) ? null : hh.boat;
   if (b && b.house === f.house && !boatGone(st, b) && b.water === water)
     return { shore: b.tile, water, boat: true, leaky: untarred(st, b) >= BOAT.tarYears };
   const w = st.w,
@@ -196,10 +210,13 @@ const fishingGoal: GoalKind = {
 goals('sim/drying', { fishing: [fishingGoal, 2080] });
 // A trip's catch, in rations: the bank's (sim/fish, lowering the stock of water that runs down), BOAT.catch times it from a boat, and
 // BOAT.leaky of that from a boat untarred too long (VB-301).
+// A trip under way as the boat goes out on a journey is fished from the bank.
 // `frac`: the share of the trip's hours fished (VB-1748: a trip cut at its work brings what its hours so far have yielded)
 const catchOf = (st: State, j: Job, frac = 1) => {
   if (j.water === undefined) throw new Error('a fishing job has no water');
-  return landCatch(st, j.water, frac) * (j.boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
+  const from = j.farm?.household,
+    boat = j.boat && !(from !== null && from !== undefined && boatOut(st, st.households[from]));
+  return landCatch(st, j.water, frac) * (boat ? BOAT.catch * (j.leaky ? BOAT.leaky : 1) : 1);
 };
 // A fishing trip's worth to its household (sim/value): the catch its water gives now (as catchOf, drawing nothing), in days of
 // food, over the trip's hours.
@@ -587,6 +604,8 @@ export {
   drying,
   boatShore,
   boatsRot,
+  boatAfloat,
+  boatLost,
   untarred,
   boatDue,
   boatTarred,

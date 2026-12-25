@@ -13,8 +13,9 @@ import { passed } from './traffic.ts';
 import { cannotOffer, giftOf, make, delivery } from './offers.ts';
 import type { Goods } from './offers.ts';
 import { booked, settleGift } from './exchange.ts';
-import { stayOf } from './pose.ts';
+import { stayOf, fetchJourney } from './pose.ts';
 import { setDown } from './agents.ts';
+import { passage } from './boating.ts';
 import { setOut, addFetchStop, bear } from './journeys.ts';
 import { atLeast } from './ages.ts';
 import { toRef } from './party.ts';
@@ -36,8 +37,15 @@ function carryGift(st: State, o: Goods) {
   Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
   passed(st, o.from, o.to, o.good, o.n);
   setDown(st, a);
-  const hours = hoursBetween(st, st.farmsteads[o.from.farmstead].village, st.farmsteads[o.to.farmstead].village);
-  setOut(st, a, o.from, o.to, false, hours, { to: o.to.id, n: o.n, parts, ...goodOf(o.good) });
+  const f = st.farmsteads[o.to.farmstead],
+    way = wayTo(st, o.from, f.village, f.id);
+  setOut(st, a, o.from, o.to, false, way.hours, { to: o.to.id, n: o.n, parts, ...goodOf(o.good) }, way.boat);
+}
+// The hours from household hh's village to village v by land, or with no way by land the passage its boat gives to farmstead f there.
+function wayTo(st: State, hh: Household, v: number, f: number | null) {
+  const hours = hoursBetween(st, st.farmsteads[hh.farmstead].village, v),
+    over = Number.isFinite(hours) || f === null ? null : passage(st, hh, f);
+  return over ?? { hours, boat: undefined };
 }
 // ---- a gift fetched (VB-461; AGENTS.md, the hard rule: a gift changes owner where it lies and waits there until someone fetches it) ----
 // A gift to household hh from another farmstead, or from a village store, is set aside where it lies (the giver's house, the green where
@@ -48,9 +56,7 @@ function carryGift(st: State, o: Goods) {
 // The member of household hh who fetches its gift: the one already fetching, else its youngest of 14 or more who is not away nor
 // carrying a load home; -1 when none can go.
 function fetcherOf(st: State, hh: Household) {
-  for (const j of st.away)
-    if (j.why === 'fetch' && j.gift && j.gift.to === hh.id && st.pawns[j.pawn].household === hh.id) return j.pawn;
-  return haulerOf(st, hh, worth(st, hh));
+  return fetchJourney(st, hh)?.pawn ?? haulerOf(st, hh, worth(st, hh));
 }
 // What a gift fetched home brings household hh's dependants, in health a day (sim/records leaves): the hunger it eases, its members'
 // (sim/hunger hungerLoss), the minder's own with them (VB-1693: the lone parent's hunger is its child's keeping too).
@@ -126,12 +132,8 @@ function goFetch(st: State, by: number, to: Household, stop: GiftStop, v: number
   const a = st.agents[by];
   if (addFetchStop(st, a.id, stop)) return;
   setDown(st, a);
-  setOut(st, a, to, to, false, hoursBetween(st, st.farmsteads[to.farmstead].village, v), {
-    to: to.id,
-    held: 0,
-    parts: {},
-    stops: [stop],
-  });
+  const way = wayTo(st, to, v, stop.from === null ? null : st.households[stop.from].farmstead);
+  setOut(st, a, to, to, false, way.hours, { to: to.id, held: 0, parts: {}, stops: [stop] }, way.boat);
 }
 // A loan's repayment to village v's store: grain of household `from`, n of it, set aside at its house and hauled to the green by one of
 // it (haulerOf). True, or why not.

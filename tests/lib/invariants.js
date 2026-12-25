@@ -330,6 +330,10 @@ function checkState(st) {
       )
     )
       bad.push(`households[${h.id}]: boat ${JSON.stringify(b)}`);
+    // out on a journey (st.away[].boat): one at a time, from the shore it is kept on
+    const out = st.away.filter((s) => s.boat && s.boat.hh === h.id);
+    if (out.length > 1 || (out.length && !(b && out[0].boat.home === b.tile && tileOk(out[0].boat.far))))
+      bad.push(`households[${h.id}]: its boat is out on ${JSON.stringify(out.map((s) => [s.pawn, s.boat]))}`);
     if (h.goods.hide !== undefined && !(Number.isInteger(h.goods.hide) && h.goods.hide >= 0))
       bad.push(`households[${h.id}]: hides is ${h.goods.hide}`); // VB-424
     // wool to cloth (VB-362): fleeces in whole hanks' worth (TEXTILE.hanks a fleece) and hanks whole, not below 0; cloth five whole

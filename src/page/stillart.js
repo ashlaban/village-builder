@@ -62,6 +62,34 @@ function boatCanvas() {
   pole(40, 9, 100, 9, MP.dark, 1.6);
   return K.c;
 }
+// The boat afloat, seen from its side: bow and stern raised, the tarred strakes, and an oar out over the side.
+function rowedCanvas() {
+  const K = artKit(140, 50, 3),
+    { g, ink, pole } = K;
+  g.beginPath();
+  g.moveTo(8, 10);
+  g.quadraticCurveTo(30, 22, 70, 22);
+  g.quadraticCurveTo(110, 22, 132, 10);
+  g.quadraticCurveTo(122, 36, 98, 39);
+  g.lineTo(42, 39);
+  g.quadraticCurveTo(18, 36, 8, 10);
+  g.closePath();
+  ink(SP2.tarred, 1);
+  trace(
+    K,
+    [
+      [13, 18],
+      [34, 30, 70, 30],
+      [106, 30, 127, 18],
+    ],
+    SP2.seam,
+    1.2,
+    0.9,
+  );
+  pole(62, 16, 40, 46, MP.board, 2.4);
+  pole(40, 46, 36, 49, MP.board, 5);
+  return K.c;
+}
 function timberPile(K) {
   for (const [x, y, k] of [
     [12, 40, 2],
@@ -324,12 +352,12 @@ const PILE_LOOK = {
 };
 const pileLook = (kind) => (kind in PILE_LOOK ? PILE_LOOK[kind] : 'basket');
 const PILE_FULL = 90; // the weight (sim/rules TRAVEL) a pile is drawn at its plain size for
-let stillDrawn = { boats: [], loads: [] }, // the sprites drawn of each, and what they were drawn from
-  stillKey = { boats: '', loads: '' };
+let stillDrawn = { boats: [], loads: [], rowed: [] }, // the sprites drawn of each, and what they were drawn from
+  stillKey = { boats: '', loads: '', rowed: '' };
 // After the settlement's layers are taken down (page/settlement buildFarms), with the sprites in them: all drawn anew.
 function clearStill() {
-  stillDrawn = { boats: [], loads: [] };
-  stillKey = { boats: '', loads: '' };
+  stillDrawn = { boats: [], loads: [], rowed: [] };
+  stillKey = { boats: '', loads: '', rowed: '' };
 }
 function redrawStill(what, key, draw) {
   if (key === stillKey[what]) return;
@@ -344,10 +372,35 @@ function drawStill() {
   redrawStill('loads', loads.map((x) => `${x.id}:${Math.ceil(x.n / 10)}@${x.x},${x.y}`).join(), () =>
     loads.map(drawPile),
   );
-  const boats = st.households.filter((hh) => hh.boat && !hh.dissolved).map((hh) => hh.boat);
+  const boats = [],
+    rowed = [];
+  for (const hh of st.households) {
+    if (!hh.boat || hh.dissolved) continue;
+    const { tile, rower } = Boating.boatSeen(st, hh);
+    if (rower !== null) rowed.push(rower);
+    else boats.push({ ...hh.boat, tile, water: tile === hh.boat.tile ? hh.boat.water : seaBy(tile) });
+  }
   redrawStill('boats', boats.map((b) => `${b.tile}:${dryBoat(b)}`).join(), () =>
     boats.map((b, k) => drawBoat(b, boats.slice(0, k))),
   );
+  redrawStill('rowed', rowed.join(), () => rowed.map((id) => ({ ...drawRowed(), id })));
+  for (const o of stillDrawn.rowed) rowOn(o);
+}
+const Boating = VB['sim/boating'];
+// The sea tile next to shore tile `i` (a landing, sim/sea).
+const seaBy = (i) => [0, 1, 2, 3, 4, 5].map((k) => w.nb[i * 6 + k]).find((j) => j >= 0 && w.ocean[j]) ?? i;
+// A boat at sea: its hull before its rower, whom it hides to the waist, and an oar on either side.
+function drawRowed() {
+  const sp = place(art.rowed, 0, 0, 0.5, 0.5, L.objects, 0.21);
+  return { sp, destroy: () => sp.destroy() };
+}
+// It goes where its rower is drawn, turned his way, and rises and falls a little on the sea.
+function rowOn(o) {
+  const x = drawX[o.id],
+    y = drawY[o.id];
+  o.sp.position.set(x, y - 1 + Math.sin(st.t * 40) * 0.3);
+  o.sp.scale.x = Math.abs(o.sp.scale.x) * (drawFacing[o.id] < 0 ? -1 : 1);
+  o.sp.zIndex = y + 1;
 }
 function drawPile(x) {
   const look = pileLook(x.kind),
