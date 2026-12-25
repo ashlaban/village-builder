@@ -16,7 +16,7 @@ import type {
 import type { Cal } from './rules.ts';
 import type { OpCmd, PlanOp } from './controller.ts';
 import * as VB from '../vb.ts';
-import { TICKS, HERD, cal } from './rules.ts';
+import { TICKS, DAY, HERD, cal } from './rules.ts';
 import { ROTATIONS } from './crops.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
@@ -214,7 +214,7 @@ VB.counter(
 // planning day its next is set by its cadence; a review out of turn leaves it. The flag of a store is cleared. Then its body's stages run
 // (VB.reviewStage), each declared by its owner: a household's head's own part first (headStage), a village's alderman's (sim/routines).
 function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'day') {
-  const hour = Math.floor(st.tick / TICKS);
+  const hour = c.day * DAY + c.hour;
   VB.count.planReview++;
   if (hour >= plan.nextReview) plan.nextReview = nextSlot(plan, cadence(st, plan), hour);
   plan.last = c.day;

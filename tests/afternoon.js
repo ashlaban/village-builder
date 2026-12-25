@@ -1,6 +1,6 @@
 // @suite fast
-// The day planned whole in the morning (Kim, 3 Dec; VB-1546's allotment at 14:00 dropped): the household's day is allotted once, an hour
-// before work, over the whole working day; nothing allots it again at 14:00 (MATCH.day.afternoon stays the cook's hour). Work that
+// The day planned whole in the morning (Kim, 3 Dec; VB-1546's allotment at 14:00 dropped): the household's day is allotted once, in the
+// night before work (Kim, 25 Dec 2026), over the whole working day; nothing allots it again at 14:00 (MATCH.day.afternoon stays the cook's hour). Work that
 // arrives in the day is slotted into the lists as they stand, and a task due today calls its hand: the meal, posted at the cook's hour,
 // heads the lone settler's list beside the morning's water and he leaves his work for it. On the probe island's solo settler.
 const VB = require('../src/load.js'),
@@ -28,7 +28,10 @@ const until = (h) => {
 const day = () => Plans.planOf(st, 'household', hh.id).day;
 until(WORK[0]);
 const morning = day().made;
-check(morning === D * DAY + WORK[0] - 1, `the day allotted an hour before work (made ${morning % DAY})`);
+check(
+  morning >= D * DAY && morning < D * DAY + WORK[0],
+  `the day allotted in the night before work (made ${morning % DAY})`,
+);
 until(MATCH.day.afternoon - 0.5);
 const busy = a.job;
 check(busy && !/^cook/.test(busy.key), `before the cook's hour the settler is at other work (${busy && busy.key})`);

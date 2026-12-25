@@ -268,6 +268,7 @@ check(![...st.jobs.values()].some((j) => j.kind === 'herd'), 'a herd job in the 
     if (n) fd.trampled = n;
     else delete fd.trampled;
     fd.stage = 'ripe';
+    delete fd.bore; // no reaping here is on its own stubble (SOIL.again)
     s.rng.fields.fix = 0.5;
     Fd.reaped(s, fd, c);
     delete s.rng.fields.fix;

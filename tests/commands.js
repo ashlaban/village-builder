@@ -1301,6 +1301,7 @@ console.log(
     ...['villageWants', 'smithClient', 'wantedGoods'], // who wants a good on the whole map (sim/market)
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
+    ...['aleView', 'aleGuests', 'wishView'], // the ale evening's act and its guests (sim/venues), a wish for a match (sim/matching)
     ...['statusOf', 'giftAdds'], // a pawn's standing in its parts and its place, and what a gift adds to it (sim/society, VB-2252)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/paying; Kim, 14 Dec 2026)
     'landlordsOf', // whom a household rents land of, for the Obligations tab (sim/debtors; Kim, 25 Dec 2026)

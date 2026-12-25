@@ -5,6 +5,7 @@ The change log of `design.md`, moved here on 15 November 2026 so that reading th
 
 | Version | Date | Change |
 | --- | --- | --- |
+| 0.4 (ale evenings and wishes by the player) | 25 December 2026 | Kim, project thread "Play a potter seeking status", 25 December, "Merge, then ale and wish buttons" (VB-2253). No rule changed: the interface now has a button for each of two acts the design had |
 | 0.4 (what waits for the player) | 25 December 2026 | Kim, project thread "Play a potter seeking status", 25 December, "yes" to the fixes proposed (VB-2252). The player, commands and views, **The player's commands**: with the automatic behaviour on, the played pawn's wedding and move still wait for the player. The portrait shows the status and its parts |
 | 0.4 (charcoal) | 25 December 2026 | Kim, project thread "Find what a smith is missing", 24 December: "charcoal should already be in the game?", now built (VB-2246). Goods, production and animals, new row **Charcoal**; **Goods of place**, **Bog iron** and **Iron** follow it: burnt of any forest, and in place of a smelting's firewood |
 | 0.4 (shaping a bloodline) | 25 December 2026 | Kim, project thread "Explore shaping a bloodline through traits", 25 December. People, households and family records: **The family likeness** (built, VB-2250), **Family gifts** (VB-2248), **Sent away to be raised** (VB-2249). Inheritance: **Naming the heir** (VB-2251) |

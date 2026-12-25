@@ -119,8 +119,8 @@
   </div>
 </div>
 
-<!-- The start (VB-340; design.md, Starting a game): the scenarios as cards; the chosen one on the showcase island, seen through the frame,
-     with its callouts; who starts and the story archetypes; size, seed and Generate archipelago in the bar; Main menu at the top right, and no Back -->
+<!-- The start (VB-340; design.md, Starting a game): the scenarios as cards; the chosen one's counts, and its village on the
+     showcase island, seen through the frame; who starts and the story archetypes, as ranges over many maps; size, seed and Generate archipelago in the bar; Main menu at the top right, and no Back -->
 <div class="genscreen start" id="genScreen" hidden>
   <button id="genMenu" type="button" class="icon-btn corner-menu" data-icon="menu" aria-label="Main menu" aria-keyshortcuts="Escape"></button>
   <form class="start-sheet" id="genForm" autocomplete="off" aria-labelledby="startTitle">
@@ -128,28 +128,25 @@
       <div class="screen-head"><h1 id="startTitle" class="head">Play a Scenario</h1><span class="stepno">Step 1 of 2</span></div>
       <div class="scards" id="startCards" role="group" aria-label="Starting scenario"></div>
       <input type="hidden" id="genScenario" value="founders">
+      <p id="startLine"></p>
+      <div class="counts" id="startCounts"></div>
     </section>
     <div class="cgrid">
       <section class="start-left">
-        <div class="start-view" id="startView" role="img" aria-label="The land as the scenario begins, on an example island">
-          <div class="pins" id="startPins"></div></div>
+        <div class="start-view" id="startView" role="img" aria-label="The scenario's largest village, on an example island"><span
+          class="view-tag">Example</span></div>
         <div class="panel start-under">
-          <ul class="pinlist" id="startPinList"></ul>
-          <h3>The year ahead</h3>
-          <div class="year" id="startYear"></div>
-          <ul class="rows" id="startRows"></ul>
+          <details><summary>The year ahead</summary><div class="year" id="startYear"></div></details>
+          <details><summary>Stores and customs</summary><ul class="rows" id="startRows"></ul></details>
         </div>
       </section>
-      <section class="panel start-side" aria-labelledby="startName">
-        <h2 id="startName" class="head"></h2>
+      <section class="panel start-side">
         <h3>Who starts</h3>
-        <p class="hint">An example: the people of the island in the picture. Each island has its own.</p>
         <div class="who-starts" id="startWho"></div>
         <h3>Story archetypes</h3>
         <div id="startStories"></div>
-        <p class="hint">Point at one, or tap it, to see who they are. You choose a person once the archipelago is generated.</p>
-        <p class="hint sug-note"><svg class="ico sug" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path
-          d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1L3.2 9.4l6.1-.8z" fill="currentColor"/></svg>Suggested by the scenario</p>
+        <details><summary>About these numbers</summary><p class="hint">Counted over many archipelagos of the map size below: a range is the
+          fewest and the most, a bar the average. You choose a person once the archipelago is generated.</p></details>
       </section>
     </div>
     <!-- one bar; on a phone two: the choices lie at the page's end, and only Back and Generate archipelago stay at the screen's foot -->

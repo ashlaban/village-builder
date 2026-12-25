@@ -4,6 +4,7 @@ import { passage } from './boating.ts';
 import type { Passage } from './boating.ts';
 import { byLand } from './villagehours.ts';
 import { carrierOf } from './exchange.ts';
+import { setsOut } from './rules.ts';
 import { ferry } from './journeys.ts';
 
 // How the one of a betrothed pair who moves comes over: `along`, rowed by one of the household it leaves, whose boat it is; or `fetched` by
@@ -19,11 +20,12 @@ function crosser(st: State, b: Betrothal, home: Household) {
   }
   return null;
 }
-// The crossing for `mover` of pair b to household `home` now, or null: the mover at home, a boat with a way (sim/boating) and one to row.
+// The crossing for `mover` of pair b to household `home` now, or null: within a day's walking (sim/rules setsOut), the mover at
+// home, a boat with a way (sim/boating) and one to row.
 function crossingOf(st: State, b: Betrothal, home: Household, mover: number): Crossing | null {
   const from = st.households[st.pawns[mover].household as number],
     pair = [b.man, b.woman];
-  if (away(st, mover)) return null;
+  if (!setsOut(st.t) || away(st, mover)) return null;
   const along = passage(st, from, home.farmstead),
     a = along ? carrierOf(st, from, pair) : -1;
   if (along && a >= 0) return { way: 'along', mover, rower: a, to: home.farmstead, over: along };

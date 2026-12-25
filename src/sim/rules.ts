@@ -33,12 +33,12 @@ const SHOWN_DOY = 40,
   shownYear = (t: number) => Math.floor((t - SHOWN_DOY * DAY) / YEAR) + 1,
   shownYearOf = (year: number, doy: number) => year - (doy >= SHOWN_DOY ? 0 : 1);
 const WORK = [6, 18];
-// Whether a trip may set out at hour t (Kim, 19 Dec 2026: no trip sets out after 16:00): from the heads' morning review (5:00, an hour
-// before work: what it asks for is fetched as the day starts) to 16:00, while a day's walking is left. A fetch, a haul or a gift carried
-// is not begun outside it (sim/gifts haulerOf, sim/exchange carrierOf), so nobody waits at home overnight on one.
+// Whether a trip may set out at hour t (Kim, 19 Dec 2026: no trip sets out after 16:00; 25 Dec: the travel is within the working hours):
+// from the start of work to 16:00, while a day's walking is left. A fetch, a haul or a gift carried that is agreed outside it waits in
+// the household's plan for the next 6:00 (sim/journeys sendOut), and who is to go works and sleeps at home until then.
 const setsOut = (t: number) => {
   const h = t - Math.floor(t / DAY) * DAY;
-  return h >= WORK[0] - 1 && h < WORK[1] - 2;
+  return h >= WORK[0] && h < WORK[1] - 2;
 };
 // The first hour after the hour of time t at which plans are reviewed (sim/plandays reviewHour: one before work starts to the end of
 // work), as a game hour: the plans' next review, and the hour a raising whose timber is all in is asked (sim/controller).
@@ -493,6 +493,10 @@ const HERD = {
 };
 // In the byre: from autumn day 9 to spring day 5; the herds graze out of it (sim/herds, sim/grazing).
 const stalled = (c: Pick<Cal, 'doy'>) => c.doy >= HERD.stall[0] || c.doy < HERD.stall[1];
+// The stall days whose hay is still to come on day c: a day's hay leaves the barn as the day begins (sim/byre byreDay), so in the byre
+// today's is not among them; out of it, the whole of the next stall. The one count, for the head's reckonings and the page's.
+const stallAhead = (c: Pick<Cal, 'doy'>) =>
+  !stalled(c) ? HERD.stallDays : (c.doy >= HERD.stall[0] ? YEAR_DAYS : 0) + HERD.stall[1] - 1 - c.doy;
 // A food's row: rations a unit, shelf life in game days (null: none by date), its source in the pot, where it is held, eaten raw.
 // `surplus` (VB-718): the most loads of manure a field takes in a year beyond what its soil asks, for its tilth only (an estimate, no source).
 // Ale (VB-305; design.md, Goods, Ale and standing; Kim, 10 Nov): a side craft in autumn and winter. `grain` rations of grain from the
@@ -882,6 +886,7 @@ export {
   BOOTH,
   HERD,
   stalled,
+  stallAhead,
   SPEED,
   BREW,
   ALE_EVENING,

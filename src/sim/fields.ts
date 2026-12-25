@@ -140,10 +140,11 @@ const standing = (st: State, fd: Field) => yieldParts(st, fd).reduce((n, [, x]) 
 // gave a NaN load).
 function reaped(st: State, fd: Field, c: Cal) {
   if (!doneAt('reap', fd)) return;
+  // reckoned before the stage changes: standing takes the loss of a crop on its own stubble only until it lies in stooks
+  fd.held = Math.round(standing(st, fd) * (0.9 + rnd(st.rng.fields) * 0.2));
   fd.stage = TASKS.reap.leaves;
   fd.reaped = c.day;
   fd.used = c.day;
-  fd.held = Math.round(standing(st, fd) * (0.9 + rnd(st.rng.fields) * 0.2));
   delete fd.trampled;
   delete fd.browsed;
   delete fd.bin;

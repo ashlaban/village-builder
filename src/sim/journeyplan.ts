@@ -29,17 +29,18 @@ export interface Journey {
   noun: string;
   name: string; // its name in the plan ('Selling trip')
   icon: string; // as a TileAct's (sim/kinds)
+  any?: boolean; // another goes in place of a goer who cannot (goods to be fetched, which need no one in particular)
   /** Whether planned step s is this same journey, which a new one replaces (any of its kind in the household's plan, when not said) */
   same?(s: RecordStep, who: number, goal: PawnTask): boolean;
   off: string; // what is said of one called off ('Stayed at home and sold nothing')
   /** The game day it is put off to, whoever goes and wherever they are, or null (the village's gathering comes first) */
   later?(st: State, hh: Household, who: number, goal: PawnTask): number | null;
   /** Who goes when the plan names nobody (it was given to no one by hand), or -1; not asked of a shared one */
-  goer?(st: State, hh: Household): number;
+  goer?(st: State, hh: Household, goal: PawnTask): number;
   /** The walking hours, there and back */
   hours(st: State, hh: Household, who: number, goal: PawnTask): number;
-  /** Sets it out now with `who`, who is at home: null, or why it cannot be made (nothing is then written) */
-  setOut?(st: State, hh: Household, who: number, goal: PawnTask): string | null;
+  /** Sets it out now with `who`, who is at home: null, or why it cannot be made or waits (nothing is then written) */
+  setOut?(st: State, hh: Household, who: number, goal: PawnTask): Outcome;
   /** A journey several households make together, in place of goer and setOut */
   shared?: {
     /** The households that have it in their plan, each its step */
@@ -101,6 +102,11 @@ function stepOf(st: State, hid: number, name: string, who?: number): RecordStep 
     if (s.what.goal.kind === name && (who === undefined || s.who[0] === who)) return s;
   return null;
 }
+// What the journeys of kind `name` in household hid's plan are for: their goals
+const journeyGoals = (st: State, hid: number, name: string): PawnTask[] =>
+  Steps.taskSteps(st, hid)
+    .map((s) => s.what.goal)
+    .filter((g) => g.kind === name);
 // Household hid's plan holds the journey `goal` ({kind, site, and its kind's own fields}) for game day `on` (the next
 // morning, when not said or past), `who` going (-1: nobody named), in place of the same one (Journey.same); `mine`:
 // planned by a head who plans by hand, so its own task, else the default author's
@@ -128,8 +134,8 @@ function heldForJourney(st: State, id: number) {
     (s) => kindOf(s) !== undefined && s.who[0] === id && Steps.startsAt(s) - st.t < DAY,
   );
 }
-// Each hour (sim/clock): one whose goer has died or left the household is called off at once, however far off its day (a shared one: it
-// names nobody). In the working day the journeys due set out, those at 6:00 or at the hour the player gave them; one whose goer
+// Each hour (sim/clock): one whose goer has died or left the household is called off at once, however far off its day (a shared one, or one any may
+// make: it names nobody). In the working day the journeys due set out, those at 6:00 or at the hour the player gave them; one whose goer
 // is away waits for the next morning, at most JOURNEY.wait days from its day; one that cannot be made is called off.
 function journeysDue(st: State) {
   const now = Math.floor(st.t),
@@ -141,7 +147,7 @@ function journeysDue(st: State) {
         at = Steps.startsAt(s);
       if (!J) continue;
       const why = goneWhy(st, hid, s);
-      if (why !== null && !J.shared) {
+      if (why !== null && !J.shared && !J.any) {
         endIt(st, [{ hh: st.households[hid], s }], J, s.what.goal, why);
         continue;
       }
@@ -150,11 +156,17 @@ function journeysDue(st: State) {
     }
   }
 }
+// Who makes the journey of step s now: the one the plan names, else J.goer's, who also goes for one away where any may; or -1
+function goerNow(st: State, hh: Household, s: RecordStep, J: Journey): number {
+  const named = s.who.length ? s.who[0] : -1,
+    other = named < 0 || (J.any && st.agents[named].away !== undefined) ? (J.goer?.(st, hh, s.what.goal) ?? -1) : -1;
+  return other < 0 ? named : other;
+}
 // The journey of step s, due since game hour `at`: out, put off, called off, or waiting on
 function dueNow(st: State, hh: Household, s: RecordStep, J: Journey, at: number) {
   if (hh.farmstead === null) return; // the hour's tidy drops it (sim/controller)
   const goal: PawnTask = s.what.goal,
-    who: number = s.who.length ? s.who[0] : (J.goer?.(st, hh) ?? -1),
+    who = goerNow(st, hh, s, J),
     later = J.later ? J.later(st, hh, who, goal) : null;
   if (later !== null) return Steps.openFrom(s, later);
   const out = J.shared ? J.shared.setOut(st, goal) : alone(st, hh, who, J, goal);
@@ -195,4 +207,4 @@ function tellOff(st: State, hh: Household, who: number, text: string) {
     of = p && p.alive && p.household === hh.id ? who : hh.holder;
   if (of !== null) personEvent(st, of, 'journeyOff', text, { household: hh.id });
 }
-export { JOURNEY, journey, stepOf as journeyOf, planJourney, callOff, heldForJourney, journeysDue };
+export { JOURNEY, journey, stepOf as journeyOf, journeyGoals, planJourney, callOff, heldForJourney, journeysDue };

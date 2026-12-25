@@ -1,10 +1,10 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
 import type { Household, State, Offer, Obligation, Village, CommandOf } from '../types.ts';
-import { fetched } from './pose.ts';
+import { fetched, underWay } from './pose.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
-import { HELP, DAY, YEAR, YEAR_DAYS, SEASON_DAYS, WORK, setsOut } from './rules.ts';
+import { HELP, DAY, YEAR, YEAR_DAYS, SEASON_DAYS, WORK } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { on } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -64,7 +64,7 @@ VB.counter(
 // man carries to it from beyond a day (sim/gifts carryGift)
 function coming(st: State, hh: Household) {
   let n = 0;
-  for (const j of st.away) {
+  for (const j of underWay(st)) {
     VB.count.loanComing++;
     const g = j.gift;
     if (!g || g.to !== hh.id) continue;
@@ -530,7 +530,7 @@ function borrow(st: State, hh: Household) {
   const season = seasonOf(st.t),
     by = hh.holder;
   if (hh.dissolved || hh.borrowedIn === season || by === null || by === undefined || !st.pawns[by].alive) return false;
-  if (unplanned(st, by) || !setsOut(st.t)) return false; // asked in a day's walking: the loan is fetched (no trip after 16:00)
+  if (unplanned(st, by)) return false;
   // help has gone round: it asked this season, or it is below what makes it ask (sim/help askFood); and no ask waits for an answer
   const need = dailyNeed(st, hh);
   if (hh.askedIn !== season && Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') >= HELP.askBelow * need)
@@ -565,7 +565,7 @@ function borrowSeed(st: State, hh: Household) {
   const season = seasonOf(st.t),
     by = hh.holder;
   if (hh.dissolved || hh.seedAskedIn === season || by === null || by === undefined || !st.pawns[by].alive) return false;
-  if (hh.farmstead === null || unplanned(st, by) || !setsOut(st.t)) return false; // asked in a day's walking, as borrow
+  if (hh.farmstead === null || unplanned(st, by)) return false;
   if (st.offers.some((o) => o.basis === 'loan' && o.from === by)) return false; // a loan asked, not yet answered
   let want = seedShort(st, hh).n;
   if (want <= 1e-9) return false;

@@ -41,6 +41,22 @@ module.exports = function check(st, bad, $) {
       )
         bad.push(`gathering: a goer's stay ${s.id}: bed ${s.bed}, until ${s.until}, roof ${s.roof}, at ${st.t}`);
   }
+  // what is agreed and not yet set out (sim/journeys, @state st.consignments[]): one trip a pawn of a household, its goods still to come
+  {
+    const going = new Set();
+    for (const e of st.consignments) {
+      const n = 'stops' in e.gift ? e.gift.stops.reduce((k, s) => k + s.left, 0) : e.gift.n;
+      if (
+        going.has(`${e.pawn}:${e.from}`) ||
+        !(n > 0) ||
+        !st.households[e.from] ||
+        !st.households[e.to] ||
+        e.id >= st.awaySeq
+      )
+        bad.push(`consignment ${e.id}: ${JSON.stringify(e)}`);
+      going.add(`${e.pawn}:${e.from}`);
+    }
+  }
   if (st.away !== undefined) {
     const seen = new Set(),
       ids = new Set();

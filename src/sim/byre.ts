@@ -21,7 +21,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
 import * as Norms from './norms.ts';
-import { HERD, WORK, DAY, YEAR_DAYS, BUILD, cal } from './rules.ts';
+import { HERD, WORK, DAY, YEAR_DAYS, BUILD, cal, stallAhead } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { SOIL } from './crops.ts';
 import * as Rules from './registry.ts';
@@ -71,8 +71,7 @@ M_sim_eventkinds.eventKinds('sim/byre', {
 // days running without full hay (VB-134).
 
 // Stall days still to come after the day c, while in the byre.
-const stallLeft = (c: Cal) =>
-  !stalled(c) ? 0 : c.doy >= HERD.stall[0] ? 47 - c.doy + HERD.stall[1] : HERD.stall[1] - 1 - c.doy;
+const stallLeft = (c: Cal) => (stalled(c) ? stallAhead(c) : 0);
 // ---- need (VB-299; design.md, The fair: Need): an animal is worth 1.5 times its customary worth to a household with none of its kind (the
 // same kind of cattle; any sheep), its worth otherwise, and nothing if the household's hay will not carry it through the winter: the stall
 // days still to come, or a whole stall period outside it. Giving one up costs what taking it back would bring. Allocates nothing. ----
@@ -105,13 +104,7 @@ Rules.contribute({
     const kind = c.good.kind;
     if ((kind !== 'cattle' && kind !== 'sheep') || c.n === 0) return 0;
     if (!c.hh) throw new Error('need of an animal read without a household');
-    const doy = Math.floor(st.t / DAY) % YEAR_DAYS,
-      inByre = doy >= HERD.stall[0] || doy < HERD.stall[1];
-    const left = !inByre
-      ? HERD.stallDays
-      : doy >= HERD.stall[0]
-        ? YEAR_DAYS - 1 - doy + HERD.stall[1]
-        : HERD.stall[1] - 1 - doy;
+    const left = stallAhead({ doy: Math.floor(st.t / DAY) % YEAR_DAYS });
     if (kind !== 'sheep' && c.good.subtype === null) throw new Error('need of an animal with no subtype ' + c.good.id);
     const hay = kind === 'sheep' ? HERD.hay.ewe : HERD.hay[c.good.subtype ?? ''],
       worth = Norms.norm('worth', c.good.id);

@@ -39,6 +39,10 @@ const P = openPage({
         patched++;
         return 'window.__reckon = (fd) => ({ ...fieldReckoning(fd), icons: YIELD_PARTS }); function fieldReckoning(fd) {';
       })
+      .replace('function closeTop() {', () => {
+        patched++;
+        return 'window.__ui = { ui, u2Folds, u2Fold, buildMode }; function closeTop() {';
+      })
       .replace('const chunks = new Map();', () => {
         patched++;
         return 'const chunks = new Map(); window.__lod = { chunks, w: () => w, st: () => st, T: () => T, size: (l) => LV[l].size, zoom(z) { cam.z = zt = z; }, zMin: () => zMin(), intro: () => !!intro, pending: () => pending, over: () => stagePainted.over };';
@@ -49,9 +53,9 @@ const P = openPage({
       }),
 });
 const { doc, win, fail, tick, q, qa, $ } = P;
-if (patched !== 8) {
+if (patched !== 9) {
   fail(
-    `the page's sizes, its hash, its chunks or the painter's budget were not found to patch (${patched} of 8 patched)`,
+    `the page's sizes, its hash, its chunks or the painter's budget were not found to patch (${patched} of 9 patched)`,
   );
   process.exit(1);
 }
@@ -108,6 +112,29 @@ async function main() {
       !['Same crop again', 'Part sown'].every((n) => R.lines.some((l) => l[1] === n))
     )
       fail(`the field's reckoning leaves a factor out: ${R.lines.map((l) => l[1]).join()}`);
+  }
+  // Esc closes the one thing open over the map; the main menu opens only over a bare map
+  {
+    const U = win.__ui,
+      esc = () => doc.body.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+      folds = () => U.u2Folds().filter(([, f]) => !f.hidden);
+    const things = [
+      ...U.u2Folds().map(([k]) => [`the fold ${k}`, () => U.u2Fold(k), () => folds().length > 0]),
+      ["a tile's panel", () => (U.ui.at = st().farmsteads[0].house), () => U.ui.at >= 0],
+      ['build mode', () => U.buildMode(), () => U.ui.bmode],
+    ];
+    for (const [what, open, isOpen] of things) {
+      open();
+      if (!isOpen()) fail(`${what} did not open`);
+      esc();
+      if (isOpen()) fail(`Esc left ${what} open`);
+      if (shown('landing')) fail(`Esc opened the main menu over ${what}`);
+      $('landing').hidden = true;
+    }
+    esc();
+    if (!shown('landing')) fail('Esc over a bare map does not open the main menu');
+    esc();
+    if (shown('landing')) fail('Esc on the main menu does not go back to the game');
   }
   // VB-1492: the close chunks over a tile whose trees changed stay on screen, every frame, until their replacements are painted; dropped
   // at once, they showed the blurry overview through their holes for the frames the repaints took

@@ -46,7 +46,6 @@ const onFrame = (tk) => {
   else clampCam();
   world.scale.set(cam.z);
   world.position.set(app.screen.width / 2 - cam.x * cam.z, app.screen.height / 2 - cam.y * cam.z);
-  if (framed) placeCallouts();
 
   T = levelFor(cam.z, T);
   // paint in bigger slices while the view is still; keep frames smooth while it moves

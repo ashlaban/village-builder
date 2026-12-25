@@ -99,6 +99,40 @@ assert(html.includes('window.__give'), 'page hook exists');
       /In the village[\s\S]*Of all farms/,
       'the place',
     );
+    // the house's Ale evening (Kim, 25 Dec 2026): with barrels in store and none called in the village, two taps call it; its chip then
+    // says how many said yes, or the panel that nobody can come
+    await page.evaluate(() =>
+      window.__give(`{
+        const hh = st.households[st.pawns[played()].household], f = st.farmsteads[hh.farmstead];
+        VB['sim/stores'].put(st, hh, 'ale', 3, 'brew');
+        st.occasions = st.occasions.filter((o) => o.kind !== 'ale');
+        st.rng.occasions.fix = 0; // every chance comes up
+        u2.facep.hidden = true; ui.at = f.house; centreOn(f.house); u2Epoch++; redraw('all'); }`),
+    );
+    const ale = page.locator('[data-hud="aleevening"]').first();
+    await page.waitForTimeout(500);
+    if (!(await ale.isVisible())) await page.locator('[data-hud="ringgrp"][aria-label^="Home"]').click();
+    await ale.click();
+    await page.waitForTimeout(500);
+    await ale.click();
+    await page.waitForSelector('[data-k="aletonight"]');
+    // the wish to marry, on the portrait of one the played pawn may marry: set by a tap, taken back by the next
+    const mate = await page.evaluate(() =>
+      window.__give(`{
+        const single = (id) => st.living.find((x) => x !== id && Sim.wishView(st, id, x)),
+          me = st.living.find((id) => st.pawns[id].household !== null && single(id) !== undefined);
+        Sim.inhabit(st, me); ui.at = -1; u2.facep.hidden = false; ui.face = single(me); u2Epoch++; redraw('all'); ui.face; }`),
+    );
+    const wish = () => page.evaluate(() => window.__give(`Sim.wishesOf(st, played()).match`));
+    const chip = page.locator('#u2Facep [data-hud="wishmatch"]');
+    await dismissLife(page);
+    await page.waitForTimeout(500);
+    await chip.click();
+    assert.strictEqual(await wish(), mate, 'the wish is set');
+    await page.waitForSelector('#u2Facep [data-hud="wishmatch"][aria-pressed="true"]');
+    await page.waitForTimeout(500);
+    await chip.click();
+    assert.strictEqual(await wish(), null, 'and taken back');
     assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
     console.log(`browser-give: Give at ${name}, ${last} rations by the slider, planned as a task`);
   } finally {
