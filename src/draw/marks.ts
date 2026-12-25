@@ -730,9 +730,11 @@ function pollard(ctx: Ctx, it: Extract<Mark, { t: 'blooms' }>, lw: number) {
 const kept = (q: number, share: number, phase: number) =>
   Math.floor((q + 1) * share + phase) > Math.floor(q * share + phase);
 // Draws items ({t, x, y, ...}, sorted by y) on a context already set to map units. S: the sprites of trees and shrubs (page/farmart's
-// landSprites); rng(seed): gen's generator, for the items that scatter their own parts.
+// landSprites); rng(seed): gen's generator, for the items that scatter their own parts. Generator: yields every STEP items, as a wood on the
+// middle level has thousands, so the caller can spread them across frames.
+const STEP = 128;
 const BROAD_SET = [null, 'broadSpring', 'broadAutumn', 'bare', 'bare'];
-function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng: typeof mulberry32) {
+function* draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng: typeof mulberry32) {
   const lw = full ? 1 : 1.9; // on the middle level a line needs its width in texels
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -744,7 +746,9 @@ function draw(ctx: Ctx, items: Mark[], S: Sprites, R: number, full: boolean, rng
       ctx.fill();
     }
   }
+  let n = 0;
   for (const it of items) {
+    if (++n % STEP === 0) yield;
     if (it.t === 'broad') {
       const k = it.sc * 0.74;
       // in its season's leaves (draw/season TINT: spring's fresh, autumn's turned, bare in winter), the summer's where none is drawn

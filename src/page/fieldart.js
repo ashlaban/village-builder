@@ -296,14 +296,8 @@ function bloomTex(m, part) {
       g = c.getContext('2d');
     c.width = c.height = Math.ceil(2 * half * K);
     g.scale(K, K);
-    VB['draw/marks'].draw(
-      g,
-      [{ t: 'blooms', x: half, y: half, sc: u, k, mown, part }],
-      {},
-      w.R,
-      true,
-      Noise.mulberry32,
-    );
+    const figure = { t: 'blooms', x: half, y: half, sc: u, k, mown, part };
+    for (const _ of VB['draw/marks'].draw(g, [figure], {}, w.R, true, Noise.mulberry32));
     fieldTex[key] = texFrom(c, { autoGenerateMipmaps: true, resolution: K });
   }
   return fieldTex[key];

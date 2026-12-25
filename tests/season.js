@@ -188,7 +188,9 @@ const strayed = (from, onto) => {
   let n = 0;
   for (let x = -w.AP + 0.5; x < w.AP; x++)
     for (let y = -12; y <= 12; y++)
-      if (Bake.groundAt(w, P.tile, from, w.hx[from] + x, w.hy[from] + y, x, y) === onto) n++;
+      // the brush pulls all it can, one way and the other
+      for (const pull of [0, 1])
+        if (Bake.groundAt(w, from, w.hx[from] + x, w.hy[from] + y, x, y, pull, 0.5) === onto) n++;
   return n;
 };
 const wood = w.COLS + 3, // the last broadleaf of its row, a pine east of it

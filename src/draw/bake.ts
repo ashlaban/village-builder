@@ -1,6 +1,6 @@
 // @sys draw/bake [presentation]: rasterizing the map into levels of detail, including land, water and decorations
 import type { World } from '../types.ts';
-import { hexLocator, hexAt, tileOn, tintAt, csample, inside } from '../world/grid.ts';
+import { hexLocator, hexAt, tileOn, rowOf, colOf, tintAt, csample, inside } from '../world/grid.ts';
 import { cliffBetween, cliffed } from '../world/cliffs.ts';
 import { B, treeStage } from '../world/biomes.ts';
 import { LANDMARK, kindAt } from '../world/landmarks.ts';
@@ -101,9 +101,6 @@ function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D, fine = 1) 
   ctx.putImageData(img, 0, 0);
 }
 
-// One chunk of the land layer at level l (0 = full detail), in the world's paint P. Transparent over open water.
-// Generator: yields every 16 texel rows so the caller can spread work across frames. look: the tiles' season looks (draw/season
-// tileLooks), or none for summer's: the land tinted and under snow, the water iced, a tile at a time (VB-083).
 const INK = [44, 32, 28]; // the contour's colour (page/farmart's MP.line)
 // How the relief's light tells on the land (Kim, 21 Dec 2026): it nears `most` in a smooth curve instead of stopping at a limit, so that a
 // steep side keeps its biome's colour; `half` is the slope of the light where the curve bends; `tint` is the colour it leans to, by `lean`
@@ -112,10 +109,24 @@ const LIGHT = Object.freeze({
   dark: { most: 0.42, half: 0.42, tint: [70, 84, 116], lean: 0.45 },
   lit: { most: 0.13, half: 0.3, tint: [255, 236, 190], lean: 0.3 },
 });
+// The hyperbolic tangent of v >= 0, read from its values at every 64th of a unit up to TANH_END by a cubic between them: within 1e-9 of
+// Math.tanh, at a fraction of its time (every texel of land asks).
+const TANH_END = 8,
+  TANH = Float64Array.from({ length: TANH_END * 64 + 1 }, (_, k) => Math.tanh(k / 64));
+function tanh(v: number) {
+  if (!(v < TANH_END)) return Math.tanh(v);
+  const q = v * 64,
+    k = q | 0,
+    t = q - k,
+    u = 1 - t,
+    a = TANH[k],
+    b = TANH[k + 1];
+  return u * u * (a * (1 + 2 * t) + (t * (1 - a * a)) / 64) + t * t * (b * (3 - 2 * t) - (u * (1 - b * b)) / 64);
+}
 // The colour rgb (three numbers, changed in place) under the light sh (the relief's, less 1), which tells on its biome by `shade`.
 function lightOn(rgb: number[], sh: number, shade: number) {
   const side = sh < 0 ? LIGHT.dark : LIGHT.lit,
-    told = side.most * Math.tanh(Math.abs(sh) / side.half) * shade,
+    told = side.most * tanh(Math.abs(sh) / side.half) * shade,
     lean = told * side.lean,
     f = (sh < 0 ? 1 - told : 1 + told) * (1 - lean);
   for (let n = 0; n < 3; n++) rgb[n] = rgb[n] * f + side.tint[n] * lean;
@@ -152,22 +163,20 @@ function meetsOther(w: World, i: number, look: Looks) {
   return false;
 }
 // The tile whose ground is painted at x, y, which lies in land tile i, dx, dy from its middle: i itself, or a neighbour it wanders into;
-// -1 by the shore, where the coast's own jitter holds.
-function groundAt(w: World, tile: Float32Array, i: number, x: number, y: number, dx: number, dy: number) {
+// -1 by the shore, where the coast's own jitter holds. strayX, strayY: how far the line strays there, by the brush (0 to 1, half is not at all).
+function groundAt(w: World, i: number, x: number, y: number, dx: number, dy: number, strayX: number, strayY: number) {
   const a = dx,
     b = 0.5 * dx - 0.866 * dy,
-    c = -0.5 * dx - 0.866 * dy;
-  if (w.AP - Math.max(Math.abs(a), Math.abs(b), Math.abs(c)) > WANDER.far) return i;
-  for (let d = 0; d < 6; d++) {
-    const off = d % 3 === 0 ? a : d % 3 === 1 ? b : c,
-      j = w.nb[i * 6 + d];
-    if (w.AP - (d < 3 ? off : -off) < WANDER.shore && (j < 0 || w.water[j])) return -1;
-  }
-  const j = hexAt(
-    w,
-    x + (noiseAt(tile, x * 1.3, y * 1.3) - 0.5) * 2 * WANDER.far,
-    y + (noiseAt(tile, x * 1.3 + 97, y * 1.3 + 31) - 0.5) * 2 * WANDER.far,
-  );
+    c = -0.5 * dx - 0.866 * dy,
+    edge = w.AP - Math.max(Math.abs(a), Math.abs(b), Math.abs(c));
+  if (edge > WANDER.far) return i;
+  if (edge < WANDER.shore)
+    for (let d = 0; d < 6; d++) {
+      const off = d % 3 === 0 ? a : d % 3 === 1 ? b : c,
+        j = w.nb[i * 6 + d];
+      if (w.AP - (d < 3 ? off : -off) < WANDER.shore && (j < 0 || w.water[j])) return -1;
+    }
+  const j = hexAt(w, x + (strayX - 0.5) * 2 * WANDER.far, y + (strayY - 0.5) * 2 * WANDER.far);
   return j !== i && runsInto(w, i, j) ? j : i;
 }
 // The ice on water tile i by its own look: a lake's from the frost, the sea's by its own dates (sim/climate seaIce).
@@ -214,142 +223,285 @@ const SIDE = [
   [0.5, -0.866],
   [-0.5, -0.866],
 ];
+// ---- a chunk's land ----
+// A chunk is 262,144 texels, so what holds for more than one of them is worked out once: along the chunk's columns and rows (Reading), for a
+// tile (Facts), and the tile of a run of texels (tilesOfRow). None of it changes a byte of the picture (tools/samepixels.js).
+
+// A grid of numbers read between its points, at the texels of a chunk: the same as reading it point by point (noiseAt, world/grid csample),
+// with each column's and each row's place in it worked out once.
+class Reading {
+  readonly grid: Float32Array;
+  readonly left = new Int32Array(TEX);
+  readonly right = new Int32Array(TEX);
+  readonly part = new Float64Array(TEX);
+  readonly place: (v: number, down: boolean) => [number, number, number];
+  up = 0;
+  low = 0;
+  partY = 0;
+  // place(v, down): of a column at x = v, or a row at y = v, the points before and after it, as steps into the grid, and how far between.
+  constructor(grid: Float32Array, xs: Float64Array, place: Reading['place']) {
+    this.grid = grid;
+    this.place = place;
+    for (let k = 0; k < TEX; k++) [this.left[k], this.right[k], this.part[k]] = place(xs[k], false);
+  }
+  row(y: number) {
+    [this.up, this.low, this.partY] = this.place(y, true);
+  }
+  at(k: number) {
+    const { grid, up, low, partY: ty } = this,
+      l = this.left[k],
+      r = this.right[k],
+      tx = this.part[k],
+      a = grid[up + l],
+      b = grid[up + r],
+      c = grid[low + l],
+      d = grid[low + r];
+    return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
+  }
+}
+// The brush texture at x * sx + ox, y * sy + oy, as noiseAt.
+const brushed = (tile: Float32Array, xs: Float64Array, [sx, sy]: number[], [ox, oy]: number[]) =>
+  new Reading(tile, xs, (v, down) => {
+    const q = down ? v * sy + oy : v * sx + ox,
+      f = Math.floor(q),
+      step = down ? 256 : 1;
+    return [(f & 255) * step, ((f + 1) & 255) * step, q - f];
+  });
+// A coarse-cell array, as csample.
+const coarse = (w: World, arr: Float32Array, xs: Float64Array) =>
+  new Reading(arr, xs, (v, down) => {
+    const most = (down ? w.CH : w.CW) - 1.001,
+      g = Math.min(Math.max(v / w.STEP, 0), most),
+      k = g | 0,
+      step = down ? w.CW : 1;
+    return [k * step, (k + 1) * step, g - k];
+  });
+
+// What the painting of a tile's texels needs of it. shown: whether anything is painted (open water off the shore is not); meets: whether
+// its ground meets another kind; coast: its sides with water, on water those with land, a bit a side; r, g, b: its colour in its season.
+type Facts = {
+  i: number;
+  wet: boolean;
+  shown: boolean;
+  meets: boolean;
+  coast: number;
+  x: number;
+  y: number;
+  r: number;
+  g: number;
+  b: number;
+  shade: number;
+  wood: boolean;
+};
+function factsOf(w: World, P: Paint, i: number, far: boolean, look: Looks): Facts {
+  const wet = !!w.water[i],
+    bt = w.biome[i],
+    m = !wet && look ? Season.MIX[Season.tintOf(look[i])][bt] : undefined,
+    own = [P.tr[i], P.tg[i], P.tb[i]],
+    [r, g, b] = m ? own.map((v, n) => v + (m[n] - v) * m[3]) : own,
+    row = rowOf(w, i);
+  let coast = 0;
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[i * 6 + d];
+    if (j >= 0 && !!w.water[j] !== wet) coast |= 1 << d;
+  }
+  return {
+    i,
+    wet,
+    shown: !wet || !((far || w.landDist[i] > 1) && !(look && nearIce(w, i, look))),
+    meets: !far && !wet && meetsOther(w, i, look),
+    coast,
+    x: w.HW * (colOf(w, i) + 0.5 * (row & 1)) + w.AP, // its middle, as hexLocator's
+    y: 1.5 * w.R * row + w.R,
+    r,
+    g,
+    b,
+    shade: wet ? 0 : (PIGMENTS[bt] ?? missing(`pigment ${bt}`)).shade,
+    wood: bt === B.FOREST || bt === B.PINE,
+  };
+}
+// The tile under each texel of a row, into `out`, -1 off the map, looked up `run` texels apart, less than a tile's width, and between two
+// that differ: a tile has no dents, so where both ends of a run lie in one tile, all of the run does.
+function tilesOfRow(w: World, xs: Float64Array, y: number, run: number, out: Int32Array) {
+  const between = (a: number, b: number) => {
+    if (b - a < 2) return;
+    if (out[a] === out[b] && out[a] >= 0) {
+      for (let k = a + 1; k < b; k++) out[k] = out[a];
+      return;
+    }
+    const m = (a + b) >> 1;
+    out[m] = hexAt(w, xs[m], y);
+    between(a, m);
+    between(m, b);
+  };
+  out[0] = hexAt(w, xs[0], y);
+  for (let from = 0; from < TEX - 1; from += run) {
+    const to = Math.min(TEX - 1, from + run);
+    out[to] = hexAt(w, xs[to], y);
+    between(from, to);
+  }
+}
+
+// One chunk of the land layer at level l (0 = full detail), in the world's paint P. Transparent over open water.
+// Generator: yields every 16 texel rows so the caller can spread work across frames. look: the tiles' season looks (draw/season
+// tileLooks), or none for summer's: the land tinted and under snow, the water iced, a tile at a time (VB-083).
 function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: ImageData, look: Looks = null) {
-  const { W, H, AP, biome, nb, water, ocean, landDist } = w,
-    { tile, tr, tg, tb } = P,
-    shade = l === 2 ? P.shade : P.soft;
-  const lv = LV[l],
+  const { W, H, AP } = w,
+    { tile } = P,
+    lv = LV[l],
     inv = 1 / lv.scale,
     x0 = cx * lv.size,
-    y0 = cy * lv.size;
-  const full = l === 0,
-    far = l === 2;
-  const D = img.data,
-    loc = hexLocator(w),
-    o = [0, 0],
-    rgb = [0, 0, 0],
-    pr = new Float32Array(6);
+    y0 = cy * lv.size,
+    full = l === 0,
+    far = l === 2,
+    D = img.data,
+    xs = Float64Array.from({ length: TEX }, (_, k) => x0 + (k + 0.5) * inv),
+    tiles = new Int32Array(TEX),
+    run = Math.max(1, Math.floor(w.HW / 3 / inv));
+  const brush = (scale: number[], from: number[]) => brushed(tile, xs, scale, from),
+    plaster = brush([0.045, 0.045], [7, 3]),
+    grain = far ? brush([0.12, 0.12], [0, 0]) : brush([0.8, 0.8], [0, 0]),
+    strayX = brush([1.3, 1.3], [0, 0]),
+    strayY = brush([1.3, 1.3], [97, 31]),
+    jitterX = brush([0.09, 0.09], [0, 0]),
+    jitterY = brush([0.09, 0.09], [97, 31]),
+    light = coarse(w, far ? P.shade : P.soft, xs),
+    rows = [plaster, grain, strayX, strayY, jitterX, jitterY, light];
+  const known = new Map<number, Facts>();
+  const facts = (i: number) => {
+    let f = known.get(i);
+    if (!f) known.set(i, (f = factsOf(w, P, i, far, look)));
+    return f;
+  };
   // the contour of the coast, in map units: at least most of a texel wide, blended over half a texel
   const COAST = Math.max(1.5, 0.8 * inv),
-    SOFT = 0.5 * inv;
-  const tn = (x: number, y: number) => noiseAt(tile, x, y);
-  let of = -1, // the tile last asked about, and whether its ground meets another kind
-    meets = false;
+    SOFT = 0.5 * inv,
+    wide = xs.findIndex((x) => x >= W),
+    end = wide < 0 ? TEX : wide,
+    rgb = [0, 0, 0];
   for (let ty = 0; ty < TEX; ty++) {
     const y = y0 + (ty + 0.5) * inv;
-    if (y < H)
-      for (let tx = 0, p = ty * TEX * 4; tx < TEX; tx++, p += 4) {
-        const x = x0 + (tx + 0.5) * inv;
-        if (x >= W) break;
-        let i = loc(x, y, o);
-        if (i < 0 || (water[i] && (far || landDist[i] > 1) && !(look && nearIce(w, i, look)))) continue;
-        let dx = o[0],
-          dy = o[1];
-        if (!far && !water[i] && i !== of) {
-          of = i;
-          meets = meetsOther(w, i, look);
-        }
-        const ground = !far && !water[i] && meets ? groundAt(w, tile, i, x, y, dx, dy) : -1;
+    if (y < H) {
+      for (const r of rows) r.row(y);
+      tilesOfRow(w, xs, y, run, tiles);
+      let under: Facts | null = null; // the tile of the last texel, and the one whose ground was painted there
+      let other: Facts | null = null;
+      for (let tx = 0, p = ty * TEX * 4; tx < end; tx++, p += 4) {
+        const i = tiles[tx];
+        if (i < 0) continue;
+        if (!under || under.i !== i) under = facts(i);
+        if (!under.shown) continue;
+        const x = xs[tx];
+        let f: Facts = under,
+          dx = x - f.x,
+          dy = y - f.y,
+          ed = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
+        const ground = !f.meets ? -1 : ed > WANDER.far ? i : groundAt(w, i, x, y, dx, dy, strayX.at(tx), strayY.at(tx));
         if (ground >= 0) {
-          if (ground !== i) dx = dy = 0; // inside the neighbour's ground, clear of its sides
-          i = ground;
-        } else if (full) {
+          if (ground !== i) {
+            f = other = other && other.i === ground ? other : facts(ground);
+            dx = dy = 0; // inside the neighbour's ground, clear of its sides
+            ed = AP;
+          }
+        } else if (full && ed < 7.6) {
           // hand-painted tile edges: jitter only matters near an edge, and only re-locates within 2.4 units of one
-          const ed0 = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
-          if (ed0 < 7.6) {
-            const jx = (tn(x * 0.09, y * 0.09) - 0.5) * 3.2,
-              jy = (tn(x * 0.09 + 97, y * 0.09 + 31) - 0.5) * 3.2;
-            if (ed0 < 2.4) {
-              i = loc(x + jx, y + jy, o);
-              if (i < 0) continue;
-              dx = o[0];
-              dy = o[1];
-            } else {
-              dx += jx;
-              dy += jy;
-            }
+          const jx = (jitterX.at(tx) - 0.5) * 3.2,
+            jy = (jitterY.at(tx) - 0.5) * 3.2;
+          if (ed < 2.4) {
+            const j = hexAt(w, x + jx, y + jy);
+            if (j < 0) continue;
+            if (j !== i) f = other = other && other.i === j ? other : facts(j);
+            dx = x + jx - f.x;
+            dy = y + jy - f.y;
+          } else {
+            dx += jx;
+            dy += jy;
           }
+          ed = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
         }
-        const pa = dx,
-          pb = 0.5 * dx - 0.866 * dy,
-          pc = -0.5 * dx - 0.866 * dy;
-        if (water[i]) {
-          const at = !look ? 0 : far ? iceOf(w, i, look) : iceAt(w, tile, i, x, y, look),
-            ic = Math.abs(at);
-          if (ic) {
-            // ice: flat, mottled, with streaks along the wind; the land's contour runs round it as round open water
-            const c = Season.ICE_RGB[ic] ?? missing(`ice colour ${ic}`),
-              s = Season.ICE_STREAK[ic] ?? missing(`ice streak ${ic}`),
-              m = 1 + (tn(x * 0.05 + 5, y * 0.05 + 11) - 0.5) * 0.08,
-              q = at < 0 ? 1 : tn(x * 0.03 + 17, y * 0.22 + 3) > 0.66 ? 0.7 : 0;
-            D[p] = (c[0] + (s[0] - c[0]) * q) * m;
-            D[p + 1] = (c[1] + (s[1] - c[1]) * q) * m;
-            D[p + 2] = (c[2] + (s[2] - c[2]) * q) * m;
-            D[p + 3] = 255;
-            continue;
-          }
-          if (far) continue;
-          // the shore: a band of limewash along the land and, on the closer levels, one fine line off it
-          let md = 99;
-          pr[0] = pa;
-          pr[1] = pb;
-          pr[2] = pc;
-          pr[3] = -pa;
-          pr[4] = -pb;
-          pr[5] = -pc;
-          for (let d = 0; d < 6; d++) {
-            const j = nb[i * 6 + d];
-            if (j >= 0 && !water[j] && AP - pr[d] < md) md = AP - pr[d];
-          }
-          const A =
-            Math.max(md < 3.2 ? 0.86 : 0, Math.max(0, 1 - Math.abs(md - 7.6) / (0.55 * Math.max(1, inv * 0.6))) * 0.5) *
-            (ocean[i] ? 1 : 0.7);
-          if (A > 0.002) {
-            D[p] = 238;
-            D[p + 1] = 238;
-            D[p + 2] = 222;
-            D[p + 3] = A * 255;
-          }
+        if (f.wet) {
+          waterTexel(w, tile, f, x, y, dx, dy, far, inv, look, D, p);
           continue;
         }
         // Land, as a mural's ground: the tile's flat pigment with the mottling of old plaster, under the light of the land's own relief
         // (so that height reads), with no bevel round a tile: one dark contour along the coast.
-        const bt = biome[i];
-        let f = 1 + (tn(x * 0.045 + 7, y * 0.045 + 3) - 0.5) * 0.07;
-        if (!far) f += (tn(x * 0.8, y * 0.8) - 0.5) * 0.035;
-        else if (bt === B.FOREST || bt === B.PINE) f *= tn(x * 0.12, y * 0.12) > 0.5 ? 1.04 : 0.9; // far view: canopy stands in for the trees
-        const sh = csample(w, shade, x, y) - 1;
-        const aa = Math.abs(pa),
-          ab = Math.abs(pb),
-          ac = Math.abs(pc);
-        let mp, dir;
-        if (aa >= ab && aa >= ac) {
-          mp = aa;
-          dir = pa > 0 ? 0 : 3;
-        } else if (ab >= ac) {
-          mp = ab;
-          dir = pb > 0 ? 1 : 4;
-        } else {
-          mp = ac;
-          dir = pc > 0 ? 2 : 5;
+        let m = 1 + (plaster.at(tx) - 0.5) * 0.07;
+        if (!far) m += (grain.at(tx) - 0.5) * 0.035;
+        else if (f.wood) m *= grain.at(tx) > 0.5 ? 1.04 : 0.9; // far view: canopy stands in for the trees
+        rgb[0] = f.r * m;
+        rgb[1] = f.g * m;
+        rgb[2] = f.b * m;
+        lightOn(rgb, light.at(tx) - 1, f.shade);
+        if (f.coast && ed < COAST && (f.coast >> sideOf(dx, dy)) & 1) {
+          const k = Math.min(1, Math.max(0, (COAST - ed) / SOFT)) * (far ? 0.8 : 1);
+          for (let n = 0; n < 3; n++) rgb[n] += (INK[n] - rgb[n]) * k;
         }
-        const ed = AP - mp,
-          jn = nb[i * 6 + dir];
-        let k = 0;
-        if (jn >= 0 && water[jn]) k = Math.min(1, Math.max(0, (COAST - ed) / SOFT)) * (far ? 0.8 : 1);
-        rgb[0] = tr[i];
-        rgb[1] = tg[i];
-        rgb[2] = tb[i];
-        const m = look && Season.MIX[Season.tintOf(look[i])][bt];
-        for (let n = 0; n < 3; n++) rgb[n] = (m ? rgb[n] + (m[n] - rgb[n]) * m[3] : rgb[n]) * f;
-        lightOn(rgb, sh, (PIGMENTS[bt] ?? missing(`pigment ${bt}`)).shade);
-        for (let n = 0; n < 3; n++) D[p + n] = rgb[n] + (INK[n] - rgb[n]) * k;
+        D[p] = rgb[0];
+        D[p + 1] = rgb[1];
+        D[p + 2] = rgb[2];
         D[p + 3] = 255;
       }
+    }
     if ((ty & 15) === 15) yield ty / TEX;
   }
 }
-
+// The side of its tile that a point dx, dy from the middle lies toward.
+function sideOf(dx: number, dy: number) {
+  const pb = 0.5 * dx - 0.866 * dy,
+    pc = -0.5 * dx - 0.866 * dy,
+    aa = Math.abs(dx),
+    ab = Math.abs(pb),
+    ac = Math.abs(pc);
+  if (aa >= ab && aa >= ac) return dx > 0 ? 0 : 3;
+  if (ab >= ac) return pb > 0 ? 1 : 4;
+  return pc > 0 ? 2 : 5;
+}
+// One texel of water at x, y, dx, dy from the middle of its tile f, into D at p: ice, or the shore's lines on open water, or nothing.
+function waterTexel(
+  w: World,
+  tile: Float32Array,
+  f: Facts,
+  x: number,
+  y: number,
+  dx: number,
+  dy: number,
+  far: boolean,
+  inv: number,
+  look: Looks,
+  D: Uint8ClampedArray,
+  p: number,
+) {
+  const at = !look ? 0 : far ? iceOf(w, f.i, look) : iceAt(w, tile, f.i, x, y, look),
+    ic = Math.abs(at);
+  if (ic) {
+    // ice: flat, mottled, with streaks along the wind; the land's contour runs round it as round open water
+    const c = Season.ICE_RGB[ic] ?? missing(`ice colour ${ic}`),
+      s = Season.ICE_STREAK[ic] ?? missing(`ice streak ${ic}`),
+      m = 1 + (noiseAt(tile, x * 0.05 + 5, y * 0.05 + 11) - 0.5) * 0.08,
+      q = at < 0 ? 1 : noiseAt(tile, x * 0.03 + 17, y * 0.22 + 3) > 0.66 ? 0.7 : 0;
+    for (let n = 0; n < 3; n++) D[p + n] = (c[n] + (s[n] - c[n]) * q) * m;
+    D[p + 3] = 255;
+    return;
+  }
+  if (far) return;
+  // the shore: a band of limewash along the land and, on the closer levels, one fine line off it
+  const pb = 0.5 * dx - 0.866 * dy,
+    pc = -0.5 * dx - 0.866 * dy;
+  let md = 99;
+  for (let d = 0; d < 6; d++) {
+    if (!((f.coast >> d) & 1)) continue;
+    const v = Math.fround(d % 3 === 0 ? dx : d % 3 === 1 ? pb : pc); // in short numbers, as the shore has always been drawn
+    md = Math.min(md, w.AP - (d < 3 ? v : -v));
+  }
+  const A =
+    Math.max(md < 3.2 ? 0.86 : 0, Math.max(0, 1 - Math.abs(md - 7.6) / (0.55 * Math.max(1, inv * 0.6))) * 0.5) *
+    (w.ocean[f.i] ? 1 : 0.7);
+  if (A <= 0.002) return;
+  D[p] = 238;
+  D[p + 1] = 238;
+  D[p + 2] = 222;
+  D[p + 3] = A * 255;
+}
 // A wood's trees (Kim, 21 Dec 2026: a wood, not an orchard): the fewest on a full tile, how far from its middle they stand, in tile radii,
 // so that the wood runs on over the tiles' sides, and a tree's size, the least and the most more. By a field, a yard or a cliff they keep in,
 // for those are drawn over a crown that leans across the side.
@@ -475,11 +627,73 @@ function placeItems(w: World, items: Mark[], [r0, r1, c0, c1]: number[], look: L
     }
   return kept.sort(byY);
 }
+// A heath: bushes, and close up a stone here and there.
+function heathOn(snow: boolean, full: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+  const n = 2 + ((rnd() * 2) | 0);
+  for (let k = 0; k < n; k++) {
+    const [x, y] = spot(0.65);
+    items.push({ t: 'shrub', snow, x, y, v: (rnd() * 4) | 0 });
+  }
+  if (full && rnd() < 0.5) {
+    const [x, y] = spot(0.6);
+    items.push({ t: 'stone', snow, x, y, r: 2 + rnd() * 2 });
+  }
+}
+// Hills: a pine now and then, close up their stones, and the humps that tell them.
+function hillsOn(R: number, snow: boolean, full: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+  if (rnd() < 0.12) {
+    const [x, y] = spot(0.5);
+    items.push({ t: 'pine', x, y, sc: 0.85, v: (rnd() * 8) | 0 });
+  }
+  if (full) {
+    const n = 1 + ((rnd() * 3) | 0);
+    for (let k = 0; k < n; k++) {
+      const [x, y] = spot(0.65);
+      items.push({ t: 'stone', snow, x, y, r: 2 + rnd() * 3 });
+    }
+  }
+  for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
+    const [x, y] = spot(0.5);
+    items.push({ t: 'hump', snow, x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
+  }
+}
+// What stands on tile i, painted as biome b, added to items: by its own seed, the same in every chunk.
+function marksOn(w: World, i: number, b: number, look: Looks, full: boolean, items: Mark[]) {
+  const { R, hx, hy } = w;
+  const rnd = mulberry32((w.seed * 31 + i * 2654435761) >>> 0),
+    tint = look ? Season.tintOf(look[i]) : 0,
+    snow = tint === Season.TINT.snow;
+  const spot = (rr: number) => {
+    const a = rnd() * Math.PI * 2,
+      d = Math.sqrt(rnd()) * rr * R;
+    return [hx[i] + Math.cos(a) * d, hy[i] + Math.sin(a) * d * 0.9];
+  };
+  if (b === B.FOREST || b === B.PINE) {
+    woodOn(w, i, b === B.PINE, tint, rnd, spot, items);
+  } else if (b === B.MEADOW) {
+    meadowOn(w, i, tint, full, rnd, spot, items);
+  } else if (b === B.HEATH) {
+    heathOn(snow, full, rnd, spot, items);
+  } else if (b === B.HILLS) {
+    hillsOn(w.R, snow, full, rnd, spot, items);
+  } else if (b === B.MOUNTAIN) {
+    rockOn(w, i, snow, rnd, spot, items);
+  } else if (b === B.TUNDRA) {
+    fellOn(w, i, snow, rnd, spot, items);
+  } else if (b === B.MARSH) {
+    items.push({ t: 'marsh', x: hx[i], y: hy[i], s: (rnd() * 1e9) >>> 0 });
+  } else if (b === B.BEACH || b === B.ROCKS) {
+    for (let k = b === B.ROCKS ? 2 + ((rnd() * 2) | 0) : full && rnd() < 0.15 ? 1 : 0; k > 0; k--) {
+      const [x, y] = spot(0.5);
+      items.push({ t: 'stone', snow, x, y, r: b === B.ROCKS ? 2.5 + rnd() * 3 : 1.8 + rnd() * 2 });
+    }
+  }
+}
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
-// share: the share of the decorations drawn, 1 for all of them (fewer).
-function decorateChunk(
+// share: the share of the decorations drawn, 1 for all of them (fewer). Generator: yields between its steps, as bakeChunk does.
+function* decorateSteps(
   w: World,
   ctx: Ctx,
   l: number,
@@ -490,7 +704,7 @@ function decorateChunk(
   share = 1,
 ) {
   if (l >= 2) return;
-  const { R, HW, AP, COLS, ROWS, hx, hy, biome, seed } = w;
+  const { R, HW, AP, COLS, ROWS, hx, hy, biome } = w;
   const lv = LV[l],
     sc = lv.scale,
     x0 = cx * lv.size,
@@ -509,63 +723,19 @@ function decorateChunk(
       const i = tileOn(w, col, row),
         b = w.trees && w.trees[i] > 0 && biome[i] < B.FOREST ? B.FOREST : biome[i]; // scrub drawn as wood (VB-091)
       if (hx[i] < x0 - M - R || hx[i] > x1 + M + R || hy[i] < y0 - M - R || hy[i] > y1 + M + R) continue;
-      const rnd = mulberry32((seed * 31 + i * 2654435761) >>> 0),
-        tint = look ? Season.tintOf(look[i]) : 0,
-        snow = tint === Season.TINT.snow,
-        from = items.length;
-      const spot = (rr: number) => {
-        const a = rnd() * Math.PI * 2,
-          d = Math.sqrt(rnd()) * rr * R;
-        return [hx[i] + Math.cos(a) * d, hy[i] + Math.sin(a) * d * 0.9];
-      };
-      if (b === B.FOREST || b === B.PINE) {
-        woodOn(w, i, b === B.PINE, tint, rnd, spot, items);
-      } else if (b === B.MEADOW) {
-        meadowOn(w, i, tint, full, rnd, spot, items);
-      } else if (b === B.HEATH) {
-        const n = 2 + ((rnd() * 2) | 0);
-        for (let k = 0; k < n; k++) {
-          const [x, y] = spot(0.65);
-          items.push({ t: 'shrub', snow, x, y, v: (rnd() * 4) | 0 });
-        }
-        if (full && rnd() < 0.5) {
-          const [x, y] = spot(0.6);
-          items.push({ t: 'stone', snow, x, y, r: 2 + rnd() * 2 });
-        }
-      } else if (b === B.HILLS) {
-        if (rnd() < 0.12) {
-          const [x, y] = spot(0.5);
-          items.push({ t: 'pine', x, y, sc: 0.85, v: (rnd() * 8) | 0 });
-        }
-        if (full) {
-          const n = 1 + ((rnd() * 3) | 0);
-          for (let k = 0; k < n; k++) {
-            const [x, y] = spot(0.65);
-            items.push({ t: 'stone', snow, x, y, r: 2 + rnd() * 3 });
-          }
-        }
-        for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
-          const [x, y] = spot(0.5);
-          items.push({ t: 'hump', snow, x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
-        }
-      } else if (b === B.MOUNTAIN) {
-        rockOn(w, i, snow, rnd, spot, items);
-      } else if (b === B.TUNDRA) {
-        fellOn(w, i, snow, rnd, spot, items);
-      } else if (b === B.MARSH) {
-        items.push({ t: 'marsh', x: hx[i], y: hy[i], s: (rnd() * 1e9) >>> 0 });
-      } else if (b === B.BEACH || b === B.ROCKS) {
-        for (let k = b === B.ROCKS ? 2 + ((rnd() * 2) | 0) : full && rnd() < 0.15 ? 1 : 0; k > 0; k--) {
-          const [x, y] = spot(0.5);
-          items.push({ t: 'stone', snow, x, y, r: b === B.ROCKS ? 2.5 + rnd() * 3 : 1.8 + rnd() * 2 });
-        }
-      }
+      const from = items.length;
+      marksOn(w, i, b, look, full, items);
       fewer(items, from, i, share);
     }
   const placed = placeItems(w, items, [r0, r1, c0, c1], look);
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
-  M_draw_marks.draw(ctx, placed, S, R, full, mulberry32);
+  yield;
+  yield* M_draw_marks.draw(ctx, placed, S, R, full, mulberry32);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
+// All of it at once.
+function decorateChunk(...args: Parameters<typeof decorateSteps>) {
+  for (const _ of decorateSteps(...args));
+}
 
-export { bakeWater, SEA_FINE, bakeChunk, groundAt, summit, decorateChunk, LV, TEX };
+export { bakeWater, SEA_FINE, bakeChunk, groundAt, summit, decorateChunk, decorateSteps, LV, TEX };
