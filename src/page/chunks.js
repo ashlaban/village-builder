@@ -61,12 +61,14 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   if (out) out.land = land;
   yield 1;
   Rivers.drawChunk(wd, ctx, LV[l], cx, cy, l === 0, look);
-  Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look); // over the rivers: a road crosses at a ford, on top of the water
+  const roads = l < 2 ? Roads.network(wd) : undefined; // asked once: with the game paused each asking reads the wear of the whole map
+  Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look, roads); // over the rivers: a road crosses at a ford, on top of the water
   Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l, decorShare());
   yield 1;
-  if (out && l < 2) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look);
+  if (out && l < 2) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look, roads);
   yield 1;
-  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare())) yield 1;
+  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare(), roads))
+    yield 1;
 }
 // ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a tile at a time ----
 // The page shows each tile in a look (seasonShown, draw/season's codes) and paints its chunks in it. The looks are worked out again when

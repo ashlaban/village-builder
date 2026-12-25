@@ -107,14 +107,16 @@ function shoreDistance(z: Float32Array, CW: number, CH: number) {
   for (let k = 0; k < N; k++) if (z[k] <= 0) D[k] = 0;
   for (const dir of [1, -1])
     for (let i = 0; i < N; i++) {
-      const k = dir > 0 ? i : N - 1 - i,
-        x = k % CW,
+      const k = dir > 0 ? i : N - 1 - i;
+      if (D[k] === 0) continue; // water
+      const x = k % CW,
         y = (k / CW) | 0;
-      for (const [dx, dy, c] of CHAMFER) {
-        const X = x + dx * dir,
-          Y = y + dy * dir;
+      for (let n = 0; n < CHAMFER.length; n++) {
+        const c = CHAMFER[n], // by index: taking each apart was most of the cost
+          X = x + c[0] * dir,
+          Y = y + c[1] * dir;
         if (X < 0 || Y < 0 || X >= CW || Y >= CH) continue;
-        const v = D[Y * CW + X] + c;
+        const v = D[Y * CW + X] + c[2];
         if (v < D[k]) D[k] = v;
       }
     }

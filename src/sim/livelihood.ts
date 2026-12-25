@@ -40,10 +40,10 @@ function housesOf(st: State) {
   return (t: number) => at.has(t);
 }
 // The hay meadows of a farm (or of a site's house before a farm stands there): sim/meadows' options, as rations an hour.
-function meadowsOf(st: State, hh: Household | null, house: number): CarryOption[] {
+function meadowsOf(st: State, hh: Household | null, house: number, built = builtTiles(st)): CarryOption[] {
   const f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   const free = f ? (t: number) => freeFor(st, t, f.village) : undefined; // as sim/meadows chooseMeadow asks
-  return meadowOptions(st, f, house, free).map((m) => ({
+  return meadowOptions(st, f, house, free, built).map((m) => ({
     kind: 'meadow',
     tile: m.tile,
     perHour: m.rations / m.hours,
@@ -71,7 +71,7 @@ function carryOf(st: State, hh: Household): Carry | null {
     (t) => own.has(t),
   );
   options.push(
-    ...meadowsOf(st, hh, f.house),
+    ...meadowsOf(st, hh, f.house, built),
     ...fishOptions(
       w,
       f.house,
@@ -86,18 +86,21 @@ function carryOf(st: State, hh: Household): Carry | null {
   });
 }
 // What a free site h carries in play (a plot's site, the House sites overlay): sim/carry siteCarry over the land `free` allows (by
-// default: not in use), the fishing at its stocks now, shared with the `houses` standing (housesOf, made once by a caller that asks of many
-// tiles), and the meadows it could make; its water `fetch` hours a day. A wood is read as
-// the ground it is once felled and grubbed (sim/crops clearable), as the generator's sites read it (sim/layout siteRank; Kim, 20 Dec).
+// default: not in use), the fishing at its stocks now, shared with the `houses` standing (housesOf; it and `built`, sim/fieldplans
+// builtTiles, are made once by a caller that asks of many tiles), and the meadows it could make; its water `fetch` hours a day.
+// A wood is read as the ground it is once felled and grubbed (sim/crops clearable), as the generator's sites read it (sim/layout
+// siteRank; Kim, 20 Dec).
 function siteCarried(
   st: State,
   h: number,
   free = (t: number) => !st.used.has(t),
   fetch?: number,
   houses = housesOf(st),
+  built?: Set<number>,
 ) {
+  if (!clearable(st.w, h) || !free(h)) return null; // as siteCarry says, before the meadows are searched: most of a map is no site
   const most = { meadow: MEADOW_MAX };
-  return siteCarry(st.w, h, FIELD_REACH, free, fetch, meadowsOf(st, null, h), (j) => stock(st, j), most, houses);
+  return siteCarry(st.w, h, FIELD_REACH, free, fetch, meadowsOf(st, null, h, built), (j) => stock(st, j), most, houses);
 }
 
 // The start-up cost of founding a farm on free site h whose reckoning is c (siteCarried; Kim, 20 Dec 2026): the hours of work before its

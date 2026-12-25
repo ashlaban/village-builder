@@ -403,7 +403,7 @@ function build(w: World, levels: Levels): Network {
 type Kept = { net: Network; key: number; levels: Levels; foot: World['foot'] };
 const NETWORKS = new WeakMap<World, Kept>(); // lint-allow: derived from the world alone, for the picture
 // The worlds whose network is held as it was last worked out: a game being played, whose page asks for it anew at its own pace
-// (page/chunks refreshPaths), while each chunk painted asks for it three times.
+// (page/chunks refreshPaths), while each chunk painted asks for it too.
 const HELD = new WeakSet<World>(); // lint-allow: which picture the page holds, nothing of the run
 const hold = (w: World, on: boolean) => void (on ? HELD.add(w) : HELD.delete(w));
 // The network drawn now: worked out anew when a house, a gate or a field has changed, or enough of the wear (ROADS.anew).

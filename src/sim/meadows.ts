@@ -143,18 +143,18 @@ function chooseMeadow(
 // would take, up to MAX in all, each {tile, own, rations, hours}: the food a year its hay brings (HAY x meadowFert x MEADOW_SITE.food)
 // and the hours it takes (the mowing, the walks, its making spread over MEADOW_SITE.years if not made yet, and the herd's winter tending
 // its hay feeds: HERD.fodder's a head of cattle a stall day, a head eating a unit of hay a stall day). The milking is not counted yet.
-// `house`: a site's house before a farm stands there (f null): the free tiles only.
+// `house`: a site's house before a farm stands there (f null): the free tiles only. `built`: builtTiles(st), when the caller has it.
 function meadowOptions(
   st: State,
   f: Farmstead | null,
   house = f ? f.house : -1,
   free = (t: number) => !st.used.has(t),
+  built = builtTiles(st),
 ) {
   const w = st.w,
     own = new Set(f ? f.meadows.map((m) => m.tile) : []),
     out: { tile: number; own: boolean; rations: number; hours: number }[] = [];
-  const may = f ? farmedLand(w, st.villages, st.villages[f.village], house, st) : () => true,
-    built = builtTiles(st);
+  const may = f ? farmedLand(w, st.villages, st.villages[f.village], house, st) : () => true;
   for (const [t, d] of gateSteps(w, house, REACH)) {
     if (d < 1) continue;
     const mine = own.has(t);

@@ -65,7 +65,7 @@ function fishOptions(
   house: number,
   stockOf = (j: number) => 1,
   boat = (j: number) => 1,
-  houses = (t: number) => false,
+  houses?: (t: number) => boolean,
 ) {
   const { dist } = bfs(w, house, FISH.reach, walkable(w)),
     near = new Map<number, number>();
@@ -89,12 +89,19 @@ function fishOptions(
   return out;
 }
 // How many share what water tile j bears: the house asked for, standing or not yet (a site), and the other houses within FISH.reach
-// steps of the water.
-function sharers(w: World, j: number, house: number, houses: (t: number) => boolean) {
-  let n = 1;
-  for (const t of bfs(w, j, FISH.reach + 1, (i: number) => passable(w, i) || i === j).dist.keys())
-    if (t !== house && houses(t)) n++;
-  return n;
+// steps of the water. Each water is searched once for a test `houses`, which a caller makes once for all the sites it compares (sim/livelihood
+// housesOf): neighbouring sites ask of the same waters.
+const BY_WATER = new WeakMap<(t: number) => boolean, Map<number, number[]>>(); // lint-allow: closure derived from the world and the test
+function sharers(w: World, j: number, house: number, houses?: (t: number) => boolean) {
+  if (!houses) return 1;
+  let kept = BY_WATER.get(houses);
+  if (!kept) BY_WATER.set(houses, (kept = new Map()));
+  let near = kept.get(j);
+  if (!near) {
+    near = [...bfs(w, j, FISH.reach + 1, (i: number) => passable(w, i) || i === j).dist.keys()].filter(houses);
+    kept.set(j, near);
+  }
+  return near.includes(house) ? near.length : near.length + 1;
 }
 // Fill the options best first to `need` rations, with at most `fields` fields, `most[kind]` of any other kind, and `labour` hours.
 function fill(

@@ -146,7 +146,8 @@ function wind(rand: () => number, from?: number) {
 }
 
 // Every land cell drains to one of its eight neighbours (down) on a path to water that never climbs above its spill level: a priority
-// flood from the water, as gen/rivers does on tiles. order lists the land cells as the flood reached them, downstream first.
+// flood from the water, as gen/rivers does on tiles. order lists the land cells by water level, then index, downstream first: the flood takes
+// them so, as each cell stands above the one it is reached from.
 // With `sea` (a mask of cells), the flood starts from those cells only and runs over everything else, lakes too; fill is then the level
 // water stands at in each cell.
 function drainage(z: Float32Array, CW: number, CH: number, sea?: Uint8Array): Drainage {
@@ -174,6 +175,7 @@ function drainage(z: Float32Array, CW: number, CH: number, sea?: Uint8Array): Dr
     const k = h.pop(),
       x = k % CW,
       y = (k / CW) | 0;
+    if (down[k] >= 0) order.push(k); // not the water it starts from
     for (let d = 0; d < 8; d++) {
       const X = x + DX[d],
         Y = y + DY[d];
@@ -183,7 +185,6 @@ function drainage(z: Float32Array, CW: number, CH: number, sea?: Uint8Array): Dr
       seen[j] = 1;
       fill[j] = Math.max(z[j], fill[k] + 1e-6);
       down[j] = k;
-      order.push(j);
       h.push(j);
     }
   }
@@ -193,8 +194,8 @@ function drainage(z: Float32Array, CW: number, CH: number, sea?: Uint8Array): Dr
 
 // The flood above hands each cell to whichever neighbour reached it first, in the fixed order of DX: on a slope that is not the way
 // down, and the courses run in straight and diagonal streaks along the grid. Each land cell drains instead to the neighbour its water
-// level falls to most steeply (per unit of distance), any neighbour lower than it will do, so no course climbs and none loops; the cells
-// are then listed by water level, downstream first. In place.
+// level falls to most steeply (per unit of distance), any neighbour lower than it will do, so no course climbs and none loops, and order
+// still lists each after the one it drains to. In place.
 function steepest(fill: Float64Array, down: Int32Array, order: number[], CW: number, CH: number) {
   for (const k of order) {
     const x = k % CW,
@@ -211,7 +212,6 @@ function steepest(fill: Float64Array, down: Int32Array, order: number[], CW: num
     }
     if (best >= 0) down[k] = best;
   }
-  order.sort((a, b) => fill[a] - fill[b] || a - b);
 }
 
 // Catchment spread over every lower neighbour (multiple flow directions, Freeman 1991): each cell's water and all that reaches it go
@@ -260,8 +260,8 @@ function catchment({ down, order }: Drainage, N: number, rain?: Float32Array) {
 // The relief as water leaves it, for gen.js: eroded. In place. more: passes laid on after the generator's own erosion
 // (the archipelago editor's Erosion buttons): `water` more runs of erode, then `wind` passes of windErode along the seed's wind,
 // drawn from windRand() as tiles draws it, then the rivers' own `riverPasses` and `river` more passes of riverErode.
-// how: erode's rounds and strength (CLIMATE's; a steeper height model brings its own).
-function shape(
+// how: erode's rounds and strength (CLIMATE's; a steeper height model brings its own). A generator: it yields the share of its steps done.
+function* shape(
   z: Float32Array,
   CW: number,
   CH: number,
@@ -271,9 +271,14 @@ function shape(
   windFrom?: number,
   air: { layer?: number; metres?: number; stability?: number } = {},
 ) {
-  for (let k = 0; k <= (more.water || 0); k++) erode(z, CW, CH, how);
-  const dir = more.wind && windRand ? wind(windRand(), windFrom) : [1, 0];
-  for (let k = 0; k < (more.wind || 0); k++)
+  const runs = 1 + (more.water || 0),
+    winds = more.wind || 0,
+    rivers = CLIMATE.riverPasses + (more.river || 0),
+    steps = runs * Math.ceil(how.rounds / CLIMATE.redrain) + winds + rivers;
+  let done = 0;
+  for (let k = 0; k < runs; k++) for (const _ of erosion(z, CW, CH, how)) yield ++done / steps;
+  const dir = winds && windRand ? wind(windRand(), windFrom) : [1, 0];
+  for (let k = 0; k < winds; k++) {
     windErode(
       z,
       CW,
@@ -283,7 +288,12 @@ function shape(
       air.metres || CLIMATE.metres,
       air.stability || CLIMATE.stability,
     );
-  for (let k = 0; k < CLIMATE.riverPasses + (more.river || 0); k++) riverErode(z, CW, CH, air.metres || CLIMATE.metres);
+    yield ++done / steps;
+  }
+  for (let k = 0; k < rivers; k++) {
+    riverErode(z, CW, CH, air.metres || CLIMATE.metres);
+    yield ++done / steps;
+  }
 }
 
 // Wind erosion (the editor's Wind button): a pass follows the prevailing wind over the relief as it stands (airflow, for the air layer
@@ -348,19 +358,25 @@ function windErode(
 
 // Erodes z in place (see CLIMATE). The step is implicit, so it is stable for any k: a cell never falls below the cell it drains to.
 function erode(z: Float32Array, CW: number, CH: number, how: { rounds: number; k: number } = CLIMATE) {
+  for (const _ of erosion(z, CW, CH, how));
+}
+// erode by turns of `redrain` rounds, a yield after each (shape's bar).
+function* erosion(z: Float32Array, CW: number, CH: number, how: { rounds: number; k: number }) {
+  for (let left = how.rounds; left > 0; left -= CLIMATE.redrain) {
+    erodeTurn(z, CW, CH, how.k, Math.min(left, CLIMATE.redrain));
+    yield;
+  }
+}
+// `rounds` rounds of erode on one drainage, of strength `strong`.
+function erodeTurn(z: Float32Array, CW: number, CH: number, strong: number, rounds: number) {
   const C = CLIMATE,
-    N = CW * CH,
-    t = new Float32Array(N);
-  let dr: Drainage | undefined, acc: Float32Array | undefined;
-  for (let round = 0; round < how.rounds; round++) {
-    if (round % C.redrain === 0) {
-      dr = drainage(z, CW, CH);
-      acc = spreadCatchment(dr, CW, CH);
-    }
-    if (!dr || !acc) throw new Error('erode: the drainage is found in the first round');
-    for (const k of dr.order) {
-      const zd = Math.max(0, z[dr.down[k]]),
-        f = how.k * Math.max(0, Math.sqrt(acc[k]) - C.hillside);
+    t = new Float32Array(CW * CH),
+    { order, down, fill } = drainage(z, CW, CH),
+    acc = spreadCatchment({ order, down, fill }, CW, CH);
+  for (let round = 0; round < rounds; round++) {
+    for (const k of order) {
+      const zd = Math.max(0, z[down[k]]),
+        f = strong * Math.max(0, Math.sqrt(acc[k]) - C.hillside);
       if (z[k] > zd) z[k] = Math.max(C.floor, (z[k] + f * zd) / (1 + f));
     }
     t.set(z);
@@ -615,7 +631,7 @@ function blur(a: Float32Array, CW: number, CH: number, times: number): Float32Ar
 // Each cell's air is the mean of its neighbours against its own wind, so cells are walked in the order of the open wind (dir) and the
 // walk is repeated, every other time backwards (for air turned against the open wind), until the loads settle: once when the wind is
 // even, a few times where the land bends it. Heights are read as
-// `metres` a unit of z, so worlds on either height model climb the same.
+// `metres` a unit of z, so worlds on either height model climb the same. walk: airWalk of the same grid, dir and flow, when made already.
 function rainfall(
   z: Float32Array,
   CW: number,
@@ -624,6 +640,7 @@ function rainfall(
   metres: number = CLIMATE.metres,
   flow?: { U: Float32Array; V: Float32Array },
   local = false,
+  { wgt, order, back }: AirWalk = airWalk(CW, CH, dir, flow),
 ) {
   const C = CLIMATE,
     N = CW * CH,
@@ -638,19 +655,25 @@ function rainfall(
       CH,
       metres,
       local,
-      wgt: upwind(N, dir, flow),
+      wgt,
     },
-    order = Array.from({ length: N }, (_, k) => k).sort(
-      (a, b) => (a % CW) * dir[0] + ((a / CW) | 0) * dir[1] - ((b % CW) * dir[0] + ((b / CW) | 0) * dir[1]) || a - b,
-    ),
     load = new Float32Array(N).fill(1),
     rain = new Float32Array(N);
-  const back = order.slice().reverse();
   for (let pass = 0; pass < C.rainPasses; pass++) {
     const moved = rainPass(air, pass % 2 ? back : order, load, rain);
     if (!flow || moved < C.rainSettle) break;
   }
   return blur(rain, CW, CH, 3);
+}
+
+// How rainfall walks the air over a grid: the weights upwind of each cell (upwind), and the cells in the order of the open wind and back.
+type AirWalk = { wgt: Float32Array; order: number[]; back: number[] };
+function airWalk(CW: number, CH: number, dir: number[], flow?: { U: Float32Array; V: Float32Array }): AirWalk {
+  const N = CW * CH,
+    order = Array.from({ length: N }, (_, k) => k).sort(
+      (a, b) => (a % CW) * dir[0] + ((a / CW) | 0) * dir[1] - ((b % CW) * dir[0] + ((b / CW) | 0) * dir[1]) || a - b,
+    );
+  return { wgt: upwind(N, dir, flow), order, back: order.slice().reverse() };
 }
 
 // The weights of each cell's eight neighbours against its own wind (8 per cell): its flow's direction, or dir where it has none.
@@ -718,14 +741,17 @@ function rainPass(
   return moved;
 }
 
-// A world's coarse relief, wind and metres, and the wind that brings its rain (rainFlow).
+// A world's coarse relief, wind and metres, and the wind that brings its rain (rainFlow) with its walk (airWalk).
 type Relief = { elev: Float32Array; CW: number; CH: number; wind: number[]; metres?: number };
-const rainFlowOf = (g: Relief) => rainFlow(g.elev, g.CW, g.CH, g.wind, g.metres || CLIMATE.metres);
+const rainFlowOf = (g: Relief) => {
+  const flow = rainFlow(g.elev, g.CW, g.CH, g.wind, g.metres || CLIMATE.metres);
+  return { flow, walk: airWalk(g.CW, g.CH, g.wind, flow) };
+};
 // A world's local wetness per coarse cell (rainfall's local mode along rainFlow, on a scale of its own): what moisture and the
 // drainage read; g as rawRain's; `along` as there.
 function rawWet(g: Relief, along = rainFlowOf(g)) {
   const metres = g.metres || CLIMATE.metres;
-  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, along, true);
+  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, along.flow, true, along.walk);
 }
 
 // The wind that brings the rain, per coarse cell (as rainfall reads it): the airflow over z for dir in rainy weather, a layer
@@ -744,18 +770,18 @@ function rainFlow(z: Float32Array, CW: number, CH: number, dir: number[], metres
 }
 
 // A world's raw rain per coarse cell, as generation made it (rainfall along rainFlow); g: its coarse relief, wind and metres;
-// `along`: its rainFlow, where the caller has it already.
+// `along`: its rainFlowOf, where the caller has it already.
 function rawRain(g: Relief, along = rainFlowOf(g)) {
   const metres = g.metres || CLIMATE.metres;
-  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, along);
+  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, along.flow, false, along.walk);
 }
 
 // Rain and wetness of a world's coarse grid: mm, the rain in mm a year (rawRain); rain, the local wetness (rawWet), 0..1 between its
 // 2nd and 98th percentile on land (it may pass 1); and wet, what a valley floor adds to its moisture (0..valley * valleyMost), by the
 // catchment of the world's one drainage (drain, on the raw wetness; made, pools' sea and drainage of z when found already), and what
 // water standing in a hollow too small or shallow for a lake adds (poolWet); also that drainage, and mean, the raw wetness of the mean
-// land cell.
-function climate(
+// land cell. A generator: it yields the share of its work done.
+function* climate(
   z: Float32Array,
   CW: number,
   CH: number,
@@ -766,10 +792,13 @@ function climate(
   const C = CLIMATE,
     N = CW * CH,
     relief = { elev: z, CW, CH, wind: dir, metres },
-    along = rainFlowOf(relief), // one wind for both
-    mm = rawRain(relief, along),
-    raw = rawWet(relief, along),
+    along = rainFlowOf(relief); // one wind and walk for both
+  yield 0.35;
+  const mm = rawRain(relief, along);
+  yield 0.6;
+  const raw = rawWet(relief, along),
     on = [];
+  yield 0.9;
   for (let k = 0; k < N; k++) if (z[k] > 0) on.push(raw[k]);
   const s = Float32Array.from(on).sort(),
     lo = s[(s.length * 0.02) | 0] || 0,
@@ -1048,10 +1077,11 @@ function woodShelter(
 // Rewrites hm on the land and returns {wind, rain, airLayer, flow, pressure, shelter}: the wind, each land tile's rain 0..1, and the
 // prevailing wind over the relief for an air layer t.layer metres deep (CLIMATE.layer when not given; see winds).
 // drain is the world's one drainage on the coarse grid (see drain) with mean, the raw rain of the mean land cell, for gen/rivers.
-function tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => number) {
+// A generator, as climate.
+function* tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => number) {
   const C = CLIMATE,
     dir = wind(rand, t.windFrom),
-    cl = climate(t.elev, t.CW, t.CH, dir, t.metres || C.metres, t.pool),
+    cl = yield* climate(t.elev, t.CW, t.CH, dir, t.metres || C.metres, t.pool),
     rain = new Float32Array(t.N),
     wetness = new Float32Array(t.N);
   for (const i of t.land) {

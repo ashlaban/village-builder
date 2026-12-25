@@ -2,7 +2,7 @@
 import type { World } from '../types.ts';
 import * as M_draw_season from './season.ts';
 import { network } from './roads.ts';
-import type { Curve, Ford } from './roads.ts';
+import type { Curve, Ford, Network } from './roads.ts';
 import { hexLocator, tileOn } from '../world/grid.ts';
 // ===== Worn paths on the map (VB-094). The simulation counts and fades the wear (sim/paths), draw/roads makes a network of it; here it is
 // painted, as bare earth (Kim, 22 Dec 2026). Before draw/bake: the chunk bake keeps trees and stones off the roads through `thin`. =====
@@ -61,7 +61,7 @@ function noise(x: number, y: number, length: number, salt: number) {
 }
 // ---- the roads of a chunk ----
 // The curves that reach the chunk at (x0, y0), those on snow apart, and its fields and meadows a road runs over or beside.
-function chunkCurves(w: World, lv: Level, cx: number, cy: number, look: TileLooks) {
+function chunkCurves(w: World, lv: Level, cx: number, cy: number, look: TileLooks, roads = network(w)) {
   const { R, HW, AP, COLS, ROWS } = w,
     x0 = cx * lv.size,
     y0 = cy * lv.size,
@@ -70,7 +70,7 @@ function chunkCurves(w: World, lv: Level, cx: number, cy: number, look: TileLook
     r1 = Math.min(ROWS - 1, Math.ceil((y0 + lv.size + M - R) / (1.5 * R))),
     c0 = Math.max(0, Math.floor((x0 - M - AP) / HW)),
     c1 = Math.min(COLS - 1, Math.ceil((x0 + lv.size + M - AP) / HW));
-  const { byTile, fords } = network(w),
+  const { byTile, fords } = roads,
     wet: [number, Ford][] = [],
     curves: Curve[] = [],
     snowy: Curve[] = [],
@@ -278,9 +278,19 @@ function steps(ctx: Ctx, fords: Ford[]) {
 // Paints the roads of one chunk onto ctx, over the rivers and under the decorations. lv: draw/bake LV[level]; l: the level. look: the
 // tiles' season looks, or none: a road under snow stays in sight as brown, trodden snow (Worn paths, 6). At a ford the earth stops at
 // the water's edge and its bed goes on through the shallow water; over ice the trodden snow goes straight on.
-function drawChunk(w: World, ctx: Ctx, lv: Level, cx: number, cy: number, l: number, look: TileLooks = null) {
+// roads, here, in drawOver and in thin: the network a chunk is painted from, asked for once by whoever paints all three; the world's now if not given.
+function drawChunk(
+  w: World,
+  ctx: Ctx,
+  lv: Level,
+  cx: number,
+  cy: number,
+  l: number,
+  look: TileLooks = null,
+  roads?: Network,
+) {
   if (!w.worn || l > LOOK.coarsest) return;
-  const { curves, snowy, wet } = chunkCurves(w, lv, cx, cy, look);
+  const { curves, snowy, wet } = chunkCurves(w, lv, cx, cy, look, roads);
   if (!curves.length && !snowy.length) return;
   const sc = lv.scale,
     open = wet.filter(([i]) => !look || !M_draw_season.lakeOf(look[i])).map(([, f]) => f);
@@ -319,9 +329,10 @@ function drawOver(
   l: number,
   make: () => HTMLCanvasElement,
   look: TileLooks = null,
+  roads?: Network,
 ): HTMLCanvasElement | null {
   if (!w.worn || l > LOOK.coarsest) return null;
-  const { curves, snowy, sown } = chunkCurves(w, lv, cx, cy, look);
+  const { curves, snowy, sown } = chunkCurves(w, lv, cx, cy, look, roads);
   if (!sown.size) return null;
   const canvas = make(),
     ctx = canvas.getContext('2d'),
@@ -363,9 +374,10 @@ function thin<T extends { t: string; x: number; y: number }>(
   w: World,
   items: T[],
   loc: ReturnType<typeof hexLocator>,
+  roads?: Network,
 ): T[] {
   if (!w.worn) return items;
-  const { byTile } = network(w),
+  const { byTile } = roads ?? network(w),
     o = [0, 0];
   const on = (x: number, y: number) => {
     const t = loc(x, y, o);
