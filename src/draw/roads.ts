@@ -402,9 +402,16 @@ function build(w: World, levels: Levels): Network {
 }
 type Kept = { net: Network; key: number; levels: Levels; foot: World['foot'] };
 const NETWORKS = new WeakMap<World, Kept>(); // lint-allow: derived from the world alone, for the picture
+// The worlds whose network is held as it was last worked out: a game being played, whose page asks for it anew at its own pace
+// (page/chunks refreshPaths), while each chunk painted asks for it three times.
+const HELD = new WeakSet<World>(); // lint-allow: which picture the page holds, nothing of the run
+const hold = (w: World, on: boolean) => void (on ? HELD.add(w) : HELD.delete(w));
 // The network drawn now: worked out anew when a house, a gate or a field has changed, or enough of the wear (ROADS.anew).
-function network(w: World): Network {
+// While the page holds it (hold) it is the one worked out last, so that asking costs nothing, until asked `anew`.
+function network(w: World, anew = false): Network {
   if (!w.foot) return { byTile: new Map(), fords: new Map() }; // land no one has lived on: the editor's, before its run
+  const last = !anew && HELD.has(w) ? NETWORKS.get(w) : undefined;
+  if (last && last.foot === w.foot) return last.net;
   let key = w.N;
   for (let i = 0; i < w.N; i++)
     if (w.dev[i]) key = Math.imul(key ^ (i * 64 + w.dev[i] * 8 + (w.dev[i] === 3 ? w.gate[i] + 1 : 0)), 2654435761);
@@ -426,4 +433,4 @@ function changed(a: Network | null, b: Network) {
   return [...new Set([...(a ? a.byTile.keys() : []), ...b.byTile.keys()])].filter((i) => !same(i));
 }
 export type { Curve, Ford, Network };
-export { ROADS, network, changed };
+export { ROADS, network, hold, changed };

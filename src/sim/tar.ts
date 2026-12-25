@@ -228,7 +228,7 @@ declareMaking('tarpit', {
 function pitDug(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep) {
   const f = st.farmsteads[hh.farmstead];
   hh.tarPit = { tile: s.place, village: f.village, built: st.t };
-  st.visualDirty = true;
+  st.farmDirty.add(f.id);
   log(st, `${f.name} has dug a tar pit in the pine wood of ${st.villages[f.village].name}.`, {
     kind: 'tarPit',
     ...atFarm(f),
@@ -361,6 +361,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: () => TAR.urgency,
+      orders: () => ['tar'],
     },
     ends: {
       // the barrel burnt, in the hand, carried home

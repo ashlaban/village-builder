@@ -42,6 +42,7 @@
   "page/settlement.js",
   "page/facilityart.js",
   "page/speed.js",
+  "page/perf.js",
   "page/animate.js",
   "page/deer.js",
   "page/words.js",

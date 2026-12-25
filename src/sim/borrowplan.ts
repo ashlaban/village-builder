@@ -1,6 +1,7 @@
 // @sys sim/borrowplan [agency]: borrowing as a task of the plan (Kim, 14 Dec 2026: Borrow is an act on a neighbour's or the village's
-// tile; a pawn walks there, as Give's does): the holder asks a loan of grain of the household whose house stands at the task's tile, or of
-// the village's store at its green, by the basis `loan` (sim/loans), as an automatic head's ask goes
+// tile): the holder asks a loan of grain of the household whose house stands at the task's tile, or of the village's store at its green, by
+// the basis `loan` (sim/loans), as an automatic head's ask goes. Nobody walks to ask: it is asked at once, from wherever the holder
+// stands (Kim, 25 Dec 2026), and what is lent is then fetched
 import type { GoalKind, GoalStep } from './kinds.ts';
 import type { Household, State, Village } from '../types.ts';
 import { holdingOf } from './records.ts';
@@ -13,7 +14,8 @@ import { lendable } from './loans.ts';
 // borrow: n rations of grain (whole sacks, LOAN.sack, at least one) asked of the lender at the task's tile: another farm's house, or a
 // village's green (its store, answered by its alderman). Its one step is its act: the holder's verb offer on the basis `loan`, issued as
 // the plan comes to it; a yes sets the grain aside at the lender's, fetched home as every loan is (sim/loans settle). Once that act is
-// begun the task is met (`once`): what the lender answers is the offer's. Its walk there and back is what the plan reckons it at.
+// begun the task is met (`once`): what the lender answers is the offer's. The walk there and back the plan reckons it at (its step's
+// `trip`) is the fetching's, no walk to ask.
 type Where = {
   from: Household;
   to: Household | null;
@@ -98,7 +100,8 @@ const borrow: GoalKind = {
   },
 };
 // lend (Kim, 14 Dec 2026: Lend beside Borrow): n of a good offered as a loan to the household whose house stands at the task's tile, by
-// the basis `lend` (sim/loans): its holder says yes only when short of it. As borrow: one step, its act the offer, met once begun.
+// the basis `lend` (sim/loans): its holder says yes only when short of it. As borrow: one step, its act the offer, made
+// at once from wherever the holder stands, met once begun; the borrower's household fetches what is lent.
 const lend: GoalKind = {
   noun: 'loan offered',
   tileAct: {

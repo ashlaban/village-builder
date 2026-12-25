@@ -219,18 +219,18 @@ const DEED = {
 };
 // @tunable CRAFT_STANDING (Kim, 25 Dec: a slight standing from just below competent, then rising a lot; a level as common as the alderman is
 // worth about the same): what each named level of a craft (sim/skills SKILLS.words) adds, by a pawn's best craft alone. Measured, 4 populous
-// small worlds at 20 years: 9% of the grown are aldermen; 97% reach practised, 78% skilled, 35% expert, 6% master, 0.1% great master.
-// `kept`: the least that is remembered, fading in heldHalf years, once the level is lost.
+// small worlds at 20 years: 10% of the grown are aldermen; 83% reach able, 44% practised, 11% skilled, 0.7% expert, none master.
+// CRAFT_KEPT: the least that is remembered, fading in heldHalf years, once the level is lost.
 type CraftWord = (typeof Skills.SKILLS.words)[number][1];
 const CRAFT_STANDING: Readonly<Record<CraftWord, number>> = Object.freeze({
   untrained: 0,
   novice: 0,
-  able: 0,
-  practised: 0.01,
-  skilled: 0.03,
-  expert: 0.1,
-  master: 0.3,
-  'great master': 0.6,
+  able: 0.02,
+  practised: 0.1,
+  skilled: 0.3,
+  expert: 0.5,
+  master: 0.8,
+  'great master': 1.2,
 });
 const CRAFT_KEPT = 0.1;
 // @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, craft (v the standing of its best
@@ -340,7 +340,11 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
     skill = b ? CRAFT_STANDING[b.word] : 0,
     name = position(st, p, 'craft', false, 0);
   if (b && skill >= name)
-    parts.push([`${/^[aeiou]/.test(b.word) ? 'An' : 'A'} ${b.word} at ${b.craft}`, skill, 'craft']);
+    parts.push([
+      `${/^[aeiou]/.test(b.word) ? 'An' : 'A'} ${b.word}${/master|expert/.test(b.word) ? '' : ' hand'} at ${b.craft}`,
+      skill,
+      'craft',
+    ]);
   else if (name > 0) parts.push(['Once better known for its craft', name, 'craft']);
   if (Dress.rags(st, p)) parts.push(['In rags', -Dress.DRESS.shame, 'shame']); // VB-363
   const broke = deedNow(st, p, 'breach'); // faith broken (VB-707): a debt refused that it could have met, fading in breachHalf years

@@ -8,7 +8,7 @@ import { emit } from './events.ts';
 import { log, atHousehold } from './records.ts';
 import { sharedRule } from './tasks.ts';
 import { spoilOn } from './weather.ts';
-import { GOODS } from './goods.ts';
+import { GOODS, goodOf, wordOf, dailyShare } from './goods.ts';
 import { DAY } from './rules.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -44,7 +44,7 @@ export interface EstateLot {
 //   household or village it was carried for), `of` what the kind's delivery reads of the task (its field or meadow, farm, village,
 //   common, dest, step, from, and `src`, the task's tile; VB-1697: kind `estate`, `of.goods`, a dead-out household's goods, below).
 //   A small live list (Rules for cost 1): an entry leaves it when its last load
-//   is taken (take) or once spoiling has worn it under LYING.quantum (decay; food and fodder only); its amount `n` falls a day by
+//   is taken (take) or once spoiling has worn it under LYING.quantum (decay; food and fodder, and ale by the half barrel); its amount `n` falls a day by
 //   the weather (VB-1910; Kim 20 Dec 2026). Written only here; plain data, saved (with the sharing of
 //   the fields and meadows it names); absent until the first and once empty.
 // @state st.lyingSeq: the last lying load's id (ids are never reused); absent until the first.
@@ -72,7 +72,7 @@ function add(st: State, l: LyingLoad) {
 // What a kind's delivery reads of its task, kept with the load.
 // `parts` and `moving`: grain left lying (sim/building leftGrain), its crops and whether a house's move carried it (VB-312: a fetcher of
 // it falling on the road left it with no crops, and its delivery failed)
-// `good`: what a basket dug holds (sim/dig: clay, bog ore or peat; VB-1748)
+// `good`: what a basket dug holds (sim/dig: clay, bog ore or peat; VB-1748), or the trade good left lying (leaveGoods), with its `grade`
 // The task a load is carried for, as lay reads it: its owner, the site it was taken at, its crop, and what its kind's delivery reads.
 type LyingTask = LyingOf & { owner: LyingOwner; site?: number; crop?: string };
 // The keys of the task a load keeps, each where the task has it, in this order (a save compares them)
@@ -89,6 +89,7 @@ const OF = [
   'parts',
   'moving',
   'good',
+  'grade', // the workmanship of a trade good left lying (leftGoods)
   'kept', // a cart its household left at its landing (VB-1667), and the way's hours from there (VB-1670), if it is laid again
   'walk',
 ] as const;
@@ -125,6 +126,21 @@ function leave(st: State, kind: string, n: number, tile: number, owner: LyingOwn
     owner: { ...owner },
     of: { src: tile, ...at.of },
   });
+}
+// n units of a good put down at `tile` out of a pawn's load or a price (a carrier dead on the road, a store that is gone): grain by its
+// crops as grain left lying, any other good under its own name and grade, on what already lies there of the same (Kim, 25 Dec 2026). Its
+// `n` is in the good's own units, and one hand takes the pile up whole, as it was carried.
+type Laid = { good?: string; grade?: number; parts?: Record<string, number> };
+function leaveGoods(st: State, x: Laid, n: number, tile: number, owner: LyingOwner, at: LeaveAt = {}) {
+  if (!(n > 0)) return null;
+  const { good = 'grain', grade } = x;
+  if (good === 'grain') return leave(st, 'leftGrain', n, tile, owner, { ...at, of: { parts: { ...x.parts } } });
+  for (const l of ownedBy(st, owner) || [])
+    if (l.kind === 'leftGoods' && l.tile === tile && l.of.good === good && l.of.grade === grade) {
+      l.n += n;
+      return l;
+    }
+  return leave(st, 'leftGoods', n, tile, owner, { ...at, of: grade === undefined ? { good } : { good, grade } });
 }
 const byId = (st: State, id: number) => (st.lying ? st.lying.find((l) => l.id === id) || null : null);
 const drop = (st: State, l: LyingLoad) => {
@@ -235,17 +251,20 @@ const WHAT: Record<string, string> = {
   stone: 'stone',
   estate: 'household goods', // what a household that died out left in its stores (sim/heirs, VB-1697)
 };
-const whatOf = (kind: string) => (kind === 'leftCart' ? 'cart' : WHAT[kind] || 'goods');
+const whatOf = (l: LyingLoad) =>
+  l.kind === 'leftCart' ? 'cart' : l.kind === 'leftGoods' && l.of.good ? wordOf(l.of.good) : WHAT[l.kind] || 'goods';
 // ---- the goods left lying with no goal of their own (VB-1814; design.md section 7, A stray pile) ----
 // The goal that brings each home, by the kind it lies as: the timber and the grain left lying (sim/building), a cart left standing
-// (sim/carts), the hay (sim/meadows leftHay: the hay goal takes it up too while its meadow is mown). Each is a goal with the stray method
-// alone (sim/methods bring), one an owner, posted at the owner's review while a pile of its lies; the piles themselves are found by
-// the owner's index (Nothing searches) at each leg. Every other pile is the stray of the goal of the kind it lies as.
+// (sim/carts), the trade goods (leaveGoods; sim/building), the hay (sim/meadows leftHay: the hay goal takes it up too while its
+// meadow is mown). Each is a goal with the stray method alone (sim/methods bring), one an owner, posted at the owner's review while a
+// pile of its lies; the piles themselves are found by the owner's index (Nothing searches) at each leg. Every other pile is the stray
+// of the goal of the kind it lies as.
 const BRING: Record<string, string> = {
     leftCart: 'leftCart',
     leftGrain: 'leftGrain',
     leftTimber: 'leftTimber',
     hay: 'leftHay',
+    leftGoods: 'leftGoods',
   },
   BRUNG = Object.keys(BRING);
 // The review's rule (sim/kinds' ASK, at the farm and the village): one goal of each kind of BRING for the piles of it the holder owns,
@@ -270,6 +289,23 @@ function bringWork(st: State, holder: Household | Village, at: number, c: Cal, p
 // The kinds of load that spoil: food and fodder.
 const PERISH = new Set(['haul', 'leftGrain', 'hay', 'fish', 'game', 'wild']);
 const perishes = (kind: string) => PERISH.has(kind);
+// A trade good left lying (leaveGoods) keeps `days` game days as it does in a store where a store loses a share of it a year (sim/goods:
+// butter, salted and dried food, ale); any other food spoils by the weather, as all food lying out; the rest (pots, cloth) keeps.
+function goodsKeep(st: State, l: LyingLoad, good: string, days: number) {
+  const G = goodOf(good);
+  return G.perish?.yearly ? (1 - dailyShare(st, G.id)) ** days : G.food ? keepToday(st, l.tile, days) : 1;
+}
+// The day's spoiling of it: gone under the quantum, or a good of whole pieces (a barrel of ale) once less than half of one is left.
+function wearGoods(st: State, l: LyingLoad, days: number) {
+  const { good } = l.of;
+  if (good === undefined) throw new Error('sim/lying: goods left lying with no good');
+  const keep = goodsKeep(st, l, good, days);
+  if (!(keep < 1)) return;
+  l.n *= keep;
+  if (l.n >= (goodOf(good).whole ? 0.5 : LYING.quantum)) return;
+  drop(st, l);
+  lostTold(st, l);
+}
 // One quantity, one reckoning: what `n` lying out loses when `keep` of it is left (the product of each day's 1 - share); all of it once
 // what is left is under the quantum. The day's loss (decay) and a head's estimate of it (sim/outlook, sim/weather keepExpected) are both
 // this; so are the stooks' in the field and the mown hay's on the meadow (sim/fields stooksDecay, sim/meadows hayDecay; VB-2001), in the
@@ -301,6 +337,10 @@ function decay(st: State, days = 1) {
     VB.count.lyingDecay++;
     if (l.kind === 'estate') {
       wearEstate(st, l, keepToday(st, l.tile, days));
+      continue;
+    }
+    if (l.kind === 'leftGoods') {
+      wearGoods(st, l, days);
       continue;
     }
     if (!perishes(l.kind)) continue;
@@ -370,7 +410,7 @@ function wearEstate(st: State, l: LyingLoad, q: number) {
 function lostTold(st: State, l: LyingLoad) {
   const o = l.owner,
     hh = o.type === 'household' ? st.households[o.id] : null,
-    what = whatOf(l.kind);
+    what = whatOf(l);
   if (hh && !hh.dissolved)
     log(st, `A load of ${what} left lying for ${st.farmsteads[hh.farmstead].name} has spoilt.`, {
       kind: 'spoilt',
@@ -408,6 +448,7 @@ sharedRule('sim/lying', 'village', 50, bringWork);
 export {
   lay,
   leave,
+  leaveGoods,
   take,
   left,
   BRING,

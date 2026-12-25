@@ -1,7 +1,6 @@
 // @sys sim/boating [material]: a household's boat taken on a journey to another island and back: whether it may go, its hours, and where it is left
 import type { State, Household, Stay } from '../types.ts';
-import { routeHours } from './routes.ts';
-import { BOATS, landingOf, islandOf, rowHours, seaWay, canCross } from './sea.ts';
+import { BOATS, landingOf, islandOf, overHours, seaWay, canCross } from './sea.ts';
 import type { Shores } from './sea.ts';
 import { boatAfloat, boatLost } from './drying.ts';
 import { tileAt, placeOf, boatJourney } from './pose.ts';
@@ -13,18 +12,18 @@ type Passage = { boat: Shores & { hh: number }; hours: number };
 const passage = (st: State, hh: Household, to: number) =>
   passageTo(st, hh, st.farmsteads[to].village, st.farmsteads[to].house);
 // The same to village v's green, or tile `at` of it.
-function passageTo(st: State, hh: Household, v: number, at = st.villages[v].center): Passage | null {
+const passageTo = (st: State, hh: Household, v: number, at = st.villages[v].center) =>
+  passageBy(st, hh, landingOf(st.w, st.villages[v].center), at, BOATS.ahead);
+// The same by the landing `far` to tile `at` of its island, the sea to stay open `ahead` days in a normal winter.
+function passageBy(st: State, hh: Household, far: number, at: number, ahead: number): Passage | null {
   const w = st.w,
     b = hh.boat,
     from = st.farmsteads[hh.farmstead];
   if (!b || !w.ocean[b.water] || islandOf(w, from.house) === islandOf(w, at) || !boatAfloat(st, hh, from)) return null;
-  const far = landingOf(w, st.villages[v].center);
   if (far < 0) return null;
   const boat = { hh: hh.id, home: b.tile, far },
-    p = canCross(st, boat, from.house, at, BOATS.ahead);
-  return (
-    p && { boat, hours: routeHours(st, p.walk[0], p.walk[1]) + rowHours(p.row) + routeHours(st, p.on[0], p.on[1]) }
-  );
+    p = canCross(st, boat, from.house, at, ahead);
+  return p && { boat, hours: overHours(st, p) };
 }
 // Whether household hh's boat could take one of it to village v on another island when the sea is open: it has one there is a way for.
 function seaLink(st: State, hh: Household, v: number) {
@@ -64,4 +63,4 @@ function boatSeen(st: State, hh: Household): { tile: number; rower: number | nul
   return { tile: at === islandOf(st.w, s.boat.home) ? s.boat.home : s.boat.far, rower: null };
 }
 export type { Passage };
-export { passage, passageTo, seaLink, wayFrom, aboard, boatLeft, boatSeen };
+export { passage, passageTo, passageBy, seaLink, wayFrom, aboard, boatLeft, boatSeen };

@@ -105,6 +105,20 @@ if (ff) {
 }
 set(2.1);
 assert.strictEqual(Sim.marryBar(st, mm.id).kind, 'means');
+// with nothing to grind it by, grain feeds less, the seed held back too: what it holds is its grain above the seed at that worth
+{
+  const { grainWorth, foodSum, FOOD, FOOD_LASTING } = VB['sim/foodneed'],
+    { reserved, grainOf, sheavesOf } = VB['sim/stores'],
+    { quern } = h;
+  h.quern = null;
+  const seed = reserved(st, h, 'grain'),
+    w = 1 / st.ECON.unground;
+  assert(seed > 0 && grainWorth(st, h) === w, `${seed} held back, ${grainWorth(st, h)} a unit`);
+  const food = (grainOf(h) + sheavesOf(h) - seed) * w + foodSum(st, h, FOOD_LASTING & ~(FOOD.grain | FOOD.sheaves)),
+    held = Sim.meansOf(st, h.id).held;
+  assert(Math.abs(held * YEAR_DAYS * (dailyNeed(st, h) + st.ECON.ration.adult) - food) < 1e-6, `unground: ${held}`);
+  h.quern = quern;
+}
 // 4. the exempt home: fewer than two adults
 const solo = st.households.find((x) => !x.dissolved && adults(x) < 2);
 if (solo) {

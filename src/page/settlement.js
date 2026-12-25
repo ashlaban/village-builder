@@ -321,7 +321,8 @@ function addField(wd, fd, th) {
 // (st.rigDirty; VB-442). What is taken down is destroyed with its context (VB-441): PixiJS frees a Graphics' own geometry only when asked
 // to, and the renderer otherwise keeps every fence ever drawn.
 let farmDrawn = [], // by farm id: the display objects its drawing added to the layers, taken down when it alone is redrawn
-  villageDrawn = []; // by village id, the same
+  villageDrawn = [], // by village id, the same
+  pitsDrawn = new Map(); // by household id: its tar pit, and the display objects that draw it
 const settlementLayers = () => [L.fields, L.fences, L.objects];
 // The display objects draw() adds to the three layers: each is appended, and no frame sorts a layer while draw() runs.
 function drawnBy(draw) {
@@ -329,7 +330,50 @@ function drawnBy(draw) {
   draw();
   return settlementLayers().flatMap((l, k) => l.children.slice(at[k]));
 }
+// Of what the farms and villages have drawn, only what lies near the view is given to PixiJS (its `renderable`; `visible` says whether a
+// thing shows at all, and stays the frame's): with every field and fence of the map in hand it gathered them all again each time a pawn
+// stepped. Looked over anew when the view leaves the ground last looked over, or is far smaller than it, or something was redrawn.
+const NEAR = { past: 0.35, room: 60 }; // how far past the view, of its size; how far past a thing's drawing its smoke and its next look may reach
+const boxes = new WeakMap(); // a display object -> [x0, y0, x1, y1] on the map, or null for one with nothing drawn yet, always given
+let nearFor = null; // the ground last looked over
+function boxOf(o) {
+  let b = boxes.get(o);
+  if (b === undefined) {
+    const q = o.getLocalBounds(),
+      r = NEAR.room + Math.max(-q.minX, q.maxX, -q.minY, q.maxY) * Math.max(Math.abs(o.scale.x), Math.abs(o.scale.y));
+    // a thing placed at a point may turn about it; one drawn in the map's own places stands where its drawing is
+    b =
+      !(q.maxX > q.minX) || !(q.maxY > q.minY)
+        ? null
+        : o.x || o.y
+          ? [o.x - r, o.y - r, o.x + r, o.y + r]
+          : [q.minX - NEAR.room, q.minY - NEAR.room, q.maxX + NEAR.room, q.maxY + NEAR.room];
+    boxes.set(o, b);
+  }
+  return b;
+}
+function cullFarms() {
+  const v = viewRect(0),
+    n = nearFor,
+    wide = v[2] - v[0],
+    high = v[3] - v[1];
+  if (n && v[0] >= n[0] && v[1] >= n[1] && v[2] <= n[2] && v[3] <= n[3] && n[2] - n[0] < 3 * wide) return;
+  const [x0, y0, x1, y1] = (nearFor = [
+    v[0] - NEAR.past * wide,
+    v[1] - NEAR.past * high,
+    v[2] + NEAR.past * wide,
+    v[3] + NEAR.past * high,
+  ]);
+  for (const drawn of [farmDrawn, villageDrawn])
+    for (const list of drawn)
+      for (const o of list || []) {
+        if (o.destroyed) continue;
+        const b = boxOf(o);
+        o.renderable = !b || (b[2] > x0 && b[0] < x1 && b[3] > y0 && b[1] < y1);
+      }
+}
 function buildFarms(wd) {
+  nearFor = null;
   for (const s2 of [...L.fields.removeChildren(), ...L.fences.removeChildren(), ...L.objects.removeChildren()])
     if (s2 !== ring && s2 !== greenG) s2.destroy({ children: true, context: true });
   fieldSprites = [];
@@ -346,6 +390,7 @@ function buildFarms(wd) {
   ledDraw = new Map();
   farmDrawn = [];
   villageDrawn = [];
+  pitsDrawn = new Map();
   L.objects.sortableChildren = true;
   drawBooths(wd);
   for (const f of st.farmsteads) farmDrawn[f.id] = drawnBy(() => drawFarm(wd, f));
@@ -367,12 +412,14 @@ function buildFarms(wd) {
 function redrawSettlement(wd) {
   if (st.visualDirty) return buildFarms(wd);
   if (st.farmDirty.size || st.villageDirty.size) {
+    nearFor = null;
     const redraw = (drawn, id, draw) => {
       for (const o of drawn[id] || []) o.destroy({ children: true, context: true }); // and so out of its layer
       drawn[id] = drawnBy(draw);
     };
     for (const id of st.farmDirty) redraw(farmDrawn, id, () => drawFarm(wd, st.farmsteads[id]));
     for (const id of st.villageDirty) redraw(villageDrawn, id, () => drawVillage(wd, st.villages[id]));
+    drawTarPits(wd);
     // the frame's lists keep only what still stands
     fieldSprites = fieldSprites.filter((o) => !o.sp.destroyed);
     meadowSprites = meadowSprites.filter((o) => !o.sp.destroyed);
@@ -665,6 +712,7 @@ function drawFarm(wd, f) {
     glow.zIndex = sy + 0.02;
     glow.visible = false;
     L.objects.addChild(glow);
+    for (const p of puffs) p.position.set(cx, cy); // where it rises from, for cullFarms
     houseInfo.push({ f, puffs, wood, stack, heap, cx, cy, lit, glow, smoke: 0, fire: 0 });
   }
   if (f.fence) for (const s2 of f.fence) addFence(s2);
@@ -677,30 +725,37 @@ function addFire({ tile, jobs, x, y, tint, show = null }) {
     p.anchor.set(0.5);
     p.zIndex = 1e6;
     p.tint = tint;
+    p.position.set(x, y); // where it rises from, for cullFarms
     p.visible = false;
     L.objects.addChild(p);
     puffs.push(p);
   }
   fireInfo.push({ tile, jobs, x, y, puffs, smoke: 0, show, lit: false });
 }
-// the tar pits (VB-301): a funnel of dark earth on the pine slope, a barrel by its run-off, and smoke while tar is burnt (page/animate)
+// the tar pits (VB-301): a funnel of dark earth on the pine slope, a barrel by its run-off, and smoke while tar is burnt (page/animate).
+// Of every household that has one; those drawn already are left as they stand, so that a pit just dug costs its own drawing alone
 function drawTarPits(wd) {
   for (const hh of st.households) {
-    const pit = hh.tarPit;
-    if (hh.dissolved || !pit) continue;
-    const x = wd.hx[pit.tile] + PIT_AT[0],
-      y = wd.hy[pit.tile] + PIT_AT[1],
-      g = new PIXI.Graphics();
-    g.ellipse(x, y, 7.5, 4.2).fill({ color: 0x5a4a3a }).stroke({ width: 0.7, color: INK });
-    g.ellipse(x, y - 0.6, 4.6, 2.4).fill({ color: 0x2a211b });
-    g.ellipse(x + 0.4, y + 0.2, 1.6, 0.8).fill({ color: 0x120d0a });
-    g.rect(x + 5.2, y + 1.2, 4, 2.6)
-      .fill({ color: 0x7a5636 })
-      .stroke({ width: 0.4, color: INK });
-    g.zIndex = y - 4; // flat on the ground: those at work by it, and their tools, are over it
-    L.objects.addChild(g);
-    addFire({ tile: pit.tile, jobs: ['burntar'], x, y: y - 2, tint: 0x6a625c }); // tar smoke is dark
+    const pit = hh.dissolved ? null : hh.tarPit,
+      was = pitsDrawn.get(hh.id);
+    if (!pit || (was && was.pit === pit)) continue;
+    for (const o of was ? was.drawn : []) o.destroy({ children: true, context: true }); // its old pit, by the farm it left
+    pitsDrawn.set(hh.id, { pit, drawn: drawnBy(() => drawTarPit(wd, pit)) });
   }
+}
+function drawTarPit(wd, pit) {
+  const x = wd.hx[pit.tile] + PIT_AT[0],
+    y = wd.hy[pit.tile] + PIT_AT[1],
+    g = new PIXI.Graphics();
+  g.ellipse(x, y, 7.5, 4.2).fill({ color: 0x5a4a3a }).stroke({ width: 0.7, color: INK });
+  g.ellipse(x, y - 0.6, 4.6, 2.4).fill({ color: 0x2a211b });
+  g.ellipse(x + 0.4, y + 0.2, 1.6, 0.8).fill({ color: 0x120d0a });
+  g.rect(x + 5.2, y + 1.2, 4, 2.6)
+    .fill({ color: 0x7a5636 })
+    .stroke({ width: 0.4, color: INK });
+  g.zIndex = y - 4; // flat on the ground: those at work by it, and their tools, are over it
+  L.objects.addChild(g);
+  addFire({ tile: pit.tile, jobs: ['burntar'], x, y: y - 2, tint: 0x6a625c }); // tar smoke is dark
 }
 // A stack of wood under turf, there while charcoal is burnt on tile `t` (sim/charcoal: made anew each time, no pit is kept), its smoke
 // white; laid as the work there is first seen (page/animate) and gone with it.

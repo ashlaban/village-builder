@@ -149,6 +149,11 @@ check(near(s2.food.store, store) && near(s2.food.rations, food0 + store), `villa
   const seed = Stores.reserved(st, h0, 'grain'),
     grain = Stores.grainOf(h0) + 20; // and the sheaves
   check(worth(st, h0) < 1 && seed > 0, `${worth(st, h0)} a unit, ${seed} held back`);
+  // and the food that reaches the harvest counts the seed so too (sim/foodneed foodReach)
+  const { foodReach } = VB['sim/foodneed'],
+    { reach, days, need } = foodReach(st, h0),
+    buffer = VB['sim/traits'].bufferOf(st, h0.holder);
+  check(near(reach, seed * worth(st, h0) + (days + buffer) * need), `to reach the harvest: ${reach} rations`);
   check(near(food(), Math.max(0, (grain - seed) * worth(st, h0) + 8)), `unground: ${food()} rations`);
   h0.quern = quern; // lint-allow: owner a constructed state
 }

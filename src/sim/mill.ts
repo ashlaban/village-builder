@@ -39,7 +39,7 @@ declare module '../types.ts' {
 // meeting by a vote of a village of MILL.farms farms or more with none; its pair of millstones hewn first as a
 // village job (hewMillstones) from loads of sandstone or granite carried off its households' heaps to the green; its stone, timber and
 // iron carried load by load from its households' stores to the mill's tile (millstuff) until it holds them all; and grinding at the mill:
-// a household carries its grain there (millgrain), grinds it MILL.speed times the sandstone quern (grindAtMill) and carries the flour
+// a household carries its grain there (millgrain), grinds it there, about 4 times as fast as on the sandstone quern (grindAtMill), and carries the flour
 // home, a household of another village leaving MILL.toll of the grain at the mill, the owning village's
 // Design: design.md, Long work and processing (Milling at a mill; Windmill: Agreed, 30 Oct) and The mill and the loom, the kiln and the
 // quarry (The mill: Decided, 11 Nov; granite millstones a fifth slower, 16 Nov). Wind and the river's flow are ignored at first. The mill
@@ -65,18 +65,20 @@ export interface VillageMill {
 // the green to the mill's tile; use: steps from a household's house to a mill it grinds at; water, wind: the hours of raising each;
 // stone, timber, iron: the loads it takes (stone and timber loads, iron in blooms; none for a brook mill, Kim 6 Dec 2026: it needs hardly
 // any, and there is no iron on the island yet), from the village's households' stores in turn;
-// stones, hewHours: the loads of one rock a pair of millstones is hewn from, and the hewing's hours; speed: the mill's grinding against
-// the sound sandstone quern (times its stones' grit and grade, as a quern's: granite's 0.8 makes it 8; speed 10, Kim 5 Dec: a brook mill grinds
-// near unattended); toll: the share of the grain a
+// stones, hewHours: the loads of one rock a pair of millstones is hewn from, and the hewing's hours; speed: the most a mill
+// may grind against the sound sandstone quern (10, Kim 5 Dec: a brook mill grinds near unattended), which a batch does not let it reach: at
+// `batch` in grindHours it grinds about 4 times the quern (fastest, below); toll: the share of the grain a
 // household of another village leaves to the owning village's store; years, loadHours: the game years of saved grinding a holder weighs
 // against its share of the building at the meeting's vote (Kim, 5 Dec 2026: about 5; history's payback 5 to 10 years), and the game
-// hours a load's carrying is reckoned at there (Proposed); batch: the grain one grinding takes at most; one household grinds at a time,
+// hours a load's carrying is reckoned at there (Proposed); batch: the grain one grinding takes at most on
+// sharp sound sandstone, less on granite, blunt or poor stones and more on better ones (Kim, 25 Dec 2026: 33 sharp, about 26 when due for
+// dressing; granite 26 and 21); one household grinds at a time,
 // so a mill grinds at most batch * WORK hours / grindHours a game day (Kim, 7 Dec 2026: about 200; history about 100 kg in 24 real
 // hours, some 700 kg a real week, a grain unit about 4.5 kg, an adult's ration of a game day; serving 5 to 10 households);
 // turns: the spells a brook mill turns in (season, season day from and to),
 // the quern grinding the rest of the year (Kim, 5 Dec 2026: the spring flood, April and May, and a shorter spell in the autumn rains,
 // mid October to mid November; history 6 to 16 real weeks a year); grindHours:
-// one grinding at the mill (its grain is perHour * speed an hour); perHour, flourDays: the sound sandstone quern's grain an hour and
+// one grinding at the mill (its grain is the batch); perHour, flourDays: the sound sandstone quern's grain an hour and
 // the days of flour a household keeps, as
 // QUERN's (sim/quern; tests/mill.js holds them equal); low: the share of those days' flour below which a household goes to grind; urgency:
 // the hewing a side craft's, the grinding the quern's.
@@ -135,8 +137,8 @@ function fullest(st: State, hhs: Household[], good: string): Household | null {
 }
 // The rock a pair of millstones can be hewn of from the loads laid at the green (village.mill.rock) and the households' heaps together
 // (the millstones' kinds, the best grit first), or null.
-const laid = (m: VillageMill, rock: string) => (m && m.rock && m.rock[rock]) || 0;
-function stonesRock(st: State, hhs: Household[], m: VillageMill) {
+const laid = (m: VillageMill | undefined, rock: string) => (m && m.rock && m.rock[rock]) || 0;
+function stonesRock(st: State, hhs: Household[], m?: VillageMill) {
   for (const rock of Goods.kindsOf('millstones'))
     if (laid(m, rock) + freeOf(st, hhs, 'stone/' + rock) + 1e-9 >= MILL.stones) return rock;
   return null;
@@ -194,16 +196,22 @@ function dressWanted(st: State, v: Village) {
     stonesCond(st, v) < mend
   );
 }
-// The speed of a mill's grinding against the sound sandstone quern: MILL.speed times its stones' grit at their grade, times their
+// The speed of a mill on sharp sound sandstone against the quern of the same: MILL.speed, or less where a batch (MILL.batch) is ground in
+// less than its MILL.grindHours.
+const fastest = () => Math.min(MILL.speed, MILL.batch / (MILL.perHour * MILL.grindHours));
+// The grit of a pair of millstones of a rock and a grade, against sound sandstone's.
+function gritOf(kind: string, grade: number) {
+  const q = Goods.kindRow('millstones', kind)?.grades?.[grade];
+  if (q === undefined || typeof q.grit !== 'number')
+    throw new Error(`mill: no grit in the row of millstones/${kind} at grade ${grade}`);
+  return q.grit;
+}
+// The speed of a mill's grinding against the sound sandstone quern: `fastest` times its stones' grit at their grade, times their
 // sharpness: blunt stones grind at MILL.dull of the speed, sharp ones at the whole (VB-2137; sim/belongings working).
 function speedOf(st: State, fac: Facility) {
   const v = Records.villageOf(st, fac),
     s = v.millstones;
-  if (!s) return MILL.speed;
-  const q = Goods.kindRow('millstones', s.kind)?.grades?.[s.grade];
-  if (q === undefined || typeof q.grit !== 'number')
-    throw new Error(`mill: no grit in the row of millstones/${s.kind} at grade ${s.grade}`);
-  return MILL.speed * q.grit * working(stonesCond(st, v), MILL.dull);
+  return s ? fastest() * gritOf(s.kind, s.grade) * working(stonesCond(st, v), MILL.dull) : fastest();
 }
 // ---- where it may stand ----
 // A tile a village may build on: its green's reach, not water, nobody's but its own outland or wilderness, not in use, not its green.
@@ -273,13 +281,11 @@ const buildHours = (v: Village, kind: string) =>
   (v.millstones ? 0 : MILL.hewHours) +
   (MILL.stone + MILL.timber + MILL.iron) * MILL.loadHours;
 // The game hours a year household hh would save grinding at a mill: the share of its year's need ground there (each spell's days and
-// the flour it carries home out of it, MILL.flourDays) on the sound sandstone quern, less the same at the mill: MILL.speed times it, or
-// less where a batch (MILL.batch) is ground in less than its MILL.grindHours.
+// the flour it carries home out of it, MILL.flourDays) on the sound sandstone quern, less the same at the mill, on
+// sharp stones of `grit` against sound sandstone's.
 const turnShare = () => Math.min(1, MILL.turns.reduce((n, s) => n + s.to - s.from + 1 + MILL.flourDays, 0) / YEAR_DAYS);
-const savedHours = (st: State, hh: Household) =>
-  ((dailyNeed(st, hh) * YEAR_DAYS) / MILL.perHour) *
-  turnShare() *
-  (1 - 1 / Math.min(MILL.speed, MILL.batch / (MILL.perHour * MILL.grindHours)));
+const savedHours = (st: State, hh: Household, grit: number) =>
+  ((dailyNeed(st, hh) * YEAR_DAYS) / MILL.perHour) * turnShare() * (1 - 1 / (fastest() * grit));
 // Whether the water mill's pond at tile `site` would flood a meadow of farmstead f: one on the site or next to it.
 const floods = (st: State, f: Farmstead, site: number) =>
   f.meadows.some((m) => m.tile === site || anyNeighbour(st.w, site, (j: number) => j === m.tile));
@@ -287,7 +293,11 @@ function voteMill(st: State, v: Village, hhs: Household[]) {
   const site = siteFor(st, v);
   if (!site) return false; // no brook within reach of the green: no question put
   const S = [0, 0],
-    share = buildHours(v, site.kind) / hhs.length;
+    share = buildHours(v, site.kind) / hhs.length,
+    // the stones it has, else sound ones of the rock its households could hew them of now, else of the field stone, granite
+    grit = v.millstones
+      ? gritOf(v.millstones.kind, v.millstones.grade)
+      : gritOf(stonesRock(st, hhs, v.mill) ?? 'granite', Workmanship.SOUND);
   for (const hh of hhs) {
     const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
     const yes =
@@ -295,7 +305,7 @@ function voteMill(st: State, v: Village, hhs: Household[]) {
       hexSteps(st.w, f.house, v.center) <= MILL.use &&
       !inReach(st, hh) &&
       !(site.kind === 'mill' && floods(st, f, site.tile)) &&
-      savedHours(st, hh) * MILL.years > share;
+      savedHours(st, hh, grit) * MILL.years > share;
     S[yes ? 1 : 0]++;
   }
   const yes = ask(st, { kind: 'mill', body: v.id, current: 0, options: 2, support: S }) === 1;
@@ -511,11 +521,10 @@ on('householdEnds', 'sim/mill', (st: State, { household: id }) => {
     );
   }
 });
-// The grain a household carries to the mill fac for a grinding: what MILL.grindHours grind at its speed, at most what its flour stock
-// lacks.
+// The grain a household carries to the mill fac for a grinding: what MILL.grindHours grind at its speed (MILL.batch on sharp
+// sound sandstone), at most what its flour stock lacks.
 const batch = (st: State, hh: Household, fac: Facility) =>
   Math.min(
-    MILL.batch,
     MILL.perHour * MILL.grindHours * speedOf(st, fac),
     Math.max(0, MILL.flourDays * dailyNeed(st, hh) - Stores.heldOf(hh, 'flour')),
   );
@@ -778,6 +787,7 @@ export {
   KIND_LIST,
   isMill,
   ownMill,
+  fastest,
   speedOf,
   stonesCond,
   siteFor,

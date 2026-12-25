@@ -6,6 +6,7 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 let frameErrAt = -1e9;
 const onFrame = (tk) => {
   if (!w) return;
+  perfFrame();
   const dt = Math.min(0.05, tk.deltaMS / 1000);
   time += dt;
   frameNo++;
@@ -47,12 +48,14 @@ const onFrame = (tk) => {
   world.scale.set(cam.z);
   world.position.set(app.screen.width / 2 - cam.x * cam.z, app.screen.height / 2 - cam.y * cam.z);
 
+  perfLap('camera');
   T = levelFor(cam.z, T);
   // paint in bigger slices while the view is still; keep frames smooth while it moves
   const busy =
     intro || drag || pinch || keys.size || Math.abs(vel.x) + Math.abs(vel.y) > 2 || Math.abs(zt - cam.z) > 1e-3;
   if (!building) schedule(intro ? 14 : busy ? 9 : 22);
   display();
+  perfLap('ground');
   lodEl.hidden = pending === 0;
   if (pending) lodEl.textContent = `Painting detail, ${pending} ${pending === 1 ? 'area' : 'areas'} left`;
 
@@ -86,7 +89,9 @@ const onFrame = (tk) => {
     drawHover();
     hoverDirty = false;
   }
+  perfLap('map');
   u2Frame();
+  perfLap('interface');
 };
 // Pixi stops its ticker for good when a frame throws; catch it, say so, and keep the game running.
 app.ticker.add((tk) => {
@@ -101,6 +106,9 @@ app.ticker.add((tk) => {
     }
   }
 });
+
+// after Pixi has drawn (its own ticker entry is LOW, -25)
+app.ticker.add(() => perfLap('drawing'), null, -50);
 
 // The page opens on the generation screen. A hash skips it: #<scenario><size><seed>, scenario s (founders), o (solo), h (heirs) or
 // p (populous), size t, s, m or l (medium if left out); e.g. #s123, #o123, #h123, #pt123 (populous, tiny). #123 is founders on a medium map.

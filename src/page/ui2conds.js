@@ -4,12 +4,13 @@
 const ALERT_FROST_DAYS = 3; // game days before the earliest frost the warning shows
 const ALERT_LAPSE_DAYS = 3; // game days before a Decision lapses that its alert turns a warning (Kim, 10 Dec)
 // Whether household hh's food is in sheaves: sheaves held and less than three days' rations of food it can eat without threshing (every
-// part of sim/foodneed's foodSum but the sheaves, less the seed kept); then the thresh suggested to its plan ({key}) or already planned ({planned}), else null.
+// part of sim/foodneed's foodSum but the sheaves, less the seed kept, at its worth); then the thresh suggested to its plan ({key}) or already
+// planned ({planned}), else null.
 function inSheaves(hh) {
   if (!hh) return null;
   const sheaves = (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0),
     F = VB['sim/foodneed'],
-    eat = Math.max(0, F.foodSum(st, hh, F.FOOD_ALL & ~F.FOOD.sheaves) - Sim.seedReserve(st, hh)),
+    eat = Math.max(0, F.foodSum(st, hh, F.FOOD_ALL & ~F.FOOD.sheaves) - Sim.seedReserve(st, hh) * F.grainWorth(st, hh)),
     need = VB['sim/hunger'].dailyNeed(st, hh);
   if (!(sheaves > 0) || eat >= 3 * need) return null;
   const P = planNow(),

@@ -563,7 +563,7 @@ function set(holder: Holder, good: string, n: number, kind: string) {
 // a day): the grain above the seed reserve running out or coming back, sheaves coming into an empty barn. The one call from the stores
 // to the plans is this flag.
 // @state plan.dirty: true when a store of the plan's household crossed a target since the plan's last review, or the player's plan
-//   asked for work its head posts at a review (the event planAsks, VB-1661); set only here.
+//   asked for work its head posts at a review, or animals were marked for slaughter (the event planAsks, VB-1661); set only here.
 function wake(st: State, hh: Holder) {
   const plan = st.plans && st.plans.households.get(hh.id);
   if (plan) plan.dirty = true;

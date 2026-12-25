@@ -30,7 +30,7 @@ const f = st.farmsteads[hh.farmstead],
   fd = f.fields[0];
 // a morning at 08:00 with the ox cart at home (a wood trip may have it out: sim/value's wood work)
 do Sim.advance(st, 0.1);
-while (Math.floor(st.t + 1e-9) % 24 !== 8 || Carts.oxOut(st, hh));
+while (Math.floor(st.t + 1e-9) % 24 !== 8 || hh.carts.some((c) => c.kind === 'ox' && Carts.out(st, c)));
 const grown = hh.members.filter((id) => st.pawns[id].alive && st.pawns[id].age >= 14);
 const a = st.agents[grown.find((id) => id !== hh.holder) ?? grown[1]];
 fd.stage = 'stooks';
@@ -54,7 +54,7 @@ const at = VB['sim/pose'].tileAt(st, a.x, a.y);
 VB['sim/lifecycle'].killPawn(st, a.id, 'illness');
 const cart = hh.carts.find((c) => c.kind === 'ox');
 assert(cart && cart.at && cart.at.tile === at && cart.by === null, 'the cart stands where he fell');
-assert(Carts.oxOut(st, hh), 'the team stands with it: not free at the farm');
+assert(!Carts.oxOut(st, hh), 'nobody drives it: its oxen count as led home (Kim, 25 Dec 2026)');
 assert(
   st.lying.some((l) => l.kind === 'leftCart') && st.lying.some((l) => l.kind === 'haul'),
   'the cart and its load lie',
@@ -76,6 +76,7 @@ for (let k = 0; k < 1500 && cart.at; k++) {
   Sim.advance(st, 0.1);
   if (b.job === jc && b.load > 0 && cart.at) {
     led = true;
+    assert(Carts.oxOut(st, hh), 'the oxen are with the cart as it is led home');
     if (k % 20 === 0) assert.deepStrictEqual(checkState(st), [], 'invariants, the cart led home');
   }
 }
@@ -129,7 +130,7 @@ assert(
   p2.y = st2.w.hy[f2.fields[0].tile];
   A.release(st2, p2);
   const c2 = h2.carts.find((c) => c.at);
-  assert(c2 && c2.by === null && Carts.oxOut(st2, h2) === (c2.kind === 'ox'), 'the cart stands where the pawn was');
+  assert(c2 && c2.by === null && !Carts.oxOut(st2, h2), 'the cart stands where the pawn was');
   assert(
     st2.lying.some((l) => l.kind === 'leftCart'),
     'a hand is to fetch it',

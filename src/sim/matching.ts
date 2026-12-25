@@ -16,7 +16,7 @@ import { heldBy } from './offers.ts';
 import { heirRanking, firstHeir } from './heirranking.ts';
 import { heirFor } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
-import { foodSum, yearToHarvest, FOOD_LASTING } from './foodneed.ts';
+import { foodSum, grainWorth, yearToHarvest, FOOD_LASTING } from './foodneed.ts';
 import { roomOf } from './house.ts';
 import { ofAge } from './ages.ts';
 //   what
@@ -45,10 +45,11 @@ Rules.declare({
   combine: 'product',
   base: (st) => MARRIAGE.means - 1 + yearToHarvest(st.t),
 });
-// One formula for the gate (`affords`) and the words (the pawn panel, matchBar's reason): {held, asked, exempt} of household h. held:
-// years of food above the seed for its members and one more (grain, grain in sheaf, meals, the larder, less what is reserved); asked: the
-// rule's value; exempt: fewer than two adults, who need the spouse's hands. `ids`: the two who would marry there (VB-637), whose stakes
-// (a servant's wages, shares paid out) come to the home with them and count as its food: the home holds 1.2 of 1.5 years, portions counted.
+// One formula for the gate (`affords`) and the words (the pawn panel, matchBar's reason): {held, asked, exempt} of household h. held: years
+// of food above the seed for its members and one more (grain, grain in sheaf, meals, the larder, less what is reserved, each grain at
+// sim/foodneed's grainWorth); asked: the rule's value; exempt: fewer than two adults, who need the spouse's hands. `ids`: the two who would
+// marry there (VB-637), whose stakes (a servant's wages, shares paid out) come to the home with them and count as its food: the home holds
+// 1.2 of 1.5 years, portions counted.
 const fig = (n: number) => (Math.round(Math.max(0, n) * 10) / 10).toString();
 function meansOf(st: State, h: number, ids = NONE) {
   const hh = st.households[h];
@@ -59,7 +60,9 @@ function meansOf(st: State, h: number, ids = NONE) {
   let grown = 0;
   for (const id of hh.members) if (st.pawns[id].alive && ofAge(st, st.pawns[id])) grown++;
   return {
-    held: (store - reserved(st, hh, 'grain')) / (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)),
+    held:
+      (store - reserved(st, hh, 'grain') * grainWorth(st, hh)) /
+      (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)),
     asked: Rules.value(st, 'marriage.means', hh),
     exempt: grown < 2,
     portion,

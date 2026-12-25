@@ -312,6 +312,13 @@ Targets.made({
   gradeWorth: worthOfGrade,
   hours: (st: State, hh: Household) => pieceHours(st, hh, 1),
   waits: COOKPOT.spare,
+  spare: {
+    kind: 'fire', // the firing alone, where it has clay: the clay is dug and the wood cut for their own targets
+    hours: (st: State, hh: Household, lack: number) => {
+      const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+      return f && (inReach(hh, f, 'clay') || canFire(st, hh)) ? lack / pace(st, f) : 0;
+    },
+  },
 });
 // A firing's urgency for the job's household: the first pot is no side craft (VB-2227)
 const fireUrgency = (st: State, j: Job) => (improvised(st, st.households[j.farm.household]) ? POTS.bare : POTS.urgency);
@@ -344,6 +351,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: fireUrgency,
+      orders: () => ['cookpot'],
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by?: number) => {

@@ -340,7 +340,7 @@ on('fetchPaid', 'sim/foodbuy', (st: State, { buyer, seller, lots, days, n }) => 
   const f = st.farmsteads[seller.farmstead];
   for (const x of lots) {
     if (seller.dissolved) {
-      Lying.leave(st, x.good, x.n, f.house, { type: 'village', id: f.village });
+      Lying.leaveGoods(st, x, x.n, f.house, { type: 'village', id: f.village });
       continue;
     }
     Stores.put(st, seller, x.good, x.n, {

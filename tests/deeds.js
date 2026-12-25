@@ -49,7 +49,7 @@ near(holder.standing, sum(holder), 'standing is the sum of its parts');
   assert.ok(s.all[0] <= above.length + 1, `its place among all, ${s.all[0]}, no lower than those above it say`);
 }
 
-// the best craft alone, by its level's name (Kim, 25 Dec): a little from practised, a master as much as the alderman; a name once made
+// the best craft alone, by its level's name (Kim, 25 Dec): a little from able, a skilled hand as much as the alderman; a name once made
 // outlives the level, fading as a farm once held does
 {
   const { wordOf, SKILLS } = VB['sim/skills'],
@@ -62,16 +62,16 @@ near(holder.standing, sum(holder), 'standing is the sum of its parts');
     [...worth].sort((a, b) => a - b),
     'no level gives less than the one under it',
   );
-  near(S.CRAFT_STANDING.master, OFFICE.standing, 'a master stands level with the alderman');
+  near(S.CRAFT_STANDING.skilled, OFFICE.standing, 'a skilled hand stands level with the alderman');
   for (const [at, word] of SKILLS.words) {
     p.skills = { pottery: { level: at + 0.01, at: st.t }, weaving: { level: at / 2, at: st.t } };
     assert.strictEqual(wordOf(at + 0.01), word);
     near(craft(), S.CRAFT_STANDING[word], `${word}: its own worth, the lesser craft adding nothing`);
   }
-  p.skills = { pottery: { level: 0.8, at: st.t } };
+  p.skills = { pottery: { level: 0.55, at: st.t } };
   S.refreshStanding(st);
-  near(part(p, 'A master at pottery'), 0.3, 'a master, by name');
-  p.skills = { pottery: { level: 0.65, at: st.t } };
+  near(part(p, 'A skilled hand at pottery'), 0.3, 'a skilled hand, by name');
+  p.skills = { pottery: { level: 0.4, at: st.t } };
   S.refreshStanding(st);
   near(craft(), 0.3, 'the name outlives the level');
   p.deeds.craft[1] = st.t - DEED.heldHalf * YEAR;

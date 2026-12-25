@@ -897,6 +897,27 @@ let fitSeen = '';
   assert.deepStrictEqual(checkState(s), [], 'invariants with the daily work counted');
   fitSeen += `; the daily work ${Math.round(D)} hours of the season counted`;
 }
+// spinning, weaving and pot firing are spare-time work (Kim, 25 Dec 2026): their hours are counted among the season's, and however much of
+// it there is, it makes no season too short: nothing lowered, no help, no servant
+{
+  const s = make(30),
+    h = s.households[0],
+    plan = s.plans.households.get(h.id);
+  Object.assign(h.goods, { wool: 200, yarn: 400, clay: 10 });
+  h.loom = { built: s.t };
+  plan.placed = { year: cal(s.t).year, goods: { yarn: 600, cloth: 100, cookpot: 400 }, heard: [] };
+  delete plan.fit;
+  VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
+  const left = (good) => plan.season.find((x) => x.what.target && x.what.target.good === good).left.mid;
+  assert.ok(left('yarn') > 0 && left('cloth') > 0 && left('cookpot') > 0, 'the spinning, the weaving and the firing');
+  assert.ok(left('yarn') + left('cloth') + left('cookpot') > plan.budget.total, 'more of it than the season holds');
+  const F = plan.fit;
+  assert.ok(F.short === 0 && !F.help && !F.lowered && F.servant === undefined, `the season fits: ${JSON.stringify(F)}`);
+  assert.ok(!s.record.some((e) => e.kind === 'seasonShort'), 'and nothing is said of it');
+  h.goods.wool = 0;
+  VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
+  assert.strictEqual(left('yarn'), 0, 'no wool, no spinning to do');
+}
 
 // Outer levies (VB-462, VB-1767; design.md, Outer levies): the verb levy lays a levy with its source's terms; its levier's default author
 // asks its days by season (a debt a quarter); the levied head names them at three days' notice through the verb name (its default author
