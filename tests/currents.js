@@ -86,6 +86,16 @@ const ux = (cur, i) => cur[2 * i];
   );
   for (let i = 0; i < t.N; i++) if (!t.water[i]) assert(!current[2 * i] && !current[2 * i + 1], 'land has no current');
 }
+// a lake above the sea is as deep as its water stands over its bed, not as its bed lies under the sea: the basin of 1 raised by 50 m, its
+// surface with it, runs as it did
+{
+  const basin = (c, r) => (c === 0 || c === 39 || r === 0 || r === 20 ? 1 : r < 5 || r > 15 ? -0.02 : -0.15),
+    [low, flow] = grid(40, 21, basin, [1, 0]),
+    high = { ...low, he: low.he.map((h) => h + 0.5), level: Float32Array.from(low.water, (x) => x * 0.5) },
+    [a, b] = [low, high].map((t) => currents(t, flow).current);
+  const off = Math.max(...a.map((x, i) => Math.abs(x - b[i])));
+  assert(off < 1e-4, `the same lake in the hills runs otherwise, by up to ${(100 * off).toFixed(2)} cm/s`);
+}
 // 4. a river into the head of a long, still, closed bay: its water runs out down the bay, and a lake with no outlet stays still
 {
   const [t, flow] = grid(30, 9, (c, r) => (r === 0 || r === 8 || c === 0 ? 1 : -0.05), [0, 0]);

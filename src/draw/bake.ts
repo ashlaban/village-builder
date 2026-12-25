@@ -764,11 +764,15 @@ function heathOn(snow: boolean, full: boolean, rnd: () => number, spot: Spot, it
     items.push({ t: 'stone', snow, x, y, r: 2 + rnd() * 2 });
   }
 }
-// Hills: a pine now and then, close up their stones, and the humps that tell them.
+// Hills: a pine now and then, the humps that tell them, and close up their stones, drawn last so that the rest stands alike at every level.
 function hillsOn(R: number, snow: boolean, full: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
   if (rnd() < 0.12) {
     const [x, y] = spot(0.5);
     items.push({ t: 'pine', x, y, sc: 0.85, v: (rnd() * 8) | 0 });
+  }
+  for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
+    const [x, y] = spot(0.5);
+    items.push({ t: 'hump', snow, x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
   }
   if (full) {
     const n = 1 + ((rnd() * 3) | 0);
@@ -776,10 +780,6 @@ function hillsOn(R: number, snow: boolean, full: boolean, rnd: () => number, spo
       const [x, y] = spot(0.65);
       items.push({ t: 'stone', snow, x, y, r: 2 + rnd() * 3 });
     }
-  }
-  for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
-    const [x, y] = spot(0.5);
-    items.push({ t: 'hump', snow, x, y, wd: R * (0.36 + rnd() * 0.2), h: R * (0.17 + rnd() * 0.1) });
   }
 }
 // What stands on tile i, painted as biome b, added to items: by its own seed, the same in every chunk.

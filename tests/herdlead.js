@@ -64,6 +64,31 @@ const withCattle = (st) =>
   ok(st, 'passHerds, led home');
 }
 
+// --- a herd left at the landing its farm's house moved from (sim/camp), inherited by a household of another farm that keeps none: led home, it
+// is the heir's own herd, grazing by the heir's house
+{
+  const st = state();
+  const [from] = withCattle(st),
+    to = st.households.find((h) => !h.dissolved && h.farmstead !== from.farmstead),
+    n = heads([H.herdOf(st, from, 'cattle')]);
+  to.herds = [];
+  for (const hd of st.herds) if (hd.household === to.id) Object.assign(hd, { household: null, head: [], cull: [] });
+  for (const hd of st.herds) if (hd.household === null) hd.ewes = hd.rams = hd.lambs = 0;
+  HO.leaveAt(st, from, st.farmsteads[from.farmstead].house + 1);
+  ok(st, 'left at the landing');
+  HO.passHerds(st, from, to.id);
+  ok(st, 'inherited at the landing');
+  leadHome(st, to, 4);
+  const mine = H.herdOf(st, to, 'cattle');
+  check(heads([mine]) === n, `inherited at the landing: ${heads([mine])} of ${n} led home`);
+  check(
+    mine.home === H.homeTile(st, st.farmsteads[to.farmstead]),
+    `inherited at the landing: grazes by the new house (${mine.home})`,
+  );
+  const told = Sim.villageLog(st, Infinity).filter((e) => /head of cattle (led|driven)/.test(e.text));
+  check(told.length === 1 && /led home from/.test(told[0].text), `the record: ${told.map((e) => e.text)}`);
+}
+
 // --- passHerds to nobody: the herd stays at its farm with no owner; at the frost the farm's household takes it in, or it is lost
 {
   const st = state();

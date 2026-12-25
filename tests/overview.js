@@ -140,6 +140,18 @@ v.grain = { barley: 40 };
 const s2 = Sim.villageSummary(st, 0, 0),
   store = Math.max(0, 40 - Stores.reserved(st, v, 'grain'));
 check(near(s2.food.store, store) && near(s2.food.rations, food0 + store), `village store ${s2.food.store}`);
+// with nothing to grind it by, grain gives less in the pot, the seed held back as well
+{
+  const { quern } = h0,
+    worth = VB['sim/foodneed'].grainWorth,
+    food = () => Sim.villageSummary(st, 0, 0).food.rations - store;
+  h0.quern = undefined; // lint-allow: owner a constructed state
+  const seed = Stores.reserved(st, h0, 'grain'),
+    grain = Stores.grainOf(h0) + 20; // and the sheaves
+  check(worth(st, h0) < 1 && seed > 0, `${worth(st, h0)} a unit, ${seed} held back`);
+  check(near(food(), Math.max(0, (grain - seed) * worth(st, h0) + 8)), `unground: ${food()} rations`);
+  h0.quern = quern; // lint-allow: owner a constructed state
+}
 // who cannot marry (VB-1120), by hand: adults of marrying age are the men 0 and 6 (from 20) and the women 1 and 5 (from 18); of them 5 is
 // unmarried (6's wife 7 is 12); h1 is a household of one adult
 check(s.marry.adults.m === 2 && s.marry.adults.f === 2, `adults ${JSON.stringify(s.marry.adults)}`);

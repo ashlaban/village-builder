@@ -281,6 +281,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
     !t.st.used.has(house) && t.st.farmsteads.length === farms,
     'the tile is free again, no farm made of an unroofed site',
   );
+  check(VB['sim/walking'].through(t.st.w, house), 'and is walked over again: no house stands there');
   const before = SETTLE.made;
   const v = t.v,
     use = { taken: new Set(), near: new Set() },

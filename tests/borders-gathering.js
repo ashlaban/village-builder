@@ -102,6 +102,25 @@ const log = (st) => VB.sim.villageLog(st, Infinity);
   assert.strictEqual(st.owner[t], -1, 'settled at the meeting');
   assert.ok(st.cairns.get(t));
 }
+{
+  // a claim on a neighbour's outland, whose last farm empties before the gathering: nobody defends it, and the claim stands, as at a meeting
+  const { st } = scene('first'),
+    t = st.owner.findIndex((o, i) => o === -2 && !st.used.has(i));
+  assert(t >= 0, "setup: a tile of village 1's outland");
+  CL.addClaim(st, t, { type: 'village', id: 0 }, 'outland');
+  moveClock(st, YEAR);
+  T.settleOutland(st);
+  assert.ok(
+    st.borderCases.some((c) => c.t === t && c.holder === 1),
+    'the case waits',
+  );
+  const judge = holders(st)[2];
+  VB['sim/heirs'].extinct(st, st.households[st.farmsteads[st.villages[1].farmsteads[0]].household]);
+  assert.strictEqual(st.owner[t], -2, "setup: still the emptied village's outland");
+  Gt.hearBorders(st, 0, [judge]);
+  assert.strictEqual(st.owner[t], -1, 'the claim is granted');
+  assert.ok(!st.borderCases.some((c) => c.t === t), 'and the case closed');
+}
 console.log(
   "borders-gathering ok: a case waits for the gathering; the other villages' holders decide it; no gathering, no wait",
 );

@@ -3,13 +3,14 @@ import type { Household, State } from '../types.ts';
 import * as Kin from './records.ts';
 import * as M_sim_wishes from './wishes.ts';
 import { opinionOf } from './relations.ts';
+import { freeToWed } from './unwed.ts';
 // a pawn as a guest (hostWhy, the rule of the verb lodge's guest), the households a visitor asks for a bed at the village he visits
 // (askBed); split from sim/journeys (VB-1474)
 
 // @tunable HOSTING: a guest's bed (VB-1151): asks, the households a visitor asks for a bed, one after the other, before he sleeps at the green
 const HOSTING = { asks: 3 };
-// The households of village v a visitor asks for a bed, in the order he asks (VB-1151): the house of the woman he came for (an unmarried
-// woman of the village's queue) and of his kin, before any other; each by its pawn's id. Read from the village's asking queue, a few
+// The households of village v a visitor asks for a bed, in the order he asks (VB-1151): the houses of his kin, then those of the
+// women free to marry (sim/unwed), one of whom he came for; each by its pawn's id. Read from the village's asking queue, a few
 // dozen at most; at most HOSTING.asks are asked, by the rule the lodge verb's guest has (hostWhy: the head's yes, by its opinion of him).
 function askBed(st: State, id: number, v: number) {
   const p = st.pawns[id];
@@ -22,7 +23,7 @@ function askBed(st: State, id: number, v: number) {
       hid = q.household;
     if (!q.alive || hid === null || hid === own.id || seen.has(hid)) continue;
     const kin = Kin.kinship(st, id, q.id) > 0;
-    if (kin || q.sex !== p.sex) {
+    if (kin || (q.sex !== p.sex && freeToWed(st, q))) {
       seen.add(hid);
       want.push({ hid, kin: kin ? 1 : 0, at: e.pawn });
     }

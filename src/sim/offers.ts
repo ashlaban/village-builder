@@ -645,5 +645,6 @@ export {
   partyOf,
   sidesOf,
   what,
+  refused,
   pawnSide,
 };

@@ -96,11 +96,14 @@ function typed(v: unknown, k: string): Typed {
 // A world's tile and cell arrays as they are now, and the same world put back to them (its colours are the page's paint, which the
 // page drops when it puts a world back, page/editplace): the editor seeds a run on its world to show what is
 // placed, and takes the run away again before anything on the land changes. What a run adds to the world of its own (w.dev, the wear of
-// paths, fish, forage) is made anew by each seeding and is not kept.
+// paths, fish, forage) is made anew by each seeding and is not kept; nor is the walk to fresh water (w.freshWalk), which a run lays as it
+// begins and the editor lays on land with no run.
 function keep(w: World): Kept {
   const kept: Record<string, Typed> = {};
-  for (const [k, v] of Object.entries(w)) if (ArrayBuffer.isView(v)) kept[k] = typed(v, k).slice();
-  return { arrays: kept, veinKind: w.veinKind.slice(), keys: new Set(Object.keys(w)) };
+  for (const [k, v] of Object.entries(w)) if (k !== 'freshWalk' && ArrayBuffer.isView(v)) kept[k] = typed(v, k).slice();
+  const keys = new Set(Object.keys(w));
+  keys.delete('freshWalk');
+  return { arrays: kept, veinKind: w.veinKind.slice(), keys };
 }
 function restore(w: World, kept: Kept) {
   for (const k of Object.keys(w)) if (!kept.keys.has(k)) Reflect.deleteProperty(w, k); // what a run added: its wear, its caches

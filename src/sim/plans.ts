@@ -514,7 +514,7 @@ function landTile(st: State, hh: Household, args: VerbArgs['project']) {
 const VILLAGE_OPS: Record<string, PlanOp> = {
   routine: {
     check: (st: State, c) => editWhy(st, c.actor, c.target, c.args && c.args.routine, c.args && c.args.on),
-    run: (st: State, c) => editRoutine(st, c.target, c.args.routine, c.args.on),
+    run: (st: State, c) => editRoutine(st, c.actor, c.target, c.args.routine, c.args.on),
   },
 };
 const OPS: Record<string, Record<string, PlanOp>> = {

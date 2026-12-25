@@ -242,6 +242,12 @@ function larderMeal(st: State, hh: Household, want: number, soon: number) {
   if (soon === Infinity && got < want) got += Stores.takeCounted(st, hh, want - got, 'meal');
   return got;
 }
+// The seed household hh's meal takes, in rations, for what the day still lacks after all else (`spare`: its grain above the reserve): only
+// near starving (Kim, 8 Dec), and never the seed lent for the sowing (VB-1973)
+function seedDip(st: State, hh: Household, spare: number, lack: number, R: number) {
+  const seed = (grainOf(hh) - spare - seedKept(st, hh, grainOf(hh) - spare)) / R;
+  return lack > 1e-9 && seed > 0 && Pot.seedLast(st, hh) ? Math.min(lack, seed) : 0;
+}
 // `roof` 'none': the household sleeps under the open sky tonight (VB-1544, sim/building roofless, which the clock asks).
 function feedHousehold(st: State, hh: Household, season: number | undefined, roof: string | undefined) {
   const E = st.ECON;
@@ -268,9 +274,8 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     flour = Stores.heldOf(hh, 'flour'),
     avail = Stores.heldOf(hh, 'meals') + wild + (flour + spare) / R; // meals, then uncooked food
   const late = avail < rest ? larderMeal(st, hh, rest - avail, Infinity) : 0;
-  const seed = (grainOf(hh) - spare - seedKept(st, hh, grainOf(hh) - spare)) / R, // the seed lent for the sowing is not eaten (VB-1973)
-    lack = rest - late - avail,
-    dip = lack > 1e-9 && seed > 0 && Pot.seedLast(st, hh) ? Math.min(lack, seed) : 0; // the seed the meal needs, only near starving (Kim, 8 Dec)
+  const lack = rest - late - avail,
+    dip = seedDip(st, hh, spare, lack, R);
   let had = Infinity; // what the store held for the day's meal, when it was short
   if (lack - dip <= 1e-9 /* a rounding error is no lack */) {
     // the larder's pieces may sum past what was asked by a rounding error, so what is left to eat is never below 0 (populous 3, year 15)
@@ -286,7 +291,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     if (grain > 0) Stores.takeSpare(st, hh, Math.min(grain, spare), 'raw'); // Math.min: the same amount as ever when no seed is eaten
     if (dip > 0) eatSeed(st, hh, grain - Math.min(grain, spare));
   } else {
-    let left = avail + early + late;
+    let left = avail + early + late + dip;
     had = left;
     for (const group of feedGroups(st, hh, mem)) {
       const gneed = group.reduce((s, p: Pawn) => s + need.get(p), 0),
@@ -298,6 +303,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     if (wild > 0) Pot.takeFresh(st, hh, wild, 'meal', null, true);
     if (flour > 0) Stores.take(st, hh, 'flour', flour, 'raw');
     if (spare > 0) Stores.takeSpare(st, hh, spare, 'raw');
+    if (dip > 0) eatSeed(st, hh, dip * R); // less seed than the day lacks: all of it
     hh.hungryDays++;
   }
   // the dry day's health is the pawn's own (VB-1585): with the day's water in, each drank at the meal; with none, who drank at a

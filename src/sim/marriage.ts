@@ -31,7 +31,7 @@ import * as Offers from './offers.ts';
 import { startInLife } from './exchange.ts';
 import { stayOf } from './pose.ts';
 import * as Terms from './terms.ts';
-import { clearMatchWish } from './player.ts';
+import { clearMatchWish, matchRefused } from './player.ts';
 import { wedding } from './occasions.ts';
 import { heirRanking } from './heirranking.ts';
 import { refreshRoles, membersOf, handOn, heirFor, extinct, setGuardian, transfer } from './heirs.ts';
@@ -612,8 +612,8 @@ function unbetroth(st: State, b: Betrothal) {
   if (at >= 0) all.splice(at, 1);
 }
 // The wedding of betrothed pair b (the Decision "Marry and move" taken, sim/betrothal): the marriage, through the marry verb, the terms
-// settled, and the handover it brings to its home. True, or why the verb refused (one has died or married); the betrothal ends either way
-// but for a refusal that may pass (the home gone for now).
+// settled, and the handover it brings to its home. True, or why the verb refused; the betrothal ends with the wedding only (what ends
+// it unmarried: sim/betrothal betrothalDay).
 function wedBetrothed(st: State, b: Betrothal) {
   const torp = b.promise === undefined ? null : holdingOf(st, b.promise);
   if (b.promise !== undefined && !torp) return 'the promised farm is not yet held';
@@ -672,6 +672,7 @@ function refusedMatch(st: State, o: Offer, no: Answer) {
     });
     return;
   }
+  matchRefused(st, o.gives.man, o.wants.woman);
   for (const a of o.answers) {
     const side = a.yes === false && o.answers.find((b) => b.key === a.key + 'Side');
     if (side && side.by !== a.by && st.pawns[side.by].alive) {

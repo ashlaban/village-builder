@@ -77,7 +77,7 @@ expect(
     );
   },
 );
-// a kind with a window: due every day
+// a daily kind with a window: due every day
 const water = job('water');
 expect(
   'day',
@@ -87,6 +87,21 @@ expect(
   },
   (r) => assert.strictEqual(r.why, 'due every day', r.line),
 );
+// work of a season asked for by the hour of the day too (threshing) is not due every day; the herding, each grazing day, is
+for (const [kind, daily] of [
+  ['thresh', false],
+  ['shear', false],
+  ['fodder', true],
+  ['herd', true],
+])
+  expect(
+    'day',
+    () => {
+      a.job = job(kind);
+      plan.day.lists[id] = [a.job.key];
+    },
+    (r) => assert.strictEqual(r.why === 'due every day', daily, `${kind}: ${r.line}`),
+  );
 // the head's call: a task with a deadline today first in the list (sim/jobs allot puts it there and calls its hand)
 const cook = job('cook');
 expect(

@@ -102,4 +102,69 @@ assert.strictEqual(Sim.eventLine(st, ev), `${Sim.fullName(p)} took up the cause:
 assert.strictEqual(Sim.notable(st, { ...ev, reason: 'lapsed', text: 'x' }), null);
 assert.strictEqual(Sim.notable(st, { ...ev, reason: undefined, text: 'Dropped the cause: heirs' }), null);
 assert.ok(Sim.NOTABLE.cause);
+// decided while the alderman is away, a custom is told, held to and its cause won when he is back and carries it out
+{
+  st.villages[0].acts = undefined; // lint-allow: owner a constructed state
+  s.practice[d] = x;
+  minds(0.2, 0.8);
+  const q = people.find((e) => st.cenv && VB['sim/records'].voiceOf(st, e, s) > 0),
+    boss = st.agents[st.villages[0].alderman];
+  VB.culture.advocate(q, d, y, st.cenv.t + 5, st.cenv.t);
+  for (const e of people) for (let j = 0; j < n; j++) e.anc[o + j] = j === x ? 1 : 0;
+  boss.away = 0; // lint-allow: owner a constructed state
+  meet();
+  const now = `${label} is now “${way(y)}”`,
+    from = st.record.length;
+  assert.ok(s.practice[d] === x && !st.meetingLog.some((e) => e.text.includes(now)), 'it waits, and nothing is told');
+  boss.away = undefined; // lint-allow: owner a constructed state
+  VB['sim/questions'].actsWaiting(st, 0);
+  assert.strictEqual(s.practice[d], y, 'carried out');
+  assert.ok(
+    st.meetingLog.some((e) => e.text.includes(now)),
+    "in the meeting's log",
+  );
+  assert.ok(
+    st.record.slice(from).some((e) => e.kind === 'custom' && e.text.includes(now)),
+    'and the record',
+  );
+  assert.ok(q.anc[o + y] > 0, 'its voices hold to it');
+  assert.ok(!q.advocate || q.advocate.won, 'the cause for it is won');
+}
+// a change of who speaks that waited so is held to by those who spoke before it, not by those it gives a voice
+{
+  const v = Customs.IDX.voice,
+    [few, all] = ['landholders', 'adults'].map((k) => Customs.optIndex('voice', k)),
+    at = Customs.OFF[v],
+    speaks = (e) => VB['sim/records'].voiceOf(st, e, s) > 0;
+  s.practice[v] = few;
+  const spoke = people.filter(speaks);
+  for (const e of people)
+    for (let j = 0; j < Customs.NOPT[v]; j++) {
+      e.att[at + j] = j === all ? 1 : 0;
+      e.anc[at + j] = j === few ? 1 : 0;
+    }
+  const args = { dim: v, option: all, village: 0, waited: true };
+  Sim.command(st, { actor: st.villages[0].alderman, verb: 'decide', args, source: 'meeting' });
+  assert.strictEqual(s.practice[v], all, 'every adult speaks from now on');
+  assert.ok(people.filter(speaks).length > spoke.length, 'more speak than before');
+  for (const e of people) assert.strictEqual(e.anc[at + all] > 0, spoke.includes(e), `pawn ${e.id} holds to it`);
+}
+// the first village to meet, whichever's turn it is, votes on this year's standing
+{
+  const st2 = tinyState(
+    w,
+    [
+      { at: [3, 5], farms: 2 },
+      { at: [10, 5], farms: 2 },
+    ],
+    { seed: 5 },
+  );
+  const met = [0, 1].map((v) => Sim.membersOf(st2, v));
+  for (const e of met.flat()) e.standing = -1; // lint-allow: owner a constructed state
+  M.meetingStage(st2, 0);
+  assert.ok(
+    met.flat().every((e) => e.standing > 0),
+    'the standing of all is refreshed before the first village meets',
+  );
+}
 console.log('customlog: ok');

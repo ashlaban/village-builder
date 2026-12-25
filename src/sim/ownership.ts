@@ -101,6 +101,9 @@ function heldFarms(st: State, hhId: number | null): Farmstead[] {
 //   meadow by its own. A title: {kind 'farm'|'field'|'meadow', farm (farmstead id), owner, user ({type, id}; the owner may be a pawn,
 //   type 'pawn': an heir's fields before its household, VB-034), since (hour), basis, rent (its avrad: rations a year owed the owner, sim/soil AVRAD),
 //   why}. st.owner[t] is the title's user on each of its holding's tiles.
+// The titles for other modules to read: an empty map until the first.
+const NO_TITLES: ReadonlyMap<number, Title> = new Map();
+const titles = (st: State): ReadonlyMap<number, Title> => st.titles ?? NO_TITLES;
 const titlesOf = (st: State): Map<number, Title> | null => (st.titles && st.titles.size ? st.titles : null);
 // The tiles of holding `key` under title t: a field or meadow its own; a farm its house and the fields and meadows not split off.
 function tilesOf(st: State, key: number, t: Title): number[] {
@@ -276,6 +279,7 @@ export {
   trustOfHolder,
   heldFarms,
   titleAt,
+  titles,
   ownedCodes,
   holdingsOf,
   fieldsOwned,

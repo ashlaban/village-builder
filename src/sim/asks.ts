@@ -117,7 +117,8 @@ const lapsesAt = (a: AskOpen) => a.made + YEAR;
 function review(st: State, hh: Household) {
   // first its open asks, closed or counted, so that the cap counts all it holds whatever the goods' order
   let mine = 0;
-  const asked = new Set<string>();
+  const asked = new Set<string>(),
+    told = new Set<number>(); // the makers to hear of an order, once all are made: their reading closes stale asks of the lists walked here
   for (const good of Targets.MADE.keys()) {
     if (!traded(good)) continue;
     const L = st.asks && st.asks.open[good];
@@ -134,7 +135,7 @@ function review(st: State, hh: Household) {
           a.n = lotOf(good, lack); // what it lacks now, up to a back load: a second pot broken since is ordered with the first
           if (a.sought !== seasonNo(st) && !serves(st, a.maker, good) && !brings(st, a.maker, hh.id)) {
             order(st, hh, good, a);
-            if (a.maker !== null && Targets.MADE.get(good).anyDay) heard(st, st.households[a.maker]);
+            if (a.maker !== null && Targets.MADE.get(good).anyDay) told.add(a.maker);
           } else if (a.metal) a.metal.brings = sparesMetal(st, hh, good, a);
           asked.add(good);
           mine++;
@@ -161,10 +162,11 @@ function review(st: State, hh: Household) {
     // none with room for it now: it makes its own next season (what is sought for its quality stays asked, and looks again then)
     if (makes && a.maker === null && !Targets.MADE.get(good).seeks) continue;
     listOf(st, good).push(a);
-    if (a.maker !== null && Targets.MADE.get(good).anyDay) heard(st, st.households[a.maker]);
+    if (a.maker !== null && Targets.MADE.get(good).anyDay) told.add(a.maker);
     tally(st, good).asked++;
     mine++;
   }
+  for (const id of told) heard(st, st.households[id]);
 }
 // What a unit of good costs household hh to make, in rations a sound piece's worth: its hours at what an hour is worth to it, over what
 // its best hand's piece is worth; 0 for a good whose hours no maker declares
@@ -372,7 +374,7 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   if (c.season < ASKS.season || (plan.placed && plan.placed.year === c.year)) return;
   place(st, plan, hh, c.year);
 }
-// The orders made of household hh as they stand, placed in its plan for `year`: at its yearly reading, and again when one is fetched
+// The orders made of household hh as they stand, placed in its plan for `year`: at its yearly reading, and again when one is handed over
 function place(st: State, plan: HouseholdPlan, hh: Household, year: number) {
   const goods: Record<string, number> = {},
     pay: Record<string, number> = {};
@@ -408,6 +410,11 @@ function place(st: State, plan: HouseholdPlan, hh: Household, year: number) {
   goodTargets(st, plan, hh);
 }
 VB.counter('ordersHanded', 'Orders handed over by a maker to its asker at the gathering (sim/asks)');
+// Maker m, if it has read its orders this year, reads them again after a handover: what was handed over is made no second time
+function placeAgain(st: State, m: Household) {
+  const plan = st.plans.households.get(m.id);
+  if (plan && plan.placed) place(st, plan, m, plan.placed.year);
+}
 // The orders are handed over at the gathering (Kim, 21 Dec: crafted goods change hands there, so the buyer's walk is shared): each hour of
 // the fair, a maker's dealer gives the asker's household, if a member of it stands there, what it ordered, in whole quanta, as far as the
 // load goes. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at the price agreed (priceOf),
@@ -417,7 +424,8 @@ function handOver(st: State, d: { dealers: number[] }) {
   if (!st.asks) return;
   const by = new Map<number, number>();
   for (const id of d.dealers) by.set(Fair.loadOf(st, id).household, id);
-  const at = st.agents[d.dealers[0]].occasion;
+  const at = st.agents[d.dealers[0]].occasion,
+    gave = new Set<number>(); // the makers that handed an order over
   for (const good of Object.keys(st.asks.open)) {
     const q = Goods.goodOf(good).quantum,
       L = listOf(st, good);
@@ -455,8 +463,10 @@ function handOver(st: State, d: { dealers: number[] }) {
       VB.count.ordersHanded++;
       if (got >= a.n - TOLERANCE) close(st, good, i, 'met');
       else a.n -= got;
+      gave.add(from.id);
     }
   }
+  for (const id of gave) placeAgain(st, st.households[id]);
 }
 on('fairMeets', 'sim/asks', handOver);
 VB.counter('ordersFetched', "Orders fetched by their asker at the maker's door (sim/asks)");
@@ -581,17 +591,14 @@ function payOut(st: State, m: Household, hh: Household, due: number, ware: { goo
   if (paid > TOLERANCE || ware.length) payFor(st, hh.id, to.house, { to: m.id, n: paid, parts, ware });
 }
 VB.counter('metalBrought', 'Metals brought by a client to a smith for the ware it ordered (sim/asks, VB-2244)');
-// n units of an ask handed over: it is met, or lacks that much less; and its maker, if it has read its orders this year, reads them again:
-// what was handed over is made no second time
+// n units of an ask handed over: it is met, or lacks that much less; and its maker reads its orders again (placeAgain)
 function handed(st: State, good: string, ask: AskOpen, n: number) {
   const L = listOf(st, good),
     i = L.indexOf(ask),
-    a = L[i],
-    m = a.maker === null ? null : st.households[a.maker],
-    plan = m && st.plans.households.get(m.id);
+    a = L[i];
   if (n >= a.n - TOLERANCE) close(st, good, i, 'met');
   else a.n -= n;
-  if (m && plan && plan.placed) place(st, plan, m, plan.placed.year);
+  if (a.maker !== null) placeAgain(st, st.households[a.maker]);
 }
 // The orders made of household m, open now: [{good, ask}], for its round (sim/selling) and the page
 function ordersOf(st: State, m: Household) {

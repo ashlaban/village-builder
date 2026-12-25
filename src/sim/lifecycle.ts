@@ -35,6 +35,7 @@ import { heirRanking, successorOf } from './heirranking.ts';
 import { transfer, succession, comeOfAge, refreshRoles, setGuardian } from './heirs.ts';
 import { closeTrust, wardsOfAge, inheritedHeld } from './trust.ts';
 import { careForOrphans } from './service.ts';
+import { conclude } from './offers.ts';
 import { refreshStanding } from './society.ts';
 import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -79,6 +80,15 @@ function replaceGuardian(st: State, id: number) {
     if (g.guardian !== id) continue;
     if (g.ward != null && st.pawns[g.ward]?.alive && !ofAge(st, st.pawns[g.ward])) setGuardian(st, g, g.ward);
     else g.guardian = null;
+  }
+}
+// A farm dead pawn id was asked to take up and had not answered for (the basis `inheritance`, sim/marriage) was its own already: the
+// offer lapses, and the farm falls to the next in line.
+function unansweredHeir(st: State, id: number) {
+  for (const o of st.offers.filter((x) => x.basis === 'inheritance' && x.to === id)) {
+    const hh = st.households[o.gives.household];
+    conclude(st, o, `${fullName(st.pawns[id])} has died`);
+    if (!hh.dissolved && hh.holder === id) succession(st, hh, 'death');
   }
 }
 function killNow(st: State, id: number, cause: string) {
@@ -134,6 +144,7 @@ function killNow(st: State, id: number, cause: string) {
     closeTrust(st, held, 'death');
     succession(st, st.households[held.household], 'death');
   }
+  unansweredHeir(st, id);
   inheritedHeld(st);
   if (st.demand.includes(id)) st.demand = st.demand.filter((q) => q !== id); // the living who want out only (VB-1983)
   replaceGuardian(st, id);

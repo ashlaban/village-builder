@@ -62,6 +62,27 @@ const pv = Sim.offerPreview(st, o.id, INGEBORG);
 assert.strictEqual(JSON.stringify({ ...st, w: null }), before, 'the preview writes nothing to st');
 assert.ok(VB.count.previewWalk > count, 'the preview counts its walk');
 assert.strictEqual(Sim.offerPreview(st, 999, INGEBORG), null, 'no preview of an offer not open');
+// a call to a party to settle marks its site's ground, which the copy shares with st: it has no preview, and the ground stays wild
+{
+  const s = tinyState(w, [{ at: [7, 9], farms: 3, sizes: [7, 4, 3] }]),
+    grown = s.pawns.filter((p) => p.alive && p.age >= 18 && !Sim.isHolder(s, p.id)).map((p) => p.id),
+    ground = JSON.stringify(Array.from(s.w.dev)),
+    r = Sim.command(s, {
+      actor: grown[0],
+      verb: 'offer',
+      target: grown[1],
+      source: 'round',
+      args: {
+        basis: 'party',
+        gives: { from: 0, all: grown.slice(0, 2), followers: [grown[1]], house: 23, field: 24 },
+        due: s.t + Sim.DAY,
+      },
+    });
+  assert.strictEqual(r, true, String(r));
+  const seen = Sim.offerPreview(s, s.offers[0].id);
+  assert.strictEqual(JSON.stringify(Array.from(s.w.dev)), ground, 'the preview marks no ground');
+  assert.strictEqual(seen, null, 'a party has no preview');
+}
 assert.strictEqual(pv.by, INGEBORG, 'whose estimate it is');
 assert.strictEqual(pv.home, ostergarden, "the couple lives at Ingeborg's");
 assert.strictEqual(pv.lapses, null);

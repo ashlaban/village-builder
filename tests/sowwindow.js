@@ -59,6 +59,13 @@ assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: stubble.tile }),
 VB['sim/jobs'].refreshJobs(st, cal(st.t), true);
 const held = Sim.planView(st, st.player.pawn).tasks.find((x) => x.site === stubble.tile);
 assert.strictEqual(held && held.waits && held.waits.rule, 'window', JSON.stringify(held && held.waits));
+// and with less seed than the least part of a field takes, that it is the seed that lacks
+hh.grain = { barley: 9 };
+const why = () => Sim.planView(st, st.player.pawn).tasks.find((x) => x.site === stubble.tile).waits;
+setClock(st, at(2, 9));
+VB['sim/jobs'].refreshJobs(st, cal(st.t), true);
+assert.strictEqual(why().rule, 'sowing', JSON.stringify(why()));
+assert.match(why().text, /no seed for the field: it takes at least 10 rations of barley/);
 Sim.uninhabit(st);
 console.log(
   'sowwindow: a field hoed on the window last day is sown that day; no plant job begun that ends after the window',

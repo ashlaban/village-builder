@@ -631,6 +631,20 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   assert.strictEqual(canon(one.agents[man]), canon(two.agents[man]), 'continued: the visitor');
   assert.deepStrictEqual(one.pawns[man].visited, p.visited, 'the loaded run makes the same visit');
   assert.ok(!one.away.some((x) => x.pawn === man), 'and comes home');
+  // he asks where a woman is he could marry, not where the only girl of the house is a child
+  {
+    const [q, m, w] = three(),
+      { askBed } = VB['sim/hosting'];
+    assert.strictEqual(askBed(q, m, 1), q.households[1], 'a woman free to marry: her house has him');
+    for (const id of q.households[1].members)
+      if (id === w || Rec.spouseOf(q, id) === null) q.pawns[id].born = q.t - 2 * YEAR;
+    q.pawns[w].age = 2;
+    assert.ok(
+      VB['sim/wishes'].askingIn(q, 1).some((e) => e.pawn === w),
+      'a girl waits in the asking queue from birth',
+    );
+    assert.strictEqual(askBed(q, m, 1), null, 'a house with a girl alone is not asked for a bed');
+  }
   // VB-1151: a head who thinks ill of him will not have him: he sleeps at the green, as before
   {
     const q = Sim.load(s.w, planned),

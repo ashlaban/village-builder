@@ -303,6 +303,46 @@ check(Math.abs(n - ld) < 1e-9 && !(hh.id in v.mill.grist), `ground what it carri
   v.mill.grist = {};
   check(n0 <= MILL.batch + 1e-9, `a batch at most MILL.batch (${n0})`);
 }
+// one that dies out with its grain lying at the mill holds up nobody: its grain lies there for its village to fetch, and the next is in turn
+{
+  const st5 = Sim.load(make().w, JSON.parse(JSON.stringify(Sim.save(st)))),
+    v5 = st5.villages[v.id],
+    fac5 = Mill.ownMill(st5, v5),
+    [gone, next] = hhs.map((x) => st5.households[x.id]).sort((x, y) => x.id - y.id),
+    grinds = () => {
+      const out = [];
+      const g = st5.farmsteads[next.farmstead];
+      VB['sim/kinds'].KINDS.grindAtMill.available(st5, next, g, {}, (...a) => out.push(a));
+      return out.length;
+    };
+  v5.mill.grist = { [gone.id]: 10, [next.id]: 10 };
+  check(grinds() === 0, 'the first in turn lives: the next waits');
+  VB['sim/heirs'].extinct(st5, gone, 'a test');
+  check(gone.dissolved && grinds() === 1, 'the first dies out: the next grinds');
+  const lies = (st5.lying || []).filter((l) => l.kind === 'leftGrain' && l.tile === fac5.tile);
+  check(
+    !(gone.id in v5.mill.grist) && lies.length === 1 && Math.abs(lies[0].n - 10) < 1e-9,
+    `its grain lies at the mill (${JSON.stringify(lies)})`,
+  );
+  const held = Stores.grainOf(v5);
+  for (let d = 0; d < 8 && (st5.lying || []).some((l) => l.id === lies[0]?.id); d++) Sim.advance(st5, 24);
+  check(Stores.grainOf(v5) > held, `and its village brings it home (${Stores.grainOf(v5)})`);
+}
+// one whose grain lies at another village's mill grinds it there, though a mill of its own village is raised meanwhile
+{
+  const st6 = Sim.load(make().w, JSON.parse(JSON.stringify(Sim.save(st)))),
+    me = st6.households[hh.id],
+    at = Mill.ownMill(st6, st6.villages[v.id]),
+    own = { ...at, id: st6.facilities.length, owner: { type: 'village', id: other.id } };
+  const g = st6.farmsteads[me.farmstead];
+  st6.facilities.push(own); // lint-allow: owner a test lays a second mill
+  g.village = other.id; // lint-allow: owner a test puts the farm in the other village
+  st6.villages[v.id].mill.grist = { [me.id]: 10 };
+  check(Mill.millFor(st6, me, g) === at, 'the mill where its grain lies first');
+  delete st6.villages[v.id].mill.grist[me.id];
+  st6.t += 24; // lint-allow: owner a test sets the clock
+  check(Mill.millFor(st6, me, g) === own, "then its own village's");
+}
 // a household of another village leaves 1 in 16 at the mill, the owning village's
 const oh = st.households[st.farmsteads[other.farmsteads[0]].household];
 const oj = { village: v.id, from: oh.id, good: 'grain', dest: fac.tile, use: 'grind', n: 32 };

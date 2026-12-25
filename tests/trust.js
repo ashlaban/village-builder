@@ -331,5 +331,19 @@ let report = '';
   check(!a.members.length && trustOf(st, a.id) === t, `taken in while held in trust: members ${a.members}`);
   invariants(st, 'nobody moves into a farm held in trust');
 }
+// 8. A place promised in a household now held in trust waits: "Move" is not ready, and the promise is not spent on a move that is refused.
+{
+  const { st, a } = intoTrust(),
+    maid = st.pawns.find(
+      (p) => p.alive && p.age >= 18 && p.household !== null && !R.isHolder(st, p.id) && R.spouseOf(st, p.id) === null,
+    );
+  Sim.inhabit(st, maid.id);
+  const e = { servant: maid.id, household: a.id, since: st.t };
+  st.places = [e]; // lint-allow: owner a constructed state
+  const args = { way: 'service', household: a.id },
+    why = issue(st, { actor: maid.id, verb: 'choose', args: { key: 'move', args }, source: 'player' });
+  check(/not yet: .*a place promised/.test(why), `refused while the farm is held in trust (${why})`);
+  check(st.places.includes(e), 'the place is still promised');
+}
 if (failed) process.exit(1);
 console.log(`trust ok: ${report}`);

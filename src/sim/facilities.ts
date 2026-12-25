@@ -62,8 +62,8 @@ function structureOf(st: State, fac: Facility) {
 // The plan building facility fac, or null.
 function buildPlan(st: State, fac: Facility) {
   if (!fac.owner) return null; // a farm's outbuilding: none asks (it stands on no tile of the index)
-  for (const p of Projects.projectsOf(st, fac.owner.type, fac.owner.id))
-    if (p.what === 'facility' && p.facility === fac.id) return p;
+  for (const plan of Projects.projectsOf(st, fac.owner.type, fac.owner.id))
+    if (plan.what === 'facility' && plan.facility === fac.id) return plan;
   return null;
 }
 // The loads of each good the stages from fac's open one on still take (fac null: the whole kind's).
@@ -172,7 +172,9 @@ function mending(st: State, fac: Facility) {
   const by = keeper(st, fac);
   return (
     !!by &&
-    Projects.projectsOf(st, by.type, by.id).some((p: ProjectPlan) => p.what === 'upkeep' && p.facility === fac.id)
+    Projects.projectsOf(st, by.type, by.id).some(
+      (plan: ProjectPlan) => plan.what === 'upkeep' && plan.facility === fac.id,
+    )
   );
 }
 // Why facility id may not be mended now, or null: it stands, worn below whole, its kind asks upkeep, none under way.
@@ -285,15 +287,9 @@ function villageUpkeep(st: State, v: Village, a: number) {
 // Facility fac stands no more and nobody is building it: fallen in, or left half-built.
 const fallenIn = (st: State, fac: Facility) => fac.built === null && !buildPlan(st, fac);
 // ---- the work: a stage raised, a facility mended ----
-// The owner's plan whose open step job j is (its kind at its tile) and that names a facility, or null.
-function planOf(st: State, j: Job) {
-  if (!j.owner) return null;
-  for (const p of Projects.projectsOf(st, j.owner.type, j.owner.id)) {
-    const s = p.steps[p.open];
-    if (p.facility !== undefined && s && s.kind === j.kind && s.place === j.site) return p;
-  }
-  return null;
-}
+// The owner's plan whose open step job j is (sim/projects planAt), a facility's by its kind, or null.
+const planOf = (st: State, j: Job) =>
+  j.owner ? Projects.planAt(st, j.owner.type, j.owner.id, j.kind, j.site, j.project) : null;
 // The job's step is done: effect runs and the owner's plan is told (sim/projectplans takes the stage's loads and opens the next).
 function ends(st: State, j: Job, effect: (st: State, fac: Facility, plan: ProjectPlan) => void) {
   const plan = planOf(st, j);
@@ -335,10 +331,10 @@ function worked(st: State, j: Job) {
 // A village's facility steps (asked at the village, sim/kinds ASK): the open step of each of its plans that names a facility, owned by
 // the village. A household's are posted with its other project steps (sim/projects landProject).
 function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
-  for (const p of Projects.projectsOf(st, 'village', v.id)) {
-    const s = p.facility !== undefined ? p.steps[p.open] : null;
+  for (const plan of Projects.projectsOf(st, 'village', v.id)) {
+    const s = plan.facility !== undefined ? plan.steps[plan.open] : null;
     if (s)
-      post(`${s.kind}:v${v.id}.p${p.id}`, s.place, { village: v.id, hours: s.hours }, s.kind, {
+      post(`${s.kind}:v${v.id}.p${plan.id}`, s.place, { village: v.id, hours: s.hours, project: plan.id }, s.kind, {
         type: 'village',
         id: v.id,
       });

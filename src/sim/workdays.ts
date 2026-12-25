@@ -81,7 +81,7 @@ type WorkRec = {
 // @state village.workday: the village's last work day called, or absent before its first: {day (game day), what ('fence' | 'commons'),
 //   of (the custom's day it stands for, a game day), hoursOf ({pawn id: hours worked at the day's jobs}), cleared (the commons' work
 //   done), judged (its end told)}. Written only here: begun when the alderman calls the day (the verb callWorkday, VB-673; at least
-//   OUTER.notice days ahead, VB-1768), judged at the end of work (sim/clock).
+//   OUTER.notice days ahead, VB-1768), judged at the end of work (sim/clock); absent again when it is called off (callOff).
 // @notstock village.workday: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // @state pawn.workdays: {year (of cal), came (work days the pawn turned out to), missed (work days its household stayed away from, as its
 //   holder)}, absent before its first; read by sim/society's standing while year is this year.
@@ -132,6 +132,14 @@ const called = (v: Village, c: Cal) => !!v.workday && v.workday.day === c.day;
 // The work day of village v called (sim/routines callWorkday): game day `day`, standing for the custom's day `of`.
 function begin(v: Village, day: number, what: Work, of: number) {
   v.workday = { day, what, of, hoursOf: {}, cleared: false, judged: false };
+}
+// Village v's work day called is called off, unless its work is posted already: that day stands, and is judged by the work done. Whether
+// one was. With none called, the alderman may call the custom's day again (sim/routines nextCall).
+function callOff(st: State, v: Village) {
+  if (!v.workday || v.workday.judged) return false;
+  for (const j of st.jobsBy.get(`village:${v.id}`) || []) if (isWorkdayJob(j)) return false;
+  v.workday = undefined;
+  return true;
 }
 // Whether some village holds its work day called for date c (sim/clock judges it at the end of work).
 const isDay = (st: State, c: Cal) => st.villages.some((v) => called(v, c));
@@ -334,4 +342,4 @@ M_sim_methods.labour(KINDS.workfence, { setOut: (st: State, a: Agent) => M_sim_i
 // Whether the routine is open to a village (VILLAGE_ROUTINES, sim/routines): it has a fence to close.
 const wanted = (st: State, v: Village) => v.fence.length > 0;
 jobs('sim/workdays', KINDS, { workfence: [440, ['village', 30]], workclear: 450 });
-export { WORKDAY, KINDS, dayOf, wanted, judge, isWorkdayJob, households, edgeOf, isDay, begin, workOf, TASK };
+export { WORKDAY, KINDS, dayOf, wanted, judge, isWorkdayJob, households, edgeOf, isDay, begin, callOff, workOf, TASK };

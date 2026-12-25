@@ -8,6 +8,7 @@ import * as Customs from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR_DAYS, YEAR, OFFICE, cal, DAY } from './rules.ts';
+import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { defineKind, setPresider, ask, actFor } from './questions.ts';
 import type { Question } from './questions.ts';
@@ -293,7 +294,13 @@ function villagesOfStep(st: State, n: number, f: (v: number) => void) {
 }
 function meetingStage(st: State, n: number) {
   st.cenv.t = st.t / YEAR;
-  if (n === 0) reckonIsland(st); // the year's reckoning, the island's part, before any village meets (sim/reckoning)
+  if (n === 0) {
+    // before any village meets: the year's reckoning, the island's part (sim/reckoning), and the island's roles and standing, which
+    // every meeting reads
+    reckonIsland(st);
+    refreshRoles(st);
+    refreshStanding(st);
+  }
   if (n < VILLAGE_STEPS)
     villagesOfStep(st, n, (v: number) => (villageMeeting(st, v), reckonVillage(st, v))); // its part after
   else if (n === CULTURE_STEP) {
@@ -303,27 +310,46 @@ function meetingStage(st: State, n: number) {
 }
 VB.counter(
   'meetingWalk',
-  "Pawn records walked by a village's meeting: its living, and at the first village's the island's (sim/lifecycle, VB-278)",
+  "Pawn records walked by a village's meeting: its living, and at village 0's the island's (sim/lifecycle, VB-278)",
 );
-// At the first village's step: the island's roles and standing (every meeting reads them), and the living of no settlement, to join its meeting.
-function islandFirst(st: State) {
+// The living of no settlement, who join village 0's meeting.
+function homeless(st: State) {
   const all: Pawn[] = [];
-  refreshRoles(st);
-  refreshStanding(st);
   if (st.living === undefined) throw new Error('villageMeeting: the living are not built (st.living)');
   VB.count.meetingWalk += st.living.length;
   for (const id of st.living) if (st.pawns[id].household === null) all.push(st.pawns[id]);
   return all;
 }
 // Village v's meeting: its living's interests, its tie to its culture's centre, the causes its adults take up, and its meeting, whose lines
-// go to the head of st.meetingLog. At the first village's step, the island's roles and standing (every meeting reads them), and the living
-// of no settlement have their interests and causes with that village's.
+// go to the head of st.meetingLog. The living of no settlement have their interests and causes with village 0's.
 // The causes taken up and let lapse among the pawns `all` at a village's meeting (sim/culture entrepreneurs).
 function causesTaken(st: State, hk: ReturnType<typeof hooks>, all: Pawn[]) {
   const starters = Culture.entrepreneurs(st.cenv, { ...hk, living: all.map((p) => p.id) }, drawer(st.rng.culture));
   for (const p of starters) causeTaken(st, p);
   for (const p of starters.lapsed) causeEnded(st, p);
 }
+// The causes of a village's people whose option has become its practice.
+function causesWon(st: State, hk: ReturnType<typeof hooks>, people: Pawn[], dim: number, opt: number) {
+  for (const p of people) {
+    const a = p.advocate;
+    if (!a || a.won || a.dim !== dim || a.opt !== opt) continue;
+    a.won = true;
+    Culture.endCause(st.cenv, hk, p, a, 'won');
+    causeEnded(st, p);
+  }
+}
+// A custom decided while the village's alderman was away, now carried out (sim/society's decide): told, held to and its causes won, as
+// at the meeting when he is at home.
+on('customWaited', 'sim/meetings', (st: State, { village, dim, from, to, voices }) => {
+  const s = st.cenv.settlements[village],
+    hk = hooks(st),
+    d = Customs.DIMS[dim],
+    text = `${s.name} carries out what was decided while its alderman was away: ${d.label.toLowerCase()} is now “${d.opts[to][1]}” (was “${d.opts[from][1]}”).`;
+  log(st, text, { kind: 'custom', village });
+  toMeetingLog(st, [{ year: cal(st.t).year, text }]);
+  Culture.holdTo(voices, dim, from, to);
+  causesWon(st, hk, membersOf(st, village), dim, to);
+});
 function villageMeeting(st: State, v: number) {
   const env = st.cenv,
     s = env.settlements[v],
@@ -332,7 +358,7 @@ function villageMeeting(st: State, v: number) {
   usualRotation(st, st.villages[v]); // its usual rotation, the one most of its farms hold (sim/fields, VB-350)
   VB.count.meetingWalk += people.length;
   const all = people.slice();
-  if (v === 0) all.push(...islandFirst(st));
+  if (v === 0) all.push(...homeless(st));
   refreshInterests(st, all);
   if (s) updateTie(st, v, people);
   const hk = hooks(st);
@@ -350,14 +376,7 @@ function villageMeeting(st: State, v: number) {
       txt = `At the ${s.name} meeting: ${d.label.toLowerCase()} is now “${d.opts[x.to][1]}” (was “${d.opts[x.from][1]}”)${votes}.`;
     log(st, txt, { kind: 'custom', village: s.id });
     out.push({ year: c.year, text: txt });
-    // the causes of its people whose option has become the practice
-    for (const p of people) {
-      const a = p.advocate;
-      if (!a || a.won || a.dim !== x.dim || a.opt !== x.to) continue;
-      a.won = true;
-      Culture.endCause(env, hk, p, a, 'won');
-      causeEnded(st, p);
-    }
+    causesWon(st, hk, people, x.dim, x.to);
   }
   // the customs that came close to changing (VB-082): the meeting log only, not the record, since nothing changed
   for (const b of ballots) {

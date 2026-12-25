@@ -234,7 +234,7 @@ on('heirLeaves', 'sim/trust', (st: State, d) => {
 declare module '../types.ts' {
   interface VerbArgs {
     goBack: { why?: any };
-    goToKin: { trustee?: any; ward?: any; why?: any };
+    goToKin: { after?: any; trustee?: any; ward?: any; why?: any };
   }
 }
 // ---- the moving round (source 'round'); what the round weighs to choose stays with it, the verbs check only what makes the act possible ----
@@ -256,11 +256,12 @@ register('goBack', {
     endTrust(st, t, (c.args && c.args.why) || 'return');
   },
 });
-// goToKin(target, {why, ward, trustee}): the actor, holder of household `target`, which nobody can come to (sim/service: VB-308's search found
+// goToKin(target, {why, ward, trustee, after}): the actor, holder of household `target`, which nobody can come to (sim/service: VB-308's search found
 // nobody, or an orphaned heir with no guardian, args.ward), goes to the kin household that will hold its farm in trust (VB-309). Given
 // args.trustee, the kin household whose head said yes (the basis care, sim/service; VB-695), it goes there; else it asks the head of
 // each of trusteesFor in turn, nearest kin first (an offer on the basis care, kind trust, due at once), until one says yes (whose
-// settling issues goToKin with args.trustee) or a played head has still to answer.
+// settling issues goToKin with args.trustee) or a played head has still to answer; where one kept it waiting and said no (args.after), of
+// those after it.
 const trusteeOf = (st: State, c: CommandOf<'goToKin'>) => {
   const hh = st.households[c.target],
     ward = (c.args && c.args.ward) ?? null,
@@ -272,7 +273,8 @@ function askKin(st: State, c: CommandOf<'goToKin'>) {
   const hh = st.households[c.target],
     ward = (c.args && c.args.ward) ?? null,
     gives = { household: hh.id, kind: 'trust', why: c.args.why };
-  for (const k of trusteesFor(st, hh, ward)) {
+  const all = trusteesFor(st, hh, ward);
+  for (const k of all.slice(all.findIndex((x) => st.households[x].holder === (c.args.after ?? -1)) + 1)) {
     const head = st.households[k].holder;
     if (head === null || head === c.actor) continue;
     issue(st, { actor: c.actor, verb: 'offer', target: head, args: { basis: 'care', gives }, source: c.source });

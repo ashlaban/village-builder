@@ -82,9 +82,9 @@ function foodReach(st: State, hh: Household) {
   const reach = reserved(st, hh, 'grain') + (days + bufferOf(st, hh.holder)) * need;
   return { need, held, days, reach, ample: Math.max(reach, NEED.beyondYears * YEAR_DAYS * need) };
 }
-// The food a household holds of one source of the pot (FOODS' source; dried fish 'fish').
+// The food a household holds of one source of the pot, in rations (FOODS' source; dried fish 'fish'; grain at its grainWorth).
 function sourceHeld(st: State, hh: Household, source: string) {
-  let s = source === 'grain' ? grainOf(hh) + heldOf(hh, 'flour') : 0;
+  let s = source === 'grain' ? grainOf(hh) * grainWorth(st, hh) + heldOf(hh, 'flour') : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],
       g = Goods.GOODS.get(l.kind),
@@ -113,10 +113,11 @@ Rules.contribute({
   tunables: ['TRAITS.acts.generosity.reserve', 'HELP.floorDays', 'NEED.empty', 'NEED.beyond', 'NEED.lacking'],
   value: (st: State, c: NeedCtx) => {
     if (!c.good) throw new Error('need of food read without a good');
-    const r = c.n * c.good.quantum * c.good.rations;
-    if (r === 0) return 0;
+    const units = c.n * c.good.quantum * c.good.rations;
+    if (units === 0) return 0;
     if (!c.hh) throw new Error('need of food read without a household');
     const hh = c.hh,
+      r = c.good.id === 'grain' ? units * grainWorth(st, hh) : units, // the grain dealt weighed as the grain held
       { need, held, days, reach, ample } = foodReach(st, hh);
     if (!(need > 0)) return NEED.beyond * r;
     const worth = stockWorth(held + r, reach, ample) - stockWorth(held, reach, ample);

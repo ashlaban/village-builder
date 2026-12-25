@@ -284,6 +284,26 @@ const farmBy = (steps, size, opt = {}) => {
   check(p.drank > before && hh.waterDay !== cal(st.t).day, 'it drinks; the fetch home is not its to take from there');
   check(!checkState(st).length, `invariants: ${checkState(st).slice(0, 3).join('; ')}`);
 }
+// ---- 7. a pawn with no way by land to its farm's source: refused with the reason, and it keeps its task ----
+{
+  const rows = Array.from({ length: 13 }, () => '.'.repeat(16) + '~~~' + '.'.repeat(11));
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 6], farms: 1, sizes: [3] }], { seed: 7 });
+  const p = st.pawns[st.households[0].holder],
+    a = st.agents[p.id],
+    over = 6 * 30 + 24;
+  while (!a.job) tick(st);
+  [a.x, a.y, a.inside] = [st.w.hx[over], st.w.hy[over], false]; // a test's write: it stands over the water
+  const job = a.job,
+    n0 = st.record.length;
+  check(Drinking.sourceFor(st, p).tile >= 0, 'its farm has a source');
+  const why = issue(st, { actor: p.id, verb: 'drink', source: 'pawn' });
+  check(/no way there/.test(String(why)), `refused with the reason (${why})`);
+  p.drank = st.t - 40; // a test's write
+  Thirst.dayEnd(st, p, false);
+  Drinking.step(st);
+  check(a.job === job, 'it keeps its task');
+  check(!st.record.slice(n0).some((e) => e.kind === 'thirst'), 'and no drink is told');
+}
 if (failed) process.exit(1);
 console.log(
   "thirst ok: thirst from the hour last drunk; the dry day the pawn's own; a mower leaves at 36 hours, drinks and fetches; no source refused",

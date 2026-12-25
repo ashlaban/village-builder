@@ -117,6 +117,12 @@ module.exports = function check(st, bad, $) {
             bad.push(`${at}: duty of ${o.from} asked of ${o.to}, household ${o.household}`);
           if (!o.wants || typeof o.wants.duty !== 'string') bad.push(`${at}: duty wants ${JSON.stringify(o.wants)}`);
           if (keys.join() !== 'head' || o.answers[0].by !== o.to) bad.push(`${at}: answers ${keys.join()} of ${o.to}`);
+        } else if (o.basis === 'care') {
+          // kin care asked of a played pawn (VB-695): the household it is for, answered by the one asked
+          if (!st.households[(o.gives || {}).household] || typeof o.gives.kind !== 'string' || o.wants !== null)
+            bad.push(`${at}: care gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
+          if (!['head', 'self'].includes(keys.join()) || o.answers[0].by !== o.to)
+            bad.push(`${at}: answers ${keys.join()} of ${o.to}`);
         } else if (BASES[o.basis].where) {
           // an offer about a life: answered at a village's step of the round (a handover has no subject, VB-824)
           const g = o.gives || {},

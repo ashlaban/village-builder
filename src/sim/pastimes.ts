@@ -319,7 +319,7 @@ function of(st: State, id: number) {
   // its own wait: a wait set since that ends sooner (a rest abed, a call) is not the pastime's (Kim, 14 Dec: a task begun ends the wait)
   if (!(waiting(st, a) && st.t < r.until && waitsTill(a, r.until)) || Math.floor(st.t / DAY) !== Math.floor(r.at / DAY))
     return null;
-  if (!unbound(a) && !(goingHome(a) && r.kind === 'fire')) return null;
+  if (!unbound(a) && !(goingHome(a) && (r.kind === 'fire' || r.kind === 'practise'))) return null; // spent at home
   return st.pawns[id].alive ? r : null;
 }
 // A caller sits with those indoors (VB-1559): one at the pastime `visit`, arrived (its walk over, within PASTIME.yard of the house it

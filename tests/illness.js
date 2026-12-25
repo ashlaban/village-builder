@@ -62,7 +62,7 @@ const dayH = (a) => hazard(a) / YEAR_DAYS, // the roll's draw a day for a health
   assert.ok(!p.alive, 'it dies when the course is run');
   sound('a course turned');
 }
-// 3. a pawn whose health gives out while it ails dies of the illness, unless it was hungry
+// 3. a pawn whose health gives out while it ails dies of the largest drain on it: the illness, or hunger, cold or thirst
 {
   const p = adult(0);
   st.rng.deaths.fix = between(p);
@@ -71,7 +71,21 @@ const dayH = (a) => hazard(a) / YEAR_DAYS, // the roll's draw a day for a health
   p.health = 0;
   p.hunger = 0;
   st.rng.deaths.fix = 0.99;
-  assert.strictEqual(dayOfDeath(st, p), 'illness', 'the illness took it');
+  const hh = st.households[p.household],
+    ill = p.ill,
+    cause = (hunger, cold, dry, course = ill) => {
+      [p.ill, p.hunger, hh.cold, hh.dry] = [{ ...course }, hunger, cold, dry]; // a test's write
+      return dayOfDeath(st, p);
+    };
+  assert.strictEqual(cause(0, 0, 0), 'illness', 'the illness took it');
+  // the largest drain names it: a trace of hunger is no starvation, and a long, light course is not what a freezing house kills by
+  assert.strictEqual(cause(0.01, 0, 0), 'illness', 'a trace of hunger');
+  const light = { ...ill, until: ill.from + 60 * DAY };
+  assert.strictEqual(cause(0.01, 1, 0, light), 'cold', 'in a cold house');
+  assert.strictEqual(cause(0, 0, 1, light), 'thirst', 'in a dry one');
+  assert.strictEqual(cause(1, 0, 0, light), 'starvation', 'starving');
+  assert.strictEqual(cause(0, 0, 0, { ...ill, passes: undefined }), 'illness', 'a course that kills, before its end');
+  [p.ill, hh.cold, hh.dry] = [undefined, 0, 0];
   delete st.rng.deaths.fix;
 }
 // 4. over many draws on bare pawns: courses start at the incidence, and the roll's share of them kill

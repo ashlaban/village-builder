@@ -5,7 +5,7 @@
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
-const { generate } = require('./lib/probe.js'),
+const { generate, island } = require('./lib/probe.js'),
   { checkState } = require('./lib/invariants.js');
 const { kinDegree } = VB['sim/records'],
   { FOUNDERS } = VB['sim/people'];
@@ -57,6 +57,17 @@ for (const [map, seed, size] of [
             );
   console.log(
     `  ok   ${tag}: ${st.villages.map((v) => v.farmsteads.length).join(' and ')} households, ${st.pawns.length} founders`,
+  );
+}
+// a cramped island: no layout tried gives both villages 4 farms, and the best is kept, each house with its gate
+{
+  const st = Sim.seed(island(1), 1, 'founders');
+  const farms = st.villages.map((v) => v.farmsteads.length);
+  assert(Math.min(...farms) < lo, `the island is cramped (${farms})`);
+  assert.deepStrictEqual(
+    st.farmsteads.filter((f) => st.w.gate[f.house] < 0).map((f) => f.id),
+    [],
+    'founders houses with no gate on a cramped island',
   );
 }
 console.log('scenarios: ok');

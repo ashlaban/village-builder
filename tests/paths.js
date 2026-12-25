@@ -272,6 +272,16 @@ if (hub >= 0) {
   const ring = draw([0, 1, 2, 3, 4, 5, 0].map(nb), lane);
   check(length(ring) > 4, `a ring round a tile draws ${length(ring).toFixed(2)} tiles`);
   check(draw([nb(3), hub, nb(0)], 10).length === 0, 'a few crossings draw a road');
+  // a house raised on a lane: the lane is gone from its yard at once, though little else of the wear has changed
+  draw([nb(3), hub, nb(0)], lane);
+  const over = () => (Roads.network(pw).byTile.get(hub) || []).length,
+    before = over();
+  pw.dev[hub] = 3;
+  check(
+    before > 0 && over() === 0,
+    `${over()} of ${before} curves of a lane lie in the yard of the house raised on it`,
+  );
+  pw.dev[hub] = 0;
 }
 // by hand, on an island with rivers (the one above has none): a lane over a river has one ford and goes on along the banks on both sides of
 // it, and lanes worn along a whole river, with the tiles beside it, keep out of the water
