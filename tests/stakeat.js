@@ -67,6 +67,33 @@ q.stake = 7;
 delete q.stakeAt;
 Stores.stakesLoaded(st);
 assert.deepStrictEqual(q.stakeAt, { [h0.farmstead]: 7 });
+// one over the sea, with no boat to it: a fetcher out on foot is not given it as a stop too (25 Dec 2026: it stood on the road for a way to
+// open and starved); it goes back to where it lay, and the near stop is fetched
+{
+  const s = tinyState(
+    tinyWorld(Array(12).fill('.'.repeat(14) + '~~~' + '.'.repeat(13))),
+    [
+      { at: [6, 6], farms: 2, sizes: [5, 4] },
+      { at: [23, 6], farms: 1, sizes: [5] },
+    ],
+    { seed: 4 },
+  );
+  const [near, home, far] = s.households,
+    m = s.pawns[home.members.find((id) => id !== home.holder)];
+  m.born = s.t - 20 * YEAR - DAY;
+  m.age = 20;
+  for (const hh of s.households) Stores.put(s, hh, 'grain', 600, 'harvest', { barley: 600 });
+  Stores.move(s, near, m, 'grain', 40, { kind: 'share', pawn: m.id });
+  Stores.move(s, far, m, 'grain', 30, { kind: 'share', pawn: m.id });
+  const stops = () => s.away.flatMap((j) => (j.gift && j.gift.stops) || []);
+  for (let k = 0; k < 8 * 48; k++) {
+    Sim.advance(s, 0.5);
+    assert.ok(!stops().some((x) => x.farm === far.farmstead), 'nobody goes over the sea on foot');
+  }
+  assert.strictEqual(m.stakeAt[far.farmstead], 30, 'it waits where it lay');
+  assert.ok(Math.abs(m.stakeAt[home.farmstead] - 40) < 1e-6, 'the near one is fetched home');
+  sound(s, 'one over the sea');
+}
 console.log(
   `stakeat: a share lies at its payer's house, fetched home in ${days / 4} days; at a death each part passes where it lies`,
 );
