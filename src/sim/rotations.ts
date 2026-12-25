@@ -236,6 +236,11 @@ function bestRotation(st: State, f: Farmstead, hh: Household, head: Head, from: 
 }
 const free = (fd: Field) => isOpen(fd) && !fd.turn;
 const resting = (k: string) => !!CROPS[k].fallow || !!CROPS[k].gain; // fallow, or peas, which mend the soil
+// Of fields x and y, the one on poorer soil and the other, [poorer, better], where the poorer rests and the better one is cropped; else null.
+function worseRests(x: Field, y: Field) {
+  const [poor, good] = x.nutrients < y.nutrients ? [x, y] : [y, x];
+  return poor.nutrients < good.nutrients && resting(poor.crop) && !resting(good.crop) ? [poor, good] : null;
+}
 // The household's grain beyond its seed will not feed it to the year's end: a hungry year, as a poor head sees it.
 const hungryYear = (st: State, hh: Household, c: Cal) =>
   Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') < (YEAR_DAYS - c.doy) * dailyNeed(st, hh);
@@ -442,6 +447,7 @@ export {
   courseFor,
   rotationChoice,
   fieldsChoice,
+  worseRests,
   swapWhy,
   rotationWhy,
   turnWhy,
