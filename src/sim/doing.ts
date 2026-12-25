@@ -11,7 +11,7 @@ import * as Carts from './carts.ts';
 import { KINDS } from './kinds.ts';
 import { afterLoad } from './registry.ts';
 import { tileHere } from './pose.ts';
-import { teamFree } from './work.ts';
+import { teamFree, retune } from './work.ts';
 import { toRef } from './party.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -196,11 +196,18 @@ const placeOf = (st: State, a: Agent, s: Leg, g: Goal = goalOf(st, a)) =>
 function takeCart(st: State, a: Agent) {
   const hh = hhOf(st, st.pawns[a.id].household);
   if (!hh) return TRAVEL.load;
-  return Carts.takeUp(st, hh, a.id, tileHere(st, a)) || Carts.take(st, hh, a.id, teamFree(st, hh));
+  const cap = Carts.takeUp(st, hh, a.id, tileHere(st, a)) || Carts.take(st, hh, a.id, teamFree(st, hh));
+  retune(st, hh); // the team is with the ox cart now, at no plough
+  return cap;
 }
 // @state agent.loadOf @open: absent or null, or the record of the pile a load in hand was taken up from (sim/lying's `of`: the task's tile,
 //   field, farm, what was dug), which its delivery reads in place of the task's (VB-1749); written by sim/doing's load and unload and a
 //   trip's work (sim/methods trip), which makes the load in hand
+// A cart left standing is taken up to be led home, or is home: the household's oxen are with it, or free of it.
+const teamMoves = (st: State, good: string, owner: number | null) => {
+  const hh = hhOf(st, owner);
+  if (good === 'leftCart' && hh) retune(st, hh);
+};
 // A load taken up from the owner's pile where the pawn stands: what was taken.
 function load(st: State, a: Agent, s: Leg, g: Goal = goalOf(st, a)) {
   if (s.good === undefined) throw new Error(`sim/doing: a load step of ${a.job.kind} names no good`);
@@ -215,6 +222,7 @@ function load(st: State, a: Agent, s: Leg, g: Goal = goalOf(st, a)) {
     a.carry = lookOf(a.job.kind, s.good);
     a.loadOf = byKind(s.good) ? of : null;
     if (more) backLoad(st, a, g);
+    teamMoves(st, s.good, g.owner);
   }
   return n;
 }
@@ -257,6 +265,7 @@ function unload(st: State, a: Agent, s: Leg, x: number, y: number) {
         D = said(kind, good)?.deliver; // its delivery: a trip's good has one
       if (D && !hh) throw new Error(`sim/doing: ${kind} is delivered to no household`);
       const got = D && hh ? D(st, j, hh, st.farmsteads[hh.farmstead], a) : undefined;
+      teamMoves(st, good, owner);
       // the played pawn's sheet tells what the trip brought (sim/player, VB-1118), as sim/agents' deposit does
       if (st.player && st.player.pawn === a.id)
         emit(st, 'yielded', {
