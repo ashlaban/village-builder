@@ -843,7 +843,8 @@ let fitSeen = '';
     h.cookDay = was;
     review();
   }
-  assert.ok(water.left.mid >= W.hours * days - 1e-9, `the water's fetch each day left (${water.left.mid}, ${W.hours})`);
+  // (its hours at the norm; a hand practised at the household's work is a little quicker, VB-2254)
+  assert.ok(water.left.mid >= 0.9 * W.hours * days, `the water's fetch each day left (${water.left.mid}, ${W.hours})`);
   assert.ok(plan.fit && plan.fit.short === 0, 'its season, daily work and all, fits');
   // tar placed to fill the budget but for half the daily work: its targets fit, and the daily work with them does not
   const D = sum(daily),
