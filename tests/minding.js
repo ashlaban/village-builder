@@ -48,6 +48,27 @@ const lodge = (id) =>
   issue(st, { actor: id, verb: 'lodge', target: site, args: { why: 'work', days: 3 }, source: 'player' });
 assert.ok(leaveCost(st, x) === 0 && leaveCost(st, y) === 0, "with two adults at home neither's going costs the child");
 assert.ok(carrierOf(st, hh) >= 0, 'one of them may carry a gift');
+// who has a load in hand, a child to fetch, an occasion held for them or the fair's goods packed is not sent: the other goes
+{
+  const first = carrierOf(st, hh),
+    second = first === x ? y : x,
+    a = st.agents[first],
+    p = st.pawns[first],
+    was = { load: a.load, fetching: a.fetching, packed: p.load };
+  a.load = 5;
+  assert.strictEqual(carrierOf(st, hh), second, 'not one carrying a load');
+  a.load = was.load;
+  a.fetching = kid;
+  assert.strictEqual(carrierOf(st, hh), second, 'nor one on the way for a child');
+  a.fetching = was.fetching;
+  p.load = { household: hh.id, until: st.t + DAY, cap: 40, lots: [] }; // lint-allow: owner a test packs a load
+  assert.strictEqual(carrierOf(st, hh), second, 'nor the dealer, packed for the gathering');
+  p.load = was.packed;
+  st.occasions.push({ for: [first] });
+  assert.strictEqual(carrierOf(st, hh), second, 'nor a bride before her wedding');
+  st.occasions.pop();
+  assert.strictEqual(carrierOf(st, hh), first, 'free again');
+}
 assert.strictEqual(lodge(x), true, 'the first adult lodges away');
 assert.ok(st.agents[x].away !== undefined, 'its stay is open');
 const cost = leaveCost(st, y);
