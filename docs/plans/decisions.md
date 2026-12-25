@@ -48,6 +48,9 @@ household's), in three bands:
 Tapping a row opens its detail: the preview (who moves where, the farms after, the food, as the offer preview draws today) and
 Decide / Not now. Icons first, words a tap away (Kim, 27 Nov).
 
+A fourth band, **Any time** (VB-2251), folded at the foot, holds the standing kinds (`standing`): Decisions open with no occasion of their
+own, such as naming the heir. They are neither counted on the button nor told by an alert. The Dynasty tab opens the list at their row.
+
 ## 4. The alert
 
 An info alert (level 0, page/ui2alerts) when a Decision first becomes ready: "Ready: marry and move". Its fix opens the screen at that

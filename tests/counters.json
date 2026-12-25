@@ -154,6 +154,8 @@
   "harvestCalled": 0,
   "heirFirst": 0,
   "heirRank": 0.04358759430008382,
+  "heirsAgainst": 0,
+  "heirsNamed": 0,
   "hoedScan": 0.014529198100027941,
   "hoursBook": 10.057557977088573,
   "idleStroll": 1.418273260687343,
@@ -280,6 +282,7 @@
   "saleStops": 0,
   "saltGround": 2.8488404582285556,
   "saltTrip": 0.07935177423861414,
+  "seaTiles": 0,
   "seedAsks": 0,
   "seedLent": 0,
   "seedLentFreed": 0,
@@ -346,6 +349,5 @@
   "woodSeek": 2.503492595697122,
   "workReckon": 2.008382229673093,
   "workdayHolders": 0,
-  "roundRank": 0.03464654931545124,
-  "seaTiles": 0
+  "roundRank": 0.03464654931545124
 }
