@@ -70,6 +70,10 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
     get width() {
       return 400 * this.scale.x;
     }
+    // nothing is drawn here, so nothing has a size
+    getLocalBounds() {
+      return { minX: 0, minY: 0, maxX: 0, maxY: 0 };
+    }
     addChild(c) {
       this.children.push(c);
       c.parent = this;

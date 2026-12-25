@@ -411,8 +411,9 @@ function updateSettlement(dt) {
     if (key !== begunKey) ((begunKey = key), (st.visualDirty = true));
   }
   if (st.visualDirty || st.rigDirty.size || st.farmDirty.size || st.villageDirty.size) redrawSettlement(w);
+  cullFarms();
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
-  if (hourly || st.pathDirty.size) refreshPaths();
+  roadsRound(hourly || st.pathDirty.size > 0);
   refreshOverlays();
   for (const o of fieldSprites) {
     const s = fieldLook(o.fd);

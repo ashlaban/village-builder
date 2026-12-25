@@ -329,7 +329,50 @@ function drawnBy(draw) {
   draw();
   return settlementLayers().flatMap((l, k) => l.children.slice(at[k]));
 }
+// Of what the farms and villages have drawn, only what lies near the view is given to PixiJS (its `renderable`; `visible` says whether a
+// thing shows at all, and stays the frame's): with every field and fence of the map in hand it gathered them all again each time a pawn
+// stepped. Looked over anew when the view leaves the ground last looked over, or is far smaller than it, or something was redrawn.
+const NEAR = { past: 0.35, room: 60 }; // how far past the view, of its size; how far past a thing's drawing its smoke and its next look may reach
+const boxes = new WeakMap(); // a display object -> [x0, y0, x1, y1] on the map, or null for one with nothing drawn yet, always given
+let nearFor = null; // the ground last looked over
+function boxOf(o) {
+  let b = boxes.get(o);
+  if (b === undefined) {
+    const q = o.getLocalBounds(),
+      r = NEAR.room + Math.max(-q.minX, q.maxX, -q.minY, q.maxY) * Math.max(Math.abs(o.scale.x), Math.abs(o.scale.y));
+    // a thing placed at a point may turn about it; one drawn in the map's own places stands where its drawing is
+    b =
+      !(q.maxX > q.minX) || !(q.maxY > q.minY)
+        ? null
+        : o.x || o.y
+          ? [o.x - r, o.y - r, o.x + r, o.y + r]
+          : [q.minX - NEAR.room, q.minY - NEAR.room, q.maxX + NEAR.room, q.maxY + NEAR.room];
+    boxes.set(o, b);
+  }
+  return b;
+}
+function cullFarms() {
+  const v = viewRect(0),
+    n = nearFor,
+    wide = v[2] - v[0],
+    high = v[3] - v[1];
+  if (n && v[0] >= n[0] && v[1] >= n[1] && v[2] <= n[2] && v[3] <= n[3] && n[2] - n[0] < 3 * wide) return;
+  const [x0, y0, x1, y1] = (nearFor = [
+    v[0] - NEAR.past * wide,
+    v[1] - NEAR.past * high,
+    v[2] + NEAR.past * wide,
+    v[3] + NEAR.past * high,
+  ]);
+  for (const drawn of [farmDrawn, villageDrawn])
+    for (const list of drawn)
+      for (const o of list || []) {
+        if (o.destroyed) continue;
+        const b = boxOf(o);
+        o.renderable = !b || (b[2] > x0 && b[0] < x1 && b[3] > y0 && b[1] < y1);
+      }
+}
 function buildFarms(wd) {
+  nearFor = null;
   for (const s2 of [...L.fields.removeChildren(), ...L.fences.removeChildren(), ...L.objects.removeChildren()])
     if (s2 !== ring && s2 !== greenG) s2.destroy({ children: true, context: true });
   fieldSprites = [];
@@ -367,6 +410,7 @@ function buildFarms(wd) {
 function redrawSettlement(wd) {
   if (st.visualDirty) return buildFarms(wd);
   if (st.farmDirty.size || st.villageDirty.size) {
+    nearFor = null;
     const redraw = (drawn, id, draw) => {
       for (const o of drawn[id] || []) o.destroy({ children: true, context: true }); // and so out of its layer
       drawn[id] = drawnBy(draw);
@@ -665,6 +709,7 @@ function drawFarm(wd, f) {
     glow.zIndex = sy + 0.02;
     glow.visible = false;
     L.objects.addChild(glow);
+    for (const p of puffs) p.position.set(cx, cy); // where it rises from, for cullFarms
     houseInfo.push({ f, puffs, wood, stack, heap, cx, cy, lit, glow, smoke: 0, fire: 0 });
   }
   if (f.fence) for (const s2 of f.fence) addFence(s2);
@@ -677,6 +722,7 @@ function addFire({ tile, jobs, x, y, tint, show = null }) {
     p.anchor.set(0.5);
     p.zIndex = 1e6;
     p.tint = tint;
+    p.position.set(x, y); // where it rises from, for cullFarms
     p.visible = false;
     L.objects.addChild(p);
     puffs.push(p);
