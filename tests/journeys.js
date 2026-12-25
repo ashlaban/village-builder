@@ -487,7 +487,8 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     }
   };
   const roundDay = (2 * SEASON_DAYS + ASK.day) * DAY,
-    off = (s) => s.record.filter((e) => e && e.kind === 'visitOff');
+    planOf = (s, id) => VB['sim/visits'].visitPlanOf(s, id),
+    off = (s) => s.record.filter((e) => e && (e.kind === 'visitOff' || e.kind === 'journeyOff'));
   const [s, man, w1, w2] = three(),
     A = s.households[0],
     p = s.pawns[man],
@@ -509,15 +510,15 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   );
   assert.ok(!M.poolFor(s, 0).includes(w1), "and not in his village's pool");
   // he plans it on his own day of the autumn's last days (sim/round matchDay; when asked, not at the round: Kim, 9 Dec 2026)
-  for (let d = 0; d < 3 * SEASON_DAYS && !s.visits.some((e) => e.pawn === man); d++) {
+  for (let d = 0; d < 3 * SEASON_DAYS && !planOf(s, man); d++) {
     Sim.advance(s, DAY);
     fed(s);
   }
   const due = roundDay + (ASK.day < SEASON_DAYS ? SEASON_DAYS - ASK.day : 0) * DAY + (A.id % 6) * DAY + WORK[0];
   assert.deepStrictEqual(
-    s.visits.filter((e) => e.pawn === man),
-    [{ pawn: man, village: 1, due, household: A.id }],
-    'on his own autumn day he plans a visit to B, the nearest: ' + JSON.stringify(s.visits),
+    planOf(s, man),
+    { pawn: man, village: 1, due, household: A.id },
+    'on his own autumn day he plans a visit to B, the nearest: ' + JSON.stringify(planOf(s, man)),
   );
   assert.strictEqual(off(s).filter((e) => e.pawn === man).length, 0, 'and nothing keeps him home');
   assert.ok(/planned a visit already/.test(visit(2)), 'one visit a year: ' + visit(2));
@@ -533,7 +534,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     j && j.why === 'visit' && j.village === 1 && j.to === s.villages[1].center && !j.back,
     'at 6:00 of his winter day he sets out for the green of B',
   );
-  assert.ok(!s.visits.some((e) => e.pawn === man), 'the plan is taken from the queue');
+  assert.ok(!planOf(s, man), 'the plan is taken from the queue');
   assert.ok(
     Math.abs(j.food - days - TRAVEL.spare) < 1e-9 && days === 5,
     `a ration a day away, ${days} days, and the spare: ${j.food}`,
@@ -655,7 +656,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   {
     const q = Sim.load(s.w, planned),
       hh = q.households[0];
-    assert.strictEqual(q.visits.filter((e) => e.pawn === man).length, 1, 'the save holds the plan');
+    assert.strictEqual(!!planOf(q, man), true, 'the save holds the plan');
     Stores.take(q, hh, 'grain', Stores.grainOf(hh) - 150, 'spoilage'); // fed for now, and short of its means
     // it has asked, and asked to borrow (grain and seed, VB-1973), this season already (VB-691: its head would ask at once, and be
     // given), and the season before its morning too, where that is another (a loan taken then is repaid at its reviews, which sends him
@@ -666,17 +667,13 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     asked(due + 1);
     Sim.advance(q, due + 1 - q.t);
     assert.ok(
-      !q.away.some((x) => x.why === 'visit') && !q.visits.some((e) => e.pawn === man) && !q.pawns[man].visited,
+      !q.away.some((x) => x.why === 'visit') && !planOf(q, man) && !q.pawns[man].visited,
       'short of its means he does not set out',
     );
     assert.ok(
       off(q).filter((e) => e.pawn === man).length === 1 &&
-        /cannot spare the food for a visit/.test(
-          Sim.villageLog(q, 200)
-            .map((e) => e.text || e)
-            .join('\n'),
-        ),
-      'and the log says why',
+        /cannot spare the food for a visit/.test(off(q).find((e) => e.pawn === man).text),
+      'and his life says why',
     );
   }
   // a household short of its means at the round plans none, and logs it once
@@ -692,7 +689,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     fed(q);
     Sim.advance(q, 10);
     assert.ok(
-      !q.visits.some((e) => e.pawn === m2) && off(q).filter((e) => e.pawn === m2).length === 1,
+      !planOf(q, m2) && off(q).filter((e) => e.pawn === m2).length === 1,
       'short of the means, he stays home: ' + JSON.stringify(off(q)),
     );
   }
@@ -756,22 +753,21 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     visitsOf(q, m2);
     Sim.visitState(q, m2);
     assert.strictEqual(hash(q), n0, 'asking changes nothing');
+    assert.strictEqual(Sim.orderVisit(q, q.player.pawn, m2, 1), true, 'the played man plans a visit to B');
+    assert.strictEqual(Sim.orderVisit(q, q.player.pawn, m2, null), true, 'and calls it off');
+    assert.match(String(Sim.orderVisit(q, q.player.pawn, m2, null)), /planned no visit/, 'nothing left to call off');
     assert.strictEqual(Sim.orderVisit(q, q.player.pawn, m2, 2), true, 'the played man plans a visit to C');
     const plan = Sim.visitState(q, m2);
     assert.ok(
-      plan.state === 'planned' && plan.village === 2 && q.visits.filter((e) => e.pawn === m2).length === 1,
-      'planned, as the round would store it: ' + JSON.stringify(q.visits),
+      plan.state === 'planned' && plan.village === 2 && planOf(q, m2),
+      'planned, as the round would store it: ' + JSON.stringify(planOf(q, m2)),
     );
     assert.ok(
       visitsOf(q, m2).every((o) => /planned a visit already/.test(o.why)),
       'and no second',
     );
     Sim.advance(q, 10); // his village's round: it plans no other
-    assert.deepStrictEqual(
-      q.visits.filter((e) => e.pawn === m2).map((e) => e.village),
-      [2],
-      'the round leaves his plan as it is',
-    );
+    assert.deepStrictEqual(planOf(q, m2).village, 2, 'the round leaves his plan as it is');
     const t0 = q.t,
       out = walked(q, m2, plan.due),
       days = 2 * Math.ceil(hAC / TRAVEL.dayWalk) + TRAVEL.stay;
@@ -844,11 +840,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     );
     assert.strictEqual(Sim.orderVisit(q, q.player.pawn, v1, 0), true, 'the head plans it');
     // (her own plan: the other houses' sons may plan theirs, now that a house that has milled its grain can spare the food)
-    assert.deepStrictEqual(
-      q.visits.filter((e) => e.pawn === v1).map((e) => [e.pawn, e.village]),
-      [[v1, 0]],
-      'the plan is hers',
-    );
+    assert.deepStrictEqual(planOf(q, v1).village, 0, 'the plan is hers');
   }
   {
     // an unplayed head sends a daughter of the house in the autumn's last days, by the verb `sendVisit`, as a man would go himself; one who speaks for no one is refused
@@ -872,10 +864,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     Sim.advance(q, roundDay + 11 - q.t);
     fed(q);
     Sim.advance(q, 10 + DAY); // the autumn's last days, on one of which each plans (sim/round matchDay)
-    assert.ok(
-      q.visits.some((e) => e.pawn === v1 && e.village === 0),
-      'the head sent the daughter, unplayed: ' + JSON.stringify(q.visits),
-    );
+    assert.ok(planOf(q, v1)?.village === 0, 'the head sent the daughter, unplayed: ' + JSON.stringify(planOf(q, v1)));
   }
 }
 console.log(

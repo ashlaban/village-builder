@@ -343,6 +343,7 @@ const actIcon = (k) =>
 // a job kind's icon (sim/kinds); a kind not named here takes the hoe
 const KIND_ICON = {
   sell: 'walk',
+  visit: 'walk',
   sow: 'sow',
   gather: 'gathered',
   reap: 'sickle',

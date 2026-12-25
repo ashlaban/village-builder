@@ -185,7 +185,6 @@ export interface State {
   /** @state src/sim/journeys.ts:99 */
   awaySeq: number;
   /** @state src/sim/visits.ts:46 */
-  visits: VisitPlan[];
   /** @state src/sim/building.ts:117 */
   booths: Booth[];
   /** @state src/sim/building.ts:117 */

@@ -1,38 +1,32 @@
 // State invariants owned by sim/visits (VB-1949: tests/lib/invariants.js joins every owner's checks in its declared order). Each check
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
-  // the visits planned (VB-289; sim/visits): in the order of their due, each due at a 6:00, one a pawn, to a village, from a household; and
+  // the visits planned (VB-289; sim/visits): tasks of the households' plans, one a pawn, each to a village; and
   // a pawn's last visit, {village, year}, null on the dead and the married
-  if (st.visits !== undefined) {
-    const R = globalThis.VB['sim/rules'],
-      Rec = globalThis.VB['sim/records'],
-      once = new Set();
-    if (!Array.isArray(st.visits)) bad.push(`visits: ${typeof st.visits}`);
-    else
-      st.visits.forEach((e, n) => {
-        const at = `visits[${n}] (pawn ${e.pawn})`;
-        if (n > 0 && st.visits[n - 1].due > e.due) bad.push(`${at}: due ${e.due} before the one ahead of it`);
-        if (!st.pawns[e.pawn] || once.has(e.pawn)) bad.push(`${at}: no such pawn, or two plans`);
-        once.add(e.pawn);
-        if (!st.villages[e.village] || !st.households[e.household])
-          bad.push(`${at}: village ${e.village}, household ${e.household}`);
-        if (!Number.isFinite(e.due) || Math.abs(e.due - Math.floor(e.due / R.DAY) * R.DAY - R.WORK[0]) > 1e-6)
-          bad.push(`${at}: due ${e.due}, not at ${R.WORK[0]}:00`);
-      });
-    for (const p of st.pawns) {
-      const gd = p.gathered; // VB-298: the last gathering, {host, year}
-      if (
-        gd !== undefined &&
-        gd !== null &&
-        (!st.villages[gd.host] || !Number.isInteger(gd.year) || gd.year < 1 || gd.year * R.YEAR - R.YEAR > st.t)
-      )
-        bad.push(`pawns[${p.id}]: gathered ${JSON.stringify(gd)}`);
-      const v = p.visited;
-      if (v === undefined || v === null) continue;
-      if (!st.villages[v.village] || !Number.isInteger(v.year))
-        bad.push(`pawns[${p.id}]: visited ${JSON.stringify(v)}`);
-      if (!p.alive || Rec.spouseOf(st, p.id) !== null) bad.push(`pawns[${p.id}]: visited kept by one dead or married`);
+  const R = globalThis.VB['sim/rules'],
+    Rec = globalThis.VB['sim/records'],
+    once = new Set();
+  for (const plan of st.plans ? st.plans.households.values() : [])
+    for (const s of plan.ahead) {
+      const g = s.what.goal;
+      if (!g || g.kind !== 'visit') continue;
+      const at = `household ${plan.holder.id}'s visit (pawn ${s.who[0]})`;
+      if (s.who.length && (!st.pawns[s.who[0]] || once.has(s.who[0]))) bad.push(`${at}: no such pawn, or two plans`);
+      once.add(s.who[0]);
+      if (!st.villages[g.village] || g.site !== st.villages[g.village].center) bad.push(`${at}: village ${g.village}`);
     }
+  for (const p of st.pawns) {
+    const gd = p.gathered; // VB-298: the last gathering, {host, year}
+    if (
+      gd !== undefined &&
+      gd !== null &&
+      (!st.villages[gd.host] || !Number.isInteger(gd.year) || gd.year < 1 || gd.year * R.YEAR - R.YEAR > st.t)
+    )
+      bad.push(`pawns[${p.id}]: gathered ${JSON.stringify(gd)}`);
+    const v = p.visited;
+    if (v === undefined || v === null) continue;
+    if (!st.villages[v.village] || !Number.isInteger(v.year)) bad.push(`pawns[${p.id}]: visited ${JSON.stringify(v)}`);
+    if (!p.alive || Rec.spouseOf(st, p.id) !== null) bad.push(`pawns[${p.id}]: visited kept by one dead or married`);
   }
   // the stays away (VB-783; the journeys, VB-287, among them): in the order they began (by id; VB-473: a journey's legs are its pawn's), ids below
   // st.awaySeq and unique, one stay a pawn, each pawn living, the food it carries never below 0, agent.away its index (the stay's id on its
