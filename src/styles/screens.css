@@ -986,6 +986,16 @@ body:not(.brushing) .ed-fold {
 .scard[aria-pressed='false'] {
   color: var(--ink);
 }
+/* the scenario's largest village, photographed on the showcase island (tools/startpics.js) */
+.spic {
+  display: block;
+  width: calc(100% + 20px);
+  max-width: none;
+  height: auto;
+  margin: -8px -10px 4px;
+  border-radius: calc(var(--r-1) - 2px) calc(var(--r-1) - 2px) 0 0;
+  background: var(--edge);
+}
 .scard > b {
   font-size: 16px;
   line-height: 1.2;
@@ -1225,9 +1235,14 @@ body:not(.brushing) .ed-fold {
   .cgrid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+/* On a phone or a tablet the page scrolls over the picture, and the start itself takes the finger: Safari on iOS does not scroll a box with
+   pointer-events none from the panels inside it (WebKit bug 183870). */
+@media (max-width: 859px), (pointer: coarse) {
+  #genScreen.start,
   .start-view {
     pointer-events: auto;
-  } /* on a phone the page scrolls over the picture */
+  }
 }
 @media (max-width: 620px) {
   .scards {
