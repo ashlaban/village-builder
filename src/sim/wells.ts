@@ -67,7 +67,7 @@ Records.declareFacility('well', {
   fallsAs: 'has silted up; it gives no water until it is rebuilt',
   fell: (st: State, fac) => {
     wellDug(st, fac.tile, null, st.farmsteads[fac.farm as number], false);
-    st.visualDirty = true;
+    st.farmDirty.add(fac.farm);
   },
 });
 // Farm f's well, dug once (standing by its house, or silted up, to be rebuilt), or null: none was ever dug.
@@ -206,7 +206,7 @@ function struck(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep
   const again = !!dugOnce(st, f);
   wellDug(st, s.place, null, f);
   Records.standsWhole(st, 'well', f.house, f); // a facility of its farm from now: it wears and is kept (VB-2137 part 5)
-  st.visualDirty = true;
+  st.farmDirty.add(f.id);
   log(st, `${f.name} has ${again ? 'rebuilt its silted-up well' : 'struck water and lined a well by its house'}.`, {
     kind: 'wellDug',
     ...atFarm(f),
