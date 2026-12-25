@@ -49,6 +49,8 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2214](backlog/VB-2214.md)<a id="VB-2214"></a> | Stake a claim and claim by use | - | 2 | M | A Stake act on free land (wilderness, own outland) and claims that grow where a household mows, grazes, cuts or fishes on unheld land |
 | [VB-2224](backlog/VB-2224.md)<a id="VB-2224"></a> | Orders lead a household into a craft | mill | 2 | M | orders as one thing for every good, work for them planned as any work, a workshop weighed as any building; no Decision to take up a craft; a farm's orders and the market map on the page |
 | [VB-2247](backlog/VB-2247.md)<a id="VB-2247"></a> | The worn tool is carried to the smithy, with the iron and the grain that pay | mill | 2 | M | A client's mending at another's forge still happens with nobody walking: the tool, its iron and the way back |
+| [VB-2248](backlog/VB-2248.md)<a id="VB-2248"></a> | Work skills come from the traits | - | 2 | M | The twelve work skills, drawn by pure chance today, come from body, hands, husbandry and wits plus a personal chance. |
+| [VB-2251](backlog/VB-2251.md)<a id="VB-2251"></a> | A head names its heir in life | - | 2 | M | A Decision: this child follows me. Free under the custom Chosen by the parent, elsewhere at the cost of ill will. |
 | [VB-188](backlog/VB-188.md)<a id="VB-188"></a> | Plan: the ship: the outside world, silver, institutions and disease (slice 8) | ship | 3 | S | Design ships, silver, the Church and the Crown, rank, tithe and tax, and disease by sea. |
 | [VB-321](backlog/VB-321.md)<a id="VB-321"></a> | Debts, tenancies and cases in the page | debt | 3 | M | Household panel lines, the overlay's tenancies, the case lines of the meeting log, and the player's verbs for loans and land. |
 | [VB-368](backlog/VB-368.md)<a id="VB-368"></a> | Kilns: brick and tiles from clay, and lime from limestone | mill | 3 | M | Two facility kinds a household or a village builds: a brick kiln fires clay into brick and roof tiles, a lime kiln burns limestone to lime; both eat wood. |
@@ -122,6 +124,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2216](backlog/VB-2216.md)<a id="VB-2216"></a> | Cooking needs a pot: the cooking pot as its own good | mill | 3 | M | Cooking needs a cooking pot (clay, soapstone, sheet iron, cast bronze) that breaks by its kind; with none, the household eats uncooked. |
 | [VB-2237](backlog/VB-2237.md)<a id="VB-2237"></a> | A head asks for grain before its harvest's seed is set aside | debt | 3 | S | Gift or loan asked before the seed reserve jumps, so that fewer families go hungry beside their seed |
 | [VB-2246](backlog/VB-2246.md)<a id="VB-2246"></a> | Charcoal is burnt in the wood and feeds the smithy and the furnaces | mill | 3 | M | Charcoal as a good of place: a household burns it from wood, smelting and forging use it, and it is sold to those who lack it |
+| [VB-2249](backlog/VB-2249.md)<a id="VB-2249"></a> | Plan: a child sent away to be raised or taught | - | 3 | M | One Decision for ages 7 to 14: a child goes to another house or a master and comes home with its values and a start in the craft. |
 
 </details>
 
