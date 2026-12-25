@@ -175,6 +175,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     await page.selectOption('#genIsles', sc === 'heirs' ? '' : 'planned');
     const coast = sc === 'heirs' || sc === 'solo' ? 'fine' : ''; // the finer coast's trial, with the islands as they fall and planned
     await page.selectOption('#genCoast', coast);
+    const goods = sc === 'founders' ? 'own' : ''; // each island rich in a good of its own (gen/geology RICH)
+    await page.selectOption('#genGoods', goods);
     await page.click('#genGo');
     // the new interface's solo start (page/ui2site): the land is shown with nobody on it, to choose where to land; the others whom to play
     const solo = sc === 'solo';
@@ -191,11 +193,18 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     const game = await page.evaluate(() => {
       window.__game = window.__start.st;
       const w = window.__start.w;
-      return { cols: w.COLS, asked: w.asked, isles: !!(w.made && w.made.isles), coast: (w.made && w.made.coast) || '' };
+      return {
+        cols: w.COLS,
+        asked: w.asked,
+        isles: !!(w.made && w.made.isles),
+        coast: (w.made && w.made.coast) || '',
+        goods: (w.made && w.made.goods) || '',
+      };
     });
     if (sc === 'heirs' ? game.cols !== 120 || game.isles : game.asked !== 120 * 85 || !game.isles)
       fail(`${sc} raised on ${JSON.stringify(game)}, not the tiny map asked for`);
     if (game.coast !== coast) fail(`${sc}: the coast is "${game.coast}", not "${coast}" as asked for`);
+    if (game.goods !== goods) fail(`${sc}: the goods are "${game.goods}", not "${goods}" as asked for`);
     const made = await page.evaluate(() => [window.__start.w.lat, document.getElementById('meta').textContent]);
     if (!/ tiny map/.test(made[1])) fail(`${sc}: the map is not called tiny: ${made[1]}`);
     if (made[0] !== lat || (lat === 62) !== made[1].includes('northern climate'))

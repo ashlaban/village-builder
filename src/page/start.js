@@ -108,12 +108,15 @@ function runOf(sc) {
 const genIsles = () => /** @type {HTMLSelectElement} */ ($('genIsles'));
 // its Coast choice: '' along the tiles' sides, 'fine' the trial of src/coast
 const genCoast = () => /** @type {HTMLSelectElement} */ ($('genCoast'));
+// its Goods choice: '' the ores and the clay alike on all islands, 'own' each island rich in a good of its own (gen/geology RICH)
+const genGoods = () => /** @type {HTMLSelectElement} */ ($('genGoods'));
 function openStart(msg) {
   $('genSeed').value = String(choice.seed);
   $('genSize').value = choice.size;
   $('genClimate').value = String(choice.lat);
   genIsles().value = choice.isles ? 'planned' : '';
   genCoast().value = choice.coast;
+  genGoods().value = choice.goods;
   $('genMsg').hidden = !msg;
   $('genMsg').textContent = msg || '';
   if (!start) {

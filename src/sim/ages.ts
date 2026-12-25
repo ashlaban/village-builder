@@ -46,5 +46,5 @@ function isHand(st: Now, p: Aged & Pick<Pawn, 'alive' | 'retired'>) {
 // The food pawn p eats a game day, in rations: an adult's from youth on, a child's before.
 const rationOf = (st: State, p: Aged) => (ageOf(st, p) >= AGES.youth ? st.ECON.ration.adult : st.ECON.ration.child);
 
-export { AGES, stage, atLeast, ofAge, ofMarryingAge, isHand, rationOf };
+export { AGES, ageOf, stage, atLeast, ofAge, ofMarryingAge, isHand, rationOf };
 export type { Stage };
