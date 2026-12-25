@@ -5,19 +5,24 @@
 // The database keeps each slot's line (`saves`) apart from its bytes (`blobs`), so a list never reads the bytes.
 const BUILD = '__BUILD_ID__',
   SAVE_SLOTS = ['auto', '1', '2', '3'];
-// The options the editor made the land with (w.made) tell its archipelago from another of its seed and size: a short sum of them.
+// The options a planned or an editor's land was made with (w.made) tell its archipelago from another of its seed and size: a short sum of them.
 const madeKey = (made) =>
   made
     ? `-${[...JSON.stringify(made)].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7).toString(36)}`
     : '';
 const archOf = (s) => `${s.scenario}-${s.w.seed}-${s.w.COLS}x${s.w.ROWS}${madeKey(s.w.made)}`;
 const sizeKey = (cols, rows) => Object.keys(SIZES).find((k) => SIZES[k][0] === cols && SIZES[k][1] === rows);
+// The size of SIZES a world was asked for at, its islands planned or not; none for an editor's own land.
+const sizeOf = (w) =>
+  !w.made
+    ? sizeKey(w.COLS, w.ROWS)
+    : Object.keys(SIZES).find((k) => JSON.stringify(w.made) === JSON.stringify(sizeOpt(k, true)));
 const SIZE_NAMES = { t: 'tiny', s: 'small', m: 'medium', l: 'large' };
 function saveLabel(s) {
   const c = Sim.cal(s.t),
     pl = s.player ? `, playing ${Sim.fullName(s.pawns[s.player.pawn])}` : '';
   return (
-    `${s.w.name} (${s.scenario}, seed ${s.w.seed}, ${(!s.w.made && SIZE_NAMES[sizeKey(s.w.COLS, s.w.ROWS)]) || `${s.w.COLS} by ${s.w.ROWS}`}): ` +
+    `${s.w.name} (${s.scenario}, seed ${s.w.seed}, ${SIZE_NAMES[sizeOf(s.w)] || `${s.w.COLS} by ${s.w.ROWS}`}): ` +
     `year ${Sim.shownYearOf(c.year, c.doy)}, ${Sim.SEASONS[c.season]}${pl}`
   );
 }
@@ -74,7 +79,8 @@ async function storeSave(slot) {
     name: s.w.name,
     scenario: s.scenario,
     seed: s.w.seed,
-    size: s.w.made ? undefined : sizeKey(s.w.COLS, s.w.ROWS),
+    size: sizeOf(s.w),
+    isles: !!s.w.made,
     bytes: p.blob.size,
   };
   await saveTx('readwrite', (m, b) => {
@@ -102,7 +108,12 @@ async function loadBlob(blob) {
   const r = blob ? await readSave(blob) : { refused: 'That save is gone.' };
   if (r.save && !building) {
     openPanel(null);
-    await build(r.save.seed, r.save.scenario, r.save.made ? undefined : sizeKey(r.save.cols, r.save.rows), r.save);
+    await build(
+      r.save.seed,
+      r.save.scenario,
+      sizeOf({ made: r.save.made, COLS: r.save.cols, ROWS: r.save.rows }),
+      r.save,
+    );
   }
   return r;
 }
@@ -238,7 +249,7 @@ $('savesBody').addEventListener('click', async (e) => {
       const l = saveLines.find((x) => x.key === d.new);
       if (l) {
         showSaves(false);
-        build(l.seed, l.scenario, l.size);
+        build(l.seed, l.scenario, l.size, null, false, l.isles);
       }
       return;
     } else if (d.file === 'save') {
