@@ -290,7 +290,7 @@ function heads(w: World, least: number): number[] {
   const has = (i: number) => w.river[i] >= least && !w.water[i],
     found: Vec2[] = []; // [tile, tiles to the water]
   for (let i = 0; i < w.N; i++) {
-    if (!has(i) || inflows(w, i).some(has)) continue;
+    if (!has(i) || (inflows(w, i).some(has) && !w.water[mainInflow(w, i)])) continue; // out of a lake it begins, whatever joins it there
     let n = 0;
     for (let j = i; !w.water[j]; j = w.riverTo[j]) n++;
     found.push([i, n]);

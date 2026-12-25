@@ -305,7 +305,7 @@ for (const seed of EXT ? [7, 42] : [10, 15]) {
   }
 }
 // a river out of a lake that a brook joins on its first tile: what is drawn at the middle of the tile (the chevron, a fall, the rapids'
-// boulders) lies there, not out toward the lake
+// boulders) lies there, not out toward the lake, and in the overview the river begins at the lake's shore
 {
   const w = tinyWorld(['.......', 'o.....~', '.......']),
     out = tileAt(w, 1, 1),
@@ -341,6 +341,14 @@ for (const seed of EXT ? [7, 42] : [10, 15]) {
   check(
     tips.some(([x, y]) => Math.hypot(x - middle[0], y - middle[1]) < 0.01),
     `the chevron of a tile out of a lake is not at its middle, ${middle.slice(0, 2)}: ${tips.join(' ')}`,
+  );
+  const seen = new Uint8Array(w.N),
+    { heads, downstream } = VB['world/courses'],
+    starts = heads(w, Flow.KIND.brook).map((h) => downstream(w, h, seen).pts[0]),
+    shore = [(w.hx[lake] + w.hx[out]) / 2, (w.hy[lake] + w.hy[out]) / 2];
+  check(
+    starts.length === 2 && starts.some((p) => Math.hypot(p[0] - shore[0], p[1] - shore[1]) < 0.01),
+    `in the overview no river begins at the lake a brook joins: ${starts.map((p) => p.slice(0, 2)).join(' ')}`,
   );
 }
 if (EXT) check(lakeCourses > 0, 'no river runs through a lake at seeds 7 and 42');
