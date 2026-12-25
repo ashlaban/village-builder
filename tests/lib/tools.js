@@ -9,4 +9,14 @@ const SPREAD = { ploughshare: 0.48, spade: 0.03, sickle: 0.27, scythe: 0.13, axe
 const workedYear = (hours) => Object.fromEntries(Object.entries(SPREAD).map(([t, s]) => [t, s * hours]));
 const setHours = (hh, last, now = 0) => (hh.toolHours = [0, workedYear(now), workedYear(last)]);
 const toolsAt = (hh) => Toolset().meanCondition(hh);
-module.exports = { setTools, setHours, workedYear, toolsAt, SPREAD };
+// Household hh's `tools` laid at the forge of farm `forge` for the smith's work, with `iron` blooms of its own (as sim/mending leaves them)
+function layTools(st, hh, forge, tools, iron = 0) {
+  Toolset().takeAway(hh, forge.id, tools);
+  const at = globalThis.VB['sim/stores'];
+  if (iron) {
+    at.take(st, hh, 'metal/iron', iron, 'mendtools');
+    at.put(st, st.households[forge.household], 'metal/iron', iron, 'mendtools');
+  }
+  Object.assign(hh.mending, { lies: st.t, iron });
+}
+module.exports = { layTools, setTools, setHours, workedYear, toolsAt, SPREAD };

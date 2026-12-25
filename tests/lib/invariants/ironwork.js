@@ -6,7 +6,8 @@ module.exports = function check(st, bad, $) {
   for (const a of st.agents) if (a.pole !== undefined && a.pole !== 1) bad.push(`agent ${a.id}: pole ${a.pole}`);
   // the tools in use (VB-2243, sim/toolset): of its five kinds, each a condition in [0, 1], a grade of sim/workmanship or none, and the
   // game day it was forged or none; the spare ones five whole counts by grade
-  const { KIT } = globalThis.VB['sim/toolset'];
+  const { KIT } = globalThis.VB['sim/toolset'],
+    trips = (st.away || []).filter((j) => j.smith).map((j) => j.smith);
   for (const hh of st.households) {
     for (const [t, x] of Object.entries(hh.tools || {}))
       if (
@@ -19,6 +20,21 @@ module.exports = function check(st, bad, $) {
     for (const [t, by] of Object.entries(hh.spareTools || {}))
       if (!KIT.includes(t) || by.length !== 5 || !by.every((n) => Number.isInteger(n) && n >= 0))
         bad.push(`household ${hh.id}: spare ${t} ${JSON.stringify(by)}`);
+    // its tools away at a smithy (VB-2247): some of the five, once each; on the road or sent for, with somebody on the way with them
+    const m = hh.mending;
+    if (m !== undefined) {
+      const out = trips.filter((s) => s.household === hh.id && s.forge === m.forge).length;
+      if (
+        !m.tools.length ||
+        new Set(m.tools).size !== m.tools.length ||
+        !m.tools.every((t) => KIT.includes(t)) ||
+        !st.farmsteads[m.forge] ||
+        !(m.iron >= -1e-9 && m.due >= 0) ||
+        !(m.lies === null || m.lies <= st.t) ||
+        out !== (m.lies === null || m.called ? 1 : 0)
+      )
+        bad.push(`household ${hh.id}: mending ${JSON.stringify(m)}, ${out} on the way`);
+    }
     // the hours of each tool's work, this year's and last's: what orders the smith's work and prices iron
     const T = hh.toolHours;
     if (

@@ -16,6 +16,7 @@ import type {
   Booth,
   VerbArgs,
   SaleRound,
+  SmithTrip,
 } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH, setsOut } from './rules.ts';
@@ -81,6 +82,9 @@ declare module './events.ts' {
       days: number;
     };
     sellerHome: { stay: Stay }; // the round is over: what was paid and what is unsold go into the seller's stores
+    smithReached: { stay: Stay }; // the one with a household's tools, or come for them, stands at the smithy (sim/mending)
+    smithDone: { stay: Stay }; // and is home again
+    smithFell: { stay: Stay }; // or died on the way
     packShort: { stay: Stay; need: number; give: (rations: number) => void }; // a pack short of the day's meal (sim/journeys' carry)
     partyIn: { party: number; hh: Household; good: string; n: number }; // a trading party's load put in its carrier's store (sim/tradeparty shares it)
   }
@@ -1027,26 +1031,40 @@ function ferry(st: State, a: Agent, to: number, over: Passage, brings?: number) 
   open(st, j);
   startLeg(st, a, j);
 }
-// Pawn a sets out on a round with `sell` (sim/selling, its only caller) to the tile `to`, its first buyer's, `hours` of walking in all: a
-// ration a day away from its household's grain above the seed.
-function sellRound(st: State, a: Agent, sell: SaleRound, to: number, hours: number) {
+// Pawn a sets out on a round with `sell` to the tile `to`, its first buyer's (sim/selling), `hours` of walking in all
+const sellRound = (st: State, a: Agent, sell: SaleRound, to: number, hours: number) =>
+  onRound(st, a, 'sell', { sell }, 'to sell', to, hours);
+// Pawn a sets out to the smithy at tile `to`, with its household's worn tools or for the mended ones (sim/mending)
+const smithTrip = (st: State, a: Agent, smith: SmithTrip, to: number, hours: number) =>
+  onRound(st, a, 'smith', { smith }, smith.fetch ? 'for the mended tools' : 'to the smithy', to, hours);
+// Pawn a sets out on a round of kind `why`, which comes back to the farm it left: a ration a day away from its household's grain above the
+// seed.
+function onRound(
+  st: State,
+  a: Agent,
+  why: string,
+  what: Pick<Stay, 'sell' | 'smith'>,
+  words: string,
+  to: number,
+  hours: number,
+) {
   const hh = homeOf(st, a.id),
     f = st.farmsteads[hh.farmstead],
     j: Stay = {
       id: nextStay(st),
       pawn: a.id,
-      why: 'sell',
+      why,
       bed: null,
       roof: 'none',
       food: 0,
       from: f.id,
       to,
       back: false,
-      sell,
+      ...what,
     };
   setDown(st, a);
   provision(st, j, [hh], Math.max(1, Math.ceil(hours / TRAVEL.dayWalk)));
-  personEvent(st, a.id, 'setOut', `Set out from ${f.name} to sell, ${Math.round(hours)} hours' walk`, false);
+  personEvent(st, a.id, 'setOut', `Set out from ${f.name} ${words}, ${Math.round(hours)} hours' walk`, false);
   stop(st, a);
   open(st, j);
   startLeg(st, a, j);
@@ -1516,6 +1534,14 @@ const fetching: JourneyKind = {
     return false;
   },
 };
+// A round is back at the farm it left: on to the home its pawn has by now, or false where it is there
+function homeward(st: State, a: Agent, j: Stay) {
+  const home = st.farmsteads[homeOf(st, a.id).farmstead].house;
+  if (home === j.to) return false;
+  j.to = home;
+  startLeg(st, a, j);
+  return true;
+}
 const JOURNEYS: Record<string, JourneyKind> = {
   move: {},
   carry: {
@@ -1557,11 +1583,7 @@ const JOURNEYS: Record<string, JourneyKind> = {
       }
       emit(st, 'sellerHome', { stay: j });
       delete j.sell;
-      const home = st.farmsteads[homeOf(st, a.id).farmstead].house;
-      if (home === j.to) return false;
-      j.to = home;
-      startLeg(st, a, j);
-      return true;
+      return homeward(st, a, j);
     },
     // what he carried lies where he fell, his household's
     fall: (st, a, j) => {
@@ -1572,6 +1594,30 @@ const JOURNEYS: Record<string, JourneyKind> = {
       if (s.grain > 1e-9) layGift(st, a, s.grain, s.parts, s.seller);
     },
     rehome: (st, a, j) => !!j.sell,
+  },
+  // to the smithy with the worn tools, or for the mended ones, and back to the farm it left (sim/mending)
+  smith: {
+    arrive: (st, a, j) => {
+      if (!j.smith) return false;
+      if (!j.back) {
+        const from = st.farmsteads[j.from!].house;
+        emit(st, 'smithReached', { stay: j });
+        walkOn(j, from, true);
+        startLeg(st, a, j);
+        return true;
+      }
+      emit(st, 'smithDone', { stay: j });
+      delete j.smith;
+      return homeward(st, a, j);
+    },
+    // the grain he carried lies where he fell, the smith's; the tools and the iron are sim/mending's
+    fall: (st, a, j) => {
+      const s = j.smith;
+      if (!s) return;
+      if (s.grain > 1e-9 && s.to !== null) layGift(st, a, s.grain, s.parts, s.to);
+      emit(st, 'smithFell', { stay: j });
+    },
+    rehome: (st, a, j) => !!j.smith,
   },
   visit: {
     // he arrives at the village he visits; later, a guest of a house, at his host's door (VB-1151), where he rests
@@ -1744,6 +1790,7 @@ export {
   visitDays,
   ferry,
   sellRound,
+  smithTrip,
   walkOn,
   walkHours,
   AWAY,
