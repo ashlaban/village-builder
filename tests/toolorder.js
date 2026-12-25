@@ -250,6 +250,23 @@ for (const [good, bar, n, hours, kind] of [
   assert.strictEqual(Asks.openOf(st, 'tool/spade')[0].maker, null, 'no hours left: another smith, or none');
 }
 
+// a bloom in the store that is sold and waits for its buyer leaves the seller as short of iron as if it were gone
+{
+  const { st, smith, other } = setting(),
+    { needValue, KEEPING } = VB['sim/deal'],
+    worth = () => {
+      VB['sim/seasonal'].goodTargets(st, st.plans.households.get(smith.id), smith);
+      return needValue(st, smith, IRON, 1, KEEPING.cap);
+    };
+  T.setCondition(smith, 'axe', 0.4);
+  const bare = worth();
+  assert(bare > 0, 'a smith with a worn axe and no iron wants a bloom');
+  Stores.put(st, smith, IRON, 1, 'plot');
+  VB['sim/gifts'].setAside(st, smith, other, 1, 'sale', IRON, undefined, true);
+  assert(near(Targets.heldFor(st, smith, IRON), 1), 'its one bloom is sold and not yet fetched');
+  assert(near(worth(), bare), `the next is worth as much to it: ${worth()} of ${bare}`);
+}
+
 // an order that finds its maker in a later season stands behind those of households gone: the smith closes them as it hears of it, and the
 // client's review goes on
 {
