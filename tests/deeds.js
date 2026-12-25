@@ -49,6 +49,41 @@ near(holder.standing, sum(holder), 'standing is the sum of its parts');
   assert.ok(s.all[0] <= above.length + 1, `its place among all, ${s.all[0]}, no lower than those above it say`);
 }
 
+// the best craft alone, by its level's name (Kim, 25 Dec): a little from practised, a master as much as the alderman; a name once made
+// outlives the level, fading as a farm once held does
+{
+  const { wordOf, SKILLS } = VB['sim/skills'],
+    { OFFICE } = VB['sim/rules'],
+    p = st.pawns[sp],
+    craft = () => S.statusOf(st, sp).from.find((r) => r.k === 'craft').v,
+    worth = SKILLS.words.map(([, w]) => S.CRAFT_STANDING[w]);
+  assert.deepStrictEqual(
+    worth,
+    [...worth].sort((a, b) => a - b),
+    'no level gives less than the one under it',
+  );
+  near(S.CRAFT_STANDING.master, OFFICE.standing, 'a master stands level with the alderman');
+  for (const [at, word] of SKILLS.words) {
+    p.skills = { pottery: { level: at + 0.01, at: st.t }, weaving: { level: at / 2, at: st.t } };
+    assert.strictEqual(wordOf(at + 0.01), word);
+    near(craft(), S.CRAFT_STANDING[word], `${word}: its own worth, the lesser craft adding nothing`);
+  }
+  p.skills = { pottery: { level: 0.8, at: st.t } };
+  S.refreshStanding(st);
+  near(part(p, 'A master at pottery'), 0.3, 'a master, by name');
+  p.skills = { pottery: { level: 0.65, at: st.t } };
+  S.refreshStanding(st);
+  near(craft(), 0.3, 'the name outlives the level');
+  p.deeds.craft[1] = st.t - DEED.heldHalf * YEAR;
+  near(craft(), 0.15, 'and halves in heldHalf years');
+  p.deeds.craft[1] = st.t - 4 * DEED.heldHalf * YEAR;
+  near(craft(), 0.1, 'until what it can do now is worth more');
+  delete p.skills;
+  delete p.deeds.craft;
+  S.refreshStanding(st);
+  near(craft(), 0, 'no craft, no term');
+}
+
 // a gift of 50 rations: its term, and the sum halving in giftHalf years
 const giver = st.pawns[st.households[1].holder];
 const before = giver.standing,
