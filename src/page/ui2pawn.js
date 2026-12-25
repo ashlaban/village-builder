@@ -517,7 +517,7 @@ function rentedRow(l) {
   if (!open) return row;
   const ends = (x) =>
     x.notice
-      ? 'Notice given: ends at the moving round'
+      ? 'Notice given: ends at the autumn moving day'
       : x.ends === null
         ? 'No end set'
         : x.ends <= st.t
@@ -627,7 +627,7 @@ function owedRow(r, head) {
 function owedMore(r, head, f) {
   const line = (icon, label, val) => `<p><i>${icon}</i><span>${label}</span><b>${val}</b></p>`,
     out = r.leaseEnds <= st.t,
-    ends = r.notice ? 'at the moving round' : out ? 'run out' : whenWords(r.leaseEnds),
+    ends = r.notice ? 'at the autumn moving day' : out ? 'run out' : whenWords(r.leaseEnds),
     wins = [r.wins.fields && plural(r.wins.fields, 'field'), r.wins.days && plural(r.wins.days, 'day')].filter(Boolean),
     each = ui.oweEach === r.id;
   return (
@@ -720,7 +720,7 @@ function owedAsk(r, at) {
       ? `data-hud="notice" data-k="${r.leasesOut.join(' ')}">${actIcon('no')} Give notice`
       : `data-hud="forgive" data-k="${xs.map((x) => `${x.forgive}:${x.id}`).join(' ')}">${goodIcon('friend')} Forgive ${n}`;
   return (
-    `<div class="u2-oweask"><p>${notice ? 'The tenancy ends at the moving round, for good.' : `Give up ${n}? They owe you goodwill instead.`}</p>` +
+    `<div class="u2-oweask"><p>${notice ? 'The tenancy ends at the autumn moving day, for good.' : `Give up ${n}? They owe you goodwill instead.`}</p>` +
     '<div class="u2-row2"><button type="button" class="u2-chip" data-hud="oweask">Keep</button>' +
     `<button type="button" class="u2-chip" ${yes}</button></div></div>`
   );

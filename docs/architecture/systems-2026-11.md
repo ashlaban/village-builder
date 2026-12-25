@@ -190,8 +190,8 @@ text and the code disagree, the code is right.
   day; after the last day what is open of the round lapses. A pawn holds one open offer about its future (`pawn.ask`, `sim/offers`).
   `roundPhase(st, n, d)` is the step's entry; `movingRound` runs them all, after holding the asking of each who seeks (the year's askings
   and the round in one: the drawer's button, the tests).
-  A match (VB-693; plan VB-682, 4.1) is asked by the spokesman of one who seeks (`sim/asking` `askMatch`: the man's side; a woman's from
-  the season `ASK.womenFrom` if nobody asks her, and a woman who holds a farm and speaks for herself as a man), scored by `sideScore`
+  A match (VB-693; plan VB-682, 4.1) is asked by the spokesman of one who seeks (`sim/asking` `askMatch`: the man's side; a woman's
+  if nobody asks for her, and a woman who holds a farm and speaks for herself as a man; on any day of the year), scored by `sideScore`
   (`matchScore`, the fancy drawn once and kept on the offer, and `MARRIAGE.headsLiking` a point of his opinion of the other spokesman),
   and answered at the round by the two and their spokesmen (`sim/marriage` `whyNo`: enmity, courting another unless it yields, not this
   year; a spokesman the score as he reads it and the means of the home). One who asks is asked by nobody, and one asked asks nobody.
@@ -236,17 +236,17 @@ text and the code disagree, the code is right.
   `pawn.outside` (events `bornOutside`, `legitimated` at its parents' wedding); the custom `outside` ranks it in `sim/heirranking`.
   The means to marry is the registry rule `marriage.means` (declared there, base `MARRIAGE.means`, context the home's household; VB-631), read by `affords` and by `Sim.meansOf`, which also feeds `matchBar`'s reason and the pawn panel (`marryBar`). A later contribution (a custom, a head's caution, a servant's portion: VB-637) joins by `Rules.contribute({ rule: 'marriage.means', ... })` from its own module.
 - The suitor's visit (`src/sim/visits.ts`, VB-289; design, Between villages: The suitor's visit): a match joins two villages only
-  within a day's walk (`TRAVEL.dayWalk`), or when one of the two has visited the other's village since the last round
+  within a day's walk (`TRAVEL.dayWalk`), or when one of the two has visited the other's village within the last year
   (`sim/matching` `courts`, read by the asking and `matchBar`; `poolFor` is the villages within a day's walk
-  and those visited). A man who holds no offer at his village's round (he found nobody he could ask, or was refused) looks for the
-  nearest village beyond a day's walk that holds a woman he could marry (`seekVisit`, one read of the asking queue, `visitWalk`)
-  and plans a visit by the verb `visit`, whose check holds for any pawn; the plan waits in the due-queue `st.visits` for 6:00 of
-  winter day 1 + (household id mod 6), when `visitsDue` sets him out if he is still single, of that household and at home, and the
+  and those visited). One free to marry who holds no offer half a season after its own asking day (`sim/round` `matchDay`) looks for the
+  nearest village beyond a day's walk that holds someone it could marry (`seekVisit`, one read of the asking queue, `visitWalk`)
+  and plans a visit by the verb `visit`, whose check holds for any pawn; the visit is a journey in the household's plan (`sim/journeyplan`), set out
+  at 6:00 of the next day, or later while the farm needs its hands (`busy`), if the visitor is still free and at home, and the
   household can spare a ration a day away above its seed and its means (else the log says he stays, `visitOff`). The journey is
   `sim/journeys`' (`visit`: there, a day as a guest at the green, and back; `2 x ceil(hours / 12) + TRAVEL.stay` days); on arrival
-  `sim/journeys` emits `visited` and this module writes `pawn.visited = {village, year}` and the event.
+  `sim/journeys` emits `visited` and this module writes `pawn.visited = {village, t}` (it asks again soon after it is home: `sim/wishes` `askBy`) and the event.
   The player's journey (VB-292): `visitChoices` lists, for any pawn, the villages it might visit (nearest first, at most 5, with
-  the days and the pack by its own reckoning), which `sim/opportunities` turns into items (`when: 'winter'`) for the pawn and for
+  the days and the pack by its own reckoning), which `sim/opportunities` turns into items (`when: 'spare'`) for the pawn and for
   each son or daughter of the house it speaks for; `orderVisit` (`Sim.orderVisit`) issues the same verb for the played pawn or one
   it speaks for, the visitor as actor; `visitState` (`Sim.visitState`) is what the sheet shows of a visit planned or under way.
   A woman's visit is read from her side: `poolFor` adds a woman who visited the village to its round's pool (one read of the

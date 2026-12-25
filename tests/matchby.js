@@ -91,14 +91,14 @@ for (const [opt, who] of [
   assert.deepStrictEqual(checkState(st), []);
 }
 {
-  // a woman asks from the first asking day under the couple, not under consent
+  // a woman's side asks in spring as on any day, under consent as under the couple (Kim, 25 Dec 2026)
   // (the villages crowded: no plot asked of them, land being asked when asked: Kim, 9 Dec 2026)
   const asked = (opt) => {
     const st = world(opt, { 2: 21, 14: 24 });
     for (const v of st.villages) v.crowded = 1;
     return askFor(st, 2);
   };
-  assert.strictEqual(asked('consent'), 'round', 'consent: she does not ask yet');
+  assert.notStrictEqual(asked('consent'), 'round', 'consent: her side asks');
   assert.notStrictEqual(asked('couple'), 'round', 'couple: she asks');
 }
 // a woman who courts another: offered for under heads, not under consent; her no books the memory twice under heads

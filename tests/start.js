@@ -2,7 +2,7 @@
 // @suite extended --people
 // The start's island (VB-340): the showcase island of the menu (DEMO, page/loader) re-seeded with each built scenario. Heirs asks for less
 // land on a small map (seedHeirs, sim/scenarios), so it fits that island; DEMO.start lists the seeds of DEMO.seeds where every scenario fits.
-// `--people` also checks the start's people at each map size (START_PEOPLE, page/start) against Sim.seed at the seeds of DEMO.seeds (extended).
+// `--people` also checks the start screen's numbers (START_FACTS, page/startfacts) against Sim.seed (tools/startfacts; extended).
 const fs = require('fs'),
   path = require('path');
 const VB = require('../src/load.js'),
@@ -14,8 +14,7 @@ const literal = (text, name) => {
   if (!m) throw new Error(`${name} not found`);
   return Function(`return ${m[1]}`)();
 };
-const DEMO = literal(src('loader.js'), 'DEMO'),
-  PEOPLE = literal(src('start.js'), 'START_PEOPLE');
+const DEMO = literal(src('loader.js'), 'DEMO');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -70,22 +69,48 @@ check(
 console.log(
   `showcase ${DEMO.cols} by ${DEMO.rows}: heirs at ${heirsAt.length} of ${DEMO.seeds.length} seeds; every scenario at ${fits.join(', ')}`,
 );
-if (process.argv.includes('--people')) {
-  const SIZES = { t: [120, 85], s: [180, 130], m: [280, 200], l: [380, 270] };
-  for (const [size, [cols, rows]] of Object.entries(SIZES))
-    for (const sc of SCENARIOS) {
-      const n = DEMO.seeds.flatMap((seed) => [
-        living(Sim.seed(map(seed, cols, rows, false), seed, sc)),
-        living(Sim.seed(map(seed, cols, rows, true), seed, sc)),
-      ]);
-      const got = [Math.min(...n), Math.max(...n)],
-        want = PEOPLE[sc][size];
-      check(
-        got.join() === want.join(),
-        `${sc} on ${size}: ${got.join(' to ')} living at the seeds of DEMO.seeds; START_PEOPLE says ${want.join(' to ')}`,
-      );
-      if (sc === 'populous') console.log(`populous on ${size}: ${got.join(' to ')}`);
-    }
-}
-if (failed) process.exit(1);
-console.log('start ok');
+// Each scenario and size has its numbers, and a range runs from its least to its most
+const { measureAll, shipped, demoSeeds } = require('../tools/startfacts.js');
+const facts = shipped();
+check(demoSeeds().join() === DEMO.seeds.join(), 'tools/startfacts reads other seeds than DEMO.seeds');
+for (const size of ['t', 's', 'm', 'l'])
+  for (const sc of SCENARIOS) {
+    const f = facts[size] && facts[size][sc];
+    check(
+      f && Object.values(f.n).every(([lo, hi]) => lo <= hi),
+      `START_FACTS lacks ${sc} on ${size}, or a range is reversed`,
+    );
+  }
+// A number that is the same on every map has to hold exactly; one that differs from map to map may drift a little as the game changes,
+// by a tenth or by three, before the table is to be measured again.
+const near = (got, want, exact) =>
+  Array.isArray(want)
+    ? Array.isArray(got) && got.length === want.length && want.every((x, k) => near(got[k], x, exact))
+    : typeof want === 'number'
+      ? Math.abs(got - want) <= (exact ? 0 : Math.max(3, want / 10))
+      : got === want;
+(async () => {
+  if (process.argv.includes('--people')) {
+    const now = await measureAll(DEMO.seeds);
+    for (const [size, of] of Object.entries(now))
+      for (const [sc, f] of Object.entries(of)) {
+        const old = facts[size][sc],
+          fixed = old.n.people[0] === old.n.people[1] && sc !== 'solo'; // a lone settler is a woman or a man
+        const say = (what, got, want, exact) =>
+          check(
+            near(got, want, exact),
+            `${sc} on ${size}, ${what}: ${JSON.stringify(got)}; START_FACTS says ${JSON.stringify(want)} ` +
+              '(node tools/startfacts.js --write measures them again)',
+          );
+        for (const k of Object.keys(f.n)) say(k, f.n[k], old.n[k], old.n[k][0] === old.n[k][1]);
+        say('ages', f.ages, old.ages, fixed);
+        say('customs', f.customs, old.customs, fixed);
+        for (const k of Object.keys(f.who)) {
+          say(k, f.who[k].n, old.who[k].n, fixed);
+          say(`${k} by age`, f.who[k].ages, old.who[k].ages, fixed);
+        }
+      }
+  }
+  if (failed) process.exit(1);
+  console.log('start ok');
+})();

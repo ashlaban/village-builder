@@ -1,5 +1,5 @@
 // @sys page/positions: the position each person holds, read from the game (holder, spouse, heir, servant...), its words and chips from the
-// customs in force, and the story archetype cards built from them (VB-339; the start screen, VB-340, reuses storyCards unchanged)
+// customs in force, and the story archetype cards built from them (VB-339)
 // ======== positions and story archetypes ========
 // A position is read from the run: the household's holder (hh.holder), the holder's spouse (Sim.spouseOf), a retired holder (p.retired),
 // a servant (p.servant), the heir the game's succession names (the first of Sim.heirRanking), or another grown member. Nothing here
@@ -275,7 +275,7 @@ function storyPeople(scenario) {
 }
 // The story archetype cards (design.md, Starting a game): the position's icon, its name, one line, and up to six portraits of those who
 // hold it, with "and N more"; an archetype no one holds is left out; the suggested one is starred. `pressed` is the key of the one
-// pressed, or null. The same cards on the start (a look) and in the choosing mode (a way to someone): each is a button with data-story.
+// pressed, or null. Each is a button with data-story, a way to someone in the choosing mode (page/choose).
 function storyCards(scenario, pressed = null) {
   return `<div class="stories">${storyPeople(scenario)
     .map(

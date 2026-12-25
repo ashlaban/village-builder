@@ -24,15 +24,16 @@ import {
 } from './records.ts';
 import { freeToWed, notFreeWhy } from './unwed.ts';
 import { hoursBetween } from './villagehours.ts';
-import { wishOf, askingIn } from './wishes.ts';
+import { wishOf, askingIn, askBy } from './wishes.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+import { pressed } from './levies.ts';
 import { rationOf } from './ages.ts';
 import { travelling, stayOf, placeOf, tileAt } from './pose.ts';
 import { visit, visitDays } from './journeys.ts';
 import { command } from './controller.ts';
 import * as M_sim_gathering from './gathering.ts';
-import { kinOk, matchScore, matchRules, meansOf, roundYear } from './matching.ts';
+import { kinOk, matchScore, matchRules, meansOf, visitOf } from './matching.ts';
 import * as Road from './roadpots.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
@@ -44,7 +45,7 @@ declare module '../types.ts' {
   }
 }
 //   within a day's walk at his village's round chooses the nearest village beyond it that holds a woman he could marry (seekVisit) and
-//   plans a visit there by the verb `visit`: a journey in his household's plan (sim/journeyplan), set out in winter as one of sim/journeys;
+//   plans a visit there by the verb `visit`: a journey in his household's plan (sim/journeyplan), set out in the household's spare time as one of sim/journeys;
 //   the villages any pawn might visit (visitChoices), a visit's state for its sheet and the played pawn's order for one (VB-292)
 
 /** A visit planned and not yet set out, read off its task in the plan (sim/journeyplan): who goes, where, the game time he sets out, and
@@ -62,23 +63,17 @@ M_sim_eventkinds.eventKinds('sim/visits', {
   visitOff: { keep: 'generation', group: 'marriage' }, // kept home by the farm's food
 });
 
-const WINTER = 3,
-  SPREAD = 6; // the days from winter's first over which the visits planned at the round set out, by household (Rules for cost, 5)
+const BUSY = 2; // the days a visit is put off at a time while the farm needs its hands
 // The visit pawn id has planned in its household's plan, or null: at most one a pawn
 function planned(st: State, id: number): VisitPlan | null {
   const hid = st.pawns[id].household,
     s = hid === null || st.households[hid].dissolved ? null : journeyOf(st, hid, 'visit', id);
   return hid === null || !s ? null : { pawn: id, village: s.what.goal.village, due: startsAt(s), household: hid };
 }
-// The first day of this year's moving round, at 0:00: a visit is planned from then on, for the winter that follows it.
-const roundStart = (t: number) => Math.floor(t / YEAR) * YEAR + (2 * SEASON_DAYS + ASK.day) * DAY;
-// The game day a visit planned now by a pawn of household hh sets out: winter day 1 + (the household's id mod SPREAD), or the next morning
-// if that is past.
-function dayOf(st: State, hh: Household) {
-  const day = Math.floor(st.t / DAY),
-    next = day * DAY + WORK[0] >= st.t ? day : day + 1;
-  return Math.max(next, Math.floor(st.t / YEAR) * YEAR_DAYS + WINTER * SEASON_DAYS + (hh.id % SPREAD));
-}
+// Whether household hh has no time to spare for courting (Kim, 25 Dec 2026: "Courting is a spare time activity"): a crop stands ripe, or
+// its hands fall short of the season's work
+const busy = (st: State, hh: Household) =>
+  pressed(st, hh) || st.farmsteads[hh.farmstead].fields.some((fd) => fd.stage === 'ripe');
 // Whether household hh can give `rations` for a visit: from its grain above its seed (the pack is taken there, sim/journeys provide), and
 // keeping the means to marry (sim/matching meansOf: a home of fewer than two adults is asked for none).
 function spares(st: State, hh: Household, rations: number) {
@@ -89,9 +84,9 @@ function spares(st: State, hh: Household, rations: number) {
 }
 const hoursFrom = (st: State, hh: Household, v: number) => hoursBetween(st, st.farmsteads[hh.farmstead].village, v);
 // Why pawn id cannot plan a visit to village v now (the verb `visit`'s check, which holds for any pawn), or null: it is free to
-// marry (sim/unwed), in no service, of a household that has a farm (it may be out on an errand now: the plan is for winter);
+// marry (sim/unwed), in no service, of a household that has a farm (it may be out on an errand now);
 // the village lies beyond a day's walk and within
-// walking reach; it is the moving round or later in the year; it has planned no visit and made none since the last round; and its
+// walking reach; it has planned no visit and made none within the last year; and its
 // household can spare the visit's food above its seed and its means.
 function visitWhy(st: State, id: number, v: number) {
   const p = st.pawns[id],
@@ -105,29 +100,27 @@ function visitWhy(st: State, id: number, v: number) {
   const hours = hoursFrom(st, hh, v);
   if (!(hours < Infinity)) return `${st.villages[v].name} lies beyond walking reach`;
   if (!(hours > TRAVEL.dayWalk)) return `${st.villages[v].name} lies within a day's walk: it needs no visit`;
-  if (st.t < roundStart(st.t)) return 'a visit is made in winter, and planned from the moving round on';
   if (planned(st, id)) return `${nm} has planned a visit already`;
-  if (p.visited && p.visited.year === roundYear(dayOf(st, hh) * DAY + WORK[0]))
-    return `${nm} has made this winter's visit`;
+  if (visitOf(st, p) !== null) return `${nm} has made this year's visit`;
   if (!spares(st, hh, visitDays(hours) * rationOf(st, p)))
     return `${st.farmsteads[hh.farmstead].name} cannot spare the food for the visit`;
   return null;
 }
-// Pawn id plans a visit to village v (the verb `visit`, its only caller): it waits in the household's plan for its winter morning.
+// Pawn id plans a visit to village v (the verb `visit`, its only caller): it waits in the household's plan for a morning with time to spare.
 function planVisit(st: State, id: number, v: number) {
   const hid = st.pawns[id].household;
   if (hid === null) throw new Error(`pawn ${id} plans a visit with no household to go out from`);
   const goal = { kind: 'visit', site: st.villages[v].center, village: v };
-  planJourney(st, hid, id, goal, byHand(st, hid), dayOf(st, st.households[hid]));
+  planJourney(st, hid, id, goal, byHand(st, hid));
 }
 // Pawn id's visit is called off (Kim, 25 Dec 2026: until it sets out)
 const dropVisit = (st: State, id: number) => void callOff(st, st.pawns[id].household!, 'visit', id);
-// The log's line for a man kept home by his household's food (once a man a year, at the round).
+// The log's line for a man kept home by his household's food (as he seeks one, or on its morning).
 function keptHome(st: State, p: Pawn, hh: Household, v: number) {
   const farm = st.farmsteads[hh.farmstead].name;
   log(
     st,
-    `${fullName(p)} of ${farm} stays home this winter: the farm cannot spare the food for a visit to ${st.villages[v].name}.`,
+    `${fullName(p)} of ${farm} stays home: the farm cannot spare the food for a visit to ${st.villages[v].name}.`,
     { kind: 'visitOff', pawn: p.id, ...atHousehold(st, hh) },
   );
 }
@@ -179,6 +172,7 @@ function seekVisit(st: State, id: number, rules = matchRules(st)) {
     hh = p.household === null ? null : st.households[p.household],
     v = settlementIdOf(st, p);
   if (!hh || v === null || p.servant || !freeToWed(st, p) || planned(st, id)) return;
+  if (visitOf(st, p) !== null || busy(st, hh)) return;
   for (const { f, fv } of farSingles(st, p, v, true)) {
     if (!suits(st, p, f, rules)) continue;
     if (!spares(st, hh, visitDays(hoursFrom(st, hh, fv)) * rationOf(st, p))) return keptHome(st, p, hh, fv);
@@ -245,7 +239,7 @@ function sendWhy(st: State, actor: number, id: number, v: number | null) {
   if (hands.length < 1) return `${fullName(h)} cannot spare ${fullName(q)}: no other hand would stay at home`;
   return visitWhy(st, id, v);
 }
-// Pawn `pawn` plans a winter's visit (VB-292, by the acting pawn VB-1846; design.md, Between villages), for itself or, where it speaks
+// Pawn `pawn` plans a visit (VB-292, by the acting pawn VB-1846; design.md, Between villages), for itself or, where it speaks
 // for an unmarried son or daughter of its house (sim/records spokesmanOf), for that one: the visit is the visitor's own act, by the
 // verb `visit`, whose check holds for any pawn; at once, not queued (a plan takes no time); through Sim.command's door, recorded for a
 // replay (VB-1757); with no village (null), the visit planned is called off. True, or why not.
@@ -263,7 +257,8 @@ VB.counter(
   'visitNoRoute',
   "Visits that did not set out: no route within the search's reach from where the visitor stood (sim/visits; VB-436)",
 );
-// The visit as a journey of the plan. A man whose village goes to a gathering this winter goes there first (VB-298): the gathering's
+// The visit as a journey of the plan. It is put off while the farm needs its hands (busy). A man whose
+// village goes to a gathering soon goes there first (VB-298): the gathering's
 // matches (sim/gathering) may marry him; he sets out two days after it ends, the guests being home. It is called off where he is free to
 // marry no longer (sim/unwed), is the last keeper at home of a small child (VB-1693), is hungry, the food cannot be spared, or no way
 // leads there now: the table's hours are green to green, and from where he stands it may lie beyond the route search's reach (VB-436).
@@ -278,7 +273,9 @@ journey('sim/visits', 'visit', 2074, {
   later: (st, hh, who) => {
     if (who < 0) return null;
     const going = M_sim_gathering.ahead(st, st.farmsteads[hh.farmstead].village);
-    if (!going || !freeToWed(st, st.pawns[who])) return null;
+    if (!freeToWed(st, st.pawns[who])) return null;
+    if (busy(st, hh)) return Math.floor(st.t / DAY) + BUSY;
+    if (!going) return null;
     VB.count.visitLater++;
     return Math.floor(going.end / DAY) + 2;
   },
@@ -306,14 +303,15 @@ journey('sim/visits', 'visit', 2074, {
 });
 VB.counter('visitLater', "Visits put off until after the gathering of the man's village (sim/visits, VB-298)");
 VB.counter('visits', 'Visits arrived at the village visited (sim/visits, VB-289)');
-// @state pawn.visited: null, or {village, year}: the village the pawn last visited, and the year of the moving round the visit followed
-//   (sim/matching roundYear at its arrival), so that it counts until the next round is over (sim/matching reads it); overwritten by the
-//   next visit, cleared at its marriage and its death
+// @state pawn.visited: null, or {village, t}: the village the pawn last visited, and the game time it came there; it counts for a
+//   year (sim/matching visitOf); overwritten by the next visit, cleared at its marriage and its death
 // The visitor has arrived at the other village's green (sim/journeys): the visit is his, and on his record.
 on('visited', 'sim/visits', (st: State, d) => {
   // one married while on the road (the round's match, made while away) arrives a guest, but courts no more (the invariant: no
   // visited kept by one married)
-  if (spouseOf(st, d.pawn) === null) st.pawns[d.pawn].visited = { village: d.village, year: roundYear(st.t) };
+  if (spouseOf(st, d.pawn) === null) st.pawns[d.pawn].visited = { village: d.village, t: st.t };
+  const hh = st.households[st.pawns[d.pawn].household!];
+  askBy(st, d.pawn, Math.floor(st.t / DAY) + visitDays(hoursFrom(st, hh, d.village)) - 1);
   VB.count.visits++;
   const name = st.villages[d.village].name;
   personEvent(st, d.pawn, 'visited', `Visited ${name}, its guest for a day`, { village: d.village });
@@ -331,12 +329,12 @@ declare module '../types.ts' {
     visit: Record<string, any>;
   }
 }
-// visit(village) (VB-289; design.md, Between villages: The suitor's visit): an unmarried pawn plans a winter's visit to a village beyond
-// a day's walk, there and back on its household's food; it sets out on its winter morning (sim/visits); with no
+// visit(village) (VB-289; design.md, Between villages: The suitor's visit): an unmarried pawn plans a visit to a village beyond
+// a day's walk, there and back on its household's food; it sets out on a morning with time to spare (sim/visits); with no
 // village (null), the visit planned is called off
 register('visit', {
   name: 'Go visiting',
-  does: "An unmarried person plans a winter visit to a village beyond a day's walk.",
+  does: "An unmarried person plans a visit to a village beyond a day's walk.",
   check: (st: State, c) =>
     living(st, c.actor) ||
     (c.target !== null
@@ -346,11 +344,11 @@ register('visit', {
         : `${fullName(st.pawns[c.actor])} has planned no visit`),
   run: (st: State, c) => (c.target === null ? dropVisit(st, c.actor) : planVisit(st, c.actor, c.target)),
 });
-// sendVisit(son or daughter; args.village) (VB-1168): a head sends an unmarried child of its house on a winter's visit: the head's
-// choice, which every head makes at the round (seekVisit); the visit is then planned as the child's own; village null: called off
+// sendVisit(son or daughter; args.village) (VB-1168): a head sends an unmarried child of its house on a visit: the head's
+// choice, which every head makes once a season for a child still free (seekVisit); the visit is then planned as the child's own; village null: called off
 register('sendVisit', {
   name: 'Send on a visit',
-  does: 'A head sends an unmarried child of the house on a winter visit.',
+  does: 'A head sends an unmarried child of the house on a visit.',
   check: (st: State, c) => living(st, c.actor) || sendWhy(st, c.actor, c.target, c.args.village),
   run: (st: State, c) => (c.args.village === null ? dropVisit(st, c.target) : planVisit(st, c.target, c.args.village)),
 });

@@ -22,8 +22,9 @@ module.exports = function check(st, bad, $) {
         }
         once.add(e.pawn);
         if (!p.alive) bad.push(`${at}: the pawn is dead`);
+        // on its own season day, or on another morning within the season (home from a visit, sim/wishes askBy)
         const day = (((e.t - R.ASK.hour) % SEASON) + SEASON) % SEASON;
-        if (Math.abs(day - (e.pawn % R.SEASON_DAYS) * R.DAY) > 1e-6)
+        if (Math.abs(day - (e.pawn % R.SEASON_DAYS) * R.DAY) > 1e-6 && (day % R.DAY > 1e-6 || e.t > st.t + SEASON))
           bad.push(`${at}: due ${e.t}, not on its asking day`);
         if (grown(p) > st.t && e.t < grown(p)) bad.push(`${at}: due ${e.t}, before it comes of age (born ${p.born})`);
         const sp = Rec.spouseOf(st, p.id);

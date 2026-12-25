@@ -50,6 +50,7 @@
   "page/gathering.js",
   "page/positions.js",
   "page/choose.js",
+  "page/startfacts.js",
   "page/start.js",
   "page/editor.js",
   "page/editplace.js",

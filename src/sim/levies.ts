@@ -602,12 +602,13 @@ function servantYear(st: State, hh: Household) {
   const plan = st.plans && st.plans.households.get(hh.id);
   return plan && plan.fit && plan.fit.servant !== undefined ? plan.fit.servant : null;
 }
+// Whether household hh's hands fall short of its season's work, as its head judged it (plan.fit)
+const pressed = (st: State, hh: Household) => (st.plans.households.get(hh.id)?.fit?.short ?? 0) > 0;
 // What an hour is worth to household hh, in rations (VB-2219): the food an hour of its land work brings in a season its hands fall short
 // of (plan.fit), the customary wage when they do not (what an idle hand could earn): the two ends sim/hands' project wage settles between.
 function hourWorth(st: State, hh: Household) {
-  const wage = HANDS.wage / HANDS.day,
-    fit = st.plans.households.get(hh.id)?.fit;
-  return fit && fit.short > 0 ? Math.max(landRate(), wage) : wage;
+  const wage = HANDS.wage / HANDS.day;
+  return pressed(st, hh) ? Math.max(landRate(), wage) : wage;
 }
 const WEEK = SEASON_DAYS / 3;
 // The levy hours a day member p brings its household's season plan, times its hands: its levy (levyOf); for the head pair, not levied
@@ -861,7 +862,7 @@ function say(st: State, hh: Household, head: number | null, F: Fit) {
     { help = [], lowered = {}, demand = 0 } = F; // each set by fit before it says
   if (help.length)
     parts.push(`will ask for help with the ${help.map((h) => KINDS[h[1]].label.toLowerCase()).join(', ')}`);
-  if (F.servant !== undefined) parts.push('will take a servant at the moving round if one is to be had');
+  if (F.servant !== undefined) parts.push('will take a servant at the autumn moving day if one is to be had');
   const L = Object.keys(lowered);
   if (L.length) parts.push(`lowered its target of ${L.join(', ')}`);
   if (demand > 1e-9) parts.push(`will ask ${r1(demand)} hours more of the household`);
@@ -2057,6 +2058,7 @@ function leviesOf(st: State, party: PartyRef) {
 }
 const X_PAGE = ['levyOf', 'hours'] as const;
 export {
+  pressed,
   thinkLess,
   X_PAGE as PAGE,
   step,

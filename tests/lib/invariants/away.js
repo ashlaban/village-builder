@@ -142,7 +142,7 @@ module.exports = function check(st, bad, $) {
             !Array.isArray(g.stops)
           )
             bad.push(`${at}: a fetch holding ${g.held}, parts ${JSON.stringify(g.parts)}`);
-          else if (g.held > 0 ? j.to !== house : !g.stops.length || j.to !== g.stops[0].at)
+          else if (g.held > 0 ? j.to !== house : !g.stops.length || (j.to !== g.stops[0].at && j.to !== house))
             bad.push(`${at}: a fetch holding ${g.held} bound for ${j.to}`);
           for (const s of g.stops || [])
             if (

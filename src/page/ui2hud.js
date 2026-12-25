@@ -595,7 +595,11 @@ const UI_CLICKS = {
   renew: (d, b, id) => sayEach(d.k, (k) => owedChoice(id, 'renewLease', { key: +k }), 'The lease is renewed.'),
   notice: (d, b, id) => {
     ui.oweAsk = null;
-    sayEach(d.k, (k) => owedChoice(id, 'endLease', { key: +k }), 'Notice given: the tenancy ends at the moving round.');
+    sayEach(
+      d.k,
+      (k) => owedChoice(id, 'endLease', { key: +k }),
+      'Notice given: the tenancy ends at the autumn moving day.',
+    );
   },
   askfield: (d, b, id) => {
     const to = st.households[+d.k].holder,
