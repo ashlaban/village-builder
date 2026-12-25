@@ -18,6 +18,7 @@ import * as Grants from './grants.ts';
 import * as Levies from './levies.ts';
 import { goingHome } from './standing.ts';
 import { atLeast } from './ages.ts';
+import { orderHour } from './asks.ts';
 // less the walk, the bars to taking it, the bid; why an idle pawn has no work. Read-only, drawing nothing: read by the head's day and the
 // pawn on duty (sim/day) and by the Actions list (sim/opportunities), which choose by it and take with the one command (workCommand)
 
@@ -37,9 +38,23 @@ const urgency = (st: State, j: Job, c: Cal, memo?: Map<Job, number>) => {
 // urgency (sim/value urgencyOf: one value, the days of survival an hour of it adds), else the weight of other work.
 const urgencyOf = (st: State, j: Job, c: Cal) => {
   const kind = KINDS[j.kind];
-  if (kind.urgency) return kind.urgency(st, j, c, MATCH.urgency);
-  return kind.worth ? Value.urgencyOf(kind.worth(st, j, c)) : MATCH.urgency.other;
+  const own = kind.urgency
+    ? kind.urgency(st, j, c, MATCH.urgency)
+    : kind.worth
+      ? Value.urgencyOf(kind.worth(st, j, c))
+      : MATCH.urgency.other;
+  return kind.orders && j.owner.type === 'household' ? Math.max(own, ordersUrgency(st, j, kind.orders(j))) : own;
 };
+// What work on goods neighbours ordered weighs: as other work does, no longer a craft for the slack (Kim, 22 Dec 2026: work for orders is
+// ordinary work; VB-2224), and more where the food an hour of it pays (sim/asks orderHour) is worth more, weighed as a crop's is, by the
+// stores it comes to when it is handed over, a season on (ORDER_WAIT, Proposed); 0 where none of the goods is ordered of the household.
+const ORDER_WAIT = 1;
+function ordersUrgency(st: State, j: Job, goods: readonly string[]) {
+  const hh = st.households[j.owner.id],
+    pays = orderHour(st, hh, goods);
+  if (!(pays > 0)) return 0;
+  return Math.max(MATCH.urgency.other, Value.urgencyOf(Value.worth(Value.foodDays(st, hh, pays, ORDER_WAIT), 1)));
+}
 // A pawn's fit for a job: its role's priority for the kind times the job's urgency, less the walk; a job of a kind the household lives
 // by (`vital`, sim/kinds carriedOn) is weighed with no walk taken off, since it must be done wherever it lies (VB-1582; design.md,
 // Water by the site, How it is ranked). The head allots by it (allot); a

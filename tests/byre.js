@@ -75,6 +75,46 @@ check(
 );
 check(!checkState(st).length, 'no hay: ' + checkState(st).slice(0, 3).join('; '));
 
+// --- the slaughter's deadline (Kim, 25 Dec 2026): it is due by the last day the hay feeds the herds, presses harder as that nears and heads
+// its hand's list on that day; with hay for the stall, or before the hay is made, it has none
+{
+  const W = VB['sim/windows'],
+    s = fresh(),
+    h = s.households[0],
+    hd = H.herdOf(s, h, 'cattle'),
+    j = {
+      kind: 'slaughter',
+      owner: { type: 'household', id: h.id },
+      herd: hd,
+      entry: { id: 0, head: hd.head[0].id, lean: false },
+    },
+    eats = H.herdsOf(s, h).reduce((n, x) => n + H.dailyHay(x), 0),
+    U = VB['sim/roles'].MATCH.urgency,
+    urgency = (doy) => VB['sim/kinds'].KINDS.slaughter.urgency(s, j, cal(doy), U);
+  h.goods.hay = eats * 3.5;
+  check(
+    W.windowEnd(s, j, cal(31)) === 34,
+    `count day: due the third stall day (${W.windowEnd(s, j, cal(31))}, not 34)`,
+  );
+  check(W.windowEnd(s, j, cal(40)) === 43, 'in the byre: due the third day from today');
+  check(W.windowEnd(s, j, cal(46)) === 49, 'over the turn of the year');
+  check(W.windowEnd(s, j, cal(15)) === null, 'the hay not made yet: none');
+  const early = urgency(40);
+  h.goods.hay = 0;
+  check(W.windowEnd(s, j, cal(40)) === 40, 'the hay out: due today');
+  check(urgency(40) > early && early > U.slaughter, `more urgent as the hay runs out: ${early}, then ${urgency(40)}`);
+  h.goods.hay = eats * 30;
+  check(W.windowEnd(s, j, cal(40)) === null && urgency(40) === U.slaughter, 'hay for the stall: no deadline');
+  // the small island of seed 7, whose count marks 8 of one farm's animals with hay for four days: they are slaughtered, none starves
+  const s7 = scenario('founders', 7);
+  Sim.advance(s7, 90 * Sim.DAY);
+  const log = Sim.villageLog(s7, Infinity);
+  check(
+    log.some((e) => /autumn count/.test(e.text)) && !log.some((e) => /Hunger in the byre/.test(e.text)),
+    'a farm of one hand slaughters what its hay cannot feed before it starves',
+  );
+}
+
 // --- slaughter, salting and spoiling
 st = fresh();
 hh = st.households[0];

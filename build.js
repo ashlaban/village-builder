@@ -5,7 +5,8 @@
 // one entry (VB-2123: written from the files of src/, the modules run in the order of their imports). The page script is spliced into body.html as before.
 const fs = require('fs'),
   path = require('path'),
-  crypto = require('crypto');
+  crypto = require('crypto'),
+  { execFileSync } = require('child_process');
 const esbuild = require('esbuild');
 
 const root = __dirname,
@@ -43,7 +44,20 @@ async function build() {
     styles +
     body.split('<!--__MODULES__-->\n').join(modules).split('<!--__PAGE__-->\n').join(script);
   // The build id (VB-214): a short hash of the page's sources, so the same sources make the same page; a page save names it.
-  return page.split('__BUILD_ID__').join(crypto.createHash('sha256').update(page).digest('hex').slice(0, 10));
+  const id = crypto.createHash('sha256').update(page).digest('hex').slice(0, 10);
+  return page.split('__BUILD_ID__').join(id).split('__COMMIT__').join(commit());
+}
+// The commit built, for the performance report (page/perf); no part of the build id, so a commit that leaves src/ alone refuses no save.
+function commit() {
+  try {
+    return execFileSync('git', ['rev-parse', '--short=10', 'HEAD'], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+  } catch (e) {
+    return 'unknown';
+  }
 }
 
 (async () => {

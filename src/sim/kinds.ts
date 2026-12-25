@@ -143,6 +143,8 @@ export type JobKind = {
   strays?: (string | { good: string; look?: string; words?: string; deliver?: (...a: any[]) => unknown })[];
   spot?: (st: State, a: Agent, j: Job) => number[];
   urgency?: (st: State, j: Job, c: Cal, U: Record<string, number>) => number;
+  // the goods its work goes into: where neighbours ordered them, it weighs at least what the orders pay (sim/fit)
+  orders?: (j: Job) => readonly string[];
   // what an hour of it is worth, in days of survival (sim/value; its urgency is read from it)
   worth?: (st: State, j: Job, c: Cal) => { days: number; hours: number; perHour: number };
   done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any;

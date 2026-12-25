@@ -36,8 +36,8 @@ function yearToHarvest(t: number) {
 }
 // ---- the food a household holds (Kim, 11 Dec 2026): the one reading of it, part by part, in rations. A rule that asks "how much food
 // has this household" names the parts it means and asks foodSum; nobody else adds up the stores' fields. The parts: the threshed grain
-// (seed included: a rule that holds the seed back takes Stores.reserved from it itself), the flour, the cooked meals, the sheaves in the
-// barn (grain once threshed), the larder (fish, meat, butter and the like) and the fresh food not past its day.
+// (seed included: a rule that holds the seed back takes Stores.reserved from it itself, at its grainWorth), the flour, the cooked meals,
+// the sheaves in the barn (grain once threshed), the larder (fish, meat, butter and the like) and the fresh food not past its day.
 // Every rule counts all of it (Kim, 11 Dec 2026: grain milled or standing in sheaves is the same food), with one exception: fresh food
 // spoils in days, so a rule that looks a season or more ahead leaves it out.
 //   FOOD_ALL      every part                 days of food and the fair's need (below), the overview, the outlook (its grain apart)
@@ -79,7 +79,7 @@ function foodReach(st: State, hh: Household) {
   const need = dailyNeed(st, hh),
     held = foodHeld(hh, st),
     days = toHarvest(st.t);
-  const reach = reserved(st, hh, 'grain') + (days + bufferOf(st, hh.holder)) * need;
+  const reach = reserved(st, hh, 'grain') * grainWorth(st, hh) + (days + bufferOf(st, hh.holder)) * need;
   return { need, held, days, reach, ample: Math.max(reach, NEED.beyondYears * YEAR_DAYS * need) };
 }
 // The food a household holds of one source of the pot, in rations (FOODS' source; dried fish 'fish'; grain at its grainWorth).

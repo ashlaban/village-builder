@@ -21,6 +21,7 @@ const MOVE_STEPS = {
   leftGrain: 'Fetch the grain',
   leftHay: 'Fetch the hay',
   leftTimber: 'Fetch the wood',
+  leftGoods: 'Fetch the goods', // no move's, but left lying as they are
 };
 const kindName = (k) =>
   k === 'sleep'

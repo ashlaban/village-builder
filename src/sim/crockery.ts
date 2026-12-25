@@ -230,6 +230,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: () => CROCKERY.urgency.clay,
+      orders: () => [GOOD],
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by?: number) => firedWare(st, hh, by),

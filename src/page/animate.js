@@ -398,7 +398,9 @@ function updateSettlement(dt) {
     }
     return;
   }
+  perfLap('map');
   if (!simulationAway()) advanceSimulation(dt);
+  perfLap('simulation');
   updateClock();
   // a staked site whose work has just begun: its ground is drawn cleared (page/settlement), read once a game hour
   const hour = Math.floor(st.t),

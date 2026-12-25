@@ -21,7 +21,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
 import * as Norms from './norms.ts';
-import { HERD, WORK, DAY, YEAR_DAYS, BUILD, cal, stallAhead } from './rules.ts';
+import { HERD, WORK, DAY, YEAR_DAYS, SEASON_DAYS, BUILD, cal, stallAhead } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { SOIL } from './crops.ts';
 import * as Rules from './registry.ts';
@@ -39,6 +39,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { trample } from './fields.ts';
+import { doyOf, hayOver, onHayEnd, windowEnd } from './windows.ts';
 import { isStanding } from './landyear.ts';
 import { fenceCondition } from './belongings.ts';
 import { kind, jobs, goals, sharedRule } from './tasks.ts';
@@ -316,7 +317,8 @@ function emergency(st: State, hh: Household, c: Cal) {
     cullOne(a, true, k);
     n += k;
   }
-  if (n)
+  if (n) {
+    emit(st, 'planAsks', { household: hh.id }); // as the cull's (below)
     log(
       st,
       `Hay runs short at ${st.farmsteads[hh.farmstead].name}: ${n === 1 ? 'an animal' : `${n} animals`} must be slaughtered now.`,
@@ -326,6 +328,26 @@ function emergency(st: State, hh: Household, c: Cal) {
         ...atHousehold(st, hh),
       },
     );
+  }
+}
+// ---- the slaughter's deadline (Kim, 25 Dec 2026): an animal marked goes before the hay is out ----
+// The last day of the year (past its end, in the spring to come) household hh's barn feeds its herds in full at today's feeding, the marked
+// among them: a day's hay leaves the barn as the day begins (byreDay), and none before they are housed. Null with none to feed, where the
+// hay lasts the stall, or before the haymaking is over, when the winter's hay is not yet made.
+function hayLasts(st: State, hh: Household, c: Pick<Cal, 'season' | 'sday'>) {
+  const doy = doyOf(c),
+    housed = stalled({ doy });
+  if (!housed && !hayOver(c)) return null;
+  const need = herdsOf(st, hh).reduce((s, hd) => s + dailyHay(hd), 0);
+  if (!(need > 0)) return null;
+  const days = Math.floor(Stores.heldOf(hh, 'hay') / need + 1e-9);
+  return days >= stallAhead({ doy }) ? null : (housed ? doy : HERD.stall[0] - 1) + days;
+}
+onHayEnd((st, j, c) => (j.owner.type === 'household' ? hayLasts(st, st.households[j.owner.id], c) : null));
+// The rise of a slaughter's urgency as the hay's end nears: as the reaping's before the frost (sim/fieldwork frostNear).
+function hayNear(st: State, j: Job, c: Cal, U: Record<string, number>) {
+  const last = windowEnd(st, j, c);
+  return last === null ? 0 : Math.max(0, SEASON_DAYS - 1 - (last - doyOf(c))) / U.reapFrostPerDay;
 }
 // The cull lists hold only animals that are still there.
 function tidy(herd: Herd) {
@@ -853,6 +875,8 @@ register('cull', {
       list = c.args && c.args.animals;
     if (list === undefined) autumnCount(st, hh);
     else chooseCull(st, hh, list);
+    // the plan's review today posts the slaughters: they may be due with the hay before its next planning day
+    if (marks(st, hh)) emit(st, 'planAsks', { household: hh.id });
   },
 });
 // ---- the cull as a task of the plan (Kim, 12 Dec 2026: the Cull act on the house; a household planned by hand does only what it plans) ----
@@ -890,7 +914,11 @@ const cullGoal: GoalKind = {
     return [{ kind: 'slaughter', n, from: -Infinity, keys }];
   },
   gone: (st: State, { hh }: CullWhere) => (marks(st, hh) ? null : 'culled'),
-  deadline: () => null,
+  deadline: (st: State, _hid: number | null, { hh }: CullWhere) => {
+    const c = cal(st.t),
+      last = hayLasts(st, hh, c);
+    return last === null ? null : { t: (c.day + last - doyOf(c)) * DAY + WORK[1], what: 'the end of the hay' };
+  },
 };
 goals('sim/byre', { cull: [cullGoal, 2150] });
 // Each household's cattle left by the farm yesterday may stray into a crop (sim/clock, CALENDAR: strays; VB-136).
@@ -1045,7 +1073,7 @@ const KINDS: Record<string, JobKind> = {
       available: byreWork,
     },
     value: {
-      urgency: (st: State, j: Job, c, U) => (j.entry.lean ? U.slaughterNow : U.slaughter),
+      urgency: (st: State, j: Job, c, U) => (j.entry.lean ? U.slaughterNow : U.slaughter) + hayNear(st, j, c, U),
     },
     ends: {
       done: (st: State, j: Job, hh: Household) => slaughterDone(st, j.herd, j.entry, hh),

@@ -124,6 +124,59 @@ for (const q of [j, second.j]) {
   A.release(st, theirs.ags[0]);
 }
 
+// the oxen are not at the plough while a hand has their ox cart out, and are while it stands on the road with nobody at it: the ploughing
+// is reckoned anew each time (VB-649; Kim, 25 Dec 2026)
+{
+  const { withOxen, retune } = VB['sim/work'],
+    Carts = VB['sim/carts'],
+    two = adults(withT).slice(0, 2);
+  for (const id of withT.members) A.release(st, st.agents[id]);
+  const { j: field, ags } = hoe(withT, 0, two.slice(0, 1)),
+    p = ags[0],
+    q = st.agents[two[1]],
+    f = st.farmsteads[withT.farmstead];
+  const teamed = (on, when) =>
+    check(
+      withOxen(st, p) === on && Math.abs(field.rate - rate(p) * (on ? T.rate : 1)) < 1e-9,
+      `${when}: the plough ${on ? 'has not' : 'has'} the oxen, or its rate ${field.rate} is not reckoned anew`,
+    );
+  teamed(true, 'the cart at home');
+  // a hand has it out on the road, and is let go there: it stands
+  const far = f.fields[1].tile,
+    wood = J.post(st, 'wood:oxcart', 'wood', { type: 'household', id: withT.id }, far, { farm: f }),
+    out = () => withT.carts.find((c) => c.kind === 'ox');
+  wood.claims.push(q.id);
+  Object.assign(q, { job: wood, inside: false, path: null });
+  VB['sim/legs'].putAt(st, q, st.w.hx[far], st.w.hy[far]);
+  Carts.take(st, withT, q.id, true);
+  retune(st, withT);
+  check(out().by === q.id, 'the scene: the ox cart is not taken');
+  teamed(false, 'a hand with the cart');
+  A.release(st, q);
+  check(out().at, 'the scene: the cart does not stand on the road');
+  teamed(true, 'the cart left standing');
+  // the next hand at that place takes it up, and is let go in turn
+  wood.claims.push(q.id);
+  Object.assign(q, { job: wood, inside: false, path: null });
+  VB['sim/doing'].takeCart(st, q);
+  check(out().by === q.id && !out().at, 'the scene: the cart is not taken up');
+  teamed(false, 'the cart taken up');
+  A.release(st, q);
+  teamed(true, 'the cart left again');
+  // a hand sent for it leads it home
+  const lead = J.post(st, 'leftCart:oxcart', 'leftCart', { type: 'household', id: withT.id }, far, {}),
+    D = VB['sim/doing'];
+  lead.claims.push(q.id);
+  q.job = lead;
+  D.load(st, q, { good: 'leftCart' });
+  check(q.load > 0 && out().at, 'the scene: the cart is not led');
+  teamed(false, 'the cart led home');
+  D.unload(st, q, {}, q.x, q.y);
+  check(!out().at, 'the scene: the cart is not home');
+  teamed(true, 'the cart home');
+  for (const a of [p, q]) A.release(st, a);
+}
+
 // --- founders at seed 7, small map, 2 years: tilling done per pawn-hour of breaking and hoeing, the oxen's farm against the others
 const s2 = Sim.seed(world(7), 7, 'founders');
 const hours = new Map(),

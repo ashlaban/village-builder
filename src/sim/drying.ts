@@ -140,6 +140,21 @@ const boatOut = (st: State, hh: Household) => !!hh.boat && boatJourney(st, hh) !
 // bank (catchOf).
 const boatAfloat = (st: State, hh: Household, f: Farmstead) =>
   !!hh.boat && hasBoat(st, hh, f) && untarred(st, hh.boat) < BOAT.tarYears && !boatOut(st, hh);
+// The shore tile household hh's boat puts out to sea from, or -1 with no boat that goes to sea.
+const seaShore = (st: State, hh: Household) =>
+  hh.boat && hasBoat(st, hh, st.farmsteads[hh.farmstead]) && st.w.ocean[hh.boat.water] ? hh.boat.tile : -1;
+// Household `from`'s boat goes with those who settle over the sea to their new household `to`, which has none: kept from now on shore tile
+// `shore` by its house. The shore it was kept on, or -1 with no boat to give.
+function boatWith(st: State, from: number, to: number, shore: number) {
+  const w = st.w,
+    hh = st.households[to],
+    b = st.households[from].boat,
+    water = [0, 1, 2, 3, 4, 5].map((k) => w.nb[shore * 6 + k]).find((t) => t >= 0 && w.ocean[t]);
+  if (!b || hh.boat || water === undefined) return -1;
+  hh.boat = { ...b, tile: shore, water, house: st.farmsteads[hh.farmstead].house };
+  st.households[from].boat = null;
+  return b.tile;
+}
 // The household's boat is gone: `how` it was lost.
 function boatLost(st: State, hh: Household, how: string) {
   if (!hh.boat) return;
@@ -633,6 +648,8 @@ export {
   boatsRot,
   boatAfloat,
   boatLost,
+  boatWith,
+  seaShore,
   untarred,
   boatDue,
   boatTarred,

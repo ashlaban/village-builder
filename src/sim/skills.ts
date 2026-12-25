@@ -256,6 +256,22 @@ const grownBy = (st: State, id: number, craft: string, hours: number) =>
     SKILLS.hours,
     lerp(SKILLS.slow, taughtOf(st, id, craft)),
   );
+// What so many hours a year beside a teacher of that level would bring it to in so many years, writing nothing, year by year as it would go
+// (sim/fostering's word): learnt while it is below the teacher, never past it, and faded each year.
+function taughtBy(st: State, id: number, craft: string, hours: number, years: number, teacher: number) {
+  let l = level(st, id, craft),
+    taught = taughtHours(st, id, craft);
+  for (let y = 0; y < years; y++) {
+    l *= 1 - SKILLS.fade;
+    if (l >= teacher) continue;
+    taught += hours * (teacher - l);
+    l = Math.min(
+      teacher,
+      grown(st, id, craftTrait(craft), l, hours, SKILLS.hours, lerp(SKILLS.slow, taught / (taught + SKILLS.taught))),
+    );
+  }
+  return l;
+}
 function practise(st: State, id: number, craft: string, hours: number, fellows: readonly number[] = []) {
   if (!CRAFT[craft] || !(hours > 0)) return;
   const p = st.pawns[id],
@@ -355,6 +371,7 @@ const paceFor = (st: State, id: number, type: string) =>
   paceOf(skillOf(st, id, type), 0.5) * learntRate(st, id, type, undefined);
 export {
   craftTrait,
+  taughtBy,
   SKILL,
   SKILLS,
   PRACTICE,

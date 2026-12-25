@@ -3,8 +3,8 @@
 // Printed: the share of the work hours (WORK) of every pawn of 7 or over, not a child, idle, by season (tools/idle.js countHour, the
 // idle report's own count), years from 3 on; cloth woven a household-year (the lengths sim/textile puts in the store); the mills standing at
 // the end, the village and the year each was built, and the grinding they saved: the hours at the mill's jobs (carrying grist there and
-// back, grinding there) against the quern hours the grain ground there would have taken (grindAtMill hours times the mill's speed, as
-// sim/mill grinds: MILL.perHour * MILL.speed an hour at sound stones, an upper bound), beside the hours their building took (raising,
+// back, grinding there) against the quern hours the grain ground there would have taken (grindAtMill hours times the mill's speed on
+// sharp sound sandstone, sim/mill fastest: an upper bound for all but better stones), beside the hours their building took (raising,
 // hewing the stones, carrying their loads); and the pawns called by a craft at the end (sim/occupations occupation: smith, weaver, miller
 // and the rest). It reads the run (and wraps one function to count) and writes nothing to st.
 require('./help.js')(__filename);
@@ -42,7 +42,7 @@ const VB = loadModules({
 });
 const Sim = VB.sim,
   G = VB.gen,
-  { MILL } = VB['sim/mill'],
+  { fastest } = VB['sim/mill'],
   { occupationName } = VB['sim/occupations'];
 // the mill's jobs: grinding there and carrying grist to it and flour back; its building: raising, hewing and dressing its stones, carrying
 const AT_MILL = new Set(['grindAtMill', 'millgrain']),
@@ -101,7 +101,7 @@ for (const id of st.living) {
   const name = occupationName(st, st.pawns[id]);
   if (name) occ[name] = (occ[name] || 0) + 1;
 }
-const quernSaved = hours.grinding * MILL.speed; // the grain an hour at the mill over the quern's an hour, at sound stones
+const quernSaved = hours.grinding * fastest(); // the grain an hour at the mill over the quern's an hour, at sound stones
 const out = {
   scenario,
   seed,

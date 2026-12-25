@@ -4,7 +4,7 @@ import * as VB from '../vb.ts';
 import { cliffSide } from '../world/cliffs.ts';
 import { SPEED } from './rules.ts';
 import { bfs, hexSteps, landComponents } from './hex.ts';
-import { Heap, canWalk } from './routes.ts';
+import { Heap, canWalk, routeHours } from './routes.ts';
 import { seaShut } from './climate.ts';
 
 // @tunable BOATS: a journey by boat (design.md, Climate and travel beyond walking, Modes and vehicles). `pace`: what a tile of sea costs the
@@ -15,11 +15,16 @@ import { seaShut } from './climate.ts';
 const BOATS = Object.freeze({ pace: 0.5, put: 3, row: 10, landing: 16, ahead: 4 });
 const MOST = (BOATS.row * SPEED - BOATS.put) / BOATS.pace; // tiles
 
-type Sea = { land: Int32Array; landings: Map<number, number>; ways: Map<number, number[] | null> };
+type Sea = {
+  land: Int32Array;
+  landings: Map<number, number>;
+  ways: Map<number, number[] | null>;
+  coasts: Map<number, Map<number, number>>;
+};
 const SEAS = new WeakMap<World, Sea>(); // lint-allow: derived from the generated land and water alone, which do not change in play
 function seaOf(w: World) {
   let s = SEAS.get(w);
-  if (!s) SEAS.set(w, (s = { land: landComponents(w).id, landings: new Map(), ways: new Map() }));
+  if (!s) SEAS.set(w, (s = { land: landComponents(w).id, landings: new Map(), ways: new Map(), coasts: new Map() }));
   return s;
 }
 // The island tile i is of (sim/hex landComponents), -1 on water.
@@ -95,8 +100,39 @@ function searchSea(w: World, a: number, b: number) {
 }
 // Hours to row way p, putting out with it.
 const rowHours = (p: number[]) => (BOATS.put + BOATS.pace * (p.length - 1)) / SPEED;
+// The shores of other islands a boat put out from shore tile `from` comes to within BOATS.row: tile -> hours at the oars. One search over
+// the sea a shore, kept (land and water do not change in play).
+function coastsFrom(w: World, from: number) {
+  const { coasts } = seaOf(w),
+    known = coasts.get(from);
+  if (known) return known;
+  const out = new Map<number, number>(),
+    steps = new Map([[from, 0]]),
+    queue = [from],
+    here = islandOf(w, from);
+  for (let head = 0; head < queue.length; head++) {
+    const i = queue[head],
+      d = (steps.get(i) as number) + 1;
+    VB.count.seaTiles++;
+    if (d > MOST) break;
+    for (let k = 0; k < 6; k++) {
+      const j = w.nb[i * 6 + k];
+      if (j < 0 || cliffSide(w, i, k)) continue;
+      if (w.ocean[j]) {
+        if (!steps.has(j)) queue.push(j);
+        if (!steps.has(j)) steps.set(j, d);
+      } else if (w.ocean[i] && !w.water[j] && !w.river[j] && islandOf(w, j) !== here && !out.has(j))
+        out.set(j, (BOATS.put + BOATS.pace * d) / SPEED);
+    }
+  }
+  coasts.set(from, out);
+  return out;
+}
 // Whether way p is free of ice now, and in a normal winter for `ahead` days more.
 const iceFree = (st: State, p: number[], ahead = 0) => !p.some((t) => st.w.ocean[t] && seaShut(st, t, ahead));
+
+// Whether the sea parts tiles a and b now: on two islands, and no ice to walk over.
+const seaBetween = (st: State, a: number, b: number) => islandOf(st.w, a) !== islandOf(st.w, b) && !canWalk(st, a, b);
 
 // A boat's two shores on a journey (its stay's `boat`, sim/boating): where it is kept, and the landing on the other island.
 type Shores = { home: number; far: number };
@@ -121,5 +157,8 @@ function canCross(st: State, s: Shores, from: number, to: number, ahead = 0) {
     walks = ([i, j]: number[]) => i === j || canWalk(st, i, j);
   return p && iceFree(st, p.row, ahead) && walks(p.walk) && walks(p.on) ? p : null;
 }
+// The hours of a way found: the walk to the boat, the rowing and the walk on.
+const overHours = (st: State, p: Over) =>
+  routeHours(st, p.walk[0], p.walk[1]) + rowHours(p.row) + routeHours(st, p.on[0], p.on[1]);
 export type { Shores, Over };
-export { BOATS, islandOf, landingOf, seaWay, rowHours, partsOver, canCross };
+export { BOATS, islandOf, seaBetween, landingOf, seaWay, coastsFrom, rowHours, overHours, partsOver, canCross };

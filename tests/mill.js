@@ -2,7 +2,7 @@
 // The village mill (VB-093; design.md, Long work and processing: Milling at a mill; The mill and the loom: The mill): a village of three
 // farms or more wants one at its moving round; its millstones hewn of the best rock its households' heaps hold; its stone, timber and
 // iron gathered from their stores in turn; a brook mill on running water within reach of the green, none without (the windmill comes with
-// the big mill); grinding there MILL.speed times the sandstone quern (a fifth less on granite) in its spells of the year, a toll of 1 in
+// the big mill); grinding there about 4 times the sandstone quern (a fifth less on granite) in its spells of the year, a toll of 1 in
 // 16 from another village's household; and no quern hewn or turned with a mill in reach and turning. On a small constructed state.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -177,7 +177,7 @@ st.t += 24;
 st.tick += 24 * VB['sim/rules'].TICKS;
 check(Mill.millFor(st, hh, f) === fac && Mill.inReach(st, hh), 'its own mill in reach');
 v.millstones.condAt = st.t; // sharp as hewn (they blunt over a year, VB-2137: tested below)
-const G = MILL.speed * 0.8; // granite's grit
+const G = (MILL.batch / (MILL.perHour * MILL.grindHours)) * 0.8; // a batch in its hours, at granite's grit
 check(
   Math.abs(Mill.speedOf(st, fac) - G) < 1e-9,
   `sound granite stones grind ${G} times the quern (${Mill.speedOf(st, fac)})`,
@@ -256,13 +256,34 @@ check(
   Math.abs(
     n0 -
       Math.min(
-        MILL.batch,
         Quern.QUERN.perHour * MILL.grindHours * Mill.speedOf(st, fac),
         Quern.QUERN.flourDays * VB['sim/hunger'].dailyNeed(st, hh),
       ),
   ) < 1e-9,
   `a batch ${n0}`,
 );
+// the batch by the stones (Kim, 25 Dec 2026): sandstone 33 sharp, about 26 when due for dressing, granite a fifth less; a grade counts
+{
+  const s = v.millstones,
+    keep = { ...s },
+    of = hh.members,
+    G5 = VB['sim/workmanship'].SOUND,
+    at = (kind, grade, cond) => {
+      Object.assign(s, { kind, grade, cond, condAt: st.t });
+      return Mill.batch(st, hh, fac);
+    };
+  hh.members = Array(60).fill(of[0]); // a household whose flour stock lacks more than a batch
+  const got = [
+    ['sandstone', 1],
+    ['sandstone', 0.6],
+    ['granite', 1],
+    ['granite', 0.6],
+  ].map(([k, c]) => Math.round(at(k, G5, c) * 10) / 10);
+  check(JSON.stringify(got) === '[33,26.4,26.4,21.1]', `batches by the stones: ${got}`);
+  check(at('sandstone', G5 - 1, 1) < 33 && at('sandstone', G5 + 1, 1) > 33, 'poor stones grind less, good ones more');
+  hh.members = of;
+  Object.assign(s, keep);
+}
 const ld = Mill.loadTaken(st, { ...mp[0][2] });
 check(
   Math.abs(g0 - Stores.grainOf(hh) - ld) < 1e-9 && Math.abs(ld - n0) < 1e-9,
@@ -301,7 +322,7 @@ check(Math.abs(n - ld) < 1e-9 && !(hh.id in v.mill.grist), `ground what it carri
   VB['sim/kinds'].KINDS.grindAtMill.available(st, H(second), fOf(H(second)), {}, (...a) => p2.push(a));
   check(p2.length === 1, 'its grinding done, the next in turn');
   v.mill.grist = {};
-  check(n0 <= MILL.batch + 1e-9, `a batch at most MILL.batch (${n0})`);
+  check(n0 <= MILL.batch * 0.8 + 1e-9, `a batch at most what granite grinds (${n0})`);
 }
 // one that dies out with its grain lying at the mill holds up nobody: its grain lies there for its village to fetch, and the next is in turn
 {
