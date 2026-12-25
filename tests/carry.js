@@ -74,6 +74,16 @@ assert(K.carryRank({ ...site, perPerson: 10 }) > K.carryRank({ ...site, perPerso
   );
   assert.strictEqual(C.siteYearly(null, null), null, 'no site, no yearly cost');
 }
+// water that runs down is shared by a site as by a house standing there: by the other houses in reach of it and itself
+{
+  const { tinyWorld } = require('./lib/tiny.js'),
+    w = tinyWorld(['..........', '..........', '....o.....', '..........', '..........']),
+    [site, other] = [3 * 10 + 3, 3 * 10 + 6];
+  const caps = (...at) => K.fishOptions(w, site, undefined, undefined, (t) => at.includes(t)).map((o) => o.hours);
+  assert(caps().length === 1 && caps()[0] > 0, 'one lake tile to fish');
+  assert(Math.abs(caps(other)[0] - caps()[0] / 2) < 1e-9, 'a site by a water one house fishes gets half of it');
+  assert.deepStrictEqual(caps(site, other), caps(other), 'and as much once its house stands');
+}
 const { adults, children } = K.CARRY.people;
 assert.strictEqual(site.people, adults + children, "a site is reckoned for CARRY's household");
 assert.strictEqual(JSON.stringify(st.households.map((h) => [h.members, h.goods])), before, 'reading changes nothing');

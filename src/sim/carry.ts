@@ -58,8 +58,8 @@ function fieldOptions(w: World, h: number, reach: number, ok: (t: number) => boo
 // The fishing options of a house: each water tile beside a bank within FISH.reach steps, from its nearest bank; a trip's catch at its
 // stock (`stockOf`: sim/fish stock in play; full by default, as a generated world's are) times `boat(j)` (sim/drying BOAT.catch from
 // the household's boat), over the trip and the walk. Its hours: a sea's or large lake's all the fishing season (bounded by hands, not
-// water); water that runs down, the trips its recovery bears a year, shared by the `houses` within FISH.reach of it (none known by
-// default: the generator's world, whatever a run before it marked on it).
+// water); water that runs down, the trips its recovery bears a year, shared by this house and the other `houses` within FISH.reach of it
+// (none known by default: the generator's world, whatever a run before it marked on it).
 function fishOptions(
   w: World,
   house: number,
@@ -83,16 +83,18 @@ function fishOptions(
     const hours = CARRY.fishTrip + (2 * d) / SPEED,
       n = FISH.trip * s * boat(j);
     let cap = CARRY.season * YEAR_DAYS * (WORK[1] - WORK[0]);
-    if (runsDown(w, j)) cap = ((FISH.recover * YEAR_DAYS) / FISH.take / sharers(w, j, houses)) * hours;
+    if (runsDown(w, j)) cap = ((FISH.recover * YEAR_DAYS) / FISH.take / sharers(w, j, house, houses)) * hours;
     out.push({ kind: 'fish', tile: j, perHour: n / hours, hours: cap, own: false });
   }
   return out;
 }
-// The houses within FISH.reach steps of water tile j (at least 1): those that share what it bears.
-function sharers(w: World, j: number, houses: (t: number) => boolean) {
-  let n = 0;
-  for (const t of bfs(w, j, FISH.reach + 1, (i: number) => passable(w, i) || i === j).dist.keys()) if (houses(t)) n++;
-  return Math.max(1, n);
+// How many share what water tile j bears: the house asked for, standing or not yet (a site), and the other houses within FISH.reach
+// steps of the water.
+function sharers(w: World, j: number, house: number, houses: (t: number) => boolean) {
+  let n = 1;
+  for (const t of bfs(w, j, FISH.reach + 1, (i: number) => passable(w, i) || i === j).dist.keys())
+    if (t !== house && houses(t)) n++;
+  return n;
 }
 // Fill the options best first to `need` rations, with at most `fields` fields, `most[kind]` of any other kind, and `labour` hours.
 function fill(
