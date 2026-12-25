@@ -11,9 +11,9 @@ import { FINE, EDGE, beside, cellAt, placeOf } from './nested.ts';
 type Point = [number, number, number, number, number];
 // A map position: [x, y].
 type Vec2 = [number, number];
-// The points of a river line, and the tile it runs through, whether it rises at a spring, and whether it is a tributary, which ends in the
-// middle of the course it joins.
-type Line = Point[] & { tile: number; spring: boolean; trib: boolean };
+// The points of a river line, and the tile it runs through, whether it rises at a spring, whether it is a tributary, which ends in the
+// middle of the course it joins, and the index of the first of its STEPS + 1 points on that tile: not 0 where it begins out in a lake.
+type Line = Point[] & { tile: number; spring: boolean; trib: boolean; first: number };
 
 // ---- how wide it is, and what flows into what ----
 // Width of the river through tile i, in map units: a brook at its source, at most half a hex wide (a hex side is
@@ -266,7 +266,7 @@ function lineOf(w: World, i: number, k: number, main: boolean): Line {
     wc = main ? jointWidth(w, i, to) : Math.min(wa, wi),
     fromLake = k >= 0 && !!w.water[k],
     toWater = main && !!w.water[to],
-    pts: Line = Object.assign([], { tile: i, spring: k < 0, trib: !main }),
+    pts: Line = Object.assign([], { tile: i, spring: k < 0, trib: !main, first: 0 }),
     way = coursed(w, i, k);
   way.forEach(([x, y], s) => {
     const t = s / STEPS,
@@ -281,7 +281,7 @@ function lineOf(w: World, i: number, k: number, main: boolean): Line {
       return [p[0] + (p[0] - w.hx[i]) * e, p[1] + (p[1] - w.hy[i]) * e, wd * (1 + s / 20), 1 - s / 3, 0];
     });
   };
-  if (fromLake) pts.unshift(...into(way[0], wa).reverse());
+  if (fromLake) pts.first = pts.unshift(...into(way[0], wa).reverse()) - way.length;
   if (toWater) pts.push(...into(way[STEPS], wc));
   return pts;
 }
