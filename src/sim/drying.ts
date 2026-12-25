@@ -5,6 +5,7 @@ import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
+import { on } from './events.ts';
 import { FISH, FIELDS, SEASON_DAYS, YEAR, YEAR_DAYS, cal } from './rules.ts';
 import { FOODS } from './goods.ts';
 import { boatJourney } from './pose.ts';
@@ -74,9 +75,11 @@ VB.counter(
     'for a boat (sim/drying; VB-300)',
 );
 // ---- the village's reach (the reach test, as VB-117's): fishing water (a river, a lake or the sea) next to a bank within FISH.reach
-// walking steps of one of its houses. The world's water does not change in play, so the test changes only with the village's farms. ----
+// walking steps of one of its houses. The world's water does not change in play, so the test changes only with the village's farms and
+// where their houses stand. ----
 // @state village.fishing @cache: {farms, near}: the reach test as of the village's farms (farms: how many it had when tested; near: whether
-//   fishing water was in reach of one of their houses); a cache, written only here, tested again when the village has a new farm.
+//   fishing water was in reach of one of their houses); a cache, written only here, tested again when the village has a new farm, and
+//   emptied when a house of its moves (sim/camp's placing).
 // @notstock village.fishing: land, buildings and their records (fields, meadows, a site's timber)
 function nearWater(st: State, house: number) {
   const w = st.w,
@@ -100,6 +103,9 @@ function villageFishes(st: State, v: Village) {
   v.fishing = { farms: n, near };
   return near;
 }
+on('houseMoved', 'sim/drying', (st: State, { f }) => {
+  st.villages[f.village].fishing = undefined;
+});
 // ---- where a household fishes: from its boat while it lies in reach of the house it was built for, else from its fishing ground ----
 // @state household.boat: {tile, water, house, built, tarred, structure} or null: the household's fishing boat, kept on shore tile `tile`
 //   by water tile `water`, built for the house on tile `house` (a household that moves leaves it behind), at game hour `built`, last
