@@ -46,13 +46,6 @@ const cullable = (hh) => !!hh && hh.holder === st.player.pawn && hh.herds.length
 // How many of a row go: the player's choice while the panel is open, else what is marked now; never fewer than the short hay sends.
 const cullCut = (r) =>
   Math.max(r.lean, Math.min(r.n, ui.cull && r.kind in ui.cull.cut ? ui.cull.cut[r.kind] : r.lean + r.marked));
-// The stall days of the winter to come, or of this one still to come while the herd is in the byre.
-function cullStallDays() {
-  const H = VB['sim/rules'].HERD,
-    doy = Sim.cal(st.t).doy,
-    [from, until] = H.stall;
-  return doy >= from ? Sim.YEAR_DAYS - 1 - doy + until : doy < until ? until - 1 - doy : H.stallDays;
-}
 // The Cull act of the house's ring, or null.
 function cullAct(hh) {
   if (!cullable(hh)) return null;
@@ -66,7 +59,7 @@ function cullView(hh) {
   if (!ui.cull || !cullable(hh)) return null;
   const H = VB['sim/rules'].HERD,
     rows = cullRows(hh),
-    days = cullStallDays(),
+    days = VB['sim/rules'].stallAhead(Sim.cal(st.t)), // the stall days of the winter to come, or what is left of this one
     kept = (k) => rows.filter((r) => r.kind === k).reduce((t, r) => t + r.n - cullCut(r), 0),
     need = rows.reduce((t, r) => t + (r.n - cullCut(r)) * r.hay, 0),
     calves = kept('cow') * H.calve * (1 - H.calfDeath),
