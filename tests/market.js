@@ -119,10 +119,58 @@ const wants = () => Sim.villageWants(st, 'cookpot'),
   assert.strictEqual(of(far, 'cookpot/iron').level, 0, 'no pot of any kind');
   delete st.asks.open['cookpot/iron'];
 }
+// a smith's clients (VB-2245): a tool worn out is a want as any good's, its maker the smith it is ordered of; a tool with its iron left is
+// a wish; the worn ones a smith would mend are one entry, by the hours of work they cost
+{
+  const T = VB['sim/toolset'],
+    AXE = 'tool/axe';
+  assert(!of(far, AXE) && !of(far, 'mending'), 'sound tools: no want');
+  far.toolHours = [0, { axe: 100, plow: 0, ploughshare: 100 }, {}]; // a test's write: a year's work done with them
+  T.setCondition(far, 'axe', T.WEAR.wooden);
+  assert.deepStrictEqual(
+    [of(far, AXE).level, of(far, AXE).maker, of(far, AXE).own, of(far, AXE).n],
+    [0, null, false, 1],
+    'worn to a wooden one: goes without, and no smith for it',
+  );
+  assert(!of(far, 'mending'), 'one to be made new is not to be mended');
+  st.asks.open[AXE] = [order(far, 1, me.id)];
+  assert.deepStrictEqual([of(far, AXE).maker, of(a, AXE)], [me.id, undefined], 'ordered of a smith');
+  assert.deepStrictEqual(
+    Sim.smithClient(st, far, AXE),
+    { tools: [{ tool: 'axe', at: 0.5 }], pay: VB['sim/credit'].payable(st, far) },
+    'the client: its tool, its condition, what it can pay',
+  );
+  T.setCondition(far, 'axe', 0.8);
+  assert(of(far, AXE).level >= 2, 'its iron is left: an order of a finer one is a wish');
+  delete st.asks.open[AXE];
+  T.setCondition(far, 'ploughshare', 0.7);
+  const m = of(far, 'mending');
+  // 100 hours each at 0.15 of the rate: 3 hours for the axe, 4.5 for the ploughshare
+  assert.deepStrictEqual([m.n, m.level, m.maker, m.own], [2, 1, null, false], 'two worn tools, no smithy in reach');
+  T.setCondition(far, 'ploughshare', 0.6);
+  assert.strictEqual(of(far, 'mending').level, 0, 'nine hours of work a year');
+  T.setCondition(far, 'ploughshare', 0.96);
+  assert.deepStrictEqual([of(far, 'mending').n, of(far, 'mending').level], [1, 2], 'hardly worn: not yet to be mended');
+  assert.deepStrictEqual(Sim.smithClient(st, far, 'mending').tools, [{ tool: 'axe', at: 0.8 }]);
+  assert.strictEqual(Sim.smithClient(st, far, 'cookpot'), null, 'a potter has no smith clients');
+  const goods = Sim.wantedGoods(st);
+  assert(goods.includes('mending') && !goods.includes(AXE), 'an entry of the row while a tool is worn');
+  // a smithy raised at the household's farm: it mends its own; and the next village's go there
+  const Records = VB['sim/facilityrecords'],
+    smithy = (hh) => Records.seedOn(st, st.farmsteads[hh.farmstead], 'smithy');
+  smithy(a);
+  T.setCondition(a, 'axe', 0.8);
+  T.setCondition(c, 'axe', 0.8);
+  T.setCondition(b, 'axe', 0.8);
+  T.setCondition(b, 'spade', T.WEAR.wooden); // for the count below
+  assert.deepStrictEqual([of(a, 'mending').own, of(a, 'mending').maker], [true, null], 'a smith mends its own');
+  assert.deepStrictEqual([of(b, 'mending').own, of(b, 'mending').maker], [false, a.id], 'served by the smith in reach');
+  assert.strictEqual(of(c, 'mending').maker, null, 'none in reach of the next village');
+}
 // the panel of the gathering and the map count alike
 {
   const M = round();
-  for (const good of ['cookpot', 'crockery/clay', 'tar']) {
+  for (const good of ['cookpot', 'crockery/clay', 'tar', 'tool/spade']) {
     const map = Sim.villageWants(st, good).filter((x) => M.villages.includes(x.village) && x.household !== me.id),
       row = M.wants.find((x) => x.good === good),
       sum = (L) => L.reduce((s, x) => s + x.n, 0);

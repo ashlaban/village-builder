@@ -264,6 +264,11 @@ const STORE_COUNTED = new Set([
     cookpot: 'Clay cooking pots',
     whetstone: 'Whetstones',
     poles: 'Fence poles',
+    'tool/ploughshare': 'Ploughshares',
+    'tool/spade': 'Spades',
+    'tool/sickle': 'Sickles',
+    'tool/scythe': 'Scythes',
+    'tool/axe': 'Axes',
   };
 // A good's amount a button (Kim): a tap unfolds what it is now and what it is to become. Now: what is in store, food kind by kind
 // as the outlook counts it (sim/outlook food: the grain above the seed, flour, meals, sheaves, the larder; the rest of its count fresh
