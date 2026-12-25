@@ -136,8 +136,9 @@ To time or count a function in Node, call `loadModules({ wrap })` from `tests/li
   `src/page/kindicons.js` (the acts' and the job kinds': `ACT_PATHS`, `ACT_STEN`, `actIcon`, `KIND_ICON`), `src/page/goodicons.js`
   (the goods' and measures': `GOOD_PATHS`, `GOOD_STEN`, `goodIcon`) and `src/page/cardicons.js` (the seasons', traits', bonds', states'
   and occasions', several of them the goods' and the acts' drawings). A new set gets its drawings in each.
-- The interface has one theme, Glass: the block `[data-theme="glass"]` in `src/styles/panels.css`, which sets every token listed at the head
-  of that sheet (`tests/themes.js` checks it). Mural and the choice between them went on 22 Dec 2026 (Kim).
+- The interface has one theme, Paper: the block `[data-theme="paper"]` in `src/styles/panels.css`, which sets every token listed at the head
+  of that sheet (`tests/themes.js` checks it) from the palette just above it. The menus, the screens before a game, the game's interface,
+  the editor and the family tree all read that one palette, in light and dark mode alike (Kim, 25 Dec 2026). Mural and the choice between them went on 22 Dec 2026 (Kim).
 - A new component uses pieces (VB-1534): its markup carries `panel`, `head`, `icon-btn`, `row`, `card` or `meter` (a button is the
   element), a popup's opener `aria-haspopup` so that it shows pressed while open; its own rules carry layout (place, size, gaps), and
   corners from a step of the radius scale (or round, for a pill or a circle), its shadow from a step of the shadow scale, not a look

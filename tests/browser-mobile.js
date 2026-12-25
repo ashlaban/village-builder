@@ -120,6 +120,23 @@ assert(html.includes('window.__mobile'), 'page hook exists');
       tops[0] < tops[1] && tops[1] < tops[2],
       `on a phone the map, the household and the archetypes come in that order: ${tops}`,
     );
+    assert(
+      /\d/.test(await page.locator('#chooseCard .u2-astore').innerText()),
+      "the household's food, as in the game's stores panel",
+    );
+    // the screens before a game are paper as the game is, on a phone in dark mode too (Kim, 25 Dec 2026)
+    for (const colorScheme of ['dark', 'light']) {
+      await page.emulateMedia({ colorScheme });
+      const grounds = await page.evaluate(() =>
+        ['#chooseCard', '.choose-list', '.choose-bar', '.start-top', '.start-side', '.start-bar', '#landCard'].map(
+          (q) => getComputedStyle(document.querySelector(q)).backgroundColor,
+        ),
+      );
+      assert(
+        grounds.every((c) => c === 'rgb(247, 240, 223)'),
+        `paper before a game in ${colorScheme} mode: ${grounds}`,
+      );
+    }
     const bar = await page.locator('.choose-bar').boundingBox(),
       vp = page.viewportSize();
     assert(
