@@ -344,6 +344,7 @@ const KINDS: Record<string, JobKind> = {
     },
     value: {
       urgency: fireUrgency,
+      orders: () => ['cookpot'],
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by?: number) => {

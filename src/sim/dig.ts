@@ -383,6 +383,7 @@ const KIND = {
       free = Stores.fuelFree(st, hh);
     return Math.max(DIG.urgency, (goal - free) / goal);
   },
+  orders: (j: Job) => (j.good ? [j.good] : []),
   // the load, dug as the work ends (VB-1748): the tile falls by one, and the basket holds what it gave (none if the tile was spent
   // meanwhile, or the stock is full); a trip of peat brings ECON.woodPerTrip units, as a firewood trip does
   make: (st: State, a: Agent, j: Job, frac: number, hh: Household) => {
