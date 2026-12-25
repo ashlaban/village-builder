@@ -787,6 +787,21 @@ const inheritance = (st, yes) => {
   first(st, 'sell', [{ actor: maker.holder, target: maker.holder, args: { stops }, source: 'player' }]);
 }
 {
+  // a household with a worn axe sends it to its neighbour's smithy (VB-2247)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const st = tinyState(
+    tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }),
+    [{ at: [6, 4], farms: 2, sizes: [5, 5] }],
+    { seed: 7 },
+  );
+  const [smith, client] = st.households;
+  VB['sim/facilityrecords'].seedOn(st, st.farmsteads[smith.farmstead], 'smithy');
+  VB['sim/stores'].put(st, smith, 'charcoal', 2, 'charburn');
+  VB['sim/stores'].put(st, client, 'metal/iron', 1, 'smelt');
+  VB['sim/toolset'].setCondition(client, 'axe', 0.6);
+  first(st, 'toSmith', [{ actor: client.holder, target: client.holder, source: 'player' }]);
+}
+{
   // the alderman gives leave to hunt, under a culture whose rule of hunting is `leave` (VB-713)
   const { tinyWorld, tinyState } = require('./lib/tiny.js');
   const st = tinyState(tinyWorld(Array(9).fill('.'.repeat(30)), { seed: 7 }), [{ at: [6, 4], farms: 1, sizes: [5] }], {

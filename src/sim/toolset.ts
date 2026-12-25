@@ -46,7 +46,7 @@ export interface ToolsAway {
   lies: number | null;
   iron: number;
   due: number;
-  called?: boolean;
+  called: boolean;
 }
 type ToolHours = [year: number, now: Partial<Record<Tool, number>>, last: Partial<Record<Tool, number>>];
 // Each tool a good of the store, of its own kind, kept by grade (sim/stores GRADED): the spare ones, ordered
@@ -78,14 +78,32 @@ Object.freeze(TOOL_OF);
 const condition = (hh: Household, tool: Tool) => hh.tools?.[tool]?.at ?? 1;
 const gradeOf = (hh: Household, tool: Tool) => hh.tools?.[tool]?.grade ?? Workmanship.SOUND;
 const forgedOn = (hh: Household, tool: Tool) => hh.tools?.[tool]?.forged;
-// @state household.mending: its tools away to be mended (ToolsAway), one lot at a time; absent while all are at home; made and ended here
-//   (takeAway, bringHome), its fields between written by sim/ironwork (the work) and sim/mending (the way)
+// @state household.mending: its tools away to be mended (ToolsAway), one lot at a time; absent while all are at home; written only here,
+//   as sim/ironwork (the work) and sim/mending (the way) ask
 // @notstock household.mending: a claim on the smith: the blooms brought are in the smith's store, the grain owed still the client's
-// The lot tool t of household hh is away with, or undefined while it is at home
-const awayWith = (hh: Household, tool: Tool) => (hh.mending?.tools.includes(tool) ? hh.mending : undefined);
+// The lot household hh has away, as it stands now (a copy: only this module writes it), or undefined
+const lotOf = (hh: Household): ToolsAway | undefined => hh.mending && { ...hh.mending };
+// The same, if tool t is in it; undefined while that tool is at home
+const awayWith = (hh: Household, tool: Tool) => (hh.mending?.tools.includes(tool) ? lotOf(hh) : undefined);
 const takeAway = (hh: Household, forge: number, tools: Tool[]) =>
-  void (hh.mending = { forge, tools, lies: null, iron: 0, due: 0 });
-const bringHome = (hh: Household) => void delete hh.mending;
+  void (hh.mending = { forge, tools, lies: null, iron: 0, due: 0, called: false });
+const bringHome = (hh: Household) => void (hh.mending = undefined);
+// Its lot laid down at the smithy at game hour t, with `iron` blooms
+function layAtForge(hh: Household, t: number, iron: number) {
+  if (hh.mending) Object.assign(hh.mending, { lies: t, iron });
+}
+// The smith's work on it: `iron` of what was brought used, and `due` more owed
+function workLot(hh: Household, iron: number, due: number) {
+  if (hh.mending) Object.assign(hh.mending, { iron: hh.mending.iron - iron, due: hh.mending.due + due });
+}
+// One sets out for it, and what is owed is settled; or (`on` false) he will not come there, and it lies on
+function callForLot(hh: Household, on: boolean) {
+  if (hh.mending) Object.assign(hh.mending, { called: on, due: 0, iron: 0 });
+}
+// It is taken up at the forge, and on the road again
+function takeUpLot(hh: Household) {
+  if (hh.mending) hh.mending.lies = null;
+}
 // The condition its work goes at now: a wooden one's at most while it is away (a borrowed or an old one)
 const atWork = (hh: Household, tool: Tool) =>
   awayWith(hh, tool) ? Math.min(WEAR.wooden, condition(hh, tool)) : condition(hh, tool);
@@ -180,6 +198,11 @@ export {
   awayWith,
   takeAway,
   bringHome,
+  lotOf,
+  layAtForge,
+  workLot,
+  callForLot,
+  takeUpLot,
   takeUp,
   wearOf,
   shareOf,

@@ -17,7 +17,7 @@ import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
 import * as Whet from './whetstone.ts';
 import { KIT, TOOLSET, WEAR, condition, gradeOf, forgedOn, goodOf, setCondition, takeUp } from './toolset.ts';
-import { awayWith, bringHome } from './toolset.ts';
+import { awayWith, bringHome, lotOf, workLot } from './toolset.ts';
 import { shareOf, wearOf, toolYear, kitYear, type Tool, type ToolsAway } from './toolset.ts';
 import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
@@ -516,7 +516,7 @@ function mended(st: State, hh: Household, t: Tool) {
     const smith = forge && forge.household !== null ? st.households[forge.household] : null,
       own = Math.min(ownIron(st, hh, t), iron);
     if (own > 1e-12) Stores.take(st, away ? smith! : hh, 'metal/iron', own, 'mendtools');
-    if (away) away.iron -= own;
+    if (away) workLot(hh, own, 0);
     const lent = forge ? Math.min(forgeIron(st, hh, forge), iron - own) : 0;
     if (lent > 1e-12) Stores.take(st, smith!, 'metal/iron', lent, 'mendtools');
     above *= (own + lent) / iron;
@@ -526,7 +526,7 @@ function mended(st: State, hh: Household, t: Tool) {
   setCondition(hh, t, c + free + above);
   if (above > 1e-12 && forge) {
     if (forge.household !== null) fire(st, st.households[forge.household], mendHoursOf(t), 'mendtools');
-    if (away) away.due += mendPrice(t) + metal;
+    if (away) workLot(hh, 0, mendPrice(t) + metal);
     else paySmith(st, hh, forge, mendPrice(t) + metal);
   }
   return 1;
@@ -539,8 +539,9 @@ function broughtTo(st: State, hh: Household, f: Farmstead): Household[] {
   if (f.household !== hh.id || !Records.standing(st, f, 'smithy')) return [];
   const out: Household[] = [];
   for (const id of st.liveHouseholds || []) {
-    const o = st.households[id];
-    if (o !== hh && (o.mending ? o.mending.forge === f.id && worksOn(o.mending) : o.farmstead === f.id)) out.push(o);
+    const o = st.households[id],
+      lot = lotOf(o);
+    if (o !== hh && (lot ? lot.forge === f.id && worksOn(lot) : o.farmstead === f.id)) out.push(o);
   }
   return out;
 }
@@ -674,7 +675,7 @@ function clientsLack(st: State, hh: Household) {
   let n = 0;
   const f = st.farmsteads[hh.farmstead];
   for (const o of clientsOf(st, hh, f)) {
-    const lot = o.mending;
+    const lot = lotOf(o);
     if (lot) {
       if (lot.forge !== f.id || !worksOn(lot)) continue;
       const takes = lot.tools.reduce((k, t) => k + mendIronOf(o, t, true), 0);
@@ -870,7 +871,7 @@ const KINDS: Record<string, JobKind> = {
           // (one worn to a wooden one's condition is not mended with iron but ordered new)
           for (const t of KIT)
             if (
-              (!o.mending || awayWith(o, t) !== undefined) &&
+              (!lotOf(o) || awayWith(o, t) !== undefined) &&
               litForge(st, o, t) === f &&
               needsMending(st, o, t) &&
               mendable(st, o, t)

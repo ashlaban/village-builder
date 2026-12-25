@@ -19,7 +19,8 @@ import { hasRoute } from './routes.ts';
 import * as Records from './facilityrecords.ts';
 import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
-import { KIT, TOOL_OF, awayWith, bringHome, condition, shareOf, takeAway, toolYear, type Tool } from './toolset.ts';
+import { KIT, TOOL_OF, condition, shareOf, toolYear, type Tool } from './toolset.ts';
+import { bringHome, callForLot, layAtForge, lotOf, takeAway, takeUpLot } from './toolset.ts';
 import { TOOLS, forgeOf, freeIron, litForge, mendIronOf, mendable, needsMending, walkHours } from './ironwork.ts';
 
 // The fields this module owns, declared beside their code (the shared records are in src/types.ts; TypeScript merges them).
@@ -43,7 +44,7 @@ function smithyOf(st: State, hh: Household) {
 }
 // The tools of household hh a smith would mend now (sim/ironwork), all of them at home: none while his forge is cold
 const worn = (st: State, hh: Household): Tool[] =>
-  hh.mending ? [] : KIT.filter((t) => needsMending(st, hh, t) && mendable(st, hh, t) && litForge(st, hh, t) !== null);
+  lotOf(hh) ? [] : KIT.filter((t) => needsMending(st, hh, t) && mendable(st, hh, t) && litForge(st, hh, t) !== null);
 // Of those, the ones whose work does not stand waiting in the fields now: a plough goes to the smith when the ploughing is over. (The axe's
 // work never ends, and a day or two of it with an old one costs little.)
 function unused(st: State, hh: Household, tools: Tool[]) {
@@ -69,7 +70,7 @@ const sound = (hh: Household, t: Tool) => condition(hh, t) >= 1 - TOOLS.mend / 2
 // Whether the tools of household hh that lie at a smithy are to be fetched: the smith has no more to do at them; or he has not come to it in
 // MENDING.wait days; or there is no smith there any more
 function ready(st: State, hh: Household) {
-  const m = hh.mending;
+  const m = lotOf(hh);
   if (!m || m.lies === null || m.called) return false;
   const g = st.farmsteads[m.forge];
   return (
@@ -81,7 +82,7 @@ function ready(st: State, hh: Household) {
 }
 // Why household hh can send nobody to a smithy now, or null
 function smithWhy(st: State, hh: Household) {
-  const m = hh.mending;
+  const m = lotOf(hh);
   if (m) return m.lies === null || m.called ? 'the tools are on their way' : null;
   const g = smithyOf(st, hh);
   if (!g) return 'no smith within reach';
@@ -92,7 +93,7 @@ function smithWhy(st: State, hh: Household) {
 // played, or on its own commands, decides itself (the verb toSmith).
 function review(st: State, hh: Household) {
   if (hh.farmstead === null || hh.holder === null || unplanned(st, hh.holder) || journeyOf(st, hh.id, 'smith')) return;
-  if (hh.mending) {
+  if (lotOf(hh)) {
     if (!ready(st, hh)) return;
   } else {
     const g = smithyOf(st, hh),
@@ -123,7 +124,7 @@ journey('sim/mending', 'smith', 2076, {
   off: 'Did not go to the smithy',
   goer: fetcherOf,
   hours: (st, hh) => {
-    const g = hh.mending?.forge ?? smithyOf(st, hh)?.id;
+    const g = lotOf(hh)?.forge ?? smithyOf(st, hh)?.id;
     return g === undefined ? 0 : wayOf(st, hh, g);
   },
   setOut: (st, hh, who) => {
@@ -135,23 +136,22 @@ journey('sim/mending', 'smith', 2076, {
 // Pawn `who` of household hh sets out: to fetch the tools that lie at a smithy, with the grain that pays for the work, the rest owing (sim/credit);
 // or there with the worn ones, and the iron the household has for them
 function setOut(st: State, hh: Household, who: number) {
-  const fetch = hh.mending !== undefined,
+  const fetch = lotOf(hh) !== undefined,
     all = worn(st, hh),
     spared = unused(st, hh, all),
     // (a head who sends them while all have work to do means those)
     tools = spared.length ? spared : all;
   if (!fetch) takeAway(hh, smithyOf(st, hh)!.id, tools);
-  const m = hh.mending!,
+  const m = lotOf(hh)!,
     g = st.farmsteads[m.forge],
     to = g.household === null || st.households[g.household].dissolved ? null : g.household,
     trip = { household: hh.id, forge: g.id, fetch, iron: 0, to, grain: 0, parts: {} };
   if (fetch) {
-    m.called = true;
     // the blooms brought and not used stay the smith's, for that much less
     const due = Math.max(0, m.due - m.iron * Norms.norm('worth', 'metal/iron'));
     if (to !== null && due > TOLERANCE)
       trip.grain = payInHand(st, st.households[to], hh, due, TRAVEL.load, trip.parts).paid;
-    m.due = m.iron = 0;
+    callForLot(hh, true);
   } else {
     const need = tools.reduce((n, t) => n + mendIronOf(hh, t, true), 0),
       iron = Math.min(need, freeIron(st, hh));
@@ -163,16 +163,17 @@ function setOut(st: State, hh: Household, who: number) {
   VB.count.smithWalk += hours;
   smithTrip(st, st.agents[who], trip, g.house, hours);
 }
-const lotOf = (st: State, j: Stay) => {
-  const hh = st.households[j.smith!.household];
-  return hh.mending && hh.mending.forge === j.smith!.forge ? hh.mending : null;
+// The lot that stay j is on the way with, or for; null, it is no more (its household gone)
+const lotFor = (st: State, j: Stay) => {
+  const m = lotOf(st.households[j.smith!.household]);
+  return m && m.forge === j.smith!.forge ? m : null;
 };
 // At the smithy: the worn tools and their iron are laid down, where a smith is there to take them; or the grain is paid and the mended ones
 // taken up
 on('smithReached', 'sim/mending', (st: State, { stay: j }) => {
   const s = j.smith!,
     g = st.farmsteads[s.forge],
-    m = lotOf(st, j),
+    m = lotFor(st, j),
     smith = g.household === null || st.households[g.household].dissolved ? null : st.households[g.household];
   if (s.fetch) {
     if (s.grain > TOLERANCE) {
@@ -181,19 +182,18 @@ on('smithReached', 'sim/mending', (st: State, { stay: j }) => {
       s.grain = 0;
       s.parts = {};
     }
-    if (m) m.lies = null;
+    if (m) takeUpLot(st.households[s.household]);
     return;
   }
   if (!m || !smith || !Records.standing(st, g, 'smithy')) return; // back home with them
   if (s.iron > TOLERANCE)
     Stores.put(st, smith, 'metal/iron', s.iron, { kind: 'mendtools', from: st.farmsteads[j.from!].name });
-  m.iron = s.iron;
+  layAtForge(st.households[s.household], st.t, s.iron);
   s.iron = 0;
-  m.lies = st.t;
 });
 // Home again: the tools it brings, mended or not, are in use, and iron that found no smith is back in the store
 on('smithDone', 'sim/mending', (st: State, { stay: j }) => {
-  const m = lotOf(st, j);
+  const m = lotFor(st, j);
   ironBack(st, j);
   if (m && m.lies === null) bringHome(st.households[j.smith!.household]);
 });
@@ -209,11 +209,11 @@ function ironBack(st: State, j: Stay) {
 }
 // Dead on the way: the tools he bore and their iron are his household's (not left lying: Proposed); those he went for lie there for another
 on('smithFell', 'sim/mending', (st: State, { stay: j }) => {
-  const m = lotOf(st, j);
+  const m = lotFor(st, j);
   ironBack(st, j);
   if (!m) return;
   if (m.lies === null) bringHome(st.households[j.smith!.household]);
-  else delete m.called;
+  else callForLot(st.households[j.smith!.household], false);
 });
 // toSmith(target: who goes): a head sends one of the household to the smithy its tools go to, the next morning: with the worn ones, or,
 // while some lie there, to fetch them as they are
@@ -232,7 +232,7 @@ register('toSmith', {
   },
   run: (st: State, c) => {
     const hh = farmerOf(st, c.actor)!,
-      site = st.farmsteads[hh.mending?.forge ?? smithyOf(st, hh)!.id].house;
+      site = st.farmsteads[lotOf(hh)?.forge ?? smithyOf(st, hh)!.id].house;
     planJourney(st, hh.id, goer(c), { kind: 'smith', site }, byHand(st, hh.id));
     return true;
   },
@@ -242,7 +242,7 @@ register('toSmith', {
 // why nobody can go, or null
 function smithView(st: State, hid: number) {
   const hh = st.households[hid],
-    m = hh.mending,
+    m = lotOf(hh),
     g = m ? st.farmsteads[m.forge] : hh.farmstead === null ? null : smithyOf(st, hh);
   if (!g) return null;
   const tools = m ? m.tools : worn(st, hh),
