@@ -4,7 +4,7 @@
 import type { State, Job, HouseholdDay } from '../types.ts';
 import * as VB from '../vb.ts';
 import { SPEED, DAY } from './rules.ts';
-import { routeHours } from './routes.ts';
+import { routeHours, crow } from './routes.ts';
 import { KINDS } from './kinds.ts';
 import { atWork, placeOf, tileAt } from './pose.ts';
 import { doneOf } from './work.ts';
@@ -97,10 +97,13 @@ function entryOf(
     r = Estimate.estimate(st, who, j, hands),
     given = day.hours ? day.hours[id][i] : 0;
   let f = 1;
-  // a member given fewer hours than the task takes is given its part: the looker's range at the head's share
+  // a member given fewer hours than the task takes is given its part: the looker's range at the head's share. The hours given hold the
+  // walk out, the work and the walks beside it, the walks by the crow (sim/day man): what is left after the walk out is the share's
   if (given > 0) {
-    const h = who === head ? r : Estimate.estimate(st, head, j, hands);
-    if (Number.isFinite(h.mid) && given < h.mid - 1e-9) f = given / h.mid;
+    const h = who === head ? r : Estimate.estimate(st, head, j, hands),
+      whole = h.mid + Estimate.legsHours(Estimate.homeLeg(st, j)),
+      free = Math.max(0, given - crow(st, at, j.site));
+    if (Number.isFinite(whole) && free < whole - 1e-9) f = free / whole;
   }
   // the walks home laden after the work, and out again between its loads, are the task's steps too (Kim, 3 Dec), in its hours; a part
   // given has its share of them
