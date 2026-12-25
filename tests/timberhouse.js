@@ -17,7 +17,7 @@ const { projectsOf } = VB['sim/projects'],
   { RUNGS, rungOf } = VB['sim/ladder'],
   { goalSteps: chainSteps } = VB['sim/kinds'],
   { BUILD, DAY, BOOTH } = VB['sim/rules'],
-  { ROOM, roomOf, crowded } = VB['sim/house'],
+  { ROOM, roomOf, crowded, houseStructure } = VB['sim/house'],
   Mood = VB['sim/mood'],
   R = VB['sim/records'],
   Stores = VB['sim/stores'];
@@ -87,6 +87,11 @@ function crowd(st, to, n) {
   Sim.advance(st, 3);
   Sim.inhabit(st, 0);
   setAutoOff(st, st.player.pawn);
+  Object.assign(st.farmsteads[st.households[st.pawns[0].household].farmstead], {
+    structure: 0.1,
+    condition: 0.5,
+    condAt: st.t,
+  }); // a test's write: a worn-out cottage
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', { from: 21, until: 6 }), true);
   const hh = st.households[st.pawns[0].household],
     f = st.farmsteads[hh.farmstead];
@@ -148,6 +153,8 @@ function crowd(st, to, n) {
     JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert.strictEqual(f.rung, 'timber');
+  assert(houseStructure(st, f) > 0.9, `a new house, not the old one's structure: ${houseStructure(st, f)}`);
+  assert.match(VB['sim/rebuild'].rebuildWhy(st, hh), /still stands sound/, 'nor is it to be rebuilt');
   const w = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(w.rung, 'timber');
   assert.deepStrictEqual(w.next, [], 'nothing above the timber house yet');
