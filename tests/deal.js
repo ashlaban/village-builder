@@ -41,4 +41,17 @@ assert(
   Deal.weigh(st, { hh, gives: [give], gets: [get], allowance: cover, floorOk: true }).accept,
   'goodwill covers the loss',
 );
+
+// goods taken only to pass on share one room of KEEPING.cap, however many lots they come in: what the first fills, the next has not
+{
+  const { KEEPING, needValue } = Deal,
+    worth = VB['sim/norms'].norm('worth', 'tar'),
+    taker = { ...hh },
+    room = 3 * worth,
+    lot = { good: 'tar', n: 3, kept: KEEPING.cap - room };
+  taker.goods = { ...hh.goods, tar: 50 }; // no need of its own
+  near(needValue(st, taker, 'tar', 3, lot.kept), room, 'three barrels just fill the room');
+  const all = Deal.weigh(st, { hh: taker, gives: [], gets: [lot, { ...lot }], allowance: 0, floorOk: true });
+  near(all.gain, room / need, 'three more in the same deal are worth nothing');
+}
 console.log('deal: ok');

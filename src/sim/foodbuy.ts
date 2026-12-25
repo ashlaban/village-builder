@@ -169,7 +169,8 @@ function priceFor(
 ): FoodPrice {
   const p: FoodPrice = { lots: [], days: 0 };
   let paid = 0,
-    load = 0;
+    load = 0,
+    full = kept; // and what it takes of the goods before: one room for them all (sim/deal fills)
   for (const r of rows) {
     const g = Goods.goodOf(r.good),
       weight = Fair.FAIR.weight[g.lump] ?? 0;
@@ -178,12 +179,13 @@ function priceFor(
       const brings =
           Deal.needValue(st, hh, 'grain', (paid + r.worth) / 10) - Deal.needValue(st, hh, 'grain', paid / 10),
         costs = -(Deal.needValue(st, hh, r.good, -(n + 1)) - (n ? Deal.needValue(st, hh, r.good, -n) : 0)),
-        takes = Deal.needValue(st, from, r.good, n + 1, kept) - (n ? Deal.needValue(st, from, r.good, n, kept) : 0),
+        takes = Deal.needValue(st, from, r.good, n + 1, full) - (n ? Deal.needValue(st, from, r.good, n, full) : 0),
         gives = -Deal.needValue(st, from, 'grain', -r.worth / 10);
       if (costs > brings || gives > takes) break;
       paid += r.worth;
       load += weight;
     }
+    if (n) full += Deal.fills(st, from, r.good, n, full);
     if (n) p.lots.push({ good: r.good, n: n * g.quantum, ...(r.grade === undefined ? {} : { grade: r.grade }) });
   }
   if (OUTER.hours + walk > WORK[1] - WORK[0]) return p;
