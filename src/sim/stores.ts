@@ -273,11 +273,15 @@ function heldGoods(hh: Household) {
   for (const heap of ['ore', 'metal'] as const) out.push(...heldKinds(hh, heap)); // by kind: bog ore apart from iron ore, iron from copper
   return out;
 }
-function field(
-  holder: Holder,
-  good: string,
-  kind = type(holder),
-): CountField | 'stake' | 'grain' | KindField | GradedField {
+const COUNTED_AS = new Map<string, StoreField>(); // lint-allow: the field of a household that counts each good, worked out once
+type StoreField = CountField | 'stake' | 'grain' | KindField | GradedField;
+function field(holder: Holder, good: string, kind = type(holder)): StoreField {
+  if (kind !== 'household') return fieldOf(good, kind);
+  let f = COUNTED_AS.get(good);
+  if (f === undefined) COUNTED_AS.set(good, (f = fieldOf(good, kind)));
+  return f;
+}
+function fieldOf(good: string, kind: ReturnType<typeof type>): StoreField {
   if (isGrain(good)) return kind === 'pawn' ? 'stake' : 'grain';
   if (kind === 'household') {
     if (good === 'stone' || baseOf(good) === 'stone') return 'stone'; // the stone heap (VB-332), by rock (VB-733)

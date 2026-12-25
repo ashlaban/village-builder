@@ -204,8 +204,9 @@ function wantedNow(st: State, hh: Household, what: string) {
   const W = SHOPS.get(what)!,
     f = farmOf(st, hh);
   if (!f || hh.holder === null || !none(st, hh, f, what)) return 0;
+  if ((W.ready && !W.ready(st, hh)) || !foremost(st, hh, f, W)) return 0; // before the gain, which is dearer to reckon
   const gain = gainOf(st, hh, f, W);
-  return repays(W, gain) && foremost(st, hh, f, W) ? gain : 0;
+  return repays(W, gain) ? gain : 0;
 }
 // @state household.workshops: {[what]: rations a year}: the workshops its head means to build and what it reckons each brings, as of its
 //   last planning day (the stage below), absent for none; written only here

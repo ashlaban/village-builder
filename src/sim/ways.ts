@@ -81,15 +81,16 @@ function placeOf(st: State, hh: Household, f: Farmstead, way: Way): Place {
   if (way.kind === 'buy') {
     // the seller sim/woodsale seeks (the nearest in reach that takes the order and whose load, its walk to it included, costs less
     // than the household's own): one choice of seller for every buyer
-    const good = storeName(way.good),
-      o = seek(st, hh, f, good);
-    if (!o || o.farmstead === null) return none;
-    const d = hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house);
+    const good = storeName(way.good);
     // one order at a time, of up to BUY.most: none while one is out (its units count as coming)
     // and as many loads as it can pay for in grain at the door (sim/credit payable: a sale is paid as it is fetched)
     const price = unitPrice(st, good) * way.n,
       room =
         onOrder(st, hh, good) > 0 ? 0 : Math.min(Math.floor(BUY.most / way.n), Math.floor(payable(st, hh) / price));
+    if (room < 1) return none; // no seller is sought for what it cannot order
+    const o = seek(st, hh, f, good);
+    if (!o || o.farmstead === null) return none;
+    const d = hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house);
     return { hours: (2 * d) / SPEED, room, pay: price / landRate(), from: o.id };
   }
   if (way.at === 'farm' || way.at === 'house') return { hours: 0, room: Infinity, pay: 0 };

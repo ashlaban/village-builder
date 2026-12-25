@@ -164,10 +164,20 @@ function price(w: World, c: Costs, t: number) {
     if (coast && !coast[s]) v = SMALL.water;
     c.fine[at + s] = v;
   }
-  for (let m = 0; m < 7; m++) {
-    const v = [...c.fine.subarray(at + m * 7, at + m * 7 + 7)].sort((a, b) => a - b);
-    c.mid[own * 7 + m] = (v[0] + v[1] + v[2]) / 3;
+  for (let m = 0; m < 7; m++) c.mid[own * 7 + m] = cheapest(c.fine, at + m * 7);
+}
+// The mean of the three least of the seven costs from `at`
+function cheapest(fine: Float64Array, at: number) {
+  let a = Infinity,
+    b = Infinity,
+    c = Infinity; // a <= b <= c
+  for (let i = at; i < at + 7; i++) {
+    const v = fine[i];
+    if (v < a) ((c = b), (b = a), (a = v));
+    else if (v < b) ((c = b), (b = v));
+    else if (v < c) c = v;
   }
+  return (a + b + c) / 3;
 }
 
 export type { Foot };

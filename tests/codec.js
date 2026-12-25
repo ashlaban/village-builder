@@ -8,6 +8,21 @@ const VB = require('../src/load.js'),
 const { canon } = require('./lib/canon.js');
 const trip = (v) => decode(JSON.parse(JSON.stringify(encode(v))));
 
+// the browser has no Buffer and makes the text by btoa: the same text, over the length it takes at a time (0x8000) too
+{
+  const bytes = Uint8Array.from({ length: 0x8000 * 2 + 1 }, (_, k) => (k * 2654435761) >>> 13),
+    all = [bytes, bytes.subarray(0, 0x8000), bytes.subarray(3, 5), new Uint8Array(0)],
+    node = JSON.stringify(encode(all)),
+    held = globalThis.Buffer;
+  let page;
+  globalThis.Buffer = undefined;
+  try {
+    page = JSON.stringify(encode(all));
+  } finally {
+    globalThis.Buffer = held;
+  }
+  assert.ok(page === node, 'the browser writes bytes as Node does');
+}
 // a small graph with every case
 const shared = { name: 'shared' },
   ring = { name: 'ring' };

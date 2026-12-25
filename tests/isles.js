@@ -13,6 +13,11 @@ const make = (seed, opt) => {
   while (!(r = it.next()).done);
   return r.value;
 };
+// the shares of the work done that the loading bar shows only rise, under 1, and often enough that the page is not frozen for long
+for (const opt of [{}, { isles: {} }]) {
+  const shares = [...VB.gen.generate(3, { cols: 60, rows: 45, ...opt })];
+  assert(shares.length > 15 && shares.every((p, k) => p > (k ? shares[k - 1] : 0) && p < 1), `the bar: ${shares}`);
+}
 const planned = (seed, isles, land = 3600) => plan(seed, { land, R: 28, wind: [200, 280], isles });
 
 for (const seed of [1, 2, 3, 5, 7, 42]) {

@@ -251,6 +251,7 @@ function findSite(st: State, v: Village, water = true) {
 function splitSite(st: State, v: Village, fields: number[]) {
   const w = st.w,
     built = builtTiles(st),
+    houses = housesOf(st),
     { shut, end: house } = cutTests(w);
   let best = null,
     bs = -Infinity;
@@ -275,7 +276,7 @@ function splitSite(st: State, v: Village, fields: number[]) {
         siteMeadows(st, h),
         (j) => stock(st, j),
         MOST,
-        housesOf(st),
+        houses,
       ),
     ); // as findSite's
     if (s > bs) {

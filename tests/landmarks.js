@@ -271,6 +271,14 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
   L.setLandmark(m, at, L.LANDMARK.SPRING);
   L.setLandmark(m, tree, L.LANDMARK.OAK);
   L.layNormal(m, [at, tree]);
+  const WC = VB['world/climate'],
+    some = [at, tree, m.N - 1],
+    whole = WC.tiles(m),
+    part = WC.tiles(m, some); // layNormal asks for the tiles it lays alone
+  check(
+    ['tJan', 'tJul', 'gdd'].every((k) => some.every((i) => part[k][i] === whole[k][i])),
+    'the normal of a few tiles is not as reckoned with all of them',
+  );
   check(Cl.normalDates(m, at).frost === null, 'the painted spring bars the frost at once');
   check(Cl.tileDates(m, -1).dates[6 * at] === 255, 'nor does it freeze in the hardest winter');
   const data = JSON.parse(JSON.stringify(VB['sim/saves'].save(VB.sim.seed(m, 7, 'founders')))),
@@ -317,6 +325,33 @@ check(!L.lastingCairn(w, oak), 'a cairn by the oak lasts');
   VB['sim/saves'].load(back, data);
   check(L.landmarks(back).length === 0 && land(back) === land(off), 'loaded without landmarks');
   check(VB['sim/saves'].save(VB.sim.seed(on, 6, 'founders')).landmarks === true, 'the save tells of landmarks');
+}
+// the share of farm country round a tile (summed by rows) is that of a walk over the neighbours, at the map's edges and corners too
+{
+  const share = VB['gen/landmarks'].farmCountry(w),
+    { SOIL, VEG } = VB['world/terrain'],
+    good = (i) => !w.water[i] && !w.river[i] && w.soil[i] === SOIL.TILL && w.veg[i] === VEG.GRASS;
+  let off = 0,
+    some = 0;
+  for (const reach of [6, 9])
+    for (let i = 0; i < w.N; i += i < 3 * w.COLS || i > w.N - 3 * w.COLS ? 1 : 7) {
+      const seen = new Set([i]);
+      let ring = [i];
+      for (let r = 0; r < reach; r++) {
+        const next = [];
+        for (const t of ring)
+          for (let d = 0; d < 6; d++) {
+            const j = w.nb[t * 6 + d];
+            if (j >= 0 && !seen.has(j)) (seen.add(j), next.push(j));
+          }
+        ring = next;
+      }
+      seen.delete(i);
+      const n = [...seen].filter(good).length / (3 * reach * (reach + 1));
+      if (n > 0) some++;
+      if (n !== share(i, reach)) off++;
+    }
+  check(some > 100 && !off, `farm country counted wrong round ${off} tiles (${some} have some)`);
 }
 if (failed) {
   console.error(`${failed} landmark checks failed`);

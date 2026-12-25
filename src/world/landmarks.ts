@@ -190,14 +190,14 @@ function springWarmth(w: Pick<World, 'landmark' | 'COLS' | 'N' | 'tJan' | 'tJul'
 // of the springs as they stand now, and what was worked out from the old one forgotten: after a landmark is painted or taken away
 // (page/editor), or a save's are put back (sim/saves). The tiles laid.
 function layNormal(w: World, spots: number[]) {
-  const n = tiles(w),
-    laid: number[] = [];
-  for (let i = 0; i < w.N; i++) {
-    if (w.water[i] || !spots.some((t) => hexSteps(w, i, t) <= BONUS.springRing)) continue;
+  const laid: number[] = [];
+  for (let i = 0; i < w.N; i++)
+    if (!w.water[i] && spots.some((t) => hexSteps(w, i, t) <= BONUS.springRing)) laid.push(i);
+  const n = tiles(w, laid);
+  for (const i of laid) {
     w.tJan[i] = n.tJan[i];
     w.tJul[i] = n.tJul[i];
     w.gdd[i] = n.gdd[i];
-    laid.push(i);
   }
   springWarmth(w);
   forgetNormal(w);
