@@ -326,6 +326,21 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await lendAct.click();
     await page.waitForSelector('.u2-fslider[data-of="lend"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'lend-tar-ring.png') });
+    // a field it rents itself, a row an owner, unfolding to the lease and its field on the map (Kim, 25 Dec 2026)
+    await page.evaluate(() =>
+      window.__dbt(`(() => { const me = st.households[st.pawns[played()].household], Own = VB['sim/ownership'], f = st.farmsteads[me.farmstead],
+        o = st.households.find((h) => !h.dissolved && h.id !== me.id), fd = f.fields.find((x) => !st.titles.has(x.tile));
+        Own.split(st, f, fd, 'test'); Own.transfer(st, fd.tile, 'own', { type: 'household', id: o.id }, 'let', 'test');
+        Own.grant(st, fd.tile, 'use', { type: 'household', id: me.id }, 23, 'test');
+        ui.loanList = null; ui.at = -1; u2Fold('face'); ui.ftab = 'debts'; ui.finfo = 'rents-household-' + o.id; redraw('all'); })()`),
+    );
+    await page.waitForSelector('[data-k^="rents-"]');
+    assert.match(
+      (await page.locator('[data-k^="rents-"]').innerText()).replace(/\s+/g, ' '),
+      / 1 23$/,
+      'one field for 23',
+    );
+    assert.match(await page.locator('.u2-owemore').innerText(), /Lease ends in/, 'and its lease');
     // an empty farm it owns, its tenants dead: listed, unfolding to those who may be offered it (Kim, 25 Dec 2026)
     await page.evaluate(() =>
       window.__dbt(`(() => { const me = st.households[st.pawns[played()].household], Own = VB['sim/ownership'],

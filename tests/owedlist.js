@@ -89,3 +89,42 @@ const [w] = Sim.debtorsOf(st, a);
 assert.deepStrictEqual([w.leasesOut, w.rent], [[], o.rentAnew], 'renewed at the rent the line said');
 assert.deepStrictEqual(Sim.debtorsOf(st, c), [], 'the tenant has none itself');
 console.log('owedlist: ok');
+{
+  // the other side of a tenancy (Kim, 25 Dec 2026): whom c rents land of, its leases with each together, and the rent unpaid
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+  Sim.advance(st, 1);
+  const [a, , c] = st.households.filter((h) => !h.dissolved && h.holder !== null),
+    rents = (kind, n, status) => {
+      const id = Obligations.create(st, {
+        kind,
+        debtor: hh(c),
+        creditor: hh(a),
+        owes: { rations: n },
+        lent: n,
+        due: st.t + 24,
+      });
+      st.obligations[id].status = status;
+    };
+  assert.deepStrictEqual(Sim.landlordsOf(st, c), [], 'it rents nothing yet');
+  const f = st.farmsteads[c.farmstead],
+    tiles = f.fields.slice(0, 2).map((fd) => fd.tile);
+  for (const [k, tile] of tiles.entries()) {
+    Own.split(st, f, f.fields[k], 'test');
+    Own.transfer(st, tile, 'own', hh(a), 'let', 'test');
+    Own.grant(st, tile, 'use', hh(c), 20 + k, 'test');
+  }
+  st.titles.get(tiles[1]).since -= YEAR;
+  rents('rent', 9, 'overdue');
+  rents('loan', 50, 'open');
+  const [l, ...more] = Sim.landlordsOf(st, c);
+  assert.strictEqual(more.length, 0, 'an owner is one line');
+  assert.deepStrictEqual([l.owner.id, l.fields, l.rent, l.owed, l.overdue], [a.id, 2, 41, 9, 9], 'rent alone, no loan');
+  assert.deepStrictEqual(
+    l.leases.map((x) => [x.tile, x.ends]),
+    [
+      [tiles[1], st.t + (LEASE.years - 1) * YEAR],
+      [tiles[0], st.t + LEASE.years * YEAR],
+    ],
+    'the first to run out first',
+  );
+}
