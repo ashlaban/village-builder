@@ -344,8 +344,8 @@ function packLeft(st: State, j: Stay) {
 // What is left of the pack goes into the store of the household it came from, as the grain it was (home: the household's barn; with the
 // household gone, its village's), not into meals: no grain becomes meals without a cook.
 function packHome(st: State, j: Stay, hh: Household) {
+  const g = packLeft(st, j); // at its pot's rate, so before the pot goes
   potHome(st, j, hh);
-  const g = packLeft(st, j);
   if (!g) return;
   const at = hh.dissolved ? st.villages[st.farmsteads[hh.farmstead].village] : hh;
   Stores.put(st, at, 'grain', g.n, { kind: 'away', pawn: j.pawn }, g.parts);
