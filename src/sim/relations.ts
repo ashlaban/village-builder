@@ -198,15 +198,19 @@ const bondWord = (st: State, a: number, b: number) => {
 const small = (st: State, pa: Pawn, pb: Pawn) => !atLeast(st, pa, 'youth') || !atLeast(st, pb, 'youth');
 const memNow = (st: State, kind: string, m: Stamped) => m.v * Math.max(0, 1 - (st.t - m.t) / (M[kind].days * DAY));
 const A = SOCIAL.affinity,
-  affinity = (st: State, a: number, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known);
+  affinity = (st: State, a: number, b: number, tie: number) => A.weight * compat(st, a, b) * Math.min(1, tie / A.known),
+  // the affinity that counts: nobody holds a small child's nature against it, nor does it yet hold another's (VB-1106)
+  affinityFelt = (st: State, a: number, b: number, tie: number) => {
+    const o = affinity(st, a, b, tie);
+    return o < 0 && small(st, st.pawns[a], st.pawns[b]) ? 0 : o;
+  };
 // a's opinion of b, -1..1, a's tie to b being `tie`: the bond's value, plus affinity, plus the memories as they are now, plus
 // gratitude for what a owes b (one Map lookup; VB-220).
 function opinionAt(st: State, a: number, b: number, tie: number) {
   const pa = st.pawns[a],
     k = bond(st, a, b),
     r = pa.rel.get(b);
-  let o = affinity(st, a, b, tie);
-  if (o < 0 && small(st, pa, st.pawns[b])) o = 0; // nobody holds a small child's nature against it, nor does it yet hold another's (VB-1106)
+  let o = affinityFelt(st, a, b, tie);
   if (k) o += SOCIAL.situational[k];
   if (r) for (const kind in r.mem) o += memNow(st, kind, r.mem[kind]);
   if (GOODWILL.acts) o += gratitude(st, pa, b);
@@ -733,10 +737,12 @@ function reasonsOf(st: State, a: number, b: number) {
     k = bond(st, a, b),
     r = st.pawns[a].rel.get(b);
   if (r) for (const kind in r.mem) out.push({ label: M[kind].label, value: memNow(st, kind, r.mem[kind]) });
-  const f = affinity(st, a, b, tieOf(st, a, b));
+  const f = affinityFelt(st, a, b, tieOf(st, a, b));
   if (Math.abs(f) >= 0.005) out.push({ label: f > 0 ? 'Get on well' : 'Do not get on', value: f });
   const gr = GOODWILL.acts ? gratitude(st, st.pawns[a], b) : 0;
   if (gr > 0) out.push({ label: 'Owes us for help', value: gr });
+  const held = grudge(st, a, st.pawns[b]);
+  if (held > 0) out.push({ label: 'Has not handed on the farm', value: -held });
   out.sort((x, y) => Math.abs(y.value) - Math.abs(x.value));
   if (k) out.unshift({ label: WORDS[k][st.pawns[b].sex === 'f' ? 1 : 0], value: SOCIAL.situational[k] });
   return out;
