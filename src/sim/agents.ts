@@ -61,6 +61,7 @@ declare module './events.ts' {
   interface EventData {
     atBed: Agent;
     homeToPack: Agent;
+    leaves: { a: Agent; to: number | null }; // a pawn at an occasion is sent elsewhere: the tile, or null (home, or to work)
     legDue: Agent;
     legEnd: Agent;
     moveOn: Agent;
@@ -834,6 +835,10 @@ on('fieldPassing', 'sim/agents', (st: State, { field }) => {
     dropJob(st, j);
   }
 });
+// A command takes pawn a from the occasion it is at, if any (sim/occasions, whose field it is).
+function leave(st: State, a: Agent, to: number | null) {
+  if (a.occasion !== null) emit(st, 'leaves', { a, to });
+}
 // A living pawn not on a journey (VB-287): on the road it takes no work, walks nowhere else and goes to no occasion.
 const free = (st: State, id: number) =>
   living(st, id) || (travelling(st.agents[id]) ? `pawn ${id} is on the road` : null);
@@ -882,6 +887,7 @@ register('work', {
       return { slot: 'call', key: j.key };
     } else {
       release(st, a);
+      leave(st, a, null);
       // @state agent.opener (VB-1761): who opened the task in hand, 'head' (the planner's command: the head's allotment, call or duty)
       //   or 'pawn' (its own, or the player's); read only by its legs' `by` (sim/legs). Written only here.
       a.opener = c.source === 'planner' ? 'head' : 'pawn';
@@ -914,6 +920,7 @@ register('walkTo', {
     const x = c.args && c.args.x !== undefined ? c.args.x : st.w.hx[c.target],
       y = c.args && c.args.y !== undefined ? c.args.y : st.w.hy[c.target];
     const near = !!(c.args && c.args.near);
+    leave(st, st.agents[c.actor], c.target);
     walkTo(st, st.agents[c.actor], c.target, x, y, near, !near);
     return { walk: c.target };
   },
@@ -941,6 +948,7 @@ register('goHome', {
       return { home: 'after the load' };
     }
     if (a.job) release(st, a);
+    leave(st, a, null);
     goHome(st, a);
     return { home: true };
   },
