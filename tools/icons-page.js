@@ -1,5 +1,5 @@
 // The icon registry: writes docs/icons.html, every icon the interface draws, from the page's own icon files (src/page/icons.js,
-// kindicons.js, goodicons.js, cardicons.js), each in both sets side by side: the line drawing (the Glass theme) and the stencil (Mural).
+// kindicons.js, goodicons.js, cardicons.js), each in both sets side by side: the line drawing (the one in use) and the stencil.
 // Under an act's icon, the job kinds that show it (KIND_ICON, sim/kinds); a drawing made ahead of its system is marked planned; one with
 // no stencil is marked, as Mural shows its line drawing. Linked from the main menu. The Pages workflow runs it before its Jekyll step; the
 // page is derived and never committed (as the roadmap is not).
@@ -17,7 +17,7 @@ const root = path.join(__dirname, '..');
 // this list when the game first shows it.
 const PLANNED = new Set(
   (
-    'church manor townhouses marketcross guild jetty charcoal tongs scales sled net anchor ' +
+    'church manor townhouses marketcross guild jetty tongs scales sled net anchor ' +
     'broom horseshoe seal oil tithe rent lease torp wedmove endow refuse pig goat horse ox hen rain storm ice skuta rowboat'
   ).split(' '),
 );
@@ -36,7 +36,7 @@ function read(dir = root) {
       .map(src)
       .join('\n')
       .replace(/^for \(const b of document[^\n]*\n/gm, '') +
-    '\n;this.out = { ICON, ACT_PATHS, GOOD_PATHS, TRAIT_PATHS, BOND_PATHS, STATE_PATHS, KIND_ICON, actIcon, goodIcon, traitIcon, ' +
+    '\n;this.out = { ICON, ACT_PATHS, GOOD_PATHS, TRAIT_PATHS, BOND_PATHS, STATE_PATHS, KIND_ICON, actIcon, goodIcon, thingIcon, traitIcon, ' +
     'bondIcon, stateIcon, seasonIcon };';
   const ctx = {};
   vm.createContext(ctx);
@@ -124,7 +124,7 @@ function render(fams, made) {
     `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<title>Skärgård: icons</title><style>${CSS}</style></head><body><h1>Icons</h1>` +
     `<p class="lead">Every icon the interface draws: ${n}, of which ${planned} are drawn ahead for systems still to come (dashed). ` +
-    'Each tile shows the line drawing (the Glass theme) and the stencil (Mural). Under an act or a good, the job kinds that show it. ' +
+    'Each tile shows the line drawing (the one in use) and the stencil. Under an act or a good, the job kinds that show it. ' +
     `Made ${esc(made)} from src/page by tools/icons-page.js.</p>` +
     '<input class="filter" type="search" placeholder="Find an icon or a job kind" aria-label="Find an icon or a job kind">' +
     fams

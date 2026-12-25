@@ -146,13 +146,13 @@ function gainOf(st: State, hh: Household, f: Farmstead, W: Workshop) {
 }
 // What a furnace smelting metal `good` brings (Workshop.brings): the units a year its household uses (`yearly`) and, once, what it lacks of
 // its target now, at custom's worth, which is what buying them costs; and what neighbours would pay for those no maker has taken on, each
-// year or (`lasts`) once; less the firewood each unit burns (`wood`). `hours`: a unit's, its ore's digging with them.
+// year or (`lasts`) once; less the charcoal each unit burns (`charcoal`, sacks). `hours`: a unit's, its ore's digging with them.
 function smelting(
   st: State,
   hh: Household,
-  o: { good: string; yearly: number; wood: number; hours: number; lasts?: boolean },
+  o: { good: string; yearly: number; charcoal: number; hours: number; lasts?: boolean },
 ): Brings {
-  const burnt = (o.wood * Norms.norm('worth', 'wood')) / Goods.goodOf('wood').quantum,
+  const burnt = (o.charcoal * Norms.norm('worth', 'charcoal')) / Goods.goodOf('charcoal').quantum,
     own = Norms.norm('worth', o.good) - burnt,
     lack = Math.max(0, Targets.target(st, hh, o.good) - Stores.heldOf(hh, o.good)),
     ask = unserved(st, hh, o.good),

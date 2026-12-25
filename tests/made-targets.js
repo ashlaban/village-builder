@@ -36,6 +36,7 @@ assert.deepStrictEqual(
   [
     'ale',
     'butter',
+    'charcoal',
     'clay',
     'cloth',
     'cookpot',

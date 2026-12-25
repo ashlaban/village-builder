@@ -64,6 +64,7 @@ const GOOD_PATHS = {
   rackFish: ACT_PATHS.fish, // the catch waiting by the drying rack
   salt: '<path d="M4 13h16l-1.5 8h-13zM4.8 17h14.4M6 13c1.5-3.8 3.5-6 6-6s4.5 2.2 6 6"/><path d="M12 3h.01M7.5 5h.01M16.5 5h.01"/>',
   hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>', // a stretched hide
+  charcoal: ACT_PATHS.charcoal,
   tar:
     '<path d="M7 4h10c1.5 3 1.5 13 0 16H7C5.5 17 5.5 7 7 4zM6.2 7.5h11.6M6.2 16.5h11.6"/>' +
     '<path fill="currentColor" d="M12 9.5c1.2 1.5 1.7 2.2 1.7 3a1.7 1.7 0 0 1-3.4 0c0-.8.5-1.5 1.7-3z"/>',
@@ -278,6 +279,7 @@ const GOOD_STEN = {
     '<path d="M4 13.2h16l-1.5 7.8h-13z"/><path d="M6 12.5c1.5-3.8 3.5-6 6-6s4.5 2.2 6 6z"/><path class="c" d="M4.8 17h14.4"/>' +
     '<circle cx="12" cy="3" r="1"/><circle cx="7.5" cy="5" r="1"/><circle cx="16.5" cy="5" r="1"/>',
   hide: '<path d="M7 4c3 1.5 7 1.5 10 0l1.5 4-2 2.5.8 8.5c-3.5 1.2-7.1 1.2-10.6 0l.8-8.5-2-2.5z"/>',
+  charcoal: ACT_STEN.charcoal,
   tar:
     '<path d="M7 3.5h10c1.7 3.2 1.7 13.8 0 17H7c-1.7-3.2-1.7-13.8 0-17z"/>' +
     '<path class="c" d="M6.2 7.5h11.6M6.2 16.5h11.6M12 9.5c1.2 1.5 1.7 2.2 1.7 3a1.7 1.7 0 0 1-3.4 0c0-.8.5-1.5 1.7-3z"/>',

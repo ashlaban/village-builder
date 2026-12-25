@@ -53,27 +53,12 @@
 /* The archipelago editor (page/editor) in the game's buttons (Kim, 18 Dec 2026, version B): the world alone on the stage; the tools are
    corner squares at the top left, as the game's calendar and signpost; the open tool's panel hangs under its square as a tile panel does,
    its pointer at that square; Undo, Redo, Play and Main menu are squares at the top right. The palette, line, lift and radius are the
-   game's own (.u2 in ui2.css), named again here since the editor is not in .u2. A hint shows only after a tap on (i) (.hints). */
+   game's own (panels.css). A hint shows only after a tap on (i) (.hints). */
 .editor {
   position: fixed;
   inset: 0;
   z-index: 8;
   pointer-events: none;
-  --paper: #f7f0df;
-  --glass: rgba(247, 240, 223, 0.86);
-  --paper2: #efe5cd;
-  --ink2: #1f2a26;
-  --soft: #55605a;
-  --rule: rgba(31, 42, 38, 0.18);
-  --line: 1.5px solid var(--ink2);
-  --lift: 0 2px 8px rgba(15, 22, 19, 0.35);
-  --r: 14px;
-  --ink: var(--ink2); /* paper in dark mode too, as the game's interface (.u2) */
-  --muted: var(--soft);
-  --edge: rgba(31, 42, 38, 0.14);
-  --panel: var(--paper);
-  --node: #fbfdfc;
-  color-scheme: light;
   --ed-top: max(8px, env(safe-area-inset-top, 0px));
   --ed-left: max(8px, env(safe-area-inset-left, 0px));
   --ed-right: max(8px, env(safe-area-inset-right, 0px));
@@ -677,10 +662,14 @@ body:not(.brushing) .ed-fold {
   z-index: 2;
   top: calc(env(safe-area-inset-top, 0px) + 22px);
   right: max(24px, env(safe-area-inset-right, 0px));
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  box-shadow: var(--shadow-2);
+  width: 52px;
+  height: 52px;
+  border: var(--line);
+  border-radius: var(--r);
+  background: var(--glass);
+  box-shadow: var(--lift);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 /* on the start it lies at the page's corner and scrolls with the sheet, whose head row makes room for it where the two would meet */
 #genScreen .corner-menu {
@@ -1659,45 +1648,9 @@ img.pf.on {
     min-height: 44px;
   }
 }
-/* Saves, Options and the guide over an open game: paper, ink and lines as the menu they open from (.landing.ingame), in dark mode too.
-   Over the start screen, whose menu is still glass, they are glass as well */
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel {
-  --ink2: #1f2a26;
-  --paper: #f7f0df;
-  --ink: var(--ink2);
-  --muted: #55605a;
-  --edge: rgba(31, 42, 38, 0.35);
-  --accent: #2f6b4f;
-  --bad: #a8392b;
-  --node: var(--paper);
-  gap: 12px;
-  padding: 16px;
-  border: 1.5px solid var(--ink2);
-  border-radius: 14px;
-  background: var(--paper);
-  backdrop-filter: none;
-  color: var(--ink2);
-  color-scheme: light;
-}
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel button {
-  border: 1.5px solid var(--ink2);
-  border-radius: 10px;
-  background: var(--paper);
-  box-shadow: none;
-  color: var(--ink2);
-  font-weight: 700;
-}
-/* the choice made and the tab open: filled, as a pressed button in the game */
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame)))
-  .saves-screen
-  > .panel
-  button:is([aria-checked='true'], [aria-selected='true']) {
-  background: var(--ink2);
-  color: var(--paper);
-}
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel [aria-checked='true'] small {
+.saves-screen > .panel [aria-checked='true'] small {
   color: inherit;
 }
-body:not(:has(#landing:not([hidden]) > .landing:not(.ingame))) .saves-screen > .panel .choice-name::before {
+.saves-screen > .panel .choice-name::before {
   display: none;
 }

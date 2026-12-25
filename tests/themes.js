@@ -4,7 +4,7 @@
 // block of any other theme, fails with the theme and the token named.
 // A theme's token block is a rule outside any @media whose selector has a part that is the themed element itself (`:root[data-theme="x"]`,
 // `[data-theme="x"]`, `.theme-pv[data-theme="x"]`: one compound, no combinator) and that sets a custom property; one under a media
-// query (Glass dark) is an override and may set some of them. A `var(--x)` of the stylesheet that no theme sets must be defined by a
+// query is an override and may set some of them. A `var(--x)` of the stylesheet that no theme sets must be defined by a
 // declaration `--x:` outside the theme blocks, in the stylesheet or the page's markup and script (an inline style, setProperty).
 // A theme styles pieces, not components (VB-1534): the pieces are listed in the comment that names "The pieces", one `.name:` (or
 // `button:`) a line, with the components a theme may still style alone on its `counted:` line; every other rule under a theme's
@@ -147,7 +147,7 @@ function check(css, themes, defined = new Set()) {
     }
     for (const k of keys) {
       if (!themes.includes(k)) errors.push(`a token block for "${k}" (line ${r.line}), a theme the page does not have`);
-      if (r.media.length) continue; // an override, as Glass dark's
+      if (r.media.length) continue; // an override
       if (!full.has(k)) full.set(k, []);
       full.get(k).push({ line: r.line, sets: new Set(sets) });
     }

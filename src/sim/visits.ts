@@ -271,11 +271,12 @@ journey('sim/visits', 'visit', 2074, {
   noun: 'visit',
   name: 'Visit a village',
   icon: 'good:courting',
-  each: true,
+  same: (s, who) => s.who[0] === who,
   off: 'Did not go visiting',
   goer: () => -1, // the visitor's own: another cannot go for it
   hours: (st, hh, who, goal) => visitDays(hoursFrom(st, hh, goal.village!)) * TRAVEL.dayWalk,
   later: (st, hh, who) => {
+    if (who < 0) return null;
     const going = M_sim_gathering.ahead(st, st.farmsteads[hh.farmstead].village);
     if (!going || !freeToWed(st, st.pawns[who])) return null;
     VB.count.visitLater++;

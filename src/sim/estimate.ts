@@ -18,6 +18,7 @@ import * as Skills from './skills.ts';
 import { hasTeam, winterNeed, hayHeld } from './herds.ts';
 import * as Targets from './targets.ts';
 import * as Toolset from './toolset.ts';
+import { CHARCOAL } from './charcoal.ts';
 import { forgeHoursOf } from './ironwork.ts';
 import { fieldKey } from './fieldwork.ts';
 import { dayHours } from './byre.ts';
@@ -446,6 +447,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   'ore/bog': () => ({ kind: 'dig', hours: KINDS.dig.hours }),
   'ore/iron': () => ({ kind: 'dig', hours: KINDS.dig.hours }), // at the surface (sim/dig MINE.hours)
   peat: (st: State) => ({ kind: 'dig', hours: KINDS.dig.hours / st.ECON.woodPerTrip }),
+  charcoal: () => ({ kind: 'burncharcoal', hours: KINDS.burncharcoal.hours / CHARCOAL.sacks }),
   salt: () => ({ kind: 'boilsalt', hours: KINDS.boilsalt.hours / 10 }),
   'metal/iron': () => ({ kind: 'smelt', hours: KINDS.smelt.hours }),
   'ore/copper': () => ({ kind: 'dig', hours: KINDS.dig.hours }), // at the surface (sim/dig MINE.hours)

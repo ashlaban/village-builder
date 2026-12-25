@@ -61,7 +61,10 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       for (const household of near)
         asks.cookpot.push({ household, n: 1, made: st.t, basis: 'swap', maker: me.id, sought: Math.floor(st.t / (Sim.YEAR / 4)) });
       VB['sim/pottery'].potInUse(st, me);
-      for (let i = 0; i < 4; i++) VB['sim/stores'].put(st, me, 'cookpot', 1, { kind: 'plot' });
+      // the two ordered, beyond what its own house needs (which shifts with play)
+      const pots = VB['sim/targets'].MADE.get('cookpot'),
+        short = Math.ceil(VB['sim/targets'].need(st, me, 'cookpot') - pots.held(st, me)) + 2;
+      for (let i = 0; i < short; i++) VB['sim/stores'].put(st, me, 'cookpot', 1, { kind: 'plot' });
       cam.z = zt = 0.45;
       cam.x = w.hx[st.villages[g.host].center];
       cam.y = w.hy[st.villages[g.host].center];

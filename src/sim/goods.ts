@@ -473,6 +473,19 @@ declareGood({
   perish: null,
   keeping: true,
 });
+declareGood({
+  id: 'charcoal', // for the smithy and the furnaces, a back load at a time (sim/charcoal, VB-2246)
+  kind: 'charcoal',
+  store: 'goods',
+  whole: false,
+  class: 'wares',
+  unit: 'sack',
+  quantum: 3,
+  lump: 'load',
+  rations: 0,
+  perish: null,
+  keeping: true,
+});
 for (const k of ['cow', 'ox', 'heifer', 'steer'])
   declareGood({
     id: 'cattle/' + k,

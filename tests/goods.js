@@ -31,6 +31,7 @@ const WANT = {
   'dried fish': 15,
   'salt herring': 15,
   tar: 8,
+  charcoal: 4.5, // a back load of three sacks (VB-2246; Proposed)
   ale: 14,
   'cattle/cow': 40,
   'cattle/ox': 50,
@@ -82,6 +83,7 @@ assert.deepStrictEqual(
     .sort(),
   [
     'butter',
+    'charcoal',
     'cookpot/iron',
     'dried fish',
     'grindstone',

@@ -332,9 +332,10 @@ const iv = setInterval(async () => {
     if (pans()) fail('a salt pan is drawn where nobody boils salt');
     for (const [kind, x, y] of [
       ['burntar', 8, 3.5],
+      ['burncharcoal', 8, 3.5],
       ['boilsalt', 5, 2.5],
     ]) {
-      const dx = kind === 'burntar' ? 12 : 11;
+      const dx = kind === 'boilsalt' ? 11 : 12;
       set(kind);
       for (const side of [1, -1]) {
         const seen = faces(w.hx[tile] + x - side * dx, w.hy[tile] + y);
