@@ -105,18 +105,17 @@ const wantsStone = (st: State, hh: Household) =>
   Whet.wantsHew(st, hh) ||
   Workshops.wantsStone(st, hh) ||
   Memorial.wantsLoad(st, hh);
-// The test of a rock a quarried load is for: the quern's while one is wanted, else the whetstone's, else the grindstone's, else a memorial
-// stone's (sim/memorial carvable); null for none.
-const hewTest = (st: State, hh: Household) =>
-  wantsQuern(st, hh)
-    ? hewableQuern
-    : Whet.wantsCut(st, hh)
-      ? Whet.cuttable
-      : Whet.wantsHew(st, hh)
-        ? Whet.hewable
-        : Memorial.wantsLoad(st, hh)
-          ? Memorial.carvable
-          : null;
+// The tests of the rocks the loads wanted can be had of, the first wanted first: the quern's, the whetstone's, the grindstone's, a
+// memorial stone's (sim/memorial carvable), and null, any rock, for a workshop's and where `any` (the foundation's, a well's lining).
+function stoneTests(st: State, hh: Household, any: boolean) {
+  const out: (((rock: string) => boolean) | null)[] = [];
+  if (wantsQuern(st, hh)) out.push(hewableQuern);
+  if (Whet.wantsCut(st, hh)) out.push(Whet.cuttable);
+  if (Whet.wantsHew(st, hh)) out.push(Whet.hewable);
+  if (Memorial.wantsLoad(st, hh)) out.push(Memorial.carvable);
+  if (any || Workshops.wantsStone(st, hh)) out.push(null);
+  return out;
+}
 
 // Design (Land and ecology, Timber; Agreed, Kim, 10 Nov): a cottage's walls take BUILD.timber loads (six trees, 3 loads a tree as a firewood
 // trip's); a plot's felled tiles give their trees as its wood (sim/expansion, plot.wood); a cottage or booth short of it fells the rest in
@@ -612,21 +611,24 @@ const quarry = (w: World, t: number) => {
 // Where the household's stone comes from: the nearest tile within BUILD.stoneReach walking steps of its house where a load may be picked (a
 // meadow tile of its own land or its village's outland holding more than a meadow keeps), else the nearest hills or mountain tile, not
 // another's land, to quarry; {tile, kind ('pick' | 'quarry')}, or {tile: -1, kind: null} when there is none (its heap may still fill
-// from clearing). One search, when the step opens or its tile is picked down. `hew`: the load is for a quern, so a quarry is of a rock
-// one can be hewn of (VB-733; a picked load is granite, which can).
+// from clearing). `hew`: the load is for a quern, a whetstone, a grindstone or a memorial stone, so a quarry is of a rock it can be had of
+// (VB-733), and a tile is picked, whose load is granite, only where granite will do.
 const rockAt = (w: World, t: number) => rockKey(w, t) || 'granite';
+// The rock of a load of the kind ('pick' | 'quarry') got on tile t: a picked one is granite, the field stone the ice left.
+const loadRock = (w: World, kind: string, t: number) => (kind === 'quarry' ? rockAt(w, t) : 'granite');
 function stoneSource(st: State, f: Farmstead, hew: ((rock: string) => boolean) | null) {
   const w = st.w,
     O = st.owner;
   if (!O) return { tile: -1, kind: null };
   const own = (t: number) => O[t] === (f.household ?? 0) + 1 || (O[t] === -f.village - 1 && !st.used.has(t));
+  const picked = !hew || hew('granite'); // whether a picked load will do
   // Proposed (merge of VB-332 with VB-359, 11 Nov): the tile is also within BUILD.stoneWalk hours' walk of the house, so that a trip up a
   // steep slope does not end in the dark (tests/daylight.js); the nearest few of each kind are tried, nearest first.
   const near = (t: number) => findRoute(w, f.house, t, BUILD.stoneWalk * SPEED) !== null,
     picks: [number, number][] = [],
     rocks: [number, number][] = [];
   for (const [t, d] of bfs(w, f.house, BUILD.stoneReach, walkable(w)).dist) {
-    if (pickable(w, t) && own(t)) picks.push([d, t]);
+    if (pickable(w, t) && picked && own(t)) picks.push([d, t]);
     else if (quarry(w, t) && (O[t] === 0 || own(t)) && (!hew || hew(rockAt(w, t)))) rocks.push([d, t]);
   }
   const first = (list: [number, number][]) => {
@@ -644,7 +646,8 @@ function stoneSource(st: State, f: Farmstead, hew: ((rock: string) => boolean) |
 // large project under way when the step would open (the head's prudence, its own choice: a household makes its land first; not for
 // the played head's foundation task, which goes beside any other, VB-1668); its source kept while a load can still be got there.
 // It is also open, whatever the house and the land, while the household wants a quern and its heap lacks the load to hew it from (VB-009);
-// then its source is one that gives such a load, and a quarry of another rock is searched again (VB-733). And while its head means to
+// then its source is one that gives such a load, and one of another rock is searched again (VB-733); where none is in reach,
+// the source is one for the next thing wanted, so that what cannot be had holds up nothing else. And while its head means to
 // dig a well and the heap lacks the lining's stone (sim/wells, VB-1584): in a booth too, where the site was chosen for its well
 // (farmstead.wellMeant, VB-1587), and then for that stone alone. None while its head holds off projects (sim/projects heldOff: the
 // played head with automatic behaviour off, VB-1661; Kim, 24 Nov 2026: nothing the head would plan by itself while the player plans):
@@ -656,7 +659,6 @@ function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
   if (held && !foundationAsked(st, hh, f)) return null;
   const old = plan.build || null,
     quern = !held && !!f && wantsStone(st, hh),
-    test = quern ? hewTest(st, hh) : null,
     well = !held && !!f && (f.rung !== 'shelter' || !!f.wellMeant) && stoneLacking(st, hh, f) > 0,
     other = quern || well;
   if (
@@ -667,9 +669,19 @@ function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
     (!old && !other && !foundationAsked(st, hh, f) && Projects.ownOf(st, hh.id))
   )
     return null;
-  const stale = test !== null && old && old.kind === 'quarry' && !test(rockAt(st.w, old.tile)); // a test while a quern's stone is wanted
-  if (old && !stale && (old.kind !== 'pick' || pickable(st.w, old.tile))) return old;
-  return stoneSource(st, f, test);
+  const tests = quern ? stoneTests(st, hh, well || f.grade === 'ground') : [null],
+    first = tests[0];
+  // kept while a load can still be got there and is of a rock the first thing wanted can be had of; one with no source is searched again
+  if (
+    old &&
+    old.kind &&
+    (!first || first(loadRock(st.w, old.kind, old.tile))) &&
+    (old.kind !== 'pick' || pickable(st.w, old.tile))
+  )
+    return old;
+  let step = stoneSource(st, f, first);
+  for (let i = 1; step.tile < 0 && i < tests.length; i++) step = stoneSource(st, f, tests[i]);
+  return step;
 }
 // Whether the plan of household hh's head (its controller's, VB-1746; the played pawn's before) holds the foundation task of farm f's
 // house (VB-1663): a step authored, which stands (the raising is posted when the plan says, not in the slack: VB-1753).
@@ -719,7 +731,7 @@ function stoneTaken(st: State, a: Agent, j: Job) {
 }
 // Home with the basket: the stone onto the heap (a lying basket fetched: `j.site` is where it was taken, sim/lying).
 function stoneHome(st: State, j: Job, hh: Household, f: Farmstead, a: Agent) {
-  Stores.put(st, hh, 'stone/' + (j.kind === 'quarry' ? rockAt(st.w, j.site) : 'granite'), a.load ?? 0, j.kind);
+  Stores.put(st, hh, 'stone/' + loadRock(st.w, j.kind, j.site), a.load ?? 0, j.kind);
   stoneIn(st, hh); // a site's well is begun with the last load of its lining (sim/wells, VB-1587)
 }
 // The house raised: the foundation's stone off the heap, and the house on stone from now (its condition carried over at this hour, so the
