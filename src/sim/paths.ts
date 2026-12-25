@@ -4,6 +4,7 @@ import { SEASON_DAYS } from './rules.ts';
 import { PATHS, recost } from './walking.ts';
 import { findRoute, costChanged } from './routes.ts';
 import { initFoot, fadeFoot } from './foot.ts';
+import { initFootways, ageFootways } from './footways.ts';
 import { wearInSmall, laySmall } from './smallhex.ts';
 
 // The stage of a count n on a tile now at stage s: up to stage k once n reaches PATHS.at[k], down only below PATHS.keep of it,
@@ -26,6 +27,7 @@ function initWear(w: World) {
   w.wear = new Float32Array(w.N);
   w.worn = new Uint8Array(w.N);
   initFoot(w);
+  initFootways(w);
 }
 // A way laid by hand (the archipelago editor) on a run just seeded: each of its tiles worn to `stage` at the least, as if walked so for
 // years; it fades as any wear does where no one walks. Houses, greens and water take none. The number of tiles worn. Its line through the
@@ -80,6 +82,7 @@ function fadeWear(st: State, onStage?: (i: number) => void) {
     if (onStage) onStage(i);
   }
   fadeFoot(w, f);
+  ageFootways(w);
 }
 // Wears in the paths of newly generated villages (VB-114): season by season for `years`, each farm's daily trips (PATHS.trips) go by
 // the cheapest route over the wear so far, there and back, adding their crossings; between seasons the wear fades as in play and the
