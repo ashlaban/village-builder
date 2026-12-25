@@ -268,6 +268,8 @@ function distantClay(fn: (st: State, hh: Household) => number) {
 // The loads of clay household hh keeps for them, having none in its digging ground as last searched
 const clayKept = (st: State, hh: Household) =>
   hh.digAt && hh.digAt.clay < 0 ? DISTANT.reduce((n, fn) => n + fn(st, hh), 0) : 0;
+// Whether household hh is short of the clay it keeps for them (whatever its head's target for clay)
+const distantWanted = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') < clayKept(st, hh);
 // The nearest clay within DIG.distant walking steps household hh may dig, or -1; searched once a digging ground (household.digAt distant)
 function distantTile(st: State, hh: Household, f: Farmstead) {
   const at = hh.digAt!;
@@ -386,7 +388,7 @@ const KIND = {
   make: (st: State, a: Agent, j: Job, frac: number, hh: Household) => {
     if (!dugGood(j.good)) throw new Error('sim/dig: a digging job names no dug good');
     const planned = !!taskAt(st, hh.id, 'digging', j.site), // a task of the plan digs whatever the stock (Kim: the want is the head's)
-      want = planned || (wanted(j.good) && wants(st, hh, j.good));
+      want = planned || (wanted(j.good) && (wants(st, hh, j.good) || (j.good === 'clay' && distantWanted(st, hh))));
     // a rock ore's fire-setting burns its firewood from the pile (MINE): without the wood the rock does not crack and nothing is got
     const { wood } = cost(st, j.site),
       fire = want && wood > 0 && left(st, j.site) > 0 && fireHome(st, hh, j.site);
@@ -404,7 +406,7 @@ const KIND = {
     const at = digSite(st, hh, f);
     if (at && fireHome(st, hh, at.tile))
       post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good, hours: cost(st, at.tile).hours });
-    if (Stores.heldOf(hh, 'clay') < clayKept(st, hh)) {
+    if (distantWanted(st, hh)) {
       const t = distantTile(st, hh, f);
       if (t >= 0) post(`dig:h${hh.id}:${t}`, t, { farm: f, good: 'clay', hours: DIG.hours });
     }

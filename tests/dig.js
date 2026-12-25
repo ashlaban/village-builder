@@ -243,6 +243,14 @@ if (hc && bog >= 0) {
     check(!P.canFire(s, hh), 'the clay is kept: no pot fired of it');
     hh.goods.clay = I.BLOOM.clay + 1;
     check(P.canFire(s, hh), 'a load beyond it may be fired');
+    // a head's clay target below it (0) does not send the trip home empty
+    hh.goods.clay = 0;
+    for (const x of s.plans.households.get(hh.id).season)
+      if (x.what.target && x.what.target.good === 'clay') x.what.target.level = 0;
+    check(VB['sim/targets'].target(s, hh, 'clay') === 0, 'its clay target set to 0');
+    const a = {};
+    VB['sim/kinds'].KINDS.dig.make(s, a, { ...J[0], owner: { type: 'household', id: hh.id } }, 1, hh);
+    check(jobs(hh, f).length > 0 && a.load === 1, `the clay kept for it is dug whatever the target: ${a.load}`);
     break;
   }
   check(seen > 0, "a household within a day's walk of clay to check");
