@@ -325,6 +325,24 @@ const crofterWorld = {
   const offered = VB['sim/torpgrant'].granteesOf(st, hh, p);
   check(offered.length === 1 && offered[0] === man, `one row a couple (${offered}; the pair ${man}, ${woman})`);
 }
+{
+  // one granted a torp it cannot move into yet (no food to bring) is granted no second: nor is its betrothed, by another head
+  const { st, hh, heir, p } = world(true),
+    { granteesOf } = VB['sim/torpgrant'];
+  finishCottageStage(st, p);
+  const second = { ...p, id: p.id + 1000, plot: p.plot + 1 }; // another torp of the head's, roofed as well, meant for the same child
+  check(granteesOf(st, hh, second)[0] === heir, 'the child may have either torp');
+  const r = issue(st, {
+    actor: hh.holder,
+    verb: 'choose',
+    args: { key: 'grant', args: { plan: p.id, to: heir } },
+    source: 'player',
+  });
+  check(r === true && st.pawns[heir].household === hh.id, `granted, and still at home (${r})`);
+  const b = st.betrothals[0],
+    after = granteesOf(st, hh, second);
+  check(!after.includes(b.man) && !after.includes(b.woman), `no second torp for the couple (${after})`);
+}
 if (failed) {
   console.error(`torpgrant: ${failed} failed`);
   process.exit(1);

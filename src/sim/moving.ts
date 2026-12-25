@@ -26,7 +26,7 @@ import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaim
 import { livePlots, cottageAt } from './expansion.ts';
 import { villageOf, COTTAGE } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
-import { bookHerd } from './torpgrant.ts';
+import { bookHerd, isTorp, roofedOf, waiting } from './torpgrant.ts';
 import { atLeast, isHand } from './ages.ts';
 
 type Way =
@@ -44,17 +44,6 @@ function mendedOf(st: State, id: number) {
 function plotNo(p: ProjectPlan) {
   if (p.plot === undefined) throw new Error(`sim/moving: plot plan ${p.id} has no plot number`);
   return p.plot;
-}
-// A plot whose cottage is roofed, waiting for its one to move in: a torp once its head has granted it (sim/torpgrant).
-const isTorp = (p: ProjectPlan) => p.by !== undefined && !p.split;
-const waiting = (p: ProjectPlan) =>
-  cottageAt(p) === COTTAGE.length && p.to !== null && p.to !== undefined && (!isTorp(p) || p.granted !== undefined);
-// The roofed plot pawn id (or its spouse) is to have, or null.
-function roofedOf(st: State, id: number) {
-  const sp = spouseOf(st, id);
-  for (const v of st.villages)
-    for (const p of livePlots(st, v)) if (waiting(p) && (p.to === id || (sp !== null && p.to === sp))) return p;
-  return null;
 }
 function waysOf(st: State, id: number): Way[] {
   const f = mendedOf(st, id),
