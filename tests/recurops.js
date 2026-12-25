@@ -38,7 +38,9 @@ assert.strictEqual(w.author, 'pawn', "the head's own");
 assert.strictEqual(Sim.plan(st, head, 'unrecur', { kind: 'water' }), true);
 assert.ok(!recurs().includes('water'));
 assert.match(String(Sim.plan(st, head, 'unrecur', { kind: 'water' })), /holds no recurring water/);
-const waterJobs = () => [...(st.jobsBy.get(`household:${hid}`) || [])].filter((j) => j.kind === 'water').length;
+// (the hand on its way to the water as the chore is dropped ends its trip: its task is taken down, not live)
+const waterJobs = () =>
+  [...(st.jobsBy.get(`household:${hid}`) || [])].filter((j) => j.kind === 'water' && j.live).length;
 let none = 0;
 for (let n = 0; n < 480; n++) {
   Sim.advance(st, 0.1);

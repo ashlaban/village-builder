@@ -170,7 +170,8 @@ function allot(st: State, hh: Household, c: Cal, morning = false) {
     undone(st, hh, tasks, w.memo, c);
   }
   demandAtRisk(st, hh, w.H, w.pairs, ctx, c, day);
-  if (st.tick % (24 * TICKS) >= 50) for (const p of w.members) call(st, hh, p, ctx.due.get(p.id), ctx.given.get(p.id), c, w.memo, w.stand);
+  if (cal(st.t).hour < MORNING.hour) return; // a day planned in the night calls nobody from bed: startDay does
+  for (const p of w.members) call(st, hh, p, ctx.due.get(p.id), ctx.given.get(p.id), c, w.memo, w.stand);
 }
 // The morning's work the household's hands leave undone, told as dayUndone (sim/levies calls a day owed it, Kim 7 Dec): of its tasks
 // with work left past what its allotment gives them in the horizon, the most urgent (sim/fit urgency: days of survival an hour, for a
@@ -1178,14 +1179,27 @@ function abed(st: State, idle: Agent[]) {
 }
 // The days of households `ids` allotted whole, in the order of their ids.
 function allotDays(st: State, ids: Iterable<number>, c: Cal) {
-  const morning = st.tick % (24 * TICKS) < MORNING.from + MORNING.last; // the asks still to come (morningAsks)
+  const morning = st.tick % (DAY * TICKS) < MORNING.from + MORNING.last; // the asks still to come (morningAsks)
   for (const id of [...ids].sort((x, y) => x - y)) {
     const hh = st.households[id];
     if (hh && !hh.dissolved) allot(st, hh, c, morning);
   }
 }
+// As work starts (sim/clock step, 6:00, after the player's own queue): each household's day planned in the night begins, its head calling every member to the first task it
+// was given hours at, as an allotment in the day does (call). So the hand the plan names takes it, not the first to look.
+function startDay(st: State, c: Cal) {
+  for (const hid of st.liveHouseholds ?? []) {
+    const day = planOf(st, 'household', hid)?.day;
+    if (!day || day.made < c.day * DAY) continue;
+    for (const id of Object.keys(day.lists).map(Number)) {
+      const i = (day.hours[id] ?? []).findIndex((h) => h > 0),
+        j = i < 0 ? undefined : st.jobs.get(day.lists[id][i]);
+      if (j && st.pawns[id].alive) callNamed(st, st.pawns[id], j, c);
+    }
+  }
+}
 // @state st.plans.short: [[household id, hours]]: the households the morning's allotment has found short of hands so far, and the hours
-//   of help each lacks; emptied as they ask, on the last step of the first review hour (morningAsks). Empty at any other time.
+//   of help each lacks; emptied as they ask, on the last step of the morning's planning (morningAsks). Empty at any other time.
 // Once every day of the morning is allotted, so that the heads asked answer by their own (VB-470): the households short of hands ask
 // for them, by their ids, then hands are hired for projects, paid in grain (Kim, 13 Dec 2026: grain buys hours).
 function morningAsks(st: State, c: Cal) {
@@ -1729,6 +1743,7 @@ export {
   slotOut,
   lostHolder,
   takeDay,
+  startDay,
   dayCmd,
   abed,
   dutyRound,

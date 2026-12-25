@@ -116,7 +116,7 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
     res === true && by === 'source' && f.wellMeant === undefined,
     `beside a brook the site is not chosen for a well (${by})`,
   );
-  for (let d = 0; d < 30; d++) Sim.advance(st, DAY);
+  for (let d = 0; d < 40; d++) Sim.advance(st, DAY);
   check(
     f.water && f.water.cls === FRESH.BROOK && w.fresh[house] !== FRESH.WELL && !wellPlan(st, hh),
     `it draws at the brook and digs nothing (${JSON.stringify(f.water)})`,

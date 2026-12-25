@@ -6,6 +6,7 @@ import type {
   State,
   Agent,
   Stay,
+  Consignment,
   Gift,
   GiftStop,
   FetchedGift,
@@ -17,7 +18,9 @@ import type {
   SaleRound,
 } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH } from './rules.ts';
+import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH, setsOut } from './rules.ts';
+import { journey, journeyGoals, planJourney } from './journeyplan.ts';
+import { byHand } from './steps.ts';
 import { CHILD } from './roles.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
@@ -150,6 +153,105 @@ function open(st: State, s: Stay) {
 }
 // A new stay's id (st.awaySeq): ids are never reused.
 const nextStay = (st: State) => st.awaySeq++;
+// ---- consignments (Kim, 25 Dec 2026: heads may ask at any hour, "as long as the physical travel is done within the plan and within
+// working hours"): a fetch, a haul or a gift carried that was agreed outside a day's walking (sim/rules setsOut). Its goods are set aside
+// at once, as on a journey, and its bearer stays at home, at work or asleep; the trip is a journey of the household's plan, which sets it
+// out at 6:00 (sendOut) ----
+// @state st.consignments[]: the consignments agreed and not yet set out, in the order they were agreed, each {id (from st.awaySeq), pawn
+//   (who is to go), why ('fetch', 'haul' or 'carry', as its stay's will be), from (its household), to (the household of its gift), hours
+//   (the walk one way), gift (as a stay's)}. Written here only: made by consign, gone as it sets out (leaveOn) or is let go
+//   (dropConsignment). Plain data, saved.
+const whyOf = (gift: Gift) => (fetched(gift) ? (gift.haul ? 'haul' : 'fetch') : 'carry');
+function consign(st: State, pawn: number, from: Household, to: Household, hours: number, gift: Gift): Consignment {
+  const e: Consignment = { id: nextStay(st), pawn, why: whyOf(gift), from: from.id, to: to.id, hours, gift };
+  st.consignments.push(e);
+  return e;
+}
+const consignmentOf = (st: State, id: number | undefined) => st.consignments.find((e) => e.id === id) ?? null;
+// What is on its way or about to be: the open stays and the consignments not yet set out, each with its pawn, why and gift
+const underWay = (st: State): (Stay | Consignment)[] =>
+  st.consignments.length ? [...st.away, ...st.consignments] : st.away;
+// Consignment e sets out now with pawn a, at home
+function leaveOn(st: State, e: Consignment, a: Agent) {
+  st.consignments.splice(st.consignments.indexOf(e), 1);
+  setOut(st, a, st.households[e.from], st.households[e.to], false, e.hours, e.gift);
+}
+// Consignment e will not be made: what was set aside for it goes back, or lies for the hands of the one it is owed to (unfetched)
+function dropConsignment(st: State, e: Consignment) {
+  st.consignments.splice(st.consignments.indexOf(e), 1);
+  const g = e.gift;
+  if (fetched(g)) return unfetched(st, g);
+  const hh = st.households[e.from],
+    f = st.farmsteads[hh.farmstead],
+    why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
+  putBack(st, hh.dissolved ? st.villages[f.village] : hh, g, g.n, f.house, why, g.parts);
+}
+// Pawn a of household `old` sets out with, or for, `gift` of household `to`: now, within a day's walking (sim/rules setsOut), else as a
+// journey of its household's plan at the next 6:00, what it is for being set aside at once (consign)
+function sendOut(st: State, a: Agent, old: Household, to: Household, hours: number, gift: Gift) {
+  if (setsOut(st.t)) {
+    setDown(st, a);
+    setOut(st, a, old, to, false, hours, gift);
+    return;
+  }
+  const e = consign(st, a.id, old, to, hours, gift),
+    site = !fetched(gift)
+      ? st.farmsteads[to.farmstead].house
+      : gift.village !== undefined
+        ? st.villages[gift.village].center
+        : gift.stops[0].at;
+  planJourney(st, old.id, a.id, { kind: 'errand', site, consignment: e.id }, byHand(st, old.id));
+}
+declare module '../types.ts' {
+  interface PawnTask {
+    consignment?: number; // a consignment's: its id in st.consignments (sim/journeys)
+  }
+}
+// The walking hours of consignment e: there and back to each place, a load at a time; a gift carried, there and back
+function carryHours(st: State, e: Consignment) {
+  const g = e.gift;
+  if (!fetched(g)) return 2 * e.hours;
+  const home = st.farmsteads[st.households[e.from].farmstead].house,
+    far = (at: number) => 2 * Math.max(e.hours, hexSteps(st.w, home, at) / SPEED);
+  if (g.village !== undefined) return far(st.villages[g.village].center) * loads(g.stops[0].left);
+  return g.stops.reduce((h, s) => h + far(s.at) * loads(s.left), 0);
+}
+const loads = (n: number) => Math.max(1, Math.ceil(n / TRAVEL.load - 1e-9));
+// Who of household hh makes a consignment whose goer cannot, or -1 (sim/gifts, a later module, gives the question at load)
+let bearer: (st: State, hh: Household, fetching: boolean) => number = () => -1;
+const onBearer = (fn: typeof bearer) => (bearer = fn);
+journey('sim/journeys', 'errand', 2075, {
+  noun: 'errand',
+  name: 'Fetch or bring goods',
+  icon: 'walk',
+  each: true,
+  any: true,
+  off: 'The goods were not fetched or brought',
+  goer: (st, hh, goal) => bearer(st, hh, consignmentOf(st, goal.consignment)?.why === 'fetch'),
+  hours: (st, hh, who, goal) => {
+    const e = consignmentOf(st, goal.consignment);
+    return e ? carryHours(st, e) : 0;
+  },
+  setOut: (st, hh, who, goal) => {
+    const e = consignmentOf(st, goal.consignment),
+      a = st.agents[who];
+    if (!e) return 'nothing is left to fetch';
+    if (a.fetching !== undefined) return 'a small child is to be fetched home first';
+    setDown(st, a);
+    leaveOn(st, e, a);
+    return null;
+  },
+});
+// After the hour's journeys have set out (sim/clock): a consignment whose journey has left its household's plan, called off or taken out
+// of it, or whose household is gone, is not made, and what was set aside for it is let go
+function strayConsignments(st: State) {
+  for (const e of [...st.consignments])
+    if (
+      st.households[e.from].dissolved ||
+      !journeyGoals(st, e.from, 'errand').some((goal) => goal.consignment === e.id)
+    )
+      dropConsignment(st, e);
+}
 // Stay `stay`'s bed is tile `bed` (null: on the road) under `roof`, a guest of household `host` (absent: no one's guest).
 function bedAt(stay: Stay, bed: null | number, roof: string, host?: number) {
   if (host !== undefined) stay.host = host;
@@ -617,9 +719,9 @@ function carriedOf(j: Stay): CarriedGift {
   if (!g || fetched(g)) throw new Error(`stay ${j.id} holds no carried gift`);
   return g;
 }
-// Pawn `pawn`, already fetching (sim/gifts goFetch), fetches at `stop` too: false when it is on no fetch.
+// Pawn `pawn`, already fetching (sim/gifts goFetch) or about to, fetches at `stop` too: false when it is on no fetch.
 function addFetchStop(st: State, pawn: number, stop: GiftStop) {
-  const stay = stayOf(st, pawn);
+  const stay = stayOf(st, pawn) ?? st.consignments.find((e) => e.pawn === pawn && e.why === 'fetch');
   if (!stay || !fetched(stay.gift)) return false;
   stay.gift.stops.push(stop);
   return true;
@@ -765,7 +867,7 @@ function setOut(
     fetch = fetched(gift),
     was = stayOf(st, a.id),
     to = fetch ? gift.stops[0].at : f.house,
-    why = fetch ? (gift.haul ? 'haul' : 'fetch') : gift ? 'carry' : 'move',
+    why = gift ? whyOf(gift) : 'move',
     from = old ? old.farmstead : null;
   const j: Stay = was || { id: nextStay(st), pawn: a.id, food: 0, to, why, bed: null, roof: 'none', from };
   if (was) {
@@ -941,14 +1043,14 @@ function tagSale(st: State, by: number, to: number, at: number, tag: Pick<GiftSt
 }
 // The stop of the sale at tile `at` that pawn `by` is on its way to fetch for household `to`, with no price carried to it yet, or undefined
 function saleStop(st: State, by: number, to: number, at: number) {
-  const j = st.away.find((x) => x.pawn === by && x.why === 'fetch'),
+  const j = underWay(st).find((x) => x.pawn === by && x.why === 'fetch'),
     g = j && fetched(j.gift) && j.gift.to === to ? j.gift : null;
   return g ? [...g.stops].reverse().find((s) => s.at === at && s.as === 'sale' && !s.pay) : undefined;
 }
 // The one of household `to` who has just left to fetch its orders at tile `at` carries `pay` out: on the first of them it takes up there
 // (sim/asks); false when none is on its way to one
 function payFor(st: State, to: number, at: number, pay: NonNullable<GiftStop['pay']>) {
-  for (const j of st.away) {
+  for (const j of underWay(st)) {
     if (j.why !== 'fetch' || !fetched(j.gift) || j.gift.to !== to) continue;
     const stop = j.gift.stops.find((s) => s.at === at && s.as === 'sale' && !s.pay);
     if (stop) return !!Object.assign(stop, { pay });
@@ -977,9 +1079,10 @@ VB.counter(
   'fetchTrips',
   'Journeys looked over for one of a household already on its way to fetch (sim/journeys outFetching)',
 );
-// Whether one of household hh is out to fetch something already: what he carries out went with him as he left home (sim/foodbuy)
+// Whether one of household hh is out to fetch something already, or about to be: what he carries out went with him as he left home, or is
+// packed for it (sim/foodbuy)
 function outFetching(st: State, hh: Household) {
-  for (const j of st.away) {
+  for (const j of underWay(st)) {
     VB.count.fetchTrips++;
     if (j.why === 'fetch' && j.gift?.to === hh.id) return true;
   }
@@ -1022,7 +1125,7 @@ function bought(st: State, g: FetchedGift, buyer: Household) {
 // What household hh holds in its store for the fetchers on their way to take it up (stop.hold), of a good (of one grade, given one)
 Targets.holds((st, hh, good, grade) => {
   let n = 0;
-  for (const j of st.away ?? []) {
+  for (const j of underWay(st)) {
     const g = j.why === 'fetch' ? j.gift : null;
     if (!g || !('stops' in g)) continue;
     for (const s of g.stops)
@@ -1529,6 +1632,10 @@ export {
   placeBorn,
   setOut,
   addFetchStop,
+  sendOut,
+  onBearer,
+  strayConsignments,
+  underWay,
   bear,
   visit,
   visitDays,

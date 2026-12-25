@@ -909,6 +909,7 @@ function makeState(
     occasionSeq: 0,
     away: [],
     awaySeq: 0,
+    consignments: [], // the trips for goods agreed and not yet set out (sim/journeys)
     booths: [],
     boothSeq: 0,
     sites: [], // the sites of new farms under way (sim/sites, VB-787)

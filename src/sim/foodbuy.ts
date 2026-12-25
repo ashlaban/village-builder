@@ -31,7 +31,7 @@ import { coming } from './loans.ts';
 import { refOf } from './party.ts';
 import { holdingOf, unplanned } from './records.ts';
 import { opinionOf } from './relations.ts';
-import { setsOut, TRAVEL, WORK, YEAR, YEAR_DAYS } from './rules.ts';
+import { TRAVEL, WORK, YEAR, YEAR_DAYS } from './rules.ts';
 import { passed } from './traffic.ts';
 import { byLand, withinDay } from './villagehours.ts';
 
@@ -229,7 +229,7 @@ function bestBuy(st: State, hh: Household, short: number) {
 // its own commands, asks for itself, by the same offer
 function buyFood(st: State, hh: Household) {
   const by = hh.holder;
-  if (!isLive(hh) || by === null || unplanned(st, by) || !setsOut(st.t)) return false;
+  if (!isLive(hh) || by === null || unplanned(st, by)) return false;
   if (st.offers.some((o) => o.basis === 'food' && o.from === by)) return false; // asked already, not yet answered
   const short = shortOf(st, hh);
   if (short < FOODBUY.least || outFetching(st, hh) || fetcherOf(st, hh) < 0) return false;
