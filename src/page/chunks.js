@@ -46,15 +46,44 @@ function recolour(wd, tiles) {
   if (P) for (const t of tiles) VB['draw/paint'].colour(P, wd, t);
 }
 const dropPaint = (wd) => paints.delete(wd);
+// ---- the land on the graphics card (draw/groundgl), copied to the chunk's canvas; by the processor (draw/bake bakeChunk) where there is no
+// WebGL2 on a real card, or after the card has failed LAND_TRIES times (a phone takes the card back from a page put aside). ----
+const LAND_TRIES = 3;
+let landCard = null,
+  landFails = 0;
+function landByCard(wd, l, cx, cy, ctx, look) {
+  if (landFails >= LAND_TRIES) return false;
+  try {
+    if (!landCard) {
+      const canvas = makeCanvas(TEX, TEX),
+        gl = canvas.getContext('webgl2', { antialias: false, depth: false, failIfMajorPerformanceCaveat: true });
+      if (!gl) {
+        landFails = LAND_TRIES;
+        return false;
+      }
+      landCard = { canvas, paint: VB['draw/groundgl'].groundPainter(gl) };
+    }
+    landCard.paint(wd, paintOf(wd), l, cx, cy, look);
+    ctx.drawImage(landCard.canvas, 0, 0);
+    return true;
+  } catch (e) {
+    console.warn(e);
+    landCard = null;
+    landFails++;
+    return false;
+  }
+}
 // out, if given, gets out.way: the chunk's ways over its fields and meadows, a canvas of their own (draw/paths drawOver), or null.
 // A chunk is painted in the season's look its tiles show (seasonLookOf): read when the job starts, the job painted again if a tile turns
 // meanwhile (staleChunk).
 function* chunkJob(wd, l, cx, cy, canvas, out) {
   const ctx = canvas.getContext('2d'),
-    img = ctx.createImageData(TEX, TEX),
     look = seasonLookOf(wd);
-  yield* Bake.bakeChunk(wd, paintOf(wd), l, cx, cy, img, look);
-  ctx.putImageData(img, 0, 0);
+  if (!landByCard(wd, l, cx, cy, ctx, look)) {
+    const img = ctx.createImageData(TEX, TEX);
+    yield* Bake.bakeChunk(wd, paintOf(wd), l, cx, cy, img, look);
+    ctx.putImageData(img, 0, 0);
+  }
   yield 1;
   Rivers.drawChunk(wd, ctx, LV[l], cx, cy, l === 0, look);
   Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look); // over the rivers: a road crosses at a ford, on top of the water

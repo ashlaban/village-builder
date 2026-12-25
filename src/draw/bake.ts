@@ -102,6 +102,7 @@ function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D, fine = 1) 
 }
 
 // One chunk of the land layer at level l (0 = full detail), in the world's paint P. Transparent over open water.
+// The page paints it on the graphics card where it can (draw/groundgl, the same rules in a shader): change the two together.
 // Generator: yields every 16 texel rows so the caller can spread work across frames. look: the tiles' season looks (draw/season
 // tileLooks), or none for summer's: the land tinted and under snow, the water iced, a tile at a time (VB-083).
 const INK = [44, 32, 28]; // the contour's colour (page/farmart's MP.line)
@@ -568,4 +569,21 @@ function decorateChunk(
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-export { bakeWater, SEA_FINE, bakeChunk, groundAt, summit, decorateChunk, LV, TEX };
+export {
+  bakeWater,
+  SEA_FINE,
+  bakeChunk,
+  groundAt,
+  summit,
+  decorateChunk,
+  LV,
+  TEX,
+  INK,
+  LIGHT,
+  WANDER,
+  FLOES,
+  runsInto,
+  meetsOther,
+  iceOf,
+  nearIce,
+};

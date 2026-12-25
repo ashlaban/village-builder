@@ -4,6 +4,7 @@
 import * as M_culture from './culture.ts';
 import * as M_draw_bake from './draw/bake.ts';
 import * as M_draw_cliffs from './draw/cliffs.ts';
+import * as M_draw_groundgl from './draw/groundgl.ts';
 import * as M_draw_marks from './draw/marks.ts';
 import * as M_draw_paint from './draw/paint.ts';
 import * as M_draw_paths from './draw/paths.ts';
@@ -310,6 +311,7 @@ const VB = { ...M_vb };
 VB['culture'] = M_culture;
 VB['draw/bake'] = M_draw_bake;
 VB['draw/cliffs'] = M_draw_cliffs;
+VB['draw/groundgl'] = M_draw_groundgl;
 VB['draw/marks'] = M_draw_marks;
 VB['draw/paint'] = M_draw_paint;
 VB['draw/paths'] = M_draw_paths;
