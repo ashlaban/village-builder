@@ -11,6 +11,7 @@ import * as M_sim_forest from './forest.ts';
 import { farmPick } from './woodpick.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
+import * as Charcoal from './charcoal.ts';
 import * as Targets from './targets.ts';
 import * as Finery from './finery.ts';
 import * as Records from './facilityrecords.ts';
@@ -81,12 +82,12 @@ const TOOLS = {
 // mending it whole (WORKDAY.fenceBelow's 0.9: a work day's stretch patched is closed, sim/workdays).
 const POLES = { hours: 4, n: 4, keep: 8, seasons: [3], patch: 0.9 };
 // @tunable IRON: smelting iron ore in a pit at the farm (VB-701; Proposed, VB-364's numbers for the pit, which its bloomery betters): the
-// loads of ore a bloom takes are its kind's (sim/goods ORE richness: bog ore 4, rock iron ore 3, VB-736; oreLoads); wood, the loads of
-// firewood burnt (charcoal and the pit's fire); hours, the work by all hands at it; hands, how many may work it, any day of
+// loads of ore a bloom takes are its kind's (sim/goods ORE richness: bog ore 4, rock iron ore 3, VB-736; oreLoads); charcoal, the sacks
+// burnt (a burning's, sim/charcoal; VB-2246); hours, the work by all hands at it; hands, how many may work it, any day of
 // the year (Kim, 22 Dec 2026); urgency: a side craft's (MATCH.urgency's scale), as digging's, tar's and
 // salt's; reserve, the blooms a household that smelts keeps beyond its own need and its orders, for whoever comes to buy (at its door, a
 // trading party; Kim, 23 Dec 2026: "make sure there is a reserve"; 5, Kim, 23 Dec 2026).
-const IRON = { wood: 6, hours: 10, hands: 2, urgency: 0.5, reserve: 5 };
+const IRON = { charcoal: 3, hours: 10, hands: 2, urgency: 0.5, reserve: 5 };
 // The iron ores a farm smelts, the richer first, and the loads of each a bloom takes: one over its richness (sim/goods ORE).
 const IRON_ORES = ['iron', 'bog'] as const;
 type IronOre = (typeof IRON_ORES)[number];
@@ -124,7 +125,7 @@ declareWorkshop({
     smelting(st, hh, {
       good: 'metal/iron',
       yearly: ironPays(st, hh) ? yearBlooms(st, hh) : 0,
-      wood: IRON.wood,
+      charcoal: IRON.charcoal,
       hours: IRON.hours + oreLoads(smeltOre(hh)!) * DIG.hours,
     }),
 });
@@ -141,7 +142,9 @@ declareWorkshop({
 // ask; visit: the hours of that work, one morning's mending;
 // share: how far the price of a mending settles from the fee's worth of an hour toward the food an hour of land work brings (design 09,
 // Made goods and mending by the hour: between the two worths of an hour; halfway as a hired hand's project wage, VB-2220, Proposed);
-// ahead: the most blooms a smith holds for the mendings of clients with no iron (VB-2244, Proposed: some ten tools' mending).
+// ahead: the most blooms a smith holds for the mendings of clients with no iron (VB-2244, Proposed: some ten tools' mending); fuel: the sacks of
+// charcoal an hour's work at a forge burns, the smith's, in the price of its hour as the fee's words say (VB-2246, Proposed: a busy smith's
+// year of 200 hours takes some 10 sacks, three or four burnings); stock: the sacks a household with a smithy means to hold.
 const SMITHY = {
   hours: 40,
   stone: 4,
@@ -155,6 +158,8 @@ const SMITHY = {
   visit: 4,
   share: 0.5,
   ahead: 1,
+  fuel: 0.05,
+  stock: 2,
 };
 declareWorkshop({
   what: 'smithy',
@@ -419,14 +424,33 @@ Rules.contribute({
   // the reserve kept for buyers is no lack of the household's own: what is short of it is worth nothing by need
   value: Targets.lackWorth('metal/iron', ironOf, nextWorth, reserveOf),
 });
-// Ore and free firewood (the pile less what a project holds back, sim/stores freeOf) enough for a smelting.
-const canSmelt = (st: State, hh: Household) => smeltOre(hh) !== null && Stores.freeOf(st, hh, 'wood') >= IRON.wood;
-// A smelting finished: the ore and the wood are taken and a bloom put in the store; none if either was used meanwhile.
+// ---- the forge's fire (VB-2246) ----
+// Whether the smith's household hh has the charcoal for `hours` of work at its forge
+const fired = (hh: Household, hours: number) => Charcoal.held(hh) >= hours * SMITHY.fuel - 1e-9;
+// `hours` of work at the forge of household hh done: their charcoal burnt
+function fire(st: State, hh: Household, hours: number, why: string) {
+  Stores.take(st, hh, 'charcoal', Math.min(Charcoal.held(hh), hours * SMITHY.fuel), why);
+}
+// The forge that household hh's tool t is mended at (forgeOf); null, its own hearth, with none in reach or while that one has no charcoal
+function litForge(st: State, hh: Household, t: Tool) {
+  const forge = forgeOf(st, hh);
+  return forge && (forge.household === null || fired(st.households[forge.household], mendHoursOf(t))) ? forge : null;
+}
+// What a household means to hold: for the smithing of a smithy of its own; and, where it smelts, for the blooms it lacks, two at most (burnt
+// while the ore is dug)
+Charcoal.burntBy((st: State, hh: Household) => (ownSmithy(st, hh) ? SMITHY.stock : 0));
+Charcoal.burntBy((st: State, hh: Household) => {
+  if (hh.farmstead === null || !smelts(st, hh, st.farmsteads[hh.farmstead])) return 0;
+  return IRON.charcoal * Math.min(2, Math.max(0, Math.ceil(Targets.target(st, hh, 'metal/iron') - ironOf(hh) - 1e-9)));
+});
+// Ore and charcoal enough for a smelting.
+const canSmelt = (st: State, hh: Household) => smeltOre(hh) !== null && Charcoal.held(hh) >= IRON.charcoal - 1e-9;
+// A smelting finished: the ore and the charcoal are taken and a bloom put in the store; none if either was used meanwhile.
 function smelted(st: State, hh: Household) {
   const ore = smeltOre(hh);
   if (ore === null || !canSmelt(st, hh)) return 0;
   Stores.take(st, hh, 'ore/' + ore, oreLoads(ore), 'smelt');
-  Stores.take(st, hh, 'wood', IRON.wood, 'smelt');
+  Stores.take(st, hh, 'charcoal', IRON.charcoal, 'smelt');
   return Stores.put(st, hh, 'metal/iron', 1, 'smelt');
 }
 // The smith's own iron that serves household hh at another's forge, where it brings none (VB-2244; smithIron); 0 at its own or none
@@ -436,23 +460,22 @@ function forgeIron(st: State, hh: Household) {
     ? smithIron(st, st.households[forge.household])
     : 0;
 }
-// The condition a mending of tool t reaches: with iron for it, whole at a forge (forgeOf) and SMITHY.patch at the household's own hearth;
+// The condition a mending of tool t reaches: with iron for it, whole at a forge (litForge) and SMITHY.patch at the household's own hearth;
 // else the wooden ceiling (VB-121).
-const ceiling = (st: State, hh: Household, t: Tool) =>
-  freeIron(st, hh) + forgeIron(st, hh) >= TOOLS.mendIron * TOOLSET[t].part - 1e-9
-    ? forgeOf(st, hh)
-      ? 1
-      : SMITHY.patch
-    : WEAR.wooden;
+function ceiling(st: State, hh: Household, t: Tool) {
+  const forge = litForge(st, hh, t),
+    iron = freeIron(st, hh) + (forge ? forgeIron(st, hh) : 0);
+  return iron < TOOLS.mendIron * TOOLSET[t].part - 1e-9 ? WEAR.wooden : forge ? 1 : SMITHY.patch;
+}
 // A mending of tool t finished: it is TOOLS.mend sounder, up to whole; what is mended above the wooden ceiling takes iron, the tool's part
 // of TOOLS.mendIron for the whole of it, and goes only as far as the iron held. 1 if it mended anything, else 0.
-// At a forge (forgeOf) the mending goes to whole; at the household's own hearth to SMITHY.patch, taking SMITHY.waste times the iron. A
+// At a forge (litForge) the mending goes to whole; at the household's own hearth to SMITHY.patch, taking SMITHY.waste times the iron. A
 // mending above the wooden ceiling at another farm's forge pays its household the price (mendPrice; paySmith), and the worth of what iron
 // the smith put to it, of its own (VB-2244). `wood`: in wood alone, up to the ceiling, as a household whose tools go to another's forge
 // mends at home while it waits for a new one.
 function mended(st: State, hh: Household, t: Tool, wood = false) {
   const c = condition(hh, t),
-    forge = forgeOf(st, hh),
+    forge = litForge(st, hh, t),
     top = forge ? 1 : SMITHY.patch,
     waste = forge ? 1 : SMITHY.waste,
     free = Math.max(0, Math.min(TOOLS.mend, WEAR.wooden - c));
@@ -461,7 +484,7 @@ function mended(st: State, hh: Household, t: Tool, wood = false) {
   const iron = (above * TOOLS.mendIron * TOOLSET[t].part * waste) / TOOLS.mend;
   if (iron > 1e-12) {
     const own = Math.min(freeIron(st, hh), iron),
-      lent = Math.min(forgeIron(st, hh), iron - own);
+      lent = forge ? Math.min(forgeIron(st, hh), iron - own) : 0;
     if (own > 1e-12) Stores.take(st, hh, 'metal/iron', own, 'mendtools');
     if (lent > 1e-12) Stores.take(st, st.households[forge!.household!], 'metal/iron', lent, 'mendtools');
     above *= (own + lent) / iron;
@@ -469,7 +492,10 @@ function mended(st: State, hh: Household, t: Tool, wood = false) {
   } else above = 0;
   if (free + above <= 1e-12) return 0;
   setCondition(hh, t, c + free + above);
-  if (above > 1e-12 && forge) paySmith(st, hh, forge, mendPrice(t) + metal);
+  if (above > 1e-12 && forge) {
+    if (forge.household !== null) fire(st, st.households[forge.household], mendHoursOf(t), 'mendtools');
+    paySmith(st, hh, forge, mendPrice(t) + metal);
+  }
   return 1;
 }
 // The household's tools in the order the smith's work on them is worth most to it (VB-2243): the hours a year that the condition the work
@@ -622,7 +648,8 @@ alsoTakes({
 // A forging of tool t by pawn `by` of the smith's household hh finished: its own iron taken and the tool in its store, its grade drawn by
 // the smith's skill (sim/workmanship draw), and put to use where the household wants it. 1 if forged, else 0 (the iron used meanwhile).
 function forged(st: State, hh: Household, by: number, t: Tool) {
-  if (freeIron(st, hh) < takesOf(t) - 1e-9) return 0;
+  if (freeIron(st, hh) < takesOf(t) - 1e-9 || !fired(hh, forgeHoursOf(t))) return 0;
+  fire(st, hh, forgeHoursOf(t), 'forge');
   Stores.take(st, hh, 'metal/iron', takesOf(t), 'forge');
   Stores.put(st, hh, goodOf(t), 1, { kind: 'forge', grade: Workmanship.draw(st, by, 'smithing') });
   putToUse(st, hh);
@@ -716,7 +743,7 @@ const KINDS: Record<string, JobKind> = {
     },
     where: {
       at: ['farm'],
-      needs: ['ore', 'firewood', 'bloomery'],
+      needs: ['ore', 'charcoal', 'bloomery'],
       gives: ['iron'],
       anim: 'stoke',
       spot: onTile('smelter'),
@@ -729,7 +756,7 @@ const KINDS: Record<string, JobKind> = {
     },
     find: {
       // any day of the year (Kim, 22 Dec 2026), while its farm's bloomery stands (VB-364) and the household wants iron and holds the ore
-      // and the wood for a bloom
+      // and the charcoal for a bloom
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (wants(st, hh) && canSmelt(st, hh) && Records.standing(st, f, 'furnace/bloomery'))
           post(`smelt:h${hh.id}`, f.house, { farm: f });
@@ -768,13 +795,12 @@ const KINDS: Record<string, JobKind> = {
     find: {
       // while a tool is worn by more than half a mending below its ceiling (whole with iron, else wooden), the most needed first
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        // its own: at its own hearth or its own forge, and in wood up to the ceiling; a mending with iron at another's forge is the
-        // smith's work (Kim, 21 Dec 2026: the smith does the work), posted by the smith's household below
-        const forge = forgeOf(st, hh),
-          own = !forge || forge.household === hh.id,
+        // its own: at its own hearth (the forge it goes to cold, too) or its own forge, and in wood up to the ceiling; a mending with
+        // iron at another's forge is the smith's work (Kim, 21 Dec 2026: the smith does the work), posted by the smith's household below
+        const own = (t: Tool) => (litForge(st, hh, t)?.household ?? hh.id) === hh.id,
           key = (t: Tool) => `mendtools:h${hh.id}:${t}`,
           tool = oneOf(st, hh, TOOLS.mend, key, (t) =>
-            own ? needsMending(st, hh, t) : condition(hh, t) < WEAR.wooden - TOOLS.mend / 2,
+            own(t) ? needsMending(st, hh, t) : condition(hh, t) < WEAR.wooden - TOOLS.mend / 2,
           );
         // (a grindstone shortens the mending: VB-743)
         if (tool) post(key(tool), f.house, { farm: f, tool, hours: mendHoursOf(tool) * Whet.mendFactor(st, hh) });
@@ -787,7 +813,7 @@ const KINDS: Record<string, JobKind> = {
               TOOLS.mend,
               keyFor,
               // (one worn to a wooden one's condition is not mended with iron but ordered new)
-              (t) => needsMending(st, o, t) && mendable(st, o, t),
+              (t) => litForge(st, o, t) === f && needsMending(st, o, t) && mendable(st, o, t),
             );
           if (theirs)
             post(keyFor(theirs), f.house, { farm: f, client: o.id, tool: theirs, hours: mendHoursOf(theirs) });
@@ -800,7 +826,10 @@ const KINDS: Record<string, JobKind> = {
     ends: {
       done: (st: State, j: Job, hh: Household) => {
         const who = clientOf(st, j, hh);
-        if (who && j.tool) mended(st, who, j.tool, who === hh && !!forgeOf(st, hh) && !ownSmithy(st, hh));
+        if (!who || !j.tool) return;
+        // in wood alone what is done at home while a forge waits for it, and for a client once the charcoal is gone
+        const forge = litForge(st, who, j.tool);
+        mended(st, who, j.tool, who === hh ? !!forge && !ownSmithy(st, hh) : !forge);
       },
     },
   }),
@@ -830,7 +859,7 @@ const KINDS: Record<string, JobKind> = {
       // at a smithy of its own, of its own iron: the tools its household wants new, one at a time, the one its work misses most first; and
       // those ordered of it (sim/asks), a piece each, as its iron goes
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (!ownSmithy(st, hh)) return;
+        if (!ownSmithy(st, hh) || !fired(hh, forgeHoursOf('ploughshare'))) return; // (the most any one tool burns)
         const key = (t: Tool) => `forge:h${hh.id}:${t}`,
           mine = (t: Tool) => toForge(st, hh, t) >= 1 - 1e-9 && wantsNew(st, hh, t);
         let iron = freeIron(st, hh) + 1e-9;
@@ -948,6 +977,8 @@ export {
   ownSmithy,
   smithIron,
   quote,
+  fired,
+  fire,
   layDown,
   wants,
   mendingNeed,

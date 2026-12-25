@@ -251,6 +251,7 @@ const STORE_COUNTED = new Set([
     'ore/leadSilver': 'Lead and silver ore',
     ore: 'Ore',
     'metal/iron': 'Iron',
+    charcoal: 'Charcoal',
     'metal/copper': 'Copper',
     'metal/tin': 'Tin',
     'metal/lead': 'Lead',

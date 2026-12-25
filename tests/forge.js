@@ -28,6 +28,8 @@ const { KIT, TOOLSET } = Toolset,
   at = (t) => Toolset.condition(hh, t);
 setTools(hh, 0.3);
 Stores.put(st, hh, 'metal/iron', 1, 'smelt');
+assert.deepStrictEqual(posted(SEASONS[0]), [], 'no charcoal: the forge waits (VB-2246)');
+Stores.put(st, hh, 'charcoal', 10, 'charburn');
 for (const c of SEASONS)
   assert.deepStrictEqual(posted(c), [`forge:h${hh.id}:${KIT[0]}`], `a forging posted in season ${c.season}`);
 const iron0 = Stores.heldOf(hh, 'metal/iron');

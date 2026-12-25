@@ -204,6 +204,7 @@ module.exports = function check(st, bad, $) {
             'ore',
             'peat',
             'tar',
+            'charcoal',
             'hide',
             'shoes',
             'salt',

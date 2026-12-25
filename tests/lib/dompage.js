@@ -93,7 +93,19 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
   class Graphics extends Obj {
     constructor() {
       super();
-      ['moveTo', 'lineTo', 'stroke', 'poly', 'rect', 'roundRect', 'fill', 'clear', 'ellipse', 'circle'].forEach((m) => {
+      [
+        'moveTo',
+        'lineTo',
+        'quadraticCurveTo',
+        'stroke',
+        'poly',
+        'rect',
+        'roundRect',
+        'fill',
+        'clear',
+        'ellipse',
+        'circle',
+      ].forEach((m) => {
         this[m] = (...a) => {
           if (this._dead) throw new Error('Graphics.' + m + ' after destroy');
           calls[m] = (calls[m] || 0) + 1;

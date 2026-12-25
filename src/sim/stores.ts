@@ -150,12 +150,13 @@ ROUTINE.push('grind');
 KINDS.push('tarburn', 'tarring');
 // VB-700: salt boiled at a spring and carried home (sim/saltpan); it is used up by the salting (the reason 'salting')
 KINDS.push('saltboil');
-// VB-701: a bloom smelted at the household's pit, out of bog ore and firewood, and the iron a mending of its tools takes (sim/smelting)
+// VB-701: a bloom smelted at the household's pit, out of bog ore and charcoal, and the iron a mending of its tools takes (sim/smelting)
 KINDS.push('smelt', 'mendtools');
 // VB-762: the iron a forging takes, the tool made and the old ironwork's scrap (sim/ironwork); a tool taken into use (sim/toolset)
 KINDS.push('forge', 'toolinuse');
 KINDS.push('fireware', 'carve', 'breakware'); // VB-2226: crockery fired, bowls carved, a spare clay set put to use (sim/crockery)
 KINDS.push('smeltcopper', 'beatkettle', 'wornthrough'); // VB-738, VB-739: copper smelted, a kettle beaten, a kettle worn through (sim/copper)
+KINDS.push('charburn'); // VB-2246: charcoal burnt in the village's wood and carried home (sim/charcoal)
 KINDS.push('beatpot'); // VB-2229: an iron cooking pot made of a bloom (sim/ironpot)
 KINDS.push('fire', 'breakpots'); // VB-366: pots fired at the household's pit, and the share that break a year (sim/pottery)
 KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)

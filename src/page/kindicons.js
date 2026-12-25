@@ -441,6 +441,7 @@ const KIND_ICON = {
   tarboat: 'boat',
   tarpit: 'tar',
   burntar: 'tar',
+  burncharcoal: 'charcoal',
   tarhouse: 'tar',
   boilsalt: 'salt',
   boilaway: 'salt',

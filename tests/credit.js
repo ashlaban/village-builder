@@ -76,6 +76,7 @@ assert.ok(
       .filter((x) => x.kind === 'leftGrain' && x.owner.type === 'household' && x.owner.id === b.id)
       .reduce((n, x) => n + x.n, 0);
   VB['sim/facilityrecords'].seedOn(st, forge, 'smithy');
+  Stores.put(st, b, 'charcoal', 10, 'charburn');
   const works = {
     mending: [
       I.mendPrice('ploughshare'),

@@ -12,6 +12,7 @@ const LP = {
   stave: 'rgb(176,120,66)',
   hoop: 'rgb(96,66,42)',
   tar: 'rgb(36,28,26)',
+  coal: ['rgb(74,66,60)', 'rgb(40,36,34)'], // a charcoal sack, black with dust
   fur: ['rgb(196,122,66)', 'rgb(240,218,180)'], // a roe deer's coat and its pale parts
 };
 // A closed shape in colour c, edged when lw is given; `path` traces it.
@@ -244,6 +245,7 @@ const LOADS = {
   iron: { w: 26, h: 26, draw: ironLoad, on: 'back' },
   tar: { w: 20, h: 25, draw: tarLoad, on: 'back' },
   salt: { w: 22, h: 28, draw: sackLoad(LP.salt[0], LP.salt[1]), on: 'back' },
+  charcoal: { w: 22, h: 28, draw: sackLoad(LP.coal[0], LP.coal[1]), on: 'back' },
   wool: { w: 32, h: 28, draw: woolLoad, on: 'back' },
   kettle: { w: 24, h: 25, draw: vesselLoad(LP.copper[0], LP.copper[1], false), on: 'hand' },
   pot: { w: 24, h: 26, draw: vesselLoad(LP.iron[0], LP.iron[1], true), on: 'hand' },
@@ -251,6 +253,7 @@ const LOADS = {
 // The look of each good a household buys at a door (sim/woodsale BUY.goods); timber and firewood are logs, sheep walk (page/animate).
 const BOUGHT_LOOK = {
   tar: 'tar',
+  charcoal: 'charcoal',
   'metal/iron': 'iron',
   salt: 'salt',
   wool: 'wool',
