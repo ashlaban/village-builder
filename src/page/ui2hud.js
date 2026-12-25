@@ -564,6 +564,31 @@ const UI_CLICKS = {
       }),
       `A torp is begun for ${st.pawns[+d.heir].given}.`,
     ),
+  // the house's Ale evening (page/ui2land aleAct): called for tonight; nobody may wish to come, and then none is held
+  aleevening: (d, b, id) => {
+    const V = Sim.aleView(st, id);
+    if (V.why) return sayResult(V.why);
+    const r = Sim.command(st, { actor: id, verb: 'callAle', source: 'player' }),
+      n = Sim.aleGuests(st, st.households[st.pawns[id].household].farmstead);
+    sayResult(
+      r === true && n === null ? 'nobody can come tonight: the ale is kept' : r,
+      `An ale evening tonight: ${plural(n, 'guest')} said yes.`,
+    );
+  },
+  // the wish for a match, set or taken back on a portrait (page/ui2pawn faceWish): a partner, or none for now
+  wishmatch: (d, b, id) => {
+    const now = Sim.wishesOf(st, id).match,
+      want = d.pawn === undefined ? false : +d.pawn,
+      off = now === want;
+    sayResult(
+      Sim.wish(st, id, 'match', off ? null : want),
+      off
+        ? 'The wish is taken back.'
+        : want === false
+          ? 'You marry nobody for now.'
+          : `You wish to marry ${st.pawns[want].given}: the offer is made as soon as it can be.`,
+    );
+  },
   // a workshop (page/ui2smith workshopActs): the head's project of the making `target`
   workshop: (d, b, id) => {
     const V = Sim.workshopsView(st, st.pawns[id].household).find((x) => x.what === d.target);

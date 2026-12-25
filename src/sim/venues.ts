@@ -77,6 +77,19 @@ function cannotCallAle(st: State, id: number) {
   }
   return null;
 }
+// The ale evening as the page offers it at the holder's own house: why it may not be called now, or null, and what it adds to the
+// holder's standing if a guest comes.
+function aleView(st: State, id: number) {
+  const hid = st.pawns[id].household;
+  return { why: cannotCallAle(st, id), adds: hid === null ? 0 : Stores.pourAdds(st, st.households[hid]) };
+}
+// How many of other households have said they come to the ale evening at farm f today, or null with none called there.
+function aleGuests(st: State, f: number) {
+  const o = st.occasions.find((x) => x.kind === 'ale' && x.farm === f && dayOf(x.start) === dayOf(st.t));
+  if (!o) return null;
+  return [...o.asked.map((x) => x.id), ...o.come].filter((id) => st.pawns[id].household !== st.farmsteads[f].household)
+    .length;
+}
 VB.counter('aleCalled', 'Ale evenings called, each one pass over the live households (sim/occasions callAle, VB-522)');
 // The holder id opens its house tonight (the verb callAle, its check passed): the adults of its village and of the villages within
 // ALE_EVENING.reach walking hours of it (the table of walking hours) are asked, the near villages first, and each comes by its own wish
@@ -316,4 +329,5 @@ register('callAle', {
   check: (st: State, c) => free(st, c.actor) || cannotCallAle(st, c.actor),
   run: (st: State, c) => callAle(st, c.actor),
 });
-export { spareAle, cannotCallAle, callAle, riteDay, callRites };
+const X_PAGE = ['aleView', 'aleGuests'] as const;
+export { X_PAGE as PAGE, aleView, aleGuests, spareAle, cannotCallAle, callAle, riteDay, callRites };

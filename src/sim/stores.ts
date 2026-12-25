@@ -1125,6 +1125,9 @@ function aleStanding(st: State, hh: Household) {
   for (const t of hh.poured) if (st.t - t < BREW.years * YEAR) n++;
   return n * BREW.standing;
 }
+// What one more barrel poured now adds to that standing: nothing once BREW.maxBarrels are counted.
+const pourAdds = (st: State, hh: Household) =>
+  hh.poured.filter((t: number) => st.t - t < BREW.years * YEAR).length < BREW.maxBarrels ? BREW.standing : 0;
 // ---- reservations (VB-248; design.md section 7, Reservations): a plan holds back a count of a good in its holder's store, so that
 // two plans do not spend it twice and the holder's free stock is the rest. A count per holder, good and plan, kept on the plan (st.plans,
 // whose records sim/plans makes and drops: a reservation goes with its plan); only these operations write it.
@@ -1311,4 +1314,5 @@ export {
   spoilAle,
   pour,
   aleStanding,
+  pourAdds,
 };
