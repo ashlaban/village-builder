@@ -162,13 +162,130 @@ const VEINS: Vein[] = [
   },
 ];
 
+// ---- islands good at different things (Kim, 25 Dec 2026: "rich here, thin elsewhere"; a choice of the new game, `own`, off by default) ----
+// What an island may be rich in: `ore`, the deposits it has plenty of; `clay`, whether clay is sure to lie by that ore, for a furnace is
+// lined with it. (Salt is the main island's, saltSpring.)
+type Gift = { name: string; ore: number[]; clay?: true };
+const GIFTS: Gift[] = [
+  { name: 'iron', ore: [DEPOSIT.IRON, DEPOSIT.BOG_IRON], clay: true },
+  { name: 'pots', ore: [DEPOSIT.CLAY] },
+  { name: 'copper', ore: [DEPOSIT.COPPER], clay: true },
+];
+// @tunable RICH (Proposed): from, the fewest tiles of an island with a good of its own; again, what a good counts for on an island with
+// each island already rich in it; veins, how many times more veins of it a rich island has; thin, elsewhere: one vein, and one more for
+// every `per` tiles of the island, of size[0]..size[1] tiles, each holding `loads` of its usual; beside, the steps from an ore's vein
+// within which clay lies, and `clay`, the tiles of the patch laid where none does.
+const RICH = { from: 60, again: 0.25, veins: 2, thin: { per: 3000, size: [1, 2], loads: 0.4 }, beside: 18, clay: 2 };
+type Hosts = Record<string, (i: number) => unknown>;
+// Each island's gift, first the one with most ground villages settle by (`lived`: meadow): the good its land suits best beside the other islands' (the share
+// of it that can hold the ore, against the map's), by a little luck, and rather one no island has yet; copper only once another has iron,
+// which every farm needs. None for an island too small, or with no ground for any.
+function giftsOf(isles: number[][], hosts: Hosts, lived: (i: number) => boolean, draw: () => number) {
+  const fits = (good: Gift, isle: number[]) =>
+      good.ore.reduce((n, d) => {
+        const v = VEINS.find((x) => x.deposit === d)!,
+          at = isle.filter(hosts[v.host]).length;
+        return n + at * Math.min(1, at / v.full);
+      }, 0),
+    land = isles.reduce((n, isle) => n + isle.length, 0),
+    mean = GIFTS.map((good) => isles.reduce((n, isle) => n + fits(good, isle), 0) / (land || 1)),
+    had = GIFTS.map(() => 0),
+    out = new Map<number[], Gift>();
+  const room = new Map(isles.map((isle) => [isle, isle.filter(lived).length]));
+  for (const isle of [...isles].sort((a, b) => room.get(b)! - room.get(a)! || a[0] - b[0])) {
+    const score = GIFTS.map((good, k) => {
+        const luck = 0.7 + 0.6 * draw();
+        if (good.name === 'copper' && !had[0]) return 0;
+        return mean[k] ? (fits(good, isle) / isle.length / mean[k]) * luck * RICH.again ** had[k] : 0;
+      }),
+      k = score.indexOf(Math.max(...score));
+    if (isle.length < RICH.from || !(score[k] > 0)) continue;
+    had[k]++;
+    out.set(isle, GIFTS[k]);
+  }
+  return out;
+}
+// Vein kind v as it is laid on an island of `tiles` tiles with gift `good`: more of its own ore, and
+// a little of the goods other islands may be rich in.
+function dealt(v: Vein, good: Gift | undefined, tiles: number): Vein {
+  if (v.deposit === undefined || !GIFTS.some((g) => g.ore.includes(v.deposit))) return v;
+  if (good?.ore.includes(v.deposit))
+    return { ...v, chance: 1, full: 1, per: v.per / RICH.veins, most: v.most * RICH.veins };
+  const { per, size, loads } = RICH.thin;
+  return {
+    ...v,
+    chance: v.deposit === DEPOSIT.COPPER ? v.chance : 1, // iron and clay every farm needs
+    most: Math.min(v.most, 1 + Math.floor(tiles / per)),
+    size: [size[0], size[1]],
+    amount: [v.amount[0] * loads, v.amount[1] * loads],
+    rich: 0,
+  };
+}
+// The clay of the islands that smelt, by each vein of their ore (clayBy)
+function furnaceClay(
+  w: Pick<World, 'nb' | 'water' | 'deposit' | 'depositLeft' | 'vein'>,
+  veinKind: number[],
+  gifts: Map<number[], Gift>,
+  hosts: Hosts,
+  soil: (i: number) => boolean,
+  draw: () => number,
+) {
+  for (const [isle, good] of gifts) {
+    if (!good.clay) continue;
+    const veins = new Map<number, number[]>();
+    for (const i of isle)
+      if (good.ore.includes(w.deposit[i])) veins.set(w.vein[i], [...(veins.get(w.vein[i]) ?? []), i]);
+    for (const ore of veins.values()) clayBy(w, veinKind, ore, hosts, soil, draw);
+  }
+}
+// Clay by the ore of an island that smelts: a patch within RICH.beside steps of each vein's tiles `ore` that has none, on the ground
+// nearest it that clay lies in, else on any soil.
+function clayBy(
+  w: Pick<World, 'nb' | 'water' | 'deposit' | 'depositLeft' | 'vein'>,
+  veinKind: number[],
+  ore: number[],
+  hosts: Hosts,
+  soil: (i: number) => boolean,
+  draw: () => number,
+) {
+  const { nb, water, deposit, depositLeft, vein } = w,
+    v = VEINS.find((x): x is DepositVein => x.deposit === DEPOSIT.CLAY)!,
+    steps = new Map(ore.map((i) => [i, 0])),
+    near = [...ore];
+  for (let h = 0; h < near.length; h++)
+    for (let d = 0; d < 6 && steps.get(near[h])! < RICH.beside; d++) {
+      const j = nb[near[h] * 6 + d];
+      if (j >= 0 && !water[j] && !steps.has(j)) {
+        steps.set(j, steps.get(near[h])! + 1);
+        near.push(j);
+      }
+    }
+  if (near.some((i) => deposit[i] === DEPOSIT.CLAY)) return;
+  const at = near.filter((i) => !deposit[i] && soil(i)),
+    first = at.find((i) => hosts[v.host](i)) ?? at[0];
+  if (first === undefined) return;
+  veinKind.push(v.deposit);
+  const run = [first];
+  for (let h = 0; h < run.length && run.length < RICH.clay; h++)
+    for (let d = 0; d < 6 && run.length < RICH.clay; d++) {
+      const j = nb[run[h] * 6 + d];
+      if (j >= 0 && !water[j] && !deposit[j] && soil(j) && !run.includes(j)) run.push(j);
+    }
+  for (const i of run) {
+    const r = draw();
+    vein[i] = veinKind.length - 1;
+    deposit[i] = v.deposit;
+    depositLeft[i] = Math.round(v.amount[0] + (v.amount[1] - v.amount[0]) * r * r);
+  }
+}
+
 // g: {N, nb, hx, hy, hp, hm, water, biome, river, W, H, R, seed} of the world in the making. rng(seed), gen/noise's mulberry32: a
 // seeded random source: the bedrock (0) and each kind of VEINS draw from one of their own, so a kind added later leaves the others' draws as they were.
 // Returns the three layers.
 type WorldInMaking = Pick<
   World,
   'N' | 'nb' | 'hx' | 'hy' | 'hp' | 'hm' | 'water' | 'biome' | 'river' | 'W' | 'H' | 'R' | 'seed'
-> & { chalk?: Uint8Array | null };
+> & { chalk?: Uint8Array | null; own?: boolean }; // own: each island is rich in a good of its own (RICH)
 function lay(g: WorldInMaking) {
   const stream = (k: number) => rng(g.seed ^ 0x6e0106 ^ Math.imul(k, 0x9e3779b1));
   const { N, nb, hx, hy, hp, hm, water, biome, river } = g,
@@ -280,22 +397,12 @@ function lay(g: WorldInMaking) {
 
   // ---- islands (land joined through land neighbours), each laid in turn ----
   const streams = VEINS.map((v) => stream(v.rock !== undefined ? v.rock : 16 + v.deposit));
-  const seen = new Uint8Array(N),
+  const isles = islesOf(N, nb, water),
+    gifts = g.own ? giftsOf(isles, hosts, (i) => biome[i] === B.MEADOW, stream(65)) : null,
     free = (v: Vein, i: number) => (v.rock ? rock[i] !== v.rock : !deposit[i]);
-  for (let s = 0; s < N; s++) {
-    if (water[s] || seen[s]) continue;
-    const isle = [s];
-    seen[s] = 1;
-    for (let h = 0; h < isle.length; h++)
-      for (let d = 0; d < 6; d++) {
-        const j = nb[isle[h] * 6 + d];
-        if (j >= 0 && !water[j] && !seen[j]) {
-          seen[j] = 1;
-          isle.push(j);
-        }
-      }
+  for (const isle of isles) {
     for (let k = 0; k < VEINS.length; k++) {
-      const v = VEINS[k],
+      const v = gifts ? dealt(VEINS[k], gifts.get(isle), isle.length) : VEINS[k],
         draw = streams[k];
       if (v.spring) continue; // one for the whole map, below
       const host = hosts[v.host],
@@ -345,7 +452,11 @@ function lay(g: WorldInMaking) {
     }
   }
   saltSpring({ N, nb, water, deposit, depositLeft, vein }, veinKind, streams, hosts, saltFit);
-  marshOre({ N, nb, water, biome, deposit, depositLeft, vein }, veinKind, stream(64));
+  // (with goods of its own to each island, only the marshes of one rich in iron are sure of ore)
+  const poor = new Set<number>();
+  if (gifts) for (const isle of isles) if (gifts.get(isle)?.name !== 'iron') for (const i of isle) poor.add(i);
+  marshOre({ N, nb, water, biome, deposit, depositLeft, vein }, veinKind, stream(64), poor);
+  if (gifts) furnaceClay({ nb, water, deposit, depositLeft, vein }, veinKind, gifts, hosts, soil, stream(66));
   return { rock, deposit, depositLeft, vein, veinKind };
 }
 // ---- the salt spring: one to the map, on the main island (the largest; Kim, 7 Dec), a tile of the host the seed picks there; with
@@ -386,6 +497,7 @@ function marshOre(
   w: Pick<World, 'N' | 'nb' | 'water' | 'biome' | 'deposit' | 'depositLeft' | 'vein'>,
   veinKind: number[],
   draw: () => number,
+  poor: Set<number>, // the tiles of islands whose marshes hold none for sure
 ) {
   const { N, nb, water, biome, deposit, depositLeft, vein } = w,
     v = VEINS.find((x): x is DepositVein => x.deposit === DEPOSIT.BOG_IRON)!,
@@ -403,7 +515,7 @@ function marshOre(
         }
       }
     const size = v.size[0] + ((draw() * (v.size[1] - v.size[0] + 1)) | 0); // drawn for every marsh, so the marshes' draws stay in step
-    if (marsh.length < MARSH_ORE.least || marsh.some((i) => deposit[i] === DEPOSIT.BOG_IRON)) continue;
+    if (poor.has(s) || marsh.length < MARSH_ORE.least || marsh.some((i) => deposit[i] === DEPOSIT.BOG_IRON)) continue;
     const at = marsh.filter((i) => !deposit[i]).sort((a, b) => a - b);
     if (!at.length) continue;
     const first = at[(draw() * at.length) | 0],
@@ -426,10 +538,10 @@ function marshOre(
     }
   }
 }
-// The land tiles of the largest island (water[i] 0, joined through nb), in tile order; the lower first tile among equals.
-function mainIsland(N: number, nb: Int32Array, water: ArrayLike<number>) {
-  const seen = new Uint8Array(N);
-  let best: number[] = [];
+// The land tiles (water[i] 0) of each island, joined through nb, the islands in the order of their first tiles.
+function islesOf(N: number, nb: Int32Array, water: ArrayLike<number>) {
+  const seen = new Uint8Array(N),
+    out: number[][] = [];
   for (let s = 0; s < N; s++) {
     if (water[s] || seen[s]) continue;
     const isle = [s];
@@ -442,8 +554,14 @@ function mainIsland(N: number, nb: Int32Array, water: ArrayLike<number>) {
           isle.push(j);
         }
       }
-    if (isle.length > best.length) best = isle;
+    out.push(isle);
   }
+  return out;
+}
+// The land tiles of the largest island, in tile order; the lower first tile among equals.
+function mainIsland(N: number, nb: Int32Array, water: ArrayLike<number>) {
+  let best: number[] = [];
+  for (const isle of islesOf(N, nb, water)) if (isle.length > best.length) best = isle;
   return best.sort((a, b) => a - b);
 }
 // By hand (the editor; before a run is seeded on the world): a land tile's deposit, with a middling amount of its kind, or one that does
@@ -477,4 +595,4 @@ function reveins(w: World) {
   }
 }
 
-export { lay, setDeposit, reveins, PROVINCES, VEINS, MARSH_ORE };
+export { lay, RICH, GIFTS, setDeposit, reveins, PROVINCES, VEINS, MARSH_ORE };

@@ -76,6 +76,7 @@ interface GenOptions {
   // the map's islands planned first and made one at a time (gen/isles; {} for its own numbers of them): cols by rows by landFrac is then
   // the land asked for, and the map as large as the plan makes it
   isles?: M_gen_isles.IslesShape;
+  goods?: string; // 'own': each island rich in a good of its own (gen/geology RICH); else alike on all
 }
 // the height model of a world when the options name none (Kim, 17 Dec 2026: provinces)
 const HEIGHT_MODEL = 'provinces';
@@ -855,7 +856,7 @@ function settle(g: Ground, seed: number, opt: GenOptions) {
     grid = { ...kept, seed },
     landmark = M_gen_landmarks.lay({ ...grown, ...grid }, opt.landmarks),
     { region, regions } = layRegions(N, COLS, water, RR),
-    under = M_gen_geology.lay({ ...grid, biome, river, chalk });
+    under = M_gen_geology.lay({ ...grid, biome, river, chalk, own: opt.goods === 'own' });
   return {
     ...kept,
     macro: Grid.keepTint(macro, g.CW, g.CH), // the stones are laid by every point, the colours by these
