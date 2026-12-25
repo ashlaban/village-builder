@@ -36,6 +36,48 @@ assert.ok(
   st.record.some((e) => e && e.kind === 'alderman' && e.pawn === was && e.n !== undefined),
   'the vacated office is an event',
 );
+// the standing the office gives is not weighed in the vote: one a little above the sitting man without it wins (Kim, 25 Dec 2026)
+{
+  const S = VB['sim/society'],
+    old = st.pawns[a.alderman];
+  S.refreshStanding(st);
+  assert.ok(
+    Math.abs(S.officeStanding(st, old) - VB['sim/rules'].OFFICE.standing) < 1e-9,
+    'the office gives its holder standing',
+  );
+  const other = a.farmsteads.map((_, i) => holderOf(a, i)).find((id) => id !== old.id && st.pawns[id].alive);
+  assert.strictEqual(S.officeStanding(st, st.pawns[other]), 0, 'and nobody else');
+  const voice = holderOf(b, 0), // of the other village, no closer to the one than to the other
+    kept = st.pawns[other].standing;
+  assert.strictEqual(
+    VB['sim/relations'].opinionOf(st, voice, old.id),
+    VB['sim/relations'].opinionOf(st, voice, other),
+    'the scene: a voice that thinks the same of both',
+  );
+  const cands = [old.id, other],
+    q = {
+      kind: 'alderman',
+      body: a.id,
+      current: null,
+      options: 2,
+      cands,
+      farms: [0, 1],
+      by: 'term',
+      voices: [voice],
+      last: null,
+    },
+    vote = () => cands[VB['sim/questions'].ask(st, q)];
+  st.pawns[other].standing = old.standing - 0.1;
+  assert.strictEqual(vote(), other, 'below him by less than the office gives: the other is chosen');
+  st.pawns[other].standing = old.standing - 0.5;
+  assert.strictEqual(vote(), old.id, 'below him by more: he is chosen again');
+  st.pawns[other].standing = kept;
+}
+// every culture starts by electing for a term
+assert.ok(
+  st.cenv.cultures.every((c) => VB['sim/customs'].practiceOf(c, 'alderman') === 'term'),
+  'elected for a term by default',
+);
 // by turns, a farm a year in the order of founding
 for (const c of st.cenv.cultures) c.practices.alderman = 'byTurns';
 const seen = [];
@@ -84,6 +126,27 @@ assert.ok(
   st.t += Sim.YEAR;
   holdMeetings(st);
   assert.strictEqual(a.alderman, heir, 'the heir follows his father in the office');
+}
+// a head who holds a farm of the village and lives in another is not chosen (Kim, 25 Dec 2026: he "left the village" every year)
+{
+  const g = tinyState(
+      tinyWorld(map),
+      [
+        { at: [3, 5], farms: 3 },
+        { at: [11, 2], farms: 1 },
+      ],
+      { seed: 7 },
+    ),
+    [near, far] = g.villages,
+    home = (v) => g.farmsteads[v.farmsteads[0]].household,
+    head = g.pawns[g.households[home(far)].holder];
+  const own = head.household;
+  head.household = home(near);
+  holdMeetings(g);
+  assert.ok(far.alderman === undefined || far.alderman === null, 'the absent head is not chosen');
+  head.household = own;
+  holdMeetings(g);
+  assert.strictEqual(far.alderman, head.id, 'moved in, he is');
 }
 // a game begins with each village's alderman chosen, so that he may give leave from the first day (Kim, 8 Dec 2026), and no line
 // of the log tells it (it was before the start)
