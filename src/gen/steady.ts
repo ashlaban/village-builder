@@ -1,4 +1,4 @@
-// @sys gen/settle [kernel]: a steady flow over many cells settled from groups of cells down to the single ones: the wind and the water
+// @sys gen/steady [kernel]: a steady flow over many cells settled from groups of cells down to the single ones: the wind and the water
 // ===== Kim, 25 Dec 2026: the wind over the relief (gen/climate) and the sea's surface (gen/currents) are each one level a cell such that
 // what flows out of it nets to what is put in. Going over the cells again and again carries a change one cell a round, so a map twice as
 // wide took twice the rounds. Here the cells are also taken in groups, those in groups again and so on: what is still wrong is settled
@@ -11,9 +11,9 @@ type Place = [number, number];
 // One width of groups: its flows, the group each cell lies in, and room to reckon in (over the groups: `x` their levels, `b` what is put in).
 type Level = { a: Flows; group: Int32Array; rest: Float64Array; x: Float64Array; b: Float64Array };
 
-// @tunable SETTLE: few: this many groups or fewer are settled by `sweeps` rounds over them; over: how much further than reckoned a group's
+// @tunable STEADY: few: this many groups or fewer are settled by `sweeps` rounds over them; over: how much further than reckoned a group's
 // correction is carried, since moving whole groups in steps falls short of the smooth change; most: the rounds at the most
-const SETTLE = { few: 120, sweeps: 30, over: 1.8, most: 200 };
+const STEADY = { few: 120, sweeps: 30, over: 1.8, most: 200 };
 
 // The flows between groups: those between their cells, summed.
 function between(a: Flows, group: Int32Array, n: number): Flows {
@@ -46,7 +46,7 @@ function between(a: Flows, group: Int32Array, n: number): Flows {
 function levelsOf(a: Flows, place: (i: number) => Place, up: (x: number, y: number) => Place): Level[] {
   const out: Level[] = [];
   let places = Array.from(a.sum, (_, i) => place(i));
-  while (places.length > SETTLE.few) {
+  while (places.length > STEADY.few) {
     const at = new Map<number, number>(),
       groups: Place[] = [],
       group = Int32Array.from(places, ([x, y]) => {
@@ -90,7 +90,7 @@ function outflow({ sum, start, to, by }: Flows, x: Float64Array, out: Float64Arr
 function correct(levels: Level[], l: number, x: Float64Array, b: Float64Array) {
   const { a, group, rest, x: gx, b: gb } = levels[l];
   if (l === levels.length - 1) {
-    for (let k = 0; k < SETTLE.sweeps; k++) smooth(a, x, b);
+    for (let k = 0; k < STEADY.sweeps; k++) smooth(a, x, b);
     return;
   }
   smooth(a, x, b);
@@ -100,7 +100,7 @@ function correct(levels: Level[], l: number, x: Float64Array, b: Float64Array) {
     gx.fill(0);
     for (let i = 0; i < x.length; i++) if (a.sum[i]) gb[group[i]] += b[i] - rest[i];
     correct(levels, l + 1, gx, gb);
-    for (let i = 0; i < x.length; i++) if (a.sum[i]) x[i] += SETTLE.over * gx[group[i]];
+    for (let i = 0; i < x.length; i++) if (a.sum[i]) x[i] += STEADY.over * gx[group[i]];
   }
   smooth(a, x, b);
 }
@@ -152,7 +152,7 @@ function settled(
   const way = fix.slice();
   let left = dot(rest, fix),
     rounds = 0;
-  while (left > 0 && rounds < SETTLE.most) {
+  while (left > 0 && rounds < STEADY.most) {
     rounds++;
     outflow(a, way, out);
     const step = left / dot(way, out);
@@ -174,4 +174,4 @@ function settled(
   return { x, rounds };
 }
 export type { Flows };
-export { SETTLE, settled };
+export { STEADY, settled };

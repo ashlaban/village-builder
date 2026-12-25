@@ -1,6 +1,6 @@
 // @sys gen/climate [kernel]: the weather that shapes a generated world (VB-342): the seed's wind, erosion of the relief by running water, the rain the
 import { minHeap } from './rivers.ts';
-import { settled } from './settle.ts';
+import { settled } from './steady.ts';
 import { csample } from '../world/grid.ts';
 // ===== Climate at generation: wind carries off the sea, and each tile's moisture from that rain and the water of its valley =====
 // Listed before gen.js, which calls it on its coarse grid (CW by CH cells, elevation above 0 land); it reads gen/rivers for its heap only.
@@ -896,7 +896,7 @@ function flowFaces({ AW, AH, D }: FlowGrid, K = 1) {
 type Faces = ReturnType<typeof flowFaces>;
 
 // The potential phi of the change to the even wind dir, 0 beyond the edges (open), such that each cell's outflow nets to nothing: settled
-// over the cells and their blocks of 2 by 2, 4 by 4 and so on (gen/settle) until no cell moves by 1e-5.
+// over the cells and their blocks of 2 by 2, 4 by 4 and so on (gen/steady) until no cell moves by 1e-5.
 function flowPotential({ AW, AH }: FlowGrid, f: Faces, [wx, wy]: number[]) {
   const M = AW * AH,
     sum = new Float64Array(M),

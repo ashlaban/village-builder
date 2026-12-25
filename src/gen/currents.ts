@@ -1,7 +1,7 @@
 // @sys gen/currents [kernel]: the prevailing water current of a generated world, driven by its wind over the sea and the lakes
 import { axialOf, rowOf } from '../world/grid.ts';
 import { groupOf } from '../world/groups.ts';
-import { settled } from './settle.ts';
+import { settled } from './steady.ts';
 // ===== Currents: the wind drives the water, the water piles up against the shores and runs back where it is deep =====
 // Listed before gen.js, which calls it with the world's tiles once the wind over the relief is known (gen/climate winds).
 
@@ -132,7 +132,7 @@ function inflow(t: CurrentTiles, rv?: CurrentRivers) {
 }
 
 // The water's surface eta, metres above still water (0 beyond the map's edge): each tile's net outflow nil, sum_j a (eta_j - eta_i) =
-// sum_j s - friction Q / side, Q the rivers' water in (inflow); settled over the tiles and their nested groups of seven (gen/settle) until
+// sum_j s - friction Q / side, Q the rivers' water in (inflow); settled over the tiles and their nested groups of seven (gen/steady) until
 // no tile moves by `tolerance` metres. A lake's is measured from one of its tiles.
 function surface(t: CurrentTiles, { a, sum, push }: Faces, q: Float64Array) {
   const { N, nb, water } = t,
