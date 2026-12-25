@@ -158,8 +158,15 @@ const snap = () => {
 // household's quarrying)
 const { eligible } = VB['sim/eligibility'];
 const living = st.agents.filter((x) => st.pawns[x.id].died === null);
+// and one that lies on the villages' land: a household may want the clay of an island it cannot walk to (24 Dec 2026)
+const parts = VB['sim/hex'].landComponents(st.w).id,
+  onLand = (x) => parts[x.site] === parts[st.villages[0].center];
 const j = [...st.jobs.values()].find(
-  (x) => isOpen(st, x) && x.claims.length === 0 && living.some((y) => y.job !== x && eligible(st, x, st.pawns[y.id])),
+  (x) =>
+    isOpen(st, x) &&
+    x.claims.length === 0 &&
+    onLand(x) &&
+    living.some((y) => y.job !== x && eligible(st, x, st.pawns[y.id])),
 );
 const a = j && living.find((x) => x.job !== j && eligible(st, j, st.pawns[x.id]));
 assert.ok(j && a, 'an open job and a living pawn');
