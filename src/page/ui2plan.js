@@ -5,7 +5,8 @@
 // is slept off within a few nights (playtest of 11 Dec: with 22 to 6, every hour slept was a waking day's owed and no more, a late walk
 // home was never paid back, and lack of sleep wore at health all year).
 const SLEEP_HOURS = { from: 21, until: 6 };
-const planNow = () => (Sim.planView ? Sim.planView(st, st.player.pawn) : null);
+const planNow = () => (Sim.planView ? askOnce('plan', () => Sim.planView(st, st.player.pawn)) : null);
+const agendaNow = () => askOnce('agenda', () => Sim.agenda(st, st.player.pawn));
 // The first morning: automatic planning off, the necessities as the day's routine, and the night for sleep.
 function planBegin() {
   if (!Sim.plan || !st || played() < 0) return;
@@ -85,7 +86,7 @@ function renderPlan() {
   u2.plan.hidden = !P;
   if (!P) return (u2.pcard.hidden = u2.days.hidden = u2.ahead.hidden = u2.proj.hidden = true);
   const S = Sim.sleepOf(st),
-    A = Sim.agenda(st, st.player.pawn),
+    A = agendaNow(),
     owed = S ? Math.floor(S.owed) : 0,
     key = [
       Math.floor(st.t * 4),
@@ -140,7 +141,7 @@ function renderPlan() {
   // the tasks are on the Ahead lane (page/ui2ahead), each a bar in game days against its deadline; with none, the way to plan one
   const tail = more + (P.tasks.length ? '' : chip('empty', 'empty', roundIcon(goodIcon('tile'), '+'), 'Plan work'));
   if (tail) h += `<i class="u2-pdiv"></i>${tail}`;
-  u2.plan.innerHTML = h;
+  patchHTML(u2.plan, h);
   u2.pcard.hidden = !ui.pc;
   if (ui.pc) u2.pcard.innerHTML = planCard(P, A, S);
   renderDay(A, P);

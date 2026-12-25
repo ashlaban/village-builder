@@ -165,7 +165,8 @@ function laneBarOf(L, S, pins, iv, cls = 'other') {
 // The concrete plan of a member who plans for itself, as pawn `who` reckons it (sim/ahead agenda's days: its household's tasks at their
 // hours, 'day'; its own tasks in the gaps, 'task'), from now: [{what, kind, from, to}]; null for a pawn that does not plan for itself.
 function laneLaid(id, who) {
-  const A = VB['sim/ahead'].agenda(st, id, who),
+  if (Sim.controlOf(st, id).auto) return null;
+  const A = id === who && id === played() ? agendaNow() : VB['sim/ahead'].agenda(st, id, who, false),
     segs = A && A.days ? A.days.flat().filter((g) => g.kind && g.to > st.t) : [];
   return segs.some((g) => g.what === 'day' || g.what === 'task') ? segs : null;
 }
@@ -246,6 +247,35 @@ function laneBars(L, S, pins = null, iv = [], mine = new Set()) {
         .join('')
     : '';
 }
+// The other lanes' bars, kept: a lane is worked out again when what lays it has changed (its person's job, own plan or orders, its household's
+// plan or day, the played pawn's tasks), when the player acts or the strip's days turn, and at most LANE_KEEP_MS of the player's time after
+// it was, for the ends that run late. Most lanes stand as they were from one drawing to the next.
+const LANE_KEEP_MS = 1000;
+const lanesKept = new Map(); // by pawn: {st, by (what laid it, as a string), map (the pins it is laid on), at, bars, iv, pins}
+function laneKept(L, S, pins, iv, mine) {
+  const plan = st.plans.households.get(L.hid),
+    own = VB['sim/steps'].planFor(st, 'pawn', L.id),
+    day = plan && plan.day,
+    a = st.agents[L.id],
+    by = [
+      `${played()}|${u2Epoch}|${ui.lpop}|${S.day0}|${S.n}|${a.job ? a.job.key : ''}|${Sim.controlOf(st, L.id).queue.length}`,
+      plan ? plan.last : '',
+      day ? `${day.made}|${day.edited ? day.edited.t : ''}|${day.lists[L.id]}|${day.hours ? day.hours[L.id] : ''}` : '',
+      own ? `${own.last}|${own.ahead.map((s) => s.id)}` : '',
+      [...mine],
+    ].join(';'),
+    now = performance.now();
+  let K = lanesKept.get(L.id);
+  if (!K || K.st !== st || K.by !== by || K.map !== pins.map || now - K.at >= LANE_KEEP_MS) {
+    const over = [],
+      drawn = new Set();
+    K = { st, by, map: pins.map, at: now, bars: laneBars(L, S, { ...pins, drawn }, over, mine), iv: over, pins: drawn };
+    lanesKept.set(L.id, K);
+  }
+  iv.push(...K.iv);
+  for (const id of K.pins) pins.drawn.add(id);
+  return K.bars;
+}
 // The chores of household H's plan laid on the strip's days (laneHTML): [{lane (a member, or 'u'), html}]. day: the household's day
 // (its lists and hours: who does each today, and for how long); own: the plan is the played pawn's own (its lane takes them all).
 function laneChores(S, H, day, P, own) {
@@ -314,7 +344,7 @@ function laneHTML(A, P) {
         (k) => k !== undefined && k !== null,
       ),
     ),
-    others = laneOthers().map((L) => ({ ...L, bars: laneBars(L, S, pins, ivOf(L.id), mine) })); // the other lanes' bars: the strip shows for them alone too
+    others = laneOthers().map((L) => ({ ...L, bars: laneKept(L, S, pins, ivOf(L.id), mine) })); // the other lanes' bars: the strip shows for them alone too
   // shown even with nothing on it: its button beside the mode selector puts it away (Kim, 2 Dec), and its lanes show who there is
   const D = Sim.DAY,
     now = S.x(st.t);
@@ -563,18 +593,15 @@ function laneHTML(A, P) {
 // whether the plan is followed or the household plans for the pawn (automatic behaviour on).
 function renderAhead(A, P) {
   const on = !ui.planOff && !ui.planAside;
-  u2.planbtn.innerHTML = actIcon('queue'); // the lanes of work ahead, apart from the Plan mode's own icon
+  patchHTML(u2.planbtn, actIcon('queue')); // the lanes of work ahead, apart from the Plan mode's own icon
   u2.planbtn.setAttribute('aria-pressed', String(on));
   u2.planbtn.setAttribute('aria-label', on ? 'The plan: tap to put it away' : 'The plan: tap to show it');
   u2.planbtn.title = 'Plan';
   const html = on && P && A ? laneHTML(A, P) : '';
   u2.ahead.hidden = !html;
   u2.ahead.classList.toggle('big', !!ui.laneBig);
-  if (html && html !== ui.aheadHTML) {
-    const top = u2.ahead.scrollTop;
-    u2.ahead.innerHTML = ui.aheadHTML = html;
-    u2.ahead.scrollTop = top;
-  }
+  // what stays is left standing, so the strip keeps its scroll: reading it back here had the browser lay the page out in the draw
+  if (html && html !== ui.aheadHTML) patchHTML(u2.ahead, (ui.aheadHTML = html));
   placeLanePop();
 }
 // The now-marker, placed at every frame from the game's hour as it is, between the strip's redraws (Kim, 2 Dec: its movement should

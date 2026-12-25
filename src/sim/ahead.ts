@@ -831,8 +831,9 @@ function owedOf(st: State, id: number, days: Segment[][]) {
   });
 }
 // The agenda of pawn id as pawn `who` reckons it (the pawn itself by default; the strip's looker), or null when it is no pawn or dead:
-// {queue, open, day, days, plan, owed, routine}. Over its own queue and its household's and village's open work only.
-function agenda(st: State, id: number, who: number | null = id) {
+// {queue, open, day, days, plan, owed, routine}. Over its own queue and its household's and village's open work only; `others` false: the
+// open work left out, each job of which is reckoned with its walk, for a caller that reads the days alone (page/ui2ahead laneLaid).
+function agenda(st: State, id: number, who: number | null = id, others = true) {
   if (!Number.isInteger(id) || !st.pawns[id] || st.pawns[id].died !== null) return null;
   const a = st.agents[id],
     c = cal(st.t),
@@ -875,7 +876,7 @@ function agenda(st: State, id: number, who: number | null = id) {
     t = e.ends;
   }
   const open = [];
-  for (const o of workFor(st, id)) {
+  for (const o of others ? workFor(st, id) : []) {
     const j = typeof o.target === 'string' ? st.jobs.get(o.target) : undefined; // work's target: the job's key
     if (!j || queued.has(j.key) || j === a.job) continue;
     open.push({ ...entry(st, id, j, now, st.t, c, who), why: cause(st, j, c), barred: o.why });
