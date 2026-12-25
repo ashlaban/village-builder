@@ -248,7 +248,12 @@ function hexGrid(cols: number, rows: number, R = 28) {
   return { cols: Math.ceil(W / HW - 0.5), rows: Math.ceil((H - 2 * R) / (1.5 * R)) + 1 };
 }
 
+// The tiles of the map a world was asked for as: a planned map (gen/isles) holds the land of a smaller one in more sea, so what goes by the
+// size of the map (how many people, how much land a village needs) reads this, not N.
+const sizeAsked = (w: { N: number; asked?: number }) => w.asked ?? w.N;
+
 export {
+  sizeAsked,
   hexInner,
   inside,
   within,

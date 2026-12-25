@@ -5,6 +5,7 @@ import { FINE, EDGE } from '../world/nested.ts';
 import { lines as riverLines, noise } from '../world/courses.ts';
 import type { Line } from '../world/courses.ts';
 import { terrainCost, iced } from './walking.ts';
+import { marks } from '../coast/shape.ts';
 // ===== Kim, 23 Dec 2026: a tile is big and holds many small paths. Which tiles a walk takes, and how long it lasts, is the tiles' matter
 // (sim/routes, sim/paths); where in them it goes is found over the small hexes (sim/smallhex) by the costs here. =====
 
@@ -150,7 +151,8 @@ function price(w: World, c: Costs, t: number) {
     stage = w.foot.get(t)?.stage,
     ground = w.dev[t] || w.water[t] ? 1 : Math.min(6, 1 + (terrainCost(w, t) - 1) * SMALL.wild),
     wood = w.dev[t] === 0 && (w.biome[t] === B.FOREST || w.biome[t] === B.PINE),
-    river = w.river && w.river[t] && !w.water[t] && !ice ? riverLines(w, t) : [];
+    river = w.river && w.river[t] && !w.water[t] && !ice ? riverLines(w, t) : [],
+    coast = ice ? null : marks(w, t); // null but in the finer coast's trial (coast/shape): the tile's small hexes under water
   for (let s = 0; s < 49; s++) {
     const x = w.hx[t] + FINE.x[s] * w.HW,
       y = w.hy[t] + FINE.y[s] * w.HW;
@@ -159,6 +161,7 @@ function price(w: World, c: Costs, t: number) {
     v *= 0.75 + 0.5 * rough(w, x, y, 22, 7) + (wood ? 0.7 * rough(w, x, y, 11, 9) : 0);
     v *= 1 - SMALL.ease[stage ? stage[s] : 0];
     for (const l of river) v = Math.max(v, wading(w, t, l, x, y));
+    if (coast && !coast[s]) v = SMALL.water;
     c.fine[at + s] = v;
   }
   for (let m = 0; m < 7; m++) {

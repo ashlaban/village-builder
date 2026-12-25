@@ -365,10 +365,13 @@ function gridPiece(cx, cy) {
           x = w.hx[i],
           y = w.hy[i];
         if (x < cx * s || x >= (cx + 1) * s || y < cy * s || y >= (cy + 1) * s || ring(x, y) !== f) continue;
-        g.moveTo(x + vx[2], y + vy[2])
-          .lineTo(x + vx[3], y + vy[3])
-          .lineTo(x + vx[4], y + vy[4])
-          .lineTo(x + vx[5], y + vy[5]);
+        const fine = VB['coast/paint'].outline(w, i); // the finer coast's trial (src/coast)
+        if (fine) for (const [x1, y1, x2, y2] of fine) g.moveTo(x1, y1).lineTo(x2, y2);
+        else
+          g.moveTo(x + vx[2], y + vy[2])
+            .lineTo(x + vx[3], y + vy[3])
+            .lineTo(x + vx[4], y + vy[4])
+            .lineTo(x + vx[5], y + vy[5]);
         any = true;
       }
     if (any) g.stroke({ width: 1, color: 0x0a2830, alpha: (0.22 * f) / FADE, pixelLine: true });

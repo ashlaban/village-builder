@@ -12,6 +12,8 @@ import * as M_draw_rivers from './rivers.ts';
 import * as M_draw_marks from './marks.ts';
 import type { Ctx, Mark, Sprites } from './marks.ts';
 import { soften, type Paint } from './paint.ts';
+import { shoreLocator, dryItems } from '../coast/paint.ts';
+import { isFine } from '../coast/shape.ts';
 
 // Level-of-detail pyramid: every chunk is TEX x TEX texels; each level up covers 3x3 chunks of the one below.
 const TEX = 512;
@@ -342,6 +344,21 @@ function tilesOfRow(w: World, xs: Float64Array, y: number, run: number, out: Int
   }
 }
 
+// The same where the finer coast's trial (src/coast) is on, point by point, and in `offs` how far each lies from the coast.
+function fineRow(
+  find: ReturnType<typeof shoreLocator>,
+  xs: Float64Array,
+  y: number,
+  out: Int32Array,
+  offs: Float64Array,
+) {
+  const o = [0, 0];
+  for (let k = 0; k < TEX; k++) {
+    out[k] = find(xs[k], y, o);
+    offs[k] = find.off ?? 0;
+  }
+}
+
 // One chunk of the land layer at level l (0 = full detail), in the world's paint P. Transparent over open water.
 // Generator: yields every 16 texel rows so the caller can spread work across frames. look: the tiles' season looks (draw/season
 // tileLooks), or none for summer's: the land tinted and under snow, the water iced, a tile at a time (VB-083).
@@ -367,6 +384,8 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
     jitterY = brush([0.09, 0.09], [97, 31]),
     light = coarse(w, far ? P.shade : P.soft, xs),
     rows = [plaster, grain, strayX, strayY, jitterX, jitterY, light];
+  const find = shoreLocator(w, l),
+    offs = isFine(w) ? new Float64Array(TEX) : null; // only in the finer coast's trial (src/coast)
   const known = new Map<number, Facts>();
   const facts = (i: number) => {
     let f = known.get(i);
@@ -383,7 +402,8 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
     const y = y0 + (ty + 0.5) * inv;
     if (y < H) {
       for (const r of rows) r.row(y);
-      tilesOfRow(w, xs, y, run, tiles);
+      if (offs) fineRow(find, xs, y, tiles, offs);
+      else tilesOfRow(w, xs, y, run, tiles);
       let under: Facts | null = null; // the tile of the last texel, and the one whose ground was painted there
       let other: Facts | null = null;
       for (let tx = 0, p = ty * TEX * 4; tx < end; tx++, p += 4) {
@@ -396,8 +416,10 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           dx = x - f.x,
           dy = y - f.y,
           ed = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
-        const ground = !f.meets ? -1 : ed > WANDER.far ? i : groundAt(w, i, x, y, dx, dy, strayX.at(tx), strayY.at(tx));
-        if (ground >= 0) {
+        const ground =
+          offs || !f.meets ? -1 : ed > WANDER.far ? i : groundAt(w, i, x, y, dx, dy, strayX.at(tx), strayY.at(tx));
+        if (offs) ed = offs[tx];
+        else if (ground >= 0) {
           if (ground !== i) {
             f = other = other && other.i === ground ? other : facts(ground);
             dx = dy = 0; // inside the neighbour's ground, clear of its sides
@@ -420,7 +442,8 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
           ed = AP - Math.max(Math.abs(dx), Math.abs(0.5 * dx - 0.866 * dy), Math.abs(-0.5 * dx - 0.866 * dy));
         }
         if (f.wet) {
-          waterTexel(w, tile, f, x, y, dx, dy, far, inv, look, D, p);
+          const off = offs ? Math.max(0, -ed) : landOff(AP, f, dx, dy);
+          waterTexel(w, tile, f, x, y, off, far, inv, look, D, p);
           continue;
         }
         // Land, as a mural's ground: the tile's flat pigment with the mottling of old plaster, under the light of the land's own relief
@@ -432,7 +455,7 @@ function* bakeChunk(w: World, P: Paint, l: number, cx: number, cy: number, img: 
         rgb[1] = f.g * m;
         rgb[2] = f.b * m;
         lightOn(rgb, light.at(tx) - 1, f.shade);
-        if (f.coast && ed < COAST && (f.coast >> sideOf(dx, dy)) & 1) {
+        if (ed < COAST && (offs || (f.coast && (f.coast >> sideOf(dx, dy)) & 1))) {
           const k = Math.min(1, Math.max(0, (COAST - ed) / SOFT)) * (far ? 0.8 : 1);
           for (let n = 0; n < 3; n++) rgb[n] += (INK[n] - rgb[n]) * k;
         }
@@ -456,15 +479,25 @@ function sideOf(dx: number, dy: number) {
   if (ab >= ac) return pb > 0 ? 1 : 4;
   return pc > 0 ? 2 : 5;
 }
-// One texel of water at x, y, dx, dy from the middle of its tile f, into D at p: ice, or the shore's lines on open water, or nothing.
+// How far the point dx, dy from the middle of water tile f lies from the nearest of its sides with land; 99 where it has none.
+function landOff(AP: number, f: Facts, dx: number, dy: number) {
+  let off = 99;
+  for (let d = 0; d < 6 && f.coast; d++) {
+    if (!((f.coast >> d) & 1)) continue;
+    // in short numbers, as the shore has always been drawn
+    const v = Math.fround(d % 3 === 0 ? dx : d % 3 === 1 ? 0.5 * dx - 0.866 * dy : -0.5 * dx - 0.866 * dy);
+    off = Math.min(off, AP - (d < 3 ? v : -v));
+  }
+  return off;
+}
+// One texel of water at x, y in tile f, `off` map units off the land, into D at p: ice, or the shore's lines on open water, or nothing.
 function waterTexel(
   w: World,
   tile: Float32Array,
   f: Facts,
   x: number,
   y: number,
-  dx: number,
-  dy: number,
+  off: number,
   far: boolean,
   inv: number,
   look: Looks,
@@ -485,16 +518,8 @@ function waterTexel(
   }
   if (far) return;
   // the shore: a band of limewash along the land and, on the closer levels, one fine line off it
-  const pb = 0.5 * dx - 0.866 * dy,
-    pc = -0.5 * dx - 0.866 * dy;
-  let md = 99;
-  for (let d = 0; d < 6; d++) {
-    if (!((f.coast >> d) & 1)) continue;
-    const v = Math.fround(d % 3 === 0 ? dx : d % 3 === 1 ? pb : pc); // in short numbers, as the shore has always been drawn
-    md = Math.min(md, w.AP - (d < 3 ? v : -v));
-  }
   const A =
-    Math.max(md < 3.2 ? 0.86 : 0, Math.max(0, 1 - Math.abs(md - 7.6) / (0.55 * Math.max(1, inv * 0.6))) * 0.5) *
+    Math.max(off < 3.2 ? 0.86 : 0, Math.max(0, 1 - Math.abs(off - 7.6) / (0.55 * Math.max(1, inv * 0.6))) * 0.5) *
     (w.ocean[f.i] ? 1 : 0.7);
   if (A <= 0.002) return;
   D[p] = 238;
@@ -727,7 +752,7 @@ function* decorateSteps(
       marksOn(w, i, b, look, full, items);
       fewer(items, from, i, share);
     }
-  const placed = placeItems(w, items, [r0, r1, c0, c1], look);
+  const placed = placeItems(w, dryItems(w, items), [r0, r1, c0, c1], look);
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   yield;
   yield* M_draw_marks.draw(ctx, placed, S, R, full, mulberry32);
