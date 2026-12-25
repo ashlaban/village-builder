@@ -57,10 +57,8 @@ text and the code disagree, the code is right.
   What a tile's cover holds (a wood's trees at full cover, a meadow's stones) is `src/gen/cover.ts`, read by `gen.js` as it lays the land.
 - The panels' shared pieces are `src/page/meter.js` (VB-664; principle "Like is shown alike"): `meter(o)`, the one meter every level is
   shown on (its scale is the caller's argument: VB-665), `stat(o)` and `stats(list)` (a good or a measure: its icon from `goodIcon` of
-  `src/page/goodicons.js`, its word, its value, its meter where it is a level), `traitsHTML(id)`, and the supply component (VB-667):
-  `suppliesHTML(O, only)` draws a household's food, fuel and hay as season cells from its argument, the outlook `Sim.supplyOutlook` reads
-  (VB-666; the page computes none), with whose reckoning it is and an i for the numbers, and `supplyChips(O)` the chips of a farm's row
-  (`seasonIcon` of `src/page/cardicons.js` for the seasons). A supply is shown only through these. A new panel shows a level, a store or a
+  `src/page/goodicons.js`, its word, its value, its meter where it is a level). A store is
+  shown by `src/page/ui2anchor.js` (`storeRow`, `foodLine`): the stores panel's rows, and the food on whom to play. A new panel shows a level, a store or a
   trait through these, and a person or a farm by `memberRow` and `farmRow` of `src/page/cards.js`; a household is told of only on its
   farm's card (`houseStats`, `renderHouse`: the tabs Stores, Land and Animals), and the People sheet only finds.
 - The archipelago editor is `src/page/editor.js`: a world alone on the stage with no run (`edit`, page state as the showcase island is), its
@@ -424,7 +422,7 @@ text and the code disagree, the code is right.
   three by hand for each archipelago) or a file; the build id is written by `build.py`, and a save of another build is refused by the
   page, not by `Sim.load`. The landing page and the loader (`src/page/loader.js`) lead to it; it keeps nothing in `st`.
 - The main menu's Options screen is `src/page/options.js`: how many decorations the map draws and whether new archipelagos have natural landmarks, kept in localStorage (`vb.decor`, `vb.landmarks`), never in
-  `st` or a save, and the life events shown (`src/page/ui2life.js`). The interface has one theme, Glass (`src/styles/panels.css`).
+  `st` or a save, and the life events shown (`src/page/ui2life.js`). The interface has one theme, Paper (`src/styles/panels.css`).
   With no game open, the loader raises a tiny showcase island behind the menu screens, on one of a pool of seeds (VB-307; `demo`, page state): a run of its own at 3x,
   never saved and never a game to go back to; `build` drops it.
 - The page script (`src/page/*.js`) draws and only reads `st`. It writes to `st` through the `Sim` API and three flags:
