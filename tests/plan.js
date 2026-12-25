@@ -494,6 +494,24 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
     gaps.every((g, n) => !n || gaps[n - 1].deadline.t <= g.deadline.t),
     'by deadline',
   );
+  {
+    // each window's gaps until its last day's end of work, and none that evening: its deadline would be next year's
+    const s = structuredClone(st),
+      { WORK } = VB['sim/rules'],
+      { HAYING, sowSpan } = VB['sim/windows'],
+      at = (goal, day, h) => {
+        s.t = day * DAY + h;
+        return Sim.planGaps(s, s.player.pawn).filter((g) => g.goal === goal);
+      };
+    for (const [goal, last] of [
+      ['plant', sowSpan('barley', s.w, fd.tile)[1]],
+      ['hay', HAYING[1]],
+    ]) {
+      const by = at(goal, last, WORK[1] - 1);
+      assert(by.length && by.every((g) => g.days === 0), `${goal} on its last day: ${JSON.stringify(by)}`);
+      assert.deepStrictEqual(at(goal, last, WORK[1] + 1), [], `${goal} that evening`);
+    }
+  }
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile }), true);
   assert(!Sim.planGaps(st, st.player.pawn).some((g) => g.tile === fd.tile), 'the field planned is no gap');
   // the refusals
