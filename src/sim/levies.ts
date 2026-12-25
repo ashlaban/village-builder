@@ -2015,11 +2015,15 @@ function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
     // a routine no longer set (its step gone) has nothing left to work
     if (k && !done.has(k)) done.set(k, !Steps.holdsRoutine(plan, k) || hoursLeft(st, v, k, a) <= 0);
     if (k && !done.get(k)) continue;
-    const d = st.daysToday;
-    if (d) for (const id in d.by) if (d.by[id][0] === o.id) Days.release(st, +id);
-    const n = Obligations.left(o);
-    if (n > 1e-9) issue(st, { actor: a, verb: 'release', target: o.id, args: { days: n }, source: 'planner' });
+    letGo(st, o, a);
   }
+}
+// What is left of lot o released by the alderman `a`, and those of its household on duty for it today go home.
+function letGo(st: State, o: DaysObligation, a: number) {
+  const d = st.daysToday;
+  if (d) for (const id in d.by) if (d.by[id][0] === o.id) Days.release(st, +id);
+  const n = Obligations.left(o);
+  if (n > 1e-9) issue(st, { actor: a, verb: 'release', target: o.id, args: { days: n }, source: 'planner' });
 }
 // A village's review (VB.reviewStage, body village), its alderman acting: the season's lots of its routines, and those done released.
 VB.reviewStage({
@@ -2038,6 +2042,11 @@ VB.reviewStage({
 on('workdayCalled', 'sim/levies', (st: State, { v, actor, days, day }) =>
   layLots(st, v, actor, 'workdays', days, [day, day], true),
 );
+// A work day called off (sim/routines editRoutine): its lots, the only ones done together, released.
+on('workdayCalledOff', 'sim/levies', (st: State, { v, actor }) => {
+  for (const o of Obligations.due(st, { type: 'village', id: v.id }, 'creditor', 'days'))
+    if (o.source === 'routine' && o.terms.names === 'together') letGo(st, o, actor);
+});
 // A household levied for a work day that stayed away (sim/workdays judge): its breach.
 on('workdayMissed', 'sim/levies', (st: State, { o, day, why, n }) => missedDay(st, o, day, why, n));
 // The levies body party lays and bears (VB-1767), read through the actor view: {lays, bears}, each a copy with its terms.

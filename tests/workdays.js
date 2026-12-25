@@ -233,6 +233,35 @@ assert.strictEqual(lp.workdays.missed, 2, 'away again');
 const back = Sim.load(st.w, JSON.parse(JSON.stringify(Sim.save(st))));
 assert.deepStrictEqual(back.villages[v.id].workday, v.workday);
 assert.deepStrictEqual(checkState(st), [], 'invariants');
+// dropped by the alderman's hand between the call and the day, the work day is called off: its lots released, nobody judged; the routine
+// taken up again, the custom's day can be called again
+{
+  const s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 4, sizes: [6, 6, 6, 6] }], { seed: 4 }),
+    u = s.villages[0],
+    boss = s.households[0].holder,
+    edit = (on) =>
+      C.issue(s, {
+        actor: boss,
+        verb: 'plan',
+        target: { type: 'village', id: u.id },
+        args: { op: 'routine', routine: 'workdays', on },
+        source: 'player',
+      });
+  VB['sim/routines'].setRoutines(s, u.id, ['workdays'], 'meeting');
+  VB['sim/membership'].setAlderman(s, u, boss);
+  setClock(s, Y2 - 5 * DAY);
+  for (const x of u.fence) keepFence(s, x, 0.8);
+  Sim.advance(s, Y2 - 2 * DAY - s.t);
+  const own = Object.values(s.obligations).filter((o) => o.source === 'routine');
+  assert.ok(u.workday && own.length, 'called, its lots laid');
+  assert.strictEqual(edit(false), true, 'the work days dropped');
+  assert.ok(!u.workday && !own.some((o) => VB['sim/obligations'].isLive(o)), 'called off, its lots released');
+  assert.strictEqual(VB['sim/routines'].nextCall(s, u).of, D2, 'the day to be called again');
+  const from = s.record.length;
+  Sim.advance(s, Y2 + WORK[1] + 0.2 - s.t);
+  assert.ok(!s.record.slice(from).some((e) => e.kind === 'levyBreached'), 'nobody stayed away');
+  assert.deepStrictEqual(checkState(s), [], 'invariants');
+}
 // a lot of two adults on one date is lent whole (sim/levies transfer): both serve the household it is lent to, nothing left to judge
 {
   const boss = st.households[0].holder,

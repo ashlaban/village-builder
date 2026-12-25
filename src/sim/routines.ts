@@ -27,6 +27,7 @@ import { fenceCondition, belongingOf } from './belongings.ts';
 declare module './events.ts' {
   interface EventData {
     workdayCalled: { v: Village; actor: number; days: number; day: number };
+    workdayCalledOff: { v: Village; actor: number };
   }
 }
 // it chooses, the founders' first choice, the meeting's verb that sets them, and the steps the village's review takes for them, each
@@ -330,11 +331,15 @@ function editWhy(st: State, actor: number, vid: number, k: unknown, on: unknown)
   return VILLAGE_ROUTINES[k].available(st, st.villages[vid]) ? null : `the village has no work for ${k} this year`;
 }
 // Routine k added to (on) or dropped from village vid's year, by its alderman's own hand: its step's author `alderman`. Its work is
-// posted, or taken down, at the village's next review.
-function editRoutine(st: State, vid: number, k: string, on: boolean) {
+// posted, or taken down, at the village's next review; with the work days goes the one called and not yet begun, its lots released.
+function editRoutine(st: State, actor: number, vid: number, k: string, on: boolean) {
   const plan = Steps.villagePlan(st, vid);
   if (on) Steps.addRoutine(st, plan, { routine: k, kinds: [...VILLAGE_ROUTINES[k].kinds] }, 'alderman');
-  else Steps.dropRoutine(plan, k);
+  else {
+    Steps.dropRoutine(plan, k);
+    if (k === 'workdays' && Workdays.callOff(st, st.villages[vid]))
+      emit(st, 'workdayCalledOff', { v: st.villages[vid], actor });
+  }
 }
 // routines({routines, by}): the village's routines this year (VB-257) become args.routines, set by the meeting's decision (by
 // 'meeting') or, when it did not decide, by its culture's practice (by 'nothing' or 'asLastYear'; sim/lifecycle)
