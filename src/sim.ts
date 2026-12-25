@@ -83,6 +83,7 @@ import * as M_sim_outlook from './sim/outlook.ts';
 import * as M_sim_needs from './sim/needs.ts';
 import * as M_sim_matching from './sim/matching.ts';
 import * as M_sim_visits from './sim/visits.ts';
+import * as M_sim_venues from './sim/venues.ts';
 import * as M_sim_selling from './sim/selling.ts';
 import * as M_sim_market from './sim/market.ts';
 import * as M_sim_opportunities from './sim/opportunities.ts';
@@ -177,6 +178,7 @@ const PAGE_MODULES = [
   ['sim/needs', M_sim_needs],
   ['sim/matching', M_sim_matching],
   ['sim/visits', M_sim_visits],
+  ['sim/venues', M_sim_venues],
   ['sim/selling', M_sim_selling],
   ['sim/market', M_sim_market],
   ['sim/opportunities', M_sim_opportunities],

@@ -152,6 +152,19 @@ check(
   W > 0 && o0.hay.own > 3 && o0.hay.own < 3.6,
   `hay for half a winter, less what spoils: ${JSON.stringify(o0.hay)}`,
 );
+// in the byre, the hay still to come leaves out today's, taken as the day began: the count the Cull panel and the byre reckon by
+{
+  const { stallAhead } = VB['sim/rules'],
+    was = st.t;
+  for (const doy of [HERD.stall[0], HERD.stall[0] + 9]) {
+    at(st, YEAR + doy * DAY + 8);
+    const p = reckon(st, h0, p0).hay.parts,
+      need = p.need.reduce((s, n) => s + n, 0) + (p.needNext || 0),
+      want = H.householdHay(st, h0) * stallAhead(cal(st.t));
+    check(near(need, want, 0.2), `day ${doy} of the year: ${need} hay to come, not ${want}`);
+  }
+  at(st, was);
+}
 const meadows = f0.meadows;
 f0.meadows = [];
 const bare = reckon(st, h0, p0).hay;

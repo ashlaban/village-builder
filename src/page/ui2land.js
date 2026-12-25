@@ -566,7 +566,7 @@ function placeView(i, id, hh, f) {
   if (i === f.house && hh.holder === id) {
     const torp = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
     if (torp) acts.push(torp);
-    if (!campOf(f)) acts.push(...workshopActs(hh)); // the workshops (page/ui2smith)
+    if (!campOf(f)) acts.push(...aleAct(id, f, facts), ...workshopActs(hh)); // an ale evening tonight; the workshops (page/ui2smith)
   }
   if (i !== f.house) {
     const fell = woodActs(i, f, facts);
@@ -1033,6 +1033,32 @@ function mapTap(sx, sy) {
   sel = ui.at;
   hoverDirty = true;
   return true;
+}
+// The act Ale evening at the house of the played head (Kim, 25 Dec 2026): the house opened tonight on a spare barrel, for those of the
+// villages near who wish to come. Its first tap shows the barrel it takes and the status it brings, its second calls it; while it may
+// not be called the act is dimmed and a tap says why (sim/venues aleView). Once called, a chip of the house says how many said yes.
+function aleAct(id, f, facts) {
+  const guests = Sim.aleGuests(st, f.id);
+  if (guests !== null) {
+    const words = `Ale evening tonight: ${plural(guests, 'guest')} said yes`;
+    facts.push({ k: 'aletonight', icon: goodIcon('ale'), n: String(guests), label: words, why: `${words}.` });
+    return [];
+  }
+  const V = Sim.aleView(st, id);
+  const a = act({ hud: 'aleevening' }, goodIcon('ale'), 'Ale evening', {
+    group: 'home',
+    say: V.why
+      ? `${cap(plainWords(V.why))}.`
+      : 'Open the house tonight on a barrel of ale: the neighbours who wish to come do',
+    dim: !!V.why,
+    recipe: V.why
+      ? null
+      : {
+          needs: [{ icon: goodIcon('ale'), n: 1 }],
+          gives: [{ icon: goodIcon('standing'), n: `+${Math.round(100 * V.adds)}` }],
+        },
+  });
+  return [a];
 }
 // The act Torp at the house of the played head (tenant playtest, Kim 21 Dec 2026): clearing a torp for the first child of the head after
 // the heir, by the custom's ranking, that may have one now (sim/projectmenu heirWhy: grown, holding no farm nor plot, the alderman's

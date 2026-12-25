@@ -115,15 +115,15 @@ for (const residence of ['husband', 'land']) {
   assert(!bad.length, bad.slice(0, 3).join('; '));
   out.push(`${residence}: the maid marries the heir and leaves service`);
 }
-// 3. Out of the round, a servant is refused until the moving round; the round's own bar is unchanged.
+// 3. Out of the round, a servant is refused until the autumn moving day; the round's own bar is unchanged.
 {
   const st = fresh(),
     { m, f } = pair(st);
   R.setServant(st, f.id, true);
   const rules = matchRules(st);
-  assert(/in service until the moving round/.test(matchBar(st, m.id, f.id, rules, 'offer').why || ''));
-  assert(!/until the moving round/.test(matchBar(st, m.id, f.id, rules).why || ''));
-  out.push('out-of-round bar: in service until the moving round');
+  assert(/in service until the autumn moving day/.test(matchBar(st, m.id, f.id, rules, 'offer').why || ''));
+  assert(!/until the autumn moving day/.test(matchBar(st, m.id, f.id, rules).why || ''));
+  out.push('out-of-round bar: in service until the autumn moving day');
 }
 // 4. servedSince is set on entering service, cleared on leaving.
 {

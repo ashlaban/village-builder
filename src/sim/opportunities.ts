@@ -43,7 +43,7 @@ type View = State;
 //   {verb, target, args, holder ({type: 'household' | 'village', id}, or null for its own acts), basis ('member', 'servant', 'volunteer',
 //   'helper' or 'self'), fit (the planner's noise-free bid for work, else null), why (null when the command would be accepted now), kind (a job's
 //   kind, for work), site (the tile its work is done on, for work, else absent), when ('now', or 'round': an act the moving round carries
-//   out, by its rules, for a pawn that wishes it; 'winter': a visit, planned now and set out on its winter morning)}.
+//   out, by its rules, for a pawn that wishes it; 'spare': a visit, planned now and set out on a morning with time to spare)}.
 type Opportunity = {
   verb: string;
   target: number | string | null;
@@ -398,9 +398,9 @@ function match(view: View, p: Pawn, wishes: ReturnType<typeof wishesOf> | null, 
   }
 }
 
-// ---- a winter's visit (VB-292; design.md, Between villages: The player's journey): for the pawn and for each unmarried son or daughter
+// ---- a visit (VB-292; design.md, Between villages: The player's journey): for the pawn and for each unmarried son or daughter
 // of the house it speaks for, the villages that one might visit (sim/visits visitChoices), nearest first, each an item {verb: 'visit',
-// target: the village, when: 'winter', why: the verb's own check, visit: {who (the pawn who would go), name (null for the pawn itself),
+// target: the village, when: 'spare', why: the verb's own check, visit: {who (the pawn who would go), name (null for the pawn itself),
 // place (the village's name), days, rations}}: the days and the pack are the visitor's reckoning (principle "The future is someone's estimate") ----
 function visits(view: View, p: Pawn, out: Opportunity[]) {
   if (p.household === null) return; // its caller asks for a housed pawn
@@ -416,7 +416,7 @@ function visits(view: View, p: Pawn, out: Opportunity[]) {
           null,
           id === p.id ? visitWhy(view, id, c.village) : sendWhy(view, p.id, id, c.village),
           {
-            when: 'winter',
+            when: 'spare',
             visit: {
               who: id,
               name: id === p.id ? null : fullName(view.pawns[id]),

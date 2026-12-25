@@ -23,6 +23,7 @@ function guideChains() {
   }
   return by;
 }
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const thingBtn = (t) => {
   const T = VB['sim/kinds'].THINGS[t];
   return (
@@ -81,7 +82,7 @@ const DEED_WHO = {
   player: 'the player',
   pawn: 'a pawn',
   meeting: 'a village meeting',
-  round: 'the moving round',
+  round: 'custom, on its day',
   debug: 'the debug drawer',
 };
 function guideDeeds() {
