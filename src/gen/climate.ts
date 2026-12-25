@@ -1,5 +1,6 @@
 // @sys gen/climate [kernel]: the weather that shapes a generated world (VB-342): the seed's wind, erosion of the relief by running water, the rain the
 import { minHeap } from './rivers.ts';
+import { settled } from './steady.ts';
 import { csample } from '../world/grid.ts';
 // ===== Climate at generation: wind carries off the sea, and each tile's moisture from that rain and the water of its valley =====
 // Listed before gen.js, which calls it on its coarse grid (CW by CH cells, elevation above 0 land); it reads gen/rivers for its heap only.
@@ -717,11 +718,14 @@ function rainPass(
   return moved;
 }
 
+// A world's coarse relief, wind and metres, and the wind that brings its rain (rainFlow).
+type Relief = { elev: Float32Array; CW: number; CH: number; wind: number[]; metres?: number };
+const rainFlowOf = (g: Relief) => rainFlow(g.elev, g.CW, g.CH, g.wind, g.metres || CLIMATE.metres);
 // A world's local wetness per coarse cell (rainfall's local mode along rainFlow, on a scale of its own): what moisture and the
-// drainage read; g as rawRain's.
-function rawWet(g: { elev: Float32Array; CW: number; CH: number; wind: number[]; metres?: number }) {
+// drainage read; g as rawRain's; `along` as there.
+function rawWet(g: Relief, along = rainFlowOf(g)) {
   const metres = g.metres || CLIMATE.metres;
-  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, rainFlow(g.elev, g.CW, g.CH, g.wind, metres), true);
+  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, along, true);
 }
 
 // The wind that brings the rain, per coarse cell (as rainfall reads it): the airflow over z for dir in rainy weather, a layer
@@ -739,10 +743,11 @@ function rainFlow(z: Float32Array, CW: number, CH: number, dir: number[], metres
   return { U, V };
 }
 
-// A world's raw rain per coarse cell, as generation made it (rainfall along rainFlow); g: its coarse relief, wind and metres.
-function rawRain(g: { elev: Float32Array; CW: number; CH: number; wind: number[]; metres?: number }) {
+// A world's raw rain per coarse cell, as generation made it (rainfall along rainFlow); g: its coarse relief, wind and metres;
+// `along`: its rainFlow, where the caller has it already.
+function rawRain(g: Relief, along = rainFlowOf(g)) {
   const metres = g.metres || CLIMATE.metres;
-  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, rainFlow(g.elev, g.CW, g.CH, g.wind, metres));
+  return rainfall(g.elev, g.CW, g.CH, g.wind, metres, along);
 }
 
 // Rain and wetness of a world's coarse grid: mm, the rain in mm a year (rawRain); rain, the local wetness (rawWet), 0..1 between its
@@ -760,8 +765,10 @@ function climate(
 ) {
   const C = CLIMATE,
     N = CW * CH,
-    mm = rawRain({ elev: z, CW, CH, wind: dir, metres }),
-    raw = rawWet({ elev: z, CW, CH, wind: dir, metres }),
+    relief = { elev: z, CW, CH, wind: dir, metres },
+    along = rainFlowOf(relief), // one wind for both
+    mm = rawRain(relief, along),
+    raw = rawWet(relief, along),
     on = [];
   for (let k = 0; k < N; k++) if (z[k] > 0) on.push(raw[k]);
   const s = Float32Array.from(on).sort(),
@@ -888,35 +895,40 @@ function flowFaces({ AW, AH, D }: FlowGrid, K = 1) {
 }
 type Faces = ReturnType<typeof flowFaces>;
 
-// The potential phi of the change to the even wind dir, 0 beyond the edges (open), such that each cell's outflow nets to nothing:
-// red-black over-relaxation until no cell moves by 1e-5.
+// The potential phi of the change to the even wind dir, 0 beyond the edges (open), such that each cell's outflow nets to nothing: settled
+// over the cells and their blocks of 2 by 2, 4 by 4 and so on (gen/steady) until no cell moves by 1e-5.
 function flowPotential({ AW, AH }: FlowGrid, f: Faces, [wx, wy]: number[]) {
-  const phi = new Float64Array(AW * AH),
-    at = (ax: number, ay: number) => (ax < 0 || ay < 0 || ax >= AW || ay >= AH ? 0 : phi[ay * AW + ax]),
-    omega = 2 / (1 + Math.sin(Math.PI / Math.max(AW, AH)));
-  for (let it = 0; it < 4 * Math.max(AW, AH); it++) {
-    let most = 0;
-    for (let colour = 0; colour < 2; colour++)
-      for (let ay = 0; ay < AH; ay++)
-        for (let ax = (ay + colour) & 1; ax < AW; ax += 2) {
-          const k = ay * AW + ax,
-            sum = f.e[k] + f.w[k] + f.s[k] + f.n[k];
-          if (!sum) continue;
-          const v =
-            (f.e[k] * at(ax + 1, ay) +
-              f.w[k] * at(ax - 1, ay) +
-              f.s[k] * at(ax, ay + 1) +
-              f.n[k] * at(ax, ay - 1) +
-              (f.e[k] - f.w[k]) * wx +
-              (f.s[k] - f.n[k]) * wy) /
-            sum;
-          const d = omega * (v - phi[k]);
-          phi[k] += d;
-          if (Math.abs(d) > most) most = Math.abs(d);
-        }
-    if (most < 1e-5) break;
+  const M = AW * AH,
+    sum = new Float64Array(M),
+    put = new Float64Array(M),
+    start = new Int32Array(M + 1),
+    to = new Int32Array(4 * M),
+    by = new Float64Array(4 * M);
+  let n = 0;
+  const link = (j: number, ease: number) => {
+    if (!ease) return;
+    to[n] = j;
+    by[n++] = ease;
+  };
+  for (let k = 0; k < M; k++) {
+    const ax = k % AW,
+      ay = (k / AW) | 0;
+    sum[k] = f.e[k] + f.w[k] + f.s[k] + f.n[k];
+    put[k] = (f.e[k] - f.w[k]) * wx + (f.s[k] - f.n[k]) * wy;
+    if (ax < AW - 1) link(k + 1, f.e[k]);
+    if (ax > 0) link(k - 1, f.w[k]);
+    if (ay < AH - 1) link(k + AW, f.s[k]);
+    if (ay > 0) link(k - AW, f.n[k]);
+    start[k + 1] = n;
   }
-  return at;
+  const { x: phi } = settled(
+    { sum, start, to, by },
+    put,
+    (k) => [k % AW, (k / AW) | 0],
+    (x, y) => [x >> 1, y >> 1],
+    1e-5,
+  );
+  return (ax: number, ay: number) => (ax < 0 || ay < 0 || ax >= AW || ay >= AH ? 0 : phi[ay * AW + ax]);
 }
 
 // The prevailing wind over the relief z (coarse grid, CW by CH cells) for the wind dir and an air layer `layer` metres deep (see
