@@ -1,6 +1,7 @@
 // @sys sim/heirranking [social]: blood lines, succession customs and competing claims to a farm
 import type { Farmstead, Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
+import { homeOf } from './fosterlings.ts';
 import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine, ancestorsOf } from './records.ts';
 
 // 1 for a pawn born outside marriage, else 0: its field is false once legitimated (sim/births) and absent for one born in marriage.
@@ -57,16 +58,16 @@ function orderOf(
       if (s) return s;
       if (cu.birthOrder === 'youngest') return pb.born - pa.born;
       if (cu.birthOrder === 'chosen') {
-        const ha = pa.household === homeId ? 0 : 1,
-          hb = pb.household === homeId ? 0 : 1;
+        const ha = homeOf(st, a) === homeId ? 0 : 1,
+          hb = homeOf(st, b) === homeId ? 0 : 1;
         if (ha !== hb) return ha - hb;
       }
       return pa.born - pb.born;
     });
   };
 }
-// The living of pawn `line`'s blood in the order its customs `cu` give (sex, birth order; under "chosen" those of household `homeId`
-// first): its children and their lines (a dead child's children stand in its place), to four generations; then, unless `nested`, its
+// The living of pawn `line`'s blood in the order its customs `cu` give (sex, birth order; under "chosen" those of household `homeId` first,
+// a child sent away among them): its children and their lines (a dead child's children stand in its place), to four generations; then, unless `nested`, its
 // siblings and their lines and its parents' siblings and theirs. {out, direct}: direct the first part alone. A child born outside
 // marriage (pawn.outside) stands by the custom `outside` (VB-555): as the others, after those born in marriage (before sex and birth
 // order), or not at all, nor its line.
