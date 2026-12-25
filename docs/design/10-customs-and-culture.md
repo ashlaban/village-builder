@@ -106,7 +106,7 @@ Slice 5's practices (Proposed, 11 November 2026; VB-184; the first four Built, K
 | Loans of grain are repaid | With a quarter more; as lent | With a quarter more | 0.4 |
 | Who judges a case | The meeting's voices; the alderman | The meeting's voices | 0.3 |
 | One's own cause | The parties stand aside; the parties vote | The parties stand aside | 0.35 |
-| How the alderman is chosen | Elected by the meeting; by turns among the farms | Elected by the meeting | 0.3 |
+| How the alderman is chosen | Elected by the meeting for a term of six years; elected for life; by turns among the farms; the heir follows | Elected for a term (Kim, 25 Dec) | 0.3 |
 
 ### A culture's values (slice 7, 15 November)
 
