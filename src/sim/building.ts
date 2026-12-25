@@ -761,6 +761,7 @@ const barnStage_ = (verb: string, go: string, name: string, label: string, anim:
   hours: BUILD.barn.hours[i],
   hands: Infinity,
   type: 'wood',
+  craft: 'building', // every phase of a building alike (Kim, 14 Dec 2026)
   project: true,
   spot: onTile('barn'),
   done: barnStage,
