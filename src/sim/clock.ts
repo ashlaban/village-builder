@@ -207,7 +207,6 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: [WORK[0], WORK[1]] },
     when: (st: State) => st.consignments.length > 0,
     owner: 'sim/journeys',
     note: 'the goods set aside whose trip left their plan without setting out are let go',

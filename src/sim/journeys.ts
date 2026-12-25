@@ -168,6 +168,9 @@ function consign(st: State, pawn: number, from: Household, to: Household, hours:
   return e;
 }
 const consignmentOf = (st: State, id: number | undefined) => st.consignments.find((e) => e.id === id) ?? null;
+// The fetch pawn `pawn` is named for in its own household's plan: one it was named for in a household it has left is another's to make
+const consignedTo = (st: State, pawn: number) =>
+  st.consignments.find((e) => e.pawn === pawn && e.why === 'fetch' && e.from === st.pawns[pawn].household);
 // What is on its way or about to be: the open stays and the consignments not yet set out, each with its pawn, why and gift
 const underWay = (st: State): (Stay | Consignment)[] =>
   st.consignments.length ? [...st.away, ...st.consignments] : st.away;
@@ -721,7 +724,7 @@ function carriedOf(j: Stay): CarriedGift {
 }
 // Pawn `pawn`, already fetching (sim/gifts goFetch) or about to, fetches at `stop` too: false when it is on no fetch.
 function addFetchStop(st: State, pawn: number, stop: GiftStop) {
-  const stay = stayOf(st, pawn) ?? st.consignments.find((e) => e.pawn === pawn && e.why === 'fetch');
+  const stay = stayOf(st, pawn) ?? consignedTo(st, pawn);
   if (!stay || !fetched(stay.gift)) return false;
   stay.gift.stops.push(stop);
   return true;
@@ -1043,8 +1046,8 @@ function tagSale(st: State, by: number, to: number, at: number, tag: Pick<GiftSt
 }
 // The stop of the sale at tile `at` that pawn `by` is on its way to fetch for household `to`, with no price carried to it yet, or undefined
 function saleStop(st: State, by: number, to: number, at: number) {
-  const j = underWay(st).find((x) => x.pawn === by && x.why === 'fetch'),
-    g = j && fetched(j.gift) && j.gift.to === to ? j.gift : null;
+  const j = underWay(st).find((x) => x.pawn === by && x.why === 'fetch' && x.gift?.to === to),
+    g = j && fetched(j.gift) ? j.gift : null;
   return g ? [...g.stops].reverse().find((s) => s.at === at && s.as === 'sale' && !s.pay) : undefined;
 }
 // The one of household `to` who has just left to fetch its orders at tile `at` carries `pay` out: on the first of them it takes up there

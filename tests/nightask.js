@@ -79,6 +79,25 @@ for (const h of [17, 2]) {
   const j = st.away.find((x) => x.gift === c.gift);
   assert(j && j.pawn !== c.pawn && st.pawns[j.pawn].household === rec.id, 'another goes for it');
 }
+// ---- 3b. the one named moves to another household in the night: what it then fetches for its new home is a trip of its own (a crash of a
+// populous medium map, seed 7: grain bought was put on the trip for the household left) ----
+{
+  const { st, give, giver, rec } = given(20);
+  give();
+  const c = st.consignments[0],
+    p = st.pawns[c.pawn];
+  for (const id of rec.members) if (id !== p.id) st.pawns[id].born = Math.min(st.pawns[id].born, st.t - 20 * YEAR); // a test's write
+  VB['sim/heirs'].moveTo(st, p.id, giver.id);
+  const { addFetchStop } = VB['sim/journeys'];
+  assert.strictEqual(
+    addFetchStop(st, p.id, { ...c.gift.stops[0] }),
+    false,
+    'no stop is added to the trip of the home it left',
+  );
+  to(st, WORK[0]);
+  const j = st.away.find((x) => x.gift === c.gift);
+  assert(j && st.pawns[j.pawn].household === rec.id, 'one of the household goes for it');
+}
 // ---- 4. taken out of the plan: the gift goes back to its giver's store ----
 {
   const { st, give, giver, rec, n } = given(20);
