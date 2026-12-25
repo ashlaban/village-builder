@@ -22,7 +22,7 @@ import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
 import { rockKey } from '../world/geology.ts';
 import { FRESH } from '../world/water.ts';
-import { BUILD, ECON, SEASON_DAYS, SPEED, TRAVEL, YEAR, BOOTH, WORK, cal } from './rules.ts';
+import { BUILD, ECON, SEASON_DAYS, SPEED, TRAVEL, YEAR, BOOTH, WOOD, WORK, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
 import * as M_sim_roles from './roles.ts';
@@ -32,6 +32,7 @@ import { headTasks } from './steps.ts';
 import { register } from './commands.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
+import { islandOf } from './sea.ts';
 import * as Water from './water.ts';
 import { findRoute } from './routes.ts';
 import { log, atFarm, living } from './records.ts';
@@ -364,6 +365,11 @@ function raiseBooth(st: State, id: number, tile: number, guests: number[] = []) 
   });
   return bid;
 }
+// The nearest tile with trees within `reach` steps of `tile`, none in use, or null.
+function woodBy(st: State, tile: number, reach: number) {
+  for (const [t] of bfs(st.w, tile, reach, walkable(st.w)).dist) if (st.w.trees[t] > 0 && !st.used.has(t)) return t;
+  return null;
+}
 // The staked booths' work, asked once for the island (Rules for cost, 1: the live plans only): for each, owned by its maker's household,
 // the timber trips while its wood step lacks loads (felled on its tile where that is wooded, else fetched from the village's wood, as a
 // timber trip is), the step done once its wood lies there, then the raising. A plan whose maker has died or has no farm to go out from is
@@ -391,6 +397,11 @@ function stakedWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post)
       if (Projects.lacks(s, need) > 0) {
         const n: TimberSite = { key: `timber:o${plan.booth}`, site: s, need, dest: plan.tile, owner, shelter };
         if (st.w.trees[plan.tile] > 0) n.fell = plan.tile;
+        else if (islandOf(st.w, plan.tile) !== islandOf(st.w, f.house)) {
+          const near = woodBy(st, plan.tile, WOOD.reach); // over the sea no village's wood is in reach
+          if (near === null) return;
+          n.fell = near;
+        }
         fetchTimber(st.villages[f.village], n, post);
         return;
       }
@@ -1396,6 +1407,7 @@ export {
   shelterStands,
   stakeShelter,
   fetchTimber,
+  woodBy,
   rotBooths,
   cottageWaits,
   shelterRule,

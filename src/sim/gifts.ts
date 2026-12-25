@@ -1,10 +1,11 @@
 // @sys sim/gifts [agency]: how a gift gets from here to there (VB-228): the verbs `give`, the offer of a gift, and `deliver`, what a yes settles: carried,
-import type { State, Household, Village, CommandOf, GiftStop } from '../types.ts';
+import type { State, Household, Village, CommandOf, GiftStop, LyingLoad } from '../types.ts';
+import * as VB from '../vb.ts';
 import * as Obligations from './obligations.ts';
 import * as M_sim_roles from './roles.ts';
 import { on } from './events.ts';
 import { register } from './commands.ts';
-import { age, home, leaves, leaveCost, hungerLoss } from './records.ts';
+import { age, home, leaves, leaveCost, hungerLoss, unplanned } from './records.ts';
 import { hoursBetween } from './villagehours.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
@@ -12,8 +13,10 @@ import { passed } from './traffic.ts';
 import { cannotOffer, giftOf, make, delivery } from './offers.ts';
 import type { Goods } from './offers.ts';
 import { booked, settleGift } from './exchange.ts';
-import { stayOf, fetchJourney } from './pose.ts';
-import { sendOut, addFetchStop, bear, onBearer } from './journeys.ts';
+import { stayOf, fetchJourney, rowsBoat } from './pose.ts';
+import { sendOut, addFetchStop, bear, onBearer, outFetching } from './journeys.ts';
+import { passage } from './boating.ts';
+import { seaBetween } from './sea.ts';
 import { atLeast } from './ages.ts';
 import { toRef } from './party.ts';
 import { heldFor, freeToGo } from './journeyplan.ts';
@@ -283,9 +286,12 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
     const j = stayOf(st, id);
     return atLeast(st, st.pawns[id], 'youth') && j && j.why === 'move' && !j.back && !heldFor(st, id);
   });
+  // over the sea the one with the boat bears it, load by load: the others have no boat to go back by (sim/journeys)
+  const rower = going.find((id) => rowsBoat(st, id));
+  if (rower !== undefined) going.splice(0, going.length, rower);
   // with a child under 7 in the household and more than one grown on the way, the eldest bears nothing (VB-1602): it walks straight
   // to the new home and is there with the child, while the others bear the start, load by load
-  if (going.length > 1 && hh.members.some((id) => st.pawns[id].alive && !atLeast(st, st.pawns[id], 'child'))) {
+  else if (going.length > 1 && hh.members.some((id) => st.pawns[id].alive && !atLeast(st, st.pawns[id], 'child'))) {
     let eldest = 0;
     for (let i = 1; i < going.length; i++) if (st.pawns[going[i]].born < st.pawns[going[eldest]].born) eldest = i;
     going.splice(eldest, 1);
@@ -320,7 +326,7 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
   }
   for (const [id, stops] of borne) if (!bear(st, id, hh.id, stops)) lying.push(...stops);
   if (!lying.length) return;
-  const by = fetcherOf(st, hh);
+  const by = lying.some((s) => overSea(st, hh, s.at)) ? -1 : fetcherOf(st, hh); // over the sea: by boat, when one can go (fetchLeft)
   if (by >= 0) {
     if (!lying.every((s) => addFetchStop(st, by, s))) {
       const dest = { village: st.farmsteads[hh.farmstead].village, farm: null };
@@ -331,6 +337,52 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
   for (const s of lying)
     Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'household', id: hh.id }, { of: { parts: s.parts } });
 }
+// ---- grain of its own lying on another island (Kim, 25 Dec 2026: settlers by boat): a start or a portion laid at the old home over the sea, or
+// what a fetcher gone home to rest left there: no work for its hands at home, but fetched by its boat, load by load ----
+const overSea = (st: State, hh: Household, tile: number) => seaBetween(st, st.farmsteads[hh.farmstead].house, tile);
+const leftOver = (st: State, l: LyingLoad) => {
+  if (l.kind !== 'leftGrain' || l.owner.type !== 'household') return false;
+  const hh = st.households[l.owner.id];
+  return !hh.dissolved && overSea(st, hh, l.tile);
+};
+Lying.keep(leftOver);
+// One of household hh sets out for the first such pile at a farm its boat can reach now.
+function fetchLeft(st: State, hh: Household) {
+  if (!hh.boat) return;
+  const piles = (Lying.ownedPiles(st, { type: 'household', id: hh.id }) ?? []).filter((l) => leftOver(st, l));
+  if (!piles.length || outFetching(st, hh)) return;
+  const by = fetcherOf(st, hh);
+  if (by < 0) return;
+  for (const l of piles) {
+    const f = st.farmsteads.find((g) => g.house === l.tile);
+    if (!f || !passage(st, hh, f.id)) continue;
+    const had: Record<string, number> = l.of.parts ?? {},
+      whole = Object.values(had).reduce((x, y) => x + y, 0),
+      parts: Record<string, number> = {};
+    for (const c in had) parts[c] = (had[c] * l.n) / whole; // less what has spoilt
+    const stop = { at: l.tile, from: f.household, village: null, name: f.name, start: true, left: l.n, parts };
+    Lying.take(st, l.id, l.n);
+    sendOut(
+      st,
+      st.agents[by],
+      hh,
+      hh,
+      { village: f.village, farm: f.id },
+      { to: hh.id, held: 0, parts: {}, stops: [stop] },
+    );
+    return;
+  }
+}
+VB.reviewStage({
+  at: 163,
+  owner: 'sim/gifts',
+  on: ['day'],
+  note: 'its grain left on another island fetched by its boat',
+  run: (st: State, { plan }) => {
+    const hh = st.households[plan.holder.id];
+    if (!hh.dissolved && hh.farmstead !== null && hh.holder !== null && !unplanned(st, hh.holder)) fetchLeft(st, hh);
+  },
+});
 // Why gift g (sim/offers giftOf) cannot be fetched, or null: one to a household from another farmstead or a village store, with no
 // carrier, is set aside where it lies and fetched by a member of the receiving household (VB-461), who must be free to go.
 const fetched = (g: Goods): g is Goods & { to: Household } =>

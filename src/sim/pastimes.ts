@@ -15,6 +15,7 @@ import { companyFor, opinionOf } from './relations.ts';
 import { unbound, tileAt, placeOf, travelling } from './pose.ts';
 import { goingHome, waiting, waitsTill } from './standing.ts';
 import { atLeast, stage } from './ages.ts';
+import { islandOf } from './sea.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -385,7 +386,8 @@ function begin(st: State, c: CommandOf<'pastime'>) {
       args: {
         x: to.x + (rnd(st.rng.talk) - 0.5) * to.spread[0],
         y: to.y + (rnd(st.rng.talk) - 0.5) * to.spread[1],
-        near: !to.errand,
+        // a stroll asks no way, but to one over the sea (of its village, lodging there) there is none
+        near: !to.errand && islandOf(st.w, tileAt(st, a.x, a.y)) === islandOf(st.w, to.tile),
       },
       source: c.source,
     });

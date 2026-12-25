@@ -1,16 +1,19 @@
 // @sys sim/settle [social]: moving to new land: crowded villages, who leaves and with whom, provisions, the site, and the new village with its booth
+import * as VB from '../vb.ts';
 import type { State, Household, Pawn, World, Village, Offer, CommandOf } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, SEASON_DAYS, YEAR_DAYS, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
+import { DAY, FISH, SEASON_DAYS, YEAR_DAYS, SETTLE, ECON, FIELDS, WOOD, MARRIAGE, SPEED } from './rules.ts';
 import { CROPS, SOIL, fertility, openGround as farmable, clearable, clearedFertility } from './crops.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd, drawer } from './rng.ts';
 import { bfs, hexSteps, cutsOff } from './hex.ts';
 import * as names from './names.ts';
-import { cutTests } from './walking.ts';
+import { cutTests, stepCost } from './walking.ts';
 import { siteFetch, siteWater } from './water.ts';
-import { costChanged, trailReach } from './routes.ts';
+import { trailReach, routeHours, Heap } from './routes.ts';
+import { coastsFrom, rowHours, seaWay } from './sea.ts';
+import { boatShore, boatUse, seaShore } from './drying.ts';
 import { placeFields, siteScore, woodNear, makeFarmstead } from './layout.ts';
 import { living, log, fullName, spouseOf, unionOf, siblingsOf, kinNear, settlementIdOf, atFarm } from './records.ts';
 import { villageAdded, hoursBetween } from './villagehours.ts';
@@ -274,6 +277,90 @@ const newSite = (st: State, v: Village, use: Use, cands: Candidate[]) => bestSit
 // and its share of a hand's day, the well's band with its hours; VB-1583).
 const sites = (st: State, v: Village, use: Use, cands: Candidate[], people = 1) =>
   bestSites(st, v, use, cands, SETTLE.shown).map((s) => ({ ...s, water: siteWater(st, s.house, people, null) }));
+// ---- land over the sea (Kim, 25 Dec 2026: settlers settle new land by boat), sought where none is left on foot ----
+// The cost from household hh's house to the land by the shores of other islands, by a boat put out from shore tile `shore`: as reachOf's, a Map
+// of tile to cost (hours × SPEED), for the tiles within FISH.reach steps of where a boat lands (a farm keeps its boat there) and
+// SETTLE.sea hours.
+VB.counter(
+  'settleOver',
+  "Tiles by the shores of other islands read for a household's land over the sea (sim/settle reachOver)",
+);
+function reachOver(st: State, hh: Household, shore: number) {
+  const w = st.w,
+    walk = routeHours(st, st.farmsteads[hh.farmstead].house, shore),
+    cost = new Map<number, number>(),
+    steps = new Map<number, number>(),
+    done = new Set<number>(),
+    open = new Heap();
+  for (const [t, h] of coastsFrom(w, shore)) {
+    const c = (walk + h) * SPEED;
+    if (!(c <= SETTLE.sea * SPEED)) continue;
+    cost.set(t, c);
+    steps.set(t, 0);
+    open.push(c, t);
+  }
+  while (open.size) {
+    const i = open.pop(),
+      d = (steps.get(i) as number) + 1;
+    if (done.has(i)) continue;
+    done.add(i);
+    VB.count.settleOver++;
+    if (d > FISH.reach) continue;
+    for (let k = 0; k < 6; k++) {
+      const j = w.nb[i * 6 + k];
+      if (j < 0 || w.water[j]) continue;
+      const c = (cost.get(i) as number) + stepCost(w, i, j);
+      if (!(c <= SETTLE.sea * SPEED) || c >= (cost.get(j) ?? Infinity)) continue;
+      cost.set(j, c);
+      steps.set(j, d);
+      open.push(c, j);
+    }
+  }
+  return cost;
+}
+type OverSite = BestSite & { landing: number };
+// The best site over the sea for a party of `people` of household hh of village v, by a boat put out from `shore`: one whose own shore, where the
+// boat will lie, is reached within a day's crossing. Null where there is none.
+function siteOver(st: State, v: Village, hh: Household, shore: number, use: Use, people: number): OverSite | null {
+  const w = st.w,
+    house = st.farmsteads[hh.farmstead].house,
+    cands = candidates(st, v, use, reachOver(st, hh, shore), people);
+  for (const s of bestSites(st, v, use, cands, SETTLE.shown)) {
+    const at = boatShore(st, s.house);
+    if (!at || !w.ocean[at.water]) continue;
+    const row = seaWay(w, shore, at.shore);
+    if (!row) continue;
+    const hours = routeHours(st, house, shore) + rowHours(row) + routeHours(st, at.shore, s.house);
+    if (hours <= SETTLE.sea) return { ...s, hours, landing: at.shore };
+  }
+  return null;
+}
+// The party of p as it goes over the sea: those who live with it, whose household's boat takes them; null when its spouse lives elsewhere.
+function partyAboard(st: State, p: Pawn, party: Party): Party | null {
+  const here = (id: number) => st.pawns[id].household === p.household,
+    sp = spouseOf(st, p.id);
+  return sp !== null && !here(sp) ? null : { all: party.all.filter(here), followers: party.followers.filter(here) };
+}
+// A boat to settle by (sim/drying boatUse): one of the household waits for land, its village has found none left on foot this year, and a boat
+// from its shore would find some; or its site over the sea has lost its boat.
+boatUse('land', (st, hh, shore) => {
+  const v = st.villages[st.farmsteads[hh.farmstead].village];
+  if (hh.members.some((id) => Sites.siteOf(st, id)?.landing !== undefined)) return 'its new farm lies over the sea';
+  if (!v.crowded || !v.noLandTold) return null;
+  const p = hh.members
+    .map((id) => st.pawns[id])
+    .find(
+      (q) =>
+        ofAge(st, q) &&
+        q.age <= SETTLE.ages[1] &&
+        st.demand.includes(q.id) &&
+        mayHoldFarm(st, q.id, 'settle') &&
+        wishOf(st, q.id, 'settle') !== false,
+    );
+  return p && siteOver(st, v, hh, shore, landInUse(st), goesWith(st, p.id).length)
+    ? `${fullName(p)} would settle over the sea`
+    : null;
+});
 // The name of a village founded on tile `site` by p of village `home` (sim/names: by its founder or its mother village, as the site
 // has it), from a stream of the tile's own, so naming draws nothing from the simulation's streams.
 const foundedName = (st: State, p: Pawn, home: Village, site: number) =>
@@ -387,11 +474,18 @@ Offers.basis('party', {
   weigh: () => true,
   settle: (st: State, o: Offer) => {
     const g = o.gives,
-      { from, all, followers, house, field, village } = g;
+      { from, all, followers, house, field, village, landing } = g;
     return issue(st, {
       actor: Offers.pawnSide(o.from, 'party'),
       verb: 'stakeSite',
-      args: { from, party: { all, followers }, house, field, ...(village !== undefined ? { village } : {}) },
+      args: {
+        from,
+        party: { all, followers },
+        house,
+        field,
+        ...(village !== undefined ? { village } : {}),
+        ...(landing !== undefined ? { landing } : {}),
+      },
       source: 'round',
     });
   },
@@ -451,7 +545,7 @@ function settleOne(st: State, ctx: SettleCtx, id: number, chance: (felt: number)
     return false;
   const party = partyOf(st, p, ctx.ids, ctx.taken); // the provisions are reckoned at the move (step 4), not here
   // a small village is not joined unasked: a plot there is asked of its alderman on the asking day (sim/asking, VB-697)
-  if (ctx.noLand) return false;
+  if (ctx.noLand) return overSea(st, ctx, p, party);
   const u = (ctx.use ||= landInUse(st)),
     r = (ctx.reach ||= reachOf(st, v));
   if (!ctx.cands || ctx.candsFor !== party.all.length)
@@ -459,13 +553,22 @@ function settleOne(st: State, ctx: SettleCtx, id: number, chance: (felt: number)
   const site = newSite(st, v, u, ctx.cands);
   if (!site) {
     ctx.noLand = true;
-    if (v.noLandTold) return false; // said this year, to another who asked
+    if (v.noLandTold) return overSea(st, ctx, p, party); // said this year, to another who asked
     v.noLandTold = true;
     const text = `No land worth clearing lies within ${SETTLE.hours} hours' walk of crowded ${v.name}, along a trail cut through the wood.`;
     log(st, text, { kind: 'noLand', village: v.id });
-    return false;
+    return overSea(st, ctx, p, party);
   }
   return stakeFor(st, ctx, p, party, site);
+}
+// With no land left on foot, the party stakes a site over the sea where its household has a boat to go by. True if it did.
+function overSea(st: State, ctx: SettleCtx, p: Pawn, party: Party) {
+  const hh = p.household === null ? null : st.households[p.household],
+    shore = hh ? seaShore(st, hh) : -1,
+    aboard = partyAboard(st, p, party);
+  if (!hh || shore < 0 || !aboard) return false;
+  const site = siteOver(st, ctx.v, hh, shore, (ctx.use ||= landInUse(st)), aboard.all.length);
+  return site !== null && stakeFor(st, ctx, p, aboard, site);
 }
 // The party of p, of crowded village ctx.v, called to the site found (the basis `party`); its staking told. True if it staked.
 function stakeFor(
@@ -473,7 +576,7 @@ function stakeFor(
   ctx: SettleCtx,
   p: Pawn,
   party: Party,
-  site: { house: number; field: number; hours: number },
+  site: { house: number; field: number; hours: number; landing?: number },
 ) {
   const v = ctx.v,
     u = ctx.use;
@@ -487,7 +590,14 @@ function stakeFor(
     target: party.all.slice(1).find((q) => ofAge(st, st.pawns[q])) ?? p.id,
     args: {
       basis: 'party',
-      gives: { from: v.id, all: party.all, followers: party.followers, house: site.house, field: site.field },
+      gives: {
+        from: v.id,
+        all: party.all,
+        followers: party.followers,
+        house: site.house,
+        field: site.field,
+        ...(site.landing === undefined ? {} : { landing: site.landing }),
+      },
     },
     source: 'round',
   });
@@ -505,7 +615,7 @@ function stakeFor(
   log(
     st,
     `${fullName(p)} of crowded ${v.name} stakes the site of a new farm${company.length ? ` for ${listed(company)} and itself` : ''}, ` +
-      `${site.hours.toFixed(1)} hours' walk away along a trail.`,
+      `${site.hours.toFixed(1)} hours' ${site.landing === undefined ? 'walk away along a trail' : 'way over the sea by boat'}.`,
     { kind: 'siteStaked', pawn: p.id, n: party.all.length, village: v.id, tile: f.house },
   );
   v.crowded = Math.max(0, v.crowded - party.all.filter((q) => ctx.ids.includes(q)).length);
@@ -551,7 +661,7 @@ function stakeWhy(st: State, c: CommandOf<'stakeSite'>) {
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
-    stakeSite: { field?: any; from?: any; house?: any; party?: any; village?: number };
+    stakeSite: { field?: any; from?: any; house?: any; party?: any; village?: number; landing?: number };
   }
 }
 // stakeSite({from, party: {all, followers}, house, field, village}) (VB-787; design.md, Settling in steps, 1): the actor stakes the site

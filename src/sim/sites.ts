@@ -19,10 +19,11 @@ import type { JobKind, Post } from './kinds.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
-import { ECON, BUILD, CLAIMS } from './rules.ts';
+import { ECON, BUILD, CLAIMS, SETTLE, WOOD } from './rules.ts';
+import { passageBy } from './boating.ts';
+import { BOATS } from './sea.ts';
 import * as M_sim_crops from './crops.ts';
 import { issue } from './commands.ts';
-import { bfs } from './hex.ts';
 import * as names from './names.ts';
 import { walkable } from './walking.ts';
 import { costChanged } from './routes.ts';
@@ -46,7 +47,7 @@ import {
 } from './cottageplan.ts';
 import { stepsFor, stepHours, workTile, plotNumber, cottageAt } from './expansion.ts';
 import { on, emit } from './events.ts';
-import { fetchTimber, cottageWaits } from './building.ts';
+import { fetchTimber, cottageWaits, woodBy } from './building.ts';
 import type { TimberSite } from './building.ts';
 import * as M_sim_projectplans from './projectplans.ts';
 import { trailOf } from './trails.ts';
@@ -95,8 +96,11 @@ interface StakedSite extends SiteBase {
   farm?: undefined;
   /** the hours worked on its plot when its stake was last renewed */
   worked?: number;
+  /** over the sea: the shore tile by it where the party's boat lands, and is kept once they live there */
+  landing?: number;
 }
 // A farm's own site (farmSite): no leader, party or stake, its farm's id.
+export type { StakedSite };
 export interface FarmSite extends SiteBase {
   leader: null;
   field: null;
@@ -132,6 +136,7 @@ M_sim_eventkinds.eventKinds('sim/sites', {
 //   log last said why the move waits, or absent), tried ({pawn: day it last set out to lodge there, or found it could not})};
 //   st.siteSeq, the next id. Written here (staked, worked, its leader followed, given up) and by sim/settle (staked by the verb
 //   stakeSite, ended by the move). The stake on its tiles is the leader's claim (sim/claims, holder {type: 'pawn'}), renewed by each step.
+//   A site on another island has `landing`, the shore tile by it the party's boat comes to (sim/settle siteOver).
 //   A farm's own site (VB-1937; farmSite) has `farm`, the farmstead whose household is founded already and owns its work (the lone
 //   settler's, sim/scenarios landAlone and sim/upgrade beginCottage; a booth household's in a save before it, sitesLoaded): leader null,
 //   its party empty, field null, booth null, no stake (the farm's own tiles), stage 'building' until the roof ends it (roofOn).
@@ -186,6 +191,7 @@ function stakeSite(st: State, a: VerbArgs['stakeSite']) {
       stage: 'building',
       since: st.t,
       tried: {},
+      ...(a.landing === undefined ? {} : { landing: a.landing }),
     };
   st.given = st.given.filter((g) => g.house !== s.house); // a site given up is taken up again
   for (const t of [s.house, s.field]) {
@@ -197,7 +203,11 @@ function stakeSite(st: State, a: VerbArgs['stakeSite']) {
   for (const id of s.party.all) index(st).by.set(id, s);
   beginPlot(st, s);
   const home = st.villages[s.from].center;
-  if (issue(st, { actor: leader, verb: 'blaze', args: { from: home, to: s.house }, source: 'pawn' }) === true)
+  // over the sea nothing is blazed: the site lies by its shore
+  if (
+    s.landing === undefined &&
+    issue(st, { actor: leader, verb: 'blaze', args: { from: home, to: s.house }, source: 'pawn' }) === true
+  )
     s.stage = 'trail';
   st.villageDirty.add(s.from);
   return s;
@@ -230,6 +240,25 @@ function beginPlot(st: State, s: StakedSite) {
       steps: [{ kind: 'clear', places }, ...cottageSteps(s.house)],
     },
   });
+}
+// The passage to site s over the sea by its leader's household's boat now, the sea to stay open `days` more, or null (sim/boating).
+function passageOver(st: State, s: StakedSite, days: number) {
+  const hid = st.pawns[s.leader].household;
+  return hid === null || s.landing === undefined
+    ? null
+    : passageBy(st, st.households[hid], s.landing, s.booth ?? s.house, days + BOATS.ahead);
+}
+// The party of site s that moves: all of it; over the sea those who live with the leader, whose household's boat takes them.
+function movers(st: State, s: StakedSite) {
+  const { all, followers } = s.party,
+    aboard = (id: number) => s.landing === undefined || st.pawns[id].household === st.pawns[s.leader].household;
+  return { all: all.filter(aboard), followers: followers.filter(aboard) };
+}
+// Why a party cannot move over the sea to its site today: it is not all at home, or its boat has no open way. Null for one that can, or walks.
+function crossingWhy(st: State, s: StakedSite) {
+  if (s.landing === undefined) return null;
+  if (movers(st, s).all.some((id) => st.agents[id].away !== undefined)) return 'home';
+  return passageOver(st, s, SETTLE.openSea) ? null : 'boat';
 }
 // Site s's plan: a settlers' plot plan (beginPlot), or a farm's own cottage plan (farmSite).
 function planOf(st: State, s: Site): ProjectPlan {
@@ -386,11 +415,9 @@ const worksAt = (st: State, s: Site, id: number) => {
   const p = st.pawns[id];
   return p.alive && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t);
 };
-// The nearest tile with trees within 4 steps of the house, for the walls' timber where the site's own felling gave too little.
-function woodFor(st: State, s: Site) {
-  for (const [t] of bfs(st.w, s.house, 4, walkable(st.w)).dist) if (st.w.trees[t] > 0 && !st.used.has(t)) return t;
-  return null;
-}
+// The nearest tile with trees within 4 steps of the house, for the walls' timber where the site's own felling gave too little; over the
+// sea, where no village's wood is in reach instead, within a farm's own wood's reach.
+const woodFor = (st: State, s: Site) => woodBy(st, s.house, staked(s) && s.landing !== undefined ? WOOD.reach : 4);
 // The sites' work, asked once for the island (Rules for cost, 1: the live sites only, at most six jobs each): for each site past its
 // trail, the open step of each of its tiles (side by side), then, once the house tile is cleared, the cottage's open stage, its walls
 // waiting for their timber (felled on the site, else fetched from the nearest wood). Owned by the leader's household, whose members of the
@@ -425,6 +452,7 @@ function siteWork(st: State, holder: unknown, at: number, c: Cal, post: Post) {
       walls = planWalls(plan);
     if (waitsForTimber(walls, plan.open - 1)) {
       const fell = st.w.trees[s.house] > 0 ? s.house : woodFor(st, s);
+      if (fell === null && s.landing !== undefined) continue; // no village's wood is in reach over the sea
       const n: TimberSite = { key: `timber:s${s.id}`, site: walls, need: BUILD.timber, dest: s.house, owner };
       if (fell !== null) n.fell = fell;
       fetchTimber(st.villages[s.from], n, post);
@@ -572,7 +600,8 @@ function end(st: State, s: Site, why: string | null = null) {
   const hours = Object.values(worked as Record<string, number>).reduce((a, h) => a + h, 0),
     v = st.villages[s.village === null ? s.from : s.village];
   let kept = '';
-  if (staked(s) && s.stage === 'roofed' && plot) {
+  // over the sea nobody of the old village would come to it: its work stands for the next party
+  if (staked(s) && s.stage === 'roofed' && plot && s.landing === undefined) {
     emptyFarm(st, s, v, plot);
     kept = ', its roofed cottage an empty farm';
   } else {
@@ -681,6 +710,9 @@ export {
   farmSite,
   houseSteps,
   byId,
+  passageOver,
+  movers,
+  crossingWhy,
   stakeSite,
   plotOf,
   planOf,

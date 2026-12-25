@@ -291,6 +291,7 @@
   "seedLent": 0,
   "seedLentFreed": 0,
   "seedLentSown": 0,
+  "settleOver": 0,
   "settleReach": 0,
   "sleepOwn": 0,
   "sleepReckon": 23.966471081307628,
