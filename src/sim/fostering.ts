@@ -242,13 +242,14 @@ function send(st: State, by: number, a: Sending): true | string {
 
 // ---- the teacher's pay ----
 VB.counter('teachingOwed', "Rations of teachers' pay laid as owed (sim/fostering)");
-// The pay of child e's teacher since it was last laid, by the time, or a whole year's: owed by the child's home as a wage (sim/paying).
+// The pay of child e's teacher since it was last laid: by the time, or (`whole`) for all of the year of its stay now begun; owed as a wage
+// (sim/paying) by the house the child would go home to.
 function owePay(st: State, e: Fosterling, whole = false) {
-  const home = st.households[e.home],
-    share = whole ? 1 : Math.min(1, (st.t - e.paid) / YEAR),
-    rations = Math.round(FOSTER.pay * share);
-  if (e.teacher === null || !st.pawns[e.teacher].alive || home.dissolved || home.farmstead === null || rations < 1)
-    return;
+  const home = homeNow(st, e),
+    laid = (e.paid - e.since) / YEAR,
+    stay = (st.t - e.since) / YEAR,
+    rations = Math.round(FOSTER.pay * ((whole ? Math.max(1, Math.ceil(stay)) : stay) - laid));
+  if (e.teacher === null || !st.pawns[e.teacher].alive || !home || rations < 1) return;
   VB.count.teachingOwed += rations;
   Obligations.create(st, {
     kind: 'wage',
@@ -262,10 +263,12 @@ function owePay(st: State, e: Fosterling, whole = false) {
 // others are owed for the time since.
 function oweTeachers(st: State) {
   for (const e of [...away(st)]) {
-    if (e.teacher === null) continue;
+    const home = homeNow(st, e);
+    if (e.teacher === null || !home || !teaches(st, e)) continue;
     // what one house owes one teacher is for all its children there
-    const there = away(st).filter((x) => x.teacher === e.teacher && x.home === e.home).length;
-    if (wagesOwed(st, e.teacher, e.home) >= FOSTER.pay * there && comeHome(st, e, 'its teaching unpaid')) continue;
+    const there = away(st).filter((x) => x.teacher === e.teacher && homeNow(st, x)?.id === home.id).length,
+      unpaid = wagesOwed(st, e.teacher, home.id) >= FOSTER.pay * there;
+    if (unpaid && comeHome(st, e, 'its teaching unpaid')) continue;
     owePay(st, e);
     sent(st, { ...e, paid: st.t });
   }
@@ -283,7 +286,7 @@ function homeNow(st: State, e: Fosterling): Household | null {
   return null;
 }
 VB.counter('childrenHome', 'Children home from another house (sim/fostering)');
-// Child e comes home, `why` told; `whole`: its teacher is owed the whole year. False where it has no home to go to, or cannot: it stays.
+// Child e comes home, `why` told; `whole`: its teacher is owed all of the year begun. False where it has no home to go to, or cannot: it stays.
 function comeHome(st: State, e: Fosterling, why: string, whole = false): boolean {
   const to = homeNow(st, e),
     from = st.households[e.house],
@@ -316,13 +319,13 @@ function comeHome(st: State, e: Fosterling, why: string, whole = false): boolean
   });
   return true;
 }
-// Whether pupil e still has its teacher in the house, and something to learn from it.
-const taught = (st: State, e: Fosterling) => {
-  if (e.teacher === null || e.craft === null) return false;
-  const t = st.pawns[e.teacher];
-  return t.alive && t.household === e.house && level(st, t.id, e.craft) > level(st, e.child, e.craft);
-};
-// Why child e comes home today, or null: of age, or 14 and no pupil; the two heads enemies; its house hungry, and its home less so.
+// Whether the teacher of pupil e still lives in the house with it.
+const teaches = (st: State, e: Fosterling) =>
+  e.teacher !== null && st.pawns[e.teacher].alive && st.pawns[e.teacher].household === e.house;
+// Whether pupil e still has its teacher, and something to learn from it.
+const taught = (st: State, e: Fosterling) =>
+  teaches(st, e) && level(st, e.teacher!, e.craft!) > level(st, e.child, e.craft!);
+// Why child e comes home today, or null: of age, or 14 and no pupil; its teacher gone; the two heads enemies; its house hungry, and its home less so.
 function homeWhy(st: State, e: Fosterling): string | null {
   const age = ageOf(st, st.pawns[e.child]),
     o = st.households[e.house],
@@ -330,6 +333,7 @@ function homeWhy(st: State, e: Fosterling): string | null {
   if (age >= AGES.adult) return 'grown';
   if (age >= AGES.youth && !taught(st, e)) return e.craft === null ? 'raised' : 'its teaching done';
   if (!to) return null;
+  if (e.teacher !== null && !teaches(st, e)) return 'its teacher gone';
   if (opinionOf(st, o.holder, to.holder) <= SOCIAL.enemy || opinionOf(st, to.holder, o.holder) <= SOCIAL.enemy)
     return 'the houses fell out';
   const hunger = meanHunger(st, o);
@@ -339,6 +343,10 @@ VB.counter('fosterWalk', 'Children away read each day, for their coming home (si
 function fosterDay(st: State) {
   for (const e of [...away(st)]) {
     VB.count.fosterWalk++;
+    if (st.pawns[e.by].alive && st.pawns[e.by].household === e.house) {
+      dropped(st, e.child); // its parent lives there too now: it is at home
+      continue;
+    }
     const why = homeWhy(st, e);
     if (why === null) continue;
     if (!comeHome(st, e, why) && ageOf(st, st.pawns[e.child]) >= AGES.adult) dropped(st, e.child); // grown, with no home: one of that house now
@@ -353,7 +361,9 @@ on('rehoused', 'sim/fostering', (st: State, d) => {
 });
 on('died', 'sim/fostering', (st: State, { pawn }) => {
   const e = fosterOf(st, pawn);
-  if (e) dropped(st, e.child);
+  if (!e) return;
+  dropped(st, e.child);
+  owePay(st, e);
 });
 
 // ---- the Decisions ----

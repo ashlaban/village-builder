@@ -11,7 +11,7 @@ declare module '../types.ts' {
     traits: number[];
     leanDays: number | null;
     raised?: number[][];
-    raisedIn?: { by: number[]; until: number }[];
+    raisedIn?: { house: number; by: number[]; until: number }[];
     diligence?: any;
     buffer?: any;
   }
@@ -30,8 +30,8 @@ declare module '../types.ts' {
 //   at the start, and kept as it was by the dead.
 // @state pawn.raised (VB-2257): absent, or one entry for each birthday from the 8th to the 13th: the ids of those who raised the child for
 //   the most of the year gone by (yearsRaisers); dropped as its values set at youth, which weigh each year alike. Written only here.
-// @state pawn.raisedIn (VB-2258): absent, or for a child of 7 to 13 who moved house since its last birthday, each house it left, in order: {by
-//   (the ids of those who raised it there), until (the game hour it left)}; dropped at the birthday. Written only here.
+// @state pawn.raisedIn (VB-2258): absent, or for a child of 7 to 13 who moved house since its last birthday, each house it left, in order: {house,
+//   by (the ids of those who raised it there), until (the game hour it left)}; dropped at the birthday. Written only here.
 const NAMES = TRAITS.names,
   N = NAMES.length,
   IDX = Object.freeze(Object.fromEntries(NAMES.map((k, i) => [k, i])));
@@ -131,25 +131,27 @@ function raisersIn(st: State, hh: Household | null, id: number) {
 // the one with the most hours of that year that had raisers. The year's houses are then done with.
 function yearsRaisers(st: State, id: number) {
   const p = st.pawns[id],
-    segs = [
-      ...(p.raisedIn || []),
-      { by: raisersIn(st, p.household === null ? null : st.households[p.household], id), until: st.t },
-    ];
-  let from = p.born + (ageOf(st, p) - 1) * YEAR,
-    best: number[] = [],
-    most = 0;
-  for (const { by, until } of segs) {
-    if (by.length && until - from > most) [best, most] = [by, until - from];
+    now = {
+      house: p.household,
+      by: raisersIn(st, p.household === null ? null : st.households[p.household], id),
+      until: st.t,
+    },
+    houses = new Map<number | null, { by: number[]; t: number }>();
+  let from = p.born + (ageOf(st, p) - 1) * YEAR;
+  for (const { house, by, until } of [...(p.raisedIn || []), now]) {
+    if (by.length) houses.set(house, { by, t: (houses.get(house)?.t ?? 0) + Math.max(0, until - from) });
     from = Math.max(from, until);
   }
   p.raisedIn = undefined;
-  return best;
+  let best: { by: number[]; t: number } = { by: [], t: 0 };
+  for (const h of houses.values()) if (h.t > best.t) best = h;
+  return best.by;
 }
 // A child moves house: who raised it until now is noted for the year's reckoning on its birthday.
 on('rehoused', 'sim/traits', (st: State, { a, old }) => {
   const p = st.pawns[a.id];
-  if (atLeast(st, p, 'child') && !atLeast(st, p, 'youth'))
-    (p.raisedIn || (p.raisedIn = [])).push({ by: raisersIn(st, old, a.id), until: st.t });
+  if (old && atLeast(st, p, 'child') && !atLeast(st, p, 'youth'))
+    (p.raisedIn || (p.raisedIn = [])).push({ house: old.id, by: raisersIn(st, old, a.id), until: st.t });
 });
 // A child's birthday, from its 8th (sim/lifecycle's daily walk): who raised it is noted for the year gone by.
 function yearRaised(st: State, id: number) {

@@ -11,6 +11,7 @@
     "st.pawns[].courting": "pawn live",
     "st.pawns[].heir": "pawn history",
     "st.pawns[].raised[][]": "pawn history",
+    "st.pawns[].raisedIn[].house": "household history",
     "st.pawns[].raisedIn[].by[]": "pawn history",
     "st.fosters[].child": "pawn live unique",
     "st.fosters[].by": "pawn history",

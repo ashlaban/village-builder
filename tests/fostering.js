@@ -190,6 +190,44 @@ const sane = (st) =>
   assert.strictEqual(p.raisedIn, undefined);
   assert(plain.members.length === 2);
 }
+// home for the most of the year in two stays: the year is home's
+{
+  const { st, forge, head, wife, boy } = world(),
+    p = st.pawns[boy],
+    born = (p.born = st.t - 8 * YEAR);
+  at(st, born + 8.3 * YEAR);
+  assert.strictEqual(take(st, head, 'send', { to: boy, house: forge.id, craft: null }), true);
+  at(st, born + 8.7 * YEAR);
+  assert.strictEqual(take(st, head, 'callHome', { to: boy }), true);
+  at(st, born + 9 * YEAR);
+  Traits.yearRaised(st, boy);
+  assert.deepStrictEqual(
+    [...p.raised[0]].sort((a, b) => a - b),
+    [head, wife].sort((a, b) => a - b),
+  );
+}
+// called home after a reckoning: no more than the year begun is owed; a teacher gone sends the pupil home
+{
+  const { st, hh, forge, plain, head, girl, smith } = world(),
+    owed = () => wages(st, smith).reduce((n, o) => n + o.owes.rations, 0),
+    go = () => assert.strictEqual(take(st, head, 'send', { to: girl, house: forge.id, craft: 'smithing' }), true);
+  go();
+  at(st, st.t + YEAR / 4);
+  oweTeachers(st);
+  at(st, st.t + DAY);
+  assert.strictEqual(take(st, head, 'callHome', { to: girl }), true);
+  assert.strictEqual(owed(), FOSTER.pay, 'one year in all');
+  st.pawns[girl].born = st.t - 9 * YEAR;
+  go();
+  const was = owed(),
+    move = { actor: smith, verb: 'move', target: plain.id, args: { reason: 'care' }, source: 'succession' };
+  forge.holder = forge.members.find((id) => id !== smith);
+  assert.strictEqual(issue(st, move), true);
+  oweTeachers(st);
+  fosterDay(st);
+  assert(!fosterOf(st, girl) && st.pawns[girl].household === hh.id, 'home: her teacher is gone');
+  assert.strictEqual(owed(), was);
+}
 // a head not played sends a gifted child to a teacher near, and keeps one with no gift for it; a played head is asked
 {
   const { st, head, girl, boy, forge } = world();
