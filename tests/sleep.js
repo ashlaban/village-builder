@@ -124,6 +124,27 @@ const FARMER = 0;
   );
   sound(st, 'the verb');
 }
+// A sleep cut short: taken off the queue, and the pawn sent for a walk before its hour, it is awake where it comes to
+{
+  const st = make(3),
+    a = st.agents[FARMER];
+  Sim.inhabit(st, FARMER);
+  Sim.setAuto(st, FARMER, false);
+  Sim.queue(st, FARMER, { actor: FARMER, verb: 'sleep', args: { hours: 10 } });
+  for (let n = 0; n < 100 && !(a.inside && !a.path); n++) Sim.advance(st, 0.1);
+  assert.ok(a.inside && reckoned(st).asleep, 'the scene: it sleeps');
+  assert.strictEqual(Sim.unqueue(st, FARMER, 0), true);
+  Sim.queue(st, FARMER, { actor: FARMER, verb: 'walkTo', target: st.villages[0].center });
+  Sim.queue(st, FARMER, { actor: FARMER, verb: 'idle', args: { until: st.t + 4 } });
+  Sim.advance(st, 0.1);
+  for (let n = 0; n < 100 && a.path; n++) Sim.advance(st, 0.1);
+  assert.ok(!a.inside && !a.path && st.t < st.pawns[FARMER].sleep.until, 'the scene: out early');
+  reckoned(st);
+  const was = st.pawns[FARMER].sleep.owed;
+  Sim.advance(st, 0.5);
+  assert.ok(!reckoned(st).asleep && !Sim.sleepOf(st).asleep, 'out on the green it is awake');
+  near(st.pawns[FARMER].sleep.owed, was + 0.5 * AWAKE, 'and owes for the time');
+}
 
 // 3. A night worked: kept out all night by the player's commands (the command overrides dark), the pawn owes a night at dawn, and its
 // mood falls by SLEEP.mood; one that went home at dark owes nothing.
