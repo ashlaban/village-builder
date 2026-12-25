@@ -207,8 +207,9 @@ function giftsOf(isles: number[][], hosts: Hosts, lived: (i: number) => boolean,
 }
 // Vein kind v as it is laid on an island of `tiles` tiles with gift `good`: more of its own ore, and
 // a little of the goods other islands may be rich in.
+const isDeposit = (v: Vein): v is DepositVein => v.deposit !== undefined;
 function dealt(v: Vein, good: Gift | undefined, tiles: number): Vein {
-  if (v.deposit === undefined || !GIFTS.some((g) => g.ore.includes(v.deposit))) return v;
+  if (!isDeposit(v) || !GIFTS.some((g) => g.ore.includes(v.deposit))) return v;
   if (good?.ore.includes(v.deposit))
     return { ...v, chance: 1, full: 1, per: v.per / RICH.veins, most: v.most * RICH.veins };
   const { per, size, loads } = RICH.thin;
