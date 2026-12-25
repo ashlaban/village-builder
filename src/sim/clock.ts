@@ -70,8 +70,7 @@ import { refreshJobs, morningReview } from './jobs.ts';
 import { MORNING } from './plandays.ts';
 import * as M_sim_drinking from './drinking.ts';
 import { ownRung } from './upgrade.ts';
-import { visitsDue } from './visits.ts';
-import { salesDue, anyPlanned } from './selling.ts';
+import { journeysDue } from './journeyplan.ts';
 import { takeIn } from './service.ts';
 import { dailyLife, dailyDeaths } from './lifecycle.ts';
 import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.ts';
@@ -198,6 +197,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/jobs',
     note: "the day's reviews of the standing plans (sim/plandays reviewHour)",
     run: (st: State, c: Cal) => refreshJobs(st, c),
+  },
+  {
+    every: 'hour',
+    at: { hour: [WORK[0], WORK[1]] },
+    owner: 'sim/journeyplan',
+    note: 'the journeys planned that are due set out, or are called off',
+    run: (st: State) => journeysDue(st),
   },
   {
     every: 'hour',
@@ -574,22 +580,6 @@ const CALENDAR: Entry[] = [
     owner: 'sim/round',
     note: "wished matches, proposals and winter visits planned on each person's own autumn day, not at the round (Kim, 9 Dec 2026)",
     run: (st: State) => matchDay(st),
-  },
-  {
-    every: 'day',
-    at: { hour: WORK[0] },
-    when: (st: State) => st.visits.length > 0,
-    owner: 'sim/visits',
-    note: "the visits due set out: a suitor's winter journey to a village beyond a day's walk (VB-289)",
-    run: (st: State) => visitsDue(st),
-  },
-  {
-    every: 'day',
-    at: { hour: WORK[0] },
-    when: anyPlanned,
-    owner: 'sim/selling',
-    note: 'the makers whose round with ordered goods is due set out (VB-2224)',
-    run: (st: State) => salesDue(st),
   },
   {
     every: 'day',

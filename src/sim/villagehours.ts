@@ -20,7 +20,8 @@ function refreshHoursRow(st: State, k: number) {
     costs = reachCosts(st.w, vs[k].center, ROUTE.reach, targets),
     row = T[k];
   for (let u = 0; u < costs.length; u++) {
-    const h = u === k ? 0 : costs[u] === null ? null : costs[u] / SPEED;
+    const c = costs[u],
+      h = u === k ? 0 : c === null ? null : c / SPEED;
     row[u] = h;
     T[u][k] = h;
   }
@@ -62,7 +63,8 @@ function winterRow(st: State, k: number, rows: Uint8Array) {
     costs = withGround(st.w, rows, () => reachCosts(st.w, vs[k].center, WINTER_HOURS * SPEED, targets)),
     row = T[k];
   for (let u = 0; u < costs.length; u++) {
-    const h = u === k ? 0 : costs[u] === null ? null : costs[u] / SPEED;
+    const c = costs[u],
+      h = u === k ? 0 : c === null ? null : c / SPEED;
     row[u] = h;
     T[u][k] = h;
   }

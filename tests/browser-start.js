@@ -155,6 +155,10 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     const lat = sc === 'populous' ? 62 : 59; // VB-807: the climate offered beside size, seed and scenario
     await page.click(`[data-sc="${sc}"]`);
     await page.selectOption('#genClimate', String(lat));
+    // the islands planned, as the start offers them (Kim, 25 Dec 2026); the heirs' as they fall
+    if (sc === 'founders' && (await page.locator('#genIsles').inputValue()) !== 'planned')
+      fail('the start does not offer planned islands first');
+    await page.selectOption('#genIsles', sc === 'heirs' ? '' : 'planned');
     await page.click('#genGo');
     // the new interface's solo start (page/ui2site): the land is shown with nobody on it, to choose where to land; the others whom to play
     const solo = sc === 'solo';
@@ -170,10 +174,13 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     );
     const game = await page.evaluate(() => {
       window.__game = window.__start.st;
-      return window.__start.w.COLS;
+      const w = window.__start.w;
+      return { cols: w.COLS, asked: w.asked, isles: !!(w.made && w.made.isles) };
     });
-    if (game !== 120) fail(`${sc} raised on ${game} columns, not the tiny map`);
+    if (sc === 'heirs' ? game.cols !== 120 || game.isles : game.asked !== 120 * 85 || !game.isles)
+      fail(`${sc} raised on ${JSON.stringify(game)}, not the tiny map asked for`);
     const made = await page.evaluate(() => [window.__start.w.lat, document.getElementById('meta').textContent]);
+    if (!/ tiny map/.test(made[1])) fail(`${sc}: the map is not called tiny: ${made[1]}`);
     if (made[0] !== lat || (lat === 62) !== made[1].includes('northern climate'))
       fail(`${sc}: the world is at ${made[0]}, not ${lat} (${made[1]})`);
     if (solo) await mainMenu(page);
@@ -243,13 +250,20 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     return {
       scenario: s.scenario,
       played: !!s.player,
-      cols: s.w.COLS,
+      asked: s.w.asked,
       choose: !document.getElementById('choose').hidden,
       start: !document.getElementById('genScreen').hidden,
       bar: !document.getElementById('u2Dock').hidden, // the played pawn's dock (page/ui2)
     };
   });
-  if (quick.scenario !== 'populous' || quick.cols !== 120 || !quick.played || quick.choose || quick.start || !quick.bar)
+  if (
+    quick.scenario !== 'populous' ||
+    quick.asked !== 120 * 85 ||
+    !quick.played ||
+    quick.choose ||
+    quick.start ||
+    !quick.bar
+  )
     fail(`quick start: ${JSON.stringify(quick)}`);
   await browser.close();
   if (errors.length) {

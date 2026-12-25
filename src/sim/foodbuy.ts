@@ -111,11 +111,11 @@ const lotsOf = (p: FoodPrice, kept = 0): Deal.DealLot[] => [
 ];
 const grainLot = (n: number): Deal.DealLot => ({ good: 'grain', n: n / Goods.goodOf('grain').quantum });
 // What the seller makes of n rations of its grain for the price
-const sellerWeighs = (st: State, from: Household, n: number, p: FoodPrice) =>
+const sellerWeighs = (st: State, from: Household, n: number, p: FoodPrice, kept = keptBy(st, from)) =>
   Deal.weigh(st, {
     hh: from,
     gives: [grainLot(n)],
-    gets: lotsOf(p, keptBy(st, from)),
+    gets: lotsOf(p, kept),
     allowance: 0,
     floorOk: spareOf(st, from) + TOLERANCE >= n,
     value: valuing(0),
@@ -138,12 +138,10 @@ function daysLeft(st: State, hh: Household) {
     if (o.source === 'debt') n -= Obligations.left(o);
   return Math.max(0, Math.floor(n + TOLERANCE));
 }
-// What household hh would give `from` for up to `most` rations: first the goods that cost it least against their worth, a quantum at a
-// time while both sides gain by it and one can carry them; then days of work for the rest, where a day can be worked there and back
-function priceFor(st: State, hh: Household, from: Household, most: number, walk: number): FoodPrice {
-  const p: FoodPrice = { lots: [], days: 0 },
-    kept = keptBy(st, from),
-    rows: { good: string; grade?: number; worth: number; cost: number; free: number }[] = [];
+type PayRow = { good: string; grade?: number; worth: number; cost: number; free: number };
+// The goods household hh can pay with, those that cost it least against their worth first: the same whoever sells
+function payRows(st: State, hh: Household) {
+  const rows: PayRow[] = [];
   for (const good of Fair.FAIR.goods) {
     if (!pays(good)) continue;
     const q = Goods.goodOf(good).quantum,
@@ -155,6 +153,21 @@ function priceFor(st: State, hh: Household, from: Household, most: number, walk:
     if (free > 0 && worth > 0) rows.push({ good, grade, worth, cost: -Deal.needValue(st, hh, good, -1) / worth, free });
   }
   rows.sort((a, b) => a.cost - b.cost || Fair.FAIR.goods.indexOf(a.good) - Fair.FAIR.goods.indexOf(b.good));
+  return rows;
+}
+// What household hh would give `from` for up to `most` rations: first the goods that cost it least against their worth, a quantum at a
+// time while both sides gain by it and one can carry them; then days of work for the rest, where a day can be worked there and back
+// (`rows`, hh's payRows, and `kept`, from's keptBy, given by a caller that weighs many sellers)
+function priceFor(
+  st: State,
+  hh: Household,
+  from: Household,
+  most: number,
+  walk: number,
+  rows = payRows(st, hh),
+  kept = keptBy(st, from),
+): FoodPrice {
+  const p: FoodPrice = { lots: [], days: 0 };
   let paid = 0,
     load = 0;
   for (const r of rows) {
@@ -189,6 +202,7 @@ const isLive = (hh: Household | undefined): hh is Household =>
 // one whose deal is worth most to it, its walk counted; or null
 function bestBuy(st: State, hh: Household, short: number) {
   const v = st.farmsteads[hh.farmstead].village;
+  let rows: PayRow[] | null = null;
   let best: { from: Household; n: number; price: FoodPrice } | null = null,
     top = 0;
   for (const id of st.liveHouseholds ?? []) {
@@ -200,11 +214,12 @@ function bestBuy(st: State, hh: Household, short: number) {
     const spare = spareOf(st, o);
     if (spare < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
     const walk = fetchWalk(st, hh, o),
-      price = priceFor(st, hh, o, Math.min(short, spare, TRAVEL.load), walk),
+      kept = keptBy(st, o),
+      price = priceFor(st, hh, o, Math.min(short, spare, TRAVEL.load), walk, (rows ??= payRows(st, hh)), kept),
       n = priceOf(price);
     if (n < FOODBUY.least - TOLERANCE) continue;
     const b = buyerWeighs(st, hh, n, price, walk);
-    if (b.gain <= top || !sellerWeighs(st, o, n, price).accept) continue;
+    if (b.gain <= top || !sellerWeighs(st, o, n, price, kept).accept) continue;
     top = b.gain;
     best = { from: o, n, price };
   }

@@ -42,6 +42,7 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
     await page.click('#landNew');
     await page.click('[data-sc="founders"]');
     await page.selectOption('#genSize', 't');
+    await page.selectOption('#genIsles', ''); // the seed's land as this test knows it
     await page.fill('#genSeed', '7');
     await page.locator('#genForm').evaluate((form) => form.dispatchEvent(new Event('submit', { cancelable: true })));
     await page.waitForFunction(() => document.getElementById('loader').classList.contains('done'), null, {
@@ -121,7 +122,11 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
       'each pays as chosen',
     );
     await shot('planned');
-    assert.strictEqual(await page.locator('.u2-lbar.sale').count(), 1, 'its bar in the plan strip');
+    assert.strictEqual(
+      await page.locator('.u2-lbar.mine[title*="Selling trip"]').count(),
+      1,
+      'a task in the plan strip',
+    );
     await tap('#u2Job'); // the panel away again
     // out on the round, and home: the card tells what came in
     const run = (cond) =>
@@ -139,6 +144,7 @@ assert(html.includes('window.__sellTest'), 'page hook exists');
       }, cond);
     await run('out');
     await page.waitForFunction(() => /out selling/.test(document.getElementById('u2Job').getAttribute('aria-label')));
+    assert.strictEqual(await page.locator('.u2-lbar.sale').count(), 1, 'its bar in the plan strip');
     await shot('out');
     const sold = await run('home');
     assert(sold && sold.done.length === 3, `sold to all three (${JSON.stringify(sold)})`);

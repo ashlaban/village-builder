@@ -2,6 +2,7 @@
 import { burnBySeason } from './house.ts';
 import type { State, World, Pawn, Union, Farmstead, Household, LaidVillage, Village, FieldStage } from '../types.ts';
 import { B } from '../world/biomes.ts';
+import { sizeAsked } from '../world/grid.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR, DAY, TICKS, ECON, TESTBED, SEASON_DAYS, YEAR_DAYS, SHOWN_DOY, cal } from './rules.ts';
 import { CROPS, ROTATIONS, openGround as farmable, clearable } from './crops.ts';
@@ -163,7 +164,7 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
   const S = fromState((seedNum * 2654435761) ^ 0x51ed),
     rand = drawer(S);
   const comp = landComponents(w),
-    minLand = Math.round((1500 * w.N) / (280 * 200)); // the required land mass scales with the map
+    minLand = Math.round((1500 * sizeAsked(w)) / (280 * 200)); // the required land mass scales with the map
   // site: the tile the player chose for the settler's farm (solo; sim/landing reads it), in place of the search's
   const center = site >= 0 ? site : findSite(w, rand, comp, (i: number) => comp.size[comp.id[i]] >= minLand);
   if (center < 0) throw new Error('No village site found');
@@ -295,7 +296,7 @@ const NOT_TOWN = ' (the market town, a test bed known to decay: not evidence tha
 function seedPopulous(w: World, seedNum: number, testbed = false) {
   const S = fromState((seedNum * 2654435761) ^ 0x9091),
     rand = drawer(S);
-  const [lo, hi] = POPULATION[w.N < 15000 ? 'tiny' : w.N < 40000 ? 'small' : 'big'],
+  const [lo, hi] = POPULATION[sizeAsked(w) < 15000 ? 'tiny' : sizeAsked(w) < 40000 ? 'small' : 'big'],
     comp = landComponents(w);
   const gen = settlementGenerator(w, rand),
     centres: number[] = [],
@@ -523,7 +524,7 @@ function seedHeirs(w: World, seedNum: number) {
   const S = fromState((seedNum * 2654435761) ^ 0x2a11),
     rand = drawer(S);
   const comp = landComponents(w),
-    minLand = Math.round((1500 * w.N) / (280 * 200)); // on a small map, the requirement scaled to it
+    minLand = Math.round((1500 * sizeAsked(w)) / (280 * 200)); // on a small map, the requirement scaled to it
   // On the forested island (VB-780) meadow lies in small patches, and the first site found may hold too few farms: a site that held too
   // few is set aside and the next best tried, up to `tries` times; a generator's villages write nothing to the world until finish().
   const tries = 12,
@@ -908,7 +909,6 @@ function makeState(
     occasionSeq: 0,
     away: [],
     awaySeq: 0,
-    visits: [], // the suitors' visits planned (sim/visits, VB-289)
     booths: [],
     boothSeq: 0,
     sites: [], // the sites of new farms under way (sim/sites, VB-787)

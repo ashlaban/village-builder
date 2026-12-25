@@ -27,7 +27,8 @@ VB.counter('smallJoined', 'Walks that joined ways already walked to one of their
 VB.counter('smallMissed', 'Routes over the small hexes not found: the walk goes by the tiles (sim/smallhex)');
 // Scratch, by slot: the tiles a search may use are numbered as it opens them, so it grows with the route and not the map. Of each slot: its
 // tile, its middle (in tile widths), the slots beside it (-1 none, or barred), and whether a side is a house's gate. `loaded` and `sound`:
-// whether a search has come to it, and whether the kept ways through it still hold (joinWays).
+// whether a search has come to it, and whether the kept ways through it still hold (joinWays). `left`, of its 49: what is left from there
+// along the kept ways (leftFrom), -1 until worked out.
 const S = {
   n: 0,
   room: 0,
@@ -40,6 +41,7 @@ const S = {
   loaded: new Uint8Array(0),
   sound: new Uint8Array(0),
   g: new Float64Array(0),
+  left: new Float64Array(0),
   prev: new Int32Array(0),
   shut: new Uint8Array(0),
   heap: new Heap(),
@@ -61,6 +63,7 @@ function grow() {
   S.loaded = longer(S.loaded, 1);
   S.sound = longer(S.sound, 1);
   S.g = longer(S.g, 49);
+  S.left = longer(S.left, 49);
   S.prev = longer(S.prev, 49);
   S.shut = longer(S.shut, 49);
 }
@@ -293,6 +296,7 @@ function openJoin(w: World, t: number) {
   S.loaded[i] = 0;
   S.sound[i] = J.kept.ground.get(t) === costsOf(w).key[t] ? 1 : 0;
   S.g.fill(Infinity, i * 49, i * 49 + 49);
+  S.left.fill(-1, i * 49, i * 49 + 49);
   S.shut.fill(0, i * 49, i * 49 + 49);
   return i;
 }
@@ -308,29 +312,47 @@ function linkJoin(w: World, i: number) {
     S.gate[i * 6 + k] = in_ && (w.dev[t] === 3 || w.dev[u] === 3) ? 1 : 0;
   }
 }
-// What is left from small hex c along the kept ways; Infinity where they leave the walk's tiles, or no longer hold.
+// What is left from small hex c along the kept ways; Infinity where they leave the walk's tiles, or no longer hold. The ways run together,
+// so it is noted for every hex passed, and the next to come this way goes only as far as the first of them.
+const PASSED: number[] = []; // the nodes passed, and what the step to each cost
+const STEPS: number[] = [];
 function leftFrom(w: World, c: number) {
   const { may } = slotsOf(w);
-  let sum = 0,
+  let n = 0,
     was = 0,
-    last = -1;
+    last = -1,
+    left = Infinity;
   for (;;) {
     const t = Math.floor(c / 49);
-    if (may[t] !== J.run || (last >= 0 && !gated(w, last, c))) return Infinity;
+    if (may[t] !== J.run || (last >= 0 && !gated(w, last, c))) break;
     const i = openJoin(w, t),
+      s = c - t * 49,
       { slot, fine } = costsOf(w),
-      cost = fine[slot[t] * 49 + c - t * 49];
-    if (last >= 0) sum += (FINE.step * (was + cost)) / 2;
-    if (c === J.end) return sum;
+      cost = fine[slot[t] * 49 + s];
+    PASSED[n] = i * 49 + s;
+    STEPS[n++] = last >= 0 ? (FINE.step * (was + cost)) / 2 : 0;
+    if (S.left[i * 49 + s] >= 0) {
+      left = S.left[i * 49 + s];
+      break;
+    }
+    if (c === J.end) {
+      left = 0;
+      break;
+    }
     const next = S.sound[i] ? J.kept.next.get(c) : undefined;
-    if (next === undefined) return Infinity;
+    if (next === undefined) break;
     was = cost;
     last = c;
     c = next;
   }
+  for (let k = n - 1; k >= 0; k--) {
+    S.left[PASSED[k]] = left;
+    left += STEPS[k];
+  }
+  return left;
 }
-// Node c's neighbours reached from it, each kept with its cost so far and put on the heap.
-function spreadJoin(w: World, c: number) {
+// Node c's neighbours reached from it, each kept with its cost so far and put on the heap, but not one the search would stop at (`stop`).
+function spreadJoin(w: World, c: number, stop: number) {
   const { side, seat, step, x: LX, y: LY } = FINE,
     { g, prev, shut, x: X, y: Y, to: beyond, gate, tile, heap } = S,
     i = (c / 49) | 0,
@@ -357,8 +379,9 @@ function spreadJoin(w: World, c: number) {
     g[e] = to;
     prev[e] = c;
     const dx = x - J.x,
-      dy = y - J.y;
-    heap.push(to + PULL * Math.sqrt(dx * dx + dy * dy), e);
+      dy = y - J.y,
+      key = to + PULL * Math.sqrt(dx * dx + dy * dy);
+    if (key * (1 + FOOTWAYS.join) < stop) heap.push(key, e);
   }
 }
 // The small hexes from `from` to `end` in the tiles a walk along route p may use: a search until it has met the ways kept to `end` where
@@ -393,7 +416,7 @@ function joinWays(w: World, p: number[], from: number, end: number, kept: Footwa
       }
     }
     if (!S.loaded[i]) linkJoin(w, i);
-    spreadJoin(w, c);
+    spreadJoin(w, c, best);
   }
   if (met < 0) return null;
   VB.count.smallJoined++;

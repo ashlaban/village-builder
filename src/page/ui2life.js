@@ -24,6 +24,7 @@ const LIFE_KINDS = {
   match: { label: 'Matches and courting', icon: () => goodIcon('courting') },
   people: { label: 'People joining your household', icon: () => goodIcon('people') },
   sale: { label: 'Home from selling', icon: () => actIcon('purse') }, // a round with ordered goods is over (page/ui2sell)
+  journey: { label: 'Trips called off', icon: () => actIcon('no') }, // a badge alone
   debt: { label: 'Debts and help', icon: () => goodIcon('grain') },
   bond: { label: 'Friends, quarrels and talk', icon: () => goodIcon('friend') },
   // a Decision the played pawn takes: a card that pauses (Kim, 11 Dec); and the old toasts' news (VB-2190; Kim, 11 Dec: info alerts),
@@ -118,6 +119,16 @@ function lifeRow(ev, me, hhs) {
     };
   }
   if (k === 'sold' && hhs.has(ev.household)) return sellHomeRow(ev);
+  // a planned journey called off, and why (sim/journeyplan): an alert, no card
+  if (k === 'journeyOff' && hhs.has(ev.household))
+    return {
+      kind: 'journey',
+      ev,
+      faces: [ev.pawn],
+      title: 'A planned trip was called off',
+      words: [`${ev.text}.`],
+      pause: false,
+    };
   if (k === 'decided' && ev.pawn === me) {
     const other = ev.other !== undefined && ev.other !== null && ev.other >= 0 ? [ev.other] : [];
     return { kind: 'decision', ev, faces: [me, ...other], title: String(ev.text || 'A Decision taken') };
@@ -350,9 +361,10 @@ function lifeTick() {
       (dead >= 0 && ev.kind !== 'died' && ev.t <= lineNews.t + Sim.DAY ? lifeRow(ev, dead, hhs) : null) ||
       lifeNewsRow(ev, me);
     if (!row) continue;
-    if ((LIFE_GROUP_OF[ev.kind] || row.kind === 'news') && lifeOff.has(row.kind)) continue; // a badge-only kind turned off shows nothing
+    const badge = !!LIFE_GROUP_OF[ev.kind] || row.kind === 'news' || row.kind === 'journey';
+    if (badge && lifeOff.has(row.kind)) continue; // a badge-only kind turned off shows nothing
     // births, marriages, moves and deaths always pause (Kim, 5 Dec), and a Decision taken (Kim, 11 Dec)
-    if (!LIFE_GROUP_OF[ev.kind] && row.kind !== 'news') row.pause = true;
+    if (!badge) row.pause = true;
     if (row.mkey) {
       const same = life.recent.find((r) => r.mkey === row.mkey);
       if (same) {

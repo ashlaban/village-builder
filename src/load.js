@@ -1,6 +1,8 @@
 // @sys load: the one entry: imports every module of src/ and builds globalThis.VB for the tests and the page
 // Written by `node tools/modules.js --load` (VB-2123) from the files of src/; tests/dependencies.js checks it is current. Do not edit:
 // the modules run in the order of their imports (tools/lib/modules.js loadOrder), whatever the order of the lines here.
+import * as M_coast_paint from './coast/paint.ts';
+import * as M_coast_shape from './coast/shape.ts';
 import * as M_culture from './culture.ts';
 import * as M_draw_bake from './draw/bake.ts';
 import * as M_draw_cliffs from './draw/cliffs.ts';
@@ -144,6 +146,7 @@ import * as M_sim_hunger from './sim/hunger.ts';
 import * as M_sim_ironpot from './sim/ironpot.ts';
 import * as M_sim_ironwork from './sim/ironwork.ts';
 import * as M_sim_jobs from './sim/jobs.ts';
+import * as M_sim_journeyplan from './sim/journeyplan.ts';
 import * as M_sim_journeys from './sim/journeys.ts';
 import * as M_sim_keep from './sim/keep.ts';
 import * as M_sim_keepown from './sim/keepown.ts';
@@ -307,6 +310,8 @@ import * as M_world_rivers from './world/rivers.ts';
 import * as M_world_terrain from './world/terrain.ts';
 import * as M_world_water from './world/water.ts';
 const VB = { ...M_vb };
+VB['coast/paint'] = M_coast_paint;
+VB['coast/shape'] = M_coast_shape;
 VB['culture'] = M_culture;
 VB['draw/bake'] = M_draw_bake;
 VB['draw/cliffs'] = M_draw_cliffs;
@@ -450,6 +455,7 @@ VB['sim/hunger'] = M_sim_hunger;
 VB['sim/ironpot'] = M_sim_ironpot;
 VB['sim/ironwork'] = M_sim_ironwork;
 VB['sim/jobs'] = M_sim_jobs;
+VB['sim/journeyplan'] = M_sim_journeyplan;
 VB['sim/journeys'] = M_sim_journeys;
 VB['sim/keep'] = M_sim_keep;
 VB['sim/keepown'] = M_sim_keepown;

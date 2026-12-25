@@ -10,11 +10,11 @@ import {
   through,
   gateMiss,
   stepCost,
-  trailStep,
   chosen,
   invalidateReach,
   recost,
   stepsOf,
+  withGround,
   PATHS,
   DISCOMFORT,
 } from './walking.ts';
@@ -272,24 +272,44 @@ VB.counter(
   'reachSettled',
   'Tiles settled by the searches of the walking hours between villages (sim/routes reachCosts, VB-286)',
 );
+// fn() on the summer's ground, for a world no run has compiled yet (an archipelago being settled): what tileCost answers there.
+const onSummer = <T>(w: World, fn: () => T) => withGround(w, new Uint8Array(w.N), fn);
+// The tiles sought by search `run` marked with it in tgt: how many there are, each counted once.
+function markTargets(tgt: Uint32Array, run: number, targets: number[]) {
+  let n = 0;
+  for (const t of targets)
+    if (tgt[t] !== run) {
+      tgt[t] = run;
+      n++;
+    }
+  return n;
+}
 // The time of the route chosen (findRoute's, unladen) from tile `from` to each of the tiles `targets` (a list), by one Dijkstra search
 // over passable tiles on the choice cost: the time to
 // targets[i] goes to out[i], or null when it lies beyond maxCost or cannot be reached. The search stops at maxCost, or once every target is
 // settled. As in findRoute, `from` and the targets may be closed tiles (a closed target is reached, never walked through). It reuses the
 // world's scratch buffers and one heap, and allocates nothing per tile; the tiles it settles are counted in VB.count.reachSettled.
-// The costs are findRoute + routeCost's, to rounding (the sums are made the same way, from `from`).
-function reachCosts(w: World, from: number, maxCost: number, targets: number[], out = new Array(targets.length)) {
+// The costs are findRoute + routeCost's, to rounding (the sums are made the same way, from `from`). The steps are read from the tables
+// kept (sim/walking stepsOf), as findByGround reads them.
+// @reads w.ground: the tables stepsOf answers with, read at every step of the search's inner loop, here and in trailReach
+function reachCosts(
+  w: World,
+  from: number,
+  maxCost: number,
+  targets: number[],
+  out: (number | null)[] = new Array(targets.length),
+): (number | null)[] {
+  const T = stepsOf(w);
+  if (!T) return onSummer(w, () => reachCosts(w, from, maxCost, targets, out));
   const S = buffers(w),
     { g, mark, shut, tgt, time } = S,
+    { nb, dev } = w,
+    { cost, ice, foot, crop, slope } = T,
     run = ++S.run,
-    open = S.open || (S.open = heap());
-  let left = 0,
+    open = S.open || (S.open = heap()),
+    k = DISCOMFORT.weight * DISCOMFORT.load[0];
+  let left = markTargets(tgt, run, targets),
     settled = 0;
-  for (let i = 0; i < targets.length; i++)
-    if (tgt[targets[i]] !== run) {
-      tgt[targets[i]] = run;
-      left++;
-    }
   open.clear();
   g[from] = 0;
   time[from] = 0;
@@ -302,16 +322,22 @@ function reachCosts(w: World, from: number, maxCost: number, targets: number[], 
     settled++;
     if (tgt[i] === run) {
       if (--left === 0) break;
-      if (i !== from && !through(w, i)) continue;
+      if (i !== from && !(cost[i] < Infinity)) continue;
     }
+    const ci = cost[i] < Infinity ? cost[i] : 1,
+      home = dev && dev[i] === 3;
     for (let d = 0; d < 6; d++) {
-      const j = w.nb[i * 6 + d];
-      if (j < 0 || shut[j] === run || (tgt[j] !== run && !through(w, j)) || gateMiss(w, i, j) || cliffSide(w, i, d))
-        continue;
+      const j = nb[i * 6 + d],
+        rise = slope[i * 6 + d];
+      if (rise === Infinity || shut[j] === run || (tgt[j] !== run && !(cost[j] < Infinity))) continue;
+      if ((home || (dev && dev[j] === 3)) && gateMiss(w, i, j)) continue;
       // chosen as findRoute chooses (its time weighed with discomfort, the standing crop added), bounded and reported by its time
-      const t = stepCost(w, i, j),
+      const t = ((ci + (cost[j] < Infinity ? cost[j] : 1)) / 2) * (ice[i] && ice[j] ? 1 : rise),
         tj = time[i] + t,
-        gj = g[i] + chosen(w, i, j, t, 0);
+        gj =
+          g[i] +
+          (k ? t * (1 + (k * (foot[i] + foot[j])) / 2) : t) +
+          ((crop[i] + crop[j]) / 2) * DISCOMFORT.crop * DISCOMFORT.load[0];
       if (tj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;
       time[j] = tj;
@@ -330,14 +356,19 @@ VB.counter(
 );
 // The cost from tile `from` to every passable tile within maxCost along a trail (VB-786; sim/walking trailStep: a wooded tile with no
 // path at a path's cost), by one bounded Dijkstra search as reachCosts's: a Map of tile to cost, `from` at 0, in the order settled. A
-// house is reached, never walked through. Reuses the world's scratch buffers and heap; the tiles it settles are counted in
-// VB.count.settleReach (one search a crowded village where someone leads, at its moving round: sim/settle).
-function trailReach(w: World, from: number, maxCost: number) {
+// house is reached, never walked through. The steps are read from the tables kept, as reachCosts's. Reuses the world's scratch buffers
+// and heap; the tiles it settles are counted in VB.count.settleReach (one search a crowded village where someone leads, at its moving
+// round: sim/settle).
+function trailReach(w: World, from: number, maxCost: number): Map<number, number> {
+  const T = stepsOf(w);
+  if (!T) return onSummer(w, () => trailReach(w, from, maxCost));
   const S = buffers(w),
     { g, mark, shut } = S,
+    { nb, dev } = w,
+    { cost, ice, trail, slope } = T,
     run = ++S.run,
     open = S.open || (S.open = heap()),
-    out = new Map();
+    out = new Map<number, number>();
   open.clear();
   g[from] = 0;
   mark[from] = run;
@@ -347,18 +378,17 @@ function trailReach(w: World, from: number, maxCost: number) {
     if (shut[i] === run) continue;
     shut[i] = run;
     out.set(i, g[i]);
-    if (i !== from && !through(w, i)) continue;
+    if (i !== from && !(cost[i] < Infinity)) continue;
+    const ci = trail[i] || (cost[i] < Infinity ? cost[i] : 1),
+      home = dev && dev[i] === 3;
     for (let d = 0; d < 6; d++) {
-      const j = w.nb[i * 6 + d];
-      if (
-        j < 0 ||
-        shut[j] === run ||
-        !(through(w, j) || (w.dev && w.dev[j] === 3)) ||
-        gateMiss(w, i, j) ||
-        cliffSide(w, i, d)
-      )
-        continue;
-      const gj = g[i] + trailStep(w, i, j);
+      const j = nb[i * 6 + d],
+        rise = slope[i * 6 + d];
+      if (rise === Infinity || shut[j] === run) continue;
+      const house = dev && dev[j] === 3;
+      if (!(cost[j] < Infinity || house) || ((home || house) && gateMiss(w, i, j))) continue;
+      const cj = trail[j] || (cost[j] < Infinity ? cost[j] : 1),
+        gj = g[i] + ((ci + cj) / 2) * (ice[i] && ice[j] ? 1 : rise);
       if (gj > maxCost || (mark[j] === run && gj >= g[j])) continue;
       g[j] = gj;
       mark[j] = run;

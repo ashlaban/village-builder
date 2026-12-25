@@ -9,35 +9,55 @@ import { DOWNS } from './downs.ts';
 const SQ3 = Math.sqrt(3);
 // @tunable ISLES: the islands of such a map. `large`, `medium`, `small`: how many of each (Kim, 24 Dec 2026: 1, 2 and 6). `main`: the
 // large islands' share of the land; what is left is dealt to the others, a medium one `weight` times a small one, each up to `vary`
-// more or less. An island is placed on the nested grid (world/groups; Kim, 24 Dec 2026): its middle on the middle of a large hex of
-// 7 ** `level` tiles, and `gap` large hexes or more, up to `loose` further, between the hexes that hold its land and those that hold
-// another's. `spare`: tiles round its planned land that count as its land there, since erosion moves a coast a little. `margin`: tiles of sea
+// times more or less. An island is placed on the nested grid (world/groups; Kim, 24 Dec 2026): its middle on the middle of a large hex of
+// 7 ** `level` tiles, and no large hex holds the land of two. `gap` is the open water between groups of islands (GROUPS).
+// `spare`: tiles round its planned land that count as its land there, since erosion moves a coast a little. `margin`: tiles of sea
 // round its planned land in the window it is made in. `from`: the fewest tiles an island is planned with.
 // `islet`: a piece of land loose from its island is left as a skerry up to so many tiles; a larger one is sunk, so that the map has the
 // number of islands asked for; `neck`: how far, in the coast's noise, land must stand over the sea to hold two pieces together
-// (landAt). `rows`: the rows of the map whose height the noise is scaled by, so an island's bays and hills have the size they have on a
-// medium map whatever the window.
+// (landAt). `rows`: the rows of the map whose height the noise is scaled by, so an island's hills have the size they have on a
+// medium map whatever the window; its bays go by its own size (finer).
 const ISLES = {
   large: 1,
   medium: 2,
   small: 6,
   main: 0.65,
   weight: 6,
-  vary: 0.3,
+  vary: 2,
   level: 2,
   gap: 0,
-  loose: 1,
   spare: 2,
   margin: 12,
   from: 60,
-  islet: 40,
+  islet: 30,
   neck: 0.03,
   rows: 200,
+};
+// @tunable GROUPS: how islands gather (Kim, 25 Dec 2026: "more natural looking"), as the tops of a drowned land do, in groups and chains
+// with open water between. The open water is `open` large hexes more than ISLES gap: a medium or large island lies `apart` [least, most]
+// times that from all others. A small one lies in a group with the chance `beside`: next to an island already placed, the likelier the
+// longer its shore, at `near` of the open water at most; else on its own, `alone` times the open water away. An island lies along the
+// map's own line, east to west or for COAST upright of maps north to south, up to `askew` radians off, from the one it is placed by,
+// turned from it by up to `turn` radians, seldom so far. `along`: what a radian off that bearing weighs against a large hex too near or
+// too far, beside the first island and beside another; `home`: what a large hex further from the first island's middle weighs, which
+// keeps a chain from running off over empty sea.
+const GROUPS = {
+  open: 2,
+  apart: [0.7, 1.3],
+  beside: 0.7,
+  near: 0.35,
+  alone: [0.8, 1.6],
+  askew: 0.45,
+  turn: 1.65,
+  along: [3.6, 1.2],
+  home: 0.2,
 };
 // @tunable COAST: an island's outline. The noise falls away from its middle, by `fall` from `core` to `rim` of its half width and half
 // height, bent by `bend` of a slow noise so that it is not an ellipse. `share`: its land's share of the box of that width and height.
 // `long`: how much longer than broad it may be; `upright`: the share of islands that stand north to south. Past
-// the rim it falls by `far` more, to nothing but sea at `reach`.
+// the rim it falls by `far` more, to nothing but sea at `reach`. `finer`: how much of the way a smaller island's noise is scaled down with it
+// (0: bays of one size on every island; 1: as many bays on each), and `wide`: the rows of its half width it takes for each time finer, so that
+// the bays of a very small one do not cut it in pieces.
 const COAST = {
   fall: 0.85,
   core: 0.3,
@@ -48,6 +68,8 @@ const COAST = {
   upright: 0.3,
   far: 2,
   reach: 1.45,
+  finer: 0.75,
+  wide: 5,
 };
 // What the options may ask of the islands (the archipelago editor); ISLES' own where not given.
 type IslesShape = { large?: number; medium?: number; small?: number; main?: number; gap?: number };
@@ -101,6 +123,12 @@ function coastNoise(n1: Noise, n2: Noise, u: number, v: number, out: number[]) {
   out[1] = wx;
   out[2] = wy;
 }
+// How much finer the coast's noise is on an island than on a map of height S: the smaller the island beside that map, the finer (COAST finer),
+// so that it has bays and capes of its own, not a piece of one large bay's shore, which looks cut straight (Kim, 25 Dec 2026).
+function finer(o: { rx: number; ry: number }, S: number) {
+  const half = Math.sqrt(o.rx * o.ry) / S; // the island's half width, in map heights
+  return Math.max(1, Math.min((0.5 / half) ** COAST.finer, (half * ISLES.rows) / COAST.wide));
+}
 // An island's coast at dx, dy map units from its middle (written over out as coastNoise does): the noise, falling away from the middle.
 // S: the map height the noise is scaled by.
 function isleCoast(
@@ -112,7 +140,10 @@ function isleCoast(
   dy: number,
   out: number[],
 ) {
-  coastNoise(n1, n2, dx / S, dy / S, out);
+  const m = finer(o, S);
+  coastNoise(n1, n2, (dx * m) / S, (dy * m) / S, out);
+  out[1] /= m; // the warp is in map heights, whatever the noise's own scale
+  out[2] /= m;
   const x = dx / o.rx,
     y = dy / o.ry,
     r = Math.hypot(x, y) + COAST.bend * fbm(n2, (x + 9) * 1.1, (y - 5) * 1.1, 2);
@@ -133,7 +164,7 @@ function sizesOf(land: number, ask: IslesShape, rand: () => number) {
       ...new Array(count(ask.small, ISLES.small)).fill('small'),
     ] as ('medium' | 'small')[],
     main = others.length ? Math.max(0.1, Math.min(0.95, ask.main === undefined ? ISLES.main : ask.main)) : 1,
-    vary = () => 1 + ISLES.vary * (2 * rand() - 1),
+    vary = () => ISLES.vary ** (2 * rand() - 1),
     weights = others.map((k) => (k === 'medium' ? ISLES.weight : 1) * vary()),
     sum = weights.reduce((a, b) => a + b, 0),
     out: { size: Isle['size']; tiles: number }[] = [];
@@ -257,53 +288,88 @@ function outlineOf(seed: number, tiles: number, R: number, rand: () => number): 
   return { rx, ry, sea, land, sunk: sunk.map(axial), groups: [...groups.values()] };
 }
 
-// Where each island lies, as the large hex its middle is on: the first in the middle, then each on a bearing of its own as near to the
-// others as the gap lets it.
-function places(outlines: Outline[], gap: number, rand: () => number) {
-  const near = new Set<number>(), // the large hexes too near an island placed: within gap steps of one that holds its land
-    put: [number, number][] = [];
-  let reach = 0,
-    bearing = rand() * 2 * Math.PI;
-  const mid = (g: readonly number[]) => {
-      const [q, r] = middleOf(g[0], g[1], ISLES.level);
-      return [SQ3 * (q + r / 2), 1.5 * r];
-    },
-    lay = (o: Outline, at: [number, number]) => {
+// Where each island lies, as the large hex its middle is on: the first anywhere, the others about it in groups and chains (GROUPS).
+function places(outlines: Outline[], sizes: { size: Isle['size'] }[], gap: number, rand: () => number) {
+  const put: Hex[] = [],
+    held: Hex[][] = [], // the large hexes each island placed holds
+    taken = new Set<number>(), // and all of them
+    open = gap + GROUPS.open,
+    strike = (rand() < COAST.upright ? Math.PI / 2 : 0) + GROUPS.askew * (2 * rand() - 1),
+    between = ([least, most]: number[]) => Math.max(1, Math.round(open * (least + (most - least) * rand()))),
+    lay = (o: Outline, at: Hex) => {
       put.push(at);
-      let ring = o.groups.map(([q, r]): [number, number] => [q + at[0], r + at[1]]);
-      for (const g of ring) reach = Math.max(reach, Math.abs(g[0]), Math.abs(g[1]), Math.abs(g[0] + g[1]));
-      for (const g of ring) near.add(key(g[0], g[1]));
-      for (let k = 0; k < gap; k++)
-        ring = ring.flatMap(([q, r]) =>
-          SEATS.slice(1)
-            .map(([u, v]): [number, number] => [q + u, r + v])
-            .filter((g) => !near.has(key(g[0], g[1])) && !!near.add(key(g[0], g[1]))),
-        );
+      held.push(o.groups.map(([q, r]) => [q + at[0], r + at[1]]));
+      for (const [q, r] of held[held.length - 1]) taken.add(key(q, r));
     };
-  lay(outlines[0], [0, 0]);
-  for (const o of outlines.slice(1)) {
-    bearing += 2.4 + 0.8 * (rand() - 0.5); // round by about the golden angle, so they do not all lie on one side
-    const span = Math.max(...o.groups.map((g) => Math.max(Math.abs(g[0]), Math.abs(g[1]), Math.abs(g[0] + g[1])))),
-      far = reach + span + gap + 2,
-      loose = Math.round(rand() * ISLES.loose);
-    let best: [number, number] = [far, 0],
-      cost = Infinity;
-    for (let q = -far; q <= far; q++)
-      for (let r = Math.max(-far, -q - far); r <= Math.min(far, -q + far); r++) {
-        const [x, y] = mid([q, r]),
-          off = Math.abs(Math.atan2(Math.sin(Math.atan2(y, x) - bearing), Math.cos(Math.atan2(y, x) - bearing))),
-          c = Math.hypot(x, 1.3 * y) * (1 + off); // a map is broader than it is high
-        if (c < cost && !o.groups.some((g) => near.has(key(g[0] + q, g[1] + r)))) ((cost = c), (best = [q, r]));
-      }
-    // a looser one steps out along its bearing by a large hex
-    const [x, y] = mid(best),
-      out = SEATS.slice(1)
-        .map(([u, v]): [number, number] => [best[0] + u, best[1] + v])
-        .filter((g) => !o.groups.some((e) => near.has(key(e[0] + g[0], e[1] + g[1]))))
-        .sort((g, e) => mid(e)[0] * x + mid(e)[1] * y - mid(g)[0] * x - mid(g)[1] * y);
-    lay(o, loose && out.length ? out[0] : best);
-  }
+  outlines.forEach((o, id) => {
+    if (!id) return lay(o, [0, 0]);
+    const small = sizes[id].size === 'small',
+      grouped = rand() < GROUPS.beside && small,
+      // the sum of three draws: near the strike oftener than across it
+      bearing = strike + (rand() < 0.5 ? Math.PI : 0) + (GROUPS.turn / 1.5) * (rand() + rand() + rand() - 1.5),
+      by = drawn(
+        outlines.slice(0, id).map((p) => Math.sqrt(p.land.length)),
+        rand(),
+      ),
+      apart = between(small ? GROUPS.alone : GROUPS.apart),
+      close = 1 + Math.round(GROUPS.near * open * rand());
+    lay(
+      o,
+      (grouped && placeBy(o, taken, held[by], put[by], close, bearing, GROUPS.along[by ? 1 : 0])) ||
+        (placeBy(o, taken, held.flat(), put[0], apart, bearing, GROUPS.along[0]) as Hex), // round them all there is room
+    );
+  });
   return put;
+}
+// The place for island o, clear of the large hexes taken: `want` of them from the nearest of `from` and as near the bearing from `at` as it
+// can be (GROUPS along, home), or null when all that near are taken.
+function placeBy(o: Outline, taken: Set<number>, from: Hex[], at: Hex, want: number, bearing: number, along: number) {
+  const steps = stepsFrom(from, want + 3),
+    [x0, y0] = middle(at),
+    far = Math.max(...from.map(([q, r]) => out([q - at[0], r - at[1]]))) + Math.max(...o.groups.map(out)) + want + 3;
+  let best: Hex | null = null,
+    cost = Infinity;
+  for (let u = -far; u <= far; u++)
+    for (let v = Math.max(-far, -u - far); v <= Math.min(far, -u + far); v++) {
+      const g: Hex = [at[0] + u, at[1] + v],
+        [x, y] = middle(g),
+        off = Math.atan2(y - y0, x - x0) - bearing,
+        turned = along * Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) + GROUPS.home * out(g);
+      if (turned >= cost) continue;
+      let near = Infinity;
+      for (const [q, r] of o.groups) {
+        const k = key(q + g[0], r + g[1]);
+        near = Math.min(near, taken.has(k) ? -Infinity : (steps.get(k) ?? Infinity));
+      }
+      const c = turned + Math.abs(near - want);
+      if (c < cost) ((cost = c), (best = g));
+    }
+  return best;
+}
+// How many large hexes out from the first island's middle one is, and where its middle lies, in hex radii.
+const out = ([q, r]: Hex) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)),
+  middle = ([q, r]: Hex) => {
+    const [a, b] = middleOf(q, r, ISLES.level);
+    return [SQ3 * (a + b / 2), 1.5 * b];
+  };
+// Which of the weights a draw u from 0 to 1 falls on.
+function drawn(weights: number[], u: number) {
+  let left = u * weights.reduce((a, b) => a + b, 0),
+    k = 0;
+  while (k < weights.length - 1 && (left -= weights[k]) > 0) k++;
+  return k;
+}
+// The large hexes within `most` steps of those of `from`, by key, each with its steps from the nearest.
+function stepsFrom(from: Hex[], most: number) {
+  const steps = new Map(from.map(([q, r]) => [key(q, r), 0]));
+  let ring = from;
+  for (let k = 1; k <= most; k++)
+    ring = ring.flatMap(([q, r]) =>
+      SEATS.slice(1)
+        .map(([u, v]): Hex => [q + u, r + v])
+        .filter(([a, b]) => !steps.has(key(a, b)) && !!steps.set(key(a, b), k)),
+    );
+  return steps;
 }
 
 // The step that moves windows (boxOf) onto the map: one of the large hexes' own lattice, so they stay the map's large hexes, and the one
@@ -342,7 +408,7 @@ function plan(
     chalk = (o.downs ?? own) ? 0 : -1, // on the largest, whose coast is long enough
     seeds = sizes.map((s, id) => (Math.imul(seed, 7919) + (id + 1) * 104729) >>> 0),
     outlines = sizes.map((s, id) => outlineOf(seeds[id], s.tiles, o.R, rand)),
-    at = places(outlines, Math.max(0, Math.round(ask.gap === undefined ? ISLES.gap : ask.gap)), rand),
+    at = places(outlines, sizes, Math.max(0, Math.round(ask.gap === undefined ? ISLES.gap : ask.gap)), rand),
     middles = at.map((g) => middleOf(g[0], g[1], ISLES.level)),
     m = ISLES.margin,
     boxes = outlines.map((l, id) => boxOf(l.land, middles[id], m));
@@ -410,4 +476,4 @@ function isleOptions<O extends { relief?: object }>(p: IslesPlan, i: Isle, o: O)
 }
 
 export type { IslesShape, IsleWindow, Isle, IslesPlan };
-export { ISLES, COAST, coastNoise, isleCoast, isleScale, plan, isleOptions };
+export { ISLES, GROUPS, COAST, coastNoise, isleCoast, isleScale, plan, isleOptions };
