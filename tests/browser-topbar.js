@@ -18,7 +18,7 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     'window.__topTest = { zoom(z) { cam.z = zt = z; vel.x = vel.y = 0; }, get z() { return cam.z; }, get R() { return w.R; }, ' +
-      'get st() { return st; }, age: (ms) => lifeAge(ms), get SHOW() { return ALERT_SHOW; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
+      'get st() { return st; }, calRows: () => u2CalRows({ grain: {} }), age: (ms) => lifeAge(ms), get SHOW() { return ALERT_SHOW; }, get Sim() { return Sim; }, col: (list, room) => alertColumn(list, room), ' +
       ' pause: () => setSpeed(0), stale: () => alertsStale(), farm: () => playedHouse().f, frostRisk: (e) => frostRisk(e, planNow()), open: (i) => { ui.at = i; redraw("marks"); } };\n' +
       HOOK,
   ),
@@ -71,6 +71,15 @@ const BAR = () =>
     );
     const calm = await page.evaluate(() => document.querySelector('#u2Season .u2-yline').title);
     assert(/winter/i.test(calm), `the game opens in a calm winter, and the line says so: "${calm}"`);
+    // the calendar's harvest bars: a spring crop's ends at the frost expected, not at the year's end (sim/windows lastDay)
+    const bars = await page.evaluate(() => window.__topTest.calRows()),
+      closes = bars.find((r) => r.k === 'frost').segs.find((g) => g.kind === 'frost').a,
+      cut = bars.find((r) => r.k === 'barley').segs.filter((g) => g.kind === 'cut');
+    assert.deepStrictEqual(
+      cut.map((g) => g.b),
+      [closes],
+      `barley's harvest is one bar to the frost: ${JSON.stringify(cut)}`,
+    );
     // no middle band: the season sits inside the calendar button, and with no alert nothing stands between it and the speed (VB-2175)
     const row = () =>
       page.evaluate(() => {

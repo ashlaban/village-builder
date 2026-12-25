@@ -42,7 +42,8 @@ const TORP = { hours: 6, perHour: 0.02, opinion: -0.25, days: 4, keep: 0.8, rent
 // a walk of FIELD_REACH steps from each candidate house.
 // wild (a torp on new land, founding a village: Kim, 13 Dec 2026): wilderness only, its house SETTLE.centreApart steps from every
 // village's centre and a wood in reach (WOOD.least wooded tiles), as a settler's new village (sim/settle).
-function torpSite(st: State, v: Village, home: number, wild = false) {
+// any (a caller that asks only whether there is a site): the first site found, not the best; null just where the best is null.
+function torpSite(st: State, v: Village, home: number, wild = false, any = false) {
   const w = st.w,
     built = builtTiles(st),
     { shut, end: house } = cutTests(w),
@@ -70,6 +71,7 @@ function torpSite(st: State, v: Village, home: number, wild = false) {
     if (roomAt(st, h, (t) => t === f || t === h || built.has(t), vid, true) < FIELDS.room) continue;
     bs = s;
     best = { house: h, land: f, hours };
+    if (any) break;
   }
   return best;
 }
@@ -93,7 +95,9 @@ function torpWhy(st: State, hh: Household) {
 const homeWhy = (st: State, hh: Household, v: Village) =>
   newHearthWhy(st, v) ||
   leaveWhy(st, v, hh) ||
-  (torpSite(st, v, st.farmsteads[hh.farmstead!].house) ? null : `no land for a torp within ${TORP.hours} hours`);
+  (torpSite(st, v, st.farmsteads[hh.farmstead!].house, false, true)
+    ? null
+    : `no land for a torp within ${TORP.hours} hours`);
 // Where a torp for household hh's child is cleared, or null: {village, found}. Its own village while that has wood for another household,
 // its alderman's leave and a site; else (Kim, 13 Dec 2026: "a head could construct a farm for their children some way off ... in a new
 // village as well") the nearest other lived-in village, by its green from the home farm's house, that has all three, its own alderman
@@ -111,8 +115,9 @@ function torpPlace(st: State, hh: Household): { village: Village; found: boolean
     .filter(([u, d]) => d <= TORP.hours * SPEED && byLand(st, home.id, u.id))
     .sort((a, b) => a[1] - b[1] || a[0].id - b[0].id);
   for (const [u] of near)
-    if (!newHearthWhy(st, u) && !leaveWhy(st, u, hh) && torpSite(st, u, f.house)) return { village: u, found: false };
-  if (!leaveWhy(st, home, hh) && torpSite(st, home, f.house, true)) return { village: home, found: true };
+    if (!newHearthWhy(st, u) && !leaveWhy(st, u, hh) && torpSite(st, u, f.house, false, true))
+      return { village: u, found: false };
+  if (!leaveWhy(st, home, hh) && torpSite(st, home, f.house, true, true)) return { village: home, found: true };
   return null;
 }
 // A head's farm for its heir (VB-255; the verb heirFarm, sim/projectmenu, tells it by an event): the alderman's leave told, and the plot

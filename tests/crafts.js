@@ -20,6 +20,9 @@ const p = st.pawns[0],
   traits0 = p.traits.slice();
 // the rate: a novice at 0.6, a master at 1.3, linear between
 assert(near(craftRate(0), 0.6) && near(craftRate(1), 1.3) && near(craftRate(0.5), 0.95), 'a novice 60%, a master 130%');
+// every stage of a building is of the craft building, the barn's as the byre's (Kim, 14 Dec 2026)
+for (const k of ['foundation', 'walls', 'hearth', 'roof', 'barnbase', 'barnwalls', 'barnroof', 'byrewalls'])
+  assert.strictEqual(KINDS[k].craft, 'building', `${k} is of the craft building`);
 // nothing practised: every craft reads 0, and the panel lists none
 assert.strictEqual(level(st, id, 'milling'), 0, 'unpractised reads 0');
 assert.deepStrictEqual(craftsOf(st, id), [], 'no crafts listed');

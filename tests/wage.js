@@ -125,6 +125,36 @@ q.servedSince = st.t - YEAR; // lint-allow: owner a year served
   q.alive = true; // lint-allow: owner back, for the floor's check
 }
 {
+  // a servant on high pay (an ambitious head whose child's farm is late, wageOf) counts its unpaid years by its own wage: more than
+  // SERVICE.unpaid times SERVICE.wage is owed after one, and it stays until more than SERVICE.unpaid years are
+  const t = probe.state(),
+    [m, home] = t.households.filter((h) => !h.dissolved),
+    s = t.pawns[home.members.find((id) => id !== home.holder)],
+    child = t.pawns[m.members.find((id) => id !== m.holder)];
+  s.born = t.t - 20 * YEAR; // lint-allow: owner a constructed state: a grown servant
+  s.age = 20; // lint-allow: owner the age kept with born
+  assert.strictEqual(
+    issue(t, { actor: s.id, verb: 'move', target: m.id, args: { reason: 'service' }, source: 'round' }),
+    true,
+    'into service',
+  );
+  s.servedSince = t.t - YEAR; // lint-allow: owner a year served
+  child.age = 30; // lint-allow: owner a child past the age its farm was for
+  VB['sim/projectplans'].makeProject(t, 'household', m.id, {
+    what: 'plot',
+    intended: child.id,
+    steps: [{ kind: 'clear', places: [] }],
+  });
+  S.oweWages(t);
+  const wage = S.wagesOwed(t, s.id);
+  assert.ok(wage > SERVICE.unpaid * SERVICE.wage, `setup: a high wage (${wage})`);
+  assert.deepStrictEqual(S.unpaid(t), [], 'one year unpaid: it stays');
+  for (let y = 2; y <= SERVICE.unpaid; y++) S.oweWages(t);
+  assert.deepStrictEqual(S.unpaid(t), [], `${SERVICE.unpaid} years unpaid: it stays`);
+  S.oweWages(t);
+  assert.deepStrictEqual(S.unpaid(t), [s.id], `more than ${SERVICE.unpaid} years unpaid: it leaves`);
+}
+{
   // a lone holder below its floor takes no servant; above it, it does (a grown child of another house waits for land)
   for (const [g, takes] of [
     [0, false],

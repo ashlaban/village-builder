@@ -510,13 +510,18 @@ const wagesOwed = (st: State, id: number, hh: number | null = null) =>
   Obligations.due(st, toRef('pawn', id), 'creditor', 'wage')
     .filter((o: Obligation) => hh === null || o.debtor.id === hh)
     .reduce((n: number, o: Obligation) => n + Obligations.left(o), 0);
+// The years of wages household hh owes pawn id: each year's wage by the part of it still to deliver, whatever the wage was (wageOf)
+const yearsOwed = (st: State, id: number, hh: number) =>
+  Obligations.due(st, toRef('pawn', id), 'creditor', 'wage')
+    .filter((o: Obligation) => o.debtor.id === hh)
+    .reduce((n: number, o: Obligation) => n + Obligations.left(o) / (o.owes.rations ?? SERVICE.wage), 0);
 // The servants whose master owes them more than SERVICE.unpaid years' wages, by id: they leave at the round (they ask for a place
 // at it, askPlace; first they go home, unpaidLeave).
 function unpaid(st: State) {
   const out = [];
   for (const [id] of Obligations.openShares(st, 'wage')) {
     const p = st.pawns[id];
-    if (p.alive && p.servant && p.household !== null && wagesOwed(st, id, p.household) > SERVICE.unpaid * SERVICE.wage)
+    if (p.alive && p.servant && p.household !== null && yearsOwed(st, id, p.household) > SERVICE.unpaid + 1e-9)
       out.push(id);
   }
   return out;

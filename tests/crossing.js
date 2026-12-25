@@ -121,6 +121,34 @@ const give = (st, a, b, n) => {
   assert.strictEqual(farOf(st, a, b), null, 'with no boat, beyond reach');
 }
 
+// ---- grain bought over the sea: the buyer's own boat takes the goods out and the grain home ----
+{
+  const { st, w, a, b } = islands(20),
+    Food = VB['sim/foodbuy'];
+  summer(st);
+  Stores.take(st, a, 'grain', Stores.grainOf(a) * 0.9, 'away');
+  Stores.put(st, a, 'tar', 6, 'away');
+  Stores.put(st, b, 'grain', 5000, 'harvest', { barley: 5000 });
+  const buy = Food.bestBuy(st, a, Food.shortOf(st, a));
+  assert(buy && buy.from === b, 'the other island sells');
+  assert.strictEqual(buy.price.days, 0, 'for goods alone: too far to work there');
+  const had = [Stores.grainOf(a), Stores.heldOf(b, 'tar')],
+    args = { basis: 'food', wants: { good: 'grain', n: buy.n }, gives: buy.price };
+  Food.buyFood(st, a);
+  if (!st.away.some((j) => j.boat))
+    VB['sim/commands'].issue(st, { actor: a.holder, verb: 'offer', target: b.holder, args, source: 'player' });
+  const j = st.away.find((x) => x.boat);
+  assert(j && j.why === 'fetch', 'one of the buyer sets out by the boat');
+  for (let k = 0; k < 3 * DAY && st.away.includes(j); k++) Sim.advance(st, 1);
+  assert(!st.away.includes(j) && a.boat, 'home, and the boat');
+  assert(Stores.heldOf(b, 'tar') > had[1], "the tar is the seller's");
+  assert(Stores.grainOf(a) > had[0], "the grain the buyer's");
+  a.boat = null;
+  assert.strictEqual(Food.bestBuy(st, a, 500), null, 'without a boat nobody there is asked');
+  assert.deepStrictEqual(checkState(st), [], 'invariants after it');
+  assert(!w.ocean[tileAt(st, ...placeOf(st, st.agents[j.pawn]))]);
+}
+
 // ---- nobody is out at sea at night: too late in the day, he waits by the boat ----
 {
   const { st, w, a, b } = islands(60);

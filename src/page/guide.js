@@ -6,31 +6,6 @@
 // What it says is what the rules have: an action's place, needs and gifts, and its hours as days of a middling hand's work. What an
 // action would bring on this farm this year is an estimate, a pawn's, and stays in plan mode (principle "The future is someone's estimate").
 const GUIDE_CHAPTERS = { work: 'Work', deeds: 'Deeds', things: 'Things', crops: 'Crops' };
-// A thing's icon in the panels' set (page/goodicons GOOD_PATHS), where its key is not already one.
-const THING_ICON = {
-  sheaves: 'sheaves',
-  firewood: 'wood',
-  timber: 'tree',
-  ore: 'ore',
-  iron: 'ore',
-  tools: 'ore',
-  'salt meat': 'meat',
-  'dried fish': 'fish',
-  'salt herring': 'fish',
-  'wild food': 'tile',
-  hide: 'beast',
-  fleece: 'wool',
-  cattle: 'beast',
-  sheep: 'wool',
-  house: 'tile',
-  barn: 'tile',
-  booth: 'tile',
-  well: 'water',
-  green: 'tile',
-  trail: 'tile',
-  'tar pit': 'tar',
-};
-const thingIcon = (t) => goodIcon(THING_ICON[t] || t);
 let guideChapter = 'work',
   guideFrom = null; // the control that opened the guide, focused again when it closes
 // The kinds as the guide lists them: one row a name (the fetch kinds of each load share theirs), in the registry's order.

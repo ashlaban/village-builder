@@ -160,6 +160,46 @@ check(
 hh.stone = {}; // lint-allow: owner a test's heap
 const bad = checkState(st);
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
+// the load of a whetstone, on slate: a stony meadow gives granite, which none is cut of, so the slate is quarried; with no slate in
+// reach a house on the ground still picks its foundation's stone, and one on stone fetches nothing
+{
+  const hills = Array.from({ length: 14 }, () => '.'.repeat(14) + '^'.repeat(12)),
+    w3 = tinyWorld(hills);
+  w3.rock = new Uint8Array(w3.N).fill(ROCK.SLATE);
+  const s3 = tinyState(w3, [{ at: [8, 7], farms: 1, sizes: [5] }], { seed: 4 }),
+    h3 = s3.households[0],
+    f3 = s3.farmsteads[h3.farmstead],
+    p3 = Plans.planOf(s3, 'household', h3.id),
+    { B } = VB['world/biomes'];
+  VB['sim/projectplans'].dropAll(s3, 'household', h3.id);
+  h3.whetstone = null; // lint-allow: owner a test's household with none
+  h3.whetstones = {}; // lint-allow: owner a test's household with no spares
+  h3.stone = {}; // lint-allow: owner a test's heap
+  const near = VB['sim/territory'].outlandOf(s3, s3.villages[0]).find((t) => w3.biome[t] === B.MEADOW);
+  w3.stones[near] = 200;
+  const old = { tile: near, kind: 'pick' },
+    stepOf = (build) => ((p3.build = build), Bld.buildStep(s3, p3, h3));
+  f3.grade = 'stone'; // lint-allow: owner a test's house on stone
+  for (const [build, m] of [
+    [null, 'a new step'],
+    [old, 'a step that picked granite'],
+  ]) {
+    const got = stepOf(build);
+    check(
+      got && got.kind === 'quarry' && w3.biome[got.tile] === B.HILLS,
+      `${m} for a whetstone quarries slate (${JSON.stringify(got)})`,
+    );
+  }
+  w3.rock.fill(ROCK.GRANITE, 0, w3.N);
+  w3.rock[s3.villages[0].center] = ROCK.SLATE; // the village's ground is slate, the hills in reach are not
+  const nowhere = stepOf(null);
+  check(nowhere && nowhere.tile < 0, `with no slate in reach nothing is fetched (${JSON.stringify(nowhere)})`);
+  f3.grade = 'ground'; // lint-allow: owner a test's house on the ground
+  for (const build of [null, nowhere]) {
+    const got = stepOf(build);
+    check(got && got.kind === 'pick' && got.tile === near, `the foundation takes any stone (${JSON.stringify(got)})`);
+  }
+}
 if (failed) process.exit(1);
 console.log(
   `stone ok: ${BUILD.foundationStone} loads and ${BUILD.foundationHours} hours raise a house onto stone; term ${HOUSE.termStone}, wear ${HOUSE.wearStone}; ` +

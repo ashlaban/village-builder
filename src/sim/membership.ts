@@ -42,13 +42,13 @@ M_sim_eventkinds.eventKinds('sim/membership', {
 
 // Found on an existing farm. Supplies are booked before membership changes so stakes remain in the old household's ledger.
 // Its first wood (VB-328): `wood` loads from its plot (a cottage's), then from the piles of the homes its members leave, up to ECON.startWood
-// in all and never leaving a pile under MATCH.urgency.woodLow; settlers (`carry` false) bring none and cut on arrival. Nothing comes
+// in all and never leaving a pile under MATCH.urgency.woodLow; none with `carry` false, who cut on arrival. Nothing comes
 // from a home it is not at (VB-675): the wood of the old homes is laid at each as the new household's, in whole trips (ECON.woodPerTrip),
 // for its hands to fetch (sim/lying, leftTimber); its grain, `grain` taken from the homes `piles` names ([[household, n]]) and the
 // members' stakes, is laid at those homes and borne or fetched (sim/gifts layStart, told by sim/events).
 // What a household is founded with (foundHousehold): its grain by crop, the piles it was taken from [household, units], whether the
 // members' stakes come too, the log's text, the followers of a party, whether its members were unhomed, its wood, and whether the old
-// homes carry it wood.
+// homes carry it wood, and whether they are settlers, who leave for new land (their old head may give a portion: sim/terms endow).
 type FoundOpts = {
   grain?: Record<string, number>;
   piles?: [number, number][];
@@ -58,6 +58,7 @@ type FoundOpts = {
   unhomed?: boolean;
   wood?: number;
   carry?: boolean;
+  settlers?: boolean;
 };
 // The old homes carry wood to new household hh up to ECON.startWood, each what it spares above its low mark, in whole trips: it is
 // taken from their stores and lies as timber at their houses for the new household to fetch.
@@ -91,6 +92,7 @@ function foundHousehold(
     unhomed = false,
     wood = 0,
     carry = true,
+    settlers = !carry,
   }: FoundOpts = {},
 ) {
   const hh = makeHousehold(st, st.households.length, f, [], holder);
@@ -119,7 +121,7 @@ function foundHousehold(
   for (const id of members) {
     if (unhomed && st.pawns[id].household === null) joinHousehold(st, hh, id);
     else {
-      const args = { reason: carry ? 'found' : 'settle', ...(text !== null ? { text } : {}) };
+      const args = { reason: settlers ? 'settle' : 'found', ...(text !== null ? { text } : {}) };
       issue(st, { actor: id, verb: 'move', target: hh.id, args, source: 'found' });
     }
     st.rigDirty.add(id);

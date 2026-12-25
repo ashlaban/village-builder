@@ -197,9 +197,10 @@ function cut(st: State, hh: Household, by = null) {
   const row = Goods.kindRow(WH, kind);
   if (!row || typeof row.pieces !== 'number') throw new Error(`whetstone: no pieces in the row of ${WH}/${kind}`);
   const grade = by === null ? Workmanship.SOUND : Workmanship.draw(st, by, 'stonework');
+  const bare = !inUse(st, hh); // asked before the pieces are put with the spares: inUse sets a spare, a sound one
   Stores.take(st, hh, 'stone/' + kind, 1, 'whet');
   Stores.put(st, hh, WH + '/' + kind, row.pieces, 'whet');
-  if (!inUse(st, hh)) {
+  if (bare) {
     Stores.take(st, hh, WH + '/' + kind, 1, 'whet');
     hh.whetstone = { kind, grade, made: st.t };
   }

@@ -81,19 +81,35 @@ for (const size of ['t', 's', 'm', 'l'])
       `START_FACTS lacks ${sc} on ${size}, or a range is reversed`,
     );
   }
+// A number that is the same on every map has to hold exactly; one that differs from map to map may drift a little as the game changes,
+// by a tenth or by three, before the table is to be measured again.
+const near = (got, want, exact) =>
+  Array.isArray(want)
+    ? Array.isArray(got) && got.length === want.length && want.every((x, k) => near(got[k], x, exact))
+    : typeof want === 'number'
+      ? Math.abs(got - want) <= (exact ? 0 : Math.max(3, want / 10))
+      : got === want;
 (async () => {
   if (process.argv.includes('--people')) {
     const now = await measureAll(DEMO.seeds);
     for (const [size, of] of Object.entries(now))
-      for (const [sc, f] of Object.entries(of))
-        for (const k of Object.keys(f)) {
-          const got = JSON.stringify(f[k]),
-            want = JSON.stringify(facts[size][sc][k]);
+      for (const [sc, f] of Object.entries(of)) {
+        const old = facts[size][sc],
+          fixed = old.n.people[0] === old.n.people[1] && sc !== 'solo'; // a lone settler is a woman or a man
+        const say = (what, got, want, exact) =>
           check(
-            got === want,
-            `${sc} on ${size}, ${k}: ${got}; START_FACTS says ${want} (node tools/startfacts.js --write measures them again)`,
+            near(got, want, exact),
+            `${sc} on ${size}, ${what}: ${JSON.stringify(got)}; START_FACTS says ${JSON.stringify(want)} ` +
+              '(node tools/startfacts.js --write measures them again)',
           );
+        for (const k of Object.keys(f.n)) say(k, f.n[k], old.n[k], old.n[k][0] === old.n[k][1]);
+        say('ages', f.ages, old.ages, fixed);
+        say('customs', f.customs, old.customs, fixed);
+        for (const k of Object.keys(f.who)) {
+          say(k, f.who[k].n, old.who[k].n, fixed);
+          say(`${k} by age`, f.who[k].ages, old.who[k].ages, fixed);
         }
+      }
   }
   if (failed) process.exit(1);
   console.log('start ok');

@@ -523,7 +523,7 @@ const UI_CLICKS = {
     goToFarm(+d.tile);
   },
   oweshow: (d) => goToFarm(+d.tile), // a tenant's or debtor's farm (page/ui2pawn owedRow)
-  repaystep: (d) => (ui.repay = { id: +d.k, n: Math.max(1, Math.min(+d.most, +d.n)) }),
+  repaystep: (d) => (ui.repay = { id: +d.k, n: Math.min(+d.most, Math.max(1, +d.n)) }),
   // a share may be paid in an animal (data-a, its kind); a loan of goods is repaid in its good, or (data-g, the grain it costs) in grain at
   // the good's worth and the premium
   repay: (d, b, id) => {
@@ -534,8 +534,8 @@ const UI_CLICKS = {
     const what = d.g
       ? `${plural(+d.g, 'ration')} of grain`
       : d.good
-        ? `${d.n} ${d.good}`
-        : `${plural(+d.n, 'ration')} of grain`;
+        ? `${payWords(+d.n)} ${d.good}`
+        : `${plural(payWords(+d.n), 'ration')} of grain`;
     sayResult(
       r,
       `Paid ${what}: ${d.f || d.g ? 'it is set down at the house to be fetched.' : 'put to their savings, here in the store.'}`,

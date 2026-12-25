@@ -23,7 +23,7 @@ conditionAlert('cookpot', {
       (hh) => Sim.cookpotView(st, hh.id),
       () => ['fire', 'kilnfire'],
     );
-    return V && V.lacking > 0 ? V : null;
+    return V && !V.lasting && V.spares < 1 ? V : null; // a pot that lasts needs no spare
   },
   look: (V) => ({
     level: V.inUse ? 'warning' : 'problem',
