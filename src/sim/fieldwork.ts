@@ -865,8 +865,18 @@ const plant: GoalKind = {
   hold: (st: State, hid: number, where, y, tile: number) => {
     if (!where.fd || (y.kind !== 'plow' && y.kind !== 'sow')) return null;
     const hh = st.households[hid];
-    if (y.kind === 'plow' && where.fd.stage === 'stubble' && !CROPS[where.fd.crop].fallow)
-      if (!plantFits(st, hh, where.fd, homeOf(st, hh, where.f))) return ['window', where.fd.crop];
+    if (y.kind === 'plow' && where.fd.stage === 'stubble' && !CROPS[where.fd.crop].fallow) {
+      const home = homeOf(st, hh, where.f),
+        crop = where.fd.crop;
+      if (!plantFits(st, hh, where.fd, home)) return ['window', crop];
+      if (seedInSight(st, hh, where.fd, home) === 0) {
+        const least = Math.ceil((PART.least * (CROPS[crop].seed ?? 0)) / PART.sack) * PART.sack;
+        return [
+          'sowing',
+          `no seed for the field: it takes at least ${least} rations of ${crop} beside the seed of the fields before it`,
+        ];
+      }
+    }
     const why = y.kind === 'sow' && where.fd.stage === 'plowed' ? sowWhy(st, hh, where.fd, cal(st.t)) : null;
     return why ? ['sowing', why] : null;
   },
