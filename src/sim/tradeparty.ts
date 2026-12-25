@@ -480,10 +480,8 @@ const loadsOf = (n: number) => Math.ceil(n / TRAVEL.load);
 // task moved to another is set back.
 function crew(st: State, x: TradeParty) {
   const all = members(st, x.id, x.village).sort((a, b) => b.s.what.goal.n - a.s.what.goal.n || a.hh.id - b.hh.id);
-  for (const { hh, s } of all) {
+  for (const { s } of all) {
     if (Math.floor(Steps.startsAt(s) / DAY) !== dayOf(x)) Steps.openFrom(s, dayOf(x));
-    if (s.who.length && !st.pawns[s.who[0]].alive) Steps.handStep(s, -1);
-    if (s.who.length && st.pawns[s.who[0]].household !== hh.id) Steps.handStep(s, -1);
   }
   let left = loadsOf(stakes(st, x)) - all.filter(({ s }) => s.who.length).length;
   for (const { hh, s } of all) {

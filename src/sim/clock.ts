@@ -200,9 +200,8 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: [WORK[0], WORK[1]] },
     owner: 'sim/journeyplan',
-    note: 'the journeys planned that are due set out, or are called off',
+    note: 'the journeys planned that are due set out in the working day; one whose goer is gone is called off',
     run: (st: State) => journeysDue(st),
   },
   {

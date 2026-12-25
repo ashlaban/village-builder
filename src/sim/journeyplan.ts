@@ -128,17 +128,25 @@ function heldForJourney(st: State, id: number) {
     (s) => kindOf(s) !== undefined && s.who[0] === id && Steps.startsAt(s) - st.t < DAY,
   );
 }
-// Each hour of the working day (sim/clock): the journeys due set out, those at 6:00 or at the hour the player gave them; one whose goer
+// Each hour (sim/clock): one whose goer has died or left the household is called off at once, however far off its day (a shared one: it
+// names nobody). In the working day the journeys due set out, those at 6:00 or at the hour the player gave them; one whose goer
 // is away waits for the next morning, at most JOURNEY.wait days from its day; one that cannot be made is called off.
 function journeysDue(st: State) {
   const now = Math.floor(st.t),
     hour = now % DAY;
-  if (!setsOut(st.t)) return;
+  const out = setsOut(st.t);
   for (const hid of st.liveHouseholds ?? []) {
     for (const s of Steps.taskSteps(st, hid)) {
       const J = kindOf(s),
         at = Steps.startsAt(s);
-      if (J && at < now + 1 && (hour === WORK[0] || Math.floor(at) === now)) dueNow(st, st.households[hid], s, J, at);
+      if (!J) continue;
+      const why = goneWhy(st, hid, s);
+      if (why !== null && !J.shared) {
+        endIt(st, [{ hh: st.households[hid], s }], J, s.what.goal, why);
+        continue;
+      }
+      if (why !== null) Steps.handStep(s, -1);
+      if (out && at < now + 1 && (hour === WORK[0] || Math.floor(at) === now)) dueNow(st, st.households[hid], s, J, at);
     }
   }
 }
@@ -149,24 +157,33 @@ function dueNow(st: State, hh: Household, s: RecordStep, J: Journey, at: number)
     who: number = s.who.length ? s.who[0] : (J.goer?.(st, hh) ?? -1),
     later = J.later ? J.later(st, hh, who, goal) : null;
   if (later !== null) return Steps.openFrom(s, later);
-  const out = J.shared ? J.shared.setOut(st, goal) : alone(st, hh, who, J, goal),
-    waits = out !== null && typeof out === 'object';
-  if (waits && Math.floor(st.t / DAY) - Math.floor(at / DAY) < JOURNEY.wait) return;
-  const why = waits ? out.away : out;
+  const out = J.shared ? J.shared.setOut(st, goal) : alone(st, hh, who, J, goal);
+  let why: string | null;
+  if (out === null || typeof out === 'string') why = out;
+  else if (Math.floor(st.t / DAY) - Math.floor(at / DAY) < JOURNEY.wait) return;
+  else why = out.away;
+  endIt(st, J.shared ? J.shared.members(st, goal) : [{ hh, s }], J, goal, why);
+}
+// Why the one named in step s of household hid can no longer go at all, or null
+function goneWhy(st: State, hid: number, s: RecordStep) {
+  const p = s.who.length ? st.pawns[s.who[0]] : null;
+  if (!p || (p.alive && p.household === hid)) return null;
+  return `${fullName(p)} ${p.alive ? 'is no longer of the household' : 'has died'}`;
+}
+// A journey leaves the plans of its members: set out (why null), or called off, and each told why
+function endIt(st: State, members: Member[], J: Journey, goal: PawnTask, why: string | null) {
   if (why !== null) {
     VB.count.journeysOff++;
   }
-  for (const m of J.shared ? J.shared.members(st, goal) : [{ hh, s }]) {
+  for (const m of members) {
     Steps.dropTaken(st, m.hh.id, m.s);
     const no = why ?? (J.shared ? J.shared.missed(st, m.hh, goal) : null);
-    if (no !== null) tellOff(st, m.hh, m.s.who[0] ?? who, `${J.off}: ${no}`);
+    if (no !== null) tellOff(st, m.hh, m.s.who[0] ?? -1, `${J.off}: ${no}`);
   }
 }
 // One household's own journey set out with `who`, when they are home
 function alone(st: State, hh: Household, who: number, J: Journey, goal: PawnTask): Outcome {
   const p = who >= 0 ? st.pawns[who] : null;
-  if (p && (!p.alive || p.household !== hh.id))
-    return `${fullName(p)} ${p.alive ? 'is no longer of the household' : 'has died'}`;
   if (!p || !st.agents[who] || st.agents[who].away !== undefined)
     return { away: p ? `away from home for ${JOURNEY.wait} days` : 'nobody was free to go' };
   return J.setOut!(st, hh, who, goal);

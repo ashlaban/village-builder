@@ -282,4 +282,15 @@ function plannedRound(pick = (m) => m.holder) {
   assert(!g.task(), 'called off: its goer has moved');
   assert.strictEqual(offs(g.st)[0].pawn, g.maker.holder, 'told in the head’s life');
 }
+{
+  // its day far off, the goer dies: called off within the hour, not on the day
+  const g = plannedRound((m, st) => S.sellersOf(st, m).find((id) => id !== m.holder)),
+    i = Steps.householdTasks(g.st, g.maker.id, false).steps.indexOf(g.task());
+  assert.strictEqual(plans(g, 'date', { i, from: today(g.st) + 9 }), true, 'moved nine days on');
+  VB['sim/lifecycle'].killPawn(g.st, g.who, 'illness');
+  steady(g.st);
+  Sim.advance(g.st, 1);
+  assert(!g.task(), 'called off at once');
+  assert.match(offs(g.st)[0].text, /has died/, 'and told why');
+}
 console.log('selling ok: three buyers on one round, paying in grain, debt and goodwill');
