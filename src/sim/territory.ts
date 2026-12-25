@@ -321,7 +321,7 @@ function claimsOfCase(st: State, c: BorderCase) {
   if (all.length < 2) {
     for (const x of list) CL.dropClaim(st, t, x.by);
     dropCase(st, t);
-    if (all.length === 1 && u < 0) CL.realise(st, t, all[0].by);
+    if (all.length === 1 && all[0].by.id !== u) CL.realise(st, t, all[0].by); // free ground, or a holder with nobody left to defend it
     return [];
   }
   return [...all].sort((a, b) => a.seq - b.seq);
