@@ -6,12 +6,12 @@ import { YEAR, TRAVEL, SPEED, cal } from './rules.ts';
 import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
 import { hexSteps } from './hex.ts';
-import { passage } from './boating.ts';
+import { passage, seaLink } from './boating.ts';
 import { district, whenHeld } from './gathering.ts';
 import * as Fair from './fair.ts';
 import { FAIR } from './fair.ts';
 import { on } from './events.ts';
-import { payInHand, settle } from './credit.ts';
+import { payable, payInHand, settle } from './credit.ts';
 import { outFetching, payFor } from './journeys.ts';
 import { passed } from './traffic.ts';
 import { unplanned } from './records.ts';
@@ -22,7 +22,7 @@ import { larderFood } from './stores.ts';
 import * as Stores from './stores.ts';
 import { needValue } from './deal.ts';
 import { landRate } from './crops.ts';
-import { hoursBetween } from './villagehours.ts';
+import { byLand, hoursBetween } from './villagehours.ts';
 import { setAside, fetcherOf } from './gifts.ts';
 import { BUY } from './woodsale.ts';
 import { journeyOf } from './journeyplan.ts';
@@ -117,7 +117,8 @@ const lapsesAt = (a: AskOpen) => a.made + YEAR;
 function review(st: State, hh: Household) {
   // first its open asks, closed or counted, so that the cap counts all it holds whatever the goods' order
   let mine = 0;
-  const asked = new Set<string>();
+  const asked = new Set<string>(),
+    told = new Set<number>(); // the makers to hear of an order, once all are made: their reading closes stale asks of the lists walked here
   for (const good of Targets.MADE.keys()) {
     if (!traded(good)) continue;
     const L = st.asks && st.asks.open[good];
@@ -134,7 +135,7 @@ function review(st: State, hh: Household) {
           a.n = lotOf(good, lack); // what it lacks now, up to a back load: a second pot broken since is ordered with the first
           if (a.sought !== seasonNo(st) && !serves(st, a.maker, good) && !brings(st, a.maker, hh.id)) {
             order(st, hh, good, a);
-            if (a.maker !== null && Targets.MADE.get(good).anyDay) heard(st, st.households[a.maker]);
+            if (a.maker !== null && Targets.MADE.get(good).anyDay) told.add(a.maker);
           } else if (a.metal) a.metal.brings = sparesMetal(st, hh, good, a);
           asked.add(good);
           mine++;
@@ -161,10 +162,11 @@ function review(st: State, hh: Household) {
     // none with room for it now: it makes its own next season (what is sought for its quality stays asked, and looks again then)
     if (makes && a.maker === null && !Targets.MADE.get(good).seeks) continue;
     listOf(st, good).push(a);
-    if (a.maker !== null && Targets.MADE.get(good).anyDay) heard(st, st.households[a.maker]);
+    if (a.maker !== null && Targets.MADE.get(good).anyDay) told.add(a.maker);
     tally(st, good).asked++;
     mine++;
   }
+  for (const id of told) heard(st, st.households[id]);
 }
 // What a unit of good costs household hh to make, in rations a sound piece's worth: its hours at what an hour is worth to it, over what
 // its best hand's piece is worth; 0 for a good whose hours no maker declares
@@ -229,8 +231,17 @@ function basisOf(st: State, hh: Household) {
   return 'gift';
 }
 // The villages household hh deals with: its own and those its village gathers with (the district of the gathering it went to or goes to),
-// where a made good changes hands. An array of village ids.
+// where a made good changes hands, and those over the sea its own boat reaches (Kim, 25 Dec 2026). An array of village ids.
 function dealsWith(st: State, hh: Household) {
+  const near = gathersWith(st, hh),
+    v = near[0] === undefined ? null : villageOf(st, hh);
+  if (v === null) return near;
+  return [
+    ...near,
+    ...st.villages.map((x) => x.id).filter((w) => !near.includes(w) && seaLink(st, hh, w) && !byLand(st, v, w)),
+  ];
+}
+function gathersWith(st: State, hh: Household) {
   const v = villageOf(st, hh);
   if (v === null) return [];
   const g = st.villages[v].gathering,
@@ -349,11 +360,15 @@ readsAsks((st: State, hh: Household, good: string) => {
   const L = st.asks && st.asks.open[good],
     out = { n: 0, pay: 0 };
   if (!L || !L.length) return out;
-  const near = dealsWith(st, hh);
+  const near = gathersWith(st, hh),
+    home = villageOf(st, hh);
   for (const a of L) {
     if (a.maker !== null || a.household === hh.id || stale(st, a)) continue;
-    const v = villageOf(st, st.households[a.household]);
-    if (v === null || !near.includes(v)) continue;
+    const asker = st.households[a.household],
+      v = villageOf(st, asker);
+    // one over the sea whose boat reaches here fetches it (a maker brings nothing over)
+    if (v === null || home === null || !(near.includes(v) || (!byLand(st, v, home) && seaLink(st, asker, home))))
+      continue;
     out.n += a.n;
     out.pay += (a.n / Goods.goodOf(good).quantum) * agreed(good, a);
   }
@@ -372,7 +387,7 @@ function read(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   if (c.season < ASKS.season || (plan.placed && plan.placed.year === c.year)) return;
   place(st, plan, hh, c.year);
 }
-// The orders made of household hh as they stand, placed in its plan for `year`: at its yearly reading, and again when one is fetched
+// The orders made of household hh as they stand, placed in its plan for `year`: at its yearly reading, and again when one is handed over
 function place(st: State, plan: HouseholdPlan, hh: Household, year: number) {
   const goods: Record<string, number> = {},
     pay: Record<string, number> = {};
@@ -408,6 +423,11 @@ function place(st: State, plan: HouseholdPlan, hh: Household, year: number) {
   goodTargets(st, plan, hh);
 }
 VB.counter('ordersHanded', 'Orders handed over by a maker to its asker at the gathering (sim/asks)');
+// Maker m, if it has read its orders this year, reads them again after a handover: what was handed over is made no second time
+function placeAgain(st: State, m: Household) {
+  const plan = st.plans.households.get(m.id);
+  if (plan && plan.placed) place(st, plan, m, plan.placed.year);
+}
 // The orders are handed over at the gathering (Kim, 21 Dec: crafted goods change hands there, so the buyer's walk is shared): each hour of
 // the fair, a maker's dealer gives the asker's household, if a member of it stands there, what it ordered, in whole quanta, as far as the
 // load goes. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at the price agreed (priceOf),
@@ -417,7 +437,8 @@ function handOver(st: State, d: { dealers: number[] }) {
   if (!st.asks) return;
   const by = new Map<number, number>();
   for (const id of d.dealers) by.set(Fair.loadOf(st, id).household, id);
-  const at = st.agents[d.dealers[0]].occasion;
+  const at = st.agents[d.dealers[0]].occasion,
+    gave = new Set<number>(); // the makers that handed an order over
   for (const good of Object.keys(st.asks.open)) {
     const q = Goods.goodOf(good).quantum,
       L = listOf(st, good);
@@ -455,8 +476,10 @@ function handOver(st: State, d: { dealers: number[] }) {
       VB.count.ordersHanded++;
       if (got >= a.n - TOLERANCE) close(st, good, i, 'met');
       else a.n -= got;
+      gave.add(from.id);
     }
   }
+  for (const id of gave) placeAgain(st, st.households[id]);
 }
 on('fairMeets', 'sim/asks', handOver);
 VB.counter('ordersFetched', "Orders fetched by their asker at the maker's door (sim/asks)");
@@ -513,6 +536,14 @@ function fetchGain(st: State, hh: Household, m: Household, lots: [string, AskOpe
   for (const [good, , n] of lots) worth += needValue(st, hh, good, n);
   return worth * Math.min(1, untilGathering(st, farmOf(st, hh)!.village) / YEAR) - fetchWalk(st, hh, m) * landRate();
 }
+// Over the sea nothing is owed: the creditor could not fetch what is paid later. Whether hh can pay for its orders ready at m as it takes
+// them up, in grain and the metal it brings; true where a way leads by land.
+function paidOver(st: State, hh: Household, m: Household, lots: [string, AskOpen, number][]) {
+  if (byLand(st, farmOf(st, hh)!.village, farmOf(st, m)!.village)) return true;
+  const took = lots.map(([good, ask, n]): [AskOpen, number] => [ask, n / Goods.goodOf(good).quantum]),
+    price = lots.reduce((s, [good, ask], i) => s + took[i][1] * agreed(good, ask), 0);
+  return price - metalFor(st, hh, took).worth <= Math.min(payable(st, hh), TRAVEL.load) + TOLERANCE;
+}
 // At household hh's review: the maker whose ready orders are most worth the walk now, if any is, is fetched from by a member of hh
 // (sim/gifts setAside), all it has ready for hh in one trip; what pays it goes out with the one who fetches it (VB-2244: nothing
 // teleports), the metal hh brings and its spare grain as far as a back holds, handed over at the maker's door; the rest on credit.
@@ -538,6 +569,7 @@ function fetchOrders(st: State, hh: Household) {
   let best: Household | null = null,
     top = 0;
   for (const [id, lots] of by) {
+    if (!paidOver(st, hh, st.households[id], lots)) continue;
     const gain = fetchGain(st, hh, st.households[id], lots);
     if (gain > top) {
       top = gain;
@@ -581,17 +613,14 @@ function payOut(st: State, m: Household, hh: Household, due: number, ware: { goo
   if (paid > TOLERANCE || ware.length) payFor(st, hh.id, to.house, { to: m.id, n: paid, parts, ware });
 }
 VB.counter('metalBrought', 'Metals brought by a client to a smith for the ware it ordered (sim/asks, VB-2244)');
-// n units of an ask handed over: it is met, or lacks that much less; and its maker, if it has read its orders this year, reads them again:
-// what was handed over is made no second time
+// n units of an ask handed over: it is met, or lacks that much less; and its maker reads its orders again (placeAgain)
 function handed(st: State, good: string, ask: AskOpen, n: number) {
   const L = listOf(st, good),
     i = L.indexOf(ask),
-    a = L[i],
-    m = a.maker === null ? null : st.households[a.maker],
-    plan = m && st.plans.households.get(m.id);
+    a = L[i];
   if (n >= a.n - TOLERANCE) close(st, good, i, 'met');
   else a.n -= n;
-  if (m && plan && plan.placed) place(st, plan, m, plan.placed.year);
+  if (a.maker !== null) placeAgain(st, st.households[a.maker]);
 }
 // The orders made of household m, open now: [{good, ask}], for its round (sim/selling) and the page
 function ordersOf(st: State, m: Household) {
@@ -668,9 +697,18 @@ VB.reviewStage({
 });
 // The open asks of a good, live ones (for the page and the measures); allocates.
 const openOf = (st: State, good: string) => ((st.asks && st.asks.open[good]) || []).filter((a) => !stale(st, a));
+// The orders of household hh that no maker has taken on: [good, units]
+const unmade = (st: State, hh: Household): [string, number][] =>
+  Object.keys(st.asks?.open ?? {}).flatMap((good) =>
+    listOf(st, good)
+      .filter((a) => a.household === hh.id && a.maker === null)
+      .map((a): [string, number] => [good, a.n]),
+  );
 export {
+  unmade,
   ASKS,
   fetchOrders,
+  payOut,
   fetchGain,
   fetchWalk,
   agreed,

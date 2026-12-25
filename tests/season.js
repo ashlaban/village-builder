@@ -183,6 +183,32 @@ check(
   'a thinned wood has a tree where the full one has none',
 );
 
+// A hill's humps stand where they stood when the zoom goes from one level to the next: the stones of the closest are drawn beside them.
+const hills = tinyWorld(Array(12).fill('^'.repeat(12)));
+const humpsAt = (l) => {
+  const at = [];
+  let from = null;
+  const ctx = new Proxy(
+    {},
+    {
+      get: (_, k) =>
+        k === 'moveTo'
+          ? (x, y) => (from = [x, y])
+          : k === 'quadraticCurveTo'
+            ? (_cx, _cy, x, y) => from && y === from[1] && at.push(`${from},${x}`)
+            : () => {},
+      set: () => true,
+    },
+  );
+  Bake.decorateChunk(hills, ctx, l, 0, 0, { pine: Array(8).fill({}) });
+  return at;
+};
+const [humps, further] = [0, 1].map(humpsAt);
+check(
+  humps.length > 20 && humps.every((p) => further.includes(p)),
+  `${humps.filter((p) => !further.includes(p)).length} of ${humps.length} humps jump between the two closest levels`,
+);
+
 // Two kinds of ground meet on a wandering line, both ways over the side; by a field and by the water the line keeps to the hexagon.
 const strayed = (from, onto) => {
   let n = 0;

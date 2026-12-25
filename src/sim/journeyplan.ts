@@ -134,6 +134,21 @@ function heldForJourney(st: State, id: number) {
     (s) => kindOf(s) !== undefined && s.who[0] === id && Steps.startsAt(s) - st.t < DAY,
   );
 }
+// @asks agent.fetching, st.occasions: their writers (sim/journeys, sim/occasions) load after the modules that ask
+// Whether an occasion not yet over is held for pawn id (a wedding's couple, VB-276): it bears and fetches nothing until it is over
+const heldFor = (st: State, id: number) => st.occasions.some((o) => o.for.includes(id));
+// Whether pawn id carries its household's goods to the fair (sim/fair, a later module, gives the question at load; none before it)
+let dealing: (st: State, id: number) => boolean = () => false;
+const onDealing = (fn: (st: State, id: number) => boolean) => (dealing = fn);
+// Whether pawn id may be sent on an errand for its household now: not away nor carrying a load; nor one an occasion is held for and not
+// yet over (VB-276: a bride does not go for her dowry on the eve of her wedding), one fetching a child home (VB-1240: it would set out
+// with the child left waiting), one about to set out on a journey planned (Kim, 25 Dec 2026), nor its dealer with the fair's load packed
+// (sim/fair: the load set down on the way, no fair dealt)
+function freeToGo(st: State, id: number) {
+  const a = st.agents[id];
+  if (a.away !== undefined || (a.load ?? 0) > 0 || a.fetching !== undefined) return false;
+  return !heldFor(st, id) && !heldForJourney(st, id) && !dealing(st, id);
+}
 // Each hour (sim/clock): one whose goer has died or left the household is called off at once, however far off its day (a shared one, or one any may
 // make: it names nobody). In the working day the journeys due set out, those at 6:00 or at the hour the player gave them; one whose goer
 // is away waits for the next morning, at most JOURNEY.wait days from its day; one that cannot be made is called off.
@@ -207,4 +222,16 @@ function tellOff(st: State, hh: Household, who: number, text: string) {
     of = p && p.alive && p.household === hh.id ? who : hh.holder;
   if (of !== null) personEvent(st, of, 'journeyOff', text, { household: hh.id });
 }
-export { JOURNEY, journey, stepOf as journeyOf, journeyGoals, planJourney, callOff, heldForJourney, journeysDue };
+export {
+  JOURNEY,
+  journey,
+  stepOf as journeyOf,
+  journeyGoals,
+  planJourney,
+  callOff,
+  heldForJourney,
+  heldFor,
+  onDealing,
+  freeToGo,
+  journeysDue,
+};

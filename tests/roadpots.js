@@ -73,6 +73,28 @@ assert.strictEqual(COOKPOT.spare, 3, 'a head keeps up to four pots: one in use a
   assert.ok(back === 2 || back === 1, `the pot home again, or broken on the road (${back} spares)`);
   assert.deepStrictEqual(checkState(st), [], 'invariants after a journey with a pot');
 }
+// a stay over with its pot whole and food left: the grain put back is what the pack still holds at the pot's rate, and the pot is home
+{
+  const st = far(),
+    left = st.households[1],
+    bride = brideOf(st, left);
+  Stores.put(st, left, 'grain', 50, 'harvest', { barley: 50 });
+  Stores.put(st, left, 'cookpot', 1, { kind: 'fire', grade: 3 });
+  moveTo(st, bride, st.households[0].id);
+  refreshRoles(st);
+  const s = st.away[0],
+    hh = st.households[0],
+    g0 = Stores.grainOf(hh);
+  assert.ok(s.pot && s.food > 0, 'setup: a pot and food in the pack');
+  s.back = true;
+  s.bed = st.farmsteads[hh.farmstead].house;
+  VB['sim/events'].emit(st, 'atBed', st.agents[bride]);
+  assert.strictEqual(Stores.heldOf(hh, 'cookpot'), 1, 'the pot is home');
+  assert.ok(
+    Math.abs(Stores.grainOf(hh) - g0 - s.food) < 1e-9,
+    `a ration left goes back as a ration of grain: ${Stores.grainOf(hh) - g0} for ${s.food}`,
+  );
+}
 // a pot broken on the road: the rest of the pack feeds as far as a rough meal does
 {
   const j = { food: 4, pot: { good: 'cookpot', grade: 1 } };

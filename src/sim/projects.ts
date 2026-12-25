@@ -54,10 +54,19 @@ const openOf = (st: State, id: number) => {
   const plan = ownOf(st, id);
   return plan ? plan.steps[plan.open] : null;
 };
-// The plan of the holder whose open step is of `kind`, at `place` unless place is undefined, or null: the plan a job belongs to (by its
-// kind and place). Allocates nothing.
-function planAt(st: State, type: PartyKind, id: number, kind: string, place: number | undefined) {
+// The plan of the holder whose open step is of `kind`, at `place` unless place is undefined, or null: the plan a job belongs to. `project`:
+// the plan's id where the job names it, since several plans may have a step of a kind on one tile (a farm's outbuildings all stand on its
+// house's). Allocates nothing.
+function planAt(
+  st: State,
+  type: PartyKind,
+  id: number,
+  kind: string,
+  place: number | undefined,
+  project: number | undefined,
+) {
   for (const plan of projectsOf(st, type, id)) {
+    if (project !== undefined && plan.id !== project) continue;
     const s = plan.steps[plan.open];
     if (s && s.kind === kind && (place === undefined || s.place === place)) return plan;
   }
@@ -143,7 +152,7 @@ function stepEnds(
   effect: (st: State, j: Job, hh: Household, plan: ProjectPlan, step: PlanStep) => void,
   ask = END,
 ) {
-  const plan = hh ? planAt(st, 'household', hh.id, j.kind, ask.place ? j.site : undefined) : null;
+  const plan = hh ? planAt(st, 'household', hh.id, j.kind, ask.place ? j.site : undefined, j.project) : null;
   if (!hh || !plan) return false;
   effect(st, j, hh, plan, plan.steps[plan.open]);
   emit(st, 'stepDone', { type: 'household', id: hh.id, plan });
@@ -158,7 +167,7 @@ function underWay(st: State, id: number, what: string) {
 const emptyProjects = () => ({ household: new Map(), village: new Map(), pawn: new Map(), heirPlots: [] });
 // The plan of the job's household whose open step the job still is (not given up or contested away meanwhile; sim/plans, sim/stakes), or
 // null: the one read of it, for the land steps' finishers (which end that plan) and sim/jobs' hourly sweep of project tasks.
-const onProject = (st: State, j: Job) => planAt(st, 'household', j.owner.id, j.kind, j.site);
+const onProject = (st: State, j: Job) => planAt(st, 'household', j.owner.id, j.kind, j.site, j.project);
 // Whether j is work the household's large project (ownOf) can use now: its open step's job, or a trip for the timber it waits for (VB-2225)
 function servesOwn(st: State, j: Job) {
   const plan = j.owner.type === 'household' ? ownOf(st, j.owner.id) : null,
@@ -179,11 +188,17 @@ const landProject = (st: State, hh: Household, f: Farmstead, c: Cal, post: Post)
   for (const p of projectsOf(st, 'household', hh.id)) {
     const s = p.what !== 'plot' && p.what !== 'cottage' ? p.steps[p.open] : null;
     if (s && supplied(s))
-      post(p.side ? `${s.kind}:f${f.id}.p${p.id}` : `${s.kind}:f${f.id}`, s.place, { farm: f, hours: s.hours }, s.kind);
+      post(
+        p.side ? `${s.kind}:f${f.id}.p${p.id}` : `${s.kind}:f${f.id}`,
+        s.place,
+        { farm: f, hours: s.hours, project: p.id },
+        s.kind,
+      );
   }
 };
 sharedRule('sim/projects', 'farmAfterPlans', 10, landProject);
 export {
+  planAt,
   onProject,
   servesOwn,
   landProject,

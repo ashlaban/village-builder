@@ -338,6 +338,7 @@ function roofOn(st: State, s: FarmSite) {
     wood = wallsOf(st, s).wood;
   if (hh && wood > 0) M_sim_stores.put(st, hh, 'wood', wood, 'timber');
   f.rung = null; // lint-allow: owner the cottage built on its farm's own site has its roof (VB-1937)
+  newHouse(st, f);
   f.shelter = null; // lint-allow: owner the shelter taken down when the cottage on its tile has its roof (VB-1666)
   st.farmDirty.add(f.id);
   end(st, s);
@@ -552,8 +553,9 @@ function follow(st: State, s: StakedSite) {
   return true;
 }
 // Site s ends (moved into, or given up): out of st.sites and the index, the leader's stake dropped; given up (`why`), nothing built is
-// removed (VB-789): its tiles stand as they are, unmarked, with the hours done on them kept (st.given) for the next search to count,
-// and a cottage whose roof is on is a farm with no household, an empty farm for anyone the claims' custom allows (Empty farms).
+// removed (VB-789): its tiles stand as they are, unmarked, routes crossing them again, with the hours done kept (st.given) for the next
+// search to count, and a cottage whose roof is on is a farm with no household, an empty farm for anyone the claims' custom allows
+// (Empty farms).
 function end(st: State, s: Site, why: string | null = null) {
   const plan = findPlan(st, s), // none once moved into (sim/cottage finishCottage)
     plot = plan ? plotOf(st, s) : null,
@@ -573,10 +575,13 @@ function end(st: State, s: Site, why: string | null = null) {
   if (staked(s) && s.stage === 'roofed' && plot) {
     emptyFarm(st, s, v, plot);
     kept = ', its roofed cottage an empty farm';
-  } else if (hours > 0) {
-    st.given = st.given.filter((g) => g.house !== s.house);
-    st.given.push({ house: s.house, hours: Math.round(hours * 10) / 10 });
-    kept = ', its work left standing';
+  } else {
+    if (staked(s)) Land.raze(st, s.house); // the ground marked a house's from the stake (stakeSite): walked over again
+    if (hours > 0) {
+      st.given = st.given.filter((g) => g.house !== s.house);
+      st.given.push({ house: s.house, hours: Math.round(hours * 10) / 10 });
+      kept = ', its work left standing';
+    }
   }
   log(st, `The site of a new farm from ${st.villages[s.from].name} is given up: ${why}${kept}.`, {
     kind: 'siteGivenUp',

@@ -26,7 +26,7 @@ declare module '../types.ts' {
 // sim/gifts: nothing is carried but by a pawn). A vacancy, or a new alderman, ends the days owed the one before.
 
 // @state village.keep: {year, days (owed), grain (set aside), payers (households that owed or gave)}: the keep of the year of `year`, folded
-//   into one yearly line at the next autumn meeting (Rules for cost, 8); absent until the first. Written only here.
+//   into one yearly line at the next autumn meeting (Rules for cost, 8) and emptied then; absent until the first. Written only here.
 // @notstock village.keep: ledgers and statistics of what moved (sim/stores, sim/hunger)
 // @state village.keepBy: the household id the keep's days are owed to, or null: whom a new alderman or a vacancy ends them for. Written only here.
 // @notstock village.keepBy: ledgers and statistics of what moved (sim/stores, sim/hunger)
@@ -58,6 +58,7 @@ function meeting(st: State, s: Village) {
     const given = `${Math.round(last.days)} days of work owed and ${Math.round(last.grain)} rations given`;
     const txt = `The keep of ${s.name}'s alderman last year: ${given}, by ${last.payers} households.`;
     log(st, txt, { kind: 'alderman', village: s.id, pawn: null });
+    v.keep = undefined; // told once
   }
   if (hhA === null || by !== 'days') return;
   const b = bookOf(st, v);

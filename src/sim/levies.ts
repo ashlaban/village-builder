@@ -126,6 +126,14 @@ function entry(st: State, hh: Household, p: Pawn, c = cal(st.t)) {
   if (!e || e[2] !== p.role) e = L.of[p.id] = compile(st, hh, p, c.season);
   return e;
 }
+// The same, read only (for a view that weighs a day: sim/points): the compiled entry where it stands, else worked out and not written.
+function entryRead(st: State, hh: Household, p: Pawn, c = cal(st.t)) {
+  const plan = planOf(st, 'household', hh.id);
+  if (!plan) return null;
+  const L = plan.levies,
+    e = L && L.at === seasonKey(c) ? L.of[p.id] : null;
+  return e && e[2] === p.role ? e : compileRead(st, hh, p, c.season);
+}
 // levyOf(st, pawn, day): the hours a day pawn `pawn` (an id) owes its household on game day `day` (default today), its levy in force
 // (its row less its head's grants) times its hands; null when it is not levied or in no household. This season's from the compiled
 // entry; another season's worked out, not written.
@@ -142,9 +150,9 @@ function compileRead(st: State, hh: Household, p: Pawn, season: number) {
   const row = rowOf(st, hh, p);
   return [row === null ? null : levyNorm(st, row, season, villageOf(st, p)), handsOf(st, p), p.role];
 }
-// Whether member p of household hh is levied this season (not the head pair, not a child under 7).
-function levied(st: State, hh: Household, p: Pawn) {
-  const e = entry(st, hh, p);
+// Whether member p of household hh is levied this season (not the head pair, not a child under 7); `view`: nothing written (entryRead).
+function levied(st: State, hh: Household, p: Pawn, view = false) {
+  const e = (view ? entryRead : entry)(st, hh, p);
   return !!e && e[0] !== null;
 }
 // The hours of an outer levy pawn id has worked today: a day owed (sim/days) or lent (sim/hands), by the clock.
@@ -162,16 +170,17 @@ function takenToday(st: State, id: number, day: number) {
   return r && r.day === day && r.hands > 0 && r.p ? r.p[5] / r.hands : 0;
 }
 // The head's day's capacity for member p of household hh at calendar c, in hours of its working day by the clock (sim/day allot): its
-// levy left today, the levy in force less the hours of the household's work and of outer levies it has done today and those it has
+// levy left that day, the levy in force less the hours of the household's work and of outer levies it has done today and those it has
 // taken (VB-1779), at most the
 // working day left; for the head pair, not levied, the working hours of the allotment's horizon (MATCH.day.horizon), at most the
 // working day left (Kim, 3 Dec: the day is never over-scheduled).
 // A clock hour of a member is its hands' worth of the levy, so the levy left in clock hours is the row's hours less the hours done.
-function capacity(st: State, hh: Household, p: Pawn, c: Cal) {
-  const e = entry(st, hh, p, c),
+// `view`: nothing written (entryRead).
+function capacity(st: State, hh: Household, p: Pawn, c: Cal, view = false) {
+  const e = (view ? entryRead : entry)(st, hh, p, c),
     dayLeft = WORK[1] - Math.min(WORK[1], Math.max(WORK[0], c.hour));
   if (!e || e[0] === null) return Math.min(MATCH.day.horizon * (WORK[1] - WORK[0]), dayLeft); // never past the day's end (Kim, 3 Dec)
-  const day = Math.floor(st.t / DAY),
+  const day = c.day, // the hours done are that day's: none yet of a day to come
     left =
       inForce(grantsOf(st, hh), p.id, day, e[0]) -
       workedToday(st, p.id, day) -
@@ -575,7 +584,7 @@ const copyOf = (o: Record<string, number[]>) => Object.fromEntries(Object.entrie
 //   week (that game week, 0 to 2), servant (the game year of the moving round at which it would take a servant, or absent), and where
 //   short: help [[step id, kind, from day, until day (game days), hours]] (the help it plans to ask in each short step's window),
 //   lowered {store: what it gave up, in the store's units}, demand (the hours left to demand day by day)}: judged once, at the season's
-//   first review. Plain data, saved with the plan. Written only here; sim/seasonal lowerTargets applies `lowered` (told by the event
+//   first review. Plain data, saved with the plan. Written only here; sim/seasonal lowerTarget applies `lowered` (told by the event
 //   targetsLowered), plannedHelp below reads `help` for the morning's ask, sim/service reads `servant` (a lower layer, so not through
 //   servantYear); a standing grant (VB-1763) is not renewed while `short`.
 // The hours of help household hh plans to ask today, its season not fitting its labour budget (sim/levies fit, VB-1778: plan.fit's
@@ -847,7 +856,7 @@ function fit(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
     F.lowered[store] = n;
     rest -= n * per;
   }
-  if (Object.keys(F.lowered).length) emit(st, 'targetsLowered', { plan, c }); // sim/seasonal lowerTargets
+  if (Object.keys(F.lowered).length) emit(st, 'targetsLowered', { plan, c }); // sim/seasonal lowerTarget
   // (3) the rest, demanded day by day
   F.demand = Math.max(0, rest);
   say(st, hh, head, F);
@@ -1460,6 +1469,8 @@ function keepDay(st: State, o: DaysObligation, e: Named, by: OnDuty) {
 // The day named `day` of levy o, or null; the days named without it.
 const namedOn = (o: DaysObligation, day: number) => o.named.find((e) => e.day === day) || null;
 const without = (o: DaysObligation, day: number) => o.named.filter((e) => e.day !== day);
+// The adults named for that day: a together lot's, all on its one date (VB-1768); else one.
+const adultsOn = (o: DaysObligation, day: number) => o.named.filter((e) => e.day === day).length;
 // Why `actor` may not act on day a.day of levy id on the levied side (substitute, commute, breach), or null: only its levied head.
 function leviedWhy(st: State, actor: number, id: number, a: { day?: number } | undefined) {
   const o = st.obligations && (st.obligations[id] as DaysObligation);
@@ -1552,7 +1563,7 @@ function breach(st: State, actor: number, a: BreachArgs) {
     agent = agentOf(st, o.creditor),
     K = Math.min(CANNOT, a.K ?? costOf(st, hh, a.day)),
     B = breachCost(o);
-  const n = o.named.filter((e) => e.day === a.day).length; // a together lot's adults of the day (VB-1768); else one
+  const n = adultsOn(o, a.day);
   Obligations.setLevy(st, o.id, { named: without(o, a.day) });
   VB.count.dayBreached++;
   if (o.source !== 'debt') Obligations.lapse(st, o.id, 'breached', Math.min(n, Obligations.left(o)));
@@ -1600,8 +1611,9 @@ register('release', {
   run: (st: State, c) => {
     const o = levyAt(st, c.target),
       a = c.args;
+    const n = Number.isInteger(a.day) ? Math.min(adultsOn(o, a.day), Obligations.left(o)) : a.days;
     if (Number.isInteger(a.day)) Obligations.setLevy(st, o.id, { named: without(o, a.day) });
-    Obligations.forgive(st, o.id, c.actor, Number.isInteger(a.day) ? Math.min(1, Obligations.left(o)) : a.days);
+    Obligations.forgive(st, o.id, c.actor, n);
     VB.count.dayReleased++;
   },
 });
@@ -1610,7 +1622,7 @@ VB.counter(
   "Days of an outer levy lent by its levier's agent to another household (sim/levies transfer, VB-1769)",
 );
 // transfer({day, to}): the levier's agent lends the day named to household `to` of the levied's village: the day worked there on the
-// basis `owed`, a levy of one day of its own (the alderman lends a day of his keep to a household in need).
+// basis `owed`, a levy of its own of one day (the alderman lends a day of his keep to a household in need), or of a day an adult named.
 register('transfer', {
   name: 'Lend a day',
   does: "The levier's agent lends a day named to another household of the village.",
@@ -1638,26 +1650,29 @@ register('transfer', {
   },
   run: (st: State, c) => {
     const o = levyAt(st, c.target),
-      e = namedOn(o, c.args.day);
-    if (!e) return; // never: the check found the day named
-    Obligations.setLevy(st, o.id, { named: without(o, e.day) });
-    Obligations.forgive(st, o.id, c.actor, Math.min(1, Obligations.left(o)));
+      day: number = c.args.day,
+      lent = o.named.filter((e) => e.day === day);
+    Obligations.setLevy(st, o.id, { named: without(o, day) });
+    Obligations.forgive(st, o.id, c.actor, Math.min(lent.length, Obligations.left(o)));
     const id = Obligations.create(st, {
       kind: 'days',
       debtor: o.debtor,
       creditor: hhRef(c.args.to),
-      owes: { days: 1 },
-      due: (e.day + 1) * DAY,
+      owes: { days: lent.length },
+      due: (day + 1) * DAY,
       source: o.source,
       terms: { ...o.terms, carry: false, lent: true },
-      window: [e.day, e.day],
+      window: [day, day],
     });
     const d = st.daysToday;
-    if (e.day === today(st) && d && d.day === e.day) {
-      const hh = st.households[o.debtor.id],
-        p = e.pawn !== null && comes(st, hh, e.pawn, d.by) ? e.pawn : hh.members.find((x) => comes(st, hh, x, d.by));
-      if (p !== undefined && p !== null) Days.seat(st, p, id);
-    } else Obligations.setLevy(st, id, { named: [e] });
+    if (day === today(st) && d && d.day === day) {
+      const hh = st.households[o.debtor.id];
+      for (const e of lent) {
+        const p =
+          e.pawn !== null && comes(st, hh, e.pawn, d.by) ? e.pawn : hh.members.find((x) => comes(st, hh, x, d.by));
+        if (p !== undefined && p !== null) Days.seat(st, p, id);
+      }
+    } else Obligations.setLevy(st, id, { named: lent });
     VB.count.dayTransferred++;
   },
 });
@@ -2009,11 +2024,15 @@ function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
     // a routine no longer set (its step gone) has nothing left to work
     if (k && !done.has(k)) done.set(k, !Steps.holdsRoutine(plan, k) || hoursLeft(st, v, k, a) <= 0);
     if (k && !done.get(k)) continue;
-    const d = st.daysToday;
-    if (d) for (const id in d.by) if (d.by[id][0] === o.id) Days.release(st, +id);
-    const n = Obligations.left(o);
-    if (n > 1e-9) issue(st, { actor: a, verb: 'release', target: o.id, args: { days: n }, source: 'planner' });
+    letGo(st, o, a);
   }
+}
+// What is left of lot o released by the alderman `a`, and those of its household on duty for it today go home.
+function letGo(st: State, o: DaysObligation, a: number) {
+  const d = st.daysToday;
+  if (d) for (const id in d.by) if (d.by[id][0] === o.id) Days.release(st, +id);
+  const n = Obligations.left(o);
+  if (n > 1e-9) issue(st, { actor: a, verb: 'release', target: o.id, args: { days: n }, source: 'planner' });
 }
 // A village's review (VB.reviewStage, body village), its alderman acting: the season's lots of its routines, and those done released.
 VB.reviewStage({
@@ -2032,6 +2051,11 @@ VB.reviewStage({
 on('workdayCalled', 'sim/levies', (st: State, { v, actor, days, day }) =>
   layLots(st, v, actor, 'workdays', days, [day, day], true),
 );
+// A work day called off (sim/routines editRoutine): its lots, the only ones done together, released.
+on('workdayCalledOff', 'sim/levies', (st: State, { v, actor }) => {
+  for (const o of Obligations.due(st, { type: 'village', id: v.id }, 'creditor', 'days'))
+    if (o.source === 'routine' && o.terms.names === 'together') letGo(st, o, actor);
+});
 // A household levied for a work day that stayed away (sim/workdays judge): its breach.
 on('workdayMissed', 'sim/levies', (st: State, { o, day, why, n }) => missedDay(st, o, day, why, n));
 // The levies body party lays and bears (VB-1767), read through the actor view: {lays, bears}, each a copy with its terms.

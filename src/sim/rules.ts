@@ -824,6 +824,7 @@ const TRAITS = Object.freeze({
     'claim',
     'border',
     'refusedMatch',
+    'passedOver',
     'crop',
     'stayedAway',
     'failedUs',

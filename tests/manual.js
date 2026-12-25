@@ -30,6 +30,13 @@ const sites = (from, lo, hi) => {
   return out;
 };
 const kept = Cover.keep(w);
+// the walk to fresh water is a run's own: land painted since it was laid does not give it to the next run
+{
+  VB['sim/water'].layWalk(w);
+  const painted = Cover.keep(w);
+  Cover.restore(w, painted);
+  assert(!w.freshWalk, 'land put back holds the walk to water of before it was painted');
+}
 const tryPlaces = (places) => {
   Cover.restore(w, kept);
   try {

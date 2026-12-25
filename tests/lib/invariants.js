@@ -663,19 +663,9 @@ function checkHerds(st, bad) {
     if (standing && !(Number.isInteger(hd.at) && st.farmsteads[hd.at])) bad.push(`${where}: stands at farm ${hd.at}`);
     if (standing !== (st.herdsAway || []).includes(hd.id))
       bad.push(`${where}: at ${hd.at}, ${standing ? 'not ' : ''}on herdsAway`);
-    // VB-1667: a herd left at the landing its farm's house moved from stands at a tile of the map, away, at its own household's farm
-    if (
-      hd.tile !== undefined &&
-      !(
-        standing &&
-        Number.isInteger(hd.tile) &&
-        hd.tile >= 0 &&
-        hd.tile < st.w.N &&
-        hd.household !== null &&
-        st.households[hd.household] &&
-        st.households[hd.household].farmstead === hd.at
-      )
-    )
+    // VB-1667: a herd left at the landing its farm's house moved from stands at a tile of the map, away; at its own household's farm, or
+    // passed on from there (to a household of another farm, or to nobody)
+    if (hd.tile !== undefined && !(standing && Number.isInteger(hd.tile) && hd.tile >= 0 && hd.tile < st.w.N))
       bad.push(`${where}: stands at tile ${hd.tile}`);
     if (hd.household === null) {
       if (!standing && ((hd.head && hd.head.length) || hd.ewes || hd.rams || hd.lambs))

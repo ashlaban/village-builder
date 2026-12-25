@@ -108,6 +108,43 @@ assert(near(level(st, id, 'building'), HALF, 1e-9), `the same in many small prac
     'at one task',
   );
 }
+// a child of the house learns at the side of a hand better than it (VB-2257): the hand's hours at the child's rate, beside a teacher; not
+// one under 7, nor one of 14, nor a child who knows the craft better, nor one of another house
+{
+  const s = tinyState(tinyWorld(Array(16).fill('.'.repeat(24)), { seed: 5 }), [{ at: [8, 8], farms: 2 }], { seed: 5 }),
+    hh = s.households[0],
+    a = hh.holder,
+    q = hh.members.find((id) => id !== a),
+    other = s.households[1].members.find((id) => id !== s.households[1].holder),
+    pupil = s.pawns[q];
+  s.pawns[a].skills = { smithing: { level: 0.7, at: s.t } }; // lint-allow: owner a test sets the skill
+  const at = (age, id = q) => {
+    s.pawns[id].born = s.t - age * YEAR;
+    delete s.pawns[id].skills;
+    Skills.learn(s, a, 'crafts', 'smithing', 10, [a]);
+    return level(s, id, 'smithing');
+  };
+  assert.strictEqual(at(6), 0, 'under 7: nothing');
+  const seven = at(7),
+    thirteen = at(13);
+  assert(seven > 0 && thirteen > seven, 'more the older it is');
+  delete pupil.skills;
+  practise(s, q, 'smithing', 10 * 0.9, [a]);
+  assert(near(level(s, q, 'smithing'), thirteen, 1e-4), 'the hours at the child’s rate, taught');
+  assert.strictEqual(at(14), 0, 'from 14 it works for itself');
+  assert.strictEqual(at(10, other), 0, 'nor in another house');
+  s.pawns[q].born = s.t - 10 * YEAR;
+  pupil.skills = { smithing: { level: 0.9, at: s.t } }; // lint-allow: owner a test sets the skill
+  Skills.learn(s, a, 'crafts', 'smithing', 10, [a]);
+  assert(near(level(s, q, 'smithing'), 0.9), 'nor from one who knows less');
+  // a second, lesser hand of the house at the same work teaches the child nothing more
+  const second = hh.members.find((id) => id !== a && id !== q),
+    alone = at(10);
+  s.pawns[second].born = s.t - 30 * YEAR;
+  s.pawns[second].skills = { smithing: { level: 0.5, at: s.t } }; // lint-allow: owner a test sets the skill
+  Skills.learn(s, second, 'crafts', 'smithing', 10, [a, second]);
+  assert(near(level(s, q, 'smithing'), alone), 'the best hand alone is watched');
+}
 // a gifted hand (the trait at 1) learns SKILLS.gift times as fast
 p.traits[hands] = 1;
 practise(st, id, 'pottery', SKILLS.hours.pottery / 2 / SKILLS.gift);

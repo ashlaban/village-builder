@@ -1,7 +1,7 @@
 // @sys sim/gateturn [material]: turning a farmstead's gate (VB-1951 batch 2; Kim, 27 Nov 2026: the player may turn a farmstead's gate, a building's
 import type { Household, State, Job, Agent, Farmstead, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { through } from './walking.ts';
+import { opens } from './walking.ts';
 import { costChanged } from './routes.ts';
 import * as M_sim_entrances from './entrances.ts';
 import { GATE, turnGate } from './entrances.ts';
@@ -23,8 +23,7 @@ function gateWhy(st: State, hh: Household, f: Farmstead, side: number) {
   if (!f || f.household !== hh.id) return 'the household has no farm of its own';
   if (!Number.isInteger(side) || side < 0 || side > 5) return 'a gate is turned to a side of the house, 0 to 5';
   if (st.w.gate && st.w.gate[f.house] === side) return `${f.name}'s gate is on that side`;
-  const n = st.w.nb[f.house * 6 + side];
-  if (n < 0 || !through(st.w, n)) return 'that side opens onto nothing a walk may cross';
+  if (!opens(st.w, f.house, side)) return 'that side opens onto nothing a walk may cross';
   return Projects.underWay(st, hh.id, 'gate') ? `${f.name}'s gate is being turned` : null;
 }
 declareMaking('gate', {

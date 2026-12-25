@@ -37,7 +37,7 @@ import { propriety, spares } from './exchange.ts';
 import * as Deal from './deal.ts';
 import { needValue, KEEPING } from './deal.ts';
 import * as Carts from './carts.ts';
-import { onDealing } from './gifts.ts';
+import { onDealing } from './journeyplan.ts';
 import { bed, travelling, placeOf, tileAt } from './pose.ts';
 import { ofAge } from './ages.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).

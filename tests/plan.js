@@ -453,6 +453,32 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   }
   return begun;
 };
+// A sown field on ground too cold for its crop, automatic behaviour on: its harvest is late, and the tasks after it keep their times.
+{
+  const st = alone({ herds: true }),
+    id = st.player.pawn,
+    f = st.farmsteads[0],
+    [cold, next] = f.fields;
+  Object.assign(cold, { stage: 'growing', sown: 0 });
+  const warm = [...Array(st.w.N).keys()].map((i) => (i === cold.tile ? -20 : 0)),
+    { mean, amp } = VB['world/climate'].curve(st.w.lat ?? VB['sim/climate'].CLIMATE.worlds.middle);
+  // a world of its own, for the degree-days are kept by world
+  st.w = {
+    ...st.w,
+    tJan: Float32Array.from(warm, (x) => mean - amp + x),
+    tJul: Float32Array.from(warm, (x) => mean + amp + x),
+  };
+  assert.strictEqual(VB['sim/weather'].ripeExpected(st.w, cold), Infinity, 'it will not ripen');
+  assert.strictEqual(Sim.plan(st, id, 'add', { harvest: cold.tile }), true);
+  assert.strictEqual(Sim.plan(st, id, 'add', { plant: next.tile }), true);
+  Sim.setAuto(st, id, true);
+  const [H, N] = Sim.agenda(st, id).plan;
+  assert.deepStrictEqual([H.ends, H.verdict], [Infinity, 'late'], 'the harvest that never comes is late');
+  assert(
+    Number.isFinite(N.starts) && Number.isFinite(N.ends),
+    `the next task keeps its times: ${N.starts} to ${N.ends}`,
+  );
+}
 {
   const st = alone({ herds: true }),
     f = st.farmsteads[0],
@@ -468,6 +494,24 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
     gaps.every((g, n) => !n || gaps[n - 1].deadline.t <= g.deadline.t),
     'by deadline',
   );
+  {
+    // each window's gaps until its last day's end of work, and none that evening: its deadline would be next year's
+    const s = structuredClone(st),
+      { WORK } = VB['sim/rules'],
+      { HAYING, sowSpan } = VB['sim/windows'],
+      at = (goal, day, h) => {
+        s.t = day * DAY + h;
+        return Sim.planGaps(s, s.player.pawn).filter((g) => g.goal === goal);
+      };
+    for (const [goal, last] of [
+      ['plant', sowSpan('barley', s.w, fd.tile)[1]],
+      ['hay', HAYING[1]],
+    ]) {
+      const by = at(goal, last, WORK[1] - 1);
+      assert(by.length && by.every((g) => g.days === 0), `${goal} on its last day: ${JSON.stringify(by)}`);
+      assert.deepStrictEqual(at(goal, last, WORK[1] + 1), [], `${goal} that evening`);
+    }
+  }
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile }), true);
   assert(!Sim.planGaps(st, st.player.pawn).some((g) => g.tile === fd.tile), 'the field planned is no gap');
   // the refusals

@@ -98,6 +98,17 @@ if (o) {
   check(Targets.need(st, hh, 'cookpot') <= 1 && !Pottery.improvised(st, hh), 'and it needs no new clay pot');
   Stores.take(st, hh, GOOD, 1, 'plot');
   P.inUse(st, hh);
+  // iron held for a buyer is not beaten into a pot (Kim, 23 Dec 2026: a sale agreed is the buyer's)
+  Stores.take(st, hh, IRON, Stores.heldOf(hh, IRON), 'plot');
+  Stores.put(st, hh, IRON, P.IRONPOT.iron + I.mendingNeed(st, hh), 'plot');
+  check(P.wantsMade(st, hh), 'a pot wanted again, its iron at hand');
+  VB['sim/gifts'].setAside(st, hh, o, 1, 'sale', IRON, undefined, true);
+  const all = Stores.heldOf(hh, IRON);
+  check(near(Targets.heldFor(st, hh, IRON), 1), 'a bloom sold and not yet fetched');
+  check(!P.wantsMade(st, hh), 'is no iron for the pot');
+  setTools(hh, 1);
+  Stores.take(st, hh, IRON, all - 1, 'plot');
+  check(P.made(st, hh, hh.holder) === 0 && near(Stores.heldOf(hh, IRON), 1), 'nor is it beaten');
 }
 
 // --- a second pot is to spare, the one in use is not

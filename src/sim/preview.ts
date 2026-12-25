@@ -42,7 +42,10 @@ const heirOf = (s: State, hid: number | null) =>
   hid === null || s.households[hid].dissolved ? null : (heirRanking(s, s.households[hid])[0] ?? null);
 const fed = (s: State, hid: number | null) =>
   hid === null || s.households[hid].dissolved ? null : foodDays(s, s.households[hid]);
-// A copy of st to settle on: the world is shared (play does not change it, and the route caches key on it), all else copied.
+// The bases previewed: those that settle who lives where and holds what. One that takes land (a plot, a party's site) would mark the
+// ground of the world the copy shares.
+const PREVIEWED = new Set(['match', 'handover', 'inheritance', 'care', 'place']);
+// A copy of st to settle on: the world is shared (these bases do not change it, and the route caches key on it), all else copied.
 function copyOf(st: State) {
   const { w, ...rest } = st;
   return { ...structuredClone(rest), w };
@@ -78,14 +81,14 @@ function allYes(c: State, co: State['offers'][number], first: number) {
   return ev ? ev.text : null;
 }
 // What a yes to the open offer `offerId` would bring, as `viewer` estimates it (principle "The future is someone's estimate"), or null when there is no
-// such offer:
+// such offer or its basis is not PREVIEWED:
 // {offer, by (the viewer), home (the household it settles at), lapses (why the settling would fail, else null), moves [{pawn, from, to
 // (household ids, null for none), as ('spouse', 'child', 'ward' or 'kin')}], farms [{household, before (its holder now), holder,
 // trustee, guardian, empty}] (each farm the people hold or are first heir to, and the home), heir {before, after} (the home's first
 // heir, or null), food {before, after} (the home's food in days of need; foodDays)}. One copy of the state; reads st only.
 function offerPreview(st: State, offerId: number, viewer = null) {
   const o = st.offers.find((x) => x.id === offerId);
-  if (!o) return null;
+  if (!o || !PREVIEWED.has(o.basis)) return null;
   const people = peopleOf(o),
     homeId = homeOf(st, o),
     own = ownFirstOf(st);

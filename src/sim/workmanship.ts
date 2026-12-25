@@ -58,10 +58,11 @@ function draw(st: State, id: number, craft: string, lift = 0) {
   for (let g = 0; g < N - 1; g++) if (u < (acc += oddsAt(s, g))) return g;
   return N - 1;
 }
-// The crafts whose pieces are graded, and the share of pawn id's pieces at one that are fine or a masterwork (the pawn panel).
+// The crafts whose pieces are graded, and the share of pawn id's pieces at one that are fine or a masterwork (the pawn panel);
+// `lift` as in draw.
 const GRADED: readonly string[] = Object.freeze(['smithing', 'pottery', 'weaving', 'stonework']);
-function fineShare(st: State, id: number, craft: string) {
-  const s = skillFor(st, id, craft);
+function fineShare(st: State, id: number, craft: string, lift = 0) {
+  const s = clamp01(skillFor(st, id, craft) + lift);
   return oddsAt(s, 3) + oddsAt(s, 4);
 }
 // The head's estimate (principle "The future is someone's estimate") of what a piece of its own hand id's making is worth, against a sound one: the mean

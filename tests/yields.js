@@ -39,6 +39,9 @@ check(
   `tally ${JSON.stringify(T)}`,
 );
 check(Y.expects(st, hh, 'fields').years === 0 && Y.expects(st, hh, 'fields').mean === 0, 'no years: nothing');
+Stores.record(st, hh, 'meat', 3, 'hunt'); // a deer brought home (sim/deer game)
+Stores.put(st, hh, 'hide', 1, 'hunt');
+check(sum('wild') === 3, `a deer is its meat, not its hide: ${sum('wild')}`);
 const year = [10, 4, 8, 6];
 for (let i = 0; i < year.length; i++) {
   hh.yields.tally.fields = year[i];

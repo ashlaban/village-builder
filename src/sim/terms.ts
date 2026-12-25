@@ -341,17 +341,18 @@ VB.counter(
 // What household hh owes pawn id as it leaves, in rations of customary worth: its lot's part paid at leaving, less what it was advanced
 const lotDue = (st: State, hh: Household, id: number) =>
   Math.max(0, Math.round(shareOf(st, hh, id) * leaving(st, hh)) - advanceOf(st, id, hh));
+// The children of head id and of its spouse, those a portion is for: not its brothers and sisters, whose share was theirs as it took over
+const childrenOfHead = (st: State, id: number) => [
+  ...new Set([...childrenOf(st, id), ...childrenOf(st, spouseOf(st, id) ?? id)]),
+];
 // The children who left head id's household for new land and may still be given a portion
 const waiting = (st: State, id: number) => {
   const hh = headedBy(st, id);
   if (!hh) return [];
-  return childrenOf(st, id)
-    .concat(childrenOf(st, spouseOf(st, id) ?? id))
-    .filter((q, i, a) => a.indexOf(q) === i)
-    .filter((q) => {
-      const p = st.pawns[q].portion;
-      return st.pawns[q].alive && !!p && p.household === hh.id && st.t - p.t <= PORTION.days;
-    });
+  return childrenOfHead(st, id).filter((q) => {
+    const p = st.pawns[q].portion;
+    return st.pawns[q].alive && !!p && p.household === hh.id && st.t - p.t <= PORTION.days;
+  });
 };
 // The portion head id gives child `to` now: what is due, as far as the household can spare it
 const portionOf = (st: State, id: number, to: number) => {
@@ -426,7 +427,7 @@ on('rehoused', 'sim/terms', (st: State, e) => {
     id = e.a.id,
     p = st.pawns[id];
   if (e.carry || !old || old.dissolved || old === e.hh || old.holder === null || p.role === 'child') return;
-  if (!childOf(st, id, old) || !(lotDue(st, old, id) > 0)) return;
+  if (!childrenOfHead(st, old.holder).includes(id) || !(lotDue(st, old, id) > 0)) return;
   p.portion = { household: old.id, t: st.t };
   const head = old.holder;
   if (played(st, head))
@@ -439,7 +440,7 @@ on('rehoused', 'sim/terms', (st: State, e) => {
 // At a household's season review: the portions its head let lapse are no longer offered (the rest is never owed)
 on('seasonJudged', 'sim/terms', (st: State, d) => {
   if (d.hh.holder === null) return;
-  for (const q of childrenOf(st, d.hh.holder)) {
+  for (const q of childrenOfHead(st, d.hh.holder)) {
     const p = st.pawns[q].portion;
     if (p && p.household === d.hh.id && st.t - p.t > PORTION.days) st.pawns[q].portion = undefined;
   }

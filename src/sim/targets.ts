@@ -196,8 +196,10 @@ function lackWorth(
   return (st: State, c: NeedCtx) => {
     if (!c.good) throw new Error('need of a target good read without a good');
     if (c.good.id !== good || !c.hh) return 0;
-    const due = target(st, c.hh, good) - (keptFor ? keptFor(st, c.hh) : 0) - heldFor(st, c.hh, good),
-      n = heldOf(c.hh);
+    // what it holds for buyers is off both: the target counts it (need), and it lies in the store, theirs, until fetched
+    const held = heldFor(st, c.hh, good),
+      due = target(st, c.hh, good) - (keptFor ? keptFor(st, c.hh) : 0) - held,
+      n = Math.max(0, heldOf(c.hh) - held);
     ctx.good = c.good;
     const worth = worthOf ? worthOf(st, c.hh) : Rules.value(st, 'worth', ctx);
     return (worth / c.good.quantum) * (lack(due, n) - lack(due, Math.max(0, n + c.n)));

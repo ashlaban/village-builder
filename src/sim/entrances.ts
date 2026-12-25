@@ -1,7 +1,7 @@
 // @sys sim/entrances [kernel]: a building's entrance (VB-1951; Kim, 27 Nov 2026): w.gate, the side of a house's hex that walks enter and leave it
 import type { World } from '../types.ts';
 import { bfs } from './hex.ts';
-import { through, walkable } from './walking.ts';
+import { opens, through, walkable } from './walking.ts';
 import { findRoute } from './routes.ts';
 // by, set when the house is placed, facing the nearest worn way or else its village's centre; and the gate's point, where walks pass it
 
@@ -46,7 +46,7 @@ function gateSide(w: World, house: number, center = -1) {
     const p = findRoute(w, house, to, Infinity);
     if (p && p.length > 1) for (let d = 0; d < 6; d++) if (w.nb[house * 6 + d] === p[1]) side = d;
   }
-  for (let d = 0; side < 0 && d < 6; d++) if (through(w, w.nb[house * 6 + d])) side = d;
+  for (let d = 0; side < 0 && d < 6; d++) if (opens(w, house, d)) side = d;
   return side;
 }
 // The gate of the house on tile `house` is set, to gateSide's side. The side, or -1.
@@ -57,14 +57,15 @@ function faceGate(w: World, house: number, center = -1) {
   return w.gate[house];
 }
 // Walking steps from a house (or a site for one) out by its gate on `side` (-1: any side), up to maxSteps: a Map of tile to steps, the
-// house at 0, the gate's tile at 1 and the rest one more than from there, never back through the house. The one measure of a walk from
-// a house that the field placers read, the generator's and a head's alike (Kim, 27 Nov: no difference between them).
+// house at 0, the gate's tile at 1 and the rest one more than from there, never back through the house; by any side where
+// the gate opens on nothing a walk may cross, as routes read it (sim/walking gateOff). The one measure of a walk from a house that the
+// field placers read, the generator's and a head's alike (Kim, 27 Nov: no difference between them).
 function gateSteps(w: World, house: number, maxSteps: number, side = w.gate ? w.gate[house] : -1) {
   const walk = walkable(w);
-  if (side < 0) return bfs(w, house, maxSteps, walk).dist;
+  if (side < 0 || !opens(w, house, side)) return bfs(w, house, maxSteps, walk).dist;
   const n = w.nb[house * 6 + side],
     out = new Map([[house, 0]]);
-  if (n < 0 || !walk(n, house, side) || maxSteps < 1) return out;
+  if (maxSteps < 1) return out;
   for (const [t, d] of bfs(w, n, maxSteps - 1, (j, i, k) => j !== house && walk(j, i, k)).dist) out.set(t, d + 1);
   return out;
 }

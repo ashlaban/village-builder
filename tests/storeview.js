@@ -1,7 +1,7 @@
 // @suite integration
 // Store views (VB-092): on the heirs scenario at day 0, Sim.storesOf for "village A, owns" has a row for each of A's households and a
 // total row equal to their sums, the village's own store as a row of its own, and household rows that read as the household panel's
-// values (page/cards storesTab: Sim.grainOf, Sim.seedReserve, hh.goods.flour, hh.goods.meals, the sheaves, Sim.larderOf, hh.goods.wood, hh.goods.peat).
+// values (page/cards storesTab: Sim.grainOf, Sim.seedReserve, hh.goods.flour, hh.goods.meals, the sheaves, Sim.larderFood, hh.goods.wood, hh.goods.peat).
 const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { scenario } = require('./lib/probe.js'),
@@ -38,7 +38,7 @@ for (const r of S.rows) {
     flour: n(hh.goods.flour),
     meals: n(hh.goods.meals),
     sheaves: n(hh.unthreshed.reduce((s, x) => s + x, 0)),
-    'dried fish': n(Sim.larderOf(hh, 'dried fish')),
+    'dried fish': n(Sim.larderFood(hh, 'dried fish')),
     wood: n(hh.goods.wood),
     peat: n(hh.goods.peat),
   };

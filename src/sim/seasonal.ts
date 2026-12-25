@@ -273,6 +273,7 @@ function retarget(st: State, plan: HouseholdPlan) {
     F.workable = fieldsWorkable(st, hh, F.perHand);
     F.level = fieldsWanted(st, hh, F.workable, headBias(plan));
     chosenTargets(plan);
+    lowerTarget(plan, 'fields', loweredNow(plan, c).fields);
   }
   goodTargets(st, plan, hh);
 }
@@ -363,11 +364,12 @@ function chosenTargets(plan: HouseholdPlan) {
   if (C.fields !== null) F.level = Math.min(C.fields, F.workable);
 }
 // The head's target on each good its household makes (VB-698): its choice, else its rule's level now (sim/targets levelOf: the need,
-// or the maker's own), a target step of the season's (made at its first compiling, after the other targets). On the head's planning
-// day, at a retarget and when one is chosen: a few reads a made good, never in a step.
+// or the maker's own) less what it lowered for the season (lowerTarget), a target step of the season's (made at its first compiling,
+// after the other targets). On the head's planning day, at a retarget and when one is chosen: a few reads a made good, never in a step.
 function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
   const C = plan.chosen && plan.chosen.goods,
-    S = plan.season;
+    S = plan.season,
+    lowered = loweredNow(plan, cal(st.t));
   for (const good of Targets.MADE.keys()) {
     const n = C ? C[good] : undefined,
       // beyond the need, what the head reckons it can place of the asks it read (sim/asks, VB-699: plan.placed)
@@ -397,6 +399,7 @@ function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
       );
       S.splice(targetsEnd(S), 0, s);
     }
+    lowerTarget(plan, good, lowered[good]);
   }
 }
 // A household's targets at its plan's making: its head, its season's steps and the fields it wants.
@@ -418,27 +421,27 @@ function reviewTargets(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   F.level = fieldsWanted(st, hh, F.workable, headBias(plan));
   chosenTargets(plan);
   project(st, plan, c);
+  lowerTarget(plan, 'fields', loweredNow(plan, c).fields);
   goodTargets(st, plan, hh);
-  lowerTargets(plan, c);
 }
 // The targets the head lowered at its season's first review, because the season did not fit its labour budget (sim/levies fit,
 // VB-1778; design.md section 7, A season that does not fit): plan.fit.lowered, {store: what it gave up, in the store's units}, taken
-// off the level of this season's fields and made goods once they are written of today's values (so it is never taken twice), at
+// off the level of this season's fields and made goods wherever that is written of today's values (so it is never taken twice), at
 // least 0 and whole where the store is counted whole (a field, a whole good); none on a target the head chose (plan.chosen). The seed,
 // the woodpile and the hay are never lowered (sim/levies).
-function lowerTargets(plan: HouseholdPlan, c: Cal) {
-  const L = plan.fit && plan.fit.at === seasonKey(c) ? plan.fit.lowered : null;
-  if (!L) return;
-  const C = plan.chosen;
-  for (const [store, n] of Object.entries(L)) {
-    const G = targetOf(plan, store);
-    if (!G || (store === 'fields' ? C && C.fields !== null : C && C.goods && C.goods[store] != null)) continue;
-    const M = store === 'fields' ? null : Targets.MADE.get(store),
-      whole = store === 'fields' || (M && M.whole);
-    G.level = Math.max(0, whole ? Math.floor(G.level - n + 1e-9) : G.level - n);
-  }
+const loweredNow = (plan: HouseholdPlan, c: Cal): Record<string, number> =>
+  (plan.fit && plan.fit.at === seasonKey(c) && plan.fit.lowered) || {};
+function lowerTarget(plan: HouseholdPlan, store: string, n: number | undefined) {
+  const C = plan.chosen,
+    G = targetOf(plan, store);
+  if (!n || !G || (store === 'fields' ? C && C.fields !== null : C && C.goods && C.goods[store] != null)) return;
+  const M = store === 'fields' ? null : Targets.MADE.get(store),
+    whole = store === 'fields' || (M && M.whole);
+  G.level = Math.max(0, whole ? Math.floor(G.level - n + 1e-9) : G.level - n);
 }
-on('targetsLowered', 'sim/seasonal', (st: State, d) => lowerTargets(d.plan, d.c));
+on('targetsLowered', 'sim/seasonal', (st: State, d) => {
+  for (const [store, n] of Object.entries(loweredNow(d.plan, d.c))) lowerTarget(d.plan, store, n);
+});
 // Whether household plan `plan`'s season steps are of the season of c (made in it: `by` is its last day).
 const seasonNow = (plan: HouseholdPlan, c: Cal) => {
   const S = plan.season;

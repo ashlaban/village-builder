@@ -81,6 +81,11 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
     `7 steps of meadow off: 1.95 hours (${JSON.stringify(off)})`,
   );
   check(near(siteFetch(w, at(53, 12), 3), off.hours, 1e-6), 'the search weighs the same hours as the estimate shows');
+  // a neighbour's well dug beside the way to the brook is not named for it
+  w.fresh[at(54, 12)] = FRESH.WELL;
+  const past = siteWater(st, at(53, 12), 3, null).source;
+  check(past.name === 'a brook' && past.walk === off.source.walk, `the brook, past a well (${JSON.stringify(past)})`);
+  w.fresh[at(54, 12)] = FRESH.NONE;
   // a well of its own, where the ground has one: the drawing, and the digging at the band's middle over WELL.payYears
   w.waterDepth[at(53, 12)] = 3;
   const own = siteWater(st, at(53, 12), 3, null),

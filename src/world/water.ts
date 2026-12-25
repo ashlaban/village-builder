@@ -52,7 +52,7 @@ const bandStone = (k: number) => wellStone(BANDS[k].to);
 const good = (w: World, i: number) => w.fresh[i] !== FRESH.NONE && w.fresh[i] !== FRESH.MARSH;
 // The source the walk to water of tile i leads to: the tile itself where it is a source of good water, else down w.freshWalk from
 // neighbour to neighbour to the tile where the walk ends, a river's own tile or the lake beside a bank; -1 where there is none to walk
-// to (an islet) or the walk is not laid. For the tile card: a few steps, never a search.
+// to (an islet) or the walk is not laid. A well beside the way is passed by: the walk is to natural water. For the tile card: a few steps, never a search.
 function sourceNear(w: World, i: number) {
   if (!w.fresh) return -1;
   if (good(w, i)) return i;
@@ -62,7 +62,7 @@ function sourceNear(w: World, i: number) {
     for (let k = 0; k < 6; k++) {
       const j = w.nb[at * 6 + k];
       if (j < 0) continue;
-      if (good(w, j)) return j;
+      if (good(w, j) && w.fresh[j] !== FRESH.WELL) return j;
       if (w.freshWalk[j] < w.freshWalk[at] && (best < 0 || w.freshWalk[j] < w.freshWalk[best])) best = j;
     }
     if (best < 0) return -1;

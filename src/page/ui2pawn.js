@@ -325,6 +325,9 @@ const traitMark = (t) => `<span class="u2-trait">${traitIcon(t.trait)}<i>${t.hig
 function faceSkills(id) {
   const S = VB['sim/skills'],
     W = VB['sim/workmanship'],
+    P = VB['sim/pottery'],
+    hh = st.pawns[id].household,
+    liftAt = (craft) => (craft === 'pottery' && hh !== null ? P.liftOf(st, st.households[hh]) : 0), // the wheel's, at home
     [lo, hi] = S.SKILL.rate,
     rows = S.SKILL.types
       .map((k, i) => {
@@ -354,7 +357,7 @@ function faceSkills(id) {
         faceVal(`craft-${c.craft}`, esc(c.word), '', [
           ['', 'Pace at this craft', `${Math.round(100 * S.craftRate(c.level))}%`],
           ...(W.GRADED.includes(c.craft)
-            ? [['', 'Fine or better', `${Math.round(100 * W.fineShare(st, id, c.craft))}%`]]
+            ? [['', 'Fine or better', `${Math.round(100 * W.fineShare(st, id, c.craft, liftAt(c.craft)))}%`]]
             : []),
           [traitIcon(c.trait), 'Rests on', faceCap(c.trait)],
           ['', 'Taught', `${Math.round(100 * c.taught)}%`],

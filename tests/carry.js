@@ -28,6 +28,20 @@ assert(Math.abs(filled - c.need) < 1e-6, 'what was filled meets the need');
 assert(Math.abs(hours / c.people - c.perPerson) < 1e-9, 'the hours a person are the hours over its people');
 assert(c.labour > c.hours, 'its labour covers the hours');
 // a household with too little labour is not carried; ranks: a carried site above one that is not, fewer hours above more
+// the fields it could still make are those its head may take in (sim/fieldplans fieldWhy): none on another village's land, none claimed
+{
+  const { fieldWhy } = VB['sim/fieldplans'],
+    fm = st.farmsteads[hh.farmstead],
+    open = (o) => o.kind === 'field' && !o.own,
+    may = c.options.filter(open);
+  assert(may.length, 'there is land it may still break');
+  for (const o of may) assert.strictEqual(fieldWhy(st, fm, hh, o.tile), null, `tile ${o.tile}`);
+  const t = may[0].tile,
+    was = st.owner[t];
+  st.owner[t] = -100; // lint-allow: owner a constructed state: another village's outland
+  assert(!C.carryOf(st, hh).options.some((o) => o.tile === t), "another village's land is none it may break or mow");
+  st.owner[t] = was; // lint-allow: owner a constructed state
+}
 const lame = C.carryOf(st, { ...hh, members: [] });
 assert(lame === null || lame.perPerson === null, 'a household with no members is not carried');
 // a free site, and a tile in use
@@ -73,6 +87,20 @@ assert(K.carryRank({ ...site, perPerson: 10 }) > K.carryRank({ ...site, perPerso
     'the start-up spread over its years',
   );
   assert.strictEqual(C.siteYearly(null, null), null, 'no site, no yearly cost');
+}
+// water that runs down is shared by a site as by a house standing there: by the other houses in reach of it and itself
+{
+  const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+    w = tinyWorld(['..........', '..........', '....o.....', '..........', '..........']),
+    [site, other] = [3 * 10 + 3, 3 * 10 + 6];
+  const caps = (...at) => K.fishOptions(w, site, undefined, undefined, (t) => at.includes(t)).map((o) => o.hours);
+  assert(caps().length === 1 && caps()[0] > 0, 'one lake tile to fish');
+  assert(Math.abs(caps(other)[0] - caps()[0] / 2) < 1e-9, 'a site by a water one house fishes gets half of it');
+  assert.deepStrictEqual(caps(site, other), caps(other), 'and as much once its house stands');
+  // the House sites overlay shares it with the houses standing, as the plot search does
+  const ts = tinyState(w, [{ at: [6, 3], farms: 1 }], { seed: 4 }),
+    fish = C.siteCarried(ts, site).options.find((o) => o.kind === 'fish');
+  assert(Math.abs(fish.hours - caps(other)[0]) < 1e-9, `the overlay's site gets half too: ${fish.hours}`);
 }
 const { adults, children } = K.CARRY.people;
 assert.strictEqual(site.people, adults + children, "a site is reckoned for CARRY's household");

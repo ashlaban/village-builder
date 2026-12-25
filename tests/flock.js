@@ -49,6 +49,19 @@ const kept = Flock.ewesKept(st, seller, st.farmsteads[seller.farmstead]);
 assert(kept > 0 && kept <= 6, `its hay carries some of the twelve: ${kept}`);
 assert.strictEqual(Sale.spare(st, seller, 'sheep'), 12 - kept, 'the rest are for sale');
 assert(Sale.takes(st, seller, 'sheep'), 'it takes an order');
+// a cow the autumn count will send for her age takes no hay from the ewes
+{
+  const herds = VB['sim/herds'],
+    cattle = makeHerd(st, seller, 'cattle'),
+    cow = herds.addHead(st, cattle, 'f', st.t - (HERD.old.cow + 1) * YEAR, 'cow'),
+    all = Flock.carries(st, seller);
+  assert.strictEqual(all, kept, `an old cow: the hay still carries ${kept} ewes, not ${all}`);
+  cow.born = st.t - 4 * YEAR;
+  assert(Flock.carries(st, seller) < kept, 'a young cow is wintered, and takes her hay');
+  cattle.head = [];
+  seller.herds = seller.herds.filter((id) => id !== cattle.id);
+  cattle.household = null;
+}
 setHay(buyer, 20 * ewe);
 setHay(poor, 0);
 const wants = Flock.dressEwes(st, buyer);

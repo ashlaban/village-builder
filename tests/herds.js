@@ -219,6 +219,7 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
     hh.pasture.fed = { day: cal.day - 1, n: share * need };
     for (const id of hh.herds) {
       s.herds[id].herded = herded ? cal.day : -9;
+      s.herds[id].milked = -1;
     }
     hh.totals = [];
     hh.larder = [];

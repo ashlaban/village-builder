@@ -53,6 +53,4 @@ function spoilFood(st: State, hh: Household) {
   if (spoilt.length) hh.larder = hh.larder.filter((l) => l.until > st.t);
   return spoilt;
 }
-// PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['larderOf'] as const;
-export { addFood, larderOf, takeFood, takeAll, spoilFood, X_PAGE as PAGE };
+export { addFood, larderOf, takeFood, takeAll, spoilFood };

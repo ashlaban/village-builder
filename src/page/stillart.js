@@ -409,11 +409,17 @@ function drawPile(x) {
 }
 // The boat has gone untarred until it leaks: drawn pale, its tar worn off.
 const dryBoat = (b) => Sim.boatUntarred(st, b) >= VB['sim/drying'].BOAT.tarYears;
-// A household's boat on its shore tile, a little inland of the water it fishes; `before`: the boats drawn, those on the same shore behind it.
+// A household's boat drawn up on its shore tile, its side at the water's edge (Kim, 25 Dec 2026: close to the water); `before`: the boats
+// drawn, those on the same shore beside it along the edge.
 function drawBoat(b, before) {
   const k = before.filter((o) => o.tile === b.tile).length,
-    inland = Math.sign(w.hx[b.tile] - w.hx[b.water]) * 4,
-    sp = place(art.boat, w.hx[b.tile] + inland + (k % 2) * 5, w.hy[b.tile] + 10 - 11 * k, 0.49, 0.9, L.objects, 0.21);
+    dx = w.hx[b.water] - w.hx[b.tile],
+    dy = w.hy[b.water] - w.hy[b.tile],
+    d = Math.hypot(dx, dy) || 1,
+    along = Math.ceil(k / 2) * (k % 2 ? 11 : -11),
+    x = w.hx[b.tile] + (dx * 9 - dy * along) / d,
+    y = w.hy[b.tile] + 6 + (dy * 15 + dx * along) / d,
+    sp = place(art.boat, x, y, 0.49, 0.9, L.objects, 0.21);
   if (dryBoat(b)) sp.tint = 0xd8d0c8;
   roofSprite(sp, b.tile);
   return sp;

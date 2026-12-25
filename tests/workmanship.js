@@ -78,6 +78,10 @@ assert(
   near(mean(life), 1, 0.02) && near(mean(work), 1, 0.02),
   `a practised maker averages sound: ${mean(life)}, ${mean(work)}`,
 );
+assert(
+  near(W.fineShare(st, p.id, 'pottery', 0.75), oddsAt(0.75, 3) + oddsAt(0.75, 4)),
+  "the panel's share reads the wheel's lift",
+);
 assert(near(expectedWorth(st, p.id, 'stonework'), meanAt(0.5, worth)), 'the head estimates in closed form');
 // the most skilled hand takes the making; a tie goes to the first named
 const q = st.pawns[1];
