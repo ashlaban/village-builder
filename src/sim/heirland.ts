@@ -99,7 +99,8 @@ function divide(st: State, hh: Household, heir: number, sibs: number[], wt: (q: 
 }
 // The rent day (the year's reckoning, sim/reckoning, before any rent is paid): each let holding owes its owner its avrad (the title's
 // rent, a fixed amount set when it was let: sim/soil AVRAD), one obligation a year whatever the harvest (Kim, 7 Dec 2026: the tenant
-// carries the bad year unless the owner forgives it). A holding worked by its own owner's household owes nothing. A walk over the titles.
+// carries the bad year unless the owner forgives it). A holding worked by its own owner's household owes nothing, nor does one whose
+// tenants no longer live on their farm: the tenancy ends (sim/tenancy; Kim, 25 Dec 2026). A walk over the titles.
 VB.counter('rentsLaid', 'Avrads laid at the reckoning, one a let holding a year (sim/heirland)');
 function layRents(st: State) {
   if (!st.titles || !st.titles.size) return;
@@ -107,6 +108,7 @@ function layRents(st: State) {
     if (!(t.rent > 0) || t.user.type !== 'household') continue;
     const hh = st.households[t.user.id];
     if (!hh || hh.dissolved || (t.owner.type === 'household' && t.owner.id === hh.id)) continue;
+    if (Own.standsEmpty(st, hh.id)) continue;
     if (t.owner.type === 'household' && st.households[t.owner.id].dissolved) continue;
     if (t.owner.type === 'pawn' && !st.pawns[t.owner.id].alive) continue;
     Obligations.create(st, {
