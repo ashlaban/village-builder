@@ -45,6 +45,10 @@ type MadeSpec = {
   // the hours a unit of the household's own making takes, its stuffs brought home with it: what a head weighs against a better maker's
   // price (sim/asks, VB-2219); absent: made at home wherever it can be
   hours?: (st: State, hh: Household) => number;
+  // a craft of spare time (spinning, weaving, pot firing; Kim, 25 Dec 2026): the kind of its work and the hours it takes to make `lack`
+  // units more of what the household has to make them of. Its hours are counted in the season's work and shown (sim/estimate), but never
+  // make the season too short (sim/levies shortOf); absent: its work, if any, is the season's as any other's
+  spare?: { kind: string; hours: (st: State, hh: Household, lack: number) => number };
   // what a finished piece of a maker's costs a buyer: its work, and the metal in it (the good, the units, rations each), which a buyer
   // that brings it does not pay (sim/asks, VB-2244); absent: custom's worth, or by `hours`
   quote?: () => { hours: number; work: number; metal: { good: string; n: number; each: number } };
