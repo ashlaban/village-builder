@@ -986,7 +986,7 @@ body:not(.brushing) .ed-fold {
 .scard[aria-pressed='false'] {
   color: var(--ink);
 }
-/* the scenario's largest village, photographed on the showcase island (tools/startpics.js) */
+/* the scenario's picture, photographed from the game (tools/startpics.js) */
 .spic {
   display: block;
   width: calc(100% + 20px);
