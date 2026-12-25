@@ -10,7 +10,7 @@ const VB = require('../src/load.js'),
   { island } = require('./lib/probe.js'),
   I = VB['sim/ironwork'],
   T = VB['sim/toolset'];
-const { setTools, setHours, toolsAt } = require('./lib/tools.js');
+const { setTools, layTools, setHours, toolsAt } = require('./lib/tools.js');
 const { KINDS, ASK } = VB['sim/kinds'],
   Targets = VB['sim/targets'],
   Goods = VB['sim/goods'];
@@ -505,8 +505,11 @@ check(
     setTools(b, 0.7);
     b.toolHours = undefined;
     check(I.forgeOf(st, b) === fa, "a neighbour within reach brings its tools to the farm's forge");
-    // the smith does the work: the neighbour posts no mending of its own, the smith's household posts it at its forge
+    // the smith does the work: the neighbour posts no mending of its own, the smith's household posts it at its forge once the tool lies
+    // there (VB-2247; the way there and the paying: tests/mending.js)
     check(keys(b, fb).length === 0, `the neighbour mends nothing itself: ${JSON.stringify(keys(b, fb))}`);
+    check(!keys(a, fa).some((x) => x[2] === b.id), 'nor the smith one that is still at its farm');
+    layTools(st, b, fa, [first], 0.5);
     check(
       keys(a, fa).some(
         ([k, site, cl]) => k === `mendtools:h${a.id}:for${b.id}:${first}` && site === fa.house && cl === b.id,
@@ -519,11 +522,11 @@ check(
     });
     const gb = G(b),
       ga = G(a),
-      earned = VB['sim/yields'].of(a).tally.deals;
+      left = a.metal.iron;
     KINDS.mendtools.done(st, { client: b.id, tool: first }, a);
     check(
-      near(T.condition(b, first), 0.7 + TOOLS.mend) && near(b.metal.iron, 1 - TOOLS.mendIron * P1),
-      `mended by the smith: ${T.condition(b, first)}, iron ${b.metal.iron}`,
+      near(T.condition(b, first), 0.7 + TOOLS.mend) && near(left - a.metal.iron, TOOLS.mendIron * P1),
+      `mended by the smith: ${T.condition(b, first)}, iron ${left - a.metal.iron}`,
     );
     const price = I.mendPrice(first),
       hours = I.mendHoursOf(first),
@@ -533,12 +536,8 @@ check(
         price <= hours * Math.max(landHour, SMITHY.fee / SMITHY.visit) + 1e-9,
       `the price between the fee and the hours' worth at land work (VB-2220): ${price}`,
     );
-    check(near(gb - G(b), price) && near(G(a), ga), `the price paid in grain: ${gb - G(b)}`);
-    check(
-      st.lying.some((x) => x.kind === 'leftGrain' && near(x.n, price)),
-      "left at the client's house for the smith's household to carry home (VB-2244)",
-    );
-    check(near(VB['sim/yields'].of(a).tally.deals - earned, price), 'the price is income of its craft (VB-2218)');
+    check(near(b.mending.due, price) && near(G(b), gb) && near(G(a), ga), `the price owed: ${b.mending.due}`);
+    T.bringHome(b);
     // (a tool forged anew is ordered of the smith: tests/toolorder.js)
     b.metal.iron = TOOLS.forgeIron;
     setTools(b, 0.3);

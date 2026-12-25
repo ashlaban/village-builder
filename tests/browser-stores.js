@@ -15,7 +15,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
 const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
-    ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, played: () => played(), alerts: () => (alertsStale(), alertsPlayed()) };',
+    ' window.__storesTest = { get st() { return st; }, get Sim() { return Sim; }, get VB() { return VB; }, played: () => played(), alerts: () => (alertsStale(), alertsPlayed()) };',
 );
 const html = browserHTML(rawHTML);
 assert(html.includes('window.__storesTest'), 'page hook exists');
@@ -99,6 +99,50 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     assert.strictEqual(tools.want.length, 5, 'five tools');
     assert.deepStrictEqual(tools.got, tools.want, 'a row for each tool with its condition');
     assert.strictEqual(tools.icons, 5, 'each tool its own icon');
+    // the way to the smithy (VB-2247): nothing to do without a smith; a worn axe and a neighbour's forge, and a button sends one with it;
+    // while the axe lies there its row says so, and the button fetches it
+    assert.strictEqual(await page.locator('[data-hud="tosmith"]').count(), 0, 'no smith, no button');
+    await page.evaluate(() => {
+      const { st, VB } = window.__storesTest,
+        hh = st.households[st.pawns[window.__storesTest.played()].household],
+        f = st.farmsteads[hh.farmstead],
+        near = (g) => VB['sim/hex'].hexSteps(st.w, f.house, g.house),
+        smithy = st.farmsteads
+          .filter((g) => g.id !== f.id && g.household !== null && !st.households[g.household].dissolved)
+          .sort((a, b) => near(a) - near(b))[0],
+        smith = st.households[smithy.household];
+      VB['sim/facilityrecords'].seedOn(st, smithy, 'smithy');
+      VB['sim/stores'].put(st, smith, 'charcoal', 4, 'charburn');
+      VB['sim/stores'].put(st, hh, 'metal/iron', 1, 'smelt');
+      for (const t of ['axe', 'spade']) VB['sim/toolset'].setCondition(hh, t, 0.6);
+      window.__storesTest.lay = () => {
+        VB['sim/journeyplan'].callOff(st, hh.id, 'smith');
+        VB['sim/toolset'].takeAway(hh, smithy.id, ['spade', 'axe']);
+        Object.assign(hh.mending, { lies: st.t });
+        VB['sim/toolset'].setCondition(hh, 'axe', 1);
+      };
+    });
+    // (paused, the panel is drawn again, and the map slid to show it whole, as it is opened)
+    const again = async () => {
+      for (const sub of ['household', 'household']) {
+        await page.click('#u2Mode');
+        await page.click('#u2Modes [data-mode="social"]');
+        await page.click(`#u2Modes [data-sub="${sub}"]`);
+      }
+    };
+    await again();
+    await page.waitForSelector('[data-hud="tosmith"]');
+    assert.match(await page.locator('[data-hud="tosmith"]').innerText(), /Take the worn tools to the smith/);
+    if (process.env.VB_SHOTS) await page.screenshot({ path: path.join(process.env.VB_SHOTS, 'smith-take.png') });
+    await page.click('[data-hud="tosmith"]');
+    await page.waitForFunction(() =>
+      /In the plan/.test(document.querySelector('.u2-astore').parentElement.textContent),
+    );
+    await page.evaluate(() => window.__storesTest.lay());
+    await again();
+    await page.waitForFunction(() => /1 of 2 mended/.test(document.querySelector('[data-hud="tosmith"]')?.textContent));
+    assert.strictEqual(await page.locator('.u2-astore .u2-aaway').count(), 2, 'two tools at the smithy');
+    if (process.env.VB_SHOTS) await page.screenshot({ path: path.join(process.env.VB_SHOTS, 'smith-fetch.png') });
     // the stores' alert (the playtest of 11 Dec: the year-2 hay ran out with nothing in the alert column): with the hay store emptied
     // while the herd is in its stall, the column holds the hay's problem; with hay back, none
     const hay = await page.evaluate(() => {

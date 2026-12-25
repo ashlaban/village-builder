@@ -1296,6 +1296,7 @@ console.log(
   const READS = [
     'save',
     ...['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'], // a round with ordered goods (sim/selling, VB-2224)
+    'smithView', // the way to the smithy with the worn tools (sim/mending, VB-2247)
     ...['marketRound', 'marketWhen', 'marketWalk'], // the market round a gathering (sim/market, VB-2224)
     'villageMap', // the map of the villages (sim/villagemap, VB-2238)
     ...['villageWants', 'smithClient', 'wantedGoods'], // who wants a good on the whole map (sim/market)

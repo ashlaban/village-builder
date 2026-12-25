@@ -1,4 +1,5 @@
-// @sys page/ui2smith: the acts that begin a workshop, on the house's ring: the smithy, the two furnaces and the pottery (VB-2242; design 08)
+// @sys page/ui2smith: the acts that begin a workshop, on the house's ring: the smithy, the two furnaces and the pottery (VB-2242; design 08);
+// and the way to the smithy with the worn tools (VB-2247)
 // Each workshop's icon and words, by the making it is (the verb project, page/ui2hud `workshop`).
 const WORKSHOPS = {
   smithy: {
@@ -42,3 +43,27 @@ const workshopActs = (hh) =>
           },
     });
   });
+// Under the five tools of the Stores list (page/ui2anchor), what can be done about the worn ones (VB-2247): one of the household sent to the smithy with them, or to fetch those that lie
+// there, unless it is in the plan already; nothing where no tool needs the smith or none is in reach.
+function smithWay(hh) {
+  const V = Sim.smithView(st, hh.id);
+  if (!V || (V.why !== null && !V.planned)) return '';
+  if (V.planned) return `<div class="u2-sellacts"><span class="u2-anone">${goodIcon('plan')} In the plan</span></div>`;
+  const names = V.tools.join(', '),
+    walk = `${fmtWork(Math.max(1, Math.round(V.hours)), 'short')} there and back`,
+    label = V.fetch ? `Fetch the tools (${V.done} of ${V.tools.length} mended)` : 'Take the worn tools to the smith';
+  return (
+    `<div class="u2-sellacts"><button type="button" class="u2-chip go" data-hud="tosmith" data-pawn="${V.who}" title="${esc(`${names}: ${walk}`)}">` +
+    `${actIcon('walk')}<span>${label}</span></button></div>`
+  );
+}
+Object.assign(UI_CLICKS, {
+  tosmith: (d) => {
+    const { id } = playedHouse();
+    sayResult(
+      Sim.command(st, { actor: id, verb: 'toSmith', target: +d.pawn, source: 'player' }),
+      'The way to the smithy is planned.',
+    );
+    ui.aheadHTML = '';
+  },
+});

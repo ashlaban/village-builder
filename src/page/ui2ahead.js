@@ -40,6 +40,7 @@ const LANE_NOUN = {
   give: 'The gift',
   sell: 'The selling trip',
   visit: 'The visit',
+  smith: 'The way to the smithy',
   errand: 'The errand',
   party: 'The trading party',
   firewood: 'The firewood',

@@ -182,17 +182,25 @@ module.exports = function check(st, bad, $) {
           if (Math.abs(sum - S.grain) > 1e-6 * Math.max(1, S.grain))
             bad.push(`${at}: a round's grain ${S.grain}, by crops ${sum}`);
         }
+        // VB-2247: on the way to a smithy, or back: whose tools, and the grain that pays by its crops
+        if (j.smith) {
+          const m = j.smith,
+            sum = Object.values(m.parts).reduce((x, y) => x + y, 0);
+          if (j.why !== 'smith' || !st.households[m.household] || !(m.iron >= 0) || Math.abs(sum - m.grain) > 1e-6)
+            bad.push(`${at}: a way to the smithy ${JSON.stringify(m)}`);
+        }
         if (
           !bearing &&
           !visiting &&
           !S &&
+          !j.smith &&
           !g &&
           p &&
           p.household !== null &&
           st.farmsteads[st.households[p.household].farmstead].house !== j.to
         )
           bad.push(`${at}: to ${j.to}, not its household's house`);
-        if (!['move', 'carry', 'fetch', 'haul', 'visit', 'sell'].includes(j.why) || 'due' in j)
+        if (!['move', 'carry', 'fetch', 'haul', 'visit', 'sell', 'smith'].includes(j.why) || 'due' in j)
           bad.push(`${at}: why ${j.why}, due ${j.due}`);
         const ph = st.agents[j.pawn] && st.agents[j.pawn].journey;
         if (ph !== 'walk' && ph !== 'rest') bad.push(`${at}: its pawn is on no journey (${ph})`);

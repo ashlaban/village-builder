@@ -358,8 +358,8 @@ function sellFit(f) {
     ui.at === f.house
       ? document.querySelector('.u2-anch.place .u2-abody :is([data-seg="orders"], [data-seg="buyers"])')
       : ui.panel &&
-        /^(market|want|isle)$/.test(ui.panel.kind) &&
-        document.querySelector('.u2-anch:is(.market, .want, .isle) .u2-abody');
+        /^(market|want|isle|stores)$/.test(ui.panel.kind) &&
+        document.querySelector('.u2-anch:is(.market, .want, .isle, .stores) .u2-abody');
   if (!seg) return; // not laid yet: a farm far off the screen takes a few frames
   ui.sell.fit = 0;
   const box = panelBox(seg.closest('.u2-abody')),

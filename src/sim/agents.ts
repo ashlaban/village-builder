@@ -788,6 +788,8 @@ function describe(st: State, id: number) {
       const f = st.farmsteads[st.households[j.sell.stops[0].household].farmstead];
       return `Out selling, on the way to ${f.name}`;
     }
+    if (j.smith && !j.back)
+      return `${j.smith.fetch ? 'Going for the mended tools at' : 'Taking the worn tools to'} ${st.farmsteads[j.smith.forge].name}`;
     // a suitor's visit (VB-289)
     if (j.why === 'visit' && j.village !== undefined && (j.guest || !j.back)) {
       const name = st.villages[j.village].name;

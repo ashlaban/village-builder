@@ -11,7 +11,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const { setTools } = require('./lib/tools.js');
+const { setTools, layTools } = require('./lib/tools.js');
 const { YEAR, DAY, TICKS, cal } = VB['sim/rules'];
 const Asks = VB['sim/asks'],
   I = VB['sim/ironwork'],
@@ -269,23 +269,22 @@ for (const [good, bar, n, hours, kind] of [
   assert.strictEqual(Asks.openOf(st, AXE)[0].maker, smith.id, 'and so does its order');
 }
 
-// a mending at the forge: the client's iron while it has any, else the smith's, paid for besides the work
+// a mending at the forge: the iron the client brought while there is any, else the smith's, owed for besides the work (the way there and
+// home, and the paying: tests/mending.js)
 for (const iron of [1, 0]) {
   const { st, smith, client } = setting(iron);
   T.setCondition(client, 'axe', 0.6);
   Stores.put(st, smith, IRON, 1, 'plot');
-  const grain = Stores.grainOf(client),
-    had = Stores.heldOf(smith, IRON);
+  const took = I.TOOLS.mendIron * T.TOOLSET.axe.part,
+    grain = Stores.grainOf(client);
+  layTools(st, client, st.farmsteads[smith.farmstead], ['axe'], iron ? took : 0);
+  const had = Stores.heldOf(smith, IRON);
   KINDS.mendtools.done(st, { client: client.id, tool: 'axe' }, smith);
-  const took = I.TOOLS.mendIron * T.TOOLSET.axe.part;
   assert(T.condition(client, 'axe') > 0.6, 'mended');
-  assert(near(had - Stores.heldOf(smith, IRON), iron ? 0 : took), iron ? "the client's iron" : "the smith's iron");
+  assert(near(had - Stores.heldOf(smith, IRON), took), 'of the iron at the forge');
+  assert(near(client.mending.iron, 0), 'what the client brought first');
   const price = I.mendPrice('axe') + (iron ? 0 : took * Norms.norm('worth', IRON));
-  assert(near(grain - Stores.grainOf(client), price), `paid ${price}`);
-  assert(
-    st.lying.some((x) => x.kind === 'leftGrain' && near(x.n, price)),
-    'the grain lies at the client’s house until one of the smith’s household fetches it',
-  );
+  assert(near(client.mending.due, price) && Stores.grainOf(client) === grain, `owed until it is fetched: ${price}`);
   steady(st);
 }
 console.log('toolorder ok: finished tools, pots and kettles to order, cheaper with the metal brought');

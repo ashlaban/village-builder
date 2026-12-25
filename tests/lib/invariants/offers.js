@@ -139,10 +139,12 @@ module.exports = function check(st, bad, $) {
           if (!terms) bad.push(`${at}: ${o.basis}: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           if (!(o.answers || []).length) bad.push(`${at}: ${o.basis} with no answer to give`);
         } else {
-          const t = o.gives || o.wants,
+          // (a sale at a door, sim/woodsale, names both sides: the good and what is paid for it)
+          const both = o.basis === 'sale',
+            t = o.gives || o.wants,
             party = (r) =>
               r && (r.type === 'household' ? !!st.households[r.id] : r.type === 'village' && !!st.villages[r.id]);
-          if (!!o.gives === !!o.wants || !t || typeof t.good !== 'string' || !(t.n > 0))
+          if ((both ? !o.gives || !o.wants : !!o.gives === !!o.wants) || !t || typeof t.good !== 'string' || !(t.n > 0))
             bad.push(`${at}: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           if (!o.parties || !party(o.parties.from) || !party(o.parties.to))
             bad.push(`${at}: parties ${JSON.stringify(o.parties)}`);

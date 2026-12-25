@@ -40,7 +40,7 @@ function anchorTap(pin, i, f) {
     ui.ainfo = 'want'; // its first tab open
     ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
   }
-  if (ui.panel && ['want', 'isle'].includes(ui.panel.kind)) ui.sell.fit = performance.now();
+  if (ui.panel && ['want', 'isle', 'stores'].includes(ui.panel.kind)) ui.sell.fit = performance.now();
   ui.at = -1; // one thing open on the map at a time
   ui.swap = null;
   ui.band = null;
@@ -230,22 +230,23 @@ function anchorStores(hh) {
       `<span class="u2-adaywrap"><span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${Math.round(n)}</span></span>` +
       '<span class="u2-adaywrap"></span></li>';
   }
-  return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}${storeTools(hh)}</ul>` };
+  return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}${storeTools(hh)}</ul>${smithWay(hh)}` };
 }
 // The farm's five tools (VB-2243): each its icon, its name, the spare ones held and its condition in hundredths, red when it is worn below
 // a wooden tool; the smith's grade and the rest in the row's title.
 function storeTools(hh) {
   return Sim.toolsView(st, hh.id)
-    .map(({ tool, condition, grade, spare, worn }) => {
+    .map(({ tool, condition, grade, spare, worn, away }) => {
       const n = Math.round(condition * 100),
         name = cap(tool),
         words =
           `${name}: ${n}% sound, ${grade} make` +
           (worn ? ', worn below a wooden one' : '') +
-          (spare ? `, ${spare} spare` : '');
+          (spare ? `, ${spare} spare` : '') +
+          (away ? ', at the smithy' : '');
       return (
         `<li data-tool="${tool}"><span class="u2-aico">${goodIcon('tool/' + tool)}</span><span>${name}</span>` +
-        `<span class="u2-adaywrap">${spare ? `<span class="u2-anum">+${spare}</span>` : ''}</span>` +
+        `<span class="u2-adaywrap">${away ? `<span class="u2-aico u2-aaway">${actIcon('anvil')}</span>` : ''}${spare ? `<span class="u2-anum">+${spare}</span>` : ''}</span>` +
         `<span class="u2-adaywrap"><span class="u2-anum u2-atool${worn ? ' worn' : ''}" title="${esc(words)}" aria-label="${esc(words)}">` +
         `${n}%</span></span></li>`
       );
