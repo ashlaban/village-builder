@@ -33,9 +33,10 @@ import { routeHours } from './routes.ts';
 
 const LEN = WORK[1] - WORK[0];
 // ---- time: work and walks are laid in working hours ----
-// The game hour at which h working hours begun at t are spent: the hours outside WORK[0]..WORK[1] are skipped. Closed form, no loop.
+// The game hour at which h working hours begun at t are spent: the hours outside WORK[0]..WORK[1] are skipped; Infinity for work that
+// never begins or never ends. Closed form, no loop.
 function after(t: number, h: number) {
-  if (!Number.isFinite(h)) return Infinity;
+  if (!Number.isFinite(t) || !Number.isFinite(h)) return Infinity;
   let day = Math.floor(t / DAY),
     hr = t - day * DAY;
   if (hr >= WORK[1]) {
@@ -495,7 +496,7 @@ function layHousehold(
     E.ends = u;
     E.verdict = verdict(E.deadline, u, after(u, E.hours.hi - E.hours.mid));
     if (laid.length && parts[i].every((P) => inList.has(P.key ?? ''))) continue; // all in today's list: the member's time is its list's
-    turn.set(row, Math.max(u, freeFrom(row)));
+    if (Number.isFinite(u)) turn.set(row, Math.max(u, freeFrom(row))); // one that never begins (a crop that will not ripen) holds up no other
   }
 }
 // The plan laid from now: {days (NDAYS lists of segments {from, to, what, kind, key, site}; a task at a tile's by the kind and key of
