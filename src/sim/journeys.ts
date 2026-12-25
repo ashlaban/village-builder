@@ -32,6 +32,7 @@ import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import * as Yields from './yields.ts';
 import * as Targets from './targets.ts';
 import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
@@ -203,7 +204,7 @@ const consignedTo = (st: State, pawn: number) =>
 // Consignment e sets out now with pawn a, at home
 function leaveOn(st: State, e: Consignment, a: Agent): Outcome {
   const { hours, boat } = wayTo(st, st.households[e.from], e.dest);
-  if (e.sea && !boat && !Number.isFinite(hours)) return { away: 'no way over the sea was open' }; // the ice, or its boat is out: it waits
+  if (!boat && !Number.isFinite(hours)) return { away: 'no way over the sea was open' }; // the ice, or its boat is out: it waits
   setDown(st, a);
   st.consignments.splice(st.consignments.indexOf(e), 1);
   setOut(st, a, st.households[e.from], st.households[e.to], false, hours, e.gift, boat);
@@ -212,19 +213,23 @@ function leaveOn(st: State, e: Consignment, a: Agent): Outcome {
 // Consignment e will not be made: what was set aside for it goes back, or lies for the hands of the one it is owed to (unfetched)
 function dropConsignment(st: State, e: Consignment) {
   st.consignments.splice(st.consignments.indexOf(e), 1);
-  const g = e.gift;
+  letGo(st, st.households[e.from], e.gift);
+}
+// Gift g, which household hh was to bear or fetch, goes nowhere
+function letGo(st: State, hh: Household, g: Gift) {
   if (fetched(g)) return unfetched(st, g);
-  const hh = st.households[e.from],
-    f = st.farmsteads[hh.farmstead],
+  const f = st.farmsteads[hh.farmstead],
     why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   putBack(st, hh.dissolved ? st.villages[f.village] : hh, g, g.n, f.house, why, g.parts);
 }
 // Pawn a of household `old` sets out to `dest` with, or for, `gift` of household `to`: now, within a day's walking (sim/rules setsOut), else as a
-// journey of its household's plan at the next 6:00, what it is for being set aside at once (consign)
+// journey of its household's plan at the next 6:00, what it is for being set aside at once (consign). With no way there, by land or by its
+// boat, nobody goes (it would wait on the shore and starve): what was set aside is let go. Who asks looks for a way first.
 function sendOut(st: State, a: Agent, old: Household, to: Household, dest: Dest, gift: Gift) {
+  const { hours, boat } = wayTo(st, old, dest);
+  if (!boat && !Number.isFinite(hours)) return letGo(st, old, gift);
   if (setsOut(st.t)) {
     setDown(st, a);
-    const { hours, boat } = wayTo(st, old, dest);
     setOut(st, a, old, to, false, hours, gift, boat);
     return;
   }
@@ -348,8 +353,8 @@ function packLeft(st: State, j: Stay) {
 // What is left of the pack goes into the store of the household it came from, as the grain it was (home: the household's barn; with the
 // household gone, its village's), not into meals: no grain becomes meals without a cook.
 function packHome(st: State, j: Stay, hh: Household) {
+  const g = packLeft(st, j); // at its pot's rate, so before the pot goes
   potHome(st, j, hh);
-  const g = packLeft(st, j);
   if (!g) return;
   const at = hh.dissolved ? st.villages[st.farmsteads[hh.farmstead].village] : hh;
   Stores.put(st, at, 'grain', g.n, { kind: 'away', pawn: j.pawn }, g.parts);
@@ -1184,21 +1189,31 @@ function outFetching(st: State, hh: Household) {
   }
   return false;
 }
-// A price carried out that never reached its stop (the fetch cut off): it lies at the buyer's house for the seller to fetch, as a price
-// paid at the door does (sim/credit settle)
+// A price carried out for what was never taken up (the fetch cut off, or nothing left there to take): the buyer's again, at its house
+// (its village's store's, with the household gone)
 function payLeft(st: State, s: GiftStop, buyer: Household) {
-  const pay = s.pay;
+  const pay = s.pay,
+    f = st.farmsteads[buyer.farmstead],
+    at = buyer.dissolved ? st.villages[f.village] : buyer,
+    why = { kind: 'sale', back: f.name };
   delete s.pay;
   // goods for grain never taken up: the grain goes back to its seller (unfetched), so the goods are still the buyer's, and no day is owed
   // (and the metal a client brought its smith is its own still)
-  for (const x of [...(pay?.lots ?? []), ...(pay?.ware ?? [])] as { good: string; n: number; grade?: number }[]) {
-    const f = st.farmsteads[buyer.farmstead],
-      at = buyer.dissolved ? st.villages[f.village] : buyer;
-    putBack(st, at, x, x.n, f.house, { kind: 'sale', back: f.name });
-  }
+  for (const x of [...(pay?.lots ?? []), ...(pay?.ware ?? [])] as { good: string; n: number; grade?: number }[])
+    putBack(st, at, x, x.n, f.house, why);
+  // the price in grain is a held sale's: its goods never left the seller's store (unfetched), and the food dealt is unbooked (sim/credit)
   if (!pay || !(pay.n > 1e-9)) return;
-  const house = st.farmsteads[buyer.farmstead].house;
-  Lying.leave(st, 'leftGrain', pay.n, house, { type: 'household', id: pay.to }, { of: { parts: pay.parts } });
+  Stores.put(st, at, 'grain', pay.n, why, pay.parts);
+  Yields.dealt(st.households[pay.to], -pay.n);
+  Yields.dealt(buyer, pay.n);
+}
+// Nothing was left of held sale s as its fetcher came for it: the price he carries is for the next of the sales at that house (sim/asks
+// puts one price for them all on the first), or, with none, the buyer's again
+function payOn(st: State, g: FetchedGift, s: GiftStop, buyer: Household) {
+  const next = g.stops.find((x) => x !== s && x.at === s.at && x.hold && !x.pay);
+  if (!next) return payLeft(st, s, buyer);
+  next.pay = s.pay;
+  delete s.pay;
 }
 // What still lies of gift g goes back to the stores it lies in, its giver's again (a dissolved giver's to its village's store); a loan's
 // grain lies there for the one it is owed to (VB-312, VB-1732).
@@ -1377,6 +1392,7 @@ function fetchStop(st: State, a: Agent, j: Stay) {
       return dropped(st, a, j, g, to, j.to);
     }
     bought(st, g, to);
+    if (g.stops[0].pay && !(g.stops[0].left > 1e-9)) payOn(st, g, g.stops[0], to);
     const s = loadUp(g);
     if (s.pay) paid(st, s, to, g.held); // the price carried out is handed over as the load is taken up (sim/tradeparty)
     g.from = s.name;

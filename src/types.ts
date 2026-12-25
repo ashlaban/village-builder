@@ -62,13 +62,14 @@ export type { AskEntry } from './sim/wishes.ts';
 import type { HouseholdYields } from './sim/yields.ts';
 export type { HouseholdYields } from './sim/yields.ts';
 
-/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), by 'pawn' when its controller authored it, and the bar to its match last told. */
+/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), by 'pawn' when its controller authored it, the bar to its match last told, and when a refused match is offered again. */
 export interface Wish {
   rank: readonly string[];
   farm: number | null;
   partner: number | null;
   by?: string;
   told?: string;
+  again?: number;
 }
 
 export interface State {
@@ -619,7 +620,7 @@ export interface Field {
   /** the year's work hours by its own household and by others (VB-462) */
   hoursOwn?: number;
   hoursOther?: number;
-  /** the barn entry of its harvest (sim/fields) */
+  /** the barn entry of its harvest, or -1 when it rotted in the stooks with none home (sim/fields) */
   bin?: number;
   /** times cattle or deer got into the standing crop since it was sown (VB-136) */
   trampled?: number;
@@ -773,6 +774,7 @@ export interface HerdBase {
   unfed: number;
   herder: number | null;
   herded: number;
+  milked?: number;
   /** @state src/sim/droving.ts:19 */
   at?: number;
   // documented by an @state line, not seen in the probe runs
@@ -923,6 +925,8 @@ export interface Job {
   mill?: number;
   /** a wood trip sent to a tile of the plan's choosing (sim/wood) */
   chosen?: boolean;
+  /** the project plan whose open step the job is, by its id (sim/projects planAt); absent on a save's before it */
+  project?: number;
   /** a blaze job's trail: the pawn whose trail it cuts (sim/trails) */
   trailOf?: number;
 }
@@ -1144,6 +1148,7 @@ export interface PawnTask {
   from?: number;
   by?: number;
   sowBy?: number; // a plant task planned after its year's sowing shut: the end of the next sowing it waits for (game hours; sim/fieldwork)
+  mown?: number; // a hay task at a tile of wild grass mown before this year: the mowings done there when it was planned (sim/meadows)
 }
 export interface RecordStep {
   id: number;
@@ -1705,13 +1710,14 @@ export type Command = {
       : { args: VerbArgs[V] });
 }[Verb];
 // The mark of a command a pawn's own plan fed (sim/controller nextOf): what fed it, its kind and job key, and a task at a tile's goal
-// kind and tile.
+// kind, tile and `what` (absent when the task has none).
 export type PlanMark = {
   from: 'routine' | 'vital' | 'task' | 'sleep' | 'day';
   kind: string | null;
   key: string | null;
   goal?: string;
   site?: number;
+  what?: string;
 };
 // A command in a pawn's queue (sim/controller, @state pawn.control): begun (null, or the game time), ref (the act's reference, or null),
 // and plan, its plan's mark when the plan fed it.

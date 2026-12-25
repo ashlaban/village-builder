@@ -317,4 +317,51 @@ for (const owner of [0, 1]) {
   Stores.take(st, a, 'grain', held, 'gift');
   assert(!want(), 'not by a household short of food');
 }
+// ---- a made good bought over the sea: ordered, fetched and paid in the boat; without a boat, a reason to build one (sim/seabuy) ----
+{
+  const { st, a, b } = islands(20),
+    plan = st.plans.households.get(a.id),
+    f = st.farmsteads[a.farmstead],
+    tar = (hh) => Stores.heldOf(hh, 'tar');
+  summer(st);
+  Stores.put(st, a, 'grain', 3000, 'harvest', { barley: 3000 });
+  Stores.put(st, b, 'tar', 6, 'away');
+  const { goodShort } = VB['sim/woodsale'],
+    { orderOver, fetchOver } = VB['sim/seabuy'];
+  assert(goodShort(st, a, 'tar') > 0, 'it lacks tar and cannot make it');
+  const [had, sold, grain] = [tar(a), tar(b), Stores.grainOf(b)];
+  plan.buy = null;
+  orderOver(st, a);
+  assert(plan.buy && plan.buy.from === b.id && plan.buy.good === 'tar', 'ordered on the other island');
+  fetchOver(st, a);
+  const j = st.away.find((x) => x.boat);
+  assert(j && j.why === 'fetch' && plan.buy === null, 'fetched by its boat');
+  for (let k = 0; k < 3 * DAY && st.away.includes(j); k++) Sim.advance(st, 1);
+  assert(!st.away.includes(j) && a.boat, 'home, and the boat');
+  assert(tar(a) > had && tar(b) < sold, 'the tar changed hands');
+  assert(Stores.grainOf(b) > grain - 40, 'for grain brought over');
+  assert(!VB['sim/obligations'].due(st, { type: 'household', id: a.id }, 'debtor', 'loan').length, 'nothing is owed');
+  assert.deepStrictEqual(checkState(st), [], 'invariants after it');
+  a.boat = null;
+  const want = () => !!VB['sim/makings'].makingOf('boat').look.want(st, a, f, VB['sim/rules'].cal(st.t));
+  for (const id of [...a.members, ...b.members]) st.pawns[id].sex = 'm'; // no match over the sea
+  if (!st.villages[0].wood.length) st.villages[0].wood.push(st.villages[0].center);
+  Stores.take(st, a, 'grain', Stores.grainOf(a) - 1500, 'gift');
+  Stores.take(st, a, 'tar', tar(a), 'gift');
+  assert(want(), 'a boat is wanted to buy tar');
+  Stores.take(st, b, 'tar', tar(b), 'gift');
+  assert(!want(), 'not with none to be had there');
+}
+
+// ---- with no way over nobody sets out, and what was set aside goes back ----
+{
+  const { st, a, b } = islands(20);
+  summer(st);
+  a.boat = null;
+  Stores.put(st, b, 'salt', 40, 'away');
+  const had = Stores.heldOf(b, 'salt');
+  VB['sim/gifts'].setAside(st, b, a, 20, 'sale', 'salt');
+  assert(!st.away.length && !st.consignments.length, 'nobody goes');
+  assert.strictEqual(Stores.heldOf(b, 'salt'), had, "the salt is its seller's still");
+}
 console.log('crossing ok');

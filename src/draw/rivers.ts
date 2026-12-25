@@ -70,6 +70,8 @@ function pool(w: World, ctx: Ctx, x: number, y: number, r: number) {
   }
   ctx.closePath();
 }
+// The s-th point of a line's course on its own tile (0 to 10): 5 is its middle.
+const pointOf = (pts: Line, s: number) => pts[pts.first + s];
 // Close-zoom life on the water: glints along the current of streams and rivers and, at full detail, reeds on lowland banks.
 function details(w: World, ctx: Ctx, all: Line[], full: boolean) {
   ctx.lineCap = 'round';
@@ -83,7 +85,7 @@ function details(w: World, ctx: Ctx, all: Line[], full: boolean) {
         tx = (q[0] - o[0]) / l,
         ty = (q[1] - o[1]) / l;
       const hw = p[2] / 2,
-        inside = pts.trib && s > 7; // a tributary's end lies in the main course
+        inside = pts.trib && s - pts.first > 7; // a tributary's end lies in the main course
       if (hw > 3 && p[3] === 1 && !inside && dot(w, p[0], p[1], 31) < 0.45) {
         // a glint: a short light streak with the current
         const off = (dot(w, p[0], p[1], 32) - 0.5) * hw,
@@ -128,11 +130,10 @@ function chevrons(ctx: Ctx, all: Line[]) {
   ctx.beginPath();
   for (const pts of all) {
     const s = CHEVRON.at;
-    if (pts.trib || pts.length < s + 2) continue;
-    const p = pts[s],
-      q = pts[s + 1],
-      o = pts[s - 1];
-    if (p[3] < 1) continue;
+    if (pts.trib) continue;
+    const p = pointOf(pts, s),
+      q = pointOf(pts, s + 1),
+      o = pointOf(pts, s - 1);
     const l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1,
       tx = (q[0] - o[0]) / l,
       ty = (q[1] - o[1]) / l,
@@ -147,9 +148,9 @@ function chevrons(ctx: Ctx, all: Line[]) {
 // pool of foam. Not under ice. Salmon rapids (world/landmarks) run white whatever their drop.
 // The point u to the side of a line's point s, and `ahead` down its course.
 function acrossOf(pts: Line, s: number, u: number, ahead: number): Vec2 {
-  const p = pts[s],
-    o = pts[s - 1],
-    q = pts[s + 1],
+  const p = pointOf(pts, s),
+    o = pointOf(pts, s - 1),
+    q = pointOf(pts, s + 1),
     l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1,
     tx = (q[0] - o[0]) / l,
     ty = (q[1] - o[1]) / l;
@@ -163,9 +164,9 @@ function whiteWater(w: World, ctx: Ctx, courses: Course[], all: Line[], full: bo
     if (courses[n].ice || pts.trib || !white) return;
     const across = (s: number, u: number, ahead: number) => acrossOf(pts, s, u, ahead);
     for (let s = 1; s < 10; s++) {
-      if (pts[s][3] < 1) continue;
-      const hw = pts[s][2] / 2 - 0.4,
-        r = (k: number) => dot(w, pts[s][0], pts[s][1], 60 + k);
+      const p = pointOf(pts, s),
+        hw = p[2] / 2 - 0.4,
+        r = (k: number) => dot(w, p[0], p[1], 60 + k);
       // broken water: short crests bowed downstream, unevenly across
       for (let k = 0; k < 3; k++) {
         const u = (k - 1) * hw * 0.62 + (r(k) - 0.5) * hw * 0.5,
@@ -216,7 +217,7 @@ const LEAPS = [
 function salmonRapids(w: World, ctx: Ctx, courses: Course[], all: Line[], look: TileLooks, lw: number) {
   all.forEach((pts, n) => {
     if (pts.trib || !isSalmon(w, pts.tile)) return;
-    const hw = pts[5][2] / 2,
+    const hw = pointOf(pts, 5)[2] / 2,
       tint = look ? M_draw_season.tintOf(look[pts.tile]) : M_draw_season.TINT.summer,
       snow = tint === M_draw_season.TINT.snow;
     for (const [s, u, r] of SILL_STONES) {
@@ -228,7 +229,7 @@ function salmonRapids(w: World, ctx: Ctx, courses: Course[], all: Line[], look: 
       ctx.fill();
     }
     if (courses[n].ice || tint !== M_draw_season.TINT.summer) return;
-    const way = pts[8][0] < pts[2][0] ? 1 : -1; // they leap up the river
+    const way = pointOf(pts, 8)[0] < pointOf(pts, 2)[0] ? 1 : -1; // they leap up the river
     for (const [s, u, half] of LEAPS) salmon(ctx, acrossOf(pts, s, u * hw, 0), half, way, lw);
   });
 }
@@ -266,8 +267,9 @@ function salmon(ctx: Ctx, [x, y]: Vec2, half: number, way: number, lw: number) {
 // A fall at the middle of the tile: a dark lip across the course, white water combed down from it, and foam where it lands.
 function sill(ctx: Ctx, across: (s: number, u: number, ahead: number) => Vec2, pts: Line, lw: number) {
   const s = 5,
-    hw = pts[s][2] / 2 - 0.3,
-    long = 5 + pts[s][2] * 0.25,
+    wide = pointOf(pts, s)[2],
+    hw = wide / 2 - 0.3,
+    long = 5 + wide * 0.25,
     n = Math.max(5, Math.round(hw * 1.1));
   const side = (ahead: number, rev: boolean) =>
     Array.from({ length: n + 1 }, (_, k) => {
@@ -311,9 +313,9 @@ function sill(ctx: Ctx, across: (s: number, u: number, ahead: number) => Vec2, p
 function crossings(w: World, ctx: Ctx, all: Line[]) {
   for (const pts of all) {
     if (pts.trib || w.crossing[pts.tile] !== 1 || w.river[pts.tile] < KIND.brook) continue; // a brook is waded anywhere: no mark
-    const p = pts[5],
-      o = pts[4],
-      q = pts[6],
+    const p = pointOf(pts, 5),
+      o = pointOf(pts, 4),
+      q = pointOf(pts, 6),
       l = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1,
       tx = (q[0] - o[0]) / l,
       ty = (q[1] - o[1]) / l;

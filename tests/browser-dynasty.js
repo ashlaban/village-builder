@@ -95,6 +95,28 @@ assert(html.includes('window.__dyn'), 'page hook exists');
     assert.deepStrictEqual(views, ['household', 'village', 'line'], `the whole tree's views: ${views}`);
     await page.click('#treeClose');
     await page.waitForSelector('#tree[hidden]', { state: 'attached' });
+    // naming the heir (VB-2251): a key by each child who could follow the played head opens the Decision, which names it
+    const head = await page.evaluate(() =>
+      window.__dyn(`(() => {
+        const q = st.living.find((k) => Sim.decisions(st, k).some((d) => d.key === 'heir' && d.band === 'any'));
+        VB['sim/player'].inhabit(st, q);
+        ui.face = q;
+        redraw('all');
+        return q;
+      })()`),
+    );
+    if (!(await page.locator('.u2-ftab[data-k="dyn"]').isVisible())) await page.click('#u2Face');
+    await page.click('.u2-ftab[data-k="dyn"]');
+    await page.waitForSelector('button.u2-heir');
+    assert.strictEqual(await page.locator('.u2-heir.on').count(), 1, 'the child who follows bears the key');
+    const said = await page.locator('button.u2-heir').first().getAttribute('title');
+    await page.locator('button.u2-heir').first().click();
+    await page.waitForSelector('.u2-drow.open .u2-dgo');
+    const row = await page.locator('.u2-drow.open').innerText();
+    assert(row.includes(said) && /follows you at the farm/.test(row), `the row says what it brings: ${row}`);
+    await page.locator('.u2-drow.open .u2-dgo').click();
+    const now = await page.evaluate((h) => window.__dyn(`st.pawns[Sim.successor(st, ${h}).id].given`), head);
+    assert(said.includes(now), `${said}: ${now} follows`);
     assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
     console.log(`browser-dynasty: ${me}'s tree, ${kids} living children${other ? `; tapped ${other}` : ''}`);
   } finally {

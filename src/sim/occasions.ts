@@ -52,7 +52,7 @@ declare module '../types.ts' {
 // @state household.harvestIn: absent, or the game year (cal's year) in which the household last called a harvest home: one a year, whatever
 //   the planning days; no later than this year (tests/lib/invariants.js). Written only here.
 // @notstock household.harvestIn: ledgers and statistics of what moved (sim/stores, sim/hunger)
-// @state agent.occasion: the id of the occasion the pawn set out for and stands at until its end, or null
+// @state agent.occasion: the id of the occasion the pawn set out for and stands at until its end or a command sends it elsewhere, or null
 
 /** Where an occasion is held: its village, its farm (null on a green), its tile and spot (map units). */
 export interface OccasionPlace {
@@ -435,9 +435,15 @@ function join(st: State, a: Agent, oid: number) {
   const th = rnd(st.rng.occasions) * 2 * Math.PI,
     r = 5 + rnd(st.rng.occasions) * 9;
   a.occasion = o.id;
-  o.come.push(a.id);
+  if (!o.come.includes(a.id)) o.come.push(a.id); // it may have left and come again
   return [o.tile, o.x + Math.cos(th) * r, o.y + Math.sin(th) * r * 0.6, o.end];
 }
+// A pawn sent elsewhere by a command (sim/agents' walkTo, goHome, work) is at its occasion no longer: it has no part in its end, no
+// voice at its meeting. A walk on the occasion's own tile does not leave it.
+on('leaves', 'sim/occasions', (st: State, { a, to }) => {
+  const o = st.occasions.find((x) => x.id === a.occasion);
+  if (!o || o.tile !== to) a.occasion = null;
+});
 // Whether pawn a can go now: not on the player's hands, not held at another occasion, at home or lodging for it (a gathering's goer at
 // its bed in the host village, VB-295); for an occasion that stops work, anyone not carrying a load home; else only those with no work in hand.
 const canGo = (st: State, a: Agent, o: Occasion) =>

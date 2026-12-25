@@ -23,7 +23,7 @@ import {
   isHolder,
 } from './records.ts';
 import { dropTies } from './ties.ts';
-import { setAtAge } from './traits.ts';
+import { setAtAge, yearRaised } from './traits.ts';
 import { forget, dailyTies, endGoodwill } from './relations.ts';
 import * as Stores from './stores.ts';
 import { dayOfDeath, CAUSES, COLD } from './deaths.ts';
@@ -35,6 +35,7 @@ import { heirRanking, successorOf } from './heirranking.ts';
 import { transfer, succession, comeOfAge, refreshRoles, setGuardian } from './heirs.ts';
 import { closeTrust, wardsOfAge, inheritedHeld } from './trust.ts';
 import { careForOrphans } from './service.ts';
+import { conclude } from './offers.ts';
 import { refreshStanding } from './society.ts';
 import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -79,6 +80,15 @@ function replaceGuardian(st: State, id: number) {
     if (g.guardian !== id) continue;
     if (g.ward != null && st.pawns[g.ward]?.alive && !ofAge(st, st.pawns[g.ward])) setGuardian(st, g, g.ward);
     else g.guardian = null;
+  }
+}
+// A farm dead pawn id was asked to take up and had not answered for (the basis `inheritance`, sim/marriage) was its own already: the
+// offer lapses, and the farm falls to the next in line.
+function unansweredHeir(st: State, id: number) {
+  for (const o of st.offers.filter((x) => x.basis === 'inheritance' && x.to === id)) {
+    const hh = st.households[o.gives.household];
+    conclude(st, o, `${fullName(st.pawns[id])} has died`);
+    if (!hh.dissolved && hh.holder === id) succession(st, hh, 'death');
   }
 }
 function killNow(st: State, id: number, cause: string) {
@@ -134,6 +144,7 @@ function killNow(st: State, id: number, cause: string) {
     closeTrust(st, held, 'death');
     succession(st, st.households[held.household], 'death');
   }
+  unansweredHeir(st, id);
   inheritedHeld(st);
   if (st.demand.includes(id)) st.demand = st.demand.filter((q) => q !== id); // the living who want out only (VB-1983)
   replaceGuardian(st, id);
@@ -165,7 +176,10 @@ function dailyLife(st: State) {
     p.age = age(st, p);
     if (p.role === 'child' && atLeast(st, p, 'youth')) (grown || (grown = [])).push(id); // a child's role ends on its birthday (VB-1685)
     if (typeof p.leanDays === 'number' && atLeast(st, p, 'youth')) setAtAge(st, id); // its values set for good (sim/traits, VB-519)
-    if ((st.t - p.born) % YEAR < DAY && isHolder(st, id)) (holders || (holders = [])).push(id);
+    if ((st.t - p.born) % YEAR < DAY) {
+      if (isHolder(st, id)) (holders || (holders = [])).push(id);
+      if (!atLeast(st, p, 'youth')) yearRaised(st, id); // who raised it this year (sim/traits, VB-2257)
+    }
   }
   // a holder's birthday: its day to consider handing the farm on (sim/asking, VB-824)
   if (grown) refreshRoles(st, grown);

@@ -123,6 +123,31 @@ const hh = st.households.find((h) => !h.dissolved && h.members.length >= 3),
   [h0, h1] = hh.members;
 check(R.opinionOf(st, h0, h1) > 0 && R.bond(st, h0, h1) !== null, `housemates ${h0}, ${h1}: ${R.bond(st, h0, h1)}`);
 
+// the reasons add up to the opinion, but for its clamp: a child's nature is not held against it, and an heir kept waiting says so
+{
+  const sums = (x, y, what) => {
+    const s = R.reasonsOf(st, x, y).reduce((t, r) => t + r.value, 0),
+      seen = R.opinionOf(st, x, y);
+    check(Math.abs(Math.max(-1, Math.min(1, s)) - seen) < 0.006, `${what}: reasons ${s}, opinion ${seen}`);
+  };
+  const young = st.pawns.filter((p) => p.alive && p.age < 10),
+    child = young.find((p) => adults.some((q) => R.compat(st, q.id, p.id) < -0.3)),
+    adult = adults.find((q) => R.compat(st, q.id, child.id) < -0.3);
+  adult.ties.set(child.id, 10); // lint-allow: owner a constructed state
+  sums(adult.id, child.id, 'a child it does not get on with');
+  adult.ties.delete(child.id); // lint-allow: owner a constructed state
+  const kept = st.households.find((h) => !h.dissolved && h.holder !== null && h.members.length > 1),
+    heir = kept.members.find((id) => id !== kept.holder),
+    was = kept.expected;
+  kept.expected = { heir, since: st.t - 6 * YEAR_DAYS * DAY }; // lint-allow: owner a constructed state
+  sums(heir, kept.holder, 'an heir kept waiting');
+  check(
+    R.reasonsOf(st, heir, kept.holder).some((r) => r.label === 'Has not handed on the farm' && r.value < 0),
+    'the grudge has a row of its own',
+  );
+  kept.expected = was; // lint-allow: owner a constructed state
+}
+
 // memories fade linearly and are forgotten once gone
 const half = R.memNow(st, 'claim', { v: -0.4, t: st.t - (K.claim.days * DAY) / 2 });
 check(Math.abs(half + 0.2) < 1e-9, `half-way through, a memory is at half: ${half}`);

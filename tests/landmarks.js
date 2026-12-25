@@ -31,6 +31,19 @@ for (const i of all) {
   check(!C.openGround(w, i) && !C.clearable(w, i), `landmark tile ${i} may be settled`);
 }
 check(new Set(all.map((i) => L.nameOf(w, i))).size === all.length, 'two landmarks share a name');
+// names on any map: of a kind no two are the same while there are names for all, whatever tiles they stand on
+{
+  const few = { seed: 7, landmark: new Uint8Array(200) },
+    names = (tiles) => {
+      few.landmark.fill(0);
+      for (const t of tiles) few.landmark[t] = L.LANDMARK.OAK;
+      return new Set(tiles.map((t) => L.nameOf(few, t))).size;
+    };
+  check(names([101, 103, 112]) === 3, `three oaks have ${names([101, 103, 112])} names between them`);
+  for (let k = 0; k < 100; k++)
+    check(names([k, k + 7, k + 20, k + 31, k + 55, k + 90]) === 6, `six oaks from tile ${k} share a name`);
+  check(names([1, 2, 3, 4, 5, 6, 7, 8]) === 6, 'eight oaks do not take all six names');
+}
 // the oak's reach
 const oak = all.find((i) => w.landmark[i] === L.LANDMARK.OAK);
 check(oak !== undefined, 'seed 7 has an oak');

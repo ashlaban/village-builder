@@ -72,4 +72,25 @@ const lent = Object.values(st.obligations).filter(
 );
 assert.strictEqual(lent.length, 1, 'the farm short of tar said yes');
 assert.strictEqual(lent[0].lent, Math.ceil(T.need(st, third, 'tar') - 1e-9), 'and took what it lacked');
+// two loans of different goods planned at one farm, the first dated later: the tar asked today leaves the plan, the grain stays for its day
+{
+  setTar(lender, T.need(st, lender, 'tar') + 1);
+  lender.grain.barley = (lender.grain.barley || 0) + 500;
+  hh.grain = { barley: floorOf(st, hh) };
+  const later = Math.floor(st.t / R.DAY) + 5;
+  assert.strictEqual(Sim.plan(st, hh.holder, 'add', { borrow: house, n: 30, from: later }), true, 'grain, later');
+  assert.strictEqual(Sim.plan(st, hh.holder, 'add', { borrow: house, n: 1, what: 'tar' }), true, 'tar, today');
+  Sim.advance(st, R.DAY);
+  const asked = Object.values(st.obligations).filter(
+    (o) => o.kind === 'loan' && o.good === 'tar' && o.debtor.id === hh.id && o.lent === 1,
+  );
+  assert.strictEqual(asked.length, 1, 'the tar is asked, once');
+  assert.deepStrictEqual(
+    (VB['sim/steps'].householdTasks(st, hh.id)?.tasks ?? [])
+      .filter((t) => t.kind === 'borrow')
+      .map((t) => [t.what ?? 'grain', t.got]),
+    [['grain', 0]],
+    'the grain is still planned, not asked',
+  );
+}
 console.log('borrowplan ok: Borrow at a farm planned, asked and lent, 30 grain; tar borrowed and lent');

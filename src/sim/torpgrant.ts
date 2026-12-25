@@ -11,7 +11,7 @@ import { on, emit } from './events.ts';
 import { issue } from './commands.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as Projects from './projects.ts';
-import { cottageAt } from './expansion.ts';
+import { cottageAt, livePlots } from './expansion.ts';
 import { COTTAGE } from './cottageplan.ts';
 import { landed } from './holding.ts';
 import { ofAge } from './ages.ts';
@@ -27,7 +27,7 @@ import {
   headedBy,
   played,
 } from './records.ts';
-import { spokenFor } from './unwed.ts';
+import { betrothedOf, spokenFor } from './unwed.ts';
 import * as Terms from './terms.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -60,16 +60,37 @@ const torpsOf = (st: State, hh: Household): ProjectPlan[] =>
     (p: ProjectPlan) => p.what === 'plot' && p.by === hh.id && !p.split && p.granted === undefined,
   );
 const roofed = (p: ProjectPlan) => cottageAt(p) >= COTTAGE.length;
+// A plot whose cottage is roofed, waiting for its one to move in: a torp once its head has granted it.
+const isTorp = (p: ProjectPlan) => p.by !== undefined && !p.split;
+const waiting = (p: ProjectPlan) =>
+  cottageAt(p) === COTTAGE.length && p.to !== null && p.to !== undefined && (!isTorp(p) || p.granted !== undefined);
+// The roofed plot pawn id (or its spouse) is to have, or null.
+function roofedOf(st: State, id: number) {
+  const sp = spouseOf(st, id);
+  for (const v of st.villages)
+    for (const p of livePlots(st, v)) if (waiting(p) && (p.to === id || (sp !== null && p.to === sp))) return p;
+  return null;
+}
 // Who may be granted torp p of household hh: the child it was cleared for (plot.to, else its intended) first, then any other grown
 // child of the head living in the household (Kim, 11 Dec 2026: a torp held back from one may go to a third or fourth child); each one
 // alive, of age and married or betrothed (a torp begun for a youth waits roofed until it is grown and wed: Kim, 13-14 Dec 2026), neither it
-// nor its spouse holding a farm (sim/holding). `now` false: also the children who may take it once grown and wed, for whom it waits.
+// nor its spouse holding a farm (sim/holding), nor it or its other half waiting to move into a cottage already
+// theirs (roofedOf). `now` false: also the children who may take it once grown and wed, for whom it waits.
 const meantOf = (p: ProjectPlan) => p.to ?? p.intended;
+// Pawn id's other half, wed or betrothed, or null.
+const mateOf = (st: State, id: number) => {
+  const b = betrothedOf(st, id);
+  return spouseOf(st, id) ?? (b && (b.man === id ? b.woman : b.man));
+};
 // Married (a living spouse), or betrothed: a torp is granted to a couple, not to one alone (Kim, 14 Dec 2026: the grant waits); the
 // betrothed on the promise of a torp marry once it is theirs (sim/betrothal), so their betrothal counts.
 function granteesOf(st: State, hh: Household, p: ProjectPlan, now = true): number[] {
+  const housed = (id: number) => {
+    const mate = mateOf(st, id);
+    return roofedOf(st, id) !== null || (mate !== null && roofedOf(st, mate) !== null);
+  };
   const free = (id: number) =>
-    st.pawns[id].alive && (!now || (ofAge(st, st.pawns[id]) && spokenFor(st, id))) && !landed(st, id);
+    st.pawns[id].alive && (!now || (ofAge(st, st.pawns[id]) && spokenFor(st, id))) && !landed(st, id) && !housed(id);
   const meant = meantOf(p),
     first = meant !== undefined && meant !== null && free(meant) ? [meant] : [];
   const others = childrenOf(st, hh.holder).filter(
@@ -97,10 +118,10 @@ function croftersFor(st: State, hh: Household, p: ProjectPlan, free: (id: number
       if (!k || k.dissolved) continue;
       for (const id of k.members) {
         if (id === head || seen.has(id) || !free(id)) continue;
-        const sp = spouseOf(st, id);
-        if (sp !== null) seen.add(sp);
+        const mate = mateOf(st, id);
+        if (mate !== null) seen.add(mate);
         seen.add(id);
-        out.push(sp !== null && st.pawns[sp].sex === 'm' ? sp : id);
+        out.push(mate !== null && st.pawns[mate].sex === 'm' && free(mate) ? mate : id);
       }
     }
   }
@@ -109,11 +130,14 @@ function croftersFor(st: State, hh: Household, p: ProjectPlan, free: (id: number
 }
 // Whether pawn id is a child of household hh's head: a torp granted to one is counted against its share; one granted to a crofter is not.
 const kinOf = (st: State, hh: Household, id: number) => hh.holder !== null && childrenOf(st, hh.holder).includes(id);
+// Whether a child of the head may take torp p, now or once grown and wed; and whether nobody may, neither a child nor a crofter.
+const childFor = (st: State, hh: Household, p: ProjectPlan) => granteesOf(st, hh, p, false).length > 0;
+const nobodyFor = (st: State, hh: Household, p: ProjectPlan) => !childFor(st, hh, p) && !granteesOf(st, hh, p).length;
 // The roofed torps of household hh that no one can take, now or once grown and wed: for the played head's alert (page/ui2conds), each
 // with its house tile.
 function emptyTorps(st: State, hh: Household): { plan: number; house: number }[] {
   return torpsOf(st, hh)
-    .filter((p) => roofed(p) && granteesOf(st, hh, p, false).length === 0 && granteesOf(st, hh, p).length === 0)
+    .filter((p) => roofed(p) && nobodyFor(st, hh, p))
     .map((p) => ({ plan: p.id, house: Projects.stepOf(p, 'walls')!.place as number }));
 }
 
@@ -201,11 +225,12 @@ VB.counter('torpsGranted', 'Torps granted by their heads to a child through the 
 
 // A head not played grants by its judgement at its season review (sim/decisions reviewDecisions, VB-1793): a torp roofed for a child
 // waits until it does, and while a child of the head may yet take it once grown and wed. A roofed torp nobody can take is handed
-// on as before (sim/cottage: it passes to the village or stands empty).
-function handOnUntaken(st: State, hh: Household) {
+// on as before (sim/cottage: it passes to the village or stands empty): at the roof one no crofter could take either; after the review,
+// which has weighed the crofters, any still not granted with no child to wait for.
+function handOnUntaken(st: State, hh: Household, reviewed: boolean) {
   if (hh.dissolved || hh.holder === null || played(st, hh.holder)) return;
   for (const p of [...torpsOf(st, hh)])
-    if (roofed(p) && granteesOf(st, hh, p, false).length === 0)
+    if (roofed(p) && (reviewed ? !childFor(st, hh, p) : nobodyFor(st, hh, p)))
       issue(st, {
         actor: null,
         verb: 'finishCottage',
@@ -235,9 +260,9 @@ on('torpRoofed', 'sim/torpgrant', (st: State, d) => {
     });
     return;
   }
-  handOnUntaken(st, hh);
+  handOnUntaken(st, hh, false);
 });
 // At a household's season review (after sim/decisions' review has weighed the grants): a torp nobody can take is handed on.
-on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh));
+on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh, true));
 
-export { GRANT, torpsOf, granteesOf, bookHerd, emptyTorps };
+export { GRANT, torpsOf, granteesOf, bookHerd, emptyTorps, isTorp, waiting, roofedOf };

@@ -5169,6 +5169,16 @@ p.u2-pinfo {
   margin: 4px 0 0;
   font-size: 14px;
 }
+.u2-deff {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.u2-deff svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
 .u2 .u2-dgo {
   flex: none;
   min-height: 40px;
@@ -6325,6 +6335,26 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   border: 1.5px solid var(--ink2);
   background: var(--paper2);
   object-fit: cover;
+}
+/* the child who follows the played head (a solid key), and those it could name instead (an outlined button) */
+.u2 .u2-heir {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  background: none;
+  color: var(--ink2);
+}
+.u2 .u2-heir.on {
+  background: var(--gold2);
+}
+.u2-heir svg {
+  width: 20px;
+  height: 20px;
 }
 /* whom an Ask is for the hand of (page/ui2dec) */
 .u2-dwho {

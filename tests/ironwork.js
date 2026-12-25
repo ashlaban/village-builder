@@ -448,9 +448,13 @@ check(
       (h.digAt && h.digAt['ore/bog'] >= 0),
     "iron pays where a bloom is worth custom's ask",
   );
+  const toolsOrdered = VB['sim/asks']
+    .ordersOf(st, h)
+    .filter(({ good, ask }) => good.startsWith('tool/') && ask.metal)
+    .reduce((n, { ask }) => n + ask.n * ask.metal.n, 0);
   check(
-    // (at a forge of its own, up to SMITHY.ahead besides for its clients, and a bloom a pot ordered of it: VB-2244)
-    ((n) => n > -1e-6 && n <= (I.ownSmithy(st, h) ? I.SMITHY.ahead : 0) + 1e-6)(
+    // (at a forge of its own, up to SMITHY.ahead besides for its clients, a bloom a pot ordered of it, and the iron of the tools ordered of it: VB-2244)
+    ((n) => n > -1e-6 && n <= (I.ownSmithy(st, h) ? I.SMITHY.ahead + toolsOrdered : 0) + 1e-6)(
       Targets.need(st, h, 'metal/iron') -
         (I.ironPays(st, h) ? I.mendingNeed(st, h) : 0) -
         Math.max(0, Targets.target(st, h, 'cookpot/iron') - VB['sim/ironpot'].potsHeld(st, h)),

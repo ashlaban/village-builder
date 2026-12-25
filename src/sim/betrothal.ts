@@ -2,7 +2,7 @@
 //   a match betroths (sim/marriage settleMatch); the two marry, and the one who moves sets out, once one of them takes this Decision, its
 //   prerequisites met: the home stands, and both are fed. A pair neither of whom is played takes it at once, and each day after while
 //   it waits; a pair one of whom is played waits for the player, on automatic too (Kim, 25 Dec 2026). A betrothal not
-//   taken within BETROTH.years lapses, and one whose people have died or married another ends.
+//   taken within BETROTH.years lapses, as does one whose home has died out; one whose people have died or married another ends.
 import type { State, Betrothal } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -123,8 +123,8 @@ on('ferryArrives', 'sim/betrothal', (st: State, d) => {
     wedBetrothed(st, b);
 });
 VB.counter('betrothalWalk', 'Betrothals read each day: their weddings taken, their lapses (sim/betrothal)');
-// Each day: a betrothal whose people have died or married another ends; one past BETROTH.years lapses, told; a pair not played whose
-// prerequisites have come to hold marries.
+// Each day: a betrothal whose people have died or married another ends; one past BETROTH.years, or whose home has died out (a household
+// dissolved never stands again), lapses, told: the two are free again; a pair not played whose prerequisites have come to hold marries.
 function betrothalDay(st: State) {
   for (const b of [...(st.betrothals || [])]) {
     VB.count.betrothalWalk++;
@@ -133,14 +133,20 @@ function betrothalDay(st: State) {
       unbetroth(st, b);
       continue;
     }
-    if (st.t - b.since > BETROTH.years * YEAR) {
+    const why =
+      b.promise === undefined && st.households[b.home].dissolved
+        ? 'the home they were to live in is no more'
+        : st.t - b.since > BETROTH.years * YEAR
+          ? `no wedding within ${BETROTH.years} years`
+          : null;
+    if (why !== null) {
       unbetroth(st, b);
       for (const id of [b.man, b.woman])
         personEvent(
           st,
           id,
           'betrothalLapsed',
-          `The betrothal to ${fullName(st.pawns[id === b.man ? b.woman : b.man])} lapsed: no wedding within ${BETROTH.years} years`,
+          `The betrothal to ${fullName(st.pawns[id === b.man ? b.woman : b.man])} lapsed: ${why}`,
           false,
         );
       continue;

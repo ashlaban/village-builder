@@ -5,14 +5,38 @@ import { childrenOf, spouseOf, holdingOf, practice, villageOf, householdsOfLine,
 
 // 1 for a pawn born outside marriage, else 0: its field is false once legitimated (sim/births) and absent for one born in marriage.
 const bornOutside = (p: Pawn) => (p.outside === true ? 1 : 0);
-// The living of pawn `line`'s blood in the order its customs `cu` give (sex, birth order; under "chosen" those of household `homeId`
-// first): its children and their lines (a dead child's children stand in its place), to four generations; then, unless `nested`, its
-// siblings and their lines and its parents' siblings and theirs. {out, direct}: direct the first part alone. A child born outside
-// marriage (pawn.outside) stands by the custom `outside` (VB-555): as the others, after those born in marriage (before sex and birth
-// order), or not at all, nor its line.
-function bloodLine(st: State, line: number, cu: ReturnType<typeof practice>, homeId: number | null, nested: boolean) {
-  const after = cu.outside === 'after',
-    barred = (id: number) => cu.outside === 'none' && st.pawns[id].outside === true;
+// The pawn field this module owns, declared beside its code (the shared record is src/types.ts's Pawn; TypeScript merges them).
+declare module '../types.ts' {
+  interface Pawn {
+    heir?: number;
+  }
+}
+// @state pawn.heir: absent, or the id of the child the pawn named to follow it (sim/heirname, which asks nameHeir). Written only here, and
+// never cleared: a child who dies leaves its own children in its place, and one who holds a better farm is passed over as any heir is.
+function nameHeir(st: State, parent: number, child: number) {
+  st.pawns[parent].heir = child;
+}
+// The child of `ids` (children of `parent`) named to come first: by `by`, else by the parent, else by the child's other parent, whose word
+// stands for the one left (a widow follows her husband's until she names another).
+function wordOn(st: State, by: number, parent: number, ids: number[]): number | undefined {
+  const named = [st.pawns[by].heir, st.pawns[parent].heir].find((id) => id !== undefined && ids.includes(id));
+  if (named !== undefined) return named;
+  return ids.find((id) => {
+    const p = st.pawns[id],
+      other = p.father === parent ? p.mother : p.father;
+    return other !== null && st.pawns[other].heir === id;
+  });
+}
+// The order bloodLine asks a parent's children in: (parent, ids) => ids, the child the parent named first (`names`: see bloodLine), then
+// by the customs `cu`.
+function orderOf(
+  st: State,
+  line: number,
+  cu: ReturnType<typeof practice>,
+  homeId: number | null,
+  names: number | false,
+) {
+  const after = cu.outside === 'after';
   const sexRank = (p: Pawn) =>
     cu.heirSex === 'sonsFirst'
       ? p.sex === 'm'
@@ -23,8 +47,10 @@ function bloodLine(st: State, line: number, cu: ReturnType<typeof practice>, hom
           ? 0
           : 1
         : 0;
-  const order = (ids: number[]) =>
-    [...ids].sort((a, b) => {
+  return (parent: number, ids: number[]) => {
+    const lead = names === false ? undefined : wordOn(st, parent === line ? names : parent, parent, ids);
+    return [...ids].sort((a, b) => {
+      if (a === lead || b === lead) return a === b ? 0 : a === lead ? -1 : 1;
       const pa = st.pawns[a],
         pb = st.pawns[b],
         s = (after ? bornOutside(pa) - bornOutside(pb) : 0) || sexRank(pa) - sexRank(pb);
@@ -37,11 +63,30 @@ function bloodLine(st: State, line: number, cu: ReturnType<typeof practice>, hom
       }
       return pa.born - pb.born;
     });
+  };
+}
+// The living of pawn `line`'s blood in the order its customs `cu` give (sex, birth order; under "chosen" those of household `homeId`
+// first): its children and their lines (a dead child's children stand in its place), to four generations; then, unless `nested`, its
+// siblings and their lines and its parents' siblings and theirs. {out, direct}: direct the first part alone. A child born outside
+// marriage (pawn.outside) stands by the custom `outside` (VB-555): as the others, after those born in marriage (before sex and birth
+// order), or not at all, nor its line.
+// The child a parent named (pawn.heir, sim/heirname; Kim, 25 Dec 2026) comes first among that parent's children, before sex, birth order
+// and marriage. `names`: the holder whose word leads among `line`'s children (a widow's, over her husband's before her); false reads none.
+function bloodLine(
+  st: State,
+  line: number,
+  cu: ReturnType<typeof practice>,
+  homeId: number | null,
+  nested: boolean,
+  names: number | false = line,
+) {
+  const barred = (id: number) => cu.outside === 'none' && st.pawns[id].outside === true;
+  const order = orderOf(st, line, cu, homeId, names);
   const out: number[] = [],
     seen = new Set<number>();
   const lineOf = (id: number, depth: number) => {
     if (depth > 3) return;
-    for (const c of order(childrenOf(st, id))) {
+    for (const c of order(id, childrenOf(st, id))) {
       if (seen.has(c)) continue;
       seen.add(c);
       if (barred(c)) continue;
@@ -58,7 +103,10 @@ function bloodLine(st: State, line: number, cu: ReturnType<typeof practice>, hom
     if (lp.father === null && lp.mother === null) break;
     const parent = lp.father !== null ? lp.father : lp.mother;
     if (parent === null) break; // one of them is on record (above)
-    for (const s of order(childrenOf(st, parent).filter((q) => q !== anc))) {
+    for (const s of order(
+      parent,
+      childrenOf(st, parent).filter((q) => q !== anc),
+    )) {
       if (seen.has(s)) continue;
       seen.add(s);
       if (barred(s)) continue;
@@ -106,10 +154,11 @@ function lineUp(
   nested: boolean,
   deps: Set<number> | null,
   says: (id: number, why: () => string) => boolean,
+  named = true, // false: the line as the customs alone give it, no head's word read
 ) {
   const f = st.farmsteads[hh.farmstead];
   const line = f.line !== undefined && f.line !== null ? f.line : hh.holder;
-  const { out, direct } = bloodLine(st, line, cu, hh.id, nested);
+  const { out, direct } = bloodLine(st, line, cu, hh.id, nested, named && hh.holder);
   if (deps) {
     deps.add(line);
     deps.add(hh.holder);
@@ -215,6 +264,12 @@ function firstHeir(st: State, hh: Household, deps: Set<number> | null = null): n
   const own = pick(true);
   return own !== undefined ? own : pick(false);
 }
+// The first descendant in the line for hh who would take it, by the customs alone, no head's word read (sim/heirname: whether a naming
+// goes against them).
+function customHeir(st: State, hh: Household): number | undefined {
+  const cu = practice(st, st.farmsteads[hh.farmstead].village);
+  return lineUp(st, hh, cu, true, null, () => false, false).ok[0];
+}
 // [heir, household id] for the first direct heir of each household other than hh (all households when hh is null). Callers that rank many
 // households while nothing changes compute this once and pass it to heirRanking as ownFirstSet. `among`: only these household ids;
 // `deps`: a Set that gets the pawns the rankings read.
@@ -240,4 +295,4 @@ function ownFirstOf(
 const X_PAGE = ['heirRanking'] as const;
 // each other household's first heir, as [pawn, household] (ownFirstOf)
 type OwnFirst = [number, number][];
-export { heirsPlace, successorOf, heirRanking, firstHeir, ownFirstOf, X_PAGE as PAGE };
+export { heirsPlace, successorOf, heirRanking, firstHeir, customHeir, nameHeir, ownFirstOf, X_PAGE as PAGE };

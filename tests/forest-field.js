@@ -90,5 +90,31 @@ check(!st.lying, 'nothing left lying');
 const bad = checkState(st);
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 console.log(`  steps ${kinds.join(', ')}; timber home ${timber}; field ${fd ? `${fd.ground} ${fd.inherent}` : 'none'}`);
+// given up with the trees felled and the stumps still in, the tile grows back; begun again and felled anew, it does not
+{
+  const G = VB['sim/newground'],
+    Projects = VB['sim/projectplans'],
+    s = tinyState(tinyWorld(rows), [{ at: [5, 7], farms: 1, sizes: [4] }], { seed: 5 }),
+    g = s.farmsteads[0],
+    h = s.households[g.household],
+    t = [...bfs(s.w, g.house, 6, walkable(s.w)).dist.keys()].find(
+      (x) => !s.used.has(x) && s.w.biome[x] === B.MEADOW && !s.villages.some((v) => v.center === x),
+    );
+  VB['world/terrain'].setVeg(s.w, t, VB['world/terrain'].VEG.WOOD);
+  s.w.trees[t] = s.w.treesMax[t] = 20;
+  const felled = () => {
+    const p = Projects.makeProject(s, 'household', h.id, FieldPlans.fieldProject(s, h, t));
+    G.finishFell(s, g, h, p);
+    return p;
+  };
+  const p = felled();
+  check(p.steps[p.open].kind === 'grub' && s.w.trees[t] === 0 && !s.regrow.has(t), 'felled, the stumps to grub');
+  Projects.dropAll(s, 'household', h.id);
+  VB['sim/forest'].growTrees(s);
+  check(s.regrow.has(t) && s.w.trees[t] > 0, `given up, the wood grows back: ${s.w.trees[t]}`);
+  s.w.trees[t] = 20;
+  felled();
+  check(!s.regrow.has(t) && s.w.trees[t] === 0, 'felled again for a field, it stays bare');
+}
 if (failed) process.exit(1);
 console.log('forest-field ok');

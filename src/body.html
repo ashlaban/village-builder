@@ -133,8 +133,8 @@
     </section>
     <div class="cgrid">
       <section class="start-left">
-        <div class="start-view" id="startView" role="img" aria-label="The scenario's largest village, on an example island"><span
-          class="view-tag">Example</span></div>
+        <div class="start-view" id="startView" role="img" aria-label="The scenario's largest village, on an example island"><canvas
+          id="startPic"></canvas><span class="view-tag">Example</span></div>
         <div class="panel start-under">
           <details><summary>The year ahead</summary><div class="year" id="startYear"></div></details>
           <details><summary>Stores and customs</summary><ul class="rows" id="startRows"></ul></details>
@@ -166,6 +166,11 @@
       <label>Coast
         <select id="genCoast">
           <option value="" selected>Along the tiles</option><option value="fine">Finer (trial)</option>
+        </select>
+      </label>
+      <label>Goods in the ground
+        <select id="genGoods">
+          <option value="" selected>Alike</option><option value="own">Each its own</option>
         </select>
       </label>
       <label>Climate
@@ -251,6 +256,10 @@
           <option value="">Along the tiles</option><option value="fine">Finer (trial)</option>
         </select></label>
         <p class="hint">Finer: the shore runs between small hexes inside the tiles. What a tile is and how it can be used stays the same.</p>
+        <label class="ed-row">Goods in the ground<select id="edGoods">
+          <option value="">Alike</option><option value="own">Each its own</option>
+        </select></label>
+        <p class="hint">Each island its own: an island has plenty of iron, copper or clay for pots, whichever suits its land, and only a little of the others.</p>
         <label class="ed-row ed-range" data-icon="landsea"><span>Land<output id="edLandOut" for="edLand"></output></span>
           <input id="edLand" type="range" min="15" max="60" step="1"></label>
         <p class="hint">The share of the map that stands above the sea: little gives scattered skerries, much gives a few great islands.</p>

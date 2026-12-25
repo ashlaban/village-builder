@@ -19,6 +19,8 @@ import * as Workmanship from './workmanship.ts';
 import { freeFor } from './territory.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
+import * as Lying from './lying.ts';
+import { on } from './events.ts';
 import * as Records from './facilityrecords.ts';
 import { dailyNeed } from './hunger.ts';
 import { householdsIn, log } from './records.ts';
@@ -341,7 +343,8 @@ function meeting(st: State, vi: number) {
   if (r !== true) return;
   Object.assign(m, { lacks: null, held: {} });
 }
-// ---- a household's mill in reach: its own village's where it is within MILL.use steps of the house, else the nearest other ----
+// ---- a household's mill in reach: one where its grain still lies, else its own village's where it is within MILL.use steps of the house,
+// else the nearest other ----
 // st -> Map of a household id to {house, day, id}: derived, rebuilt after a load
 const CACHE = new WeakMap<State, Map<number, { house: number; day: number; id: number }>>();
 function millFor(st: State, hh: Household, f: Farmstead) {
@@ -359,13 +362,12 @@ function millFor(st: State, hh: Household, f: Farmstead) {
     if (!isMill(fac) || fac.built === null) continue;
     const d = hexSteps(st.w, f.house, fac.tile);
     if (d > MILL.use) continue;
-    if (Records.villageOf(st, fac).id === f.village) {
-      best = fac;
-      break;
-    }
-    if (d < near) ((near = d), (best = fac));
+    const v = Records.villageOf(st, fac),
+      rank = (v.mill?.grist?.[hh.id] ?? 0) > 1e-9 ? -2 : v.id === f.village ? -1 : d;
+    if (rank < near) ((near = rank), (best = fac));
   }
-  C.set(hh.id, { house: f.house, day, id: best ? best.id : -1 });
+  // (not kept while its grain lies there: ground, the choice is made anew, as after a load)
+  if (near >= -1) C.set(hh.id, { house: f.house, day, id: best ? best.id : -1 });
   return best;
 }
 const inReach = (st: State, hh: Household) =>
@@ -474,14 +476,41 @@ function loadLaid(st: State, j: Job, n: number) {
     m.grist[j.from] = (m.grist[j.from] || 0) + n - toll;
   }
 }
-// The household whose turn it is to grind at mill fac (Kim, 7 Dec 2026: one at a time): of those whose grain lies there, the lowest id;
-// or null.
+// The household whose turn it is to grind at mill fac (Kim, 7 Dec 2026: one at a time): of those whose grain lies there and who grind at
+// it (one that moved out of its reach holds up nobody), the lowest id; or null.
 function inTurn(st: State, fac: Facility) {
   const m = Records.villageOf(st, fac).mill;
   if (!m || !m.grist) return null;
-  for (const id in m.grist) if (m.grist[id] > 1e-9) return +id;
+  for (const id in m.grist) {
+    const hh = st.households[id];
+    if (
+      m.grist[id] > 1e-9 &&
+      !hh.dissolved &&
+      hh.farmstead !== null &&
+      millFor(st, hh, st.farmsteads[hh.farmstead]) === fac
+    )
+      return +id;
+  }
   return null;
 }
+// A household that ends leaves the grain it had lying at a mill there for its village to fetch (grain of no crop: STAKE_CROP).
+on('householdEnds', 'sim/mill', (st: State, { household: id }) => {
+  const f = st.farmsteads[st.households[id].farmstead];
+  for (const v of st.villages) {
+    const n = v.mill?.grist?.[id] ?? 0,
+      fac = n > 0 ? ownMill(st, v) : null;
+    if (!v.mill?.grist || !fac) continue;
+    delete v.mill.grist[id];
+    Lying.leave(
+      st,
+      'leftGrain',
+      n,
+      fac.tile,
+      { type: 'village', id: f.village },
+      { of: { parts: { [Stores.STAKE_CROP]: n } } },
+    );
+  }
+});
 // The grain a household carries to the mill fac for a grinding: what MILL.grindHours grind at its speed, at most what its flour stock
 // lacks.
 const batch = (st: State, hh: Household, fac: Facility) =>

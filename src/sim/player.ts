@@ -6,7 +6,7 @@ import { on } from './events.ts';
 import { issue, active, VERBS, register } from './commands.ts';
 import { holdingOf, spouseOf, personEvent, living, villageOf, fullName, spokesmanOf } from './records.ts';
 import { SOCIAL } from './ties.ts';
-import { setWish, resetWish, endPartner, WISH } from './wishes.ts';
+import { setWish, resetWish, endPartner, refusedPartner, askingAfter, WISH } from './wishes.ts';
 import { relationsOf, opinionWord } from './relations.ts';
 import { daysOfFood } from './foodneed.ts';
 import { KINDS } from './kinds.ts';
@@ -41,8 +41,9 @@ M_sim_eventkinds.eventKinds('sim/player', {
 //   are the page's record of the played line, kept only while it is watched so that no pawn pays for them}; plain data, saved with the
 //   run. The view the player reads through is the pawn's actor view (sim/opportunities actorView), made from `pawn` when asked: no field.
 // @state pawn.proposal (VB-276): absent, else {for (a member the pawn speaks for), partner (a pawn id), terms (null, or what its side
-//   gives: {dowry} for a daughter, {gift} for a son, rations of customary worth)}: a spokesman's match for a member, any pawn's as its
-//   wish is, offered at the round of the man's village (sim/round proposed), until one of the two marries or dies or it is changed
+//   gives: {dowry} for a daughter, {gift} for a son, rations of customary worth), again (absent until a refusal, then the game hour
+//   from which it is offered again: matchRefused)}: a spokesman's match for a member, any pawn's as its wish is, offered at the round of
+//   the man's village (sim/round proposed), until one of the two marries or dies or it is changed
 const TIES_MAX = 12,
   DAYS_KEPT = 5;
 function inhabit(st: State, id: number) {
@@ -247,6 +248,16 @@ const clearMatchWish = (st: State, a: number, b: number) => {
     if (pr && [pr.for, pr.partner].some((id) => id === a || id === b)) st.pawns[s].proposal = undefined;
   }
 };
+// The match of a and b was refused (sim/marriage): a wish for it, and a head's match for a member, waits for the asking day of the one it
+// is for before it is offered again.
+const matchRefused = (st: State, a: number, b: number) => {
+  refusedPartner(st, a, b);
+  for (const s of new Set([spokesmanOf(st, a), spokesmanOf(st, b)])) {
+    const pr = s !== null && st.pawns[s] ? st.pawns[s].proposal : undefined;
+    if (pr && [a, b].includes(pr.for) && [a, b].includes(pr.partner))
+      st.pawns[s].proposal = { ...pr, again: askingAfter(pr.for, st.t) };
+  }
+};
 // Each six-minute step (sim/clock), before the agents move: the controllers' step (sim/controller queueStep: each pawn's own plan
 // looked after and fed, each queue run). The played pawn's sleep is reckoned each hour, as every pawn's (VB-1776).
 function playerStep(st: State) {
@@ -399,6 +410,7 @@ export {
   setAuto,
   wish,
   clearMatchWish,
+  matchRefused,
   answer,
   playerStep,
   playerDied,

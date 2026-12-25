@@ -129,6 +129,21 @@ const home = (grain) => {
   );
   assert(eatenPeas > 0 && eatenBarley > 0, 'both are eaten');
 }
+// peas go in beside flour as beside grain, and beside other food in a pot of three sources
+for (const [what, goods, fresh, dried, k] of [
+  ['flour', { flour: 50 }, 0, 0, 2],
+  ['gathered food and barley', {}, 3, 0, 3],
+  ['dried fish and barley', {}, 0, 50, 3],
+]) {
+  const { s: s3, h } = home({ barley: goods.flour ? 0 : 50, peas: 50 });
+  Object.assign(h.goods, goods);
+  if (dried) setClock(s3, 3 * SEASON_DAYS * DAY + 12); // winter: the fish put by goes in
+  h.goods['dried fish'] = dried;
+  if (fresh) Pot.putFresh(s3, h, 'gathered', fresh, 'gathering');
+  assert.equal(Pot.pot(s3, h, 10), k, `peas beside ${what}: ${k} sources`);
+  assert(near(h.goods.meals, 10, 1e-6), `meals ${h.goods.meals}`);
+  assert(Stores.grainOf(h, 'peas') < 50, 'peas are eaten');
+}
 {
   const { s: s3, h } = home({ barley: 0, peas: 500 });
   assert.equal(Pot.pot(s3, h, 10), 1, 'peas alone are one source');

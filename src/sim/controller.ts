@@ -40,7 +40,7 @@ const PLAN_MAX = 24;
 //   ref}, in turn; `begun` is null until the command is issued, then the game time: only the head is ever begun, and it stays the head
 //   while its act lasts; `ref` is null, or once begun the reference its verb gave to the act it began (sim/commands perform, VB-1405),
 //   plain data; `plan` {from: 'routine' | 'vital' | 'task' | 'sleep' | 'day' (its list of its household's day), kind, key, and `goal`
-//   (its goal kind) and `site` (its tile)
+//   (its goal kind), `site` (its tile) and `what` (absent, or the task's own: two of one kind at a tile differ by it)
 //   when a task at a tile fed it,
 //   kind 'project' for the project a marked tile begins} in a command the pawn's own plan fed, nextOf below), refused (null, or {verb,
 //   why, t}: the last command refused when its turn came)}; plain data, saved with the pawn, made by the first verb a pawn issues for
@@ -634,7 +634,7 @@ function planBegun(st: State, id: number, mark: PlanMark) {
   if (mark.from === 'routine' && mark.kind !== null) Steps.routineBegun(st, id, mark.kind);
   // a goal done by its act alone (a gift: sim/giftplan) is met once that act is begun
   if (mark.from === 'task' && mark.goal && GOALS[mark.goal] && GOALS[mark.goal].once)
-    Steps.goalMet(st, st.pawns[id].household, mark.goal, mark.site);
+    Steps.goalMet(st, st.pawns[id].household, mark.goal, mark.site, mark.what);
 }
 // ---- what the pawn's own plan has it do next (VB-1646, VB-1651; sim/plannext's before VB-1754) ----
 const workCmd = (id: number, key: string): Command => ({
@@ -667,9 +667,10 @@ const WAITS = {
   refused: (text: string) => ({ why: 'refused', text }),
 };
 // ---- the household's own rule that holds an open step's job back (VB-1652): the one closed list, HOLDS, each {rule, text} ----
-// sowing: its sowing refused
-// (sim/fieldwork sowWhy: the seed, the thaw); window: hoeing and sowing no longer fit the sowing window's work hours left (sim/fieldwork
-// plantFits, VB-2121); hay: no hay wanted (sim/meadows hayWanted); timber: no timber home to cut; woodpile: the
+// sowing: its sowing refused (sim/fieldwork sowWhy: the seed, the thaw), or its hoeing for want of seed; window: hoeing and sowing no
+// longer fit the sowing window's work hours left (sim/fieldwork
+// plantFits, VB-2121); hay: no hay wanted (sim/meadows hayWanted); timber: no timber home to cut; firewood: too little of it
+// free for a rock ore's fire-setting (sim/dig MINE); woodpile: the
 // pile at the season's goal (sim/wood, the firewood job's rule); booth: the booth's timber not all fetched to its tile; wood: no wood
 // to fetch the booth's (or an outbuilding's) timber from; stone: no stone in reach for the foundation (the wait `project`, its step not
 // opened while a project is under way, VB-1663, is gone with the limit, VB-1668); review: none of those,
@@ -679,6 +680,7 @@ const HOLDS: Record<string, (...a: any[]) => string> = {
   window: (crop: string) => `too late to hoe and sow the ${crop} before its sowing window closes`,
   hay: () => "the household wants no more hay: it holds its animals' winters, or keeps none",
   timber: () => 'no timber is home to cut yet',
+  firewood: () => 'the fire that cracks the rock wants more firewood than the household has to spare',
   woodpile: () => "the woodpile holds the season's goal",
   booth: () => "the shelter's timber is not all fetched",
   wood: (what = 'booth') => `there is no wood to fetch the ${what}'s timber from`,
@@ -714,7 +716,7 @@ function goalCmd(st: State, id: number, tk: PawnTask) {
     hid = st.pawns[id].household,
     C = GOALS[name],
     s = goalSteps(st, hid, name, tile, tk),
-    mark = { from: 'task', goal: name, site: tile };
+    mark = { from: 'task', goal: name, site: tile, ...(tk.what === undefined ? {} : { what: tk.what }) };
   if (!s) return WAITS.refused(C.none(tile));
   if (s.where.mark) {
     const cmd = headCmd(id, hid, { what: s.where.mark, tile }),
@@ -844,7 +846,9 @@ function nextOf(st: State, id: number) {
 }
 // Whether plan mark m (a command the plan fed) is task t's.
 const markOf = (m: PlanMark | null | undefined, t: PawnTask) =>
-  !!m && m.from === 'task' && (goalOf(t) ? m.goal === t.kind && m.site === t.site : !m.goal && m.key === t.key);
+  !!m &&
+  m.from === 'task' &&
+  (goalOf(t) ? m.goal === t.kind && m.site === t.site && m.what === t.what : !m.goal && m.key === t.key);
 // Why each task of pawn id's plan waits now (VB-1651; Sim.waits(st, pawn)), in the plan's order: null for the one in hand and the one
 // the plan does next, else a
 // WAITS reason: its own (taskCmd) first, then what goes before it (a command by hand, the sleeping hours, a routine kind, an earlier

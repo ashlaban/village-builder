@@ -5,7 +5,7 @@
 const VB = require('../src/load.js'),
   { B } = VB['world/biomes'],
   { findRoute, routeCost, route } = VB['sim/routes'],
-  { DISCOMFORT, choiceCost } = VB['sim/walking'];
+  { DISCOMFORT, choiceCost, compileGround, withGround, GROUND } = VB['sim/walking'];
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -113,6 +113,29 @@ try {
       c[0] < c[1] && c[1] < c[2],
       `a step into the wood is minded more with each load class (${c.map((x) => x.toFixed(2))})`,
     );
+  }
+
+  // A ford frozen over is ice as the river beside it: crossed straight, on the winter's ground and on a winter tried on; waded again after.
+  {
+    const w = grid(COLS, ROWS),
+      ford = at(10, 4),
+      a = at(10, 3),
+      b = at(9, 5), // the ford alone lies beside both
+      ice = new Uint8Array(w.N).fill(GROUND.lake),
+      straight = () => findRoute(w, a, b).join() === [a, ford, b].join();
+    for (let c = 0; c < COLS; c++) w.river[at(c, 4)] = 1;
+    w.crossing[ford] = 1;
+    w.crossing[at(12, 4)] = 2;
+    DISCOMFORT.weight = 1;
+    compileGround(w, new Uint8Array(w.N));
+    const waded = choiceCost(w, a, ford);
+    check(
+      withGround(w, ice, () => straight() && choiceCost(w, a, ford) === choiceCost(w, at(11, 3), at(11, 4))),
+      'the frozen ford is crossed straight on a winter tried on',
+    );
+    check(choiceCost(w, a, ford) === waded && waded > 2 && !straight(), 'after it the ford is waded, the bridge taken');
+    compileGround(w, ice);
+    check(straight(), 'the frozen ford is crossed straight');
   }
 
   // The cache: an entry a class, at weight 0 too (the standing crop weighs by load, DISCOMFORT.crop).

@@ -44,7 +44,8 @@ const WISH = Object.freeze({
 //   {rank (WISH.rungs in the pawn's order, best first; a rung ranked after 'stay' is one it would not take), farm (a farm id: only that
 //   farm, or null), partner (a pawn id: that partner, or null), and by: 'pawn' when its controller authored it through the wish verb
 //   (VB-1776; kept so even when it is the default), and told: the bar to its match last told (passedOver), absent until one is, and
-//   again once the wish is written anew}. Written by the pawn's own choosing at the start of the moving round (chooseWishes)
+//   again once the wish is written anew, and again: the game hour from which a refused match is offered again (refusedPartner), absent
+//   likewise}. Written by the pawn's own choosing at the start of the moving round (chooseWishes)
 //   and on its asking day for every living pawn of an age to marry whose wish is not authored (authored: by 'pawn' while the pawn has a
 //   controller), and by the wish verb (setWish) for any pawn; read through wishOf and wishesOf. Plain data, saved with the pawn.
 const RUNGS = WISH.rungs,
@@ -196,6 +197,17 @@ function passedOver(st: State, id: number, partner: number, why: string, bar = w
     reason: 'passed',
     village: settlementIdOf(st, st.pawns[id]),
   });
+}
+// The match of a and b was refused: the one of them who wishes for the other has it offered again from its next asking day (sim/round
+// matchDay), not the next morning; or at once where the wish is written anew.
+function refusedPartner(st: State, a: number, b: number) {
+  for (const [id, partner] of [
+    [a, b],
+    [b, a],
+  ]) {
+    const w = st.pawns[id].wish;
+    if (w && w.partner === partner) w.again = askingAfter(id, st.t);
+  }
 }
 function endPartner(st: State, a: number, b: number) {
   const ids = [a, b];
@@ -394,6 +406,8 @@ export {
   resetWish,
   authored,
   endPartner,
+  refusedPartner,
+  askingAfter,
   passedOver,
   moveWhy,
   nextAsking,

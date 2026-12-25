@@ -125,4 +125,32 @@ for (const yes of [true, false]) {
   assert.deepStrictEqual([x1.took, x1.kept], yes ? [[0], []] : [[], []], yes ? 'taken up' : 'refused: neither');
   assert.strictEqual(env.settlements[0].practice[d], yes ? y : x, "the practice is the act's");
 }
+// a change of who speaks is carried by those who spoke when it was decided, not by those who speak under the new custom: at a meeting,
+// and in a village that takes up its culture's change
+{
+  const v = Customs.IDX.voice,
+    [from, all] = [Customs.optIndex('voice', 'landholders'), Customs.optIndex('voice', 'adults')];
+  for (const year of [false, true]) {
+    const { env, c, hooks } = world([Array.from({ length: 12 }, (_, i) => [0, i < 10 ? 1 : 0])]);
+    const s = env.settlements[0],
+      at = Customs.OFF[v];
+    s.practice[v] = c.customs[v] = from;
+    for (const p of s.list)
+      for (let j = 0; j < Customs.NOPT[v]; j++) {
+        p.att[at + j] = j === all ? 1 : 0;
+        p.anc[at + j] = j === from ? 1 : 0;
+      }
+    s.tie = 0;
+    hooks.voiceOf = (p, q) => (q.practice[v] === all ? 1 : p.voice);
+    if (year) {
+      const { S, W } = C.support(env, s.list, (p) => p.voice);
+      s.lastSupport = S;
+      s.lastVoices = W;
+      C.cultureYear(env, hooks, c);
+    } else C.meeting(env, hooks, s);
+    assert.strictEqual(s.practice[v], all, 'every adult speaks from now on');
+    assert(s.list[0].anc[at + all] > 0, 'a voice that carried it holds to it');
+    assert.strictEqual(s.list[11].anc[at + all], 0, 'one who had no voice when it was decided keeps its anchor');
+  }
+}
 console.log('customhold: ok');

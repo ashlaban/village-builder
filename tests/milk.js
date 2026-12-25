@@ -81,6 +81,7 @@ check(hh.larder.length === 1 && Math.abs((hh.larder[0].until - st.t) / Sim.DAY -
   herded(10);
   hh.larder = [];
   hh.milkDay = -1;
+  for (const herd of H.herdsOf(st, hh)) herd.milked = -1;
   hh.goods.salt = (butter / 2) * HD.saltPerButter;
   Y.milkDone(st, hh, cal(10));
   check(
@@ -119,6 +120,39 @@ check(
   Math.abs(L.larderOf(hh) - (cows * HD.milk + ewesNow * HD.eweMilk) * (1 - HD.leanMax)) < 1e-9,
   `100 lean days: ${L.larderOf(hh)} rations, wanted at most ${HD.leanMax} less`,
 );
+// a day in the shearing days: the cattle out with a herder, a flock in milk waiting at the fold to be shorn; the cows milked at the pasture
+// are not milked again, the ewes are, at the farm
+{
+  const s = JSON.parse(JSON.stringify(st)),
+    h = s.households[hh.id],
+    [cattle, flock] = ['cattle', 'sheep'].map((k) => H.herdOf(s, h, k)),
+    c = cal(HD.shear + 2),
+    f = s.farmsteads[h.farmstead],
+    jobNow = () => Y.byreJobs(s, h, c).find((j) => j[1] === 'milk');
+  cattle.herder = h.holder;
+  for (const herd of [cattle, flock]) Object.assign(herd, { herded: c.day, lean: 0 });
+  Object.assign(flock, { herder: null, ewes: 4, lambed: 4 });
+  h.pasture = { tile: cattle.home, since: c.day };
+  const milk = (site) => {
+    const at = L.larderOf(h, 'milk');
+    Y.milkDone(s, h, c, { site: site ?? f.house, farm: f });
+    return L.larderOf(h, 'milk') - at;
+  };
+  h.goods.salt = 0;
+  h.larder = [];
+  h.milkDay = -1;
+  const first = jobNow();
+  check(first && first[3] === cattle.home, 'shearing: the cows are milked at the pasture first');
+  check(Math.abs(milk(first[3]) - cows * HD.milk) < 1e-9, "shearing: the cows' milk");
+  const next = jobNow();
+  check(next && next[3] === null, 'shearing: the ewes are milked next, at the farm');
+  check(
+    next && Math.abs(next[2].hours - (HD.milkHours[0] + 4 * HD.eweHours)) < 1e-9,
+    `shearing: the ewes' milking takes ${next && next[2].hours} hours`,
+  );
+  check(next && Math.abs(milk(next[3]) - 4 * HD.eweMilk) < 1e-9, "shearing: the ewes' milk alone, no cow milked again");
+  check(!jobNow(), 'shearing: all are milked');
+}
 // VB-136: after a grazing day by the farm with no herder, half the milk; not after a day in the byre (the turn-out)
 for (const herd of H.herdsOf(st, hh)) herd.lean = 0;
 herded(5);

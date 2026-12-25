@@ -195,6 +195,7 @@ for (const poor of [false, true]) {
   assert.strictEqual(st.pawns[client.holder].load.lots.find((x) => x.good === AXE).grade, 3, 'with its grade');
   assert(near(Fair.inHand(st, smith.holder, IRON), I.takesOf('axe')), 'the iron in the smith’s');
   assert.strictEqual(Asks.openOf(st, AXE).length, 0, 'the order met');
+  assert.strictEqual(Targets.target(st, smith, AXE), 0, 'and out of the smith’s target: no second axe is made');
   if (!poor) assert(near(grain - Stores.grainOf(client), price), 'paid in grain, the metal off');
   else {
     const lent = VB['sim/obligations']
@@ -247,6 +248,38 @@ for (const [good, bar, n, hours, kind] of [
   T.setCondition(other, 'spade', 0.3);
   Asks.review(st, other);
   assert.strictEqual(Asks.openOf(st, 'tool/spade')[0].maker, null, 'no hours left: another smith, or none');
+}
+
+// a bloom in the store that is sold and waits for its buyer leaves the seller as short of iron as if it were gone
+{
+  const { st, smith, other } = setting(),
+    { needValue, KEEPING } = VB['sim/deal'],
+    worth = () => {
+      VB['sim/seasonal'].goodTargets(st, st.plans.households.get(smith.id), smith);
+      return needValue(st, smith, IRON, 1, KEEPING.cap);
+    };
+  T.setCondition(smith, 'axe', 0.4);
+  const bare = worth();
+  assert(bare > 0, 'a smith with a worn axe and no iron wants a bloom');
+  Stores.put(st, smith, IRON, 1, 'plot');
+  VB['sim/gifts'].setAside(st, smith, other, 1, 'sale', IRON, undefined, true);
+  assert(near(Targets.heldFor(st, smith, IRON), 1), 'its one bloom is sold and not yet fetched');
+  assert(near(worth(), bare), `the next is worth as much to it: ${worth()} of ${bare}`);
+}
+
+// an order that finds its maker in a later season stands behind those of households gone: the smith closes them as it hears of it, and the
+// client's review goes on
+{
+  const { st, smith, client, other } = setting();
+  Asks.review(st, client);
+  const [a] = st.asks.open[AXE];
+  Object.assign(a, { maker: null, sought: -1 }); // lint-allow: owner a test has the order find nobody last season
+  st.asks.open[AXE] = [{ ...a, household: other.id }, { ...a, household: other.id }, a]; // lint-allow: owner a test leaves the orders of a household gone
+  other.dissolved = true; // lint-allow: owner a test ends a household
+  Asks.review(st, client);
+  assert.deepStrictEqual(st.asks.open[AXE], [a], 'the orders of the household gone are closed');
+  assert.strictEqual(a.maker, smith.id, 'its own is taken');
+  assert.strictEqual(Targets.target(st, smith, AXE), 1, 'and heard by the smith');
 }
 
 // a village that gathers with none, whose tools go to the smithy of another: it orders of that smith too

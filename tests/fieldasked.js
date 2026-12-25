@@ -93,4 +93,33 @@ const taken = (st, a) => [...(st.titles || [])].filter(([, t]) => t.owner.type =
   ask(st, a, b);
   assert.strictEqual(taken(st, a).length, 0, 'the farm is not given for one field of debt');
 }
+{
+  // a played debtor is asked before it is pressed: while its answer is open the debts wait, and a no leaves them to be pressed
+  const review = (st, a) => {
+    const plan = st.plans.households.get(a.id),
+      c = VB['sim/rules'].cal(st.t);
+    for (const at of [149, 150])
+      VB.REVIEW_STAGES.find((x) => x.at === at && x.on && x.on.includes('day')).run(st, { plan, c, why: 'day' });
+  };
+  for (const yes of [false, true]) {
+    const { st, a, b, ids } = setup([60, 60]);
+    Sim.inhabit(st, b.holder);
+    Sim.setAuto(st, b.holder, false);
+    review(st, a);
+    review(st, a); // its next planning day, the ask still open
+    const open = st.offers.filter((o) => o.basis === 'fieldForDebt');
+    assert.strictEqual(open.length, 1, 'asked once');
+    assert(!st.cases || !st.cases.length, 'not pressed while the ask is open');
+    assert.strictEqual(
+      issue(st, { actor: b.holder, verb: 'answer', target: open[0].id, args: { yes }, source: 'player' }),
+      true,
+    );
+    assert.strictEqual(taken(st, a).length, yes ? 1 : 0, 'the field given, or kept');
+    assert.deepStrictEqual(
+      (st.cases || []).map((c) => c.loan),
+      yes ? [] : ids,
+      'pressed after a no alone',
+    );
+  }
+}
 console.log('fieldasked: ok');

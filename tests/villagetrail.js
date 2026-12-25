@@ -88,4 +88,54 @@ function run(kin) {
   assert.deepStrictEqual(begun, [], 'no kin there: no trail');
   assert.ok(left.length > 0, 'the wood stands unblazed');
 }
+{
+  // three kin villages beyond a day there and back: open ground to the two nearest, wood on the way to the third, which gets the trail
+  const cols = 85,
+    // each village on a meadow of its own in the heath
+    ground = (c, r) =>
+      r >= 25 && r < 33
+        ? 'F'
+        : r < 17
+          ? [3, 42, 81].some((x) => Math.abs(c - x) < 7)
+            ? '.'
+            : 'h'
+          : r > 44 && Math.abs(c - 42) < 7
+            ? '.'
+            : 'h',
+    heath = Array.from({ length: 60 }, (_, r) => Array.from({ length: cols }, (_, c) => ground(c, r)).join('')),
+    st = tinyState(
+      tinyWorld(heath),
+      [
+        { at: [42, 8], farms: 2 },
+        { at: [3, 8], farms: 1 },
+        { at: [81, 8], farms: 1 },
+        { at: [42, 53], farms: 1 },
+      ],
+      { seed: 3 },
+    ),
+    first = (v) => st.households[st.farmsteads[v.farmsteads[0]].household],
+    [a, ...kin] = st.villages;
+  st.naturalDeaths = false;
+  VB['sim/membership'].setAlderman(st, a, first(a).holder, first(a).farm);
+  for (const v of kin) st.pawns[first(v).holder].father = first(a).holder; // lint-allow: owner a constructed kinship across the island
+  st.idx = null; // lint-allow: owner the index of kin built afresh for the scene
+  const hours = kin.map((v) => hoursBetween(st, a.id, v.id));
+  assert.ok(
+    hours[0] > SETTLE.hours && hours[1] > SETTLE.hours && hours[2] > Math.max(hours[0], hours[1]),
+    `the wood's village the farthest: ${hours}`,
+  );
+  assert.deepStrictEqual(
+    kin.map((v) => trailSteps(st, a.center, v.center).length > 0),
+    [false, false, true],
+    'wood on the way to it alone',
+  );
+  let to = null;
+  for (let d = 0; d < 4 && to === null; d++) {
+    Sim.advance(st, DAY);
+    trailsEach(st, (plan) => {
+      if (plan.village === a.id) to = plan.to;
+    });
+  }
+  assert.strictEqual(to, kin[2].center, 'the trail goes to the third');
+}
 console.log('villagetrail: ok');

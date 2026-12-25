@@ -320,7 +320,7 @@ function foodKinds(hh, store) {
     ['flour', 'Flour', VB['sim/stores'].heldOf(hh, 'flour')],
     ['meals', 'Meals', VB['sim/stores'].heldOf(hh, 'meals')],
     ['sheaves', 'Sheaves', (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0)],
-    ...FOOD_LARDER.map(([kind, label, icon]) => [icon, label, Sim.larderOf(hh, kind)]),
+    ...FOOD_LARDER.map(([kind, label, icon]) => [icon, label, Sim.larderFood(hh, kind)]),
   ].filter((r) => Math.round(r[2] || 0) >= 1);
   const fresh = store - rows.reduce((t, r) => t + (r[2] || 0), 0);
   if (Math.round(fresh) >= 1) rows.push(['meals', 'Fresh food', fresh]);

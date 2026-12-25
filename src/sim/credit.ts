@@ -8,6 +8,7 @@
 // Every sale that is paid goes through settle: the door (sim/woodsale), an animal in a deal (sim/exchange). Work done for another (a
 // smith's) is paid by the same rule (the event workDone).
 import type { Field, Household, State } from '../types.ts';
+import * as Own from './ownership.ts';
 import * as VB from '../vb.ts';
 import * as Obligations from './obligations.ts';
 import * as Stores from './stores.ts';
@@ -42,8 +43,7 @@ const TOLERANCE = 1e-9;
 function ownedFields(st: State, hh: Household): Field[] {
   const farms = new Set<number>([hh.farmstead]),
     out: Field[] = [];
-  if (st.titles)
-    for (const t of st.titles.values()) if (t.owner.type === 'household' && t.owner.id === hh.id) farms.add(t.farm);
+  for (const t of Own.titles(st).values()) if (t.owner.type === 'household' && t.owner.id === hh.id) farms.add(t.farm);
   for (const id of farms)
     for (const fd of st.farmsteads[id].fields) {
       const o = ownerOf(st, fd.tile);

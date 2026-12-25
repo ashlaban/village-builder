@@ -206,8 +206,8 @@ function addedOf(st: State, id: number, c: OpCmd) {
   return g.key !== undefined ? { key: g.key } : null;
 }
 const nameOf = (t: PawnTask) => (t.key !== undefined ? `job ${t.key}` : `${t.kind} at ${t.site}`);
-// The tasks whose `by` was reckoned at their adding, reckoned again in the list's new order (Kim, 2 Dec: a task moved or removed
-// before another moves the other's day; one the player dated keeps its own).
+// The tasks whose `by` was reckoned at their adding, reckoned again as the list now stands (Kim, 2 Dec: a task moved or removed
+// before another moves the other's day; one the player dated keeps its own): so too after one put before others, or given to another hand.
 function redate(st: State, k: Side, c: OpCmd) {
   const pp = k === 'pawn' ? Steps.pawnPlan(st, c.target) : Steps.householdTasks(st, c.target);
   if (!pp) return;
@@ -215,10 +215,10 @@ function redate(st: State, k: Side, c: OpCmd) {
     if (!pp.steps[i] || !pp.steps[i].byAuto) return;
     const hand = k === 'pawn' ? c.target : handIn(pp.steps[i], c.actor),
       L = sideList(st, k, c, hand, i);
-    Steps.autoBy(st, holderOf(k, c), i, byOf(st, hand, L.tasks, undefined, L.at, t));
+    Steps.autoBy(st, holderOf(k, c), i, byOf(st, hand, L.tasks, pp.steps[i].from, L.at, t));
   });
 }
-// The ops add, move, remove and date of a pawn's own plan and of a household's (each task weighed in its hand's hours), with the
+// The ops add, move, remove, hand and date of a pawn's own plan and of a household's (each task weighed in its hand's hours), with the
 // default author's conditions.
 for (const k of ['pawn', 'household'] as Side[]) {
   const OPS = k === 'pawn' ? PLAN_OPS : HOUSEHOLD_TASK_OPS;
@@ -241,9 +241,10 @@ for (const k of ['pawn', 'household'] as Side[]) {
         const n = listOf(st, k, c).length; // the place it was put at: its `at`, else the end
         Steps.autoBy(st, holderOf(k, c), Number.isInteger(c.args.at) ? Math.min(c.args.at, n - 1) : n - 1, by); // reckoned, not the player's
       }
+      if (Number.isInteger(c.args.at) && c.args.at < listOf(st, k, c).length - 1) redate(st, k, c); // others stand after it
     },
   });
-  for (const op of ['move', 'remove'])
+  for (const op of ['move', 'remove', 'hand'])
     planOp(k, op, {
       check: OPS[op].check,
       run: (st: State, c: OpCmd) => {

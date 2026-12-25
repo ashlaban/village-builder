@@ -71,4 +71,22 @@ assert.ok(hay > 0, 'the haymaking seen');
   const off = before - hoursOf();
   assert.ok(off > 0.5 * job.done, `${job.done} h done on the ${job.kind} job take ${off} h off its crop's project`);
 }
+// a crop partly sown: its harvest opens when the field already sown ripens, not when the first of those still to sow does
+{
+  const { tinyState } = require('./lib/tiny.js'),
+    s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 1 }], { seed: 4 }),
+    f = s.farmsteads[0],
+    [first] = f.fields;
+  s.t = 8 * DAY + 8; // lint-allow: owner the barley sowing
+  for (const fd of f.fields) Object.assign(fd, { crop: 'barley', stage: 'stubble', sown: null });
+  Object.assign(first, { stage: 'growing', sown: 2 });
+  const steps = PV.projectsView(s, s.households[f.household].members[0]).projects.find(
+      (P) => P.crop === 'barley',
+    ).steps,
+    [sow, reap] = ['sow', 'reap'].map((k) => steps.find((x) => x.kind === k)),
+    ripe = VB['sim/weather'].ripeExpected(s.w, first);
+  assert.ok(f.fields.length > 1 && sow, 'fields still to sow');
+  assert.equal(Math.floor(reap.win.open / DAY), ripe, "the harvest opens on the sown field's ripe day");
+  assert.ok(reap.end > sow.end + (ripe - 8) * DAY, 'and ends after the last sown is ripe');
+}
 console.log(`projectview: ok (${crops} crop and ${hay} hay project views)`);

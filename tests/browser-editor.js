@@ -41,7 +41,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         html.replace(
           HOOK,
           HOOK +
-            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, places: () => edit.places, paintOf, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })) }; window.__paintOf = paintOf;',
+            ' window.__ed = { get st() { return st; }, get w() { return w; }, get demo() { return demo; }, get unsaved() { return unsaved; }, get cam() { return cam; }, ghost: () => edGhost, places: () => edit.places, paintOf, walk: () => { const x = { ...w, freshWalk: null, fresh: w.fresh.map((c) => (c === 6 ? 0 : c)) }; Sim.landing.lay(x); return !!w.freshWalk && x.freshWalk.every((h, i) => h === w.freshWalk[i]); }, groups: () => U2_LENS_GROUPS.map((g) => ({ k: g.k, lenses: u2GroupLenses(g).map((l) => l.k) })) }; window.__paintOf = paintOf;',
         ),
       ),
     }),
@@ -353,6 +353,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     fail(`the cover brush: ${JSON.stringify(painted)}`);
   if (painted.x !== camWas.x || painted.y !== camWas.y) fail('a drag with a brush moved the map');
   await fresh('after a stroke of the brush');
+  if (!(await page.evaluate(() => window.__ed.walk())))
+    fail('after a stroke the walk to water is not that of the land');
   await unfold();
   await page.click('#edBrushes [data-deposit="' + IRON + '"]');
   await unfold();
@@ -385,6 +387,9 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   if (!(await tileIs(was.b, was.d))) fail('Undo did not take back the stroke of the brush');
   if ((await page.evaluate((i) => window.__ed.w.biome[i + 3], at.i)) === MARSH) fail('Undo left part of the stroke');
   await fresh('after Undo');
+  // the walk is that of the land as it now lies, the wells of what is settled on it (6) left out
+  if (!(await page.evaluate(() => window.__ed.walk())))
+    fail('after Undo the walk to fresh water is not that of the land');
   await page.click('#edRedo');
   await page.keyboard.press('Control+Shift+z');
   if (!(await tileIs(MARSH, IRON))) fail('Redo did not lay the stroke and the deposit again');
@@ -620,6 +625,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edUnplace');
   await page.waitForFunction(() => !/Settled as/.test(document.getElementById('edPlaced').textContent));
   if (!(await page.locator('#edPlay').isDisabled())) fail('Play is offered with nothing placed by hand');
+  if (!(await page.evaluate(() => window.__ed.walk()))) fail('land emptied of its run has no walk to fresh water');
   const placed = () =>
     page.evaluate(() => {
       const s = window.__ed.st;

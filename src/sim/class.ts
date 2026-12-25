@@ -83,9 +83,8 @@ const measureOf = (hh: Household) => (hh.livelihood && hh.livelihood.last ? Math
 function byLand(st: State, hh: Household) {
   if (hh.dissolved || hh.farmstead === null) return null;
   const farms = new Set([hh.farmstead]);
-  if (st.titles)
-    for (const t of st.titles.values())
-      if (t.user && t.user.type === 'household' && t.user.id === hh.id) farms.add(t.farm);
+  for (const t of Own.titles(st).values())
+    if (t.user && t.user.type === 'household' && t.user.id === hh.id) farms.add(t.farm);
   let worked = 0;
   for (const id of farms)
     for (const fd of st.farmsteads[id].fields) {

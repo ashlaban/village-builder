@@ -5,7 +5,7 @@
 // painted overview), the chosen one shown on the stage; a game that is open is kept aside meanwhile (`aside`) and comes back with Back.
 // design.md, Starting a game: one choice made once (the scenario, size and seed here; the person after the land is raised), nothing that
 // moves under the pointer, and nothing placed by hand (Kim, 25 Dec 2026): all it says is the scenario's own (START_WORDS), a range
-// measured over many maps (page/startfacts), or worked out by the game (the picture and its frame).
+// measured over many maps (page/startfacts), or worked out by the game (the picture and its frame; the cards' pictures, tools/startpics).
 let start = null,
   aside = null;
 const START_ORDER = ['founders', 'solo', 'heirs', 'populous'];
@@ -108,12 +108,15 @@ function runOf(sc) {
 const genIsles = () => /** @type {HTMLSelectElement} */ ($('genIsles'));
 // its Coast choice: '' along the tiles' sides, 'fine' the trial of src/coast
 const genCoast = () => /** @type {HTMLSelectElement} */ ($('genCoast'));
+// its Goods choice: '' the ores and the clay alike on all islands, 'own' each island rich in a good of its own (gen/geology RICH)
+const genGoods = () => /** @type {HTMLSelectElement} */ ($('genGoods'));
 function openStart(msg) {
   $('genSeed').value = String(choice.seed);
   $('genSize').value = choice.size;
   $('genClimate').value = String(choice.lat);
   genIsles().value = choice.isles ? 'planned' : '';
   genCoast().value = choice.coast;
+  genGoods().value = choice.goods;
   $('genMsg').hidden = !msg;
   $('genMsg').textContent = msg || '';
   if (!start) {
@@ -233,7 +236,8 @@ function renderStart() {
     words = START_WORDS[start.sc];
   $('startCards').innerHTML = START_ORDER.map(
     (k) =>
-      `<button type="button" class="card scard" data-sc="${k}" aria-pressed="${k === start.sc}"><b>${esc(START_WORDS[k].name)}</b>` +
+      `<button type="button" class="card scard" data-sc="${k}" aria-pressed="${k === start.sc}">` +
+      `<img class="spic" src="assets/start/${k}.webp" alt="" width="520" height="300"><b>${esc(START_WORDS[k].name)}</b>` +
       `<span class="counts">${START_COUNTS.filter((c) => START_CARD.includes(c[0]))
         .map((c) => countHTML(c, factsOf(k).n[c[0]]))
         .join('')}</span></button>`,
@@ -331,11 +335,45 @@ $('genReroll').addEventListener('click', () => {
 });
 
 // ---- the framed view: the camera keeps the frame's world in the picture (page/frame) ----
+// With a mouse the picture is a hole in the page: the map shows through it, can be dragged in it, and the camera follows it as the page
+// scrolls. Under a finger the browser scrolls the page ahead of the script, and a map that follows comes late (Kim, 25 Dec 2026): there
+// the picture is a canvas of the page's own, which each frame is given the middle of the stage. The same widths as in styles/screens.css.
+const START_CARRIED = matchMedia('(max-width: 859px), (pointer: coarse)');
+function carryPicture() {
+  if (!startOpen() || !START_CARRIED.matches) return;
+  const c = /** @type {HTMLCanvasElement} */ ($('startPic')),
+    v = c.getBoundingClientRect();
+  if (!v.width || v.bottom < 0 || v.top > innerHeight) return;
+  const res = app.renderer.resolution,
+    W = Math.round(v.width * res),
+    H = Math.round(v.height * res),
+    from = app.canvas,
+    g = c.getContext('2d');
+  if (c.width !== W || c.height !== H) {
+    c.width = W;
+    c.height = H;
+  }
+  g.drawImage(from, Math.round((from.width - W) / 2), Math.round((from.height - H) / 2), W, H, 0, 0, W, H);
+  // the dusk and the dark lie over the stage, not in it (page/setup dayLight)
+  g.globalAlpha = Number(dayLight.style.opacity);
+  g.fillStyle = dayLight.style.backgroundColor;
+  g.fillRect(0, 0, W, H);
+  g.globalAlpha = 1;
+}
+// as soon as the stage is drawn: its picture is gone when the frame is over
+app.renderer.runners.postrender.add({
+  postrender: ({ container }) => {
+    if (container === app.stage) carryPicture();
+  },
+});
 function startCamera() {
   const v = $('startView').getBoundingClientRect(),
     r = stage.getBoundingClientRect();
   if (!v.width || !v.height) return clampCam();
-  const off = { x: v.left + v.width / 2 - (r.left + r.width / 2), y: v.top + v.height / 2 - (r.top + r.height / 2) };
+  // where the picture scrolls with the page, the map stands still behind it, its frame at the middle of the stage
+  const off = START_CARRIED.matches
+    ? { x: 0, y: 0 }
+    : { x: v.left + v.width / 2 - (r.left + r.width / 2), y: v.top + v.height / 2 - (r.top + r.height / 2) };
   const b = start.place;
   if (b) {
     const z = clamp(

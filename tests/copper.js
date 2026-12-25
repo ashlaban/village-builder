@@ -161,6 +161,16 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
     check(hh.kettle && Number.isInteger(hh.kettle.grade), "graded by the smith's skill");
     check(Stores.heldOf(hh, 'kettle') === 1 && !hh.metal.copper && C.inUse(st, hh), 'its bars are its kettle, in use');
     check(C.standing(st, hh) === KETTLE.standing, 'a kettle in use gives its house a little standing');
+    // copper held for a buyer is not beaten into a kettle (Kim, 23 Dec 2026: a sale agreed is the buyer's)
+    Stores.take(st, hh, 'kettle', 1, 'plot');
+    check(!C.inUse(st, hh), 'the kettle gone');
+    Stores.put(st, hh, 'metal/copper', KETTLE.copper, 'plot');
+    Stores.put(st, hh, 'charcoal', KETTLE.hours, 'charburn');
+    check(posted(KINDS.kettle, hh, f, 3).length === 1, 'a kettle wanted again, its copper at hand');
+    VB['sim/gifts'].setAside(st, hh, o, 1, 'sale', 'metal/copper', undefined, true);
+    check(near(VB['sim/targets'].heldFor(st, hh, 'metal/copper'), 1), 'a bar sold and not yet fetched');
+    check(posted(KINDS.kettle, hh, f, 3).length === 0, 'is no copper for the kettle');
+    check(C.beaten(st, hh, hh.holder) === 0 && hh.metal.copper === KETTLE.copper, 'nor is it beaten');
   }
 }
 // --- the standing's worth: the best-off house of a village reckons all of FINERY.pride, the worst-off none

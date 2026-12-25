@@ -102,6 +102,12 @@ for (const [order, check] of [
     Math.abs(Sim.grainOf(hh) - (76 - R)) < 1e-9,
     'the spare grain first, then the seed for the rest of the ration',
   );
+  const days = hh.hungryDays;
+  hh.grain = { barley: R / 2 }; // less seed than the day lacks: it is eaten, and the rest of the day is hungry
+  starving();
+  feedHousehold(st, hh);
+  assert(Math.abs(man.hungerLog.pop() - 0.5) < 1e-9, 'half a ration of seed feeds half a day');
+  assert(Sim.grainOf(hh) < 1e-9 && hh.hungryDays === days + 1, 'none of it is left, and the day was short');
 }
 
 // hunger level: mean shortfall over 12 days, and back to 0 after 12 fed days
