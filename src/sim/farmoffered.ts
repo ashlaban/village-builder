@@ -50,15 +50,16 @@ function ranksOf(st: State): Ranks {
     return r;
   };
 }
-function wants(st: State, id: number, ranks: Ranks) {
-  const { own, heirs } = ranks();
-  return staysWhy(st, st.pawns[id], heirs, own) === null && wishOf(st, id, 'claim') !== false;
+function wants(st: State, f: Farmstead, id: number, ranks: Ranks) {
+  const { own, heirs } = ranks(),
+    wish = wishOf(st, id, 'claim'); // no farm (false), only the one it names, or any (null)
+  return staysWhy(st, st.pawns[id], heirs, own) === null && (wish === null || wish === f.id);
 }
-// Whether pawn id, not played, would take a farm of O's: it, or its spouse, wants to leave home for land and it bears O's holder no enmity
-function takes(st: State, O: Household, id: number, ranks = ranksOf(st)) {
+// Whether pawn id, not played, would take farm f of O's: it, or its spouse, wants to leave home for it and it bears O's holder no enmity
+function takes(st: State, O: Household, f: Farmstead, id: number, ranks = ranksOf(st)) {
   const sp = spouseOf(st, id);
   if (O.holder === null || opinionOf(st, id, O.holder) < TENANCY.enmity) return false;
-  return wants(st, id, ranks) || (sp !== null && wants(st, sp, ranks));
+  return wants(st, f, id, ranks) || (sp !== null && wants(st, f, sp, ranks));
 }
 /** One who may be offered an empty farm: the pawn asked, its living spouse, its opinion of the owner's holder, whether it would refuse. */
 interface Candidate {
@@ -80,7 +81,7 @@ function tenantsFor(st: State, O: Household, f: Farmstead): Candidate[] {
     const sp = spouseOf(st, id),
       spouse = sp !== null && st.pawns[sp].alive ? sp : null;
     if (spouse !== null) seen.add(spouse);
-    out.push({ id, spouse, opinion: opinionOf(st, id, O.holder), refuses: !takes(st, O, id, ranks) });
+    out.push({ id, spouse, opinion: opinionOf(st, id, O.holder), refuses: !takes(st, O, f, id, ranks) });
   }
   const near = (x: Candidate) => Number(settlementIdOf(st, st.pawns[x.id]) === f.village);
   return out.sort(
@@ -109,8 +110,9 @@ Offers.basis('farmTenancy', {
   },
   answers: (st: State, o) => [{ key: 'to', by: o.to as number, yes: null }],
   weigh: (st: State, o: Offer) => {
-    const O = holdingOf(st, o.from as number);
-    return !!O && takes(st, O, o.to as number);
+    const O = holdingOf(st, o.from as number),
+      f = farmOf(st, o);
+    return !!O && !!f && takes(st, O, f, o.to as number);
   },
   what: (st: State, o: Offer) => {
     const f = farmOf(st, o);

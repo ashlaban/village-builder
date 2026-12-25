@@ -42,14 +42,16 @@ const bandOf = <T>(rows: readonly T[], meets: (row: T) => boolean) =>
   3 - (rows.findIndex(meets) + 1 || rows.length + 1) + 1;
 // The land as it lies before anyone lands: the walk to water is laid (sim/water), nothing else is touched.
 const lay = (w: World) => layWalk(w);
-// Why a farm cannot stand round tile i, or null: the village's own placing, tried on nothing (it writes no world before its finish).
+// Why a farm cannot stand round tile i, or null: the village's own placing, tried on a view of the land with gates and
+// ground marks of its own, the two a placing writes before its finish: the land itself is left as it was.
 function why(w: World, i: number) {
   if (!(i >= 0) || w.water[i]) return 'That is water';
   if (w.river[i]) return 'A river runs here';
   if (w.biome[i] !== B.MEADOW)
     return `A house needs open meadow to stand on: this is ${BIOMES[w.biome[i]].name.toLowerCase()}`;
   // the house on the tile itself where it can stand there (Kim, 1 Dec: Land here lands there)
-  const v = settlementGenerator(w, drawer(fromState(i + 1)), true).addVillage(i, 1, i);
+  const trial = { ...w, dev: w.dev && w.dev.slice() },
+    v = settlementGenerator(trial, drawer(fromState(i + 1)), true).addVillage(i, 1, i);
   return v.farmsteads.length ? null : 'No room here for a house and its first fields';
 }
 // What the settler sees of tile i as a site: {ok, why; soil: {band, best: the mean fertility of the LANDING.fields best tiles a field

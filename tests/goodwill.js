@@ -39,6 +39,8 @@ assert.strictEqual(
 );
 near(R.balance(st, a, b), 40, 'the giver is owed the gift');
 near(R.balance(st, b, a), -40, 'the receiver owes it');
+const owing = (x, y) => R.reasonsOf(st, x, y).some((r) => r.label === 'Helped us, and we owe them');
+assert(owing(b, a) && !owing(a, b), 'shown among the reasons of the one who owes');
 assert.deepStrictEqual(st.pawns[a].goodwill.get(b), { v: 40, t: st.t });
 assert.deepStrictEqual(st.pawns[b].goodwill.get(a), { v: -40, t: st.t });
 // a gift back nets against it, and a larger one turns it

@@ -6,7 +6,7 @@
 const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState, doWork } = require('./lib/tiny.js');
-const { faceGate, gatePoint } = VB['sim/entrances'];
+const { faceGate, gatePoint, gateSteps } = VB['sim/entrances'];
 const { gateMiss, through } = VB['sim/walking'];
 const { findRoute } = VB['sim/routes'];
 const { hexSteps } = VB['sim/hex'];
@@ -60,8 +60,23 @@ const wasWater = w.water[gateN];
 w.water[gateN] = 1;
 VB['sim/walking'].recost(w, gateN);
 check(gateMiss(w, h, w.nb[h * 6 + 3]) === 0, 'a gate onto water is missed by nobody');
+check(gateSteps(w, h, 3).get(opposite) === 1, 'and the ground in reach of the house is then read from any side');
 w.water[gateN] = wasWater;
 VB['sim/walking'].recost(w, gateN);
+// nor a gate onto a cliff; a house with a cliff on its first side has no gate there, and none is turned to it
+{
+  const wc = tinyWorld(meadow(9, 9)),
+    house = 40,
+    { gateWhy } = VB['sim/gateturn'];
+  wc.cliff = new Uint8Array(wc.N);
+  wc.cliff[house] = 1;
+  wc.cliff[wc.nb[house * 6]] = 1 << 3;
+  VB['sim/entrances'].turnGate(wc, house, 0);
+  check(gateSteps(wc, house, 2).size > 10, `a gate onto a cliff shuts nobody in (${gateSteps(wc, house, 2).size})`);
+  check(faceGate(wc, house) === 1, `a house's first open side is not the cliff's (${wc.gate[house]})`);
+  const f = { id: 0, house, household: 0, name: 'Berga' };
+  check(/nothing a walk may cross/.test(gateWhy({ w: wc }, { id: 0 }, f, 0)), 'no gate is turned to a cliff');
+}
 // faceGate again toward the green: a side, and a loaded run keeps the gates
 faceGate(w, h, v.center);
 const again = Sim.load(tinyWorld(meadow(24, 13)), JSON.parse(JSON.stringify(Sim.save(st))));

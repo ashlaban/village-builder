@@ -103,4 +103,20 @@ const rentOf = (st, f) => st.titles.get(f.house).rent;
   assert.strictEqual(rentOf(st, f), avradOf(st, [fd]), 'its avrad, counted once');
   assert(VB['sim/obligations'].due(st, { type: 'household', id: b.id }, 'creditor', 'rent').length > 0, 'and owed');
 }
+{
+  // one who wishes for one farm alone refuses any other, and takes that one
+  for (const named of [false, true]) {
+    const { st, b, f } = setup(),
+      yes = Sim.emptyFarms(st, b, f.id)[0].tenants.find((x) => !x.refuses && x.spouse === null).id;
+    assert.strictEqual(Sim.wish(st, yes, 'claim', named ? f.id : b.farmstead), true);
+    const row = Sim.emptyFarms(st, b, f.id)[0].tenants.find((x) => x.id === yes);
+    assert.strictEqual(row.refuses, !named, 'the list marks it');
+    offer(st, b, f, yes);
+    assert.strictEqual(
+      !!FC.claimOn(st, f),
+      named,
+      named ? 'the farm it wishes for' : 'refused: not the farm it wishes for',
+    );
+  }
+}
 console.log('farmoffered: ok');

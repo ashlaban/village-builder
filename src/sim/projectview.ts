@@ -182,8 +182,9 @@ function fieldsByCrop(c: Ctx) {
   return byCrop;
 }
 type Reckon = {
-  sow: { hours: number; from: number };
+  sow: { hours: number; from: number; fields: number };
   harvest: { hours: number; from: number; last: number; close: number };
+  standing: { from: number; last: number };
   thresh: number;
 };
 // One field's sowing still to do this year: its hours and the hour it may begin; -Infinity when it is sown
@@ -204,12 +205,13 @@ function fieldSowing(c: Ctx, fd: Field, R: Reckon, on: Record<string, unknown>) 
   return Math.max(c.st.t, ...plant.steps.map((x) => x.from));
 }
 // The crop's fields reckoned: the sowing still to do, the harvest (from the first field ripe to the last, closing at the first field's
-// last day), the threshing
+// last day), the fields already sown among them, the threshing
 function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
   const C = CROPS[crop] as (typeof CROPS)['barley'],
     R: Reckon = {
-      sow: { hours: 0, from: Infinity },
+      sow: { hours: 0, from: Infinity, fields: 0 },
       harvest: { hours: 0, from: Infinity, last: -Infinity, close: Infinity },
+      standing: { from: Infinity, last: -Infinity },
       thresh: 0,
     },
     threshH = C.hours.thresh ?? KINDS.thresh.hours,
@@ -219,6 +221,7 @@ function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
       sown = fieldSowing(c, fd, R, on);
     let ripe = -Infinity;
     if (sown > -Infinity) {
+      R.sow.fields++;
       // sown this year: ripe by its tile's degree-days after (sim/weather ripeAfter), reaped in its hours, carried in, threshed
       ripe = sown + (ripeAfter(c.st.w, fd.tile, crop, Math.floor(sown / DAY)) ?? YEAR_DAYS) * DAY;
       H.hours += c.est(fd.tile, { kind: 'reap', hours: C.hours.reap ?? KINDS.reap.hours, n: 1 }, on);
@@ -227,6 +230,8 @@ function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
       if (hv && hv.steps.length) {
         for (const x of hv.steps) H.hours += c.est(fd.tile, x, on);
         ripe = Math.max(c.st.t, hv.steps[0].from);
+        R.standing.from = Math.min(R.standing.from, ripe);
+        R.standing.last = Math.max(R.standing.last, ripe);
       }
     }
     if (ripe > -Infinity) {
@@ -246,6 +251,16 @@ const plannedOn = (c: Ctx, kinds: string[], tiles: number[]) => {
     who = on.find((x) => x.who.length);
   return { pl, crew: who ? who.who : c.crew0 };
 };
+// The hours the first and the last field of a crop are ripe with its sowing laid at `sow` (ripeIn: the hours to ripen from a sowing): the
+// first a field's share of the sowing in, the last at its end; the fields sown before it by their own days, where they ripen after it is
+// begun (else theirs is the harvest before this sowing)
+function ripeWith(R: Reckon, sow: Step, ripeIn: (t: number) => number) {
+  const from = sow.start + (sow.end - sow.start) / R.sow.fields + ripeIn(sow.start),
+    last = sow.end + ripeIn(sow.end);
+  return R.standing.from >= sow.start
+    ? { from: Math.min(R.standing.from, from), last: Math.max(R.standing.last, last) }
+    : { from, last };
+}
 function cropSteps(c: Ctx, crop: string, fds: Field[]): Step[] {
   const C = CROPS[crop] as (typeof CROPS)['barley'],
     R = reckonCrop(c, crop, fds),
@@ -267,9 +282,7 @@ function cropSteps(c: Ctx, crop: string, fds: Field[]): Step[] {
   }
   if (R.harvest.hours > 0) {
     const n = fds.length,
-      // with the sowing laid here, the first field ripe a field's share of the sowing in, the last at its end
-      from = sow ? sow.start + (sow.end - sow.start) / n + ripeIn(sow.start) : R.harvest.from,
-      last = sow ? sow.end + ripeIn(sow.end) : R.harvest.last,
+      { from, last } = sow ? ripeWith(R, sow, ripeIn) : R.harvest,
       on = plannedOn(c, ['harvest'], tiles),
       crew = on.crew,
       // the agenda's laying stands once the crop is ripe; laid before (next year's crop), the harvest waits for it

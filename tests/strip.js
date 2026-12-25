@@ -75,6 +75,58 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     );
   }
 
+  // 1a. A task longer than the hours a member is given: its walk out, its part of the work and of the walks home are those hours, no more.
+  {
+    const c = structuredClone(st),
+      day = c.plans.households.get(hh.id).day,
+      { listOf } = VB['sim/daylist'],
+      { crow } = VB['sim/routes'],
+      E = VB['sim/estimate'],
+      at = VB['sim/pose'].tileHere(c, c.agents[m1]),
+      far = [...c.jobs.values()].filter(
+        (j) => j.owner.id === hh.id && ['plow', 'wood'].includes(j.kind) && crow(c, at, j.site) > 0,
+      );
+    for (const kind of ['plow', 'wood']) {
+      const j = far.find((x) => x.kind === kind);
+      assert.ok(j, `a ${kind} task a walk away`);
+      Object.assign(day, { lists: { [m1]: [j.key] }, fits: { [m1]: [1] }, hours: { [m1]: [4] } });
+      j.hours = 60; // lint-allow: owner a task of more than a day
+      const [e] = listOf(c, day, head, head, m1).entries,
+        whole = (way) => E.estimate(c, head, j, [m1]).mid + E.legsHours(E.homeLeg(c, j, way));
+      assert.ok(
+        e.part && (kind === 'plow' || whole() > E.estimate(c, head, j, [m1]).mid),
+        `${kind}: a part, and its loads`,
+      );
+      const share = e.mid / whole(VB['sim/daylist'].walkHours);
+      assert.ok(
+        Math.abs(crow(c, at, j.site) + share * whole() - 4) < 1e-9,
+        `${kind}: 4 hours given, ${crow(c, at, j.site) + share * whole()} laid, its walk counted once`,
+      );
+    }
+  }
+
+  // 1a'. A part ends with the working day, however many hours the morning gave; in the evening it is among the rest, unless in hand.
+  {
+    const c = structuredClone(st),
+      day = c.plans.households.get(hh.id).day,
+      { DAY, WORK } = VB['sim/rules'],
+      j = [...c.jobs.values()].find((x) => x.owner.id === hh.id && x.kind === 'plow'),
+      a = c.agents[m1],
+      look = (h, inHand) => {
+        c.t = Math.floor(c.t / DAY) * DAY + h;
+        a.job = inHand ? j : null;
+        return VB['sim/daylist'].listOf(c, day, head, head, m1);
+      };
+    Object.assign(day, { lists: { [m1]: [j.key] }, fits: { [m1]: [1] }, hours: { [m1]: [10] } });
+    j.hours = 60; // lint-allow: owner a task of more than a day
+    const ends = (h) => h + look(h, true).entries[0].end.mid;
+    assert.ok(ends(WORK[0]) < WORK[1] - 1, `begun in the morning, its ten hours: to ${ends(WORK[0])}`);
+    for (const h of [11, 14, 17]) assert.ok(Math.abs(ends(h) - WORK[1]) < 0.5, `at ${h}, to ${ends(h)}`);
+    const eve = look(WORK[1] + 1, false);
+    assert.deepStrictEqual([eve.entries.length, eve.rest], [0, [j.key]], 'the evening: none of it is laid');
+    assert.strictEqual(look(WORK[1] + 1, true).entries.length, 1, 'but the one in hand');
+  }
+
   // 1b. The view writes no saved state (review F1): the route cache stays as it was, and the save is the same, after the timetable and the
   // costs are read for every member of every household.
   {

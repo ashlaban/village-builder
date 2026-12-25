@@ -110,6 +110,33 @@ const home = (h) => st.farmsteads[h.farmstead].village,
 assert(home(A) !== home(B), 'two villages');
 assert(Math.abs(between(A, B, 'grain') - pay.n) < 1e-6, `the price booked once: ${between(A, B, 'grain')} of ${pay.n}`);
 assert.strictEqual(between(B, A, 'metal/iron'), 0, 'the blooms not before they are taken up');
+// the blooms never taken up (the fetch cut off as its member dies on the way; none left at the seller's as he comes): the price is the
+// buyer's again, at its house, and nothing is the seller's
+{
+  const { emit } = VB['sim/events'];
+  const cases = {
+    'cut off': (s) => emit(s, 'stillAway', s.agents[stay.pawn]),
+    'nothing left': (s) => {
+      s.households[B.id].metal.iron = 0;
+      for (let i = 0; i < 12 && s.away.some((j) => j.id === stay.id); i++) Sim.advance(s, Sim.DAY);
+    },
+  };
+  for (const [how, act] of Object.entries(cases)) {
+    const s = structuredClone(st),
+      took = (h) =>
+        s.households[h.id].ledger.filter(
+          (e) => e.kind === 'sale' && e.good === 'grain' && Math.abs(e.n - pay.n) < 1e-6,
+        );
+    act(s);
+    assert(!s.away.some((j) => j.id === stay.id), `${how}: the fetch is over`);
+    assert.strictEqual(took(A).length, 1, `${how}: the price is back at the buyer's`);
+    assert.strictEqual(took(B).length, 0, `${how}: the seller is not paid`);
+    assert(
+      !(s.lying || []).some((l) => l.kind === 'leftGrain' && l.owner.id === B.id && Math.abs(l.n - pay.n) < 1e-6),
+      `${how}: nor does its price lie for it`,
+    );
+  }
+}
 // fetched home within the days of the walk
 const was = Stores.heldOf(A, 'metal/iron');
 for (let i = 0; i < 12 && Stores.heldOf(A, 'metal/iron') < was + n - 1e-9; i++) Sim.advance(st, Sim.DAY);

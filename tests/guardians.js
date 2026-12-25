@@ -60,6 +60,13 @@ const orphan = (st, hh) => {
   const kid = [...hh.members].sort((a, b) => st.pawns[a].born - st.pawns[b].born)[0];
   VB['sim/heirs'].transfer(st, hh, kid, 'death');
 };
+// The head of the kin household first asked to hold hh's farm in trust, in a list; and whether hh's children are alone no more
+const trustHeads = (st, hh) => {
+  const k = VB['sim/trust'].trusteeFor(st, hh, hh.holder);
+  return k === null ? [] : [st.households[k].holder];
+};
+const cared = (st, hh) =>
+  hh.dissolved || VB['sim/ownership'].trustOf(st, hh.id) !== null || adultsOf(st, hh).length > 0;
 let report = '';
 // 1. The children's landless adult relative moves in as guardian of the heir.
 {
@@ -87,6 +94,46 @@ let report = '';
   const bad = checkState(st);
   check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
   report = `${R.fullName(c.sib)} came as guardian of ${c.kids.length} at ${st.farmsteads[c.hh.farmstead].name}`;
+}
+// 1b. A played relative, with days to answer, says no: those after it are asked at once, it is not asked again, and the children are not
+// left alone; so too where the head asked to hold the farm in trust is the played one.
+{
+  const st = fresh(),
+    c = orphanCase(st);
+  orphan(st, c.hh);
+  st.demand = [c.sib.id];
+  Sim.inhabit(st, c.sib.id);
+  Sim.setAuto(st, c.sib.id, false);
+  S.careForOrphans(st);
+  const o = st.offers.find((x) => x.basis === 'care' && x.to === c.sib.id);
+  check(o && o.gives.kind === 'guardian' && !c.hh.dissolved, 'the played relative is asked, and the household waits');
+  const heads = trustHeads(st, c.hh);
+  check(heads.length > 0, 'setup: kin who could hold the farm');
+  if (o) Sim.answer(st, c.sib.id, o.id, false);
+  check(!st.offers.some((x) => x.basis === 'care' && x.to === c.sib.id), 'having said no, it is not asked again');
+  check(cared(st, c.hh), 'the next kin are asked, and the children are not left alone');
+  const bad = checkState(st);
+  check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
+}
+{
+  const st = fresh(),
+    c = orphanCase(st);
+  orphan(st, c.hh);
+  st.demand = [];
+  const head = trustHeads(st, c.hh)[0];
+  Sim.inhabit(st, head);
+  Sim.setAuto(st, head, false);
+  S.careForOrphans(st);
+  const o = st.offers.find((x) => x.basis === 'care' && x.to === head);
+  check(o && o.gives.kind === 'trust' && !c.hh.dissolved, 'the played head is asked, and the household waits');
+  if (o) Sim.answer(st, head, o.id, false);
+  check(
+    !st.offers.some((x) => x.basis === 'care' && x.gives.kind === 'trust' && x.to === head),
+    'and is not asked again',
+  );
+  check(cared(st, c.hh), 'the next kin head is asked, or the farm stands empty and the children have homes');
+  const bad = checkState(st);
+  check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 }
 // 2. No landless relative: the children go to their kin or into service, and the farm stands empty.
 // A household with minor children of the holder whose kin cannot hold the farm in trust once they are alone (sim/trust trusteeFor).

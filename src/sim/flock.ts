@@ -1,9 +1,9 @@
 // @sys sim/flock [material]: a household's flock as a good dealt at the door (VB-2236): the ewes it keeps, those its hay will not carry, and their sale
 import type { Farmstead, Household, State } from '../types.ts';
 import * as Targets from './targets.ts';
-import { marginOf } from './byre.ts';
+import { hayBesideEwes, marginOf } from './byre.ts';
 import { DRESS } from './dress.ts';
-import { ewesOf, hayHeld, needBesideEwes } from './herds.ts';
+import { ewesOf, hayHeld } from './herds.ts';
 import { HERD, cal } from './rules.ts';
 import { TEXTILE } from './textile.ts';
 // Before the autumn count (sim/byre autumnCount) slaughters the ewes a farm's hay will not carry, they are for sale at the farm's door
@@ -19,12 +19,13 @@ function dressEwes(st: State, hh: Household) {
   }
   return Math.ceil(((lengths / DRESS.years) * TEXTILE.perLength) / TEXTILE.hanks - 1e-9);
 }
-// The ewes household hh's hay carries through the winter beside its other animals, as the autumn count will reckon it
+// The ewes household hh's hay carries through the winter beside its other animals, those the autumn count is sure to send reckoned as gone
+// (its ewe lambs are reckoned as wintered, though the count sends them before a ewe)
 function carries(st: State, hh: Household) {
   const ewe = HERD.hay.ewe * HERD.stallDays;
   return Math.max(
     0,
-    Math.floor((hayHeld(st, hh) / HERD.margins[marginOf(st, hh)] - needBesideEwes(st, hh)) / ewe + 1e-9),
+    Math.floor((hayHeld(st, hh) / HERD.margins[marginOf(st, hh)] - hayBesideEwes(st, hh)) / ewe + 1e-9),
   );
 }
 // From the end of summer, with the hay in, until the animals are stalled: when a flock is weighed against the hay

@@ -413,8 +413,9 @@ function network(w: World): Network {
     now = levelsOf(w, had ? had.levels : null),
     worn = !had || now.changed > ROADS.anew * now.shown;
   if (had && !worn && had.key === key) return had.net;
-  const levels = had && !worn ? had.levels : now.levels,
-    net = build(w, levels);
+  const levels = had && !worn ? had.levels : now.levels;
+  for (const t of levels.keys()) if (w.dev[t] === 3) levels.delete(t); // a house raised since they were read
+  const net = build(w, levels);
   NETWORKS.set(w, { net, key, levels, foot: w.foot });
   return net;
 }

@@ -781,11 +781,15 @@ function routineBegun(st: State, id: number, kind: string) {
   if (s) s.begun = today(st);
 }
 // The act of a goal done by its act alone was begun (sim/controller planBegun; a gift, sim/giftplan): household hid's task of goal
-// kind `name` at `tile` is met, its `got` its `n`.
-function goalMet(st: State, hid: number | null, name: string, tile: number | undefined) {
+// kind `name` at `tile`, of the good `what` where it names one (sim/borrowplan), is met, its `got` its `n`.
+function goalMet(st: State, hid: number | null, name: string, tile: number | undefined, what?: string) {
   if (hid === null || tile === undefined) return;
-  const t = taskAt(st, hid, name, tile);
-  if (t && t.n !== undefined) t.got = t.n;
+  for (const pp of plansIn(st, hid)) {
+    const t = pp.tasks.find((x) => x.key === undefined && x.kind === name && x.site === tile && x.what === what);
+    if (!t) continue;
+    if (t.n !== undefined) t.got = t.n;
+    return;
+  }
 }
 // A piece of a counted goal task is done (a fishing trip home, sim/drying): household hid's task of goal kind `name` at `tile` counts
 // `by` more of its `n`, up to it.

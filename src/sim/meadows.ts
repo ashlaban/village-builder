@@ -1,7 +1,7 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
 import type { Goal } from './methods.ts';
 import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
-import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow, ProjectPlan } from '../types.ts';
+import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow, PawnTask, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import { BONUS, LANDMARK, kindAt } from '../world/landmarks.ts';
@@ -776,6 +776,23 @@ KINDS.hay.can = {
 const hayWindow = (st: State) => hoursOf(st, HAYING);
 // The loads of a carrying of `amount` of hay at a back's load (TRAVEL.load rations; hay TRAVEL.hay a ration).
 const loads = (amount: number, per: number) => Math.max(1, Math.ceil(amount / per - 1e-9));
+// The mowings this year of tile `tile` as a place of the year of household hid's farms (f.wild), in their order.
+const wildOn = (st: State, hid: number | null, tile: number) =>
+  farmsOf(st, hid).flatMap((f) => (f.wild ?? []).filter((m) => m.tile === tile).map((m) => ({ f, m })));
+// Any other tile of grass the farm may mow (Kim, 2 Dec), or null: a place of the year once the haymaking opens (mowWild)
+// (not a tile the head has marked for its next meadow, nor one a meadow project is clearing: those are the meadow's to make).
+function freshAt(st: State, hid: number | null, tile: number) {
+  const f = farmsOf(st, hid)[0],
+    plan = st.plans.households.get(hid as number);
+  if (!f || (plan && plan.tiles && plan.tiles.meadow === tile)) return null;
+  if (Projects.projectsOf(st, 'household', hid as number).some((p: ProjectPlan) => p.steps[p.open]?.place === tile))
+    return null;
+  if (wildWhy(st, f, tile, undefined, undefined, true) !== null) return null;
+  // a tile the head's verb would begin a hay meadow on stays the meadow's (VB-1651: cleared, then mown): the grass elsewhere is mown as it stands
+  const holder = st.households[hid as number].holder,
+    cmd = { actor: holder, verb: 'project', target: hid, args: { what: 'meadow', tile }, source: 'player' };
+  return holder === null || VERBS.project.check(st, cmd as any) === null ? null : { f, m: null, tile, wild: true };
+}
 const hay: GoalKind = {
   noun: 'meadow',
   // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
@@ -792,21 +809,19 @@ const hay: GoalKind = {
   project: meadowProject,
   kinds: ['meadow', 'mow', 'hay'],
   which: ['home', 'closed', 'rotted', 'gone'],
-  at: (st: State, hid: number | null, tile: number) => {
+  // a tile mown already as a place of the year and planned again: `mown`, the mowings done there then, so that the task is for the next
+  args: (g, st: State, id: number) => {
+    const n = wildOn(st, st.pawns[id].household, g.hay).filter(({ m }) => m.stage === 'aftermath').length;
+    return n ? { mown: n } : {};
+  },
+  // the farm's meadow there; the mowing under way there; the last one done, for a task it ends; else grass to mow, for the first time or again
+  at: (st: State, hid: number | null, tile: number, task?: PawnTask | null) => {
     for (const f of farmsOf(st, hid)) for (const m of f.meadows) if (m.tile === tile) return { f, m };
-    for (const f of farmsOf(st, hid)) for (const m of f.wild ?? []) if (m.tile === tile) return { f, m };
-    // any other tile of grass the farm may mow (Kim, 2 Dec): a place of the year once the haymaking opens (mowWild)
-    // (not a tile the head has marked for its next meadow, nor one a meadow project is clearing: those are the meadow's to make)
-    const f = farmsOf(st, hid)[0],
-      plan = st.plans.households.get(hid as number);
-    if (!f || (plan && plan.tiles && plan.tiles.meadow === tile)) return null;
-    if (Projects.projectsOf(st, 'household', hid as number).some((p: ProjectPlan) => p.steps[p.open]?.place === tile))
-      return null;
-    if (wildWhy(st, f, tile, undefined, undefined, true) !== null) return null;
-    // a tile the head's verb would begin a hay meadow on stays the meadow's (VB-1651: cleared, then mown): the grass elsewhere is mown as it stands
-    const holder = st.households[hid as number].holder,
-      cmd = { actor: holder, verb: 'project', target: hid, args: { what: 'meadow', tile }, source: 'player' };
-    return holder === null || VERBS.project.check(st, cmd as any) === null ? null : { f, m: null, tile, wild: true };
+    const wild = wildOn(st, hid, tile),
+      done = wild[wild.length - 1];
+    for (const x of wild) if (x.m.stage !== 'aftermath') return x;
+    if (done && task && wild.length > (task.mown ?? 0)) return done;
+    return freshAt(st, hid, tile) ?? (task ? null : (done ?? null));
   },
   none: (tile: number) => `there is no meadow of the household's nor a meadow project at ${tile}`,
   why: (st: State, { m }, tile: number) =>

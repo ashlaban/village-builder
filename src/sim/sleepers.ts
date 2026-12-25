@@ -7,7 +7,7 @@ import { register, issue } from './commands.ts';
 import { living } from './records.ts';
 import { SLEEP, AWAKE, tiredMood, tiredHealth } from './sleep.ts';
 import { unbound, tileHere, bed } from './pose.ts';
-import { release, free, goHome, idle } from './agents.ts';
+import { release, free, goHome, idle, noWay } from './agents.ts';
 import { controlOf } from './controller.ts';
 import { restingOnRoad, waiting } from './standing.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
@@ -23,13 +23,15 @@ declare module '../types.ts' {
 //   to SLEEP.cap), asleep (boolean: it slept when last reckoned), at (the step, st.tick, last reckoned), until (null, or the game time a
 //   sleep begun by the verb `sleep` ends)}; written here only; read by sim/sleep's owedBy for mood (sim/mood) and health (sim/hunger).
 //   The played pawn's hours were st.player.sleep before VB-1645: sim/player hands them over once (adopt).
-// Asleep: under the verb `sleep`, once it stands where it sleeps (no walk, no task, no occasion); at rest on the road at night on a
+// Asleep: under the verb `sleep`, once it is in where it sleeps, or, with no way home, where it stands; at rest on the road at night on a
 // journey (its bed is where it stands, sim/pose); or indoors where it sleeps (its house, its booth, or its bed under the open sky before
 // the booth stands, VB-1544; away, its stay's bed) with nothing in hand.
 function sleeping(st: State, id: number) {
   const a = st.agents[id],
     s = st.pawns[id].sleep;
-  if (s && s.until !== null && st.t < s.until && !a.job && a.occasion === null) return !a.path;
+  // under the verb, one that had no way home (goHome) sleeps where it stands
+  const lies = s && s.until !== null && st.t < s.until && !a.inside && !a.path && unbound(a) && a.occasion === null;
+  if (lies && (st.pawns[id].household !== null || a.away !== undefined) && noWay(st, a, bed(st, a))) return true;
   if (restingOnRoad(a)) return !a.leg || a.leg.kind === 'wait';
   if (!a.inside || a.job || a.path || !unbound(a) || a.occasion !== null) return false;
   if (st.pawns[id].household === null && a.away === undefined) return false;

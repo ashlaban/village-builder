@@ -327,13 +327,15 @@ function heard(st: State, b: number, s: Story, v: number, hops: number) {
   const x = v * Math.pow(STORY.hop, hops);
   if (x !== 0) remember(st, b, s.subject, x < 0 ? 'heardIll' : 'heardWell', x);
 }
-// ---- said to all: Encounters.said at a rite (sim/venues): the speaker's most salient story is known first-hand to all who heard ----
+// ---- said to all: Encounters.said at a rite (sim/venues): the speaker's most salient story is known first-hand to all who heard,
+// but not one it has no zeal left to tell to anyone (a lie exposed: expose) ----
 on('spoke', 'sim/stories', (st: State, e) => {
   const p = st.pawns[e.by];
   if (!p.known || !p.known.length) return;
   let best: KnownStory | null = null,
     bw = 0;
   for (const x of p.known) {
+    if (Math.max(x.zeal[0], x.zeal[1]) < STORY.quiet) continue;
     const s = storyOf(st, x.story),
       w = s.subject === e.by ? 0 : Math.abs(x.v) * strength(st, e.by, x) * (x.v < 0 ? STORY.negative : 1);
     if (w > bw) {

@@ -15,7 +15,7 @@ import * as Building from './building.ts';
 import { KINDS, isOpen } from './kinds.ts';
 import { unbound, tileHere, travelling, stayOf } from './pose.ts';
 import { holds } from './assignments.ts';
-import { free, start, release, freeHands, dropJob } from './agents.ts';
+import { free, start, release, freeHands, dropJob, noWay } from './agents.ts';
 import { workCommand } from './fit.ts';
 import { post } from './jobs.ts';
 import { atLeast } from './ages.ts';
@@ -67,7 +67,8 @@ function sourceFor(st: State, p: Pawn) {
 }
 // drink: the pawn leaves what it has in hand, walks to its source and drinks (the job kind `drink`, sim/thirst, posted for it alone
 // on the tile it draws at); any pawn's, and the played pawn's. Refused for one on the road (water on a journey is Open), a child
-// under 7 or one ill in bed (given their drink at home), and where no source is in reach. Pending while the pawn holds the drink.
+// under 7 or one ill in bed (given their drink at home), and where no source is in reach
+// or no way leads to it. Pending while the pawn holds the drink.
 const keyOf = (id: number) => `drink:p${id}`;
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
@@ -86,9 +87,10 @@ register('drink', {
       return !atLeast(st, p, 'child')
         ? `pawn ${c.actor} is too young to go for its drink`
         : `pawn ${c.actor} is ill in bed`;
-    return sourceFor(st, p).tile < 0
-      ? `no source of fresh water within ${Water.WATER.search} hours' walk of pawn ${c.actor}`
-      : null;
+    const tile = sourceFor(st, p).tile;
+    if (tile < 0) return `no source of fresh water within ${Water.WATER.search} hours' walk of pawn ${c.actor}`;
+    // its farm's source is found from the house, and it may stand where no way leads there (the ice gone)
+    return noWay(st, st.agents[c.actor], tile) ? 'no way there' : null;
   },
   run: (st: State, c) => {
     const a = st.agents[c.actor],

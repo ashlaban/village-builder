@@ -39,4 +39,30 @@ assert(!task(), 'the digging task ended within 8 days');
 assert.strictEqual(P.last && P.last.which, 'dug', `it ended dug: ${JSON.stringify(P.last)}`);
 assert.strictEqual(VB['sim/stores'].heldOf(hh, good), held1 + 2, `2 loads of ${good} home`);
 assert.strictEqual(Dig.left(st, tile), left0 - 2, 'the tile 2 loads lower');
+// a rock ore's trip burns firewood (MINE): with none free its task waits, says why and asks for no trip; with some home it is posted
+{
+  const { DEPOSIT } = VB['world/geology'],
+    Stores = VB['sim/stores'],
+    was = [st.w.deposit[tile], st.w.depositLeft[tile]];
+  st.w.deposit[tile] = DEPOSIT.TIN;
+  st.w.depositLeft[tile] = 5;
+  assert.strictEqual(Sim.plan(st, id, 'add', { digging: tile, n: 1 }), true);
+  const keys = () => {
+    const out = [];
+    K.KINDS.dig.available(st, hh, f, VB['sim/rules'].cal(st.t), (key) => out.push(key));
+    return out.filter((k) => k === `dig:h${hh.id}:${tile}`).length;
+  };
+  const G = K.GOALS.digging,
+    t = task(),
+    asks = () => G.ask(st, hh.id, { ...t, site: tile });
+  for (const k of [...st.jobs.keys()]) if (k === `dig:h${hh.id}:${tile}`) st.jobs.delete(k);
+  Stores.take(st, hh, 'wood', Stores.heldOf(hh, 'wood'), 'burn');
+  assert.strictEqual(keys(), 0, 'no firewood: no trip, which would bring nothing');
+  assert(!asks(), 'and none asked for');
+  assert.deepStrictEqual(G.hold(st, hh.id, G.at(st, hh.id, tile)), ['firewood'], 'it says what it waits for');
+  Stores.put(st, hh, 'wood', 20 + Stores.reserved(st, hh, 'wood'), 'cutting');
+  assert(keys() === 1 && asks(), 'firewood home: the trip is posted');
+  assert.strictEqual(G.hold(st, hh.id, G.at(st, hh.id, tile)), null);
+  [st.w.deposit[tile], st.w.depositLeft[tile]] = was;
+}
 console.log(`digging-task: dig 2 loads of ${good} at ${tile} ended dug`);

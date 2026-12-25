@@ -63,6 +63,7 @@ function book(hh: Household, good: string, n: number, why: Booking) {
   const s = BY_KIND[why.kind];
   if (s === undefined) return;
   if ((s === 'gifts' || s === 'work') && !FOOD_GIFT(good)) return;
+  if (good === 'hide') return; // a hunt's hide comes home with its meat, and is no food
   if (why.kind === 'harvest' && why.first) {
     const row = CROPS[why.crop || 'barley'];
     if (!row) throw new Error(`yields: no crop ${why.crop} to take the seed of`);

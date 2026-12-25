@@ -3,7 +3,7 @@ import type { Field, Household, State, Farmstead, Village } from '../types.ts';
 import { cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { log, atFarm } from './records.ts';
-import { fieldAt, courseFor } from './rotations.ts';
+import { fieldAt, courseFor, worseRests } from './rotations.ts';
 import { underCrop } from './landyear.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
@@ -96,7 +96,8 @@ function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hol
   );
 }
 // The fields of farm f on tiles a and b exchange their courses (swapWhy holds; the verb courses, VB-351): each takes the other's step and
-// crop, so the farm's fields stay staggered and the worn one rests first. A hoed field going fallow lies in stubble.
+// crop, so the farm's fields stay staggered and the worn one rests first. A hoed field going fallow lies in stubble. Told as a rest where
+// the poorer field takes the resting course (fallow, or peas) and the better one does not, as the head's own rule has it.
 function swapSteps(st: State, f: Farmstead, a: number, b: number) {
   const x = fieldAt(f, a),
     y = fieldAt(f, b);
@@ -104,12 +105,13 @@ function swapSteps(st: State, f: Farmstead, a: number, b: number) {
   [x.step, y.step] = [y.step, x.step];
   [x.crop, y.crop] = [y.crop, x.crop];
   for (const fd of [x, y]) lies(fd);
-  const rest = (CROPS[x.crop].seed ?? 0) > 0 ? y : x,
-    sown = rest === x ? y : x;
-  log(st, `${f.name} rests its poorer field and sows ${sown.crop} on the better one.`, {
-    kind: 'field',
-    ...atFarm(f),
-  });
+  const rests = worseRests(x, y);
+  let how = `exchanges the courses of two fields: ${x.crop} and ${y.crop}`;
+  if (rests) {
+    const [poor, good] = rests.map((fd) => fd.crop);
+    how = `${CROPS[poor].fallow ? 'rests its poorer field and sows' : `sows ${poor} on its poorer field and`} ${good} on the better one`;
+  }
+  log(st, `${f.name} ${how}.`, { kind: 'field', ...atFarm(f) });
 }
 // @state farmstead.fields[].step, farmstead.fields[].crop: see farmstead.fields[].rotation (sim/rotations)
 // @state farmstead.failed: absent, or {crop, year}: the crop last lost on a field of the farm, to the frost or left standing, and the year

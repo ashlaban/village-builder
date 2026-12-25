@@ -10,7 +10,7 @@ const VB = require('./lib/load.js').loadModules({ patchable: true }),
   { island } = require('./lib/probe.js'),
   { checkState } = require('./lib/invariants.js');
 const { setClock } = require('./lib/clock.js');
-const { LOAN, LEND, spareIn } = VB['sim/loans'],
+const { LOAN, LEND, spareIn, lack } = VB['sim/loans'],
   { canPay, canPayGrain } = VB['sim/paying'],
   { seedReserve, floorOf } = VB['sim/hunger'],
   Obligations = VB['sim/obligations'],
@@ -66,6 +66,14 @@ assert.deepStrictEqual(
 );
 assert.strictEqual(Obligations.measureOf(o), 'goods');
 assert(Math.abs(spareIn(st, b, 'tar')) < 1e-9, 'the lender keeps its own need');
+// the tar on its way is no grain on its way: what it lacks to the harvest is as before
+assert(
+  Math.abs(
+    lack(st, a) -
+      (floorOf(st, a) + VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].dailyNeed(st, a) - Stores.grainOf(a)),
+  ) < 1e-9,
+  'tar on its way counted as grain',
+);
 settle(st);
 assert.strictEqual(tarOf(a) - tar0, 3, 'the tar was fetched home');
 assert.deepStrictEqual(checkState(st), [], 'invariants after the loan');

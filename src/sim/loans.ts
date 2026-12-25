@@ -61,17 +61,18 @@ VB.counter(
   'Journeys looked over for the grain on its way to a household short of the harvest (sim/loans coming, VB-312)',
 );
 // Grain on its way to household hh: what its members fetch and have not yet brought in (a gift set aside, a loan), and a gift a giver's
-// man carries to it from beyond a day (sim/gifts carryGift)
+// man carries to it from beyond a day (sim/gifts carryGift); another good on its way (a load's or a stop's `good`) is no grain
+const grainIn = (x: { good?: string }, n: number) => ((x.good ?? 'grain') === 'grain' ? n : 0);
 function coming(st: State, hh: Household) {
   let n = 0;
   for (const j of underWay(st)) {
     VB.count.loanComing++;
     const g = j.gift;
     if (!g || g.to !== hh.id) continue;
-    if (j.why === 'carry' && !fetched(g)) n += g.n || 0;
+    if (j.why === 'carry' && !fetched(g)) n += grainIn(g, g.n);
     if (j.why !== 'fetch' || !fetched(g)) continue;
-    n += g.held || 0;
-    for (const s of g.stops) n += s.left;
+    n += grainIn(g, g.held);
+    for (const s of g.stops) n += grainIn(s, s.left);
   }
   return n;
 }

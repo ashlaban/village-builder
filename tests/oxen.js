@@ -105,6 +105,25 @@ for (const q of [j, second.j]) {
   );
 }
 
+// the team is where its own household's plough is, whoever drives it: a neighbour's hand at this plough has it, and a member at the
+// neighbour's plough has not
+{
+  const { teamFree, withOxen } = VB['sim/work'];
+  for (const id of [...adults(withT), ...adults(without)]) A.release(st, st.agents[id]);
+  check(teamFree(st, withT), 'the scene: the team is not free with nobody at the plough');
+  const mine = hoe(withT, 0, adults(without).slice(0, 1));
+  check(withOxen(st, mine.ags[0]) && !teamFree(st, withT), 'the team at the plough with a helper is free for the cart');
+  A.release(st, mine.ags[0]);
+  const near = live.find((h) => h !== withT && H.team(st, h));
+  check(near, 'no second household with a team');
+  const theirs = hoe(near, 0, adults(withT).slice(0, 1));
+  check(
+    withOxen(st, theirs.ags[0]) && teamFree(st, withT),
+    "a member at a neighbour's plough keeps its own team from the cart",
+  );
+  A.release(st, theirs.ags[0]);
+}
+
 // --- founders at seed 7, small map, 2 years: tilling done per pawn-hour of breaking and hoeing, the oxen's farm against the others
 const s2 = Sim.seed(world(7), 7, 'founders');
 const hours = new Map(),

@@ -141,7 +141,8 @@ assert.ok(fire(w, summer) > w0, 'more for the weak');
 w.health = health;
 // indoors in winter, and for the old and the weak; else on the yard, out of doors
 assert.notStrictEqual(cal(st.t).season, 3, 'the probe is not in winter');
-const wg = free(w);
+const wg = free(w),
+  out0 = { x: wg.x, y: wg.y }; // where it stood out of doors
 P.ownTime(st, wg);
 assert.deepStrictEqual([wg.pastime.kind, wg.pastime.farm, !!wg.homeward], ['fire', farmOf(w).id, false]);
 assert.ok(nearTile(wg, farmOf(w).house, 20), 'in the light seasons it sits in its yard');
@@ -155,6 +156,16 @@ for (let h = 0; h < 30 && wg.path; h++) Sim.advance(st, 0.1);
 assert.ok(wg.inside && !wg.path, 'indoors');
 if (P.of(st, w.id)) assert.strictEqual(Sim.describe(st, w.id), 'By the fire');
 w.born = born;
+// practising a craft: at home too, and its pastime from the first step of the walk there (a command of it stays pending)
+VB['sim/skills'].practise(st, w.id, 'milling', 100);
+free(w);
+[wg.x, wg.y] = [out0.x, out0.y];
+assert.strictEqual(issue(st, { actor: w.id, verb: 'pastime', target: 'practise', source: 'player' }), true);
+assert.ok(wg.path && wg.homeward, 'it sets out for home');
+assert.strictEqual(P.of(st, w.id), wg.pastime, 'at its pastime on the way home');
+assert.strictEqual(Sim.describe(st, w.id), 'Going home to practise');
+for (let h = 0; h < 30 && wg.path; h++) Sim.advance(st, 0.1);
+if (P.of(st, w.id)) assert.strictEqual(Sim.describe(st, w.id), 'Practising milling');
 
 // company, as built: it joins one it likes who is free out of doors
 SOCIAL.seek = 4;

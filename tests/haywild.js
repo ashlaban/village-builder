@@ -58,6 +58,28 @@ if (t >= 0) {
   check(!!m && m.stage === 'grass', `a place of the year at ${t}`);
   const again = hay.at(st, hid, t);
   check(again && again.m === m && !again.wild, 'the goal stands on the place now');
+  // its hay home, the task that mowed it is done, though more grass stands there than a mowing asks; planned again it is a new mowing
+  {
+    const was = { ...m };
+    Object.assign(m, { stage: 'aftermath', held: 0 });
+    VB['sim/grazing'].setGrass(st, t, VB['sim/grazing'].grassCap(st.w, t));
+    const task = (more) => ({ kind: 'hay', site: t, ...more }),
+      gone = (tk) => K.goalGone(st, hid, 'hay', t, tk);
+    check(gone(task()) === 'home', `the first task leaves with its hay home: ${gone(task())}`);
+    check(K.goalWhy(st, id, 'hay', t) === null, `the grown tile may be planned again: ${K.goalWhy(st, id, 'hay', t)}`);
+    const next = task(hay.args({ hay: t }, st, id));
+    check(gone(next) === null, `the second task is not done by the first mowing: ${gone(next)}`);
+    const act = hay.act(st, id, hay.at(st, hid, t, next), t);
+    check(act && issue(st, act) === true, `the second mowing laid out: ${JSON.stringify(act)}`);
+    const m2 = f.wild[f.wild.length - 1];
+    check(m2 !== m && hay.at(st, hid, t, next).m === m2 && gone(next) === null, 'the second task stands on it');
+    Object.assign(m2, { stage: 'aftermath' });
+    check(gone(next) === 'home', `and leaves with its hay home: ${gone(next)}`);
+    VB['sim/grazing'].setGrass(st, t, 0);
+    check(/is in$/.test(K.goalWhy(st, id, 'hay', t)), `mown short, it is refused: ${K.goalWhy(st, id, 'hay', t)}`);
+    f.wild.pop();
+    Object.assign(m, was);
+  }
   // another farm may not take it
   const g = st.farmsteads.find((x) => x !== f && x.household !== null);
   if (g) {

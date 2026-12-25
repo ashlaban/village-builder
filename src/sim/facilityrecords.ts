@@ -223,6 +223,9 @@ function stepsOn(st: State, kind: string, f: Farmstead | null, fac = stageFrom(s
 function foundOn(st: State, kind: string, f: Farmstead, plan: ProjectPlan) {
   plan.facility = (ofFarm(st, f, kind) || make(st, kind, f.house, f)).id;
 }
+// The name of the kind of facility `plan` builds or mends, by the facility it names, else by what it makes; null for no facility.
+const facilityName = (st: State, plan: ProjectPlan): string | null =>
+  FACILITY[plan.facility === undefined ? plan.what : st.facilities[plan.facility].kind]?.name ?? null;
 // The owner's `kind` on `tile` made by its own work, not by stages (a well dug or rebuilt, sim/wells, sim/green): it stands from now,
 // whole, the record it had (fallen in) or a new one. A farm's (of: the farm) stands at its house.
 function standsWhole(st: State, kind: string, tile: number, of: PartyRef | Farmstead) {
@@ -285,6 +288,7 @@ export {
   FACILITY,
   fallIn,
   declareFacility,
+  facilityName,
   at,
   ofOwner,
   ofKind,

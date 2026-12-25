@@ -56,8 +56,7 @@ const isTenancy = (st: State, t: Title) =>
 // and let with it (a farm foreclosed whole is taken a field at a time, the house last; review F1).
 function followsFarm(st: State, t: Title) {
   if (t.kind === 'farm') return false;
-  if (!st.titles) throw new Error('followsFarm: a field title with no st.titles');
-  const ht = st.titles.get(st.farmsteads[t.farm].house);
+  const ht = Own.titles(st).get(st.farmsteads[t.farm].house);
   return !!ht && tenancyBasis(ht.basis) && ht.owner.type === t.owner.type && ht.owner.id === t.owner.id;
 }
 // The live holder of household id, or null.
@@ -76,11 +75,10 @@ VB.counter(
 );
 VB.counter('tenanciesWeighedAtHandover', 'Titles weighed at a tenant household handover (sim/tenancy, VB-317)');
 on('newHead', 'sim/tenancy', (st: State, { household }) => {
-  if (!st.titles || !st.titles.size) return;
   const hh = st.households[household],
     heir = hh.holder;
   if (heir === null || heir === undefined || !st.pawns[heir].alive) return;
-  for (const [key, t] of st.titles) {
+  for (const [key, t] of Own.titles(st)) {
     VB.count.tenanciesWeighedAtHandover++;
     if (t.user.type !== 'household' || t.user.id !== hh.id || !isTenancy(st, t) || t.owner.id === hh.id) continue;
     if (endOf(st, key) || followsFarm(st, t)) continue;
@@ -182,10 +180,9 @@ function endField(st: State, key: number, t: Title, why: string) {
 // by its owner as an empty farm is claimed (sim/farmclaims). A walk over the titles, tens.
 VB.counter('tenanciesWeighedAtRound', 'Titles weighed at the moving round for a tenancy ended (sim/tenancy, VB-317)');
 function endTenancies(st: State) {
-  if (!st.titles || !st.titles.size) return;
-  for (const [key, t] of [...st.titles]) {
+  for (const [key, t] of [...Own.titles(st)]) {
     VB.count.tenanciesWeighedAtRound++;
-    if (!st.titles.has(key)) continue;
+    if (!Own.titles(st).has(key)) continue;
     if (!isTenancy(st, t) || followsFarm(st, t)) {
       setEnd(st, key, null); // its owner household gone (the village's, its tenants staying: sim/heirs), or a field of its farm's tenancy
       continue;
@@ -226,7 +223,7 @@ function endTenancies(st: State) {
 // ---- letting a vacant farm (its claimants: sim/farmclaims lettorOf; a home to marry onto: sim/matching) ----
 // Farm f, a vacant tenancy, is let to household hh, founded on it (sim/farmclaims moveIn, the restoration's step done).
 function letFarm(st: State, f: Farmstead, hh: Household) {
-  const t = st.titles && st.titles.size ? st.titles.get(f.house) : null;
+  const t = Own.titles(st).get(f.house);
   if (!t || endOf(st, f.house) !== 'vacant' || !hh || hh.dissolved || t.owner.id === hh.id) return;
   setEnd(st, f.house, null);
   const fds = fieldsOfHolding(st, f.house, t); // its avrad set as it is let: nothing for a farm with no field yet
@@ -252,7 +249,7 @@ function letFarm(st: State, f: Farmstead, hh: Household) {
 function emptyFarmsOf(st: State, hh: Household) {
   const out: { farm: Farmstead; by: number | null }[] = [];
   for (const [key, how] of st.tenancyEnds || []) {
-    const t = how === 'vacant' && st.titles ? st.titles.get(key) : undefined,
+    const t = how === 'vacant' ? Own.titles(st).get(key) : undefined,
       f = t && st.farmsteads[t.farm];
     if (!f || f.household !== null || t.owner.type !== 'household' || t.owner.id !== hh.id) continue;
     const c = FC.claimOn(st, f);
@@ -273,8 +270,7 @@ VB.counter(
 // "with the land" (sim/matching). Walks the vacant farms' villages' people, only while a farm stands vacant.
 function firstTenants(st: State) {
   const out = new Set();
-  if (!st.titles || !st.titles.size) return out;
-  for (const t of st.titles.values()) {
+  for (const t of Own.titles(st).values()) {
     if (t.kind !== 'farm') continue;
     const f = st.farmsteads[t.farm];
     if (!FC.lettorOf(st, f) || !FC.claimable(st, f)) continue;
@@ -294,7 +290,6 @@ function firstTenants(st: State) {
 }
 VB.counter('tenancyMarriages', 'Marriages made with a vacant tenancy as the home in prospect (sim/tenancy, VB-317)');
 on('married', 'sim/tenancy', (st: State, { a, b }) => {
-  if (!st.titles || !st.titles.size) return;
   const first = firstTenants(st);
   if (first.has(a) || first.has(b)) {
     VB.count.tenancyMarriages++;
@@ -313,7 +308,7 @@ function letField(st: State, O: Household, fd: Field, to: Household, why: string
     key = fd.tile,
     rent = avradOf(st, [fd]);
   M_sim_events.emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)
-  if (st.titles && st.titles.has(key)) Own.end(st, key, why);
+  if (Own.titles(st).has(key)) Own.end(st, key, why);
   passField(st, from.id, fd, g.id, M_sim_rules.cal(st.t));
   Own.setOwner(st, key, { type: 'household', id: to.id });
   Own.split(st, g, fd, why);
@@ -335,7 +330,7 @@ function proposeWhy(st: State, O: Household, tile: number, to: Household | null)
   const f = st.farmsteads[O.farmstead],
     fd = f.fields.find((x) => x.tile === tile);
   if (!fd) return `${f.name} has no field at ${tile}`;
-  const t = st.titles && st.titles.get(tile);
+  const t = Own.titles(st).get(tile);
   if (t && t.user.type === 'household' && t.user.id !== O.id) return 'the field is let already';
   const why = letGoWhy(st, f, fd);
   if (why) return why;
@@ -424,9 +419,8 @@ on('fieldSpare', 'sim/tenancy', (st: State, { household, field, proposed }) => {
 const LEASE = { years: 6, base: 0.6, opinion: 0.4, unpaid: 0.3 };
 // The leases of household hh's tenancies run out and not yet renewed or ended: [key, title], one a farm's tenancy (its fields follow it)
 function leasesOut(st: State, hh: Household): [number, Title][] {
-  if (!st.titles || !st.titles.size) return [];
   const out: [number, Title][] = [];
-  for (const [key, t] of st.titles) {
+  for (const [key, t] of Own.titles(st)) {
     if (!isTenancy(st, t) || t.owner.id !== hh.id || followsFarm(st, t) || endOf(st, key)) continue;
     if (t.user.type !== 'household' || !live(st, t.user.id) || t.user.id === hh.id) continue;
     if (st.t >= t.since + LEASE.years * M_sim_rules.YEAR) out.push([key, t]);
@@ -436,15 +430,15 @@ function leasesOut(st: State, hh: Household): [number, Title][] {
 // The holdings a lease covers: its own, and a farm's fields foreclosed to the same owner with it
 function leaseKeys(st: State, key: number, t: Title) {
   const keys = [key];
-  if (t.kind === 'farm' && st.titles)
-    for (const [k, x] of st.titles)
+  if (t.kind === 'farm')
+    for (const [k, x] of Own.titles(st))
       if (k !== key && x.farm === t.farm && isTenancy(st, x) && followsFarm(st, x)) keys.push(k);
   return keys;
 }
 const fieldsOfHolding = (st: State, key: number, t: Title) => {
   const f = st.farmsteads[t.farm];
   return t.kind === 'farm'
-    ? f.fields.filter((fd) => !st.titles!.has(fd.tile) || fd.tile === key)
+    ? f.fields.filter((fd) => !Own.titles(st).has(fd.tile) || fd.tile === key)
     : f.fields.filter((fd) => fd.tile === key);
 };
 // The holdings household hh lets by a tenancy, one line each: the tenant household, the fields, the rent a year, the hour its lease runs
@@ -461,7 +455,7 @@ function leasesOf(st: State, hh: Household) {
     lead: number;
     anew: number;
   }[] = [];
-  for (const [key, t] of st.titles || []) {
+  for (const [key, t] of Own.titles(st)) {
     if (!isTenancy(st, t) || t.owner.id !== hh.id) continue;
     if (t.user.type !== 'household' || !live(st, t.user.id) || t.user.id === hh.id) continue;
     const house = st.farmsteads[t.farm].house,
@@ -471,7 +465,7 @@ function leasesOf(st: State, hh: Household) {
       tenant: t.user.id,
       fields: fields.length,
       rent: t.rent,
-      ends: st.titles!.get(lead)!.since + LEASE.years * M_sim_rules.YEAR,
+      ends: Own.titles(st).get(lead)!.since + LEASE.years * M_sim_rules.YEAR,
       notice: endOf(st, lead) === 'refused',
       key,
       lead,
@@ -493,7 +487,7 @@ function leasesHeld(st: State, hh: Household) {
     ends: number | null;
     notice: boolean;
   }[] = [];
-  for (const [key, t] of st.titles || []) {
+  for (const [key, t] of Own.titles(st)) {
     if (t.user.type !== 'household' || t.user.id !== hh.id) continue;
     if (t.owner.type === 'household' && (t.owner.id === hh.id || !live(st, t.owner.id))) continue;
     const lead = isTenancy(st, t) && followsFarm(st, t) ? st.farmsteads[t.farm].house : key;
@@ -503,7 +497,7 @@ function leasesHeld(st: State, hh: Household) {
       tile: key,
       fields: fieldsOfHolding(st, key, t).length,
       rent: t.rent,
-      ends: isTenancy(st, t) ? st.titles!.get(lead)!.since + LEASE.years * M_sim_rules.YEAR : null,
+      ends: isTenancy(st, t) ? Own.titles(st).get(lead)!.since + LEASE.years * M_sim_rules.YEAR : null,
       notice: endOf(st, lead) === 'refused',
     });
   }
@@ -517,7 +511,7 @@ function leaseWeight(st: State, id: number, t: Title) {
   return LEASE.base + LEASE.opinion * (th !== null ? opinionOf(st, id, th) : 0) - (owes ? LEASE.unpaid : 0);
 }
 const leaseTitle = (st: State, a: any) => {
-  const t = st.titles && st.titles.get(a.key);
+  const t = Own.titles(st).get(a.key);
   if (!t) return 'the lease';
   const f = st.farmsteads[t.farm];
   return `${t.kind === 'farm' ? `the farm ${f.name}` : `a field of ${f.name}`} to ${hhName(st, st.households[t.user.id])}`;
@@ -539,12 +533,12 @@ declareDecision('renewLease', {
   },
   options: (st, id) => leasesOut(st, headedBy(st, id)!).map(([key]) => ({ key })),
   prereqs: leasePrereqs,
-  weigh: (st, id, a: any) => leaseWeight(st, id, st.titles!.get(a.key)!),
+  weigh: (st, id, a: any) => leaseWeight(st, id, Own.titles(st).get(a.key)!),
   take: (st, id, a: any) => {
-    const t = st.titles!.get(a.key)!,
+    const t = Own.titles(st).get(a.key)!,
       words = leaseTitle(st, a);
     for (const k of leaseKeys(st, a.key, t)) {
-      const x = st.titles!.get(k)!,
+      const x = Own.titles(st).get(k)!,
         fds = fieldsOfHolding(st, k, x);
       Own.grant(
         st,
@@ -576,9 +570,9 @@ declareDecision('endLease', {
   },
   options: (st, id) => leasesOut(st, headedBy(st, id)!).map(([key]) => ({ key })),
   prereqs: leasePrereqs,
-  weigh: (st, id, a: any) => 1 - leaseWeight(st, id, st.titles!.get(a.key)!),
+  weigh: (st, id, a: any) => 1 - leaseWeight(st, id, Own.titles(st).get(a.key)!),
   take: (st, id, a: any) => {
-    const t = st.titles!.get(a.key)!,
+    const t = Own.titles(st).get(a.key)!,
       words = leaseTitle(st, a);
     setEnd(st, a.key, 'refused'); // it ends at the moving round, as a tenancy refused at a handover (endTenancies)
     VB.count.leasesEnded++;

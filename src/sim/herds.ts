@@ -31,7 +31,8 @@ M_sim_eventkinds.eventKinds('sim/herds', {
 //   cull[] ({id, head (cattle id) or sheep 'ewe'|'ram'|'lamb' and lot (how many, VB-1682), lean}: marked for slaughter), cullSeq, lean (stall days without
 //   fodder since the count), unfed (stall days running without full hay) (sim/byre), herder (the pawn the herds are out with, from
 //   taking them to pasture until it is home again, or null: by the farm; VB-136), herded (the game day a herder last took them out, -1
-//   never; VB-136), at (sim/droving: the farm it stands at, away from its household's),
+//   never; VB-136), milked (the game day its cows or ewes were last milked, absent before: sim/byre),
+//   at (sim/droving: the farm it stands at, away from its household's),
 //   fleece (sheep: the fleeces grown by the shearing day, absent once shorn at the fold; one left at the end of summer is shed and
 //   counts for nothing, sim/grazing's unshorn; sim/byre, VB-679)}; id = index, never reused; a herd emptied by a
 //   dissolved household is kept with household null (sim/herds), as is one left with nobody at its farm (herd.at; sim/droving)
@@ -106,12 +107,8 @@ function hayWinters(st: State, hh: Household) {
   const need = winterNeed(st, hh);
   return need > 0 ? hayHeld(st, hh) / need : Infinity;
 }
-// The ewes of household hh's flock at its farm (0 with none), and the hay its winter takes beside them (VB-2236), the ram lambs left out:
-// they go at the autumn count in any case
+// The ewes of household hh's flock at its farm (0 with none)
 const ewesOf = (st: State, hh: Household) => herdOf(st, hh, 'sheep')?.ewes || 0;
-const needBesideEwes = (st: State, hh: Household) =>
-  winterNeed(st, hh) -
-  (ewesOf(st, hh) * HERD.hay.ewe + ((herdOf(st, hh, 'sheep')?.lambs || 0) / 2) * HERD.hay.lamb) * HERD.stallDays;
 // Whether household hh may part with a beast of `kind` (given, sold, led away): a cow is never its last, and the hay held still feeds
 // the beasts that stay through the winter (one rule for sim/droving's gift and sim/exchange's offer); a household with no cow may still
 // part with a ewe or a young beast (Kim, 8 Dec 2026).
@@ -587,7 +584,6 @@ export {
   hayWinters,
   canSpare,
   ewesOf,
-  needBesideEwes,
   stalled,
   byreRoom,
   herdOf,

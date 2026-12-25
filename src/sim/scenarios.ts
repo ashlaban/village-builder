@@ -222,7 +222,8 @@ function seedFounders(w: World, seedNum: number, solo = false, site = -1, hand =
 // Founders' two villages (VB-2093; design.md, Starting scenarios, Kim 28 Nov): each of FOUNDERS.farmsMin to farmsMin+farmsSpan-1
 // farms, the second's green on the same land within `reach` walking steps of the first's and at least VILLAGE_SPACING steps off. A
 // site that held too few farms is set aside and the next tried, up to `tries` times; the best layout found is kept, so a map with too
-// little room starts with smaller villages (or one) rather than none. A generator writes nothing to the world until finish().
+// little room starts with smaller villages (or one) rather than none. Before its finish() a generator
+// writes to the world only its houses' gates (w.gate, afresh for each): the best layout's are put back.
 const TWO = { reach: 40, tries: 12 };
 function twoVillages(w: World, rand: () => number, comp: Comp, center: number, minLand: number) {
   const n = () => FOUNDERS.farmsMin + ((rand() * FOUNDERS.farmsSpan) | 0),
@@ -231,7 +232,8 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
     skipA = new Set<number>(),
     skipB = new Set<number>();
   let a = center,
-    best: { gen: Gen; village: LaidVillage; second: LaidVillage | null; score: number } | null = null;
+    best: { gen: Gen; village: LaidVillage; second: LaidVillage | null; score: number; gate: World['gate'] } | null =
+      null;
   for (let k = 0; k < TWO.tries && a >= 0; k++) {
     const gen = settlementGenerator(w, rand, true),
       village = gen.addVillage(a, nA);
@@ -246,7 +248,7 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
       got = [village.farmsteads.length, second ? second.farmsteads.length : 0],
       score = Math.min(...got) * 100 + got[0] + got[1];
     if (village.farmsteads.length && (!best || score > best.score))
-      best = { gen, village, second: second && second.farmsteads.length ? second : null, score };
+      best = { gen, village, second: second && second.farmsteads.length ? second : null, score, gate: w.gate };
     if (got[0] >= FOUNDERS.farmsMin && got[1] >= FOUNDERS.farmsMin) break;
     if (got[0] < FOUNDERS.farmsMin || b < 0) {
       skipA.add(a);
@@ -254,6 +256,7 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
     } else skipB.add(b);
   }
   if (!best) throw new Error('No village site found');
+  w.gate = best.gate;
   return best;
 }
 // The lone settler lands (VB-1544; the solo start): no cottage stands on its farm, which is at the rung of its shelter (f.rung
@@ -526,7 +529,7 @@ function seedHeirs(w: World, seedNum: number) {
   const comp = landComponents(w),
     minLand = Math.round((1500 * sizeAsked(w)) / (280 * 200)); // on a small map, the requirement scaled to it
   // On the forested island (VB-780) meadow lies in small patches, and the first site found may hold too few farms: a site that held too
-  // few is set aside and the next best tried, up to `tries` times; a generator's villages write nothing to the world until finish().
+  // few is set aside and the next best tried, up to `tries` times; each generator writes only gates before its finish(), afresh.
   const tries = 12,
     skipA = new Set<number>(),
     skipB = new Set<number>();
@@ -844,7 +847,7 @@ function makeState(
   //   one per pawn, map units
   // @state st.visualDirty: boolean; set when the whole settlement layer must be redrawn. st.rigDirty: Set of pawn ids whose rigs the page remakes
   // @state st.farmDirty,villageDirty: Sets of farm and village ids whose drawings the page rebuilds alone, and clears (VB-442)
-  // @state st.regrow: Set of tile indexes with some but not all trees, which grow back daily (see sim/forest)
+  // @state st.regrow: Set of tile indexes with not all their trees (none: a clearing given up), which grow back daily (see sim/forest)
   // @state st.pathDirty: Set of tile indexes whose worn-path stage (w.worn) changed; the page repaints them and clears it
   // @state st.treeDirty,biomeDirty: Set of tile indexes whose tree density stage changed, or that turned to meadow; the page repaints them
   // @state st.cenv: {t, cultures[], settlements[], people[], driftMul, ...}; the Culture environment (see culture.js), plain data;

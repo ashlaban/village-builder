@@ -25,7 +25,7 @@ import * as M_sim_methods from './methods.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { householdPlan } from './steps.ts';
-import { heldForJourney } from './journeyplan.ts';
+import { freeToGo } from './journeyplan.ts';
 import { issue } from './commands.ts';
 import { agentWhy } from './questions.ts';
 import { personEvent, atHousehold, holdingOf, age, childrenOf, siblingsOf, log, fullName, leaves } from './records.ts';
@@ -354,14 +354,14 @@ Offers.basis('gift', {
 // What is given is set aside where it lies and fetched by the asker's household (VB-461): with no one of the asker's free to fetch, the
 // yes lapses (VB-861: the verb deliver refuses it); from kin beyond a day's walk by land it is carried by one of the giver's own, a
 // back-load at most (VB-291), and with no one free to go the yes lapses. The worth is booked as goodwill, as a gift's.
-// The youngest adult of 14 to 59 of household hh who is not on the road (VB-291), or -1: the one who carries a far gift; never the
+// The youngest adult of 14 to 59 of household hh who is free to go (sim/journeyplan freeToGo; VB-291), or -1: the one who carries a far gift; never the
 // last keeper at home with a child under 7, whose carrying a gift away brings the child nothing (VB-1693: sim/records leaves)
 // `not`: ids left out.
 function carrierOf(st: State, hh: Household, not: number[] = []) {
   let best = -1;
   for (const id of hh.members) {
     const p = st.pawns[id];
-    if (!isHand(st, p) || not.includes(id) || st.agents[id].away !== undefined || heldForJourney(st, id)) continue;
+    if (!isHand(st, p) || not.includes(id) || !freeToGo(st, id)) continue;
     if (!leaves(st, id)) continue;
     if (best < 0 || p.age < st.pawns[best].age) best = id;
   }

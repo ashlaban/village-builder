@@ -54,6 +54,27 @@ const twoOff = (st) => {
   );
 };
 
+// ---- 0. a landing far from fishing water, the farmstead placed by a lake: the village's fishing reach is asked again ----
+{
+  const { villageFishes } = VB['sim/drying'],
+    W = 30,
+    lake = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'F'.repeat(W) : `${'.'.repeat(W - 2)}oo`)),
+    st = Sim.seed(tinyWorld(lake), 7, 'solo', null, { hand: true }),
+    f = st.farmsteads[0],
+    v = st.villages[f.village];
+  assert.strictEqual(villageFishes(st, v), false, 'no fishing water by the landing');
+  const target = f.house - (f.house % W) + W - 5;
+  const r = VB['sim/commands'].issue(st, {
+    actor: st.households[0].holder,
+    verb: 'placeFarmstead',
+    target,
+    args: {},
+    source: 'player',
+  });
+  assert(r === true && f.house === target, `the farmstead placed by the lake: ${r}`);
+  assert.strictEqual(villageFishes(st, v), true, 'and there the village fishes');
+}
+
 // ---- 1. the landing: a camp, nothing under way; without `hand` as before ----
 {
   const st = seed(),

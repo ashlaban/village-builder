@@ -15,7 +15,8 @@ const { RIVER, GROUND, fertility, byRiver } = VB['sim/crops'],
   { findRoute } = VB['sim/routes'],
   { passable } = VB['sim/walking'],
   { siteScore } = VB['sim/layout'],
-  { bfs, land, landComponents } = VB['sim/hex'];
+  { bfs, land, landComponents } = VB['sim/hex'],
+  { tinyWorld, tileAt } = require('./lib/tiny.js');
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -302,6 +303,53 @@ for (const seed of EXT ? [7, 42] : [10, 15]) {
       }
     }
   }
+}
+// a river out of a lake that a brook joins on its first tile: what is drawn at the middle of the tile (the chevron, a fall, the rapids'
+// boulders) lies there, not out toward the lake, and in the overview the river begins at the lake's shore
+{
+  const w = tinyWorld(['.......', 'o.....~', '.......']),
+    out = tileAt(w, 1, 1),
+    lake = tileAt(w, 0, 1);
+  for (let c = 1; c < 6; c++) {
+    w.river[tileAt(w, c, 1)] = 200;
+    w.riverTo[tileAt(w, c, 1)] = tileAt(w, c + 1, 1);
+  }
+  w.riverTo[lake] = out;
+  const spring = [...w.nb.slice(out * 6, out * 6 + 6)].find((j) => j >= 0 && !w.water[j] && !w.river[j]);
+  w.river[spring] = Flow.KIND.brook;
+  w.riverTo[spring] = out;
+  const main = Dr.lines(w, out).find((l) => !l.trib),
+    middle = main.filter((p) => p[3] === 1)[5],
+    tips = [],
+    ctx = new Proxy(
+      { path: [] },
+      {
+        get: (t, k) =>
+          k === 'beginPath'
+            ? () => (t.path = [])
+            : k === 'lineTo'
+              ? (x, y) => t.path.push([x, y])
+              : k === 'stroke'
+                ? () => t.strokeStyle === 'rgba(232,244,240,0.85)' && tips.push(...t.path)
+                : k in t
+                  ? t[k]
+                  : () => ({ addColorStop() {} }),
+        set: (t, k, v) => ((t[k] = v), true),
+      },
+    );
+  Dr.drawChunk(w, ctx, VB['draw/bake'].LV[0], 0, 0, true);
+  check(
+    tips.some(([x, y]) => Math.hypot(x - middle[0], y - middle[1]) < 0.01),
+    `the chevron of a tile out of a lake is not at its middle, ${middle.slice(0, 2)}: ${tips.join(' ')}`,
+  );
+  const seen = new Uint8Array(w.N),
+    { heads, downstream } = VB['world/courses'],
+    starts = heads(w, Flow.KIND.brook).map((h) => downstream(w, h, seen).pts[0]),
+    shore = [(w.hx[lake] + w.hx[out]) / 2, (w.hy[lake] + w.hy[out]) / 2];
+  check(
+    starts.length === 2 && starts.some((p) => Math.hypot(p[0] - shore[0], p[1] - shore[1]) < 0.01),
+    `in the overview no river begins at the lake a brook joins: ${starts.map((p) => p.slice(0, 2)).join(' ')}`,
+  );
 }
 if (EXT) check(lakeCourses > 0, 'no river runs through a lake at seeds 7 and 42');
 check(watered > 0, 'no field is watered by a river');

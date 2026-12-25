@@ -207,6 +207,7 @@ function chargeStep(st: State, v: Village, a: ActorOf<'chargeTar'>) {
 // other project and in a booth as in a house (VB-1414).
 declareMaking('tarpit', {
   small: true,
+  name: 'tar pit',
   why: (st: State, hh: Household, f: Farmstead) => {
     const v = st.villages[f.village];
     if (!v.wood || !v.wood.length || pineTile(st, v) < 0) return `${v.name} has no pine in its wood`;

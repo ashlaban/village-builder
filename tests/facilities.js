@@ -125,6 +125,22 @@ const fac2 = Rec.at(st, other);
 for (let h = 0; h < 240 * 10 && !(fac2.done > 0); h++) Sim.advance(st, 0.1); // by the tick: several hands may raise a stage within the hour
 const p2 = Projects.projectsOf(st, 'household', hh.id).find((p) => p.facility === fac2.id);
 if (p2) issue(st, { actor: hh.holder, verb: 'dropProject', target: hh.id, args: { id: p2.id }, source: 'player' });
+{
+  // told by what it builds, never by the plan's key: a facility's kind, a mending, and every making
+  const told = st.record.filter((e) => e.kind === 'projectDropped').at(-1);
+  check(told && / gives up its new test shed: /.test(told.text), `given up by name (${told && told.text})`);
+  const { dropWords } = VB['sim/projectplans'],
+    words = (what, more) => dropWords(st, { id: 0, holder: me, what, steps: [], ...more }, 'it must')[0];
+  check(
+    / its mending of the test shed: it must\.$/.test(words('upkeep', { facility: fac2.id })),
+    words('upkeep', { facility: fac2.id }),
+  );
+  check(/ its new tar pit: it must\.$/.test(words('tarpit')), words('tarpit'));
+  for (const what of Object.keys(VB['sim/makings'].MAKINGS))
+    if (what !== 'heirFarm')
+      // its plan is a plot (sim/expansion)
+      check(!/tarpit|rebuild|timberhouse|drain|\//.test(words(what)), `${what} has its words (${words(what)})`);
+}
 check(
   fac2.done > 0 && fac2.built === null && Rec.at(st, other) === fac2,
   `half-built, it stands (${JSON.stringify(fac2)})`,
@@ -138,6 +154,31 @@ check(
   `its open stage less the hours done (${p3 && p3.steps[0].hours})`,
 );
 check(st.facilities.length === n0 + 2, 'ids are never reused');
+// two mendings under way at one farm, both on its house's tile: the job done mends its own building, whichever is done first
+{
+  const F = VB['sim/facilityrecords'].FACILITY,
+    pair = [];
+  for (const kind of ['byre', 'storehouse', 'barn'])
+    if (pair.length < 2 && F[kind].upkeep > 0)
+      pair.push(Rec.ofFarm(st, f, kind) || Rec.make(st, kind, f.house, f, st.t));
+  for (const x of pair) Object.assign(x, { built: st.t, stage: F[x.kind].stages.length, condition: 0.1, condAt: st.t });
+  for (const p of [...Projects.projectsOf(st, 'household', hh.id)])
+    if (p.what === 'upkeep') VB['sim/projectplans'].dropProject(st, p);
+  Fac.offerUpkeep(st, f, hh.holder);
+  const posts = [];
+  Projects.landProject(st, hh, f, VB['sim/rules'].cal(st.t), (key, site, extra, kind) => {
+    if (kind === 'mendfacility') posts.push({ key, kind, site, done: 0, claims: [], owner: me, ...extra });
+  });
+  check(posts.length === 2 && posts[0].site === posts[1].site, `two mendings on one tile (${posts.map((j) => j.key)})`);
+  VB['sim/kinds'].KINDS.mendfacility.done(st, posts[1]);
+  const now = pair.map((x) => Math.round(Fac.conditionOf(st, x) * 10) / 10);
+  check(now.join() === '0.1,1', `the second job mends the second building (${pair.map((x) => x.kind)}: ${now})`);
+  VB['sim/kinds'].KINDS.mendfacility.done(st, posts[0]);
+  check(
+    pair.every((x) => Fac.conditionOf(st, x) > 0.99),
+    'and the first the first',
+  );
+}
 // a village's: its plan, the job posted at the village
 const v = st.villages[f.village];
 const vt = (() => {

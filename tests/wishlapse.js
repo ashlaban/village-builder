@@ -39,13 +39,13 @@ const girl =
   })();
 assert.strictEqual(Sim.wish(st, st.player.pawn, 'match', girl.id), true);
 const before = told().length;
-MT.wishedMatches(st, [], 0, MT.matchRules(st), new Set());
+MT.wishedMatches(st, [[man.id, girl.id]], MT.matchRules(st));
 assert.strictEqual(told().length, before + 1, 'the round tells the wish passed by');
 assert(/^The round passed over your wish for .*: .*too young/.test(told().pop().text));
 assert.strictEqual(Sim.wishesOf(st, man.id).match, girl.id, 'the wish stands');
 // asked again every day: the same reason is not told again, nor stops the skip; another reason is, and so is a wish made anew
 const { YEAR } = VB['sim/rules'];
-const ask = () => (MT.wishedMatches(st, [], 0, MT.matchRules(st), new Set()), told().length - before);
+const ask = () => (MT.wishedMatches(st, [[man.id, girl.id]], MT.matchRules(st)), told().length - before);
 const still = { ...N.skipFrom(st, null), n: st.record.length };
 assert.deepStrictEqual([ask(), ask()], [1, 1], 'the same reason is told once');
 assert.strictEqual(N.skipStop(st, still), null, 'and the skip goes on');

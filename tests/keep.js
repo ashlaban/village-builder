@@ -50,6 +50,20 @@ assert.strictEqual(Customs.fromArchetype('oldNordic')[Customs.IDX.keep], 0, 'day
   checkState(st);
 }
 {
+  // the year's keep is told once, at the next autumn meeting, though no new one is owed after it
+  const { st, s } = world('days'),
+    { YEAR } = VB['sim/rules'],
+    told = () => st.record.filter((e) => /^The keep of/.test(e.text)).length;
+  Keep.meeting(st, s);
+  setPractice(st, 0, { keep: 'nothing' });
+  st.t += YEAR;
+  Keep.meeting(st, s);
+  assert.strictEqual(told(), 1, 'told the year after');
+  st.t += YEAR;
+  Keep.meeting(st, s);
+  assert.strictEqual(told(), 1, 'and not again');
+}
+{
   const { st, s } = world('nothing');
   Keep.meeting(st, s);
   Keep.round(st, 0);

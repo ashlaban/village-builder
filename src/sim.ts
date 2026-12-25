@@ -22,7 +22,6 @@ import * as M_sim_mood from './sim/mood.ts';
 import * as M_sim_claims from './sim/claims.ts';
 import * as M_sim_territory from './sim/territory.ts';
 import * as M_sim_herds from './sim/herds.ts';
-import * as M_sim_larder from './sim/larder.ts';
 import * as M_sim_stores from './sim/stores.ts';
 import * as M_sim_obligations from './sim/obligations.ts';
 import * as M_sim_loans from './sim/loans.ts';
@@ -126,7 +125,6 @@ const PAGE_MODULES = [
   ['sim/claims', M_sim_claims],
   ['sim/territory', M_sim_territory],
   ['sim/herds', M_sim_herds],
-  ['sim/larder', M_sim_larder],
   ['sim/stores', M_sim_stores],
   ['sim/obligations', M_sim_obligations],
   ['sim/dig', M_sim_dig],

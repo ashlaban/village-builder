@@ -224,6 +224,32 @@ for (const yes of [true, false]) {
   if (!yes) assert.ok(!st.pawns[heir].inherited, 'none for the one who renounced');
   sound(st, yes ? 'taken up' : 'renounced');
 }
+// 8. An heir asked its inheritance dies before it answers: the farm falls to the next in line, and the offer goes with the heir.
+{
+  const st = make(),
+    { issue } = VB['sim/commands'],
+    [heir, next] = C.sons;
+  custom(st, 'widow', 'keep');
+  for (const [id, years] of [
+    [heir, 24],
+    [next, 22],
+  ]) {
+    st.pawns[id].born = st.t - years * Sim.YEAR - Sim.DAY; // lint-allow: owner a test's pawn
+    st.pawns[id].age = years; // lint-allow: owner a test's pawn
+  }
+  issue(st, { actor: heir, verb: 'move', target: 2, args: { reason: 'service' }, source: 'debug' });
+  Sim.inhabit(st, heir);
+  Sim.setAuto(st, heir, false);
+  Sim.killPawn(st, C.head, 'illness');
+  assert.ok(
+    st.offers.some((x) => x.basis === 'inheritance') && st.households[0].holder === heir,
+    'the heir is asked, the farm its own at once',
+  );
+  Sim.killPawn(st, heir, 'illness');
+  assert.strictEqual(st.households[0].holder, next, 'the heir dead, the next in line holds the farm');
+  assert.ok(!st.offers.some((x) => x.basis === 'inheritance'), 'the dead heir is asked no more');
+  sound(st, 'the heir dead before it answered');
+}
 console.log(
   'succession ok: the successor by the customs, not the widow, a child played as a child, unlanded pawns too, a holder with ' +
     'a farm of its own still; played on after a handover; no successor ends the game; saved and loaded',

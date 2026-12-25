@@ -122,6 +122,13 @@ if (w2 !== null) {
 } else check(false, 'no second adult in the witness household');
 delete st.rng.stories.fix;
 
+// nor from a rite's floor, where what is said is known first-hand to all: x leads one, the exposed lie its one story not about itself
+{
+  const hears = st.living.find((id) => id !== x && id !== y && st.pawns[id].age >= 16 && !entry(id, lie));
+  VB['sim/events'].emit(st, 'spoke', { by: x, heard: [hears] });
+  check(!entry(hears, lie), 'an exposed lie is told to all at a rite');
+}
+
 // the verb slander, the player's Speak ill of: refusals, then a lie of the player's
 const child = st.living.find((id) => st.pawns[id].age < 16 && st.pawns[id].age >= 0);
 const say = (actor, target, kind) => issue(st, { actor, verb: 'slander', target, args: { kind }, source: 'player' });

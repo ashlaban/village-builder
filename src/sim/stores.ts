@@ -950,10 +950,11 @@ function sheaf(st: State, hh: Household, n: number, seq = -1, crop: string = 'ba
 // The barn's first entry is threshed into grain of its crop.
 function thresh(st: State, hh: Household) {
   type(hh);
-  const n = hh.unthreshed.shift() || 0,
+  const entry = hh.unthreshed.length ? 1 : 0, // counted though threshPart has emptied it: a field's later loads find theirs by the count
+    n = hh.unthreshed.shift() || 0,
     crop = hh.sheafCrops ? hh.sheafCrops.shift() || 'barley' : 'barley';
   if (hh.sheafCrops && !hh.sheafCrops.some((c) => c !== 'barley')) hh.sheafCrops = undefined;
-  hh.threshed = (hh.threshed || 0) + (n ? 1 : 0);
+  hh.threshed = (hh.threshed || 0) + entry;
   record(st, hh, 'sheaves', -n, 'thresh');
   put(st, hh, grainGood(crop), n, 'thresh');
 }
@@ -1243,7 +1244,7 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
 }
 VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733); its bog ore (VB-736)
 VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holders' homes (VB-1696)
-const X_PAGE = ['grainOf', 'heldGoods'] as const;
+const X_PAGE = ['grainOf', 'heldGoods', 'larderFood'] as const;
 export {
   X_PAGE as PAGE,
   COUNTED,

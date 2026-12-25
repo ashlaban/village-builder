@@ -25,6 +25,25 @@ for (let h = 0; h < 48 && !seen; h++) {
 assert(seen, 'grain threshed while the task is still under way');
 const left = hh.unthreshed[0] || 0;
 assert(left > 0 && left < g, `sheaves part threshed: ${left} of ${g}`);
+// a lot threshed bit by bit is counted as threshed: a late load of its field makes an entry of its own, not part of the next crop's
+{
+  const Stores = VB['sim/stores'];
+  hh.unthreshed = [];
+  hh.sheafCrops = undefined;
+  const rye = Stores.sheaf(st, hh, 100, -1, 'rye');
+  Stores.sheaf(st, hh, 100, -1, 'barley');
+  Stores.threshPart(st, hh, 100);
+  Stores.thresh(st, hh);
+  Stores.sheaf(st, hh, 30, rye, 'rye');
+  assert.deepStrictEqual(
+    [hh.unthreshed, hh.sheafCrops],
+    [
+      [100, 30],
+      ['barley', 'rye'],
+    ],
+    'the late rye stays rye',
+  );
+}
 console.log(
   `threshpart: grain ${sum(hh.grain).toFixed(1)} after ${seen.done.toFixed(1)} of ${seen.hours} hours (hour ${seen.h}), ${left.toFixed(1)} rations still in sheaf`,
 );

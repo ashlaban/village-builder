@@ -58,15 +58,22 @@ const LANDMARKS = [
   },
 ];
 // The name of the landmark on tile i (none: ''): one of its kind's names, picked by the world's seed and the tile, and, where two of a kind
-// on one map would share it, the one first in tile order keeps it and the next takes the following name.
+// on one map would share it, the one first in tile order keeps it and the next takes the
+// following name that is free; two share one only when there are more of a kind than names.
 function nameOf(w: Pick<World, 'landmark' | 'seed'>, i: number) {
   const k = kindAt(w, i);
   if (!k) return '';
   const names = LANDMARKS[k].names,
-    pick = (t: number) => (((w.seed * 7919) ^ (t * 2654435761)) >>> 0) % names.length;
-  let before = 0;
-  for (let t = 0; t < i; t++) if (w.landmark[t] === k && pick(t) === pick(i)) before++;
-  return names[(pick(i) + before) % names.length];
+    pick = (t: number) => (((w.seed * 7919) ^ (t * 2654435761)) >>> 0) % names.length,
+    taken = new Set<number>();
+  for (let t = 0; t <= i; t++) {
+    if (w.landmark[t] !== k) continue;
+    let n = pick(t);
+    if (taken.size < names.length) while (taken.has(n)) n = (n + 1) % names.length;
+    if (t === i) return names[n];
+    taken.add(n);
+  }
+  return '';
 }
 // The kind of landmark on tile i, a LANDMARK code (0 none, and none on a world made without them: a test's constructed world).
 const kindAt = (w: Pick<World, 'landmark'>, i: number) => (w.landmark ? w.landmark[i] : 0);

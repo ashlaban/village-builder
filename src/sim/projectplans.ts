@@ -1,5 +1,5 @@
 // @sys sim/projectplans [material]: the project plans' one writer (VB-123; design.md section 7): a project plan made with what its steps spend
-import type { State, ProjectPlan, PlanStep } from '../types.ts';
+import type { State, Pawn, ProjectPlan, PlanStep } from '../types.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -18,7 +18,9 @@ import { TRAVEL } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { issue } from './commands.ts';
-import { log } from './records.ts';
+import { log, fullName } from './records.ts';
+import { makingOf } from './makings.ts';
+import { facilityName } from './facilityrecords.ts';
 import * as Projects from './projects.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
@@ -151,17 +153,27 @@ function impossible(st: State, plan: ProjectPlan) {
       return `its ${wordOf(good)} is gone`;
   return null;
 }
+// What a plan makes that is no making and no facility (sim/makings, sim/facilityrecords name theirs), where its key does not read as a word.
+const NAMES: Record<string, string> = { meadow: 'hay meadow', commons: 'common field' };
+// What a plan is for, in words after "its": a new barn, the mending of a barn.
+function workOf(st: State, plan: ProjectPlan) {
+  if (plan.what === 'restore') return 'restoring of the farm'; // a claimant's (sim/farmclaims)
+  const name = facilityName(st, plan) ?? makingOf(plan.what)?.name ?? NAMES[plan.what] ?? plan.what;
+  return plan.what === 'upkeep' ? `mending of the ${name}` : `new ${name}`;
+}
 // How a plan dropped for `why` is told: [text, the event's place].
 function dropWords(st: State, plan: ProjectPlan, why: string): [string, Record<string, number>] {
   const h = holderOf(st, plan.holder),
-    what = plan.what === 'meadow' ? 'new hay meadow' : 'new ' + plan.what;
+    what = workOf(st, plan);
   if (plan.holder.type === 'household') {
     const f = 'farmstead' in h ? st.farmsteads[h.farmstead] : undefined;
     if (!f) throw new Error(`projectplans: household plan ${plan.id} names no farmstead`);
     return [`${f.name} gives up its ${what}: ${why}.`, { household: h.id, farm: f.id, village: f.village }];
   }
-  // only a village has a name here: a pawn's plan reads its holder's name as undefined, as it always has
-  return [`${'name' in h ? h.name : undefined} gives up its ${what}: ${why}.`, { [plan.holder.type]: plan.holder.id }];
+  return [
+    `${'name' in h ? h.name : fullName(h as Pawn)} gives up its ${what}: ${why}.`,
+    { [plan.holder.type]: plan.holder.id },
+  ];
 }
 // The plan reviewed at once when a store or a right of its holder changed: while its step is possible it stands; else it is dropped and
 // told, in its own words (dropWords), in `text` and `at` given by the change, or not at all when `told`. True when it stands.

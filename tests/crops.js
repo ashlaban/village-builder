@@ -40,18 +40,29 @@ assert(held > 0);
 const hand = { id: -1, load: 0 };
 KINDS.haul.ops.pitch.run(st, j, null, fd.tile, hand, 1e9); // the whole field in one load (VB-1812: the stooks pitched)
 VB['sim/doing'].said('haul').deliver(st, j, hh, f, hand);
-const waiting = { ...fd, id: f.fields.length, stage: 'stooks', sown: 0, held: 17 };
+// the harvest's task ends with its sheaves in, though the frost has come before the last load (stooks stand through it)
+const { harvest } = VB['sim/kinds'].GOALS;
+assert(VB['sim/weather'].frostSeenAt(st, fd.tile) !== null, 'the frost has come');
+assert.equal(harvest.gone(st, { f, fd }), 'in', 'sheaves carried in after the frost are in');
+assert.equal(
+  harvest.gone(st, { f, fd: { ...fd, reaped: fd.reaped - YEAR / DAY } }),
+  'lost',
+  'a crop never reaped is lost',
+);
+const waiting = { ...fd, id: f.fields.length, stage: 'stooks', sown: 0, held: 17, bin: undefined };
 f.fields.push(waiting);
 const spoiltBefore = st.record.filter((e) => e.kind === 'spoilt').length;
 fieldsDay(st, c);
 fieldsFrost(st); // the final autumn midnight (sim/clock, CALENDAR)
 assert.equal(waiting.stage, 'stooks', 'the frost leaves the stooks standing (VB-2001)');
 setClock(st, Math.ceil(st.t / YEAR) * YEAR + (SEASON_DAYS + 4) * DAY); // the next summer: warm, the stooks spoil
+waiting.reaped = cal(st.t).day - 1;
 VB['sim/fields'].stooksDecay(st, 200); // many summer days at once (sim/clock, each day)
 assert(hh.unthreshed.includes(held), 'delivered sheaves survive the final autumn midnight');
 assert.equal(fd.stage, 'stubble');
 assert.equal(waiting.stage, 'stubble');
 assert.equal(waiting.held, 0, 'undelivered sheaves spoil away');
+assert.equal(harvest.gone(st, { f, fd: waiting }), 'lost', 'and their harvest is lost');
 assert.equal(
   st.record.filter((e) => e.kind === 'spoilt').length,
   spoiltBefore + 1,
