@@ -464,8 +464,8 @@ function workTile(st: State, tr: SitePlace, wallsOf: () => { wood?: number }) {
     setStones(w, tr.tile, 0);
     clearScrub(st, tr.tile);
   } else if (tr.kind === 'field') {
-    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or from a given-up site's house (dev 3, VB-789)
-    // that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
+    // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or, in an older save,
+    // from a given-up site's house (dev 3, VB-789) that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
     tr.fresh = !Land.ground(st, tr.tile, Land.GROUND.worked);
   }
   tended(st, tr.tile);
