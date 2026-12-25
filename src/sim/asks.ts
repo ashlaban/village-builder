@@ -117,7 +117,8 @@ const lapsesAt = (a: AskOpen) => a.made + YEAR;
 function review(st: State, hh: Household) {
   // first its open asks, closed or counted, so that the cap counts all it holds whatever the goods' order
   let mine = 0;
-  const asked = new Set<string>();
+  const asked = new Set<string>(),
+    told = new Set<number>(); // the makers to hear of an order, once all are made: their reading closes stale asks of the lists walked here
   for (const good of Targets.MADE.keys()) {
     if (!traded(good)) continue;
     const L = st.asks && st.asks.open[good];
@@ -134,7 +135,7 @@ function review(st: State, hh: Household) {
           a.n = lotOf(good, lack); // what it lacks now, up to a back load: a second pot broken since is ordered with the first
           if (a.sought !== seasonNo(st) && !serves(st, a.maker, good) && !brings(st, a.maker, hh.id)) {
             order(st, hh, good, a);
-            if (a.maker !== null && Targets.MADE.get(good).anyDay) heard(st, st.households[a.maker]);
+            if (a.maker !== null && Targets.MADE.get(good).anyDay) told.add(a.maker);
           } else if (a.metal) a.metal.brings = sparesMetal(st, hh, good, a);
           asked.add(good);
           mine++;
@@ -161,10 +162,11 @@ function review(st: State, hh: Household) {
     // none with room for it now: it makes its own next season (what is sought for its quality stays asked, and looks again then)
     if (makes && a.maker === null && !Targets.MADE.get(good).seeks) continue;
     listOf(st, good).push(a);
-    if (a.maker !== null && Targets.MADE.get(good).anyDay) heard(st, st.households[a.maker]);
+    if (a.maker !== null && Targets.MADE.get(good).anyDay) told.add(a.maker);
     tally(st, good).asked++;
     mine++;
   }
+  for (const id of told) heard(st, st.households[id]);
 }
 // What a unit of good costs household hh to make, in rations a sound piece's worth: its hours at what an hour is worth to it, over what
 // its best hand's piece is worth; 0 for a good whose hours no maker declares

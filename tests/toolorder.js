@@ -249,6 +249,21 @@ for (const [good, bar, n, hours, kind] of [
   assert.strictEqual(Asks.openOf(st, 'tool/spade')[0].maker, null, 'no hours left: another smith, or none');
 }
 
+// an order that finds its maker in a later season stands behind those of households gone: the smith closes them as it hears of it, and the
+// client's review goes on
+{
+  const { st, smith, client, other } = setting();
+  Asks.review(st, client);
+  const [a] = st.asks.open[AXE];
+  Object.assign(a, { maker: null, sought: -1 }); // lint-allow: owner a test has the order find nobody last season
+  st.asks.open[AXE] = [{ ...a, household: other.id }, { ...a, household: other.id }, a]; // lint-allow: owner a test leaves the orders of a household gone
+  other.dissolved = true; // lint-allow: owner a test ends a household
+  Asks.review(st, client);
+  assert.deepStrictEqual(st.asks.open[AXE], [a], 'the orders of the household gone are closed');
+  assert.strictEqual(a.maker, smith.id, 'its own is taken');
+  assert.strictEqual(Targets.target(st, smith, AXE), 1, 'and heard by the smith');
+}
+
 // a village that gathers with none, whose tools go to the smithy of another: it orders of that smith too
 {
   const st = tinyState(
