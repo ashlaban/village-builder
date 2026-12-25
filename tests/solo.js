@@ -84,6 +84,21 @@ for (const seed of [7, 42]) {
   }
   check(!err, `${tag}: a year throws: ${err && err.stack}`);
 }
+// The cottage roofed on the farm's own site is a new house, whatever wear its farm has had while the settler slept in the shelter.
+{
+  const st = scenario('solo', 7),
+    f = st.farmsteads[0],
+    plan = VB['sim/sites'].planOf(st, VB['sim/sites'].ofFarm(st, f.id));
+  st.t += 2 * Sim.YEAR;
+  plan.steps[0].places[0].i = plan.steps[0].places[0].steps.length;
+  plan.open = plan.steps.length - 1;
+  VB['sim/cottageplan'].finishCottageStage(st, plan);
+  const { houseCondition, houseStructure } = VB['sim/house'];
+  check(
+    f.rung === null && houseCondition(st, f) === 1 && houseStructure(st, f) === 1,
+    `the new cottage is whole (rung ${f.rung}, condition ${houseCondition(st, f)}, structure ${houseStructure(st, f)})`,
+  );
+}
 // VB-1613: the sites offered with their water, a choice landing near its tile, the default unchanged.
 {
   const seed = 7,

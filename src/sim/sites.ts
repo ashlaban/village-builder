@@ -338,6 +338,7 @@ function roofOn(st: State, s: FarmSite) {
     wood = wallsOf(st, s).wood;
   if (hh && wood > 0) M_sim_stores.put(st, hh, 'wood', wood, 'timber');
   f.rung = null; // lint-allow: owner the cottage built on its farm's own site has its roof (VB-1937)
+  newHouse(st, f);
   f.shelter = null; // lint-allow: owner the shelter taken down when the cottage on its tile has its roof (VB-1666)
   st.farmDirty.add(f.id);
   end(st, s);
