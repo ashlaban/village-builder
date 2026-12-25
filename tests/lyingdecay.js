@@ -84,6 +84,40 @@ const out = [];
   out.push(`worn under ${LYING.quantum}: dropped`);
 }
 
+// 2b. trade goods left lying: pots and cloth keep, salted food loses the share it loses in a store, whatever the weather, and ale goes by the
+// barrel; like goods of one grade lie as one, and nothing of none is laid (Kim, 25 Dec 2026)
+{
+  const { st, hh, f, owner } = scene();
+  summer(st);
+  const lay = (good, n, grade) => L.leaveGoods(st, { good, grade }, n, f.house, owner),
+    share = VB['sim/goods'].dailyShare(st, 'salt meat');
+  const pot = lay('cookpot', 1, 3),
+    meat = lay('salt meat', 40),
+    ale = lay('ale', 1);
+  assert(lay('cookpot', 2, 3) === pot && pot.n === 3, 'pots of one grade are one pile');
+  assert(lay('cookpot', 1, 1) !== pot && lay('cloth', 0) === null, 'of another grade another; none is no pile');
+  L.decay(st);
+  assert(pot.n === 3 && near(meat.n, 40 * (1 - share)), `pots keep, salt meat as in a store: ${pot.n}, ${meat.n}`);
+  assert(st.lying.includes(ale), 'a barrel does not go in a day');
+  const r0 = st.record.length;
+  L.decay(st, 48);
+  assert(
+    !st.lying.includes(ale) && st.lying.includes(meat) && pot.n === 3,
+    'a year on: the ale is gone, the meat lies',
+  );
+  assert(
+    st.record.slice(r0).some((e) => e && e.kind === 'spoilt' && /ale/.test(e.text)),
+    'the ale lost is told by its name',
+  );
+  // a village's (its household gone) is a goal of the village's, as any stray load of its
+  L.leaveGoods(st, { good: 'cloth', grade: 2 }, 1, f.house, { type: 'village', id: f.village });
+  const posted = [];
+  L.bringWork(st, st.villages[f.village], -1, null, (key) => posted.push(key));
+  L.bringWork(st, hh, f.house, null, (key) => posted.push(key));
+  assert.deepStrictEqual(posted, [`leftGoods:v${f.village}`, `leftGoods:h${hh.id}`], 'one goal an owner');
+  assert.deepStrictEqual(checkState(st), [], 'invariants');
+}
+
 // 3. the weather: nothing spoils in frost; a wet season spoils twice a normal one, a dry one half; a warmer tile more
 {
   const { st, f } = scene();

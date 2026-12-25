@@ -806,7 +806,7 @@ function layGift(
   parts: Record<string, number>,
   to: number,
   store?: number,
-  good = 'grain',
+  what: { good?: string; grade?: number } = {}, // another good than grain, and its grade
 ) {
   const hh = st.households[to],
     [x, y] = placeOf(st, a),
@@ -817,9 +817,7 @@ function layGift(
       : hh.dissolved
         ? { type: 'village', id: st.farmsteads[hh.farmstead].village }
         : { type: 'household', id: to };
-  // another good lies as its own kind (sim/lying: the stray of the goal that brings that good)
-  if (good !== 'grain') Lying.leave(st, good, n, at, owner, { x, y });
-  else Lying.leave(st, 'leftGrain', n, at, owner, { x, y, of: { parts: { ...parts } } });
+  Lying.leaveGoods(st, { good: what.good, grade: what.grade, parts }, n, at, owner, { x, y });
 }
 // Walking hours from village `from` (null: the village whose centre is nearest tile `at`) to village v, by the table of walking hours
 // (sim/routes); with no table, or no route by land within reach, the straight line from `at` at SPEED.
@@ -1104,7 +1102,7 @@ function putBack(
   parts?: Record<string, number>,
 ) {
   if (x.good !== undefined && x.good !== 'grain' && !('members' in at))
-    Lying.leave(st, x.good, n, tile, { type: 'village', id: at.id });
+    Lying.leaveGoods(st, x, n, tile, { type: 'village', id: at.id });
   else Stores.put(st, at, x.good ?? 'grain', n, x.grade === undefined ? why : { ...why, grade: x.grade }, parts);
 }
 // Pawn `by`, on its way to fetch for household `to`, carries `pay` out to the sale it fetches at tile `at` (sim/tradeparty): put on that
@@ -1238,15 +1236,9 @@ function unfetched(st: State, g: FetchedGift) {
       Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'village', id: g.village }, { of: { parts: s.parts } });
       continue;
     }
-    // a loan's grain, lent or repaid, is no longer the one's it lies at (VB-312): it lies there for the fetcher's household's hands
-    // a loan of goods (sim/loans): no pile of a good other than grain lies yet, so it is the owed household's in its own store (a short
-    // cut of an interrupted fetch, until goods can lie for its hands)
-    if (s.loan && s.good !== undefined && s.good !== 'grain' && !st.households[g.to].dissolved) {
-      Stores.put(st, st.households[g.to], s.good, s.left, why, s.parts);
-      continue;
-    }
+    // a loan's grain or goods, lent or repaid, are no longer the one's they lie at (VB-312): they lie there for the fetcher's household's hands
     if (s.loan && !st.households[g.to].dissolved) {
-      Lying.leave(st, 'leftGrain', s.left, s.at, { type: 'household', id: g.to }, { of: { parts: s.parts } });
+      Lying.leaveGoods(st, s, s.left, s.at, { type: 'household', id: g.to });
       continue;
     }
     putBack(st, hh && !hh.dissolved ? hh : st.villages[s.village ?? villageOf(st, hh)], s, s.left, s.at, why, s.parts);
@@ -1506,7 +1498,7 @@ const fetching: JourneyKind = {
   fall: (st, a, j) => {
     const g = j.gift;
     if (!fetched(g)) return;
-    if (g.held > 0) layGift(st, a, g.held, g.parts, g.to, g.haul && g.loan ? g.village : undefined, g.good);
+    if (g.held > 0) layGift(st, a, g.held, g.parts, g.to, g.haul && g.loan ? g.village : undefined, g);
     unfetched(st, g);
   },
   // a fetcher brings his load in first (fetchStop), and then walks to the home he has; on his way out, what lies there is fetched no more
@@ -1526,7 +1518,7 @@ const JOURNEYS: Record<string, JourneyKind> = {
     arrive: (st, a, j) => !j.back && (delivered(st, a, j), true),
     fall: (st, a, j) => {
       const g = j.gift;
-      if (g && !fetched(g) && !j.back) layGift(st, a, g.n, g.parts, g.to);
+      if (g && !fetched(g) && !j.back) layGift(st, a, g.n, g.parts, g.to, undefined, g);
     },
     rehome: (st, a, j) => !j.back, // a carrier delivers first, and then walks to the home he has
   },
@@ -1572,7 +1564,7 @@ const JOURNEYS: Record<string, JourneyKind> = {
       const s = j.sell;
       if (!s) return;
       for (const x of [...s.stops.flatMap((q) => q.lots), ...s.unsold, ...(s.got ?? [])])
-        layGift(st, a, x.n, {}, s.seller, undefined, x.good);
+        layGift(st, a, x.n, {}, s.seller, undefined, x);
       if (s.grain > 1e-9) layGift(st, a, s.grain, s.parts, s.seller);
     },
     rehome: (st, a, j) => !!j.sell,

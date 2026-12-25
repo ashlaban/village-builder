@@ -49,6 +49,7 @@ const GOODS: Record<string, GoodSpec> = {
   leftTimber: { lying: 'leftTimber', kind: 'leftTimber', loads: true },
   leftGrain: { lying: 'leftGrain', kind: 'leftGrain', loads: true },
   leftCart: { lying: 'leftCart', kind: 'leftCart', loads: true },
+  leftGoods: { lying: 'leftGoods', kind: 'leftGoods' }, // in the good's own units, taken up whole
   hay: { lying: 'hay', kind: 'hay', loads: true, hay: true },
 };
 // A good named by what it is is a trip's pile by default (VB-1813: stone, fish, game, not the kind that made it): `trip`, set down and

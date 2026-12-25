@@ -1749,6 +1749,7 @@ export interface LyingOf {
   parts?: Record<string, number>;
   moving?: boolean;
   good?: string;
+  grade?: number;
   kept?: boolean;
   walk?: number;
   crop?: string;
