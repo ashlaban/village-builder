@@ -118,8 +118,8 @@ function movedIn(
   });
 }
 // The plot's household founded on its farm f. The plot's wood (VB-328) is its pile up to its winter goal, then goes to the piles of those
-// who worked the plot; the rest is burnt (loads). A settlers' party leaves for new land: its old homes give it no wood, and a head may
-// give a child of its a portion (sim/membership `carry`, sim/terms endow).
+// who worked the plot; the rest is burnt (loads). A settlers' party leaves for new land, and a head may give a child of its a portion
+// (sim/terms endow); its old homes give it wood as any new household's do.
 function foundOn(st: State, plot: ProjectPlan, f: Farmstead, holder: Pawn, members: number[], start: Start) {
   const left = Math.max(0, wallsOf(plot).wood || 0),
     mine = Math.min(left, ECON.woodWinter),
@@ -131,7 +131,7 @@ function foundOn(st: State, plot: ProjectPlan, f: Farmstead, holder: Pawn, membe
     grain,
     piles,
     followers,
-    carry: plot.siteNo === undefined,
+    settlers: plot.siteNo !== undefined,
   });
   return { hh, burnt: shareWood(st, plot, left - mine) };
 }
