@@ -170,11 +170,14 @@ function compileGround(w: World, flags: Uint8Array) {
   return w.ground;
 }
 // fn() run on the ground of seasons `flags` (a tile's GROUND flags) in place of the ground as it stands, which is put back after: the
-// ground of a normal winter, for the winter table of hours (sim/villagehours). Compiled afresh each call, so that nothing is kept aside.
+// ground of a normal winter, for the winter table of hours (sim/villagehours). Compiled afresh each call, so that nothing is kept aside;
+// what the season does not change of the steps kept (stepsOf) is the standing ground's.
 function withGround<T>(w: World, flags: Uint8Array, fn: () => T): T {
-  const was = w.ground;
+  const was = w.ground,
+    kept = stepsOf(w);
   w.ground = { cost: new Float64Array(w.N), ice: new Uint8Array(w.N), season: Uint8Array.from(flags) }; // lint-allow: owner as compileGround's
   for (let i = 0; i < w.N; i++) recost(w, i);
+  if (kept) w.ground.steps = { ...kept, cost: w.ground.cost, ice: w.ground.ice, stale: [] };
   try {
     return fn();
   } finally {
@@ -320,10 +323,10 @@ function unblazed(w: World, i: number) {
     !(w.worn && w.worn[i] >= TRAIL)
   );
 }
-function trailCost(w: World, i: number) {
-  if (!unblazed(w, i)) return tileCost(w, i);
-  return (1 + (terrainCost(w, i) - 1) * (1 - PATHS.clear[TRAIL])) / PATHS.speed[TRAIL];
-}
+// What wooded tile i costs with the trail blazed through it, whatever the season.
+const blazedCost = (w: World, i: number) =>
+  (1 + (terrainCost(w, i) - 1) * (1 - PATHS.clear[TRAIL])) / PATHS.speed[TRAIL];
+const trailCost = (w: World, i: number) => (unblazed(w, i) ? blazedCost(w, i) : tileCost(w, i));
 const trailStep = (w: World, a: number, b: number) => {
   const ca = trailCost(w, a),
     cb = trailCost(w, b);
@@ -359,14 +362,16 @@ const standing = (w: World, i: number) => !!w.shut && w.shut[i] === 1 && (w.worn
 // What the standing crop adds to choosing the step from a to b (DISCOMFORT.crop): half a hex's worth for each of its two tiles that
 // stands, in meadow steps (TERRAIN's meadow, a step's time on flat untrodden meadow), times the walker's load; 0 off the fields.
 // ---- the steps compiled ----
-// What the route search asks of a tile at every step, on the ground compiled: its cost and whether ice bears it (w.ground's), its
-// discomfort (foot), 1 where it stands in crop off a way (crop), and slopeFactor to each of its six neighbours (slope, by i * 6 + d;
-// Infinity over a cliff or off the map). Choosing by them is choosing by choiceCost, to the bit (tests/steps.js).
+// What the searches of sim/routes ask of a tile at every step, on the ground compiled: its cost and whether ice bears it (w.ground's), its
+// discomfort (foot), 1 where it stands in crop off a way (crop), its cost once a trail is blazed through it (trail; 0 where none would
+// be: its cost stands), and slopeFactor to each of its six neighbours (slope, by i * 6 + d; Infinity over a cliff or off the map).
+// Choosing by them is choosing by choiceCost, to the bit (tests/steps.js). Only cost and ice are the season's.
 type Steps = {
   cost: Float64Array;
   ice: Uint8Array;
   foot: Float64Array;
   crop: Uint8Array;
+  trail: Float64Array;
   slope: Float64Array;
   stale: number[];
 };
@@ -381,6 +386,7 @@ function stepsOf(w: World): Steps | null {
       ice: g.ice,
       foot: new Float64Array(w.N),
       crop: new Uint8Array(w.N),
+      trail: new Float64Array(w.N),
       slope: new Float64Array(w.N * 6),
       stale: [],
     };
@@ -398,9 +404,10 @@ function stepsOf(w: World): Steps | null {
   return g.steps;
 }
 // Tile i's, all but its slopes, which nothing in play changes.
-function stepsAt(w: World, { foot, crop }: Steps, i: number) {
+function stepsAt(w: World, { foot, crop, trail }: Steps, i: number) {
   foot[i] = discomfort(w, i);
   crop[i] = standing(w, i) ? 1 : 0;
+  trail[i] = unblazed(w, i) ? blazedCost(w, i) : 0;
 }
 // A herd's step (VB-329; Kim, 29 Nov: herds keep off standing crops, as cattle went by fenced lanes): stepCost, but never onto a tile
 // standing in crop or hay off a way, for sim/routes findRoute's `step`.

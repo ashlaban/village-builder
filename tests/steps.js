@@ -1,13 +1,15 @@
 // @suite fast
 // The steps the route search keeps (sim/walking stepsOf, sim/routes findByGround): a search over them finds the route a search asking the
 // rules at every step finds, for each load, as the ground changes under it (a wood felled, ways worn, a crop standing, a field laid) and
-// over ice. The search that asks the rules is findRoute with a step of the caller's own.
+// over ice; and so do the searches of walking times to many places. The search that asks the rules is findRoute with a step of the caller's own.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { B } = VB['world/biomes'],
-  { findRoute, costChanged } = VB['sim/routes'],
-  { stepCost, compileGround, through, iced, GROUND } = VB['sim/walking'];
+  { findRoute, costChanged, reachCosts, trailReach } = VB['sim/routes'],
+  { stepCost, choiceCost, trailStep, compileGround, withGround, dropGround, gateMiss, through, iced, GROUND } =
+    VB['sim/walking'],
+  { cliffSide } = VB['world/cliffs'];
 const { tinyWorld, tinyState, tileAt } = require('./lib/tiny.js');
 const w = tinyWorld([
     '..FF......hh....',
@@ -38,7 +40,49 @@ function same(what) {
         if (kept && kept.length > 2) compared++;
       }
 }
+// ---- the walking times to many places (reachCosts, trailReach) ----
+// The same searches by the rules asked at every step: the least key first, ties by the lower tile, in the plainest way.
+function byAsking(from, max, reached, step, choice) {
+  const g = new Map([[from, 0]]),
+    time = new Map([[from, 0]]),
+    done = new Map();
+  for (;;) {
+    let i = -1;
+    for (const [t, c] of g) if (!done.has(t) && (i < 0 || c < g.get(i) || (c === g.get(i) && t < i))) i = t;
+    if (i < 0) return done;
+    done.set(i, time.get(i));
+    if (i !== from && !through(w, i)) continue;
+    for (let d = 0; d < 6; d++) {
+      const j = w.nb[i * 6 + d];
+      if (j < 0 || done.has(j) || !(through(w, j) || reached(j)) || gateMiss(w, i, j) || cliffSide(w, i, d)) continue;
+      const tj = time.get(i) + step(w, i, j),
+        gj = g.get(i) + choice(w, i, j);
+      if (tj > max || (g.has(j) && gj >= g.get(j))) continue;
+      g.set(j, gj);
+      time.set(j, tj);
+    }
+  }
+}
+let timed = 0;
+function sameReach(what) {
+  const all = Array.from({ length: w.N }, (_, i) => i);
+  for (let from = 0; from < w.N; from += 13)
+    for (const max of [6, 1e9]) {
+      const asked = byAsking(from, max, () => true, stepCost, choiceCost),
+        at = `${what}: from ${from} within ${max}`;
+      assert.deepStrictEqual(
+        reachCosts(w, from, max, all),
+        all.map((i) => asked.get(i) ?? null),
+        at,
+      );
+      const house = (j) => !!w.dev && w.dev[j] === 3,
+        trail = byAsking(from, max, house, trailStep, trailStep);
+      assert.deepStrictEqual([...trailReach(w, from, max)], [...trail], `${at}, along a trail`);
+      timed += asked.size + trail.size;
+    }
+}
 same('as seeded');
+sameReach('as seeded');
 assert(compared > 500, `only ${compared} routes compared`);
 
 const wood = tileAt(w, 3, 1),
@@ -53,16 +97,28 @@ change(wood, () => {
   if (w.veg) w.veg[wood] = VB['world/terrain'].VEG.GRASS;
 });
 same('a wood felled');
+sameReach('a wood felled');
 change(way, () => (w.worn[way] = 2));
 same('a way worn');
+sameReach('a way worn');
 if (!w.shut) w.shut = new Uint8Array(w.N);
 change(field, () => (w.shut[field] = 1));
 same('a crop standing');
+sameReach('a crop standing');
 change(field, () => (w.shut[field] = 0));
 same('the crop reaped');
+sameReach('the crop reaped');
 
 compileGround(w, new Uint8Array(w.N).fill(GROUND.lake | GROUND.sea | GROUND.snow | GROUND.marsh));
 const lake = tileAt(w, 7, 3);
 assert(iced(w, lake) && through(w, lake), 'the lake bears');
 same('over ice and snow');
-console.log(`steps: ${compared} routes the same by the steps kept and by the rules`);
+sameReach('over ice and snow');
+// a winter tried on over the ground as it stands, and a world no run has compiled
+compileGround(w, new Uint8Array(w.N));
+withGround(w, new Uint8Array(w.N).fill(GROUND.lake | GROUND.snow), () => sameReach('a winter tried on'));
+sameReach('the ground put back');
+dropGround(w);
+sameReach('before the ground is compiled');
+assert.strictEqual(w.ground, null, 'the search leaves no ground behind');
+console.log(`steps: ${timed} walking times and ${compared} routes the same by the steps kept and by the rules`);
