@@ -131,6 +131,8 @@ function world(playHead) {
   check(mv && mv.band === 'ready', `its move is ready (${mv && mv.band})`);
   const r = issue(st, { actor: heir, verb: 'choose', args: { key: 'move', args: mv.args }, source: 'player' });
   check(r === true && st.pawns[heir].household !== hh.id, `it moves by the Decision (${r})`);
+  const told = st.record.filter((e) => e.kind === 'decided' && e.pawn === heir).map((e) => e.text);
+  check(/to the torp/.test(told.at(-1)), `and its record names the torp, as the Decision did (${told})`);
 }
 {
   // a head not played: nothing at the roof; at its season review it weighs the grant: held back below DECIDE.take, granted past it,
