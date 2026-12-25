@@ -226,6 +226,16 @@ out.push(
   check(!st.pawns[second].ask && FC.claimOn(st, f) === null, 'the refused asker holds no offer and no claim');
   void o;
 }
+const refusals = (st) => Sim.villageLog(st, Infinity).filter((e) => / is refused /.test(e.text));
+{
+  // one of a couple stands for both: the younger asks first, and is not refused in favour of its own spouse
+  const { st, f, who } = scene('anyone');
+  st.demand = [who.jons, who.gunhild];
+  st.pawns[who.jons].born = st.pawns[who.gunhild].born - 1;
+  check(FC.claimants(st, f)[0] === who.jons, 'the scene: Jöns, the older, stands for the couple');
+  FC.askLand(st, who.gunhild, f.village, { farm: f.id });
+  check(FC.claimOn(st, f)?.by === who.gunhild, `the farm goes to the couple: ${refusals(st).map((e) => e.text)}`);
+}
 {
   const { st, who } = scene('anyone');
   const B = st.villages[1],

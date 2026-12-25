@@ -323,13 +323,18 @@ const landAnswers = (st: State, o: Offer) =>
   [{ key: 'to', by: Offers.pawnSide(o.to, 'land') }, ...moveWhy(st, Offers.pawnSide(o.from, 'land'))]
     .filter((a) => a.by !== o.from)
     .map((a) => ({ key: a.key, by: a.by, yes: null }));
+// The first claimant of farm f with pawn `from` among them, or null: `from` itself, who may claim it too, where its spouse comes first, as
+// one of a couple stands for both
+function firstWith(st: State, f: Farmstead, from: number) {
+  const first = claimants(st, f, st.demand.includes(from) ? st.demand : [...st.demand, from])[0] ?? null;
+  return first !== null && first === spouseOf(st, from) && claimants(st, f, [from]).length ? from : first;
+}
 function landYes(st: State, o: Offer, a: Answer) {
   const w = o.wants;
   if (a.key !== 'to') return true;
   const from = Offers.pawnSide(o.from, 'land');
   if (w.farm === undefined) return !hasPlot(st, from);
-  const ids = st.demand.includes(from) ? st.demand : [...st.demand, from];
-  return claimants(st, st.farmsteads[w.farm], ids)[0] === from;
+  return firstWith(st, st.farmsteads[w.farm], from) === from;
 }
 // A plot is given as startPlots gave it: two at a time in a village (the line is `MAX_PLOTS`), to one with none coming (VB-697).
 const landWhat = (st: State, o: Offer) =>
