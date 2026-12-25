@@ -16,6 +16,17 @@ declare module '../types.ts' {
 function nameHeir(st: State, parent: number, child: number) {
   st.pawns[parent].heir = child;
 }
+// The child of `ids` (children of `parent`) named to come first: by `by`, else by the parent, else by the child's other parent, whose word
+// stands for the one left (a widow follows her husband's until she names another).
+function wordOn(st: State, by: number, parent: number, ids: number[]): number | undefined {
+  const named = [st.pawns[by].heir, st.pawns[parent].heir].find((id) => id !== undefined && ids.includes(id));
+  if (named !== undefined) return named;
+  return ids.find((id) => {
+    const p = st.pawns[id],
+      other = p.father === parent ? p.mother : p.father;
+    return other !== null && st.pawns[other].heir === id;
+  });
+}
 // The order bloodLine asks a parent's children in: (parent, ids) => ids, the child the parent named first (`names`: see bloodLine), then
 // by the customs `cu`.
 function orderOf(
@@ -37,8 +48,7 @@ function orderOf(
           : 1
         : 0;
   return (parent: number, ids: number[]) => {
-    const word = parent === line && names !== false ? st.pawns[names].heir : undefined,
-      lead = names === false ? undefined : word !== undefined && ids.includes(word) ? word : st.pawns[parent].heir;
+    const lead = names === false ? undefined : wordOn(st, parent === line ? names : parent, parent, ids);
     return [...ids].sort((a, b) => {
       if (a === lead || b === lead) return a === b ? 0 : a === lead ? -1 : 1;
       const pa = st.pawns[a],

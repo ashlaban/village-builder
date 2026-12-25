@@ -102,6 +102,29 @@ const mem = (st, a, b, k) => {
   assert.deepStrictEqual({ ...st.pawns[a].rel.get(head).mem.setCustomAside }, m, 'back to the custom: no new offence');
   assert(!mem(st, daughter, head, 'passedOver'), 'nor to the one named against it');
 }
+// an elder child with a farm of its own: the next stands first for this one, and may be named, free, to be whom the player goes on as too
+{
+  const { st, hh, head, wife, eldest, daughter, son } = world('eldest', 'sonsFirst');
+  st.households[1].holder = eldest;
+  VB['sim/records'].noteHolder(st, st.households[1]);
+  hh.members.splice(hh.members.indexOf(eldest), 1);
+  st.households[1].members.push(eldest);
+  st.pawns[eldest].household = 1;
+  while (st.farmsteads[1].fields.length < st.farmsteads[0].fields.length) st.farmsteads[0].fields.pop();
+  assert.strictEqual(heirRanking(st, hh)[0], son);
+  assert.strictEqual(successorOf(st, head), eldest);
+  assert.deepStrictEqual(options(st, head).find((d) => d.args.to === son).preview, [{ k: 'follows', pawn: son }]);
+  assert.strictEqual(name(st, head, son), true);
+  assert.strictEqual(successorOf(st, head), son, 'the player goes on as the one named');
+  assert(
+    options(st, head).every((d) => d.args.to !== son),
+    'and is not named twice',
+  );
+  // the word stands for the one left, until it names another
+  assert.strictEqual(successorOf(st, wife), son, 'the widow’s line follows her husband’s word');
+  VB['sim/heirranking'].nameHeir(st, wife, daughter);
+  assert.strictEqual(successorOf(st, wife), daughter, 'then her own');
+}
 // under "sons only" the line holds no daughter to name
 {
   const { st, head, daughter } = world('eldest', 'sons');

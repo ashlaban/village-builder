@@ -7,7 +7,7 @@ import * as VB from '../vb.ts';
 import { YEAR_DAYS } from './rules.ts';
 import { SOCIAL, tieOf } from './ties.ts';
 import { declareDecision, type Effect } from './decisions.ts';
-import { heirRanking, customHeir, nameHeir } from './heirranking.ts';
+import { heirRanking, customHeir, nameHeir, successorOf } from './heirranking.ts';
 import { atLeast, ofAge } from './ages.ts';
 import { spokenFor } from './unwed.ts';
 import { opinionOf, remember } from './relations.ts';
@@ -42,12 +42,15 @@ Object.assign(SOCIAL.memories, {
 const NAMING = { base: 0.35, opinion: 0.5, fit: 0.8, custom: 0.25 };
 const FARMS: readonly string[] = ['body', 'husbandry', 'wits'];
 
-// The children of the head of hh who could follow it (in the line by the customs, and who would take the farm) but do not stand first,
-// and who does: {first, others}.
+// Who stands first for the farm of hh, and the children of its head it could name instead: those in the line by the customs who would take
+// the farm, but the one who both stands first and is whom the head's line goes on as (the two part where an elder child has a farm of its
+// own: the next is first for this one, and may be named to follow in both): {first, others}.
 function choicesOf(st: State, hh: Household): { first: number | null; others: number[] } {
   const line = heirRanking(st, hh),
-    kids = new Set(childrenOf(st, hh.holder));
-  return { first: line.length ? line[0] : null, others: line.slice(1).filter((id) => kids.has(id)) };
+    kids = new Set(childrenOf(st, hh.holder)),
+    first = line.length ? line[0] : null,
+    follows = (id: number) => id === first && successorOf(st, hh.holder) === id;
+  return { first, others: line.filter((id) => kids.has(id) && !follows(id)) };
 }
 // Whether naming `to` goes against the custom: the village does not leave it to the parent, and the customs alone give another first.
 const against = (st: State, hh: Household, to: number) =>
@@ -103,7 +106,13 @@ declareDecision('heir', {
   weigh: (st, id, a: any) => {
     const hh = headedBy(st, id)!,
       { first } = choicesOf(st, hh);
-    if (first === null || !atLeast(st, st.pawns[a.to], 'youth') || !atLeast(st, st.pawns[first], 'youth')) return 0;
+    if (
+      first === null ||
+      first === a.to ||
+      !atLeast(st, st.pawns[a.to], 'youth') ||
+      !atLeast(st, st.pawns[first], 'youth')
+    )
+      return 0;
     if (spokenFor(st, first)) return 0;
     const N = NAMING;
     return (
