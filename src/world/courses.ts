@@ -63,13 +63,15 @@ function jointWidth(w: World, a: number, b: number) {
 }
 
 // ---- the small hexes a river takes ----
-// What makes a small hex dear to a course: `high`, for the highest of its tile, falling to nothing at the lowest; `flat`, the least
-// difference in height, in metres, that counts in full, so that on flat ground chance decides; `stray`, chance, over `far` map units;
-// `rim`, for a river whose bank would pass its tile's edge, since the tile beside it may hold a house or a field.
-const BED = { high: 3, flat: 6, stray: 11, far: 13, rim: 12, bank: 2.5 };
+// A course follows the ground (Kim, 25 Dec 2026). What makes a small hex dear to it: `high`, for the highest of its tile, falling to nothing at
+// the lowest; `level`, the difference in height, in metres, under which a tile counts as near level and height tells less; `climb`, each
+// metre it would have to rise from the small hex before; `rim`, for a river whose bank, `bank` map units past its water, would pass its
+// tile's edge, since the tile beside it may hold a house or a field. `stray`, chance over `far` map units, settles only level ground.
+const BED = { high: 30, level: 1, climb: 40, stray: 1.5, far: 13, rim: 12, bank: 2.5 };
+const heightAt = (w: World, x: number, y: number) => csample(w, w.elev, x, y) * w.metres;
 const chance = (w: World, x: number, y: number) => (noise(w, x / BED.far, y / BED.far, 61) + 1) / 2;
-// The small hex of tile a from which water passes to tile b, and the one of b it comes to: the lowest place on their side, by chance where
-// the side is level, and nearer its middle the wider the river.
+// The small hex of tile a from which water passes to tile b, and the one of b it comes to: the lowest place on their side, by chance
+// where the side is level, and nearer its middle the wider the river.
 function passes(w: World, a: number, b: number): [number, number] {
   const [mx, my] = sideOf(w, a, b),
     room = Math.max(3, w.R / 2 - width(w, a) / 2 - BED.bank);
@@ -84,32 +86,30 @@ function passes(w: World, a: number, b: number): [number, number] {
         x = (p[0] + q[0]) / 2,
         y = (p[1] + q[1]) / 2,
         off = Math.hypot(x - mx, y - my) / room,
-        dear =
-          (csample(w, w.elev, x, y) * w.metres * BED.high) / (2 * BED.flat) +
-          BED.stray * 0.5 * chance(w, x, y) +
-          2 * off * off;
+        dear = heightAt(w, x, y) * BED.climb + BED.stray * chance(w, x, y) + 2 * off * off;
       if (dear >= least) continue;
       least = dear;
       best = [c, e];
     }
   return best;
 }
-// What each small hex of tile i costs its river (BED).
-function bedOf(w: World, i: number) {
+// Tile i's small hexes: their heights in metres, and what each costs its river (BED).
+type Ground = { high: Float64Array; cost: Float64Array };
+function groundOf(w: World, i: number): Ground {
   const cost = new Float64Array(49),
-    high = Float64Array.from(cost, (_, s) => csample(w, w.elev, ...placeOf(w, i * 49 + s)) * w.metres),
+    high = Float64Array.from(cost, (_, s) => heightAt(w, ...placeOf(w, i * 49 + s))),
     low = Math.min(...high),
-    range = Math.max(BED.flat, Math.max(...high) - low),
+    range = Math.max(BED.level, Math.max(...high) - low),
     needs = width(w, i) / 2 + BED.bank;
   for (let s = 0; s < 49; s++) {
     const rim = Math.max(0, 1 - (EDGE[s] * w.HW) / needs);
     cost[s] =
       1 + (BED.high * (high[s] - low)) / range + BED.stray * chance(w, ...placeOf(w, i * 49 + s)) + BED.rim * rim;
   }
-  return cost;
+  return { high, cost };
 }
-// The cheapest way inside tile i from its small hex `from` to the first of `to` it comes to, both included.
-function wayIn(w: World, i: number, cost: Float64Array, from: number, to: number[]): number[] {
+// The cheapest way down inside tile i from its small hex `from` to the first of `to` it comes to, both included.
+function wayIn(w: World, i: number, { high, cost }: Ground, from: number, to: number[]): number[] {
   const at = i * 49,
     far = new Float64Array(49).fill(Infinity),
     prev = new Int32Array(49).fill(-1),
@@ -127,8 +127,10 @@ function wayIn(w: World, i: number, cost: Float64Array, from: number, to: number
     done[s] = 1;
     for (let d = 0; d < 6; d++) {
       const k = beside(w, at + s, d) - at;
-      if (k < 0 || k >= 49 || far[s] + (cost[s] + cost[k]) / 2 >= far[k]) continue;
-      far[k] = far[s] + (cost[s] + cost[k]) / 2;
+      if (k < 0 || k >= 49) continue;
+      const there = far[s] + (cost[s] + cost[k]) / 2 + BED.climb * Math.max(0, high[k] - high[s]);
+      if (there >= far[k]) continue;
+      far[k] = there;
       prev[k] = s;
     }
   }
@@ -149,13 +151,13 @@ function bed(w: World, i: number): Bed {
   if (had && had.key === key) return had;
   const to = w.riverTo[i],
     main = mainInflow(w, i),
-    cost = bedOf(w, i),
+    ground = groundOf(w, i),
     shore = (j: number) => cellAt(w, i, ...sideOf(w, i, j)),
     enters = (k: number) => (w.water[k] ? shore(k) : passes(w, k, i)[1]),
     out = w.water[to] ? shore(to) : passes(w, i, to)[0],
-    trunk = wayIn(w, i, cost, main < 0 ? riseIn(w, i) : enters(main), [out]),
+    trunk = wayIn(w, i, ground, main < 0 ? riseIn(w, i) : enters(main), [out]),
     ways = new Map([[main, trunk]]);
-  for (const k of from) if (k !== main) ways.set(k, wayIn(w, i, cost, enters(k), trunk));
+  for (const k of from) if (k !== main) ways.set(k, wayIn(w, i, ground, enters(k), trunk));
   const made = { key, main, ways, lines: null };
   kept.set(i, made);
   return made;
@@ -166,7 +168,7 @@ function riseIn(w: World, i: number) {
     top = -Infinity;
   for (let s = 0; s < 49; s++) {
     if (Math.hypot(FINE.x[s], FINE.y[s]) > 0.24) continue;
-    const h = csample(w, w.elev, ...placeOf(w, i * 49 + s));
+    const h = heightAt(w, ...placeOf(w, i * 49 + s));
     if (h > top) ((top = h), (best = i * 49 + s));
   }
   return best;
