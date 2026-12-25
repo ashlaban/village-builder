@@ -1185,8 +1185,9 @@ function allotDays(st: State, ids: Iterable<number>, c: Cal) {
     if (hh && !hh.dissolved) allot(st, hh, c, morning);
   }
 }
-// As work starts (sim/clock step, 6:00, after the player's own queue): each household's day planned in the night begins, its head calling every member to the first task it
-// was given hours at, as an allotment in the day does (call). So the hand the plan names takes it, not the first to look.
+// As work starts (sim/clock step, 6:00, after the player's own queue): each household's day planned in the night begins, its head calling
+// every member to the first task it was given hours at, as an allotment in the day does (call). So the hand the plan names takes it, not
+// the first to look.
 function startDay(st: State, c: Cal) {
   for (const hid of st.liveHouseholds ?? []) {
     const day = planOf(st, 'household', hid)?.day;
