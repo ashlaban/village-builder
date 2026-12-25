@@ -107,4 +107,29 @@ const woodTile = (st) => {
   assert.deepStrictEqual(j.named, [q], `named for the member: ${JSON.stringify([j.key, j.named, q])}`);
   sound(st, 'a task named for a member');
 }
+
+// 4. The step of a project of the household's, named for a member by a task, is open to the whole household again once the task is removed.
+{
+  const st = start('founders'),
+    id = st.player.pawn,
+    hid = st.pawns[id].household,
+    hh = st.households[hid],
+    q = hh.members.find((m) => m !== id && st.pawns[m].died === null),
+    house = st.farmsteads[hh.farmstead].house;
+  VB['sim/projectplans'].makeProject(st, 'household', hid, {
+    what: 'tarpit',
+    small: true,
+    steps: [{ kind: 'tarpit', place: house + 2, hours: 200, wood: 0 }],
+  });
+  Sim.advance(st, 2);
+  const j = [...st.jobs.values()].find((x) => x.kind === 'tarpit' && x.owner.id === hid);
+  assert(j && j.named === undefined, 'the step posted, named for nobody');
+  assert.strictEqual(hhOp(st, id, hid, 'add', { key: j.key, hand: q }), true);
+  Sim.advance(st, 1.1);
+  assert.deepStrictEqual(j.named, [q], 'named by the task');
+  assert.strictEqual(hhOp(st, id, hid, 'remove', { i: 0 }), true);
+  Sim.advance(st, 1.1);
+  assert(st.jobs.get(j.key) === j && j.named === undefined, `open to all again: ${JSON.stringify(j.named)}`);
+  sound(st, 'the task that named a hand removed');
+}
 console.log('householdtasks ok');
