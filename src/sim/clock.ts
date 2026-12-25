@@ -577,7 +577,7 @@ const CALENDAR: Entry[] = [
     at: { hour: ASK.hour },
     when: cenv,
     owner: 'sim/round',
-    note: "wished matches, proposals and winter visits planned on each person's own autumn day, not at the round (Kim, 9 Dec 2026)",
+    note: "wished matches, proposals and visits, each on the person's own asking day (Kim, 9 and 25 Dec 2026)",
     run: (st: State) => matchDay(st),
   },
   {

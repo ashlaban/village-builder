@@ -644,8 +644,8 @@ const SETTLE = {
 // The asking day (VB-823; plan, sections 2 and 7): a pawn who seeks reviews its wish once a season, on season day id mod SEASON_DAYS
 // at `hour`, and makes an offer due at the round; nobody is asked on one basis by more than `held` open offers (the next asker turns
 // to its next best), and an asking weighs at most `pool` candidates, the nearest villages first.
-// The man's side asks a match; a woman's side that holds no offer asks from the asking day of season `womenFrom` (1: the summer) until
-// the round, and a woman who holds a farm and speaks for herself asks as a man does (VB-693; plan, section 4.1).
+// The man's side asks a match; a woman's side asks where nobody asks for her, and a woman who holds a farm and speaks for herself asks as
+// a man does (VB-693; plan, section 4.1), all on any day of the year (Kim, 25 Dec 2026).
 const ASK = Object.freeze({
   passes: 3,
   day: 10,
@@ -653,7 +653,6 @@ const ASK = Object.freeze({
   hour: 6,
   held: 5,
   pool: 40,
-  womenFrom: 1,
 });
 // The village's wood (VB-326; design, Land and ecology, The village's wood; Agreed, Kim, 10 Nov): an allotted area of wooded tiles, v.wood
 // (sim/territory), perHousehold tiles for each live household of the village (a hearth burns about 22 trees a year since #784 and a tile of

@@ -29,12 +29,12 @@ const SKIP = {
   hunger: 'Hunger in its household',
   help: 'Its household first receives help in a year',
   occasion: 'A wedding or a funeral ale that concerns it begins',
-  wish: 'Its wish for a match lapsed, or was passed by the round',
+  wish: 'Its wish for a match lapsed, or was passed by',
   heard: 'It hears a story told of its household or itself',
   offer: 'An offer that waits for its answer',
   refused: 'A command refused',
   idle: 'Nothing queued, with its automatic behaviour off',
-  round: 'The eve of the moving round',
+  round: 'The eve of the autumn moving day',
   none: 'No pawn is played',
 };
 // The played pawn, as the frame gives it (st.player, sim/player); only its pawn is read here.
@@ -393,7 +393,7 @@ function yearInBrief(st: State, from: SkipCursor, vid: number | null, aids: Skip
     else if (e.kind === 'died') died++;
   }
   const more = aids.brief ? aids.brief(st, vid) : '';
-  return `The moving round is tomorrow. Since the skip began: ${born} born, ${died} dead${more ? `; ${more}` : ''}.`;
+  return `The autumn moving day is tomorrow. Since the skip began: ${born} born, ${died} dead${more ? `; ${more}` : ''}.`;
 }
 const X_PAGE = ['SKIP', 'skipFrom', 'gatherings'] as const;
 export { X_PAGE as PAGE, SKIP, skipFrom, skipStop, roundEve, gatherings, STOPS };

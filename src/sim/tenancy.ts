@@ -92,7 +92,7 @@ on('newHead', 'sim/tenancy', (st: State, { household }) => {
       VB.count.tenanciesRefused++;
       log(
         st,
-        `${fullName(st.pawns[by])} will not let ${what} to ${fullName(st.pawns[heir])}: the tenancy ends at the moving round.`,
+        `${fullName(st.pawns[by])} will not let ${what} to ${fullName(st.pawns[heir])}: the tenancy ends at the autumn moving day.`,
         {
           kind: 'tenancyEnded',
           pawn: by,
@@ -582,7 +582,7 @@ declareDecision('endLease', {
       words = leaseTitle(st, a);
     setEnd(st, a.key, 'refused'); // it ends at the moving round, as a tenancy refused at a handover (endTenancies)
     VB.count.leasesEnded++;
-    log(st, `${fullName(st.pawns[id])} gives notice on ${words}: the tenancy ends at the moving round.`, {
+    log(st, `${fullName(st.pawns[id])} gives notice on ${words}: the tenancy ends at the autumn moving day.`, {
       kind: 'tenancyEnded',
       pawn: id,
       other: holderOf(st, t.user.id),
