@@ -131,10 +131,12 @@ function hoursBetween(st: State, a: number | null, b: number, season?: string) {
   return h === null ? Infinity : h;
 }
 // The three reaches between two villages (ids), the only ones a rule may ask (VB-685): the same village; within a day's walk (at most
-// `hours` walking hours, TRAVEL.dayWalk unless a rule's own tunable is given: a farm's claim, CLAIMS.farmHours); any way by land.
+// `hours` walking hours, TRAVEL.dayWalk unless a rule's own tunable is given: a farm's claim, CLAIMS.farmHours); any way by land. By land
+// is the land table's in winter too: the winter table is a normal winter's sound ice, read from the day lake ice bears, when the sound
+// may be open still, or stay so all of a mild winter.
 const sameVillage = (st: State, a: number, b: number) => a === b;
 const withinDay = (st: State, a: number | null, b: number, hours = TRAVEL.dayWalk) => hoursBetween(st, a, b) <= hours;
-const byLand = (st: State, a: number, b: number) => hoursBetween(st, a, b) < Infinity;
+const byLand = (st: State, a: number, b: number) => hoursBetween(st, a, b, 'land') < Infinity;
 export {
   sameVillage,
   withinDay,

@@ -25,6 +25,22 @@ const vOf = (h) => st.farmsteads[h.farmstead].village;
 const [W1, W2] = st.households.filter((h) => vOf(h) === 0),
   E = st.households.find((h) => vOf(h) === 1);
 assert(W1 && W2 && E && !byLand(st, 0, 1), 'two villages with no way by land between them');
+// nor once lake ice bears, though in a normal winter the sound between them would freeze (the winter table): the sound is open water still
+{
+  const Climate = VB['sim/climate'],
+    s = make(),
+    k = Climate.tileDates(s.w, 0).dates[Climate.DATES.indexOf('lakeBears')];
+  s.climate = { year: 1, warmth: 0, day: k, told: 0 }; // a test's write
+  Climate.layGround(s);
+  s.winterHours = [
+    [0, 5],
+    [5, 0],
+  ]; // a test's write: the way over sound ice a normal winter would give
+  const { hoursBetween } = VB['sim/villagehours'];
+  assert.strictEqual(hoursBetween(s, 0, 1), 5, 'lake ice bears: the winter table answers');
+  assert(!hasRoute(s, s.villages[0].center, s.villages[1].center), 'no way over the open sound');
+  assert(!byLand(s, 0, 1) && !byLand(s, 1, 0), 'and none said to be there by land');
+}
 // the route check: none over the sea, one by land, and no fallback counted for asking
 const west = st.farmsteads[W1.farmstead].house,
   east = st.farmsteads[E.farmstead].house;
