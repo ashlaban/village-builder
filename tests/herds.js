@@ -246,6 +246,16 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
     Math.abs(unh - unh0) < 1e-9 && Math.abs(unh / alone - HH.milk) < 1e-9,
     `unherded takes no bite: ${unh}, ${unh0}, ${alone}`,
   );
+  // a pasture eaten out yesterday, its herds sent to a new one before this morning's milking: the milk is short all the same
+  const cal = VB['sim/rules'].cal(s.t),
+    fed = { day: cal.day - 1, n: 0.75 * need };
+  hh.pasture = { tile, since: 0, fed };
+  G.setGrass(s, tile, 0);
+  const moved = G.todaysPasture(s, hh, cal);
+  check(
+    moved >= 0 && moved !== tile && hh.pasture.since === cal.day && Math.abs(G.milkFactor(s, hh) - 0.75) < 1e-9,
+    `moved from ${tile} to ${moved}, the milk's factor ${G.milkFactor(s, hh)}, not yesterday's 0.75`,
+  );
 }
 
 // --- a herd standing beyond a day's walk of its household (VB-1709): populous small seed 7, a cow given at a farm 20 hours' walk away was
