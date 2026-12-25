@@ -57,7 +57,8 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { route, routeCost, hasRoute } from './routes.ts';
 import { BOATS, islandOf } from './sea.ts';
-import { boatLeft, passage } from './boating.ts';
+import type { Passage } from './boating.ts';
+import { boatLeft, passage, aboard } from './boating.ts';
 import * as Kin from './records.ts';
 import * as M_sim_thirst from './thirst.ts';
 import { ate, nightCost } from './hunger.ts';
@@ -70,6 +71,7 @@ declare module './events.ts' {
     lodged: Stay;
     // a maker on its round stands at a buyer's door (sim/selling hands over, and sets stay.to to the next, or home)
     sellerArrives: { stay: Stay };
+    ferryArrives: { rower: number; brings: number };
     // a load of grain bought is taken up, n of it, for the goods brought and the days of work promised (sim/foodbuy)
     fetchPaid: {
       buyer: Household;
@@ -304,6 +306,8 @@ function unlodge(stay: Stay) {
 // @state st.away[].boat: absent, or {hh, home, far}: the journey goes by household hh's boat, kept on shore tile `home`, and lands at
 //   `far`, the landing by the village it goes to (Kim, 25 Dec 2026: boats between islands; sim/boating). The boat is out for as long as
 //   the journey is, on the side of the water its rower is, and is not fished from (sim/drying). Set as the journey opens (setOut).
+// @state st.away[].ferry: absent, or {home, far}: the shores of the boat another rows this pawn over in, to its new home (moved)
+// @state st.away[].brings: absent, or, on a journey 'ferry' on its way out, the pawn it is to bring back (sim/ferrying)
 // Stay s ends: out of st.away and the index.
 function close(st: State, s: Stay) {
   boatLeft(st, s);
@@ -849,7 +853,9 @@ function moved(st: State, a: Agent, old: Household | null, hh: Household, carry 
       return;
     a.fetching = undefined;
   }
-  if (a.load !== undefined && a.load > 0 && a.job) {
+  const from = old ? st.farmsteads[old.farmstead] : null,
+    boat = aboard(st, from ? from.house : tileAt(st, ...placeOf(st, a)), f.house);
+  if (a.load !== undefined && a.load > 0 && a.job && !boat) {
     // a hand with a load on its way home brings it in first, and then goes (VB-581: the load is carried, not booked from the road)
     if (!a.moving) a.moving = { old: old ? old.id : null, carry };
     return;
@@ -857,10 +863,18 @@ function moved(st: State, a: Agent, old: Household | null, hh: Household, carry 
   setDown(st, a);
   const s = stayOf(st, a.id);
   if (s) turn(s, true); // lodging away: it goes to the new home from its bed (VB-783)
-  const from = old ? st.farmsteads[old.farmstead] : null,
-    at = tileAt(st, ...placeOf(st, a));
+  const at = tileAt(st, ...placeOf(st, a));
   if (from ? from.village !== f.village : hoursTo(st, null, at, f.village) > TRAVEL.dayWalk)
-    return setOut(st, a, old, hh, carry, hoursTo(st, from ? from.village : null, at, f.village));
+    return setOut(
+      st,
+      a,
+      old,
+      hh,
+      carry,
+      hoursTo(st, from ? from.village : null, at, f.village),
+      null,
+      boat ?? undefined,
+    );
   const h = cal(st.t).hour,
     same = from !== null && from.id === f.id && !s;
   // a child under 7 does not go on its own: one of its new household of 7 or over takes it, or the first of them to join it (VB-1240)
@@ -899,7 +913,7 @@ function setOut(
   carry: boolean,
   hours: number,
   gift: Gift | null = null,
-  boat?: Stay['boat'], // the boat it goes by to another island (sim/boating passage)
+  boat?: Stay['boat'] | Stay['ferry'], // the boat it goes by to another island (sim/boating passage), or is rowed over in (aboard)
 ) {
   const p = st.pawns[a.id],
     f = st.farmsteads[hh.farmstead],
@@ -920,7 +934,7 @@ function setOut(
     j.gift = gift; // VB-291: {to (household), n (grain), parts (by crop)}; null from its arrival on, the pawn walking home
     turn(j, false);
   }
-  if (boat) j.boat = boat;
+  if (boat) 'hh' in boat ? (j.boat = boat) : (j.ferry = boat);
   // provisions (design: Provisions and the season): a ration (half below 14) a day of walking, from the grain above the seed of the
   // household it leaves, never of the one it joins (VB-676: nothing is carried from a store the pawn has not reached); with none to give
   // it goes unprovisioned, and hungry. Settlers (carry false) walk on the stakes booked to their new household. A gift's bearer walks
@@ -955,11 +969,12 @@ const visitDays = (hours: number) => 2 * Math.ceil(hours / TRAVEL.dayWalk) + TRA
 // Pawn a sets out on a visit to village v (sim/visits' due step, its only caller, carrying out the plan made by the verb `visit`): a
 // journey to its green and back, on a ration a day
 // away from its household's grain above the seed.
-function visit(st: State, a: Agent, v: number) {
+// by boat over the sea (`over`, sim/boating passageTo)
+function visit(st: State, a: Agent, v: number, over: Passage | null = null) {
   const p = st.pawns[a.id],
     hh = homeOf(st, a.id),
     f = st.farmsteads[hh.farmstead],
-    hours = hoursBetween(st, f.village, v),
+    hours = over ? over.hours : hoursBetween(st, f.village, v),
     j: Stay = {
       id: nextStay(st),
       pawn: a.id,
@@ -973,15 +988,42 @@ function visit(st: State, a: Agent, v: number) {
       back: false,
       stay: TRAVEL.stay,
     };
+  if (over) j.boat = over.boat;
   setDown(st, a);
   provision(st, j, [hh], visitDays(hours));
   personEvent(
     st,
     a.id,
     'setOut',
-    `Set out from ${f.name} to visit ${st.villages[v].name}, ${Math.round(hours)} hours' walk`,
+    `Set out from ${f.name} to visit ${st.villages[v].name}, ${Math.round(hours)} hours' ${over ? 'way by boat' : 'walk'}`,
     false,
   );
+  stop(st, a);
+  open(st, j);
+  startLeg(st, a, j);
+}
+// Pawn a rows over the sea to farmstead `to` of another island and back (sim/ferrying, its only caller): with one who moves there
+// beside it, or to bring back pawn `brings`.
+function ferry(st: State, a: Agent, to: number, over: Passage, brings?: number) {
+  const hh = homeOf(st, a.id),
+    f = st.farmsteads[hh.farmstead],
+    j: Stay = {
+      id: nextStay(st),
+      pawn: a.id,
+      why: 'ferry',
+      bed: null,
+      roof: 'none',
+      food: 0,
+      from: f.id,
+      to: st.farmsteads[to].house,
+      back: false,
+      boat: over.boat,
+      ...(brings === undefined ? {} : { brings }),
+    };
+  setDown(st, a);
+  provision(st, j, [hh], 2 * Math.ceil(over.hours / TRAVEL.dayWalk));
+  const text = brings === undefined ? 'with one who moves there' : `for ${fullName(st.pawns[brings])}`;
+  personEvent(st, a.id, 'setOut', `Rowed from ${f.name} to ${st.farmsteads[to].name}, ${text}`, false);
   stop(st, a);
   open(st, j);
   startLeg(st, a, j);
@@ -1504,6 +1546,24 @@ const JOURNEYS: Record<string, JourneyKind> = {
   },
   fetch: { ...fetching, arrive: (st, a, j) => !!j.gift && (fetchStop(st, a, j), true) },
   haul: { ...fetching, arrive: (st, a, j) => !!j.gift && (haulStop(st, a, j), true) },
+  // one who rows another over to its new home (sim/ferrying): there, and home again, with the one it came for beside it
+  ferry: {
+    arrive: (st, a, j) => {
+      if (j.back) return false;
+      const brings = j.brings;
+      delete j.brings;
+      turn(j, true);
+      j.to = st.farmsteads[homeOf(st, a.id).farmstead].house;
+      if (brings !== undefined) emit(st, 'ferryArrives', { rower: a.id, brings });
+      startLeg(st, a, j);
+      return true;
+    },
+    rehome: (st, a, j) => {
+      turn(j, true);
+      delete j.brings;
+      return false;
+    },
+  },
   // a maker's round with ordered goods (sim/selling): from buyer to buyer, and back to the farm it left, whatever its own home is by then
   sell: {
     arrive: (st, a, j) => {
@@ -1720,6 +1780,7 @@ export {
   bear,
   visit,
   visitDays,
+  ferry,
   sellRound,
   smithTrip,
   walkOn,
