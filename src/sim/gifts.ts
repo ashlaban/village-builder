@@ -172,12 +172,13 @@ function setAside(
   good = 'grain',
   grade?: number,
   hold = false, // a sale left in the seller's store, held for the buyer until its fetcher takes it up there (sim/targets holds)
+  carrier = -1, // the one of household `to` who fetches it, chosen already (sim/tradeparty); -1: its fetcherOf
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
   if (good !== 'grain' && !('farmstead' in to)) return "a village's store is repaid only in grain";
   if (!('farmstead' in to)) return haulToStore(st, from, to, n);
-  if (good !== 'grain' && from.farmstead !== to.farmstead && fetcherOf(st, to) < 0)
+  if (good !== 'grain' && from.farmstead !== to.farmstead && carrier < 0 && fetcherOf(st, to) < 0)
     return 'no one of the household owed can fetch it';
   const name = st.farmsteads[to.farmstead].name;
   const graded = grade === undefined ? {} : { grade };
@@ -214,7 +215,7 @@ function setAside(
           ...graded,
           ...(hold ? { hold: true } : {}),
         };
-  const by = fetcherOf(st, to);
+  const by = carrier >= 0 ? carrier : fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);
   else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });
   return true;
@@ -447,4 +448,4 @@ register('deliver', {
   },
 });
 on('startLaid', 'sim/gifts', (st: State, e) => layStart(st, e.hh, e.piles));
-export { setAside, startShares, fetchStakes, onDealing, fetcherOf };
+export { setAside, startShares, fetchStakes, onDealing, fetcherOf, worth };
