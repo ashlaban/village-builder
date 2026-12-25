@@ -439,10 +439,20 @@ function litForge(st: State, hh: Household, t: Tool) {
 // What a household means to hold: for the smithing of a smithy of its own; and, where it smelts, for the blooms it lacks, two at most (burnt
 // while the ore is dug)
 Charcoal.burntBy((st: State, hh: Household) => (ownSmithy(st, hh) ? SMITHY.stock : 0));
-Charcoal.burntBy((st: State, hh: Household) => {
-  if (hh.farmstead === null || !smelts(st, hh, st.farmsteads[hh.farmstead])) return 0;
-  return IRON.charcoal * Math.min(2, Math.max(0, Math.ceil(Targets.target(st, hh, 'metal/iron') - ironOf(hh) - 1e-9)));
-});
+Charcoal.burntBy(
+  (st: State, hh: Household) => {
+    if (hh.farmstead === null || !smelts(st, hh, st.farmsteads[hh.farmstead])) return 0;
+    return (
+      IRON.charcoal * Math.min(2, Math.max(0, Math.ceil(Targets.target(st, hh, 'metal/iron') - ironOf(hh) - 1e-9)))
+    );
+  },
+  (st: State, hh: Household) =>
+    smeltOre(hh) !== null &&
+    Charcoal.held(hh) < IRON.charcoal - 1e-9 &&
+    hh.farmstead !== null &&
+    Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/bloomery') !== null &&
+    wants(st, hh),
+);
 // Ore and charcoal enough for a smelting.
 const canSmelt = (st: State, hh: Household) => smeltOre(hh) !== null && Charcoal.held(hh) >= IRON.charcoal - 1e-9;
 // A smelting finished: the ore and the charcoal are taken and a bloom put in the store; none if either was used meanwhile.
