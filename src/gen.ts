@@ -570,22 +570,47 @@ function groundNoise(n4: ReturnType<typeof makeSimplex>, CW: number, CH: number,
   }
   return { moist, macro };
 }
-// Holds the coarse cells of an island's window under the sea where its plan sinks a loose piece of land (gen/isles).
+// @tunable SINK: how a loose piece of land is held under the sea where an island's plan sinks it (gen/isles): `under` in the coast's noise at
+// least, and `deep` more (a share of the noise's height) in its midst, down a slope that starts about `slope` coarse cells outside it, so that
+// no pale patch or rim shows in the water.
+const SINK = { under: 0.02, deep: 0.4, slope: 9 };
+// Holds the coarse cells of an island's window under the sea where its plan sinks a loose piece of land (SINK).
 function sinkPieces(
   h0: Float32Array,
   isle: M_gen_isles.IsleWindow,
-  g: { CW: number; STEP: number } & Pick<World, 'COLS' | 'ROWS' | 'R' | 'AP'>,
+  g: { CW: number; CH: number; STEP: number } & Pick<World, 'COLS' | 'ROWS' | 'R' | 'AP'>,
 ) {
-  const sunk = new Uint8Array(g.COLS * g.ROWS);
+  const sunk = new Uint8Array(g.COLS * g.ROWS),
+    under = isle.sea - SINK.under;
   for (const [c, r] of isle.sunk) {
     const col = c - isle.col,
       row = r - isle.row;
     if (col >= 0 && col < g.COLS && row >= 0 && row < g.ROWS) sunk[row * g.COLS + col] = 1;
   }
+  const on = new Float32Array(h0.length);
   for (let k = 0; k < h0.length; k++) {
     const i = Grid.hexAt(g, (k % g.CW) * g.STEP, ((k / g.CW) | 0) * g.STEP);
-    if (i >= 0 && sunk[i]) h0[k] = Math.min(h0[k], isle.sea - 0.02);
+    if (i >= 0 && sunk[i]) on[k] = 1;
   }
+  const near = spread(spread(on, g, SINK.slope), g, SINK.slope);
+  for (let k = 0; k < h0.length; k++)
+    if (on[k] || h0[k] < isle.sea) h0[k] = (on[k] ? Math.min(h0[k], under) : h0[k]) - SINK.deep * near[k];
+}
+// The mean of a over the square of cells within r of each, cells past the grid counted as 0.
+function spread(a: Float32Array, g: { CW: number; CH: number }, r: number) {
+  const across = new Float32Array(a.length),
+    out = new Float32Array(a.length),
+    line = (from: Float32Array, to: Float32Array, start: number, step: number, n: number) => {
+      let sum = 0;
+      for (let k = -r; k < n; k++) {
+        if (k + r < n) sum += from[start + (k + r) * step];
+        if (k - r > 0) sum -= from[start + (k - r - 1) * step];
+        if (k >= 0) to[start + k * step] = sum / (2 * r + 1);
+      }
+    };
+  for (let y = 0; y < g.CH; y++) line(a, across, y * g.CW, 1, g.CW);
+  for (let x = 0; x < g.CW; x++) line(across, out, x, g.CW, g.CH);
+  return out;
 }
 // The size of a map's grids, or of a window's (opt.isle): its tiles, and the coarse grid's cells, STEP map units apart.
 function sizeOf(opt: GenOptions) {
