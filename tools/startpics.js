@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The pictures on the start's scenario cards (page/start; Kim, 25 Dec 2026: nothing placed by hand): the game's own map, photographed.
 // Every scenario is raised on the same showcase island (page/loader DEMO, the first of DEMO.start) and framed by the start's own rule
-// (page/start frameOf: its largest village), here close about its houses and green, without names or clouds. Populous Villages is many
+// (page/start frameOf: its largest village), here close about its houses and green, without names or clouds. Heirs and empty farms
+// is its empty farm and the nearest farm lived in, under the Land overlay (page/land), which greys the one no one holds. Populous Villages is many
 // villages and not one (Kim, 25 Dec 2026): a medium archipelago of the same seed under the Villages overlay (page/ui2isles), each village
 // a disc with its people, all of them in the picture.
 // usage: node tools/startpics.js [--out DIR]
@@ -26,15 +27,20 @@ const SEAM = ` window.__pic = {
   get shown() { return start && start.shown && start.shown.sc; },
   get pending() { return pending; },
   get seed() { return DEMO.start[0]; },
-  // the showcase's largest village, close
-  village() {
+  // the showcase's largest village, close; or, where one of its farms stands empty, that farm and the nearest one held, under the Land overlay
+  village(sc) {
     speed = 0;
     L.labels.renderable = L.clouds.renderable = L.shadows.renderable = false;
     const v = st.villages[start.shown.village],
-      t = [v.center, ...v.farmsteads.map((id) => st.farmsteads[id].house)],
+      farms = v.farmsteads.map((id) => st.farmsteads[id]),
+      empty = sc === 'heirs' ? farms.find((f) => f.household === null) : null,
+      far = (f) => Math.hypot(w.hx[f.house] - w.hx[empty.house], w.hy[f.house] - w.hy[empty.house]),
+      held = empty && farms.filter((f) => f.household !== null).sort((a, b) => far(a) - far(b))[0],
+      t = empty ? [empty.house, held.house] : [v.center, ...farms.map((f) => f.house)],
       x = t.map((i) => w.hx[i]),
       y = t.map((i) => w.hy[i]),
       m = w.HW * 0.9;
+    if (empty) chooseOverlay('land');
     start.place = { x0: Math.min(...x) - m, x1: Math.max(...x) + m, y0: Math.min(...y) - m, y1: Math.max(...y) + m };
   },
   // every village of the open game, as the Villages overlay lays them: the discs shift with the zoom, so it goes out until all have room
@@ -101,16 +107,16 @@ async function villages(browser, html) {
   await page.addStyleTag({
     content:
       `#startView { position: fixed !important; left: 100px; top: 100px; width: ${W}px; height: ${H}px; aspect-ratio: auto !important; }` +
-      ' body.pic #genScreen { visibility: hidden; }',
+      ' body.pic * { visibility: hidden !important; } body.pic #stage, body.pic #stage * { visibility: visible !important; }',
   });
   await page.click('#landNew');
   for (const sc of SCENARIOS) {
     await page.evaluate((k) => document.querySelector(`#startCards [data-sc="${k}"]`).click(), sc);
     await page.waitForFunction((k) => window.__pic.shown === k, sc);
-    await page.evaluate(() => {
-      window.__pic.village();
+    await page.evaluate((k) => {
+      window.__pic.village(k);
       document.body.classList.add('pic');
-    });
+    }, sc);
     await painted(page);
     await keep(page, sc, { x: 100, y: 100, width: W, height: H });
     await page.evaluate(() => document.body.classList.remove('pic'));
