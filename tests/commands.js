@@ -1411,7 +1411,7 @@ console.log(
     'years',
     'describeHerds',
     'herdReport',
-    'larderOf',
+    'larderFood',
     'quernYears',
     'memorialsOf',
     'houseTarred',

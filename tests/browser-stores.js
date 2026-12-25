@@ -77,6 +77,17 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     await page.waitForFunction(
       () => document.querySelector('.u2-astore .u2-aday').getAttribute('aria-pressed') === 'false',
     );
+    // the food's amount unfolds its kinds, the counted ones (salt meat) under their own name, not as fresh food
+    await page.evaluate(() => {
+      const { st } = window.__storesTest;
+      st.households[st.pawns[window.__storesTest.played()].household].goods['salt meat'] = 50;
+    });
+    const amount = page.locator('.u2-astore [data-k="food-amount"]');
+    await amount.click();
+    await page.waitForSelector('.u2-astore [data-k="food-amount"][aria-pressed="true"]');
+    const kinds = await page.locator('.u2-astore li:has([data-k="food-amount"])').innerHTML();
+    assert(/Salt meat/.test(kinds), `the salt meat has its row: ${kinds}`);
+    await amount.click();
     // the five tools, each a row of its own with its condition in hundredths (VB-2243); a worn one red
     const tools = await page.evaluate(() => {
       const { st, Sim } = window.__storesTest,

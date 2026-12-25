@@ -1244,7 +1244,7 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
 }
 VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733); its bog ore (VB-736)
 VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holders' homes (VB-1696)
-const X_PAGE = ['grainOf', 'heldGoods'] as const;
+const X_PAGE = ['grainOf', 'heldGoods', 'larderFood'] as const;
 export {
   X_PAGE as PAGE,
   COUNTED,
