@@ -203,13 +203,54 @@ for (const seed of EXT ? [7, 42] : [10, 15]) {
     if (!w.river[i] || !w.water[w.riverTo[i]]) continue;
     const to = w.riverTo[i],
       side = [(w.hx[i] + w.hx[to]) / 2, (w.hy[i] + w.hy[to]) / 2];
-    for (const line of Dr.lines(w, i)) {
+    for (const line of Dr.lines(w, i).filter((l) => !l.trib)) {
       const p = line.findLast((q) => q[3] === 1);
       check(
         Math.hypot(p[0] - side[0], p[1] - side[1]) < 0.01 && p[2] < 0.8 * w.R,
         `seed ${seed}: the mouth of river tile ${i} is ${p[2]} wide at ${p[0]}, ${p[1]}, off its hex side`,
       );
     }
+  }
+  // the course over the small hexes (Kim, 25 Dec 2026): each inflow's from side to side of its own tile, a step at a time, and the line of the
+  // tile above ends where this one's begins, its water in no other tile; a tributary ends on the course it joins
+  const C2 = VB['world/courses'],
+    N = VB['world/nested'],
+    off = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (let i = 0; i < w.N; i++) {
+    if (!w.river[i]) continue;
+    const to = w.riverTo[i],
+      ls = Dr.lines(w, i),
+      trunk = ls.find((l) => !l.trib);
+    check(ls.filter((l) => !l.trib).length === 1, `seed ${seed}: river tile ${i} has no one main course`);
+    for (const l of ls) {
+      const wet = l.filter((p) => p[3] === 1),
+        far = wet.map((p) => {
+          const x = Math.abs(p[0] - w.hx[i]),
+            y = Math.abs(p[1] - w.hy[i]);
+          return Math.max(x, x / 2 + (y * Math.sqrt(3)) / 2) - w.HW / 2;
+        });
+      check(Math.max(...far) < 4, `seed ${seed}: the river of tile ${i} runs ${Math.max(...far)} outside it`);
+      if (l.trib)
+        check(
+          Math.min(...trunk.map((p) => off(p, l[l.length - 1]))) < w.HW / 7,
+          `seed ${seed}: a tributary in tile ${i} ends off the course it joins`,
+        );
+    }
+    if (w.water[to]) continue;
+    const end = trunk[trunk.length - 1];
+    check(
+      Dr.lines(w, to).some((l) => off(l[0], end) < 0.01),
+      `seed ${seed}: the river breaks off between tiles ${i} and ${to}`,
+    );
+    const cells = C2.throughBed(w, to, i);
+    check(
+      cells.length > 0 &&
+        cells.every(
+          (c, k) =>
+            Math.floor(c / 49) === to && (!k || [0, 1, 2, 3, 4, 5].some((d) => N.beside(w, cells[k - 1], d) === c)),
+        ),
+      `seed ${seed}: the small hexes of river tile ${to} do not hang together`,
+    );
   }
   // white water by the drop to the next tile: none under 8 m or on a brook, rapids from 8 m, a fall from 20 m (Kim, 22 Dec 2026)
   for (let i = 0; i < w.N; i++) {
