@@ -378,6 +378,15 @@ function matchBar(st: State, a: number, b: number, rules = matchRules(st), occas
   }
   return { man: m, woman: f, home };
 }
+// Whether pawn a may wish for a match with b, as the page offers it on b's portrait: null when never (one of them not free to marry, one
+// sex, or too close kin), else {why}: what bars an offer for now, or null.
+function wishView(st: State, a: number, b: number): { why: string | null } | null {
+  const p = st.pawns[a],
+    q = st.pawns[b];
+  if (p.sex === q.sex || !freeToWed(st, p) || !freeToWed(st, q)) return null;
+  if (!kinOk(st, a, b, practice(st, settlementIdOf(st, p.sex === 'm' ? p : q)))) return null;
+  return { why: matchBar(st, a, b).why || null };
+}
 // The wished matches of village v's round (VB-274, VB-680): of `wishers` ([pawn, the partner it wishes]), those that pass matchBar, by
 // the man's id ({man, woman, home, wisher}), when he is of v; a woman wished by a man of a village whose round comes later is held for
 // him in `taken`. A wish its controller authored counts wherever its pawn lives, since it may name a woman of v's pool (VB-288):
@@ -424,7 +433,7 @@ function marryBar(st: State, id: number) {
     portion: m.portion,
   };
 }
-const X_PAGE = ['meansOf', 'marryBar'] as const;
+const X_PAGE = ['meansOf', 'marryBar', 'wishView'] as const;
 export {
   X_PAGE as PAGE,
   kinOk,
@@ -437,6 +446,7 @@ export {
   asksMatch,
   matchRules,
   matchBar,
+  wishView,
   wishedMatches,
   meansOf,
   marryBar,

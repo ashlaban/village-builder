@@ -367,6 +367,17 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     assert.strictEqual(Sim.wish(st, st.player.pawn, 'match', f), true);
     assert.strictEqual(W(st).match, f);
     assert.strictEqual(matchItem(st, m, f).why, null, 'nothing bars the wished match');
+    // as the portraits offer it (sim/matching wishView): with one free to marry, never with one of the same sex
+    assert.deepStrictEqual(Sim.wishView(st, m, f), { why: null }, 'the portrait says the same');
+    assert.strictEqual(
+      Sim.wishView(
+        st,
+        m,
+        st.living.find((x) => x !== m && st.pawns[x].sex === st.pawns[m].sex),
+      ),
+      null,
+      'no wish for one of the same sex',
+    );
     sound(st, 'a wish for a match');
     Sim.askAll(st);
     assert.ok(

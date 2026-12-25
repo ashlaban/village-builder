@@ -88,7 +88,14 @@ const at = (st, t) => {
   at(st, evening(st));
   st.rng.occasions.fix = 0; // every chance comes up: each asked says yes
   for (const hh of [a, b, c]) barrel(st, hh);
+  // as the house's act shows it (sim/venues aleView, aleGuests): free to call, what it adds, and once called how many said yes
+  assert.deepStrictEqual(Sim.aleView(st, a.holder), { why: null, adds: VB['sim/rules'].BREW.standing });
+  assert.strictEqual(Sim.aleGuests(st, a.farmstead), null, 'none called yet');
   assert.strictEqual(callAle(st, a), true, 'the first host calls');
+  const said = ales(st)[0].asked.filter((x) => st.pawns[x.id].household !== a.id).length;
+  assert.ok(said > 0 && Sim.aleGuests(st, a.farmstead) === said, `its guests: ${Sim.aleGuests(st, a.farmstead)}`);
+  a.poured = Array(VB['sim/rules'].BREW.maxBarrels).fill(st.t);
+  assert.strictEqual(Sim.aleView(st, a.holder).adds, 0, 'with all the barrels counted poured, one more adds nothing');
   const r = callAle(st, b);
   assert.ok(typeof r === 'string' && /ale evening tonight/.test(r), `the second waits: ${r}`);
   assert.strictEqual(callAle(st, c), true, "the other village's host calls its own");

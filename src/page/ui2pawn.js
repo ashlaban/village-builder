@@ -153,6 +153,27 @@ function faceStatus(id, S) {
       : '') + `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`
   );
 }
+// A wish for a match (Kim, 25 Dec 2026; the verb wish, sim/player): on the portrait of one the played pawn may marry, the wish to marry
+// them, pressed while it holds, with what still bars the offer; on its own portrait, to marry nobody for now, or whom it wishes for.
+const wishChip = (data, icon, label, on) =>
+  `<button type="button" class="u2-chip" data-hud="wishmatch"${data} aria-pressed="${on}">${icon} ${label}</button>`;
+function faceWish(id, me) {
+  const V = Sim.wishView(st, me, id);
+  if (!V) return '';
+  const on = Sim.wishesOf(st, me).match === id;
+  return (
+    `<div class="u2-row2">${wishChip(` data-pawn="${id}"`, goodIcon('courting'), 'Wish to marry', on)}</div>` +
+    (on && V.why ? `<p class="u2-dwords">${esc(`Not yet: ${plainWords(V.why)}.`)}</p>` : '')
+  );
+}
+function faceStay(me) {
+  if (!VB['sim/unwed'].freeToWed(st, st.pawns[me])) return '';
+  const w = Sim.wishesOf(st, me).match,
+    q = typeof w === 'number' ? st.pawns[w] : null;
+  return q
+    ? `<button type="button" class="u2-chip" data-hud="faceof" data-pawn="${q.id}">${goodIcon('courting')} ${esc(q.given)}</button>`
+    : wishChip('', actIcon('no'), 'Marry nobody now', w === false);
+}
 // Summary (Kim: the main tab, to be filled out later): the chips, each one's words a tap away, and Follow for the played pawn.
 function faceSummary(id, p, me) {
   const facts = faceFacts(id),
@@ -161,9 +182,10 @@ function faceSummary(id, p, me) {
   return (
     `<div class="u2-facts">${factChips([...facts, crown], 'finfo')}</div>${factWords(facts, 'finfo')}` +
     (S && ui.finfo === 'status' ? faceStatus(id, S) : '') +
+    (id !== me && me >= 0 ? faceWish(id, me) : '') +
     (id === me
       ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
-        `${actIcon('target')} Follow</button></div>`
+        `${actIcon('target')} Follow</button>${faceStay(me)}</div>`
       : '')
   );
 }
@@ -800,7 +822,8 @@ function faceRender(me) {
   const tab = FACE_BODY[ui.ftab] ? ui.ftab : 'sum',
     repay = ui.repay ? `${ui.repay.id}:${ui.repay.n}` : '',
     owes = `${ui.letAll}|${ui.oweEach}|${ui.oweActs}|${ui.oweAsk ? Object.values(ui.oweAsk).join() : ''}`, // the tenants' and debtors' list
-    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}`;
+    wish = me >= 0 ? Sim.wishesOf(st, me).match : '',
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}|${wish}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;
