@@ -62,12 +62,13 @@ export type { AskEntry } from './sim/wishes.ts';
 import type { HouseholdYields } from './sim/yields.ts';
 export type { HouseholdYields } from './sim/yields.ts';
 
-/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), and by 'pawn' when its controller authored it. */
+/** A pawn's wish, kept when it is not the default (sim/wishes, @state pawn.wish): its rungs best first, its farm (or null), its partner (or null), by 'pawn' when its controller authored it, and the bar to its match last told. */
 export interface Wish {
   rank: readonly string[];
   farm: number | null;
   partner: number | null;
   by?: string;
+  told?: string;
 }
 
 export interface State {
@@ -1087,6 +1088,7 @@ export interface Stay {
   noWater?: number;
   until?: number;
   carry?: Record<string, number>;
+  boat?: { hh: number; home: number; far: number }; // the boat it goes by to another island (sim/boating)
   sell?: SaleRound; // a maker's round with ordered goods (sim/selling)
   pot?: PackedPot; // a spare cooking pot in its pack, cooked in on the road (sim/journeys packPot, sim/pottery)
   /** a save's before VB-473, deleted at load (sim/agents) */
@@ -1099,7 +1101,9 @@ export interface Consignment {
   why: string;
   from: number;
   to: number;
+  dest: { village: number; farm: number | null } | null;
   hours: number;
+  sea: boolean;
   gift: Gift;
 }
 // A pawn's plan record (sim/steps, st.plans.pawns; VB-1752, VB-1754): its body, its steps by horizon, and its last task once it plans

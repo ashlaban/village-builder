@@ -56,4 +56,19 @@ for (let d = 0; d < 60; d += 4) {
 }
 assert.ok(crops > 0, 'a crop project seen');
 assert.ok(hay > 0, 'the haymaking seen');
+// the work already done on a posted job is off the project's hours: a posted harvest job's hours all but one done take as many off
+{
+  const job = [...st.jobs.values()].find(
+      (j) => j.owner?.type === 'household' && j.field && ['plow', 'sow', 'reap'].includes(j.kind) && !j.done,
+    ),
+    hoursOf = () =>
+      PV.projectsView(st, st.households[job.owner.id].members[0])
+        .projects.find((P) => P.crop === job.field.crop)
+        .steps.reduce((n, s) => n + s.hours, 0);
+  assert.ok(job, 'a field job posted');
+  const before = hoursOf();
+  job.done = (job.hours ?? VB['sim/kinds'].KINDS[job.kind].hours) - 1; // lint-allow: owner the job worked
+  const off = before - hoursOf();
+  assert.ok(off > 0.5 * job.done, `${job.done} h done on the ${job.kind} job take ${off} h off its crop's project`);
+}
 console.log(`projectview: ok (${crops} crop and ${hay} hay project views)`);

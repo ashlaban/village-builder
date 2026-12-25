@@ -198,8 +198,8 @@ function priceFor(
 }
 const isLive = (hh: Household | undefined): hh is Household =>
   !!hh && !hh.dissolved && hh.farmstead !== null && hh.holder !== null;
-// The best purchase household hh can propose now: of the households a day's walk by land away that sell grain and hold it in no enmity, the
-// one whose deal is worth most to it, its walk counted; or null
+// The best purchase household hh can propose now: of the households a day's walk by land away, or over the sea by its own boat,
+// that sell grain and hold it in no enmity, the one whose deal is worth most to it, its walk counted; or null
 function bestBuy(st: State, hh: Household, short: number) {
   const v = st.farmsteads[hh.farmstead].village;
   let rows: PayRow[] | null = null;
@@ -209,12 +209,14 @@ function bestBuy(st: State, hh: Household, short: number) {
     const o = st.households[id];
     if (o === hh || !isLive(o)) continue;
     const a = st.farmsteads[o.farmstead].village;
-    if (a !== v && !(withinDay(st, a, v) && byLand(st, a, v))) continue;
+    const land = byLand(st, a, v);
+    if (land && !withinDay(st, a, v)) continue;
     VB.count.foodSellers++;
     const spare = spareOf(st, o);
     if (spare < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
-    const walk = fetchWalk(st, hh, o),
-      kept = keptBy(st, o),
+    const walk = fetchWalk(st, hh, o);
+    if (!land && walk === Infinity) continue;
+    const kept = keptBy(st, o),
       price = priceFor(st, hh, o, Math.min(short, spare, TRAVEL.load), walk, (rows ??= payRows(st, hh)), kept),
       n = priceOf(price);
     if (n < FOODBUY.least - TOLERANCE) continue;
@@ -265,7 +267,7 @@ function buyWhy(st: State, hh: Household, from: Household, n: number, p: FoodPri
   if (p.days > daysLeft(st, hh)) return 'the buyer owes too many days of work already';
   if (!(n > 0) || n > TRAVEL.load + TOLERANCE) return `one cannot carry ${n} rations home`;
   if (Math.abs(priceOf(p) - n) > 0.01) return 'the price is not what custom asks';
-  if (!Number.isFinite(fetchWalk(st, hh, from))) return 'no way by land leads there now';
+  if (!Number.isFinite(fetchWalk(st, hh, from))) return 'no way leads there now, by land or by its boat';
   if (p.days && OUTER.hours + fetchWalk(st, hh, from) > WORK[1] - WORK[0]) return 'it is too far to work there';
   if (outFetching(st, hh)) return 'one of the household is out to fetch already';
   if (fetcherOf(st, hh) < 0) return 'no one of the household can fetch it';

@@ -345,6 +345,7 @@ const KIND_ICON = {
   sell: 'walk',
   visit: 'walk',
   errand: 'walk',
+  party: 'walk',
   sow: 'sow',
   gather: 'gathered',
   reap: 'sickle',
@@ -441,6 +442,7 @@ const KIND_ICON = {
   tarboat: 'boat',
   tarpit: 'tar',
   burntar: 'tar',
+  burncharcoal: 'charcoal',
   tarhouse: 'tar',
   boilsalt: 'salt',
   boilaway: 'salt',
@@ -462,3 +464,34 @@ const KIND_ICON = {
   grindAtMill: 'mill',
   raiseStone: 'memorial',
 };
+// An icon by its name in the tables of this page: a good's (goodIcon), or an act's after a "!".
+const iconOf = (k) => (k[0] === '!' ? actIcon(k.slice(1)) : goodIcon(k));
+// The things the kinds need and give (sim/kinds THINGS), where the thing's key is not already its icon's name. The one table for the
+// guide and for every recipe (page/ui2land, page/ui2place); tests/icons.js fails when a thing draws the blank tile, or another icon
+// than the good it is.
+const THING_ICON = {
+  firewood: 'wood',
+  iron: 'metal',
+  copper: 'metal',
+  'copper ore': 'ore',
+  tools: 'tool/axe',
+  pots: 'pot',
+  manure: '!fork',
+  harness: '!harness',
+  'wild food': 'gathered',
+  fleece: 'wool',
+  loom: '!loom',
+  bloomery: '!furnace',
+  'copper furnace': '!furnace',
+  house: '!home',
+  barn: '!barn',
+  byre: '!byre',
+  storehouse: '!storehouse',
+  booth: '!booth',
+  green: '!green',
+  well: '!well',
+  trail: '!road',
+  'tar pit': 'tar',
+  facility: '!mill',
+};
+const thingIcon = (t) => iconOf(THING_ICON[t] || t);

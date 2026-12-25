@@ -174,6 +174,36 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
     const left = await page.evaluate((a) => window.__dbt(`VB['sim/obligations'].left(st.obligations[${a}])`), ids[0]);
     assert.strictEqual(left, 35, `repaid in part: ${left} left`);
+    // a loan of a part of a ration (custom adds a quarter of a sack): the most it can pay clears it, a step below stands on whole
+    // rations, and short of the whole debt it pays whole rations
+    const odd = await page.evaluate(
+        (a) =>
+          window.__dbt(`(() => {
+          const O = VB['sim/obligations'], me = st.households[st.pawns[played()].household], b = st.obligations[${a}];
+          me.grain = { barley: VB['sim/hunger'].floorOf(st, me) + 12.25 };
+          const k = O.create(st, { kind: 'loan', debtor: b.debtor, creditor: b.creditor, enforcer: b.enforcer, owes: { rations: 12.5 },
+            lent: 10, due: st.t + 24 * Sim.DAY });
+          redraw('all'); return k; })()`),
+        ids[0],
+      ),
+      oddPay = page.locator(`[data-hud="repay"][data-k="${odd}"]`),
+      oddStep = page.locator(`[data-hud="repaystep"][data-k="${odd}"]`),
+      shows = (n) => page.waitForSelector(`[data-hud="repay"][data-k="${odd}"][data-n="${n}"]`);
+    await shows(12);
+    await page.evaluate(() =>
+      window.__dbt(`(() => { const me = st.households[st.pawns[played()].household];
+        me.grain = { barley: VB['sim/hunger'].floorOf(st, me) + 20 }; redraw('all'); })()`),
+    );
+    await shows(12.5);
+    assert.match(await oddPay.innerText(), /Pay 12\.5$/, 'the whole debt, its half shown');
+    await oddStep.first().click();
+    await shows(3);
+    await oddStep.last().click();
+    await shows(12.5);
+    await oddPay.click();
+    await page.evaluate(() => window.__dbt('Sim.advance(st, 0.2)'));
+    const oddLeft = await page.evaluate((k) => window.__dbt(`VB['sim/obligations'].left(st.obligations[${k}])`), odd);
+    assert.strictEqual(oddLeft, 0, 'the loan is cleared');
     // a wage, a share and a rent it owes: Pay on each (Kim, 24 Dec 2026), the share in animals too; the wage of one who lives there goes to
     // its savings
     const dues = await page.evaluate(() =>
@@ -358,6 +388,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     assert.match(who, /House/, 'the empty farm unfolded');
     if (shot) await page.screenshot({ path: path.join(shot, 'empty-farm.png') });
     if (await page.locator('[data-hud="offerfarm"]').count()) {
+      await dismissLife(page); // the tenancy's end may be told only after the panel is drawn
       await page.locator('[data-hud="offerfarm"]').first().click();
       await page.waitForFunction(() => /takes it/.test(document.querySelector('.u2-owesaid')?.textContent || ''));
     } else assert.match(who, /No landless adult/, 'or why nobody is listed');

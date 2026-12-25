@@ -46,23 +46,27 @@ function recolour(wd, tiles) {
   if (P) for (const t of tiles) VB['draw/paint'].colour(P, wd, t);
 }
 const dropPaint = (wd) => paints.delete(wd);
-// out, if given, gets out.way: the chunk's ways over its fields and meadows, a canvas of their own (draw/paths drawOver), or null.
+// out, if given, gets out.way: the chunk's ways over its fields and meadows, a canvas of their own (draw/paths drawOver), or null; and
+// out.land, the chunk's land with nothing on it and what it was painted by, which it may bring from the last time: then only the tiles
+// changed since are painted. It is taken out while the job works on it, so a job dropped half way leaves none.
 // A chunk is painted in the season's look its tiles show (seasonLookOf): read when the job starts, the job painted again if a tile turns
 // meanwhile (staleChunk).
 function* chunkJob(wd, l, cx, cy, canvas, out) {
   const ctx = canvas.getContext('2d'),
-    img = ctx.createImageData(TEX, TEX),
+    land = (out && out.land) || { img: ctx.createImageData(TEX, TEX), signs: null },
     look = seasonLookOf(wd);
-  yield* Bake.bakeChunk(wd, paintOf(wd), l, cx, cy, img, look);
-  ctx.putImageData(img, 0, 0);
+  if (out) out.land = null;
+  land.signs = yield* Bake.bakeChunk(wd, paintOf(wd), l, cx, cy, land.img, look, land.signs);
+  ctx.putImageData(land.img, 0, 0);
+  if (out) out.land = land;
   yield 1;
   Rivers.drawChunk(wd, ctx, LV[l], cx, cy, l === 0, look);
   Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look); // over the rivers: a road crosses at a ford, on top of the water
   Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l, decorShare());
   yield 1;
-  if (out) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look);
+  if (out && l < 2) out.way = Paths.drawOver(wd, LV[l], cx, cy, l, () => makeCanvas(TEX, TEX), look);
   yield 1;
-  Bake.decorateChunk(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare());
+  for (const _ of Bake.decorateSteps(wd, ctx, l, cx, cy, SPR || (SPR = landSprites()), look, decorShare())) yield 1;
 }
 // ---- the season on the map (VB-083; draw/season): the land's tint, snow and ice, a tile at a time ----
 // The page shows each tile in a look (seasonShown, draw/season's codes) and paints its chunks in it. The looks are worked out again when
@@ -133,7 +137,7 @@ function roofLook(o) {
   const t = (snowShown(o.tile) && art.snowOf && art.snowOf.get(o.base)) || o.base;
   if (o.sp.texture !== t) o.sp.texture = t;
 }
-function addChunk(l, cx, cy, canvas, wayCanvas) {
+function addChunk(l, cx, cy, canvas, wayCanvas, land = null) {
   const s = LV[l].size,
     mk = (c, layer) => {
       const sp = new PIXI.Sprite(texFrom(c, { autoGenerateMipmaps: true, mipmapFilter: 'linear' }));
@@ -151,6 +155,7 @@ function addChunk(l, cx, cy, canvas, wayCanvas) {
     spr: mk(canvas, lodLayer[l]),
     way: wayCanvas ? mk(wayCanvas, L.ways) : null,
     canvas,
+    land, // its land alone, to be painted on from (chunkJob)
     seen: frameNo,
   });
 }
@@ -277,14 +282,16 @@ function schedule(budget) {
       const nx = want.shift();
       if (!nx) break;
       const canvas = makeCanvas(TEX, TEX);
-      const out = nx.l < 2 ? { way: null } : null; // the overview has no ways over its fields, as page/loader paints it
+      const old = chunks.get(nx.k),
+        out = { way: null, land: old ? old.land : null }; // the overview has no ways over its fields, as page/loader paints it
+      if (old) old.land = null;
       job = { ...nx, canvas, out, wd: w, rows: 0, gen: chunkJob(w, nx.l, nx.cx, nx.cy, canvas, out) };
     }
     const r = job.gen.next();
     if (r.done) {
       if (job.wd === w) {
         dropChunk(job.k); // the stale chunk it replaces, gone in the frame the new one is shown
-        addChunk(job.l, job.cx, job.cy, job.canvas, job.out && job.out.way);
+        addChunk(job.l, job.cx, job.cy, job.canvas, job.out.way, job.out.land);
         if (job.again) chunks.get(job.k).stale = true;
         const o = job.l === 2 && overOf(job.cx, job.cy);
         if (o) {

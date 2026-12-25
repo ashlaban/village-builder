@@ -184,6 +184,46 @@ const scene = (st) => {
   played.queued = undefined; // and its controller (VB-1745)
   assert.strictEqual(hash(played), hash(plain), "another pawn's death is the same with a player as without");
 }
+// 7. An unplanned heir living elsewhere is asked the inheritance, and has half of the dead holder's goodwill at once. Taking it up, it may
+// raise a stone for the dead; renouncing it, it keeps its goodwill whole, and the next in line may raise the stone, for the dead, not for
+// the one who renounced.
+for (const yes of [true, false]) {
+  const st = make(),
+    { balance, book } = VB['sim/relations'],
+    { issue } = VB['sim/commands'],
+    heir = C.sons[0];
+  custom(st, 'widow', 'keep');
+  const aged = (id, years) => {
+    st.pawns[id].born = st.t - years * Sim.YEAR - Sim.DAY; // lint-allow: owner a test's pawn
+    st.pawns[id].age = years; // lint-allow: owner a test's pawn
+  };
+  aged(heir, 24);
+  aged(C.sons[1], 22);
+  const moved = issue(st, { actor: heir, verb: 'move', target: 2, args: { reason: 'service' }, source: 'debug' });
+  assert.strictEqual(moved, true, `the heir serves elsewhere: ${moved}`);
+  Sim.inhabit(st, heir);
+  Sim.setAuto(st, heir, false);
+  book(st, C.head, C.holder, 40);
+  book(st, heir, C.servant, 30);
+  st.pawns[C.head].standing = 99; // lint-allow: owner a notable head, for the stone
+  Sim.killPawn(st, C.head, 'illness');
+  const o = st.offers.find((x) => x.basis === 'inheritance');
+  assert.ok(o && st.households[0].holder === heir, 'the heir is asked, the farm its own at once');
+  const own = [balance(st, heir, C.servant), balance(st, heir, C.holder)];
+  assert.deepStrictEqual(own, [30, 20], 'its own goodwill, and half of the dead');
+  assert.strictEqual(Sim.answer(st, heir, o.id, yes), true);
+  const now = st.households[0].holder;
+  assert.strictEqual(now, yes ? heir : C.sons[1], yes ? 'taken up' : 'it falls to the next in line');
+  assert.deepStrictEqual(
+    [balance(st, heir, C.servant), balance(st, heir, C.holder)],
+    own,
+    'the heir keeps its goodwill',
+  );
+  const claim = st.pawns[now].inherited;
+  assert.ok(claim && claim.dead === C.head, `a stone for the dead holder: ${JSON.stringify(claim)}`);
+  if (!yes) assert.ok(!st.pawns[heir].inherited, 'none for the one who renounced');
+  sound(st, yes ? 'taken up' : 'renounced');
+}
 console.log(
   'succession ok: the successor by the customs, not the widow, a child played as a child, unlanded pawns too, a holder with ' +
     'a farm of its own still; played on after a handover; no successor ends the game; saved and loaded',

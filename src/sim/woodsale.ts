@@ -69,7 +69,7 @@ const BUY = Object.freeze({
   orders: 24,
   most: 12,
   lapse: 12 * 24,
-  goods: Object.freeze(['tar', 'metal/iron', 'salt', 'wool', 'sheep']),
+  goods: Object.freeze(['tar', 'metal/iron', 'charcoal', 'salt', 'wool', 'sheep']),
   quanta: Object.freeze({ wool: 4, sheep: 4 }) as Readonly<Record<string, number>>,
   goodsLapse: YEAR,
 });

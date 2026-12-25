@@ -321,6 +321,7 @@ function sellStep(hh, f) {
 }
 function renderSell(hh, f) {
   sellFit(f);
+  if (ui.planAside && !(ui.at === f.house && ui.cinfo === 'sell')) planAside(false);
   if (!needsRead('sell')) return;
   const X = hh.holder === played() ? sellStep(hh, f) : null,
     pct = (v) => `${Math.round(100 * v)}%`,
@@ -337,6 +338,7 @@ function renderSell(hh, f) {
 // The Trade tab opened, or changed by a tap: once it is laid, the map slides just enough to show the panel whole between the status icon
 // and the plan strip, its foot first where it is taller than that (Kim, 22 Dec 2026: the one tap that may move the map)
 const SELL_FIT_MS = 120,
+  SELL_FIT_LAST = 4000, // a panel that never came is waited for no longer
   SELL_TOP = 76; // the foot of the top bar, and a little air
 // A panel's box on the screen as it is laid, not as its unfolding shows it on the way: the frame round it does not unfold
 function panelBox(body) {
@@ -348,15 +350,18 @@ function panelBox(body) {
   return { left, top, right: left + z * body.offsetWidth, bottom: top + z * body.offsetHeight, z };
 }
 function sellFit(f) {
-  if (!ui.sell.fit || performance.now() < ui.sell.fit + SELL_FIT_MS) return;
-  ui.sell.fit = 0;
+  const since = performance.now() - ui.sell.fit;
+  if (!ui.sell.fit || since < SELL_FIT_MS) return;
+  if (since > SELL_FIT_LAST) return void (ui.sell.fit = 0);
+  if (u2Seen !== u2Cam() || Math.abs(zt - cam.z) > 1e-3) return; // not placed yet where the camera now stands
   const seg =
     ui.at === f.house
       ? document.querySelector('.u2-anch.place .u2-abody :is([data-seg="orders"], [data-seg="buyers"])')
       : ui.panel &&
         /^(market|want|isle)$/.test(ui.panel.kind) &&
         document.querySelector('.u2-anch:is(.market, .want, .isle) .u2-abody');
-  if (!seg) return;
+  if (!seg) return; // not laid yet: a farm far off the screen takes a few frames
+  ui.sell.fit = 0;
   const box = panelBox(seg.closest('.u2-abody')),
     top = u2.job.hidden ? SELL_TOP : u2.job.getBoundingClientRect().bottom + 8,
     foot = (u2.ahead.hidden ? innerHeight - 70 : u2.ahead.getBoundingClientRect().top) - (ui.at === f.house ? 12 : 40), // a mark under it
@@ -369,6 +374,12 @@ function sellFit(f) {
       alerts && alerts.width && box.top + dy < alerts.bottom ? alerts.right + 6 : 8,
     ),
     dx = box.left < side ? Math.max(8 - box.left, Math.min(side - box.left, room)) : Math.min(0, room);
+  // the plan's strip makes room for a trip too tall to stand over it, and comes back when the panel is closed
+  if (ui.at === f.house && !u2.ahead.hidden && box.bottom - box.top > foot - SELL_TOP) {
+    planAside(true);
+    ui.sell.fit = performance.now();
+    return;
+  }
   if (marketShorter((box.bottom - box.top - (foot - SELL_TOP)) / box.z)) return; // laid again with fewer rows, then fitted
   if (Math.abs(dy) < 1 && Math.abs(dx) < 1) return;
   stopIntro();

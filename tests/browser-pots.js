@@ -13,7 +13,8 @@ const html = browserHTML(
   builtPage().replace(
     HOOK,
     'window.__potTest = { get st() { return st; }, get Sim() { return Sim; }, pause: () => setSpeed(0), stale: () => alertsStale(), ' +
-      'farm: () => playedHouse().f, hh: () => playedHouse().hh, open: (i) => { ui.at = i; redraw("marks"); }, VB };\n' +
+      'farm: () => playedHouse().f, hh: () => playedHouse().hh, ' +
+      'alerts: () => { alertsStale(); const { hh, f } = playedHouse(); return alertsShown(hh, f); }, open: (i) => { ui.at = i; redraw("marks"); }, VB };\n' +
       HOOK,
   ),
 );
@@ -69,6 +70,27 @@ assert(html.includes('window.__potTest'), 'page hook exists');
       await page.waitForTimeout(300);
       assert.deepStrictEqual(errors, [], `the ${k} alert opens: ${errors[0]}`);
     }
+    // a pot in use: warned of with no spare, not from the first spare on (design 08, The cooking pot)
+    const warned = await page.evaluate(() => {
+      const T = window.__potTest,
+        { VB, st } = T,
+        hh = T.hh();
+      hh.cookpot = { grade: 1, end: st.t + 1000 };
+      return [0, 1, 1].map((n) => {
+        if (n) VB['sim/stores'].put(st, hh, 'cookpot', n, 'plot', { grade: 1 });
+        const a = T.alerts().find((x) => x.k === 'cookpot');
+        return [T.Sim.cookpotView(st, hh.id).spares, a ? a.line.slice(0, 20) : null];
+      });
+    });
+    assert.deepStrictEqual(
+      warned,
+      [
+        [0, 'No spare cooking pot'],
+        [1, null],
+        [2, null],
+      ],
+      'the warning only with no spare',
+    );
     await page.evaluate(() => window.__potTest.open(window.__potTest.farm().house));
     await page.waitForTimeout(500);
     // the pottery begun from the ring's Home group

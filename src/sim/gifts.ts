@@ -12,8 +12,8 @@ import { passed } from './traffic.ts';
 import { cannotOffer, giftOf, make, delivery } from './offers.ts';
 import type { Goods } from './offers.ts';
 import { booked, settleGift } from './exchange.ts';
-import { stayOf } from './pose.ts';
-import { sendOut, addFetchStop, bear, onBearer, underWay } from './journeys.ts';
+import { stayOf, fetchJourney } from './pose.ts';
+import { sendOut, addFetchStop, bear, onBearer } from './journeys.ts';
 import { atLeast } from './ages.ts';
 import { toRef } from './party.ts';
 import { heldForJourney } from './journeyplan.ts';
@@ -33,8 +33,8 @@ function carryGift(st: State, o: Goods) {
     parts: Record<string, number> = {};
   Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: st.farmsteads[o.to.farmstead].name }, parts);
   passed(st, o.from, o.to, o.good, o.n);
-  const hours = hoursBetween(st, st.farmsteads[o.from.farmstead].village, st.farmsteads[o.to.farmstead].village);
-  sendOut(st, a, o.from, o.to, hours, { to: o.to.id, n: o.n, parts, ...goodOf(o.good) });
+  const f = st.farmsteads[o.to.farmstead];
+  sendOut(st, a, o.from, o.to, { village: f.village, farm: f.id }, { to: o.to.id, n: o.n, parts, ...goodOf(o.good) });
 }
 // ---- a gift fetched (VB-461; AGENTS.md, the hard rule: a gift changes owner where it lies and waits there until someone fetches it) ----
 // A gift to household hh from another farmstead, or from a village store, is set aside where it lies (the giver's house, the green where
@@ -45,9 +45,7 @@ function carryGift(st: State, o: Goods) {
 // The member of household hh who fetches its gift: the one already fetching or about to, else its youngest of 14 or more who is not away nor
 // carrying a load home; -1 when none can go.
 function fetcherOf(st: State, hh: Household) {
-  for (const j of underWay(st))
-    if (j.why === 'fetch' && j.gift && j.gift.to === hh.id && st.pawns[j.pawn].household === hh.id) return j.pawn;
-  return haulerOf(st, hh, worth(st, hh));
+  return fetchJourney(st, hh)?.pawn ?? haulerOf(st, hh, worth(st, hh));
 }
 // What a gift fetched home brings household hh's dependants, in health a day (sim/records leaves): the hunger it eases, its members'
 // (sim/hunger hungerLoss), the minder's own with them (VB-1693: the lone parent's hunger is its child's keeping too).
@@ -121,12 +119,8 @@ function fetchGift(st: State, o: Goods & { to: Household; fetcher: number }) {
 function goFetch(st: State, by: number, to: Household, stop: GiftStop, v: number) {
   const a = st.agents[by];
   if (addFetchStop(st, a.id, stop)) return;
-  sendOut(st, a, to, to, hoursBetween(st, st.farmsteads[to.farmstead].village, v), {
-    to: to.id,
-    held: 0,
-    parts: {},
-    stops: [stop],
-  });
+  const farm = stop.from === null ? null : st.households[stop.from].farmstead;
+  sendOut(st, a, to, to, { village: v, farm }, { to: to.id, held: 0, parts: {}, stops: [stop] });
 }
 // A loan's repayment to village v's store: grain of household `from`, n of it, set aside at its house and hauled to the green by one of
 // it (haulerOf). True, or why not.
@@ -136,7 +130,7 @@ function haulToStore(st: State, from: Household, v: Village, n: number) {
     by = haulerOf(st, from);
   if (by < 0) return noneWhy(st, from, 'no one of the household can carry it');
   Stores.take(st, from, 'grain', n, { kind: 'loan', to: v.name + "'s store" }, parts);
-  sendOut(st, st.agents[by], from, from, 1, {
+  sendOut(st, st.agents[by], from, from, null, {
     to: from.id,
     village: v.id,
     haul: true,
@@ -165,12 +159,13 @@ function setAside(
   good = 'grain',
   grade?: number,
   hold = false, // a sale left in the seller's store, held for the buyer until its fetcher takes it up there (sim/targets holds)
+  carrier = -1, // the one of household `to` who fetches it, chosen already (sim/tradeparty); -1: its fetcherOf
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
   if (good !== 'grain' && !('farmstead' in to)) return "a village's store is repaid only in grain";
   if (!('farmstead' in to)) return haulToStore(st, from, to, n);
-  if (good !== 'grain' && from.farmstead !== to.farmstead && fetcherOf(st, to) < 0)
+  if (good !== 'grain' && from.farmstead !== to.farmstead && carrier < 0 && fetcherOf(st, to) < 0)
     return 'no one of the household owed can fetch it';
   const name = st.farmsteads[to.farmstead].name;
   const graded = grade === undefined ? {} : { grade };
@@ -207,7 +202,7 @@ function setAside(
           ...graded,
           ...(hold ? { hold: true } : {}),
         };
-  const by = fetcherOf(st, to);
+  const by = carrier >= 0 ? carrier : fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);
   else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });
   return true;
@@ -248,7 +243,7 @@ function haulGift(st: State, o: Goods & { from: Household; hauler: number }) {
   const parts: Record<string, number> = {},
     house = st.farmsteads[o.from.farmstead];
   Stores.take(st, o.from, o.good, o.n, { kind: 'gift', to: 'the village store' }, parts);
-  sendOut(st, st.agents[o.hauler], o.from, o.from, 1, {
+  sendOut(st, st.agents[o.hauler], o.from, o.from, null, {
     to: o.from.id,
     village: o.to.id,
     haul: true,
@@ -338,15 +333,9 @@ function layStart(st: State, hh: Household, piles: Array<[number, number]>) {
   if (!lying.length) return;
   const by = fetcherOf(st, hh);
   if (by >= 0) {
-    const a = st.agents[by];
     if (!lying.every((s) => addFetchStop(st, by, s))) {
-      const to = st.farmsteads[hh.farmstead];
-      sendOut(st, a, hh, hh, hoursBetween(st, to.village, to.village), {
-        to: hh.id,
-        held: 0,
-        parts: {},
-        stops: lying,
-      });
+      const dest = { village: st.farmsteads[hh.farmstead].village, farm: null };
+      sendOut(st, st.agents[by], hh, hh, dest, { to: hh.id, held: 0, parts: {}, stops: lying });
     }
     return;
   }
@@ -431,4 +420,4 @@ register('deliver', {
   },
 });
 on('startLaid', 'sim/gifts', (st: State, e) => layStart(st, e.hh, e.piles));
-export { setAside, startShares, fetchStakes, onDealing, fetcherOf };
+export { setAside, startShares, fetchStakes, onDealing, fetcherOf, worth };

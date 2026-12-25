@@ -239,10 +239,11 @@ function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string) {
   const own = f && f.household === hh.id,
     H = plan.head ? { skill: headSkill(st, hh.id), pawn: plan.head.pawn } : null, // its foresight (VB-351)
     turn = own ? rotationChoice(st, f, hh, c, H) : null, // the rotation it holds (VB-350), by its rule
-    actor = hh.holder; // a household acts through its head (VB-2130)
+    actor = hh.holder, // a household acts through its head (VB-2130)
+    byHand = Steps.byHand(st, hh.id);
   // a household planned by hand does only what its plan holds (Kim, 10 and 15 Dec): its rule's choice, the rotation first, else what it
   // sows where, is kept as an idea for the player to take (the field's panel), never carried out
-  if (Steps.byHand(st, hh.id)) {
+  if (byHand) {
     const act = own && !turn ? fieldsChoice(st, f, hh, c, H) : null;
     plan.idea = turn
       ? { verb: 'rotation', args: { rotation: turn.to } }
@@ -263,8 +264,9 @@ function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string) {
     if (act) issue(st, { actor, verb: act.verb, target: hh.id, args: act.args, source: 'pawn' });
   }
   reviewTargets(st, plan, hh, c);
-  // a field its other sources free is let go, on its planning day after the harvest (VB-768), through the head's verb
-  const gone = own && why === 'day' && c.season === 3 ? fieldToLetGo(st, plan, f, hh, c) : null;
+  // a field its other sources free is let go, on its planning day after the harvest (VB-768), through the head's verb; planned by hand it
+  // keeps every field until the player lets one go
+  const gone = own && !byHand && why === 'day' && c.season === 3 ? fieldToLetGo(st, plan, f, hh, c) : null;
   // spare land is let (Kim, 14 Dec 2026: proposed as a tenancy, sim/tenancy, before it is given back to the village for nothing)
   let proposed = false;
   if (gone) emit(st, 'fieldSpare', { household: hh.id, field: gone, proposed: () => (proposed = true) });

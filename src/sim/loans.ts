@@ -1,6 +1,6 @@
 // @sys sim/loans [agency]: grain loans (VB-312; design.md, Loans, obligations and cases: Grain loans, Interest and due, Overdue and default): a
 import type { Household, State, Offer, Obligation, Village, CommandOf } from '../types.ts';
-import { fetched } from './pose.ts';
+import { fetched, underWay } from './pose.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -22,7 +22,6 @@ import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { askDaysAt, seasonOf } from './help.ts';
 import { setAside } from './gifts.ts';
-import { underWay } from './journeys.ts';
 import { askedOf, kinHouseholds } from './exchange.ts';
 import { isOpen } from './landyear.ts';
 import { toRef, refOf } from './party.ts';

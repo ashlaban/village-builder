@@ -20,6 +20,7 @@ import type {
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { cal, DAY, WORK, SPEED, TRAVEL, HEALTH, BOOTH, setsOut } from './rules.ts';
 import { journey, journeyGoals, planJourney } from './journeyplan.ts';
+import type { Outcome } from './journeyplan.ts';
 import { byHand } from './steps.ts';
 import { CHILD } from './roles.ts';
 import { on, emit } from './events.ts';
@@ -34,7 +35,7 @@ import * as Targets from './targets.ts';
 import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import { receive } from './exchange.ts';
-import { placeOf, tileAt, travelling, stayOf, stayIn, fetched, endTile } from './pose.ts';
+import { placeOf, tileAt, travelling, stayOf, stayIn, fetched, endTile, underWay } from './pose.ts';
 import {
   placeAtHome,
   restOnRoad,
@@ -53,7 +54,9 @@ import { goingHome } from './standing.ts';
 import { atLeast, AGES, rationOf } from './ages.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { route, routeCost } from './routes.ts';
+import { route, routeCost, hasRoute } from './routes.ts';
+import { BOATS, islandOf } from './sea.ts';
+import { boatLeft, passage } from './boating.ts';
 import * as Kin from './records.ts';
 import * as M_sim_thirst from './thirst.ts';
 import { ate, nightCost } from './hunger.ts';
@@ -158,12 +161,32 @@ const nextStay = (st: State) => st.awaySeq++;
 // at once, as on a journey, and its bearer stays at home, at work or asleep; the trip is a journey of the household's plan, which sets it
 // out at 6:00 (sendOut) ----
 // @state st.consignments[]: the consignments agreed and not yet set out, in the order they were agreed, each {id (from st.awaySeq), pawn
-//   (who is to go), why ('fetch', 'haul' or 'carry', as its stay's will be), from (its household), to (the household of its gift), hours
-//   (the walk one way), gift (as a stay's)}. Written here only: made by consign, gone as it sets out (leaveOn) or is let go
+//   (who is to go), why ('fetch', 'haul' or 'carry', as its stay's will be), from (its household), to (the household of its gift), dest
+//   ({village, farm} it goes to, farm null for a village's store; null for its own village's green), hours (the way there), sea (whether it
+//   was agreed to go by boat), gift (as a stay's)}. Written here only: made by consign, gone as it sets out (leaveOn) or is let go
 //   (dropConsignment). Plain data, saved.
+type Dest = Consignment['dest'];
+// The way of household hh's bearer to `dest` now: its hours by land, or with no way by land the passage its boat gives to the farmstead
+function wayTo(st: State, hh: Household, dest: Dest): { hours: number; boat?: Stay['boat'] } {
+  if (dest === null) return { hours: 1 };
+  const hours = hoursBetween(st, st.farmsteads[hh.farmstead].village, dest.village),
+    over = Number.isFinite(hours) || dest.farm === null ? null : passage(st, hh, dest.farm);
+  return over ?? { hours };
+}
 const whyOf = (gift: Gift) => (fetched(gift) ? (gift.haul ? 'haul' : 'fetch') : 'carry');
-function consign(st: State, pawn: number, from: Household, to: Household, hours: number, gift: Gift): Consignment {
-  const e: Consignment = { id: nextStay(st), pawn, why: whyOf(gift), from: from.id, to: to.id, hours, gift };
+function consign(st: State, pawn: number, from: Household, to: Household, dest: Dest, gift: Gift): Consignment {
+  const { hours, boat } = wayTo(st, from, dest),
+    e: Consignment = {
+      id: nextStay(st),
+      pawn,
+      why: whyOf(gift),
+      from: from.id,
+      to: to.id,
+      dest,
+      hours,
+      sea: !!boat,
+      gift,
+    };
   st.consignments.push(e);
   return e;
 }
@@ -171,13 +194,14 @@ const consignmentOf = (st: State, id: number | undefined) => st.consignments.fin
 // The fetch pawn `pawn` is named for in its own household's plan: one it was named for in a household it has left is another's to make
 const consignedTo = (st: State, pawn: number) =>
   st.consignments.find((e) => e.pawn === pawn && e.why === 'fetch' && e.from === st.pawns[pawn].household);
-// What is on its way or about to be: the open stays and the consignments not yet set out, each with its pawn, why and gift
-const underWay = (st: State): (Stay | Consignment)[] =>
-  st.consignments.length ? [...st.away, ...st.consignments] : st.away;
 // Consignment e sets out now with pawn a, at home
-function leaveOn(st: State, e: Consignment, a: Agent) {
+function leaveOn(st: State, e: Consignment, a: Agent): Outcome {
+  const { hours, boat } = wayTo(st, st.households[e.from], e.dest);
+  if (e.sea && !boat && !Number.isFinite(hours)) return { away: 'no way over the sea was open' }; // the ice, or its boat is out: it waits
+  setDown(st, a);
   st.consignments.splice(st.consignments.indexOf(e), 1);
-  setOut(st, a, st.households[e.from], st.households[e.to], false, e.hours, e.gift);
+  setOut(st, a, st.households[e.from], st.households[e.to], false, hours, e.gift, boat);
+  return null;
 }
 // Consignment e will not be made: what was set aside for it goes back, or lies for the hands of the one it is owed to (unfetched)
 function dropConsignment(st: State, e: Consignment) {
@@ -189,15 +213,16 @@ function dropConsignment(st: State, e: Consignment) {
     why = { kind: 'gift', back: st.farmsteads[st.households[g.to].farmstead].name };
   putBack(st, hh.dissolved ? st.villages[f.village] : hh, g, g.n, f.house, why, g.parts);
 }
-// Pawn a of household `old` sets out with, or for, `gift` of household `to`: now, within a day's walking (sim/rules setsOut), else as a
+// Pawn a of household `old` sets out to `dest` with, or for, `gift` of household `to`: now, within a day's walking (sim/rules setsOut), else as a
 // journey of its household's plan at the next 6:00, what it is for being set aside at once (consign)
-function sendOut(st: State, a: Agent, old: Household, to: Household, hours: number, gift: Gift) {
+function sendOut(st: State, a: Agent, old: Household, to: Household, dest: Dest, gift: Gift) {
   if (setsOut(st.t)) {
     setDown(st, a);
-    setOut(st, a, old, to, false, hours, gift);
+    const { hours, boat } = wayTo(st, old, dest);
+    setOut(st, a, old, to, false, hours, gift, boat);
     return;
   }
-  const e = consign(st, a.id, old, to, hours, gift),
+  const e = consign(st, a.id, old, to, dest, gift),
     site = !fetched(gift)
       ? st.farmsteads[to.farmstead].house
       : gift.village !== undefined
@@ -227,7 +252,7 @@ journey('sim/journeys', 'errand', 2075, {
   noun: 'errand',
   name: 'Fetch or bring goods',
   icon: 'walk',
-  each: true,
+  same: (s, _who, goal) => s.what.goal.consignment === goal.consignment,
   any: true,
   off: 'The goods were not fetched or brought',
   goer: (st, hh, goal) => bearer(st, hh, consignmentOf(st, goal.consignment)?.why === 'fetch'),
@@ -240,9 +265,7 @@ journey('sim/journeys', 'errand', 2075, {
       a = st.agents[who];
     if (!e) return 'nothing is left to fetch';
     if (a.fetching !== undefined) return 'a small child is to be fetched home first';
-    setDown(st, a);
-    leaveOn(st, e, a);
-    return null;
+    return leaveOn(st, e, a);
   },
 });
 // After the hour's journeys have set out (sim/clock): a consignment whose journey has left its household's plan, called off or taken out
@@ -274,8 +297,12 @@ function unlodge(stay: Stay) {
   delete stay.back;
   delete stay.until;
 }
+// @state st.away[].boat: absent, or {hh, home, far}: the journey goes by household hh's boat, kept on shore tile `home`, and lands at
+//   `far`, the landing by the village it goes to (Kim, 25 Dec 2026: boats between islands; sim/boating). The boat is out for as long as
+//   the journey is, on the side of the water its rower is, and is not fished from (sim/drying). Set as the journey opens (setOut).
 // Stay s ends: out of st.away and the index.
 function close(st: State, s: Stay) {
+  boatLeft(st, s);
   st.away.splice(st.away.indexOf(s), 1);
   st.agents[s.pawn].away = undefined;
 }
@@ -358,7 +385,11 @@ function feedAway(st: State) {
 // ---- a lodger: a stay at a bed, by the verbs lodge and comeHome (design: Sleeping away from home) ----
 // The walking hours between two tiles, by the route a pawn would take (its estimate of the walk).
 const walkHours = (st: State, from: number, to: number) =>
-  from === to ? 0 : routeCost(st.w, route(st, from, to)) / SPEED;
+  from === to
+    ? 0
+    : islandOf(st.w, from) !== islandOf(st.w, to) && !hasRoute(st, from, to)
+      ? (BOATS.pace * hexSteps(st.w, from, to) + BOATS.put) / SPEED // over the sea, by a boat
+      : routeCost(st.w, route(st, from, to)) / SPEED;
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
 // The pack for `days` planned away: a ration a day, at most AWAY.pack.
 const packOf = (st: State, p: Pawn, days: number) => Math.min(days, AWAY.pack) * rationOf(st, p);
@@ -864,6 +895,7 @@ function setOut(
   carry: boolean,
   hours: number,
   gift: Gift | null = null,
+  boat?: Stay['boat'], // the boat it goes by to another island (sim/boating passage)
 ) {
   const p = st.pawns[a.id],
     f = st.farmsteads[hh.farmstead],
@@ -884,6 +916,7 @@ function setOut(
     j.gift = gift; // VB-291: {to (household), n (grain), parts (by crop)}; null from its arrival on, the pawn walking home
     turn(j, false);
   }
+  if (boat) j.boat = boat;
   // provisions (design: Provisions and the season): a ration (half below 14) a day of walking, from the grain above the seed of the
   // household it leaves, never of the one it joins (VB-676: nothing is carried from a store the pawn has not reached); with none to give
   // it goes unprovisioned, and hungry. Settlers (carry false) walk on the stakes booked to their new household. A gift's bearer walks
@@ -900,7 +933,7 @@ function setOut(
     st,
     a.id,
     'setOut',
-    `Set out from ${left} for ${fetch ? gift.stops[0].name : f.name}, ${Math.round(hours)} hours' walk`,
+    `Set out from ${left} for ${fetch ? gift.stops[0].name : f.name}, ${Math.round(hours)} hours' ${boat ? 'way by boat' : 'walk'}`,
     false,
   );
   stop(st, a); // a walk in hand (to a task it was released from) ends where it has come to: the journey sets out from there
@@ -1638,7 +1671,6 @@ export {
   sendOut,
   onBearer,
   strayConsignments,
-  underWay,
   bear,
   visit,
   visitDays,

@@ -15,6 +15,7 @@ import {
   atHousehold,
   log,
   headedBy,
+  played,
 } from './records.ts';
 import { herdsOf } from './herds.ts';
 import { payInAnimals } from './droving.ts';
@@ -334,7 +335,6 @@ VB.counter(
   'portionsGiven',
   'Portions given by heads to a child leaving for new land, through the Decision endow (sim/terms)',
 );
-const played = (st: State, id: number | null) => id !== null && !!st.pawns[id].control;
 // What household hh owes pawn id as it leaves, in rations of customary worth: its lot's part paid at leaving, less what it was advanced
 const lotDue = (st: State, hh: Household, id: number) =>
   Math.max(0, Math.round(shareOf(st, hh, id) * leaving(st, hh)) - advanceOf(st, id, hh));

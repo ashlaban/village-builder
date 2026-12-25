@@ -41,6 +41,7 @@ const LANE_NOUN = {
   sell: 'The selling trip',
   visit: 'The visit',
   errand: 'The errand',
+  party: 'The trading party',
   firewood: 'The firewood',
   upgrade: 'The building',
   stonebase: 'The foundation',
@@ -560,7 +561,7 @@ function laneHTML(A, P) {
 // The plan strip is shown or put away by its button beside the mode selector (Kim, 2 Dec; ui.planOff, page state); shown, it is drawn
 // whether the plan is followed or the household plans for the pawn (automatic behaviour on).
 function renderAhead(A, P) {
-  const on = !ui.planOff;
+  const on = !ui.planOff && !ui.planAside;
   u2.planbtn.innerHTML = actIcon('queue'); // the lanes of work ahead, apart from the Plan mode's own icon
   u2.planbtn.setAttribute('aria-pressed', String(on));
   u2.planbtn.setAttribute('aria-label', on ? 'The plan: tap to put it away' : 'The plan: tap to show it');
@@ -936,9 +937,16 @@ const loneHand = () => {
   return !!hh && hh.members.every((m) => m === id || st.pawns[m].died !== null);
 };
 UI_CLICKS.planstrip = () => {
+  if (ui.planAside) return planAside(false); // asked for again while it stood aside
   ui.planOff = !ui.planOff;
   ui.aheadHTML = null;
 };
+// The strip stands aside while a tall panel needs its room (page/ui2sell sellFit), apart from the player's own switch.
+function planAside(on) {
+  ui.planAside = on;
+  ui.aheadHTML = null;
+  redraw('plan');
+}
 // The role the strip's lanes are for, the next of those the played pawn holds (page/ui2bmode bRoles: its own, its household's head,
 // its village's alderman; Kim, 2 Dec), the build mode's role with it.
 UI_CLICKS.lanerole = () => {

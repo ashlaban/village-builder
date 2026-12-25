@@ -85,10 +85,15 @@ assert.ok(
   pv.food.before > pv.food.after && pv.food.after > 0,
   `food falls with six more mouths: ${pv.food.before} to ${pv.food.after} days`,
 );
-// A yes from both, and the next morning: the state is what the preview said.
+// A yes from both, the wedding that then waits for the played one (Kim, 25 Dec 2026), and the next morning: the state is what the preview said.
 for (const by of [HANS, INGEBORG])
   Sim.command(st, { actor: by, verb: 'answer', target: o.id, args: { yes: true }, source: 'player' });
 assert.ok(!st.offers.length, 'the offer closed');
+assert.strictEqual(
+  Sim.command(st, { actor: HANS, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
+  true,
+  'and they take "Marry and move"',
+);
 // the seed sown meanwhile on the home's farm and the one it holds in trust, which the preview does not foresee (sowing takes its
 // worth, sim/value: a field under way is sown the same day)
 const farmsOf = () => [ostergarden, sodergarden].map((h) => st.farmsteads[st.households[h].farmstead]),

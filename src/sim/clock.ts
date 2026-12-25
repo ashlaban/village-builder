@@ -200,14 +200,12 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: [WORK[0], WORK[1]] },
     owner: 'sim/journeyplan',
-    note: 'the journeys planned that are due set out, or are called off',
+    note: 'the journeys planned that are due set out in the working day; one whose goer is gone is called off',
     run: (st: State) => journeysDue(st),
   },
   {
     every: 'hour',
-    when: (st: State) => st.consignments.length > 0,
     owner: 'sim/journeys',
     note: 'the goods set aside whose trip left their plan without setting out are let go',
     run: (st: State) => strayConsignments(st),
@@ -319,7 +317,7 @@ const CALENDAR: Entry[] = [
     at: { hour: WORK[0] }, // a trip sets out only in a day's walking (sim/rules setsOut)
     when: (st: State) => M_sim_tradeparty.called(st),
     owner: 'sim/tradeparty',
-    note: 'a trading party with invitations sets out on its day, or is given up when its loads never came in',
+    note: 'a trading party called has its carriers named; one nobody joined, or whose loads never came in, is given up',
     run: (st: State) => M_sim_tradeparty.partyDay(st),
   },
   {
