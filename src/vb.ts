@@ -45,17 +45,18 @@ export const migration = (at: number, fn: Migration['fn']) => {
 // part (sim/plans reviewed), each for the bodies `body` names (absent: a household's), each declared at load by the module whose state it
 // changes, beside its code, VB.reviewStage({ at, owner, on, note, run }) (`grep -rn "VB.reviewStage(" src`), here since the owners load
 // before and after sim/plans. sim/plans runs them in the order of `at` (numbers with room between them, never the load order), each
-// only for a review whose `why` (sim/plandays reviewWhy: 'day', 'store', 'window') is one of `on` (absent: every review). Two at one
+// only for a review whose `why` (sim/plandays reviewWhy: 'day', 'store', 'window') is one of `on` (absent: every review), or, with
+// 'rethink' in `on`, for a review at which the head thinks the year over again (d.rethinks: sim/surprise's first stage). Two at one
 // place are an error. `node tools/review-stages.js` prints the list; tests/review-stages.js holds its order.
 export type ReviewWhy = 'day' | 'store' | 'window' | 'edit';
 export type ReviewBody = 'household' | 'village';
 // actor: the pawn acting for a village now (its alderman, at home and planned; sim/routines actorFor), or null with none
-export type ReviewData = { plan: any; c: any; why: ReviewWhy; actor?: number | null };
+export type ReviewData = { plan: any; c: any; why: ReviewWhy; actor?: number | null; rethinks?: boolean };
 export type ReviewStage = {
   at: number;
   owner: string;
   body?: ReviewBody[];
-  on?: ReviewWhy[];
+  on?: (ReviewWhy | 'rethink')[];
   note: string;
   run: (st: State, d: ReviewData) => void;
 };
@@ -70,5 +71,9 @@ export const reviewStage = (s: ReviewStage) => {
 export const runReviewStages = (st: State, d: ReviewData) => {
   const body: ReviewBody = d.plan && d.plan.holder ? d.plan.holder.type : 'household';
   for (const s of REVIEW_STAGES)
-    if ((s.body ? s.body.includes(body) : body === 'household') && (!s.on || s.on.includes(d.why))) s.run(st, d);
+    if (
+      (s.body ? s.body.includes(body) : body === 'household') &&
+      (!s.on || s.on.includes(d.why) || (d.rethinks && s.on.includes('rethink')))
+    )
+      s.run(st, d);
 };

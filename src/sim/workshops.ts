@@ -237,7 +237,7 @@ distantClay((st: State, hh: Household) => {
 VB.reviewStage({
   at: 41,
   owner: 'sim/workshops',
-  on: ['day'],
+  on: ['rethink'],
   note: 'the workshops reckoned, and one begun where it repays and its loads are held',
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;

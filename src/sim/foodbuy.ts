@@ -368,7 +368,7 @@ on('fetchPaid', 'sim/foodbuy', (st: State, { buyer, seller, lots, days, n }) => 
 VB.reviewStage({
   at: 45,
   owner: 'sim/foodbuy',
-  on: ['day'],
+  on: ['rethink'],
   note: 'grain bought of a neighbour when short of the year ahead',
   run: (st: State, d) => {
     if (d.plan.holder.type === 'household') buyFood(st, st.households[d.plan.holder.id]);

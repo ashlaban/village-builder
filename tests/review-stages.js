@@ -6,13 +6,14 @@ const assert = require('assert');
 const VB = require('../src/load.js');
 
 const ORDER = [
+  '1 sim/surprise household every',
   '5 sim/plans household every',
   '7 sim/ways household every',
   '10 sim/water household day',
   '20 sim/yields household day',
   '30 sim/dress household day',
-  '41 sim/workshops household day',
-  '45 sim/foodbuy household day',
+  '41 sim/workshops household rethink',
+  '45 sim/foodbuy household rethink',
   '50 sim/help household day,store',
   '60 sim/help household day',
   '70 sim/followers household day',
@@ -28,7 +29,8 @@ const ORDER = [
   '149 sim/fieldasked household day',
   '150 sim/enforcement household day',
   '155 sim/ironwork household every',
-  '160 sim/asks household every',
+  '160 sim/asks household rethink',
+  '161 sim/asks household every',
   '162 sim/seabuy household day',
   '163 sim/gifts household day',
   '165 sim/selling household every',
@@ -41,6 +43,7 @@ const ORDER = [
   '220 sim/authored household every',
   '230 sim/projectmenu household every',
   '240 sim/outlook household every',
+  '245 sim/surprise household rethink',
   '250 sim/trust household day',
   '260 sim/advice household day',
   '1000 sim/routines village every',
@@ -57,7 +60,7 @@ assert.deepStrictEqual(got, ORDER, 'the review stages in their recorded order');
 for (const s of VB.REVIEW_STAGES) {
   assert.ok(typeof s.note === 'string' && s.note.length > 0, `stage ${s.at} says what it does`);
   for (const w of s.on || [])
-    assert.ok(['day', 'store', 'window'].includes(w), `stage ${s.at}: a review's why, not ${w}`);
+    assert.ok(['day', 'store', 'window', 'rethink'].includes(w), `stage ${s.at}: a review's why, not ${w}`);
 }
 // two at one place are refused
 assert.throws(() => VB.reviewStage({ at: 10, owner: 'test', note: 'twice', run: () => {} }), /declared twice/);
