@@ -12,8 +12,6 @@ declare module '../types.ts' {
     leanDays: number | null;
     raised?: number[][];
     raisedIn?: { house: number; by: number[]; until: number }[];
-    diligence?: any;
-    buffer?: any;
   }
 }
 // temperament, four aptitudes, one number in [0.02, 0.98] per pawn and trait, passed on by one equation (TRAITS, sim/rules) at birth and,
@@ -22,11 +20,11 @@ declare module '../types.ts' {
 // mean of its adults' (the hook addValues, for culture's yearly reckoning and its split)
 
 // @state pawn.traits (VB-254, VB-519): the twelve traits in the order of TRAITS.names (an array, to keep the save small), each to a
-//   thousandth within TRAITS.bounds; written at birth (Traits.born), at seed for those a scenario places and for every pawn of a save
-//   without them (seedTraits), and once at 15, the values and the lean of a hungry childhood (setAtAge). Written only here; read through
+//   thousandth within TRAITS.bounds; written at birth (Traits.born), at seed for those a scenario places
+//   (seedTraits), and once at youth (sim/ages), the values and the lean of a hungry childhood (setAtAge). Written only here; read through
 //   Traits.of.
 // @state pawn.leanDays (VB-519): the days a child went hungry (its hunger at TRAITS.lean.hunger or more), counted from birth (or from the
-//   start of a run, or the load of a save without it) until its values set at youth (sim/ages), then null; null for those past that age
+//   start of a run) until its values set at youth (sim/ages), then null; null for those past that age
 //   at the start, and kept as it was by the dead.
 // @state pawn.raised (VB-2257): absent, or one entry for each birthday from the 8th to the 13th: the ids of those who raised the child for
 //   the most of the year gone by (yearsRaisers); dropped as its values set at youth, which weigh each year alike. Written only here.
@@ -38,8 +36,6 @@ const NAMES = TRAITS.names,
 // Each trait's group, by index: the values (0 to 3), temperament (4 to 7), aptitudes (8 to 11).
 const GROUP = Object.freeze(NAMES.map((_, i) => (i < 4 ? 'values' : i < 8 ? 'temperament' : 'aptitudes'))),
   VALUES = Object.freeze(NAMES.slice(0, 4));
-// VB-254's stand-ins, in the order a save made before VB-519 holds them.
-const OLD = Object.freeze(['wits', 'husbandry', 'diligence', 'ambition', 'generosity']);
 // Skill as head (design.md section 7, foresight): the mean of wits and husbandry, plus GROWTH a year as head up to MOST, capped at 1.
 // The bias on a head's targets is within BIAS × (1 - skill) either way of the template's, drawn once when it becomes head.
 const HEAD = Object.freeze({ growth: 0.02, most: 0.2, bias: 0.3 });
@@ -97,7 +93,7 @@ const meanOf = (cv: NonNullable<Culture['values']>, i: number) => (GROUP[i] === 
 const traitOf = (st: State, id: number | null, i: number) =>
   id === null || id === undefined || !st.pawns[id].traits ? null : st.pawns[id].traits[i];
 // ---- written at birth, at seed and at 15 ----
-// A pawn a scenario places (or one of a save without the traits): each trait drawn from its culture's distribution, in order.
+// A pawn a scenario places: each trait drawn from its culture's distribution, in order.
 function place(st: State, id: number) {
   const cv = cultureValues(st, id),
     t = new Array(N);
@@ -192,19 +188,11 @@ function setAtAge(st: State, id: number) {
 function hungryDay(p: Pawn) {
   if (typeof p.leanDays === 'number' && p.hunger >= TRAITS.lean.hunger) p.leanDays++;
 }
-// Every pawn without the twelve gets them, in id order: at seed, those a scenario places (the living and the dead on record); at the
-// load of a save made before them, keeping the values it has (VB-254's five, or VB-249's diligence) in place of their draws, drawn all
-// the same so the stream advances as for any pawn. Every pawn without leanDays gets them: 0 for a child under youth (sim/agessetAge, else null.
+// At seed, in id order: the twelve for every pawn a scenario places, the living and the dead on record; and leanDays, 0 for a child under
+// youth (sim/ages), else null.
 function seedTraits(st: State) {
   for (const p of st.pawns) {
-    if (!p.traits || p.traits.length !== N) {
-      const had: [string, number][] = p.traits ? OLD.map((k, i): [string, number] => [k, p.traits[i]]) : [];
-      if (p.diligence !== undefined) had.push(['diligence', p.diligence]);
-      const t = place(st, p.id);
-      for (const [k, x] of had) if (Number.isFinite(x)) t[IDX[k]] = keep(x);
-    }
-    if (p.diligence !== undefined) delete p.diligence; // lint-allow: owner VB-249's field becomes the trait of the same name
-    if (p.buffer !== undefined) delete p.buffer; // lint-allow: owner VB-216's drawn reserve becomes generosity's (VB-520)
+    if (!p.traits) place(st, p.id);
     if (p.leanDays === undefined) p.leanDays = p.alive && !atLeast(st, p, 'youth') ? 0 : null;
   }
 }
