@@ -138,11 +138,15 @@ function fetchTimber(v: Village, n: TimberSite | null, post: Post, home = false)
 // barn's walls, VB-255; several at once, VB-1414).
 function timberWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post) {
   for (const v of st.villages) {
+    // the timber at home first, however it came: felled, bought or given, in a village with no wood too (Kim, 26 Dec 2026)
+    for (const id of v.farmsteads) {
+      const h = st.farmsteads[id].household;
+      if (h !== null) drawHome(st, st.households[h]);
+    }
     if (!v.wood.length) continue;
     for (const n of plotTimber(st, v)) fetchTimber(v, n, post);
     for (const id of v.farmsteads) {
       const f = st.farmsteads[id];
-      if (f.household !== null) drawHome(st, st.households[f.household]);
       fetchTimber(v, shelterTimber(st, f) || cottageTimber(st, f, c), post, true); // the shelter's, then its cottage's (VB-1666, VB-1937)
       for (const n of Projects.timberOf(st, f)) fetchTimber(v, n, post, atFarm_(st, f, n));
     }
@@ -169,18 +173,17 @@ function homeSites(st: State, hh: Household): TimberSite[] {
 }
 // The timber household hh holds at home taken into a building site while it lacks some of its need (through sim/stores, the reason 'build',
 // what a project's step spends); the loads taken.
-function fillFromHome(st: State, hh: Household, { site, need }: Pick<TimberSite, 'site' | 'need'>, crumb = 0) {
+function fillFromHome(st: State, hh: Household, { site, need }: Pick<TimberSite, 'site' | 'need'>) {
   const n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(site, need));
-  if (!(n > crumb)) return 0;
+  if (!(n > 0)) return 0;
   const took = Stores.take(st, hh, 'timber', n, 'build');
   site.wood = (site.wood || 0) + took;
   return took;
 }
-// The timber at home taken into the sites at household hh's farm while they lack it, in the order of homeSites, a rounding's crumb
-// left (`crumb`: the head's own tasks, sim/upgrade, take that too); the loads taken.
+// The timber at home taken into the sites at household hh's farm while they lack it, in the order of homeSites; the loads taken.
 function drawHome(st: State, hh: Household) {
   let got = 0;
-  for (const n of homeSites(st, hh)) got += fillFromHome(st, hh, n, 1e-9);
+  for (const n of homeSites(st, hh)) got += fillFromHome(st, hh, n);
   return got;
 }
 on('timberHome', 'sim/building', (st: State, { household }) => drawHome(st, st.households[household]));

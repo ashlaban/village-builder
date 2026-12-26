@@ -1152,3 +1152,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2270](backlog/VB-2270.md) | Renown beside standing, for a person and its family | - | 2 | M | Two values a person: a little of standing turns each season into renown, which halves in 25 years, passes to children and counts beside standing, task by task |
 | [VB-2262](backlog/VB-2262.md) | A graded making goes to one whose work it is | mill | 2 | S | Weaving, pots and querns are no longer kept for a child or a man who may not do them |
 | [VB-2267](backlog/VB-2267.md) | Wealth and order prices on the page | - | 1 | M | Wealth and its yearly change on the portrait; each order's price, wait and lacks; a journey's cost before Decide |
+| [VB-2272](backlog/VB-2272.md) | A morning gift is set aside as the wife's own | - | 1 | S | The goods promised are held back at the couple's farm from all it gives, sells and pays, and go with her |
