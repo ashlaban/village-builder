@@ -932,7 +932,7 @@ const inheritance = (st, yes) => {
       'bargain',
       st.offers
         .filter((o) => o.basis === 'match' && !o.courted)
-        .map((o) => ({ actor: o.to, target: o.id, args: { terms: { gift: 1 } }, source: 'player' })),
+        .map((o) => ({ actor: o.to, target: o.id, args: { terms: { dowry: 0 } }, source: 'player' })),
     ),
     'a bargain is carried',
   );

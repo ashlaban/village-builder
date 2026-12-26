@@ -434,6 +434,21 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     const o = st.offers.find((x) => x.basis === 'match' && x.gives.man === m && x.wants.woman === f);
     assert.ok(o && o.answers.filter((a) => a.by === s).every((a) => a.yes), `asked is answered: ${JSON.stringify(o)}`);
   }
+  // a match the played pawn turned down is not asked again: its suitor's next asking goes to another, as if she were not there
+  {
+    const { askMatch } = VB['sim/asking'],
+      st = world(seed),
+      s = R.spokesmanOf(st, f),
+      due = st.t + Sim.DAY;
+    Sim.inhabit(st, s);
+    assert.strictEqual(askMatch(st, m, due, { only: f }), 'made');
+    assert.strictEqual(Sim.answer(st, s, st.pawns[m].ask, false), true);
+    const other = world(seed);
+    Sim.inhabit(other, s);
+    assert.strictEqual(askMatch(st, m, due), askMatch(other, m, due, { not: f }), 'his next asking goes to another');
+    const o = st.offers.find((x) => x.basis === 'match' && x.gives.man === m);
+    assert.ok(!o || o.wants.woman !== f, 'not to her');
+  }
   // not this year: the played pawn is left out of the round's matching, and of kinPressure
   {
     let hit = null;

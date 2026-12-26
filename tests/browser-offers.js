@@ -80,12 +80,17 @@ assert(html.includes('window.__offerTest'), 'page hook exists');
     await shot('offer-arrives');
     await page.click(FACE);
     await page.waitForSelector('.u2-opanel');
-    const box = await page.locator('.u2-opanel').boundingBox();
+    const box = await page.evaluate(() => {
+      const { x, width } = document.querySelector('.u2-opanel').getBoundingClientRect();
+      return { x, width };
+    });
     assert.ok(box.x >= 0 && box.x + box.width <= 390, `the panel is on the screen: ${JSON.stringify(box)}`);
     assert.ok(/4 days to answer/.test(await page.textContent('.u2-opanel')), await page.textContent('.u2-opanel'));
     await shot('offer-open');
-    for (const b of await page.locator('.u2-oacts button').all())
-      assert.ok((await b.boundingBox()).height >= 40, 'a thumb hits it');
+    const low = await page.evaluate(() =>
+      Math.min(...[...document.querySelectorAll('.u2-oacts button')].map((b) => b.getBoundingClientRect().height)),
+    );
+    assert.ok(low >= 40, `a thumb hits it: ${low}`);
     await page.click('.u2-oacts [data-yes="1"]');
     await page.waitForFunction((f) => !document.querySelector(f), '.u2-opanel');
     assert.ok(/Agreed with/.test(await page.textContent('#u2Acol .u2-oslip')), 'what came of it is said');
