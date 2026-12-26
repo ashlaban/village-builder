@@ -652,7 +652,7 @@ const CALENDAR: Entry[] = [
   {
     every: 'day',
     owner: 'sim/wealth',
-    note: "what each household is worth, marked as the year begins or at a new one's first midnight (VB-2262)",
+    note: "what each household is worth, marked as the year begins or at a new one's first midnight (VB-2267)",
     run: (st: State) => markWorth(st),
   },
   // ---- the year ----

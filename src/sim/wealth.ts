@@ -1,5 +1,5 @@
 // @sys sim/wealth [agency]: what a household is worth, by what it is made of, its change since the year began, and its place among the farms
-//   (VB-2262; Kim, 26 Dec 2026: "Show wealth and order prices"), for the portrait of its head. In rations, at custom's worth.
+//   (VB-2267; Kim, 26 Dec 2026: "Show wealth and order prices"), for the portrait of its head. In rations, at custom's worth.
 // It reads what the stores, the herds, the tools and the obligations hold, and writes only the year's mark.
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';

@@ -69,7 +69,7 @@ Stores.put(st, near, 'grain', 400, { kind: 'plot' }, { barley: 400 });
 Stores.put(st, far, 'grain', 400, { kind: 'plot' }, { barley: 400 });
 assert.deepStrictEqual([...S.buyersOf(st, maker)].sort(), [near.id, mid.id, far.id].sort(), 'its buyers');
 {
-  // the orders as the page shows them (VB-2262): what is ready of what is asked, its price, and what the making of more lacks
+  // the orders as the page shows them (VB-2267): what is ready of what is asked, its price, and what the making of more lacks
   const [g] = S.tradeView(st, maker);
   assert.deepStrictEqual([g.good, g.n, g.ready, g.lacks], ['cookpot', 4, 4, null], 'all ready');
   assert(

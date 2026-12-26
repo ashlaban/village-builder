@@ -1,5 +1,5 @@
 // @suite fast
-// What a household is worth (VB-2262, sim/wealth; Kim, 26 Dec 2026): its parts add up, a debt owed to it counts until it is past due and
+// What a household is worth (VB-2267, sim/wealth; Kim, 26 Dec 2026): its parts add up, a debt owed to it counts until it is past due and
 // one it owes counts whole, a new day of the year marks what it began with, and its place among the farms is by worth.
 const assert = require('assert');
 const VB = require('../src/load.js'),
