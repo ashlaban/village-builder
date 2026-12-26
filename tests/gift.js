@@ -59,7 +59,13 @@ const set = (st, hh, x) => {
   st.pawns[a.members[0]].father = b.members[0];
   const year = dailyNeed(st, b) * YEAR_DAYS;
   set(st, b, year - GIFT.least + 1);
-  assert.strictEqual(goodYearGift(st, a), 'the allowance is under a sack');
+  assert.strictEqual(goodYearGift(st, a), 'no one lacks a sack');
+  // the next in need is given to instead (Kim, 26 Dec 2026)
+  const c = st.households[2];
+  set(st, c, 0);
+  st.pawns[a.holder].ties.set(c.holder, 0.9);
+  assert.strictEqual(goodYearGift(st, a).to, c, 'the next relative or friend in need');
+  set(st, c, 1e4);
   set(st, b, year - 15);
   const g = goodYearGift(st, a);
   assert(typeof g === 'object' && Math.abs(g.n - 15) < 1e-6, 'what brings it to a year');

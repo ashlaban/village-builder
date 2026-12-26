@@ -91,6 +91,21 @@ for (const seed of [7, 42]) {
   );
 }
 const st = Sim.seed(world(3), 3, 'populous');
+// no meadow is made on grass another farm mows this year (Kim, 26 Dec 2026)
+{
+  const f = st.farmsteads.find((x) => M.chooseMeadow(st, x) >= 0),
+    other = st.farmsteads.find((x) => x !== f),
+    t = M.chooseMeadow(st, f),
+    was = other.wild;
+  other.wild = [{ tile: t, phase: 'cut' }]; // lint-allow: owner a test's mown place
+  check(M.chooseMeadow(st, f) !== t, 'the place a neighbour mows is passed over');
+  check(
+    /another farm mows/.test(String(M.meadowWhy(st, f, st.households[f.household], t))),
+    `and refused: ${M.meadowWhy(st, f, st.households[f.household], t)}`,
+  );
+  other.wild = was; // lint-allow: owner a test's mown place
+  check(M.chooseMeadow(st, f) === t, 'free again once it is no longer mown');
+}
 let withHerds = 0,
   covered = 0;
 for (const hh of st.households) {

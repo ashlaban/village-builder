@@ -130,6 +130,8 @@ const stoneTerm = (st: State, m: Memorial) =>
   MEMORIAL.term[m.kind] *
   (m.boulder === undefined ? 1 : BONUS.stone) *
   Norms.norm('workmanship', m.grade);
+// What a sound stone on a boulder gives: a stone of the heap must give more to be carved in its stead.
+const ON_BOULDER = MEMORIAL.term.granite * BONUS.stone;
 // The raw term pawn p has from the stones it raised on its household's farm (before the cap, read by sim/society), closed form.
 function termOf(st: State, p: Pawn) {
   if (p.household === null) return 0;
@@ -249,11 +251,13 @@ const KINDS: Record<string, JobKind> = {
     },
     find: {
       // while an heir within MEMORIAL.within years of taking over holds a free load of stone on the heap (the kind sets the hours), or
-      // a free erratic boulder lies in reach (carved there, as granite, world/landmarks BONUS)
+      // a free erratic boulder lies in reach (carved there, as granite, world/landmarks BONUS); a finer stone on the heap is carved
+      // rather than the boulder (Kim, 26 Dec 2026)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         if (hh.dissolved || hh.stone === undefined || heirOf(st, hh, f) === null) return;
-        const b = boulderOf(st, f),
-          kind = b >= 0 ? 'granite' : loadOf(st, hh);
+        const own = loadOf(st, hh),
+          b = own !== null && MEMORIAL.term[own] > ON_BOULDER ? -1 : boulderOf(st, f),
+          kind = b >= 0 ? 'granite' : own;
         if (kind !== null) post(`raiseStone:h${hh.id}`, b >= 0 ? b : f.house, { farm: f, hours: MEMORIAL.hours[kind] });
       },
     },

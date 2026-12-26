@@ -369,6 +369,7 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     fresh: [],
     fodderDay: -1,
     aleSour: 0, // the souring ale's tally (sim/stores spoilAle)
+    aleTried: null, // the day an ale evening was last tried in vain (sim/venues)
     poured: [],
     milkDay: -1,
     manure: 0,

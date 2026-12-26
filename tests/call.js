@@ -99,7 +99,20 @@ assert.strictEqual(call(), true, 'a week on he may call again');
     order = (verb, target) => assert.strictEqual(issue(st, { actor: man, verb, target, source: 'player' }), true, verb);
   A.release(st, g);
   A.standStill(st, g);
+  // told in the morning, he goes on with his day and sets out in time for the evening (Kim, 26 Dec 2026)
+  const morning = st.t;
+  g.occasion = null;
   order('attend', o.id);
+  const mine = o.asked.find((x) => x.id === man);
+  assert.ok(g.occasion === null && mine.told, 'not sent to stand in the yard all day');
+  assert.ok(
+    mine.leave > morning && mine.leave + mine.hours + 1 > o.start,
+    `he leaves in time: ${mine.leave - morning} h on`,
+  );
+  assert.match(String(issue(st, { actor: man, verb: 'attend', target: o.id, source: 'player' })), /sets out at/);
+  set(mine.leave);
+  O.occasionsDue(st);
+  assert.strictEqual(g.occasion, o.id, 'and is sent as his hour comes, though the player plans his day');
   order('walkTo', o.tile);
   assert.strictEqual(g.occasion, o.id, 'still there');
   order('walkTo', st.farmsteads[hm.farmstead].house);

@@ -18,8 +18,8 @@ const check = (ok, m) => {
 const { TINT, ICE } = S;
 
 // 1. One tile through a winter on the middle world, at its normal dates (sim/climate datesOf, warmth 0).
-const normalAt = (lat) => {
-  const d = C.datesOf(lat, 0);
+const normalAt = (lat, warm = 0) => {
+  const d = C.datesOf(lat, warm);
   return { frost: d.frost, open: d.open, shuts: d.soundShut !== null };
 };
 const LAT = 59,
@@ -34,9 +34,18 @@ const same = (a, b) => a.join() === b.join();
 check(same(look('open', SEASON_DAYS * DAY + 5 * DAY), [TINT.summer, 0, 0]), 'midsummer: full green, open water');
 check(same(look('open', at(N.frost - 1)), [TINT.autumn, 0, 0]), 'the day before the normal frost: autumn');
 check(
-  same(look('open', at(N.frost + 3)), [TINT.autumn, 0, 0]),
-  'a frost later than the normal: autumn until snow lies',
+  same(look('open', at(N.frost + 3)), [N.frost + 3 >= SEASON_DAYS ? TINT.bare : TINT.autumn, 0, 0]),
+  'a frost later than the normal: autumn until winter begins',
 );
+// a mild south where no snow lies: red through the autumn, bare all winter
+{
+  const NS = normalAt(57, 1),
+    tint = (k) => S.tintOf(S.tileLook('open', NS, at(k)));
+  check(tint(SEASON_DAYS - 1) !== TINT.bare, 'the south, the last of autumn: not bare yet');
+  const from = Math.max(SEASON_DAYS, C.datesOf(57, 1).frost);
+  for (let k = from; k < 2 * SEASON_DAYS; k++)
+    check(tint(k) === TINT.bare, `the south without snow, winter day ${k - SEASON_DAYS + 1}: bare`);
+}
 check(
   same(look('open', at(N.frost - S.TURN.autumn - 1)), [TINT.summer, 0, 0]),
   'autumn starts TURN.autumn days before the frost',

@@ -267,6 +267,7 @@ const agent: Record<keyof Agent, 0> = {
 };
 const household: Record<keyof Household, 0> = {
   aleSour: 0,
+  aleTried: 0,
   askedIn: 0,
   blocked: 0,
   boat: 0,

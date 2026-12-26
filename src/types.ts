@@ -1498,7 +1498,7 @@ export interface DaysObligation extends ObligationBase {
   asked: number;
   named: { day: number; pawn: number | null }[];
   worked: number;
-  breaches: { day: number; K: number; by: number }[];
+  breaches: { day: number; K: number; by: number; n?: number }[];
   why?: { step: any; of: any };
   debt?: number;
 }
