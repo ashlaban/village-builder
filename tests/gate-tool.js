@@ -52,12 +52,12 @@ if (bad) process.exit(1);
 {
   const held = (laden, until) => {
     const j = { id: 1, key: 'k', claims: [0], rate: 0, done: 0 },
-      s = { t: 0, jobs: new Map([['k', j]]), agents: [{ job: j, carry: null, path: null }] };
+      s = { t: 0, jobs: new Map([['k', j]]), agents: [{ job: j, hand: null, path: null }] };
     const seen = new Map(),
       stuck = new Set();
     for (; s.t <= until; s.t += 6) {
       const on = laden(s.t);
-      s.agents[0].carry = on ? 'hay' : null;
+      s.agents[0].hand = on ? { good: 'hay', n: 1, look: 'hay', from: null } : null;
       s.agents[0].path = on ? [1] : null;
       sample(s, seen, stuck);
     }

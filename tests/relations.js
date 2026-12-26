@@ -187,7 +187,7 @@ const stand = () => {
     VB['sim/agents'].release(st, g);
     VB['sim/agents'].standStill(st, g);
     g.inside = false;
-    g.carry = null;
+    g.hand = null;
     g.x = 5000 + dx;
     g.y = 5000;
   }
@@ -235,7 +235,7 @@ for (const ag of st.agents) {
     VB['sim/agents'].release(st, ag);
     VB['sim/agents'].standStill(st, ag);
     ag.inside = false;
-    ag.carry = null;
+    ag.hand = null;
     ag.x = 6000 + (ag.id % 5) * 6;
     ag.y = 6000;
   }

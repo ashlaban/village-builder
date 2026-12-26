@@ -1,6 +1,7 @@
 // @sys sim/hands [agency]: help asked for (VB-470; design.md section 7, Help between households): a head whose estimate says its field work will
 import type { Household, Job, State, Offer, OfferSide, Answer, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Hand from './hand.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK, SEASON_DAYS, TICKS, FIELDS } from './rules.ts';
 import { landRate } from './crops.ts';
@@ -478,7 +479,7 @@ function step(st: State) {
       j = a.job,
       now = j && a.leg && a.leg.kind === 'work' && j.owner.id === e[0] && j.rate > 0 ? (st.tick - j.at) / TICKS : 0;
     if (!over && e[2] + now < e[1] - 1e-9) continue;
-    if ((a.load ?? 0) > 0) continue; // a load on the road is brought in first, as at the day's end (sim/clock)
+    if (Hand.held(a) > 0) continue; // a load on the road is brought in first, as at the day's end (sim/clock)
     e[2] += now; // booked here: the reckoning its going home makes is not booked again (worked: once ended, no more)
     ended(st, +id, e);
     if (st.pawns[+id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });

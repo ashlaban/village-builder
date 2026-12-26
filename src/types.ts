@@ -729,13 +729,9 @@ export interface VillageMillstones {
 
 export interface Agent {
   id: number;
-  carry: any;
   ox: number;
   oy: number;
   basis?: string | null;
-  load?: number;
-  /** @state src/sim/doing.ts */
-  loadOf?: any;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/day.ts */
   taking?: any;
@@ -1546,6 +1542,8 @@ export interface Quanta {
   good: string;
   n: number;
 }
+// One side of a swap: quanta of one good, or of several
+export type SwapSide = Quanta | { lots: Quanta[] };
 // What a dealer carries to the fair (sim/fair, @state pawn.load).
 export interface Load {
   household: number;

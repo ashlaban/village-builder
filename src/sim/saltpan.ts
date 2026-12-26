@@ -1,5 +1,6 @@
 // @sys sim/saltpan [material]: salt boiled at a salt spring (VB-700): a household's spring within reach, the boiling as a job kind (brine boiled
 import type { JobKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { Household, State, World, Job, Agent, Farmstead, Stay } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -310,7 +311,7 @@ const KINDS: Record<string, JobKind> = {
       // was fed with brush), and its measures are the basket's
       make: (st: State, a: Agent, j: Job) => {
         if (j.fuel !== undefined && j.fuel >= 0 && st.w.trees[j.fuel] > 0) fellTree(st, j.fuel);
-        a.load = SALT.yield;
+        return SALT.yield;
       },
     },
   }),
@@ -366,8 +367,7 @@ M_sim_methods.trip(KINDS.boilsalt, 'salt', {
   words: 'Carrying the salt home',
   // home with the salt: into the store
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load === undefined) throw new Error('saltpan: the boiling carries no load to take home');
-    return Stores.put(st, hh, 'salt', a.load, 'saltboil');
+    return Stores.put(st, hh, 'salt', Hand.held(a), 'saltboil');
   },
 });
 jobs('sim/saltpan', KINDS, { boilsalt: [720, ['farmAfterPlans', 320]], boilaway: [730, ['farmAfterPlans', 330]] });

@@ -97,10 +97,10 @@ const summer = (st, day) => {
   const t = T.pineTile(st, v),
     trees = st.w.trees[t],
     burner = {};
-  KINDS.burntar.make(st, burner, null, 1, hh);
+  VB['sim/hand'].take(burner, 'tar', KINDS.burntar.make(st, burner, null, 1, hh));
   check(
-    burner.load === 1 && hh.goods.tar === 0 && st.w.trees[t] === trees - 1,
-    `a barrel in the hand at the pit, a pine tree: load ${burner.load}, tar ${hh.goods.tar}, trees ${trees} -> ${st.w.trees[t]}`,
+    burner.hand?.n === 1 && hh.goods.tar === 0 && st.w.trees[t] === trees - 1,
+    `a barrel in the hand at the pit, a pine tree: load ${burner.hand?.n}, tar ${hh.goods.tar}, trees ${trees} -> ${st.w.trees[t]}`,
   );
   // VB-1175 (from VB-677): the barrel goes into the store only when carried home (the trip's last step)
   const unload = KINDS.burntar.methods[0].steps.find((x) => x.prim === 'unload');

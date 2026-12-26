@@ -143,7 +143,7 @@ const iv = setInterval(async () => {
       hh2.carts.push({ kind: 'hand', cond: 1, built: P.st.t, by: null });
       tick(3);
       const objs = objectsLayer().children;
-      const saved = { job: a.job, carry: a.carry, load: a.load, path: a.path, leg: a.leg, x: a.x, y: a.y };
+      const saved = { job: a.job, hand: a.hand, path: a.path, leg: a.leg, x: a.x, y: a.y };
       // it stands still, the clock stopped, well away from its house and the cart's place there: a walker is drawn along its leg (sim
       // poseOf), not at its x and y
       win.__speed(0);
@@ -152,8 +152,7 @@ const iv = setInterval(async () => {
       a.y = P.st.w.hy[P.st.farmsteads[hh2.farmstead].house];
       // a pawn with no job: one at the plough has its team drawn with it, and the team would leave with the phase (not the cart's doing)
       a.job = a.job || { kind: 'haul', farm: P.st.farmsteads[hh2.farmstead] };
-      a.carry = 'hay';
-      a.load = 60;
+      a.hand = { good: 'hay', n: 60, look: 'hay', from: null };
       tick(3);
       const home = vis();
       C.take(P.st, hh2, a.id, false);
@@ -173,7 +172,7 @@ const iv = setInterval(async () => {
       if (vis() !== home) fail('a cart home is not drawn below the house again');
       win.__speed(1);
     }
-    // a pawn leading a cow home (VB-429), as sim/exchange's `lead` job has it (carry 'cow', phase 'back'): the animal is drawn beside it, and
+    // a pawn leading a cow home (VB-429), as sim/exchange's `lead` job has it (a load drawn as a cow): the animal is drawn beside it, and
     // not once the pawn has delivered it
     {
       const hh3 = P.st.households.find(
@@ -184,12 +183,11 @@ const iv = setInterval(async () => {
       );
       const a = P.st.agents[hh3.members.find((m) => !P.st.agents[m].inside && !P.st.agents[m].job)],
         objs = objectsLayer().children;
-      const saved = { job: a.job, carry: a.carry, load: a.load, x: a.x, y: a.y, path: a.path };
+      const saved = { job: a.job, hand: a.hand, x: a.x, y: a.y, path: a.path };
       const cows = () => objs.filter((o) => o.visible && o.anchor.y === 0.92).length;
       const base = cows();
       a.job = { kind: 'lead', farm: P.st.farmsteads[hh3.farmstead] };
-      a.carry = 'cow';
-      a.load = 1;
+      a.hand = { good: 'cow', n: 1, look: 'cow', from: null };
       tick(3);
       if (cows() !== base + 1) fail(`a pawn leading a cow is drawn with ${cows() - base} animals beside it, not 1`);
       // with the household's want naming a giver that has a cow, the animal is the giver's: its herd does not draw it as well (VB-616)
@@ -237,14 +235,14 @@ const iv = setInterval(async () => {
         const farm = P.st.farmsteads[hh3.farmstead];
         a.job = { kind: 'drove', farm, herd: flock.id };
         look(P.st.w.hx[farm.house], P.st.w.hy[farm.house]);
-        a.carry = null;
+        a.hand = null;
         a.path = null;
         a.x = P.st.w.hx[farm.house];
         a.y = P.st.w.hy[farm.house];
         tick(2);
         const alone = cows(),
           n = Math.min(10, flock.ewes + flock.rams + flock.lambs);
-        a.carry = 'cow';
+        a.hand = { good: 'cow', n: 1, look: 'cow', from: null };
         tick(2);
         if (cows() !== alone + n) fail(`a flock of ${n} led home is drawn as ${cows() - alone} animals`);
       }
@@ -264,7 +262,7 @@ const iv = setInterval(async () => {
       looks = new Set(read(path.join(src, 'sim')).flatMap((t) => [...t.matchAll(/\blook: '(\w+)'/g)].map((m) => m[1])));
     if (looks.size < 5) fail('the looks of the loads are not found in src/sim');
     for (const k of looks)
-      if (!new RegExp(`\\n  ${k}: `).test(loads) && !page.includes(`carry === '${k}'`))
+      if (!new RegExp(`\\n  ${k}: `).test(loads) && !new RegExp(`(carry|look) === '${k}'`).test(page))
         fail(`a load of look ${k} is not drawn`);
     // and every pile left on the ground (page/stillart PILE_LOOK) one among PILES
     const piles = page.match(/const PILES = \{([\s\S]*?)\};/)[1],
@@ -317,7 +315,7 @@ const iv = setInterval(async () => {
         for (const a of two) {
           const at = { x: w.hx[tile], y: w.hy[tile] };
           const job = kind && { kind, site: tile, claims: two.map((q) => q.id), owner: {} };
-          Object.assign(a, { ...at, path: null, inside: false, carry: null, job });
+          Object.assign(a, { ...at, path: null, inside: false, hand: null, job });
           a.leg = kind && { kind: 'work', ...at, t: P.st.tick, due: P.st.tick + 1e6 };
           a.anim = kind ? win.Sim.KINDS[kind].anim : 'idle';
         }

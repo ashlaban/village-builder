@@ -1,5 +1,6 @@
 // @sys sim/chores [material]: the job kinds of the household's daily work at the house: fetching water, cooking, brewing and gathering wild food;
 import type { Goal } from './methods.ts';
+import * as Hand from './hand.ts';
 import type { Household, State, Agent, Farmstead, Job, CartKind } from '../types.ts';
 import type { JobKind, GoalKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
@@ -362,7 +363,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       make: (st: State, a: Agent, j, frac) => {
-        a.load = gather(st, j.site, frac);
+        return gather(st, j.site, frac);
       },
     },
   }),
@@ -375,7 +376,7 @@ M_sim_methods.trip(KINDS.gather, 'wild', {
   look: 'basket',
   words: 'Carrying the baskets home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    const load = a.load ?? 0; // no load in hand: nothing to put (as before, undefined > 0 is false)
+    const load = Hand.held(a);
     if (load > 0) Pot.putFresh(st, hh, 'gathered', load, 'gathering');
   },
 });
@@ -436,9 +437,7 @@ M_sim_methods.carry(KINDS.water, 'water', {
   },
   name: 'drawn at the source',
   op: 'draw',
-  run: (st: State, j: Job, g, at: number, a: Agent) => {
-    a.load = j.cart ? TRAVEL.hand : TRAVEL.load;
-  },
+  run: (st: State, j: Job) => (j.cart ? TRAVEL.hand : TRAVEL.load),
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.water.spills = true;

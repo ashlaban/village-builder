@@ -249,8 +249,12 @@ if (hc && bog >= 0) {
       if (x.what.target && x.what.target.good === 'clay') x.what.target.level = 0;
     check(VB['sim/targets'].target(s, hh, 'clay') === 0, 'its clay target set to 0');
     const a = {};
-    VB['sim/kinds'].KINDS.dig.make(s, a, { ...J[0], owner: { type: 'household', id: hh.id } }, 1, hh);
-    check(jobs(hh, f).length > 0 && a.load === 1, `the clay kept for it is dug whatever the target: ${a.load}`);
+    VB['sim/hand'].take(
+      a,
+      'earth',
+      VB['sim/kinds'].KINDS.dig.make(s, a, { ...J[0], owner: { type: 'household', id: hh.id } }, 1, hh),
+    );
+    check(jobs(hh, f).length > 0 && a.hand?.n === 1, `the clay kept for it is dug whatever the target: ${a.hand?.n}`);
     break;
   }
   check(seen > 0, "a household within a day's walk of clay to check");
