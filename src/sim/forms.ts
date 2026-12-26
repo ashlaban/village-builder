@@ -413,6 +413,7 @@ const farmstead: Record<Exclude<keyof Farmstead, Old['farmstead']>, 0> = {
   memorials: 0,
   name: 0,
   roof: 0,
+  roofLife: 0,
   rotationBy: 0,
   rowAngle: 0,
   rung: 0,

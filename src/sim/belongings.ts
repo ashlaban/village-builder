@@ -58,6 +58,20 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     graded: false,
     from: 'sim/house HOUSE (mendBelow, the tar and stone terms); an empty house wears as a lived-in one (Kim, 1 Dec)',
   }),
+  roof: row({
+    group: 'building',
+    owner: 'body',
+    fixed: true,
+    at: ['farmstead.roof', 'farmstead.roofLife'],
+    years: null,
+    lasts: { turf: 40, tile: 100 },
+    uses: null,
+    mend: null,
+    graded: false,
+    from:
+      "sim/house roofNow: a house's roof wears as its structure does, the faster the worse the house is kept, and is laid anew at its end " +
+      '(sim/roof newroof); an outbuilding falls in before its thatch or shingles are worn out, so its roof is part of it',
+  }),
   shelter: row({
     group: 'building',
     owner: 'body',

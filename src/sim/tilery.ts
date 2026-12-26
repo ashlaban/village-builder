@@ -69,7 +69,7 @@ Rules.contribute({
   source: 'sim/tilery',
   key: GOOD,
   label: 'Tiles, for the roof',
-  tunables: ['ROOF.tiles', 'HOUSE.termTile', 'FINERY.pride'],
+  tunables: ['ROOF.tiles', 'HOUSE.gain', 'FINERY.pride'],
   value: Targets.lackWorth(GOOD, held, (st: State, hh: Household) =>
     Math.max(Norms.norm('worth', GOOD), Roof.worth(st, hh) / Roof.ROOF.tiles),
   ),

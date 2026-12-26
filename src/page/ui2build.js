@@ -132,6 +132,8 @@ function buildNeedFacts(n, pre, workWhy) {
 // (sim/ladder); the page's own state ui.yard, the building whose card is open.
 const YARD_SIZES = ['shelter', 'cottage', 'timber'];
 const yardShare = (x) => ({ 0.25: '¼', 0.5: '½', 0.75: '¾' })[x] || `${Math.round(x * 100)}%`;
+// A term of standing as the page shows standing: in hundredths
+const standPoints = (term) => Math.round(term * 100);
 // What a building gives, as one fact's {icon, n, label, why}: the good it keeps (its spoilage times `loss`), the animals or the people
 // it houses, the standing of a house on stone or under tiles; null for none.
 function yardGives(what) {
@@ -156,25 +158,25 @@ function yardGives(what) {
       why: `Room for ${o.gives.places} animals through the stall winter.`,
     };
   if (what === 'foundation') {
-    const up = Math.round((FOUNDATION.gives.standing / HOUSE.term - 1) * 100);
+    const up = standPoints(HOUSE.gain.stone);
     return {
       icon: goodIcon('standing'),
-      n: `+${up}%`,
-      label: `${up}% more standing`,
+      n: `+${up}`,
+      label: `${up} more standing`,
       why:
         `On stone the house wears ${Math.round(FOUNDATION.gives.wear * 100)}% a year against ${Math.round(HOUSE.wear * 100)}% ` +
-        `on the ground, and a well-kept house on stone gives its holder ${up}% more standing.`,
+        `on the ground, and a well-kept house on stone gives its holder ${up} more standing.`,
     };
   }
   if (what === 'roof') {
-    const up = Math.round((HOUSE.termTile / HOUSE.term) * 100);
+    const up = standPoints(HOUSE.gain.tile);
     return {
       icon: goodIcon('standing'),
-      n: `+${up}%`,
-      label: `${up}% more standing`,
+      n: `+${up}`,
+      label: `${up} more standing`,
       why:
         `Under tiles the house wears ${Math.round(HOUSE.wearTile * 100)}% a year less, and a well-kept house under tiles gives ` +
-        `its holder ${up}% more standing.`,
+        `its holder ${up} more standing.`,
     };
   }
   const r = RUNGS[what];
@@ -183,7 +185,9 @@ function yardGives(what) {
         icon: goodIcon('people'),
         n: String(r.gives.sleeps),
         label: `Room for ${r.gives.sleeps}`,
-        why: `Room for ${r.gives.sleeps} people.`,
+        why:
+          `Room for ${r.gives.sleeps} people.` +
+          (r.gives.standing ? ` A well-kept one gives its holder ${standPoints(r.gives.standing)} standing.` : ''),
       }
     : null;
 }
@@ -255,6 +259,23 @@ function yardTile(x) {
     `${num}${yardMark(x, s)}</button>`
   );
 }
+// How long the house's roof lasts, a fact of the roof's card: when it is to be laid anew, or that it is worn out
+function roofLeft(e, pre) {
+  if (e.years === null || e.years === undefined) return null;
+  const y = Math.round(e.years),
+    name = e.kind === 'tile' ? 'tile roof' : 'turf roof';
+  return {
+    k: `${pre}life`,
+    icon: actIcon('roof'),
+    n: y > 0 ? `${y} y` : '',
+    cls: y > 2 ? 'v0' : e.years > 0 ? 'v1' : 'v2',
+    label: y > 0 ? `The ${name} lasts ${y} more years` : `The ${name} is worn out`,
+    why:
+      (y > 0
+        ? `The ${name} lasts about ${y} more years, the house kept as it is now, and is then laid anew. `
+        : `The ${name} is worn out and is to be laid anew. `) + 'Under a worn-out roof the house cannot be mended.',
+  };
+}
 // A building's card: its name and "i", what it gives, what it takes, its stages, how it stands and Build; the words behind the "i".
 // Tapping its tile again folds it. Without `withAct`, no Build here: on a tile's panel it is the ring's (yardAct).
 function yardCard(x, slot, withAct = true) {
@@ -265,6 +286,7 @@ function yardCard(x, slot, withAct = true) {
     g = yardGives(x.what),
     stages = yardStages(x.what),
     give = g ? { k: `${pre}g`, icon: g.icon, n: g.n, cls: 'v0', label: g.label, why: g.why } : null,
+    life = x.what === 'roof' ? roofLeft(x.e, pre) : null,
     takes = x.built ? [] : buildNeedFacts(x.e.needs, pre),
     state = {
       has: { icon: actIcon('vok'), cls: 'v0', why: 'It stands.' },
@@ -293,9 +315,14 @@ function yardCard(x, slot, withAct = true) {
             `${stages.map((t) => `${kindName(t.kind).toLowerCase()}, about ${fmtWork(t.hours)}`).join('; ')}.`,
         }
       : null,
-    facts = [{ k: `${pre}line`, chip: false, icon: L.icon(), why: L.line }, give, ...takes, stageWords, now].filter(
-      Boolean,
-    );
+    facts = [
+      { k: `${pre}line`, chip: false, icon: L.icon(), why: L.line },
+      give,
+      life,
+      ...takes,
+      stageWords,
+      now,
+    ].filter(Boolean);
   const at = b ? stages.findIndex((t) => t.kind === b.step) : x.built ? stages.length : -1,
     bar = stages.length
       ? `<div class="u2-stages">${stages
@@ -314,7 +341,7 @@ function yardCard(x, slot, withAct = true) {
   return (
     `<div class="u2-ycard"><div class="u2-yhead">${L.icon()}<b>${esc(L.name)}</b>` +
     `${factI(slot, pre, `${L.name}: what it means`)}</div>` +
-    `<div class="u2-facts">${factChips([give, ...takes].filter(Boolean), slot)}</div>${bar}` +
+    `<div class="u2-facts">${factChips([give, life, ...takes].filter(Boolean), slot)}</div>${bar}` +
     `<div class="u2-facts">${factChips([now], slot)}${build}</div>${factWords(facts, slot, pre)}</div>`
   );
 }

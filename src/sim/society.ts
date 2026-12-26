@@ -320,10 +320,10 @@ const FROM = [
 ] as const;
 type StandingFrom = (typeof FROM)[number];
 type StandingPart = [string, number, StandingFrom];
-// What a well-kept house is called among the parts of its holder's standing: by what it stands on and what it lies under
+// What a well-kept house is called among the parts of its holder's standing: by its size, what it stands on and what it lies under
 const houseName = (f: Farmstead) => {
   const on = [f.grade === 'stone' ? 'on stone' : '', tiled(f) ? 'under tiles' : ''].filter(Boolean).join(', ');
-  return `A well-kept house${on ? ' ' + on : ''}`;
+  return `A well-kept ${f.rung === 'timber' ? 'farmhouse' : 'house'}${on ? ' ' + on : ''}`;
 };
 // The parts of a pawn's standing, [label, value, what it comes from]: the base, a farm held (or held before), age from 55, an office, for a
 // holder and a holder's spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the
@@ -406,7 +406,7 @@ function giftAdds(st: State, id: number, worth: number) {
 }
 // The most a source can give, where it has a bound
 const MOST: { readonly [k in StandingFrom]?: number } = {
-  house: HOUSE.termStone + HOUSE.termTile + HOUSE.termTarred - HOUSE.term,
+  house: Object.values(HOUSE.gain).reduce((a, b) => a + b, HOUSE.term),
   gifts: DEED.gift,
   office: OFFICE.standing,
   others: CLASS.standing,

@@ -120,7 +120,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2184](backlog/VB-2184.md)<a id="VB-2184"></a> | Spread out the fair days: rites anywhere in their season, a district's yearly gathering on days of its own | town | 3 | S | Kim, 7 Dec (fair merchant): all gatherings spread out a bit so merchants can travel between them; rite days drawn over the whole season, and each district's yearly gathering on 3 days of its own within winter, as a custom. |
 | [VB-2216](backlog/VB-2216.md)<a id="VB-2216"></a> | Cooking needs a pot: the cooking pot as its own good | mill | 3 | M | Cooking needs a cooking pot (clay, soapstone, sheet iron, cast bronze) that breaks by its kind; with none, the household eats uncooked. |
 | [VB-2237](backlog/VB-2237.md)<a id="VB-2237"></a> | A head asks for grain before its harvest's seed is set aside | debt | 3 | S | Gift or loan asked before the seed reserve jumps, so that fewer families go hungry beside their seed |
-| [VB-2262](backlog/VB-2262.md)<a id="VB-2262"></a> | Parts of the house: a roof of slate | - | 3 | S | farmstead.roof 'slate' beside 'tile': quarried where the bedrock is slate, laid as tiles are; split from VB-369. |
+| [VB-2268](backlog/VB-2268.md)<a id="VB-2268"></a> | Parts of the house: a roof of slate | - | 3 | S | farmstead.roof 'slate' beside 'tile': quarried where the bedrock is slate, laid as tiles are; split from VB-369. |
 
 </details>
 

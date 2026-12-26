@@ -42,7 +42,7 @@ const hh = live.find((h) => st.villages[farmOf(h).village].farmsteads.length > 2
 for (const h of live) grain(h, 300);
 assert(!Roof.wants(st, hh), 'one no richer than its neighbours does not');
 grain(hh, 20000);
-assert(Roof.worth(st, hh) > Roof.cost() && Roof.wants(st, hh), 'a well-off one does');
+assert(Roof.worth(st, hh) > Roof.cost(st, f) && Roof.wants(st, hh), 'a well-off one does');
 assert.strictEqual(T.need(st, hh, GOOD), ROOF.tiles, 'it needs the tiles of a roof');
 
 // ---- it asks; with no tile kiln about nobody takes the order, and a potter near clay reckons one worth building ----
@@ -94,7 +94,7 @@ const term = houseTerm(st, f) / houseCondition(st, f),
   parts = () => VB['sim/society'].standingParts(st, st.pawns[hh.holder]).map((x) => x[0]);
 KINDS.laytiles.done(st, { kind: 'laytiles', farm: f }, hh);
 assert(f.roof === 'tile' && Stores.heldOf(hh, GOOD) === 0, 'laid');
-near(houseTerm(st, f) / houseCondition(st, f), term + HOUSE.termTile, 'its standing');
+near(houseTerm(st, f) / houseCondition(st, f), term + HOUSE.gain.tile, 'its standing');
 assert(parts().includes('A well-kept house under tiles'), `the standing's words (${parts()})`);
 const c0 = houseCondition(st, f);
 st.t += YEAR / 4;

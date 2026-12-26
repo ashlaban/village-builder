@@ -128,8 +128,9 @@ try {
 check(refused, 'stone is put by its rock');
 hh.stone = {}; // lint-allow: owner a test's heap
 check(
-  Math.abs(before - HOUSE.term) < 1e-9 && Math.abs(houseTerm(st, f) / houseCondition(st, f) - HOUSE.termStone) < 1e-9,
-  'the term is 0.20 on stone, 0.15 on the ground',
+  Math.abs(before - HOUSE.term) < 1e-9 &&
+    Math.abs(houseTerm(st, f) / houseCondition(st, f) - (HOUSE.term + HOUSE.gain.stone)) < 1e-9,
+  'a stone foundation adds its gain',
 );
 const c0 = houseCondition(st, f);
 st.t += YEAR;
@@ -203,6 +204,6 @@ check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 }
 if (failed) process.exit(1);
 console.log(
-  `stone ok: ${BUILD.foundationStone} loads and ${BUILD.foundationHours} hours raise a house onto stone; term ${HOUSE.termStone}, wear ${HOUSE.wearStone}; ` +
+  `stone ok: ${BUILD.foundationStone} loads and ${BUILD.foundationHours} hours raise a house onto stone; term +${HOUSE.gain.stone}, wear ${HOUSE.wearStone}; ` +
     'picked and quarried only for a building step',
 );

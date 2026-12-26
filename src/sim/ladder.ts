@@ -5,7 +5,7 @@
 //   (VB-1659); the plan tasks' checks (rungWhy, upgradeWhy, VB-1660; foundationWhy, outWhy, VB-1663; sim/upgrade). Reads only.
 import type { State, Household, Farmstead, ProjectPlan, PawnTask } from '../types.ts';
 import { BOOTH, BUILD, HERD } from './rules.ts';
-import { HOUSE, ROOM, tiled } from './house.ts';
+import { HOUSE, ROOM, tiled, roofYears } from './house.ts';
 import { plansIn, householdPlan } from './steps.ts';
 import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
@@ -56,7 +56,13 @@ const RUNGS: Readonly<Record<string, Rung>> = Object.freeze({
   timber: {
     from: 'cottage',
     needs: { timber: BUILD.timberHouse.timber, stone: 0, hours: sum(BUILD.timberHouse.hours) },
-    gives: { roof: 'house', sleeps: ROOM.timber, fire: ROOM.timberFire, wear: HOUSE.wear, standing: HOUSE.term },
+    gives: {
+      roof: 'house',
+      sleeps: ROOM.timber,
+      fire: ROOM.timberFire,
+      wear: HOUSE.wear,
+      standing: HOUSE.term + HOUSE.gain.farmhouse,
+    },
   },
 });
 // The stone foundation (VB-332; Kim, 24 Nov 2026: "Maybe have the foundation as a separate property. It is also more prestigious"): not
@@ -65,14 +71,14 @@ const RUNGS: Readonly<Record<string, Rung>> = Object.freeze({
 const FOUNDATION = Object.freeze({
   from: 'cottage',
   needs: { timber: 0, stone: BUILD.foundationStone, hours: BUILD.foundationHours },
-  gives: { wear: HOUSE.wearStone, standing: HOUSE.termStone },
+  gives: { wear: HOUSE.wearStone, standing: HOUSE.gain.stone },
 });
 // The tile roof (VB-369), a part as the foundation is: laid on a house of any rung from the cottage up and kept when it is built up, of
 // tiles a potter fires to order (sim/tilery); `gives` what it takes off the house's wear a year and adds to its standing term.
 const ROOFING = Object.freeze({
   from: 'cottage',
   needs: { timber: 0, stone: 0, tiles: ROOF.tiles, hours: ROOF.hours },
-  gives: { wear: HOUSE.wearTile, standing: HOUSE.termTile },
+  gives: { wear: HOUSE.wearTile, standing: HOUSE.gain.tile },
 });
 // Each outbuilding (VB-1911: one row, a facility of the farm, sim/facilities): `from` the rung the farm must stand at, `name`, `stages`
 // its stages' job kinds (their modules': sim/building's barn, sim/byrehouse, sim/storehouse), their hours BUILD's and the walls waiting
@@ -350,10 +356,10 @@ function outWhy(st: State, id: number, f: Farmstead | null, what: string) {
 }
 // Sim.farmView(st, farmId, pawn): plain data for the page, writing nothing: {rung, building (null, or {what, step, hoursLeft}; what a
 // rung, 'foundation' or an outbuilding), next: [{what, needs, ok, why, planned}] (the rungs built from the one standing), foundation:
-// {grade, needs, ok, why, planned, building (null, or as building's)}, roof: the same with kind ('turf' or 'tile'), outbuildings: [{what,
-// built, needs, ok, why, planned, building}]}; null for no such farm. Asked by `pawn` (the page: the played pawn), the farm's head, ok and
-// why are its plan task's check (what its controller may author); asked by no pawn or another, the head's own rule's (VB-1753: keyed by
-// pawn, not by who is played).
+// {grade, needs, ok, why, planned, building (null, or as building's)}, roof: the same with kind ('turf' or 'tile') and
+// years (left of it as the house is kept, null under a shelter), outbuildings: [{what, built, needs, ok, why, planned, building}]};
+// null for no such farm. Asked by `pawn` (the page: the played pawn), the farm's head, ok and why are its plan task's check (what its
+// controller may author); asked by no pawn or another, the head's own rule's (VB-1753: keyed by pawn, not by who is played).
 function farmView(st: State, id: number, pawn: number | null = null) {
   const f = st.farmsteads[id];
   if (!f) return null;
@@ -378,6 +384,7 @@ function farmView(st: State, id: number, pawn: number | null = null) {
   const rwhy = handPawn !== null ? tileroofWhy(st, handPawn, f) : roofWhy(st, hh, f);
   const roof = {
     kind: tiled(f) ? 'tile' : 'turf',
+    years: f.rung === 'shelter' ? null : roofYears(st, f),
     needs: { ...ROOFING.needs },
     ok: rwhy === null,
     why: rwhy,

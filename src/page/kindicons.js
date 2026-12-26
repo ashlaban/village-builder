@@ -431,6 +431,7 @@ const KIND_ICON = {
   rebuildroof: 'roof',
   timberroof: 'roof',
   laytiles: 'rooftile',
+  newroof: 'roof',
   timberframe: 'timber',
   turngate: 'fence',
   firewood: 'wood',

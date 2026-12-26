@@ -46,7 +46,7 @@ import * as Offers from './offers.ts';
 import { keptDone } from './progress.ts';
 import { activePlots, MAX_PLOTS, newHearthWhy } from './expansion.ts';
 import { hasPlot } from './allotment.ts';
-import { keepHouse } from './house.ts';
+import { keepHouse, newRoof } from './house.ts';
 import { kind, jobs, sharedRule } from './tasks.ts';
 import { atLeast, rationOf } from './ages.ts';
 import { toRef } from './party.ts';
@@ -549,6 +549,7 @@ function moveIn(st: State, f: Farmstead) {
   const hh = st.households[f.household];
   emit(st, 'stepDone', { type: 'pawn', id: holder.id, plan: c.plan }); // mended: the plan is finished (sim/plans)
   keepHouse(st, f, 1); // mended whole; its structure as it stood
+  newRoof(st, f); // (the share of the roof's hours in a restoration)
   f.emptySince = null;
   CL.clearClaims(st, f.house);
   st.demand = st.demand.filter((id) => !members.includes(id));

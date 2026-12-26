@@ -29,6 +29,7 @@ assert.deepStrictEqual(FOUNDATION.needs, { timber: 0, stone: BUILD.foundationSto
 assert.strictEqual(FOUNDATION.gives.wear, HOUSE.wearStone);
 assert(!RUNGS.stone, 'the foundation is no rung (VB-1663)');
 assert.strictEqual(RUNGS.cottage.gives.standing, HOUSE.term);
+assert.strictEqual(RUNGS.timber.gives.standing, HOUSE.term + HOUSE.gain.farmhouse, 'the larger house shows more');
 assert.deepStrictEqual(OUTBUILDINGS.barn.needs, { timber: BUILD.barn.timber, stone: 0, hours: 120 });
 
 // ---- 2. rungOf, for every farm, against the state read directly ----
