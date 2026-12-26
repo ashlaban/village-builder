@@ -43,6 +43,7 @@ VB.counter('landOffered', 'Fields offered for sale by households in debt (sim/la
 VB.counter('landSold', 'Fields sold to a neighbour or kin (sim/landsale)');
 VB.counter('landSoldKin', 'Fields sold that near kin took before a higher or equal bidder (sim/landsale)');
 VB.counter('landSoldFor', 'The prices of the fields sold, in rations (sim/landsale)');
+VB.counter('landPaidDebt', 'Rations of the prices of fields sold met by what the seller owed the buyer (sim/landsale)');
 VB.counter('landBidders', 'Households weighed as the buyer of a field for sale (sim/landsale)');
 
 const DEBTS = ['loan', 'rent'];
@@ -110,6 +111,7 @@ function sell(st: State, S: Household, B: Household, what: { f: Farmstead; fd: F
     left -= n * (o.each ?? 1);
     Obligations.fulfil(st, o.id, n, 'a field sold');
   }
+  VB.count.landPaidDebt += price - left;
   if (left >= 1) Credit.settle(st, S, B, Math.floor(left));
   const to = st.farmsteads[B.farmstead].name;
   log(
