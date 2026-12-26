@@ -9,7 +9,7 @@ import { hexSteps, bfs } from './hex.ts';
 import { walkable } from './walking.ts';
 import { nextTo, placeFields, loneVillage, farmIn, fieldOn } from './layout.ts';
 
-// A field or a meadow placed by hand is of the farm nearest within HAND_REACH steps (sim/meadows' own reach).
+// The steps from its house past which a field or a meadow placed by hand is far: marked so (sim/scenarios), or refused (fieldAt).
 const HAND_REACH = 6;
 // The settlement generator of sim/layout, as it stands before finish().
 type Gen = ReturnType<typeof settlementGenerator>;
