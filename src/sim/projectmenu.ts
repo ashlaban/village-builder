@@ -65,8 +65,8 @@ M_sim_eventkinds.eventKinds('sim/projectmenu', {
 
 // The surplus (design.md section 7, How a holder chooses: projects; the first values of VB-255's criteria): food to spare for a
 // project (sim/spare, to build), and its hands idle over
-// `idle` of their work hours in the last season. The weights of the menu: `base` for each option, `heirs` for the heir's farm when two or
-// more would inherit (so that one would be left without the home farm); each times the head's lean (choose). An outbuilding that keeps a
+// `idle` of their work hours in the last season. The weights of the menu: `base` for each option, `heirs` for the heir's farm (it is
+// for an heir past the first, who would be left without the home farm); each times the head's lean (choose). An outbuilding that keeps a
 // store (VB-1898: the storehouse the grain, the barn the hay) weighs `base` times what it would save a year (rations, or units of hay)
 // over `keep` times its hours of work, at most `outbuilding` (a cap of its own, so that no store's saving outweighs the rest of the menu
 // by more); none while it would save nothing (Proposed, VB-1898: a ration or a unit of hay saved a year for each hour of building weighs
@@ -148,10 +148,9 @@ function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, 
 // The heir a farm would be built for: a youth or adult of the household at home (Kim, 13 Dec 2026: begun from 14, so that it stands
 // ready when the child is grown), holding no farm nor to have a plot, among those the custom of
 // inheritance ranks, past the first, who has the home farm (Kim, 8 Dec 2026: a torp is for the other grown children); null for none.
-// With the ranking's length.
 // Married (a living spouse) or betrothed: a head begins a torp for a child once it is promised in marriage (Kim, 14 Dec 2026: "try
 // betrothal"), so that it does not stand empty for years. heirWhy does not ask it: a betrothal on the promise of a torp reads heirWhy.
-function heirOf(st: State, hh: Household): [number | null, number] {
+function heirOf(st: State, hh: Household): number | null {
   const ranking = heirRanking(st, hh);
   for (let i = 1; i < ranking.length; i++) {
     const id = ranking[i],
@@ -165,9 +164,9 @@ function heirOf(st: State, hh: Household): [number | null, number] {
       !hasPlot(st, id) &&
       !awaitsCottage(st, id)
     )
-      return [id, ranking.length];
+      return id;
   }
-  return [null, ranking.length];
+  return null;
 }
 // The weight of an outbuilding that keeps a store (VB-1898): what `day` (the store's loss today without it, by the doing's own
 // reckoning: sim/storehouse grainLoss, sim/byre hayLoss) comes to a year, times the share it saves (1 − B.loss), against B's hours (MENU.keep).
@@ -200,7 +199,7 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   }
   const meadow = pickMeadow(st, f, hh);
   if (meadow >= 0) out.push({ what: 'claim', weight: MENU.base * ambition, tile: meadow });
-  const [heir, ranked] = heirOf(st, hh);
+  const heir = heirOf(st, hh);
   if (heir !== null) {
     VB.count.projectMenu++; // a search for the torp's site (sim/torp torpSite), counted with the menus
     // weighed by the head's generosity and ambition, and by how many children will need a farm (Kim, 13 Dec 2026: ambition from the
@@ -208,7 +207,7 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     if (heirWhy(st, hh, heir) === null)
       out.push({
         what: 'heir',
-        weight: (ranked >= 2 ? MENU.heirs : MENU.base) * generosity * ambition * Math.max(1, waitingChildren(st, hh)),
+        weight: MENU.heirs * generosity * ambition * Math.max(1, waitingChildren(st, hh)),
         heir,
       });
   }
@@ -570,7 +569,7 @@ declareMaking('barn', {
 });
 // The farm for the heir (VB-255), a making begun through the verb project with args.heir (VB-678): clearing a plot and building its
 // cottage for pawn `heir`, an adult of the household with no farm, as the household's project (sim/expansion's plot, held by the
-// household, which it begins on the event heirFarm), under heirWhy; a large project, offered by the menu.
+// household, which sim/torp begins on the event heirFarm), under heirWhy; a large project, offered by the menu.
 declareMaking('heirFarm', {
   why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir),
   begin: (st: State, hh: Household, f: Farmstead, args) => {
