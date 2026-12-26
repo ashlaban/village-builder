@@ -163,7 +163,7 @@ function owedToday(st: State, id: number, day: number) {
     e = d && d.day === day ? d.by[id] : null,
     h = st.handsToday,
     f = h && h.day === day ? h.by[id] : null;
-  return (e ? e[1] : 0) + (f ? f[2] : 0);
+  return (e ? e[1] : 0) + (f ? f.worked : 0);
 }
 // The hours of its levy pawn id has taken today (a breach, VB-1779), by the clock: its booking's, the hours times hands over its hands.
 function takenToday(st: State, id: number, day: number) {

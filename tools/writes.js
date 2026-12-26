@@ -168,7 +168,7 @@ const HINTS = {
   'sim/facilities': { fac: 'st.facilities[]' },
   'sim/facilityrecords': { fac: 'st.facilities[]', I: 'st.facilityIdx' },
   'sim/pot': { units: 'local' },
-  'sim/hands': { d: 'st.handsToday' },
+  'sim/hands': { d: 'st.handsToday', e: 'st.handsToday' }, // e: a lent hand, its entry
   'sim/sites': { s: 'st.sites[]', k: 'st.sites[]', walls: 'st.sites[]', tr: 'st.sites[]', x: 'local' }, // a site and its plot's steps (VB-787)
   'sim/fit': { memo: 'local' },
   'sim/occasions': { memo: 'local' }, // scratch maps of one pass (VB-1848)
