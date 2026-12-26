@@ -390,7 +390,7 @@ function ontoMap(boxes: { col: number; row: number }[]): Hex {
 }
 
 // The plan of seed's archipelago. land: the tiles of land asked for; R: a hex's radius; share: the whole land's plains, uplands and
-// mountains; wind: the bearings the seed's wind may blow from (gen/climate CLIMATE.windFrom), or the one asked for.
+// mountains; wind: the bearings the seed's wind may blow from (gen/climate AIRFLOW.windFrom), or the one asked for.
 function plan(
   seed: number,
   o: { land: number; R: number; share?: number[]; wind: number[]; isles?: IslesShape; downs?: boolean },
