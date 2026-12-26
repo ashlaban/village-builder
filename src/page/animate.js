@@ -376,16 +376,28 @@ function placePawns() {
 let tAcc = 0;
 // The daylight over the map follows the time the simulation has reached (st.tick), floored to 5 game minutes, redrawn only when that
 // value changes (the old top bar's clock, which read the same, went in Dec 2026; the new interface's calendar shows the date).
+// At 30x and over a day is a second or two, and the map would only flicker: it stays in full daylight (Kim, 26 Dec 2026), the wash taken
+// out of the page, so that the browser lays no sheet over the map.
+const NO_NIGHT = 30;
 let uiClock = null,
   uiClockSt = null;
 function updateClock() {
+  if (speed >= NO_NIGHT && !demo) {
+    if (uiClock !== null) setDaylight(0);
+    uiClock = null;
+    return;
+  }
   const step = Math.floor((st.tick * 6) / 5 + 1e-9); // 5-minute steps from the clock's 6-minute ones (st.tick, VB-235)
   if (step === uiClock && st === uiClockSt) return;
   uiClock = step;
   uiClockSt = st;
   const c = Sim.cal(step / 12),
     minutes = (((step * 5) % 1440) + 1440) % 1440;
-  dayLight.style.opacity = (0.4 * lightAt(minutes / 60, c)).toFixed(3);
+  setDaylight(0.4 * lightAt(minutes / 60, c));
+}
+function setDaylight(dark) {
+  dayLight.style.opacity = dark.toFixed(3);
+  dayLight.style.display = dark > 0 ? '' : 'none';
 }
 let begunHour = -1,
   begunKey = '';
