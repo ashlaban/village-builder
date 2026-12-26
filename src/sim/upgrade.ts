@@ -5,10 +5,10 @@ import type { FarmSite } from './sites.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
 import { crowded } from './house.ts';
-import { on } from './events.ts';
 import { planners, plansIn, taskAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { living } from './records.ts';
+import { fillFromHome } from './building.ts';
 import * as Projects from './projects.ts';
 import { makingOf } from './makings.ts';
 import * as Stores from './stores.ts';
@@ -68,26 +68,6 @@ const farmOf = (st: State, hid: number | null) => {
   const hh = hid === null || hid === undefined ? null : st.households[hid];
   return hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
 };
-// ---- the timber at home first ----
-// The timber household hh holds at home taken into the walls of its farm's own site s while they lack it (through sim/stores, the reason
-// 'build': what a project's step spends); the loads taken. Only for a cottage the upgrade task began: an unplayed household's timber
-// home is its firewood, cut at the house as before.
-function homeTimber(st: State, hh: Household, s: FarmSite) {
-  if (M_sim_sites.plotOf(st, s).open > WALLS) return 0;
-  const walls = M_sim_sites.wallsOf(st, s),
-    n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(walls, BUILD.timber));
-  if (!(n > 0)) return 0;
-  const got = Stores.take(st, hh, 'timber', n, 'build');
-  walls.wood = (walls.wood || 0) + got; // the walls' timber brought from home, as a trip's load is (sim/building)
-  return got;
-}
-// A trip of timber is home (sim/wood' wood): the household's cottage begun by an upgrade task of its members' plans takes it while
-// its walls lack it.
-on('timberHome', 'sim/upgrade', (st: State, { household }) => {
-  const f = plansIn(st, household).length ? farmOf(st, household) : null,
-    p = f && f.rung === 'shelter' ? M_sim_sites.ofFarm(st, f.id) : null;
-  if (f && p && taskAt(st, household, 'upgrade', f.house)) homeTimber(st, st.households[household], p);
-});
 // ---- the verb: the head begins its cottage ----
 // beginCottage(tile): the head of a household living in its shelter (VB-1666) begins its cottage at its house (`tile`): its farm's own
 // site (sim/sites farmSite, VB-1937: one way to build a new farm's cottage, a site's), its work its household's (farmWork), and the
@@ -116,7 +96,7 @@ register('beginCottage', {
     const hh = st.households[hid],
       f = st.farmsteads[hh.farmstead],
       s = M_sim_sites.farmSite(st, f);
-    homeTimber(st, hh, s);
+    fillFromHome(st, hh, { site: M_sim_sites.wallsOf(st, s), need: BUILD.timber }); // the timber at home first
   },
 });
 VB.counter('campLook', 'Households read each working hour for a camp left to itself (sim/upgrade ownRung, VB-1658)');
@@ -126,11 +106,11 @@ VB.counter('campLook', 'Households read each working hour for a camp left to its
 // from a camp with no shelter begun it places the farmstead (sim/camp placeOwn); once the shelter stands (camp false, f.rung === 'shelter') it begins
 // its cottage (beginCottage), as the solo start without `hand` makes it at the landing (sim/scenarios landAlone). Few farms are camps;
 // the rest are passed over at one read each (the work counter campLook).
-// And a played head's outbuilding begun takes the timber at home (outTimber).
+// And the outbuildings of its members' plans take the timber at home (outTimber).
 function ownRung(st: State) {
   for (const id of planners(st)) {
     const hid = st.pawns[id].household;
-    if (hid !== null) outTimber(st, hid); // an outbuilding whose first step is its walls (a byre, VB-1665)
+    if (hid !== null) outTimber(st, hid);
   }
   const live = st.liveHouseholds;
   if (!live) throw new Error('sim/upgrade: no liveHouseholds to read (sim/records rebuildLiving has not run)');
@@ -412,14 +392,13 @@ const outbuilding = {
     y.kind === 'timber' && !st.villages[where.f.village].wood.length ? ['wood', where.what] : null,
 };
 goals('sim/upgrade', { outbuilding: [outbuilding, 2140] });
-// The timber household hid holds at home taken into the open step of each outbuilding its members' plans name (VB-1746: the played
-// pawn's plan before), in the plans' order, while that step carries timber and lacks it (through sim/stores, the reason 'build'); the
-// loads taken. At each trip of timber home, and as a stage ends (the walls open).
+// The timber household hid holds at home taken into the open step of each outbuilding its members' plans name, in the plans' order,
+// while that step carries timber and lacks it. In a village with a wood sim/building's drawHome has taken it already, for every site at
+// the farm; in one whose wood is gone that draws only as a trip comes home or a stage ends, and other timber (bought) goes in by this.
 function outTimber(st: State, hid: number) {
   const pps = plansIn(st, hid),
     f = pps.length ? farmOf(st, hid) : null;
-  if (!f) return 0;
-  let got = 0;
+  if (!f) return;
   for (const t of pps.flatMap((pp) => pp.tasks)) {
     const what =
         t.key === undefined && t.kind === 'outbuilding' && t.site === f.house
@@ -430,17 +409,7 @@ function outTimber(st: State, hid: number) {
       p = what ? openOut(st, hid, what) : null,
       s = p && p.steps[p.open];
     if (!s || !s.timber) continue;
-    const hh = st.households[hid],
-      n = Math.min(Stores.heldOf(hh, 'timber'), lacks(s, s.timber));
-    if (!(n > 0)) continue;
-    const took = Stores.take(st, hh, 'timber', n, 'build');
-    s.wood = (s.wood || 0) + took; // the timber brought from home, as a trip's load is (sim/building)
-    got += took;
+    fillFromHome(st, st.households[hid], { site: s, need: s.timber });
   }
-  return got;
 }
-on('timberHome', 'sim/upgrade', (st: State, { household }) => outTimber(st, household));
-on('stepDone', 'sim/upgrade', (st: State, { type, id }) =>
-  type === 'household' && id !== null ? outTimber(st, id) : 0,
-);
-export { homeTimber, ownRung };
+export { ownRung };

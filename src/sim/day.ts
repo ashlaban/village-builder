@@ -51,6 +51,7 @@ import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor }
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
 import { callOf } from './standing.ts';
+import { minded } from './inmind.ts';
 import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -191,6 +192,8 @@ VB.counter(
   "Member and task pairs weighed when a household's day is allotted: its members with the tasks of the household and its village " +
     "(sim/day, allot; VB-466), with a task slotted in and the household's own tasks at its review (reweigh, VB-1854)",
 );
+// A task no head overlooks in the morning (sim/inmind): due today, or named to its hand.
+const minds = (st: State, j: Job) => !!j.named || dueToday(st, j);
 VB.counter(
   'dayWould',
   "Days weighed without being allotted: a head's allotment point asked whether the rule would change the day standing (sim/points, VB-1848)",
@@ -219,7 +222,7 @@ function weighDay(st: State, hh: Household, c: Cal, view = false) {
   if (members.length) {
     const jobs = jobsFor(st, members[0]);
     VB.count.dayPair += ('length' in jobs ? jobs.length : jobs.size) * members.length;
-    for (const j of jobs) weigh(st, hh, members, j, c, memo, stand, pairs);
+    for (const j of minded(st, hh, jobs, minds)) weigh(st, hh, members, j, c, memo, stand, pairs);
   }
   const plan = planOf(st, 'household', hh.id),
     held = members.length && plan ? heldJobs(st, hh, plan, c) : [];

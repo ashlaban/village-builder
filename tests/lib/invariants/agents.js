@@ -6,8 +6,8 @@ module.exports = function check(st, bad, $) {
   // at the house, on the way and at the work (the water's barrel: the job names its cart, VB-1586)
   // a load is in hand for a task, never at its work: a task's state is its leg and its hands (VB-1751: no phases)
   for (const a of st.agents)
-    if (a.load && !(a.load > 0 && a.job && !(a.leg && a.leg.kind === 'work')))
-      bad.push(`agents[${a.id}]: a load of ${a.load} ${a.job ? 'at its work' : 'for no task'}`);
+    if (a.hand && !(a.hand.n > 0 && a.job && !(a.leg && a.leg.kind === 'work')))
+      bad.push(`agents[${a.id}]: a load of ${a.hand.n} ${a.hand.good} ${a.job ? 'at its work' : 'for no task'}`);
   // a full task in hand (agent.job) only on the way to it, at it or bringing its load in: a hand sent home or left free has let it go, and
   // holds no claim a task's pace is reckoned from (VB-1565; sim/agents release, the verb goHome)
   // a task's hand walks for it or works at it, on no journey and no walk home

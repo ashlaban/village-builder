@@ -49,7 +49,9 @@ assert(
     n = Lying.take(st, l.id, l.n);
   assert.strictEqual(n, had);
   assert(!st.lying, 'the list empties');
-  VB['sim/doing'].said('leftTimber').deliver(st, {}, hh, st.farmsteads[hh.farmstead], { load: n });
+  VB['sim/doing']
+    .said('leftTimber')
+    .deliver(st, {}, hh, st.farmsteads[hh.farmstead], { hand: { good: 'leftTimber', n } });
   assert(Math.abs(hh.goods.wood - wood - 9) < 1e-6, `${hh.goods.wood - wood} of wood home`);
 }
 {
@@ -67,12 +69,12 @@ assert(
   let carried = false;
   for (let k = 0; k < 1200 && (st.lying || []).some((l) => l.kind === 'leftTimber'); k++) {
     Sim.advance(st, 0.1);
-    if (b.job === j && b.load > 0) carried = true;
+    if (b.job === j && b.hand) carried = true;
   }
   assert(!(st.lying || []).some((l) => l.kind === 'leftTimber') && carried, 'its hand took the timber up');
   for (let k = 0; k < 600 && [...st.agents].some((a) => a.job && a.job.kind === 'leftTimber'); k++)
     Sim.advance(st, 0.1);
-  assert(![...st.agents].some((a) => a.job && a.job.kind === 'leftTimber' && a.load > 0), 'and set it down at home');
+  assert(![...st.agents].some((a) => a.job && a.job.kind === 'leftTimber' && a.hand), 'and set it down at home');
   assert.deepStrictEqual(checkState(st), [], 'invariants, fetched by its goal');
 }
 {

@@ -201,7 +201,7 @@ const FARMER = 0,
     'still walking after the end of work',
   );
   assert.ok(
-    st.agents.every((b) => b === a || b.inside || !!b.homeward || b.load > 0),
+    st.agents.every((b) => b === a || b.inside || !!b.homeward || b.hand),
     'while the others go home',
   );
   let steps = 0;

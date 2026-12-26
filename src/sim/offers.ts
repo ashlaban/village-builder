@@ -14,6 +14,7 @@ import type {
   KeepObligation,
 } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_norms from './norms.ts';
 import { DAY, YEAR, TRAVEL } from './rules.ts';
@@ -319,7 +320,7 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
     const p = st.pawns[args.carrier],
       a = p && st.agents[p.id];
     if (!('farmstead' in from) || !('farmstead' in to)) return 'only a household carries a gift to a household';
-    if (!p || !isHand(st, p) || p.household !== from.id || !a || onRoad(a) || (a.load ?? 0) > 0)
+    if (!p || !isHand(st, p) || p.household !== from.id || !a || onRoad(a) || Hand.held(a) > 0)
       return `pawn ${args.carrier} cannot carry the gift`;
     if (from.farmstead === to.farmstead) return 'nothing is carried within a farmstead';
     if (n > TRAVEL.load + 1e-9) return `one pawn carries at most ${TRAVEL.load} rations: a larger gift is fetched`;

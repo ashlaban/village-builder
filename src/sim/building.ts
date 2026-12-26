@@ -1,5 +1,6 @@
 // @sys sim/building [material]: the cottage's stages as job kinds, and what building takes (VB-328): timber felled in the village's wood and carried to
 import type { Goal } from './methods.ts';
+import * as Hand from './hand.ts';
 import type { JobKind, Post } from './kinds.ts';
 import type {
   Farmstead,
@@ -173,17 +174,20 @@ function homeSites(st: State, hh: Household): TimberSite[] {
   for (const n of [sh, co, ...Projects.timberOf(st, f)]) if (n && atFarm_(st, f, n)) out.push(n);
   return out;
 }
-// The timber at home taken into the sites at household hh's farm while they lack it, in the order of homeSites (through sim/stores, the
-// reason 'build', what a project's step spends); the loads taken.
+// The timber household hh holds at home taken into a building site while it lacks some of its need (through sim/stores, the reason 'build',
+// what a project's step spends); the loads taken.
+function fillFromHome(st: State, hh: Household, { site, need }: Pick<TimberSite, 'site' | 'need'>, crumb = 0) {
+  const n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(site, need));
+  if (!(n > crumb)) return 0;
+  const took = Stores.take(st, hh, 'timber', n, 'build');
+  site.wood = (site.wood || 0) + took;
+  return took;
+}
+// The timber at home taken into the sites at household hh's farm while they lack it, in the order of homeSites, a rounding's crumb
+// left (`crumb`: the head's own tasks, sim/upgrade, take that too); the loads taken.
 function drawHome(st: State, hh: Household) {
   let got = 0;
-  for (const n of homeSites(st, hh)) {
-    const k = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(n.site, n.need));
-    if (!(k > 1e-9)) continue;
-    const took = Stores.take(st, hh, 'timber', k, 'build');
-    n.site.wood = (n.site.wood || 0) + took;
-    got += took;
-  }
+  for (const n of homeSites(st, hh)) got += fillFromHome(st, hh, n, 1e-9);
   return got;
 }
 on('timberHome', 'sim/building', (st: State, { household }) => drawHome(st, st.households[household]));
@@ -739,11 +743,11 @@ function stoneTaken(st: State, a: Agent, j: Job) {
     setStones(st.w, j.site, Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD));
     st.biomeDirty.add(j.site);
   }
-  a.load = 1;
+  return 1;
 }
 // Home with the basket: the stone onto the heap (a lying basket fetched: `j.site` is where it was taken, sim/lying).
 function stoneHome(st: State, j: Job, hh: Household, f: Farmstead, a: Agent) {
-  Stores.put(st, hh, 'stone/' + loadRock(st.w, j.kind, j.site), a.load ?? 0, j.kind);
+  Stores.put(st, hh, 'stone/' + loadRock(st.w, j.kind, j.site), Hand.held(a), j.kind);
   stoneIn(st, hh); // a site's well is begun with the last load of its lining (sim/wells, VB-1587)
 }
 // The house raised: the foundation's stone off the heap, and the house on stone from now (its condition carried over at this hour, so the
@@ -1324,7 +1328,7 @@ Methods.carry(KINDS.timber, 'timber', {
         ? j.site
         : pickWood(st, st.villages[j.village], j.site, level(st, a.id, 'building')),
     );
-    a.load = TRAVEL.load;
+    return TRAVEL.load;
   },
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
@@ -1336,9 +1340,7 @@ Methods.carry(KINDS.boothwater, 'boothwater', {
   name: 'drawn for the booth',
   op: 'draw',
   to: 'booth',
-  run: (st: State, j: Job, g: Goal, at: number, a: Agent) => {
-    a.load = TRAVEL.load;
-  },
+  run: () => TRAVEL.load,
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 KINDS.boothwater.places = { booth: (st: State, g: Goal) => g.job.dest };
@@ -1365,8 +1367,8 @@ Methods.bring(KINDS.leftTimber, 'leftTimber', {
   // VB-1667: the firewood a household left at its landing when its house moved (`j.moving`) comes home as it was, a load's share
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) =>
     j.moving
-      ? Stores.put(st, hh, 'wood', (ECON.woodPerTrip * (a.load ?? 0)) / TRAVEL.load, 'moving')
-      : Stores.put(st, hh, 'wood', ECON.woodPerTrip * Math.max(1, Math.round((a.load ?? 0) / TRAVEL.load)), 'timber'),
+      ? Stores.put(st, hh, 'wood', (ECON.woodPerTrip * Hand.held(a)) / TRAVEL.load, 'moving')
+      : Stores.put(st, hh, 'wood', ECON.woodPerTrip * Math.max(1, Math.round(Hand.held(a) / TRAVEL.load)), 'timber'),
 });
 Methods.bring(KINDS.leftGrain, 'leftGrain', {
   cart: true,
@@ -1375,7 +1377,7 @@ Methods.bring(KINDS.leftGrain, 'leftGrain', {
   words: 'Carrying grain home from where it was left',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     const P = j.parts ?? {}, // the gift's grain by crop
-      load = a.load ?? 0,
+      load = Hand.held(a),
       sum = Object.values(P).reduce((x, y) => x + y, 0),
       parts: Record<string, number> = {};
     for (const c in P) parts[c] = (P[c] * load) / sum;
@@ -1389,7 +1391,7 @@ Methods.bring(KINDS.leftGoods, 'leftGoods', {
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     const { good, grade } = j as { good?: string; grade?: number }; // as its pile recorded them (sim/lying leaveGoods)
     if (good === undefined) throw new Error('sim/building: goods brought home with no good');
-    const load = a.load ?? 0,
+    const load = Hand.held(a),
       n = goodOf(good).whole ? Math.round(load) : load; // ale sours by the barrel
     return Stores.put(st, hh, good, n, {
       kind: 'gift',
@@ -1444,6 +1446,7 @@ export {
   raiseBooth,
   roofless,
   homeSites,
+  fillFromHome,
   shelterStands,
   stakeShelter,
   fetchTimber,
