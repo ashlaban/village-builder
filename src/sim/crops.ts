@@ -60,7 +60,7 @@ type CropTable = { barley: Sown; rye: Sown; peas: Sown; wheat: Sown; oats: Sown;
 // was the quickest grain, about 13 to 14 weeks from sowing; oats wanted two or three weeks more, and spring wheat as long or longer;
 // field peas about as long as barley. Each scaled with barley's 15 (Kim, 8 Dec: barley ripens in about 14 to 16 game days).
 const CROPS: CropTable = {
-  // The spring staple: moderate seed cost and return when a farm cannot afford the larger wheat sowing.
+  // The spring staple: as much grain as wheat for a little more seed, less wear, and it asks less of the land and the dung.
   barley: {
     yield: 200,
     seed: 50,
@@ -78,7 +78,7 @@ const CROPS: CropTable = {
     dung: 1,
     hours: { plow: 40, sow: 4, reap: 30, thresh: 30 },
   },
-  // winter rye (VB-348): sown in autumn days 1 to 6, it stands the winter and the frost (winter), and is ripe in summer days 7 to 12; a
+  // winter rye (VB-348): sown in autumn days 1 to 6, it stands the winter and the frost (winter), and is ripe in summer days 4 to 9; a
   // ripe field still standing on `lost` [season, day] is lost
   // Autumn sowing spreads fieldwork across seasons and brings grain in before the spring cereals. Bare winter frost risks that harvest.
   rye: {
@@ -120,7 +120,7 @@ const CROPS: CropTable = {
     dung: 1,
     hours: { plow: 40, sow: 4, reap: 20, thresh: 15 },
   },
-  // Land is scarce but seed and food until autumn are plentiful: the largest harvest per field, at high upfront cost and soil wear.
+  // As much grain as barley for a little less seed, but more soil wear: best on rich, dunged land, worst on poor or worn.
   wheat: {
     yield: 200, // as barley's (Kim, 11 Dec): barley gave more grain than wheat by area; wheat's edge is its worth, not its bulk
     seed: 45, // medieval wheat was sown thinner than barley, about half by volume (docs/research/crops-history.md)
