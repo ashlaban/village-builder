@@ -269,8 +269,7 @@ declareMaking('work', {
     if (!K) return 'no such work';
     const there = Records.at(st, args.tile);
     if (there)
-      return there === begun(st, hh) &&
-        !Projects.planAt(st, 'household', hh.id, 'raisestage', there.tile, undefined)
+      return there === begun(st, hh) && !Projects.planAt(st, 'household', hh.id, 'raisestage', there.tile, undefined)
         ? null
         : 'something stands there';
     return K.may ? K.may(st, args.tile, null) : null;
