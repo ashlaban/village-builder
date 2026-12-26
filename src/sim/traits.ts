@@ -15,9 +15,9 @@ declare module '../types.ts' {
   }
 }
 // temperament, four aptitudes, one number in [0.02, 0.98] per pawn and trait, passed on by one equation (TRAITS, sim/rules) at birth and,
-// for the values and a hungry childhood, once at 15; placed pawns draw from their culture's distribution; all from the stream `traits`.
+// for the values and a hungry childhood, once at youth (sim/ages); placed pawns draw from their culture's distribution; all from the stream `traits`.
 // Read through Traits.of, and named by Traits.labelsOf; a head's skill and its bias, as numbers, for sim/plans; a culture's values as the
-// mean of its adults' (the hook addValues, for culture's yearly reckoning and its split)
+// mean of its people's from youth on (the hook addValues, for culture's yearly reckoning and its split)
 
 // @state pawn.traits (VB-254, VB-519): the twelve traits in the order of TRAITS.names (an array, to keep the save small), each to a
 //   thousandth within TRAITS.bounds; written at birth (Traits.born), at seed for those a scenario places
@@ -69,7 +69,7 @@ function probit(u: number) {
 }
 const keep = (x: number) => Math.round(Math.min(TRAITS.bounds[1], Math.max(TRAITS.bounds[0], x)) * 1000) / 1000;
 // One trait passed on (design.md, How a trait is passed on): mean + b × (the parents' mean − mean) + chance, drawn from the stream
-// `traits`. `of` is how many parents the mean is over: 2 at birth, where a parent not on record (null) counts as the mean; at 15, the
+// `traits`. `of` is how many parents the mean is over: 2 at birth, where a parent not on record (null) counts as the mean; at youth, the
 // raisers counted (one alone is the whole mean; none, b is 0: a draw from the culture's distribution, as a placed pawn's). The chance is
 // normal with spread TRAITS.sd × √(1 − b² × k / of²), k the parents known, so the spread stays TRAITS.sd from one generation to the next
 // however many are known (√(1 − b²/2) for two, the design's; VB-519's review).
@@ -92,7 +92,7 @@ function cultureValues(st: State, id: number): NonNullable<Culture['values']> {
 const meanOf = (cv: NonNullable<Culture['values']>, i: number) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
 const traitOf = (st: State, id: number | null, i: number) =>
   id === null || id === undefined || !st.pawns[id].traits ? null : st.pawns[id].traits[i];
-// ---- written at birth, at seed and at 15 ----
+// ---- written at birth, at seed and at youth ----
 // A pawn a scenario places: each trait drawn from its culture's distribution, in order.
 function place(st: State, id: number) {
   const cv = cultureValues(st, id),
@@ -102,7 +102,7 @@ function place(st: State, id: number) {
   return t;
 }
 // A child born: temperament and aptitudes from its father and mother by birth around 0.5, for good; its values from them around its
-// culture's means, as a child's, until they set at 15. Twelve draws, in order.
+// culture's means, as a child's, until they set at youth. Twelve draws, in order.
 function born(st: State, id: number) {
   const p = st.pawns[id],
     cv = cultureValues(st, id),
@@ -263,7 +263,7 @@ function knownFor(st: State, id: number) {
 }
 const labelsOf = (st: State, id: number) => knownFor(st, id).map((k) => k.word);
 // A culture's reckoning (culture's yearly one, and a split; the hook its caller builds): adds pawn p's four values into `sum` (keyed by
-// the values' names) and returns true, if p is a living adult with its traits; else false.
+// the values' names) and returns true, if p is living, of youth or more, with its traits; else false.
 function addValues(p: Pawn, sum: NonNullable<Culture['values']>) {
   if (!p.alive || p.age < AGES.youth || !p.traits) return false; // a culture's hook has no clock
   for (let i = 0; i < VALUES.length; i++) sum[VALUES[i]] += p.traits[i];

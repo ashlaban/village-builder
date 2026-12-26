@@ -325,7 +325,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   let sum = 0;
   for (const p of mem) {
     ate(st, p, eaten.get(p), need.get(p), cold, ...drink(p));
-    hungryDay(p); // a child's hungry days, for its traits at 15 (sim/traits, VB-519)
+    hungryDay(p); // a child's hungry days, for its traits at youth (sim/traits, VB-519)
     sum += p.hunger;
     // a retired member gone short while the store held its ration, and served less of it than the household's share (the rest ate
     // first): a day its keep fell short (VB-1315, sim/enforcement). Shared out evenly, a short day is nobody's keep kept short.
