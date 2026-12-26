@@ -106,7 +106,7 @@ function noTo(st: State, o: Offer, a: Answer) {
 // What the side that gives term k could name now
 const spareFor = (st: State, o: Pick<Offer, 'gives' | 'wants'>, k: TermKey) => {
   const H = housesOf(st, o);
-  return Terms.spareOf(st, H[k], k === 'dowry' ? H.home : null);
+  return Terms.spareOf(st, H[k], H[k] && H.home && H[k].id !== H.home.id ? H.home : null); // led to the home, or there already
 };
 // The terms nearest these that `side` would take: more of what it gets, as far as the other can give it, then less of what it gives;
 // null where none will do. Reads only.

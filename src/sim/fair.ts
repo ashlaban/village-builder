@@ -32,7 +32,7 @@ import { takeFood, addFood, larderOf } from './larder.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import { passed } from './traffic.ts';
-import { floorOf } from './hunger.ts';
+import { keptOf } from './hunger.ts';
 import { margin } from './spare.ts';
 import * as Offers from './offers.ts';
 import { propriety, spares } from './exchange.ts';
@@ -552,7 +552,7 @@ function weighAs(st: State, d: Dealer, gives: Weighed[], wants: Weighed[]) {
   side.allowance = d.allowance;
   // food given from the load leaves the household its floor, counting what it carries (the store itself is not touched by a deal)
   const grain = gives.find((x) => x.good === 'grain');
-  side.floorOk = !grain || d.grain - grain.n * quantum('grain') >= (d.floor ??= floorOf(st, d.hh)) - TOLERANCE;
+  side.floorOk = !grain || d.grain - grain.n * quantum('grain') >= (d.floor ??= keptOf(st, d.hh)) - TOLERANCE;
   return Deal.weigh(st, side); // gain and allowance in days of survival of hh (sim/deal)
 }
 // How pawn `me` (dealing for its load's household) weighs giving `gives` for `wants` from pawn `other` (weighAs). The quanta may be
@@ -692,7 +692,7 @@ function swapWarning(st: State, id: number, gives: SwapSide | undefined) {
     grain = gives && lotsOf(gives).find((t) => t.good === 'grain');
   if (!l || !grain) return null;
   const hh = st.households[l.household],
-    below = floorOf(st, hh) - (Stores.grainOf(hh) + held(l, 'grain') - grain.n * quantum('grain'));
+    below = keptOf(st, hh) - (Stores.grainOf(hh) + held(l, 'grain') - grain.n * quantum('grain'));
   return below > TOLERANCE ? { below } : null;
 }
 // ---- the player's swap (VB-303; design.md, The gathering, What the player sees) ----
