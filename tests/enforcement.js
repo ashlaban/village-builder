@@ -21,7 +21,7 @@ const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : 
 function defaulted(owes = 50) {
   const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
   st.makeFields = false;
-  Sim.advance(st, 1);
+  Sim.advance(st, 0.5); // planned, and none yet at work whose task the leaps of the clock would work on
   const [a, b] = st.households.filter((h) => !h.dissolved && h.holder !== null);
   const id = Obligations.create(st, {
     kind: 'loan',
