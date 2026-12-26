@@ -25,6 +25,7 @@
   "breachBooked": 0.017882089969265158,
   "breachForgiven": 0,
   "breachTaken": 0,
+  "bridgeSites": 0,
   "budgetDay": 1.2562168203408774,
   "budgetReckoned": 0.021234981838502375,
   "buildersWeighed": 0,
@@ -284,7 +285,7 @@
   "routineLots": 0,
   "routineMissed": 0,
   "routineWeighed": 0,
-  "ruleValue": 4.420229114277731,
+  "ruleValue": 4.440346465493154,
   "saleRounds": 0,
   "saleStops": 0,
   "saltGround": 2.8488404582285556,
@@ -365,5 +366,6 @@
   "woodSeek": 0.5901089689857502,
   "workReckon": 1.266275495948589,
   "workdayHolders": 0,
+  "worksRead": 0,
   "roundRank": 0.03464654931545124
 }

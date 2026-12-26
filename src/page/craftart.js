@@ -242,12 +242,70 @@ function copperCanvas(lit) {
   for (const x of [88, 98]) blob(K, x, 82, 5.4, 2.6, CP.copper);
   return K.c;
 }
+// A bridge given (sim/works): split logs laid on two long beams over the water, a post at each end; the wide one longer, on a trestle.
+function bridgeCanvas(wide) {
+  const K = artKit(wide ? 150 : 110, 50, 5),
+    x1 = wide ? 142 : 102;
+  for (const x of wide ? [50, 100] : [55]) K.pole(x, 30, x, 45, MP.post, 4);
+  K.pole(8, 32, x1, 32, MP.logs[1], 5);
+  for (let x = 10; x < x1; x += 6.4) {
+    K.poly([
+      [x, 30],
+      [x + 5.4, 30],
+      [x + 9, 18],
+      [x + 3.6, 18],
+    ]);
+    K.ink(K.jit(MP.board, 0.08), 0.6);
+  }
+  for (const x of [10, x1 - 4]) K.pole(x, 34, x, 12, MP.post, 3);
+  K.pole(10, 15, x1 - 4, 15, MP.board, 2);
+  return K.c;
+}
+// The small wooden church given (sim/works): tarred upright planks under a steep shingled roof, the lower choir at its east end.
+function churchCanvas() {
+  const K = artKit(130, 140, 6),
+    { poly, ink } = K,
+    tar = [92, 62, 44],
+    shingle = () => ink(roofSnow ? [236, 240, 244] : MP.shingleDk, 1);
+  K.shadow(66, 130, 58, 7);
+  slab(K, 78, 88, 38, 40, tar, 1); // the choir
+  poly([
+    [72, 90],
+    [84, 60],
+    [112, 60],
+    [122, 90],
+  ]);
+  shingle();
+  slab(K, 16, 74, 68, 54, tar, 1); // the nave
+  for (let x = 21; x < 84; x += 6) dash(K, x, 75, x, 127, MP.dark, 0.7, 0.4);
+  poly([
+    [8, 78],
+    [26, 26],
+    [74, 26],
+    [92, 78],
+  ]);
+  shingle();
+  for (const y of [38, 50, 62])
+    dash(K, 26 - (y - 26) * 0.34, y, 74 + (y - 26) * 0.34, y, MP.shingle, 1, roofSnow ? 0.3 : 0.8);
+  plankDoor(K, 42, 100, 16, 28);
+  for (const [x, y] of [
+    [50, 26],
+    [98, 60],
+  ]) {
+    K.pole(x, y, x, y - 18, MP.post, 2.4);
+    K.pole(x - 5, y - 12, x + 5, y - 12, MP.post, 2.4);
+  }
+  return K.c;
+}
 // Each craft building by its facility's kind: its canvas; `at`, the foot of a farm's in its yard, from the centre of the house tile
 // (page/settlement YARD), or none for one with a tile of its own; `sc`, its scale; `foot`, the share of the canvas above its foot;
 // `hole`, where its smoke leaves, in art units; `jobs`, the job kinds that burn its fire.
 const CRAFT = {
   mill: { canvas: millCanvas, sc: 0.27, foot: 0.72 },
   windmill: { canvas: windmillCanvas, sc: 0.29, foot: 0.93 },
+  bridge: { canvas: () => bridgeCanvas(false), sc: 0.3, foot: 0.95 },
+  'bridge/wide': { canvas: () => bridgeCanvas(true), sc: 0.32, foot: 0.95 },
+  church: { canvas: churchCanvas, sc: 0.36, foot: 0.93 },
   smithy: {
     canvas: smithyCanvas,
     at: [-3, -14],

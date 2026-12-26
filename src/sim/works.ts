@@ -165,6 +165,7 @@ function lost(st: State, fac: Facility, how: string) {
 // ---- the name ----
 // What the works given give pawn p's standing now: its own, and as the head of the house that keeps one, a forebear's; each by how it is kept.
 function nameTerm(st: State, p: Pawn) {
+  // @reads st.facilities: none yet, asked for every standing reckoned
   if (!st.facilities) return 0;
   let sum = 0,
     line: Set<number> | null = null;
@@ -269,7 +270,7 @@ declareMaking('work', {
     const there = Records.at(st, args.tile);
     if (there)
       return there === begun(st, hh) &&
-        !Projects.projectsOf(st, 'household', hh.id).some((p: { facility?: number }) => p.facility === there.id)
+        !Projects.planAt(st, 'household', hh.id, 'raisestage', there.tile, undefined)
         ? null
         : 'something stands there';
     return K.may ? K.may(st, args.tile, null) : null;
@@ -292,6 +293,7 @@ const view = (st: State) =>
     done: Math.round(fac.done),
     built: fac.built === null ? null : +((fac.built as number) / YEAR).toFixed(1),
     cond: +conditionOf(st, fac).toFixed(2),
+    // @reads w.wear: the walkers over a work, for a report
     wear: Math.round(st.w.wear[fac.tile]),
     open: st.w.crossing[fac.tile] === 2,
   }));

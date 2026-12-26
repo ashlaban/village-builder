@@ -55,10 +55,10 @@ function drawYardFacilities(wd, f) {
     } else if (CRAFT[kind]) drawCraft(fac, x, y);
   }
 }
-// Where on its tile a village's building stands: a water mill over the water, where the river runs nearest the tile's middle.
+// Where on its tile a village's building stands: a water mill over the water, where the river runs nearest the tile's middle, and a bridge as it.
 function standsAt(wd, fac) {
   const mid = [wd.hx[fac.tile], wd.hy[fac.tile]];
-  if (fac.kind !== 'mill') return mid;
+  if (fac.kind !== 'mill' && !fac.kind.startsWith('bridge')) return mid;
   const from = (p) => Math.hypot(p[0] - mid[0], p[1] - mid[1]),
     course = Rivers.lines(wd, fac.tile).find((l) => !l.trib);
   return course ? course.reduce((a, p) => (from(p) < from(a) ? p : a)) : mid;
@@ -68,7 +68,7 @@ function drawFacilities(wd) {
     const K = VB['sim/facilityrecords'].FACILITY[fac.kind];
     if (!K || K.unseen || fac.farm !== undefined) continue;
     const [x, y] = standsAt(wd, fac);
-    if (fac.built !== null) drawCraft(fac, x, y + 13);
+    if (fac.built !== null) drawCraft(fac, x, fac.kind.startsWith('bridge') ? y + 5 : y + 13);
     else {
       const g = stakes(x, y, fac, K);
       g.zIndex = y + 6;

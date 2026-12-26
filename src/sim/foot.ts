@@ -124,6 +124,7 @@ function wading(w: World, t: number, l: Line, x: number, y: number) {
       p = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
     if (Math.hypot(x - ax - p * dx, y - ay - p * dy) >= wide / 2 + SMALL.bank) continue;
     const mid = l[l.length >> 1];
+    // @reads w.crossing: per small hex, as the way inside a tile is searched
     if (!w.crossing[t] || Math.hypot(x - mid[0], y - mid[1]) >= wide / 2 + 6) return SMALL.water;
     return SMALL.ford;
   }

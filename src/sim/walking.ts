@@ -125,6 +125,7 @@ function groundCost(w: World, i: number, f: number) {
     if (w.dev[i] !== 1) c = w.dev[i] === 3 ? Infinity : 1;
     else c = w.worn ? 1 / PATHS.speed[s] : 1;
   } else if (w.river && w.river[i]) {
+    // @reads w.crossing: how a river tile is crossed, compiled a tile at a time and read in the route search
     const x = w.crossing[i] === 1 ? TERRAIN.ford : w.crossing[i] === 2 ? TERRAIN.bridge : Infinity;
     c = x / PATHS.speed[s];
   } else {

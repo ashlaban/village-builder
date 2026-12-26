@@ -311,6 +311,7 @@ function sill(ctx: Ctx, across: (s: number, u: number, ahead: number) => Vec2, p
 // Fords at the two closest zooms: a riffle of pale gravel across the main course at the middle of the tile, and stepping stones on it.
 function crossings(w: World, ctx: Ctx, all: Line[]) {
   for (const pts of all) {
+    // @reads w.crossing: per river tile, as the fords are drawn
     if (pts.trib || w.crossing[pts.tile] !== 1 || w.river[pts.tile] < KIND.brook) continue; // a brook is waded anywhere: no mark
     const p = pointOf(pts, 5),
       o = pointOf(pts, 4),
