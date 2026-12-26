@@ -44,7 +44,7 @@ import * as Commons from './commons.ts';
 //   done(st, j, hh, c): what finishing the work does; deliver(st, j, hh, f, a): what arriving home with a load does;
 //   load(st, a, j, cap): a trip's load from the field; again(j): the job stays open for the next (haul, VB-335);
 //   make(st, a, j, frac, hh): the good made where the work is done, as its work leg ends (VB-1748: the tree felled, the stones taken
-//   off the tile, the catch and the game rolled, the ground dug), set on the pawn as its load (a.load, in the units its delivery
+//   off the tile, the catch and the game rolled, the ground dug), returned, its load to carry (sim/hand), in the units its delivery
 //   puts): its `deliver` then only puts the load into the store, and a carrier cut on the road leaves it lying (sim/lying);
 //   accrues: a trip whose yield accrues with its hours (fishing, hunting, gathering): one cut at its work makes `frac` of its yield,
 //   the share of its hours done, which lies where it was cut; lies: the kind whose load lying it is, if not its own (timber's);
@@ -161,7 +161,7 @@ export type JobKind = {
   draw?: (st: State, j: Job) => any;
   words?: (st: State, j: Job) => any;
   worked?: (st: State, j: Job, dt: number, a: Agent | null, from: number) => any;
-  make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => any;
+  make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => number;
   rank?: (st: State, p: Pawn, j: Job, stand?: any) => number;
   spills?: boolean;
   project?: boolean;

@@ -44,8 +44,7 @@ a.job = j;
 a.inside = false;
 const cap = Carts.take(st, hh, a.id, true);
 KINDS.haul.ops.pitch.run(st, j, null, j.site, a, cap);
-a.carry = 'sheaf'; // VB-1812: the stooks pitched (the work leg of its goal)
-assert(Carts.oxOut(st, hh) && a.load > 30, 'a laden ox cart is out');
+assert(Carts.oxOut(st, hh) && a.hand?.n > 30, 'a laden ox cart is out');
 a.x = st.w.hx[fd.tile] + 400;
 a.y = st.w.hy[fd.tile];
 fd.stage = 'stubble';
@@ -74,7 +73,7 @@ A.start(st, b, jc);
 let led = false;
 for (let k = 0; k < 1500 && cart.at; k++) {
   Sim.advance(st, 0.1);
-  if (b.job === jc && b.load > 0 && cart.at) {
+  if (b.job === jc && b.hand && cart.at) {
     led = true;
     assert(Carts.oxOut(st, hh), 'the oxen are with the cart as it is led home');
     if (k % 20 === 0) assert.deepStrictEqual(checkState(st), [], 'invariants, the cart led home');
@@ -124,7 +123,7 @@ assert(
   j2.claims.push(p2.id);
   p2.job = j2;
   p2.leg = { kind: 'work', t: 0, x: p2.x, y: p2.y, seg: 0 };
-  p2.load = 0;
+  p2.hand = null;
   assert(Carts.take(st2, h2, p2.id, true) > 0, 'a cart taken');
   p2.x = st2.w.hx[f2.fields[0].tile] + 400;
   p2.y = st2.w.hy[f2.fields[0].tile];
@@ -159,7 +158,7 @@ assert(
   j3.claims.push(p3.id);
   p3.job = j3;
   p3.leg = { kind: 'work', t: 0, x: p3.x, y: p3.y, seg: 0 };
-  p3.load = 0;
+  p3.hand = null;
   assert(Carts.take(st3, h3, p3.id, true) > 0, 'a cart taken');
   p3.x = st3.w.hx[fd3.tile];
   p3.y = st3.w.hy[fd3.tile];
@@ -218,7 +217,7 @@ assert(
   p4.x = st4.w.hx[T];
   p4.y = st4.w.hy[T];
   assert(
-    D.load(st4, p4, { good: 'leftCart' }) === 1 && p4.loadOf && p4.loadOf.cart,
+    D.load(st4, p4, { good: 'leftCart' }) === 1 && p4.hand.from && p4.hand.from.cart,
     "the lying cart taken up by its goal's hand",
   );
   assert(c4.at && c4.by === null, 'the cart is not free until it is home');

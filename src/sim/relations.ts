@@ -1,6 +1,7 @@
 // @sys sim/relations [social]: relationships between pawns: compatibility, opinion derived from kin, familiarity and memories, talk, company for the idle,
 import type { State, Pawn, Agent } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DIMS } from './customs.ts';
 import { DAY, YEAR, TICKS, GOODWILL, TRAITS, HANDOVER } from './rules.ts';
@@ -358,7 +359,7 @@ const T = SOCIAL.talk;
 const young = (st: State, p: Pawn) => ofAge(st, p) && p.age <= T.young && spouseOf(st, p.id) === null;
 const able = (st: State, a: Agent) => {
   const p = st.pawns[a.id];
-  return p.alive && atLeast(st, p, 'child') && !a.carry;
+  return p.alive && atLeast(st, p, 'child') && !Hand.held(a);
 };
 // Scratch for the hourly round (derived, not state): busy[id] === round marks a pawn talking this hour; found holds the partners of
 // one pawn (sim/encounters fills it).

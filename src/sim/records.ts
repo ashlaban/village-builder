@@ -322,7 +322,7 @@ const newAgent = (id: number, rand: () => number) =>
     job: null,
     inside: true,
     anim: 'idle',
-    carry: null,
+    hand: null,
     face: 1,
     stride: rand() * 6,
     ox: (rand() - 0.5) * 2 * PAWN_OFFSET.x,

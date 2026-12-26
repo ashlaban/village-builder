@@ -726,13 +726,9 @@ export interface VillageMillstones {
 
 export interface Agent {
   id: number;
-  carry: any;
   ox: number;
   oy: number;
   basis?: string | null;
-  load?: number;
-  /** @state src/sim/doing.ts:174 */
-  loadOf?: any;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/day.ts:1167 */
   taking?: any;

@@ -5,6 +5,7 @@
 // holds no domain and no state. Loaded before the kinds' modules, which declare their methods with its rows (`trip`, VB-1749).
 import type { State, Job, Pawn, Agent, Household } from '../types.ts';
 import type { JobKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 
 // A goal, the task a method leads to (sim/doing goalOf): the job's kind, its site, its owner and the job.
 export type Goal = { kind: string; at: number; owner: any; amount: number; job: Job };
@@ -30,7 +31,7 @@ export type MethodDecl = {
 //   {met: true}: the goal is met, kind.met(st, goal, view);
 //   {not: FACT}, {any: [FACT, ...]}; a step's list of facts holds when each holds.
 // Any fact may carry `why`, the reason told when it is the one that blocks.
-// A step that carries a good says what a load of it is (VB-1820: no kind's fields say it): its `haul` the load drawn (`look`, agent.carry)
+// A step that carries a good says what a load of it is (VB-1820: no kind's fields say it): its `haul` the load drawn (`look`, sim/hand)
 // and the leg's words (`words`, sim/agents describe), its `unload` the good's delivery at its place (`deliver(st, j, hh, f, a)`, read
 // by sim/doing for a good its kind sets down); a `work` step done indoors says so (`inside`: the pawn works in the house). VB-1821: a
 // `load` step says where a load set down at its site goes (`setDown(st, j, a)`: back with the stooks or the cocks it was
@@ -501,8 +502,7 @@ function trip(K: JobKind, good: string, o: Says = {}) {
   K.ops = {
     make: {
       run: (st: State, j: Job, g: Goal, at: number, a: Agent) => {
-        a.loadOf = null; // made in the hand: its delivery reads the task
-        if (K.make) K.make(st, a, j, 1, st.households[g.owner]);
+        if (K.make) Hand.take(a, good, K.make(st, a, j, 1, st.households[g.owner]), o.look);
         j.made = (j.made || 0) + 1;
       },
     },
@@ -549,7 +549,7 @@ type CarryOpts = Says & {
   setDown?: StepDecl['setDown'];
   trip?: StepDecl['trip'];
   met: (st: State, g: Goal) => unknown;
-  run: (st: State, j: Job, g: Goal, at: number, a: Agent, cap: number) => void;
+  run: (st: State, j: Job, g: Goal, at: number, a: Agent, cap: number) => number;
 };
 type TendOpts = {
   op: string;
@@ -607,10 +607,7 @@ function carry(K: JobKind, key: string, o: CarryOpts) {
     [o.op]: {
       hours: o.hours,
       run: (st: State, j: Job, g: Goal, at: number, a: Agent, cap: number) => {
-        a.loadOf = null; // made in the hand: its delivery reads the task
-        o.run(st, j, g, at, a, cap);
-        if ((a.load ?? 0) > 0) {
-          a.carry = o.look ?? null;
+        if (Hand.take(a, good, o.run(st, j, g, at, a, cap), o.look) > 0) {
           j.made = (j.made || 0) + 1;
           if (o.reload) j.hours = o.reload;
         }

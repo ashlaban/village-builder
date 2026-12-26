@@ -142,7 +142,7 @@ function ledBeasts(a) {
       flock = from && VB['sim/herds'].herdOf(st, from, 'sheep');
     return flock ? out(herdAnimals(flock).slice(0, Math.min(b.n, VB['sim/woodsale'].BUY.quanta.sheep))) : [];
   }
-  if (a.carry === 'cow' && a.load > 0 && a.job) {
+  if (a.hand && a.hand.look === 'cow' && a.job) {
     if (a.job.kind === 'drove') return st.herds[a.job.herd] ? out(herdAnimals(st.herds[a.job.herd])) : [];
     return [coat(wantLed(a), 0)];
   }
@@ -497,14 +497,14 @@ function updateSettlement(dt) {
     R.root.zIndex = y;
     // a pawn with a cart pushes or draws it: the load is on the cart, and both hands are on the shafts (VB-410)
     const cart = Carts.cartOf(st, st.households[pp.household], a.id);
-    pose(R, cart ? { ...a, carry: null } : a, time, winter, drawStride[a.id]);
+    pose(R, cart ? { ...a, hand: null } : a, time, winter, drawStride[a.id]);
     if (cart) {
       R.armF.rotation = R.armB.rotation = -0.9;
       R.tool.visible = false; // an old pawn leans on the cart, not on its stick
     }
     // a dealer with its load for the fair (sim/fair's pawn.load) carries it on the road in a basket on its back, while it carries
     // nothing else; on the green it is set out (page/gathering, VB-303)
-    else if (pp.load && a.path && !a.carry && !R.back.visible) {
+    else if (pp.load && a.path && !a.hand && !R.back.visible) {
       R.back.texture = atlas.basket;
       R.back.visible = true;
       R.cloak.visible = false;

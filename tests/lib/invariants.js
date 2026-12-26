@@ -414,11 +414,11 @@ function checkState(st) {
               st.agents.some(
                 (a) =>
                   a &&
-                  a.load > 0 &&
-                  a.loadOf &&
-                  a.loadOf.cart &&
-                  a.loadOf.cart.kind === c.kind &&
-                  a.loadOf.cart.built === c.built &&
+                  a.hand &&
+                  a.hand.from &&
+                  a.hand.from.cart &&
+                  a.hand.from.cart.kind === c.kind &&
+                  a.hand.from.cart.built === c.built &&
                   st.pawns[a.id].household === h.id,
               ) ||
               // or a hand has taken it up and leads it home (the fetch's way back: the lying load is gone, the cart is home at the delivery; VB-1552 found the gap)
@@ -427,7 +427,7 @@ function checkState(st) {
                   j.cart &&
                   j.cart.kind === c.kind &&
                   j.cart.built === c.built &&
-                  j.claims.some((id) => st.agents[id].load > 0),
+                  j.claims.some((id) => st.agents[id].hand),
               ))
           )
         )
@@ -1265,8 +1265,7 @@ function idBreaches(st) {
     const a = st.agents[p.id];
     if (p.stake > 1e-9) out.push(`pawns[${p.id}]: dead, holding a stake of ${p.stake}`);
     if (p.load) out.push(`pawns[${p.id}]: dead, holding a fair load`);
-    if (a && (a.load > 0 || a.carry))
-      out.push(`pawns[${p.id}]: dead, holding a load ${a.load || JSON.stringify(a.carry)}`);
+    if (a && a.hand) out.push(`pawns[${p.id}]: dead, holding a load ${JSON.stringify(a.hand)}`);
     if (a && a.job) out.push(`pawns[${p.id}]: dead, holding a task ${a.job.key}`);
   }
   const dissolved = new Set(H.filter((h) => h.dissolved).map((h) => h.id)),

@@ -1,6 +1,7 @@
 // @sys sim/lying [material]: loads lying where their carrier fell (VB-611): a load on its way home whose carrier died on the road, or whose household
 import type { State, Agent, Household, Village, LyingLoad, LyingOf, OwnerRef } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Hand from './hand.ts';
 import type { Post } from './kinds.ts';
 import * as VB from '../vb.ts';
 import { TRAVEL, LYING } from './rules.ts';
@@ -40,7 +41,7 @@ export interface EstateLot {
 // @state st.lying: absent, or [{id, kind, n, tile, x, y, t, owner, of}]: the loads lying where their carrier was released on the road,
 //   in the order they were put down (id): `kind` the job kind that carried it (haul, hay, wood, wellstone; VB-1748 the kinds that make
 //   their good where the work is done: fish, rackfish, hunt, gather, dig, boilsalt, pick, quarry), `n` the load in that kind's
-//   units (a.load), `tile` and `x`, `y` where it lies, `t` the game hour it was put down, `owner` the task's owner ({type, id}: the
+//   units (sim/hand), `tile` and `x`, `y` where it lies, `t` the game hour it was put down, `owner` the task's owner ({type, id}: the
 //   household or village it was carried for), `of` what the kind's delivery reads of the task (its field or meadow, farm, village,
 //   common, dest, step, from, and `src`, the task's tile; VB-1697: kind `estate`, `of.goods`, a dead-out household's goods, below).
 //   A small live list (Rules for cost 1): an entry leaves it when its last load
@@ -107,9 +108,9 @@ function lay(st: State, a: Agent, j: LyingTask, kind: string, tile: number, x: n
     if (j.field.bin !== undefined) of.bin = j.field.bin;
   }
   st.lyingSeq = (st.lyingSeq || 0) + 1;
-  return add(st, { id: st.lyingSeq, kind, n: a.load ?? 0, tile, x, y, t: st.t, owner: { ...j.owner }, of });
+  return add(st, { id: st.lyingSeq, kind, n: Hand.held(a), tile, x, y, t: st.t, owner: { ...j.owner }, of });
 }
-// Timber carried to a building step at `tile` whose plan is given up (sim/plans' leftWood) is put down where it lies, `n` in a.load's units:
+// Timber carried to a building step at `tile` whose plan is given up (sim/plans' leftWood) is put down where it lies, `n` in a load's units:
 // a load of the household's, fetched home as firewood (the kind leftTimber, sim/building); timber keeps.
 // `at` {x, y, of}: where it lies, if not the tile's foot, and what its delivery reads (VB-850: the grain of a gift, `of.parts` by crop).
 type LeaveAt = { x?: number; y?: number; of?: Partial<LyingOf> };

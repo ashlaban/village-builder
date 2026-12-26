@@ -1,6 +1,7 @@
 // @sys sim/dig [material]: digging clay, bog iron and peat (VB-359, VB-367): the loads a deposit tile has left, bog iron growing back, and a household's
 import type { Household, State, World, Job, Agent, Farmstead } from '../types.ts';
 import type { Post, GoalKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -401,7 +402,7 @@ const KIND = {
     const { wood } = cost(st, j.site),
       fire = want && wood > 0 && left(st, j.site) > 0 && fireHome(st, hh, j.site);
     if (fire) Stores.take(st, hh, 'wood', wood, 'dig');
-    a.load = want && (wood === 0 || fire) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
+    return want && (wood === 0 || fire) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
   },
   // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
@@ -425,9 +426,9 @@ M_sim_methods.trip(KIND, 'earth', {
   words: 'Carrying the load home',
   // home with the basket: its load into the store
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load !== undefined && a.load > 0) {
+    if (Hand.held(a) > 0) {
       if (!dugGood(j.good)) throw new Error('sim/dig: a digging job names no dug good');
-      Stores.dug(st, hh, j.good, a.load);
+      Stores.dug(st, hh, j.good, Hand.held(a));
     }
     if (j.key === digKey(hh.id, j.site)) goalGot(st, hh.id, 'digging', j.site); // a load of a digging task counted on it
   },

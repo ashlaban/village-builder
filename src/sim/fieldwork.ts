@@ -1,5 +1,6 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
 import type { Goal, MethodView } from './methods.ts';
+import * as Hand from './hand.ts';
 import type { GoalKind, JobKind } from './kinds.ts';
 import type { Farmstead, Field, Household, Job, State, Agent, Village, PawnTask } from '../types.ts';
 import type { Post } from './kinds.ts';
@@ -704,12 +705,12 @@ Methods.carry(KINDS.haul, 'haul', {
     // the crop the task was posted for: the field goes on to its next course once its last load is taken up (VB-350); a load
     // left lying goes to the barn entry of its harvest, as the pile recorded it (`j.bin`, sim/lying lay), the field's own entry
     // untouched once it is sown anew (VB-1814: as the fetch kinds had it)
-    const seq = Stores.sheaf(st, hh, a.load ?? 0, j.bin ?? j.field.bin ?? -1, j.crop ?? j.field.crop);
+    const seq = Stores.sheaf(st, hh, Hand.held(a), j.bin ?? j.field.bin ?? -1, j.crop ?? j.field.crop);
     if (j.bin === undefined || j.bin === j.field.bin) binned(j.field, seq);
-    emit(st, 'sheavesIn', { hh, field: j.field, n: a.load as number }); // others' hours on it are income (sim/class)
+    emit(st, 'sheavesIn', { hh, field: j.field, n: Hand.held(a) }); // others' hours on it are income (sim/class)
     if (
       f.fields.every((q) => q.stage !== 'ripe' && q.stage !== 'stooks') &&
-      !hh.members.some((id) => id !== a.id && (st.agents[id].load ?? 0) > 0 && (st.agents[id].load ?? 0) > 0)
+      !hh.members.some((id) => id !== a.id && Hand.held(st.agents[id]) > 0)
     )
       log(st, `${f.name} has brought in its harvest.`, { kind: 'harvest', ...atFarm(f) });
   },
@@ -720,10 +721,8 @@ Methods.carry(KINDS.haul, 'haul', {
   cart: true,
   to: 'barn',
   // a load cut at the field goes back with the stooks; the last one lies as a pile: its field has gone on to its next course (carried)
-  setDown: (st: State, j: Job, a: Agent) => j.field.stage === 'stooks' && laidDown(j.field, a.load ?? NaN),
-  run: (st: State, j: Job, g, at: number, a: Agent, cap: number) => {
-    a.load = carried(j.field, cap);
-  },
+  setDown: (st: State, j: Job, a: Agent) => j.field.stage === 'stooks' && laidDown(j.field, Hand.held(a)),
+  run: (st: State, j: Job, g, at: number, a: Agent, cap: number) => carried(j.field, cap),
   met: (st: State, g: Goal) =>
     g.job.field.stage !== 'stooks' && !lyingFor(st, st.households[g.job.owner.id], g.job.field),
 });

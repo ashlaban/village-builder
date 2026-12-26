@@ -188,7 +188,7 @@ assert(
 );
 attach(few.st, few.st.households[few.maker.id].holder).auto = true;
 const lies = () => (few.st.lying || []).some((l) => l.kind === 'leftGoods' && l.owner.id === few.maker.id),
-  borne = () => few.st.agents.some((a) => a.job?.kind === 'leftGoods' && a.load > 0);
+  borne = () => few.st.agents.some((a) => a.job?.kind === 'leftGoods' && a.hand);
 for (let i = 0; i < 192 && (lies() || borne()); i++) Sim.advance(few.st, 0.5);
 assert(!lies() && !borne(), 'the pots are fetched');
 grades.forEach((g, i) => assert(potsOf(g) > had[i], `a pot of grade ${g} is home: ${had[i]} before, ${potsOf(g)} now`));

@@ -1,5 +1,6 @@
 // @sys sim/meadows [material]: hay meadows as built land, and the hay goal (VB-1777): a tile's worth as meadow, choosing one, the meadow project (a project
 import type { Goal } from './methods.ts';
+import * as Hand from './hand.ts';
 import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
 import type { Field, Household, State, World, Job, Agent, Farmstead, Meadow, PawnTask, ProjectPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -425,8 +426,7 @@ function hayLaid(m: Meadow, n: number) {
 }
 // A load of hay is in the barn; with the farm's last one, the log tells how the hay stands against the winter.
 function hayIn(st: State, m: Meadow, hh: Household, f: Farmstead, a: Agent) {
-  if (a.load === undefined) throw new Error(`${a.id} carries no load of hay`);
-  Stores.put(st, hh, 'hay', a.load * TRAVEL.hay, 'mow');
+  Stores.put(st, hh, 'hay', Hand.held(a) * TRAVEL.hay, 'mow');
   // the hay is in when no meadow's hay lies mown and none in grass is still to be mown this year: a meadow left in grass once the
   // household has the hay it wants (hayWanted) is not waited for (VB-2128: with no raking's 80%, the target is met before every meadow)
   const c = cal(st.t),
@@ -434,10 +434,7 @@ function hayIn(st: State, m: Meadow, hh: Household, f: Farmstead, a: Agent) {
   if (
     f.meadows.some((q) => q.stage === 'mown' || toMow(q)) ||
     (f.wild ?? []).some((q) => q.stage === 'mown') ||
-    hh.members.some(
-      (id) =>
-        id !== a.id && (st.agents[id].load ?? 0) > 0 && (st.agents[id].load ?? 0) > 0 && st.agents[id].carry === 'hay',
-    )
+    hh.members.some((id) => id !== a.id && Hand.inHand(st.agents[id])?.good === 'hay')
   )
     return;
   const need = winterNeed(st, hh),
@@ -755,12 +752,9 @@ M_sim_methods.carry(KINDS.hay, 'hay', {
   cart: true,
   reload: TRAVEL.hayReload,
   setDown: (st: State, j: Job, a: Agent) => {
-    if (a.load === undefined) throw new Error(`${a.id} sets down no load of hay`);
-    hayLaid(j.meadow, a.load); // a load cut at the meadow goes back with the cocks
+    hayLaid(j.meadow, Hand.held(a)); // a load cut at the meadow goes back with the cocks
   },
-  run: (st: State, j: Job, g, at: number, a: Agent, cap: number) => {
-    a.load = hayLoad(j.meadow, cap);
-  },
+  run: (st: State, j: Job, g, at: number, a: Agent, cap: number) => hayLoad(j.meadow, cap),
   met: (st: State, g: Goal) => g.job.meadow.stage !== 'mown',
 });
 // the hay the cocks still standing hold, in loads (TRAVEL.hay of hay a unit), no more than TRAVEL.hayCart a trip: the plan's reckoning

@@ -31,11 +31,12 @@ const hh = st.households[0],
 const cart = (kind, cond = 1) => ({ kind, cond, built: st.t, by: null });
 const busy = (a, load) => {
   a.job = { key: 'test', kind: 'haul', claims: [a.id] };
-  a.load = load;
+  if (load > 0) VB['sim/hand'].take(a, 'haul', load, 'sheaf');
+  else a.hand = null;
 };
 const idle = (a) => {
   a.job = null;
-  a.load = 0;
+  a.hand = null;
 };
 
 // --- the numbers
@@ -162,10 +163,10 @@ check(
     farm: f,
     claims: [p.id],
   };
-  Object.assign(p, { load: TRAVEL.load, carry: 'logs' });
+  VB['sim/hand'].take(p, 'timber', TRAVEL.load, 'logs');
   Doing.unload(st, p, { prim: 'unload', good: 'timber' }, 0, 0);
-  check(near(hh.goods.timber - w0, st.ECON.woodPerTrip) && p.load === 0 && p.carry === null, 'a back load of timber');
-  Object.assign(p, { load: 3 * TRAVEL.load, carry: 'logs' });
+  check(near(hh.goods.timber - w0, st.ECON.woodPerTrip) && !p.hand, 'a back load of timber');
+  VB['sim/hand'].take(p, 'timber', 3 * TRAVEL.load, 'logs');
   Doing.unload(st, p, { prim: 'unload', good: 'timber' }, 0, 0);
   check(near(hh.goods.timber - w0, 4 * st.ECON.woodPerTrip), "three loads on a cart are three trips' timber");
   p.job = null;
