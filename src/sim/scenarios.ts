@@ -755,11 +755,11 @@ function makeState(
   //   id = index; born and died in game hours (died null while living); father, mother, household are ids or null; culture fields att, anc,
   //   ties, tieT, homeHours (sim/ties); rel (sim/relations)
   // @state st.unions[]: {id, a, b, start, end, kind}; pawn ids a and b, game hours (end null while it lasts), kind 'marriage'
-  // @state st.households[]: {id, farmstead, members[], holder, grain ({crop: rations}), meals (rations of cooked food, ready to eat; sim/hunger),
+  // @state st.households[]: {id, farmstead, members[], holder, grain ({crop: rations}),
   //   unthreshed[] (rations still in sheaf, one per field's crop), guardian (pawn id or null; set while a minor heir has not come of age;
   //   sim/heirs) and ward (the minor's id),
-  //   wood (loads), stone (loads), rack (rations of fish waiting by the drying rack; sim/stores) and boat (null or the household's fishing
-  //   boat; sim/drying; VB-300),
+  //   (its counted goods, meals, wood and hay among them: household.goods, and its stone by rock: household.stone, both sim/stores)
+  //   boat (null or the household's fishing boat; sim/drying; VB-300),
   //   ledger[] ({t, kind, n, good, pawn?, stake?}; sim/stores; signed movements by good; 'harvest', 'gift', 'meat', 'milk', 'butter' (rations made;
   //   sim/byre)); kinds not in Stores.ROUTINE only (VB-204), kept three years and emptied when the household dissolves,
   //   totals[] ({year, kind, good, n, count}; sim/stores; the routine kinds summed per calendar year, kind and good, n signed; three years),
@@ -769,11 +769,11 @@ function makeState(
   //   dry (0..1, the mean of dryLog over HUNGER.days) and dryLog[] (the last days, 1 a day its water was not fetched; empty when
   //   none was dry that long; sim/hunger, VB-331), waterDay, cookDay, marshDay (the last day its water was a marsh's; sim/chores, VB-1582),
   //   dissolved,
-  //   herds[] (ids into st.herds), hay (units in the barn), haySpoilt (hay lost in store since the start; sim/byre),
+  //   herds[] (ids into st.herds), haySpoilt (hay lost in store since the start; sim/byre),
   //   larder[] ({kind 'meat'|'salt meat'|'smoked meat'|'milk'|'butter'|'dried fish'|'salt herring' (sim/goods FOODS), n (rations), until}: stored food lots;
   //   sim/hunger), fresh[] ({food 'fish'|'gathered' (sim/goods FOODS held 'fresh'), day, qty (units)}: fresh food in batches by day; sim/pot, VB-119),
   //   fodderDay (the last day the animals were fed in the byre; sim/byre), milkDay (the last day the cows were milked; VB-135),
-  //   manure (loads on the heap by the byre; VB-137), wool (fleeces shorn, summer day 1; VB-144),
+  //   manure (loads on the heap by the byre; VB-137),
   //   spoilt (rations of grain lost in store since the start; sim/hunger)}
   // @notstock household.id, household.farmstead, household.members, household.holder, household.guardian, household.ward: identity, links and membership
   // @notstock household.herds, household.dissolved: identity, links and membership
