@@ -204,13 +204,22 @@ if (typeof document !== 'undefined') {
 const U2_READ_MS = 250;
 /** @type {Map<string, {st: object, act: string, quarter: number, at: number}>} */
 const U2_READ = new Map();
-function needsRead(part) {
+// The hour turns for every part at once, and read in one drawing they held a phone for up to 300 ms. Once a drawing has worked for
+// U2_DRAW_MS, the parts that only time has made old keep what they show and read the game at the next (needsRead, page/ui2alerts
+// alertsNow). What the player's own act changed does not wait,
+// except in a part that says it may (`waits`).
+const U2_DRAW_MS = 4;
+let u2DrawAt = 0; // when the drawing under way began (askingOnce)
+const drawingHud = () => !!u2Asked;
+const readsSpent = () => !!u2Asked && performance.now() - u2DrawAt > U2_DRAW_MS;
+function needsRead(part, waits = false) {
   const act = `${played()}|${u2Epoch}|${ui.at}|${ui.tab}|${ui.place}`,
     quarter = Math.floor(st.t * 4),
     last = U2_READ.get(part),
-    now = performance.now();
-  if (last && last.st === st && last.act === act && (last.quarter === quarter || now - last.at < U2_READ_MS))
-    return false;
+    now = performance.now(),
+    same = !!last && last.st === st && last.act === act; // no act of the player's since: it may wait
+  if (same && (last.quarter === quarter || now - last.at < U2_READ_MS)) return false;
+  if ((same || (waits && last?.st === st)) && readsSpent()) return false;
   U2_READ.set(part, { st, act, quarter, at: now });
   return true;
 }
@@ -224,8 +233,11 @@ function askOnce(key, ask) {
   if (!u2Asked.has(key)) u2Asked.set(key, ask());
   return u2Asked.get(key);
 }
+// The played pawn's Decisions: the alerts, the button and its list each want them
+const decisionsNow = (id) => askOnce(`dec${id}`, () => Sim.decisions(st, id));
 function askingOnce(draw) {
   u2Asked = new Map();
+  u2DrawAt = performance.now();
   try {
     return draw();
   } finally {
