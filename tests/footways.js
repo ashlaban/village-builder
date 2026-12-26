@@ -54,6 +54,39 @@ assert.strictEqual(w.footways.size, 1, 'kept until its last day');
 W.ageFootways(w);
 assert.strictEqual(w.footways.size, 0, 'then let go');
 
+// ---- a long walk, in stretches ----
+{
+  const v = tinyState(tinyWorld(Array(15).fill('.'.repeat(40))), [{ at: [2, 12], farms: 1 }]).w,
+    G = VB['world/groups'],
+    { axialOf } = VB['world/grid'],
+    mid = (t) => G.seat(axialOf(v, t), Math.floor(t / v.COLS)) === 0,
+    a = 7 * v.COLS + 2,
+    b = 7 * v.COLS + 37,
+    p = findRoute(v, a, b),
+    turns = p.slice(W.FOOTWAYS.rest, -W.FOOTWAYS.rest).filter(mid),
+    long = S.wayOver(v, p, v.hx[a], v.hy[a], v.hx[b], v.hy[b]),
+    beside = (cells) => cells.every((c, k) => !k || [0, 1, 2, 3, 4, 5].some((d) => N.beside(v, cells[k - 1], d) === c));
+  assert.ok(
+    p.length > W.FOOTWAYS.stretch + W.FOOTWAYS.rest && turns.length > 0,
+    'a walk longer than a stretch, by a middle tile',
+  );
+  assert.ok(beside(long), 'the stretches are joined with no gap');
+  assert.deepStrictEqual(
+    [long[0], long[long.length - 1]],
+    [a * 49, b * 49].map((c) => N.cellAt(v, c / 49, v.hx[c / 49], v.hy[c / 49])),
+  );
+  for (const t of turns)
+    assert.ok(
+      long.some((c) => Math.floor(c / 49) === t),
+      `it goes through tile ${t}`,
+    );
+  assert.strictEqual(new Set(long).size, long.length, 'and over no small hex twice');
+  assert.ok(v.footways.size > 1, 'and the ways to each stretch end are kept');
+  const before = VB.count.smallExpand;
+  assert.deepStrictEqual(S.wayOver(v, p, v.hx[a], v.hy[a], v.hx[b], v.hy[b]), long, 'the same walk goes the same way');
+  assert.ok(VB.count.smallExpand - before <= 2 * v.footways.size, 'by the ways kept, with next to no search');
+}
+
 // ---- in play ----
 const st = probe.state();
 Sim.advance(st, 24 * 3);
