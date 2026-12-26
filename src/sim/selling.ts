@@ -78,7 +78,7 @@ const weightOf = (x: SaleLot) => (x.n / Goods.goodOf(x.good).quantum) * FAIR.wei
 const weigh = (lots: SaleLot[]) => lots.reduce((w, x) => w + weightOf(x), 0);
 // What a lot costs its buyer, in rations: the price agreed, by the grade of its work where the good has grades (as sim/asks at the door)
 function priceOf(x: SaleLot) {
-  const by = Targets.MADE.get(x.good).gradeWorth;
+  const by = Targets.madeOf(x.good).gradeWorth;
   return (x.n / Goods.goodOf(x.good).quantum) * x.price * (by && x.grade !== undefined ? by(x.grade) : 1);
 }
 const price = (lots: SaleLot[]) => lots.reduce((w, x) => w + priceOf(x), 0);
@@ -92,7 +92,7 @@ function stockOf(st: State, m: Household) {
       price = agreed(good, a),
       graded = Object.hasOwn(Stores.GRADED, good);
     if (!spare.has(good)) {
-      spare.set(good, Math.floor((Targets.MADE.get(good).held(st, m) - Targets.need(st, m, good)) / q + TOLERANCE));
+      spare.set(good, Math.floor((Targets.madeOf(good).held(st, m) - Targets.need(st, m, good)) / q + TOLERANCE));
       if (graded) grades.set(good, [...(Stores.gradesOf(m, good) || [])]);
     }
     let left = Math.min(spare.get(good)!, Math.ceil(a.n / q - TOLERANCE));
@@ -205,7 +205,7 @@ function tradeView(st: State, m: Household): OrdersOf[] {
     by.set(good, g);
   }
   for (const g of by.values()) {
-    const M = Targets.MADE.get(g.good),
+    const M = Targets.madeOf(g.good),
       spare = Math.floor((M.held(st, m) - Targets.need(st, m, g.good)) / Goods.goodOf(g.good).quantum + TOLERANCE);
     g.ready = Math.max(0, Math.min(Math.ceil(g.n - TOLERANCE), spare));
     if (g.ready < g.n - TOLERANCE && M.lacks) g.lacks = M.lacks(st, m);

@@ -118,7 +118,7 @@ const timberShort = (st: State, hh: Household) => {
 // own fire wants cut.
 function spare(st: State, hh: Household, good: string) {
   if (!farmOf(st, hh)) return 0;
-  if (isGood(good)) return Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good);
+  if (isGood(good)) return Targets.madeOf(good).held(st, hh) - Targets.need(st, hh, good);
   if (good === 'wood') return fuelFree(st, hh) - seasonGoal(st, hh);
   return timberSpare(st, hh) - Math.max(0, seasonGoal(st, hh) - fuelFree(st, hh)) - BUY.margin; // none a plan holds back
 }
@@ -130,7 +130,7 @@ function takes(st: State, hh: Household, good: string) {
   if (!f) return false;
   const least = leastOf(st, good);
   // one that holds less than that spares none, whatever its need (never under 0, and dearer to reckon): most neighbours asked
-  if (isGood(good) && Targets.MADE.get(good).held(st, hh) + TOLERANCE < least) return false;
+  if (isGood(good) && Targets.madeOf(good).held(st, hh) + TOLERANCE < least) return false;
   if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= least;
   return st.villages[f.village].wood.length > 0 && soldOf(st, hh) + load(st) <= BUY.orders + TOLERANCE;
 }
@@ -139,7 +139,7 @@ const COUNTED = ['timber', ...BUY.goods];
 for (const good of COUNTED)
   counts(good, (st, hh) => {
     if (!farmOf(st, hh)) return 0;
-    if (isGood(good) && !(Targets.MADE.get(good).held(st, hh) > 0)) return 0; // nothing held: its need is not reckoned
+    if (isGood(good) && !(Targets.madeOf(good).held(st, hh) > 0)) return 0; // nothing held: its need is not reckoned
     const n = spare(st, hh, good);
     return n + TOLERANCE >= leastOf(st, good) ? n : 0;
   });

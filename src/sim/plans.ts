@@ -359,7 +359,7 @@ function targetWhy(st: State, id: number, store: string, n: number | null) {
   if (!b) return `there is no target ${store}`;
   if (n === null) return null;
   if (!Number.isFinite(n) || n < b[0] || n > b[1]) return `${store} must be from ${b[0]} to ${b[1]}`;
-  const whole = store === 'fields' || store === 'cow' || (Targets.isMade(store) && Targets.MADE.get(store).whole);
+  const whole = store === 'fields' || store === 'cow' || (Targets.isMade(store) && Targets.madeOf(store).whole);
   return whole && !Number.isInteger(n) ? `${store} must be a whole number` : null;
 }
 const choices = (plan: HouseholdPlan) =>

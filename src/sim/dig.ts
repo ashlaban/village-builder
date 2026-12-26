@@ -365,8 +365,7 @@ const diggingGoal: GoalKind = {
 };
 goals('sim/dig', { digging: [diggingGoal, 2095] });
 // Whether household hh has no pot to cook in and no clay to fire one (VB-2227)
-const bare = (st: State, hh: Household) =>
-  Stores.heldOf(hh, 'clay') < 1 && Targets.MADE.get('cookpot').held(st, hh) < 1;
+const bare = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') < 1 && Targets.madeOf('cookpot').held(st, hh) < 1;
 // The job kind (sim/kinds registers it as KINDS.dig; its fields are described there): a load a trip, carried home, in the slack.
 const KIND = {
   verb: 'Digging',

@@ -98,10 +98,10 @@ const listOf = (st: State, good: string) => {
 // bound beyond the need: 0 where there is no shore, no pit or no pine in reach).
 // (with what a member carries home from the fair)
 const heldOf = (st: State, hh: Household, good: string) =>
-  Targets.MADE.get(good).held(st, hh) + Fair.carriedBy(st, hh, good);
+  Targets.madeOf(good).held(st, hh) + Fair.carriedBy(st, hh, good);
 const needOf = (st: State, hh: Household, good: string) => Targets.need(st, hh, good);
 const canMake = (st: State, hh: Household, good: string) =>
-  Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
+  Targets.madeOf(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours) > 0;
 // The ask at index i of a good's list closes: met or lapsed.
 function close(st: State, good: string, i: number, how: 'met' | 'lapsed') {
   listOf(st, good).splice(i, 1);
@@ -127,7 +127,7 @@ function review(st: State, hh: Household, all = true) {
         const a = L[i];
         if (a.household !== hh.id) continue;
         const held = heldOf(st, hh, good),
-          stands = Targets.MADE.get(good).stands && a.maker !== null && held < 1 - TOLERANCE,
+          stands = Targets.madeOf(good).stands && a.maker !== null && held < 1 - TOLERANCE,
           lack = stands ? 1 : needOf(st, hh, good) - held;
         if (lack <= TOLERANCE) close(st, good, i, 'met');
         else if (a.made + YEAR <= st.t) close(st, good, i, 'lapsed');
@@ -135,7 +135,7 @@ function review(st: State, hh: Household, all = true) {
           a.n = lotOf(good, lack); // what it lacks now, up to a back load: a second pot broken since is ordered with the first
           if (a.sought !== seasonNo(st) && !serves(st, a.maker, good) && !brings(st, a.maker, hh.id)) {
             order(st, hh, good, a);
-            if (a.maker !== null && Targets.MADE.get(good).anyDay) told.add(a.maker);
+            if (a.maker !== null && Targets.madeOf(good).anyDay) told.add(a.maker);
           } else if (a.metal) a.metal.brings = sparesMetal(st, hh, good, a);
           asked.add(good);
           mine++;
@@ -151,7 +151,7 @@ function review(st: State, hh: Household, all = true) {
     if (!Number.isFinite(need) || need <= 0) continue;
     const lack = need - heldOf(st, hh, good);
     const makes = canMake(st, hh, good);
-    if (lack <= TOLERANCE || (makes && !buys(st, hh, good) && !Targets.MADE.get(good).seeks)) continue;
+    if (lack <= TOLERANCE || (makes && !buys(st, hh, good) && !Targets.madeOf(good).seeks)) continue;
     const a: AskOpen = {
       household: hh.id,
       n: lotOf(good, lack),
@@ -162,9 +162,9 @@ function review(st: State, hh: Household, all = true) {
     };
     order(st, hh, good, a);
     // none with room for it now: it makes its own next season (what is sought for its quality stays asked, and looks again then)
-    if (makes && a.maker === null && !Targets.MADE.get(good).seeks) continue;
+    if (makes && a.maker === null && !Targets.madeOf(good).seeks) continue;
     listOf(st, good).push(a);
-    if (a.maker !== null && Targets.MADE.get(good).anyDay) told.add(a.maker);
+    if (a.maker !== null && Targets.madeOf(good).anyDay) told.add(a.maker);
     tally(st, good).asked++;
     mine++;
   }
@@ -173,7 +173,7 @@ function review(st: State, hh: Household, all = true) {
 // What a unit of good costs household hh to make, in rations a sound piece's worth: its hours at what an hour is worth to it, over what
 // its best hand's piece is worth; 0 for a good whose hours no maker declares
 function costOf(st: State, hh: Household, good: string) {
-  const M = Targets.MADE.get(good);
+  const M = Targets.madeOf(good);
   if (!M.hours) return 0;
   return (
     (M.hours(st, hh) * Goods.goodOf(good).quantum * hourWorth(st, hh)) /
@@ -218,7 +218,7 @@ function weigh(st: State, hh: Household, asked: Set<string>) {
   // an order not met by the spring is withdrawn where the household makes its own again, but for one on its way
   if (!waits)
     for (const good of asked)
-      if (Targets.MADE.get(good).hours && canMake(st, hh, good)) {
+      if (Targets.madeOf(good).hours && canMake(st, hh, good)) {
         const L = listOf(st, good),
           i = L.findIndex((x) => x.household === hh.id);
         if (!brings(st, L[i].maker, hh.id)) close(st, good, i, 'lapsed');
@@ -275,7 +275,7 @@ const serves = (st: State, id: number | null, good: string) =>
 // What household hh can make to order of a good in a year: what its spare hands make beyond its need, within a back load of its dealer's
 const roomOf = (st: State, hh: Household, good: string) =>
   Math.min(
-    Targets.MADE.get(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours),
+    Targets.madeOf(good).most(st, hh, farmOf(st, hh), Targets.hands(st, hh) * Targets.TARGET.spareHours),
     carried(good),
   );
 VB.counter(
@@ -288,7 +288,7 @@ VB.counter(
 // only where the price saves it enough (priceOf), and no maker that buys the good itself is asked. The walk weighs only between equals:
 // the good is fetched where all gather. None with room: null.
 function order(st: State, hh: Household, good: string, a: AskOpen) {
-  const M = Targets.MADE.get(good),
+  const M = Targets.madeOf(good),
     f = farmOf(st, hh),
     booked = new Map<number, number>();
   a.maker = null;
@@ -304,7 +304,8 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
       for (const x of st.asks.open[g])
         if (x !== a && x.maker !== null) booked.set(x.maker, (booked.get(x.maker) || 0) + x.n * each);
   }
-  let top = M.seeks && canMake(st, hh, good) ? M.skilled(st, hh) : 0, // (sought for its quality: no maker worse than its own hands)
+  const skillOf = (h: Household) => (M.skilled ? M.skilled(st, h) : 1);
+  let top = M.seeks && canMake(st, hh, good) ? skillOf(hh) : 0, // (sought for its quality: no maker worse than its own hands)
     near = Infinity;
   const offer = (g: Farmstead | null) => {
     const o = g && g.household !== null ? st.households[g.household] : null;
@@ -316,7 +317,7 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
       return;
     const price = buys(st, o, good) ? null : priceOf(good, costOf(st, o, good), own);
     if (price === null) return;
-    const w = M.skilled ? M.skilled(st, o) : 1,
+    const w = skillOf(o),
       d = stepsApart(st, f, g);
     if (w <= 0 || w < top || (w === top && d >= near)) return; // (0: no maker of it for others, one with no smithy of its own)
     top = w;
@@ -337,7 +338,7 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
 // Whether household hh holds the metal its order a takes beyond its own need, what it keeps to mend the old one not counted: it then
 // means to bring it, for that much less (VB-2244)
 const sparesMetal = (st: State, hh: Household, good: string, a: AskOpen) =>
-  Fair.spare(st, hh, a.metal!.good) + (Targets.MADE.get(good).frees?.(st, hh) ?? 0) >=
+  Fair.spare(st, hh, a.metal!.good) + (Targets.madeOf(good).frees?.(st, hh) ?? 0) >=
     a.metal!.n * Math.ceil(a.n - TOLERANCE) - TOLERANCE &&
   Stores.heldOf(hh, a.metal!.good) >= a.metal!.n * Math.ceil(a.n - TOLERANCE) - TOLERANCE;
 // The metal household hh brings for what it takes of its orders ([ask, quanta]), of what it holds free now, all of an order's or none;
@@ -415,7 +416,7 @@ function place(st: State, plan: HouseholdPlan, hh: Household, year: number) {
     }
     if (want <= TOLERANCE) continue;
     let n = Math.min(want, roomOf(st, hh, good));
-    n = Targets.MADE.get(good).whole ? Math.floor(n + TOLERANCE) : Math.round(n * 10) / 10;
+    n = Targets.madeOf(good).whole ? Math.floor(n + TOLERANCE) : Math.round(n * 10) / 10;
     if (n > 0) {
       goods[good] = n;
       pay[good] = (due * n) / want;
@@ -460,7 +461,7 @@ function handOver(st: State, d: { dealers: number[] }) {
         // the one who holds the metal it brings, if any does (packed for it: fairPacks)
         taker = there.find((id) => a.metal && Fair.inHand(st, id, a.metal.good) > TOLERANCE) ?? there[0];
       if (taker === undefined) continue;
-      const M = Targets.MADE.get(good);
+      const M = Targets.madeOf(good);
       let got = 0,
         due = 0;
       for (const x of Fair.handTo(st, dealer, taker, good, n)) {
@@ -502,7 +503,7 @@ function ready(st: State, m: Household, good: string, a: AskOpen) {
   return Math.max(
     0,
     Math.min(
-      Math.floor((Targets.MADE.get(good).held(st, m) - needOf(st, m, good)) / q + TOLERANCE),
+      Math.floor((Targets.madeOf(good).held(st, m) - needOf(st, m, good)) / q + TOLERANCE),
       Math.ceil((a.n - onTheWay(st, m, good, a.household)) / q - TOLERANCE),
     ) * q,
   );
@@ -640,7 +641,7 @@ function freeGrade(st: State, m: Household, good: string) {
 // n units of a good set aside at maker m's house for household hh, the best pieces first, each grade by itself; what they cost, by grade,
 // at `ask` rations a quantum of a sound piece (the price agreed, priceOf)
 function handAtDoor(st: State, m: Household, hh: Household, good: string, n: number, ask: number) {
-  const M = Targets.MADE.get(good),
+  const M = Targets.madeOf(good),
     price = ask / Goods.goodOf(good).quantum;
   if (!M.gradeWorth) {
     setAside(st, m, hh, n, 'sale', good, undefined, true); // held in the maker's store until taken up
@@ -683,7 +684,7 @@ const GOES_INTO: Readonly<Record<string, readonly string[]>> = Object.freeze({
 // declares, by its own work's grade; of a smith's ware the work's part, the metal's left out; of a good with neither, its price against
 // custom's worth, which is set at BUY.perHour rations an hour of its making
 function hourPays(st: State, hh: Household, good: string, pays: number) {
-  const M = Targets.MADE.get(good),
+  const M = Targets.madeOf(good),
     graded = pays * (M.skilled ? M.skilled(st, hh) : 1);
   if (M.hours) return graded / Math.max(TOLERANCE, M.hours(st, hh) * Goods.goodOf(good).quantum);
   const Q = M.quote?.();

@@ -127,7 +127,7 @@ function shortIn(st: State, hh: Household, good: string) {
   if (good === 'timber') return timberShort(st, hh);
   if (FISH_STORE.includes(good)) good = 'dried fish'; // short of the fish store, either kind fills it
   const need = Targets.need(st, hh, good);
-  if (good === 'dried fish') return Number.isFinite(need) ? Math.max(0, need - Targets.MADE.get(good).held(st, hh)) : 0;
+  if (good === 'dried fish') return Number.isFinite(need) ? Math.max(0, need - Targets.madeOf(good).held(st, hh)) : 0;
   return Number.isFinite(need) ? Math.max(0, need - heldOfGood(hh, good)) : 0;
 }
 // The grain a unit of loan o's good costs a debtor without it: its customary worth and the premium (a grain loan's unit is a ration)

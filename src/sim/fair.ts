@@ -229,7 +229,7 @@ function spare(st: State, hh: Household, good: string) {
   // cooking pots and crockery beyond the household's need (VB-2216): one in use, or its spare, is not for the fair;
   // nor is the wool its people's dress takes (VB-1976)
   if (NEEDED.has(good) || good.startsWith('tool/'))
-    return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
+    return Math.max(0, Targets.madeOf(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }
