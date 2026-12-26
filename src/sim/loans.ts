@@ -37,9 +37,9 @@ declare module '../types.ts' {
   }
 }
 // household still short of the next harvest after help has gone round borrows, once a season, an offer on the basis `loan` (Kim,
-// 16 Nov: the borrower wants grain now and gives a promise) to a lender of its village, its store, then a trade partner; a yes sets the
-// grain aside as the borrower's and has it fetched, and books an obligation of kind `loan`, repaid at the end of autumn (the verb
-// `repay`, sim/paying), overdue at the first harvest unpaid, defaulted at the second
+// 16 Nov: the borrower wants grain now and gives a promise) to the lenders of askRound, in its order; a yes sets the grain
+// aside as the borrower's and has it fetched, and books an obligation of kind `loan`, repaid at the end of autumn (the verb `repay`,
+// sim/paying), overdue at the first harvest unpaid, defaulted at the second
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/loans', {
@@ -472,10 +472,7 @@ function partners(st: State, by: number, hh: Household) {
   }
   return out.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((x) => x[1]);
 }
-// The round of a loan asked by household hh's holder `by` (a grain loan, a seed loan; Kim, 7 Dec: kin, then the village store, then the
-// richest): the households of its kin within a day's walk by land, nearest kin first, then its village's store through the alderman,
-// then the other households of its village by what they spare, then its trade partners', each while `more()` holds and each lending
-// what it spares; ask(party, target, store) asks one (store: the village's id when asked of its store) and counts what it gave.
+// The households of hh's kin that can lend a sack, in its village or within a day's walk by land, nearest kin first.
 function kinLenders(st: State, hh: Household) {
   const v = villageOf(st, hh),
     out: Household[] = [];
@@ -489,6 +486,10 @@ function kinLenders(st: State, hh: Household) {
   }
   return out;
 }
+// The round of a loan asked by household hh's holder `by` (a grain loan, a seed loan; Kim, 7 Dec: kin, then the village store, then the
+// richest): its kin (kinLenders), then its village's store through the alderman, then the other households of its village by what they
+// spare, then its trade partners', each while `more()` holds and each lending what it spares; ask(party, target, store) asks one
+// (store: the village's id when asked of its store) and counts what it gave.
 function askRound(
   st: State,
   hh: Household,
@@ -518,9 +519,8 @@ function askRound(
   }
 }
 // Household hh's holder asks to borrow, after help has gone round at its plan's review (help's subscriber runs first): while it lacks
-// a sack or more of reaching the next harvest with its floor, and has not asked this season, it asks the households of its village by
-// what they spare, then its village's store through the alderman, then its trade partners', each for what it still lacks. True when
-// it asked.
+// a sack or more of reaching the next harvest with its floor, and has not asked this season, it asks the lenders of askRound in turn,
+// each for what it still lacks. True when it asked.
 function borrow(st: State, hh: Household) {
   const season = seasonOf(st.t),
     by = hh.holder;

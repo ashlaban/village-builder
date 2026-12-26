@@ -1,6 +1,6 @@
 // Do the two engine workarounds of src/ still pay (VB-246)? Each is timed as it is against its plain form, which lives here, not in src/:
 //   sift        (sim/relations, VB-205): a record's memories are copied, against deleting the faded keys;
-//   driftPerson (sim/attitudes, VB-195): a function of its own, against its body written in the loop of dailyStep.
+//   driftPerson (sim/attitudes, VB-195): a function of its own, against its body written in the loop of settlementStep.
 // `node tests/perf.js --engine` runs it. Each case is three runs of each form, one process each (a form is the source of a module, so
 // two cannot share a process), interleaved. A workaround fails only if it is slower than its plain form by more than the runs' spread.
 const fs = require('fs'),
@@ -23,12 +23,12 @@ const PLAIN = {
     'sim/attitudes.ts',
     [
       [
-        'driftPerson(hooks.byId(id), hooks, dt, rand, day);',
+        'driftPerson(p, hooks, dt, rand, day);',
         (src) => {
           const m = /function driftPerson\(p, hooks[^)]*\) \{\n([\s\S]*?)\n {2}\}\n/.exec(src);
           if (!m || (m[1].match(/\breturn\b/g) || []).length !== 1)
             throw new Error('engine: driftPerson changed shape; the inline form needs a look');
-          return `{ const p = hooks.byId(id); inline: {\n${m[1].replace('return;', 'break inline;')}\n} }`;
+          return `{ inline: {\n${m[1].replace('return;', 'break inline;')}\n} }`;
         },
       ],
     ],
@@ -67,7 +67,8 @@ function child([name, form, saveFile]) {
   if (name === 'drift') {
     const hooks = Sim.hooks(st),
       rand = VB['sim/rng'].drawer(st.rng.culture);
-    for (let d = 0; d < 48; d++) A.dailyStep(st.cenv, hooks, 1 / Sim.YEAR_DAYS, rand);
+    for (let d = 0; d < 48; d++)
+      for (const s of [null, ...st.cenv.settlements]) A.settlementStep(st.cenv, hooks, 1 / Sim.YEAR_DAYS, rand, s);
   } else Sim.advance(st, Sim.YEAR);
   console.log(JSON.stringify({ ms: now() - t0, living: st.pawns.filter((p) => p.alive).length }));
 }
@@ -95,7 +96,7 @@ const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
 const spread = (a) => Math.max(...a) - Math.min(...a);
 const CASES = [
   ['sift', 'a year, fadeRelations copying memories vs deleting faded keys', 'fadeRelations'],
-  ['drift', 'Attitudes.dailyStep over 48 days, driftPerson apart vs in the loop', 'driftPerson'],
+  ['drift', 'Attitudes.settlementStep over 48 days, driftPerson apart vs in the loop', 'driftPerson'],
 ];
 function main({ runs = 3 } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vb-engine-'));

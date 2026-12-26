@@ -28,15 +28,13 @@ import { declareWorkshop, smelting } from './workshops.ts';
 import { isHand } from './ages.ts';
 
 // @tunable COPPER: the furnace for copper (VB-738; Proposed, the plan of VB-702): a furnace of stone lined with clay at the house, raised in
-//   one stage of `hours` taking `stone` and `clay` loads; wear and upkeep as the bloomery's. A smelting takes `charcoal` sacks (VB-2246) and
-//   the ore of a bar (one over copper ore's richness, sim/goods ORE: 4 loads), `smelt` hours by up to `hands` hands, any day of the
+//   one stage of `hours` taking `stone` and `clay` loads; its wear and upkeep: sim/belongings. A smelting takes `charcoal` sacks (VB-2246)
+//   and the ore of a bar (one over copper ore's richness, sim/goods ORE: 4 loads), `smelt` hours by up to `hands` hands, any day of the
 //   year (as iron's; Kim, 22 Dec 2026), at a side craft's urgency; a bar of copper (about 10 kg) out.
 const COPPER = {
   hours: 40,
   stone: 3,
   clay: 2,
-  wear: 0.1,
-  upkeep: 10,
   charcoal: 4,
   smelt: 12,
   hands: 2,
@@ -255,8 +253,6 @@ declareWorkshop({
   hours: COPPER.hours,
   takes: { stone: COPPER.stone, clay: COPPER.clay },
   can: ['smelt'],
-  wear: COPPER.wear,
-  upkeep: COPPER.upkeep,
   ready: (st: State, hh: Household) => Stores.heldOf(hh, 'ore/copper') >= oreLoads(),
   brings: (st: State, hh: Household) =>
     smelting(st, hh, {

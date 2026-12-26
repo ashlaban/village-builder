@@ -703,12 +703,13 @@ register('letField', {
   },
 });
 // A making begun (the verb project): the plan its module gives, made for the household (a small construction marked so), or begun by
-// its module itself (heirFarm's plot, sim/expansion).
+// its module itself (heirFarm's plot, on its event: sim/torp).
 function beginMaking(st: State, hh: Household, M: Making | null, args: VerbArgs['project']) {
   if (!M) throw new Error(`there is no making for ${args.what}`);
   const p = M.begin(st, hh, st.farmsteads[hh.farmstead], args);
   const plan =
-    p && makeProject(st, 'household', hh.id, M.small ? { ...p, what: M.what, small: true } : { ...p, what: M.what });
+    p &&
+    makeProject(st, 'household', hh.id, M.small ? { ...p, what: args.what, small: true } : { ...p, what: args.what });
   if (plan && M.made) M.made(st, hh, st.farmsteads[hh.farmstead], plan);
 }
 // The household's project of its own choosing that the verb dropProject gives up: the one of id when given (a field, a meadow, a barn, a
