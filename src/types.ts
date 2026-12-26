@@ -1247,7 +1247,7 @@ export interface HouseholdPlan extends PlanBase {
   fit: Fit | null;
   outlook: Outlook | null;
   /** the head's last thought of the year, held until surprised (sim/surprise, @state plan.thought) */
-  thought: { at: number; day: number; head: number | null; balance: number[] } | null;
+  thought: { at: number; day: number; t: number; head: number | null; balance: number[]; promised: number[] } | null;
   weighed: Record<string, number> | null;
   grants: HouseholdGrants | null;
   placed: any;
