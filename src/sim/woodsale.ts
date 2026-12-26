@@ -213,9 +213,9 @@ function seek(st: State, hh: Household, f: Farmstead, good: string) {
     const walk = (2 * d) / SPEED;
     if (walk >= own) return null; // nor is any farther one worth the walk
     VB.count.woodSeek++;
+    if (turnedDown(st, hh, o, good)) continue;
     // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
-    if (!sells(st, o, good) || !byLand(st, f.village, g.village) || turnedDown(st, hh, o, good)) continue;
-    if (walk + ownHours(st, o, g, good) < own) return o;
+    if (sells(st, o, good) && byLand(st, f.village, g.village) && walk + ownHours(st, o, g, good) < own) return o;
   }
   return null;
 }
