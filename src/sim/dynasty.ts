@@ -4,7 +4,7 @@ import type { Household, Pawn, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Customs from './customs.ts';
 import { on } from './events.ts';
-import { atHousehold, childrenOf, fullName, headedBy, log, personEvent, settlementIdOf, spousesOf } from './records.ts';
+import { atHousehold, childrenOf, fullName, headedBy, log, personEvent, settlementIdOf } from './records.ts';
 import { ofAge } from './ages.ts';
 import { CLASS, isLanded, landedYears } from './class.ts';
 import { declareDecision } from './decisions.ts';
@@ -20,8 +20,8 @@ M_sim_eventkinds.eventKinds('sim/dynasty', {
 // The numbers Proposed, no source; what it weighs in each task is sim/regard's.
 const LEGACY = { gain: 0.01, half: 100, start: 0.1, branch: 0.5 };
 // @tunable BRANCHING (Proposed): how a head not played weighs founding a branch (taken from DECIDE.take, 0.5): base, less opinion times what it
-// thinks of the dynasty's head, so it stays with one it thinks well of
-const BRANCHING = { base: 0.65, opinion: 0.6 };
+// thinks of the dynasty's head, so it stays with one it thinks well of, and legacy times what the branch would begin without
+const BRANCHING = { base: 0.65, opinion: 0.6, legacy: 0.1 };
 // @state st.dynasties[]: every dynasty founded, in order, its place its id: {id, name (the farm it was founded at), founder, head (the living member
 //   who leads it, or null once none lives), from (the dynasty it is a junior branch of, or null), since (the game hour), legacy}; absent until
 //   the first, none ever dropped. Written here only.
@@ -69,17 +69,22 @@ on('born', 'sim/dynasty', (st: State, e) => {
     of = bornTo(st, p);
   if (of === undefined) return;
   p.dynasty = of;
-  const d = dynastyOf(st, p);
-  if (d && d.head === null) d.head = p.id; // born after the last of its kin died
+  const d = st.dynasties![of];
+  if (d.head === null) d.head = p.id; // born after the last of its kin died
 });
-// Pawn id's descendants by the line, itself first: its own children, then those whose line runs through them; `was` is the dynasty each must be of
-// (undefined: none), so that a branch takes no one of another.
+// Pawn id's descendants by the line, itself first: its own children, then those whose line runs through them, of the dynasty `was` (undefined:
+// none) or of none, so that a branch takes no one of another, and a founder's children all go with it, as those born to it later do.
 function descent(st: State, id: number, was: number | undefined) {
   const out = [id];
   for (let i = 0; i < out.length; i++)
     for (const c of childrenOf(st, out[i])) {
       const p = st.pawns[c];
-      if (p.dynasty === was && !out.includes(c) && (out[i] === id || lineParent(st, p) === out[i])) out.push(c);
+      if (
+        (p.dynasty === was || p.dynasty === undefined) &&
+        !out.includes(c) &&
+        (out[i] === id || lineParent(st, p) === out[i])
+      )
+        out.push(c);
     }
   return out;
 }
@@ -102,13 +107,13 @@ function found(st: State, hh: Household, from: Dynasty | null) {
   VB.count.dynastiesFounded++;
   return d;
 }
-// A household's year is reckoned (sim/class): one landed, whose holder is of no dynasty, founds one; not a widow or widower, or a guardian, who
-// holds the farm among those of a dynasty.
+// A household's year is reckoned (sim/class): one landed, whose holder is of no dynasty, founds one; not a widow or widower who holds
+// the farm with a living child of a dynasty.
 on('livelihood', 'sim/dynasty', (st: State, e) => {
   for (const hh of e.households) {
     if (hh.holder === null || !isLanded(hh)) continue;
-    const near = [hh.holder, ...hh.members, ...spousesOf(st, hh.holder)];
-    if (near.some((id) => st.pawns[id].dynasty !== undefined)) continue;
+    if (st.pawns[hh.holder].dynasty !== undefined) continue;
+    if (childrenOf(st, hh.holder).some((c) => st.pawns[c].alive && st.pawns[c].dynasty !== undefined)) continue;
     const d = found(st, hh, null);
     personEvent(st, d.founder, 'dynasty', `Founded the dynasty of ${d.name}`, atHousehold(st, hh));
     log(st, `${fullName(st.pawns[d.founder])}, now landed, founds the dynasty of ${d.name}.`, {
@@ -122,8 +127,10 @@ on('livelihood', 'sim/dynasty', (st: State, e) => {
 VB.counter('dynastyWalk', 'Living pawns read for a dynasty: once a year for its legacy, and at the death of its head');
 // Its head has died: a child of the head's before other kin, one who holds a farm before one who does not, then the eldest.
 on('died', 'sim/dynasty', (st: State, e) => {
-  const d = dynastyOf(st, st.pawns[e.pawn]);
-  if (!d || d.head !== e.pawn) return;
+  const of = st.pawns[e.pawn].dynasty;
+  if (of === undefined || !st.dynasties) return;
+  const d = st.dynasties[of];
+  if (d.head !== e.pawn) return;
   const rank = (p: Pawn) =>
     (p.father === e.pawn || p.mother === e.pawn ? 4 : 0) + (headedBy(st, p.id) ? 2 : 0) + (ofAge(st, p) ? 1 : 0);
   let best: Pawn | null = null;
@@ -181,7 +188,9 @@ declareDecision('branch', {
   },
   weigh: (st, id) => {
     const d = dynastyOf(st, st.pawns[id]);
-    return !d || d.head === null ? 1 : BRANCHING.base - BRANCHING.opinion * opinionOf(st, id, d.head);
+    if (!d || d.head === null) return 0; // not open (who)
+    const without = (1 - LEGACY.branch) * d.legacy;
+    return BRANCHING.base - BRANCHING.opinion * opinionOf(st, id, d.head) - BRANCHING.legacy * without;
   },
   take: (st, id) => {
     const hh = headedBy(st, id)!,

@@ -56,7 +56,7 @@ assert(html.includes('window.__dyn'), 'page hook exists');
     await page.click('.u2-dpart[data-part="legacy"] [data-k="legacy"]');
     assert.match(
       await page.locator('.u2-dpart[data-part="legacy"]').innerText(),
-      /Dynasty of [\s\S]*Legacy 24, gathered from the renown of its living kin/,
+      /Dynasty of [\s\S]*Legacy 24, gathered from the renown of its living kin/i,
     );
     // the family likeness (VB-2250): a child known for what its father is known for is marked, and a tap says so
     if (n) {

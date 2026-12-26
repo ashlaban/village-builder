@@ -85,14 +85,25 @@ const members = (st) => Object.keys(ids).filter((k) => st.pawns[ids[k]].dynasty 
   land(st, 2);
   reckoned(st, 2);
   assert.strictEqual(st.dynasties.length, 1, 'once, and a member landed founds none by itself');
-  // a husband among its members founds none; a stranger landed founds the next
-  land(st, 1);
-  reckoned(st, 1);
-  assert.strictEqual(st.dynasties.length, 1, "nor does a member's husband");
+  // the son's widow, who holds the farm with his child, founds none; a member's husband does, and so does a stranger with a member in service
+  st.households[2].holder = ids.wife;
+  reckoned(st, 2);
+  assert.strictEqual(st.dynasties.length, 1, 'nor does a widow with a child of a dynasty');
+  st.households[2].holder = ids.son;
+  const house = st.households[3].members;
+  house.push(ids.daughter);
   land(st, 3);
   reckoned(st, 3);
   assert.strictEqual(st.dynasties.length, 2);
   assert.strictEqual(p('x').dynasty, 1);
+  house.pop();
+  land(st, 1);
+  reckoned(st, 1);
+  assert.deepStrictEqual(
+    [p('husband').dynasty, p('hers').dynasty, p('daughter').dynasty],
+    [2, 2, 0],
+    'each spouse keeps its own',
+  );
   assert.deepStrictEqual(checkState(st), []);
 }
 // the mother's line, by the culture's practice
@@ -182,8 +193,20 @@ const members = (st) => Object.keys(ids).filter((k) => st.pawns[ids[k]].dynasty 
   assert.deepStrictEqual([V.from, V.place, V.kin.length], [st.dynasties[0].name, [2, 2], 2]);
   assert.deepStrictEqual(Sim.dynastyView(st, ids.a).branches, [st.dynasties[1].name]);
   assert.deepStrictEqual(checkState(st), []);
-  // its head dead, the next leads: here the daughter, the last of it; and none once she is gone
+  // a daughter's branch takes her children of no dynasty with her, as one born to her later is
+  st.households[1].holder = ids.daughter;
+  land(st, 1);
+  assert.strictEqual(branch(ids.daughter)[0].preview[0].n, 1);
+  assert.strictEqual(
+    issue(st, { actor: ids.daughter, verb: 'choose', args: { key: 'branch', args: {} }, source: 'player' }),
+    true,
+  );
+  assert.deepStrictEqual([p('daughter').dynasty, p('hers').dynasty], [2, 2]);
+  // its head dead, the next leads: or none, when no one of it lives
   emit(st, 'died', { pawn: ids.a });
-  assert.strictEqual(st.dynasties[0].head, ids.daughter);
+  assert.strictEqual(st.dynasties[0].head, null, 'none, when it was the last');
+
+  emit(st, 'died', { pawn: ids.son });
+  assert.strictEqual(st.dynasties[1].head, ids.his, 'its child leads after it');
 }
 console.log('dynasty ok: founded by the landed, by the line, its legacy gathered, weighed and branched');

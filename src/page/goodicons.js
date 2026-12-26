@@ -100,7 +100,7 @@ const GOOD_PATHS = {
   hunger:
     '<g transform="rotate(14 12 12)"><ellipse cx="12" cy="8.5" rx="9.5" ry="4.2"/><path d="M2.5 8.5c0 6.5 4 11 9.5 11s9.5-4.5 9.5-11"/>' +
     '</g><path d="M10.5 8.7h.01M14 9.7h.01"/>',
-  legacy: '<path d="M12 2.8l7.5 2.6v5.8c0 4.6-3.1 8-7.5 10-4.4-2-7.5-5.4-7.5-10V5.4z"/><path d="M12 7v9.5M8 11.5h8"/>',
+  legacy: '<path d="M4.5 3.5h15M6.5 3.5v16.5l5.5-4 5.5 4V3.5"/>',
   renown: '<path d="M12 2.8l2.8 6 6.5.8-4.8 4.5 1.3 6.5L12 17.4l-5.8 3.2 1.3-6.5L2.7 9.6l6.5-.8z"/>',
   standing: '<path d="M4 18h16M5 15l-1-8 5 4 3-6 3 6 5-4-1 8z"/>',
   people: `<g transform="scale(1.2)" stroke-width="1.42">${PEOPLE}</g>`, // the bars' (ICON.people), on the 24 box
@@ -322,8 +322,7 @@ const GOOD_STEN = {
   hunger:
     '<g transform="rotate(14 12 12)"><path d="M2 8.5c0 7 4.2 11.5 10 11.5s10-4.5 10-11.5z"/><ellipse cx="12" cy="8.5" rx="10" ry="4.7"/>' +
     '<ellipse class="c" cx="12" cy="8.5" rx="7.5" ry="2.7"/></g>',
-  legacy:
-    '<path d="M12 2.8l7.5 2.6v5.8c0 4.6-3.1 8-7.5 10-4.4-2-7.5-5.4-7.5-10V5.4z"/><path class="c" d="M12 7v9.5M8 11.5h8"/>',
+  legacy: '<path d="M6 3.5v17l6-4.4 6 4.4v-17z"/><path class="l" d="M4 3.5h16"/>',
   renown: '<path d="M12 2.8l2.8 6 6.5.8-4.8 4.5 1.3 6.5L12 17.4l-5.8 3.2 1.3-6.5L2.7 9.6l6.5-.8z"/>',
   standing: '<path d="M3.5 19L2.3 8l5.2 4.2L12 5l4.5 7.2L21.7 8l-1.2 11z"/><path class="c" d="M4.5 16h15"/>',
   people: PEOPLE_STEN,
