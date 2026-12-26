@@ -25,6 +25,10 @@ const RENOWN = Object.freeze({
   stone: 2,
 });
 type Task = keyof typeof RENOWN;
+// @tunable LEGACY: how much the legacy of a person's dynasty (sim/dynasty) counts besides, for the tasks it counts in at all (Kim, 26 Dec 2026): what one
+// thinks of a stranger, in full from afar as renown does; the choice of an alderman at zero for now, so that no office runs in a family; and match,
+// what the head of one house thinks of the other's in a match (sim/matching), on top of its opinion. The weights Proposed.
+const LEGACY = Object.freeze({ stranger: 0.5, afar: 1, alderman: 0, match: 0.2 });
 // What pawn p counts for in a task: its standing, and its renown by the task's weight (none while it is a child).
 const regard = (p: Pawn, task: Task) => p.standing + RENOWN[task] * (p.renown ?? 0);
-export { RENOWN, regard };
+export { RENOWN, LEGACY, regard };

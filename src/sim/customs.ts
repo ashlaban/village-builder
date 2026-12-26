@@ -354,6 +354,17 @@ const PRACTICES = Object.freeze({
     base: 'term',
     malleability: 0.3,
   }),
+  // Whose line a child is of (Kim, 26 Dec 2026: patrilineal the father's, matrilineal the mother's): the dynasty it is born to (sim/dynasty).
+  // It moves neither the farm (heirSex) nor the home (residence), which are customs of their own.
+  descent: Object.freeze({
+    label: 'The family line follows',
+    opts: Object.freeze([
+      ['father', 'The father'],
+      ['mother', 'The mother'],
+    ]),
+    base: 'father',
+    malleability: 0.2,
+  }),
   // On which days a village keeps its rites (VB-775; design.md, The season's rite): its own, drawn at its founding, as a parish kept its
   // feast day, or the same everywhere (VB-522 as built). A custom cultures may come to differ in, not a dimension: nothing yet gives
   // a pawn a stake in it.
