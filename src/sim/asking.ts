@@ -39,6 +39,7 @@ import { hasPlot, awaitsCottage } from './allotment.ts';
 import { siteOf } from './sites.ts';
 import { findSite, activePlots, MAX_PLOTS } from './expansion.ts';
 import { heldBy } from './offers.ts';
+import type { SetTerms } from './terms.ts';
 //   a season (the due-queue st.asking of sim/wishes) and, holding no open offer about its future, makes the one its best open rung asks
 //   for: a match, by its spokesman (askMatch), answered within the asked side's days at any time of year (dueAnswer; Kim, 5 Dec
 //   2026), or, due at the moving round, which answers it, an empty farm (the basis land); a plot, at home or (with no site there) of a small village within
@@ -221,7 +222,15 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
 }
 // The match offer of m and f, to live at `home`, made by `speaker` to the other side's spokesman, due at `due` (the asked side's days to
 // answer): true, or why it was not made.
-function offerMatch(st: State, speaker: number, c: Cand, due: number, source: Source, fancy?: number) {
+function offerMatch(
+  st: State,
+  speaker: number,
+  c: Cand,
+  due: number,
+  source: Source,
+  fancy?: number,
+  terms?: SetTerms,
+) {
   return issue(st, {
     actor: speaker,
     verb: 'offer',
@@ -232,6 +241,7 @@ function offerMatch(st: State, speaker: number, c: Cand, due: number, source: So
       wants: { woman: c.f.id },
       due,
       ...(fancy === undefined ? {} : { fancy }),
+      ...(terms === undefined ? {} : { terms }),
     },
     source,
   });
@@ -296,7 +306,7 @@ function askFors(st: State, pawn: number) {
     );
   });
 }
-type AskArgs = { for?: number; partner?: number; fancy?: number; answerBy?: number };
+type AskArgs = { for?: number; partner?: number; fancy?: number; answerBy?: number; terms?: SetTerms };
 declareDecision('ask', {
   label: 'Ask for the hand',
   icon: 'family',
@@ -338,7 +348,7 @@ declareDecision('ask', {
   take: (st, pawn, a: AskArgs) => {
     const c = askable(st, pawn, a);
     if (!c || a.for === undefined || a.partner === undefined) return 'asked for a hand, too late';
-    const r = offerMatch(st, pawn, c, a.answerBy ?? dueAnswer(st), 'asking', a.fancy);
+    const r = offerMatch(st, pawn, c, a.answerBy ?? dueAnswer(st), 'asking', a.fancy, a.terms);
     if (r !== true) return `could not ask for the hand of ${fullName(st.pawns[a.partner])}: ${r}`;
     return (
       `Asked for the hand of ${fullName(st.pawns[a.partner])}` + (a.for === pawn ? '' : ` for ${st.pawns[a.for].given}`)

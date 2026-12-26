@@ -1,0 +1,163 @@
+// @suite fast
+// The bargaining over a match (Kim, 26 Dec 2026; sim/bargain), on a constructed state (tests/lib/tiny.js): goods beyond custom's terms sway a
+// head by the days they feed its household; one who falls short names the terms it would take, and the other side answers; the two to marry
+// are not swayed; the player's own terms by the verb bargain, answered within a day; the named goods are what is led and laid.
+const assert = require('assert');
+const VB = require('../src/load.js');
+const { tinyWorld, tinyState } = require('./lib/tiny.js');
+const { checkState } = require('./lib/invariants.js');
+const { DAY, YEAR, MARRIAGE } = VB['sim/rules'];
+const { issue } = VB['sim/commands'];
+const Terms = VB['sim/terms'],
+  B = VB['sim/bargain'],
+  Offers = VB['sim/offers'],
+  R = VB['sim/records'];
+const map = [
+  '..............',
+  '...FF.........',
+  '...FF.........',
+  '..............',
+  '..........FF..',
+  '..............',
+  '.........^^...',
+  '..............',
+  '~.............',
+  '~~............',
+];
+// Household 0 (holder 0, daughter 2), household 1 (holder 6, son 8), of one village; `gap` years between the two to marry beyond the
+// gap custom likes
+function world(gap = 0) {
+  const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 2, sizes: [6, 5] }], { seed: 982, still: true });
+  const years = { 2: 21, 4: 20, 5: 19, 8: 21 + MARRIAGE.ageGap + gap, 10: 20 };
+  for (const id of [2, 4, 5, 8, 10])
+    Object.assign(st.pawns[id], { born: st.t - years[id] * YEAR - DAY, age: years[id] });
+  for (const h of st.households) h.grain.barley += 4000;
+  const C = VB['sim/customs'],
+    k = C.IDX.heirCount;
+  for (const s of st.cenv.settlements) s.practice[k] = C.DIMS[k].opts.findIndex((o) => o[0] === 'buyout');
+  VB['sim/heirs'].refreshRoles(st);
+  return st;
+}
+const ask = (st, terms, due = st.t + 2 * DAY) =>
+  issue(st, {
+    actor: 6,
+    verb: 'offer',
+    target: 0,
+    args: { basis: 'match', gives: { man: 8, home: 1 }, wants: { woman: 2 }, due, ...(terms ? { terms } : {}) },
+    source: 'player',
+  });
+const comeDue = (st) => {
+  st.t = st.offers[0].due;
+  Offers.dueOffers(st);
+};
+const betrothed = (st) => (st.betrothals || []).some((b) => b.man === 8 && b.woman === 2) || R.spouseOf(st, 2) === 8;
+const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
+// the age gap at which the match falls `points` short to both heads
+const gapFor = (points) => {
+  const st = world();
+  ask(st);
+  const above = B.matchAbove(st, st.offers[0], 'woman');
+  return Math.ceil((above + points) / MARRIAGE.gapWeight);
+};
+
+// 1. Custom's terms add nothing; more of what a side gets sways it, more of what it gives the other way
+{
+  const st = world();
+  assert.strictEqual(ask(st), true);
+  const o = st.offers[0],
+    d = o.terms,
+    lean = (t, side) => B.leaning(st, { ...o, terms: t, norms: d }, side),
+    at = B.leaning(st, o, 'woman');
+  assert.ok(Math.abs(at - B.matchAbove(st, o, 'woman')) < 1e-12, 'the default terms add nothing');
+  assert.ok(lean({ ...d, gift: d.gift + 50 }, 'woman') > at, 'her head likes a greater gift');
+  assert.ok(lean({ ...d, dowry: d.dowry + 50 }, 'woman') < at, 'and a greater dowry less');
+  assert.ok(lean({ ...d, dowry: d.dowry + 50 }, 'man') > B.leaning(st, o, 'man'), 'his head likes the greater dowry');
+}
+// 2. A match a little short: her head names terms, his answers them, and both say yes in the end or neither
+{
+  const st = world(gapFor(0.4));
+  assert.strictEqual(ask(st), true);
+  const o = st.offers[0],
+    d = { ...o.terms };
+  assert.ok(!B.willing(st, o, 'woman'), 'short at the default terms');
+  const t = B.counterTerms(st, o, 'woman');
+  assert.ok(t && (t.gift > d.gift || t.dowry < d.dowry), `more for her side: ${JSON.stringify(t)}`);
+  assert.ok(B.leaning(st, { ...o, terms: t, norms: d }, 'woman') >= -1e-9, 'which she would take');
+  const n0 = VB.count.counterOffers;
+  comeDue(st);
+  assert.ok(VB.count.counterOffers > n0, 'the one asked names terms');
+  assert.strictEqual(st.offers.length, 0, 'answered the same day, neither played');
+  sound(st, 'after the haggling');
+}
+// 3. Goods do not sway the one to marry: a match far too poor is refused whatever is offered
+{
+  const st = world(gapFor(B.BARGAIN.bear + 1));
+  assert.strictEqual(ask(st, { gift: 5000 }), true);
+  assert.ok(B.willing(st, st.offers[0], 'woman'), 'her head would');
+  comeDue(st);
+  assert.ok(!betrothed(st), 'she would not');
+}
+// 4. The player asks with goods named; the head asked who falls short names other terms, and the offer waits for the player's word
+{
+  const st = world(gapFor(0.4));
+  VB.sim.inhabit(st, 6);
+  VB.sim.controlOf(st, 6).auto = false;
+  assert.strictEqual(ask(st), true);
+  const id = st.offers[0].id;
+  // the asker has said yes to its own asking
+  for (const a of st.offers[0].answers) if (a.by === 6) a.yes = true;
+  comeDue(st);
+  const o = st.offers.find((x) => x.id === id);
+  assert.ok(o, 'the same offer stays open');
+  assert.ok(o.rounds === 1 && o.norms, 'with terms of hers');
+  assert.strictEqual(o.answers.find((a) => a.by === 6).yes, null, 'his head has the next word');
+  assert.strictEqual(o.answers.find((a) => a.by === 0).yes, true, 'hers has given it');
+  const T = VB.sim.bargainTable(st, 6, id);
+  assert.ok(T && T.side === 'man' && T.them === 0 && T.lean >= -1e-9, 'the table shows her head willing');
+  sound(st, 'while it waits');
+  // named again, a little less: she answers within a day, and may name terms once more, or say yes or no
+  const less = VB.sim.bargainTable(st, 6, id, { gift: { grain: 1 } });
+  assert.ok(less.lean < T.lean, 'less given, less willing');
+  assert.strictEqual(
+    typeof issue(st, {
+      actor: 6,
+      verb: 'bargain',
+      target: id,
+      args: { terms: { gift: { ox: 900 } } },
+      source: 'player',
+    }),
+    'string',
+    'nobody names what is not there',
+  );
+  assert.strictEqual(
+    issue(st, { actor: 6, verb: 'bargain', target: id, args: { terms: { gift: { grain: 1 } } }, source: 'player' }),
+    true,
+  );
+  assert.ok(o.due <= st.t + B.BARGAIN.reply * DAY && o.answers.find((a) => a.by === 0).yes === null, 'hers to answer');
+  sound(st, 'after the new terms');
+  comeDue(st);
+  assert.strictEqual(o.rounds, 2, 'she names terms again');
+  assert.strictEqual(issue(st, { actor: 6, verb: 'answer', target: id, args: { yes: true }, source: 'player' }), true);
+  comeDue(st); // the two to marry answer
+  assert.ok(betrothed(st), 'a yes to her terms betroths the two');
+  sound(st, 'betrothed');
+}
+// 5. The goods named are the ones given: the ewes led, the grain laid
+{
+  const st = world(),
+    herds = VB['sim/herds'],
+    hh = st.households[0];
+  const fl = herds.herdOf(st, hh, 'sheep') || herds.makeHerd(st, hh, 'sheep');
+  fl.ewes = 4;
+  hh.hay = 400;
+  assert.strictEqual(issue(st, { actor: 8, verb: 'marry', target: 2, args: { home: 1 }, source: 'debug' }), true);
+  const set = { dowry: { ewe: 2, grain: 30 } },
+    t = Terms.withSet({ dowry: 0, gift: 0 }, set),
+    g0 = VB['sim/stores'].grainOf(hh);
+  assert.strictEqual(t.dowry, Terms.worthOf(set.dowry), 'worth the goods named');
+  Terms.settle(st, 8, 2, t, 0);
+  assert.strictEqual(fl.ewes, 2, 'two ewes led away');
+  assert.strictEqual(g0 - VB['sim/stores'].grainOf(hh), 30, 'and thirty rations laid');
+  assert.strictEqual(st.pawns[2].advance.n, t.dowry, 'all of it an advance on her share');
+}
+console.log('bargain: terms weighed, countered, named by the player, and paid in the goods named');

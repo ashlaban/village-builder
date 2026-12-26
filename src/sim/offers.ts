@@ -171,6 +171,7 @@ export type OfferBasis = {
   what?(st: State, o: Offer): string;
   memory?: boolean;
   breach?(st: State, o: Offer, id: number): boolean;
+  haggle?(st: State, o: Offer): boolean; // o has fallen due: its unplayed heads name other terms; true where it then waits for a played one
   together?(st: State, o: Offer): Offer[]; // when o falls due: the open offers answered with it, in order (o among them)
 };
 const BASES: Record<string, OfferBasis> = {}; // a row a key, declared at load
@@ -462,6 +463,7 @@ function make(st: State, c: OfferCommand, given: string[] = []) {
   const B = BASES[d.basis],
     o: Offer = Object.assign(d, { answers: B.answers(st, d) });
   for (const a of o.answers) if (given.includes(a.key)) a.yes = true;
+  if (o.due <= st.t && B.haggle) B.haggle(st, o);
   if (o.due <= st.t) for (const a of o.answers) if (a.yes === null && !unplanned(st, a.by)) a.yes = judge(st, o, a);
   if (!o.answers.some((a) => a.yes === false) && o.answers.some((a) => a.yes === null)) {
     if (o.due <= st.t) o.due = st.t + B.wait(st) * DAY;
@@ -535,6 +537,7 @@ function answerNow(st: State, o: Offer) {
   if (at >= 0) st.offers.splice(at, 1);
   delete o.round;
   o.due = st.t;
+  BASES[o.basis].haggle?.(st, o);
   for (const a of o.answers) if (a.yes === null && !unplanned(st, a.by)) a.yes = judge(st, o, a);
   if (!o.answers.some((a) => a.yes === false) && o.answers.some((a) => a.yes === null)) {
     o.due = st.t + BASES[o.basis].wait(st) * DAY;
@@ -549,6 +552,10 @@ function answerNow(st: State, o: Offer) {
 function conclude(st: State, o: Offer, why: null | string = null, early = false) {
   if (early) return answerNow(st, o);
   if (why === null) {
+    if (BASES[o.basis].haggle?.(st, o)) {
+      reopen(st, o);
+      return 'open';
+    }
     for (const a of o.answers) if (a.yes === null) a.yes = judge(st, o, a);
     return close(st, o);
   }
@@ -558,6 +565,16 @@ function conclude(st: State, o: Offer, why: null | string = null, early = false)
   if (s !== null && st.pawns[s].ask === o.id) st.pawns[s].ask = null;
   (BASES[o.basis].lapsed || lapsed)(st, o, why);
   return 'lapsed';
+}
+// The kept offer o, its terms changed, stands open again for `wait` hours (null: its basis's days, and it is told as when it was made)
+function reopen(st: State, o: Offer, wait: number | null = null) {
+  const at = st.offers.findIndex((x) => x === o),
+    B = BASES[o.basis];
+  if (at >= 0) st.offers.splice(at, 1);
+  delete o.round;
+  o.due = st.t + (wait ?? B.wait(st) * DAY);
+  Due.append(st.offers, o, o.due, dueKey);
+  if (wait === null && B.opened) B.opened(st, o);
 }
 // Is pawn id held by an open offer of `basis`: one of the two a match would marry, else the one who made it
 // The open offer about its future pawn id holds (pawn.ask, this module's: VB-823), or null.
@@ -632,6 +649,9 @@ export {
   make,
   cannotOffer,
   answer,
+  openOffer,
+  cannotAnswer,
+  reopen,
   advice,
   breaks,
   keepsFaith,

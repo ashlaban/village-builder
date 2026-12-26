@@ -31,6 +31,8 @@ import * as Offers from './offers.ts';
 import { startInLife } from './exchange.ts';
 import { stayOf } from './pose.ts';
 import * as Terms from './terms.ts';
+import * as Bargain from './bargain.ts';
+import { sideOf, speaks } from './bargain.ts';
 import { clearMatchWish, matchRefused } from './player.ts';
 import { wedding } from './occasions.ts';
 import { heirRanking } from './heirranking.ts';
@@ -69,7 +71,6 @@ const { heldBy } = Offers;
 
 // The command an offer's basis check is given (sim/offers offerOf): its source, and the args a match's check reads
 type OfferCall = { source: Source; args?: { fancy?: number; terms?: Terms.SetTerms | null } | null };
-// The terms the asking side of a match sets: its dowry where the woman's side asks, its morning gift where the man's does (sim/terms)
 // What a match offer gains at its check (matchWhy): its village, and the courting, asker, fancy and terms it was made with
 type MatchFacts = { village: number | null; courted?: boolean; asker?: string; fancy?: number; set?: Terms.SetTerms };
 
@@ -459,7 +460,7 @@ function matchWhy(st: State, o: Offer, c: OfferCall) {
   // its terms (VB-276): the asking side's own (the played spokesman's, args.terms) checked here, the defaults valued once, in the
   // making (matchAnswers): the check runs twice, as the command's check and its run
   const set = c && c.args ? c.args.terms : undefined,
-    bad = Terms.setWhy({ ...o, ...out }, set);
+    bad = Terms.setWhy(set);
   if (bad) return bad;
   if (set !== undefined && set !== null) out.set = { ...set };
   return out;
@@ -499,56 +500,36 @@ function meansShort(st: State, o: Offer) {
     m = hh.dissolved ? null : meansOf(st, hh.id, [o.gives.man, o.wants.woman]); // their portions counted (VB-637)
   return !!m && !m.exempt && m.held < m.asked;
 }
-// Which of the two answer `a` of offer o speaks or answers for ('man' or 'woman'; null for the head of the home), and whether it
-// answers as that one's spokesman: a `Side` answer, or the one to marry where no other speaks for it.
-const sideOf = (a: Answer): 'man' | 'woman' | null =>
-  a.key.startsWith('man') ? 'man' : a.key.startsWith('woman') ? 'woman' : null;
-const speaks = (o: Offer, a: Answer) => a.key.endsWith('Side') || !o.answers.some((b) => b.key === a.key + 'Side');
-const speakerOf = (o: Offer, side: 'man' | 'woman') => {
-  const a = o.answers.find((b) => b.key === side + 'Side') || o.answers.find((b) => b.key === side);
-  if (!a) throw new Error(`sim/marriage: offer ${o.id} has no answer for the ${side}`);
-  return a.by;
-};
-// The score of offer o as the spokesman of `side` reads it (plan VB-682, 4.1): the same terms, his own opinion of the other side's
-// spokesman, and the fancy drawn at the asking for the side that asked, the noise at its mean for the side that answers.
-function readBy(st: State, o: Offer, side: 'man' | 'woman' | null) {
-  if (side === null) throw new Error(`sim/marriage: offer ${o.id} is read by no side`); // speakerOf would find no answer for it
-  const asked = (o.asker === 'woman' ? 'woman' : 'man') === side && o.fancy !== undefined;
-  return sideScore(
-    st,
-    st.pawns[o.gives.man],
-    st.pawns[o.wants.woman],
-    asked && o.fancy !== undefined ? o.fancy : 0.5,
-    speakerOf(o, side),
-    speakerOf(o, side === 'man' ? 'woman' : 'man'),
-  );
-}
 // Why answer `a` of offer o is a no by its pawn's own judgement, or null for a yes: an unplayed pawn's answer, and the played pawn's
 // advice (VB-275, VB-693; plan VB-682, 4.1). The head of the home says no at enmity or below towards one who would move in
 // ('enmity'). One to marry says no at enmity or below towards the other, while it courts another unless it yields ('courting'), and
 // under "not this year" (its wish ranks staying above a match, sim/wishes: 'wish'). A spokesman, and one who speaks for itself, weighs
-// the score as it reads it, which must reach MARRIAGE.minScore ('score'), the means of the home, read now ('means'), and the terms,
-// each within TERMS.within of its default (sim/terms; 'terms'). A courting
+// the match as it reads it and the goods of its terms together (sim/bargain; 'score' where the match itself falls short,
+// else 'terms'), and the means of the home, read now ('means'); goods do not sway one to marry, who says no to a match more than
+// BARGAIN.bear points short. A courting
 // pair's own offer asks no score: a spokesman says no to it at enmity or below towards the other side's (unplayedNo), and the means
 // and the two's hunger are read where it settles.
 function whyNo(st: State, o: Offer, a: Answer) {
   if (a.key === 'head') return movers(st, o).every((id) => opinionOf(st, a.by, id) > SOCIAL.enemy) ? null : 'enmity';
   if (o.courted) return unplayedNo(st, o.answers, a) ? 'enmity' : null;
-  const side = sideOf(a);
-  if (!a.key.endsWith('Side')) {
-    if (opinionOf(st, a.by, side === 'man' ? o.wants.woman : o.gives.man) <= SOCIAL.enemy) return 'enmity';
-    if (courtsAnother(st, o, a)) return 'courting';
-    if (wishOf(st, a.by, 'match') === false) return 'wish';
-  }
-  if (!speaks(o, a)) return null;
-  return readBy(st, o, side) < MARRIAGE.minScore
-    ? 'score'
-    : meansShort(st, o)
-      ? 'means'
-      : !Terms.fair(o)
-        ? 'terms'
-        : null;
+  const side = sideOf(a),
+    own = ownNo(st, o, a);
+  if (own !== null || side === null || !speaks(o, a)) return own;
+  if (Bargain.willing(st, o, side)) return meansShort(st, o) ? 'means' : null;
+  return Bargain.matchAbove(st, o, side) < 0 ? 'score' : 'terms';
 }
+// Why the one to marry says no for itself, or null; a spokesman's answer has no such reason
+function ownNo(st: State, o: Offer, a: Answer) {
+  const side = sideOf(a);
+  if (side === null || a.key.endsWith('Side')) return null;
+  if (opinionOf(st, a.by, side === 'man' ? o.wants.woman : o.gives.man) <= SOCIAL.enemy) return 'enmity';
+  if (courtsAnother(st, o, a)) return 'courting';
+  if (wishOf(st, a.by, 'match') === false) return 'wish';
+  return Bargain.matchAbove(st, o, side) < -Bargain.BARGAIN.bear ? 'score' : null;
+}
+// Whether answer a is a no whatever the goods: the head of the home's, the one to marry's own, or a home without the means
+const barred = (st: State, o: Offer, a: Answer) =>
+  a.key === 'head' ? whyNo(st, o, a) !== null : ownNo(st, o, a) !== null || (speaks(o, a) && meansShort(st, o));
 const matchYes = (st: State, o: Offer, a: Answer) => whyNo(st, o, a) === null;
 const WHY_NO: Partial<Record<string, string>> = {
   enmity: 'for ill will',
@@ -731,6 +712,7 @@ function answerTogether(st: State, o: Offer) {
 Offers.basis('match', {
   books: 'nothing',
   wait: () => MARRIAGE.offerDays,
+  haggle: (st: State, o: Offer) => Bargain.haggle(st, o, (a) => barred(st, o, a)),
   check: matchWhy,
   answers: matchAnswers,
   weigh: matchYes,
