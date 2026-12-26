@@ -148,7 +148,11 @@ near(part(giver, 'Gifts given'), DEED.gift * (1 - Math.exp(-100 / DEED.giftScale
   // a spouse once dead is no spouse now, but was wed: the stone counts for it as for a parent
   const union = st.unions.find((u) => u.end === null && (u.a === holder.id || u.b === holder.id));
   union.end = st.t;
-  near(S.stoneNameAdds(st, sp, holder.id), NAME.stone * name(holder), "a stone to a dead spouse passes on the spouse's name");
+  near(
+    S.stoneNameAdds(st, sp, holder.id),
+    NAME.stone * name(holder),
+    "a stone to a dead spouse passes on the spouse's name",
+  );
   union.end = null;
   child.deeds.name[1] = st.t - NAME.half * YEAR;
   near(name(child), (had + NAME.stone * name(holder)) / 2, 'a name halves in NAME.half years');
