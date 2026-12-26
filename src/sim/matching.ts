@@ -189,8 +189,9 @@ function scoreParts(st: State, m: Pawn, f: Pawn, noise: number, widowed: boolean
   };
 }
 // The score of man m and woman f (pawns) as spokesman `by` reads it, who weighs the other side's spokesman `other` (VB-693; plan
-// VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of what he thinks of the other (headsThink: his opinion, and the legacy of the
-// other's dynasty; 0 between strangers, and where one pawn speaks for both). `noise`: the fancy drawn at the asking for the side that asked, its mean for one who answers.
+// VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of what he thinks of the other (0 where one pawn speaks for
+// both): his opinion, and the legacy of the other's dynasty (headsThink). `noise`: the fancy drawn at the asking for the side that asked, its
+// mean for one who answers.
 const headsThink = (st: State, by: number, them: number) =>
   Math.min(1, opinionOf(st, by, them) + LEGACY.match * legacyOf(st, st.pawns[them]));
 const sideScore = (st: State, m: Pawn, f: Pawn, noise: number, by: number, other: number) =>

@@ -42,6 +42,22 @@ assert(html.includes('window.__dyn'), 'page hook exists');
         window.__dyn('Sim.childrenOf(st, played()).filter((k) => st.pawns[k].died === null).length'),
       );
     assert.strictEqual(kids, n, `a face for each living child: ${kids} of ${n}`);
+    // the dynasty (Kim, 26 Dec 2026): nothing for one of none; founded as the household is landed, its name, its legacy and its words behind a tap
+    assert.strictEqual(await page.locator('.u2-dpart[data-part="legacy"]').count(), 0, 'no dynasty yet');
+    await page.evaluate(() =>
+      window.__dyn(`{
+        const hh = st.households[st.pawns[played()].household];
+        hh.livelihood = { elite: 0, landed: 3, rent: 0, keep: 0, interest: 0, hours: 0, wages: 0, last: null };
+        VB['sim/events'].emit(st, 'livelihood', { households: [hh] });
+        st.dynasties[0].legacy = 0.24; u2Epoch++; redraw('all'); }`),
+    );
+    await page.waitForSelector('.u2-dpart[data-part="legacy"] [data-k="legacy"]');
+    await page.waitForTimeout(500); // a panel just drawn takes no tap (page/ui2hud)
+    await page.click('.u2-dpart[data-part="legacy"] [data-k="legacy"]');
+    assert.match(
+      await page.locator('.u2-dpart[data-part="legacy"]').innerText(),
+      /Dynasty of [\s\S]*Legacy 24, gathered from the renown of its living kin/,
+    );
     // the family likeness (VB-2250): a child known for what its father is known for is marked, and a tap says so
     if (n) {
       const kid = await page.evaluate(() =>
