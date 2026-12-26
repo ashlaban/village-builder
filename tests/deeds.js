@@ -100,6 +100,54 @@ assert.ok(term > 0.1 && term < 0.15, `50 rations give about 0.12 (${term})`);
 emit(st, 'gift', { giver: giver.id, worth: 50 });
 near(part(giver, 'Gifts given'), DEED.gift * (1 - Math.exp(-100 / DEED.giftScale)), 'two gifts sum their worth');
 
+// the name (NAME): a year's reckoning adds a share of what is earned, never of what every head has; a child begins with a share of its better
+// known parent's; a stone raised to that parent passes on more of it, one raised to a stranger none
+{
+  const { NAME } = S,
+    child = st.pawns.find((p) => p.alive && p.father === holder.id),
+    was = { born: child.born, age: child.age },
+    name = (p) => part(p, 'Name'),
+    earned = (p) =>
+      S.standingParts(st, p)
+        .filter((x) => x[2] !== 'farm' && x[2] !== 'name')
+        .reduce((n, x) => n + x[1], 0);
+  assert.ok(earned(giver) > 0.1, 'the scene: a giver known for its gifts');
+  S.reckonNames(st);
+  near(name(giver), NAME.gain * earned(giver), 'a year adds its share of what was earned');
+  assert.ok(!child.deeds || !child.deeds.name, 'a child has no name of its own yet');
+  const first = name(giver);
+  S.reckonNames(st);
+  near(name(giver), first + NAME.gain * earned(giver), 'the next year adds to it, and nothing for the name itself');
+  holder.deeds.name = [0.8, st.t];
+  st.pawns[sp].deeds = { ...st.pawns[sp].deeds, name: [0.2, st.t] };
+  Object.assign(child, { born: st.t - 20 * YEAR, age: 20 });
+  const own = NAME.gain * earned(child);
+  S.reckonNames(st);
+  const father = name(holder);
+  near(father, 0.8 + NAME.gain * earned(holder), "the father's");
+  near(name(child), NAME.child * father + own, 'the child begins with a share of the better known parent’s');
+  S.reckonNames(st);
+  near(name(child), NAME.child * father + 2 * own, 'once, not every year');
+  const had = name(child),
+    farm = st.farmsteads[hh.farmstead],
+    stone = (dead) => {
+      farm.memorials = [{ kind: 'granite', grade: 1, made: st.t, heir: child.id, dead }];
+      emit(st, 'memorial', { heir: child.id, farm: farm.id });
+    };
+  stone(giver.id);
+  near(name(child), had, 'a stone to one who was no parent and no spouse passes on no name');
+  stone(holder.id);
+  near(name(child), had + NAME.stone * name(holder), "a stone to a parent passes on more of the parent's name");
+  near(child.standing, sum(child), 'and counts at once');
+  child.deeds.name[1] = st.t - NAME.half * YEAR;
+  near(name(child), (had + NAME.stone * name(holder)) / 2, 'a name halves in NAME.half years');
+  // what was changed by hand, put back
+  farm.memorials = undefined;
+  Object.assign(child, was);
+  for (const p of st.pawns) if (p.deeds) delete p.deeds.name;
+  S.refreshStanding(st);
+}
+
 // a holder who retires: held, faded by half in heldHalf years (the clock moved by hand; nothing else runs)
 assert.ok(Sim.retireHolder(st, hh.id), 'the holder retires to its heir');
 assert.ok(!isHolder(st, holder.id));

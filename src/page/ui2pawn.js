@@ -113,6 +113,7 @@ function faceFacts(id) {
 // Status (Kim, 25 Dec 2026): the crown chip; a tap unfolds the place among the farms of the village and of the whole map, and what the
 // status comes from, each with how much of it there is to have. Shown in hundredths.
 const STATUS_ROWS = {
+  name: ['Name', () => svgIcon(24, 24, ICON_STEN.family, ICON_STROKE)],
   farm: ['Farm and age', () => actIcon('field')],
   followers: ['Followers', () => goodIcon('people')],
   house: ['House', () => actIcon('home')],

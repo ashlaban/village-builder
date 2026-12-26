@@ -309,13 +309,13 @@ module.exports = function check(st, bad, $) {
       )
     )
       bad.push(`pawns[${p.id}]: work days ${JSON.stringify(wd)}`);
-    // a pawn's deeds (VB-705): held, office, gift, (VB-707) breach and (VB-2261) craft, each [v > 0, t not after now]
+    // a pawn's deeds (VB-705): held, office, gift, (VB-707) breach and (VB-2261) craft, each [v > 0, t not after now]; name may be 0
     if (p.deeds)
       for (const [k, d] of Object.entries(p.deeds))
         if (
-          !['held', 'office', 'gift', 'breach', 'craft'].includes(k) ||
+          !['held', 'office', 'gift', 'breach', 'craft', 'name'].includes(k) ||
           !Array.isArray(d) ||
-          !(d[0] > 0) ||
+          !(k === 'name' ? d[0] >= 0 : d[0] > 0) ||
           !Number.isFinite(d[0]) ||
           !(d[1] <= st.t)
         )

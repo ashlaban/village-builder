@@ -38,7 +38,7 @@ import { VILLAGE_ROUTINES } from './routinekinds.ts';
 import * as M_sim_levies from './levies.ts';
 import { refreshRoles } from './heirs.ts';
 import { setAlderman } from './membership.ts';
-import { officeStanding, updateTie, refreshStanding, refreshInterests, hooks } from './society.ts';
+import { officeStanding, updateTie, refreshStanding, reckonNames, refreshInterests, hooks } from './society.ts';
 import * as M_sim_class from './class.ts';
 import { ofAge } from './ages.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
@@ -299,6 +299,7 @@ function meetingStage(st: State, n: number) {
     // every meeting reads
     reckonIsland(st);
     refreshRoles(st);
+    reckonNames(st);
     refreshStanding(st);
   }
   if (n < VILLAGE_STEPS)

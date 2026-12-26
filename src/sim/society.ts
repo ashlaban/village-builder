@@ -23,6 +23,7 @@ import {
   log,
   age,
   spouseOf,
+  spousesOf,
   childrenOf,
   siblingsOf,
   kinNear,
@@ -236,15 +237,22 @@ const CRAFT_STANDING: Readonly<Record<CraftWord, number>> = Object.freeze({
 });
 const CRAFT_WEIGHT: Readonly<Partial<Record<Craft, number>>> = Object.freeze({ spinning: 0.25, milling: 0.25 });
 const CRAFT_KEPT = 0.1;
+// @tunable NAME: the lasting part of standing, a person's name (Kim, 26 Dec 2026: status that builds up, "Both, person and family"; the numbers
+// Proposed). Once a year each adult's name gains `gain` of the standing it has earned (all but what is every member's: the base, a farm held, age),
+// less where that is shame, and halves in `half` years, so it levels off by itself with no cap. A child begins, at its first reckoning as an
+// adult, with `child` of the name of its better known parent; a memorial stone raised to a parent or a spouse passes on `stone` of the dead's more.
+const NAME = { gain: 0.05, half: 25, child: 0.5, stone: 0.5 };
 // @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, craft (v the standing of its best
 //   craft's level when last seen), office (v the term when the position was last seen held,
-//   t that hour), gift (v the rations given) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
+//   t that hour), gift (v the rations given), name (v the name, 0 or more, from an adult's
+//   first year's reckoning on) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
 const HALF = {
   held: DEED.heldHalf,
   office: DEED.heldHalf,
   gift: DEED.giftHalf,
   breach: DEED.breachHalf,
   craft: DEED.heldHalf,
+  name: NAME.half,
 };
 type DeedKind = keyof typeof HALF;
 function deedNow(st: State, p: Pawn, kind: DeedKind) {
@@ -306,9 +314,23 @@ const FROM = [
   'craft',
   'days',
   'shame',
+  'name',
 ] as const;
 type StandingFrom = (typeof FROM)[number];
 type StandingPart = [string, number, StandingFrom];
+// The part of its best craft (Kim, 25 Dec), or of a better name it once had, as that fades; or null for none.
+function craftPart(st: State, p: Pawn): StandingPart | null {
+  const b = craftName(st, p),
+    skill = b ? b.v : 0,
+    once = position(st, p, 'craft', false, 0);
+  if (b && skill >= once)
+    return [
+      `${/^[aeiou]/.test(b.word) ? 'An' : 'A'} ${b.word}${/master|expert/.test(b.word) ? '' : ' hand'} at ${b.craft}`,
+      skill,
+      'craft',
+    ];
+  return once > 0 ? ['Once better known for its craft', once, 'craft'] : null;
+}
 // The parts of a pawn's standing, [label, value, what it comes from]: the base, a farm held (or held before), age from 55, an office, for a
 // holder and a holder's spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the
 // condition), ale poured, the gifts given and the work days. It only reads (the page's Standing line calls it).
@@ -341,17 +363,8 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
     const ale = aleStanding(st, farm);
     if (ale > 0) parts.push(['Ale poured', ale, 'ale']);
   }
-  // its best craft (Kim, 25 Dec), or a better name it once had, as that fades
-  const b = craftName(st, p),
-    skill = b ? b.v : 0,
-    name = position(st, p, 'craft', false, 0);
-  if (b && skill >= name)
-    parts.push([
-      `${/^[aeiou]/.test(b.word) ? 'An' : 'A'} ${b.word}${/master|expert/.test(b.word) ? '' : ' hand'} at ${b.craft}`,
-      skill,
-      'craft',
-    ]);
-  else if (name > 0) parts.push(['Once better known for its craft', name, 'craft']);
+  const craft = craftPart(st, p);
+  if (craft) parts.push(craft);
   if (Dress.rags(st, p)) parts.push(['In rags', -Dress.DRESS.shame, 'shame']); // VB-363
   const broke = deedNow(st, p, 'breach'); // faith broken (VB-707): a debt refused that it could have met, fading in breachHalf years
   if (broke >= DEED.forget)
@@ -370,7 +383,27 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   if (wd && wd.year === cal(st.t).year) {
     if (wd.came) parts.push(['Turned out for the work days', wd.came * WORKDAY.came, 'days']);
   }
+  const known = deedNow(st, p, 'name');
+  if (known >= DEED.forget) parts.push(['Name', known, 'name']);
   return parts;
+}
+// ---- the name (NAME) ----
+// The name a child begins with: a share of its better known parent's as it stands now, living or dead.
+const nameOfBirth = (st: State, p: Pawn) =>
+  NAME.child * Math.max(0, ...[p.father, p.mother].map((k) => (k === null ? 0 : deedNow(st, st.pawns[k], 'name'))));
+const setName = (st: State, p: Pawn, v: number) => {
+  if (!p.deeds) p.deeds = {};
+  p.deeds.name = [Math.max(0, v), st.t];
+};
+// The year's part of every adult's name, once a year before the first village meets (sim/meetings). One walk of the living.
+function reckonNames(st: State) {
+  for (const id of livingIds(st)) {
+    const p = st.pawns[id];
+    if (!ofAge(st, p)) continue;
+    const earned = sumOf(standingParts(st, p).filter((x) => x[2] !== 'farm' && x[2] !== 'name')),
+      had = p.deeds && p.deeds.name ? deedNow(st, p, 'name') : nameOfBirth(st, p);
+    setName(st, p, had + NAME.gain * earned);
+  }
 }
 const sumOf = (parts: StandingPart[]) => parts.reduce((s, x) => s + x[1], 0);
 // The standing a sum of gifts gives, and what a gift of `worth` rations more would add to pawn id's (the page's Give).
@@ -444,7 +477,16 @@ on('alePoured', 'sim/society', (st: State, e) => {
 });
 // A stone raised for the dead (sim/memorial, VB-745): its heir's standing, at once.
 on('memorial', 'sim/society', (st: State, e) => {
-  const p = st.pawns[e.heir];
+  const p = st.pawns[e.heir],
+    stone = Memorial.memorialsOf(st.farmsteads[e.farm]).findLast((m) => m.heir === e.heir);
+  if (!stone) throw new Error(`memorial: pawn ${e.heir} raised no stone on farm ${e.farm}`);
+  const dead = st.pawns[stone.dead]; // a parent's or a spouse's name is kept by the stone (NAME.stone)
+  if (p.alive && (p.father === dead.id || p.mother === dead.id || spousesOf(st, p.id).includes(dead.id)))
+    setName(
+      st,
+      p,
+      (p.deeds?.name ? deedNow(st, p, 'name') : nameOfBirth(st, p)) + NAME.stone * deedNow(st, dead, 'name'),
+    );
   if (p.alive) p.standing = sumOf(standingParts(st, p));
 });
 // A tie of a follower begun or ended (sim/followers, VB-708): its lord's standing, at once.
@@ -769,5 +811,7 @@ export {
   updateTies,
   updateTie,
   refreshStanding,
+  reckonNames,
+  NAME,
   refreshInterests,
 };
