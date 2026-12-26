@@ -131,7 +131,7 @@ function wed(st: State, mId: number, fId: number, home: number) {
 // `passed` (who have said no to this offer) left out.
 function lineOf(st: State, hh: Household, passed: number[] | null = null) {
   const asked: { id: number; no: string | null }[] = [];
-  heirRanking(st, hh, null, false, null, null, asked);
+  heirRanking(st, hh, null, false, null, asked);
   return asked.filter((e) => ofAge(st, st.pawns[e.id]) && !(passed && passed.includes(e.id)));
 }
 // @state household.expected (VB-1314): absent or null, else {heir (the first in line when the custom's time came), since (game hours)}:

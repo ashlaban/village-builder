@@ -141,12 +141,11 @@ function successorOf(st: State, id: number, village = null) {
   return q === undefined ? null : q;
 }
 // The place this heir would leave: its own holding, or its home if the spouse holds it.
-function heirsPlace(st: State, id: number, deps: Set<number> | null = null) {
+function heirsPlace(st: State, id: number) {
   const own = holdingOf(st, id);
   if (own) return own;
   const sp = spouseOf(st, id);
   if (sp === null) return null;
-  if (deps) deps.add(sp);
   const homeId = st.pawns[id].household;
   const home = homeId === null ? null : st.households[homeId];
   return home && !home.dissolved && home.holder === sp ? home : null;
@@ -160,24 +159,16 @@ function lineUp(
   hh: Household,
   cu: ReturnType<typeof practice>,
   nested: boolean,
-  deps: Set<number> | null,
   says: (id: number, why: () => string) => boolean,
   named = true, // false: the line as the customs alone give it, no head's word read
 ) {
   const f = st.farmsteads[hh.farmstead];
   const line = f.line !== undefined && f.line !== null ? f.line : hh.holder;
   const { out, direct, mothers } = bloodLine(st, line, cu, hh.id, nested, named && hh.holder);
-  if (deps) {
-    deps.add(line);
-    deps.add(hh.holder);
-  }
-  const inLine = out.filter((id) => {
-    if (deps) deps.add(id);
-    return !(cu.heirSex === 'sons' && st.pawns[id].sex === 'f') && id !== hh.holder;
-  });
+  const inLine = out.filter((id) => !(cu.heirSex === 'sons' && st.pawns[id].sex === 'f') && id !== hh.holder);
   // Each one's answer: no, with why, when the place already held has at least as many fields.
   const ok = inLine.filter((id) => {
-    const place = heirsPlace(st, id, deps);
+    const place = heirsPlace(st, id);
     if (place && place !== hh && st.farmsteads[place.farmstead].fields.length >= f.fields.length)
       return says(id, () => {
         const where = st.farmsteads[place.farmstead].name;
@@ -188,15 +179,11 @@ function lineUp(
   return { f, direct, mothers, inLine, ok };
 }
 // The claims [heir, household] of the other farms of the lines of `ids`' ancestors, at most four generations up (VB-224).
-const claimsOf = (st: State, hh: Household, ids: number[], deps: Set<number> | null) =>
+const claimsOf = (st: State, hh: Household, ids: number[]) =>
   ownFirstOf(
     st,
     hh,
-    [...ancestorsOf(st, ids, 4)].flatMap((id) => {
-      if (deps) deps.add(id);
-      return householdsOfLine(st, id);
-    }),
-    deps,
+    [...ancestorsOf(st, ids, 4)].flatMap((id) => householdsOfLine(st, id)),
   );
 // Under the custom that an heir keeps the farm (ownHeir 'keeps'): heir `id`, first in the line of household o too, takes o if it has
 // more fields (on a tie, its own parents').
@@ -217,7 +204,6 @@ function heirRanking(
   cust: ReturnType<typeof practice> | null = null, // the village's practice (sim/records practice)
   nested = false,
   ownFirstSet: OwnFirst | null = null,
-  deps: Set<number> | null = null,
   asked: { id: number; no: string | null }[] | null = null,
 ): number[] {
   VB.count.heirRank++;
@@ -225,7 +211,7 @@ function heirRanking(
   const no = asked ? new Map<number, string>() : null,
     nameOf = (o: Household) => st.farmsteads[o.farmstead].name,
     says = (id: number, why: () => string) => (no ? !no.set(id, why()) : false);
-  const { f, direct, mothers, inLine, ok } = lineUp(st, hh, cu, nested, deps, says);
+  const { f, direct, mothers, inLine, ok } = lineUp(st, hh, cu, nested, says);
   const ask = (ids: number[]) => {
     if (asked && no) for (const id of ids) asked.push({ id, no: no.get(id) || null });
   };
@@ -238,7 +224,7 @@ function heirRanking(
   // combined while someone else in the family can take this one. Direct heirs of this farm keep their place, and one of the father's
   // side stays before everyone on the mother's.
   // Only a farm whose line is a candidate's ancestor, at most four generations up (lineOf), can have the candidate first (VB-224).
-  const claims = ownFirstSet ? ownFirstSet.filter((e) => e[1] !== hh.id) : claimsOf(st, hh, ok, deps);
+  const claims = ownFirstSet ? ownFirstSet.filter((e) => e[1] !== hh.id) : claimsOf(st, hh, ok);
   if (cu.ownHeir === 'keeps') {
     // nobody steps behind; an heir first in another farm's line too takes the farm with more fields (on a tie, their own
     // parents') and drops the other claim, which passes to the next in that line
@@ -260,13 +246,13 @@ function heirRanking(
 // claims are read only for the candidates before the first who stays in its place, and for each only from its own ancestors' lines,
 // which hold every claim it can have (a farm's nested line is its line's descendants to four generations). A direct heir never steps back,
 // so the siblings' and the parents' siblings' lines are read only when no descendant may take the farm.
-function firstHeir(st: State, hh: Household, deps: Set<number> | null = null): number | undefined {
+function firstHeir(st: State, hh: Household): number | undefined {
   VB.count.heirFirst++;
   const cu = practice(st, st.farmsteads[hh.farmstead].village);
-  const mine = (id: number) => claimsOf(st, hh, [id], deps).filter((e) => e[0] === id);
+  const mine = (id: number) => claimsOf(st, hh, [id]).filter((e) => e[0] === id);
   // The line's own descendants come first in it (bloodLine), so they are read first, and the rest only when none of them is the one.
   const pick = (nested: boolean) => {
-    const { f, direct, mothers, ok } = lineUp(st, hh, cu, nested, deps, () => false);
+    const { f, direct, mothers, ok } = lineUp(st, hh, cu, nested, () => false);
     if (cu.ownHeir === 'keeps') return ok.find((id) => !mine(id).some((e) => winsOther(st, f, id, e[1])));
     if (nested) return ok[0];
     const side = mothers.has(ok[0]) ? ok : ok.filter((id) => !mothers.has(id)); // the mother's side only when nobody comes before it
@@ -280,24 +266,18 @@ function firstHeir(st: State, hh: Household, deps: Set<number> | null = null): n
 // goes against them).
 function customHeir(st: State, hh: Household): number | undefined {
   const cu = practice(st, st.farmsteads[hh.farmstead].village);
-  return lineUp(st, hh, cu, true, null, () => false, false).ok[0];
+  return lineUp(st, hh, cu, true, () => false, false).ok[0];
 }
 // [heir, household id] for the first direct heir of each household other than hh (all households when hh is null). Callers that rank many
-// households while nothing changes compute this once and pass it to heirRanking as ownFirstSet. `among`: only these household ids;
-// `deps`: a Set that gets the pawns the rankings read.
-function ownFirstOf(
-  st: State,
-  hh: Household | null = null,
-  among: Iterable<number> | null = null,
-  deps: Set<number> | null = null,
-): OwnFirst {
+// households while nothing changes compute this once and pass it to heirRanking as ownFirstSet. `among`: only these household ids.
+function ownFirstOf(st: State, hh: Household | null = null, among: Iterable<number> | null = null): OwnFirst {
   const out: OwnFirst = [];
   const pool = among || st.liveHouseholds;
   if (!pool) throw new Error('ownFirstOf: no households to rank (neither among nor st.liveHouseholds is set)');
   for (const id of pool) {
     const o = st.households[id];
     if (o !== hh) {
-      const r = heirRanking(st, o, null, true, null, deps);
+      const r = heirRanking(st, o, null, true);
       if (r.length) out.push([r[0], o.id]);
     }
   }
