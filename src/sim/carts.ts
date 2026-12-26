@@ -5,6 +5,7 @@
 //   too, as does a dealer bound for the fair (sim/fair). Reads sim/herds (the team), sim/projects;
 //   writes household.carts and household.cartMiss, and declares the cart's making and ends its project.
 import type { JobKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan, LyingOf } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { TRAVEL, SEASON_DAYS } from './rules.ts';
@@ -207,7 +208,7 @@ function pace(st: State, a: Agent) {
   const p = st.pawns[a.id],
     c = p.household !== null ? cartOf(st, st.households[p.household], a.id) : null;
   if (c) return TRAVEL.pace[c.kind];
-  return a.carry || (a.load ?? 0) > TRAVEL.load ? TRAVEL.pace.back : 1;
+  return Hand.held(a) > 0 ? TRAVEL.pace.back : 1;
 }
 // Cart c's structure now (VB-2137 part 3): c.structure at c.keptAt, worn since at the cart's `lasts` (sim/belongings, 15 years kept
 // whole) times 1 + STRUCTURE.neglect (1 - cond); its cond stands still between a trip and the next, so the upkeep's area is cond times
@@ -307,7 +308,7 @@ function seedCarts(st: State, standing: boolean) {
   }
 }
 // loads: the back loads a pawn brings home (firewood: one for each trip's cutting stacked on its cart).
-const loads = (a: Agent | null) => Math.max(1, Math.round((a ? Number(a.load) : 0) / TRAVEL.load));
+const loads = (a: Agent | null) => Math.max(1, Math.round((a ? Hand.held(a) : 0) / TRAVEL.load));
 // ---- the job kinds (sim/kinds registers them) ----
 const atHouse = (st: State, a: Agent, j: Job) => [
   st.w.hx[j.farm.house] + 6 + a.ox * 0.3,

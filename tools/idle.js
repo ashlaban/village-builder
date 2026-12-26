@@ -13,8 +13,8 @@ function countHour(Sim, st, share, onIdle) {
     const row = (share[p.role] ||= {}),
       s = (row[SEASONS[c.season]] ||= { working: 0, walking: 0, carrying: 0, idle: 0 });
     if (a.job && a.leg && a.leg.kind === 'work') s.working++;
-    else if (a.job && a.job && a.path && !(a.load > 0)) s.walking++;
-    else if (a.job && a.load > 0) s.carrying++;
+    else if (a.job && a.job && a.path && !a.hand) s.walking++;
+    else if (a.job && a.hand) s.carrying++;
     else {
       s.idle++;
       if (onIdle) onIdle(a);

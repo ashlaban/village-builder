@@ -1,5 +1,6 @@
 // @sys sim/journeys [agency]: a stay whose bed is where its leg ends (VB-287; design.md, Between villages: A journey, Provisions and the season):
 import { fireSeason } from './climate.ts';
+import * as Hand from './hand.ts';
 import type {
   Household,
   Village,
@@ -928,7 +929,7 @@ function moved(st: State, a: Agent, old: Household | null, hh: Household, carry 
   }
   const from = old ? st.farmsteads[old.farmstead] : null,
     boat = settlersBoat(st, a.id, old, hh) ?? aboard(st, from ? from.house : tileAt(st, ...placeOf(st, a)), f.house);
-  if (a.load !== undefined && a.load > 0 && a.job && !boat) {
+  if (Hand.held(a) > 0 && a.job && !boat) {
     // a hand with a load on its way home brings it in first, and then goes (VB-581: the load is carried, not booked from the road)
     if (!a.moving) a.moving = { old: old ? old.id : null, carry };
     return;

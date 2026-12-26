@@ -8,6 +8,7 @@
 // records each command with its game time for a replay (VB-1757: st.commanded)
 import type { State, Source, Control, QueuedCommand, PlanMark, Command, PawnTask, Job, RecordStep } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -197,7 +198,7 @@ function run(st: State, id: number, begun: (st: State, cmd: QueuedCommand) => vo
     q.shift();
   }
   while (q.length) {
-    if ((a.load ?? 0) > 0) return;
+    if (Hand.held(a) > 0) return;
     // told to walk, go home or idle, the pawn leaves the job in hand, which keeps its progress (work leaves it itself): only if it may
     const cmd = q[0],
       V = VERBS[cmd.verb],
@@ -344,15 +345,19 @@ const hourOf = (h: number) => typeof h === 'number' && h >= 0 && h < 24;
 const index = (i: number, n: number) => Number.isInteger(i) && i >= 0 && i < n;
 const given = (v: unknown): boolean => v !== undefined && v !== null;
 const goalName = (g: Record<string, unknown>) => Object.keys(GOALS).find((k) => g[k] !== undefined);
-function placeWhy(g: TaskArgs, n: number) {
-  if (n >= PLAN_MAX) return `the plan is full (${PLAN_MAX} tasks)`;
-  const at = given(g.at) ? g.at : n;
-  if (!(Number.isInteger(at) && at >= 0 && at <= n)) return `there is no place ${g.at} in the plan`;
+// Why a task may not be dated by g's `from` and `by`, or null.
+function datesWhy(g: TaskArgs) {
   if ((given(g.from) && !Number.isInteger(g.from)) || (given(g.by) && !Number.isInteger(g.by)))
     return 'a task is dated by game days';
   return given(g.from) && given(g.by) && g.by < g.from
     ? `a task cannot be done by day ${g.by}, before day ${g.from}`
     : null;
+}
+function placeWhy(g: TaskArgs, n: number) {
+  if (n >= PLAN_MAX) return `the plan is full (${PLAN_MAX} tasks)`;
+  const at = given(g.at) ? g.at : n;
+  if (!(Number.isInteger(at) && at >= 0 && at <= n)) return `there is no place ${g.at} in the plan`;
+  return datesWhy(g);
 }
 const dated = (g: TaskArgs) => ({ ...(given(g.from) ? { from: g.from } : {}), ...(given(g.by) ? { by: g.by } : {}) });
 // Whose judgement and whose list an op of the verb `plan` works on (k): on a pawn's own plan ('pawn') the pawn and its own tasks (c.target);
@@ -526,15 +531,8 @@ const taskOps = (k: Side): Record<string, PlanOp> => ({
     run: (st: State, c) => Steps.startTask(st, holderOf(k, c), c.args.i, c.args.start),
   },
   date: {
-    check: (st: State, c) => {
-      if (!index(c.args.i, listOf(st, k, c).tasks.length)) return `the plan has no task ${c.args.i}`;
-      const g = c.args;
-      if ((given(g.from) && !Number.isInteger(g.from)) || (given(g.by) && !Number.isInteger(g.by)))
-        return 'a task is dated by game days';
-      return given(g.from) && given(g.by) && g.by < g.from
-        ? `a task cannot be done by day ${g.by}, before day ${g.from}`
-        : null;
-    },
+    check: (st: State, c) =>
+      index(c.args.i, listOf(st, k, c).tasks.length) ? datesWhy(c.args) : `the plan has no task ${c.args.i}`,
     run: (st: State, c) => Steps.dateTask(st, holderOf(k, c), c.args.i, dated(c.args)),
   },
 });
@@ -551,34 +549,6 @@ const PLAN_OPS: Record<string, PlanOp> = {
       return new Set(ks).size !== ks.length ? 'a kind is in the routine twice' : null;
     },
     run: (st: State, c) => Steps.setRoutine(st, c.target, c.args.kinds),
-  },
-  // keep {i, on}: task i is kept ("keep my order": the default author never takes it back, the card warns while it is at risk), or
-  // not (on false); date {i, from, by}: task i dated anew (either absent: undated that way). VB-1755.
-  keep: {
-    check: (st: State, c) =>
-      index(c.args.i, ownPlan(st, c.target).tasks.length) ? null : `the plan has no task ${c.args.i}`,
-    run: (st: State, c) => Steps.keepTask(st, c.target, c.args.i, c.args.on !== false),
-  },
-  // hand {i, hand}: task i given to member `hand`, or to the members of a list (null: to none, whoever the day allots); the household's
-  // head names another (VB-2090)
-  hand: {
-    check: (st: State, c) =>
-      index(c.args.i, ownPlan(st, c.target).tasks.length)
-        ? handWhy(st, c.target, c.args)
-        : `the plan has no task ${c.args.i}`,
-    run: (st: State, c) => Steps.handTask(st, c.target, c.args.i, handsOf(c.args)),
-  },
-  date: {
-    check: (st: State, c) => {
-      if (!index(c.args.i, ownPlan(st, c.target).tasks.length)) return `the plan has no task ${c.args.i}`;
-      const g = c.args;
-      if ((given(g.from) && !Number.isInteger(g.from)) || (given(g.by) && !Number.isInteger(g.by)))
-        return 'a task is dated by game days';
-      return given(g.from) && given(g.by) && g.by < g.from
-        ? `a task cannot be done by day ${g.by}, before day ${g.from}`
-        : null;
-    },
-    run: (st: State, c) => Steps.dateTask(st, c.target, c.args.i, dated(c.args)),
   },
   sleep: {
     check: (st: State, c) => {

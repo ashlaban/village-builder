@@ -1,6 +1,7 @@
 // @sys sim/clock: the calendar (one ordered table of what runs each step, hour, day, season and year) and Sim.advance
 import type { State, Agent } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Hand from './hand.ts';
 import * as M_sim_graph from './graph.ts';
 import * as M_sim_gifts from './gifts.ts';
 import * as M_sim_keepown from './keepown.ts';
@@ -243,14 +244,14 @@ const CALENDAR: Entry[] = [
       for (const liveId of st.living) {
         const a = st.agents[liveId];
         if (st.pawns[a.id].died) continue;
-        if ((a.load ?? 0) > 0) continue; // finish the delivery first
+        if (Hand.held(a) > 0) continue; // finish the delivery first
         if (commanded(st, a.id)) continue; // the player's command says otherwise (VB-169)
         if (a.occasion !== null) continue; // at an occasion until its end (sim/occasions, VB-126)
         if (travelling(a)) continue; // on the road it sleeps where it stopped (VB-287)
         if (fetchGoesOn(st, a)) continue; // a small child fetched to its new home, and its fetcher (sim/journeys, VB-1240)
         if (a.job && carriedOn(st, a.job)) continue; // a task lived by, finished (VB-1547)
         release(st, a, true); // a trip cut at its work carries its yield home (sim/agents tripHome, VB-1748)
-        if (!a.inside && !((a.load ?? 0) > 0)) issue(st, { actor: a.id, verb: 'goHome', source: 'planner' });
+        if (!a.inside && !(Hand.held(a) > 0)) issue(st, { actor: a.id, verb: 'goHome', source: 'planner' });
       }
     },
   },

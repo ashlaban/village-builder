@@ -54,10 +54,10 @@ assert.ok(carrierOf(st, hh) >= 0, 'one of them may carry a gift');
     second = first === x ? y : x,
     a = st.agents[first],
     p = st.pawns[first],
-    was = { load: a.load, fetching: a.fetching, packed: p.load };
-  a.load = 5;
+    was = { hand: a.hand, fetching: a.fetching, packed: p.load };
+  VB['sim/hand'].take(a, 'haul', 5);
   assert.strictEqual(carrierOf(st, hh), second, 'not one carrying a load');
-  a.load = was.load;
+  a.hand = was.hand;
   a.fetching = kid;
   assert.strictEqual(carrierOf(st, hh), second, 'nor one on the way for a child');
   a.fetching = was.fetching;

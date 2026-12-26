@@ -1,4 +1,5 @@
 // @sys sim/chores [material]: the job kinds of the household's work at the house: brewing, and gathering wild food;
+import * as Hand from './hand.ts';
 import type { Household, State, Agent, Farmstead, Job } from '../types.ts';
 import type { JobKind, GoalKind } from './kinds.ts';
 import type { Cal } from './rules.ts';
@@ -161,7 +162,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       make: (st: State, a: Agent, j, frac) => {
-        a.load = gather(st, j.site, frac);
+        return gather(st, j.site, frac);
       },
     },
   }),
@@ -173,7 +174,7 @@ M_sim_methods.trip(KINDS.gather, 'wild', {
   look: 'basket',
   words: 'Carrying the baskets home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    const load = a.load ?? 0; // no load in hand: nothing to put (as before, undefined > 0 is false)
+    const load = Hand.held(a);
     if (load > 0) Pot.putFresh(st, hh, 'gathered', load, 'gathering');
   },
 });

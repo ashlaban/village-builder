@@ -8,7 +8,7 @@
  "src/sim/hunger.ts:feedHousehold": 82,
  "src/sim/help.ts:askFood": 65,
  "src/sim/layout.ts:buildVillage": 93,
- "src/sim/agents.ts:onward": 98,
+ "src/sim/agents.ts:onward": 97,
  "src/sim/gifts.ts:layStart": 61,
  "src/sim/workdays.ts:judge": 63,
  "src/sim/heirs.ts:transfer": 136,

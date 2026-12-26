@@ -5,6 +5,7 @@
 // holds no domain and no state. Loaded before the kinds' modules, which declare their methods with its rows (`trip`, VB-1749).
 import type { State, Job, Pawn, Agent } from '../types.ts';
 import type { JobKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 
 // A goal, the task a method leads to (sim/doing goalOf): the job's kind, its site, its owner and the job.
 export type Goal = { kind: string; at: number; owner: any; amount: number; job: Job };
@@ -30,7 +31,7 @@ export type MethodDecl = {
 //   {met: true}: the goal is met, kind.met(st, goal, view);
 //   {not: FACT}, {any: [FACT, ...]}; a step's list of facts holds when each holds.
 // Any fact may carry `why`, the reason told when it is the one that blocks.
-// A step that carries a good says what a load of it is (VB-1820: no kind's fields say it): its `haul` the load drawn (`look`, agent.carry)
+// A step that carries a good says what a load of it is (VB-1820: no kind's fields say it): its `haul` the load drawn (`look`, sim/hand)
 // and the leg's words (`words`, sim/agents describe), its `unload` the good's delivery at its place (`deliver(st, j, hh, f, a)`, read
 // by sim/doing for a good its kind sets down); a `work` step done indoors says so (`inside`: the pawn works in the house). VB-1821: a
 // `load` step says where a load set down at its site goes (`setDown(st, j, a)`: back with the stooks or the cocks it was
@@ -226,6 +227,32 @@ function step(d: StepDecl, where: string): Step {
 // Any of a pile, however little: what the stray pile's finding (view.stray) finds is taken up (VB-1749: a pile under 1 was found and
 // never taken, and its goal walked between it and its site)
 const ANY_N = 1e-9;
+// A pile of a good taken up at `from`, hauled to `to` and set down there: the three steps every row that carries a load ends with. `o`:
+// what they say of the load (above, StepDecl).
+const homeRows = (
+  good: string,
+  from: string,
+  to: string | null,
+  o: Pick<StepDecl, 'look' | 'words' | 'deliver' | 'setDown'> = {},
+): StepDecl[] => [
+  {
+    prim: 'load',
+    good,
+    at: from,
+    setDown: o.setDown,
+    pre: [{ at: from }, { carries: null }, { pile: good, at: from, min: ANY_N }],
+    eff: [{ carries: good }],
+  },
+  { prim: 'haul', good, at: to, look: o.look, words: o.words, pre: [{ carries: good }], eff: [{ at: to }] },
+  {
+    prim: 'unload',
+    good,
+    at: to,
+    deliver: o.deliver,
+    pre: [{ carries: good }, { at: to }],
+    eff: [{ not: { carries: good } }],
+  },
+];
 // The stray method (A stray pile): a pile of a good the goal uses, its owner's, lying where its kind neither makes nor wants it, is
 // fetched to the owner's store, or to the place the kind's own rows set the good down (`to`: the building site of timber, VB-1812).
 // Tried before a kind's own; one row a good.
@@ -233,15 +260,7 @@ const ANY_N = 1e-9;
 const strayRow = (good: string, to: string | null = 'store', cart = false): StepDecl[] => [
   ...(cart ? [cartStep] : []),
   { prim: 'go', at: 'stray', good, pre: cart ? [cartOrNone] : [], eff: [{ at: 'stray' }] },
-  {
-    prim: 'load',
-    at: 'stray',
-    good,
-    pre: [{ at: 'stray' }, { carries: null }, { pile: good, at: 'stray', min: ANY_N }],
-    eff: [{ carries: good }],
-  },
-  { prim: 'haul', at: to, good, pre: [{ carries: good }], eff: [{ at: to }] },
-  { prim: 'unload', at: to, good, pre: [{ carries: good }, { at: to }], eff: [{ not: { carries: good } }] },
+  ...homeRows(good, 'stray', to),
 ];
 // What the rows say of a load of each good (look, words, deliver), from their steps and the strays a kind brings (`{good, ...}`).
 const SAID = ['look', 'words', 'deliver', 'setDown'] as const;
@@ -473,22 +492,7 @@ function placeOf(st: State, s: Leg, g: Goal, p: Agent, v: MethodView) {
 const tripRow = (good: string, o: Says): StepDecl[] => [
   { prim: 'go', at: 'site', pre: [], eff: [{ at: 'site' }] },
   { prim: 'work', op: 'make', at: 'site', pre: [{ at: 'site' }, { carries: null }], eff: [{ carries: good }] },
-  {
-    prim: 'load',
-    good,
-    at: 'site',
-    pre: [{ at: 'site' }, { carries: null }, { pile: good, at: 'site', min: ANY_N }],
-    eff: [{ carries: good }],
-  },
-  { prim: 'haul', good, at: 'store', look: o.look, words: o.words, pre: [{ carries: good }], eff: [{ at: 'store' }] },
-  {
-    prim: 'unload',
-    good,
-    at: 'store',
-    deliver: o.deliver,
-    pre: [{ carries: good }, { at: 'store' }],
-    eff: [{ not: { carries: good } }],
-  },
+  ...homeRows(good, 'site', 'store', o),
 ];
 function trip(K: JobKind, good: string, o: Says = {}) {
   // a kind's record, given its methods at load (no state)
@@ -499,8 +503,7 @@ function trip(K: JobKind, good: string, o: Says = {}) {
   K.ops = {
     make: {
       run: (st: State, j: Job, g: Goal, at: number, a: Agent) => {
-        a.loadOf = null; // made in the hand: its delivery reads the task
-        if (K.make) K.make(st, a, j, 1, st.households[g.owner]);
+        if (K.make) Hand.take(a, good, K.make(st, a, j, 1, st.households[g.owner]), o.look);
         j.made = (j.made || 0) + 1;
       },
     },
@@ -520,13 +523,13 @@ function trip(K: JobKind, good: string, o: Says = {}) {
 // to, cart (true: K.can.cartPays), hours, reload (the hours of the work once a load was made: the task's from then on), look, words,
 // deliver (what a load is: the steps' of `trip`), setDown, setOut, trip (what its steps say of it, VB-1821: above)}.
 const cartOrNone: FactDecl = { any: [{ has: 'cart' }, { not: { free: 'cart' } }, { not: { can: 'cartPays' } }] };
-const cartStep: StepDecl = {
+const cartStep = {
   prim: 'fetch',
   thing: 'cart',
   at: 'cart',
   pre: [{ not: { has: 'cart' } }, { free: 'cart' }, { can: 'cartPays' }],
   eff: [cartOrNone],
-};
+} satisfies StepDecl;
 // A load that goes home on a cart says so at its cart's step (`miss`, VB-1810): a hand of it that sets out with none free while one
 // would pay carries on its back while more waits, a miss the head counts (sim/doing wanted).
 const loadCart = { ...cartStep, miss: true };
@@ -546,7 +549,7 @@ type CarryOpts = Says & {
   setOut?: StepDecl['setOut'];
   setDown?: StepDecl['setDown'];
   met: (st: State, g: Goal) => unknown;
-  run: (st: State, j: Job, g: Goal, at: number, a: Agent, cap: number) => void;
+  run: (st: State, j: Job, g: Goal, at: number, a: Agent, cap: number) => number;
 };
 type TendOpts = {
   op: string;
@@ -576,23 +579,7 @@ function carry(K: JobKind, key: string, o: CarryOpts) {
       pre: [{ at: 'site' }, { carries: null }, ...src],
       eff: [{ carries: good }],
     },
-    {
-      prim: 'load',
-      good,
-      at: 'site',
-      ...(o.setDown ? { setDown: o.setDown } : {}),
-      pre: [{ at: 'site' }, { carries: null }, { pile: good, at: 'site', min: ANY_N }],
-      eff: [{ carries: good }],
-    },
-    { prim: 'haul', good, at: to, look: o.look, words: o.words, pre: [{ carries: good }], eff: [{ at: to }] },
-    {
-      prim: 'unload',
-      good,
-      at: to,
-      deliver: o.deliver,
-      pre: [{ carries: good }, { at: to }],
-      eff: [{ not: { carries: good } }],
-    },
+    ...homeRows(good, 'site', to, o),
   ];
   Object.assign(K, {
     methods: [{ name: o.name || 'carried', steps }],
@@ -603,10 +590,7 @@ function carry(K: JobKind, key: string, o: CarryOpts) {
     [o.op]: {
       hours: o.hours,
       run: (st: State, j: Job, g: Goal, at: number, a: Agent, cap: number) => {
-        a.loadOf = null; // made in the hand: its delivery reads the task
-        o.run(st, j, g, at, a, cap);
-        if ((a.load ?? 0) > 0) {
-          a.carry = o.look ?? null;
+        if (Hand.take(a, good, o.run(st, j, g, at, a, cap), o.look) > 0) {
           j.made = (j.made || 0) + 1;
           if (o.reload) j.hours = o.reload;
         }
@@ -701,4 +685,4 @@ function labour(K: JobKind, o: { setOut?: StepDecl['setOut']; inside?: boolean }
   };
   return K;
 }
-export { PRIMS, MAX, DONE, RULE, compile, says, next, placeOf, trip, carry, tend, bring, labour };
+export { PRIMS, MAX, DONE, RULE, compile, says, next, placeOf, trip, carry, tend, bring, labour, cartOrNone, loadCart };

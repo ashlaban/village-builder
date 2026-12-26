@@ -174,7 +174,7 @@ const had = a.job;
 assert.strictEqual(issue(st, { actor: a.id, verb: 'work', target: j.key, source: 'planner' }), true);
 assert.strictEqual(a.job, j);
 assert.ok(j.claims.includes(a.id));
-assert.ok(a.path && !(a.load > 0), 'it walks out for the task');
+assert.ok(a.path && !a.hand, 'it walks out for the task');
 if (had) assert.ok(!had.claims.includes(a.id), 'the job in hand is left');
 
 // refusals change nothing: a dead actor, an unknown job, an unknown verb, a job with no room
@@ -203,7 +203,7 @@ const b = st.agents.find(
     (x) =>
       st.pawns[x.id].died === null &&
       x.id !== a.id &&
-      !(x.job && x.load > 0) &&
+      !(x.job && x.hand) &&
       VB['sim/pose'].tileAt(st, x.x, x.y) !== homeOf(x),
   ),
   home = homeOf(b);

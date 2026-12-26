@@ -113,8 +113,9 @@ export type JobKind = {
   words?: (st: State, j: Job) => any; // any of the panel's words, read from the state
   // what dt hours of work by pawn a do besides the progress, as the task is reckoned (from: its hours done before)
   worked?: (st: State, j: Job, dt: number, a: Agent | null, from: number) => any;
-  // the good made where the work is done, as its work leg ends, set on the pawn as its load; frac: the share of its hours done
-  make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => any;
+  // the good made where the work is done, as its work leg ends: returns how much, its load to carry (sim/hand); frac: the share of its
+  // hours done
+  make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => number;
   rank?: (st: State, p: Pawn, j: Job, stand?: any) => number; // its own rank for pawn p, in place of its role's (sim/fit prioOf)
   project?: boolean; // a stage of a land project: its job ends with the project (sim/jobs)
   strayCart?: boolean;

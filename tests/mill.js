@@ -408,6 +408,12 @@ const make0 = VB['sim/kinds'].KINDS.grindAtMill.make;
 VB['sim/kinds'].KINDS.grindAtMill.make = (...a) => (grinds++, make0(...a));
 delete v.mill.grist[oh.id];
 for (const x of hhs) ((x.flour = 0), Stores.put(st, x, 'grain/barley', 100, 'start'));
+// heads of good skill, who overlook no work far from home as they give out the day (sim/inmind)
+const { wits, husbandry } = VB['sim/traits'].IDX;
+for (const x of hhs) {
+  const { traits } = st.pawns[st.plans.households.get(x.id).head.pawn];
+  traits[wits] = traits[husbandry] = 0.7; // lint-allow: owner a test sets the head's skill
+}
 for (let d = 0; d < 4; d++) Sim.advance(st, 24);
 check(grinds > 0, `a grinding at the mill in a run (${grinds})`);
 bad = [...checkState(st), ...checkCaches(st)];

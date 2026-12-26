@@ -21,6 +21,7 @@ import type {
   Command,
 } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Hand from './hand.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -1932,7 +1933,7 @@ function step(st: State) {
     if (e[1] >= OUTER.hours - 1e-9 && !e[2]) {
       // a load on the road is brought in first, by the rule for a load in hand: the day is given once it is in (VB-1548)
       const ag = st.agents[+id];
-      if (ag && (ag.load ?? 0) > 0 && ag.job) continue;
+      if (ag && Hand.held(ag) > 0 && ag.job) continue;
       Days.markGiven(st, +id);
       emit(st, 'dayGiven', { pawn: +id });
     }

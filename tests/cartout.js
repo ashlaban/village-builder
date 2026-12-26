@@ -39,14 +39,14 @@ function run(kind, carts, what, hours = 72) {
     back = 0,
     was = 0;
   for (let k = 0; k < hours * 10 && st.jobs.get(j.key) === j; k++) {
-    if (a.job === j && a.path && a.leg && a.leg.kind === 'walk' && !(a.load > 0) && pace === null) {
+    if (a.job === j && a.path && a.leg && a.leg.kind === 'walk' && !a.hand && pace === null) {
       pace = a.leg.pace / (SPEED * st.w.HW);
       by = hh.carts.length ? hh.carts[0].by : null;
     }
     for (const id of hh.members) if (id !== a.id && st.agents[id] && st.agents[id].job) A.release(st, st.agents[id]); // the others idle: their loads are not this hand's misses
     Sim.advance(st, 0.1);
-    if (a.job === j && a.load > 0 && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;
-    was = a.job === j ? a.load : 0;
+    if (a.job === j && a.hand && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;
+    was = a.job === j ? a.hand?.n : 0;
   }
   assert.deepStrictEqual(
     checkState(st).filter((m) => /cart/i.test(m)),
