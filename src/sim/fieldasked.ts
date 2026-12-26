@@ -7,7 +7,7 @@ import * as Obligations from './obligations.ts';
 import * as Enforcement from './enforcement.ts';
 import { SHARES } from './rules.ts';
 import { issue } from './commands.ts';
-import { aboveFloor } from './hunger.ts';
+import { payable } from './spare.ts';
 import { opinionOf } from './relations.ts';
 import { holdingOf, log, atHousehold, unplanned } from './records.ts';
 import { toRef } from './party.ts';
@@ -61,7 +61,7 @@ Offers.basis('fieldForDebt', {
       ask = C && D && askOf(st, C, D);
     if (!ask || !C || !D || C.holder === null || D.holder === null) return false;
     const owed = defaulted(st, C, D).reduce((n, x) => n + Enforcement.worthLeft(x), 0),
-      short = Math.max(0, owed - Math.max(0, aboveFloor(st, D))) / SHARES.perField;
+      short = Math.max(0, owed - payable(st, D)) / SHARES.perField;
     return (
       FIELDASK.debt * Math.min(FIELDASK.most, short) + opinionOf(st, D.holder, C.holder) >
       (ask.last ? FIELDASK.home : FIELDASK.keep)

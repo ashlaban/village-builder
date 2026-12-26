@@ -147,8 +147,6 @@ function dailyNeed(st: State, hh: Household) {
 }
 // The floor (VB-182): the seed reserve and HELP.floorDays of the household's need; no deal takes a household below it.
 const floorOf = (st: State, hh: Household) => reserved(st, hh, 'grain') + HELP.floorDays * dailyNeed(st, hh);
-// The grain it holds above its floor, in whole rations: what it can pay or give away
-const aboveFloor = (st: State, hh: Household) => Math.max(0, Math.floor(Stores.grainOf(hh) - floorOf(st, hh) + 1e-9));
 // death.hazard's hunger and frailty terms (the rule is declared in sim/deaths, which loads later)
 Rules.contribute({
   rule: 'death.hazard',
@@ -273,7 +271,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     rest = total - early;
   const R = 1 / E.uncooked,
     wild = hh.fresh.length ? Pot.freshHeld(st, hh, null, true) : 0;
-  const spare = Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')),
+  const spare = Stores.aboveSeed(st, hh),
     flour = Stores.heldOf(hh, 'flour'),
     avail = Stores.heldOf(hh, 'meals') + wild + (flour + spare) / R; // meals, then uncooked food
   const late = avail < rest ? larderMeal(st, hh, rest - avail, Infinity) : 0;
@@ -538,7 +536,6 @@ export {
   seedPer,
   seedReserve,
   floorOf,
-  aboveFloor,
   updateHealth,
   spoilGrain,
   soak,

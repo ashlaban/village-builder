@@ -142,6 +142,13 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
       this.text = o.text;
     }
   }
+  // jsdom has no channels, and Node's own would keep the process alive: a message comes back on the next turn (page/perf)
+  win.MessageChannel = class {
+    constructor() {
+      this.port1 = { onmessage: null };
+      this.port2 = { postMessage: () => win.setTimeout(() => this.port1.onmessage(), 0) };
+    }
+  };
   win.PIXI = {
     Rectangle,
     Text,

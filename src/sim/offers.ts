@@ -476,8 +476,8 @@ const noteNo = (st: State, o: Offer) => {
 };
 // May this not be proposed to the pawn asked, a played one, now: it has said no to it lately, or left it unanswered; or it is still
 // thinking of the same from another (one order of tar at a time, not every neighbour's: a pawn that answers at once has settled the first
-// before the second asks). A match is its own; a swap is
-// held to the same where it is proposed, sim/fair propose. The one who would propose it asks somebody else.
+// before the second asks). A match is its own; a swap is held to the same where it is proposed (sim/fair propose). The one who would
+// propose it asks somebody else.
 const turnedDown = (st: State, o: Pick<Offer, 'basis' | 'from' | 'to' | 'gives' | 'wants'>) => {
   const good = o.wants && o.wants.good;
   if (o.basis !== 'match' && o.basis !== 'swap')

@@ -61,7 +61,7 @@ function* chunkJob(wd, l, cx, cy, canvas, out) {
   if (out) out.land = land;
   yield 1;
   Rivers.drawChunk(wd, ctx, LV[l], cx, cy, l === 0, look);
-  const roads = l < 2 ? Roads.network(wd) : undefined; // asked once: with the game paused each asking reads the wear of the whole map
+  const roads = l < 2 ? yield* roadsSteps(wd) : undefined; // asked once: where it is not held each asking reads the wear of the whole map
   Paths.drawChunk(wd, ctx, LV[l], cx, cy, l, look, roads); // over the rivers: a road crosses at a ford, on top of the water
   Cliffs.drawChunk(wd, ctx, LV[l], cx, cy, l, decorShare());
   yield 1;
@@ -221,25 +221,42 @@ const overOf = (cx, cy) => stagePainted && stagePainted.over.find((o) => o.cx ==
 // Repaint the roads that changed since they were last painted (draw/roads network: the wear, a house, a gate): the close levels over
 // them are marked stale and painted again on demand, within the frame budget, and shown until then; the overview shows no roads. Asked
 // when a tile's stage changed (sim/paths) and once a game hour.
-// While the game plays, at most every ROADS_MS of the player's time, the network held meanwhile (draw/roads hold): at 10x a game hour
-// passes 5 times a second.
-const ROADS_MS = 1000;
+// While the game plays, at most every ROADS_MS of the player's time: at 10x a game hour passes 5 times a second. The network is held
+// meanwhile (draw/roads hold), and worked out anew ROADS_SLICE ms a frame: whole, it stops a phone for a quarter of a second.
+const ROADS_MS = 1000,
+  ROADS_SLICE = 4;
 let roadsShown = null,
   roadsFor = null,
   roadsAt = 0,
-  roadsDue = false;
-function roadsRound(asked) {
-  const playing = speed !== 0 && !edLensOn();
-  Roads.hold(w, playing);
-  roadsDue = roadsDue || asked;
-  if (roadsDue && (!playing || roadsFor !== w || performance.now() - roadsAt >= ROADS_MS)) refreshPaths();
+  roadsDue = false,
+  roadsJob = null; // the network being worked out, {wd, steps}, or none
+// A world's network for a chunk being painted, a step of the paint's budget at a time.
+function* roadsSteps(wd) {
+  for (const steps = Roads.networkSteps(wd); ;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+    yield 1;
+  }
 }
-function refreshPaths() {
-  roadsDue = false;
-  roadsAt = performance.now();
-  st.pathDirty.clear();
-  const now = Roads.network(w, true),
-    was = roadsShown;
+function roadsRound(asked) {
+  Roads.hold(w, !edLensOn());
+  roadsDue = roadsDue || asked;
+  if (roadsJob && roadsJob.wd !== w) roadsJob = null;
+  if (!roadsJob && roadsDue && (speed === 0 || roadsFor !== w || performance.now() - roadsAt >= ROADS_MS)) {
+    roadsDue = false;
+    roadsAt = performance.now();
+    st.pathDirty.clear();
+    roadsJob = { wd: w, steps: Roads.networkSteps(w, true) };
+  }
+  if (!roadsJob) return;
+  const until = performance.now() + ROADS_SLICE;
+  do {
+    const r = roadsJob.steps.next();
+    if (r.done) return void ((roadsJob = null), showRoads(r.value));
+  } while (performance.now() < until);
+}
+function showRoads(now) {
+  const was = roadsShown;
   roadsShown = now;
   if (roadsFor === w) repaintTiles(Roads.changed(was, now), []);
   roadsFor = w;

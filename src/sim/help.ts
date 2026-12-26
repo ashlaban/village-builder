@@ -11,7 +11,9 @@ import { hoursBetween, withinDay, byLand } from './villagehours.ts';
 import { passage } from './boating.ts';
 import { tieOf } from './ties.ts';
 import { bufferOf } from './traits.ts';
-import { reserved, grainOf } from './stores.ts';
+import { grainOf } from './stores.ts';
+import { askDaysAt } from './foodneed.ts';
+import { spare } from './spare.ts';
 import { dailyNeed, storeRoom } from './hunger.ts';
 import { kinHouseholds, carrierOf, farOf, assessGift } from './exchange.ts';
 import { memoryOf } from './relations.ts';
@@ -50,12 +52,6 @@ Rules.contribute({
     return -(bufferOf(st, c.giver) - HELP.floorDays) * dailyNeed(st, c.from);
   },
 });
-// grain a household would give: what is above its holder's buffer and its seed reserve
-const surplus = (st: State, hh: Household) => {
-  const buffer = bufferOf(st, hh.holder) * dailyNeed(st, hh);
-  return Math.max(0, grainOf(hh) - reserved(st, hh, 'grain') - buffer);
-};
-const spare = (st: State, hh: Household) => Math.max(0, grainOf(hh) - reserved(st, hh, 'grain'));
 // A gift of n grain, as the command `give` (source 'help'): its actor is the giver's holder, or the household itself without one, or
 // for a village's store its alderman at home (VB-673; none, and the store gives nothing); true when it was given.
 const actorOf = (st: State, x: Store) => ('farmstead' in x ? x.holder : agentOf(st, x.id)); // a household gives through its head (VB-2130)
@@ -87,15 +83,7 @@ const noteAsked = (hh: Household, season: number | undefined) => {
 };
 // The wants of an ask: grain, and the village store it is asked of (its alderman's)
 type Wants = { good: string; n: number; store?: number };
-// Days of food a household asks for: enough to reach the next harvest, the start of autumn, and at least HELP.askDays (a season's);
-// in autumn, while the harvest comes in, a season's. From 12 days (late summer, autumn) to 36 (the start of winter).
 const AUTUMN = 2;
-function askDaysAt(st: State) {
-  const c = cal(st.t);
-  if (c.season === AUTUMN) return HELP.askDays;
-  const toHarvest = c.season < AUTUMN ? AUTUMN * SEASON_DAYS - c.doy : YEAR_DAYS - c.doy + AUTUMN * SEASON_DAYS;
-  return Math.max(HELP.askDays, toHarvest);
-}
 // Short of people (design.md, Households short of people: Taken in before it starves; VB-308): at most one member of 18 or more, and fields.
 // Over its members only; read at the ask, never polled.
 const shortOfPeople = (st: State, hh: Household) =>
@@ -149,11 +137,11 @@ function askFood(st: State, hh: Household) {
   const season = seasonOf(st.t);
   if (hh.dissolved || hh.askedIn === season) return false;
   const need = dailyNeed(st, hh);
-  if (need <= 0 || spare(st, hh) >= HELP.askBelow * need) return false;
+  if (need <= 0 || spare(st, hh, 'eat') >= HELP.askBelow * need) return false;
   const by = askerOf(st, hh);
   if (by === null || unplanned(st, by)) return false;
   let moved = false,
-    want = askDaysAt(st) * need - spare(st, hh);
+    want = askDaysAt(st) * need - spare(st, hh, 'eat');
   const ask = (party: Store, target: number, wants: Wants) => {
     if (st.offers.some((o) => o.basis === 'ask' && o.from === by && o.to === target)) return; // asked already, not yet answered
     const before = grainOf(party);
@@ -260,7 +248,7 @@ function fillStores(st: State, v: number | null = null) {
     const hh = st.households[liveId],
       vid = st.farmsteads[hh.farmstead].village;
     if (hh.dissolved || (v !== null && vid !== v)) continue;
-    const n = surplus(st, hh) * HELP.storeShare;
+    const n = spare(st, hh, 'give') * HELP.storeShare;
     if (n <= 1e-9) continue;
     if (!gifts.has(vid)) gifts.set(vid, []);
     gifts.get(vid).push([hh, n]);
@@ -333,14 +321,14 @@ function goodYearGift(st: State, hh: Household) {
     seen.add(kid);
     const to = st.households[kid],
       need = dailyNeed(st, to) * YEAR_DAYS;
-    if (need <= 0 || spare(st, to) >= GIFT.shortBelow * need) continue;
+    if (need <= 0 || spare(st, to, 'eat') >= GIFT.shortBelow * need) continue;
     const a = st.farmsteads[hh.farmstead].village,
       b = st.farmsteads[to.farmstead].village;
     if (a !== b && !withinDay(st, a, b) && !((passage(st, hh, to.farmstead)?.hours ?? Infinity) <= TRAVEL.dayWalk)) {
       why = 'no route to the one who is short';
       continue;
     }
-    const lack = need - spare(st, to);
+    const lack = need - spare(st, to, 'eat');
     if (lack < GIFT.least) {
       why = 'no one lacks a sack'; // nothing worth the walk: the next may lack more (Kim, 26 Dec 2026)
       continue;
@@ -388,14 +376,12 @@ export {
   GIFT,
   goodYearGift,
   giveUnasked,
-  surplus,
   kinHouseholds,
   askFood,
   askerOf,
   fellShort,
   fillStores,
   callFilling,
-  askDaysAt,
   seasonOf,
   shortOfPeople,
 };

@@ -92,6 +92,8 @@ const onFrame = (tk) => {
   perfLap('map');
   u2Frame();
   perfLap('interface');
+  autosaveDue();
+  perfLap('saving');
 };
 // Pixi stops its ticker for good when a frame throws; catch it, say so, and keep the game running.
 app.ticker.add((tk) => {
@@ -108,7 +110,14 @@ app.ticker.add((tk) => {
 });
 
 // after Pixi has drawn (its own ticker entry is LOW, -25)
-app.ticker.add(() => perfLap('drawing'), null, -50);
+app.ticker.add(
+  () => {
+    perfLap('drawing');
+    perfOutside('the browser after the frame');
+  },
+  null,
+  -50,
+);
 
 // The page opens on the generation screen. A hash skips it: #<scenario><size><seed>, scenario s (founders), o (solo), h (heirs) or
 // p (populous), size t, s, m or l (medium if left out); e.g. #s123, #o123, #h123, #pt123 (populous, tiny). #123 is founders on a medium map.

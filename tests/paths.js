@@ -226,6 +226,18 @@ rules(pw, ran);
 const lane = pw.worn.findIndex((s, i) => s === 3 && !pw.dev[i] && !pw.river[i]);
 check(lane >= 0 || extended, 'no lane to draw');
 check(Roads.changed(net, Roads.network(pw)).length === 0, 'an unchanged ground changes the roads');
+// worked out in steps, as the page does over its frames, it is the network worked out whole
+{
+  pw.foot = new Map(pw.foot); // another wear, as the network sees it: worked out from nothing
+  const steps = Roads.networkSteps(pw);
+  let n = 0,
+    r = steps.next();
+  for (; !r.done; r = steps.next()) n++;
+  check(n > 5, `the roads are worked out in ${n} steps`);
+  pw.foot = new Map(pw.foot);
+  check(Roads.changed(r.value, Roads.network(pw)).length === 0, 'the roads in steps are not the roads whole');
+  check(r.value.byTile.size > 0, 'no roads worked out in steps');
+}
 if (lane >= 0) {
   // decorations: an item on a road goes; one well clear of every road stays
   const [c] = all,

@@ -2,10 +2,10 @@
 import type { Farmstead, Household, State, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { YEAR, TRAVEL, SPEED, cal } from './rules.ts';
+import { YEAR, TRAVEL, cal } from './rules.ts';
 import * as Goods from './goods.ts';
 import * as Targets from './targets.ts';
-import { hexSteps } from './hex.ts';
+import { hoursApart, stepsApart } from './farmways.ts';
 import { passage, seaLink } from './boating.ts';
 import { district, whenHeld } from './gathering.ts';
 import * as Fair from './fair.ts';
@@ -22,7 +22,7 @@ import { larderFood } from './stores.ts';
 import * as Stores from './stores.ts';
 import { needValue } from './deal.ts';
 import { landRate } from './crops.ts';
-import { byLand, hoursBetween } from './villagehours.ts';
+import { byLand } from './villagehours.ts';
 import { setAside, fetcherOf } from './gifts.ts';
 import { BUY } from './woodsale.ts';
 import { journeyOf } from './journeyplan.ts';
@@ -315,7 +315,7 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
     const price = buys(st, o, good) ? null : priceOf(good, costOf(st, o, good), own);
     if (price === null) return;
     const w = M.skilled ? M.skilled(st, o) : 1,
-      d = hexSteps(st.w, f.house, g.house);
+      d = stepsApart(st, f, g);
     if (w <= 0 || w < top || (w === top && d >= near)) return; // (0: no maker of it for others, one with no smithy of its own)
     top = w;
     near = d;
@@ -520,14 +520,13 @@ function sooner(st: State, v: number, a: AskOpen) {
   const until = untilGathering(st, v);
   return lapsesAt(a) < st.t + until ? 1 : Math.min(1, until / YEAR);
 }
-// The way from household hh's house to household m's and back, in hours: over land between their villages, at least the crow's between
-// the houses; with no way by land, by hh's own boat over the sea (sim/boating passage), and Infinity where that cannot go either
+// The way from household hh's house to household m's and back, in hours: over land (sim/farmways); with no way by land, by hh's own boat
+// over the sea (sim/boating passage), and Infinity where that cannot go either
 function fetchWalk(st: State, hh: Household, m: Household) {
   const f = farmOf(st, hh)!,
     g = farmOf(st, m)!;
-  const land = hoursBetween(st, f.village, g.village, 'land');
-  if (land === Infinity) return 2 * (passage(st, hh, g.id)?.hours ?? Infinity);
-  return 2 * Math.max(land, hexSteps(st.w, f.house, g.house) / SPEED);
+  const land = hoursApart(st, f, g);
+  return 2 * (land < Infinity ? land : (passage(st, hh, g.id)?.hours ?? Infinity));
 }
 // What household hh gains by fetching its orders ready at maker m now, in rations: what they save it (its need's worth, a year's) over the
 // part of a year the gathering is off, less the hours of the walk at what an hour of land work brings. The price is paid either way.

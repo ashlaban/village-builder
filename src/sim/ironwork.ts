@@ -22,14 +22,13 @@ import { shareOf, wearOf, toolYear, kitWorked, type Tool, type ToolsAway } from 
 import * as Workmanship from './workmanship.ts';
 import * as Norms from './norms.ts';
 import { YEAR, DAY, SPEED } from './rules.ts';
-import { hoursBetween } from './villagehours.ts';
+import { hoursApart, neighbours, stepsApart } from './farmways.ts';
 import { kind, jobs } from './tasks.ts';
 import { keptDone } from './progress.ts';
 import { landRate } from './crops.ts';
 import { DIG } from './dig.ts';
 import * as Projects from './projects.ts';
 import { WORKSHOP, declareWorkshop, smelting, keeps, bestAt, spareHours } from './workshops.ts';
-import { hexSteps } from './hex.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -181,15 +180,6 @@ declareWorkshop({
   kept: (st: State, hh: Household, good: string) => (good === 'metal/iron' ? mendingNeed(st, hh) : 0),
   brings: smithyBrings,
 });
-// The walking hours over land between farms f and g (sim/villagehours, between their villages; Infinity with no land route), at
-// least the walk between the houses as the crow flies (21 Dec 2026: a reach by hex steps sent parties over water).
-function walkHours(st: State, f: Farmstead, g: Farmstead) {
-  const h =
-    Number.isInteger(f.village) && Number.isInteger(g.village)
-      ? hoursBetween(st, f.village, g.village, 'land')
-      : Infinity;
-  return Math.max(h, hexSteps(st.w, f.house, g.house) / SPEED);
-}
 // The price of an hour's work at another's forge, in rations: SMITHY.share of the way from the fee's rate (the opening ask, its rations
 // over a visit's hours) to the food an hour of land work brings (design 09: between the two worths of an hour; VB-2220).
 function smithRate() {
@@ -242,7 +232,7 @@ function forgeOf(st: State, hh: Household): Farmstead | null {
   for (const fac of Records.ofKind(st, 'smithy')) {
     if (fac.built === null || fac.farm === undefined) continue;
     const g = st.farmsteads[fac.farm],
-      w = walkHours(st, f, g);
+      w = hoursApart(st, f, g);
     if (w > SMITHY.reach / SPEED + 1e-9) continue;
     const c = forgeCost(st, f, g, w);
     if (c < bestC - 1e-9 || (c < bestC + 1e-9 && w < bestW))
@@ -255,12 +245,8 @@ function forgeOf(st: State, hh: Household): Farmstead | null {
 function clientsOf(st: State, hh: Household, f: Farmstead): Household[] {
   if (f.household !== hh.id || !Records.standing(st, f, 'smithy')) return [];
   const out: Household[] = [];
-  for (const id of st.liveHouseholds || []) {
-    const o = st.households[id];
-    if (o === hh || o.dissolved || o.farmstead === null) continue;
-    if (hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house) <= SMITHY.reach && forgeOf(st, o) === f) out.push(o);
-  }
-  return out;
+  for (const [o] of neighbours(st, f, SMITHY.reach)) if (forgeOf(st, o) === f) out.push(o);
+  return out.sort((a, b) => a.id - b.id);
 }
 // The household whose tools job j works: its client's (a smith's work for another household), else its own; null for a client gone.
 const clientOf = (st: State, j: Job, hh: Household) => {
@@ -307,11 +293,11 @@ function smithyBrings(st: State, hh: Household, f: Farmstead) {
     live = (st.liveHouseholds || []).map((id) => st.households[id]).filter((o) => !o.dissolved && o.farmstead !== null),
     farm = (o: Household) => st.farmsteads[o.farmstead!],
     near = (a: Farmstead, b: Farmstead) =>
-      hexSteps(st.w, a.house, b.house) <= SMITHY.reach && walkHours(st, a, b) <= SMITHY.reach / SPEED + 1e-9,
+      stepsApart(st, a, b) <= SMITHY.reach && hoursApart(st, a, b) <= SMITHY.reach / SPEED + 1e-9,
     coming = live.filter((o) => o !== hh && Projects.underWay(st, o.id, 'smithy')).map(farm),
     share = new Map<Farmstead, number>(); // of each forge, what its smith leaves
   if (ironPays(st, hh))
-    out.saves = own ? visitsOf(st, hh) * forgeCost(st, f, own, walkHours(st, f, own)) : hearthYear(st, hh);
+    out.saves = own ? visitsOf(st, hh) * forgeCost(st, f, own, hoursApart(st, f, own)) : hearthYear(st, hh);
   for (const o of live) {
     if (o !== hh && !near(farm(o), f)) continue;
     const g = forgeOf(st, o);
@@ -1034,7 +1020,6 @@ export {
   mendPrice,
   forgePrice,
   forgeCost,
-  walkHours,
   clientsOf,
   clientOf,
   smithOrders,

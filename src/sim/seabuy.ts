@@ -6,7 +6,7 @@
 import type { Household, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Goods from './goods.ts';
-import { BUY, dropBuy, notOnFoot, order, orderMet, purchaseOf, spare, takes, unitPrice } from './woodsale.ts';
+import { BUY, dropBuy, notOnFoot, order, orderMet, purchaseOf, sells, spare, unitPrice } from './woodsale.ts';
 import { canMake, payOut, unmade } from './asks.ts';
 import { passage, seaLink, wayFrom } from './boating.ts';
 import { landingOf, rowHours, seaWay } from './sea.ts';
@@ -63,7 +63,7 @@ function sellerOver(st: State, hh: Household, good: string, lack: number, hours:
         o = id === null ? null : st.households[id];
       if (!o || o.dissolved || o.holder === null) continue;
       VB.count.seaSellers++;
-      if (!takes(st, o, good)) continue;
+      if (!sells(st, o, good)) continue;
       const h = hours(o);
       if (h >= near) continue;
       const n = tripOf(st, o, good, lack, grain);

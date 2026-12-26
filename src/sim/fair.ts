@@ -32,6 +32,7 @@ import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import { passed } from './traffic.ts';
 import { floorOf } from './hunger.ts';
+import { margin } from './spare.ts';
 import * as Offers from './offers.ts';
 import { propriety, spares } from './exchange.ts';
 import * as Deal from './deal.ts';
@@ -213,7 +214,7 @@ const NEEDED = new Set([
 ]);
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
 function spare(st: State, hh: Household, good: string) {
-  if (good === 'grain') return Stores.grainOf(hh) - floorOf(st, hh);
+  if (good === 'grain') return margin(st, hh, 'pay');
   if (isAnimal(good)) {
     const subtype = Goods.goodOf(good).subtype;
     return hh.farmstead !== null && subtype !== null && spares(st, hh, subtype) ? 1 : 0;

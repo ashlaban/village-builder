@@ -13,6 +13,7 @@ const PERF_PARTS = {
   simulation: 'the simulation (sim/)',
   map: 'pawns, fields, paths and overlays on the map',
   interface: 'the panels and buttons (page/ui2*)',
+  saving: 'writing out the yearly save (page/saves autosaveDue)',
   drawing: 'Pixi drawing the frame',
 };
 const SIM_PARTS = VB['sim/clock'].PARTS;
@@ -29,6 +30,10 @@ let perf = perfNew(), // its stretches, oldest first
   partAt = 0;
 const frameParts = Object.fromEntries(Object.keys(PERF_PARTS).map((k) => [k, 0])),
   frameSim = new Float64Array(SIM_PARTS.length);
+// What a part was made of, told by perfPiece, and what passed outside the page's own work: {name: ms}, named only in the longest frames.
+let framePieces = {},
+  frameOut = {},
+  pieceAt = 0;
 const perfPaused = () => speed === 0 && !skipping;
 // The stretch now being filled: of the last two minutes of its kind, the older ones let go.
 function perfStretch(now) {
@@ -78,7 +83,9 @@ function perfFrame() {
   perfOn = !!st && !demo && !building;
   if (perfOn && !skipping && frameAt && frameMode.paused === perfPaused()) bookFrame(now);
   frameAt = perfOn && !skipping ? now : 0;
-  lapAt = now;
+  lapAt = pieceAt = now;
+  framePieces = {};
+  frameOut = {};
   frameSteps = 0;
   frameTick = st ? st.tick : 0;
   frameMode = { paused: perfPaused(), speed };
@@ -105,6 +112,8 @@ function bookFrame(now) {
     tick: frameTick,
     steps: frameSteps,
     parts: { ...frameParts },
+    pieces: framePieces,
+    out: frameOut,
     sim: topOf(frameSim, 3).map((i) => [i, frameSim[i]]),
   });
   b.slow.sort((x, y) => y.gap - x.gap);
@@ -114,8 +123,36 @@ function bookFrame(now) {
 function perfLap(k) {
   const now = performance.now();
   frameParts[k] += now - lapAt;
-  lapAt = now;
+  lapAt = pieceAt = now;
 }
+// The time since the last piece, or lap, went to `name`.
+function perfPiece(name) {
+  const now = performance.now();
+  framePieces[name] = (framePieces[name] || 0) + now - pieceAt;
+  pieceAt = now;
+}
+// ---- between the frames ----
+// A tap's own work runs between two frames, and the browser lays the page out and paints it after one: a message sent as either begins comes
+// back once it is over, so the time between is its length, whatever else the browser did meanwhile included.
+const perfAfter = new MessageChannel(),
+  afterwards = []; // what waits for its message: {name, at}, in order
+perfAfter.port1.onmessage = () => {
+  const { name, at } = afterwards.shift();
+  frameOut[name] = (frameOut[name] || 0) + performance.now() - at;
+};
+function perfOutside(name) {
+  afterwards.push({ name, at: performance.now() });
+  perfAfter.port2.postMessage(0);
+}
+const tapName = (t) => {
+  const b = t instanceof Element && t.closest('button, [data-hud], [id]');
+  return b ? b.getAttribute('aria-label') || b.getAttribute('data-hud') || b.id || b.tagName.toLowerCase() : 'the page';
+};
+for (const type of ['pointerdown', 'pointerup', 'click', 'keydown'])
+  window.addEventListener(type, (e) => perfOutside(`${type} on ${tapName(e.target).slice(0, 40)}`), {
+    capture: true,
+    passive: true,
+  });
 // Told by the clock as each part of a step ends (sim/clock watch).
 function perfPart(i) {
   if (!perfOn) return;
@@ -259,10 +296,29 @@ function framesReport(s) {
 
 ${table(['part of a frame', 'what', 'ms a frame', 'share'], parts)}`;
 }
+// The four longest of {name: ms}, in words; a tap's name is a button's own, which may hold what a table's row may not.
+const longestOf = (o) =>
+  Object.entries(o)
+    .filter(([, x]) => x >= 1)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([k, x]) => `${k.replace(/[|\n]/g, '/')} ${Math.round(x)}`)
+    .join(', ');
 function slowReport(slow) {
   const now = performance.now();
   return table(
-    ['s ago', 'ms', 'page work', 'speed', 'game hour', 'steps', 'parts (ms)', 'longest in the simulation (ms)'],
+    [
+      's ago',
+      'ms',
+      'page work',
+      'speed',
+      'game hour',
+      'steps',
+      'parts (ms)',
+      'longest in the simulation (ms)',
+      'pieces of the map, the interface (ms)',
+      'outside the page work (ms)',
+    ],
     slow.slice(0, 12).map((late) =>
       row(
         Math.round((now - late.at) / 1000),
@@ -280,6 +336,8 @@ function slowReport(slow) {
           .filter(([, x]) => x >= 1)
           .map(([i, x]) => `${SIM_PARTS[i].owner} ${Math.round(x)}`)
           .join(', '),
+        longestOf(late.pieces),
+        longestOf(late.out),
       ),
     ),
   );
@@ -325,7 +383,8 @@ function perfReport() {
     '# Performance report from the village builder (ashlaban/village-builder)',
     perfPlace(),
     'Measured in the page by src/page/perf.js, over at most the last two minutes of running and of paused play. "ms" of a frame is the ' +
-      'time to the next one; "page work" is the JavaScript in it; the rest is the graphics card, the browser, taps and waiting.',
+      'time to the next one; "page work" is the JavaScript in it; the rest is the graphics card, the browser, taps and waiting. ' +
+      "Frames that keep to 33 ms with little work in them are the phone's own limit: an iPhone in Low Power Mode draws 30 a second.",
   ];
   if (run.frames) out.push('## Frames while running', framesReport(run));
   if (run.steps) out.push('## Simulation', simReport(run));

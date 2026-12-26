@@ -41,6 +41,7 @@ import { payInAnimals } from './droving.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import { floorOf, dailyNeed, servedLast } from './hunger.ts';
+import { margin, spare } from './spare.ts';
 import { daysOfFood } from './foodneed.ts';
 import * as Offers from './offers.ts';
 import * as Credit from './credit.ts';
@@ -382,11 +383,9 @@ function farOf(st: State, from: Party, to: Household) {
 // What `from` (a household or a village store) would give to an ask of n grain by household `to`: what its floor and allowance allow,
 // up to n; under ASK.least, 0
 function askGives(st: State, from: Party, to: Household, n: number, owed = false) {
-  const most = isHousehold(from)
-    ? owed
-      ? Stores.grainOf(from) - floorOf(st, from) // a debt met (VB-707): the allowance does not hold it back
-      : Math.min(assessGift(st, { from, to, n: 0, source: 'ask' }).allowance, Stores.grainOf(from) - floorOf(st, from))
-    : Stores.grainOf(from) - Stores.reserved(st, from, 'grain');
+  let most = margin(st, from, 'pay');
+  // a debt met (VB-707): the allowance does not hold it back
+  if (isHousehold(from) && !owed) most = Math.min(assessGift(st, { from, to, n: 0, source: 'ask' }).allowance, most);
   const k = Math.min(n, most);
   return k >= HELP.askLeast - TOLERANCE ? k : 0;
 }
@@ -408,7 +407,7 @@ function debt(st: State, o: Offer, id: number) {
   const from = Offers.sidesOf(st, o).asked;
   if (!isHousehold(from) || !st.pawns[id] || st.pawns[id].household !== from.id) return false;
   const n = o.wants.n;
-  return Offers.breaks(st, o, id, n * WORTH.grain, Stores.grainOf(from) - floorOf(st, from) >= n - TOLERANCE);
+  return Offers.breaks(st, o, id, n * WORTH.grain, margin(st, from, 'pay') >= n - TOLERANCE);
 }
 Offers.basis('ask', {
   books: 'goodwill',
@@ -443,10 +442,7 @@ Offers.basis('ask', {
   breach: (st: State, o: Offer, id: number) => debt(st, o, id),
   refused: (st: State, o: Offer, no: { by: number }) => {
     const { asked: from, asker } = Offers.sidesOf(st, o);
-    const above = isHousehold(from)
-      ? Stores.grainOf(from) - floorOf(st, from)
-      : Stores.grainOf(from) - Stores.reserved(st, from, 'grain');
-    if (o.from === no.by || above < HELP.askLeast) return; // nothing to give: an honest cannot
+    if (o.from === no.by || margin(st, from, 'pay') < HELP.askLeast) return; // nothing to give: an honest cannot
     if (debt(st, o, no.by)) Offers.breakFaith(st, o, no.by, o.wants.n * WORTH.grain);
     const by = Offers.pawnSide(o.from, 'ask');
     remember(st, by, no.by, 'refusedUs');
@@ -581,7 +577,7 @@ VB.counter(
 );
 // Whether household hh can pay `from` n rations for an animal: in its grain above its floor and the credit `from` gives it (sim/credit).
 const canPay = (st: State, from: Household, hh: Household, n: number) =>
-  Math.max(0, Stores.grainOf(hh) - floorOf(st, hh)) + Credit.trusts(st, from, hh) + TOLERANCE >= n;
+  spare(st, hh, 'pay') + Credit.trusts(st, from, hh) + TOLERANCE >= n;
 // A deal for the want: among the households of its village, kin first (kinHouseholds), then the others in the order of its farms, the first
 // that spares a heifer, or else a cow, and that the household can pay its customary worth (in spare grain and on credit, sim/credit; Kim,
 // 13 Dec 2026) or whose allowance toward it covers that worth (a gift as before). Sets the want's giver, or leaves it open.

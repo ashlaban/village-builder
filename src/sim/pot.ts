@@ -214,7 +214,7 @@ function pot(st: State, hh: Household, want: number, seed = 0, waste = 0) {
   check(st, hh, want);
   check(st, hh, seed);
   settle(st, hh);
-  const free = Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')),
+  const free = Stores.aboveSeed(st, hh),
     spare = free + Math.min(seed, grainOf(hh) - free),
     peas = hh.grain.peas || 0,
     pulses = peas > 0 ? Math.min(spare, Math.max(0, peas - reserved(st, hh, Stores.grainGood('peas')))) : 0, // the peas above their seed
@@ -278,7 +278,7 @@ function seedLast(st: State, hh: Household) {
 // the cook is asked.
 function seedForMeal(st: State, hh: Household, want: number) {
   const g = grainOf(hh),
-    free = Math.max(0, g - reserved(st, hh, 'grain'));
+    free = Stores.aboveSeed(st, hh);
   // kept for the sowing (sim/hunger seedKept, VB-1973)
   const lent =
     hh.seedLent && st.t < hh.seedLent.until ? Math.max(0, Math.min(hh.seedLent.lent - hh.seedLent.sown, g - free)) : 0;
@@ -315,12 +315,12 @@ function seedTold(st: State, hh: Household) {
 const cookable = (st: State, hh: Household, need: number) =>
   Stores.heldOf(hh, 'meals') < need &&
   (Stores.heldOf(hh, 'flour') > 0 ||
-    grainOf(hh) - reserved(st, hh, 'grain') > 0 ||
+    Stores.aboveSeed(st, hh) > 0 ||
     (hh.fresh.length > 0 && freshHeld(st, hh) > 0) ||
     seedForMeal(st, hh, need - Stores.heldOf(hh, 'meals')) > 0);
 // The household's spare food, in rations: grain above the seed reserve, flour, cooked meals and fresh food (fishing's and gathering's urgency).
 const spareFood = (st: State, hh: Household) =>
-  Math.max(0, grainOf(hh) - reserved(st, hh, 'grain')) +
+  Stores.aboveSeed(st, hh) +
   Stores.heldOf(hh, 'flour') +
   Stores.heldOf(hh, 'meals') +
   (hh.fresh.length ? freshHeld(st, hh) : 0);

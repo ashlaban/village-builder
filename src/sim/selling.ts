@@ -16,6 +16,7 @@ import { fullName, leaves, living, personEvent, unplanned, farmerOf } from './re
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import { margin } from './spare.ts';
 import { passed } from './traffic.ts';
 import * as Road from './roadpots.ts';
 import * as Targets from './targets.ts';
@@ -24,6 +25,7 @@ import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
 import { fetcherOf } from './gifts.ts';
+import { stepsApart } from './farmways.ts';
 import { hexSteps } from './hex.ts';
 import { sellRound, walkHours, walkOn } from './journeys.ts';
 import { callOff, journey, journeyOf, planJourney } from './journeyplan.ts';
@@ -223,7 +225,7 @@ function roundWhy(st: State, m: Household, who: number, stops: SalePlan['stops']
   if (none) return `nothing ordered is ready for ${farmName(st, none.household)}`;
   if (!Number.isFinite(T.hours)) return 'no way by land leads there now';
   if (T.load > TRAVEL.load + TOLERANCE) return 'it is more than one can carry';
-  const spare = Stores.grainOf(m) - Stores.reserved(st, m, 'grain');
+  const spare = margin(st, m, 'eat');
   if (spare * Road.packRate(st, null) + TOLERANCE < T.food) return 'there is no food to spare for the way';
   return null;
 }
@@ -303,7 +305,9 @@ function ownRound(st: State, m: Household) {
     most += due * share.get(b.id)!;
   }
   const near = Math.min(
-    ...[...share.keys()].map((id) => hexSteps(st.w, houseOf(st, m), houseOf(st, st.households[id]))),
+    ...[...share.keys()].map((id) =>
+      stepsApart(st, st.farmsteads[m.farmstead!], st.farmsteads[st.households[id].farmstead!]),
+    ),
   );
   if (!share.size) return;
   const hour = makerHour(st, m);
