@@ -78,7 +78,8 @@ function lifeOf(st: State, id: number) {
     return { t: e.t, kind: 'died', text: told, cause: e.text, at };
   });
 }
-// Why an event is notable (Kim, 9 Nov: QUESTION_ARCHIVE.md, "VB-098"), in the order the page lists them; the page turns each on or off.
+// Why an event is notable (Kim, 9 Nov: QUESTION_ARCHIVE.md, "VB-098"), in order. No page shows
+// them yet (VB-2190); the keys are what a kind's record names as its `notice` (sim/eventkinds).
 const NOTABLE = {
   family: "Births, marriages and deaths in the selected person's household or line",
   holder: 'Deaths of landholders',
@@ -116,7 +117,9 @@ function notable(st: State, ev: RecordEvent, about: number | null = null) {
   return why.length ? why : null;
 }
 // ---- the chronicle (VB-099): the record as the history of a pawn, a farm or a village, and as the village log ----
-// The groups a history is filtered by, in the order the page offers them; a kind's record names its group (sim/eventkinds), and one
+// No page reads `chronicle` yet: the History of a pawn or a farm waits for its place in the interface (VB-2194), a village's for VB-2191.
+// The page's ladder of the played line (page/ui2chron) walks the record itself.
+// The groups a history is filtered by, in order; a kind's record names its group (sim/eventkinds), and one
 // whose record is `personal` is told by a pawn's own history in its own voice ("Became close friends with ..."): no line of the village
 // log, nor of a farm's history.
 const CHRONICLE = {
@@ -152,7 +155,7 @@ type Row = { ev: RecordEvent; text: string; note: string | null; fold?: Row[] };
 // A pawn's has what it did and what befell it, in its own words where it has them, and what it took part in as `other` (a child born
 // to it, a farm taken over from it). A farm's or village's leaves out the personal events, but a farm's tells who left it and who
 // came to it (moveLine); an `empty` event's note says how long the
-// farm stood empty. One pass over the record, on demand (the page keeps the result until the record grows): no step calls this.
+// farm stood empty. One pass over the record, on demand: no step calls this.
 // The routine kinds a history folds, one line a kind and year (VB-1102), with the line's words from the events it holds (n: their count,
 // `sum`: the total of their `n`, places: the farms, oldest first, givers: the grain received, [name, rations], the most first). Each is
 // routine because it repeats through the year without one of them deciding anything: help is a day's work among neighbours, frost
