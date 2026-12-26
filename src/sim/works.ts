@@ -1,0 +1,298 @@
+// @sys sim/works [material]: the great gifts of a rich farm (Kim, 26 Dec 2026, "try out"): a bridge over a river, and a small wooden church, given
+import type { Household, Pawn, State, Village, Farmstead, Facility } from '../types.ts';
+import * as VB from '../vb.ts';
+import { YEAR } from './rules.ts';
+import { KIND } from '../world/rivers.ts';
+import * as Records from './facilityrecords.ts';
+import { upkeepArea, structureWorn, lastsOf } from './belongings.ts';
+import { costChanged, reachCosts } from './routes.ts';
+import { SPEED, SEASON_DAYS } from './rules.ts';
+import { hexSteps } from './hex.ts';
+import { hoursBetween } from './villagehours.ts';
+import { freeFor } from './territory.ts';
+import { declareMaking } from './makings.ts';
+import { log, fullName, atHousehold, ancestorsOf, personEvent } from './records.ts';
+import * as Projects from './projects.ts';
+import * as M_sim_eventkinds from './eventkinds.ts';
+// to its village by one household and kept up by it. Such a work gives its giver standing while it stands, by how well it is kept, and after
+// the giver's death the head of the giver's house who descends from it (as a memorial stone, sim/memorial): sim/society reads nameTerm. Left
+// to rot, it closes and then falls in, and the name goes with it.
+// The work is a facility (sim/facilities: its stages, its hired hands, its upkeep); this module holds where one may stand, what a head
+// reckons it is worth, and what it does while it stands. Design: docs/design 02 (Built ways: the bridge's cost and wear, Kim 12 Nov) and 11
+// (Large works: a rich farmer's wooden church, Kim 27 Nov). A trial: nothing here is Decided but those two rows.
+declare module '../types.ts' {
+  interface Facility {
+    giver?: number;
+    from?: number;
+    ford?: number;
+  }
+}
+M_sim_eventkinds.eventKinds('sim/works', {
+  workGiven: { group: 'land', keep: 'generation' }, // a bridge or a church given stands
+  workLost: { group: 'land' }, // a bridge closed or fallen, a church fallen in
+});
+// @tunable WORKS: `on`, the works that may be given; `term`, the standing a whole one gives (Proposed: a bridge as a sound limestone, a wide one as a
+// marble, a church more than an office); `line`, the generations of descent it is remembered in (as MEMORIAL); `closed`, the condition
+// under which nobody crosses a bridge (Kim, 12 Nov); `near`, the steps from the green a bridge is sought in; `least`, the hours a year it
+// must save the village to be thought of; `payback`, the years over which its saving is set against its hours; `trips`, the walks a year a
+// head reckons with (to a field or meadow of the village, for each of its farms to its wood and to a neighbouring green); `day`, how far a
+// neighbouring green may lie, in hours; `parish`, the hours within which one church serves (Kim, 7 Dec); `beside`, the steps from the
+// giver's house it stands within (Kim, 27 Nov: beside his own farm).
+const WORKS = {
+  on: { bridge: true, church: true } as Record<'bridge' | 'church', boolean>,
+  term: { bridge: 0.04, 'bridge/wide': 0.08, church: 0.4 } as Record<string, number>,
+  line: 4,
+  closed: 0.2,
+  near: 14,
+  least: 4,
+  payback: 5,
+  trips: { field: 24, wood: 40, green: 6 },
+  day: 4,
+  parish: 2,
+  beside: 4,
+};
+const BRIDGES = ['bridge', 'bridge/wide'],
+  KINDS = [...BRIDGES, 'church'];
+const isWork = (kind: string) => KINDS.includes(kind);
+const isBridge = (kind: string) => BRIDGES.includes(kind);
+// The kind of bridge river tile t takes: the wide over the widest kind of river
+const bridgeKind = (st: State, t: number) => (st.w.river[t] >= KIND.stream ? 'bridge/wide' : 'bridge');
+// Whether a bridge at t would join two banks: dry land on two sides of it or more, apart
+function joins(st: State, t: number) {
+  const { nb, water, river } = st.w,
+    dry = (k: number) => {
+      const j = nb[t * 6 + (k % 6)];
+      return j >= 0 && !water[j] && !river[j];
+    };
+  let arcs = 0;
+  for (let k = 0; k < 6; k++) if (dry(k) && !dry(k + 5)) arcs++;
+  return arcs >= 2;
+}
+const mayBridge = (st: State, t: number) =>
+  st.w.water[t] || st.w.river[t] < KIND.brook || st.w.crossing[t] === 2 || !joins(st, t)
+    ? 'a bridge joins the two banks of a river too deep to wade'
+    : Records.at(st, t)
+      ? 'something stands there'
+      : null;
+// @state st.facilities[].giver, from, ford: of a given work alone: the pawn who gave it, the farm it was given from, and how its tile was
+//   crossed before a bridge (0 not at all, 1 a ford), given back as it closes. Written only here.
+// A given bridge opened or closed to walkers: the river's crossing and what it costs.
+// @of-owner w.crossing: a bridge built in play
+function open(st: State, fac: Facility, on: boolean) {
+  const to = on ? 2 : (fac.ford ?? 0);
+  if (st.w.crossing[fac.tile] === to) return;
+  if (on) fac.ford = st.w.crossing[fac.tile];
+  st.w.crossing[fac.tile] = to; // lint-allow: owner a bridge built or fallen
+  costChanged(st, fac.tile);
+  st.visualDirty = true;
+}
+const NAMES: Record<string, string> = { bridge: 'a bridge', 'bridge/wide': 'a long bridge', church: 'a church' };
+// A given work's last stage raised (sim/facilityrecords raiseOn)
+function stands(st: State, fac: Facility) {
+  if (isBridge(fac.kind)) open(st, fac, true);
+  if (fac.giver === undefined || fac.from === undefined) return;
+  const p = st.pawns[fac.giver],
+    f = st.farmsteads[fac.from],
+    text = `${fullName(p)} of ${f.name} has given ${NAMES[fac.kind]} to ${st.villages[f.village].name}.`;
+  log(st, text, { kind: 'workGiven', pawn: p.id, farm: f.id, village: f.village });
+  personEvent(st, p.id, 'workGiven', text, false);
+}
+Records.declareFacility('bridge', {
+  name: 'bridge',
+  stages: [{ hours: 40, timber: 6, name: 'raising the bridge' }],
+  may: mayBridge,
+  stood: stands,
+});
+Records.declareFacility('bridge/wide', {
+  name: 'long bridge',
+  stages: [{ hours: 80, timber: 12, name: 'raising the bridge' }],
+  may: mayBridge,
+  stood: stands,
+});
+// A small wooden church is 3.5 man-years (Stige's estimate for Rødven, felling to tarring), and a man's year in the game is 48 days of 12
+// hours: about 2,000 hours, of which its 48 loads of timber take some 400.
+Records.declareFacility('church', {
+  name: 'church',
+  stages: [
+    { hours: 250, name: 'laying the sills' },
+    { hours: 350, timber: 16, name: 'raising the frame' },
+    { hours: 350, timber: 16, name: 'raising the walls' },
+    { hours: 350, timber: 16, name: 'raising the roof' },
+    { hours: 300, name: 'laying the floor and tarring' },
+  ],
+  may: (st: State, t: number) => (st.w.water[t] || st.w.river[t] || Records.at(st, t) ? 'the tile is taken' : null),
+  stood: stands,
+});
+// ---- its condition ----
+const conditionOf = (st: State, fac: Facility) =>
+  fac.built === null
+    ? 0
+    : Math.max(0, (fac.condition ?? 1) - ((Records.FACILITY[fac.kind].wear ?? 0) * (st.t - (fac.condAt ?? 0))) / YEAR);
+function structureOf(st: State, fac: Facility) {
+  const hours = Math.max(0, st.t - (fac.condAt ?? 0)),
+    area = upkeepArea(fac.condition ?? 1, (Records.FACILITY[fac.kind].wear ?? 0) / YEAR, hours);
+  return structureWorn(fac.structure ?? 1, hours, area, lastsOf(fac.kind));
+}
+const all = (st: State) => KINDS.flatMap((k) => Records.ofKind(st, k));
+// Once a season (sim/clock): a bridge too far gone is closed, one mended is open again, a work at the end of its structure falls in, and
+// one whose household is gone passes to whoever holds the farm it was given from, who may keep it up.
+VB.counter('worksRead', 'Given works read for their condition, once a season each (sim/works season)');
+function season(st: State) {
+  for (const fac of all(st)) {
+    VB.count.worksRead++;
+    const o = fac.owner ? st.households[fac.owner.id] : null,
+      heir = fac.from === undefined ? null : st.farmsteads[fac.from].household;
+    if (o && o.dissolved && heir !== null && heir !== o.id) Records.handOver(st, fac, { type: 'household', id: heir });
+    if (fac.built === null) continue;
+    const fell = structureOf(st, fac) <= 0;
+    if (isBridge(fac.kind)) {
+      const was = st.w.crossing[fac.tile] === 2,
+        now = !fell && conditionOf(st, fac) >= WORKS.closed;
+      open(st, fac, now);
+      if (was && !now) lost(st, fac, fell ? 'has fallen in' : 'is rotten, and nobody crosses it');
+    } else if (fell) lost(st, fac, 'has fallen in');
+    if (fell) Records.fallIn(st, fac);
+  }
+}
+function lost(st: State, fac: Facility, how: string) {
+  const f = st.farmsteads[fac.from as number];
+  log(st, `The ${Records.FACILITY[fac.kind].name} given by ${fullName(st.pawns[fac.giver as number])} ${how}.`, {
+    kind: 'workLost',
+    farm: f.id,
+    village: f.village,
+  });
+}
+// ---- the name ----
+// What the works given give pawn p's standing now: its own, and as the head of the house that keeps one, a forebear's; each by how it is kept.
+function nameTerm(st: State, p: Pawn) {
+  if (!st.facilities) return 0;
+  let sum = 0,
+    line: Set<number> | null = null;
+  for (const kind of KINDS)
+    for (const fac of Records.ofKind(st, kind)) {
+      if (fac.built === null || fac.giver === undefined || !fac.owner) continue;
+      if (fac.giver !== p.id) {
+        const hh = st.households[fac.owner.id];
+        if (hh.dissolved || hh.holder !== p.id) continue;
+        line ??= ancestorsOf(st, [p.id], WORKS.line);
+        if (!line.has(fac.giver)) continue;
+      }
+      sum += WORKS.term[kind] * conditionOf(st, fac);
+    }
+  return sum;
+}
+// ---- what a head reckons ----
+VB.counter('bridgeSites', "River tiles weighed for a bridge, by a rich head's yearly look (sim/works bridgeFor)");
+// The walks a head of village v reckons its village makes in a year: [tile, walks], from its green
+function walksOf(st: State, v: Village): [number, number][] {
+  const out: [number, number][] = [],
+    farms = v.farmsteads.map((id) => st.farmsteads[id]).filter((f) => f.household !== null);
+  for (const f of farms) {
+    for (const x of f.fields) out.push([x.tile, WORKS.trips.field]);
+    for (const x of f.meadows) out.push([x.tile, WORKS.trips.field]);
+  }
+  const wood = v.wood.slice(0, 6);
+  for (const t of wood) out.push([t, (WORKS.trips.wood * farms.length) / wood.length]);
+  for (const u of st.villages)
+    if (u.id !== v.id && hoursBetween(st, v.id, u.id, 'land') <= 2 * WORKS.day)
+      out.push([u.center, WORKS.trips.green * farms.length]);
+  return out;
+}
+// The best site for a bridge by village v's green, and the walking hours it would save the village a year; null for none worth it.
+function bridgeFor(st: State, v: Village): { tile: number; saves: number } | null {
+  // one at a time: a bridge begun near by may be the one wanted
+  for (const kind of BRIDGES)
+    for (const fac of Records.ofKind(st, kind))
+      if (fac.built === null && hexSteps(st.w, fac.tile, v.center) <= WORKS.near) return null;
+  const w = st.w,
+    sites: number[] = [];
+  for (let t = 0; t < w.N; t++)
+    if (w.river[t] >= KIND.brook && hexSteps(w, t, v.center) <= WORKS.near && mayBridge(st, t) === null) sites.push(t);
+  if (!sites.length) return null;
+  const walks = walksOf(st, v),
+    to = walks.map((x) => x[0]),
+    far = 4 * WORKS.day * SPEED,
+    now = reachCosts(w, v.center, far, to);
+  let best: { tile: number; saves: number } | null = null;
+  for (const t of sites) {
+    VB.count.bridgeSites++;
+    const D = reachCosts(w, t, far, [v.center, ...to]),
+      home = D[0];
+    if (home === null) continue;
+    let saves = 0;
+    walks.forEach(([, n], i) => {
+      const d = D[i + 1];
+      // a tile reached in no other way is not counted: nobody walks there today
+      if (d !== null && now[i] !== null) saves += (n * Math.max(0, (now[i] as number) - (home + d))) / SPEED;
+    });
+    if (saves >= WORKS.least && (!best || saves > best.saves)) best = { tile: t, saves };
+  }
+  return best;
+}
+// Where household hh would raise a church: free ground beside its farm, the nearest first, where no church, standing or begun, serves
+// within WORKS.parish hours; -1 for none.
+function churchFor(st: State, f: Farmstead) {
+  for (const fac of Records.ofKind(st, 'church'))
+    if (hoursBetween(st, f.village, st.farmsteads[fac.from as number].village, 'land') <= WORKS.parish) return -1;
+  let best = -1,
+    d = WORKS.beside + 1;
+  for (let t = 0; t < st.w.N; t++) {
+    const n = hexSteps(st.w, t, f.house);
+    if (
+      n > 1 &&
+      n < d &&
+      !st.w.water[t] &&
+      !st.w.river[t] &&
+      freeFor(st, t, f.village) &&
+      !st.used.has(t) &&
+      !Records.at(st, t)
+    ) {
+      best = t;
+      d = n;
+    }
+  }
+  return best;
+}
+// A work household hh has begun and left half built, or null
+const begun = (st: State, hh: Household) =>
+  Records.ofOwner(st, { type: 'household', id: hh.id })
+    .map((id) => st.facilities[id])
+    .find((fac) => isWork(fac.kind) && fac.built === null && fac.giver !== undefined) ?? null;
+// The making: the household's head gives the work of `kind` at `tile`, or takes up one it left half built. A large project, offered by the
+// head's menu (sim/projectmenu).
+declareMaking('work', {
+  name: 'gift to the village',
+  why: (st: State, hh: Household, f: Farmstead, args) => {
+    const K =
+      args && Object.hasOwn(Records.FACILITY, args.kind) && isWork(args.kind) ? Records.FACILITY[args.kind] : null;
+    if (!K) return 'no such work';
+    const there = Records.at(st, args.tile);
+    if (there)
+      return there === begun(st, hh) &&
+        !Projects.projectsOf(st, 'household', hh.id).some((p: { facility?: number }) => p.facility === there.id)
+        ? null
+        : 'something stands there';
+    return K.may ? K.may(st, args.tile, null) : null;
+  },
+  begin: (st: State, hh: Household, f: Farmstead, args) => {
+    const fac = Records.at(st, args.tile) || Records.make(st, args.kind, args.tile, { type: 'household', id: hh.id });
+    if (fac.giver === undefined) Object.assign(fac, { giver: hh.holder, from: f.id });
+    return { ...Records.stepsOn(st, args.kind, null, fac), facility: fac.id };
+  },
+});
+// The works as a report reads them (a trial's measure).
+const view = (st: State) =>
+  all(st).map((fac) => ({
+    kind: fac.kind,
+    giver: fac.giver,
+    from: fac.from,
+    owner: fac.owner?.id,
+    tile: fac.tile,
+    stage: fac.stage,
+    done: Math.round(fac.done),
+    built: fac.built === null ? null : +((fac.built as number) / YEAR).toFixed(1),
+    cond: +conditionOf(st, fac).toFixed(2),
+    wear: Math.round(st.w.wear[fac.tile]),
+    open: st.w.crossing[fac.tile] === 2,
+  }));
+export { WORKS, isWork, season, nameTerm, bridgeFor, bridgeKind, churchFor, begun, view, NAMES };

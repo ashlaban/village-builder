@@ -116,6 +116,27 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     lasts: 55,
     from: 'read by sim/facilityrecords',
   }),
+  bridge: row({
+    ...facility(),
+    years: 20,
+    lasts: 40,
+    hours: 40,
+    from: 'read by sim/facilityrecords (sim/works); 5% a year (Kim, 12 Nov)',
+  }),
+  'bridge/wide': row({
+    ...facility(),
+    years: 20,
+    lasts: 40,
+    hours: 80,
+    from: 'read by sim/facilityrecords (sim/works); 5% a year (Kim, 12 Nov)',
+  }),
+  church: row({
+    ...facility(),
+    years: 20,
+    lasts: 150,
+    hours: 300,
+    from: 'read by sim/facilityrecords (sim/works); Proposed: tarred and shingled anew in 20 years, its frame for 150',
+  }),
   well: row({
     ...facility(),
     years: 5,

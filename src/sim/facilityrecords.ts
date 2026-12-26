@@ -51,6 +51,7 @@ export type FacilityKind = {
   unseen?: boolean;
   fallsAs?: string;
   fell?: (st: State, fac: Facility) => void;
+  stood?: (st: State, fac: Facility) => void;
 };
 const FACILITY: Record<string, FacilityKind> = {};
 afterLoad('sim/facilityrecords', 0, () => byName(FACILITY)); // in the order of the names, never the load order (VB-2123)
@@ -145,6 +146,11 @@ function make(st: State, kind: string, tile: number, of: PartyRef | Farmstead, b
   index(idx(st), fac);
   return fac;
 }
+// fac passes to another owner (a work whose household is gone, sim/works): the index is made again at its next read.
+function handOver(st: State, fac: Facility, to: PartyRef) {
+  fac.owner = { type: to.type, id: to.id };
+  st.facilityIdx = null;
+}
 // ---- a record's work: a stage raised, the hours worked on it, a facility mended ----
 // A stage of the facility that plan builds is done (sim/facilities' job kind raisestage; a farm's outbuilding's stage job, through
 // sim/projects stepEnds' effect): the next opens; after the last it stands, whole, and a farm's is drawn anew. Whether it stands now.
@@ -157,6 +163,7 @@ function raiseOn(st: State, plan: ProjectPlan) {
   if (!farm) st.visualDirty = true;
   if (fac.stage < FACILITY[fac.kind].stages.length) return false;
   Object.assign(fac, { built: st.t, condition: 1, condAt: st.t, structure: 1 });
+  FACILITY[fac.kind].stood?.(st, fac); // a kind with something to do as it stands (a bridge opened, sim/works)
   if (fac.farm !== undefined) {
     const f = st.farmsteads[fac.farm];
     st.biomeDirty.add(f.house);
@@ -295,6 +302,7 @@ export {
   onFarm,
   villageOf,
   make,
+  handOver,
   raiseOn,
   workedOn,
   mend,
