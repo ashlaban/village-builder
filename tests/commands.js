@@ -1331,6 +1331,8 @@ console.log(
     'fairSides',
     'swapTerms',
     'offersTo',
+    'bargainTable',
+    'askTable',
     'successor',
     'villageSummary',
     'supplyOutlook',

@@ -8,9 +8,15 @@ const OFFER_SLIP = 7000; // ms the line stays out beside the face
 const OFFER_SWAP = svgIcon(24, 24, '<path d="M4 9h15l-4-4M20 15H5l4 4"/>', ICON_STROKE);
 // The proposals open now, read with the alerts (each game hour or player act)
 /** @returns {any[]} */
-const offersNow = () => (st && played() >= 0 ? Sim.offersTo(st, played()) : []);
+const offersNow = () =>
+  (st && played() >= 0 ? /** @type {any[]} */ (Sim.offersTo(st, played())) : []).map((o) => ({
+    ...o,
+    head: o.basis === 'match' ? (Sim.bargainTable(st, played(), o.id)?.them ?? null) : null,
+  })); // head: of a match the pawn speaks in, the other side's; its tap opens the table (page/ui2table)
+const offerOpens = (o) => ((o.head ?? null) !== null ? `data-hud="openTable" data-id="${o.id}"` : 'data-hud="pinfo"');
 const offerPawn = (o) => {
   // the face: the one who would marry into the line, else who proposes
+  if (o.rounds && o.head !== null) return o.head; // who has named other terms
   if (o.basis === 'match') return [o.man, o.woman].find((p) => p.id !== played() && p.id !== o.for)?.id ?? o.man.id;
   return Number.isInteger(o.from) ? o.from : -1;
 };
@@ -38,6 +44,7 @@ const OFFER_KINDS = {
     words: (o) => {
       const me = played(),
         kin = [o.man, o.woman].find((p) => p.id === o.for);
+      if (o.rounds && o.head !== null) return 'names other terms';
       return o.man.id === me || o.woman.id === me
         ? 'would marry you'
         : `would marry ${kin ? st.pawns[kin.id].given : 'here'}`;
@@ -69,7 +76,7 @@ const offerTrade = (o) => {
 conditionAlert('offer', {
   each: true,
   check: offersNow,
-  key: (o) => String(o.id),
+  key: (o) => (o.rounds ? `${o.id}-${o.rounds}` : String(o.id)), // told again when other terms are named
   look: (o) => {
     const id = offerPawn(o);
     return {
@@ -89,7 +96,8 @@ const offerSlip = (a) =>
     ? ''
     : a.offer.said
       ? `<div class="u2-abody u2-ypanel side u2-oslip" role="status"><span>${esc(a.line)}</span></div>`
-      : `<button type="button" class="u2-abody u2-ypanel side u2-oslip" data-hud="pinfo" data-slot="yinfo" data-k="alert-${esc(a.k)}">` +
+      : `<button type="button" class="u2-abody u2-ypanel side u2-oslip" ` +
+        `${offerOpens(a.offer)} data-slot="yinfo" data-k="alert-${esc(a.k)}">` +
         `<span>${esc(offerLine(a.offer))}</span>${offerTrade(a.offer)}</button>`;
 // What came of the last answer, an entry of the column while its line is out: its proposal has left the column
 const offerSaid = () =>
@@ -142,7 +150,8 @@ function offerPanel(a) {
     `<small>${actIcon('wait')}${esc(offerTime(o))} to answer</small><div class="u2-oacts">${button(false)}${button(true)}</div></div>`
   );
 }
-// Yes or No: the verb answer. What came of it is said: closed, agreed till the two meet, waiting for the others, or fallen through.
+// Yes or No (the table's too: page/ui2table): the verb answer.
+// What came of it is said: closed, agreed till the two meet, waiting for the others, or fallen through.
 UI_CLICKS.offerAnswer = (d) => {
   const o = offersNow().find((x) => x.id === +d.id),
     yes = d.yes === '1',
