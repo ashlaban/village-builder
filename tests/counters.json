@@ -221,6 +221,7 @@
   "millAsk": 3.732886281084102,
   "moveNoRoute": 0,
   "movingWalk": 0,
+  "nameWalk": 0,
   "obligationsDue": 0,
   "obligationsPruned": 0,
   "occasionAsked": 0.041352333053925674,
