@@ -47,6 +47,7 @@ function hsSiteScores() {
     run = hsRunNow(),
     free = (t) => !run.used.has(t),
     houses = Lv.housesOf(run),
+    built = VB['sim/fieldplans'].builtTiles(run),
     wells = run.villages
       .filter((v) => v.well !== null && w.fresh[v.well] === VB['world/water'].FRESH.WELL)
       .map((v) => v.well),
@@ -54,7 +55,7 @@ function hsSiteScores() {
   let lo = Infinity,
     hi = -Infinity;
   for (let i = 0; i < w.N; i++) {
-    const s = Lv.siteCarried(run, i, free, hsSiteFetch(i, wells), houses);
+    const s = Lv.siteCarried(run, i, free, hsSiteFetch(i, wells), houses, built);
     if (!s) continue;
     const startup = Lv.siteStartup(run, i, s),
       cost = Lv.siteYearly(s, startup);

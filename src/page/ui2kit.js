@@ -214,6 +214,49 @@ function needsRead(part) {
   U2_READ.set(part, { st, act, quarter, at: now });
   return true;
 }
+// ---- what several parts ask of the game in one drawing, asked once ----
+// While renderHud draws (page/ui2hud) the game stands still, and the alerts, the pins and the plan strip each want the played pawn's plan
+// and its agenda: askOnce(key, ask) keeps the first answer until the drawing ends. Outside it every ask is answered anew.
+/** @type {Map<string, any> | null} */
+let u2Asked = null;
+function askOnce(key, ask) {
+  if (!u2Asked) return ask();
+  if (!u2Asked.has(key)) u2Asked.set(key, ask());
+  return u2Asked.get(key);
+}
+function askingOnce(draw) {
+  u2Asked = new Map();
+  try {
+    return draw();
+  } finally {
+    u2Asked = null;
+  }
+}
+// ---- a part's HTML written over what it shows, changing only what differs ----
+// Written whole, every icon and portrait of a part is made, styled and painted again for one bar grown a pixel. What was there and is not in
+// `html` goes, the attributes the page itself set included, as when it is written whole.
+function patchHTML(el, html) {
+  const t = document.createElement('template');
+  t.innerHTML = html;
+  patchNodes(el, t.content);
+}
+function patchNodes(old, now) {
+  const was = [...old.childNodes],
+    is = [...now.childNodes];
+  is.forEach((n, i) => {
+    const o = was[i];
+    if (!o) old.appendChild(n);
+    else if (o.nodeName !== n.nodeName) old.replaceChild(n, o);
+    else if (o.nodeType !== 1) {
+      if (o.data !== n.data) o.data = n.data;
+    } else if (!o.isEqualNode(n)) {
+      for (const { name } of [...o.attributes]) if (!n.hasAttribute(name)) o.removeAttribute(name);
+      for (const { name, value } of n.attributes) if (o.getAttribute(name) !== value) o.setAttribute(name, value);
+      patchNodes(o, n);
+    }
+  });
+  for (const o of was.slice(is.length)) old.removeChild(o);
+}
 // ---- the fact: icons first, the words a tap away (Kim: "informational text should be used sparingly, and only after at least one click"),
 // the plan card's pattern (page/ui2plan planCard) for every surface ----
 // A fact: {k, icon (HTML), n (a number or '' beside it), cls, label (its name to a screen reader), why (its sentence), chip (false: a

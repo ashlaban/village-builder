@@ -8,6 +8,7 @@ import { mulberry32 } from '../gen/noise.ts';
 import { PIGMENTS, SEA, LAKE } from './pigments.ts';
 import * as Season from './season.ts';
 import * as M_draw_paths from './paths.ts';
+import type { Network } from './roads.ts';
 import * as M_draw_rivers from './rivers.ts';
 import * as M_draw_marks from './marks.ts';
 import type { Ctx, Mark, Sprites } from './marks.ts';
@@ -89,15 +90,16 @@ function bakeWater(w: World, P: Paint, ctx: CanvasRenderingContext2D, fine = 1) 
     const px = k % TW,
       py = (k / TW) | 0,
       i = P.chex[((py / fine) | 0) * CW + ((px / fine) | 0)];
-    let c = LAKE;
-    if (!(i >= 0 && lakeside(w, i))) {
+    if (i >= 0 && lakeside(w, i)) for (let m = 0; m < 3; m++) D[k * 4 + m] = LAKE[m];
+    else {
       // between band n and the next, half way between their depths
       const n = Math.min(bands - 1, Math.floor(u[k])),
         steep = Math.abs(u[px + 1 < TW ? k + 1 : k] - u[k]) + Math.abs(u[py + 1 < TH ? k + TW : k] - u[k]),
-        q = Math.max(0, Math.min(1, 0.5 + (u[k] - n - 0.5) / Math.max(0.14, 1.5 * steep)));
-      c = SEA[n].map((v, m) => v + (SEA[n + 1][m] - v) * q);
+        q = Math.max(0, Math.min(1, 0.5 + (u[k] - n - 0.5) / Math.max(0.14, 1.5 * steep))),
+        near = SEA[n],
+        deep = SEA[n + 1];
+      for (let m = 0; m < 3; m++) D[k * 4 + m] = near[m] + (deep[m] - near[m]) * q;
     }
-    for (let m = 0; m < 3; m++) D[k * 4 + m] = c[m];
     D[k * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
@@ -736,8 +738,8 @@ const FIGURE: Record<number, Figure> = {
 // A chunk's items made ready to draw: none on rivers or paths, then the landmarks of its rows and columns [r0, r1, c0, c1] added
 // (world/landmarks: each one large figure a little below its tile's centre, in its season by look; none thinned away by what runs past),
 // each in a clearing among the others, all sorted by y.
-function placeItems(w: World, items: Mark[], [r0, r1, c0, c1]: number[], look: Looks) {
-  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w));
+function placeItems(w: World, items: Mark[], [r0, r1, c0, c1]: number[], look: Looks, roads?: Network) {
+  M_draw_paths.thin(w, M_draw_rivers.thin(w, items, hexLocator(w)), hexLocator(w), roads);
   const sc = w.R / 28;
   let kept = items;
   for (let row = r0; row <= r1; row++)
@@ -817,7 +819,8 @@ function marksOn(w: World, i: number, b: number, look: Looks, full: boolean, ite
 // Decorations for one chunk. Items come from every tile near the chunk, so objects that straddle
 // a chunk edge are drawn identically on both sides.
 // look: the rows' season looks, as bakeChunk's: a broadleaf tree in its season's leaves or bare, no flowers out of their season.
-// share: the share of the decorations drawn, 1 for all of them (fewer). Generator: yields between its steps, as bakeChunk does.
+// share: the share of the decorations drawn, 1 for all of them (fewer). roads: the network they are kept off, the world's now if not given.
+// Generator: yields between its steps, as bakeChunk does.
 function* decorateSteps(
   w: World,
   ctx: Ctx,
@@ -827,6 +830,7 @@ function* decorateSteps(
   S: Sprites,
   look: Looks = null,
   share = 1,
+  roads?: Network,
 ) {
   if (l >= 2) return;
   const { R, HW, AP, COLS, ROWS, hx, hy, biome } = w;
@@ -852,7 +856,7 @@ function* decorateSteps(
       marksOn(w, i, b, look, full, items);
       fewer(items, from, i, share);
     }
-  const placed = placeItems(w, dryItems(w, items), [r0, r1, c0, c1], look);
+  const placed = placeItems(w, dryItems(w, items), [r0, r1, c0, c1], look, roads);
   ctx.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc);
   yield;
   yield* M_draw_marks.draw(ctx, placed, S, R, full, mulberry32);

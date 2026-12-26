@@ -103,9 +103,10 @@ function loadFile(list = files(), from = './') {
       '// Written by `node tools/modules.js --load` (VB-2123) from the files of src/; tests/dependencies.js checks it is current. Do not edit:',
       '// the modules run in the order of their imports (tools/lib/modules.js loadOrder), whatever the order of the lines here.',
       ...keys.map((k, i) => `import * as ${ident(k)} from '${from}${list[i]}';`),
+      // first of all: it makes VB.count anew (src/vb.ts sortCounters), which VB takes as it is here
+      `${ident('sim/registry')}.loaded(); // the registries join what every module declared (VB-2123)`,
       'const VB = { ...M_vb };',
       ...keys.filter((k) => k !== 'vb').map((k) => `VB['${k}'] = ${ident(k)}${k === 'sim' ? '.default' : ''};`),
-      "VB['sim/registry'].loaded(); // the registries join what every module declared (VB-2123)",
       ...LOAD_TAIL,
     ].join('\n') + '\n'
   );

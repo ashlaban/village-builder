@@ -97,6 +97,15 @@ assert(K.carryRank({ ...site, perPerson: 10 }) > K.carryRank({ ...site, perPerso
   assert(caps().length === 1 && caps()[0] > 0, 'one lake tile to fish');
   assert(Math.abs(caps(other)[0] - caps()[0] / 2) < 1e-9, 'a site by a water one house fishes gets half of it');
   assert.deepStrictEqual(caps(site, other), caps(other), 'and as much once its house stands');
+  // one test asked by several sites, whose waters are searched once, answers each of them as one made for it alone
+  const both = (t) => t === site || t === other,
+    hours = (h, test) => K.fishOptions(w, h, undefined, undefined, test).map((o) => o.hours);
+  for (const h of [site, other, site + 1])
+    assert.deepStrictEqual(
+      hours(h, both),
+      hours(h, (t) => both(t)),
+      `the site ${h} after others`,
+    );
   // the House sites overlay shares it with the houses standing, as the plot search does
   const ts = tinyState(w, [{ at: [6, 3], farms: 1 }], { seed: 4 }),
     fish = C.siteCarried(ts, site).options.find((o) => o.kind === 'fish');

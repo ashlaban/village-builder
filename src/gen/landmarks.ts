@@ -2,6 +2,7 @@
 // boulders and seal skerries, a never-freezing spring and salmon rapids, each where its kind would stand, far apart
 // design.md section 17, Natural landmarks. The codes and names are world/landmarks'. Listed before gen.ts, which calls lay.
 import type { World } from '../types.ts';
+import { colOf, rowOf } from '../world/grid.ts';
 import { SOIL, VEG, forestType } from '../world/terrain.ts';
 import { B } from '../world/biomes.ts';
 import { COVER } from './biomes.ts';
@@ -148,25 +149,30 @@ function valley(w: Land, i: number) {
   }
   return n ? (sum / n - w.he[i]) * w.metres : 0;
 }
-// The share of the tiles within `reach` steps of tile i that are open grass on till: where villages settle and break their fields.
+// Of a world, homely(i, reach): the share of the tiles within `reach` steps of tile i that are open grass on till, where villages settle and
+// break their fields. The tiles are summed along each row once, so a share takes a difference of two sums for each row of its hexagon.
 // @reads w.soil, w.veg: per tile, in the generator's loop, the ground farms are laid on
-function homely(w: Land, i: number, reach: number) {
-  const seen = new Set([i]);
-  let ring = [i],
-    good = 0;
-  for (let r = 0; r < reach; r++) {
-    const next: number[] = [];
-    for (const t of ring)
-      for (let d = 0; d < 6; d++) {
-        const j = w.nb[t * 6 + d];
-        if (j < 0 || seen.has(j)) continue;
-        seen.add(j);
-        next.push(j);
-        if (!w.water[j] && !w.river[j] && w.soil[j] === SOIL.TILL && w.veg[j] === VEG.GRASS) good++;
-      }
-    ring = next;
+function farmCountry(w: Land) {
+  const { N, COLS } = w,
+    ROWS = N / COLS,
+    good = (i: number) => (!w.water[i] && !w.river[i] && w.soil[i] === SOIL.TILL && w.veg[i] === VEG.GRASS ? 1 : 0),
+    before = new Int32Array(ROWS * (COLS + 1)); // the good tiles of each row before each column
+  for (let i = 0; i < N; i++) {
+    const at = i + rowOf(w, i);
+    before[at + 1] = before[at] + good(i);
   }
-  return good / (3 * reach * (reach + 1));
+  return (i: number, reach: number) => {
+    const row = rowOf(w, i),
+      mid = 2 * colOf(w, i) + (row & 1); // in half tiles: every other row lies half a tile east
+    let sum = -good(i);
+    for (let r = Math.max(0, row - reach); r <= Math.min(ROWS - 1, row + reach); r++) {
+      const wide = 2 * reach - Math.abs(r - row),
+        from = Math.max(0, (mid - wide - (r & 1)) / 2),
+        to = Math.min(COLS - 1, (mid + wide - (r & 1)) / 2);
+      sum += before[r * (COLS + 1) + to + 1] - before[r * (COLS + 1) + from];
+    }
+    return sum / (3 * reach * (reach + 1));
+  };
 }
 // The weight a land tile has as the site of a landmark of kind k, 0 where it cannot stand. An oak stands on a rise: stony soil (or the
 // upper land) in a broadleaf wood or on open grass, so it is seldom on the best farmland (Kim: a trade-off, a bit away from good fields),
@@ -189,12 +195,12 @@ function weight(w: Land, i: number, k: number) {
   return s === SOIL.STONY ? 2 : 1;
 }
 // The sea tile a seal skerry is raised at, drawn from `rand` among the sites off farm country not `taken`, and raised; -1 where none is.
-function raised(w: Land, taken: Uint8Array, rand: () => number) {
+function raised(w: Land, homely: ReturnType<typeof farmCountry>, taken: Uint8Array, rand: () => number) {
   const sites: [number, number, number][] = []; // the site, its second tile, its weight
   let sum = 0;
   for (let i = 0; i < w.N; i++) {
     const two = taken[i] ? -1 : Skerry.site(w, i),
-      good = two < 0 ? 0 : homely(w, i, PLACING.home[LANDMARK.SEAL].reach) ** PLACING.raised;
+      good = two < 0 ? 0 : homely(i, PLACING.home[LANDMARK.SEAL].reach) ** PLACING.raised;
     if (good > 0) (sites.push([i, two, good]), (sum += good));
   }
   let u = rand() * sum;
@@ -214,6 +220,7 @@ function lay(w: Land, on = true) {
   const out = new Uint8Array(w.N);
   if (!on) return out;
   const taken = new Uint8Array(w.N),
+    homely = farmCountry(w), // the islet raised below takes no farm country, only sea
     rand = rng((w.seed ^ 0x1a2d3a4b) >>> 0);
   let land = 0;
   for (let i = 0; i < w.N; i++) if (!w.water[i]) land++;
@@ -243,9 +250,9 @@ function lay(w: Land, on = true) {
       home = PLACING.home[k];
     for (let i = 0; i < w.N; i++) {
       wt[i] = weight(w, i, k);
-      if (wt[i] > 0 && home) wt[i] *= (PLACING.far + homely(w, i, home.reach)) ** home.pull;
+      if (wt[i] > 0 && home) wt[i] *= (PLACING.far + homely(i, home.reach)) ** home.pull;
     }
-    const isle = k === LANDMARK.SEAL ? raised(w, taken, rand) : -1;
+    const isle = k === LANDMARK.SEAL ? raised(w, homely, taken, rand) : -1;
     if (isle >= 0) {
       out[isle] = k;
       takeRound(isle);
@@ -275,6 +282,7 @@ function layMeadow(w: Land & Pick<World, 'rock'>, out: Uint8Array, on = true) {
   if (!on) return out;
   const open = (i: number) =>
       i >= 0 && !w.water[i] && !w.river[i] && w.soil[i] === SOIL.TILL && w.veg[i] === VEG.GRASS && !shore(w, i),
+    homely = farmCountry(w),
     marks = { landmark: out, COLS: w.COLS },
     home = PLACING.home[LANDMARK.MEADOW],
     sites: [number, number][] = [];
@@ -285,7 +293,7 @@ function layMeadow(w: Land & Pick<World, 'rock'>, out: Uint8Array, on = true) {
     for (let d = 0; d < 6; d++) if (open(w.nb[i * 6 + d])) ring++;
     if (ring < PLACING.ringFields) continue;
     if (Object.values(LANDMARK).some((k) => k && near(marks, i, k, PLACING.aside))) continue;
-    const good = (PLACING.far + homely(w, i, home.reach)) ** home.pull;
+    const good = (PLACING.far + homely(i, home.reach)) ** home.pull;
     (sites.push([i, good]), (sum += good));
   }
   let u = rng((w.seed ^ 0x5b10f3a7) >>> 0)() * sum;
@@ -298,4 +306,4 @@ function layMeadow(w: Land & Pick<World, 'rock'>, out: Uint8Array, on = true) {
   return out;
 }
 
-export { lay, layMeadow, PLACING };
+export { lay, layMeadow, farmCountry, PLACING };

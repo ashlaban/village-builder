@@ -290,11 +290,10 @@ const clearable = (w: World, i: number) => farmable(w, i) && !(w.landmark && w.l
   clearedFertility = fertility;
 const X_PAGE = ['RIVER', 'byRiver', 'SOIL'] as const;
 // The food an hour of land work brings, in rations: a barley field's expected net yield over its hours (plowing, sowing, reaping, threshing)
-const landRate = () => {
-  const C = CROPS.barley,
-    hours = Object.values(C.hours as Record<string, number>).reduce((a, b) => a + b, 0);
-  return (FIELDS.expect * C.yield - C.seed) / hours;
-};
+const LAND_RATE =
+  (FIELDS.expect * CROPS.barley.yield - CROPS.barley.seed) /
+  Object.values(CROPS.barley.hours as Record<string, number>).reduce((a, b) => a + b, 0);
+const landRate = () => LAND_RATE;
 export {
   landRate,
   X_PAGE as PAGE,

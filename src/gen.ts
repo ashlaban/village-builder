@@ -281,10 +281,10 @@ function dryLeft(t: WaterTiles, L: Lakes, ocean: Uint8Array) {
 
 // The coarse relief's final shape, in place: in the provinces model its land's heights by province (gen/relief), then valleys cut and
 // basins ponded (gen/climate shape, with the model's erosion), the whole kept off the map's border (BORDER). Returns the metres w.he 1
-// stands for, above the sea and below it.
+// stands for, above the sea and below it. A generator: it yields the share of its work done.
 // @state w.heightModel,metres: 'noise' | 'provinces', number; the height model the world was raised by, and the metres w.he 1 stands for
 // @notstock w.heightModel, w.metres: the generated world
-function shapeRelief(
+function* shapeRelief(
   elev: Float32Array,
   g: { CW: number; CH: number; STEP: number; S: number; HW: number; tall: number },
   seed: number,
@@ -295,7 +295,7 @@ function shapeRelief(
   const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
   if (provinces) M_gen_relief.provinces(elev, g, seed, opt.relief);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
-  M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
+  yield* M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
     layer: opt.airLayer,
     metres,
     stability: opt.stability,
@@ -734,7 +734,8 @@ function tileHeights(
   return { he, hm, water, hrnd };
 }
 // The land and water of a map, or of one island's window on it (opt.isle), as the relief, the pools and the wind make them: all that has to
-// be made an island at a time. settle makes a world of it. A generator: it yields the share of the work done.
+// be made an island at a time. settle makes a world of it. A generator: it yields the share of its work done, the numbers as measured on
+// the middling map (25 Dec 2026).
 function* ground(seed: number, opt: GenOptions = {}) {
   const { size, landShare } = sizeOf(opt),
     { R, HW, STEP, S, CW, CH, N } = size,
@@ -746,13 +747,13 @@ function* ground(seed: number, opt: GenOptions = {}) {
     n3 = makeSimplex(rand),
     n4 = makeSimplex(rand),
     raw = rawLand(size, n1, n2, band, isle);
-  yield 0.3;
+  yield 0.05;
   const landFrac = (opt.landFrac || 0.36) * landShare,
     sea = isle ? isle.sea : Float32Array.from(raw.h0).sort()[Math.floor((1 - landFrac) * CW * CH)],
     elev = relievo(size, n3, raw, sea);
-  yield 0.55;
+  yield 0.07;
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces',
-    metres = shapeRelief(elev, { ...size, tall: size.H / S }, seed, opt, band),
+    metres = yield* scaled(shapeRelief(elev, { ...size, tall: size.H / S }, seed, opt, band), 0.07, 0.58),
     downs = provinces ? M_gen_downs.raise(elev, size, seed, metres, opt.relief?.downs) : null,
     ground0 = downs ? downs.was : elev;
   const pool = M_gen_climate.pools(elev, CW, CH, metres); // where the water pools, at its own level (Kim, 20 Dec 2026)
@@ -760,7 +761,7 @@ function* ground(seed: number, opt: GenOptions = {}) {
   if (downs) for (let k = 0; k < elev.length; k++) if (pool.lake[k] >= 0) downs.was[k] = elev[k];
   const { moist, macro } = groundNoise(n4, CW, CH, STEP / S);
   const csample = (arr: Float32Array, x: number, y: number) => Grid.csample({ STEP, CW, CH }, arr, x, y);
-  yield 0.75;
+  yield 0.7;
 
   const { hx, hy, nb } = Grid.tileGrid(size),
     tile = tileHeights({ ...size, hx, hy }, { ground0, moist, lift: downs && downs.lift }, n4, band, metres, rand),
@@ -771,11 +772,16 @@ function* ground(seed: number, opt: GenOptions = {}) {
   const landIdx: number[] = [],
     hp = new Float32Array(N);
   for (let i = 0; i < N; i++) if (!water[i]) landIdx.push(i);
+  yield 0.74;
   // moisture, noise so far, is dealt out again by the rain of the seed's wind (gen/climate)
   const wind = { layer: opt.airLayer, metres, windFrom: opt.windFrom, stability: opt.stability }; // the wind's options (gen/climate tiles)
-  const { drain, ...climate } = M_gen_climate.tiles(
-    { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, pool, ...wind },
-    mulberry32(seed ^ 0xc11a7e),
+  const { drain, ...climate } = yield* scaled(
+    M_gen_climate.tiles(
+      { elev, CW, CH, csample, hx, hy, hm, N, land: landIdx, HW, STEP, pool, ...wind },
+      mulberry32(seed ^ 0xc11a7e),
+    ),
+    0.74,
+    0.24,
   );
   heightRanks(he, landIdx, hp, provinces);
   const at = downs && ((i: number) => csample(downs.lift, hx[i], hy[i])),
@@ -788,7 +794,7 @@ function* ground(seed: number, opt: GenOptions = {}) {
 type Ground = ReturnType<typeof ground> extends Generator<number, infer G> ? G : never;
 
 // The world of a ground (see ground): its climate's normal, cover, rivers, landmarks, regions, what lies in the ground and the currents,
-// each laid over the whole map at once.
+// each laid over the whole map at once. A generator, as ground.
 // @state w.seed,name: number, string; the generator seed and the map's name
 // @notstock w.seed, w.name: the generated world
 // @state w.shape: 'rect' | 'hex'; the map's outline (world/grid inside): a hexagon's tiles outside it are open sea
@@ -830,7 +836,7 @@ type Ground = ReturnType<typeof ground> extends Generator<number, infer G> ? G :
 // @notstock w.regions: the generated world
 // @state w.trees,treesMax: Float32Array, Uint8Array per tile; trees standing and at full cover (forest tiles only, 0 elsewhere)
 // @state w.stones: Uint8Array per tile; stones on meadow tiles, 30..255 (few < 85, some < 170, many above); 0 elsewhere and on fields
-function settle(g: Ground, seed: number, opt: GenOptions) {
+function* settle(g: Ground, seed: number, opt: GenOptions) {
   const { S, provinces, chalk, air, drain, offLimits, edge, ...kept } = g, // kept: what the world keeps as it is
     { N, COLS, R, HW, nb, he, hm, hp, water, ocean, level, metres, macro, hx, hy } = g,
     // opt.cover: thresholds that replace COVER's for this world (the tests' probe islands keep the open island's, tests/lib/probe.js)
@@ -849,14 +855,19 @@ function settle(g: Ground, seed: number, opt: GenOptions) {
       { ...air, HW, land: landIdx },
     ), // normal: w.tJan, w.tJul, w.gdd
     { trees, treesMax } = layTrees(N, biome, seed),
-    stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed),
-    rivers = M_gen_rivers.lay({ ...kept, soil, drain }, seed),
+    stones = layStones({ N, nb, biome, hx, hy }, macro, csample, seed);
+  yield 0.1;
+  const rivers = M_gen_rivers.lay({ ...kept, soil, drain }, seed),
     { river } = rivers,
     grown = { ...rivers, ...normal, biome, soil, veg, trees, treesMax, landDist, rain: air.rain, offLimits },
-    grid = { ...kept, seed },
-    landmark = M_gen_landmarks.lay({ ...grown, ...grid }, opt.landmarks),
+    grid = { ...kept, seed };
+  yield 0.2;
+  const landmark = M_gen_landmarks.lay({ ...grown, ...grid }, opt.landmarks),
     { region, regions } = layRegions(N, COLS, water, RR),
     under = M_gen_geology.lay({ ...grid, biome, river, chalk, own: opt.goods === 'own' });
+  yield 0.4;
+  const { current } = M_gen_currents.currents({ ...kept, lat }, air.flow, rivers);
+  yield 0.95;
   return {
     ...kept,
     macro: Grid.keepTint(macro, g.CW, g.CH), // the stones are laid by every point, the colours by these
@@ -867,7 +878,7 @@ function settle(g: Ground, seed: number, opt: GenOptions) {
     KS: g.W / 3264, // relative to the first prototype, for features tuned in map units
     ...normal,
     ...air,
-    current: M_gen_currents.currents({ ...kept, lat }, air.flow, rivers).current,
+    current,
     ...{ biome, soil, veg, landDist, region, regions, trees, treesMax, stones },
     landmark: M_gen_landmarks.layMeadow({ ...grown, ...grid, ...under }, landmark, opt.landmarks),
     ...rivers,
@@ -888,7 +899,9 @@ function* scaled<T>(it: Generator<number, T>, from: number, of: number): Generat
 // The world of a seed (see GenOptions). With opt.isles, its islands are planned first and made one at a time (gen/isles, gen/join).
 // A generator: it yields the share of the work done, and returns the world.
 function* generate(seed: number, opt: GenOptions = {}) {
-  if (!opt.isles) return settle(yield* ground(seed, opt), seed, opt);
+  // ground's part of the work, the rest settle's
+  const land = 0.8;
+  if (!opt.isles) return yield* scaled(settle(yield* scaled(ground(seed, opt), 0, land), seed, opt), land, 1 - land);
   const { landFrac, cols, rows, R = 28 } = opt,
     p = M_gen_isles.plan(seed, {
       land: (landFrac || 0.36) * (cols || 280) * (rows || 200),
@@ -904,14 +917,15 @@ function* generate(seed: number, opt: GenOptions = {}) {
   for (const i of p.isles) {
     const it = ground(i.seed, M_gen_isles.isleOptions(p, i, opt)),
       part = i.cols * i.rows;
-    made.push(yield* scaled(it, (0.9 * done) / all, (0.9 * part) / all));
+    made.push(yield* scaled(it, (land * done) / all, (land * part) / all));
     done += part;
   }
-  const rand = mulberry32(seed);
+  const rand = mulberry32(seed),
+    joined = { ...M_gen_join.join(p, made, R, rand), name: mapName(rand) };
   // @state w.asked: number; the tiles of the ordinary map a planned one stands for (the size asked for): its own count more sea. None on another
   // @notstock w.asked: the generated world
   return {
-    ...settle({ ...M_gen_join.join(p, made, R, rand), name: mapName(rand) }, seed, opt),
+    ...(yield* scaled(settle(joined, seed, opt), land, 1 - land)),
     asked: (cols || 280) * (rows || 200),
   };
 }

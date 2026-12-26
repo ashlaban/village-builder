@@ -88,8 +88,10 @@ function keptBy(st: State, hh: Household) {
   let w = 0;
   for (const good of Fair.FAIR.goods) {
     if (!pays(good) || !Goods.goodOf(good).keeping) continue;
+    const held = Stores.heldOf(hh, good);
+    if (!(held > 0)) continue;
     const need = Targets.MADE.has(good) ? Targets.need(st, hh, good) : 0,
-      over = Stores.heldOf(hh, good) - (Number.isFinite(need) ? need : 0);
+      over = held - (Number.isFinite(need) ? need : 0);
     if (over > 0) w += (over / Goods.goodOf(good).quantum) * Norms.norm('worth', good);
   }
   return w;
