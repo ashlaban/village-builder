@@ -20,8 +20,9 @@ import * as Obligations from './obligations.ts';
 import { LOAN } from './credit.ts'; // the terms of every loan, of grain or for goods
 import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
 import * as Offers from './offers.ts';
-import { askDaysAt, seasonOf } from './help.ts';
-import { setAside } from './gifts.ts';
+import { askDaysAt } from './foodneed.ts';
+import { seasonOf } from './help.ts';
+import { margin, spare } from './spare.ts';
 import { askedOf, kinHouseholds } from './exchange.ts';
 import { isOpen } from './landyear.ts';
 import { toRef, refOf } from './party.ts';
@@ -76,19 +77,10 @@ function coming(st: State, hh: Household) {
   }
   return n;
 }
-// What household hh lacks to reach the next harvest with its floor (help's days to the harvest, sim/help askDaysAt), counting what is
+// What household hh lacks to reach the next harvest with its floor (help's days to the harvest, sim/foodneed askDaysAt), counting what is
 // on its way to it
 const lack = (st: State, hh: Household) =>
   floorOf(st, hh) + askDaysAt(st) * dailyNeed(st, hh) - Stores.grainOf(hh) - coming(st, hh);
-// What a lender spares: a household its grain above its floor and its own need to the next harvest; a village's store its grain above
-// the seed of its common fields
-const spareOf = (st: State, x: Party) =>
-  Math.max(
-    0,
-    isHousehold(x)
-      ? Stores.grainOf(x) - floorOf(st, x) - askDaysAt(st) * dailyNeed(st, x)
-      : Stores.grainOf(x) - Stores.reserved(st, x, 'grain'),
-  );
 // ---- loans of goods (Kim, 14 Dec 2026: all kinds of goods can be borrowed or lent; a loan of a good is repaid in the same good and
 // custom's extra, or, lacking it, in grain at a premium: a value split that gives a reason to trade) ----
 // @tunable LEND (Proposed, 14 Dec 2026): goods, the goods lent beside grain (those a household reckons a need of and keeps in its own
@@ -118,10 +110,10 @@ const goodOfLoan = (o: Obligation) => o.good ?? 'grain';
 // What household hh holds of `good` (grain: all its grain)
 const heldOfGood = (hh: Household, good: string) => (good === 'grain' ? Stores.grainOf(hh) : Stores.heldOf(hh, good));
 const FISH_STORE: readonly string[] = ['dried fish', 'salt herring'];
-// What party x spares of `good`: grain above its floor and need to the harvest (spareOf); a household's goods above its own need (sim/
-// woodsale spare); a village's store lends only grain
+// What party x spares of `good`: grain by sim/spare, to lend; a household's goods above its own need (sim/woodsale spare); a village's
+// store lends only grain
 function spareIn(st: State, x: Party, good: string) {
-  if (good === 'grain') return spareOf(st, x);
+  if (good === 'grain') return spare(st, x, 'lend');
   if (!isHousehold(x)) return 0;
   // the fish kept for the winter is one store, its need dried fish's (sim/drying): either kind spared from what is above it, as held
   if (FISH_STORE.includes(good)) return Math.max(0, Math.min(Stores.heldOf(x, good), spareGood(st, x, 'dried fish')));
@@ -153,7 +145,7 @@ function refuses(st: State, from: Party, by: number, to: Household) {
 // (VB-1973) is lent in the sacks that cover what is short, a field's seed being of no use in part.
 function lends(st: State, from: Party, by: number, to: Household, n: number, seed = false) {
   if (refuses(st, from, by, to)) return 0;
-  const most = Math.floor(spareOf(st, from) / LOAN.sack + 1e-9);
+  const most = Math.floor(spare(st, from, 'lend') / LOAN.sack + 1e-9);
   return Math.min(most, seed ? Math.ceil(n / LOAN.sack - 1e-9) : Math.floor(n / LOAN.sack + 1e-9)) * LOAN.sack;
 }
 // ---- a seed loan (VB-1973; design.md, Loans of seed; Kim, 28 Nov: borrowed as a grain loan, kept for the sowing, repaid in grain at
@@ -455,7 +447,7 @@ function lenders(st: State, v: number, hh: Household) {
     const k = st.households[f.household];
     VB.count.loanLenders++;
     if (k.dissolved || k.holder === null || !st.pawns[k.holder].alive) continue;
-    const n = spareOf(st, k);
+    const n = spare(st, k, 'lend');
     if (n >= LOAN.sack) out.push([n, k]);
   }
   return out.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((x) => x[1]);
@@ -475,7 +467,7 @@ function partners(st: State, by: number, hh: Household) {
     if (k.dissolved || k.holder !== id) continue;
     const a = villageOf(st, k);
     if (a === v || !withinDay(st, a, v) || !byLand(st, a, v)) continue;
-    const n = spareOf(st, k);
+    const n = spare(st, k, 'lend');
     if (n >= LOAN.sack && !out.some((x) => x[1] === k)) out.push([n, k]);
   }
   return out.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((x) => x[1]);
@@ -493,7 +485,7 @@ function kinLenders(st: State, hh: Household) {
     if (k.dissolved || k.holder === null || !st.pawns[k.holder].alive || k.farmstead === null) continue;
     const a = villageOf(st, k);
     if (a !== v && !(withinDay(st, a, v) && byLand(st, a, v))) continue;
-    if (spareOf(st, k) >= LOAN.sack) out.push(k);
+    if (spare(st, k, 'lend') >= LOAN.sack) out.push(k);
   }
   return out;
 }
@@ -512,7 +504,7 @@ function askRound(
     ask(k, k.holder as number);
   }
   const alderman = agentOf(st, v);
-  if (more() && alderman !== null && spareOf(st, st.villages[v]) >= LOAN.sack) ask(st.villages[v], alderman, v);
+  if (more() && alderman !== null && spare(st, st.villages[v], 'lend') >= LOAN.sack) ask(st.villages[v], alderman, v);
   for (const k of lenders(st, v, hh)) {
     if (!more()) return;
     if (asked.has(k.id)) continue;
@@ -536,8 +528,7 @@ function borrow(st: State, hh: Household) {
   if (unplanned(st, by)) return false;
   // help has gone round: it asked this season, or it is below what makes it ask (sim/help askFood); and no ask waits for an answer
   const need = dailyNeed(st, hh);
-  if (hh.askedIn !== season && Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') >= HELP.askBelow * need)
-    return false;
+  if (hh.askedIn !== season && margin(st, hh, 'eat') >= HELP.askBelow * need) return false;
   if (st.offers.some((o) => o.basis === 'ask' && o.from === by)) return false;
   let want = lack(st, hh);
   if (want < LOAN.sack) return false;
@@ -678,7 +669,6 @@ export {
   seedShort,
   windowOf,
   lack,
-  spareOf,
   lends,
   refuses,
   harvestAfter,

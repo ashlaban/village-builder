@@ -7,7 +7,7 @@ import { emit } from './events.ts';
 import * as M_sim_commands from './commands.ts';
 import { log, householdsIn } from './records.ts';
 import * as Obligations from './obligations.ts';
-import * as M_sim_help from './help.ts';
+import { spare } from './spare.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -94,10 +94,9 @@ function round(st: State, v: number) {
   if (optOf(st, v) !== 'share') return;
   const hhA = aldermanHousehold(st, vil);
   if (hhA === null) return;
-  const { surplus } = M_sim_help,
-    b = bookOf(st, vil);
+  const b = bookOf(st, vil);
   for (const hh of payers(st, vil, hhA)) {
-    const n = surplus(st, hh) * OFFICE.keepShare;
+    const n = spare(st, hh, 'give') * OFFICE.keepShare;
     if (n <= 1e-9) continue;
     const done = M_sim_commands.issue(st, {
       actor: hh.holder,
