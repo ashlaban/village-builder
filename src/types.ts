@@ -1398,8 +1398,10 @@ export interface ProjectPlan {
   /** a restoring pawn's project: the farm it restores (sim/farmclaims, sim/projects onFarm) */
   farm?: number | null;
   guests?: number[];
-  /** true when begun beside a plan (sim/projectplans); a gate's plan: the side of the house it turns to (sim/gateturn) */
-  side?: boolean | number;
+  /** true when begun beside a plan (sim/projectplans) */
+  side?: boolean;
+  /** a gate's plan: the side of the house it turns to, 0 to 5 (sim/gateturn) */
+  gateSide?: number;
 }
 /** A culture (culture.ts makeCulture; @state st.cenv). */
 export interface Culture {
