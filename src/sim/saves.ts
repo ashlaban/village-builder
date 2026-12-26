@@ -388,8 +388,9 @@ const WORLD_DERIVED: Partial<Record<keyof World, string>> = {
 // Format 15 (VB-2121): the sowing is a windowed kind, and st.plans.due names kinds by their index in WINDOWED; a save of format 14 would
 // read each entry as another kind, and is refused (no migration is written).
 // Format 16 (VB-2243): household.tools and toolHours are kept by tool; a save of format 15 is another build's, and refused.
-const FORMAT = 16,
-  READS = [16];
+// Format 17: a member's window on a task (agent.due) is a record of named fields; a save of format 16 is another build's, and refused.
+const FORMAT = 17,
+  READS = [17];
 function packRel(rel: Map<number, { mem: Record<string, { v: number; t: number }> }>) {
   const a: (number | string)[] = [];
   for (const [j, r] of rel) {
