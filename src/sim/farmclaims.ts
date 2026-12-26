@@ -82,10 +82,19 @@ const lets = (st: State, O: Household, id: number) => opinionOf(st, O.holder, id
 // A claim on an empty farm being restored is its claimant's project plan (VB-123; sim/plans makes it on the event projectBegun): {...,
 //   holder: {type: 'pawn', id: the claimant}, what: 'restore', farm (its id), since (game hours), steps: [{kind: 'restore', place (the
 //   house), hours (to restore, by the condition when claimed), done (hours worked), stake: 'farm'}]}; the claimant's unrealised claim
-//   (`why` 'farm') stands on the house. `claimOn` reads it as farmstead.claim was read: {by, since, hours, done}, or null.
+//   (`why` 'farm') stands on the house. `claimOn` reads it, or null; `claimed`, of a farm that has one.
 const claimOn = (st: State, f: Farmstead) => {
   const p = onFarm(st, f.id);
-  return p && { by: p.holder.id, since: p.since, hours: p.steps[0].hours, done: p.steps[0].done, plan: p };
+  if (!p) return null;
+  const { hours, done } = p.steps[0];
+  if (p.since === undefined || hours === undefined || done === undefined)
+    throw new Error(`the claim on farm ${f.id} has no hours or no start`);
+  return { by: p.holder.id, since: p.since, hours, done, plan: p };
+};
+const claimed = (st: State, f: Farmstead) => {
+  const c = claimOn(st, f);
+  if (!c) throw new Error(`farm ${f.id} has no claim`);
+  return c;
 };
 // ---- the birthright (bördsrätt; Kim, 1 Nov): when a farm empties, its last holder's family keeps a realised claim on its house ----
 const PAWN = (id: number) => toRef('pawn', id);
@@ -131,7 +140,7 @@ const restoring = (st: State, id: number) =>
 function claimOf(st: State, id: number) {
   const sp = spouseOf(st, id);
   const p = restoring(st, id) || (sp !== null ? restoring(st, sp) : null);
-  return p ? st.farmsteads[p.farm] : null;
+  return p && p.farm !== undefined && p.farm !== null ? st.farmsteads[p.farm] : null;
 }
 contribute('claim', (st: State, id: number) => claimOf(st, id) !== null); // a bar of sim/holding's table
 // The claimants of farm f among `ids`, best first, under its village's `claims` practice (a key of the custom):
@@ -205,7 +214,7 @@ function claimants(st: State, f: Farmstead, ids = st.demand, rule = practice(st,
 const HH = (id: number): OwnerRef => ({ type: 'household', id });
 // The claimant of farm f may still take it: alive, in a household, with no farm of their own meanwhile.
 const valid = (st: State, f: Farmstead) => {
-  const p = st.pawns[claimOn(st, f).by];
+  const p = st.pawns[claimed(st, f).by];
   return p.alive && p.household !== null && !landed(st, p.id) && f.household === null;
 };
 // Pawn id claims farm f: the claim, the claimant's unrealised claim on the house, renewed by the restoration (`worked`); no longer waiting
@@ -249,13 +258,13 @@ function startClaim(st: State, f: Farmstead, id: number, let_: Household | null 
 }
 // The claim ends unfulfilled (the claimant died or took land, or the claim lapsed): the farm stands empty, claimable again.
 function endClaim(st: State, f: Farmstead, text: string) {
-  const by = claimOn(st, f).by;
+  const by = claimed(st, f).by;
   CL.dropClaim(st, f.house, PAWN(by));
   emit(st, 'rightLost', { type: 'pawn', id: by, tile: f.house, told: true }); // its plan is dropped (sim/plans); told below
   if (text) log(st, text, { kind: 'claimEnded', ...atFarm(f) });
 }
 const ended = (st: State, f: Farmstead) => {
-  const p = st.pawns[claimOn(st, f).by];
+  const p = st.pawns[claimed(st, f).by];
   endClaim(
     st,
     f,
@@ -466,7 +475,7 @@ const workClaim = (st: State, j: Job) => {
 // The house mended, the claimant moves in by the Decision "Move to the farm" (sim/moving; Kim, 8 Dec 2026), not at once.
 const restored = (st: State, j: Job) => {
   if (!ofClaim(st, j)) return;
-  const c = claimOn(st, j.farm);
+  const c = claimed(st, j.farm);
   c.plan.steps[0].done = c.hours;
   emit(st, 'farmMended', { farm: j.farm.id });
 };
@@ -530,7 +539,7 @@ function moveIn(st: State, f: Farmstead) {
     ended(st, f);
     return;
   }
-  const c = claimOn(st, f),
+  const c = claimed(st, f),
     holder = st.pawns[c.by],
     v = st.villages[f.village];
   const members = goesWith(st, holder.id);
@@ -623,6 +632,7 @@ jobs('sim/farmclaims', KINDS, { restore: 140 });
 sharedRule('sim/farmclaims', 'island', 20, claimWork);
 export {
   claimOn,
+  claimed,
   birthright,
   birthrightOn,
   restoreHours,

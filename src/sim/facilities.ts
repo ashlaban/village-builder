@@ -323,7 +323,7 @@ const mended = (st: State, fac: Facility) => R.mend(st, fac, structureOf(st, fac
 // where it was taken up again half-built, and the job's hours done.
 function worked(st: State, j: Job) {
   const plan = planOf(st, j);
-  if (!plan) return;
+  if (!plan || plan.facility === undefined) return;
   const fac = st.facilities[plan.facility],
     s = FACILITY[fac.kind].stages[fac.stage];
   if (j.hours === undefined) throw new Error(`Job ${j.key} has no hours for its raisestage step`);
@@ -334,11 +334,12 @@ function worked(st: State, j: Job) {
 function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   for (const plan of Projects.projectsOf(st, 'village', v.id)) {
     const s = plan.facility !== undefined ? plan.steps[plan.open] : null;
-    if (s)
-      post(`${s.kind}:v${v.id}.p${plan.id}`, s.place, { village: v.id, hours: s.hours, project: plan.id }, s.kind, {
-        type: 'village',
-        id: v.id,
-      });
+    if (!s) continue;
+    const { kind, place, hours } = Projects.workStep(s);
+    post(`${kind}:v${v.id}.p${plan.id}`, place, { village: v.id, hours, project: plan.id }, kind, {
+      type: 'village',
+      id: v.id,
+    });
   }
 }
 const spot = onTile('front');

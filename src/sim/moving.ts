@@ -22,7 +22,7 @@ import { promisedOf, takePlace, dropPlace } from './service.ts';
 import * as Sites from './sites.ts';
 import { provisions as partyProvisions, takeProvisions } from './settle.ts';
 import * as CL from './claims.ts';
-import { claimOn, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
+import { claimOn, claimed, claimOf, mended, provisions, holds, moveIn } from './farmclaims.ts';
 import { livePlots, cottageAt } from './expansion.ts';
 import { villageOf, COTTAGE } from './cottageplan.ts';
 import { CROPS } from './crops.ts';
@@ -208,7 +208,7 @@ function takeIfUnplayed(st: State, by: number, w: Way) {
 }
 on('farmMended', 'sim/moving', (st: State, d: { farm: number }) => {
   const f = st.farmsteads[d.farm];
-  takeIfUnplayed(st, claimOn(st, f).by, { way: 'farm', farm: f.id });
+  takeIfUnplayed(st, claimed(st, f).by, { way: 'farm', farm: f.id });
 });
 on('placePromised', 'sim/moving', (st: State, d: { servant: number; household: number }) => {
   takeIfUnplayed(st, d.servant, { way: 'service', household: d.household });

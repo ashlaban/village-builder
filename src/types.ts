@@ -14,6 +14,8 @@ import type { CourtDue } from './sim/asking.ts';
 export type { CourtDue } from './sim/asking.ts';
 import type { AskOpen } from './sim/asks.ts';
 export type { AskOpen } from './sim/asks.ts';
+import type { BorderCase } from './sim/territory.ts';
+import type { Site } from './sim/sites.ts';
 import type { Cart } from './sim/carts.ts';
 export type { Cart } from './sim/carts.ts';
 import type { Livelihood } from './sim/class.ts';
@@ -195,7 +197,7 @@ export interface State {
   /** @state src/sim/building.ts */
   boothSeq: number;
   /** @state src/sim/scenarios.ts */
-  sites: any[];
+  sites: Site[];
   /** @state src/sim/scenarios.ts */
   siteSeq: number;
   /** @state src/sim/scenarios.ts */
@@ -231,7 +233,7 @@ export interface State {
   /** @state src/sim/facilityrecords.ts */
   facilityIdx?: any;
   /** @state src/sim/scenarios.ts */
-  cenv?: any;
+  cenv?: CultureEnv;
   /** @state src/sim/followers.ts */
   followers?: Map<number, Set<number>>;
   /** @state src/sim/climate.ts */
@@ -301,7 +303,7 @@ export interface State {
   /** @state src/sim/tenancy.ts */
   tenancyEnds?: any;
   /** @state src/sim/territory.ts */
-  borderCases?: any;
+  borderCases?: BorderCase[];
   /** @state src/sim/controller.ts */
   queued?: number[];
   /** @state src/sim/controller.ts */
@@ -943,6 +945,7 @@ export interface PlanStep {
   // given by sim/steps link (VB-1752): a project plan's steps have none until linked into their holder's plan
   id?: number;
   kind: string;
+  /** its tile and hours; none for the ground of a plot, worked at its `places` */
   place?: number;
   hours?: number;
   stake?: string;
@@ -1330,7 +1333,7 @@ export interface Plans {
   pawns: Map<number, PawnPlanRecord>;
   due: [number, number, number][];
   short: [number, number][];
-  projects: any;
+  projects: ProjectLists;
   projectSeq: number;
   stepSeq: number;
 }
@@ -1356,6 +1359,10 @@ export interface Booth {
   wood?: number; // its timber step's loads
   cond: number;
   condAt: number;
+}
+/** The project plans under way (sim/projects, @state st.plans.projects): each holder's, by its kind and id, and the plots for heirs among them. */
+export interface ProjectLists extends Record<HolderRef['type'], Map<number, ProjectPlan[]>> {
+  heirPlots: ProjectPlan[];
 }
 /** A project plan (sim/projects, VB-123): what a holder is making, and its steps. */
 export interface ProjectPlan {
@@ -1385,6 +1392,8 @@ export interface ProjectPlan {
   newLand?: number;
   /** a settlers' plot: the id of its site, whose party builds it and moves in (sim/sites, VB-787) */
   siteNo?: number;
+  /** a cleared plot nobody has: the game hour it was first found unclaimed (sim/allotment) */
+  vacant?: number;
   /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
   paused?: number;
   granted?: number;
@@ -1397,6 +1406,8 @@ export interface ProjectPlan {
   tile?: number;
   /** a restoring pawn's project: the farm it restores (sim/farmclaims, sim/projects onFarm) */
   farm?: number | null;
+  /** a restoring pawn's project: the game hour it was begun (sim/farmclaims) */
+  since?: number;
   guests?: number[];
   /** true when begun beside a plan (sim/projectplans); a gate's plan: the side of the house it turns to (sim/gateturn) */
   side?: boolean | number;
@@ -1455,6 +1466,9 @@ export interface Settlement {
   divergence: number;
   lastSupport?: Float32Array;
   lastVoices?: number;
+  /** the walking hours to its culture's centre, and the living near kin its people have there (sim/society updateTie) */
+  distance?: number;
+  kinLinks?: number;
 }
 /** The Culture environment (@state st.cenv): plain data; its lookups are hooks (sim/society hooks). */
 export interface CultureEnv {

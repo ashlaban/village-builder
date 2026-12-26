@@ -250,8 +250,7 @@ function riteDaysOf(st: State, v: Village) {
 }
 // Does the culture of village v keep its own rite days (PRACTICES.riteDays), or the same days everywhere (VB-522 as built)?
 function keepsOwnDays(st: State, v: Village) {
-  const s = st.cenv && st.cenv.settlements && st.cenv.settlements[v.id];
-  return Customs.practiceOf(s && st.cenv.cultures[s.culture], 'riteDays') === 'own';
+  return Customs.practiceOf(Customs.cultureAt(st, v.id), 'riteDays') === 'own';
 }
 // Does village v hold its rite today (c = the calendar day)?
 function heldToday(st: State, v: Village, c: Cal) {

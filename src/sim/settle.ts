@@ -49,6 +49,7 @@ import { addSettlement } from './society.ts';
 import { rationOf, ofAge } from './ages.ts';
 import * as Land from './land.ts';
 import { formed } from './forms.ts';
+import { cultureAt, cultureEnv } from './customs.ts';
 // The pawn and village fields this module owns, declared beside their code (the shared records are src/types.ts's; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -176,7 +177,11 @@ function landInUse(st: State) {
   for (const f of st.farmsteads) {
     for (const fd of f.fields) marks.add(fd.tile);
     if (f.household !== null)
-      for (const p of projectsOf(st, 'household', f.household)) marks.add(p.steps[p.open].place); // its projects (sim/projects)
+      // its projects (sim/projects): the open step's tile (a plot's ground has none: its tiles are marked below)
+      for (const p of projectsOf(st, 'household', f.household)) {
+        const { place } = p.steps[p.open];
+        if (place !== undefined) marks.add(place);
+      }
   }
   for (const v of st.villages)
     for (const p of [...v.plots, ...livePlots(st, v)]) for (const tr of tilesOf(p)) marks.add(tr.tile);
@@ -428,7 +433,9 @@ function takeProvisions(st: State, all: number[], prov: Provisions) {
 // A new village on tile `center`, founded by pawn p of village `home`, with no farm yet: it keeps the mother village's culture and
 // practice. A settler's (found) and a head's torp on new land (sim/torp) are founded so.
 function newVillage(st: State, home: Village, p: Pawn, center: number): Village {
-  const hs = st.cenv.settlements[home.id];
+  const hs = cultureEnv(st).settlements[home.id],
+    culture = cultureAt(st, home.id);
+  if (!culture) throw new Error(`village ${home.id} is of no culture`);
   const v = formed('village', {
     id: st.villages.length,
     name: foundedName(st, p, home, center),
@@ -448,7 +455,7 @@ function newVillage(st: State, home: Village, p: Pawn, center: number): Village 
   });
   st.villages.push(v);
   makePlan(st, 'village', v.id);
-  addSettlement(st, v, hs.culture, hs.practice, hs.tie);
+  addSettlement(st, v, culture.id, hs.practice, hs.tie);
   return v;
 }
 // ---- the basis `party` of sim/offers (VB-692; plan VB-682, sections 2 and 4.5): {from (the one who would leave), to (the first grown

@@ -2028,7 +2028,7 @@ function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
   for (const o of L) {
     if (o.source !== 'routine' || !o.why || o.terms.names === 'together') continue;
     const s = Steps.find(st, plan, o.why.step),
-      k = s && s.what.routine;
+      k = s && 'what' in s && s.what.routine;
     // a routine no longer set (its step gone) has nothing left to work
     if (k && !done.has(k)) done.set(k, !Steps.holdsRoutine(plan, k) || hoursLeft(st, v, k, a) <= 0);
     if (k && !done.get(k)) continue;

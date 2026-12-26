@@ -6,7 +6,7 @@ import { CROPS, ROTATIONS } from './crops.ts';
 import { taskPlan as planOf } from './steps.ts';
 import { frostExpected } from './weather.ts';
 import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan, lostOf } from './windows.ts';
-import { projectsOf } from './projects.ts';
+import { projectsOf, workStep } from './projects.ts';
 import { AWAKE, SLEEP, owedBy } from './sleep.ts';
 import { courseFor } from './rotations.ts';
 import * as Camp from './camp.ts';
@@ -162,7 +162,7 @@ function thenOf(
     lay = (s: { hours: Range }, mid: number, hi: number) => [after(mid, s.hours.mid), after(hi, s.hours.hi)];
   let [mid, hi] = [from, fromHi];
   for (const s of plan.steps.slice(plan.open + 1)) {
-    const e = estimate(st, who, step(s.kind, s.hours, hid), [id]);
+    const e = estimate(st, who, step(s.kind, workStep(s).hours, hid), [id]);
     steps.push({ kind: s.kind, hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: false });
     [mid, hi] = lay(steps[steps.length - 1], mid, hi);
   }

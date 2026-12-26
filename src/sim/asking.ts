@@ -651,7 +651,7 @@ function kinPush(st: State, id: number) {
   };
   if (others.some((o) => can(o, cu.kinLimit)) || !others.some((o) => can(o, kinOpts[k + 1]))) return;
   p.kinPush = { to: kinOpts[k + 1], w: MARRIAGE.scarcePush };
-  log(st, `${fullName(p)} of ${st.cenv.settlements[v].name} found no spouse only because of kin.`, {
+  log(st, `${fullName(p)} of ${Customs.cultureEnv(st).settlements[v].name} found no spouse only because of kin.`, {
     kind: 'kinBarred',
     pawn: id,
     village: v,

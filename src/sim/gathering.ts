@@ -210,7 +210,7 @@ function chooseGathering(st: State, s: Settlement, quorum: boolean, people: Pawn
     prefs = rank(st, v, people).map((x) => x[1]);
     hosting = prefs[0] === v.id;
   } else {
-    by = Customs.practiceOf(st.cenv.cultures[s.culture], 'noDecision') === 'asLastYear' ? 'asLastYear' : 'nothing';
+    by = Customs.practiceOf(Customs.cultureAt(st, s.id), 'noDecision') === 'asLastYear' ? 'asLastYear' : 'nothing';
     const g = choiceOf(st, v.id);
     if (by === 'asLastYear' && g) {
       prefs = g.prefs.filter((h) => withinDay(st, v.id, h) && canHost(st, st.villages[h]));

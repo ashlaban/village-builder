@@ -1,5 +1,5 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
-import type { State, World, Household, Job, Village, ProjectPlan, PlanStep, SitePlace } from '../types.ts';
+import type { State, World, Household, Job, Village, ProjectPlan, SitePlace } from '../types.ts';
 import type { JobKind, Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -21,6 +21,7 @@ import { stock } from './fish.ts';
 import { setOwner } from './ownership.ts';
 import { log, fullName } from './records.ts';
 import * as Projects from './projects.ts';
+import type { PartyKind } from './party.ts';
 import { workStake } from './claims.ts';
 import { freeFor, woodTaken, hearthWhy } from './territory.ts';
 import { clearTile, fellAll, FELL_HOURS, GRUB_HOURS } from './forest.ts';
@@ -50,7 +51,7 @@ declare module './events.ts' {
     plotCleared: { plot: any };
     plotPassed: { plot: any };
     plotReleased: { plan: ProjectPlan };
-    projectHanded: { plan: any; type: string; id: number };
+    projectHanded: { plan: ProjectPlan; type: PartyKind; id: number };
   }
 }
 // a plot under way is a project plan of its village (sim/plans, VB-123), a plot built a record in village.plots; who gets a plot, and the
@@ -100,13 +101,7 @@ function livePlots(st: State, v: Village) {
     }
   return out;
 }
-// A plot's tiles: its project plan's first step's places, or a plot built's (village.plots, its tiles).
-type PlotTiles = { steps?: PlanStep[]; tiles?: SitePlace[] };
-const tilesOf = (p: PlotTiles): SitePlace[] => {
-  const tiles = p.steps ? p.steps[0].places : p.tiles;
-  if (!tiles) throw new Error('sim/expansion: a plot has no tiles');
-  return tiles;
-};
+const { tilesOf } = Projects;
 // Why village v has no wood for one more hearth, or null (sim/territory hearthWhy): its households and the plots under way in it.
 const newHearthWhy = (st: State, v: Village) => hearthWhy(st, v, livePlots(st, v).length);
 const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p: ProjectPlan) => p.open < 1);
@@ -345,7 +340,7 @@ function startPlot(
 function plotNumber(st: State, v: Village) {
   let n = -1;
   for (const p of v.plots) n = Math.max(n, p.id);
-  for (const p of livePlots(st, v)) n = Math.max(n, p.plot);
+  for (const p of livePlots(st, v)) if (p.plot !== undefined) n = Math.max(n, p.plot);
   return n + 1;
 }
 // A household's plot passes to its village (VB-255): the village holds it as a plot of its own from now (sim/plans moves the record);
@@ -390,8 +385,9 @@ function releasePlot(st: State, v: Village, plot: ProjectPlan) {
   log(st, `${v.name} gives up a cleared plot that nobody came for.`, { kind: 'plot', village: v.id });
 }
 // The open jobs of all active plots: one per tile, for the tile's current step. [key, kind, site, extra]
+type PlotWork = { plot: ProjectPlan; tr?: SitePlace; cottage?: boolean; done?: number; hours: number };
 function plotJobs(st: State) {
-  const out = [];
+  const out: [string, string, number, PlotWork][] = [];
   for (const v of st.villages)
     for (const plot of activePlots(st, v)) {
       if (plot.paused !== undefined) continue; // a torp paused while its household's surplus is gone (sim/projectmenu)
@@ -410,11 +406,12 @@ function plotJobs(st: State) {
     for (const plot of livePlots(st, v).filter(building)) {
       if (plot.paused !== undefined || plot.siteNo !== undefined) continue;
       const k = plot.steps[plot.open],
+        { kind, place, hours, done } = M_sim_cottageplan.stageOf(k),
         key = `plot:v${v.id}.${plot.plot}.cottage`;
       if (cottageAt(plot) >= COTTAGE.length) continue; // the roof is on
-      k.done = keptDone(st, key, k.hours, k.done); // hours worked on the open stage persist while the job is dropped and posted again
+      k.done = keptDone(st, key, hours, done); // hours worked on the open stage persist while the job is dropped and posted again
       if (waitsForTimber(wallsOf(plot), plot.open - 1)) continue; // the walls wait for their timber (sim/building)
-      out.push([key, k.kind, k.place, { plot, cottage: true, done: k.done, hours: k.hours }]);
+      out.push([key, kind, place, { plot, cottage: true, done: k.done, hours }]);
     }
   return out;
 }
@@ -501,7 +498,7 @@ function finishOwnClearing(st: State, j: Job, hh: Household) {
   const plan = Projects.onProject(st, j);
   if (!plan || !hh) return;
   const w = st.w,
-    s = plan.steps[plan.open],
+    s = Projects.workStep(plan.steps[plan.open]),
     tile = s.place;
   if (s.kind === 'fell') {
     const loads = Math.floor(w.trees[tile]) * ECON.woodPerTrip,
@@ -606,10 +603,10 @@ export {
   plotted,
   building,
   livePlots,
+  tilesOf,
   startPlot,
   handToVillage,
   releasePlot,
-  tilesOf,
   cottageAt,
   roomAt,
   findSite,

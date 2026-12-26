@@ -738,7 +738,8 @@ register('dropProject', {
         : `the household has no project ${id} under way`;
   },
   run: (st: State, c) => {
-    giveUp(st, st.households[c.target], droppable(st, c.target, c.args ? c.args.id : undefined));
+    const plan = droppable(st, c.target, c.args ? c.args.id : undefined);
+    if (plan) giveUp(st, st.households[c.target], plan);
     if (c.args && c.args.hold) holdProject(st, c.target, true);
   },
 });
