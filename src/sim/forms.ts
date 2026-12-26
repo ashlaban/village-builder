@@ -341,6 +341,7 @@ const household: Record<keyof Household, 0> = {
   whetstones: 0,
   workHours: 0,
   workshops: 0,
+  worthAt: 0,
   yields: 0,
 };
 const village: Record<keyof Village, 0> = {
