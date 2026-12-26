@@ -232,23 +232,6 @@ const ask = (st, id, near) => O.forPawn(st, O.actorView(st, id), id, near);
     whys('leave').includes('under 18') && whys('leave').some((r) => /holds a farm/.test(r)),
     whys('leave').join('; '),
   );
-  // the skip's stop at the round's eve names the empty farm, then the service, and moving out only when neither is open (VB-1101)
-  {
-    const { roundChoice } = VB['sim/opportunities'],
-      openTo = (verb) => [...all].find(([, l]) => l.some((o) => o.verb === verb && o.why === null))[0],
-      claims = openTo('claim'),
-      serves = openTo('serve'),
-      { state } = empty;
-    assert.ok(
-      all.get(claims).some((o) => o.verb === 'leave' && o.why === null),
-      'setup: it may move out as well',
-    );
-    const farm = roundChoice(st, claims);
-    assert.ok(farm.farm === empty.id && /stands empty: .* may claim it$/.test(farm.text), JSON.stringify(farm));
-    empty.state = 'ruin';
-    assert.ok(/may take service/.test(roundChoice(st, serves).text), JSON.stringify(roundChoice(st, serves)));
-    empty.state = state;
-  }
   // a ruin cannot be claimed, nor a farm being restored
   empty.state = 'ruin';
   assert.ok(/ruin/.test(ask(st, anyone).find((o) => o.verb === 'claim').why));

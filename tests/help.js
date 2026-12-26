@@ -8,7 +8,9 @@ const VB = require('../src/load.js'),
   { island } = require('./lib/probe.js'),
   { checkState } = require('./lib/invariants.js');
 const { setClock, moveClock } = require('./lib/clock.js');
-const { askFood, fillStores, surplus, askDaysAt, seasonOf } = VB['sim/help'],
+const { askFood, fillStores, seasonOf } = VB['sim/help'],
+  { askDaysAt } = VB['sim/foodneed'],
+  { spare } = VB['sim/spare'],
   { dailyNeed, seedReserve } = VB['sim/hunger'],
   { HELP } = VB['sim/rules'];
 VB['sim/foodbuy'].FOODBUY.least = Infinity; // a still world: nobody buys grain of a neighbour here (tests/foodbuy.js)
@@ -54,9 +56,9 @@ const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the f
   c.grain = { barley: seedReserve(st, c) + buf(c) / 2 };
   v.grain = { barley: 0 };
   for (const h of st.households.slice(3)) h.grain = { barley: seedReserve(st, h) + buf(h) }; // VB-2093: the other founders neither ask nor give
-  const bs = surplus(st, b);
+  const bs = spare(st, b, 'give');
   assert(Math.abs(bs - 500) < 1e-6, 'surplus is grain above buffer and seed reserve');
-  assert.strictEqual(surplus(st, c), 0, 'below its buffer there is no surplus');
+  assert.strictEqual(spare(st, c, 'give'), 0, 'below its buffer there is no surplus');
   for (const h of st.households) h.borrowedIn = h.seedAskedIn = VB['sim/help'].seasonOf(st.t); // none borrows, grain nor seed (sim/loans)
   const g0 = Sim.grainOf(a),
     c0 = Sim.grainOf(c),

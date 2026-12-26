@@ -11,6 +11,7 @@ import { ofMarryingAge } from './ages.ts';
 import * as Traits from './traits.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+import { spare } from './spare.ts';
 import * as Targets from './targets.ts';
 import { toHarvest, foodSum, grainWorth, FOOD_ALL } from './foodneed.ts';
 import * as M_sim_eventline from './eventline.ts';
@@ -177,7 +178,7 @@ function villageSummary(st: State, vid: number, viewer: number | null = null): V
     hhs = householdsIn(st, v),
     who = viewerOf(st, v, viewer),
     est = who === null ? null : estimateOf(st, who);
-  const store = Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain'));
+  const store = spare(st, v, 'eat');
   const out: VillageSummary = {
     village: v.id,
     name: v.name,

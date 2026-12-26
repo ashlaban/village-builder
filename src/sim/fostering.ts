@@ -18,7 +18,7 @@ import * as Obligations from './obligations.ts';
 import * as Traits from './traits.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SKILLS, level, craftTrait, taughtBy, wordOf } from './skills.ts';
-import { aboveFloor } from './hunger.ts';
+import { payable } from './spare.ts';
 import { trustOf } from './ownership.ts';
 import { toRef } from './party.ts';
 import { AGES, ageOf, ofAge, stage } from './ages.ts';
@@ -122,7 +122,7 @@ function housesNear(st: State, hh: Household) {
 function placesFor(st: State, id: number): Sending[] {
   const hh = headedBy(st, id)!,
     kids = sendable(st, id, hh),
-    pays = aboveFloor(st, hh) >= FOSTER.pay;
+    pays = payable(st, hh) >= FOSTER.pay;
   if (!kids.length) return [];
   const near = housesNear(st, hh).sort(
       (a, b) => opinionOf(st, id, b.holder) - opinionOf(st, id, a.holder) || a.id - b.id,
@@ -180,7 +180,7 @@ function needs(st: State, id: number, a: Sending): Prereq[] {
   return [
     ...out,
     one('a better hand within a day', 'place', better ? 1 : 0),
-    one("a year's pay", 'material', hh ? Math.max(0, Math.floor(aboveFloor(st, hh))) : 0, FOSTER.pay, 'grain'),
+    one("a year's pay", 'material', hh ? payable(st, hh) : 0, FOSTER.pay, 'grain'),
   ];
 }
 // Why the head of house o would not take in a child of head `by`: its table is hungry, it has as many children of others as it has hands, or
