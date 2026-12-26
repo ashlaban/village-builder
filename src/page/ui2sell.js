@@ -30,7 +30,7 @@ const LACK_WORK = {
   yarn: ['spin', 'Spin yarn'],
 };
 // The first open job of household hh of a kind, for a good where the kind serves several (digging, forging): its key, or undefined
-const sellJob = (hh, kind, serves = () => true) => {
+const sellJob = (hh, kind, serves = (_job) => true) => {
   const own = `${kind}:h${hh.id}`;
   for (const [key, j] of st.jobs) if ((key === own || key.startsWith(`${own}:`)) && serves(j)) return key;
 };
@@ -147,7 +147,8 @@ function sellRow(hh, g) {
       .map(
         (o) =>
           `<li class="u2-sellwho">${sellFace(o.household)}<span>${esc(sellWho(o.household).given)} <small>${esc(sellVillage(o.household))}</small></span>` +
-          `<small title="${esc(`Ordered ${fmtWork(Math.max(1, o.waited), 'short')} ago; called off in ${sellLeft(o.left)} if not brought`)}">${actIcon('clock')}${sellLeft(o.waited)}</small>` +
+          `<small title="${esc(`Ordered ${fmtWork(Math.max(1, o.waited), 'short')} ago; called off in ${sellLeft(o.left)} if not brought`)}">` +
+          `${actIcon('clock')}${sellLeft(o.waited)}</small>` +
           `<b>${sellN(o.n)}</b>${sellPay(o.pay)}<button type="button" class="u2-ago" data-hud="gotile" data-tile="${sellHouse(o.household)}" ` +
           `aria-label="${esc(`Show ${sellWho(o.household).given} on the map`)}">${actIcon('target')}</button></li>`,
       )

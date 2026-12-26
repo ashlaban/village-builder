@@ -98,32 +98,34 @@ function wealthOf(st: State, id: number) {
   const now = worth(st, hh),
     at = hh.worthAt;
   if (!at) return { ...now, year: null };
-  let sold = 0,
-    spoiled = 0;
-  for (const e of hh.ledger)
-    if (e.kind === 'sale' && e.n > 0 && Goods.isGrain(e.good) && e.t >= (at.year - 1) * YEAR) sold += e.n;
-  for (const x of hh.totals)
-    if (x.year === at.year && (x.kind === 'spoilage' || x.kind === 'lying')) spoiled -= worthOf(x.good, x.n);
+  const sold = Stores.broughtIn(hh, 'sale', (at.year - 1) * YEAR).reduce(
+      (n, e) => n + (Goods.isGrain(e.good) ? e.n : 0),
+      0,
+    ),
+    spoiled = Stores.yearTotals(hh, at.year, 'spoilage', 'lying').reduce((n, x) => n - worthOf(x.good, x.n), 0);
   return { ...now, year: { change: now.total - at.n, sold, spoiled } };
 }
 // That household's place by worth among the farms of its village and of the whole map: [place, of how many] each. It reckons every
 // household's worth, so the page asks only while it is shown.
 function wealthPlace(st: State, id: number) {
   const mine = st.households[st.pawns[id].household as number],
-    village = [1, 0],
-    all = [1, 0],
     home = st.farmsteads[mine.farmstead as number].village,
     total = worth(st, mine).total;
+  let near = 0,
+    all = 0,
+    nearAbove = 0,
+    above = 0;
   for (const h of st.liveHouseholds ?? []) {
     const hh = headed(st, h);
     if (!hh) continue;
-    const above = hh !== mine && worth(st, hh).total > total + 1e-9 ? 1 : 0;
-    for (const place of st.farmsteads[hh.farmstead as number].village === home ? [all, village] : [all]) {
-      place[0] += above;
-      place[1]++;
-    }
+    const here = st.farmsteads[hh.farmstead as number].village === home ? 1 : 0,
+      more = hh !== mine && worth(st, hh).total > total + 1e-9 ? 1 : 0;
+    near += here;
+    all++;
+    nearAbove += here * more;
+    above += more;
   }
-  return { village, all };
+  return { village: [nearAbove + 1, near], all: [above + 1, all] };
 }
 const X_PAGE = ['wealthOf', 'wealthPlace'] as const;
 export { X_PAGE as PAGE, markWorth, wealthOf, wealthPlace };
