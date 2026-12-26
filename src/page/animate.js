@@ -378,11 +378,12 @@ let tAcc = 0;
 // value changes (the old top bar's clock, which read the same, went in Dec 2026; the new interface's calendar shows the date).
 // At 30x and over a day is a second or two, and the map would only flicker: it stays in full daylight (Kim, 26 Dec 2026), the wash taken
 // out of the page, so that the browser lays no sheet over the map.
-const NO_NIGHT = 30;
+const NO_NIGHT = 30,
+  noNight = () => speed >= NO_NIGHT && !demo;
 let uiClock = null,
   uiClockSt = null;
 function updateClock() {
-  if (speed >= NO_NIGHT && !demo) {
+  if (noNight()) {
     if (uiClock !== null) setDaylight(0);
     uiClock = null;
     return;
@@ -528,7 +529,7 @@ function updateSettlement(dt) {
   // winter; it is banked for the night otherwise. A lit hearth sends smoke out of the smoke hole, and after dark its light shows.
   const fireHours =
     (c.hour >= Sim.WORK[1] - 1 && c.hour < 22) || (c.hour >= Sim.WORK[0] - 1 && c.hour < Sim.WORK[0] + 1);
-  const night = lightAt(c.hour, c),
+  const night = noNight() ? 0 : lightAt(c.hour, c),
     ease = Math.min(1, dt * 1.5),
     near = cam.z > 0.3;
   const cooks = new Set(); // households with someone cooking inside: one pass over the agents, not one per house
