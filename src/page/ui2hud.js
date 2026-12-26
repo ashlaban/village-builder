@@ -809,7 +809,8 @@ u2.u2.addEventListener('click', (e) => {
     redraw('marks');
     return renderHud();
   }
-  if (ui.ract && (t || b) && !(b && /^(carry|rcalc)/.test(b.dataset.hud))) {
+  // (but for a chip of the tile's panel, whose words may be of what the act brings)
+  if (ui.ract && (t || b) && !(b && (/^(carry|rcalc)/.test(b.dataset.hud) || b.matches('.place [data-hud="pinfo"]')))) {
     ui.ract = ui.carryOpen = null;
     redraw('marks');
   }

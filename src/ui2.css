@@ -768,7 +768,7 @@ body:not(.ui2) .u2 {
   border-style: dashed;
   opacity: 0.85;
 }
-.u2 .far > .u2-mark.u2-round:not(.market, .note) {
+.u2 .far > .u2-mark.u2-round:not(.market, .note, .occ) {
   display: none;
 } /* zoomed out past reading, the pins go (page/ui2 u2Place); their size scales with the map */
 /* zoomed out, a group of tiles' pin and the list it unfolds (page/ui2notes) */

@@ -1035,7 +1035,8 @@ function mapTap(sx, sy) {
   return true;
 }
 // The act Ale evening at the house of the played head (Kim, 25 Dec 2026): the house opened tonight on a spare barrel, for those of the
-// villages near who wish to come. Its first tap shows the barrel it takes and the status it brings, its second calls it; while it may
+// villages near who wish to come. Its first tap shows the barrel it takes and what to expect of it (Kim, 26 Dec 2026): the guests, the
+// goodwill they would owe and the status, each a chip of the house with its words behind a tap; its second calls it. While it may
 // not be called the act is dimmed and a tap says why (sim/venues aleView). Once called, a chip of the house says how many said yes.
 function aleAct(id, f, facts) {
   const guests = Sim.aleGuests(st, f.id);
@@ -1044,21 +1045,78 @@ function aleAct(id, f, facts) {
     facts.push({ k: 'aletonight', icon: goodIcon('ale'), n: String(guests), label: words, why: `${words}.` });
     return [];
   }
-  const V = Sim.aleView(st, id);
+  const V = Sim.aleView(st, id),
+    X = V.expect,
+    some = (n) => `~${Math.max(1, Math.round(n))}`,
+    up = Math.round(100 * V.adds);
+  if (X && ui.ract === 'aleevening:') facts.push(...aleExpect(X, up));
   const a = act({ hud: 'aleevening' }, goodIcon('ale'), 'Ale evening', {
     group: 'home',
     say: V.why
       ? `${cap(plainWords(V.why))}.`
       : 'Open the house tonight on a barrel of ale: the neighbours who wish to come do',
     dim: !!V.why,
-    recipe: V.why
+    recipe: !X
       ? null
       : {
           needs: [{ icon: goodIcon('ale'), n: 1 }],
-          gives: [{ icon: goodIcon('standing'), n: `+${Math.round(100 * V.adds)}` }],
+          gives: [
+            { icon: goodIcon('people'), n: X.asked ? some(X.guests) : 0 },
+            { icon: traitIcon('generosity'), n: X.asked ? some(X.goodwill) : 0 },
+            ...(up > 0 ? [{ icon: goodIcon('standing'), n: `+${up}` }] : []),
+          ],
         },
   });
   return [a];
+}
+// What to expect of an ale evening, a chip each with its words: X is sim/venues aleView's `expect`, up the status it adds.
+function aleExpect(X, up) {
+  const { BREW, YEAR_DAYS } = VB['sim/rules'],
+    M = VB['sim/ties'].SOCIAL.memories.ale,
+    most = Math.round(100 * BREW.standing * BREW.maxBarrels),
+    n = Math.max(1, Math.round(X.guests));
+  if (!X.asked)
+    return [
+      {
+        k: 'alewho',
+        icon: goodIcon('people'),
+        n: '0',
+        cls: 'v1',
+        label: 'Guests',
+        why: 'Nobody near enough is free to come.',
+      },
+    ];
+  return [
+    {
+      k: 'alewho',
+      icon: goodIcon('people'),
+      n: `~${n}`,
+      cls: X.nobody >= 0.25 ? 'v1' : '',
+      label: 'Guests to expect',
+      why:
+        `About ${n} of ${plural(X.asked, 'neighbour')} may come. ` +
+        `The chance that nobody does is ${Math.round(100 * X.nobody)}%; the ale is then kept.`,
+    },
+    {
+      k: 'alelike',
+      icon: traitIcon('generosity'),
+      n: `~${Math.max(1, Math.round(X.goodwill))}`,
+      label: 'Goodwill to expect',
+      why:
+        `Their households owe you about ${plural(Math.max(1, Math.round(X.goodwill)), 'ration')} of goodwill, and each guest thinks ` +
+        `better of you: +${Math.round(100 * M.v)}, up to +${Math.round(100 * M.cap)}, fading over ${M.days / YEAR_DAYS} years.`,
+    },
+    {
+      k: 'alestand',
+      icon: goodIcon('standing'),
+      n: `+${up}`,
+      label: 'Status to expect',
+      why:
+        up > 0
+          ? `Your status rises by ${up} for ${BREW.years} years, up to ${most} from ale.`
+          : `Ale already gives you all the status it can, ${most}. Another barrel keeps it there longer.`,
+    },
+  ];
 }
 // The act Torp at the house of the played head (tenant playtest, Kim 21 Dec 2026): clearing a torp for the first child of the head after
 // the heir, by the custom's ranking, that may have one now (sim/projectmenu heirWhy: grown, holding no farm nor plot, the alderman's

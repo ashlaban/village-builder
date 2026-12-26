@@ -105,7 +105,14 @@ const at = (st, t) => {
   st.rng.occasions.fix = 0; // every chance comes up: each asked says yes
   for (const hh of [a, b, c]) barrel(st, hh);
   // as the house's act shows it (sim/venues aleView, aleGuests): free to call, what it adds, and once called how many said yes
-  assert.deepStrictEqual(Sim.aleView(st, a.holder), { why: null, adds: VB['sim/rules'].BREW.standing });
+  const view = Sim.aleView(st, a.holder),
+    X = view.expect;
+  assert.deepStrictEqual([view.why, view.adds], [null, VB['sim/rules'].BREW.standing]);
+  // what to expect of it is told before (Kim, 26 Dec 2026), from the same chances the asking draws on; a look draws nothing
+  const may = [b, c, live(st)[3]].flatMap((h) => h.members).filter((m) => VB['sim/ages'].ofAge(st, st.pawns[m])).length;
+  assert.strictEqual(X.asked, may, 'each adult within reach may come');
+  assert.ok(X.guests > 0 && X.guests < may && X.nobody > 0 && X.nobody < 1, `guests to expect: ${JSON.stringify(X)}`);
+  assert.ok(X.goodwill > 0 && X.goodwill < VB['sim/rules'].BREW.grain, "at most the barrel's grain is owed");
   assert.strictEqual(Sim.aleGuests(st, a.farmstead), null, 'none called yet');
   assert.strictEqual(callAle(st, a), true, 'the first host calls');
   const said = ales(st)[0].asked.filter((x) => st.pawns[x.id].household !== a.id).length;
@@ -164,6 +171,15 @@ const at = (st, t) => {
   const ev = st.record.filter((e) => e && e.kind === 'aleEvening');
   assert.strictEqual(ev.length, 1, 'one evening told');
   assert.strictEqual(ev[0].n, guest.members.length, 'its guests counted');
+  // what came of it is on the record for the page to tell (Kim, 26 Dec 2026)
+  const G = ev[0].gains,
+    owed = VB['sim/relations'].balance(st, host.holder, guest.holder);
+  assert.deepStrictEqual(
+    [G.barrels, G.guests, G.liked, G.food],
+    [1, guest.members.length, guest.members.length, undefined],
+  );
+  assert.ok(Math.abs(G.goodwill - owed) < 1e-6, `the goodwill told is the goodwill owed: ${G.goodwill}, ${owed}`);
+  assert.ok(Math.abs(G.status - VB['sim/rules'].BREW.standing) < 1e-9, 'and the status it gave');
   assert.ok(
     VB['sim/relations'].balance(st, host.holder, guest.holder) > 0,
     "the guests' holder owes the ale, as a feast books it",
@@ -171,6 +187,32 @@ const at = (st, t) => {
   delete st.rng.occasions.fix;
   const errs = checkState(st);
   assert.deepStrictEqual(errs, [], errs.join('\n'));
+}
+
+// 5b. The played host is at its own evening with its automatic behaviour off (Kim, 26 Dec 2026), and its plan does not call it away; an
+// order the player gave by hand goes first.
+{
+  const night = (order) => {
+    const st = state(),
+      [host] = live(st),
+      id = host.holder;
+    assert.strictEqual(Sim.inhabit(st, id), true);
+    at(st, evening(st));
+    st.rng.occasions.fix = 0;
+    barrel(st, host);
+    assert.strictEqual(issue(st, { actor: id, verb: 'auto', args: { on: false }, source: 'player' }), true);
+    assert.strictEqual(callAle(st, host), true);
+    const o = ales(st)[0];
+    delete st.rng.occasions.fix;
+    if (order) st.pawns[id].control.queue.push({ verb: 'idle', target: null, begun: null, ref: null }); // lint-allow: owner an order in hand
+    at(st, o.start);
+    O.occasionsDue(st);
+    const there = st.agents[id].occasion === o.id;
+    VB['sim/controller'].queueStep(st);
+    return [there, st.agents[id].occasion === o.id];
+  };
+  assert.deepStrictEqual(night(false), [true, true], 'the host is there and stays');
+  assert.strictEqual(night(true)[0], false, 'not while an order waits');
 }
 
 // 6. The rite: the leader is the holder present highest in piety × standing; only it gains the ties of those who came.
