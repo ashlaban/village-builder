@@ -25,10 +25,10 @@ const GOOD = 'rooftile';
 // Whether the head's plan holds the task of laying the roof of farm f's house (sim/upgrade's goal `tileroof`)
 const asked = (st: State, hh: Household, f: Farmstead) =>
   headTasks(st, hh.id).some((t) => t.key === undefined && t.kind === 'tileroof' && t.site === f.house);
-// Whether household hh has tiles ordered of a potter
+// Household hh's open ask for tiles, if any, and whether a potter has taken it as an order
 // @reads st.asks, agent.maker: the open orders and whom each is ordered from (sim/asks, loaded after this module)
-const waiting = (st: State, hh: Household) =>
-  (st.asks?.open[GOOD] || []).some((a) => a.household === hh.id && a.maker !== null);
+const askedFor = (st: State, hh: Household) => (st.asks?.open[GOOD] || []).find((a) => a.household === hh.id);
+const waiting = (st: State, hh: Household) => (askedFor(st, hh)?.maker ?? null) !== null;
 // What a tile roof is worth to household hh, in rations by its head's reckoning: the standing at its pride, and the mending it saves
 const worth = (st: State, hh: Household) =>
   (Finery.prideOf(st, hh) * HOUSE.termTile) / Finery.FINERY.standing +
@@ -101,4 +101,4 @@ const KINDS: Record<string, JobKind> = {
   }),
 };
 jobs('sim/roof', KINDS, { laytiles: [788, ['farmAfterPlans', 398]] });
-export { ROOF, GOOD, KINDS, wants, worth, cost, asked, waiting, roofWhy, laid, key };
+export { ROOF, GOOD, KINDS, wants, worth, cost, asked, askedFor, roofWhy, laid, key };

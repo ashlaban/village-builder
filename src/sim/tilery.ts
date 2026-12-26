@@ -19,12 +19,14 @@ import { declareWorkshop, unserved } from './workshops.ts';
 import { kind, jobs } from './tasks.ts';
 
 // @tunable TILERY (VB-368; Proposed): the kiln, raised in one stage of `hours` taking `stone` loads (its wear and upkeep: its row of
-//   sim/belongings, as the pottery's); a firing holds up to `loads` of tiles, in `base` hours and `per` a load, of `clay` loads and `wood`
-//   units a load of tiles (four loads: 16 hours, 6 of clay, 8 of wood).
+//   sim/belongings, as the pottery's); `lot`, the loads a back carries, the most a roof is ordered in at a time (sim/asks carried); a firing
+//   holds up to `loads` of tiles, in `base` hours and `per` a load, of `clay` loads and `wood` units a load of tiles (four loads: 16 hours,
+//   6 of clay, 8 of wood).
 const TILERY = Object.freeze({
   hours: 30,
   stone: 6,
   loads: 4,
+  lot: 2,
   base: 4,
   per: 3,
   clay: 1.5,
@@ -33,7 +35,7 @@ const TILERY = Object.freeze({
 const GOOD = Roof.GOOD;
 const hoursOf = (n: number) => TILERY.base + TILERY.per * n;
 // The hours a load of tiles takes a potter, its clay's digging with it, fired a back load at a time as it is ordered
-const loadHours = (lot = 2) => hoursOf(lot) / lot + TILERY.clay * DIG.hours;
+const loadHours = (lot = TILERY.lot) => hoursOf(lot) / lot + TILERY.clay * DIG.hours;
 const kilnOf = (st: State, f: Farmstead | null) => !!f && !!Records.standing(st, f, 'tilekiln');
 Goods.declareGood({
   id: GOOD,
@@ -73,26 +75,31 @@ Rules.contribute({
   ),
 });
 // ---- the kiln ----
-// What it brings: the loads its own household lacks and those neighbours ask for that no potter has taken on, once each, less their wood.
-// Only a farm with a pottery and clay of its own takes it up.
+// What it brings: the loads its own household lacks and those of the roofs neighbours ask for that no potter has taken on, once each, less
+// their wood. A roof is asked for a back load at a time, and all of it counts. Only a farm with a pottery and clay of its own takes it up,
+// and thinks of it only among the best potters about.
+const potterAt = (st: State, hh: Household) =>
+  hh.farmstead !== null && Pottery.workshop(st, st.farmsteads[hh.farmstead]) && found(st, hh, 'clay');
 declareWorkshop({
   what: 'tilekiln',
   name: 'tile kiln',
   hours: TILERY.hours,
   takes: { stone: TILERY.stone },
   can: ['tilefire'],
-  ready: (st: State, hh: Household) =>
-    hh.farmstead !== null && Pottery.workshop(st, st.farmsteads[hh.farmstead]) && found(st, hh, 'clay'),
+  craft: 'pottery',
+  rival: potterAt,
+  ready: potterAt,
   brings: (st: State, hh: Household) => {
     const lack = Math.max(0, Targets.need(st, hh, GOOD) - held(hh)),
       ask = unserved(st, hh, GOOD),
+      roofs = Roof.ROOF.tiles / TILERY.lot,
       wood = (TILERY.wood * Norms.norm('worth', 'wood')) / st.ECON.woodPerTrip,
-      n = lack + ask.n;
+      n = lack + ask.n * roofs;
     return {
       saves: 0,
       paid: 0,
       hours: 0,
-      once: Math.max(0, lack * Norms.norm('worth', GOOD) + ask.pay - n * wood),
+      once: Math.max(0, lack * Norms.norm('worth', GOOD) + ask.pay * roofs - n * wood),
     };
   },
 });

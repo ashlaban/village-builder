@@ -21,7 +21,7 @@ import { timberWhy } from './timberhouse.ts';
 import * as Camp from './camp.ts';
 import * as M_sim_sites from './sites.ts';
 import { KINDS, headCmd } from './kinds.ts';
-import { ROOF, GOOD as TILES, roofWhy, waiting as tilesOrdered, key as roofKey } from './roof.ts';
+import { ROOF, GOOD as TILES, roofWhy, askedFor as tilesAsked, key as roofKey } from './roof.ts';
 import { rungWhy, foundationWhy, tileroofWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 import { goals } from './tasks.ts';
 //   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), declared as goal kinds (sim/tasks goals, VB-1777) at
@@ -355,7 +355,8 @@ const tileroof = {
   deadline: () => null,
   // the household's rule that holds the laying back: its tiles not all home
   hold: (st: State, hid: number, { hh }: RoofWhere) => (Stores.heldOf(hh, TILES) < ROOF.tiles ? ['tiles'] : null),
-  // none ordered yet: the plan asks its head for a review (at most one a day, sim/stores), which orders them
+  // none asked for yet: the plan asks its head for a review (at most one a day, sim/stores), which asks for them; an ask no potter has
+  // taken looks for one again each season by itself (sim/asks)
   ask: (st: State, hid: number) => {
     const f = farmOf(st, hid),
       hh = st.households[hid],
@@ -364,7 +365,7 @@ const tileroof = {
       !!f &&
       !roofWhy(st, hh, f) &&
       Stores.heldOf(hh, TILES) < ROOF.tiles &&
-      !tilesOrdered(st, hh) &&
+      !tilesAsked(st, hh) &&
       !Facilities.standing(st, f, 'tilekiln') &&
       !!plan &&
       !plan.dirty

@@ -48,7 +48,7 @@ assert.strictEqual(T.need(st, hh, GOOD), ROOF.tiles, 'it needs the tiles of a ro
 // ---- it asks; with no tile kiln about nobody takes the order, and a potter near clay reckons one worth building ----
 Asks.review(st, hh);
 const ask = Asks.openOf(st, GOOD).find((a) => a.household === hh.id);
-assert(ask && ask.maker === null && ask.n === 2, `a back load asked, of nobody yet (${JSON.stringify(ask)})`);
+assert(ask && ask.maker === null && ask.n === TILERY.lot, `a back load asked, of nobody yet (${JSON.stringify(ask)})`);
 const potter = live.find((h) => h !== hh && farmOf(h).village === f.village),
   g = farmOf(potter);
 potter.digAt = { house: g.house, year: 0, clay: g.house, 'ore/bog': -1, 'ore/iron': -1, peat: -1, far: false };
@@ -56,6 +56,12 @@ const gain = () => S.gainOf(st, potter, g, S.SHOPS.get('tilekiln'));
 assert.strictEqual(gain(), 0, 'no pottery, no tile kiln');
 Records.seedOn(st, g, 'pottery');
 assert(gain() > 0, 'a potter gains by the orders nobody serves');
+const shop = S.SHOPS.get('tilekiln');
+assert(gain() * S.WORKSHOP.repay >= S.costOf(shop), 'one roof asked for repays a kiln: all its loads count');
+assert(
+  shop.craft === 'pottery' && shop.rival(st, potter) && !shop.rival(st, hh),
+  'only the best potters about think of one',
+);
 assert.strictEqual(T.MADE.get(GOOD).most(st, potter, g, 200), 0, 'but fires no tiles in the pots’ kiln');
 assert.strictEqual(posted('tilefire', potter, spring).length, 0);
 Records.seedOn(st, g, 'tilekiln');
@@ -75,6 +81,7 @@ assert.strictEqual(Tilery.fired(st, potter, job), 2);
 near(wood - Stores.heldOf(potter, 'wood'), 2 * TILERY.wood, 'its wood');
 assert.strictEqual(Stores.heldOf(potter, 'clay'), 0, 'its clay');
 assert.strictEqual(Stores.heldOf(potter, GOOD), 2);
+assert.strictEqual(VB['sim/fair'].spare(st, potter, GOOD), 2, 'its tiles go to the gathering');
 assert.strictEqual(posted('tilefire', potter, spring).length, 0, 'the order made: no more');
 
 // ---- the roof laid: all its tiles home, in the slack of the year; it wears slower and gives standing, kept with the house ----
@@ -117,6 +124,8 @@ assert.deepStrictEqual(checkState(st).slice(0, 3), [], 'the state holds');
     Asks.openOf(st, GOOD).some((a) => a.household === h.id),
     'its tiles are asked for within the day',
   );
+  st.plans.households.get(h.id).dirty = false;
+  assert.strictEqual(VB['sim/kinds'].GOALS.tileroof.ask(st, h.id), false, 'asked for once: no more reviews for it');
   Stores.put(st, h, GOOD, ROOF.tiles, 'tilefire');
   for (let d = 0; d < 20 && f.roof !== 'tile'; d++) Sim.advance(st, 24);
   assert.strictEqual(f.roof, 'tile', 'laid in spring, by the plan');

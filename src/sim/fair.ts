@@ -212,6 +212,7 @@ const NEEDED = new Set([
   'wool',
   'kettle',
   'metal/copper',
+  'rooftile',
 ]);
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
 function spare(st: State, hh: Household, good: string) {
