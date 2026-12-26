@@ -117,8 +117,7 @@ const FIELDS = {
 // `secondDays` days of its need. Herring (Kim, 5 and 6 Dec: herring keeps only salted, the rack for pike and whitefish): fish caught in the
 // sea are herring, too fat to dry on the rack; put by, they are salted in barrels at `saltPerHerring` measures of salt a ration (VB-2170's
 // revision of 7 Dec: about 0.3 kg of salt a kg of whole herring, 9 kg a ration at a measure of about 6 kg; design.md, Units and
-// scales) and keep as salt meat does; without salt they are eaten fresh or lost. Dried fish and salt herring are counts kept like grain
-// (Kim, 14 Dec 2026): `loss`, their yearly shares lost by tiers of the dried fish wanted (sim/drying; Proposed: grain's). `trip` tuned
+// scales) and keep as salt meat does; without salt they are eaten fresh or lost. `trip` tuned
 // 4 -> 2 (VB-2169; Kim, 5 Dec: fish about 8% of an ordinary farm household's food, design.md Fish in the diet) ----
 const FISH = {
   reach: 6,
@@ -501,13 +500,13 @@ const stalled = (c: Pick<Cal, 'doy'>) => c.doy >= HERD.stall[0] || c.doy < HERD.
 const stallAhead = (c: Pick<Cal, 'doy'>) =>
   !stalled(c) ? HERD.stallDays : (c.doy >= HERD.stall[0] ? YEAR_DAYS : 0) + HERD.stall[1] - 1 - c.doy;
 // Ale (VB-305; design.md, Goods, Ale and standing; Kim, 10 Nov): a side craft in autumn and winter. `grain` rations of grain from the
-// household's surplus (above its floor, which holds the seed reserve) and `hours` of work in the house give a barrel, which keeps one season
-// (the good's perish, sim/stores) and serves `guests` guests; a household brews while it holds fewer than `stock` barrels. A barrel poured at
+// household's surplus (above its floor, which holds the seed reserve) and `hours` of work in the house give a barrel, which
+// serves `guests` guests; a household brews while it holds fewer than `stock` barrels. A barrel poured at
 // an occasion gives the host `standing` for `years` years, at most `maxBarrels` barrels counted (a cap of 0.2); each guest's memory of
 // it is SOCIAL.memories.ale.
 // `aleLoss`: the share of the barrels held that sours in a year (Kim, 14 Dec 2026: one flat share, from history, an imperfect fit: ale
 // brewed with hops, grown in Sweden by the 1300s, kept some months, so about half is gone in half a year), the barrels souring whole by
-// a tally of the days' shares (sim/stores spoilAle; was: a barrel keeps one season).
+// a tally of the days' shares (sim/stores spoilAle).
 const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.05, maxBarrels: 4, years: 3, aleLoss: 0.75 };
 // The ale evening (VB-522; design.md, Where pawns meet): a holder whose household holds a barrel no occasion called at its farm needs
 // opens its house from the end of work to `until`, the small, frequent sibling of the feast. `call`: a holder's chance a day, times
