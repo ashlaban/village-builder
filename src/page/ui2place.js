@@ -289,10 +289,8 @@ function ringHTML(acts, tile) {
       acts.filter((a) => !a.walk).sort((a, b) => +!!b.go - +!!a.go), // go may be absent: undefined - true is NaN, no order
       tile,
     ),
-    // acts all in groups of their own (the fair's swap: a group a good) have no main act: the groups take its corner too
-    grouped = acts.length > 0 && acts.every((a) => a.groupIcon),
-    main = grouped ? null : steady[0] || null,
-    rest = grouped ? steady : steady.slice(1);
+    main = steady[0] || null,
+    rest = steady.slice(1);
   // an act that is `keep` stands on the ring itself, never folded into a group (Kim, 2 Dec: Cut firewood always in sight); the others
   // by their group, in the order first seen; a group of one is its act
   const groups = new Map();
@@ -306,17 +304,16 @@ function ringHTML(acts, tile) {
     ...rest.filter((x) => x.keep),
     ...[...groups]
       .sort(([a], [b]) => +(b === 'home') - +(a === 'home'))
-      .map(([g, list]) => (list.length === 1 && !grouped ? list[0] : { group: g, acts: list })),
+      .map(([g, list]) => (list.length === 1 ? list[0] : { group: g, acts: list })),
   ];
-  const max = (walk.length ? 2 : 3) + (grouped ? 1 : 0);
+  const max = walk.length ? 2 : 3;
   if (items.length > max) {
     const folded = items.slice(max - 1).flatMap((x) => (x.acts ? x.acts : [x]));
     items = [...items.slice(0, max - 1), { group: 'more', acts: folded }];
   }
-  const arc = grouped ? [0, ...RING_ARC] : RING_ARC,
-    slots = [];
+  const slots = [];
   if (main) slots.push([0, main]);
-  items.forEach((x, k) => slots.push([arc[k], x]));
+  items.forEach((x, k) => slots.push([RING_ARC[k], x]));
   if (walk[0]) slots.push([180, walk[0]]);
   const alerts = alertsPlayed(),
     fixOf = (a) => fixLevel(alerts, a, tile);
@@ -327,9 +324,7 @@ function ringHTML(acts, tile) {
       continue;
     }
     const open = ui.ring === a.group,
-      [icon, label] =
-        RING_GROUPS[a.group] ||
-        (a.acts[0].groupIcon ? [a.acts[0].groupIcon, a.acts[0].groupLabel || ''] : RING_GROUPS.more);
+      [icon, label] = RING_GROUPS[a.group] || RING_GROUPS.more;
     h += ringItem(
       act({ hud: 'ringgrp', slot: a.group }, icon(), label, {
         say: `${label}: ${a.acts.length} acts`,
@@ -894,24 +889,18 @@ function fellMove(e) {
         ? ui.borrowAt
         : of === 'lend'
           ? ui.lendAt
-          : of === 'swap'
-            ? ui.swapN
-              ? { tile: +svg.dataset.tile, n: ui.swapN.n }
-              : null
-            : give
-              ? ui.giveAt
-              : TRIPS[of]
-                ? ui.tripAt && ui.tripAt.of === of
-                  ? ui.tripAt
-                  : null
-                : ui.fellAt;
+          : give
+            ? ui.giveAt
+            : TRIPS[of]
+              ? ui.tripAt && ui.tripAt.of === of
+                ? ui.tripAt
+                : null
+              : ui.fellAt;
   if (n === null || (was && was.tile === +svg.dataset.tile && was.n === n)) return;
   if (of === 'borrow')
     ui.borrowAt = { tile: +svg.dataset.tile, n }; // the rations Borrow asks there (page/ui2give borrowView)
   else if (of === 'lend')
     ui.lendAt = { tile: +svg.dataset.tile, n }; // the units Lend offers there (page/ui2give lendView)
-  else if (of === 'swap')
-    ui.swapN = { key: ui.ract || '', n }; // the dealer's lots asked for by the unfolded act (page/ui2occ)
   else if (give)
     ui.giveAt = { tile: +svg.dataset.tile, n }; // the rations Give offers there (page/ui2give)
   else if (TRIPS[of]) {

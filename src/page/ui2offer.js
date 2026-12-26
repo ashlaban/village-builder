@@ -11,8 +11,13 @@ const OFFER_SWAP = svgIcon(24, 24, '<path d="M4 9h15l-4-4M20 15H5l4 4"/>', ICON_
 const offersNow = () =>
   (st && played() >= 0 ? /** @type {any[]} */ (Sim.offersTo(st, played())) : []).map((o) => ({
     ...o,
-    head: o.basis === 'match' ? (Sim.bargainTable(st, played(), o.id)?.them ?? null) : null,
-  })); // head: of a match the pawn speaks in, the other side's; its tap opens the table (page/ui2table)
+    head:
+      o.basis === 'match'
+        ? (Sim.bargainTable(st, played(), o.id)?.them ?? null)
+        : o.basis === 'swap'
+          ? (Sim.swapTable(st, played(), +o.from, [], [])?.them ?? null)
+          : null,
+  })); // head: of a match the pawn speaks in, the other side's; of a swap, the dealer still at the fair; its tap opens the table (page/ui2table)
 const offerOpens = (o) => ((o.head ?? null) !== null ? `data-hud="openTable" data-id="${o.id}"` : 'data-hud="pinfo"');
 const offerPawn = (o) => {
   // the face: the one who would marry into the line, else who proposes

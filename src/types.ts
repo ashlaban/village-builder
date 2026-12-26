@@ -1546,6 +1546,8 @@ export interface Quanta {
   good: string;
   n: number;
 }
+// One side of a swap: quanta of one good, or of several
+export type SwapSide = Quanta | { lots: Quanta[] };
 // What a dealer carries to the fair (sim/fair, @state pawn.load).
 export interface Load {
   household: number;
