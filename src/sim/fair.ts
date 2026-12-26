@@ -21,7 +21,7 @@ import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { log, personEvent, fullName, living, age, unplanned } from './records.ts';
+import { log, personEvent, fullName, living, age, played, unplanned } from './records.ts';
 import { book, remember, balancesOf } from './relations.ts';
 import { herdOf, makeHerd, hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
@@ -626,7 +626,13 @@ register('swap', {
 // remembers it, and the fair counts it.
 Offers.basis('swap', {
   books: 'goodwill',
-  wait: () => FAIR.answerHours / DAY,
+  proposal: true,
+  // it stands while both still carry their loads at the fair (unload ends it), and is carried out where the two stand together
+  wait: (st: State, o: Offer) => {
+    const l = st.pawns[Offers.pawnSide(o.to, 'swap')].load;
+    return Math.max(FAIR.answerHours, l ? l.until - st.t : 0) / DAY;
+  },
+  ready: (st: State, o: Offer) => together(st, Offers.pawnSide(o.from, 'swap'), Offers.pawnSide(o.to, 'swap')),
   memory: false,
   what: (st: State, o: Offer) => `a swap of ${words(o.gives)} for ${words(o.wants)}`,
   check: (st: State, o: Offer, c) => {
@@ -737,7 +743,10 @@ function propose(st: State, fair: FairDay, me: number, other: number) {
   const pl = st.pawns[me].load,
     ql = st.pawns[other].load;
   if (!pl || !ql || dealersWhy(st, me, other) || !together(st, me, other)) return;
-  const asks = unplanned(st, other); // its controller answers: the proposer cannot haggle with it
+  const asks = played(st, other); // its controller answers: the proposer cannot haggle with it
+  // one swap at a time: while it thinks of one, no other dealer proposes, and one agreed to is not proposed again
+  if (asks && st.offers.some((o) => o.basis === 'swap' && o.to === other && (o.from === me || Offers.waiting(st, o))))
+    return;
   let best: { gives: Quanta; wants: Quanta; score: number } | null = null,
     mine: { gives: Quanta; wants: Quanta; score: number } | null = null;
   const i = dealerOf(st, me, other),
@@ -864,6 +873,7 @@ function tell(st: State) {
 function fairHour(st: State, c: Cal) {
   const [h0, h1] = FAIR.hours;
   const fr = fairOf(st);
+  if (st.offers.length) Offers.agreed(st, 'swap'); // the swaps a played pawn agreed to while the two stood apart
   if (c.hour >= h0 && c.hour < h1) dealHour(st, fr, c.hour - h0, h1 - h0);
   if (c.hour === h1) tell(st);
   for (const id of [...fr.loads]) {

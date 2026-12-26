@@ -913,6 +913,30 @@ const inheritance = (st, yes) => {
     'an ask of hands is carried',
   );
 }
+// a head asks a match, its bride's head played: asked again on other terms (sim/bargain)
+{
+  const st = runs[0],
+    made = held(st).some((h) =>
+      Sim.decisions(st, h.holder).some(
+        (d) =>
+          d.key === 'ask' &&
+          issue(st, { verb: 'choose', actor: h.holder, args: { key: 'ask', args: d.args }, source: 'player' }) ===
+            true &&
+          st.offers.some((o) => o.basis === 'match' && o.from === h.holder),
+      ),
+    );
+  assert(made, 'a match asked');
+  assert(
+    first(
+      st,
+      'bargain',
+      st.offers
+        .filter((o) => o.basis === 'match' && !o.courted)
+        .map((o) => ({ actor: o.to, target: o.id, args: { terms: { dowry: 0 } }, source: 'player' })),
+    ),
+    'a bargain is carried',
+  );
+}
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
 const NOT_YET = [];

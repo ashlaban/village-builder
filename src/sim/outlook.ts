@@ -19,7 +19,7 @@ import { targetOf, plansIn } from './steps.ts';
 import { frostSeen, frostExpected, ripeAfter, keepExpected } from './weather.ts';
 import type { Outlook, World } from '../types.ts';
 import { householdHay } from './herds.ts';
-import { lyingOut, lossOver } from './lying.ts';
+import { lyingOut, lossOver, ownedPiles } from './lying.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import { hands } from './targets.ts';
@@ -330,6 +330,12 @@ function fellings(st: State, hh: Household, cut: boolean, left: LeftOut[]) {
     }
   return planned;
 }
+// The firewood in the timber household hh left lying (sim/lying's leftTimber), in the woodpile's loads.
+function woodLying(st: State, hh: Household) {
+  let n = 0;
+  for (const l of ownedPiles(st, { type: 'household', id: hh.id }) ?? []) if (l.kind === 'leftTimber') n += l.n;
+  return (n / TRAVEL.load) * st.ECON.woodPerTrip;
+}
 const fuelHeld = (hh: Household) => Stores.heldOf(hh, 'wood') + PEAT.worth * Stores.heldOf(hh, 'peat');
 function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: number, end: number, dz: Doubt = null) {
   const use = burnBySeason(st, hh),
@@ -361,8 +367,9 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
     planned = fellings(st, hh, cut, left);
     if (planned > 0) ins.push([c.day, 'firewood', planned]);
   }
-  // the firewood ordered and not yet home, promised as the grain is; the head cuts so much less
-  const promised = onOrder(st, hh, 'wood');
+  // the firewood ordered and not yet home, promised as the grain is, and the household's timber left lying, as at a field it cleared, for
+  // its hands to fetch (not by hand: no task of the plan says so); the head cuts so much less
+  const promised = onOrder(st, hh, 'wood') + (hand ? 0 : woodLying(st, hh));
   if (promised > 0) ins.push([c.day, 'promised', promised]);
   const head = cutting(ins),
     got = (d: number) => (d === c.day ? planned + promised : 0), // counts toward the goal
