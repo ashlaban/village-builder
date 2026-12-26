@@ -12,6 +12,7 @@ import type {
   OfferSide,
 } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import { DAY, SEASON_DAYS, YEAR_DAYS, cal } from './rules.ts';
 import { targetOf, planFor, routinesOf } from './steps.ts';
 import { agentOf } from './questions.ts';
@@ -388,7 +389,7 @@ function callCost(st: State, id: number, viewer: number | null = null, key: stri
     left = j ? Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id)) : null;
   const at = tileOf(st, id),
     walk = a.inside ? 0 : walkHours(st, at, house),
-    load = a.load !== undefined && a.load > 0 ? a.load : 0,
+    load = Hand.held(a),
     to = key === null || key === undefined ? null : st.jobs.get(key),
     now = to ? walkHours(st, at, to.site) : 0,
     come = to && { calm: load > 0 ? walk + walkHours(st, house, to.site) : now, now };

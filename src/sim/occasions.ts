@@ -1,6 +1,7 @@
 // @sys sim/occasions [agency]: occasions (VB-126): a gathering at a place from a start to an end in game hours, of those asked: the village meeting
 import type { Household, State, Agent, Farmstead, Occasion, OccasionKind } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
 import { DAY, SPEED, WORK, TICKS, cal, ALE_EVENING, RITE, GATHERING, WORK as WORK_HOURS } from './rules.ts';
@@ -429,7 +430,7 @@ function cannotAttend(st: State, id: number, oid: number) {
   if (held(a, o)) return `pawn ${id} is at occasion ${a.occasion}`;
   const g = o.asked.find((x) => x.id === id);
   if (g?.told && g.leave > st.t) return `it sets out at ${String(cal(g.leave).hour).padStart(2, '0')}:00`;
-  if ((a.load ?? 0) > 0) return `pawn ${id} is carrying a load home`;
+  if (Hand.held(a) > 0) return `pawn ${id} is carrying a load home`;
   if (seaBetween(st, tileAt(st, a.x, a.y), o.tile)) return 'the sea lies between'; // asked before it moved to another island
   return null;
 }
@@ -486,7 +487,7 @@ const hosts = (st: State, id: number, o: Occasion) =>
 const canGo = (st: State, a: Agent, o: Occasion, told = false) =>
   (told || !unplanned(st, a.id) || hosts(st, a.id, o)) &&
   !held(a, o) &&
-  !((a.load ?? 0) > 0) &&
+  !(Hand.held(a) > 0) &&
   (a.away === undefined || lodgedFor(st, a, o)) && // on the road (VB-287), or lodging away (VB-783)
   (told || o.overrides || hosts(st, a.id, o) || (!a.job && (unbound(a) || goingHome(a))));
 // Pawn a lodges in the host village for the gathering whose day o is (sim/gathering's stays: why 'gathering', until its end).
@@ -521,7 +522,7 @@ function visit(st: State) {
     }
     // one carrying a load home is looked at again at the next step, when the load may be down (VB-466: looked at each hour, a hauler
     // whose trips took the hour was on the road with a load every time, and a village of one voice had no quorum)
-    again = Math.min(again, st.t + ((a.load ?? 0) > 0 ? 1 / TICKS : 1));
+    again = Math.min(again, st.t + (Hand.held(a) > 0 ? 1 / TICKS : 1));
     i++;
   }
   const nextLeave = o.asked.find((g) => g.leave > st.t);

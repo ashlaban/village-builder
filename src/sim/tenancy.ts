@@ -122,6 +122,46 @@ VB.counter(
 );
 VB.counter('tenanciesLet', 'Holdings let again to a new tenant after a tenancy ended (sim/tenancy, VB-317)');
 VB.counter('tenancyLetWeighed', 'Households weighed as a field tenant at the end of a tenancy (sim/tenancy, VB-317)');
+// The household of village `vid`, other than owner O's, with the most hands to spare, at least TENANCY.spare, among those `accepts` lets
+// through (a household and its live holder); or null.
+function mostSpare(st: State, vid: number, O: Household, accepts: (h: Household, head: number) => boolean) {
+  let best: Household | null = null,
+    most = 0;
+  for (const fid of st.villages[vid].farmsteads) {
+    const g = st.farmsteads[fid],
+      h = g.household === null ? null : st.households[g.household];
+    if (!h || h.dissolved || h.id === O.id) continue;
+    const head = holderOf(st, h.id);
+    if (head === null || !accepts(h, head)) continue;
+    VB.count.tenancyLetWeighed++;
+    const n = spare(st, h);
+    if (n >= TENANCY.spare && n > most) [best, most] = [h, n];
+  }
+  return best;
+}
+// Field fd passes from farm `from` to household `to`'s farm, worked by it, whatever title it had ended (and its tenancy's end to come).
+function passOver(st: State, from: Farmstead, fd: Field, to: Household, why: string) {
+  M_sim_events.emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)
+  Own.end(st, fd.tile, why);
+  passField(st, from.id, fd, to.farmstead, M_sim_rules.cal(st.t));
+  Own.setOwner(st, fd.tile, { type: 'household', id: to.id });
+}
+// Field fd of farm `from` is let by household O to household `to`: a holding of its own on to's farm, owned by O.
+function handOver(
+  st: State,
+  from: Farmstead,
+  fd: Field,
+  O: Household,
+  to: Household,
+  basis: string,
+  rent: number,
+  why: string,
+) {
+  passOver(st, from, fd, to, why);
+  Own.split(st, st.farmsteads[to.farmstead], fd, why);
+  Own.transfer(st, fd.tile, 'own', { type: 'household', id: O.id }, basis, why);
+  Own.grant(st, fd.tile, 'use', { type: 'household', id: to.id }, rent, why);
+}
 // Field `key` under tenancy t ends (`why`): it leaves its farm for its owner's, worked by the owner's household when its hands allow;
 // else let to the household of its village with the most hands to spare (at the rent it bore); else the owner's, beyond its hands.
 function endField(st: State, key: number, t: Title, why: string) {
@@ -139,28 +179,12 @@ function endField(st: State, key: number, t: Title, why: string) {
   }
   const by = holderOf(st, O.id);
   let to = O;
-  if (spare(st, O) < 1) {
-    let best = null,
-      most = 0;
-    for (const fid of st.villages[from.village].farmsteads) {
-      const g = st.farmsteads[fid],
-        h = g.household === null ? null : st.households[g.household];
-      if (!h || h.dissolved || h.id === O.id || h.id === was || holderOf(st, h.id) === null) continue;
-      VB.count.tenancyLetWeighed++;
-      const n = spare(st, h);
-      if (n >= 1 && n > most) [best, most] = [h, n];
-    }
-    if (best) to = best;
-  }
-  const g = st.farmsteads[to.farmstead],
-    rent = t.rent;
-  M_sim_events.emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)
-  Own.end(st, key, why);
-  setEnd(st, key, null);
-  passField(st, from.id, fd, g.id, M_sim_rules.cal(st.t));
-  Own.setOwner(st, key, { type: 'household', id: to.id }); // a field of g's farm, worked by its household
+  // any but the tenant it leaves, one in enmity with the owner too (tenantFor passes that one over)
+  if (spare(st, O) < 1) to = mostSpare(st, from.village, O, (h) => h.id !== was) ?? O;
   const at = { kind: 'tenancyEnded', pawn: by, ...atHousehold(st, O) };
   if (to === O) {
+    const g = st.farmsteads[O.farmstead];
+    passOver(st, from, fd, O, why);
     const owner = Own.ownerOf(st, key);
     // on a farm O rents itself, the field stays O's own, not its landlord's with the farm
     if (owner && !(owner.type === 'household' && owner.id === O.id)) {
@@ -170,9 +194,7 @@ function endField(st: State, key: number, t: Title, why: string) {
     log(st, `A field of ${from.name} goes back to ${hhName(st, O)}: ${why}.`, at);
     return;
   }
-  Own.split(st, g, fd, why); // a holding of its own on g's farm, owned by O and let to g's household
-  Own.transfer(st, key, 'own', { type: 'household', id: O.id }, BASIS, why);
-  Own.grant(st, key, 'use', { type: 'household', id: to.id }, rent, why);
+  handOver(st, from, fd, O, to, BASIS, t.rent, why);
   VB.count.tenanciesLet++;
   log(st, `A field of ${from.name} goes back to ${hhName(st, O)}, ${why}, and is let to ${hhName(st, to)}.`, {
     ...at,
@@ -306,20 +328,11 @@ on('married', 'sim/tenancy', (st: State, { a, b }) => {
 // fields its hands could till beyond its own from which it says yes.
 const TENANCY = { enmity: -0.25, spare: 1 };
 VB.counter('tenanciesProposed', 'Tenancies of a field proposed by its owner and taken (sim/tenancy, VB-2205)');
-// Field fd of household O's farm let to household `to` at its avrad: it leaves O's farm for to's, a holding of its own there owned by O
-// and worked by `to` (as a field let again at a tenancy's end: endField).
+// Field fd of household O's farm let to household `to` at its avrad.
 function letField(st: State, O: Household, fd: Field, to: Household, why: string) {
   const from = st.farmsteads[O.farmstead],
-    g = st.farmsteads[to.farmstead],
-    key = fd.tile,
     rent = avradOf(st, [fd]);
-  M_sim_events.emit(st, 'fieldPassing', { field: fd }); // its work stops (sim/agents)
-  if (Own.titles(st).has(key)) Own.end(st, key, why);
-  passField(st, from.id, fd, g.id, M_sim_rules.cal(st.t));
-  Own.setOwner(st, key, { type: 'household', id: to.id });
-  Own.split(st, g, fd, why);
-  Own.transfer(st, key, 'own', { type: 'household', id: O.id }, LET, why);
-  Own.grant(st, key, 'use', { type: 'household', id: to.id }, rent, why);
+  handOver(st, from, fd, O, to, LET, rent, why);
   VB.count.tenanciesProposed++;
   log(st, `${hhName(st, O)} lets a field to ${hhName(st, to)} for ${Math.round(rent)} grain a year.`, {
     kind: 'tenancyLet',
@@ -350,22 +363,12 @@ function proposeWhy(st: State, O: Household, tile: number, to: Household | null)
 function tenantFor(st: State, O: Household) {
   const f = st.farmsteads[O.farmstead],
     by = holderOf(st, O.id);
-  let best: Household | null = null,
-    most = TENANCY.spare - 1e-9;
-  for (const fid of st.villages[f.village].farmsteads) {
-    const g = st.farmsteads[fid],
-      h = g.household === null ? null : st.households[g.household];
-    if (!h || h.dissolved || h.id === O.id || h.farmstead !== fid) continue;
-    const head = holderOf(st, h.id);
-    if (head === null || (by !== null && opinionOf(st, head, by) < TENANCY.enmity)) continue;
-    // nor a played one that said no lately
-    if (by !== null && Offers.turnedDown(st, { basis: 'tenancy', from: by, to: head, gives: null, wants: null }))
-      continue;
-    VB.count.tenancyLetWeighed++;
-    const n = spare(st, h);
-    if (n > most) [best, most] = [h, n];
-  }
-  return best;
+  const willing = (_: Household, head: number) =>
+    by === null ||
+    (opinionOf(st, head, by) >= TENANCY.enmity &&
+      // nor a played one that said no lately
+      !Offers.turnedDown(st, { basis: 'tenancy', from: by, to: head, gives: null, wants: null }));
+  return mostSpare(st, f.village, O, willing);
 }
 // the basis `tenancy` (offer(target: the other household's holder, {basis: 'tenancy', gives: {field: tile}})): the owner's holder proposes
 // a field let at its avrad; the other holder answers, yes while its household has hands to spare for it and no enmity (no tenant is

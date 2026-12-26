@@ -21,6 +21,7 @@ import * as Norms from './norms.ts';
 import * as Charcoal from './charcoal.ts';
 import * as Iron from './ironwork.ts';
 import * as Workmanship from './workmanship.ts';
+import { gradeWorth, wornWare } from './wornware.ts';
 import { kind, jobs } from './tasks.ts';
 import { landRate } from './crops.ts';
 import { DIG, found } from './dig.ts';
@@ -104,33 +105,22 @@ const copperOf = (hh: Household) => Stores.heldOf(hh, BAR);
 // The bars household hh may beat into a kettle: what it holds less what it holds back, and what it holds for buyers (sim/targets heldFor)
 const freeCopper = (st: State, hh: Household) =>
   copperOf(hh) - Stores.reserved(st, hh, BAR) - Targets.heldFor(st, hh, BAR);
-// What a kettle of a grade is worth against a sound one: its life's share (it is worth what it saves over its life)
-const gradeWorth = (g: number) => Workmanship.WORKMANSHIP.life[g];
-const lifeOf = (grade: number) => KETTLE.life * Workmanship.WORKMANSHIP.life[grade];
-// The best kettle held put to use from game hour `from`, or none held: none in use.
-function putToUse(st: State, hh: Household, from: number) {
-  const grade = Stores.bestGrade(hh, GOOD);
-  if (grade < 0) hh.kettle = undefined;
-  else hh.kettle = { grade, end: from + lifeOf(grade) };
-}
-// Whether household hh brews with a kettle now, settled: a kettle past its hour is taken from the store as worn through, and the best
-// held put to use; one given away meanwhile (none of its grade held) is no longer in use.
-function inUse(st: State, hh: Household) {
-  let from = st.t;
-  if (hh.kettle && !Stores.holdsGrade(hh, GOOD, hh.kettle.grade)) hh.kettle = undefined;
-  while (hh.kettle && hh.kettle.end <= st.t) {
-    from = hh.kettle.end;
-    Stores.take(st, hh, GOOD, 1, { kind: 'wornthrough', grade: hh.kettle.grade });
+// The kettle in use, settled (inUse), and the kettles held that are not worn through (sim/wornware)
+const {
+  inUse,
+  held: kettlesHeld,
+  has: hasKettle,
+} = wornWare({
+  good: GOOD,
+  life: KETTLE.life,
+  get: (hh) => hh.kettle,
+  set: (hh, piece) => {
+    hh.kettle = piece;
+  },
+  worn: () => {
     VB.count.kettlesWorn++;
-    putToUse(st, hh, from);
-  }
-  if (!hh.kettle && kettlesOf(hh) >= 1) putToUse(st, hh, from);
-  return hh.kettle !== undefined;
-}
-// The kettles household hh holds that are not worn through (read with no change: the heads' reviews and the page)
-const kettlesHeld = (st: State, hh: Household) =>
-  Math.max(0, kettlesOf(hh) - (hh.kettle && hh.kettle.end <= st.t ? 1 : 0));
-const hasKettle = (st: State, hh: Household) => kettlesHeld(st, hh) >= 1;
+  },
+});
 // ---- brewing with a kettle (sim/chores' brew asks here) ----
 // The brewing household hh does now: with a kettle in use and the grain of KETTLE.barrels barrels above its floor (`spare`), KETTLE.barrels
 // in KETTLE.brewHours; else a barrel in BREW.hours.

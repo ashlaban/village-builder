@@ -19,6 +19,7 @@ import * as Iron from './ironwork.ts';
 import * as Copper from './copper.ts';
 import * as Pottery from './pottery.ts';
 import * as Workmanship from './workmanship.ts';
+import { gradeWorth, wornWare } from './wornware.ts';
 import { kind, jobs } from './tasks.ts';
 
 // @tunable IRONPOT (VB-2229; Proposed but life, Kim 21 Dec 2026): iron, the blooms a pot takes (some 5 kg of sheet); hours, the smith's
@@ -54,31 +55,22 @@ Goods.declareGood({
 }); // kept by grade: it wears only in use, so a spare one keeps
 VB.counter('ironpotsWorn', 'Iron cooking pots rusted through, read in closed form when next asked for (sim/ironpot)');
 const potsOf = (hh: Household) => Stores.heldOf(hh, GOOD);
-const lifeOf = (grade: number) => IRONPOT.life * Workmanship.WORKMANSHIP.life[grade];
-const gradeWorth = (g: number) => Workmanship.WORKMANSHIP.life[g];
-// The best pot held put to use from game hour `from`, or none held: none in use.
-function putToUse(hh: Household, from: number) {
-  const grade = Stores.bestGrade(hh, GOOD);
-  if (grade < 0) hh.ironpot = undefined;
-  else hh.ironpot = { grade, end: from + lifeOf(grade) };
-}
-// Whether household hh cooks in an iron pot now, settled: one past its hour is taken from the store as worn through and the best held put
-// to use; one given away meanwhile (none of its grade held) is no longer in use.
-function inUse(st: State, hh: Household) {
-  let from = st.t;
-  if (hh.ironpot && !Stores.holdsGrade(hh, GOOD, hh.ironpot.grade)) hh.ironpot = undefined;
-  while (hh.ironpot && hh.ironpot.end <= st.t) {
-    from = hh.ironpot.end;
-    Stores.take(st, hh, GOOD, 1, { kind: 'wornthrough', grade: hh.ironpot.grade });
+// The iron pot in use, settled (inUse), and the pots held that are not worn through (sim/wornware)
+const {
+  inUse,
+  held: potsHeld,
+  has: hasPot,
+} = wornWare({
+  good: GOOD,
+  life: IRONPOT.life,
+  get: (hh) => hh.ironpot,
+  set: (hh, piece) => {
+    hh.ironpot = piece;
+  },
+  worn: () => {
     VB.count.ironpotsWorn++;
-    putToUse(hh, from);
-  }
-  if (!hh.ironpot && potsOf(hh) >= 1) putToUse(hh, from);
-  return hh.ironpot !== undefined;
-}
-// The iron pots household hh holds that are not worn through (read with no change: the heads' reviews and the page)
-const potsHeld = (st: State, hh: Household) => Math.max(0, potsOf(hh) - (hh.ironpot && hh.ironpot.end <= st.t ? 1 : 0));
-const hasPot = (st: State, hh: Household) => potsHeld(st, hh) >= 1;
+  },
+});
 Pottery.cooksIn({ has: hasPot, settle: inUse });
 // What an iron pot is worth to household hh, in rations, by its head's reckoning: what a pot that lasts saves it a year (sim/pottery
 // clayYear), over the pot's life.

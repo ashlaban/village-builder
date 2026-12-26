@@ -12,6 +12,7 @@ import type {
   ProjectPlan,
 } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Hand from './hand.ts';
 import type { AskRule, Post } from './kinds.ts';
 import type { MethodDecl } from './methods.ts';
 import type { KINDS as FieldKinds } from './fieldwork.ts';
@@ -200,9 +201,9 @@ function brokenUp(st: State, j: Job) {
 function brought(st: State, j: Job, a: Agent) {
   if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);
   const v = st.villages[j.village],
-    n = a.load || 0;
+    n = Hand.held(a);
   if (n > 0) Stores.put(st, v, Stores.grainGood(j.field.crop), n, 'harvest');
-  const more = j.claims.some((id) => id !== a.id && (st.agents[id].load ?? 0) > 0 && (st.agents[id].load ?? 0) > 0);
+  const more = j.claims.some((id) => id !== a.id && Hand.held(st.agents[id]) > 0);
   if (j.field.stage !== 'stooks' && !more)
     log(st, `${v.name} has brought in the harvest of its common field to the village store.`, {
       kind: 'harvest',

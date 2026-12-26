@@ -309,7 +309,7 @@ const ALERT_GO = [
     say: () => 'Show the gathering',
     tap: (d) => {
       centreOn(+d.tile);
-      ui.tab = ui.msg = ui.yinfo = ui.swap = null;
+      ui.tab = ui.msg = ui.yinfo = null;
       ui.at = -1;
       ui.panel = { kind: 'occ', tile: +d.tile, over: `occ${d.occ}`, id: +d.occ };
       ui.ainfo = null;

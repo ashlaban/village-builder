@@ -51,6 +51,7 @@ import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor }
 import { windowEnd, doyOf } from './windows.ts';
 import * as Byre from './byre.ts';
 import { callOf } from './standing.ts';
+import { minded } from './inmind.ts';
 import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -191,6 +192,8 @@ VB.counter(
   "Member and task pairs weighed when a household's day is allotted: its members with the tasks of the household and its village " +
     "(sim/day, allot; VB-466), with a task slotted in and the household's own tasks at its review (reweigh, VB-1854)",
 );
+// A task no head overlooks in the morning (sim/inmind): due today, or named to its hand.
+const minds = (st: State, j: Job) => !!j.named || dueToday(st, j);
 VB.counter(
   'dayWould',
   "Days weighed without being allotted: a head's allotment point asked whether the rule would change the day standing (sim/points, VB-1848)",
@@ -219,7 +222,7 @@ function weighDay(st: State, hh: Household, c: Cal, view = false) {
   if (members.length) {
     const jobs = jobsFor(st, members[0]);
     VB.count.dayPair += ('length' in jobs ? jobs.length : jobs.size) * members.length;
-    for (const j of jobs) weigh(st, hh, members, j, c, memo, stand, pairs);
+    for (const j of minded(st, hh, jobs, minds)) weigh(st, hh, members, j, c, memo, stand, pairs);
   }
   const plan = planOf(st, 'household', hh.id),
     held = members.length && plan ? heldJobs(st, hh, plan, c) : [];
@@ -584,21 +587,20 @@ const standIn = (hh: Household, members: Pawn[]) =>
 // Each member weighed for task j (allot's for every task, the slot's for the one): its fit (score) where it may take it, into `pairs`.
 function weigh(st: State, hh: Household, members: Pawn[], j: Job, c: Cal, memo: Memo, stand: number, pairs: Pair[]) {
   if (hoursLeft(st, j) <= 0) return; // only its load is on the road
-  // a making of a graded good goes to the most skilled hand at its craft of those who may take it (VB-761)
-  const craft = makesGraded(j.kind) ? KINDS[j.kind].craft : undefined; // a making's craft (makesGraded: it has one)
-  const only = craft
-    ? Workmanship.maker(
-        st,
-        members.filter((p: Pawn) => eligible(st, j, p)).map((p: Pawn) => p.id),
-        craft,
-      )
-    : null;
+  // a making of a graded good goes to the most skilled hand at its craft (VB-761) of those whose work it is: a hand of no fit for it (a
+  // child, or a man where weaving is women's work) is not named, or the task would wait for one who never takes it
+  const craft = makesGraded(j.kind) ? KINDS[j.kind].craft : undefined, // a making's craft (makesGraded: it has one)
+    from = pairs.length;
   for (const p of members) {
-    if (only !== null && p.id !== only) continue;
     if (!eligible(st, j, p)) continue;
     const s = score(st, p, j, c, memo, p.id === hh.holder ? stand : 0);
     if (s !== null && s > 0) pairs.push([s, p.id, j]);
   }
+  if (!craft || pairs.length - from < 2) return;
+  const fit = pairs.splice(from),
+    ids = fit.map((x) => x[1]),
+    only = Workmanship.maker(st, ids, craft);
+  pairs.push(...fit.filter((x) => x[1] === only));
 }
 // ---- the recurring tasks' hours held (Kim, 3 Dec: the day planned in one go, the chores at their hours) ----
 // The stand-ins held for recurring tasks (heldJobs): not posted, never taken; weighed in the morning's day only.
