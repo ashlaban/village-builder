@@ -53,6 +53,7 @@ import {
   goodTargets,
   begin,
   reviewTargets,
+  projectWood,
   setOrder,
 } from './seasonal.ts';
 import { founded, actorFor, editWhy, editRoutine } from './routines.ts';
@@ -163,6 +164,8 @@ const HOUSEHOLD_EMPTY = {
   budget: null,
   fit: null,
   outlook: null,
+  thought: null,
+  looked: null,
   weighed: null,
   grants: null,
   placed: null,
@@ -174,7 +177,15 @@ const HOUSEHOLD_EMPTY = {
   chosen: null,
   idea: null,
 };
-const VILLAGE_EMPTY = { proposed: null, lotsAt: null, lotsOf: null, lotsHad: null, routineLeft: null, lotsRule: null };
+const VILLAGE_EMPTY = {
+  looked: null,
+  proposed: null,
+  lotsAt: null,
+  lotsOf: null,
+  lotsHad: null,
+  routineLeft: null,
+  lotsRule: null,
+};
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
 function dropPlan(st: State, type: PartyKind, id: number) {
   mapOf(st, type).delete(id);
@@ -232,7 +243,7 @@ function reviewed(st: State, plan: HouseholdPlan | VillagePlan, c: Cal, why = 'd
 // A household's review, its head's own part, before the other stages: its seasonal plan made in a season's first review, its rotation
 // and what it sows where, its targets, a field let go after the harvest, its herds counted, its seed reserved, a cow wanted, timber or
 // firewood bought, the building step.
-function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string) {
+function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string, rethinks: boolean) {
   const hh = st.households[plan.holder.id];
   if (!seasonNow(plan, c)) seasonal(st, plan, c);
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -263,7 +274,8 @@ function headStage(st: State, plan: HouseholdPlan, c: Cal, why: string) {
     const act = own ? fieldsChoice(st, f, hh, c, H) : null; // what it sows where (VB-351)
     if (act) issue(st, { actor, verb: act.verb, target: hh.id, args: act.args, source: 'pawn' });
   }
-  reviewTargets(st, plan, hh, c);
+  if (rethinks) reviewTargets(st, plan, hh, c);
+  else projectWood(st, plan, c); // the year's targets stand until the head thinks the year over (sim/surprise)
   // a field its other sources free is let go, on its planning day after the harvest (VB-768), through the head's verb; planned by hand it
   // keeps every field until the player lets one go
   const gone = own && !byHand && why === 'day' && c.season === 3 ? fieldToLetGo(st, plan, f, hh, c) : null;
@@ -290,7 +302,7 @@ VB.reviewStage({
   at: 5,
   owner: 'sim/plans',
   note: "the head's land and stores: seasonal plan, rotation, sowing, targets, a field let go, seed, a cow, wood bought, the house",
-  run: (st, { plan, c, why }) => headStage(st, plan, c, why),
+  run: (st, { plan, c, why, due }) => headStage(st, plan, c, why, !!due?.rethink),
 });
 // The land step (at each review of a household's plan): a new field while the household has fewer than the plan's target, else a hay
 // meadow while it is short of one; none while its head holds off projects (VB-253; sim/projects' heldOff: also the played head with

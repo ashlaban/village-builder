@@ -57,7 +57,8 @@ of VB-1406 has landed (`docs/plans/VB-1406-overlap.md`, section 5); until then, 
   every body, Kim 14 Dec 2026, `body: ['village']`, absent a household's): declared at load by the
   module whose state it changes, beside its code, `VB.reviewStage({ at, owner, on, note, run })` (Kim, 10 Dec 2026: the AI's step A;
   `grep -rn "VB.reviewStage(" src`), in place of a listener of the event `planReviewed`, which ran in load order. `at` sets its place
-  (numbers with room between them), `on` the reviews it runs at (`'day'`, `'store'`, `'window'`; absent: every one). `node
+  (numbers with room between them), `on` the reviews it runs at (`'day'`, `'store'`, `'window'`; `'week'`, `'season'`: the first of the body's own week or
+  season; `'rethink'`: those at which the head thinks the year over, all three `sim/surprise`; absent: every one). `node
   tools/review-stages.js` prints the list; `tests/review-stages.js` holds its order, re-recorded on purpose.
 - **A village routine** (work a village's meeting may choose for its year, a recurring step of its plan): declared at load by the
   module that owns its work, beside its code, `declareRoutine(key, order, {label, kinds, available, need, layout?, review?, ...})`

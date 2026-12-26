@@ -17,7 +17,7 @@ import { inForce } from './customs.ts';
 import { avradOf } from './soil.ts';
 import { ownerOf } from './ownership.ts';
 import { book, opinionOf } from './relations.ts';
-import { floorOf } from './hunger.ts';
+import { spare } from './spare.ts';
 import * as Lying from './lying.ts';
 import { passed } from './traffic.ts';
 import { on } from './events.ts';
@@ -98,7 +98,7 @@ function owing(st: State, seller: Household, buyer: Household, n: number) {
 // job leftGrain): nothing teleports; the rest owing. Returns {paid, promised} in rations; the rest was goodwill.
 function settle(st: State, seller: Household, buyer: Household, n: number) {
   const f = st.farmsteads[buyer.farmstead],
-    grain = Math.min(n, Math.max(0, Stores.grainOf(buyer) - floorOf(st, buyer)));
+    grain = Math.min(n, spare(st, buyer, 'pay'));
   let paid = 0;
   if (grain > TOLERANCE) {
     const parts: Record<string, number> = {};
@@ -138,5 +138,5 @@ on('workDone', 'sim/credit', (st, { maker, client, price }) => {
   settle(st, maker, client, price);
 });
 // The grain buyer can pay at the door now (settle's grain: what it holds above its floor).
-const payable = (st: State, buyer: Household) => Math.max(0, Stores.grainOf(buyer) - floorOf(st, buyer));
+const payable = (st: State, buyer: Household) => spare(st, buyer, 'pay');
 export { LOAN, CREDIT, settle, payInHand, payable, owing, creditOf, trusts, ownedFields };

@@ -42,6 +42,7 @@ import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
 import { MADE } from './targets.ts';
 import { floorOf } from './hunger.ts';
+import { margin } from './spare.ts';
 import * as M_sim_offers from './offers.ts';
 import { KINDS, isOpen } from './kinds.ts';
 import * as Days from './days.ts';
@@ -1466,7 +1467,7 @@ function keepDay(st: State, o: DaysObligation, e: Named, by: OnDuty) {
 // Whether household hh buys off a day of levy o whose keeping costs K: the terms' rate is less, and held above its floor.
 function paysRate(st: State, hh: Household, o: DaysObligation, K: number) {
   const rate = o.terms.commute ?? null;
-  return rate !== null && K > rate && Stores.grainOf(hh) - floorOf(st, hh) >= rate;
+  return rate !== null && K > rate && margin(st, hh, 'pay') >= rate;
 }
 // The day named `day` of levy o, or null; the days named without it.
 const namedOn = (o: DaysObligation, day: number) => o.named.find((e) => e.day === day) || null;

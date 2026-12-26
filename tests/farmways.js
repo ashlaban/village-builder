@@ -74,7 +74,7 @@ const plain = () => tinyWorld(Array.from({ length: 14 }, () => '.'.repeat(40)));
   Stores.put(st, buyer, 'tar', 4, 'away');
   assert.strictEqual(best(), null, 'nobody has counted yet, so nobody is known to sell');
   ForSale.countAll(st);
-  assert.strictEqual(ForSale.offered(seller, 'grain'), Food.spareOf(st, seller), 'its own reckoning');
+  assert.strictEqual(ForSale.offered(seller, 'grain'), VB['sim/spare'].spare(st, seller, 'sell'), 'its own reckoning');
   assert.strictEqual(ForSale.offered(buyer, 'grain'), 0);
   assert.strictEqual(best()?.from, seller);
   Stores.take(st, seller, 'grain', Stores.grainOf(seller) * 0.9, 'away');

@@ -130,7 +130,7 @@ function run(kin) {
     'wood on the way to it alone',
   );
   let to = null;
-  for (let d = 0; d < 4 && to === null; d++) {
+  for (let d = 0; d <= SEASON_DAYS && to === null; d++) {
     Sim.advance(st, DAY);
     trailsEach(st, (plan) => {
       if (plan.village === a.id) to = plan.to;

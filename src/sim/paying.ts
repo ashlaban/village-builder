@@ -11,7 +11,7 @@ import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import * as Obligations from './obligations.ts';
 import { LOAN } from './credit.ts';
-import { aboveFloor } from './hunger.ts';
+import * as Spare from './spare.ts';
 import { setAside } from './gifts.ts';
 import { toRef } from './party.ts';
 import { payInAnimals, animalsFor } from './droving.ts';
@@ -60,11 +60,14 @@ function payee(st: State, hh: Household, to: Creditor): Household | Village | nu
 // What household hh can pay now of o in what it owes: its grain above its floor; of a good other than grain, what it spares of it, in
 // whole units; at most what is left
 const canPay = (st: State, hh: Household, o: Obligation) =>
-  Math.min(Obligations.left(o), o.good ? Math.max(0, Math.floor(spareIn(st, hh, o.good) + 1e-9)) : aboveFloor(st, hh));
+  Math.min(
+    Obligations.left(o),
+    o.good ? Math.max(0, Math.floor(spareIn(st, hh, o.good) + 1e-9)) : Spare.payable(st, hh),
+  );
 // What household hh can repay now of a loan of goods o in grain, in units of its good (a part of one too: what custom adds to a few
 // units lent), each at its worth and the premium (grainEach); 0 where grain is owed
 const canPayGrain = (st: State, hh: Household, o: Obligation) =>
-  !o.good ? 0 : Math.min(Obligations.left(o), aboveFloor(st, hh) / grainEach(o));
+  !o.good ? 0 : Math.min(Obligations.left(o), Spare.payable(st, hh) / grainEach(o));
 // The animals household hh could lead off toward a share o now, a kind each of one's worth at most what is left (sim/droving
 // animalsFor); none for anything else owed, nor for one with no other household to take them
 function canLead(st: State, hh: Household, o: Obligation) {

@@ -88,7 +88,7 @@ import * as M_sim_selling from './sim/selling.ts';
 import * as M_sim_mending from './sim/mending.ts';
 import * as M_sim_market from './sim/market.ts';
 import * as M_sim_opportunities from './sim/opportunities.ts';
-import { actorView, forPawn, roundChoice } from './sim/opportunities.ts';
+import { actorView, forPawn } from './sim/opportunities.ts';
 import * as M_sim_overview from './sim/overview.ts';
 import { villageSummary } from './sim/overview.ts';
 import * as M_sim_society from './sim/society.ts';
@@ -240,9 +240,8 @@ const levies = (st: State, body: PartyRef) => leviesOf(actorView(st), body);
 // Sim.command(st, cmd): the one door a controller issues through (VB-1757), keyed by the pawn it acts as (cmd.actor), each command
 // recorded with its game time (sim/controller, st.commanded); Sim.points(st, pawn), the points open to its controller (sim/points)
 
-// The skip's stop (VB-1101): sim/skip asks, at the round's eve, for a choice the round will read and for the year's food in brief.
+// The skip's stop (VB-1101): sim/skip asks, when a year has run with no other stop, for the year's food in brief.
 const skipAids = {
-  choice: roundChoice,
   brief(st: State, vid: number | null) {
     if (vid === null) return '';
     const s = villageSummary(st, vid);

@@ -171,7 +171,7 @@ name (`docs/principles-concordance.md`).
   decision reads a draw before it falls or a quantity not yet realised (the year's frost); all of the present and the past is known
   to all, for now, and nothing of the future is.
 - **Like is shown alike, and pictures before words** (Kim, 16 November). Every thing of one kind (a level, a store, a trait, a
-  person's row, a link) has one presentation, used wherever it appears, with any exception justified in the task. Design for desktop first. Presentation favours
+  person's row, a link) has one presentation, used wherever it appears, with any exception justified in the task. Design for mobile first; the desktop has an interface of its own, based on it (Kim, 4 December). Presentation favours
   clear, indicative icons, and images and graphs where they apply, before text; a level is shown on a meter, the same meter
   everywhere (its scales are under review with Kim: VB-665). Traits are not hidden information: they are shown as icons.
 - **Practice before institution** (Kim, 16 November). A venue, an office or a good the design names before the institution that

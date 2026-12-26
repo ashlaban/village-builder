@@ -99,7 +99,11 @@ if (left > 1e-6)
 
 // ---- who sells: only what lies beyond two years' food ----
 const poor = setting({ more: 0 });
-assert.strictEqual(Food.spareOf(poor.st, poor.seller), 0, 'the neighbour holds under two years of food');
+assert.strictEqual(
+  VB['sim/spare'].spare(poor.st, poor.seller, 'sell'),
+  0,
+  'the neighbour holds under two years of food',
+);
 assert.strictEqual(Food.bestBuy(poor.st, poor.buyer, 60), null, 'so nobody sells');
 
 // ---- the terms offered are checked, and a good offer from a player is weighed like any other ----
