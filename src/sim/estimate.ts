@@ -1,6 +1,7 @@
 // @sys sim/estimate [agency]: the head's estimate of a task (VB-476; design.md section 7, The estimate; docs/review-blocks.md, section 2): its hours by
 import type { Household, Job, State, HouseholdPlan, PawnTask, RecordStep, Task } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Goods from './goods.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, HEALTH, HERD, FIELDS, DAY, TRAVEL, cal } from './rules.ts';
@@ -448,7 +449,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   clay: () => ({ kind: 'dig', hours: KINDS.dig.hours }),
   'ore/bog': () => ({ kind: 'dig', hours: KINDS.dig.hours }),
   'ore/iron': () => ({ kind: 'dig', hours: KINDS.dig.hours }), // at the surface (sim/dig MINE.hours)
-  peat: (st: State) => ({ kind: 'dig', hours: KINDS.dig.hours / st.ECON.woodPerTrip }),
+  peat: () => ({ kind: 'dig', hours: KINDS.dig.hours / Goods.bears('peat') }),
   charcoal: () => ({ kind: 'burncharcoal', hours: KINDS.burncharcoal.hours / CHARCOAL.sacks }),
   salt: () => ({ kind: 'boilsalt', hours: KINDS.boilsalt.hours / 10 }),
   'metal/iron': () => ({ kind: 'smelt', hours: KINDS.smelt.hours }),

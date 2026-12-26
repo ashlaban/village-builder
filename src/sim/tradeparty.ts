@@ -129,7 +129,7 @@ const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as numb
 const lack = (st: State, hh: Household, good: string) =>
   Math.max(0, Targets.need(st, hh, good) - Stores.heldOf(hh, good));
 // What a back carries of a good, in its units, by its weight (sim/goods)
-const backOf = (good: string) => Math.floor(TRAVEL.load / (Goods.goodOf(good).weight ?? 1));
+const backOf = (good: string) => Goods.bears(good);
 // The units of a good a party of household hh buys from household o: its lack, or PARTY.years of its wear where that is more, whole, at
 // least one, at most what o spares and a back load (each household sends one carrier at most).
 const blooms = (st: State, hh: Household, o: Household, good = 'metal/iron') =>

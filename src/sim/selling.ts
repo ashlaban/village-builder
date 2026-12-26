@@ -74,7 +74,7 @@ VB.counter('saleStops', 'Buyers dealt with on a round with ordered goods (sim/se
 const TOLERANCE = 1e-9;
 const PAYS: readonly SalePay[] = ['grain', 'debt', 'gift'];
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
-const weightOf = (x: SaleLot) => (x.n / Goods.goodOf(x.good).quantum) * FAIR.weight[Goods.goodOf(x.good).lump];
+const weightOf = (x: SaleLot) => x.n * Goods.weightOf(x.good);
 const weigh = (lots: SaleLot[]) => lots.reduce((w, x) => w + weightOf(x), 0);
 // What a lot costs its buyer, in rations: the price agreed, by the grade of its work where the good has grades (as sim/asks at the door)
 function priceOf(x: SaleLot) {

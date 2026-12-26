@@ -44,7 +44,8 @@ import { fellTree } from './forest.ts';
 import { pickWood, resite } from './woodpick.ts';
 import { level } from './skills.ts';
 import * as Lying from './lying.ts';
-import { goodOf } from './goods.ts';
+import { goodOf, bears } from './goods.ts';
+import * as Carts from './carts.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_thirst from './thirst.ts';
 import * as Fac from './facilityrecords.ts';
@@ -730,20 +731,29 @@ function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
     return;
   }
   if (step.tile < 0) return;
-  post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
-  if (Stores.heldOf(hh, 'stone') + 1 < BUILD.foundationStone)
-    post(`${step.kind}:h${hh.id}b`, step.tile, { farm: f }, kind);
+  const lacks = BUILD.foundationStone - Stores.heldOf(hh, 'stone'),
+    // a picked tile gives what it holds over what a meadow keeps, the last load begun
+    lies = kind === 'pick' ? Math.ceil((st.w.stones[step.tile] - BUILD.keepStones) / STONES_PER_LOAD) : Infinity,
+    each = KINDS[step.kind as 'pick' | 'quarry'].hours,
+    trip = (want: number) => {
+      const loads = Carts.loadsFor(hh, 'stone', each, Math.min(want, lies));
+      return { farm: f, loads, hours: loads * each };
+    },
+    first = trip(lacks);
+  post(`${step.kind}:h${hh.id}`, step.tile, first, kind);
+  if (lacks > first.loads) post(`${step.kind}:h${hh.id}b`, step.tile, trip(lacks - first.loads), kind);
 }
 // A load carried home onto the heap; a picked load off its tile, as clearing takes them. A quarried load is of its tile's bedrock; a
 // picked one is granite, the field stone the ice left (Decided, 11 Nov; VB-733), as is a quarry's on a world made without the ground layers.
 // A basket of stone picked or broken (VB-1748: made where the work is done): the picked tile's stones fall as the work ends; the load,
 // one heap's unit, is the pawn's.
 function stoneTaken(st: State, a: Agent, j: Job) {
+  const loads = Carts.loadsOf(j);
   if (j.kind === 'pick') {
-    setStones(st.w, j.site, Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD));
+    setStones(st.w, j.site, Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD * loads));
     st.biomeDirty.add(j.site);
   }
-  return 1;
+  return loads * bears('stone');
 }
 // Home with the basket: the stone onto the heap (a lying basket fetched: `j.site` is where it was taken, sim/lying).
 function stoneHome(st: State, j: Job, hh: Household, f: Farmstead, a: Agent) {
@@ -1348,11 +1358,13 @@ KINDS.boothwater.places = { booth: (st: State, g: Goal) => g.job.dest };
 Methods.trip(KINDS.pick, 'stone', {
   look: 'basket',
   words: 'Carrying stones home',
+  setOut: Carts.cartOut,
   deliver: stoneHome,
 });
 Methods.trip(KINDS.quarry, 'stone', {
   look: 'basket',
   words: 'Carrying stone home',
+  setOut: Carts.cartOut,
   deliver: stoneHome,
 });
 // the timber and the grain left lying, brought home on a cart where one is free and the pile is more than a back load (VB-1814)

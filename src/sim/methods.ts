@@ -491,12 +491,12 @@ function placeOf(st: State, s: Leg, g: Goal, p: Agent, v: MethodView) {
 // the work leg and by a trip cut by the day's end that carries its yield home, sim/agents tripHome); the load in hand then goes home by
 // the rule for a load in hand. The kind record K is given its methods, `met` and its work's op; o says the load (look, words, deliver).
 // @state job.made @open: absent until a trip's work is done (VB-1749), then the trips worked for the task (a kind of `trip`'s goal is met at one)
-const tripRow = (good: string, o: Says): StepDecl[] => [
-  { prim: 'go', at: 'site', pre: [], eff: [{ at: 'site' }] },
+const tripRow = (good: string, o: TripOpts): StepDecl[] => [
+  { prim: 'go', at: 'site', ...(o.setOut ? { setOut: o.setOut } : {}), pre: [], eff: [{ at: 'site' }] },
   { prim: 'work', op: 'make', at: 'site', pre: [{ at: 'site' }, { carries: null }], eff: [{ carries: good }] },
   ...homeRows(good, 'site', 'store', o),
 ];
-function trip(K: JobKind, good: string, o: Says = {}) {
+function trip(K: JobKind, good: string, o: TripOpts = {}) {
   // a kind's record, given its methods at load (no state)
   Object.assign(K, {
     methods: [{ name: 'a trip', steps: tripRow(good, o) }],
@@ -537,6 +537,7 @@ const cartStep = {
 const loadCart = { ...cartStep, miss: true };
 // What a load is (`trip`, `bring`); what `carry` and `tend` take (above each).
 type Says = { look?: string; words?: string; deliver?: Deliver };
+type TripOpts = Says & { setOut?: StepDecl['setOut'] };
 type CarryOpts = Says & {
   good?: string;
   to?: string;

@@ -81,7 +81,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'kettle',
   rations: 0,
-  weight: 2,
+  weight: 3,
   perish: null,
   keeping: true,
 }); // a copper kettle (VB-739), kept by grade: it wears only in use, so a spare one keeps

@@ -1,7 +1,7 @@
 // @sys sim/goods [material]: the catalog of trade goods with their materials and kinds (VB-733), grain subtype identifiers and culture's worth and propriety
 import type { State } from '../types.ts';
 import * as Norms from './norms.ts';
-import { HERD, ECON, FISH, BREW, YEAR_DAYS } from './rules.ts';
+import { HERD, ECON, FISH, BREW, YEAR_DAYS, TRAVEL } from './rules.ts';
 import { CROPS } from './crops.ts';
 import * as Rules from './registry.ts';
 import * as Workmanship from './workmanship.ts';
@@ -46,7 +46,7 @@ type GoodSpec = {
   source?: string;
   food?: Food;
   perish?: Perish | null;
-  weight?: number;
+  weight: number;
   material?: string;
   kinds?: string[];
   reads?: readonly string[];
@@ -71,7 +71,7 @@ export type Good = {
   lump: string;
   rations: number;
   keeping: boolean;
-  weight?: number;
+  weight: number;
   kinds: readonly string[];
   cheapest: readonly string[];
   reads: readonly string[];
@@ -176,7 +176,7 @@ const perishOf = (id: string): Perish | null => {
 // lump (its name: a sack, a lot), rations (food a unit gives; 0 for what is not eaten), source (its source in the pot, as FOODS; null),
 // perish ({keepsDays}: a lot spoils by date; {yearly: true}: a share of the stock is lost a year; null: it does not perish in store; an
 // animal lives and dies as an animal): its keeping row (perishOf; VB-683), keeping (accepted beyond need, to be passed on; design.md,
-// The fair, Keeping goods), weight (optional, VB-700: rations of TRAVEL.load a unit weighs; VB-684 gives every good one). ----
+// The fair, Keeping goods), weight (VB-684: what a unit weighs, in rations of TRAVEL.load, about 6 kg; 0 for an animal, which walks). ----
 // ---- materials and kinds (VB-733; design.md, The metals and the stones: goods by purpose, kinds by property; design.md, "A good, its material and its
 // kind"): a good is
 // what it is for and is made of a material, its `material`, one of MATERIALS (`class` keeps its meaning, custom's class of exchange). A
@@ -292,7 +292,7 @@ function declareGood(spec: GoodSpec) {
       spec.quantum > 0 &&
       spec.rations >= 0 &&
       typeof spec.keeping === 'boolean' &&
-      (spec.weight === undefined || spec.weight > 0) &&
+      spec.weight >= 0 &&
       (spec.material === undefined || MATERIALS.includes(spec.material)) &&
       (!kinded || (Array.isArray(spec.kinds) && spec.material !== undefined)) &&
       (spec.graded === undefined || kinded) && // VB-761: a graded good has kinds, today; one of no kinds would carry its own rows
@@ -375,6 +375,7 @@ const food = (id: string, lump: string, food: Food, keeping: boolean): GoodSpec 
   quantum: 10,
   lump,
   rations: 1,
+  weight: 1,
   food,
   keeping,
 });
@@ -395,7 +396,17 @@ declareGood({ ...food('dried fish', 'lot', row(1, null, 'fish', 'larder', true),
 declareGood({ ...food('salt herring', 'lot', row(1, null, 'fish', 'larder', true), true), store: 'goods' }); // a count (FISH.herringLoss)
 // Foods held but never traded: of no class and no store field of their own (the larder's lots, the fresh batches, the grain of a crop).
 const kept = (id: string, food: Food) =>
-  declareGood({ id, kind: id, unit: 'ration', quantum: 1, lump: 'ration', rations: 1, keeping: false, food });
+  declareGood({
+    id,
+    kind: id,
+    unit: 'ration',
+    quantum: 1,
+    lump: 'ration',
+    rations: 1,
+    weight: 1,
+    keeping: false,
+    food,
+  });
 // peas, held as grain of their crop (grain/peas, sim/stores) and so spoiling and eaten uncooked as grain; in the pot a source of their
 // own (VB-349)
 kept('pulses', row(1, null, 'pulses', 'grain', false));
@@ -411,6 +422,7 @@ declareGood({
   quantum: 1,
   lump: 'barrel',
   rations: 0,
+  weight: 15,
   perish: perishOf('ale'),
   keeping: false,
   store: 'goods',
@@ -426,6 +438,7 @@ declareGood({
   quantum: 1,
   lump: 'hide',
   rations: 0,
+  weight: 5,
   perish: null,
   keeping: true,
 }); // a roe deer's hide (VB-424)
@@ -440,6 +453,7 @@ declareGood({
   quantum: 2,
   lump: 'fleeces',
   rations: 0,
+  weight: 1.5,
   perish: null,
   keeping: false,
 });
@@ -456,7 +470,7 @@ for (const id of ['yarn', 'cloth'])
     quantum: 1,
     lump: id === 'yarn' ? 'hank' : 'length',
     rations: 0,
-    ...(id === 'cloth' ? { weight: 1 } : {}),
+    weight: id === 'yarn' ? 0.375 : 3, // a hank is a quarter fleece
     perish: null,
     keeping: id === 'yarn', // a length is made for the dress of whoever ordered it, not to pass on
   });
@@ -470,6 +484,7 @@ declareGood({
   quantum: 1,
   lump: 'barrel',
   rations: 0,
+  weight: 15,
   perish: null,
   keeping: true,
 });
@@ -483,6 +498,7 @@ declareGood({
   quantum: 3,
   lump: 'load',
   rations: 0,
+  weight: 10,
   perish: null,
   keeping: true,
 });
@@ -496,6 +512,7 @@ for (const k of ['cow', 'ox', 'heifer', 'steer'])
     quantum: 1,
     lump: 'head',
     rations: 0,
+    weight: 0, // led, not carried
     perish: null,
     keeping: false,
   });
@@ -507,6 +524,7 @@ declareGood({
   quantum: 1,
   lump: 'head',
   rations: 0,
+  weight: 0,
   perish: null,
   keeping: true,
 });
@@ -521,6 +539,7 @@ declareGood({
   quantum: 1,
   lump: 'load',
   rations: 0,
+  weight: TRAVEL.load, // a back load
   perish: null,
   keeping: false,
   material: 'stone',
@@ -535,6 +554,7 @@ declareGood({
   quantum: 1,
   lump: 'load',
   rations: 0,
+  weight: TRAVEL.load, // a back load
   perish: null,
   keeping: false,
   material: 'ore',
@@ -590,7 +610,7 @@ for (const [id, kind] of [
     rations: 0,
     perish: null,
     keeping: false,
-    weight: 70 / 3, // a back load (TRAVEL.load) of 3 units
+    weight: TRAVEL.load / 3, // a back load of 3 units (ECON.woodPerTrip), a tree
     material: 'wood',
   });
 // The two norms on goods (sim/norms) as rules, so the registry lists and explains them (Norms.norm is the table; norms learn in slice 8):
@@ -598,7 +618,7 @@ for (const [id, kind] of [
 // for it, sim/norms; none given is sound); proper, the index in Norms.PROPER of what custom calls giving a good of class `from`
 // for one of class `to`, with the context {from, to, days} (days: the giving side's food, in days of its need).
 // Goods a household holds that never change hands: each counted in its own field of the household's stores.
-const held = (id: string, unit: string, rest: Partial<GoodSpec> = {}) =>
+const held = (id: string, unit: string, weight: number, rest: Partial<GoodSpec> = {}) =>
   declareGood({
     id,
     kind: id,
@@ -606,20 +626,22 @@ const held = (id: string, unit: string, rest: Partial<GoodSpec> = {}) =>
     quantum: 1,
     lump: unit,
     rations: 0,
+    weight,
     keeping: false,
     perish: null,
     store: 'goods',
     ...rest,
   });
-held('hay', 'load'); // the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre); handed on as other goods (Kim, 13 Dec)
-held('meals', 'ration'); // cooked
+// the barn's (VB-1706): mown and carried home (sim/meadows), fed and spoilt (sim/byre); handed on as other goods (Kim, 13 Dec)
+held('hay', 'load', 1 / TRAVEL.hay);
+held('meals', 'ration', 1); // cooked
 // ground on the quern (VB-009, sim/quern); a few days' stock: its keeping is not modelled
-held('flour', 'ration', { food: row(1, null, 'grain', 'flour', false) });
-held('peat', 'load'); // the peat stack (VB-367)
-held('shoes', 'pair', { store: 'goods', estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
-held('clay', 'load', { store: 'goods', whole: true }); // dug loads, taken by the smelting
-held('poles', 'pole', { store: 'goods', whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)
-held('rackFish', 'ration', { store: 'goods' }); // the catch waiting by the drying rack (VB-300)
+held('flour', 'ration', 1, { food: row(1, null, 'grain', 'flour', false) });
+held('peat', 'load', TRAVEL.load / 3); // the peat stack (VB-367)
+held('shoes', 'pair', 0.25, { store: 'goods', estate: false }); // moved with their wearers (VB-1620, sim/leather), each walker carrying its share
+held('clay', 'load', TRAVEL.load, { store: 'goods', whole: true }); // dug loads, taken by the smelting
+held('poles', 'pole', 5, { store: 'goods', whole: true }); // fence poles cut in winter, used by the fence's mending (VB-121)
+held('rackFish', 'ration', 1, { store: 'goods' }); // the catch waiting by the drying rack (VB-300)
 export type WorthCtx = { good: Good | null; grade?: number | null };
 type ProperCtx = { from: string; to: string; days: number };
 Rules.declare({
@@ -659,6 +681,10 @@ for (const id of [...FOOD_ORDER, ...Object.keys(FOODS).filter((k) => !FOOD_ORDER
 }
 // The food a good is (its row), or null for a good that is not eaten.
 const foodOf = (id: string): Food | null => FOODS[id] ?? null;
+// What a unit of a good weighs, in rations of TRAVEL.load; the most whole units a carrier of `cap` bears (a back's TRAVEL.load), endless
+// for what weighs nothing.
+const weightOf = (id: string) => goodOf(id).weight;
+const bears = (id: string, cap: number = TRAVEL.load) => Math.floor(cap / weightOf(id) + 1e-9);
 export {
   GOODS,
   FOODS,
@@ -669,6 +695,8 @@ export {
   keepsDays,
   declareGood,
   goodOf,
+  weightOf,
+  bears,
   goods,
   stored,
   kindRow,

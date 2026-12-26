@@ -8,12 +8,16 @@ import type { JobKind } from './kinds.ts';
 import * as Hand from './hand.ts';
 import type { CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan, LyingOf } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { TRAVEL, SEASON_DAYS } from './rules.ts';
+import { TRAVEL, SEASON_DAYS, DAY, WORK } from './rules.ts';
+import * as Goods from './goods.ts';
+import { routeHours } from './routes.ts';
+import { workRate } from './roles.ts';
+import { tileHere } from './pose.ts';
 import { lastsOf, structureWorn, STRUCTURE } from './belongings.ts';
 import { tileRand } from './names.ts';
 import * as M_sim_methods from './methods.ts';
 import { on } from './events.ts';
-import { log, atFarm } from './records.ts';
+import { log, atFarm, age } from './records.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
 import { hasTeam } from './herds.ts';
@@ -24,6 +28,9 @@ declare module '../types.ts' {
   interface Household {
     carts: Cart[];
     cartMiss: number;
+  }
+  interface Job {
+    loads?: number;
   }
 }
 
@@ -57,7 +64,8 @@ M_sim_eventkinds.eventKinds('sim/carts', {
 // TRAVEL.hay units a weight of load, an ox cart at most TRAVEL.hayCart (8.75 on the back, 28.75 on a hand cart,
 // 146 on an ox cart: a meadow's 30 is four trips on the back; VB-394, units and scales 7 Dec); firewood a trip's cutting
 // (ECON.woodPerTrip) a back load, so a cart lets a pawn stay and cut further loads while the pile is short and the day lasts;
-// manure is carted `manure` times as fast with a cart (as the team's rate at the plough)
+// manure is carted `manure` times as fast with a cart (as the team's rate at the plough); day, the hours of digging or breaking stone
+// a hand does at most before it wheels home what it got (VB-684; Proposed: a day's work less the way)
 const CART = {
   hours: { hand: 12, ox: 30 },
   timber: { hand: 3, ox: 6 },
@@ -66,6 +74,7 @@ const CART = {
   mendHours: 3,
   misses: 6,
   manure: { hand: 1.5, ox: 2.5 },
+  day: 9,
 };
 
 // @state household.carts[]: {kind ('hand' | 'ox'), cond (1 new; mended below CART.mendAt; gone at 0), structure (its long life at
@@ -248,6 +257,37 @@ function home(st: State, hh: Household, id: number) {
     ...atFarm(f),
   });
 }
+// ---- the loads of a trip whose good is dug or broken out at its site (VB-684): one on the back; on a hand cart, as many as it bears
+// @state job.loads @open: the back loads a digging, picking or quarrying trip is posted for, as its hand sets out those it is for with what
+//   carries them (cartOut); the loads of dung a manuring carts (sim/fieldwork); absent, one. Its hours are theirs.
+const loadsOf = (j: Job) => j.loads ?? 1;
+// The back loads of `good` a trip of household hh is posted for, `hours` of work each, `want` of them wanted.
+function loadsFor(hh: Household, good: string, hours: number, want: number) {
+  if (!hh.carts.some((c) => c.kind === 'hand')) return 1;
+  const most = Goods.bears(good, TRAVEL.hand) / Goods.bears(good);
+  return Math.max(1, Math.floor(Math.min(Math.ceil(want), most, CART.day / hours) + 1e-9));
+}
+// Pawn a sets out on trip j, posted for j.loads: with the hand cart, for the loads the rest of the day has room for at its rate of work,
+// with the way there and back; for one, on its back, where it sets out away from its house, no cart is free (a miss), or the day is too short.
+function cartOut(st: State, a: Agent, j: Job) {
+  const n = loadsOf(j);
+  if (n <= 1 || j.hours === undefined) return;
+  const hh = st.households[j.owner.id],
+    each = j.hours / n,
+    p = st.pawns[a.id],
+    pace = workRate(p.role, age(st, p)),
+    house = hh.farmstead === null ? -1 : st.farmsteads[hh.farmstead].house,
+    way = house < 0 ? 0 : (2 * routeHours(st, house, j.site)) / TRAVEL.pace.hand,
+    room = Math.min(n, Math.floor(((WORK[1] - (st.t % DAY) - way) * pace) / each)),
+    home = p.household === hh.id && tileHere(st, a) === house;
+  let loads = 1;
+  if (home && room > 1) {
+    if (take(st, hh, a.id, false) > TRAVEL.load) loads = room;
+    else missed(st, hh);
+  }
+  j.loads = loads;
+  j.hours = each * loads;
+}
 // A load went on the back while more waited and no cart was free.
 function missed(st: State, hh: Household) {
   hh.cartMiss++;
@@ -426,6 +466,9 @@ function takeUp(st: State, hh: Household, id: number, tile: number) {
 }
 jobs('sim/carts', KINDS, { leftCart: 630, cart: 640, mendcart: [650, ['farmAfterPlans', 180]] });
 export {
+  loadsOf,
+  loadsFor,
+  cartOut,
   KINDS,
   CART,
   bestCart,

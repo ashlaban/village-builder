@@ -71,32 +71,12 @@ M_sim_eventkinds.eventKinds('sim/fair', {
 });
 
 // The tunables (the agent's starting values; design.md, The fair): the goods a load may hold (an animal walks beside its dealer and weighs nothing, VB-1478);
-// the most animals a dealer leads (animals); the weight of a lump in rations of a back load (3 sacks or lots, or 2 barrels, a back; a
-// hide is light); the hours of a fair's day in
+// the most animals a dealer leads (animals); the hours of a fair's day in
 // which dealers propose, a slice of them each hour, [from, to); the others it proposes to after its partners; the most quanta of a good
 // on either side of a deal haggled over (haggle); a quantum is packed while
 // giving it up costs its household at most `bring` times its customary worth (its margin), and `room` of the back load is left for
 // what it takes (a sack, or a lot); the played pawn's hours to answer.
 const ANIMALS = ['cattle/heifer', 'cattle/steer', 'cattle/cow']; // an ox is the team's, and stays
-// The weight in rations of a back load of each lump (goods' lump name); a lump not listed here weighs nothing (sim/asks carried).
-const WEIGHT: Record<string, number> = {
-  sack: 10,
-  lot: 10,
-  barrel: 15,
-  hide: 5,
-  bloom: 5,
-  bar: 5,
-  kettle: 3,
-  cauldron: 3,
-  whetstone: 1,
-  tool: 1,
-  pot: 3,
-  fleeces: 3,
-  crockery: 6,
-  length: 3,
-  load: 30, // charcoal, a back's all
-  head: 0,
-};
 const FAIR = {
   goods: [
     'grain',
@@ -126,7 +106,6 @@ const FAIR = {
     ...ANIMALS,
   ],
   animals: 2,
-  weight: WEIGHT,
   hours: [10, 16],
   others: 4,
   haggle: 3,
@@ -137,7 +116,8 @@ const FAIR = {
 const TOLERANCE = 1e-9;
 const worth = (good: string) => Norms.norm('worth', good);
 const quantum = (good: string) => Goods.goodOf(good).quantum;
-const weightOf = (good: string) => FAIR.weight[Goods.goodOf(good).lump as keyof typeof FAIR.weight];
+// What a quantum of a good weighs (sim/goods weight): a load is packed and dealt in whole quanta
+const weightOf = (good: string) => Goods.weightOf(good) * quantum(good);
 const isAnimal = (good: string) => Goods.goodOf(good).unit === 'head';
 // a larder food kept in lots by date; a counted one (salted butter, Kim 14 Dec 2026) is in the stores' counts
 const inLarder = (good: string) =>

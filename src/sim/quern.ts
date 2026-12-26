@@ -255,6 +255,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'quern',
   rations: 0,
+  weight: 10,
   perish: null,
   keeping: true,
   material: 'stone',
