@@ -27,6 +27,7 @@ import { passed } from './traffic.ts';
 import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
 import { neighbours } from './farmways.ts';
+import { counts, offered } from './forsale.ts';
 import { byLand } from './villagehours.ts';
 import { targetOf, byHead } from './steps.ts';
 import { sellEwes, leadable } from './droving.ts';
@@ -133,6 +134,18 @@ function takes(st: State, hh: Household, good: string) {
   if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= least;
   return st.villages[f.village].wood.length > 0 && soldOf(st, hh) + load(st) <= BUY.orders + TOLERANCE;
 }
+// Timber and the made goods are counted by their seller once a night (sim/forsale); firewood is felled to order, so there is none to count.
+const COUNTED = ['timber', ...BUY.goods];
+for (const good of COUNTED)
+  counts(good, (st, hh) => {
+    if (!farmOf(st, hh)) return 0;
+    if (isGood(good) && !(Targets.MADE.get(good).held(st, hh) > 0)) return 0; // nothing held: its need is not reckoned
+    const n = spare(st, hh, good);
+    return n + TOLERANCE >= leastOf(st, good) ? n : 0;
+  });
+// Whether household hh sells `good` to one who asks: it counted some this night (a good that is counted), and has it still.
+const sells = (st: State, hh: Household, good: string) =>
+  (!COUNTED.includes(good) || offered(hh, good) > 0) && takes(st, hh, good);
 // The firewood promised by buy b let go, or fetched: off its seller's goal.
 function release(st: State, b: WoodBuy) {
   if (b.good !== 'wood') return;
@@ -180,7 +193,7 @@ VB.counter(
 function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
   for (const [o, g] of neighbours(st, f, BUY.reach)) {
     VB.count.goodSeek++;
-    if (!byLand(st, f.village, g.village) || !takes(st, o, good)) continue;
+    if (!sells(st, o, good) || !byLand(st, f.village, g.village)) continue;
     if (!onFoot(good) || leadable(st, hh, g.house)) return o; // on foot: a way home by land in a day
   }
   return null;
@@ -198,7 +211,7 @@ function seek(st: State, hh: Household, f: Farmstead, good: string) {
     if (walk >= own) return null; // nor is any farther one worth the walk
     VB.count.woodSeek++;
     // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
-    if (takes(st, o, good) && byLand(st, f.village, g.village) && walk + ownHours(st, o, g, good) < own) return o;
+    if (sells(st, o, good) && byLand(st, f.village, g.village) && walk + ownHours(st, o, g, good) < own) return o;
   }
   return null;
 }
@@ -456,6 +469,7 @@ export {
   takes,
   seek,
   seekGood,
+  sells,
   fuelShort,
   timberShort,
   goodShort,

@@ -8,6 +8,7 @@ import type { Household, Offer, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Deal from './deal.ts';
 import * as Fair from './fair.ts';
+import { counts, offered } from './forsale.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Norms from './norms.ts';
@@ -95,6 +96,8 @@ function keptBy(st: State, hh: Household) {
   }
   return w;
 }
+counts('grain', spareOf);
+counts('kept', (st, hh) => (spareOf(st, hh) > 0 ? keptBy(st, hh) : 0)); // read of a seller of grain alone
 // How a side weighs its lots: goods by need (sim/deal); a day of work given at what its hours and its walk are worth to its household, one
 // taken at what its hours are worth to the taker's; `walk` the hours there and back of the way between the two houses
 const DAYS = 'days',
@@ -216,11 +219,11 @@ function bestBuy(st: State, hh: Household, short: number) {
     const land = byLand(st, a, v);
     if (land && !withinDay(st, a, v)) continue;
     VB.count.foodSellers++;
-    const spare = spareOf(st, o);
+    const spare = offered(o, 'grain'); // its own count of this night (sim/forsale); its store is looked in before it says yes, below
     if (spare < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
     const walk = fetchWalk(st, hh, o);
     if (!land && walk === Infinity) continue;
-    const kept = keptBy(st, o),
+    const kept = offered(o, 'kept'),
       price = priceFor(st, hh, o, Math.min(short, spare, TRAVEL.load), walk, (rows ??= payRows(st, hh)), kept),
       n = priceOf(price);
     if (n < FOODBUY.least - TOLERANCE) continue;

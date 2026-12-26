@@ -520,7 +520,8 @@ function sooner(st: State, v: number, a: AskOpen) {
   const until = untilGathering(st, v);
   return lapsesAt(a) < st.t + until ? 1 : Math.min(1, until / YEAR);
 }
-// The way from household hh's house to household m's and back, in hours: over land (sim/farmways); with no way by land, by hh's own boat over the sea (sim/boating passage), and Infinity where that cannot go either
+// The way from household hh's house to household m's and back, in hours: over land (sim/farmways); with no way by land, by hh's own boat
+// over the sea (sim/boating passage), and Infinity where that cannot go either
 function fetchWalk(st: State, hh: Household, m: Household) {
   const f = farmOf(st, hh)!,
     g = farmOf(st, m)!;

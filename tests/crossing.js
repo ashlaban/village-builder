@@ -129,6 +129,7 @@ const give = (st, a, b, n) => {
   Stores.take(st, a, 'grain', Stores.grainOf(a) * 0.9, 'away');
   Stores.put(st, a, 'tar', 6, 'away');
   Stores.put(st, b, 'grain', 5000, 'harvest', { barley: 5000 });
+  VB['sim/forsale'].countAll(st);
   const buy = Food.bestBuy(st, a, Food.shortOf(st, a));
   assert(buy && buy.from === b, 'the other island sells');
   assert.strictEqual(buy.price.days, 0, 'for goods alone: too far to work there');
@@ -326,6 +327,7 @@ for (const owner of [0, 1]) {
   summer(st);
   Stores.put(st, a, 'grain', 3000, 'harvest', { barley: 3000 });
   Stores.put(st, b, 'tar', 6, 'away');
+  VB['sim/forsale'].countAll(st);
   const { goodShort } = VB['sim/woodsale'],
     { orderOver, fetchOver } = VB['sim/seabuy'];
   assert(goodShort(st, a, 'tar') > 0, 'it lacks tar and cannot make it');

@@ -31,7 +31,7 @@ import { DAY, TRAVEL, WORK } from './rules.ts';
 import { hoursApart, stepsApart } from './farmways.ts';
 import * as Targets from './targets.ts';
 import * as Stores from './stores.ts';
-import { BUY, takes, spare, unitPrice } from './woodsale.ts';
+import { BUY, sells, takes, spare, unitPrice } from './woodsale.ts';
 import { setAside, fetcherOf, worth } from './gifts.ts';
 import { openOf, placedOf } from './asks.ts';
 import { payInHand } from './credit.ts';
@@ -202,7 +202,7 @@ function reachable(st: State, hh: Household, good: string): Household[] {
     const o = st.households[id];
     if (o === hh || o.dissolved || o.farmstead === null) continue;
     const d = stepsApart(st, f, st.farmsteads[o.farmstead]);
-    if (!takes(st, o, good)) continue;
+    if (!sells(st, o, good)) continue;
     if (d <= PARTY.near) return []; // fetched at the door (sim/woodsale seekGood)
     const h = oneWay(st, hh, o);
     if (h <= PARTY.hours) near.push([h, o]);

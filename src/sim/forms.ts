@@ -292,6 +292,7 @@ const household: Record<keyof Household, 0> = {
   farmstead: 0,
   fellShort: 0,
   fodderDay: 0,
+  forSale: 0,
   fresh: 0,
   gathering: 0,
   giftedIn: 0,

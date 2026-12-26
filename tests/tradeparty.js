@@ -29,6 +29,7 @@ B.metal.iron = 6;
 setTools(B, 1);
 setTools(A, 0.6);
 setHours(A, 300);
+VB['sim/forsale'].countAll(st); // the seller counts its iron, as the night's planning begins
 const head = A.holder,
   mine = () => D.decisionsOf(st, head).filter((d) => d.key === 'tradeparty');
 assert(VB['sim/targets'].need(st, A, 'metal/iron') > 0, 'the buyer wants iron');
@@ -50,6 +51,7 @@ const near = hs.find((h) => h !== A && h !== B && hexSteps(st.w, house(A), house
 if (near) {
   near.metal.iron = 6;
   setTools(near, 1);
+  VB['sim/forsale'].countAll(st);
   assert.strictEqual(mine().length, 0, 'none while a seller within the door spares iron');
   near.metal.iron = 0;
 }
