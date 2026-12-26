@@ -72,7 +72,8 @@ module.exports = function check(st, bad, $) {
         } else if (o.basis === 'swap') {
           // a swap of the fair (VB-1598): whole quanta of its goods, both dealers still carrying their loads
           const F = globalThis.VB['sim/fair'],
-            term = (t) => t && F.FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0;
+            lot = (t) => t && F.FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0,
+            term = (t) => t && (t.lots ? t.lots.length > 0 && t.lots.every(lot) : lot(t)); // of one good, or of several
           if (!term(o.gives) || !term(o.wants))
             bad.push(`${at}: a swap of the fair: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           for (const id of [o.from, o.to])
