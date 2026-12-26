@@ -45,8 +45,10 @@ function run(kind, carts, what, hours = 72) {
     }
     for (const id of hh.members) if (id !== a.id && st.agents[id] && st.agents[id].job) A.release(st, st.agents[id]); // the others idle: their loads are not this hand's misses
     Sim.advance(st, 0.1);
-    if (a.job === j && a.hand && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;
-    was = a.job === j ? a.hand?.n : 0;
+    // (a load of the kind, the task's or a later one's of the household's own planning: each is a miss the same)
+    const out = a.job && a.job.kind === kind;
+    if (out && a.hand && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;
+    was = out ? a.hand?.n : 0;
   }
   assert.deepStrictEqual(
     checkState(st).filter((m) => /cart/i.test(m)),

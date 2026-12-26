@@ -665,8 +665,8 @@ const firewood: GoalKind = {
   deadline: () => null,
   // what holds the cutting back: at the house, no timber home that no building holds back (its job is posted whatever the pile)
   hold: (st: State, hid: number, where, y) => (y.kind === 'firewood' && !timberFree(st, where.hh) ? ['timber'] : null),
-  // the plan asks its head at once for a cutting it would post but has not (timber to cut there; VB-1661: it waited up to three days
-  // for the household's planning day, by its head's diligence, sim/plandays)
+  // the plan asks its head at once for a cutting it would post but has not (timber to cut there; VB-1661: it waited for the household's
+  // planning day, sim/plandays)
   ask: (st: State, hid: number, task) => {
     const hh = st.households[hid],
       f = homeOf(st, hid);
