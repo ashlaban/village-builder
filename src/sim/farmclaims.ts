@@ -59,7 +59,6 @@ declare module './events.ts' {
     rightLost: { type: PartyKind; id: number; tile: number; told?: boolean; text?: string; at?: any };
   }
 }
-// "Claims on empty farms" custom, the claim at the moving round, the restoration, and the claimants moving in
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/farmclaims', {
@@ -69,7 +68,7 @@ M_sim_eventkinds.eventKinds('sim/farmclaims', {
 
 // ---- a vacant tenancy (sim/tenancy, VB-317): a farm foreclosed whose household is gone, let by its owner as an empty farm is claimed ----
 // The owner household of farm f when it is a vacant tenancy with a living holder to let it, or null.
-// (st.tenancyEnds 'vacant', written by sim/tenancy at the moving round).
+// (st.tenancyEnds 'vacant', written by sim/tenancy at the village year).
 function lettorOf(st: State, f: Farmstead): Household | null {
   let t: Title | null | undefined = null;
   if (f.household === null && st.tenancyEnds && st.tenancyEnds.get(f.house) === 'vacant') {
@@ -202,7 +201,7 @@ function claimants(st: State, f: Farmstead, ids = st.demand, rule = practice(st,
   });
   return list;
 }
-// ---- the claim, at the moving round ----
+// ---- the claim: a granted ask for the farm (the basis `land`, below) ----
 const HH = (id: number): OwnerRef => ({ type: 'household', id });
 // The claimant of farm f may still take it: alive, in a household, with no farm of their own meanwhile.
 const valid = (st: State, f: Farmstead) => {
@@ -265,18 +264,6 @@ const ended = (st: State, f: Farmstead) => {
       : `The claim on ${f.name} died with ${fullName(p)}.`,
   );
 };
-// At the moving round, after st.demand is counted and before plots are started (sim/allotment): each farm that may be claimed, in id order,
-// goes to its first claimant (claimants) who has not claimed another this round. Claims whose claimant died or took land end first.
-// The first claimant asks the one who speaks for the farm's village for it (the basis `land`, due at once: VB-692); one who holds an
-// open offer about its future takes part only in that offer's step.
-function claimFarms(st: State) {
-  for (const f of st.farmsteads) if (onFarm(st, f.id) && !valid(st, f)) ended(st, f);
-  for (const f of st.farmsteads) {
-    if (!claimable(st, f)) continue;
-    const pick = claimants(st, f).find((id) => Offers.askOf(st, id) === null);
-    if (pick !== undefined) askLand(st, pick, f.village, { farm: f.id });
-  }
-}
 // ---- the basis `land` of sim/offers (VB-692; plan VB-682, sections 2 and 4.4): {from (a landless adult), to (who speaks for the
 // village: its eldest living holder until it has an alderman, VB-314), wants {farm} (an empty farm's id) or {plot (a village id), house
 // (the site, or absent for the village to find one; a plot places no field, VB-1951)}}. The one asked answers by the village's custom,
@@ -336,7 +323,7 @@ function landYes(st: State, o: Offer, a: Answer) {
   if (w.farm === undefined) return !hasPlot(st, from);
   return firstWith(st, st.farmsteads[w.farm], from) === from;
 }
-// A plot is given as startPlots gave it: two at a time in a village (the line is `MAX_PLOTS`), to one with none coming (VB-697).
+// What an ask is for, in words; and a plot is given two at a time in a village (`MAX_PLOTS`), to one with none coming (VB-697).
 const landWhat = (st: State, o: Offer) =>
   o.wants.farm !== undefined
     ? `the empty farm ${st.farmsteads[o.wants.farm].name} for ${fullName(st.pawns[Offers.pawnSide(o.from, 'land')])}`
@@ -398,16 +385,16 @@ Offers.basis('land', {
   where: (st: State, o: Offer) => landVillage(st, o.wants),
   what: landWhat,
 });
-// Pawn id asks for land in village vid (wants: {farm} or {plot, house, field}) at the moving round, due at once (the round's choosers),
-// or at `due`, the round's time, from its asking day (sim/asking, VB-823)
-function askLand(st: State, id: number, vid: number, wants: Wants, due: number | null = null, round = true) {
+// Pawn id asks for land in village vid (wants: {farm} or {plot, house, field}) on its asking day (sim/asking, VB-823), answered by
+// `due`; `round`: as one of all asked at once (sim/round askAll)
+function askLand(st: State, id: number, vid: number, wants: Wants, due: number, round = false) {
   const sp = wants.farm !== undefined ? askedFor(st, wants) : speakerOf(st, vid);
   return issue(st, {
     actor: id,
     verb: 'offer',
     target: sp === null ? id : sp,
-    args: { basis: 'land', wants, ...(due !== null ? { due, ...(round ? { round: true } : {}) } : {}) },
-    source: due !== null ? 'asking' : 'round',
+    args: { basis: 'land', wants, due, ...(round ? { round: true } : {}) },
+    source: 'asking',
   });
 }
 // The farm pawn id may claim now, or null (sim/expansion clears a plot only for those with none).
@@ -646,7 +633,6 @@ export {
   startClaim,
   claimOf,
   claimants,
-  claimFarms,
   claimableFarm,
   claimPrio,
   restored,

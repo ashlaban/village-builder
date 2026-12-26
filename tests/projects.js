@@ -192,11 +192,11 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
     st = Sim.seed(island(1, ROOMY), 1, 'heirs', null, { spring: true }), // a world of its own: a run above dug in world7's ground
     v = st.villages[0];
   st.demand = st.pawns
-    .filter((p) => p.alive && p.age >= 18 && Sim.settlementIdOf(st, p) === 0 && !Sim.isHolder(st, p.id))
+    .filter((p) => p.alive && p.age >= 18 && Sim.settlementIdOf(st, p) === 0 && !VB['sim/holding'].landed(st, p.id))
     .map((p) => p.id)
     .slice(0, 2);
   for (const f of st.farmsteads) if (f.household === null) f.state = 'ruin';
-  VB['sim/allotment'].startPlots(st);
+  VB['sim/farmclaims'].askLand(st, st.demand[0], v.id, { plot: v.id }, st.t);
   const plan = X.livePlots(st, v)[0];
   assert(
     plan &&

@@ -32,7 +32,7 @@ st.unions.push({ id: st.unions.length, a: m.id, b: f.id, start: st.t, end: null,
 st.demand = [m.id, f.id];
 giveStake(st, m, 300);
 giveStake(st, f, 100);
-VB['sim/allotment'].startPlots(st);
+VB['sim/farmclaims'].askLand(st, m.id, v.id, { plot: v.id }, st.t);
 const plot = X.livePlots(st, v)[0];
 check(!!plot, 'a plot is started'); // its village's project plan (VB-123)
 for (const tr of X.tilesOf(plot)) while (tr.i < tr.steps.length) X.finishStep(st, { plot, tr });

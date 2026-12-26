@@ -7,7 +7,7 @@ import * as Crowding from './crowding.ts';
 import { spouseOf, settlementIdOf, practice, spokesmanOf, personEvent, fullName } from './records.ts';
 import { chooseWishes, wishOf } from './wishes.ts';
 import { heldBy, conclude, BASES, dueOffers } from './offers.ts';
-import { startPlots } from './allotment.ts';
+import { allotAfresh } from './allotment.ts';
 import { countDemand, refreshRoles } from './heirs.ts';
 import * as M_sim_tenancy from './tenancy.ts';
 import { sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from './matching.ts';
@@ -113,7 +113,7 @@ function villageYear(st: State, draw = false) {
     chooseWishes(st);
     countDemand(st);
     M_sim_tenancy.endTenancies(st);
-    startPlots(st, () => false);
+    allotAfresh(st);
     if (draw) settleRound(st);
     else markCrowded(st);
     refreshRoles(st);
