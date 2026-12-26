@@ -154,6 +154,17 @@ function bookKeep(st: State, hh: Household, id: number, held = false) {
   });
   VB.count.keepsBooked++;
 }
+// A sibling's share of `due` rations paid now: in grain, never the seed or the floor's food; grain short, a household of their own is led
+// animals at their customary worth (VB-140), less what the chest can pay it in `iron`, which stays owed until the reckoning (sim/paying).
+// `promised`: the chest's iron owed to others. Nothing is paid where the heir pays for itself (`own`).
+function payShare(st: State, hh: Household, q: number, due: number, own: boolean, promised: number) {
+  const paid = own ? 0 : Math.min(due, payable(st, hh)),
+    to = own ? null : st.pawns[q].household;
+  Stores.move(st, hh, st.pawns[q], 'grain', paid, { kind: 'share', pawn: q });
+  const iron = to === null ? 0 : Terms.inIron(hh, due - paid, promised),
+    lead = due - paid - iron;
+  return { paid, iron, animals: to !== null && lead > 0 ? payInAnimals(st, hh, st.households[to], lead) : 0 };
+}
 function transfer(st: State, hh: Household, heir: number, reason: string, from = null) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
@@ -234,17 +245,16 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
       own = unplanned(st, heir); // a played heir pays the shares when it chooses (sim/paying)
     // under "split" the siblings who want land take fields as their share, at SHARES.perField each, the rest in goods (VB-034)
     const land = cu.heirCount === 'split' ? divide(st, hh, heir, sibs, wt) : new Map();
+    let promised = 0;
     for (const q of sibs) {
       const fields = land.get(q) || 0;
       const due = Math.max(
           0,
           Math.round((value * wt(q)) / total) - Terms.advanceOf(st, q, hh) - fields * SHARES.perField,
         ),
-        paid = own ? 0 : Math.min(due, payable(st, hh)); // never the seed or the floor's food
-      Stores.move(st, hh, st.pawns[q], 'grain', paid, { kind: 'share', pawn: q });
-      const qh = st.pawns[q].household; // grain short: animals (at their customary worth) go to a sibling's household of their own (VB-140)
-      const animals = !own && due > paid && qh !== null ? payInAnimals(st, hh, st.households[qh], due - paid) : 0,
+        { paid, iron, animals } = payShare(st, hh, q, due, own, promised),
         owed = due - paid - animals;
+      promised += iron;
       if (owed) oweShare(st, hh, q, owed); // the farm that pays, at each moving round (sim/obligations; sim/paying payDues)
       Terms.settleAdvance(st, q, hh);
       if (fields)

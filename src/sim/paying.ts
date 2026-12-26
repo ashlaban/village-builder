@@ -3,7 +3,9 @@ import type { CommandOf, Household, Obligation, Pawn, State, Village } from '../
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
-import { on } from './events.ts';
+import { on, emit } from './events.ts';
+import * as Norms from './norms.ts';
+import * as Terms from './terms.ts';
 import { issue, register } from './commands.ts';
 import { personEvent, log, atHousehold, unplanned, kinNear } from './records.ts';
 import { remember } from './relations.ts';
@@ -191,11 +193,23 @@ function payWhatItCan(st: State, hh: Household, o: Obligation) {
   const before = o.delivered,
     pay = (args: { n: number; grain?: boolean; animals?: string[] }) =>
       args.n > 0 && issue(st, { actor: by, verb: 'repay', target: o.id, args, source: 'pawn' });
+  const at = o.kind === 'share' ? payee(st, hh, creditorOf(st, o)) : null;
+  if (at && 'farmstead' in at) payInIron(st, hh, at, o);
+  if (Obligations.left(o) <= 1e-9) return o.delivered - before;
   pay({ n: canPay(st, hh, o) });
   pay({ n: canPayGrain(st, hh, o), grain: true });
   const led = canLead(st, hh, o);
   if (led.length) pay({ n: Obligations.left(o), animals: led.map((a) => a.kind) });
   return o.delivered - before;
+}
+// A share owed, paid from the chest in whole blooms at customary worth (a trial, 26 Dec 2026)
+function payInIron(st: State, hh: Household, at: Household, o: Obligation) {
+  const each = Norms.norm('worth', 'metal/iron'),
+    k = Terms.inIron(hh, Obligations.left(o)) / each;
+  if (!(k > 0)) return;
+  const gave: number[] = [];
+  emit(st, 'chestGiven', { from: hh, to: at, n: k, gave });
+  if (gave[0] > 0) Obligations.fulfil(st, o.id, gave[0] * each, { kind: o.kind, pawn: o.creditor.id });
 }
 // The year's reckoning (sim/reckoning), when the year's wages and rents are laid: each household pays the wages, then the shares, then
 // the rents it owes, each kind the oldest first. What cannot be paid stays owed.
