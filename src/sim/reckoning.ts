@@ -9,6 +9,7 @@ import type { State } from '../types.ts';
 import { oweWages } from './service.ts';
 import { oweTeachers } from './fostering.ts';
 import { layRents } from './heirland.ts';
+import { layCowRents } from './placed.ts';
 import { payDues } from './paying.ts';
 import * as M_sim_keep from './keep.ts';
 import { callFilling } from './help.ts';
@@ -21,6 +22,7 @@ function reckonIsland(st: State) {
   oweTeachers(st); // a pupil's teacher is owed its year's pay (Kim, 25 Dec 2026)
   layRents(st); // the rent day: each let holding owes its avrad for the year (sim/soil AVRAD; Kim, 13 Dec 2026)
   layFarmRents(st); // a torp's or a village plot's yearly rent, where its culture holds one (sim/torp)
+  layCowRents(st); // a placed cow's yearly rent (sim/placed)
   payDues(st); // and each household pays what it can of the wages, shares and rents it owes (Kim, 24 Dec 2026)
   oweTorpDays(st); // a torp's days of work to its home farm, for the year to come (sim/torp)
 }

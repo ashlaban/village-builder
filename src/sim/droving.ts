@@ -45,6 +45,7 @@ function standAway(st: State, herd: Herd, owner: Household | null, at: number, t
 }
 function unlist(st: State, herd: Herd) {
   delete herd.at;
+  delete herd.before;
   delete herd.tile;
   if (!st.herdsAway) return;
   st.herdsAway.splice(st.herdsAway.indexOf(herd.id), 1);
@@ -169,6 +170,17 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   }
   passed(st, hh, to, kind === 'ewe' ? 'sheep' : 'cattle/' + kind, 1);
   return true;
+}
+// One head of `from`'s cattle is `to`'s at once and stands at `from`'s farm until led home; no hay goes with her (sim/placed: `to` has it).
+function leadAway(st: State, from: Household, to: Household, herd: Extract<Herd, { species: 'cattle' }>, id: number) {
+  const i = herd.head.findIndex((h) => h.id === id);
+  if (i < 0) return;
+  const dest = sameFarm(from, to)
+    ? herdOf(st, to, 'cattle') || makeHerd(st, to, 'cattle')
+    : awayHerd(st, to, 'cattle', from.farmstead);
+  dest.head.push(...herd.head.splice(i, 1));
+  if (dest.at !== undefined) dest.before = true; // to be home before the stall: she has no hay where she stands
+  herd.cull = herd.cull.filter((e) => e.head !== id);
 }
 // Up to n ewes of household `from`'s flock are sold to household `to`, whose member has led them home: those marked for slaughter first. No
 // hay goes with them (the buyer's barn has it: sim/flock). Returns how many went.
@@ -348,7 +360,7 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the byre door
-  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.other,
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (st.herds[j.herd]?.before ? U.slaughterNow : U.other),
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     for (const id of away(st)) {
       const hd = st.herds[id];
@@ -371,6 +383,7 @@ M_sim_methods.carry(KIND, 'drove', {
 
 jobs('sim/droving', { drove: KIND }, { drove: [540, ['farmAfterPlans', 210]] });
 export {
+  leadAway,
   passHerds,
   startHerd,
   sellEwes,

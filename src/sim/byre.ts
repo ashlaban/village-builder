@@ -301,6 +301,36 @@ function autumnCount(st: State, hh: Household) {
       ...atFarm(f),
     });
 }
+// The cattle of household hh the count would send off for want of hay or room, were it held now (sim/placed): autumnCount's reckoning read
+// ahead, its old ewes by their share.
+function wouldGo(st: State, hh: Household) {
+  const out: { herd: CattleHerd; head: Beast }[] = [],
+    all = animals(st, hh),
+    sent = unneeded(st, hh, all),
+    house = houseOf(st, hh),
+    margin = HERD.margins[marginOf(st, hh)],
+    hay = hayHeld(st, hh),
+    list = all.filter((a) => !sent.has(a));
+  for (const a of list) {
+    if (a.sheep === 'ewe') a.n *= 1 - HERD.oldEwe;
+    if (a.sheep === 'lamb' && a.herd.species === 'sheep') a.n -= ramLambs(st, a.herd, house);
+  }
+  let need = list.reduce((s, a) => s + a.hay * a.n, 0) * HERD.stallDays * margin,
+    room = list.reduce((s, a) => s + a.room * a.n, 0);
+  while (list.length && (need > hay + 1e-6 || room > HERD.byre)) {
+    const i = need > hay + 1e-6 ? 0 : list.findIndex((a) => a.room > 0);
+    if (i < 0) break;
+    const a = list[i],
+      unit = a.hay * HERD.stallDays * margin,
+      k = a.head ? 1 : Math.min(a.n, (need - hay) / unit); // sheep go no more than the hay is short
+    if (k < a.n) a.n -= k;
+    else list.splice(i, 1);
+    need -= unit * k;
+    room -= a.room * k;
+    if (a.head) out.push({ herd: a.herd, head: a.head });
+  }
+  return out;
+}
 // When the hay left will not last the stall days to come, the household slaughters at once what it must; that meat is lean.
 function emergency(st: State, hh: Household, c: Cal) {
   const left = stallLeft(c);
@@ -1045,6 +1075,7 @@ VB.migration(100, cullLoaded);
 jobs('sim/byre', KINDS, { fodder: 170, slaughter: 200, shear: 210, salt: 220 });
 sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
+  wouldGo,
   butterNeedOf,
   marginOf,
   hayBesideEwes,
