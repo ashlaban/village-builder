@@ -21,7 +21,7 @@ import {
   settlementIdOf,
   fullName,
   isHolder,
-  living,
+  notLivingWhy,
   villageOf,
   meets,
 } from './records.ts';
@@ -582,7 +582,7 @@ register('propose', {
       plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined,
       a = c.args || {};
     if (!plan) return `village ${vid} has no plan`;
-    if (living(st, c.actor)) return living(st, c.actor);
+    if (notLivingWhy(st, c.actor)) return notLivingWhy(st, c.actor);
     const p = st.pawns[c.actor];
     if (!isHolder(st, c.actor) || p.household === null || villageOf(st, p) !== vid)
       return `pawn ${c.actor} is not a holder of village ${vid}`;

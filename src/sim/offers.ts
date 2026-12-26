@@ -23,7 +23,7 @@ import { register } from './commands.ts';
 import { agentWhy } from './questions.ts';
 import * as Due from './due.ts';
 import {
-  living,
+  notLivingWhy,
   played,
   unplanned,
   log,
@@ -701,7 +701,7 @@ register('offer', {
   name: 'Offer',
   does: 'Offer another person terms between households.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (c.args && c.args.given && c.args.given.length && c.source !== 'round'
       ? 'only the round makes an offer with answers given'
       : c.args && BASES[c.args.basis] && BASES[c.args.basis].asked
@@ -722,7 +722,7 @@ register('ask', {
   name: 'Ask',
   does: 'Ask another household for something.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!c.args || typeof c.args.basis !== 'string' || askedOf(c.args.basis) === null
       ? `one asks for ${Object.values(BASES)
           .filter((B) => B.asked)
@@ -737,7 +737,7 @@ register('answer', {
   name: 'Answer',
   does: 'Answer an open offer, yes or no.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!(c.args && typeof c.args.yes === 'boolean')
       ? `cannot answer ${JSON.stringify(c.args && c.args.yes)}`
       : cannotAnswer(st, c.actor, c.target)),

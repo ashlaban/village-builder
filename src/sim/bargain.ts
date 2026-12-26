@@ -3,7 +3,7 @@ import type { State, Offer, Answer, Household, CommandOf } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, MARRIAGE } from './rules.ts';
 import { register } from './commands.ts';
-import { living, wasWidowed, age, played } from './records.ts';
+import { notLivingWhy, wasWidowed, age, played } from './records.ts';
 import { scoreParts } from './matching.ts';
 import { answerOpinion, cannotAnswer, openOffer, reopen, restate } from './offers.ts';
 import { dailyNeed } from './hunger.ts';
@@ -207,7 +207,7 @@ register('bargain', {
   name: 'Name other terms',
   does: 'Answer an offered match with other terms.',
   check: (st: State, c: CommandOf<'bargain'>) => {
-    const bar = living(st, c.actor) || cannotAnswer(st, c.actor, c.target);
+    const bar = notLivingWhy(st, c.actor) || cannotAnswer(st, c.actor, c.target);
     if (bar) return bar;
     const o = openOffer(st, c.target)!;
     if (o.basis !== 'match' || o.courted || !o.terms) return `offer ${c.target} has no terms to bargain over`;

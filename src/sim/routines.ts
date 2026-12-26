@@ -17,7 +17,7 @@ import { siltOf } from './wells.ts';
 import * as Records from './facilityrecords.ts';
 import type { Command } from '../types.ts';
 import { agentOf, agentWhy, actsWaiting } from './questions.ts';
-import { log, fullName, settlement, unplanned } from './records.ts';
+import { log, fullName, unplanned } from './records.ts';
 import * as Stores from './stores.ts';
 import { makeProject } from './projectplans.ts';
 import type { ProjectSpec } from './projectplans.ts';

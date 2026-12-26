@@ -21,7 +21,7 @@ import { ROTATIONS } from './crops.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
 import { emit } from './events.ts';
-import { living, home } from './records.ts';
+import { notLivingWhy, home } from './records.ts';
 import * as Projects from './projects.ts';
 import { makingOf } from './makings.ts';
 import type { Making } from './makings.ts';
@@ -495,7 +495,7 @@ function heads(st: State, c: Command | OpCmd) {
   const hh = st.households[id];
   if (!Number.isInteger(c.actor)) return `only the head of the household changes its plan`;
   return (
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (hh.holder !== c.actor ? `pawn ${c.actor} is not the head of the household: only its head changes its plan` : null)
   );
 }
@@ -553,7 +553,7 @@ function bodyWhy(st: State, c: CommandOf<'plan'>) {
   if (b.type === 'household') return heads(st, opCmd(c));
   if (b.type === 'village') return null; // its op's check asks for the alderman (sim/routines editWhy)
   if (!st.pawns[b.id]) return `there is no pawn ${b.id}`;
-  return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : living(st, b.id);
+  return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : notLivingWhy(st, b.id);
 }
 const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);

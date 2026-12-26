@@ -17,8 +17,8 @@ import { next as rnd, drawer } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import * as M_sim_graph from './graph.ts';
 import {
-  living,
-  settlement,
+  notLivingWhy,
+  noSettlementWhy,
   personEvent,
   log,
   age,
@@ -777,7 +777,7 @@ register('argue', {
   name: 'Argue a cause',
   does: 'Take up a cause: argue for a custom at talk and at meetings for some years.',
   check: (st: State, c) =>
-    living(st, c.actor) || option(c) || (c.source === 'debug' ? null : causeWait(st, st.pawns[c.actor])),
+    notLivingWhy(st, c.actor) || option(c) || (c.source === 'debug' ? null : causeWait(st, st.pawns[c.actor])),
   run: (st: State, c) => {
     const d = Customs.DIMS[c.args.dim];
     Culture.advocate(st.pawns[c.actor], c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
@@ -793,7 +793,8 @@ register('argue', {
 register('dropCause', {
   name: 'Drop the cause',
   does: 'Lay down the cause one argues.',
-  check: (st: State, c) => living(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
+  check: (st: State, c) =>
+    notLivingWhy(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
   run: (st: State, c) => {
     const p = st.pawns[c.actor],
       a = p.advocate;
@@ -807,7 +808,7 @@ register('dropCause', {
 register('rally', {
   name: 'Rally',
   does: "A fifth of the village's voices, the most esteemed first, take up a cause.",
-  check: (st: State, c) => settlement(st, c) || option(c),
+  check: (st: State, c) => noSettlementWhy(st, c) || option(c),
   run: (st: State, c) => {
     const s = st.cenv.settlements[c.actor.settlement];
     const voiced = membersOf(st, s.id)

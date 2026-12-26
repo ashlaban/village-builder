@@ -25,7 +25,7 @@ import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
 import * as M_sim_routes from './routes.ts';
-import { age, unplanned, fullName, living } from './records.ts';
+import { age, unplanned, fullName, isLiving } from './records.ts';
 import * as Workmanship from './workmanship.ts';
 import { remember } from './relations.ts';
 import { GOODS } from './goods.ts';
@@ -372,7 +372,7 @@ Offers.basis('demand', {
   refused: (st: State, o, no) => {
     VB.count.demandRefused++;
     const from = Offers.pawnSide(o.from, 'demand');
-    if (living(st, from) === null && living(st, no.by) === null) remember(st, from, no.by, 'refusedUs');
+    if (isLiving(st, from) && isLiving(st, no.by)) remember(st, from, no.by, 'refusedUs');
   },
   lapsed: () => {},
   what: (st: State, o: Offer) =>

@@ -7,7 +7,7 @@ import { issue, register } from './commands.ts';
 import { trustOfHolder } from './ownership.ts';
 import * as M_sim_graph from './graph.ts';
 import {
-  living,
+  notLivingWhy,
   home,
   personEvent,
   log,
@@ -747,8 +747,8 @@ register('marry', {
   does: 'Marry another, and set up home.',
   sources: ['round', 'debug'],
   check: (st: State, c) =>
-    living(st, c.actor) ||
-    living(st, c.target) ||
+    notLivingWhy(st, c.actor) ||
+    notLivingWhy(st, c.target) ||
     (c.actor === c.target
       ? 'one cannot marry oneself'
       : spouseOf(st, c.actor) !== null || spouseOf(st, c.target) !== null

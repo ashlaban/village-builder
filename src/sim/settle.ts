@@ -15,7 +15,17 @@ import { trailReach, routeHours, Heap } from './routes.ts';
 import { coastsFrom, rowHours, seaWay } from './sea.ts';
 import { boatShore, boatUse, seaShore } from './drying.ts';
 import { placeFields, siteScore, woodNear, makeFarmstead } from './layout.ts';
-import { living, log, fullName, spouseOf, unionOf, siblingsOf, kinNear, settlementIdOf, atFarm } from './records.ts';
+import {
+  notLivingWhy,
+  log,
+  fullName,
+  spouseOf,
+  unionOf,
+  siblingsOf,
+  kinNear,
+  settlementIdOf,
+  atFarm,
+} from './records.ts';
 import { villageAdded, hoursBetween } from './villagehours.ts';
 import { bufferOf, act } from './traits.ts';
 import { wishOf, moveWhy } from './wishes.ts';
@@ -644,7 +654,7 @@ function stakeWhy(st: State, c: CommandOf<'stakeSite'>) {
   if (!a.party || !Array.isArray(a.party.all) || a.party.all[0] !== c.actor)
     return 'the party must be led by the actor';
   for (const id of a.party.all) {
-    const dead = living(st, id);
+    const dead = notLivingWhy(st, id);
     if (dead) return dead;
     if (Sites.siteOf(st, id)) return `${fullName(st.pawns[id])} is of a party with a site already`;
   }

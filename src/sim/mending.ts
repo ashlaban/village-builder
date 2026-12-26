@@ -7,7 +7,7 @@ import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, TRAVEL } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
-import { farmerOf, fullName, living, unplanned } from './records.ts';
+import { farmerOf, fullName, notLivingWhy, unplanned } from './records.ts';
 import { byHand } from './steps.ts';
 import { journey, journeyOf, planJourney } from './journeyplan.ts';
 import { smithTrip } from './journeys.ts';
@@ -224,7 +224,7 @@ register('toSmith', {
   name: 'Take the tools to the smith',
   does: 'A head sends one of the household to the smithy with the worn tools, or to fetch them.',
   check: (st: State, c) => {
-    const no = living(st, c.actor);
+    const no = notLivingWhy(st, c.actor);
     if (no) return no;
     const hh = farmerOf(st, c.actor);
     if (!hh) return `${fullName(st.pawns[c.actor])} heads no household with a farm`;

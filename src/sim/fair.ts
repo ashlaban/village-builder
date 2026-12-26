@@ -22,7 +22,7 @@ import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { log, personEvent, fullName, living, age, played, unplanned } from './records.ts';
+import { log, personEvent, fullName, notLivingWhy, age, played, unplanned } from './records.ts';
 import { book, remember, balancesOf } from './relations.ts';
 import { herdOf, makeHerd, hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
@@ -644,7 +644,7 @@ register('swap', {
   name: 'Swap',
   does: "Give goods from one's load for goods from another's.",
   check: (st: State, c: CommandOf<'swap'>) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (c.source !== 'offer' ? 'a swap is settled from an offer both said yes to' : null) ||
     swapWhy(st, c.actor, c.target, c.args && c.args.gives, c.args && c.args.wants),
   run: (st: State, c: CommandOf<'swap'>) => swapLoads(st, c),

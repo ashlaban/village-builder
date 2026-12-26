@@ -21,7 +21,7 @@ import { CROPS } from './crops.ts';
 import { emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import {
-  living,
+  notLivingWhy,
   spouseOf,
   kinDegree,
   practice,
@@ -577,7 +577,7 @@ register('claim', {
   does: 'Claim an empty farm and set about restoring it.',
   sources: ['round', 'debug'],
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!st.farmsteads[c.target]
       ? `there is no farm ${c.target}`
       : !claimable(st, st.farmsteads[c.target])

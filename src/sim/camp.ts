@@ -14,7 +14,7 @@ import * as Water from './water.ts';
 import { findRoute, routeCost } from './routes.ts';
 import { sansGate } from './entrances.ts';
 import { setOwner } from './ownership.ts';
-import { living } from './records.ts';
+import { notLivingWhy } from './records.ts';
 import { lacks } from './projects.ts';
 import { freeFor } from './territory.ts';
 import { homeTile } from './herds.ts';
@@ -327,7 +327,7 @@ declare module '../types.ts' {
 register('placeFarmstead', {
   name: 'Place the farmstead',
   does: 'A household in camp places its farmstead and begins its shelter there.',
-  check: (st: State, c) => living(st, c.actor) || campWhy(st, c.actor) || tileWhy(st, c.actor, c.target),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || campWhy(st, c.actor) || tileWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     const h = homeOf(st, c.actor);
     if (typeof h === 'string') throw new Error(h);
@@ -410,7 +410,7 @@ const BUILDS: Record<string, Build> = {
 // `work`, sim/ahead). Reads only.
 function buildMenu(st: State, id: number) {
   if (!Number.isInteger(id) || !st.pawns[id]) return [];
-  const dead = living(st, id);
+  const dead = notLivingWhy(st, id);
   return Object.keys(BUILDS).map((what) => {
     const B = BUILDS[what],
       why = dead || B.why(st, id);
@@ -423,7 +423,7 @@ function placeWhy(st: State, id: number, what: string, tile: number) {
   const B = BUILDS[what];
   if (!B) return `there is nothing called ${what} to build`;
   if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;
-  return living(st, id) || B.why(st, id) || B.tile(st, id, tile);
+  return notLivingWhy(st, id) || B.why(st, id) || B.tile(st, id, tile);
 }
 // ---- the goal (VB-1777): the first shelter, placed from the camp and raised (VB-1655), a task at a tile carried by its kinds' methods
 // (sim/kinds GOALS joins it) ----

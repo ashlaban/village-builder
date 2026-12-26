@@ -12,7 +12,7 @@ import { SPEED, TRAVEL, YEAR } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { atLeast, rationOf } from './ages.ts';
-import { fullName, leaves, living, personEvent, unplanned, farmerOf } from './records.ts';
+import { fullName, leaves, notLivingWhy, personEvent, unplanned, farmerOf } from './records.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
@@ -525,7 +525,8 @@ on(
 register('sell', {
   name: 'Sell ordered goods',
   does: 'A head sends one of the household round to its buyers with the goods they ordered, the next morning.',
-  check: (st: State, c) => living(st, c.actor) || sellWhy(st, c.actor, c.target ?? c.actor, c.args && c.args.stops),
+  check: (st: State, c) =>
+    notLivingWhy(st, c.actor) || sellWhy(st, c.actor, c.target ?? c.actor, c.args && c.args.stops),
   run: (st: State, c) => planRound(st, c.actor, c.target ?? c.actor, c.args.stops!),
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)

@@ -7,7 +7,7 @@ import { CHILD, MATCH } from './roles.ts';
 import { emit, on } from './events.ts';
 import * as M_sim_steps from './steps.ts';
 import { issue, register } from './commands.ts';
-import { age, fullName, log, atHousehold, living, unplanned } from './records.ts';
+import { age, fullName, log, atHousehold, isLiving, unplanned } from './records.ts';
 import { of as traitOf } from './traits.ts';
 import * as M_sim_skills from './skills.ts';
 import { opinionOf, remember, book as bookGoodwill } from './relations.ts';
@@ -303,7 +303,7 @@ VB.counter('leaveRefused', 'Asks of leave refused by a head (sim/voice, VB-1555)
 function refused(st: State, o: Offer, no: Answer) {
   VB.count.leaveRefused++;
   const from = Offers.pawnSide(o.from, 'leave');
-  if (living(st, from) === null && living(st, no.by) === null) remember(st, from, no.by, 'refusedUs');
+  if (isLiving(st, from) && isLiving(st, no.by)) remember(st, from, no.by, 'refusedUs');
   const me = st.player ? st.player.pawn : null;
   if (me !== null && (me === from || me === no.by)) {
     if (o.household === undefined) throw new Error(`refused: the ask of pawn ${from} names no household`);
@@ -544,7 +544,7 @@ Offers.basis('duty', {
   refused: (st: State, o, no) => {
     VB.count.dutyRefused++;
     const from = Offers.pawnSide(o.from, 'duty');
-    if (living(st, from) === null && living(st, no.by) === null) remember(st, from, no.by, 'refusedUs');
+    if (isLiving(st, from) && isLiving(st, no.by)) remember(st, from, no.by, 'refusedUs');
   },
   what: dutyWords,
 });
