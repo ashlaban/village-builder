@@ -244,7 +244,7 @@ const FARMER = 0;
   until(st, 5);
   assert.strictEqual(st.pawns[other].sleep.owed, 0, 'and owes nothing by morning');
   until(st, WORK[1] - 1);
-  const far = 11 * st.w.COLS + 1;
+  const far = 10 * st.w.COLS + 6; // near home: it is abed soon after it turns home
   VB['sim/commands'].issue(st, { actor: other, verb: 'walkTo', target: far, source: 'debug' });
   // kept out: sent back out whenever it comes in, through the night
   const keep = () => {

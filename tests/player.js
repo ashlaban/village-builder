@@ -17,8 +17,8 @@ const { dropKind } = require('./lib/record.js');
 // out by their land, the fields beside the houses; Kim, 12 Nov).
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 // noLand: no household starts a field or meadow project, so the grown ones are all at the hoeing (part 3)
-const make = (hours = 0, noLand = false) => {
-  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+const make = (hours = 0, noLand = false, seed = 4) => {
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed });
   if (noLand) st.makeFields = false;
   if (hours) Sim.advance(st, hours);
   return st;
@@ -107,8 +107,8 @@ const FARMER = 0,
 // 3. Called off (sim/jobs, allot; VB-466): the woodpile falls low, the head's day is allotted anew at the full hour, and a son leaves the
 // field for the woods while the farmer keeps hoeing (design.md section 7, More urgent work); told to hoe, the son stays.
 {
-  const plain = make(28.5, true),
-    st = make(28.5, true),
+  const plain = make(4.5, true),
+    st = make(4.5, true),
     hoes = (s, id) => s.agents[id].job && s.agents[id].job.kind === 'plow';
   // a grown child at the hoeing (VB-1951: pawn 4 until the draws moved); VB-1771: it holds the wood as its duty, so the trip is its first
   // whoever else fits it (the rule's review may give it to another)
@@ -118,6 +118,8 @@ const FARMER = 0,
     const hh = st.households[0];
     VB['sim/steps'].giveDuty(st, st.plans.households.get(0), 'wood', SON);
     st.plans.households.get(0).woke = null; // no store has had it reviewed today
+    // his brothers and sisters are ill, so the trip is his
+    for (const id of hh.members) if (![FARMER, WIFE, SON].includes(id)) st.pawns[id].ill = { since: st.t };
     // the woodpile out and the grain plenty: the trip's worth (sim/value) above the hoeing's (food counts above warmth)
     VB['sim/stores'].put(st, hh, 'grain', 2000, { kind: 'harvest' }, { barley: 2000 });
     VB['sim/stores'].take(st, hh, 'wood', hh.goods.wood, 'burn');
