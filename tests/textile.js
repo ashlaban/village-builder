@@ -156,6 +156,30 @@ check(
   'the loom: one step, its timber',
 );
 
+// --- the weaving goes to one whose work it is: a man and a child of more skill, who may not weave, do not keep it from the wife
+{
+  const s = Sim.seed(island(SEED), SEED, 'populous'),
+    has = (h, r) => h.members.some((id) => s.pawns[id].alive && s.pawns[id].role === r),
+    h = s.liveHouseholds.map((id) => s.households[id]).find((x) => ['wife', 'farmer', 'child'].every((r) => has(x, r)));
+  for (const id of h.members)
+    s.pawns[id].skills = {
+      weaving: { level: s.pawns[id].sex === 'm' || s.pawns[id].role === 'child' ? 0.9 : 0.1, at: s.t },
+    };
+  h.loom = { built: s.t }; // lint-allow: owner a loom and the yarn of a length
+  h.goods.yarn = TEXTILE.perLength;
+  let lists = null;
+  for (let i = 0; i < 48 && !(lists && lists.length); i++) {
+    Sim.advance(s, 1);
+    const day = s.plans.households.get(h.id).day;
+    lists = day && Object.keys(day.lists).filter((id) => day.lists[id].includes(`weave:h${h.id}`));
+  }
+  check(lists && lists.length > 0, 'the weaving is given to a hand of the household');
+  check(
+    lists.every((id) => T.rank(s, s.pawns[id], null, 0) > 0),
+    'and only to one who may weave',
+  );
+}
+
 // --- run: a year from the start, under the invariants: fleeces shorn and spun
 hh.goods.yarn = 0;
 hh.cloth = [0, 0, 0, 0, 0];
