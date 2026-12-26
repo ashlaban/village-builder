@@ -11,7 +11,6 @@ import { CROPS } from './crops.ts';
 import { workRate } from './roles.ts';
 import { on } from './events.ts';
 import type { EventData } from './events.ts';
-import * as Water from './water.ts';
 import { age, fullName, log, atFarm } from './records.ts';
 import * as Traits from './traits.ts';
 import * as Skills from './skills.ts';
@@ -331,9 +330,7 @@ function goalEstimate(st: State, id: number | null, hid: number, tk: PawnTask, h
 // is a load; Kim, 14 Dec: the plan counts every step): {back (each load's walk home laden), out (the walk out again for the next), n (the
 // loads it still wants, its kind's `loads`), home (the tile its hand ends at, the owner's house), or null where it ends at the site}. A
 // kind whose method hauls a load home (sim/methods, a `haul` step) walks home laden, its trips and pace by the household's carts
-// (tripsOf); a kind whose own `trip`
-// counts its walks (the water: out and home laden) gives the part of it past the walk out from the house, which the caller counts as
-// any walk. `way`: the caller's measure of a walk's hours between two tiles (the head's day: the crow's; the timetable: the route's), the
+// (tripsOf). `way`: the caller's measure of a walk's hours between two tiles (the head's day: the crow's; the timetable: the route's), the
 // same it counts the walk out by. Every judgement reckons with the walk. Nothing written.
 function homeLeg(st: State, j: Job, way: (st: State, a: number, b: number) => number = crow) {
   const K = KINDS[j.kind],
@@ -342,8 +339,6 @@ function homeLeg(st: State, j: Job, way: (st: State, a: number, b: number) => nu
   const hh = st.households[j.owner.id],
     f = hh && hh.farmstead !== null && hh.farmstead !== undefined ? st.farmsteads[hh.farmstead] : null;
   if (!f || f.house === j.site) return none;
-  const trip = says(K, 'trip');
-  if (trip) return { back: Math.max(0, trip(st, j) - way(st, f.house, j.site)), out: 0, n: 1, home: f.house };
   if (!K.methods || !K.methods.some((m) => m.steps.some((s) => s.prim === 'haul'))) return none;
   const T = st.jobs.get(j.key) === j ? tripsOf(st, j) : { trips: 1, pace: TRAVEL.pace.back };
   return { back: way(st, j.site, f.house) / T.pace, out: way(st, f.house, j.site), n: T.trips, home: f.house };
@@ -461,7 +456,6 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   whetstone: () => ({ kind: 'cutWhet', hours: KINDS.cutWhet.hours / 8 }),
   grindstone: () => ({ kind: 'hewGrind', hours: KINDS.hewGrind.hours }),
   'crockery/clay': () => ({ kind: 'fireware', hours: KINDS.fireware.hours }),
-  butter: () => ({ kind: 'milk', hours: KINDS.milk.hours }),
   // a ration: its part of a cow's slaughter, and its salting
   'salt meat': () => ({ kind: 'slaughter', hours: KINDS.slaughter.hours / HERD.meat.cow + 1 / HERD.saltPerHour }),
   'dried fish': () => ({ kind: 'rackfish', hours: KINDS.rackfish.hours / 4 + KINDS.dry.hours / 10 }),
@@ -510,19 +504,12 @@ function workOfTarget(st: State, hh: Household, c: Cal, T: RecordStep) {
   }
   return null;
 }
-// The hours a daily routine step s (sim/kinds `daily`: the meal, the water, the milking, the fodder) still wants on the days of the
+// The hours a daily routine step s (sim/kinds `daily`: the fodder) still wants on the days of the
 // season left by head id's estimate (VB-1906), {lo, mid, hi}, or null for none: the days after today, and today where its work is
 // neither done (the household's day marker) nor standing as an open task of the step (`open`, whose estimate setLeft counts already: a
-// first review before the day's meal is posted counts the day's meal). The water, the day's fetch the head weighs (sim/water waterOf):
-// its drawing by the estimate, its walks at the norm every judgement reckons with; the byre's, each day's job as it would be posted
-// then (sim/byre dayHours: the fodder while the herds are stalled, the milking while animals are in milk); another lived by every day
+// first review before the day's job is posted counts the day's). The byre's, each day's job as it would be posted
+// then (sim/byre dayHours: the fodder while the herds are stalled); another lived by every day
 // (`vital` true), its hours a day.
-const DONE_DAY: Record<string, 'cookDay' | 'waterDay' | 'milkDay' | 'fodderDay'> = {
-  cook: 'cookDay',
-  water: 'waterDay',
-  milk: 'milkDay',
-  fodder: 'fodderDay',
-};
 VB.counter(
   'dailyDay',
   "Days of a season left read for a household's daily byre work by its head's estimate at a plan review (sim/estimate dailyLeft, VB-1906)",
@@ -532,23 +519,15 @@ function dailyLeft(st: State, hh: Household, c: Cal, s: RecordStep, id: number |
     K = KINDS[k];
   if (!K || K.rhythm?.every !== 1) return null;
   if (s.by === undefined) return null; // no day's end given: no days left (as NaN, below)
-  const from = !open && !(DONE_DAY[k] && hh[DONE_DAY[k]] === c.day) ? 0 : 1, // today counted here, or not
+  const from = !open && !(k === 'fodder' && hh.fodderDay === c.day) ? 0 : 1, // today counted here, or not
     days = s.by - c.day + 1 - from;
   if (!(days > 0)) return null;
-  let H = 0,
-    walk = 0;
-  if (k === 'water') {
-    const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-      W = f && f.water ? Water.waterOf(st, f) : null;
-    if (!W || !('hand' in W)) return null; // no source in reach (W.none) has no hand, cart or hours
-    H = (W.hand + W.cart) * Water.WATER.draw * days; // the drawing, the work the head estimates
-    walk = Math.max(0, W.hours * days - H);
-  } else if (k === 'fodder' || k === 'milk')
+  let H = 0;
+  if (k === 'fodder')
     for (let d = from; d < from + days; d++) {
       VB.count.dailyDay++;
-      H += dayHours(st, hh, k, cal(st.t + d * DAY));
+      H += dayHours(st, hh, cal(st.t + d * DAY));
     }
-  else if (K.rhythm?.vital === true) H = (K.hours || 0) * days;
   if (!(H > 0)) return null;
   const e =
     id === null
@@ -562,7 +541,7 @@ function dailyLeft(st: State, hh: Household, c: Cal, s: RecordStep, id: number |
           claims: [],
         });
   const E = e && Number.isFinite(e.mid) ? e : { lo: H, mid: H, hi: H };
-  return { lo: E.lo + walk, mid: E.mid + walk, hi: E.hi + walk };
+  return { lo: E.lo, mid: E.mid, hi: E.hi };
 }
 function setLeft(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   const id = plan.head ? plan.head.pawn : null,

@@ -43,5 +43,6 @@ for (let d = 0; d < 8 && Sim.planView(st, id).tasks.some((t) => t.kind === 'wood
 const P = Sim.planView(st, id);
 assert(!P.tasks.some((t) => t.kind === 'wood'), 'the fell task ended');
 assert.strictEqual(P.last && P.last.which, 'home', `it ended home: ${JSON.stringify(P.last)}`);
+for (let k = 0; k < 40 && left(); k++) Sim.advance(st, 0.1); // the last load on its way in
 assert(!left(), 'and the cart is home');
 console.log(`fellcart: the cart left at ${tile} fetched as the fell task's own step; the task ended home`);

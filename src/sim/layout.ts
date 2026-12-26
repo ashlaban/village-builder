@@ -25,6 +25,7 @@ import { initGates, faceGate, gateSide, gateSteps } from './entrances.ts';
 import { initFish } from './fish.ts';
 import { initForage } from './forage.ts';
 import { newField } from './fieldrec.ts';
+import { lack } from './water.ts';
 import { formed } from './forms.ts';
 
 /** A stretch of a village's fence (sim/layout makeFence): its hex edges by tile, its condition at condAt (sim/belongings fenceCondition). */
@@ -332,10 +333,10 @@ const outwardOf = (fromGreen: Map<number, number>, h: number) => (t: number) => 
   const g = fromGreen.get(h); // a site is within reach of the green
   return g !== undefined && (fromGreen.get(t) ?? Infinity) >= g;
 };
-// What house site t carries among the land `used` so far, as sim/carry ranks it; its water `fetch` hours a day (the green's well).
+// What house site t carries among the land `used` so far, as sim/carry ranks it; its water's `lack` by the walk to the green's well (sim/water).
 // A wood is read as the ground it is once felled and grubbed (sim/crops clearable; Kim, 16 Dec).
-const siteRank = (w: World, t: number, used: Set<number>, fetch: number) =>
-  carryRank(siteCarry(w, t, FIELD_REACH, (j) => j === t || !used.has(j), fetch, [], undefined, {}));
+const siteRank = (w: World, t: number, used: Set<number>, lacking: number) =>
+  carryRank(siteCarry(w, t, FIELD_REACH, (j) => j === t || !used.has(j), lacking, [], undefined, {}));
 // The summed fertility of a block of fields, as their ground is now (a wood's own, VB-1525).
 const blockWorth = (w: World, block: number[]) => block.reduce((sum: number, j: number) => sum + fertility(w, j), 0);
 function buildVillage(
@@ -412,7 +413,7 @@ function buildVillage(
         const fields = placeFields(w, used, t, 3, yards, outward(t), true, center);
         used.delete(t);
         if (!fields || blockWorth(w, fields) < HOUSE.land) continue;
-        const sc = siteRank(w, t, used, (2 * (reach.get(t) ?? HOUSE.reach)) / SPEED);
+        const sc = siteRank(w, t, used, lack((reach.get(t) ?? HOUSE.reach) / SPEED));
         if (sc > bs) {
           bs = sc;
           best = [t, fields];

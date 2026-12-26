@@ -319,6 +319,7 @@ Targets.made({
   held: clothHeld,
   skilled: weaverOf,
   gradeWorth: (g: number) => Norms.norm('workmanship', g),
+  lacks: (st: State, hh: Household) => Targets.short([{ good: 'yarn', need: TEXTILE.perLength, have: yarnOf(hh) }]),
   seeks: true,
   wish: () => true, // it is dressed without
   spare: {

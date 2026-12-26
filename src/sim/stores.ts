@@ -1060,6 +1060,12 @@ function prune(st: State) {
     v.totals = v.totals.filter(kept);
   }
 }
+// What moved in household hh's stores: its goods brought in by one kind of movement since hour `since`, and its totals of the calendar
+// year of the kinds named (three years back at most: prune)
+const broughtIn = (hh: Household, kind: string, since: number) =>
+  hh.ledger.filter((e) => e.kind === kind && e.n > 0 && e.t >= since);
+const yearTotals = (hh: Household, year: number, ...kinds: string[]) =>
+  hh.totals.filter((x) => x.year === year && kinds.includes(x.kind));
 // A household's ledger ends when it dissolves: no movement can reach it afterwards (type refuses a dissolved holder).
 function close(st: State, hh: Household) {
   if (!hh.dissolved) throw new Error('stores: close a dissolved household only');
@@ -1269,6 +1275,8 @@ const X_PAGE = ['grainOf', 'heldGoods', 'larderFood'] as const;
 export {
   X_PAGE as PAGE,
   COUNTED,
+  broughtIn,
+  yearTotals,
   larderFood,
   takeCounted,
   takeHay,

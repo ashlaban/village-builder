@@ -8,7 +8,7 @@ import { fireToday, fireSeason, fireUse } from './climate.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { targetOf } from './steps.ts';
-import { age, farmPractice, frailOf, hungerLoss, thirstLoss } from './records.ts';
+import { age, farmPractice, frailOf, hungerLoss, keeps, untendedLoss } from './records.ts';
 import { hungryDay, act } from './traits.ts';
 import { owedBy, tiredHealth } from './sleep.ts';
 import { takeFood } from './larder.ts';
@@ -16,9 +16,11 @@ import { need as needOf, isMade } from './targets.ts';
 import { stalled } from './herds.ts';
 import * as Stores from './stores.ts';
 import * as Pot from './pot.ts';
-import * as Thirst from './thirst.ts';
+import * as Water from './water.ts';
+import { FRESH } from '../world/water.ts';
 import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
+import * as Crockery from './crockery.ts';
 import * as Storehouse from './storehouse.ts';
 import { isOpen } from './landyear.ts';
 import { atLeast, rationOf } from './ages.ts';
@@ -32,7 +34,7 @@ declare module './events.ts' {
       hungerLevel: number;
       hunger: number;
       cold: number;
-      dry: number;
+      untended: number;
       damp: number;
       ill: number;
       tired: number;
@@ -57,8 +59,6 @@ declare module '../types.ts' {
     hunger: number;
     cold: number;
     coldLog: number[];
-    dry: number;
-    dryLog: number[];
   }
 }
 // @state household.cold, coldLog: written here
@@ -258,19 +258,28 @@ function seedDip(st: State, hh: Household, spare: number, lack: number, R: numbe
   const seed = (grainOf(hh) - spare - seedKept(st, hh, grainOf(hh) - spare)) / R;
   return lack > 1e-9 && seed > 0 && Pot.seedLast(st, hh) ? Math.min(lack, seed) : 0;
 }
+// The day's meal cooked, `rest` rations of it (Kim, 26 Dec 2026: cooking is no task): its pot and its crockery settled, a broken one's
+// spare put to use. With no wood in the pile, or nobody at home who keeps, the food is eaten uncooked.
+const cookDay = (st: State, hh: Household, rest: number) =>
+  Pot.cookMeal(st, hh, rest, () => Crockery.mealsGo(st, hh, Pottery.cooking(st, hh)));
+// Whether household hh's water is poor: its farm draws at a marsh, or has no source in reach and drinks what stands about. It costs each
+// at home HEALTH.marsh a day (VB-1582); what good water gives is sim/water's (goodness).
+function poorWater(st: State, hh: Household) {
+  const s = hh.farmstead === null ? null : Water.sourceOf(st, st.farmsteads[hh.farmstead]);
+  return !!s && (s.tile < 0 || s.cls === FRESH.MARSH);
+}
 // `roof` 'none': the household sleeps under the open sky tonight (VB-1544, sim/building roofless, which the clock asks).
 function feedHousehold(st: State, hh: Household, season: number | undefined, roof: string | undefined) {
   const E = st.ECON;
   let mem = hh.members.map((id) => st.pawns[id]).filter((p) => p.died === null && st.agents[p.id].away === undefined);
   const fed = mem.some((p) => feasted(st, p)) ? mem.filter((p) => feasted(st, p)) : null;
   if (fed) mem = mem.filter((p) => !feasted(st, p));
+  // the meal is cooked on the day's fire, by whoever keeps at home (cookDay): asked before the fire burns the pile
+  const tended = mem.some((p) => keeps(st, p)) || (!!fed && fed.some((p) => keeps(st, p))),
+    lit = season !== undefined && roof !== 'none' && tended && Stores.heldOf(hh, 'wood') > 0;
   const cold = season === undefined ? 0 : warmHouse(st, hh, season, roof),
-    // a house with nobody at home today has no dry day (VB-1585): nothing was to be cooked there, and nobody was there to fetch
-    // and it is dry by the part of its people the day's loads did not cover (VB-1586)
-    people = mem.length + (fed ? fed.length : 0),
-    dry = season === undefined ? 0 : dryHouse(st, hh, people),
-    // the day's water was a marsh's (hh.marshDay, sim/chores): poor water, which costs those it covers HEALTH.marsh (VB-1582)
-    poor = season !== undefined && dry < 1 && hh.marshDay !== undefined && hh.marshDay >= Math.floor(st.t / DAY) - 1;
+    untended = season !== undefined && !tended,
+    poor = season !== undefined && poorWater(st, hh);
   const need = new Map(mem.map((p) => [p, rationOf(st, p)])),
     total = [...need.values()].reduce((s, n) => s + n, 0);
   const eaten = new Map(mem.map((p) => [p, need.get(p)]));
@@ -278,6 +287,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   const wintered = winterStores(st, hh, total),
     early = wintered + larderMeal(st, hh, total - wintered, HERD.eatSoonDays * DAY),
     rest = total - early;
+  if (lit && rest > 0) cookDay(st, hh, rest);
   const R = 1 / E.uncooked,
     wild = hh.fresh.length ? Pot.freshHeld(st, hh, null, true) : 0;
   const spare = Stores.aboveSeed(st, hh),
@@ -316,24 +326,9 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
     if (dip > 0) eatSeed(st, hh, dip * R); // less seed than the day lacks: all of it
     hh.hungryDays++;
   }
-  // the dry day's health is the pawn's own (VB-1585): with the day's water in, each drank at the meal; with none, who drank at a
-  // source that day loses nothing, and who did not is thirsty (sim/thirst dayEnd); marsh water a pawn drank by itself is poor too
-  // On a day whose loads covered a part of the people (VB-1586) the water goes first to those who do not go for their own drink (a
-  // child under 7, the bedridden), then to who is thirsty, then by the members' order: who goes without can go to a source
-  let given = null;
-  if (dry > 0 && dry < 1) {
-    const all = fed ? [...mem, ...fed] : mem;
-    given = new Set();
-    for (const first of [(p: Pawn) => !Thirst.goes(st, p), (p: Pawn) => Thirst.thirsty(st, p), () => true])
-      for (const p of all) if (given.size < (hh.waterFor ?? 0) && first(p)) given.add(p);
-  }
-  const drink = (p: Pawn): [number, boolean] => {
-    const [d, m] = season === undefined ? [0, false] : Thirst.dayEnd(st, p, given ? given.has(p) : !dry);
-    return [d, (poor && (!given || given.has(p))) || m];
-  };
   let sum = 0;
   for (const p of mem) {
-    ate(st, p, eaten.get(p), need.get(p), cold, ...drink(p));
+    ate(st, p, eaten.get(p), need.get(p), cold, untended, poor);
     hungryDay(p); // a child's hungry days, for its traits at youth (sim/traits, VB-519)
     sum += p.hunger;
     // a retired member gone short while the store held its ration, and served less of it than the household's share (the rest ate
@@ -349,7 +344,7 @@ function feedHousehold(st: State, hh: Household, season: number | undefined, roo
   if (fed)
     for (const p of fed) {
       const n = rationOf(st, p);
-      ate(st, p, n, n, cold, ...drink(p)); // fed at the feast; the night's cold and a day without a drink still reach it at home
+      ate(st, p, n, n, cold, untended, poor); // fed at the feast; the night's cold still reaches it at home
       hungryDay(p);
       sum += p.hunger;
     }
@@ -369,7 +364,7 @@ const chill = (lack: number, winter: number) => (winter > 0 ? Math.min(1, lack /
 // A timber house's hearth burns ROOM.timberFire of a cottage's (sim/house fireOf, VB-1664); its cold is still the wood lacked over
 // a cottage's winter use.
 function warmHouse(st: State, hh: Household, season: number, roof: string | undefined) {
-  if (roof === 'none') return nightCost(st, hearthTile(st, hh), season, 'none')[0];
+  if (roof === 'none') return nightCost(st, hearthTile(st, hh), season, 'none');
   const want = burnInSeason(st, hh, season),
     burnt = Stores.take(st, hh, 'wood', want, 'burn'); // the day's fire, what the pile holds of it (VB-328: through the stores)
   let lack = want - burnt;
@@ -390,35 +385,10 @@ function warmHouse(st: State, hh: Household, season: number, roof: string | unde
   }
   return day;
 }
-// A day without water (VB-331): the day that ends, if its water was not fetched (hh.waterDay behind it), costs each member HEALTH.dry and the
-// meal restores nothing; a house with nobody at home (`people` 0) has no dry day. With water in for a part of its `people` at home
-// (hh.waterFor, the people the day's loads covered: VB-1586) the day is dry by the part not covered.
-// hh.dry is the mean of the last HUNGER.days days (hh.dryLog, 1 a dry day, a part-dry day its part) as hh.cold is. Returns the day's
-// part: 1 on a dry day. One comparison a live household a day.
-function dryHouse(st: State, hh: Household, people = 1) {
-  const ended = Math.floor(st.t / DAY) - 1,
-    day =
-      people <= 0 || hh.waterDay > ended
-        ? 0
-        : hh.waterDay < ended
-          ? 1
-          : Math.max(0, people - (hh.waterFor ?? people)) / people;
-  if (day > 0 || hh.dry > 0) {
-    hh.dryLog.push(day);
-    if (hh.dryLog.length > HUNGER.days) hh.dryLog.shift();
-    hh.dry = hh.dryLog.reduce((s, x) => s + x, 0) / HUNGER.days;
-    if (!hh.dryLog.some((x) => x > 0)) {
-      hh.dryLog.length = 0;
-      hh.dry = 0;
-    }
-  }
-  return day;
-}
-// The day's cold and wet of a night away (VB-785), by the house's rule read for the stay's roof: none, as a house with no wood and no
+// The day's cold of a night away (VB-785), by the house's rule read for the stay's roof: none, as a house with no wood and no
 // roof; a booth, as a heated house when its wood covers the day's fire (`fire`, the booth's, burnt once a day for all in it), else an
 // unheated one; a guest's, its host's today (the last of the host's logs, which its meal wrote before); a barn's, dry and GATHERING.barnCold
-// of the open sky's cold. Returns [cold, dry]. A booth's water is not the roof's: its day's fetch (sim/building, VB-1601), which
-// sim/journeys reads for each who sleeps there.
+// of the open sky's cold.
 function nightCost(
   st: State,
   tile: number,
@@ -430,13 +400,12 @@ function nightCost(
   const today = fireSeason(st, tile, season),
     winter = fireUse(st.w, tile)[3];
   if (roof === 'house' && host && !host.dissolved) {
-    const c = host.coldLog.length ? host.coldLog[host.coldLog.length - 1] : 0;
-    return [c, host.dryLog.length ? host.dryLog[host.dryLog.length - 1] : 0];
+    return host.coldLog.length ? host.coldLog[host.coldLog.length - 1] : 0;
   }
-  if (roof === 'booth') return [chill(Math.max(0, today - fire), winter), 0];
-  if (roof === 'barn') return [chill(GATHERING.barnCold * today, winter), 0]; // a guest in a barn (VB-295): dry, the beasts' warmth
+  if (roof === 'booth') return chill(Math.max(0, today - fire), winter);
+  if (roof === 'barn') return chill(GATHERING.barnCold * today, winter); // a guest in a barn (VB-295): the beasts' warmth
 
-  return [chill(today, winter), 1];
+  return chill(today, winter);
 }
 // @state pawn.soaked: absent, or the chill (0 to 1: this season's fire over a normal winter's at its hearth, sim/climate fireSeason and
 //   fireUse, so a winter wade soaks to the bone whichever day of it; a mild winter's a little less) of a
@@ -450,11 +419,11 @@ function soak(st: State, p: Pawn) {
   if (c > 0) p.soaked = Math.max(p.soaked ?? 0, c);
 }
 // The day's meal of pawn p: `eaten` of its `need` rations, into its hunger log, its hunger and its health.
-function ate(st: State, p: Pawn, eaten: number, need: number, cold = 0, dry = 0, poor = false) {
+function ate(st: State, p: Pawn, eaten: number, need: number, cold = 0, untended = false, poor = false) {
   p.hungerLog.push(1 - eaten / need);
   if (p.hungerLog.length > HUNGER.days) p.hungerLog.shift();
   p.hunger = p.hungerLog.reduce((s, x) => s + x, 0) / HUNGER.days;
-  updateHealth(st, p, eaten >= need, cold, dry, poor);
+  updateHealth(st, p, eaten >= need, cold, untended, poor);
 }
 // A pawn's day's need in rations.
 // The seed a meal eats (VB-282): taken through the stores with its own reason, and the fields it leaves unsown told once a season at most
@@ -464,25 +433,25 @@ function eatSeed(st: State, hh: Household, n: number) {
   Pot.seedTold(st, hh);
 }
 // Health after the meal: hunger drains it, and the day's cold in the house (VB-327), both faster for the very young and the old; a full meal
-// restores some on a warm day, nothing on a cold one; a dry day costs HEALTH.dry and restores nothing, a day of marsh water HEALTH.marsh
-// (VB-1582). An illness running its course (pawn.ill, sim/deaths; VB-1118) takes ILLNESS.fall
+// restores some on a warm day, nothing on a cold one; a day left with no keeper at home costs a dependant HEALTH.untended and restores nothing (VB-1693);
+// a day of poor water costs HEALTH.marsh (VB-1582). An illness running its course (pawn.ill, sim/deaths; VB-1118) takes ILLNESS.fall
 // over its days (ILLNESS.passing of it for one that passes, VB-1246), and nothing is restored while it runs. The played pawn's day is
 // told to sim/player (event 'health': what moved it); its sleep owed, a whole night or more, costs health too (VB-1643).
-function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, dry = 0, poor = false) {
+function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, untended = false, poor = false) {
   const frail = frailOf(st, p),
     before = p.health;
   const hungry = hungerLoss(st, p),
     wet = p.soaked !== undefined && cold > 0 ? HEALTH.soak * p.soaked : 0, // waded home in the cold, not warmed yet
     chill = cold > 0 || wet > 0 ? HEALTH.cold * (cold + wet) * frail * (Dress.rags(st, p) ? Dress.DRESS.cold : 1) : 0, // rags (VB-363)
-    thirst = dry > 0 ? thirstLoss(st, p) : 0, // no water fetched (VB-1541: named for itself, not the house's damp)
-    damp = dry > 0 ? 0 : poor ? HEALTH.marsh * frail : 0, // marsh water: the meal is cooked and restores (VB-1582)
+    alone = untended ? untendedLoss(st, p) : 0,
+    damp = poor ? HEALTH.marsh * frail : 0, // poor water: the meal is cooked and restores (VB-1582)
     ill =
       p.ill === undefined
         ? 0
         : ((p.ill.passes ? ILLNESS.passing : 1) * ILLNESS.fall * DAY) / (p.ill.until - p.ill.from),
     tired = tiredHealth(owedBy(st, p.id)), // the pawn's sleep owed, a whole night or more (sim/sleep, VB-1643, VB-1645)
-    rest = cold <= 0 && dry <= 0 && fed && !ill ? HEALTH.recover * act(st, p.id, 'body', 'recover') : 0; // 2.5 to 3.5 by body (VB-520)
-  p.health = Math.max(0, Math.min(100, p.health - hungry - chill - thirst - damp - ill - tired + rest));
+    rest = cold <= 0 && !untended && fed && !ill ? HEALTH.recover * act(st, p.id, 'body', 'recover') : 0; // 2.5 to 3.5 by body (VB-520)
+  p.health = Math.max(0, Math.min(100, p.health - hungry - chill - alone - damp - ill - tired + rest));
   if (p.soaked !== undefined && cold <= 0) p.soaked = undefined; // a day in a warm house dries and warms it
   if (st.player && st.player.pawn === p.id)
     emit(st, 'health', {
@@ -492,7 +461,7 @@ function updateHealth(st: State, p: Pawn, fed: boolean, cold = 0, dry = 0, poor 
       hungerLevel: p.hunger,
       hunger: hungry,
       cold: chill,
-      dry: thirst,
+      untended: alone,
       damp,
       ill,
       tired,

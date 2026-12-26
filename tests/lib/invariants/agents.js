@@ -2,8 +2,7 @@
 // pushes its violations, each naming the record, onto `bad`; `$` holds what the checks share (tests/lib/invariants.js checkState).
 module.exports = function check(st, bad, $) {
   // a load on the road (VB-335): a whole number of rations above 0 only while carrying home; the barn's threshed count is a whole number
-  // or while cutting the next load beside a cart with room (sim/agents stepWork, a kind's `stack`: firewood), or out with a cart taken
-  // at the house, on the way and at the work (the water's barrel: the job names its cart, VB-1586)
+  // or while cutting the next load beside a cart with room (sim/agents stepWork, a kind's `stack`: firewood)
   // a load is in hand for a task, never at its work: a task's state is its leg and its hands (VB-1751: no phases)
   for (const a of st.agents)
     if (a.hand && !(a.hand.n > 0 && a.job && !(a.leg && a.leg.kind === 'work')))

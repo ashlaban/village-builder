@@ -94,7 +94,7 @@ function marketFacts(host) {
   if (!hh) return [];
   const M = Sim.marketRound(st, hh, host),
     big = Math.max(...M.wants.map((x) => Math.sqrt(marketSum(x)))),
-    ready = sellPlanned(hh) ? 0 : sellOrders(hh).reduce((s, g) => s + g.ready, 0),
+    ready = sellPlanned(hh) ? 0 : Sim.tradeView(st, hh).reduce((s, g) => s + g.ready, 0),
     one = M.wants.find((x) => ui.panel && ui.panel.good === x.good), // a good unfolded stands alone
     over = M.spares.filter((x) => x.n),
     goods = one

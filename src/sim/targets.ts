@@ -66,10 +66,16 @@ type MadeSpec = {
   // whether a household that lacks it has something else that does its work (a wooden set for a clay one, a clay pot for an iron one):
   // its lack is then a wish, not a want (sim/market wantLevel); absent: never. Every food is a wish, as another feeds as well
   wish?: (st: State, hh: Household) => boolean;
+  // what it goes without for making one more now: each good, what one takes and what of it is free for it; empty when it can be begun (the
+  // orders' list, sim/selling tradeView); absent: not told
+  lacks?: (st: State, hh: Household) => Lack[];
   // whether it is ordered from a better maker even where the household could make it (cloth for good clothes, VB-2221); absent: it makes
   // its own, or weighs that by the hours
   seeks?: boolean;
 };
+type Lack = { good: string; need: number; have: number };
+// Of the stuffs a piece takes, those the household is short of
+const short = (stuffs: Lack[]): Lack[] => stuffs.filter((x) => x.have < x.need - 1e-9);
 const MADE = new Map();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
 function made(spec: MadeSpec) {
@@ -305,6 +311,7 @@ export {
   madeGoods,
   hands,
   need,
+  short,
   target,
   levelOf,
   lackWorth,

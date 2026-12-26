@@ -239,8 +239,6 @@ function unload(st: State, a: Agent, s: Leg, x: number, y: number) {
     S = said(a.job.kind, good);
   if (drop && S && S.setDown && at === a.job.site && S.setDown(st, a.job, a) !== false) {
     // set down at its site: back with the stooks or the cocks there (VB-1812; its load step's, VB-1821), unless they are no more
-  } else if (drop && K.spills) {
-    // a load no pile keeps (the water in its buckets or barrel, VB-1604) is spilt: nothing lies
   } else if (drop && K.led) {
     // animals led, let go on the road (VB-1750 review, F1): they were never taken from the giver's herd (sim/exchange and sim/droving
     // move them at the door), so nothing lies, and the goal is unmet again: its next hand halters them anew
@@ -292,7 +290,7 @@ function work(st: State, a: Agent, s: Leg) {
 }
 // A load that goes home on a cart (its cart's step says `miss`: sheaves, hay, timber), made or taken up on the back by a hand of its
 // owner with no cart in hand while more waited (the kind's cartPays, read before): a miss the head counts (sim/carts missed; VB-1810).
-// The water's barrel counts its own (sim/chores setOut). Whether a cart was wanted: the hand of the owner holds none and one pays.
+// Whether a cart was wanted: the hand of the owner holds none and one pays.
 function wanted(st: State, a: Agent, g: Goal) {
   const K = KINDS[a.job.kind];
   if (!Methods.says(K, 'miss') || !K.can || !K.can.cartPays || Hand.held(a) > 0) return false;

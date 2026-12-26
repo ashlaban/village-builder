@@ -11,7 +11,7 @@ import { ECON, FIELDS, FISH, SPEED, WORK, YEAR_DAYS } from './rules.ts';
 import { CROPS, clearable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
 import { bfs } from './hex.ts';
 import { walkable, passable } from './walking.ts';
-import { siteFetch } from './water.ts';
+import { siteLack } from './water.ts';
 import { isWater, runsDown } from './fish.ts';
 
 // @tunable CARRY (Proposed, 14 Dec 2026): `trips`, the walks out and back to a field a year (as sim/layout FARM_SITE); `people`, the
@@ -152,13 +152,13 @@ function fill(
   };
 }
 // What a free site h carries for a household of CARRY.people (CARRY.hands hands, floor(hands x FIELDS.perHand) fields): the field options
-// `fields` (fieldOption, by the caller's walk out), the fishing (at `stockOf`), and the caller's `more` options; its water `fetch` hours a
-// day for them all.
+// `fields` (fieldOption, by the caller's walk out), the fishing (at `stockOf`), and the caller's `more` options. `lack`: what its water
+// lacks of good water at the door, in the hours a year a household gives for it (sim/water), taken off its hours.
 function carryFrom(
   w: World,
   h: number,
   fields: CarryOption[],
-  fetch: number,
+  lack: number,
   more: CarryOption[] = [],
   stockOf?: (j: number) => number,
   most: Record<string, number> = {},
@@ -167,10 +167,10 @@ function carryFrom(
   const options = [...fields, ...fishOptions(w, h, stockOf, undefined, houses), ...more];
   const { adults, children } = CARRY.people,
     need = YEAR_DAYS * (adults * ECON.ration.adult + children * ECON.ration.child),
-    labour = CARRY.hands * (WORK[1] - WORK[0]) * YEAR_DAYS - YEAR_DAYS * fetch;
+    labour = CARRY.hands * (WORK[1] - WORK[0]) * YEAR_DAYS - lack;
   return fill(options, need, adults + children, Math.floor(CARRY.hands * FIELDS.perHand), labour, most);
 }
-// carryFrom over the farmable land within `reach` steps of h that `free` allows; its water by default sim/water siteFetch (a caller
+// carryFrom over the farmable land within `reach` steps of h that `free` allows; its water by default sim/water siteLack (a caller
 // that knows of a village's well gives the less). Null where no house may stand. A house or a field may lie on any farmable ground, a
 // wood read as the ground it is once felled and grubbed (sim/crops clearable; Kim, 16 Dec). One rule for every caller (the generator,
 // the House sites overlay): no caller chooses its own ground (Kim, 20 Dec: the overlay had kept an open-ground default and drifted).
@@ -179,7 +179,7 @@ function siteCarry(
   h: number,
   reach: number,
   free: (t: number) => boolean,
-  fetch = siteFetch(w, h, CARRY.people.adults + CARRY.people.children),
+  lack = siteLack(w, h),
   more: CarryOption[] = [],
   stockOf?: (j: number) => number,
   most: Record<string, number> = {},
@@ -190,7 +190,7 @@ function siteCarry(
     w,
     h,
     fieldOptions(w, h, reach, (t) => clearable(w, t) && free(t)),
-    fetch,
+    lack,
     more,
     stockOf,
     most,

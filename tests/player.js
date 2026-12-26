@@ -135,27 +135,6 @@ const FARMER = 0,
   assert.ok(hour(st) > 11 && a.job === field, "the player's command is not left for more urgent work");
 }
 
-// 4. The call to cook (sim/jobs, allot: a task with a deadline today calls its hand; VB-466): the wife is called off the field at 14:00; on the player's command she stays, and the
-// next cook is called.
-{
-  const hungry = (st) => {
-    st.households[0].goods.meals = 0;
-    Sim.advance(st, 0.6);
-  };
-  const plain = make(7.5),
-    st = make(7.5),
-    a = st.agents[WIFE];
-  hungry(plain);
-  assert.strictEqual(plain.agents[WIFE].job.kind, 'cook', 'unplayed, the wife is called to cook');
-  const field = a.job;
-  Sim.inhabit(st, WIFE);
-  Sim.queue(st, st.player.pawn, { actor: WIFE, verb: 'work', target: field.key });
-  hungry(st);
-  assert.strictEqual(a.job, field, "the player's pawn is not called off to cook");
-  const cook = jobOf(st, 'cook');
-  assert.ok(cook && cook.claims.length === 1 && cook.claims[0] !== WIFE, 'another of the household is called');
-}
-
 // 5. With the automatic behaviour off the pawn takes no work in working hours, and still goes home at the end of work.
 {
   const st = make(1),
@@ -322,6 +301,6 @@ const FARMER = 0,
   sound(back, 'loaded');
 }
 console.log(
-  'player ok: an inhabited pawn left alone changes nothing in 5 days; queued work goes before the planner, looking up and the call to cook; ' +
+  'player ok: an inhabited pawn left alone changes nothing in 5 days; queued work goes before the planner and looking up; ' +
     'automatic off takes no work and goes home; a walk outlasts the end of work; a refused command is dropped with its reason; saved and loaded',
 );

@@ -309,6 +309,9 @@ module.exports = function check(st, bad, $) {
       )
     )
       bad.push(`pawns[${p.id}]: work days ${JSON.stringify(wd)}`);
+    // renown (VB-2270): none, or 0 and more
+    if (p.renown !== undefined && !(p.renown >= 0 && Number.isFinite(p.renown)))
+      bad.push(`pawns[${p.id}]: renown ${p.renown}`);
     // a pawn's deeds (VB-705): held, office, gift, (VB-707) breach and (VB-2261) craft, each [v > 0, t not after now]
     if (p.deeds)
       for (const [k, d] of Object.entries(p.deeds))
@@ -334,11 +337,6 @@ module.exports = function check(st, bad, $) {
       if (p.buffer !== undefined)
         bad.push(`pawns[${p.id}]: a drawn buffer (VB-520: the holder's reserve is its generosity's)`);
       if (!within(p.health, 0, 100)) bad.push(`pawns[${p.id}]: health is ${p.health}`);
-      // VB-1585: the hour it last drank (sim/thirst), never ahead of the clock; the day it last drank marsh water, if any
-      if (!(typeof p.drank === 'number' && p.drank <= st.t + 1e-9))
-        bad.push(`pawns[${p.id}]: drank is ${p.drank} at ${st.t}`);
-      if (p.marsh !== undefined && !(Number.isInteger(p.marsh) && p.marsh <= st.t / 24))
-        bad.push(`pawns[${p.id}]: marsh is ${p.marsh}`);
       // VB-1693: every dependant (a child under 7, one ill in bed) has a named living minder of 7 or over (sim/records pawn.minder)
       if (VB['sim/records'].dependant(st, p)) {
         const m = p.minder === null || p.minder === undefined ? null : st.pawns[p.minder];
