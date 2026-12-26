@@ -10,7 +10,7 @@ import { next as rnd, drawer } from './rng.ts';
 import { bfs, hexSteps, cutsOff } from './hex.ts';
 import * as names from './names.ts';
 import { cutTests, stepCost } from './walking.ts';
-import { siteFetch, siteWater } from './water.ts';
+import { siteLack, siteWater } from './water.ts';
 import { trailReach, routeHours, Heap } from './routes.ts';
 import { coastsFrom, rowHours, seaWay } from './sea.ts';
 import { boatShore, boatUse, seaShore } from './drying.ts';
@@ -212,11 +212,11 @@ const meanFertility = (st: State, v: Village) => {
 const reachOf = (st: State, v: Village) => trailReach(st.w, v.center, SETTLE.hours * SPEED);
 // House sites within SETTLE.hours of village v's green along a trail (reach: reachOf(st, v)), on meadow or wood (read as the meadow it
 // becomes when grubbed: sim/crops clearable) nobody uses, at least SETTLE.centreApart hex steps from every village centre (VB-154), by
-// siteScore less SETTLE.perHour an hour and SETTLE.perFetch a daily hour of the site's fetch for the party's `people` (sim/water
-// siteFetch: array reads; no site is refused for its water, VB-1583), best first: [tile, hours, score]; a third of the tiles are
+// siteScore less SETTLE.perHour an hour and SETTLE.perWater an hour a year of what its water lacks (sim/water
+// siteLack: array reads; no site is refused for its water, VB-1583), best first: [tile, hours, score]; a third of the tiles are
 // tried, as for the generated lone farm; a site given up with work done on it (st.given, VB-789) is always tried, and scores
 // SETTLE.made for each 40 hours done.
-function candidates(st: State, v: Village, use: Use, reach: Map<number, number>, people = 1) {
+function candidates(st: State, v: Village, use: Use, reach: Map<number, number>) {
   const w = st.w,
     out: Candidate[] = [],
     done = new Map((st.given || []).map((g) => [g.house, g.hours])),
@@ -231,7 +231,7 @@ function candidates(st: State, v: Village, use: Use, reach: Map<number, number>,
       h,
       siteScore(w, t, true) -
         SETTLE.perHour * h -
-        SETTLE.perFetch * siteFetch(w, t, people) +
+        SETTLE.perWater * siteLack(w, t) +
         (SETTLE.made * (done.get(t) || 0)) / 40,
     ]);
   }
@@ -272,10 +272,9 @@ function bestSites(st: State, v: Village, use: Use, cands: Candidate[], n: numbe
 // The site a leader not played takes: the first, the one its judgement ranks best. {house, field, hours, score}, or null.
 const newSite = (st: State, v: Village, use: Use, cands: Candidate[]) => bestSites(st, v, use, cands, 1)[0] || null;
 // The sites a played leader chooses among (design.md, Settling in steps, The played pawn): the best SETTLE.shown, best first, each
-// with its water as the leader's estimate for the party's `people` (sim/water siteWater: the source and the walk, the daily fetch
-// and its share of a hand's day, the well's band with its hours; VB-1583).
-const sites = (st: State, v: Village, use: Use, cands: Candidate[], people = 1) =>
-  bestSites(st, v, use, cands, SETTLE.shown).map((s) => ({ ...s, water: siteWater(st, s.house, people, null) }));
+// with its water as the leader's estimate (sim/water siteWater: the source and the walk, how good it is, the well's band with its hours; VB-1583).
+const sites = (st: State, v: Village, use: Use, cands: Candidate[]) =>
+  bestSites(st, v, use, cands, SETTLE.shown).map((s) => ({ ...s, water: siteWater(st, s.house, null) }));
 // ---- land over the sea (Kim, 25 Dec 2026: settlers settle new land by boat), sought where none is left on foot ----
 // The cost from household hh's house to the land by the shores of other islands, by a boat put out from shore tile `shore`: as reachOf's, a Map
 // of tile to cost (hours × SPEED), for the tiles within FISH.reach steps of where a boat lands (a farm keeps its boat there) and
@@ -318,12 +317,12 @@ function reachOver(st: State, hh: Household, shore: number) {
   return cost;
 }
 type OverSite = BestSite & { landing: number };
-// The best site over the sea for a party of `people` of household hh of village v, by a boat put out from `shore`: one whose own shore, where the
+// The best site over the sea for a party of household hh of village v, by a boat put out from `shore`: one whose own shore, where the
 // boat will lie, is reached within a day's crossing. Null where there is none.
-function siteOver(st: State, v: Village, hh: Household, shore: number, use: Use, people: number): OverSite | null {
+function siteOver(st: State, v: Village, hh: Household, shore: number, use: Use): OverSite | null {
   const w = st.w,
     house = st.farmsteads[hh.farmstead].house,
-    cands = candidates(st, v, use, reachOver(st, hh, shore), people);
+    cands = candidates(st, v, use, reachOver(st, hh, shore));
   for (const s of bestSites(st, v, use, cands, SETTLE.shown)) {
     const at = boatShore(st, s.house);
     if (!at || !w.ocean[at.water]) continue;
@@ -356,9 +355,7 @@ boatUse('land', (st, hh, shore) => {
         mayHoldFarm(st, q.id, 'settle') &&
         wishOf(st, q.id, 'settle') !== false,
     );
-  return p && siteOver(st, v, hh, shore, landInUse(st), goesWith(st, p.id).length)
-    ? `${fullName(p)} would settle over the sea`
-    : null;
+  return p && siteOver(st, v, hh, shore, landInUse(st)) ? `${fullName(p)} would settle over the sea` : null;
 });
 // The name of a village founded on tile `site` by p of village `home` (sim/names: by its founder or its mother village, as the site
 // has it), from a stream of the tile's own, so naming draws nothing from the simulation's streams.
@@ -513,7 +510,6 @@ type SettleCtx = {
   use: Use | null;
   reach: Map<number, number> | null;
   cands: Candidate[] | null;
-  candsFor: number;
   noLand: boolean;
 };
 function settleCtx(st: State, v: Village, waiting: number[]): SettleCtx {
@@ -522,7 +518,7 @@ function settleCtx(st: State, v: Village, waiting: number[]): SettleCtx {
   ids.sort((a, b) => (at(b).landWait ?? 0) - (at(a).landWait ?? 0) || at(a).born - at(b).born || a - b);
   // a site's party waits for its move, and stakes no other
   const taken = new Set(ids.filter((id) => Sites.siteOf(st, id)));
-  return { v, ids, taken, use: null, reach: null, cands: null, candsFor: 0, noLand: false };
+  return { v, ids, taken, use: null, reach: null, cands: null, noLand: false };
 }
 // Adult id of crowded village c.v may leave (leaveChance, by years waited and ambition, as `chance` makes it for one draw; its wish may
 // pass the draw or refuse it, VB-392) with its party: to found a new farm where there is land. True if its party staked a site.
@@ -549,8 +545,7 @@ function settleOne(st: State, ctx: SettleCtx, id: number, chance: (felt: number)
   if (ctx.noLand) return overSea(st, ctx, p, party);
   const u = (ctx.use ||= landInUse(st)),
     r = (ctx.reach ||= reachOf(st, v));
-  if (!ctx.cands || ctx.candsFor !== party.all.length)
-    ctx.cands = candidates(st, v, u, r, (ctx.candsFor = party.all.length));
+  if (!ctx.cands) ctx.cands = candidates(st, v, u, r);
   const site = newSite(st, v, u, ctx.cands);
   if (!site) {
     ctx.noLand = true;
@@ -568,7 +563,7 @@ function overSea(st: State, ctx: SettleCtx, p: Pawn, party: Party) {
     shore = hh ? seaShore(st, hh) : -1,
     aboard = partyAboard(st, p, party);
   if (!hh || shore < 0 || !aboard) return false;
-  const site = siteOver(st, ctx.v, hh, shore, (ctx.use ||= landInUse(st)), aboard.all.length);
+  const site = siteOver(st, ctx.v, hh, shore, (ctx.use ||= landInUse(st)));
   return site !== null && stakeFor(st, ctx, p, aboard, site);
 }
 // The party of p, of crowded village ctx.v, called to the site found (the basis `party`); its staking told. True if it staked.

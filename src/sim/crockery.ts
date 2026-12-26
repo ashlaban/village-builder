@@ -167,6 +167,7 @@ Targets.made({
   held: setsHeld,
   skilled: (st: State, hh: Household) => Pottery.bestHand(st, hh),
   gradeWorth: Pottery.worthOfGrade,
+  lacks: Pottery.firingLacks,
   hours: (st: State, hh: Household) => Pottery.pieceHours(st, hh, Pottery.POTS.load),
   waits: CROCKERY.spare,
   wish: (st: State, hh: Household) => eatsFrom(st, hh) === 'wood',

@@ -1,6 +1,6 @@
 // @suite fast
 // VB-1551: Reasons shown (design.md section 7): who chose a pawn's present act, and why, a view the card reads. Every `by` but `duty`
-// (VB-1553's) on a small constructed state; the causes the view names (a deadline today, a window each day, a field window closing on the
+// (VB-1553's) on a small constructed state; the causes the view names (a window each day, a field window closing on the
 // head's expected frost, a store under the head's target); it writes nothing, draws nothing, and no simulation module names it.
 const assert = require('assert'),
   { isDeepStrictEqual } = require('util');
@@ -63,7 +63,7 @@ expect(
   'day',
   () => {
     a.job = plough;
-    plan.day.lists[id] = [job('wood').key, plough.key, job('water').key];
+    plan.day.lists[id] = [job('wood').key, plough.key, job('fodder').key];
   },
   (r) => {
     assert.strictEqual(r.head, head);
@@ -78,12 +78,12 @@ expect(
   },
 );
 // a daily kind with a window: due every day
-const water = job('water');
+const fodder = job('fodder');
 expect(
   'day',
   () => {
-    a.job = water;
-    plan.day.lists[id] = [water.key];
+    a.job = fodder;
+    plan.day.lists[id] = [fodder.key];
   },
   (r) => assert.strictEqual(r.why, 'due every day', r.line),
 );
@@ -102,16 +102,16 @@ for (const [kind, daily] of [
     },
     (r) => assert.strictEqual(r.why === 'due every day', daily, `${kind}: ${r.line}`),
   );
-// the head's call: a task with a deadline today first in the list (sim/jobs allot puts it there and calls its hand)
-const cook = job('cook');
+// the head's call to a hand with a load in hand: the load first (VB-1926)
 expect(
   'call',
   () => {
-    a.job = cook;
-    plan.day.lists[id] = [cook.key, plough.key];
+    a.job = plough;
+    a.calledTo = { key: job('wood').key, by: st.t + 1 };
   },
-  (r) => assert(/before the day is out/.test(r.why) && r.head === head, r.line),
+  (r) => assert(/^brings its load in first/.test(r.why) && r.head === head, r.line),
 );
+delete a.calledTo;
 // a store under the head's target: the ale
 const brew = job('brew');
 expect(

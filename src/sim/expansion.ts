@@ -11,7 +11,7 @@ import { openGround as farmable, clearable } from './crops.ts';
 import { emit, on } from './events.ts';
 import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
 import { walkable, cutTests } from './walking.ts';
-import { plotFetch } from './water.ts';
+import { plotLack, lack } from './water.ts';
 import { gateSide, gateSteps } from './entrances.ts';
 import { FIELD_REACH, farmedLand } from './layout.ts';
 import { carryFrom, carryRank, fieldOption, type CarryOption } from './carry.ts';
@@ -67,8 +67,7 @@ const homeSite = (st: State, hh: Household) => (hh.farmstead === null ? null : h
 
 const MAX_PLOTS = 2,
   REACH = 6,
-  CROWDED = 2, // the most houses a plot's house may touch: open ground on most sides (as the generator's crowd; Kim, 14 Dec 2026)
-  PLOT_PEOPLE = 2; // whom a plot's water is weighed for: the couple a plot is cleared for (one trip a day at any size until VB-1586)
+  CROWDED = 2; // the most houses a plot's house may touch: open ground on most sides (as the generator's crowd; Kim, 14 Dec 2026)
 VB.counter(
   'plotWalk',
   "Holders with a project plan under way walked for the households' plots for their heirs, as a village's plots are asked for " +
@@ -157,8 +156,8 @@ function nearRegion(w: World, t: number, reg: number) {
 // hearth (newHearthWhy; Kim, 11 Dec 2026).
 // The site is scored as the generator scores a house's (sim/carry: the hours a person a year feeding a household takes there; Kim, 14 Dec
 // 2026): its fields within reach by the walk out of the gate, the fishing and the meadows it could make, and the day's water, the
-// hours a house there would fetch it (VB-1596; sim/water plotFetch: the least of fresh water, the village's well and a well of its own)
-// for the couple it is cleared for (PLOT_PEOPLE). A house touches at most
+// hours a year a house there would lack by it (VB-1596; sim/water plotLack: the least of fresh water, the village's well and a well of its own)
+// A house touches at most
 // CROWDED others. No site is refused for its water. Cost: the walks to the village's well are one search outward from the green within
 // the reach, shared by all the sites and made when the first is scored; none for a caller that asks only whether the village has room
 // (water false: the walk to the green stands in, and no site is refused for its water, so the answer is the same).
@@ -202,7 +201,7 @@ function findSite(st: State, v: Village, water = true) {
     for (const p of [...(u.plots || []), ...livePlots(st, u)])
       for (const tr of tilesOf(p)) if (tr.kind === 'field') fields.add(tr.tile);
   const reach = bfs(w, v.center, REACH, walkable(w)).dist;
-  let fetch = null;
+  let lacks = null;
   for (const [t, d] of reach) {
     if (d < 1 || !freeFor(st, t, v.id) || st.used.has(t) || v.wood.includes(t) || w.river[t] || kindAt(w, t)) continue;
     if (w.biome[t] === B.MOUNTAIN || w.biome[t] === B.TUNDRA || !nearRegion(w, t, vreg)) continue;
@@ -230,9 +229,9 @@ function findSite(st: State, v: Village, water = true) {
     for (let k = 0; k < 6; k++) if (built.has(w.nb[h * 6 + k])) touch++;
     if (touch > CROWDED || !near.length) continue; // crowding a rule, not a score (Kim, 14 Dec 2026); and a field found
     // what the site carries (sim/carry: hours a person a year to feed a household; Kim, 14 Dec 2026), its fields by the walk out of the
-    // gate; the water plotFetch's when weighed, else the walk to the green's well, as the generator's
-    const fetchHours = water ? (fetch ||= plotFetch(w, v, reach, PLOT_PEOPLE)).get(h) : (2 * d) / SPEED,
-      c = carryFrom(w, h, fieldsAt(w, near), fetchHours, siteMeadows(st, h), (j) => stock(st, j), MOST, houses),
+    // gate; the water plotLack's when weighed, else the walk to the green's well, as the generator's
+    const lacking = water ? (lacks ||= plotLack(w, v, reach)).get(h) : lack(d / SPEED),
+      c = carryFrom(w, h, fieldsAt(w, near), lacking, siteMeadows(st, h), (j) => stock(st, j), MOST, houses),
       s = carryRank(c),
       f = (c.options.find((o) => o.kind === 'field') ?? { tile: -1 }).tile;
     if (f < 0 || roomAt(st, h, (t) => t === f || t === h || fields.has(t) || built.has(t), v.id) < FIELDS.room)

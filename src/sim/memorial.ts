@@ -16,6 +16,7 @@ import * as Stores from './stores.ts';
 import { kind, jobs, goals } from './tasks.ts';
 import { reachTiles } from './walking.ts';
 import { LANDMARK, BONUS, kindAt, nameOf } from '../world/landmarks.ts';
+import { regard } from './regard.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -83,8 +84,7 @@ const MEMORIAL = {
 const NONE = Object.freeze([]);
 const memorialsOf = (f: Farmstead) => f.memorials || NONE;
 // Whether dead pawn p was notable (Kim, 12 Dec 2026: stones for notable deaths): its household's head (`head`: it held the farm handed
-// on), or old (sim/ages), and of a standing at least the middle of its village's living adults' (its last standing, as it died).
-// @reads pawn.standing: the last standing of the dead and of its village's adults, once a death (sim/society, which owns it, loads after)
+// on), or old (sim/ages), and of a regard (sim/regard) at least the middle of its village's living adults' (its last, as it died).
 function notable(st: State, p: Pawn, head = false) {
   if (p.household === null) return false;
   const hh = st.households[p.household];
@@ -94,11 +94,11 @@ function notable(st: State, p: Pawn, head = false) {
   for (const q of st.pawns)
     if (q && q.alive && q.household !== null && ofAge(st, q) && !st.households[q.household].dissolved) {
       const h = st.households[q.household];
-      if (h.farmstead !== null && st.farmsteads[h.farmstead].village === v) S.push(q.standing);
+      if (h.farmstead !== null && st.farmsteads[h.farmstead].village === v) S.push(regard(q, 'stone'));
     }
   if (!S.length) return true;
   S.sort((a, b) => a - b);
-  return p.standing >= S[Math.floor((S.length - 1) / 2)];
+  return regard(p, 'stone') >= S[Math.floor((S.length - 1) / 2)];
 }
 // A claim to raise a stone: pawn heir's, for the dead pawn dead, on farm f, where it holds none already.
 function claim(st: State, heir: number, f: Farmstead, dead: number) {

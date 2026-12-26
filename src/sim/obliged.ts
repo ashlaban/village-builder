@@ -65,7 +65,7 @@ function open(st: State, a: Agent, day: HouseholdDay, today: number) {
   let t = Math.max(st.t, today + WORK[0]);
   list.forEach((key, i) => {
     const h = hours[i] || 0;
-    if (!(h > 0) || !(st.jobs.has(key) || day.held?.[key])) return; // done, its key still in the list: no hours ahead
+    if (!(h > 0) || !st.jobs.has(key)) return; // done, its key still in the list: no hours ahead
     const x = w.find((x) => x[0] === key);
     if (x) {
       if (x[1] > 0) t += Math.max(0, h - x[3]); // its hours still to work
@@ -106,7 +106,7 @@ function obligedStep(st: State) {
   }
 }
 // Whether member id goes its own way now: at a task of its own plan (key, its task in hand), or on a command of its own queued by hand
-// (an errand, the player's order). The household's other work (a meal it is called to cook, a chore slotted in) and a pause between
+// (an errand, the player's order). The household's other work (a task it is called to, daily work slotted in) and a pause between
 // tasks are not its own way: a day that holds less than the head gave it is the head's estimate.
 function ownWay(st: State, id: number, key: string | null) {
   const own = pawnPlan(st, id),

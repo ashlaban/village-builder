@@ -205,7 +205,7 @@ const HUNGER = {
 const HEALTH = {
   drain: 4,
   cold: 2,
-  dry: 1,
+  untended: 1,
   marsh: 0.25,
   frail: 1.5,
   recover: 3,
@@ -616,7 +616,7 @@ const SHARES = {
 // least `fertility` times as fertile as home's and a wood (WOOD.least wooded tiles within WOOD.reach); sites score siteScore +
 // fieldWeight × the block's fertility − perHour an hour (0.15 a step at 8 steps an hour), and the best `candidates` by the first and last
 // terms are tried; a site's water (VB-1583; design.md, Water by the site, The site's access: Proposed, Kim's starting value of 23
-// November) takes perFetch a daily hour of its fetch off the score, twice an hour of nearness, which is paid once; `shown`: the best
+// November) takes perWater an hour a year of what it lacks (sim/water) off the score, 3.75 with no good water near; `shown`: the best
 // sites a played leader chooses among (sim/settle sites). A small village (VB-147) has 1..smallFarms farms, its green within `join`
 // hours of home's by the villages' table.
 // Spacing (stability review, VB-154): `apart` was 3, and a new village's house lies at least centreApart hex steps from every village
@@ -636,7 +636,7 @@ const SETTLE = {
   fertility: 0.9,
   fieldWeight: 3,
   perHour: 1.2,
-  perFetch: 2.4,
+  perWater: 0.05,
   made: 1, // a site given up with 40 hours of work done on it scores this much better, as nearness does (VB-789)
   shown: 5,
   candidates: 40,

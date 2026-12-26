@@ -30,10 +30,7 @@ for (let d = 0; d < 60; d += 4) {
       keys.add(P.key);
       if (P.kind === 'crop') crops++;
       if (P.kind === 'hay') hay++;
-      assert.ok(
-        !['water', 'cook', 'milk', 'fodder', 'herd', 'spin'].includes(P.name),
-        `a chore is no project: ${P.name}`,
-      );
+      assert.ok(!['fodder', 'herd', 'spin'].includes(P.name), `a chore is no project: ${P.name}`);
       if (P.kind === 'work' || P.kind === 'wood' || P.kind === 'build')
         assert.ok(P.steps.reduce((n, s) => n + s.hours, 0) >= PV.PROJECT.min, `${P.key} under a day's hand-hours`);
       for (const s of P.steps) {

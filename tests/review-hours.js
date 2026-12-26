@@ -29,8 +29,8 @@ assert(
 );
 const all = out.groups.flatMap((g) => g.hours);
 assert(
-  ['plow', 'sow', 'reap', 'water', 'cook'].every((k) => all.some((h) => h.kind === k && h.total > 0)),
-  'field work, water and cooking are counted',
+  ['plow', 'sow', 'reap', 'wood', 'fodder'].every((k) => all.some((h) => h.kind === k && h.total > 0)),
+  'field work, the wood and the fodder are counted',
 );
 // a group whose fields were sown, reaped and threshed in the year (a small one may thresh after it, its hands at the hay: Kim, 2 Dec)
 const farming = out.groups.find(

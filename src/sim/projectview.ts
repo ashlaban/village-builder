@@ -15,7 +15,7 @@ import { KINDS, goalSteps } from './kinds.ts';
 import { sowSpan, hoursOf, lastDay, HAYING } from './windows.ts';
 import { stepEstimate } from './estimate.ts';
 import { isHand } from './ages.ts';
-import { taskPlan, householdRecurring, headOf } from './steps.ts';
+import { taskPlan, headOf } from './steps.ts';
 import { agenda } from './strip.ts';
 import { sheafLots } from './stores.ts';
 
@@ -39,7 +39,7 @@ const FAMILY: Record<string, string> = {
   cobble: 'build',
 };
 // The household's daily round, never a project even when the plan holds it as a one-off task
-const CHORE = new Set(['water', 'cook', 'meal', 'milk', 'fodder', 'herd', 'drink', 'spin']);
+const CHORE = new Set(['fodder', 'herd', 'spin']);
 type Win = { open: number; close: number; what: string };
 type Step = {
   kind: string; // its work's kind (sim/kinds): plow, sow, reap, thresh, mow, ...
@@ -65,15 +65,8 @@ type Project = {
   spare: number | null; // game days between the tightest step's end and its window's close
 };
 
-// The free hours a hand has in a working day: the working hours less its share of the household's recurring chores (the plan's tasks
-// with an interval, sim/steps)
-function freeHours(st: State, hid: number, hands: number) {
-  const chores = householdRecurring(st, hid).reduce((n, s) => {
-    const K = KINDS[s.what.recur as string];
-    return n + (K && typeof K.hours === 'number' ? K.hours : 0.5) / Math.max(1, (s.what.every as number) || 1);
-  }, 0);
-  return Math.max(2, WORK[1] - WORK[0] - chores / Math.max(1, hands));
-}
+// The free hours a hand has in a working day
+const FREE = WORK[1] - WORK[0];
 // A span of `hours` hand-hours from `start` for `crew`, its end carried over the nights: the working days it takes at `free` hours a hand
 function spanEnd(start: number, hours: number, crew: number, free: number) {
   return start + (hours / (Math.max(1, crew) * free)) * DAY;
@@ -109,7 +102,7 @@ function plannedTasks(st: State, id: number, hands: number[]): Planned[] {
     A = agenda(st, id),
     laid = (A && A.plan) || [];
   return (pp ? pp.steps : [])
-    .filter((s) => s.what && s.what.recur === undefined)
+    .filter((s) => s.what)
     .map((s) => {
       const g = s.what.goal as { kind: string; site: number } | undefined,
         kind = (g ? g.kind : (s.what.kind as string)) || '',
@@ -135,7 +128,7 @@ function context(st: State, id: number): Ctx | null {
     hh,
     f: st.farmsteads[hh.farmstead],
     crew0,
-    free: freeHours(st, hid, crew0.length),
+    free: FREE,
     y0,
     yEnd: y0 + PROJECT.days * DAY,
     planned: plannedTasks(st, id, hands),

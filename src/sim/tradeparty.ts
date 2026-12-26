@@ -221,6 +221,23 @@ function profit(st: State, hh: Household, o: Household, good = 'metal/iron', sha
   const n = blooms(st, hh, o, good);
   return n * (GOODS[good].worth(st, hh) - unitPrice(st, good)) - (walk(st, hh, o) * landRate()) / shared;
 }
+// What a party to household o would bring household hh, and what it costs it, as its head is shown it before it decides: the price, and
+// the walk and the walker's food of one member (whoever joins may go with it, and shares them)
+function brings(st: State, hh: Household, pawn: number, o: Household, good: string): Effect[] {
+  const n = blooms(st, hh, o, good),
+    hours = walk(st, hh, o),
+    who = fetcherOf(st, hh);
+  return [
+    { k: 'given', pawn, good, n },
+    {
+      k: 'trip',
+      pawn,
+      hours,
+      food: Math.max(1, Math.ceil(hours / TRAVEL.dayWalk)) * rationOf(st, st.pawns[who >= 0 ? who : pawn]),
+      pay: n * unitPrice(st, good),
+    },
+  ];
+}
 // A head not played takes a party when it expects a profit: the more, the surer (0.5 at none, 1 at a profit of the price paid)
 function weightOf(st: State, hh: Household, o: Household, good: string, shared = 1) {
   const p = profit(st, hh, o, good, shared),
@@ -282,7 +299,7 @@ declareDecision('tradeparty', {
     const hh = farmerOf(st, pawn),
       o = sellerOf(st, args);
     const good = goodOf(args);
-    return hh && o ? [{ k: 'given', pawn, good, n: blooms(st, hh, o, good) }] : null;
+    return hh && o ? brings(st, hh, pawn, o, good) : null;
   },
   // the party is called with the sender joined; the households of its village that want the good from the seller are invited, and it
   // sets out once they have answered (PARTY.notice), else the next morning
@@ -442,7 +459,7 @@ declareDecision('joinparty', {
   preview: (st, pawn, args): Effect[] | null => {
     const hh = farmerOf(st, pawn),
       x = partyById(st, (args as JoinArgs).party);
-    return hh && x ? [{ k: 'given', pawn, good: x.good, n: blooms(st, hh, st.households[x.seller], x.good) }] : null;
+    return hh && x ? brings(st, hh, pawn, st.households[x.seller], x.good) : null;
   },
   lapses: (st, pawn, args) => partyById(st, (args as JoinArgs).party)?.departs ?? null,
   take: (st, pawn, args) => {

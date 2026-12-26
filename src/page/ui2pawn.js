@@ -28,8 +28,8 @@ const FACE_WORK = {
   threshing: 'thresh',
   wood: 'fell',
   upkeep: 'mend',
-  household: 'cook',
-  husbandry: 'milk',
+  household: 'pot',
+  husbandry: 'pail',
   foraging: 'gather',
   herding: 'beast',
 };
@@ -110,8 +110,9 @@ function faceFacts(id) {
   return facts;
 }
 // ---- the tabs ----
-// Status (Kim, 25 Dec 2026): the crown chip; a tap unfolds the place among the farms of the village and of the whole map, and what the
-// status comes from, each with how much of it there is to have. Shown in hundredths.
+// Standing (Kim, 25 Dec 2026): the crown chip; a tap unfolds the place among the farms of the village and of the whole map, and what the
+// standing comes from, each with how much of it there is to have. Beside it the renown (Kim, 26 Dec 2026), the long term of the two, whose
+// words tell what a season adds and what a child begins with. Shown in hundredths.
 const STATUS_ROWS = {
   farm: ['Farm and age', () => actIcon('field')],
   followers: ['Followers', () => goodIcon('people')],
@@ -128,34 +129,75 @@ const STATUS_ROWS = {
 };
 const statusN = (v) => String(Math.round(100 * v)).replace('-', '−');
 function faceStatus(id, S) {
-  const place = (words, [n, of]) => `<span>${words} <b>${n}</b><small>/${of}</small></span>`,
-    rows = S.from
-      .filter((x) => x.v || (x.most !== null && S.village))
+  const rows = S.from
+    .filter((x) => x.v || (x.most !== null && S.village))
+    .map((x) => {
+      const [label, icon] = STATUS_ROWS[x.k],
+        part = x.most === null ? 0 : x.v / x.most,
+        mid =
+          x.k === 'followers'
+            ? `<span class="u2-sfol">${VB['sim/followers']
+                .followers(st, id)
+                .slice(0, 5)
+                .map((f) => faceImg(f.id, 'u2-aface'))
+                .join('')}</span>`
+            : x.most === null
+              ? '<span></span>'
+              : faceBar(100 * part, FACE_VERDICT(part, 0.85, 0.01));
+      return faceRow(
+        icon(),
+        label,
+        mid,
+        `<b>${statusN(x.v)}${x.most === null ? '' : `<small>/${statusN(x.most)}</small>`}</b>`,
+        x.v < 0 ? 'differs' : '',
+      );
+    });
+  return (S.village ? facePlaces(S) : '') + `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`;
+}
+// Wealth (Kim, 26 Dec 2026), a head's only: the purse chip, in rations; a tap unfolds the place among the farms of the village and of the
+// whole map, what the wealth is made of, and what the year has brought and cost so far (sim/wealth).
+const WEALTH_ROWS = {
+  food: ['Food', () => goodIcon('grain')],
+  animals: ['Animals', () => goodIcon('cow')],
+  goods: ['Goods', () => goodIcon('cart')],
+  tools: ['Tools', () => actIcon('anvil')],
+  lent: ['Owed to you', () => actIcon('scales')],
+  owes: ['Debts', () => actIcon('no')],
+};
+const wealthN = (v) => Math.round(v).toLocaleString('en').replace('-', '−');
+const wealthSigned = (v) => (Math.round(v) > 0 ? '+' : '') + wealthN(v);
+const facePlaces = (P) => {
+  const place = (words, [n, of]) => `<span>${words} <b>${n}</b><small>/${of}</small></span>`;
+  return `<div class="u2-srank">${place('In the village', P.village)}${place('Of all farms', P.all)}</div>`;
+};
+function faceWealth(id, W) {
+  const most = Math.max(1, ...W.from.map((x) => x.v)),
+    line = (icon, label, v, cls = '', mid = '<span></span>') => faceRow(icon, label, mid, `<b>${v}</b>`, cls),
+    list = (rows) => `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`,
+    parts = W.from
+      .filter((x) => Math.abs(x.v) >= 0.5)
       .map((x) => {
-        const [label, icon] = STATUS_ROWS[x.k],
-          part = x.most === null ? 0 : x.v / x.most,
-          mid =
-            x.k === 'followers'
-              ? `<span class="u2-sfol">${VB['sim/followers']
-                  .followers(st, id)
-                  .slice(0, 5)
-                  .map((f) => faceImg(f.id, 'u2-aface'))
-                  .join('')}</span>`
-              : x.most === null
-                ? '<span></span>'
-                : faceBar(100 * part, FACE_VERDICT(part, 0.85, 0.01));
-        return faceRow(
+        const [label, icon] = WEALTH_ROWS[x.k];
+        return line(
           icon(),
           label,
-          mid,
-          `<b>${statusN(x.v)}${x.most === null ? '' : `<small>/${statusN(x.most)}</small>`}</b>`,
+          wealthN(x.v),
           x.v < 0 ? 'differs' : '',
+          x.v < 0 ? undefined : faceBar((100 * x.v) / most),
         );
       });
+  if (W.late >= 0.5) parts.push(line(actIcon('scales'), 'Late, not counted', wealthN(W.late), 'none'));
+  const Y = W.year;
   return (
-    (S.village
-      ? `<div class="u2-srank">${place('In the village', S.village)}${place('Of all farms', S.all)}</div>`
-      : '') + `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`
+    facePlaces(Sim.wealthPlace(st, id)) +
+    list(parts) +
+    (Y
+      ? `<h4 class="u2-wyear">This year <b>${wealthSigned(Y.change)}</b></h4>` +
+        list([
+          line(actIcon('purse'), 'Grain from sales', wealthSigned(Y.sold)),
+          line(goodIcon('grain'), 'Spoiled', wealthSigned(-Y.spoiled), Y.spoiled >= 0.5 ? 'differs' : ''),
+        ])
+      : '')
   );
 }
 // A wish for a match (Kim, 25 Dec 2026; the verb wish, sim/player): on the portrait of one the played pawn may marry, the wish to marry
@@ -179,14 +221,38 @@ function faceStay(me) {
     ? `<button type="button" class="u2-chip" data-hud="faceof" data-pawn="${q.id}">${goodIcon('courting')} ${esc(q.given)}</button>`
     : wishChip('', actIcon('no'), 'Marry nobody now', w === false);
 }
+// The renown's chip, and its words.
+function renownFact({ now, gain }) {
+  const { RISE } = VB['sim/society'],
+    season = Math.round(1000 * gain) / 10;
+  return {
+    k: 'renown',
+    icon: goodIcon('renown'),
+    n: statusN(now),
+    label: `Renown ${statusN(now)}`,
+    why:
+      `Renown ${statusN(now)}, built up over the years. Each season standing ` +
+      (season < 0 ? `takes ${-season} from it` : `adds ${season}`) +
+      `. It halves in ${RISE.half} years, and a grown child begins with ${Math.round(100 * RISE.child)}% of it.`,
+  };
+}
 // Summary (Kim: the main tab, to be filled out later): the chips, each one's words a tap away, and Follow for the played pawn.
 function faceSummary(id, p, me) {
   const facts = faceFacts(id),
     S = VB['sim/ages'].ofAge(st, p) ? Sim.statusOf(st, id) : null,
-    crown = S && { k: 'status', icon: goodIcon('standing'), n: statusN(S.total), label: `Status ${statusN(S.total)}` };
+    crown = S && {
+      k: 'status',
+      icon: goodIcon('standing'),
+      n: statusN(S.total),
+      label: `Standing ${statusN(S.total)}`,
+    },
+    known = S && renownFact(S.renown),
+    W = Sim.wealthOf(st, id),
+    purse = W && { k: 'wealth', icon: actIcon('purse'), n: wealthN(W.total), label: `Wealth ${wealthN(W.total)}` };
   return (
-    `<div class="u2-facts">${factChips([...facts, crown], 'finfo')}</div>${factWords(facts, 'finfo')}` +
+    `<div class="u2-facts">${factChips([...facts, crown, known, purse], 'finfo')}</div>${factWords([...facts, known], 'finfo')}` +
     (S && ui.finfo === 'status' ? faceStatus(id, S) : '') +
+    (W && ui.finfo === 'wealth' ? faceWealth(id, W) : '') +
     (id !== me && me >= 0 ? faceWish(id, me) : '') +
     (id === me
       ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
@@ -239,14 +305,12 @@ function faceRelations(id) {
     });
   return rows.length ? faceList(rows) : '';
 }
-// What wears on a pawn's health now, as the sim has it: hunger, sleep owed past a night, thirst, rags, an illness; the played pawn's
+// What wears on a pawn's health now, as the sim has it: hunger, sleep owed past a night, rags, an illness; the played pawn's
 // last night as its own ailments (page/ui2land ailsNow).
 function faceHealthParts(id, p) {
-  const out = [],
-    hours = st.t - p.drank;
+  const out = [];
   if (p.hunger > 0) out.push(['', 'Hungry', `${Math.round(100 * p.hunger)}%`]);
   if (VB['sim/sleep'].owedBy(st, id) >= VB['sim/sleep'].SLEEP.health.over) out.push(['', 'A night of sleep owed', '']);
-  if (hours >= VB['sim/thirst'].THIRST.thirsty) out.push(['', 'Thirsty', '']);
   if (VB['sim/dress'].rags(st, p)) out.push(['', 'In rags', '']);
   if (p.ill) out.push(['', 'Ill', '']);
   if (id === played()) for (const [, words] of ailsNow()) out.push(['', esc(words), '']);
@@ -261,18 +325,17 @@ function faceNeeds(id, p) {
     mood = M ? Math.round(M.mood) : 50,
     owed = VB['sim/sleep'].owedBy(st, id),
     SLEEP = VB['sim/sleep'].SLEEP,
-    THIRST = VB['sim/thirst'].THIRST,
-    dry = Math.max(0, st.t - p.drank),
     hh = p.household !== null ? st.households[p.household] : null,
     fed = Math.round(100 * (1 - Math.min(1, p.hunger || 0))),
-    wet = Math.round(100 * (1 - Math.min(1, dry / THIRST.leave))),
+    water = hh && hh.farmstead !== null ? VB['sim/water'].waterOf(st, st.farmsteads[hh.farmstead]) : null,
+    good = water ? Math.round(100 * water.good) : 0,
     rested = Math.round(100 * (1 - Math.min(1, owed / SLEEP.cap))),
     health = Math.round(p.health);
   const bars = [
     ['health', goodIcon('health'), 'Health', health, FACE_VERDICT(health, 70, 40), faceHealthParts(id, p)],
     ['mood', goodIcon('mood'), 'Mood', mood, FACE_VERDICT(mood, 40, 20)],
     ['hunger', goodIcon('hunger'), 'Hunger', fed, FACE_VERDICT(fed, 75, 50)],
-    ['thirst', actIcon('water'), 'Thirst', wet, FACE_VERDICT(wet, 33, 10)],
+    ['water', actIcon('water'), 'Water', good, FACE_VERDICT(good, 50, 1)],
     ['tired', goodIcon('tired'), 'Tiredness', rested, FACE_VERDICT(owed <= SLEEP.mood.over ? 100 : rested, 50, 25)],
   ];
   bars[1].push([
@@ -285,8 +348,13 @@ function faceNeeds(id, p) {
     ['', 'Household', hh ? esc(hungerWord(hh)) : '–'],
   ]);
   bars[3].push([
-    ['', 'Since a drink', `${Math.round(dry)}h`],
-    ['', 'Thirsty from', `${THIRST.thirsty}h`],
+    [
+      '',
+      water && !water.none ? esc(cap(water.name)) : 'No fresh water near',
+      water && !water.none ? walkWords(water.walk) : '–',
+    ],
+    ...(water && water.silt >= 0.005 ? [['', 'Silted', `${Math.round(100 * water.silt)}%`]] : []),
+    ['', 'Illnesses', `−${Math.round(100 * VB['sim/water'].WATER.ill * (water ? water.good : 0))}%`, 'sum'],
   ]);
   bars[4].push([
     ['', 'Sleep owed', `${Math.round(owed)}h`],

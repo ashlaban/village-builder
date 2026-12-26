@@ -4,6 +4,7 @@ import { YEAR, CLAIMS } from './rules.ts';
 import { kinship, membersOf, voiceOf } from './records.ts';
 import { tieOf } from './ties.ts';
 import { strength } from './claims.ts';
+import { regard } from './regard.ts';
 // scores under each rule, the winner, and the grievance of the losers (split from sim/claims, VB-1176)
 
 // @state household.grievance @open: written by aggrieve, below (the rules that would have let its losing claim win, until a game hour)
@@ -17,7 +18,7 @@ function support(st: State, claims: Pick<Claim, 'by'>[], vid: number | null | un
   const env = st.cenv,
     voiced = (sid: number) =>
       membersOf(st, sid)
-        .map((p): [Pawn, number] => [p, voiceOf(st, p, env.settlements[sid]) * p.standing])
+        .map((p): [Pawn, number] => [p, voiceOf(st, p, env.settlements[sid]) * regard(p, 'dispute')])
         .filter(([, v]) => v > 0);
   const here = vid === null || vid === undefined ? [] : voiced(vid);
   return claims.map((c) => {
