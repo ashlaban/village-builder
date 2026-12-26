@@ -44,7 +44,7 @@ assert(html.includes('window.__give'), 'page hook exists');
     assert.match(await give.textContent(), /Give 10/, 'Give offers 10 rations first');
     await give.click();
     await page.waitForSelector('.u2-fslider[data-of="give"]');
-    // the unfolded act says what the gift adds to one's status (Kim, 25 Dec 2026)
+    // the unfolded act says what the gift adds to one's standing (Kim, 25 Dec 2026)
     const adds = () =>
       page.evaluate(() => {
         const m = /Status \+([\d.]+)/.exec(document.getElementById('u2').innerHTML);
@@ -88,7 +88,7 @@ assert(html.includes('window.__give'), 'page hook exists');
     const T = JSON.parse(tasks);
     assert.strictEqual(T.length, 1, `the gift is a task of the plan: ${tasks}`);
     assert.strictEqual(String(T[0].n), last, `of the rations chosen: ${tasks}`);
-    // the portrait's status (Kim, 25 Dec 2026): the crown's chip, and a tap on it unfolds the parts and the place among the farms
+    // the portrait's standing (Kim, 25 Dec 2026): the crown's chip, and a tap on it unfolds the parts and the place among the farms
     await page.click('#u2Face');
     await page.waitForSelector('#u2Facep [data-k="status"]');
     await page.waitForTimeout(500); // a panel just opened takes no tap (page/ui2hud)
@@ -99,6 +99,9 @@ assert(html.includes('window.__give'), 'page hook exists');
       /In the village[\s\S]*Of all farms/,
       'the place',
     );
+    // and beside it the renown (Kim, 26 Dec 2026), its words behind a tap
+    await page.click('#u2Facep [data-k="renown"]');
+    assert.match(await page.locator('#u2Facep .u2-pinfo').innerText(), /Renown \d+, built up over the years/);
     // the house's Ale evening (Kim, 25 Dec 2026): with barrels in store and none called in the village, two taps call it; its chip then
     // says how many said yes, or the panel that nobody can come
     await page.evaluate(() =>

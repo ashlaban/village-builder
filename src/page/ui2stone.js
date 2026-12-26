@@ -1,21 +1,24 @@
 // @sys page/ui2stone: the memorial stone told to the player (Kim, 26 Dec 2026): the offer on the death's card, the act at the house, and
 // what came of it
 // The rules are sim/memorial's: stoneView says who may be remembered, with which stone, its hours and the terms it may give, or null; the
-// status it adds under the cap it shares with the house is Sim.stoneAdds, and what it passes on of the
-// dead's name Sim.stoneNameAdds. Icons first: the load of stone, the hours, the crown.
-/** The stone the played pawn itself may raise, or null: the status is the heir's. */
+// standing it adds under the cap it shares with the house is Sim.stoneAdds, and what it passes on of the
+// dead's renown Sim.stoneRenown. Icons first: the load of stone, the hours, the crown.
+/** The stone the played pawn itself may raise, or null: the standing is the heir's. */
 const stoneMine = (id) => {
   const V = id >= 0 ? Sim.stoneView(st, id) : null;
   return V && V.heir === id ? V : null;
 };
 const stoneCrown = () => goodIcon('standing');
-// What the stone of view V adds to the status of the one who raises it, in the portrait's hundredths: "+2" or, by how the carving may
-// turn out, "+2–5".
+// What the stone of view V adds to the standing of the one who raises it, in the portrait's hundredths: "+2" or, by how the carving may turn
+// out, "+2–5"; and to its renown, of the dead's: "+12", '' for none.
 function stoneGain(V) {
-  const name = Sim.stoneNameAdds(st, V.heir, V.dead), // and of the dead's name, which lasts
-    [lo, hi] = V.stone.terms.map((x) => Math.round(100 * (Sim.stoneAdds(st, V.heir, x) + name)));
+  const [lo, hi] = V.stone.terms.map((x) => Math.round(100 * Sim.stoneAdds(st, V.heir, x)));
   return lo === hi ? `+${hi}` : `+${lo}–${hi}`;
 }
+const stoneFame = (heir, dead) => {
+  const n = Math.round(100 * Sim.stoneRenown(st, heir, dead));
+  return n > 0 ? `+${n}` : '';
+};
 const stoneName = (kind, boulder) => (boulder ? 'rune stone' : kind);
 // Whether the carving is in the plan already: as the stone's own task, or by its job's key as the automatic plan adds it.
 const stonePlanned = () => {
@@ -31,14 +34,17 @@ function stoneWords(dead) {
   const V = stoneMine(played());
   if (!V || V.dead !== dead) return [];
   return [
-    `A stone for ${lifeGiven(V.dead)} may be raised within ${stoneLeft(V)}. Its status fades over ${VB['sim/memorial'].MEMORIAL.fade} years, ` +
+    `A stone for ${lifeGiven(V.dead)} may be raised within ${stoneLeft(V)}. Its standing fades over ${VB['sim/memorial'].MEMORIAL.fade} years, ` +
       'and passes to later heads of the farm of the same blood.' +
-      (Sim.stoneNameAdds(st, V.heir, V.dead) >= 0.005 ? ` It also passes on more of ${lifeGiven(V.dead)}’s name.` : ''),
+      (stoneFame(V.heir, V.dead) ? ` It also passes on more of ${lifeGiven(V.dead)}’s renown.` : ''),
   ];
 }
 const stoneRecipe = (V) => ({
   needs: [{ icon: goodIcon('stone'), n: V.stone.site === V.house ? 1 : '' }],
-  gives: [{ icon: stoneCrown(), n: stoneGain(V) }],
+  gives: [
+    { icon: stoneCrown(), n: stoneGain(V) },
+    ...(stoneFame(V.heir, V.dead) ? [{ icon: goodIcon('renown'), n: stoneFame(V.heir, V.dead) }] : []),
+  ],
   hours: V.stone.hours,
   ...tripLegs(V.stone.site),
 });
@@ -82,7 +88,8 @@ function stoneOfferHTML(dead) {
     facts = R
       ? chip(goodIcon('stone'), R.site === V.house ? cap(R.kind) : 'A boulder') +
         chip(actIcon('clock'), fmtWork(R.hours, 'short')) +
-        chip(stoneCrown(), stoneGain(V))
+        chip(stoneCrown(), stoneGain(V)) +
+        (stoneFame(V.heir, V.dead) ? chip(goodIcon('renown'), stoneFame(V.heir, V.dead)) : '')
       : chip(goodIcon('stone'), 'None home yet') + chip(actIcon('clock'), `within ${stoneLeft(V)}`);
   return (
     `<div class="u2-lifechips u2-stone">${facts}</div>` +
@@ -98,9 +105,8 @@ function stoneRow(ev) {
   const f = st.farmsteads[ev.farm],
     m = Sim.memorialsOf(f).find((x) => x.dead === ev.other && x.made === ev.t);
   if (!m) return null;
-  const gave = Math.round(
-      100 * (Sim.stoneNameAdds(st, m.heir, m.dead) - Sim.stoneAdds(st, m.heir, -Sim.stoneTerm(st, m))),
-    ),
+  const gave = -Math.round(100 * Sim.stoneAdds(st, m.heir, -Sim.stoneTerm(st, m))),
+    fame = stoneFame(m.heir, m.dead),
     grade = VB['sim/workmanship'].WORKMANSHIP.grades[m.grade];
   return {
     kind: 'stone',
@@ -111,6 +117,7 @@ function stoneRow(ev) {
     chips: [
       `${goodIcon('memorial')}<span>${esc(cap(`${grade} ${stoneName(m.kind, m.boulder !== undefined)}`))}</span>`,
       `${stoneCrown()}<span>+${gave}</span>`,
+      ...(fame ? [`${goodIcon('renown')}<span>${fame}</span>`] : []),
     ],
   };
 }
@@ -119,5 +126,5 @@ function stoneFact() {
   const V = stoneMine(played());
   if (!V || !V.stone) return null;
   const n = stoneGain(V);
-  return { k: 'stonegain', icon: stoneCrown(), n, label: `Status ${n}`, why: stoneWords(V.dead)[0] };
+  return { k: 'stonegain', icon: stoneCrown(), n, label: `Standing ${n}`, why: stoneWords(V.dead)[0] };
 }

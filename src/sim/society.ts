@@ -6,7 +6,7 @@ import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
-import { YEAR, YEAR_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
+import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
 import { HOUSE, houseTerm } from './house.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
@@ -50,10 +50,12 @@ import { helpLean } from './commons.ts';
 import { heirRanking } from './heirranking.ts';
 import { atLeast, rationOf, ofAge } from './ages.ts';
 import { toRef } from './party.ts';
+import { RENOWN, regard } from './regard.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
     deeds?: any;
+    renown?: number;
   }
 }
 
@@ -237,23 +239,24 @@ const CRAFT_STANDING: Readonly<Record<CraftWord, number>> = Object.freeze({
 });
 const CRAFT_WEIGHT: Readonly<Partial<Record<Craft, number>>> = Object.freeze({ spinning: 0.25, milling: 0.25 });
 const CRAFT_KEPT = 0.1;
-// @tunable NAME: the lasting part of standing, a person's name (Kim, 26 Dec 2026: status that builds up, "Both, person and family"; the numbers
-// Proposed). Once a year each adult's name gains `gain` of the standing it has earned (all but what is every member's: the base, a farm held, age; and
-// the office's own, which passes to nobody and gives him who sits no start in the vote),
-// less where that is shame, and halves in `half` years, so it levels off by itself with no cap. A child begins, at its first reckoning as an
-// adult, with `child` of the name of its better known parent; a memorial stone raised to a parent or a spouse passes on `stone` of the dead's more.
-const NAME = { gain: 0.05, half: 25, child: 0.5, stone: 0.5 };
+// @tunable RISE: renown, the long term of what standing is the short term of (Kim, 26 Dec 2026: two values a person, a little of standing turned into renown
+// each season; status that builds up, "Both, person and family"; the numbers Proposed). As a season begins each adult's renown first fades, by half
+// in `half` years, then gains `gain` of the standing it has earned (all but what is every member's: the base, a farm held, age; and the office's
+// own, which gives him who sits no start in the vote), less where that is shame: it levels off by itself, with no cap. Standing is not spent.
+// A child begins, at its first season as an adult, with `child` of the renown of its better known parent; a memorial stone raised to a parent
+// or a spouse passes on `stone` of the dead's more.
+const RISE = { gain: 0.0125, half: 25, child: 0.5, stone: 0.5 };
+// @state pawn.renown: absent until its first season as an adult (or a stone it raised for its dead), then its renown, 0 or more, reckoned as
+//   each season begins (reckonRenown); a dead pawn's stands as at its death and is read faded since (renownOf). Read by sim/regard.
 // @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, craft (v the standing of its best
 //   craft's level when last seen), office (v the term when the position was last seen held,
-//   t that hour), gift (v the rations given), name (v the name, 0 or more, from an adult's
-//   first year's reckoning on) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
+//   t that hour), gift (v the rations given) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
 const HALF = {
   held: DEED.heldHalf,
   office: DEED.heldHalf,
   gift: DEED.giftHalf,
   breach: DEED.breachHalf,
   craft: DEED.heldHalf,
-  name: NAME.half,
 };
 type DeedKind = keyof typeof HALF;
 function deedNow(st: State, p: Pawn, kind: DeedKind) {
@@ -316,7 +319,6 @@ const FROM = [
   'craft',
   'days',
   'shame',
-  'name',
 ] as const;
 type StandingFrom = (typeof FROM)[number];
 type StandingPart = [string, number, StandingFrom];
@@ -383,29 +385,27 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   if (wd && wd.year === cal(st.t).year) {
     if (wd.came) parts.push(['Turned out for the work days', wd.came * WORKDAY.came, 'days']);
   }
-  const known = deedNow(st, p, 'name');
-  if (known >= DEED.forget) parts.push(['Name', known, 'name']);
   return parts;
 }
-// ---- the name (NAME) ----
-// The name a child begins with: a share of its better known parent's as it stands now, living or dead.
-const nameOfBirth = (st: State, p: Pawn) =>
-  NAME.child * Math.max(0, ...[p.father, p.mother].map((k) => (k === null ? 0 : deedNow(st, st.pawns[k], 'name'))));
-const setName = (st: State, p: Pawn, v: number) => {
-  if (!p.deeds) p.deeds = {};
-  p.deeds.name = [Math.max(0, v), st.t];
-};
-const UNNAMED: ReadonlySet<StandingFrom> = new Set(['farm', 'office', 'name']); // what the name does not grow from
-VB.counter('nameWalk', 'Adults whose name is reckoned, once a year each (sim/society reckonNames)');
-// The year's part of every adult's name, once a year before the first village meets (sim/meetings). One walk of the living.
-function reckonNames(st: State) {
+// ---- renown (RISE) ----
+// Pawn p's renown now: a living one's as last reckoned, a dead one's faded since it died; 0 for a child.
+const renownOf = (st: State, p: Pawn) =>
+  (p.renown ?? 0) * (p.died === null ? 1 : Math.pow(0.5, (st.t - p.died) / (RISE.half * YEAR)));
+// The renown a child begins with: a share of its better known parent's, living or dead.
+const renownOfBirth = (st: State, p: Pawn) =>
+  RISE.child * Math.max(0, ...[p.father, p.mother].map((k) => (k === null ? 0 : renownOf(st, st.pawns[k]))));
+const UNEARNED: ReadonlySet<StandingFrom> = new Set(['farm', 'office']); // the standing renown does not grow from
+const earned = (parts: StandingPart[]) => sumOf(parts.filter((x) => !UNEARNED.has(x[2])));
+VB.counter('renownWalk', 'Adults whose renown is reckoned, once a season each (sim/society reckonRenown)');
+// A season's turn of standing into renown, for every adult, as the season begins (sim/clock). One walk of the living.
+function reckonRenown(st: State) {
+  const kept = Math.pow(0.5, 1 / ((RISE.half * YEAR_DAYS) / SEASON_DAYS));
   for (const id of livingIds(st)) {
     const p = st.pawns[id];
     if (!ofAge(st, p)) continue;
-    VB.count.nameWalk++;
-    const earned = sumOf(standingParts(st, p).filter((x) => !UNNAMED.has(x[2]))),
-      had = p.deeds && p.deeds.name ? deedNow(st, p, 'name') : nameOfBirth(st, p);
-    setName(st, p, had + NAME.gain * earned);
+    VB.count.renownWalk++;
+    const had = p.renown === undefined ? renownOfBirth(st, p) : p.renown * kept;
+    p.renown = Math.max(0, had + RISE.gain * earned(standingParts(st, p)));
   }
 }
 // The standing the condition of household hh's house on farm f gives (VB-306), or null with no house of its own.
@@ -420,11 +420,11 @@ function stoneAdds(st: State, id: number, term: number) {
     now = Memorial.termOf(st, p);
   return Memorial.capped(now + term, house) - Memorial.capped(now, house);
 }
-// What a stone raised to the dead `dead` by pawn id passes on of the dead's name now: a parent's or a spouse's, else none.
-function stoneNameAdds(st: State, id: number, dead: number) {
+// What a stone raised to the dead `dead` by pawn id passes on of the dead's renown now: a parent's or a spouse's, else none.
+function stoneRenown(st: State, id: number, dead: number) {
   const p = st.pawns[id];
   return p.father === dead || p.mother === dead || spousesOf(st, id).includes(dead)
-    ? NAME.stone * deedNow(st, st.pawns[dead], 'name')
+    ? RISE.stone * renownOf(st, st.pawns[dead])
     : 0;
 }
 const sumOf = (parts: StandingPart[]) => parts.reduce((s, x) => s + x[1], 0);
@@ -444,12 +444,14 @@ const MOST: { readonly [k in StandingFrom]?: number } = {
   craft: CRAFT_STANDING['grand master'],
 };
 // Pawn id's status as the player reads it: its standing now, by what it comes from, each with the most it can give (null: no bound), and
-// for a holder its place among the holders of its village and of the whole map (their standing as last reckoned): [place, of how many].
+// for a holder its place among the holders of its village and of the whole map (by standing as last reckoned and
+// renown): [place, of how many]. renown: its renown now, and what a season adds to it.
 // It only reads.
 function statusOf(st: State, id: number) {
   const p = st.pawns[id],
     parts = standingParts(st, p),
     total = sumOf(parts),
+    mine = total + RENOWN.place * renownOf(st, p),
     of = (k: StandingFrom) => sumOf(parts.filter((x) => x[2] === k)),
     // the stones have what the house leaves of the cap they share (sim/memorial)
     from = FROM.map((k) => ({
@@ -467,7 +469,7 @@ function statusOf(st: State, id: number) {
       VB.count.statusWalk++;
       const hh = st.households[h];
       if (hh.dissolved || hh.farmstead === null || hh.holder === null) continue;
-      const above = hh.holder !== id && st.pawns[hh.holder].standing > total + 1e-9 ? 1 : 0;
+      const above = hh.holder !== id && regard(st.pawns[hh.holder], 'place') > mine + 1e-9 ? 1 : 0;
       all[0] += above;
       all[1]++;
       if (st.farmsteads[hh.farmstead].village !== home) continue;
@@ -475,7 +477,7 @@ function statusOf(st: State, id: number) {
       village[1]++;
     }
   }
-  return { total, from, village, all };
+  return { total, from, village, all, renown: { now: renownOf(st, p), gain: RISE.gain * earned(parts) } };
 }
 VB.counter(
   'statusWalk',
@@ -507,8 +509,8 @@ on('memorial', 'sim/society', (st: State, e) => {
   const p = st.pawns[e.heir],
     stone = Memorial.memorialsOf(st.farmsteads[e.farm]).findLast((m) => m.heir === e.heir);
   if (!stone) throw new Error(`memorial: pawn ${e.heir} raised no stone on farm ${e.farm}`);
-  const more = stoneNameAdds(st, p.id, stone.dead);
-  if (p.alive && more > 0) setName(st, p, (p.deeds?.name ? deedNow(st, p, 'name') : nameOfBirth(st, p)) + more);
+  const more = stoneRenown(st, p.id, stone.dead);
+  if (p.alive && more > 0) p.renown = (p.renown ?? renownOfBirth(st, p)) + more;
   if (p.alive) p.standing = sumOf(standingParts(st, p));
 });
 // A tie of a follower begun or ended (sim/followers, VB-708): its lord's standing, at once.
@@ -810,7 +812,7 @@ register('rally', {
     const s = st.cenv.settlements[c.actor.settlement];
     const voiced = membersOf(st, s.id)
       .filter((q) => voiceOf(st, q, s) > 0)
-      .sort((x, y) => y.standing - x.standing);
+      .sort((x, y) => regard(y, 'rally') - regard(x, 'rally'));
     const want = Math.max(1, Math.ceil(voiced.length * 0.2));
     for (const q of voiced.slice(0, want))
       Culture.advocate(q, c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
@@ -821,7 +823,7 @@ const X_PAGE = [
   'statusOf',
   'giftAdds',
   'stoneAdds',
-  'stoneNameAdds',
+  'stoneRenown',
   'hooks',
   'refreshInterests',
   'updateTies',
@@ -836,7 +838,7 @@ export {
   statusOf,
   giftAdds,
   stoneAdds,
-  stoneNameAdds,
+  stoneRenown,
   DEED,
   hooks,
   initCulture,
@@ -844,7 +846,8 @@ export {
   updateTies,
   updateTie,
   refreshStanding,
-  reckonNames,
-  NAME,
+  reckonRenown,
+  renownOf,
+  RISE,
   refreshInterests,
 };

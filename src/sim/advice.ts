@@ -22,6 +22,7 @@ import * as Offers from './offers.ts';
 import { headView } from './plans.ts';
 import { kinOk } from './matching.ts';
 import { askMatch, dueAnswer } from './asking.ts';
+import { regard } from './regard.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -109,15 +110,15 @@ VB.counter(
   'adviceStanding',
   'Members of a village read for its mean standing, an advice weighed (sim/advice weightOf, VB-1316)',
 );
-// The weight the head gives the adviser's word: its opinion of it times its standing over the mean standing of its village (one walk
+// The weight the head gives the adviser's word: its opinion of it times its regard (standing and renown, sim/regard) over the mean of its village (one walk
 // of the village's members, `adviceStanding`)
 function weightOf(st: State, head: number, adviser: number) {
   const p = st.pawns[adviser],
     v = settlementIdOf(st, p),
     people = v === null ? [] : membersOf(st, v);
   VB.count.adviceStanding += people.length;
-  const mean = people.length ? people.reduce((s, q) => s + q.standing, 0) / people.length : 0;
-  return opinionOf(st, head, adviser) * (mean > 0 ? p.standing / mean : 1);
+  const mean = people.length ? people.reduce((s, q) => s + regard(q, 'adviser'), 0) / people.length : 0;
+  return opinionOf(st, head, adviser) * (mean > 0 ? regard(p, 'adviser') / mean : 1);
 }
 // In words: "a hay target of 1.2 winters", "the rotation two-field", "a match of A and B"
 function words(st: State, g: Gives) {

@@ -100,67 +100,78 @@ assert.ok(term > 0.1 && term < 0.15, `50 rations give about 0.12 (${term})`);
 emit(st, 'gift', { giver: giver.id, worth: 50 });
 near(part(giver, 'Gifts given'), DEED.gift * (1 - Math.exp(-100 / DEED.giftScale)), 'two gifts sum their worth');
 
-// the name (NAME): a year's reckoning adds a share of what is earned, never of what every head has; a child begins with a share of its better
-// known parent's; a stone raised to that parent passes on more of it, one raised to a stranger none
+// renown (RISE): a season's turn adds a share of the standing earned, never of what every head has, and spends none; a child begins with a share
+// of its better known parent's; a stone raised to that parent passes on more of it, one raised to a stranger none
 {
-  const { NAME } = S,
+  const { RISE } = S,
     child = st.pawns.find((p) => p.alive && p.father === holder.id),
     was = { born: child.born, age: child.age },
-    name = (p) => part(p, 'Name'),
+    kept = Math.pow(0.5, 1 / (4 * RISE.half)), // over a season
     earned = (p) =>
       S.standingParts(st, p)
-        .filter((x) => !['farm', 'office', 'name'].includes(x[2]))
+        .filter((x) => !['farm', 'office'].includes(x[2]))
         .reduce((n, x) => n + x[1], 0);
-  // in office, whose own standing is left out of the name (and so out of the vote: Kim, 25 Dec)
+  // in office, whose own standing gives no renown (and so no start in the vote: Kim, 25 Dec)
   const village = st.villages[st.farmsteads[st.households[1].farmstead].village],
     alderman = village.alderman;
   village.alderman = giver.id;
   assert.ok(part(giver, 'Alderman') > 0, 'the scene: a giver in office');
   assert.ok(earned(giver) > 0.1, 'the scene: a giver known for its gifts');
-  S.reckonNames(st);
-  near(name(giver), NAME.gain * earned(giver), 'a year adds its share of what was earned');
-  assert.ok(!child.deeds || !child.deeds.name, 'a child has no name of its own yet');
-  const first = name(giver);
-  S.reckonNames(st);
-  near(name(giver), first + NAME.gain * earned(giver), 'the next year adds to it, and nothing for the name itself');
-  holder.deeds.name = [0.8, st.t];
-  st.pawns[sp].deeds = { ...st.pawns[sp].deeds, name: [0.2, st.t] };
+  const stood = sum(giver);
+  S.reckonRenown(st);
+  near(giver.renown, RISE.gain * earned(giver), 'a season adds its share of what was earned');
+  near(sum(giver), stood, 'and standing is not spent');
+  assert.strictEqual(child.renown, undefined, 'a child has none of its own yet');
+  const first = giver.renown;
+  S.reckonRenown(st);
+  near(giver.renown, first * kept + RISE.gain * earned(giver), 'the next season adds to what is kept');
+  near(S.statusOf(st, giver.id).renown.now, giver.renown, 'as the portrait tells it');
+  near(S.statusOf(st, giver.id).renown.gain, RISE.gain * earned(giver), 'and what a season adds');
+  // read beside standing, by each task's own weight
+  const { RENOWN, regard } = VB['sim/regard'];
+  for (const task of Object.keys(RENOWN))
+    near(regard(giver, task), giver.standing + RENOWN[task] * giver.renown, `the regard for ${task}`);
+  near(regard(child, 'meeting'), child.standing, "a child's is its standing");
+  holder.renown = 0.8;
+  st.pawns[sp].renown = 0.2;
   Object.assign(child, { born: st.t - 20 * YEAR, age: 20 });
-  const own = NAME.gain * earned(child);
-  S.reckonNames(st);
-  const father = name(holder);
-  near(father, 0.8 + NAME.gain * earned(holder), "the father's");
-  near(name(child), NAME.child * father + own, 'the child begins with a share of the better known parent’s');
-  S.reckonNames(st);
-  near(name(child), NAME.child * father + 2 * own, 'once, not every year');
-  const had = name(child),
+  const own = RISE.gain * earned(child),
+    father = 0.8 * kept + RISE.gain * earned(holder);
+  S.reckonRenown(st);
+  near(holder.renown, father, "the father's");
+  const begun = child.renown;
+  near(
+    begun,
+    RISE.child * (child.id > holder.id ? father : 0.8) + own,
+    'the child begins with a share of the better parent’s',
+  );
+  S.reckonRenown(st);
+  near(child.renown, begun * kept + own, 'once, not every season');
+  const had = child.renown,
     farm = st.farmsteads[hh.farmstead],
     stone = (dead) => {
       farm.memorials = [{ kind: 'granite', grade: 1, made: st.t, heir: child.id, dead }];
       emit(st, 'memorial', { heir: child.id, farm: farm.id });
     };
-  near(S.stoneNameAdds(st, child.id, holder.id), NAME.stone * name(holder), 'as the act tells it before');
+  near(S.stoneRenown(st, child.id, holder.id), RISE.stone * holder.renown, 'as the act tells it before');
   stone(giver.id);
-  near(name(child), had, 'a stone to one who was no parent and no spouse passes on no name');
+  near(child.renown, had, 'a stone to one who was no parent and no spouse passes on no renown');
   stone(holder.id);
-  near(name(child), had + NAME.stone * name(holder), "a stone to a parent passes on more of the parent's name");
-  near(child.standing, sum(child), 'and counts at once');
+  near(child.renown, had + RISE.stone * holder.renown, "a stone to a parent passes on more of the parent's renown");
+  near(child.standing, sum(child), 'and its standing counts at once');
   // a spouse once dead is no spouse now, but was wed: the stone counts for it as for a parent
   const union = st.unions.find((u) => u.end === null && (u.a === holder.id || u.b === holder.id));
   union.end = st.t;
-  near(
-    S.stoneNameAdds(st, sp, holder.id),
-    NAME.stone * name(holder),
-    "a stone to a dead spouse passes on the spouse's name",
-  );
+  near(S.stoneRenown(st, sp, holder.id), RISE.stone * holder.renown, 'a stone to a dead spouse passes on its renown');
   union.end = null;
-  child.deeds.name[1] = st.t - NAME.half * YEAR;
-  near(name(child), (had + NAME.stone * name(holder)) / 2, 'a name halves in NAME.half years');
+  holder.died = st.t - RISE.half * YEAR;
+  near(S.renownOf(st, holder), holder.renown / 2, "a dead one's is read faded, by half in RISE.half years");
+  holder.died = null;
   // what was changed by hand, put back
   village.alderman = alderman;
   farm.memorials = undefined;
   Object.assign(child, was);
-  for (const p of st.pawns) if (p.deeds) delete p.deeds.name;
+  for (const p of st.pawns) delete p.renown;
   S.refreshStanding(st);
 }
 

@@ -21,6 +21,7 @@ import { SOCIAL } from './ties.ts';
 import { outdoors } from './encounters.ts';
 import * as M_sim_projects from './projects.ts';
 import { talkHour, fadeRelations } from './relations.ts';
+import { reckonRenown } from './society.ts';
 import { lapseClaims } from './claims.ts';
 import { lapsedStakes } from './stakes.ts';
 import { growTrees } from './forest.ts';
@@ -135,6 +136,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/weather',
     note: "a season begins: its warmth and wetness drawn (on spring's, the year's thaw and frost first)",
     run: (st: State, c: Cal) => seasonBegins(st, c),
+  },
+  {
+    every: 'season',
+    when: cenv,
+    owner: 'sim/society',
+    note: "a little of each adult's standing turns into renown",
+    run: (st: State) => reckonRenown(st),
   },
   // ---- the winter's dates (VB-807): reckoned on autumn's first step, after its weather; each falls at 4:00 of its day (VB-808) ----
   {
