@@ -151,10 +151,10 @@ function nearRegion(w: World, t: number, reg: number) {
   return false;
 }
 // A house tile and one field tile within REACH steps of the green: the village's outland or wilderness (sim/territory), passable, off the
-// rivers, in the village's region or one touching it. The house stands where the generator would put it (sim/layout, HOUSE: near the
-// green, not crowded, where its field is worth most and its own tile least; Kim, 12 Nov); the field lies 1 to FIELD_REACH steps from it,
-// where farmed land may lie (farmedLand: beside a house, off the ring round the green, no nearer the green than the house); and the
-// farm has room (roomAt). Null when there is no room, or no wood for another hearth (newHearthWhy; Kim, 11 Dec 2026).
+// rivers, in the village's region or one touching it. The house stands where its farm carries its household with the fewest hours
+// (carryRank); the field lies 1 to FIELD_REACH steps from it, where farmed land may lie (farmedLand: beside a house, off the ring round
+// the green, no nearer the green than the house); and the farm has room (roomAt). Null when there is no room, or no wood for another
+// hearth (newHearthWhy; Kim, 11 Dec 2026).
 // The site is scored as the generator scores a house's (sim/carry: the hours a person a year feeding a household takes there; Kim, 14 Dec
 // 2026): its fields within reach by the walk out of the gate, the fishing and the meadows it could make, and the day's water, the
 // hours a house there would fetch it (VB-1596; sim/water plotFetch: the least of fresh water, the village's well and a well of its own)

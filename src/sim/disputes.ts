@@ -27,8 +27,8 @@ function support(st: State, claims: Pick<Claim, 'by'>[], vid: number | null | un
     return here.reduce((s, [p, v]) => s + v * (p.id === sp ? 1 : Math.min(1, tieOf(st, p.id, sp))), 0);
   });
 }
-// The score of each claim under a rule, higher wins; ties go to the first claim. ctx: {lastHolder (pawn id or null), village (id of the
-// meeting that settles it)}.
+// The score of each claim under a rule, higher wins; ties go to the first claim. ctx: {lastHolder (pawn id or null; no caller
+// in play has one yet, so `kin` falls back to the first claim), village (id of the meeting that settles it)}.
 type DisputeCtx = { lastHolder?: number | null; village?: number | null };
 function scores(st: State, claims: Claim[], rule: string, ctx: DisputeCtx = {}): number[] {
   if (rule === 'strongest') return claims.map((c) => strength(st, c));

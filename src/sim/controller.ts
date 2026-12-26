@@ -1,4 +1,11 @@
 // @sys sim/controller [agency]: a controller per pawn (VB-1745): whether its own logic chooses its acts (`auto`), the commands queued for it,
+// which go before that logic; the verbs any pawn issues for itself (auto, queue, unqueue), the queue step for every pawn with a command
+// queued, and the controller's end at the pawn's death. The steps a pawn authors for itself in its plan record (VB-1754: its routine, its
+// sleeping hours, its ordered and dated tasks, sim/steps' pawnPlan) through the verb `plan` (sim/plans; the checks of its ops here,
+// PLAN_OPS), the feeder's housekeeping of them (tidyOwn, planBegun), what they have the pawn do next (nextOf, which the feeder, feed in
+// queueStep, queues with automatic behaviour off) and why each task waits (WAITS, waitsOf; VB-1651: sim/plannext's before). The player
+// (sim/player) is one controller among others: its pawn's is made here. The one door a controller issues through, Sim.command, which
+// records each command with its game time for a replay (VB-1757: st.commanded)
 import type { State, Source, Control, QueuedCommand, PlanMark, Command, PawnTask, Job, RecordStep } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
@@ -23,13 +30,6 @@ declare module '../types.ts' {
     control?: Control;
   }
 }
-// which go before that logic; the verbs any pawn issues for itself (auto, queue, unqueue), the queue step for every pawn with a command
-// queued, and the controller's end at the pawn's death. The steps a pawn authors for itself in its plan record (VB-1754: its routine,
-// its sleeping hours, its ordered and dated tasks, sim/steps' pawnPlan) through the verb `plan` (sim/plans; the checks of its ops
-// here, PLAN_OPS), the feeder's housekeeping of them (planDay, planBegun), what they have the pawn do next (nextOf, which sim/player's
-// feeder queues with automatic behaviour off) and why each task waits (WAITS, waitsOf; VB-1651: sim/plannext's before). The player
-// (sim/player) is one controller among others: its pawn's is made here. The one door a controller issues through, Sim.command, which
-// records each command with its game time for a replay (VB-1757: st.commanded)
 
 const { pawnPlan: planOf, planners } = Steps;
 const PLAN_MAX = 24;
@@ -217,7 +217,7 @@ function run(st: State, id: number, begun: (st: State, cmd: QueuedCommand) => vo
   if (!living(st, id)) homeAtDark(st, id);
 }
 // The controllers' step, each six-minute step (sim/clock, through sim/player's playerStep, before the agents move): each living pawn
-// that plans for itself (sim/steps planners: none in a run where no pawn has planned) has its plan's finished tasks leave it (planDay)
+// that plans for itself (sim/steps planners: none in a run where no pawn has planned) has its plan's finished tasks leave it (tidyOwn)
 // and, with automatic behaviour off, its plan feed its queue (feed); then every queue with a command, in the order of its pawns' ids,
 // from the index, so a run with no command queued does no work here; a command the plan fed marks its task begun.
 const begun = (st: State, cmd: QueuedCommand) => {
@@ -229,14 +229,14 @@ VB.counter(
 );
 VB.counter(
   'planFeed',
-  'Plans looked at by the feeder: each step, one a pawn whose controller holds a plan (sim/player playerStep, VB-1746)',
+  'Plans looked at by the feeder: each step, one a pawn whose controller holds a plan (sim/controller queueStep, VB-1746)',
 );
 function queueStep(st: State) {
-  if (st.tick % TICKS === 0) householdDay(st);
+  if (st.tick % TICKS === 0) tidyHouseholds(st);
   for (const id of planners(st)) {
     VB.count.planFeed++;
     if (living(st, id)) continue;
-    planDay(st, id);
+    tidyOwn(st, id);
     const hid = Steps.headOf(st, id),
       hp = hid === null ? null : Steps.householdTasks(st, hid);
     if (hp && hid !== null) tidy(st, { type: 'household', id: hid }, hp, hid); // a head's tasks are its household's: tidied as its own are
@@ -587,17 +587,17 @@ const PLAN_OPS: Record<string, PlanOp> = {
       Steps.setSleep(st, c.target, given(c.args.from) ? { from: c.args.from, until: c.args.until } : null),
   },
 };
-// ---- the feeder's housekeeping (sim/player's playerStep, for each pawn that plans for itself) ----
+// ---- the feeder's housekeeping (queueStep, for each pawn that plans for itself) ----
 // A task whose job is finished or gone leaves the plan, the last one kept in `last`; a task at a tile leaves when its goal kind says
 // (goalGone); and the plan asks its head for the work a goal waits on (a goal kind's `ask`: the firewood's cutting, the farmstead's
 // next step; the event planAsks, which sim/stores turns into a review of the household's plan, at most one such a day).
-function planDay(st: State, id: number) {
+function tidyOwn(st: State, id: number) {
   const pp = planOf(st, id);
   if (pp) tidy(st, id, pp, st.pawns[id].household); // a planner has its plan
 }
 // Each hour (the controllers' step), each live household's own tasks (sim/steps householdTasks) likewise: none in a run where no head
 // has planned the household's tasks but the few taken back.
-function householdDay(st: State) {
+function tidyHouseholds(st: State) {
   for (const hid of st.liveHouseholds ?? []) {
     if (Steps.byHand(st, hid)) Steps.keepProposed(st, hid); // a head become hand-planned keeps what it adopted as its own (step 3)
     const hp = Steps.householdTasks(st, hid);
