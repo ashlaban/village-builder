@@ -638,8 +638,9 @@ function lookedAt(st: State, from: number, to: number): Looked {
   if (!m || m.size >= LOOKED_MAX) LOOKED.set(st, (m = new Map()));
   const k = from * st.w.N + to;
   let r = m.get(k);
-  if (r) VB.count.routeLookedAgain++;
-  else {
+  if (r) {
+    VB.count.routeLookedAgain++;
+  } else {
     const path = findRoute(st.w, from, to);
     m.set(k, (r = { path, cost: path ? buffers(st.w).found : 0 }));
   }

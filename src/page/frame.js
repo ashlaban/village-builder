@@ -92,6 +92,7 @@ const onFrame = (tk) => {
   perfLap('map');
   u2Frame();
   perfLap('interface');
+  autosaveDue();
 };
 // Pixi stops its ticker for good when a frame throws; catch it, say so, and keep the game running.
 app.ticker.add((tk) => {

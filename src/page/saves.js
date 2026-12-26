@@ -293,20 +293,39 @@ document.addEventListener('visibilitychange', () => {
     return;
   autoOf = st;
   autoAt = st.t;
+  roundDue = 0;
   storeSave('auto').catch((err) => console.warn('autosave failed', err));
 });
 // Each autumn, after the village year's reading (once the moving round's place; VB-215; a save at the late reference takes 278 ms,
-// VB-226): the step that crosses its step, in whatever way the run went (a step, a frame of steps, the uncapped speed), writes the auto slot. A skip does not.
+// VB-226): the step that crosses its step, in whatever way the run went (a step, a frame of steps, the uncapped speed), makes a save of
+// the auto slot due. A skip does not. The state is written out whole, in one frame, which held a phone for 0.45 s in a small game (Kim, 26
+// Dec 2026), so it waits for the game to stand still, where nobody sees it: until the player, or an event's card, pauses it, or the page is
+// hidden; after ROUND_WAIT of a game never paused it is written all the same.
+const ROUND_WAIT = 180e3, // ms
+  ROUND_STILL = 400; // ms the game has stood paused: the tap that paused it has been answered
 const roundEnd = (year) => {
   const { ASK, SEASON_DAYS, YEAR, DAY, TICKS } = VB['sim/rules'];
   return year * YEAR + (2 * SEASON_DAYS + ASK.day) * DAY + 18 + 1 / TICKS;
 };
-let autoRound = null;
+let autoRound = null,
+  roundDue = 0, // when the save became due, 0: none is
+  stillAt = 0; // since when the game has stood paused, 0: it runs
 function autosaveRound(from) {
   if (!st || demo || building || skipping || autoRound) return;
   const end = roundEnd(Math.floor(st.t / VB['sim/rules'].YEAR));
   if (!(from < end && st.t >= end)) return;
+  roundDue = performance.now();
   autoOf = st;
+}
+// Each frame (page/frame): the save that is due, once the game stands still.
+function autosaveDue() {
+  const now = performance.now();
+  stillAt = speed === 0 ? stillAt || now : 0;
+  if (!roundDue) return;
+  if (autoOf !== st) return void (roundDue = 0); // another game's
+  if (demo || building || skipping || autoRound || drag || pinch) return;
+  if (!(stillAt && now - stillAt > ROUND_STILL) && now - roundDue < ROUND_WAIT) return;
+  roundDue = 0;
   autoAt = st.t;
   autoRound = storeSave('auto')
     .catch((err) => console.warn('autosave failed', err))
