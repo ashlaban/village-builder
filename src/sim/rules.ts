@@ -6,6 +6,7 @@ import { SOIL, VEG } from '../world/terrain.ts';
 // ---- calendar: 4 seasons of 12 days; one game hour is the base unit of time ----
 const DAY = 24,
   SEASON_DAYS = 12,
+  WEEK_DAYS = 4, // a game week: 4 game days, a real month (three to a season)
   YEAR_DAYS = SEASON_DAYS * 4,
   YEAR = YEAR_DAYS * DAY;
 // The clock counts whole 6-minute steps (st.tick, sim/clock; VB-235): TICKS of them an hour. The hour, the day and the year the clock is
@@ -858,6 +859,7 @@ export {
   TRAITS,
   DAY,
   SEASON_DAYS,
+  WEEK_DAYS,
   YEAR_DAYS,
   YEAR,
   TICKS,
