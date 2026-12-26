@@ -31,7 +31,7 @@ import { count, counts, offered } from './forsale.ts';
 import { byLand } from './villagehours.ts';
 import { targetOf, byHead } from './steps.ts';
 import { sellEwes, leadable } from './droving.ts';
-import { stalled } from './herds.ts';
+import { kept, stalled } from './herds.ts';
 import { settle } from './credit.ts';
 import { timberOf, timberFree, timberSpare, WOOD_HOURS } from './wood.ts';
 import { homeSites } from './building.ts';
@@ -118,6 +118,9 @@ const timberShort = (st: State, hh: Household) => {
 // own fire wants cut.
 function spare(st: State, hh: Household, good: string) {
   if (!farmOf(st, hh)) return 0;
+  if (onFoot(good))
+    // never a member's own (sim/herds kept)
+    return Targets.MADE.get(good).held(st, hh) - Math.max(Targets.need(st, hh, good), kept(st, hh, 'ewe'));
   if (isGood(good)) return Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good);
   if (good === 'wood') return fuelFree(st, hh) - seasonGoal(st, hh);
   return timberSpare(st, hh) - Math.max(0, seasonGoal(st, hh) - fuelFree(st, hh)) - BUY.margin; // none a plan holds back

@@ -614,6 +614,7 @@ function wedBetrothed(st: State, b: Betrothal) {
       if (Number.isInteger(c) && c !== sp && by !== id) yielded.push({ id, sp, by, courted: c });
     }
   const olds = [st.pawns[b.man].household, st.pawns[b.woman].household]; // the households the wedding touches
+  const his = Terms.giftHouse(st, b.man, home)?.id ?? null; // whose the morning gift is to give, before he moves
   const why = issue(st, { actor: b.man, verb: 'marry', target: b.woman, args: { home }, source: 'round' });
   if (why !== true) return why;
   if (spouseOf(st, b.man) !== b.woman) return 'they have no farm to live on';
@@ -621,7 +622,7 @@ function wedBetrothed(st: State, b: Betrothal) {
   const lives = st.pawns[b.man].household,
     hh = st.households[st.households[home].dissolved && lives !== null ? lives : home];
   unbetroth(st, b);
-  Terms.settle(st, b.man, b.woman, b.terms, olds[1]); // the dowry led and laid, the morning gift booked to her
+  Terms.settle(st, b.man, b.woman, b.terms, olds[1], his); // the dowry led and laid, the morning gift set aside as hers
   for (const y of yielded) {
     const who = fullName(st.pawns[y.courted]),
       sp = fullName(st.pawns[y.sp]);

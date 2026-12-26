@@ -40,7 +40,7 @@ import { herdsOf, hayHeld, canSpare } from './herds.ts';
 import { payInAnimals } from './droving.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
-import { floorOf, dailyNeed, servedLast } from './hunger.ts';
+import { keptOf, dailyNeed, servedLast } from './hunger.ts';
 import { margin, spare } from './spare.ts';
 import { daysOfFood } from './foodneed.ts';
 import * as Offers from './offers.ts';
@@ -173,7 +173,7 @@ function assessGift(st: State, o: GiftTerms) {
   // keep's own; VB-2097)
   if (o.fromKeep !== undefined) return { floorOk: true, allowance, accept: true, why: null };
   if (isHousehold(o.from)) {
-    floorOk = Stores.grainOf(o.from) - o.n >= floorOf(st, o.from) - TOLERANCE;
+    floorOk = Stores.grainOf(o.from) - o.n >= keptOf(st, o.from) - TOLERANCE;
     ctx.giver = o.from.holder;
     ctx.receiver = isHousehold(o.to) ? o.to.holder : null;
     ctx.from = o.from;
@@ -195,7 +195,7 @@ function assessGift(st: State, o: GiftTerms) {
 // gift leaves the floor whole, else {below (rations under the floor after it), days (the floor's days of need), hungry (the members
 // its feed order serves last, as pawn ids)}. Reads only; the gift itself is the verb's.
 function giftWarning(st: State, from: Household, n: number) {
-  const below = floorOf(st, from) - (Stores.grainOf(from) - n);
+  const below = keptOf(st, from) - (Stores.grainOf(from) - n);
   return below > TOLERANCE ? { below, days: HELP.floorDays, hungry: servedLast(st, from) } : null;
 }
 // The gift's moves and records, as help made them (help.js, VB-039): the receiver's grain (in the crops the giver's take gave, `parts`)
