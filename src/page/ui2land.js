@@ -393,8 +393,6 @@ const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   if (ui.place) return placingView(i);
-  const swap = swapView(i); // the fair's tile with a dealer chosen: the swap's ring (page/ui2occ)
-  if (swap) return swap;
   if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
   const P0move = (planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
@@ -967,7 +965,7 @@ function planPinTap(i) {
 function closePlace() {
   ui.at = -1;
   ui.badge = null;
-  ui.panel = ui.band = ui.swap = null;
+  ui.panel = ui.band = null;
   ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
   ui.up = false;
   ui.tapAt = performance.now();
@@ -1025,7 +1023,6 @@ function mapTap(sx, sy) {
   const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
-  ui.swap = null; // a tap on the map ends the swap's ring (page/ui2occ)
   ui.band = pin && ui.at >= 0 ? pin : null;
   ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
   ui.up = !!ui.band && ui.band.mark === 'up';

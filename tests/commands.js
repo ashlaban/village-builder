@@ -1327,7 +1327,7 @@ console.log(
     'wishesOf',
     'opportunities',
     'fairSides',
-    'swapTerms',
+    'swapTable',
     'offersTo',
     'bargainTable',
     'askTable',

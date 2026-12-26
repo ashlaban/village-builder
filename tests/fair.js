@@ -180,13 +180,19 @@ assert.deepStrictEqual(issues(st), []);
 // the played pawn proposes through the same verb, and its allowance does not bind it: it offers more than it gains, and the other
 // takes it by its own need
 const a = here.find((id) => F.held(st.pawns[id].load, 'grain') >= 20),
-  b = here.find(
-    (id) =>
-      F.held(st.pawns[id].load, 'hide') >= 1 &&
-      st.pawns[id].load.household !== st.pawns[a].load.household &&
-      F.swapWhy(st, a, id, { good: 'grain', n: 2 }, { good: 'hide', n: 1 }) === null, // has room for the grain
-  );
-if (a !== undefined && b !== undefined) {
+  b = here.find((id) => a !== undefined && st.pawns[id].load.household !== st.pawns[a].load.household);
+assert.ok(a !== undefined && b !== undefined, 'two dealers of two households, one with grain');
+// goods for the swaps below, and room for them, whatever the run packed
+for (const [id, good, n] of [
+  [a, 'tar', 2],
+  [a, 'hide', 1],
+  [b, 'hide', 3],
+]) {
+  st.pawns[id].load.lots.push({ good, n }); // lint-allow: owner the test fills the loads
+  st.pawns[id].load.cap += 60; // lint-allow: owner room for them
+  st.fair.goods[good].packed += n; // lint-allow: owner and counts them packed, so that the goods add up
+}
+{
   Sim.inhabit(st, a);
   // VB-303: what its swap dialog reads: both sides' goods in whole quanta at their customary worth, and the residual that would be booked
   const sides = Sim.fairSides(st, a),
@@ -202,9 +208,23 @@ if (a !== undefined && b !== undefined) {
     sides.dealers.every((d) => d.household !== st.pawns[a].load.household),
     'not its own household',
   );
-  const shown = Sim.swapTerms(st, a, b, { good: 'grain', n: 2 }, { good: 'hide', n: 1 });
+  const lot = (good, n) => ({ good, n }),
+    shown = Sim.swapTable(st, a, b, [lot('grain', 2)], [lot('hide', 1)]);
   assert.strictEqual(shown.why, null);
-  assert.ok(shown.give > 0 && shown.get > 0, JSON.stringify(shown));
+  // the table (Kim, 26 Dec 2026): what the other weighs is what it answers by, and adds up lot by lot
+  assert.ok(shown.yes && shown.asked > 0 && shown.parts.length === 1, JSON.stringify(shown));
+  assert.ok(shown.parts[0].n + shown.bond >= shown.asked, 'the bar stands past the line of a yes');
+  assert.strictEqual(Sim.swapTable(st, a, b, [], [lot('hide', 1)]).yes, false, 'nothing for something is no swap');
+  assert.match(Sim.swapTable(st, a, b, [lot('grain', 1e6)], [lot('hide', 1)]).why, /carries no/);
+  assert.strictEqual(Sim.swapTable(st, a, a, [], []), null, 'no table with oneself');
+  // several goods a side: weighed as one deal, each good once, and none for itself
+  const mine2 = { lots: [lot('grain', 1), lot('tar', 1)] };
+  assert.match(
+    String(F.swapWhy(st, a, b, { lots: [lot('grain', 1), lot('grain', 1)] }, lot('hide', 1))),
+    /cannot swap/,
+  );
+  assert.match(String(F.swapWhy(st, a, b, mine2, { lots: [lot('hide', 1), lot('tar', 1)] })), /cannot swap/);
+  assert.match(String(F.swapWhy(st, a, b, { lots: [] }, lot('hide', 1))), /cannot swap/);
   const owedBefore = balance(st, a, b);
   assert.strictEqual(Sim.fairSides(st, st.pawns.find((q) => q.alive && !q.load).id), null, 'no load, no dialog');
   const terms = { basis: 'swap', gives: { good: 'grain', n: 2 }, wants: { good: 'hide', n: 1 } };
@@ -222,6 +242,26 @@ if (a !== undefined && b !== undefined) {
     Math.abs(balance(st, a, b) - owedBefore - shown.residual) < Math.max(1e-6, VB['sim/rules'].GOODWILL.forget),
     `booked ${balance(st, a, b) - owedBefore}, shown ${shown.residual}`,
   );
+  // two goods for one: the loads change by both, and the bargain is told in one line (VB-2266)
+  {
+    const A = st.pawns[a].load,
+      B = st.pawns[b].load,
+      has = (l, g) => F.held(l, g),
+      spare = Sim.fairSides(st, a)
+        .mine.filter((x) => x.good !== 'hide')
+        .slice(0, 2),
+      both = spare.map((x) => lot(x.good, 1)),
+      was2 = both.map((x) => [has(A, x.good), has(B, x.good)]);
+    assert.strictEqual(both.length, 2, 'the player holds two goods to give');
+    const T2 = Sim.swapTable(st, a, b, both, [lot('hide', 1)]);
+    assert.ok(T2.yes && T2.parts.length === 2, JSON.stringify(T2));
+    const args = { basis: 'swap', gives: { lots: both }, wants: { lots: [lot('hide', 1)] } };
+    assert.strictEqual(issue(st, { actor: a, verb: 'offer', target: b, args, source: 'player' }), true);
+    both.forEach((x, i) => {
+      assert.ok(has(A, x.good) < was2[i][0] && has(B, x.good) > was2[i][1], `${x.good} changed hands`);
+    });
+    assert.match(st.record.filter((e) => e && e.kind === 'swap').at(-1).text, / and .* with /);
+  }
   // far above its floor by construction (VB-329: with the fields passable the run's walks moved, and this household fell near its floor)
   st.households[st.pawns[a].load.household].grain.barley += 1000; // lint-allow: owner the test fills the household's store
   assert.strictEqual(

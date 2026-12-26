@@ -3,10 +3,12 @@
 // It stands where the Decisions' list unfolds (page/ui2dec renderDec), so the map never moves for it: from Decide on "Ask for the hand",
 // and from a match that waits in the alert column (page/ui2offer). A tap on a good selects it for the slider, + adds one; the bar is the
 // other head's reckoning, green what the match is worth to them, brown the goods, the line their yes (sim/table, sim/bargain). It reads
-// Sim.askTable and Sim.bargainTable, and acts through the verbs choose, bargain and answer.
+// Sim.askTable and Sim.bargainTable, and acts through the verbs choose, bargain and answer. The fair's swaps are bargained on it too:
+// the last part of this file.
 /** what the open table shows, never saved: the ask's Decision or the offer's id, the terms changed, the good on the slider, the side
- * whose goods to add are shown, whether an offer's terms are being changed, the fact whose words are shown, and why the last act failed
- * @type {{ask?: any, offer?: number, set: any, sel: {k: string, good: string} | null, add: string | null, edit: boolean,
+ * whose goods to add are shown, whether an offer's terms are being changed, the fact whose words are shown, and why the last act failed;
+ * swap: the dealer at the fair, for a swap
+ * @type {{ask?: any, offer?: number, swap?: number, set: any, sel: {k: string, good: string} | null, add: string | null, edit: boolean,
  *   say: string | null, msg: string | null} | null} */
 let bargain = null;
 const TABLE_LINE = 72, // where yes stands on the bar, in percent of its width
@@ -25,12 +27,14 @@ const TABLE_GOOD = { heifer: 'calf', steer: 'beast', ewe: 'sheep' };
 const lotIcon = (g) => goodIcon(TABLE_GOOD[g] || g);
 const tableIcon = (k) => (GOOD_PATHS[k] ? goodIcon(k) : ACT_PATHS[k] ? actIcon(k) : goodIcon('people'));
 const tableRead = () =>
-  bargain.ask
-    ? Sim.askTable(st, played(), bargain.ask.args, bargain.set)
-    : Sim.bargainTable(st, played(), bargain.offer, bargain.set);
+  bargain.swap !== undefined
+    ? swapRead()
+    : bargain.ask
+      ? Sim.askTable(st, played(), bargain.ask.args, bargain.set)
+      : Sim.bargainTable(st, played(), bargain.offer, bargain.set);
 // Open on the ask of Decision d, or on the match offer `id`; the fold of the Decisions holds it
 function openTable(on) {
-  bargain = { set: null, sel: null, add: null, edit: !!on.ask, say: null, msg: null, ...on };
+  bargain = { set: null, sel: null, add: null, edit: on.offer === undefined, say: null, msg: null, ...on };
   ui.yinfo = null;
   if (u2.decp.hidden) u2Fold('dec');
   drawTable();
@@ -43,8 +47,17 @@ function drawTable() {
   renderDec();
 }
 // The terms each side gives, by what the pawn at the table gives and gets
-const tableKeys = (T) => (T.side === 'man' ? { they: 'dowry', you: 'gift' } : { they: 'gift', you: 'dowry' });
-const tableWord = (good, n) => `${n} ${good === 'grain' ? 'grain' : plural(n, good).replace(/^\S+ /, '')}`;
+const tableKeys = (T) =>
+  bargain.swap !== undefined
+    ? { they: 'they', you: 'you' }
+    : T.side === 'man'
+      ? { they: 'dowry', you: 'gift' }
+      : { they: 'gift', you: 'dowry' };
+const tableWord = (good, n) =>
+  bargain.swap !== undefined
+    ? swapWord(good, n)
+    : `${n} ${good === 'grain' ? 'grain' : plural(n, good).replace(/^\S+ /, '')}`;
+const tableGood = (g) => VB['sim/goods'].wordOf(g);
 function tableLots(T, k, edit) {
   const now = T.goods[k],
     was = T.before ? T.before[k] : now,
@@ -62,20 +75,37 @@ function tableLots(T, k, edit) {
         `aria-pressed="${sel}" aria-label="${esc(tableWord(g, n))}" title="${esc(tableWord(g, n))}">${inner}</button>`
       );
     }),
-    more = Object.keys(T.spare[k]).filter((g) => !goods.includes(g)),
+    taken = bargain.swap !== undefined ? T.goods[k === 'they' ? 'you' : 'they'] : {}, // a good is not swapped for itself
+    more = Object.keys(T.spare[k]).filter((g) => !goods.includes(g) && !taken[g]),
     add = more.length
       ? `<button type="button" class="u2-lot add" data-table="add" data-k="${k}" ` +
         `aria-expanded="${bargain.add === k}" aria-label="Add goods" title="Add goods">+</button>`
       : '';
-  if (edit && bargain.add === k)
+  if (edit && (bargain.add === k || (bargain.swap !== undefined && !goods.length)))
     return more
       .map(
         (g) =>
           `<button type="button" class="u2-lot add" data-table="new" data-k="${k}" data-good="${g}" ` +
-          `aria-label="Add ${esc(g)}" title="Add ${esc(g)}">${lotIcon(g)}</button>`,
+          `aria-label="Add ${esc(tableGood(g))}" title="Add ${esc(tableGood(g))}">${lotIcon(g)}</button>`,
       )
       .join('');
   return (chips.join('') || (edit ? '' : '<span class="u2-lnone">nothing</span>')) + (edit ? add : '');
+}
+// The other head's face with its answer as things stand, and the bar: its segments [class, percent, what stands in it], and the line of yes
+function tableMeter(them, mood, segs) {
+  const word = `${st.pawns[them].given} would say ${mood === 'yes' ? 'yes' : mood === 'near' ? 'no, but it is near' : 'no'}`;
+  return (
+    `<div class="u2-tans ${mood}"><div class="u2-tmood">${faceImg(them, 'face')}<i>${mood === 'yes' ? '✓' : mood === 'near' ? '~' : '✕'}</i></div>` +
+    `<div class="u2-tmeter" role="img" aria-label="${esc(word)}" title="${esc(word)}">` +
+    segs
+      .map(([cls, n, inner]) =>
+        cls && n <= 0.3
+          ? ''
+          : `<span class="${cls}" style="width:${n.toFixed(1)}%">${cls && n <= 8 ? '' : inner}</span>`,
+      )
+      .join('') +
+    `<u style="left:${TABLE_LINE}%"></u></div></div>`
+  );
 }
 // The other head's reckoning: the bar, and what counts against the match as marks with a minus
 function tableBar(T) {
@@ -88,21 +118,17 @@ function tableBar(T) {
     parts = T.parts.filter((p) => p.k !== 'goods' && p.k !== 'floor'),
     plus = parts.filter((p) => p.n > 0.02).sort((a, b) => b.n - a.n),
     minus = parts.filter((p) => p.n < -0.02).sort((a, b) => a.n - b.n),
-    mood = T.no.length ? 'no' : T.lean >= -1e-9 ? 'yes' : T.lean > -1 ? 'near' : 'no',
-    word = `${st.pawns[T.them].given} would say ${mood === 'yes' ? 'yes' : mood === 'near' ? 'no, but it is near' : 'no'}`;
+    mood = T.no.length ? 'no' : T.lean >= -1e-9 ? 'yes' : T.lean > -1 ? 'near' : 'no';
   const marks = plus.slice(0, Math.floor(green / 14)).map((p) => tableIcon(TABLE_PART[p.k])),
     fact = (p, bad) =>
       `<button type="button" class="u2-tfact${bad ? ' bad' : ''}" data-table="say" data-say="${esc(TABLE_WORDS[p.k][bad ? 1 : 0])}" ` +
       `aria-label="${esc(TABLE_WORDS[p.k][bad ? 1 : 0])}">${bad ? '−' : '+'}${tableIcon(TABLE_PART[p.k])}</button>`;
   return (
-    `<div class="u2-tans ${mood}"><div class="u2-tmood">${faceImg(T.them, 'face')}<i>${mood === 'yes' ? '✓' : mood === 'near' ? '~' : '✕'}</i></div>` +
-    `<div class="u2-tmeter" role="img" aria-label="${esc(word)}" title="${esc(word)}">` +
-    `<span style="width:${green.toFixed(1)}%">${marks.join('')}</span>` +
-    (brown > 0.3
-      ? `<span class="g" style="width:${brown.toFixed(1)}%">${brown > 8 ? goodIcon('grain') : ''}</span>`
-      : '') +
-    (lost > 0.3 ? `<span class="l" style="width:${lost.toFixed(1)}%"></span>` : '') +
-    `<u style="left:${TABLE_LINE}%"></u></div></div>` +
+    tableMeter(T.them, mood, [
+      ['', green, marks.join('')],
+      ['g', brown, goodIcon('grain')],
+      ['l', lost, ''],
+    ]) +
     `<div class="u2-tfacts">${plus.map((p) => fact(p, false)).join('')}${minus.map((p) => fact(p, true)).join('')}</div>`
   );
 }
@@ -140,10 +166,12 @@ function tableExtra(T) {
 const tableMost = (T, k, good) => Math.max(T.spare[k][good] || 0, T.goods[k][good] || 0, 1);
 function tableHTML(T) {
   const me = played(),
+    swap = bargain.swap !== undefined,
+    fresh = bargain.offer === undefined, // nothing offered yet
     K = tableKeys(T),
     edit = bargain.edit,
     changed = !!bargain.set,
-    o = bargain.ask ? null : st.offers.find((x) => x.id === bargain.offer),
+    o = fresh ? null : st.offers.find((x) => x.id === bargain.offer),
     them = st.pawns[T.them],
     btn = (what, word, cls = '') => `<button type="button" class="u2-ygo ${cls}" data-table="${what}">${word}</button>`;
   const sel = edit && bargain.sel ? bargain.sel : null,
@@ -151,25 +179,29 @@ function tableHTML(T) {
   return {
     top:
       `<div class="u2-thd">${faceImg(T.them, 'face')}<b>${esc(them.given)}</b></div>` +
-      `<div class="u2-tpair" title="${esc(`${st.pawns[T.man].given} and ${st.pawns[T.woman].given}`)}">` +
-      `${faceImg(T.man, 'face')}${goodIcon('married')}${faceImg(T.woman, 'face')}</div>` +
+      (swap
+        ? `<div class="u2-tpair">${actIcon('scales')}</div>`
+        : `<div class="u2-tpair" title="${esc(`${st.pawns[T.man].given} and ${st.pawns[T.woman].given}`)}">` +
+          `${faceImg(T.man, 'face')}${goodIcon('married')}${faceImg(T.woman, 'face')}</div>`) +
       `<div class="u2-thd r"><b>You</b>${faceImg(me, 'face')}</div>`,
     cols:
       `<div><h4>They give</h4><div class="u2-lots">${tableLots(T, K.they, edit)}</div></div>` +
       `<div class="r"><h4>You give</h4><div class="u2-lots">${tableLots(T, K.you, edit)}</div></div>`,
     slide: sel
       ? `${lotIcon(sel.good)}<input type="range" min="0" max="${tableMost(tableStood(T), sel.k, sel.good)}" step="1" ` +
-        `value="${T.goods[sel.k][sel.good] || 0}" data-table="amount" aria-label="${esc(cap(sel.good))}">`
+        `value="${T.goods[sel.k][sel.good] || 0}" data-table="amount" aria-label="${esc(cap(tableGood(sel.good)))}">`
       : '',
-    extra: tableExtra(T),
-    bar: tableBar(T),
+    extra: swap ? swapExtra(T) : tableExtra(T),
+    bar: swap ? swapBar(T) : tableBar(T),
     say: bargain.msg
       ? `<p class="u2-msg">${esc(bargain.msg)}</p>`
       : bargain.say
         ? `<p class="u2-dwords">${esc(bargain.say)}.</p>`
         : '',
-    acts: bargain.ask
-      ? '<small></small>' + btn('close', 'Close') + btn('ask', 'Ask', 'u2-oyes')
+    acts: fresh
+      ? '<small></small>' +
+        btn('close', 'Close') +
+        (swap ? btn('send', 'Offer', `u2-oyes${swapReady(T) ? '' : ' off'}`) : btn('ask', 'Ask', 'u2-oyes'))
       : edit
         ? wait + btn('back', 'Back') + btn('send', 'Offer', `u2-oyes${changed ? '' : ' off'}`)
         : wait + btn('no', 'No') + btn('edit', 'Change') + btn('yes', 'Yes', 'u2-oyes'),
@@ -177,7 +209,7 @@ function tableHTML(T) {
 }
 // The table as it stands without the changes: what bounds the slider (custom may ask more than there is)
 const tableStood = (T) => {
-  if (!bargain.set) return T;
+  if (!bargain.set || bargain.swap !== undefined) return T;
   const set = bargain.set;
   bargain.set = null;
   const S = tableRead() || T;
@@ -241,7 +273,12 @@ const TABLE_CLICKS = {
     const T = tableRead();
     bargain.add = null;
     bargain.sel = { k: d.k, good: d.good };
-    if (T) tableSet(d.k, d.good, d.good === 'grain' ? Math.min(10, tableMost(T, d.k, d.good)) : 1);
+    if (T)
+      tableSet(
+        d.k,
+        d.good,
+        d.good === 'grain' && bargain.swap === undefined ? Math.min(10, tableMost(T, d.k, d.good)) : 1,
+      );
   },
   say: (d) => {
     bargain.say = bargain.say === d.say ? null : d.say;
@@ -256,8 +293,8 @@ const TABLE_CLICKS = {
     Object.assign(bargain, { edit: false, set: null, sel: null, add: null, msg: null });
   },
   ask: () => {
-    const T = tableRead(),
-      d = bargain.ask;
+    const d = bargain.ask,
+      T = Sim.askTable(st, played(), d.args, bargain.set);
     if (!T) return;
     if (T.barred) {
       bargain.msg = `${cap(plainWords(T.barred))}.`;
@@ -270,6 +307,7 @@ const TABLE_CLICKS = {
     );
   },
   send: () => {
+    if (bargain.swap !== undefined) return swapOffer();
     const T = tableRead();
     if (!T || !bargain.set) return;
     tableTold(
@@ -307,4 +345,99 @@ function tableInput(e) {
   tableSet(bargain.sel.k, bargain.sel.good, +e.target.value);
   drawTable();
 }
-UI_CLICKS.openTable = (d) => openTable({ offer: +d.id });
+UI_CLICKS.openTable = (d) => {
+  const o = st.offers.find((x) => x.id === +d.id);
+  if (o) openTable(o.basis === 'swap' ? { offer: o.id, swap: +o.from } : { offer: o.id });
+};
+// ======== the fair's swaps on the table (Kim, 26 Dec 2026: "yes to all"; before, a ring at the fair's mark) ========
+// From a dealer's row of the fair's panel (page/ui2occ), and from a swap offered (page/ui2offer). Each side's goods are those of its load;
+// the bar is the days of food the goods are worth to the other's household, over what it gives up (sim/fair swapTable), green what it
+// allows a friend. The offer is the verb offer on the basis swap, and the other answers at once.
+UI_CLICKS.swapwith = (d) => openTable({ swap: +d.pawn });
+const swapLots = (x) => Object.entries(x).map(([good, n]) => ({ good, n }));
+const swapWord = (good, n) => {
+  const lump = VB['sim/goods'].goodOf(good).lump,
+    name = tableGood(good);
+  return `${plural(n, lump)}${lump === name ? '' : ` of ${name}`}`;
+};
+// What the played pawn is offered in the open swap o: {you, they}, by good
+const swapSides = (o) => {
+  const of = (x) => Object.fromEntries((x.lots || [x]).map((l) => [l.good, l.n]));
+  return { they: of(o.gives), you: of(o.wants) };
+};
+function swapRead() {
+  const o = bargain.offer === undefined ? null : st.offers.find((x) => x.id === bargain.offer);
+  if (bargain.offer !== undefined && !o) return null;
+  const stood = o ? swapSides(o) : { you: {}, they: {} },
+    now = { ...stood, ...bargain.set },
+    T = Sim.swapTable(st, played(), bargain.swap, swapLots(now.you), swapLots(now.they));
+  return (
+    T && {
+      ...T,
+      before: o && bargain.set ? stood : null,
+      answer: !!o && o.answers.some((a) => a.by === played() && a.yes === null),
+    }
+  );
+}
+const swapNamed = (T, k) => Object.keys(T.goods[k]).length > 0;
+const swapReady = (T) => swapNamed(T, 'you') && swapNamed(T, 'they') && !T.why;
+function swapBar(T) {
+  if (!swapNamed(T, 'they')) return '';
+  const each = TABLE_LINE / Math.max(T.asked, 1e-6), // percent a day of food
+    worth = T.parts.reduce((n, p) => n + p.n, 0),
+    held = Math.max(0, worth + Math.min(0, T.bond)), // ill will takes from what the goods are worth to it
+    segs = [['', Math.max(0, T.bond) * each, goodIcon('people')]];
+  for (const p of T.parts) segs.push(['g', worth > 0 ? (p.n / worth) * held * each : 0, lotIcon(p.good)]);
+  segs.push(['l', (worth - held) * each, '']);
+  let room = 100;
+  for (const x of segs) {
+    x[1] = Math.max(0, Math.min(room, x[1]));
+    room -= x[1];
+  }
+  const near = T.floorOk && !T.why && worth + T.bond > 0.8 * T.asked;
+  return tableMeter(T.them, T.yes ? 'yes' : near ? 'near' : 'no', segs);
+}
+// Beside the goods: the goodwill the swap would leave between the two, and what stands in its way
+function swapExtra(T) {
+  const them = st.pawns[T.them].given,
+    r = Math.round(T.residual * 10) / 10,
+    x = [];
+  const fact = (inner, words, bad = false) =>
+    x.push(
+      `<button type="button" class="u2-tfact${bad ? ' bad' : ''}" data-table="say" data-say="${esc(words)}" aria-label="${esc(words)}">${inner}</button>`,
+    );
+  if (swapReady(T) && Math.abs(r) >= 0.05)
+    fact(
+      `${traitIcon('generosity')}${r > 0 ? '+' : '−'}${Math.abs(r)}`,
+      r > 0
+        ? `${them} would owe you goodwill worth ${r} rations`
+        : `You would owe ${them} goodwill worth ${-r} rations`,
+    );
+  if (T.why) fact(`${actIcon('offer')}✕`, `Not as it stands: ${plainWords(T.why)}`, true);
+  if (!T.floorOk) fact(`${goodIcon('grain')}✕`, `${them} keeps the grain the household needs`, true);
+  if (T.warning)
+    fact(
+      `${faceImg(played(), 'mini')}${goodIcon('grain')}−${Math.ceil(T.warning.below)}`,
+      `This leaves your household ${Math.ceil(T.warning.below)} rations short of what it needs`,
+      true,
+    );
+  return x.join('');
+}
+// The swap as laid out is offered; terms named in place of an offer refuse that one first
+function swapOffer() {
+  const T = tableRead();
+  if (!T || !swapReady(T) || (bargain.offer !== undefined && !bargain.set)) return;
+  const them = st.pawns[T.them].given,
+    n = st.record.length,
+    lots = (k) => ({ lots: swapLots(T.goods[k]) });
+  if (bargain.offer !== undefined) Sim.answer(st, played(), bargain.offer, false);
+  const r = Sim.command(st, {
+      actor: played(),
+      verb: 'offer',
+      target: T.them,
+      args: { basis: 'swap', gives: lots('you'), wants: lots('they') },
+      source: 'player',
+    }),
+    done = st.record.slice(n).some((e) => e && e.kind === 'swap');
+  tableTold(r, done ? `Agreed with ${them}: the goods have changed hands` : `${them} said no`);
+}
