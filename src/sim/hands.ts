@@ -163,7 +163,7 @@ const willing = (st: State, by: number, asker: number) =>
 const askWords = (st: State, o: Offer) => {
   const w = o.wants,
     n = w.hands === 1 ? 'a hand' : `${w.hands} hands`;
-  return `an ask of ${n} for ${w.hours} hours by ${fullName(st.pawns[Offers.pawnSide(o.from, 'help')])}`;
+  return `an ask of ${n} for ${w.hours} hours by ${fullName(st.pawns[o.from])}`;
 };
 // Why the ask o may not be made, or its own fields: the asker and the asked are heads of two households of one village; the ask
 // wants 1 to HANDS.most hands for HANDS.least hours or more, today, within the working day; the asker's household has field work
@@ -173,9 +173,7 @@ function check(st: State, o: Offer) {
     B = farmerOf(st, o.to);
   if (!A) return 'only the head of a household with a farm asks for hands';
   if (!B || B === A) return 'hands are asked of the head of another household';
-  if (
-    villageOf(st, st.pawns[Offers.pawnSide(o.from, 'help')]) !== villageOf(st, st.pawns[Offers.pawnSide(o.to, 'help')])
-  )
+  if (villageOf(st, st.pawns[o.from]) !== villageOf(st, st.pawns[Offers.pawnSide(o.to, 'help')]))
     return 'hands are asked within the village';
   const w = o.wants;
   if (!w || !Number.isInteger(w.hands) || w.hands < 1 || w.hands > HANDS.most)
@@ -220,7 +218,7 @@ function refused(st: State, o: HelpOffer, no: Answer) {
   if (spareOf(st, st.households[hid]).length) {
     if (debt(st, o, no.by))
       Offers.breakFaith(st, o, no.by, (o.wants.hands * o.wants.hours * Days.OUTER.worth) / Days.OUTER.hours);
-    const from = Offers.pawnSide(o.from, 'help');
+    const from = o.from;
     remember(st, from, no.by, 'refusedUs');
     remember(st, no.by, from, 'refusedThem');
   }
@@ -254,7 +252,7 @@ Offers.basis('help', {
     if (hid === null) throw new Error(`hands are asked of pawn ${to}, who has no household`);
     return (
       spareOf(st, st.households[hid]).length > 0 &&
-      (willing(st, to, Offers.pawnSide(o.from, 'help')) || (debt(st, o, to) && Offers.keepsFaith(st, to)))
+      (willing(st, to, o.from) || (debt(st, o, to) && Offers.keepsFaith(st, to)))
     );
   },
   breach: (st: State, o, id: number) => debt(st, o, id),

@@ -496,7 +496,7 @@ function taskStop(st: State, from: TaskCursor) {
       return {
         why: 'help',
         text: ours(o.from)
-          ? `${fullName(st.pawns[pawnSide(o.from, 'ask')])} has asked for help.`
+          ? `${fullName(st.pawns[o.from])} has asked for help.`
           : `${fullName(st.pawns[pawnSide(o.to, 'ask')])} is asked for help.`,
       };
   }

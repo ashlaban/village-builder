@@ -1598,9 +1598,9 @@ export interface AsksState {
   tally: Record<string, AskTally>;
 }
 export interface Offer {
-  /** a pawn id, or the giving household itself for a gift given where no pawn acts (sim/keep, sim/help); a village gives through its alderman */
-  from: number | OfferSide;
-  /** a pawn id, or the receiving household or village itself for a gift received where no pawn acts */
+  /** the pawn who makes it; a village gives through its alderman */
+  from: number;
+  /** a pawn id, or the village whose store a gift goes to */
   to: number | OfferSide;
   basis: string;
   gives: any;

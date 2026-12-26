@@ -311,7 +311,7 @@ Offers.basis('sale', {
   proposal: true,
   wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
-    const buyer = typeof o.from === 'number' ? headedBy(st, o.from) : null,
+    const buyer = headedBy(st, o.from),
       sellerHh = typeof o.to === 'number' ? headedBy(st, o.to) : null;
     if (!buyer) return "a sale is ordered by a household's holder";
     if (!sellerHh) return "a sale is made with a household's holder";
@@ -338,7 +338,7 @@ Offers.basis('sale', {
   memory: false,
   what: (st: State, o: Offer) => `an order of ${Math.round(o.wants.n)} ${o.wants.good}`,
   settle: (st: State, o: Offer) => {
-    const buyer = headedBy(st, o.from as number),
+    const buyer = headedBy(st, o.from),
       from = headedBy(st, o.to as number);
     if (!buyer || !from) return 'the buyer or the seller is gone';
     const plan = st.plans.households.get(buyer.id);

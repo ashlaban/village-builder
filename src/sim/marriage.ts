@@ -257,7 +257,7 @@ function handoverWhy(st: State, o: Offer, c: OfferCall) {
 const heirNo = (st: State, hh: Household, id: number) =>
   (lineOf(st, hh).find((e) => e.id === id) || { no: 'is not in line' }).no;
 function refusedHandover(st: State, o: Offer) {
-  const from = Offers.pawnSide(o.from, 'handover'),
+  const from = o.from,
     to = Offers.pawnSide(o.to, 'handover'),
     hh = st.households[o.gives.household],
     why = hh.dissolved ? null : heirNo(st, hh, to);
@@ -670,14 +670,8 @@ function refusedMatch(st: State, o: Offer, no: Answer) {
     }
   }
   const asked = o.asker === 'woman' ? 'man' : 'woman';
-  if (
-    !o.courted &&
-    no.key.startsWith(asked) &&
-    speaks(o, no) &&
-    no.by !== o.from &&
-    st.pawns[Offers.pawnSide(o.from, 'match')].alive
-  )
-    remember(st, Offers.pawnSide(o.from, 'match'), no.by, 'refusedSuit');
+  if (!o.courted && no.key.startsWith(asked) && speaks(o, no) && no.by !== o.from && st.pawns[o.from].alive)
+    remember(st, o.from, no.by, 'refusedSuit');
   const who = fullName(st.pawns[no.by]),
     said = why !== null && WHY_NO[why] ? `: ${WHY_NO[why]}` : '';
   for (const id of [o.gives.man, o.wants.woman])

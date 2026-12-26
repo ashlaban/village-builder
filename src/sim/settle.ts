@@ -457,7 +457,7 @@ function newVillage(st: State, home: Village, p: Pawn, center: number): Village 
 // drew them (partyOf); its minor children are not asked, and the caller leaves without leave (moveWhy). A yes is the leave verb. ----
 function partyWhy(st: State, o: Offer) {
   const g = o.gives || {},
-    p = typeof o.from === 'number' && Number.isInteger(o.from) ? st.pawns[o.from] : null;
+    p = st.pawns[o.from];
   if (!p || !p.alive) return `pawn ${o.from} is not a living pawn`;
   if (!st.villages[g.from] || !Array.isArray(g.all) || g.all[0] !== p.id || !Array.isArray(g.followers))
     return 'a party is called by its first, from its village';
@@ -465,7 +465,7 @@ function partyWhy(st: State, o: Offer) {
   return typeof whose === 'string' ? whose : {};
 }
 const partyAnswers = (st: State, o: Offer) => [
-  ...moveWhy(st, Offers.pawnSide(o.from, 'party'), null, 'settle')
+  ...moveWhy(st, o.from, null, 'settle')
     .filter((a) => a.by !== o.from)
     .map((a) => ({ key: a.key, by: a.by, yes: null })),
   ...o.gives.all
@@ -484,7 +484,7 @@ Offers.basis('party', {
     const g = o.gives,
       { from, all, followers, house, field, village, landing } = g;
     return issue(st, {
-      actor: Offers.pawnSide(o.from, 'party'),
+      actor: o.from,
       verb: 'stakeSite',
       args: {
         from,
@@ -499,7 +499,7 @@ Offers.basis('party', {
   },
   subject: (st: State, o: Offer) => o.from,
   where: (st: State, o: Offer) => o.gives.from,
-  what: (st: State, o: Offer) => `the party of ${fullName(st.pawns[Offers.pawnSide(o.from, 'party')])} for new land`,
+  what: (st: State, o: Offer) => `the party of ${fullName(st.pawns[o.from])} for new land`,
 });
 // The chance to leave after `felt` rounds of waiting: SETTLE.chance[k] at k + 1 rounds, the last from then on, in a line between them
 // and from none at 0. The rounds felt are those waited over the pressure the pawn needs (TRAITS.acts.ambition.settle, 1 at ambition 0.5,

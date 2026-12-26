@@ -260,9 +260,9 @@ Offers.basis('loan', {
   books: 'an obligation',
   wait: () => HELP.answerDays,
   check: (st: State, o: Offer) => {
-    const p = typeof o.from === 'number' && Number.isInteger(o.from) && st.pawns[o.from],
+    const p = st.pawns[o.from],
       want = o.wants,
-      hh = p && p.died === null ? holdingOf(st, Offers.pawnSide(o.from, 'loan')) : null;
+      hh = p && p.died === null ? holdingOf(st, o.from) : null;
     if (!hh || hh.dissolved) return `pawn ${o.from} holds no household`;
     if (o.gives) return 'a loan is asked for with a promise only';
     if (!(want && lendable(want.good))) return `${want && want.good} is not lent`;
@@ -289,7 +289,7 @@ Offers.basis('loan', {
   refused: (st: State, o: Offer, no: { by: number }) => {
     const { asked: from, asker } = Offers.sidesOf(st, o);
     if (o.from === no.by || spareIn(st, from, o.wants.good) < (o.wants.good === 'grain' ? LOAN.sack : 1)) return;
-    const by = Offers.pawnSide(o.from, 'loan');
+    const by = o.from;
     remember(st, by, no.by, 'refusedUs');
     remember(st, no.by, by, 'refusedThem');
     log(st, `${fullName(st.pawns[no.by])} refused ${fullName(st.pawns[by])} a loan of ${o.wants.good}.`, {
@@ -300,11 +300,11 @@ Offers.basis('loan', {
     });
   },
   what: (st: State, o: Offer) =>
-    `a loan of ${Math.round(o.wants.n)} ${o.wants.seed ? 'seed corn' : o.wants.good} to ${fullName(st.pawns[Offers.pawnSide(o.from, 'loan')])}`,
+    `a loan of ${Math.round(o.wants.n)} ${o.wants.seed ? 'seed corn' : o.wants.good} to ${fullName(st.pawns[o.from])}`,
   // a yes: the grain set aside as the borrower's and fetched (the verb deliver, args.loan), and the obligation booked: one or nothing
   settle: (st: State, o: Offer) => {
     const { asked: from, asker: to } = Offers.sidesOf(st, o);
-    const borrower = Offers.pawnSide(o.from, 'loan'),
+    const borrower = o.from,
       lender = Offers.pawnSide(o.to, 'loan'),
       seed = o.wants.seed === true,
       good: string = o.wants.good,
@@ -337,7 +337,7 @@ function makeLoan(
   if (short) args.crops = cropsFor(short.by, n); // the crop short, where the lender holds it (VB-2045)
   if (!isHousehold(from)) args.store = from.id;
   const r = issue(st, {
-    actor: !isHousehold(from) ? lender : Offers.pawnSide(from.holder ?? lender, 'loan'),
+    actor: !isHousehold(from) ? lender : (from.holder ?? lender),
     verb: 'deliver',
     target: to.id,
     args,
@@ -388,9 +388,9 @@ Offers.basis('lend', {
   books: 'an obligation',
   wait: () => HELP.answerDays,
   check: (st: State, o: Offer) => {
-    const p = typeof o.from === 'number' && Number.isInteger(o.from) && st.pawns[o.from],
+    const p = st.pawns[o.from],
       give = o.gives,
-      hh = p && p.died === null ? holdingOf(st, Offers.pawnSide(o.from, 'lend')) : null;
+      hh = p && p.died === null ? holdingOf(st, o.from) : null;
     if (!hh || hh.dissolved) return `pawn ${o.from} holds no household`;
     if (o.wants) return 'a loan is offered for a promise only';
     if (!(give && lendable(give.good))) return `${give && give.good} is not lent`;
@@ -415,11 +415,11 @@ Offers.basis('lend', {
     return takesLoan(st, from, to, Offers.pawnSide(o.to, 'lend'), o.gives.good, o.gives.n) > 0;
   },
   what: (st: State, o: Offer) =>
-    `a loan of ${Math.round(o.gives.n)} ${o.gives.good} from ${fullName(st.pawns[Offers.pawnSide(o.from, 'lend')])}`,
+    `a loan of ${Math.round(o.gives.n)} ${o.gives.good} from ${fullName(st.pawns[o.from])}`,
   settle: (st: State, o: Offer) => {
     const { asked: to, asker: from } = Offers.sidesOf(st, o);
     if (!isHousehold(to)) return 'a loan is offered to a household';
-    const lender = Offers.pawnSide(o.from, 'lend'),
+    const lender = o.from,
       borrower = Offers.pawnSide(o.to, 'lend'),
       good: string = o.gives.good,
       unit = good === 'grain' ? LOAN.sack : 1,

@@ -660,11 +660,11 @@ Offers.basis('swap', {
     const l = st.pawns[Offers.pawnSide(o.to, 'swap')].load;
     return Math.max(FAIR.answerHours, l ? l.until - st.t : 0) / DAY;
   },
-  ready: (st: State, o: Offer) => together(st, Offers.pawnSide(o.from, 'swap'), Offers.pawnSide(o.to, 'swap')),
+  ready: (st: State, o: Offer) => together(st, o.from, Offers.pawnSide(o.to, 'swap')),
   memory: false,
   what: (st: State, o: Offer) => `a swap of ${words(o.gives)} for ${words(o.wants)}`,
   check: (st: State, o: Offer, c) => {
-    const from = Offers.pawnSide(o.from, 'swap');
+    const from = o.from;
     const why = swapWhy(st, from, o.to, o.gives, o.wants);
     if (why) return why;
     if (c.source !== 'player' && !weigh(st, from, Offers.pawnSide(o.to, 'swap'), o.gives, o.wants).accept)
@@ -673,12 +673,11 @@ Offers.basis('swap', {
   },
   answers: (st: State, o: Offer) => [{ key: 'to', by: Offers.pawnSide(o.to, 'swap'), yes: null }],
   // both still carry their loads: an open swap lapses when either is unpacked (unload)
-  weigh: (st: State, o: Offer) =>
-    weigh(st, Offers.pawnSide(o.to, 'swap'), Offers.pawnSide(o.from, 'swap'), o.wants, o.gives).accept,
+  weigh: (st: State, o: Offer) => weigh(st, Offers.pawnSide(o.to, 'swap'), o.from, o.wants, o.gives).accept,
   refused: () => {},
   settle: (st: State, o: Offer) =>
     issue(st, {
-      actor: Offers.pawnSide(o.from, 'swap'),
+      actor: o.from,
       verb: 'swap',
       target: Offers.pawnSide(o.to, 'swap'),
       args: { gives: o.gives, wants: o.wants },

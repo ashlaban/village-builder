@@ -344,7 +344,7 @@ Offers.basis('demand', {
     ), // check named the household
   settle: (st: State, o: Offer) => {
     if (o.household === undefined) return 'the demand names no household'; // its check named it
-    const from = Offers.pawnSide(o.from, 'demand'),
+    const from = o.from,
       to = Offers.pawnSide(o.to, 'demand'),
       w = o.wants,
       hh = st.households[o.household],
@@ -371,12 +371,12 @@ Offers.basis('demand', {
   },
   refused: (st: State, o, no) => {
     VB.count.demandRefused++;
-    const from = Offers.pawnSide(o.from, 'demand');
+    const from = o.from;
     if (isLiving(st, from) && isLiving(st, no.by)) remember(st, from, no.by, 'refusedUs');
   },
   lapsed: () => {},
   what: (st: State, o: Offer) =>
-    `a demand of ${Math.round(o.wants.hours * 10) / 10} hours past the levy by ${fullName(st.pawns[Offers.pawnSide(o.from, 'demand')])}`,
+    `a demand of ${Math.round(o.wants.hours * 10) / 10} hours past the levy by ${fullName(st.pawns[o.from])}`,
 });
 // The hours past member id's levy left today that `h` hours more of its household's work would ask of it: 0 for one not levied (the
 // head pair) or a household with no day's hours kept. Its levy left is what the day left it given no task (plan.day.free).

@@ -214,10 +214,10 @@ Offers.basis('foster', {
   answers: (_st, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'foster'), yes: null }],
   weigh: (st, o) => {
     const hh = standing(st, o.gives.household);
-    return !!hh && houseNo(st, hh, Offers.pawnSide(o.from, 'foster')) === null;
+    return !!hh && houseNo(st, hh, o.from) === null;
   },
   settle: (st, o) => {
-    const by = Offers.pawnSide(o.from, 'foster'),
+    const by = o.from,
       a = asSending(o);
     if (!headedBy(st, by)) return 'the one who asked is no head now';
     const unmet = needs(st, by, a).filter((x) => !x.met && x.k !== 'nothing asked for it already');
