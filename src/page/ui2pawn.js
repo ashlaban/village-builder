@@ -128,34 +128,75 @@ const STATUS_ROWS = {
 };
 const statusN = (v) => String(Math.round(100 * v)).replace('-', '−');
 function faceStatus(id, S) {
-  const place = (words, [n, of]) => `<span>${words} <b>${n}</b><small>/${of}</small></span>`,
-    rows = S.from
-      .filter((x) => x.v || (x.most !== null && S.village))
+  const rows = S.from
+    .filter((x) => x.v || (x.most !== null && S.village))
+    .map((x) => {
+      const [label, icon] = STATUS_ROWS[x.k],
+        part = x.most === null ? 0 : x.v / x.most,
+        mid =
+          x.k === 'followers'
+            ? `<span class="u2-sfol">${VB['sim/followers']
+                .followers(st, id)
+                .slice(0, 5)
+                .map((f) => faceImg(f.id, 'u2-aface'))
+                .join('')}</span>`
+            : x.most === null
+              ? '<span></span>'
+              : faceBar(100 * part, FACE_VERDICT(part, 0.85, 0.01));
+      return faceRow(
+        icon(),
+        label,
+        mid,
+        `<b>${statusN(x.v)}${x.most === null ? '' : `<small>/${statusN(x.most)}</small>`}</b>`,
+        x.v < 0 ? 'differs' : '',
+      );
+    });
+  return (S.village ? facePlaces(S) : '') + `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`;
+}
+// Wealth (Kim, 26 Dec 2026), a head's only: the purse chip, in rations; a tap unfolds the place among the farms of the village and of the
+// whole map, what the wealth is made of, and what the year has brought and cost so far (sim/wealth).
+const WEALTH_ROWS = {
+  food: ['Food', () => goodIcon('grain')],
+  animals: ['Animals', () => goodIcon('cow')],
+  goods: ['Goods', () => goodIcon('cart')],
+  tools: ['Tools', () => actIcon('anvil')],
+  lent: ['Owed to you', () => actIcon('scales')],
+  owes: ['Debts', () => actIcon('no')],
+};
+const wealthN = (v) => Math.round(v).toLocaleString('en').replace('-', '−');
+const wealthSigned = (v) => (Math.round(v) > 0 ? '+' : '') + wealthN(v);
+const facePlaces = (P) => {
+  const place = (words, [n, of]) => `<span>${words} <b>${n}</b><small>/${of}</small></span>`;
+  return `<div class="u2-srank">${place('In the village', P.village)}${place('Of all farms', P.all)}</div>`;
+};
+function faceWealth(id, W) {
+  const most = Math.max(1, ...W.from.map((x) => x.v)),
+    line = (icon, label, v, cls = '', mid = '<span></span>') => faceRow(icon, label, mid, `<b>${v}</b>`, cls),
+    list = (rows) => `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`,
+    parts = W.from
+      .filter((x) => Math.abs(x.v) >= 0.5)
       .map((x) => {
-        const [label, icon] = STATUS_ROWS[x.k],
-          part = x.most === null ? 0 : x.v / x.most,
-          mid =
-            x.k === 'followers'
-              ? `<span class="u2-sfol">${VB['sim/followers']
-                  .followers(st, id)
-                  .slice(0, 5)
-                  .map((f) => faceImg(f.id, 'u2-aface'))
-                  .join('')}</span>`
-              : x.most === null
-                ? '<span></span>'
-                : faceBar(100 * part, FACE_VERDICT(part, 0.85, 0.01));
-        return faceRow(
+        const [label, icon] = WEALTH_ROWS[x.k];
+        return line(
           icon(),
           label,
-          mid,
-          `<b>${statusN(x.v)}${x.most === null ? '' : `<small>/${statusN(x.most)}</small>`}</b>`,
+          wealthN(x.v),
           x.v < 0 ? 'differs' : '',
+          x.v < 0 ? undefined : faceBar((100 * x.v) / most),
         );
       });
+  if (W.late >= 0.5) parts.push(line(actIcon('scales'), 'Late, not counted', wealthN(W.late), 'none'));
+  const Y = W.year;
   return (
-    (S.village
-      ? `<div class="u2-srank">${place('In the village', S.village)}${place('Of all farms', S.all)}</div>`
-      : '') + `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`
+    facePlaces(Sim.wealthPlace(st, id)) +
+    list(parts) +
+    (Y
+      ? `<h4 class="u2-wyear">This year <b>${wealthSigned(Y.change)}</b></h4>` +
+        list([
+          line(actIcon('purse'), 'Grain from sales', wealthSigned(Y.sold)),
+          line(goodIcon('grain'), 'Spoiled', wealthSigned(-Y.spoiled), Y.spoiled >= 0.5 ? 'differs' : ''),
+        ])
+      : '')
   );
 }
 // A wish for a match (Kim, 25 Dec 2026; the verb wish, sim/player): on the portrait of one the played pawn may marry, the wish to marry
@@ -183,10 +224,13 @@ function faceStay(me) {
 function faceSummary(id, p, me) {
   const facts = faceFacts(id),
     S = VB['sim/ages'].ofAge(st, p) ? Sim.statusOf(st, id) : null,
-    crown = S && { k: 'status', icon: goodIcon('standing'), n: statusN(S.total), label: `Status ${statusN(S.total)}` };
+    crown = S && { k: 'status', icon: goodIcon('standing'), n: statusN(S.total), label: `Status ${statusN(S.total)}` },
+    W = Sim.wealthOf(st, id),
+    purse = W && { k: 'wealth', icon: actIcon('purse'), n: wealthN(W.total), label: `Wealth ${wealthN(W.total)}` };
   return (
-    `<div class="u2-facts">${factChips([...facts, crown], 'finfo')}</div>${factWords(facts, 'finfo')}` +
+    `<div class="u2-facts">${factChips([...facts, crown, purse], 'finfo')}</div>${factWords(facts, 'finfo')}` +
     (S && ui.finfo === 'status' ? faceStatus(id, S) : '') +
+    (W && ui.finfo === 'wealth' ? faceWealth(id, W) : '') +
     (id !== me && me >= 0 ? faceWish(id, me) : '') +
     (id === me
       ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
