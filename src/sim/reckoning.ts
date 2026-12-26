@@ -13,6 +13,7 @@ import { payDues } from './paying.ts';
 import * as M_sim_keep from './keep.ts';
 import { callFilling } from './help.ts';
 import { oweTorpDays, layFarmRents } from './torp.ts';
+import * as Landsale from './landsale.ts';
 import * as M_sim_mill from './mill.ts';
 
 // The island's part, once a year before the first village meets.
@@ -27,6 +28,7 @@ function reckonIsland(st: State) {
 // Village v's part, at its meeting once the office is filled.
 function reckonVillage(st: State, v: number) {
   M_sim_keep.round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
+  Landsale.sales(st, v); // fields offered for sale by households in debt (a trial, off)
   callFilling(st, v); // the alderman calls the store's quarters (VB-673)
   M_sim_mill.meeting(st, v); // and then the meeting's question of a mill, and its founding once gathered (VB-093; Kim, 5 Dec 2026)
 }
