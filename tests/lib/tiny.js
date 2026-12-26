@@ -270,7 +270,7 @@ function wantsField(st, hid = 0) {
 // A still world (Kim, 10 Dec 2026): every living pawn's own behaviour off (the verb `auto`, sim/controller), so nobody takes up
 // work of its own accord and a household's plan gains no task of its head's. A test of one mechanism then moves only when that
 // mechanism does: what the pawns do is what the test tells them (doWork below, Sim.plan, a queued command), not what a household
-// happens to find most pressing this year. Pawns still drink, sleep and eat. A pawn born or arriving later has its own behaviour on.
+// happens to find most pressing this year. Pawns still sleep and eat. A pawn born or arriving later has its own behaviour on.
 // Made still at its making (tinyState's opt.still) a state has no plans yet; a state made still after it has run keeps the tasks its
 // heads had taken up (a head that plans by hand keeps what its rules proposed: sim/controller's verb auto).
 // Use it for a test of one mechanism; a test of what a head chooses of its own accord keeps a living world.

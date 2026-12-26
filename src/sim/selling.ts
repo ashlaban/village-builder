@@ -8,7 +8,7 @@
 import type { Household, SaleDone, SaleLot, SalePay, SaleRound, SaleStop, State, Stay } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { SPEED, TRAVEL } from './rules.ts';
+import { SPEED, TRAVEL, YEAR } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { atLeast, rationOf } from './ages.ts';
@@ -176,6 +176,41 @@ function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']
   T.days = Math.max(1, Math.ceil(T.hours / TRAVEL.dayWalk));
   T.food = T.days * rationOf(st, st.pawns[who]);
   return T;
+}
+/** The orders of one good with a maker, as its Trade tab lists them. */
+export interface OrdersOf {
+  good: string;
+  /** in whole pieces: all that is ordered, and what of it is ready */
+  n: number;
+  ready: number;
+  /** what sound pieces for all of it bring, in rations, the metal a buyer brings itself taken off */
+  pay: number;
+  /** each buyer's: the pieces, what they bring, the hours it has waited and the hours until it lapses */
+  orders: { household: number; n: number; pay: number; waited: number; left: number }[];
+  /** what the maker goes without for making one more (sim/targets lacks); null of a good that is all ready, or whose maker names no stuffs */
+  lacks: { good: string; need: number; have: number }[] | null;
+}
+// What is ordered of maker m, good by good, the most pieces first. Read-only.
+function tradeView(st: State, m: Household): OrdersOf[] {
+  const by = new Map<string, OrdersOf>();
+  for (const { good, ask } of ordersOf(st, m)) {
+    const b = st.households[ask.household];
+    if (b.holder === null) continue;
+    const g = by.get(good) ?? { good, n: 0, ready: 0, pay: 0, orders: [], lacks: null },
+      n = ask.n / Goods.goodOf(good).quantum,
+      pay = Math.max(0, n * agreed(good, ask) - metalFor(st, b, [[ask, n]]).worth);
+    g.orders.push({ household: b.id, n, pay, waited: st.t - ask.made, left: ask.made + YEAR - st.t });
+    g.n += n;
+    g.pay += pay;
+    by.set(good, g);
+  }
+  for (const g of by.values()) {
+    const M = Targets.MADE.get(g.good),
+      spare = Math.floor((M.held(st, m) - Targets.need(st, m, g.good)) / Goods.goodOf(g.good).quantum + TOLERANCE);
+    g.ready = Math.max(0, Math.min(Math.ceil(g.n - TOLERANCE), spare));
+    if (g.ready < g.n - TOLERANCE && M.lacks) g.lacks = M.lacks(st, m);
+  }
+  return [...by.values()].sort((a, b) => b.n - a.n || (a.good < b.good ? -1 : 1));
 }
 // The households that have orders with maker m, each once, in the order a round from its house would see them: the nearest door each time.
 // The doors are tried from the least their walk could be, so no way is looked for to one that cannot be nearer than the best found.
@@ -494,5 +529,15 @@ register('sell', {
   run: (st: State, c) => planRound(st, c.actor, c.target ?? c.actor, c.args.stops!),
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'] as const;
-export { X_PAGE as PAGE, saleTrip, buyersOf, sellersOf, sellWhy, planOf as salePlanOf, outOf as saleOutOf, ownRound };
+const X_PAGE = ['saleTrip', 'tradeView', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'] as const;
+export {
+  X_PAGE as PAGE,
+  saleTrip,
+  tradeView,
+  buyersOf,
+  sellersOf,
+  sellWhy,
+  planOf as salePlanOf,
+  outOf as saleOutOf,
+  ownRound,
+};

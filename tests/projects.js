@@ -125,7 +125,7 @@ const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good =
     `members worked at other things while the barn was built (${other_work} of ${build_work} hours)`,
   );
   assert(
-    ['plow', 'sow'].some((k) => worked.has(k)) && ['water', 'cook'].some((k) => worked.has(k)),
+    ['plow', 'sow'].some((k) => worked.has(k)) && ['wood', 'fodder', 'firewood'].some((k) => worked.has(k)),
     `the fields were tilled and the house kept meanwhile (${[...worked].join(', ')}; ${(st.t / DAY).toFixed(1)}; ${st.farmsteads[
       hh.farmstead
     ].fields.map((fd) => fd.stage)})`,

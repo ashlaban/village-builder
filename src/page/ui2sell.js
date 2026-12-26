@@ -12,8 +12,46 @@ const SELL_PAY = {
   debt: { icon: actIcon('scales'), name: 'Debt', say: 'Later, by the end of autumn' },
   gift: { icon: goodIcon('friend'), name: 'Goodwill', say: 'A gift: goodwill' },
 };
-// The work that makes a good ordered, open at the house (page/ui2cookpot houseJobFix)
-const SELL_WORK = { cookpot: ['fire', 'kilnfire'], 'crockery/clay': ['fireware', 'kilnfire'], cloth: ['weave'] };
+// The work that makes a good ordered: its job kinds at the house; a smith's tool, its own forging, one of which has a number after it
+const SELL_WORK = {
+  cookpot: ['fire', 'kilnfire'],
+  'crockery/clay': ['fireware', 'kilnfire'],
+  cloth: ['weave'],
+  'cookpot/iron': ['ironpot'],
+  kettle: ['kettle'],
+};
+// The work that gives what a maker goes without (sim/targets lacks), and what it is called there
+const LACK_WORK = {
+  'metal/iron': ['smelt', 'Smelt iron'],
+  'metal/copper': ['smeltcopper', 'Smelt copper'],
+  charcoal: ['burncharcoal', 'Burn charcoal'],
+  clay: ['dig', 'Dig clay'],
+  wood: ['firewood', 'Cut firewood'],
+  yarn: ['spin', 'Spin yarn'],
+};
+// The first open job of household hh of a kind, for a good where the kind serves several (digging, forging): its key, or undefined
+const sellJob = (hh, kind, serves = (_job) => true) => {
+  const own = `${kind}:h${hh.id}`;
+  for (const [key, j] of st.jobs) if ((key === own || key.startsWith(`${own}:`)) && serves(j)) return key;
+};
+const sellMaking = (hh, good) =>
+  good.startsWith('tool/')
+    ? sellJob(hh, 'forge', (j) => j.ordered && `tool/${j.tool}` === good)
+    : (SELL_WORK[good] || []).map((k) => sellJob(hh, k)).find((k) => k);
+// What can be done about something a maker goes without: the work that gives it, or, for a metal, the Decision that sends for it
+function sellLackAct(hh, good) {
+  const [kind, name] = LACK_WORK[good] || [],
+    key = kind && sellJob(hh, kind, (j) => kind !== 'dig' || j.good === good);
+  if (key) return sellTask(key, name);
+  const d = good.startsWith('metal/')
+    ? Sim.decisions(st, played()).find((x) => x.key === 'tradeparty' && x.args.good === good && x.band === 'ready')
+    : null;
+  return d ? sellAct(`data-hud="openDec" data-id="${esc(decId(d))}"`, ICON.signpost, 'Send for it') : '';
+}
+const sellTask = (key, label) =>
+  sellInPlan(key)
+    ? `<span class="u2-anone">${goodIcon('plan')} In the plan</span>`
+    : sellAct(`data-hud="planadd" data-target="${esc(key)}"`, actIcon(KIND_ICON.fire), label);
 const sellQuantum = (good) => VB['sim/goods'].goodOf(good).quantum;
 const sellName = (good) =>
   STORE_NAMES[good] || { cookpot: 'Pots', 'crockery/clay': 'Crockery' }[good] || cap(good.split('/')[0]);
@@ -25,24 +63,6 @@ const sellFace = (hid, cls = '') => {
 const sellWho = (hid) => st.pawns[st.households[hid].holder];
 const sellHouse = (hid) => st.farmsteads[st.households[hid].farmstead].house;
 const sellVillage = (hid) => st.villages[st.farmsteads[st.households[hid].farmstead].village].name;
-// What is ordered of household hh, good by good: [{good, orders: [{household, n}], n, ready}], in whole pieces
-function sellOrders(hh) {
-  const by = new Map();
-  for (const { good, ask } of VB['sim/asks'].ordersOf(st, hh)) {
-    if (st.households[ask.household].holder === null) continue;
-    if (!by.has(good)) by.set(good, { good, orders: [], n: 0, ready: 0 });
-    const g = by.get(good),
-      n = ask.n / sellQuantum(good);
-    g.orders.push({ household: ask.household, n });
-    g.n += n;
-  }
-  const T = VB['sim/targets'];
-  for (const g of by.values()) {
-    const spare = Math.floor((T.MADE.get(g.good).held(st, hh) - T.need(st, hh, g.good)) / sellQuantum(g.good) + 1e-9);
-    g.ready = Math.max(0, Math.min(Math.ceil(g.n - 1e-9), spare));
-  }
-  return [...by.values()].sort((a, b) => b.n - a.n || (a.good < b.good ? -1 : 1));
-}
 // The round as the player has it: whom to serve (the one picked first, then those with none of what they ordered, then the nearest),
 // as far as the goods and one back go; seen in the order of the way. {trip (sim/selling saleTrip), left (buyers with nothing for them)}
 function sellRoundNow(hh) {
@@ -108,48 +128,56 @@ const sellSum = (x) =>
 const sellHead = (icon, name) => `<h3>${icon}<span>${name}</span></h3>`;
 const sellAct = (data, icon, label, cls = '') =>
   `<button type="button" class="u2-chip${cls}" ${data}>${icon}<span>${label}</span></button>`;
-// One good ordered: its icon, who ordered it, how much of it is ready; unfolded, each order and the work that makes the rest
-function sellRow(hh, f, g) {
+const sellPay = (n) => `<em class="u2-sellpays">${Math.round(n)}${goodIcon('grain')}</em>`;
+// One good ordered: its icon, who ordered it, how much of it is ready and what it pays; unfolded, each order with how long it has waited,
+// what the making goes without, and the work that makes the rest
+function sellRow(hh, g) {
   const open = ui.sell.good === g.good,
     name = sellName(g.good),
     n = Math.ceil(g.n - 1e-9),
+    faces = g.orders.slice(0, g.orders.length > 3 ? 2 : 3).map((o) => sellFace(o.household)),
+    more = g.orders.length - faces.length,
     row =
       `<li class="u2-sellrow"><button type="button" data-hud="sellgood" data-good="${esc(g.good)}" aria-expanded="${open}" ` +
-      `aria-label="${esc(`${name}: ${g.ready} of ${n} ready`)}"><span class="u2-aico">${goodIcon(g.good)}</span>` +
-      `<span class="u2-sellfaces">${
-        open
-          ? esc(name)
-          : g.orders
-              .map((o) => sellFace(o.household))
-              .slice(0, 5)
-              .join('')
-      }</span>` +
-      `<i class="u2-sellbar"><u style="width:${Math.round((100 * g.ready) / n)}%"></u></i><b>${g.ready}/${n}</b></button></li>`;
+      `aria-label="${esc(`${name}: ${g.ready} of ${n} ready, ${Math.round(g.pay)} rations of grain`)}"><span class="u2-aico">${goodIcon(g.good)}</span>` +
+      `<span class="u2-sellfaces">${open ? esc(name) : faces.join('') + (more ? `<small>+${more}</small>` : '')}</span>` +
+      `<i class="u2-sellbar"><u style="width:${Math.round((100 * g.ready) / n)}%"></u></i><b>${g.ready}/${n}</b>${sellPay(g.pay)}</button></li>`;
   if (!open) return row;
   const orders = g.orders
       .map(
         (o) =>
           `<li class="u2-sellwho">${sellFace(o.household)}<span>${esc(sellWho(o.household).given)} <small>${esc(sellVillage(o.household))}</small></span>` +
-          `<b>${sellN(o.n)}</b><button type="button" class="u2-ago" data-hud="gotile" data-tile="${sellHouse(o.household)}" ` +
+          `<small title="${esc(`Ordered ${fmtWork(Math.max(1, o.waited), 'short')} ago; called off in ${sellLeft(o.left)} if not brought`)}">` +
+          `${actIcon('clock')}${sellLeft(o.waited)}</small>` +
+          `<b>${sellN(o.n)}</b>${sellPay(o.pay)}<button type="button" class="u2-ago" data-hud="gotile" data-tile="${sellHouse(o.household)}" ` +
           `aria-label="${esc(`Show ${sellWho(o.household).given} on the map`)}">${actIcon('target')}</button></li>`,
       )
       .join(''),
-    fix = g.ready < n && SELL_WORK[g.good] ? houseJobFix(hh, f.house, SELL_WORK[g.good]) : null,
-    planned = fix && sellInPlan(fix.target);
-  return (
-    row +
-    orders +
-    (fix
-      ? `<li class="u2-sellacts">${
-          planned
-            ? `<span class="u2-anone">${goodIcon('plan')} In the plan</span>`
-            : sellAct(`data-hud="planadd" data-target="${esc(fix.target)}"`, actIcon(KIND_ICON.fire), 'Make more')
-        }</li>`
-      : '')
-  );
+    making = g.ready < n ? sellMaking(hh, g.good) : null,
+    lacks = making
+      ? ''
+      : (g.lacks || [])
+          .map((x) => {
+            const say = `One more takes ${sellNeed(x.need)} ${sellStuff(x.good)}; you have ${sellNeed(x.have)} to spare`;
+            return (
+              `<li class="u2-selllack"><span class="u2-aico">${goodIcon(x.good)}</span><span title="${esc(say)}">Needs ${esc(sellStuff(x.good))} ` +
+              `<b>${sellNeed(x.have)}/${sellNeed(x.need)}</b></span>${sellLackAct(hh, x.good)}</li>`
+            );
+          })
+          .join('');
+  // everything is at home: the work is laid out with the next day's
+  const none =
+    !making && g.lacks && !g.lacks.length
+      ? '<li class="u2-sellacts"><span class="u2-anone">Nothing missing</span></li>'
+      : '';
+  return row + orders + lacks + none + (making ? `<li class="u2-sellacts">${sellTask(making, 'Make more')}</li>` : '');
 }
+// A stuff's amount, one decimal under ten (a forging takes part of a bloom); its name in a sentence
+const sellNeed = (n) => String(n < 10 ? Math.round(Math.max(0, n) * 10) / 10 : Math.round(n));
+const sellStuff = (good) =>
+  ({ 'metal/iron': 'iron', 'metal/copper': 'copper', wood: 'firewood' })[good] || sellName(good).toLowerCase();
 const sellInPlan = (key) => planNow().tasks.some((t) => t.key === key);
-function sellOrdersHTML(hh, f, orders) {
+function sellOrdersHTML(hh, orders) {
   const P = sellPlanned(hh),
     any = orders.some((g) => g.ready > 0);
   let foot;
@@ -167,7 +195,7 @@ function sellOrdersHTML(hh, f, orders) {
   else foot = '<p class="u2-anone">Nothing ready yet</p>';
   return (
     `<section class="u2-aseg" data-seg="orders">${sellHead(actIcon('purse'), 'Ordered from you')}` +
-    `<ul class="u2-alist u2-sell">${orders.map((g) => sellRow(hh, f, g)).join('')}</ul></section>${foot}`
+    `<ul class="u2-alist u2-sell">${orders.map((g) => sellRow(hh, g)).join('')}</ul></section>${foot}`
   );
 }
 // The round before it is planned: the buyers, each with what it gets and gives (a tap: how it pays; one with nothing for it: served
@@ -235,7 +263,7 @@ function sellTripHTML(hh, R) {
 }
 // The Trade tab of the played household's farm panel, or null with nothing ordered of it and none of it out selling
 function sellTab(hh, f) {
-  const orders = sellOrders(hh);
+  const orders = Sim.tradeView(st, hh);
   if (!orders.length && !sellPlanned(hh)) return null;
   const n = orders.reduce((s, g) => s + Math.ceil(g.n - 1e-9), 0),
     R = ui.sell.view === 'sell' && !sellPlanned(hh) ? sellRoundNow(hh) : null;
@@ -246,7 +274,7 @@ function sellTab(hh, f) {
     label: `Trade: ${n} ordered from you`,
     list:
       '<div class="u2-atab">' +
-      (R && R.trip && R.trip.stops.length ? sellTripHTML(hh, R) : sellOrdersHTML(hh, f, orders)) +
+      (R && R.trip && R.trip.stops.length ? sellTripHTML(hh, R) : sellOrdersHTML(hh, orders)) +
       (ui.msg && ui.sell.said ? `<p class="u2-msg${ui.msg.bad ? '' : ' ok'}">${esc(ui.msg.text)}</p>` : '') +
       '</div>',
   };
@@ -288,7 +316,7 @@ function sellStep(hh, f) {
       say: 'out selling',
       k: 'orders',
     };
-  const orders = sellOrders(hh),
+  const orders = Sim.tradeView(st, hh),
     n = orders.reduce((s, g) => s + Math.ceil(g.n - 1e-9), 0),
     ready = orders.reduce((s, g) => s + g.ready, 0);
   if (P)
@@ -312,8 +340,8 @@ function sellStep(hh, f) {
       k: 'sell',
     };
   const making = orders.find((g) => {
-    const fix = SELL_WORK[g.good] && houseJobFix(hh, f.house, SELL_WORK[g.good]);
-    return fix && sellInPlan(fix.target);
+    const key = sellMaking(hh, g.good);
+    return key && sellInPlan(key);
   });
   return making
     ? { icon: goodIcon(making.good), gone: 0, ready: 0, mark: actIcon(KIND_ICON.fire), say: 'being made', k: 'orders' }

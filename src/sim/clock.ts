@@ -40,7 +40,7 @@ import { obligedStep } from './obliged.ts';
 import { fieldsDay, fieldsFrost, stooksDecay } from './fields.ts';
 import { meadowsSpring, hayDecay } from './meadows.ts';
 import { passageDay } from './passage.ts';
-import { byreDay, autumnCounts, strays, shearing } from './byre.ts';
+import { byreDay, milkDone, autumnCounts, strays, shearing } from './byre.ts';
 import { recount, deerGraze, browseCrops } from './deer.ts';
 import { wearDay as leatherWear } from './leather.ts';
 import { lapsedFarmClaims } from './farmclaims.ts';
@@ -58,19 +58,19 @@ import { ownTime } from './pastimes.ts';
 import { reckonAll } from './work.ts';
 import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
 import { saltTrips } from './saltpan.ts';
-import { fetchGoesOn, feedAway, dayAway, eveningWater, siteLodgers, strayConsignments } from './journeys.ts';
+import { fetchGoesOn, feedAway, dayAway, siteLodgers, strayConsignments } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
 import { playerStep } from './player.ts';
 import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
 import { riteDay, callRites } from './venues.ts';
 import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
+import { markWorth } from './wealth.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, startDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
 import { refreshJobs, morningReview } from './jobs.ts';
 import { MORNING } from './plandays.ts';
-import * as M_sim_drinking from './drinking.ts';
 import { ownRung } from './upgrade.ts';
 import { journeysDue } from './journeyplan.ts';
 import { takeIn } from './service.ts';
@@ -279,23 +279,17 @@ const CALENDAR: Entry[] = [
     every: 'hour',
     at: { hour: [WORK[1], MATCH.day.evening] },
     owner: 'sim/day',
-    note: 'the evening: a task that may be begun after work (the water), open and unmanned, calls a hand at home (VB-1547)',
+    note: 'the evening: a task that may be begun after work (firewood for a cold house), open and unmanned, calls a hand at home (VB-1547)',
     run: (st: State, c: Cal) => eveningCall(st, c),
-  },
-  {
-    every: 'hour',
-    at: { hour: [WORK[1], MATCH.day.evening] },
-    owner: 'sim/journeys',
-    note: "the evening: one come to its booth after work takes the booth's open fetch (VB-1610)",
-    run: (st: State) => eveningWater(st),
   },
   // ---- each day, at midnight: the households, the land ----
   {
     every: 'day',
     owner: 'sim/hunger',
-    note: 'the fire burns wood (a house without is cold), meals, grain and ale spoil',
+    note: 'the cows are milked, the fire burns wood (a house without is cold), the meal is cooked and eaten, grain and ale spoil',
     run: (st: State, c: Cal) => {
       if (!st.liveHouseholds) throw new Error('calendar: st.liveHouseholds is not set (sim/records)');
+      const ended = cal(st.t - 1);
       for (const liveId of st.liveHouseholds) {
         const hh = st.households[liveId];
         if (hh.dissolved) continue;
@@ -303,6 +297,7 @@ const CALENDAR: Entry[] = [
         // under the open sky (VB-1544)
         const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
           open = !!f && f.rung === 'shelter' && M_sim_building.roofless(st, hh);
+        if (hh.herds.length) milkDone(st, hh, ended);
         feedHousehold(st, hh, c.season, open ? 'none' : undefined);
         spoilGrain(st, hh);
         Stores.spoilAle(st, hh);
@@ -657,6 +652,12 @@ const CALENDAR: Entry[] = [
     note: "the season's rite called on each village green (VB-522)",
     run: (st: State) => callRites(st),
   },
+  {
+    every: 'day',
+    owner: 'sim/wealth',
+    note: "what each household is worth, marked as the year begins or at a new one's first midnight (VB-2267)",
+    run: (st: State) => markWorth(st),
+  },
   // ---- the year ----
   { every: 'year', owner: 'sim/clock', note: 'the year begins', run: (st: State, c: Cal) => newYear(st, c) },
   {
@@ -717,13 +718,6 @@ const CALENDAR: Entry[] = [
     owner: 'sim/obligations',
     note: 'the obligations whose term has ended go on to their next term, or are overdue (VB-310)',
     run: (st: State) => M_sim_obligations.step(st),
-  },
-  {
-    every: 'step',
-    when: (st: State) => !!st.thirstDue && st.thirstDue.length > 0,
-    owner: 'sim/drinking',
-    note: 'a pawn 36 hours without a drink leaves what it does and goes to drink (VB-1585); only those that ended a day thirsty are held',
-    run: (st: State) => M_sim_drinking.step(st),
   },
   {
     every: 'step',

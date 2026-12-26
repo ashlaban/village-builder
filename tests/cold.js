@@ -1,17 +1,14 @@
 // @suite fast
 // The cold house (VB-327; design.md, Fuel): the day's fire burns the season's use or what the pile holds; a household whose pile does not
 // cover it is cold that day by the wood it lacked over winter's use, hh.cold the mean of the last 12 days. A cold day drains health
-// (HEALTH.cold, more for the frail) and a full meal restores nothing; an empty pile posts no cook job, so the grain is eaten uncooked
-// (a ration of it feeds ECON.uncooked); the wood trip of a cold household comes above cooking (its worth, sim/value); a death in a cold house is told so. With wood, nothing changes.
+// (HEALTH.cold, more for the frail) and a full meal restores nothing; an empty pile cooks no meal, so the grain is eaten uncooked
+// (a ration of it feeds ECON.uncooked); the wood trip of a cold household is the more urgent (its worth, sim/value); a death in a cold house is told so. With wood, nothing changes.
 // On a tiny village under a forest.
 const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { feedHousehold, dailyNeed } = VB['sim/hunger'],
-  { KINDS } = VB['sim/kinds'],
-  { cookWanted } = VB['sim/chores'],
   { killPawn } = VB['sim/lifecycle'];
-const { HEALTH, HUNGER, YEAR, DAY, YEAR_DAYS } = VB['sim/rules'],
-  { MATCH } = VB['sim/roles'];
+const { HEALTH, HUNGER, YEAR, DAY } = VB['sim/rules'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { checkState } = require('./lib/invariants.js');
 let failed = 0;
@@ -148,23 +145,21 @@ check(HEALTH.cold === 2 && HEALTH.frail === 1.5 && HEALTH.recover === 3, 'HEALTH
   feedHousehold(st, hh);
   check(near(hh.goods.wood, 10 - U[WINTER]), 'a meal alone burns nothing');
 }
-// --- no cooking without wood: no cook job, and the grain is eaten uncooked, at ECON.uncooked a ration
+// --- no cooking without wood: the grain is eaten uncooked, at ECON.uncooked a ration; with wood it is cooked, unground
 {
-  const st = make(),
-    { hh } = setup(st),
-    c = { day: 99 },
-    need = dailyNeed(st, hh);
-  hh.waterDay = 99;
-  hh.goods.wood = 5;
-  check(cookWanted(st, hh, c), 'with wood and grain the cook is wanted');
-  hh.goods.wood = 0;
-  check(!cookWanted(st, hh, c), 'an empty pile: no cook job');
-  const g0 = Sim.grainOf(hh);
-  feedHousehold(st, hh, WINTER);
-  check(near(g0 - Sim.grainOf(hh), need / E.uncooked), `uncooked: ${g0 - Sim.grainOf(hh)} grain for ${need} of need`);
+  const eat = (wood) => {
+    const st = make(),
+      { hh } = setup(st),
+      need = dailyNeed(st, hh),
+      g0 = Sim.grainOf(hh);
+    hh.goods.wood = wood;
+    feedHousehold(st, hh, WINTER);
+    return (g0 - Sim.grainOf(hh)) / need;
+  };
+  check(near(eat(5), E.unground), `with wood the meal is cooked: ${eat(5)} grain a ration`);
+  check(near(eat(0), 1 / E.uncooked), `an empty pile: uncooked, ${eat(0)} grain a ration`);
 }
-// --- the work answers it: the wood trip's urgency is its worth (sim/value, Kim 4 Dec), which rises as the pile falls, and an empty
-// pile's trip comes above cooking
+// --- the work answers it: the wood trip's urgency is its worth (sim/value, Kim 4 Dec), which rises as the pile falls
 {
   const st = make(),
     { hh } = setup(st),
@@ -172,7 +167,7 @@ check(HEALTH.cold === 2 && HEALTH.frail === 1.5 && HEALTH.recover === 3, 'HEALTH
     j = { farm: f },
     c = Sim.cal(st.t);
   hh.goods.wood = 20;
-  // a kind's urgency as sim/fit reads it (the wood's and the meal's from their worth)
+  // a kind's urgency as sim/fit reads it (the wood's from its worth)
   const U = (kind) => VB['sim/fit'].urgency(st, { ...j, kind }, c);
   const full = U('wood');
   hh.goods.wood = 2;
@@ -181,7 +176,7 @@ check(HEALTH.cold === 2 && HEALTH.frail === 1.5 && HEALTH.recover === 3, 'HEALTH
   hh.goods.wood = 0;
   feedHousehold(st, hh, WINTER);
   const cold = U('wood');
-  check(cold >= low && cold > U('cook'), `a cold house's trip: ${cold}, above cooking`);
+  check(cold >= low, `a cold house's trip: ${cold}, against ${low}`);
 }
 // --- a save without the cold loads warm
 {
@@ -211,61 +206,6 @@ check(HEALTH.cold === 2 && HEALTH.frail === 1.5 && HEALTH.recover === 3, 'HEALTH
   }
   check(checkState(st).length === 0, `invariants after 40 days: ${checkState(st).slice(0, 3)}`);
 }
-// --- a day without water (VB-331): no cook job, the meal uncooked, each member loses HEALTH.dry (the frail more) and the meal restores nothing
-{
-  const st = make(),
-    { hh, a, b, c } = setup(st),
-    day = (n) => {
-      st.t = n * DAY;
-    };
-  check(HEALTH.dry === 1, 'HEALTH.dry 1');
-  const jc = { farm: st.farmsteads[hh.farmstead] };
-  check(
-    KINDS.water.urgency(st, {}, { hour: 14 }, MATCH.urgency) >
-      VB['sim/fit'].urgency(st, { ...jc, kind: 'cook' }, { hour: 15 }),
-    'from 14:00 the water outranks the cooking',
-  );
-  hh.goods.wood = 50;
-  hh.waterDay = 5;
-  check(!cookWanted(st, hh, { day: 6 }) && cookWanted(st, hh, { day: 5 }), "no cook job until the day's water is in");
-  day(7);
-  hh.waterDay = 6;
-  hh.goods.wood = 1e4; // day 6 ends: its water was fetched
-  feedHousehold(st, hh, SUMMER);
-  check(hh.dry === 0 && a.health === 83 && b.health === 83, `with water: health ${a.health}, ${b.health}`);
-  day(8); // day 7 ends with no water fetched
-  const g0 = Sim.grainOf(hh);
-  feedHousehold(st, hh, SUMMER);
-  check(near(hh.dryLog[0], 1) && near(hh.dry, 1 / HUNGER.days), `a dry day: dry ${hh.dry}`);
-  check(
-    near(a.health, 82) && near(b.health, 81.5) && near(c.health, 81.5),
-    `health ${a.health}, ${b.health}, ${c.health}`,
-  );
-  check(near(g0 - Sim.grainOf(hh), dailyNeed(st, hh) / E.uncooked), "the dry day's meal is eaten uncooked");
-  check(checkState(st).filter((x) => !x.startsWith('t:')).length === 0, `invariants: ${checkState(st).slice(0, 3)}`);
-  for (let d = 9; d < 9 + HUNGER.days; d++) {
-    day(d);
-    hh.waterDay = d - 1;
-    feedHousehold(st, hh, SUMMER);
-  }
-  check(hh.dry === 0 && hh.dryLog.length === 0, 'twelve watered days: the dry log empties');
-}
-// --- a save without the dry days loads with 0
-{
-  const st = make();
-  setup(st);
-  const data = JSON.parse(JSON.stringify(Sim.save(st)));
-  for (const h of data.households || []) {
-    delete h.dry;
-    delete h.dryLog;
-  }
-  const back = Sim.load(tinyWorld(rows), data);
-  check(
-    back.households.every((h) => h.dry === 0 && Array.isArray(h.dryLog) && !h.dryLog.length),
-    'an older save loads with dry 0',
-  );
-}
-void YEAR_DAYS;
 if (failed) {
   console.error(`cold: ${failed} failed`);
   process.exit(1);
