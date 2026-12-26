@@ -1,7 +1,7 @@
 // @sys sim/rules [kernel]: the calendar, the economy and the foods, the herds, the ages of life and health, travel, given names, and the other
+// tables several domains read (VB-419: a table one domain reads lives in that domain's module, found by its @tunable line)
 import { B } from '../world/biomes.ts';
 import { SOIL, VEG } from '../world/terrain.ts';
-// tables several domains read (VB-419: a table one domain reads lives in that domain's module, found by its @tunable line)
 
 // ---- calendar: 4 seasons of 12 days; one game hour is the base unit of time ----
 const DAY = 24,
@@ -305,9 +305,6 @@ const HANDOVER = {
 // sack, as the good-year gift's GIFT.least: under it the walk to fetch it is not worth it).
 const KEEP = { wood: 4, shortDays: 6, reclaim: 3, spare: 0.25, giftLeast: 10 };
 
-// ---- animals (sim/herds; docs/review-animals.md): hay a stall day by kind of animal; the stall period, from autumn day 9 (doy 32) to the
-// turn-out on spring day 6 (doy 5), 21 days; breeding on spring day 3 (doy 2) with a bull of bullAge or more, or a ram, within reach steps of
-// the farm; deaths of grown animals a year; the byre's room in cattle (a calf counts half); ages in years ----
 // ---- what one adult carries (Kim, 10 Nov: one number for the fields, the fair and the journeys): rations on the back, and on a cart with
 // two oxen (VB-335, VB-291, VB-295) ----
 // hand, cart: on a hand cart and an ox cart (sim/carts; it was 90 with two oxen); pace: a laden pawn's speed; hay, hayCart: units of hay a ration of load,
@@ -349,6 +346,10 @@ const WINTER = { ice: 1, marsh: 1.5, snow: 1.3, soft: 1.3 };
 // clear: the hours of clearing its ground (brush, sods, stones raked off) before anything is brought or raised there, the first step of a
 // booth's or a shelter's building (Kim, 15 Dec 2026: the ground cleared first, so a site being built looks it). Proposed.
 const BOOTH = { hours: 12, wood: 2, sleeps: 4, wear: 1 / 3, worth: 2, clear: 2 };
+
+// ---- animals (sim/herds; docs/review-animals.md): hay a stall day by kind of animal; the stall period, from autumn day 9 (doy 32) to the
+// turn-out on spring day 6 (doy 5), 21 days; breeding on spring day 3 (doy 2) with a bull of bullAge or more, or a ram, within reach steps of
+// the farm; deaths of grown animals a year; the byre's room in cattle (a calf counts half); ages in years ----
 // The herds' tables by kind of animal, each kind's name a string.
 type ByKind = Record<string, number>;
 const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 };
@@ -499,8 +500,6 @@ const stalled = (c: Pick<Cal, 'doy'>) => c.doy >= HERD.stall[0] || c.doy < HERD.
 // today's is not among them; out of it, the whole of the next stall. The one count, for the head's reckonings and the page's.
 const stallAhead = (c: Pick<Cal, 'doy'>) =>
   !stalled(c) ? HERD.stallDays : (c.doy >= HERD.stall[0] ? YEAR_DAYS : 0) + HERD.stall[1] - 1 - c.doy;
-// A food's row: rations a unit, shelf life in game days (null: none by date), its source in the pot, where it is held, eaten raw.
-// `surplus` (VB-718): the most loads of manure a field takes in a year beyond what its soil asks, for its tilth only (an estimate, no source).
 // Ale (VB-305; design.md, Goods, Ale and standing; Kim, 10 Nov): a side craft in autumn and winter. `grain` rations of grain from the
 // household's surplus (above its floor, which holds the seed reserve) and `hours` of work in the house give a barrel, which keeps one season
 // (the good's perish, sim/stores) and serves `guests` guests; a household brews while it holds fewer than `stock` barrels. A barrel poured at
