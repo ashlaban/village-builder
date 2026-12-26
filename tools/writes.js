@@ -164,8 +164,7 @@ const HINTS = {
   'sim/cottageplan': { k: 'plan.steps[]' }, // a cottage stage, a plot's or a site's (stageBuilt)
   'sim/expansion': { walls: 'plan.steps[]', tr: 'plan.steps[]' }, // tr: a new farm's tile, a plot's or a site's (workTile)
   'sim/allotment': { live: 'local', worked: 'local' },
-  'sim/building': { walls: 'plan.steps[]' },
-  'sim/upgrade': { walls: 'plan.steps[]' }, // a plot's walls step (VB-1407)
+  'sim/building': { walls: 'plan.steps[]', site: 'plan.steps[]' }, // site: a timber site, a plan's step or a shelter (fillFromHome)
   'sim/facilities': { fac: 'st.facilities[]' },
   'sim/facilityrecords': { fac: 'st.facilities[]', I: 'st.facilityIdx' },
   'sim/pot': { units: 'local' },

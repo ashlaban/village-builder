@@ -26,6 +26,7 @@ import { kind, jobs, goals } from './tasks.ts';
 // it lives above both, in the material layer. sim/kinds joins its KINDS and GOALS into the registry.
 
 const { reserved } = Stores;
+const { cartOrNone, loadCart } = M_sim_methods;
 
 // The woodpile's goal this season, and the level under which a second hand cuts: the household's standing plan's targets (sim/plans).
 const woodTargets = (st: State, hh: Household) => targetOf(st.plans.households.get(hh.id), 'wood');
@@ -162,19 +163,11 @@ const titled = (g: M_sim_methods.Goal) => ({ type: 'household', id: g.owner });
 // The facts and steps the two kinds share: a cart fetched when one is free and the goal wants more than a back load; a walk out only for
 // wood to be had there, standing or felled (else the pawn walks out to learn there is none; VB-1747); felled at the work leg, the
 // timber lying at the tile a pile with title (sim/lying) until it is loaded; carried home and set down in the household's store.
-const cartOrNone = { any: [{ has: 'cart' }, { not: { free: 'cart' } }, { not: { can: 'cartPays' } }] };
 const fromWoods = (wood: string) => {
   const at = wood === 'site' ? 'site' : wood,
     had = { any: [{ can: 'trees' }, { pile: 'timber', at }], why: 'no trees standing' };
   return [
-    {
-      prim: 'fetch',
-      thing: 'cart',
-      at: 'cart',
-      pre: [{ not: { has: 'cart' } }, { free: 'cart' }, { can: 'cartPays' }, had],
-      eff: [cartOrNone],
-      miss: true, // the timber goes home on it: one wanted and none free is a miss (sim/doing wanted, VB-1810)
-    },
+    { ...loadCart, pre: [...loadCart.pre, had] },
     { prim: 'go', at, pre: [cartOrNone, had], eff: [{ at }] },
     {
       prim: 'work',
