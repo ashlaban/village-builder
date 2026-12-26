@@ -23,6 +23,7 @@ import { agentWhy } from './questions.ts';
 import * as Due from './due.ts';
 import {
   living,
+  played,
   unplanned,
   log,
   fullName,
@@ -63,6 +64,8 @@ declare module '../types.ts' {
 //   An offer is kept only while an answer is owed past the moment it was made: one answered
 //   at once never enters and takes no id, so with no player and nothing due later the queue stays empty. Plain data, saved; an answered
 //   or lapsed offer leaves it.
+// @state st.saidNo[]: the proposals a played pawn has said no to, or let lapse, {key (noKey: whose, to whom, for what), until (game hours)}:
+//   till then an unplayed pawn does not make the same one again (PROPOSAL.again). Plain data, saved.
 // @state st.offerSeq: number; the next kept offer's id; ids are never reused
 // @state pawn.ask (VB-692): absent or null, else the id of the one open offer about the pawn's own future it holds (the basis's subject: the
 //   one a match would marry for the man's side, the claimant, the leader of a party, the servant, the heir); written when such an offer
@@ -110,6 +113,10 @@ type GoodsArgs = {
 // Who gives (a pawn, or a household with no holder: giftOf), and to whom (a household, or {village} for the yearly filling).
 type Giver = number | OfferSide | { settlement: number } | null;
 type Receiver = number | OfferSide | null;
+// @tunable PROPOSAL (Proposed, 26 Dec 2026): the game days a proposal stands for a played pawn: `days` for goods, land and work, `marriage`
+// for a match; `again`, the game days in which one it said no to, or left unanswered, is not made again by the same pawn. A game day is 48
+// real seconds at 1x and 5 at 10x, and the game does not stop for a proposal (Kim, 26 Dec 2026).
+const PROPOSAL = { days: 4, marriage: 12, again: 12 };
 const dueKey = (e: Offer) => e.due; // its order (sim/due): by due, after those due at the same time
 
 const { remember } = Relations,
@@ -153,11 +160,16 @@ const nameOf = (st: State, x: Household | Village | null) =>
 // answers it), what ((st, o) => its words, as `what`), memory (false: a no is told, and nobody remembers it) and together ((st, o) =>
 // the open offers answered with o when it falls due, in their order). The rows: gift and
 // ask (sim/exchange), match and handover (sim/marriage), land (sim/farmclaims), party (sim/settle) and place (sim/service). An offer
-// made with args.round is due at the moving round: sim/round answers it there, or it lapses when the round ends. A row may name the
+// made with args.round is due at the moving round: sim/round answers it there, or it lapses when the round ends.
+// `proposal`: true for a trade or a marriage (Kim, 26 Dec 2026): a played pawn answers it itself, its automatic plan on or not, and one
+// it never answers lapses, with no hard feelings (nobody remembers it). `ready`: whether a yes can be carried out now; until it can, a
+// proposal agreed to stays open (a swap, till the two stand together again). A row may name the
 // word it is asked for (`asked`: 'leave', sim/voice; 'hands', sim/hands' help): an offer on it is made by the verb ask, never offer. ----
 export type OfferBasis = {
   books: string;
-  wait: (st: State) => number;
+  wait: (st: State, o: Offer) => number;
+  proposal?: boolean;
+  ready?(st: State, o: Offer): boolean;
   asked?: string;
   check(st: State, o: any, c?: any): any; // o: the offer as drafted, before it is made
   answers(st: State, o: any): Answer[]; // o: as offerOf returns it (make)
@@ -342,6 +354,8 @@ function offerOf(st: State, c: OfferCommand) {
   if (a.round === true) o.round = true;
   const r = B.check(st, o, c);
   if (typeof r === 'string') return r;
+  if (B.proposal && c.source !== 'player' && turnedDown(st, o))
+    return 'it was turned down a short while ago, or another asks the same now';
   Object.assign(o, r);
   const s = B.subject ? B.subject(st, o) : null,
     held = Number.isInteger(s) && st.pawns[s] ? st.pawns[s].ask : null;
@@ -445,6 +459,38 @@ function warning(st: State, o: Offer, id: number) {
     ? `${fullName(st.pawns[id])} owes ${fullName(st.pawns[pawnSide(o.from, 'warning')])} this and could give it: a no breaks faith.`
     : null;
 }
+// Does pawn id answer an offer of basis row B itself, as its controller chooses: a proposal always (Kim, 26 Dec 2026), any other offer
+// while its automatic behaviour is off
+const answersItself = (st: State, B: OfferBasis, id: number) => unplanned(st, id) || (!!B.proposal && played(st, id));
+// Whether o is a proposal a played pawn has still to answer
+const waiting = (st: State, o: Offer) =>
+  !!BASES[o.basis].proposal && o.answers.some((a) => a.yes === null && played(st, a.by));
+// What proposal o is, for not being made again: whose match, or from whom to whom and for what good
+const noKey = (o: Pick<Offer, 'basis' | 'from' | 'to' | 'gives' | 'wants'>) =>
+  o.basis === 'match'
+    ? `match|${o.gives.man}|${o.wants.woman}`
+    : `${o.basis}|${o.from}|${o.to}|${(o.wants && o.wants.good) || ''}`;
+const noteNo = (st: State, o: Offer) => {
+  st.saidNo = (st.saidNo || []).filter((x) => x.until > st.t);
+  st.saidNo.push({ key: noKey(o), until: st.t + PROPOSAL.again * DAY });
+};
+// May this not be proposed to the pawn asked, a played one, now: it has said no to it lately, or left it unanswered; or it is still
+// thinking of the same from another (one order of tar at a time, not every neighbour's: a pawn that answers at once has settled the first
+// before the second asks). A match is its own; a swap is held to the same where it is proposed (sim/fair propose). The one who would
+// propose it asks somebody else.
+const turnedDown = (st: State, o: Pick<Offer, 'basis' | 'from' | 'to' | 'gives' | 'wants'>) => {
+  const good = o.wants && o.wants.good;
+  if (o.basis !== 'match' && o.basis !== 'swap')
+    for (const x of st.offers)
+      if (x.basis === o.basis && x.to === o.to && (x.wants && x.wants.good) === good && waiting(st, x)) return true;
+  if (!st.saidNo || !st.saidNo.length) return false;
+  const key = noKey(o);
+  return st.saidNo.some((x) => x.key === key && x.until > st.t);
+};
+// Whether an offer of `basis` whose gives are `is` stands for a played pawn's answer: what it offers is kept for that one meanwhile, neither
+// given up nor offered to another
+const stands = (st: State, basis: string, is: (gives: any) => boolean) =>
+  st.offers.some((o) => o.basis === basis && is(o.gives) && waiting(st, o));
 // Keep offer o in the queue, in order of due time (after those due at the same time)
 function keep(st: State, o: Offer) {
   const kept = Object.assign(o, { id: st.offerSeq++ });
@@ -462,9 +508,14 @@ function make(st: State, c: OfferCommand, given: string[] = []) {
   const B = BASES[d.basis],
     o: Offer = Object.assign(d, { answers: B.answers(st, d) });
   for (const a of o.answers) if (given.includes(a.key)) a.yes = true;
-  if (o.due <= st.t) for (const a of o.answers) if (a.yes === null && !unplanned(st, a.by)) a.yes = judge(st, o, a);
+  if (o.due <= st.t)
+    for (const a of o.answers) if (a.yes === null && !answersItself(st, B, a.by)) a.yes = judge(st, o, a);
   if (!o.answers.some((a) => a.yes === false) && o.answers.some((a) => a.yes === null)) {
-    if (o.due <= st.t) o.due = st.t + B.wait(st) * DAY;
+    const at = Math.max(o.due, st.t);
+    if (!o.round && waiting(st, o)) {
+      o.judged = at; // the others answer at their own time once the played pawn has
+      o.due = Math.max(at, st.t + B.wait(st, o) * DAY);
+    } else if (o.due <= st.t) o.due = st.t + B.wait(st, o) * DAY;
     keep(st, o);
     if (B.opened) B.opened(st, o);
     return 'open';
@@ -480,6 +531,7 @@ function close(st: State, o: Offer) {
   const B = BASES[o.basis],
     no = o.answers.find((a) => a.yes === false);
   if (no) {
+    if (B.proposal && played(st, no.by)) noteNo(st, o);
     (B.refused || refused)(st, o, no);
     return 'no';
   }
@@ -504,7 +556,23 @@ function answer(st: State, id: number, offerId: number, yes: boolean) {
   const o = openOffer(st, offerId);
   if (!o) throw new Error(`sim/offers: there is no open offer ${offerId}`);
   for (const a of o.answers) if (a.by === id && a.yes === null) a.yes = !!yes;
-  if (o.answers.some((a) => a.yes === false) || o.answers.every((a) => a.yes === true)) close(st, o);
+  if (o.answers.some((a) => a.yes === false)) close(st, o);
+  else if (o.answers.every((a) => a.yes === true)) {
+    const B = BASES[o.basis];
+    if (!B.ready || B.ready(st, o)) close(st, o); // else it stands, agreed, till it can be carried out (agreed)
+  } else if (o.judged !== undefined && !waiting(st, o)) {
+    // the played pawn has said yes: the others answer at the time they had
+    st.offers.splice(st.offers.indexOf(o as (typeof st.offers)[number]), 1);
+    o.due = Math.max(st.t, o.judged);
+    o.judged = undefined;
+    Due.append(st.offers, o, o.due, dueKey);
+  }
+}
+// The proposals of `basis` agreed to that wait till they can be carried out: each that can now, is.
+function agreed(st: State, basis: string) {
+  const { ready } = BASES[basis];
+  for (const o of st.offers.filter((x) => x.basis === basis && x.answers.every((a) => a.yes === true)))
+    if (!ready || ready(st, o)) close(st, o);
 }
 // What pawn id's own judgement would answer to the open offer o, as advice to the player (principle "The future is someone's estimate": that pawn's
 // estimate): true
@@ -524,20 +592,24 @@ function dueOffers(st: State) {
       continue;
     }
     // the basis answers o with the others open to the same one, in its order (a match: the one asked, best first; Kim, 7 Dec 2026)
-    for (const x of B.together(st, o)) if (st.offers.some((y) => y === x)) conclude(st, x);
+    // (but not one that still stands for a played pawn to answer)
+    for (const x of B.together(st, o))
+      if (st.offers.some((y) => y === x) && (x === o || x.due <= st.t || !waiting(st, x))) conclude(st, x);
   }
 }
 // The open offer o is answered now, out of its time (a courting pair's offer of the round, their child on the way: VB-555): due now
 // and no longer at the round, each unanswered answer given by its pawn's judgement but an unplanned pawn's, as when it is made due at
 // once; one an unplanned pawn has still to give keeps it open for the basis's wait. 'open', 'yes', 'no' or 'lapsed'.
 function answerNow(st: State, o: Offer) {
+  if (waiting(st, o) && !o.round) return 'open'; // it stands for a played pawn already, for its own time
   const at = st.offers.findIndex((x) => x === o);
   if (at >= 0) st.offers.splice(at, 1);
   delete o.round;
   o.due = st.t;
-  for (const a of o.answers) if (a.yes === null && !unplanned(st, a.by)) a.yes = judge(st, o, a);
+  for (const a of o.answers) if (a.yes === null && !answersItself(st, BASES[o.basis], a.by)) a.yes = judge(st, o, a);
   if (!o.answers.some((a) => a.yes === false) && o.answers.some((a) => a.yes === null)) {
-    o.due = st.t + BASES[o.basis].wait(st) * DAY;
+    if (waiting(st, o)) o.judged = st.t;
+    o.due = st.t + BASES[o.basis].wait(st, o) * DAY;
     Due.append(st.offers, o, o.due, dueKey);
     return 'open';
   }
@@ -548,6 +620,10 @@ function answerNow(st: State, o: Offer) {
 // (answerNow), and may stay open for an unplanned pawn ('open').
 function conclude(st: State, o: Offer, why: null | string = null, early = false) {
   if (early) return answerNow(st, o);
+  if (why === null && waiting(st, o)) {
+    noteNo(st, o);
+    why = 'nobody answered it';
+  }
   if (why === null) {
     for (const a of o.answers) if (a.yes === null) a.yes = judge(st, o, a);
     return close(st, o);
@@ -628,6 +704,11 @@ register('answer', {
 });
 export {
   BASES,
+  PROPOSAL,
+  agreed,
+  waiting,
+  stands,
+  turnedDown,
   basis,
   make,
   cannotOffer,
@@ -648,6 +729,7 @@ export {
   sidesOf,
   what,
   refused,
+  lapsed,
   pawnSide,
   offersFrom,
 };

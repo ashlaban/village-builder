@@ -3,7 +3,7 @@
 // shows an info alert in the top bar; OK closes the card and the game goes on at the speed it had; a kind turned off (the bell on a card, and in the pawn's panel) shows no
 // card and does not pause, and its alert stays; the played pawn's own death shows its card and the succession's, stacked, and pauses;
 // the badge stays until dismissed (Kim, 6 Dec), and a tap on it opens its card again (Kim, 7 Dec); a quarrel is a badge alone and a
-// match offered a card that pauses (Kim, 7 Dec).
+// match offered a card that pauses (Kim, 7 Dec); the successor's card offers a stone for the dead (Kim, 26 Dec).
 // SHOTS=DIR writes phone screenshots of the cards.
 const { builtPage, dismissLife, routeAssets } = require('./lib/page');
 const assert = require('assert'),
@@ -139,7 +139,8 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     assert.ok(await page.locator('#u2LifeSet').evaluate((e) => e.hidden), 'Esc closes the panel');
     assert.ok(await page.locator('#u2Facep').isVisible(), 'back to the panel of the pawn');
     await page.locator('#u2Facep .u2-fpt').click();
-    // the groups added on 7 Dec (Kim): a quarrel of the played pawn is a badge alone; a match offered to it pauses with a card
+    // the groups added on 7 Dec (Kim): a quarrel of the played pawn is a badge alone; so is a match, whose face
+    // in the column asks for the answer (Kim, 26 Dec 2026; tests/browser-offers)
     const other = await page.evaluate(() => {
       const T = __lifeTest,
         st = T.st,
@@ -178,13 +179,17 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
         text: `A match is offered: ${st.pawns[me].given} and ${st.pawns[o].given}.`,
       });
     }, other);
-    await page.waitForSelector('#u2Life:not([hidden]) .u2-lifecard');
-    assert.ok(/A match for/.test(await page.locator('#u2Life').textContent()), 'a match offered has a card');
-    assert.strictEqual(await page.evaluate(() => __lifeTest.speed), 0, 'and pauses');
-    await shot('life-match');
-    await page.locator('#u2Life [data-life-dismiss]').click();
-    await page.waitForFunction(() => document.getElementById('u2Life').hidden);
+    await page.waitForTimeout(1200);
+    const match = await page.evaluate(() => ({
+      shown: !document.getElementById('u2Life').hidden,
+      speed: __lifeTest.speed,
+    }));
+    assert.ok(!match.shown && match.speed === 2, 'a match offered does not pause');
     // the played pawn dies: its card and the succession's, stacked, and paused
+    await page.evaluate(() => {
+      // of standing, so that a stone may be raised for it (sim/memorial)
+      __lifeTest.st.pawns[__lifeTest.played()].standing = 99;
+    });
     const me = await kill('me');
     await page.waitForSelector('#u2Life:not([hidden]) .u2-lifecard.under');
     const both = await page.evaluate(() => ({
@@ -202,6 +207,18 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     assert.strictEqual(both.speed, 0, "the played pawn's death pauses");
     assert.notStrictEqual(both.now, me, 'the player goes on as the successor');
     await shot('life-succession');
+    // the successor may raise a stone for it (Kim, 26 Dec 2026): what it takes and brings, and a button that puts it into the plan
+    const stone = page.locator('#u2Life .u2-lifecard:not(.under) [data-life-stone]');
+    assert.ok(/Raise a stone/.test(await stone.textContent()), 'the card offers the stone');
+    await stone.click();
+    await page.waitForSelector('#u2Life [data-stone="planned"]');
+    assert.ok(
+      await page.evaluate(() => {
+        const { st, Sim } = __lifeTest;
+        return Sim.planView(st, __lifeTest.played()).tasks.some((t) => t.kind === 'raiseStone');
+      }),
+      'and the plan holds it',
+    );
     // the book on the card opens the chronicle of the line (Kim, 5 Dec: a ladder, the one played now at the foot and unfolded; the
     // remembered wording a tap away)
     await page.locator('#u2Life .u2-lifecard:not(.under) [data-life-chron]').click();

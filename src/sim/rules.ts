@@ -1,11 +1,12 @@
 // @sys sim/rules [kernel]: the calendar, the economy and the foods, the herds, the ages of life and health, travel, given names, and the other
+// tables several domains read (VB-419: a table one domain reads lives in that domain's module, found by its @tunable line)
 import { B } from '../world/biomes.ts';
 import { SOIL, VEG } from '../world/terrain.ts';
-// tables several domains read (VB-419: a table one domain reads lives in that domain's module, found by its @tunable line)
 
 // ---- calendar: 4 seasons of 12 days; one game hour is the base unit of time ----
 const DAY = 24,
   SEASON_DAYS = 12,
+  WEEK_DAYS = 4, // a game week: 4 game days, a real month (three to a season)
   YEAR_DAYS = SEASON_DAYS * 4,
   YEAR = YEAR_DAYS * DAY;
 // The clock counts whole 6-minute steps (st.tick, sim/clock; VB-235): TICKS of them an hour. The hour, the day and the year the clock is
@@ -98,8 +99,8 @@ const ECON = {
 const FIELDS = {
   want: 1.1,
   expect: 0.75,
-  perHand: 2, // set from the hours at load (sim/crops: Kim, 8 Dec, a household's hands by hours): sowDays x a day's work hours x share / a field's
-  oxenHands: 1.5, // spring hours (barley's plow and sow); oxenHands = oxen x perHand. 2 and 1.5 at 22 hours a field.
+  perHand: NaN, // reckoned at load in sim/crops, from sowDays, share, the work hours of a day and barley's hours
+  oxenHands: NaN, // reckoned there too: oxen x perHand
   sowDays: 8.5, // the sowing window's working days after the usual thaw (spring days 1 to 10, the thaw on day 1 to 4)
   share: 0.44, // the share of a hand's work hours in the sowing window the fields take (the rest: chores, wood, fodder)
   oxen: 0.75, // a team of oxen's ploughing, in working hands
@@ -116,8 +117,7 @@ const FIELDS = {
 // `secondDays` days of its need. Herring (Kim, 5 and 6 Dec: herring keeps only salted, the rack for pike and whitefish): fish caught in the
 // sea are herring, too fat to dry on the rack; put by, they are salted in barrels at `saltPerHerring` measures of salt a ration (VB-2170's
 // revision of 7 Dec: about 0.3 kg of salt a kg of whole herring, 9 kg a ration at a measure of about 6 kg; design.md, Units and
-// scales) and keep as salt meat does; without salt they are eaten fresh or lost. Dried fish and salt herring are counts kept like grain
-// (Kim, 14 Dec 2026): `loss`, their yearly shares lost by tiers of the dried fish wanted (sim/drying; Proposed: grain's). `trip` tuned
+// scales) and keep as salt meat does; without salt they are eaten fresh or lost. `trip` tuned
 // 4 -> 2 (VB-2169; Kim, 5 Dec: fish about 8% of an ordinary farm household's food, design.md Fish in the diet) ----
 const FISH = {
   reach: 6,
@@ -304,9 +304,6 @@ const HANDOVER = {
 // sack, as the good-year gift's GIFT.least: under it the walk to fetch it is not worth it).
 const KEEP = { wood: 4, shortDays: 6, reclaim: 3, spare: 0.25, giftLeast: 10 };
 
-// ---- animals (sim/herds; docs/review-animals.md): hay a stall day by kind of animal; the stall period, from autumn day 9 (doy 32) to the
-// turn-out on spring day 6 (doy 5), 21 days; breeding on spring day 3 (doy 2) with a bull of bullAge or more, or a ram, within reach steps of
-// the farm; deaths of grown animals a year; the byre's room in cattle (a calf counts half); ages in years ----
 // ---- what one adult carries (Kim, 10 Nov: one number for the fields, the fair and the journeys): rations on the back, and on a cart with
 // two oxen (VB-335, VB-291, VB-295) ----
 // hand, cart: on a hand cart and an ox cart (sim/carts; it was 90 with two oxen); pace: a laden pawn's speed; hay, hayCart: units of hay a ration of load,
@@ -348,6 +345,10 @@ const WINTER = { ice: 1, marsh: 1.5, snow: 1.3, soft: 1.3 };
 // clear: the hours of clearing its ground (brush, sods, stones raked off) before anything is brought or raised there, the first step of a
 // booth's or a shelter's building (Kim, 15 Dec 2026: the ground cleared first, so a site being built looks it). Proposed.
 const BOOTH = { hours: 12, wood: 2, sleeps: 4, wear: 1 / 3, worth: 2, clear: 2 };
+
+// ---- animals (sim/herds; docs/review-animals.md): hay a stall day by kind of animal; the stall period, from autumn day 9 (doy 32) to the
+// turn-out on spring day 6 (doy 5), 21 days; breeding on spring day 3 (doy 2) with a bull of bullAge or more, or a ram, within reach steps of
+// the farm; deaths of grown animals a year; the byre's room in cattle (a calf counts half); ages in years ----
 // The herds' tables by kind of animal, each kind's name a string.
 type ByKind = Record<string, number>;
 const HERD_HAY: ByKind = { cow: 1, bull: 1, ox: 1, heifer: 0.6, steer: 0.6, calf: 0.4, ewe: 0.2, ram: 0.2, lamb: 0.1 };
@@ -498,17 +499,15 @@ const stalled = (c: Pick<Cal, 'doy'>) => c.doy >= HERD.stall[0] || c.doy < HERD.
 // today's is not among them; out of it, the whole of the next stall. The one count, for the head's reckonings and the page's.
 const stallAhead = (c: Pick<Cal, 'doy'>) =>
   !stalled(c) ? HERD.stallDays : (c.doy >= HERD.stall[0] ? YEAR_DAYS : 0) + HERD.stall[1] - 1 - c.doy;
-// A food's row: rations a unit, shelf life in game days (null: none by date), its source in the pot, where it is held, eaten raw.
-// `surplus` (VB-718): the most loads of manure a field takes in a year beyond what its soil asks, for its tilth only (an estimate, no source).
 // Ale (VB-305; design.md, Goods, Ale and standing; Kim, 10 Nov): a side craft in autumn and winter. `grain` rations of grain from the
-// household's surplus (above its floor, which holds the seed reserve) and `hours` of work in the house give a barrel, which keeps one season
-// (the good's perish, sim/stores) and serves `guests` guests; a household brews while it holds fewer than `stock` barrels. A barrel poured at
-// an occasion gives the host `standing` for `years` years, at most `maxBarrels` barrels counted (a cap of 0.2); each guest's memory of
-// it is SOCIAL.memories.ale.
+// household's surplus (above its floor, which holds the seed reserve) and `hours` of work in the house give a barrel, which
+// serves `guests` guests; a household brews while it holds fewer than `stock` barrels. Ale poured at an occasion gives the host `standing`
+// for each guest of another household it served, for `years` years, without a cap (Kim, 26 Dec 2026: 1 of status for every 2 guests);
+// each guest's memory of it is SOCIAL.memories.ale.
 // `aleLoss`: the share of the barrels held that sours in a year (Kim, 14 Dec 2026: one flat share, from history, an imperfect fit: ale
 // brewed with hops, grown in Sweden by the 1300s, kept some months, so about half is gone in half a year), the barrels souring whole by
-// a tally of the days' shares (sim/stores spoilAle; was: a barrel keeps one season).
-const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.05, maxBarrels: 4, years: 3, aleLoss: 0.75 };
+// a tally of the days' shares (sim/stores spoilAle).
+const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.005, years: 3, aleLoss: 0.75 };
 // The ale evening (VB-522; design.md, Where pawns meet): a holder whose household holds a barrel no occasion called at its farm needs
 // opens its house from the end of work to `until`, the small, frequent sibling of the feast. `call`: a holder's chance a day, times
 // (0.5 + sociability) and (0.5 + ambition), asked at its planning day's review; one evening a village a day. `reach`: the walking hours
@@ -858,6 +857,7 @@ export {
   TRAITS,
   DAY,
   SEASON_DAYS,
+  WEEK_DAYS,
   YEAR_DAYS,
   YEAR,
   TICKS,

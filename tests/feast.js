@@ -109,6 +109,13 @@ for (const surplus of [10000, null]) {
     ev.kind === 'feast' && ev.pawn === host.holder && ev.farm === host.farmstead && ev.n === Math.round(expected),
     'the event',
   );
+  // what came of it is on the occasion's event, for the page to tell (Kim, 26 Dec 2026)
+  const G = st.record.filter((x) => x.kind === 'wedding').pop().gains;
+  assert.ok(
+    Math.abs(G.food - expected) < 1e-9 && G.guests === guest.members.length,
+    `the food and guests told: ${JSON.stringify(G)}`,
+  );
+  assert.ok(Math.abs(G.goodwill - owed) < 1e-6 && G.status === undefined, 'the goodwill, and no status without ale');
   assert.deepStrictEqual(
     checkState(st).filter((x) => /feast/.test(x)),
     [],

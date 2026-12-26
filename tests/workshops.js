@@ -73,7 +73,8 @@ Records.raze(st, farm(b), 'smithy');
 // --- an hour of craft costs nothing beside the fields, and what land work brings beyond (Kim, 24 Dec 2026)
 {
   const spare = Targets.hands(st, a) * Targets.TARGET.spareHours,
-    shop = (hours) => ({ ...W, upkeep: 0, brings: () => ({ saves: 0, paid: 1000, hours }) });
+    upkeep = Records.FACILITY.smithy.upkeep, // of the hours it takes
+    shop = (hours) => ({ ...W, brings: () => ({ saves: 0, paid: 1000, hours: hours - upkeep }) });
   near(S.gainOf(st, a, farm(a), shop(spare)), 1000, 'idle hours are free');
   near(S.gainOf(st, a, farm(a), shop(spare + 10)), 1000 - 10 * landRate(), 'hours taken from the fields are not');
   near(

@@ -1,4 +1,7 @@
 // @sys sim/day [agency]: the day's work (VB-466; design.md section 7, The day's work): the head allots its household's tasks to its members by
+// their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
+// on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
+// the morning's allotment (sim/hands, VB-470). Owns plan.day
 import type {
   Agent,
   CommandOf,
@@ -55,9 +58,6 @@ declare module './events.ts' {
     dayUndone: { hh: Household; urgency: number; hours: number; c: Cal };
   }
 }
-// their fit (sim/fit), each takes the first of its list it can, the head calls for what is urgent, due today or left for the evening; one
-// on a day owed or lent (sim/days, sim/hands) takes of the tasks of the household it works for; the hours of help a head lacks, asked at
-// the morning's allotment (sim/hands, VB-470). Owns plan.day
 
 // A kind whose work makes a graded good at a craft (VB-761: the hewing of a quern): the household's most skilled hand at the craft
 // takes it (sim/workmanship maker). Kinds are fixed at load: worked out once a kind, never saved.
@@ -537,8 +537,6 @@ function lapse(st: State, hh: Household, plan: PlanBase, id: number | null = nul
     }
   }
 }
-// The head's review of the days ahead (sim/plans' planReviewed, about 0.7 a household-day): its duties lapsed go, and the default author
-// gives those no member holds (dutiesToGive), while SWITCH.duties is on. What a controller gave through assign stands until its holder is absent.
 // ---- recurring tasks (Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window) ----
 // A household's recurring tasks as its default author sets them: each kind whose rhythm has `recur` (sim/kinds Rhythm: the water, the
 // meal, the milking), {every (days), from, to (the hours of its window)}, while its rhythm's `while` holds (milking: animals in milk).
@@ -563,6 +561,9 @@ function recurReviewed(st: State, hh: Household, plan: HouseholdPlan) {
   VB.count.recurSet++;
   Steps.setRecurring(st, plan, recurFor(st, hh, cal(st.t)), own ? 'pawn' : 'custom');
 }
+// The head's review of the days ahead (sim/plans' planReviewed, about 0.7 a household-day): its duties lapsed go, and the default author
+// gives those no member holds (dutiesToGive), while SWITCH.duties is on. What a controller gave through assign stands until its holder is
+// absent.
 VB.reviewStage({
   at: 210,
   owner: 'sim/day',
@@ -744,13 +745,13 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       m = manned.get(j) || [0, 0];
     let left = est.get(j);
     if (left === undefined) est.set(j, (left = Estimate.workFor(st, H, j)));
-    // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
     // a village's task is no levied member's to be given the levy's hours: its own to give (Kim, 14 Dec 2026), past the levy
     if (j.owner.type === 'village' && ctx.levied.has(id)) {
       spare.push(pair);
       continue;
     }
     const isHeld = HELD.has(j),
+      // the walk to it from where the member's last task given leaves it (Kim, 3 Dec: the day is never over-scheduled)
       w = M_sim_routes.crow(st, ctx.at.get(id), j.site),
       // the walks home laden after the work, and out again between its loads (the water's trip, loads carried home), are hours of its
       // hand's day too (VB-1582; Kim, 14 Dec: the plan counts every step), and it ends at home
@@ -807,14 +808,14 @@ function loadsIn(L: ReturnType<typeof Estimate.homeLeg>, free: number, work: num
     h = Math.max(0, Math.min(k * per, free - k * L.back - (k - 1) * L.out));
   return [h, k * L.back + (k - 1) * L.out];
 }
-// A task with a deadline today, whose hand is called: a kind due before the day is out (`late`, the cook), or a sowing or a slaughter whose window
-// closes today (sim/windows windowEnd; VB-2121; the slaughter's with the hay: Kim, 25 Dec 2026), which waits for no morning.
 // A daily task whose own vital rule holds now (sim/kinds carriedOn, a rule and not `true`): the fire of a cold house, or of one whose
 // pile will not feed tonight's fire. It comes first in the day and heads its hand's list, as the water does, whatever its fit.
 const pressing = (st: State, j: Job) => {
   const K = KINDS[j.kind];
   return K.rhythm?.every === 1 && typeof K.rhythm?.vital === 'function' && carriedOn(st, j);
 };
+// A task with a deadline today, whose hand is called: a kind due before the day is out (`late`, the cook), or a sowing or a slaughter
+// whose window closes today (sim/windows windowEnd; VB-2121; the slaughter's with the hay: Kim, 25 Dec 2026), which waits for no morning.
 const dueToday = (st: State, j: Job) => {
   if (KINDS[j.kind].rhythm?.late) return true;
   const c = cal(st.t);
@@ -900,16 +901,6 @@ function listHeads(st: State, day: HouseholdDay, members: Pawn[], ctx: Ctx) {
     ctx.heads.set(p.id, n);
   }
 }
-// Task j, newly due for household hh, put into the day's lists as they stand: each member allotted is weighed for it alone, and the pass
-// of the allotment (man) gives it hands by its fit among the tasks already there and within the members' hours left (plan.day.free); a
-// task with a deadline today goes first in its hand's list and calls it; the hand it is now the first task of is called from lesser
-// work, as by the allotment. Work arriving in the day fills the free hours, and displaces work already given only at a fit it outranks:
-// any, when it is due today; a lesser one, when named to members by the head's plan or when its holder was lost to the day (`force`,
-// lostHolder); else one MATCH.switchRatio times below its own (the switch test of the head's calls). One that finds no room goes on
-// among the rest of the lists (further), taken by a member whose list is done, else by the morning's day: true, nothing
-// allotted anew. False where the day cannot take it as it stands (no day yet, or made before the fits were kept, or a member it does
-// not know or left out then and allotted now: nothing changed), or where a task that must displace found no hand: its caller has the day
-// allotted anew, which weighs every member's hours afresh.
 // The hours member id was given in `day` for its tasks given hands at a fit below s (0 for one not weighed for the task): what it would
 // give up for a task it fits s for, as the allotment would have.
 function lesser(day: HouseholdDay, id: number, s: number | undefined) {
@@ -947,6 +938,16 @@ function lastSite(st: State, list: string[] | undefined) {
   }
   return null;
 }
+// Task j, newly due for household hh, put into the day's lists as they stand: each member allotted is weighed for it alone, and the pass
+// of the allotment (man) gives it hands by its fit among the tasks already there and within the members' hours left (plan.day.free); a
+// task with a deadline today goes first in its hand's list and calls it; the hand it is now the first task of is called from lesser
+// work, as by the allotment. Work arriving in the day fills the free hours, and displaces work already given only at a fit it outranks:
+// any, when it is due today; a lesser one, when named to members by the head's plan or when its holder was lost to the day (`force`,
+// lostHolder); else one MATCH.switchRatio times below its own (the switch test of the head's calls). One that finds no room goes on
+// among the rest of the lists (further), taken by a member whose list is done, else by the morning's day: true, nothing
+// allotted anew. False where the day cannot take it as it stands (no day yet, or made before the fits were kept, or a member it does
+// not know or left out then and allotted now: nothing changed), or where a task that must displace found no hand: its caller has the day
+// allotted anew, which weighs every member's hours afresh.
 // The hours a member is given are taken from its lesser tasks at the bar they were reckoned at (its weighed fit, not the fit joined hands
 // lowered in man): else hours counted free under a task are never taken from it, and the member is given them twice.
 function slotIn(st: State, hh: Household, j: Job, c: Cal, force = false) {
@@ -1276,12 +1277,7 @@ function takeDay(st: State, idle: Agent[], c: Cal) {
   return got;
 }
 const CALLED = 'called'; // dayCmd's answer for a pawn the allotment has called to work
-// The command idle pawn a takes next from its list of its household's day (pawn controller step 5: one decision for every pawn, the
-// feeder's as the timetable's), CALLED when the allotment made now has already called it to work, or null. Its first task it can take
-// and reach, by its verb's check: while a levied member's levy has room, its head's tasks, at the start of a levied leg weighing its
-// hours instead (sim/levies takes: a breach); past it, the first task past its levy if it gives that leg (sim/levies gives). Allots the
-// household's day first where the member has no list yet (as takeDay always did).
-// a member on its own plan is fed the same decision by its controller (sim/controller feed)
+// A member on its own plan is fed the same decision by its controller (sim/controller feed)
 onDayCmd((st: State, id: number) => (st.agents[id] ? dayCmd(st, st.agents[id], cal(st.t)) : null), dayDue);
 // Whether an entry of member id's list of its household's day is due now, as the member at another task reads it: a task posted, open,
 // one the member may take, and not the one in hand. Read only; out of working hours none is.
@@ -1335,6 +1331,11 @@ function takeAt(
   const work = workCommand(a.id, day0.lists[a.id][i], 'planner');
   return ok(st, work) ? work : null;
 }
+// The command idle pawn a takes next from its list of its household's day (pawn controller step 5: one decision for every pawn, the
+// feeder's as the timetable's), CALLED when the allotment made now has already called it to work, or null. Its first task it can take
+// and reach, by its verb's check: while a levied member's levy has room, its head's tasks, at the start of a levied leg weighing its
+// hours instead (sim/levies takes: a breach); past it, the first task past its levy if it gives that leg (sim/levies gives). Allots the
+// household's day first where the member has no list yet (as takeDay always did).
 function dayCmd(st: State, a: Agent, c: Cal): Command | typeof CALLED | null {
   const p = st.pawns[a.id],
     hh = p.household === null ? null : st.households[p.household],
@@ -1622,7 +1623,7 @@ function callPast(st: State, c: CommandOf<'call'>) {
 // call({member}): the member is called off: its list is emptied and it is off (plan.day.off) until the day is next allotted, and it lets its
 // task go and walks home (the verb goHome: a load in hand is brought in first, or on an urgent call
 // (args.urgent) put down where it stands, VB-1893). The cost, its walk home and
-// the load it leaves, is the timetable's callCost (sim/strip), named before the call. Refused for one on the road or away.
+// the load it leaves, is sim/strip callCost's. Refused for one on the road or away.
 register('call', {
   name: 'Call home',
   does: 'Call a member home from work, at once or once the load is in.',

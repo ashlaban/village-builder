@@ -6,13 +6,14 @@ const assert = require('assert');
 const VB = require('../src/load.js');
 
 const ORDER = [
+  '1 sim/surprise household,village every',
   '5 sim/plans household every',
-  '7 sim/ways household every',
+  '7 sim/ways household day,store,rethink',
   '10 sim/water household day',
   '20 sim/yields household day',
   '30 sim/dress household day',
-  '41 sim/workshops household day',
-  '45 sim/foodbuy household day',
+  '41 sim/workshops household season',
+  '45 sim/foodbuy household day,week',
   '50 sim/help household day,store',
   '60 sim/help household day',
   '70 sim/followers household day',
@@ -28,10 +29,10 @@ const ORDER = [
   '149 sim/fieldasked household day',
   '150 sim/enforcement household day',
   '155 sim/ironwork household every',
-  '160 sim/asks household every',
+  '160 sim/asks household day,week',
   '162 sim/seabuy household day',
   '163 sim/gifts household day',
-  '165 sim/selling household every',
+  '165 sim/selling household week',
   '166 sim/mending household every',
   '170 sim/estimate household every',
   '180 sim/levies household every',
@@ -40,7 +41,7 @@ const ORDER = [
   '210 sim/day household every',
   '220 sim/authored household every',
   '230 sim/projectmenu household every',
-  '240 sim/outlook household every',
+  '240 sim/surprise household rethink',
   '250 sim/trust household day',
   '260 sim/advice household day',
   '1000 sim/routines village every',
@@ -48,7 +49,7 @@ const ORDER = [
   '1020 sim/routines village every',
   '1030 sim/tar village every',
   '1040 sim/facilities village every',
-  '1050 sim/routines village every',
+  '1050 sim/routines village season',
 ];
 const got = VB.REVIEW_STAGES.map(
   (s) => `${s.at} ${s.owner} ${(s.body || ['household']).join(',')} ${s.on ? s.on.join(',') : 'every'}`,
@@ -57,7 +58,10 @@ assert.deepStrictEqual(got, ORDER, 'the review stages in their recorded order');
 for (const s of VB.REVIEW_STAGES) {
   assert.ok(typeof s.note === 'string' && s.note.length > 0, `stage ${s.at} says what it does`);
   for (const w of s.on || [])
-    assert.ok(['day', 'store', 'window'].includes(w), `stage ${s.at}: a review's why, not ${w}`);
+    assert.ok(
+      ['day', 'store', 'window', 'rethink', 'week', 'season'].includes(w),
+      `stage ${s.at}: a review's why, not ${w}`,
+    );
 }
 // two at one place are refused
 assert.throws(() => VB.reviewStage({ at: 10, owner: 'test', note: 'twice', run: () => {} }), /declared twice/);

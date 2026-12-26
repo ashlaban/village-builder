@@ -34,9 +34,10 @@ const WORKSHOP = { repay: 3, rivals: 3, reach: 27 };
  *  take, and `once`, what it brings once only (a lack met, a kettle made). */
 export type Brings = { saves: number; paid: number; hours: number; once?: number };
 /** A workshop: the making and the facility `what`, its name in words, the hours, loads (`takes`, by good) and timber of its one stage, what
- *  can be done there, its wear and upkeep a year; `craft`, that of its work for neighbours (absent: it serves its own farm first, and any
- *  head may think of one), with `rival`, whether neighbour o could take it up in household hh's stead; `kept`, what of a good the household keeps before
- *  it (the smithy's iron: its tools'); `ready`, whether the household has what is worked there (the ore of a smelting; absent: always); `brings`. */
+ *  can be done there (its wear and upkeep: its row of sim/belongings); `craft`, that of its work for neighbours (absent: it serves its own
+ *  farm first, and any head may think of one), with `rival`, whether neighbour o could take it up in household hh's stead; `kept`, what of
+ *  a good the household keeps before it (the smithy's iron: its tools'); `ready`, whether the household has what is worked there (the ore
+ *  of a smelting; absent: always); `brings`. */
 export type Workshop = {
   what: string;
   name: string;
@@ -44,8 +45,6 @@ export type Workshop = {
   takes: Record<string, number>;
   timber?: number;
   can: string[];
-  wear: number;
-  upkeep: number;
   craft?: string;
   rival?(st: State, o: Household, hh: Household): boolean;
   kept?(st: State, hh: Household, good: string): number;
@@ -81,8 +80,6 @@ function declareWorkshop(W: Workshop) {
     may: () => null,
     stages: [{ hours: W.hours, loads: W.takes, timber: W.timber, name: `building the ${W.name}` }],
     can: W.can,
-    wear: W.wear,
-    upkeep: W.upkeep,
   });
   // begun through the verb project (sim/makings): a small construction at the house, beside any other project
   declareMaking(W.what, {
@@ -142,7 +139,7 @@ function gainOf(st: State, hh: Household, f: Farmstead, W: Workshop) {
   const b = W.brings(st, hh, f),
     income = b.saves + b.paid + (b.once || 0) / WORKSHOP.repay;
   if (!(income > 0)) return 0;
-  return income - Math.max(0, b.hours + W.upkeep - spareHours(st, hh)) * landRate();
+  return income - Math.max(0, b.hours + (Records.FACILITY[W.what].upkeep ?? 0) - spareHours(st, hh)) * landRate();
 }
 // What a furnace smelting metal `good` brings (Workshop.brings): the units a year its household uses (`yearly`) and, once, what it lacks of
 // its target now, at custom's worth, which is what buying them costs; and what neighbours would pay for those no maker has taken on, each
@@ -238,7 +235,7 @@ distantClay((st: State, hh: Household) => {
 VB.reviewStage({
   at: 41,
   owner: 'sim/workshops',
-  on: ['day'],
+  on: ['season'],
   note: 'the workshops reckoned, and one begun where it repays and its loads are held',
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;

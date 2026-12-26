@@ -223,7 +223,7 @@ const MATCH = {
   },
   urgency: {
     field: 1,
-    fieldPerDay: 8, // plow and sow: 1 + sday / 8
+    fieldPerDay: 8, // plow and sow: a worth rises through the window by 1 + sday / 8, the whole urgency where there is no worth
     reap: 1.3,
     reapFrostPerDay: 5,
     reapFrostWindow: 10, // days before the expected frost when reaping and hauling outrank the foraging of a household short of food (VB-2029)
@@ -254,14 +254,13 @@ const MATCH = {
     shelter: 3.5, // VB-1544: a roofless household's booth and its timber, above a cold one's wood (3), which burns in no hearth without a roof
     repair: 0.5, // the house's upkeep (VB-306): below the fields' work and the fence's mending
     herd: 1.5, // herding (VB-136): the animals' daily care, as milking and the byre
-    fishCalm: 0.2,
-    fishLean: 2,
-    fishCalmDays: 24, // fishing (VB-117): 0.2 while spare food covers 24 days of need, rising in a line to 2 at none
-    // A household out of food (VB-1549; Kim, 24 Nov: fix the inversion): under needDays of spare food the work that brings food in
-    // (the kinds that read spare food: fishing, gathering, hunting) rises in a line to `need` at none, above the work whose payoff is
-    // months away: at none the holder's foraging 3 x 8 = 24 is above his ploughing and sowing at their most pressing (10 x 2.4) and a
-    // low woodpile (7 x 2.2); the water late (a mistress's 9 x 3.3) stays first. Over a few days only: one trip's catch lifts a
-    // household of one past it, so the day's other work still gets its hours.
+    spareCalm: 0.2,
+    spareLean: 2,
+    spareCalmDays: 24, // gathering and hunting: 0.2 while spare food covers 24 days of need, rising in a line to 2 at none
+    // A household out of food (VB-1549; Kim, 24 Nov: fix the inversion): under needDays of spare food gathering and hunting rise in a line
+    // to `need` at none, against the work whose payoff is months away; the water late stays first (a mistress's 9 x 3.3 to a holder's
+    // foraging, 3 x 8). Over a few days only: one trip's catch lifts a household of one past it, so the day's other work still
+    // gets its hours.
     need: 8,
     needDays: 3,
   },

@@ -23,16 +23,17 @@ import { issue } from './commands.ts';
 import { LOAN } from './credit.ts';
 import { OUTER } from './days.ts';
 import { on } from './events.ts';
-import { foodReach } from './foodneed.ts';
+import { foodHeld, foodReach } from './foodneed.ts';
 import { fetcherOf, setAside } from './gifts.ts';
 import { spare } from './spare.ts';
+import { dailyNeed } from './hunger.ts';
 import { carryOut, outFetching } from './journeys.ts';
 import { hourWorth } from './levies.ts';
 import { coming } from './loans.ts';
 import { refOf } from './party.ts';
 import { holdingOf, unplanned } from './records.ts';
 import { opinionOf } from './relations.ts';
-import { TRAVEL, WORK, YEAR } from './rules.ts';
+import { TRAVEL, WEEK_DAYS, WORK, YEAR } from './rules.ts';
 import { passed } from './traffic.ts';
 import { byLand, withinDay } from './villagehours.ts';
 
@@ -213,6 +214,10 @@ function bestBuy(st: State, hh: Household, short: number) {
     VB.count.foodSellers++;
     const most = offered(o, 'grain'); // its own count of this night (sim/forsale); its store is looked in before it says yes, below
     if (most < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
+    if (
+      Offers.turnedDown(st, { basis: 'food', from: hh.holder!, to: o.holder!, gives: null, wants: { good: 'grain' } })
+    )
+      continue;
     const walk = fetchWalk(st, hh, o);
     if (!land && walk === Infinity) continue;
     const kept = offered(o, 'kept'),
@@ -281,7 +286,8 @@ const priceWords = (p: FoodPrice) =>
   [...p.lots.map(countOf), ...(p.days ? [`${p.days} ${p.days === 1 ? 'day' : 'days'} of work`] : [])].join(', ');
 Offers.basis('food', {
   books: 'nothing',
-  wait: () => 1,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
     const hh = headed(st, o.from),
       from = headed(st, o.to);
@@ -365,10 +371,11 @@ on('fetchPaid', 'sim/foodbuy', (st: State, { buyer, seller, lots, days, n }) => 
 VB.reviewStage({
   at: 45,
   owner: 'sim/foodbuy',
-  on: ['day'],
-  note: 'grain bought of a neighbour when short of the year ahead',
+  on: ['day', 'week'],
+  note: 'grain bought of a neighbour when short of the year ahead: looked for once a week, or with less than a week of food held',
   run: (st: State, d) => {
-    if (d.plan.holder.type === 'household') buyFood(st, st.households[d.plan.holder.id]);
+    const hh = st.households[d.plan.holder.id];
+    if (d.due?.week || foodHeld(hh, st) < WEEK_DAYS * dailyNeed(st, hh)) buyFood(st, hh);
   },
 });
 export { FOODBUY, buyFood, bestBuy, shortOf, priceFor, priceOf };

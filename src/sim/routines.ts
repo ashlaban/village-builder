@@ -22,7 +22,7 @@ import * as Stores from './stores.ts';
 import { makeProject } from './projectplans.ts';
 import type { ProjectSpec } from './projectplans.ts';
 import * as Facilities from './facilities.ts';
-import { fenceCondition, belongingOf } from './belongings.ts';
+import { fenceCondition } from './belongings.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -384,6 +384,7 @@ VB.reviewStage({
   at: 1050,
   owner: 'sim/routines',
   body: ['village'],
+  on: ['season'],
   note: 'a trail blazed to the nearest village it has kin in',
   run: (st, { plan, actor }) => {
     if (actor !== null && actor !== undefined) trailStep(st, st.villages[plan.holder.id], actor);
@@ -394,9 +395,8 @@ VB.counter('trailKin', "Kin households read for a village's trail to its kin, at
 // village, blazes a trail (verb blaze with `village`, sim/trails) to the nearest village it has kin in (parents, children, siblings of
 // its households' members: sim/exchange kinHouseholds) that lies beyond a day there and back (more than SETTLE.hours by the villages'
 // table) with wood with no path on the way; one trail at a time. Its tiles are the village's work, taken by its households as the
-// village's other work (sim/day daysOf); not to a village already blazing its trail to this one. At most `TRAIL_TRIES` routes searched a
-// review (sim/trails trailSteps): the nearest's each day, and one of the others' in turn, a day each.
-const TRAIL_TRIES = 2;
+// village's other work (sim/day daysOf); not to a village already blazing its trail to this one. Looked for once a
+// season, the nearest first.
 function trailStep(st: State, v: Village, a: number) {
   let busy = false;
   const coming = new Set<number>(); // villages blazing their own trail to this one: the same way, not blazed twice
@@ -418,9 +418,7 @@ function trailStep(st: State, v: Village, a: number) {
     }
   }
   const order = [...far].sort((x, y) => x[1] - y[1] || x[0] - y[0]);
-  const others = order.splice(1),
-    turn = others.length ? Math.floor(st.t / DAY) % others.length : 0;
-  for (const [u] of [...order, ...others.slice(turn), ...others.slice(0, turn)].slice(0, TRAIL_TRIES)) {
+  for (const [u] of order) {
     const to = st.villages[u].center,
       steps = Trails.trailSteps(st, v.center, to);
     if (!steps || !steps.length) continue;
@@ -445,7 +443,7 @@ function wellCare(st: State, pawn: number) {
   const village = fac !== own,
     dry = fac.built === null,
     silt = siltOf(st, fac),
-    mend = belongingOf(fac.kind)?.mend ?? Facilities.FACILITIES.mend,
+    mend = Facilities.mendBelow(fac.kind),
     cmd: Command = !dry
       ? { actor: pawn, verb: 'upkeep', target: fac.id, args: {}, source: 'player' }
       : village

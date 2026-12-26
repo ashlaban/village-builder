@@ -116,6 +116,7 @@ const STATUS_ROWS = {
   farm: ['Farm and age', () => actIcon('field')],
   followers: ['Followers', () => goodIcon('people')],
   house: ['House', () => actIcon('home')],
+  stones: ['Memorial stones', () => goodIcon('memorial')],
   gifts: ['Gifts', () => actIcon('gift')],
   office: ['Alderman', () => goodIcon('standing')],
   ale: ['Ale poured', () => goodIcon('ale')],
@@ -432,6 +433,14 @@ const DEBT_WORDS = { loan: 'Loan', rent: 'Rent', days: 'Days of work', keep: 'Ke
 const payWords = (n) => Math.ceil(n * 10 - 1e-9) / 10;
 const debtName = (x) => (x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind);
 // The played pawn's panel opened at its Obligations tab (from an alert, page/ui2conds, or a life event's card, page/ui2life)
+// A person's portrait panel, opened from outside the panels (a guest in a card, page/ui2life)
+function openFace(id) {
+  ui.face = id === played() ? null : id;
+  ui.finfo = null;
+  u2Fold('face');
+  redraw('facep');
+  renderHud();
+}
 function openDebts() {
   ui.face = null;
   u2Fold('face');

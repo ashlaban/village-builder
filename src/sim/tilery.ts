@@ -18,14 +18,12 @@ import { DIG, found, inReach } from './dig.ts';
 import { declareWorkshop, unserved } from './workshops.ts';
 import { kind, jobs } from './tasks.ts';
 
-// @tunable TILERY (VB-368; Proposed): the kiln, raised in one stage of `hours` taking `stone` loads, its wear and upkeep a year as the
-//   pottery's; a firing holds up to `loads` of tiles, in `base` hours and `per` a load, of `clay` loads and `wood` units a load of tiles
-//   (four loads: 16 hours, 6 of clay, 8 of wood).
+// @tunable TILERY (VB-368; Proposed): the kiln, raised in one stage of `hours` taking `stone` loads (its wear and upkeep: its row of
+//   sim/belongings, as the pottery's); a firing holds up to `loads` of tiles, in `base` hours and `per` a load, of `clay` loads and `wood`
+//   units a load of tiles (four loads: 16 hours, 6 of clay, 8 of wood).
 const TILERY = Object.freeze({
   hours: 30,
   stone: 6,
-  wear: 0.1,
-  upkeep: 8,
   loads: 4,
   base: 4,
   per: 3,
@@ -83,8 +81,6 @@ declareWorkshop({
   hours: TILERY.hours,
   takes: { stone: TILERY.stone },
   can: ['tilefire'],
-  wear: TILERY.wear,
-  upkeep: TILERY.upkeep,
   ready: (st: State, hh: Household) =>
     hh.farmstead !== null && Pottery.workshop(st, st.farmsteads[hh.farmstead]) && found(st, hh, 'clay'),
   brings: (st: State, hh: Household) => {

@@ -222,7 +222,7 @@ function slander(view: View, p: Pawn, out: Opportunity[]) {
 // someone's estimate"). ----
 function handOn(view: View, p: Pawn, hh: Household, out: Opportunity[]) {
   const asked: { id: number; no: string | null }[] = [];
-  heirRanking(view, hh, null, false, null, null, asked);
+  heirRanking(view, hh, null, false, null, asked);
   const line = asked
       .filter((e) => ofAge(view, view.pawns[e.id]))
       .map((e) => ({ id: e.id, name: fullName(view.pawns[e.id]), no: e.no })),
@@ -460,8 +460,9 @@ function calls(view: View, p: Pawn, out: Opportunity[]) {
 }
 
 // ---- offers that wait for pawn id (VB-273, VB-690): one item for each, {verb: 'answer', target: the offer's id, when: 'offer', offer} ----
-// offer: {id, basis, text (what is offered, a sentence's object), part ('the one to marry', 'head of the household' for `for`, the pawn it
-// speaks for, or 'the one asked'), answers (who has said what so far: [{name, key, yes}]), daysLeft, advice (what the pawn would answer
+// offer: {id, basis, from, gives, wants, made and due (game hours) as sim/offers keeps them, text (what is offered, a sentence's
+// object), part ('the one to marry', 'head of the household' for `for`, the pawn it speaks for, or 'the one asked'),
+// answers (who has said what so far: [{name, key, yes}]), daysLeft, advice (what the pawn would answer
 // by its own judgement: true, false; principle "The future is someone's estimate", that pawn's estimate)}, and for a match man, woman ({id, name, age,
 // farm}), home (a
 // household id), farm (its farm's name), terms ({dowry, gift} in rations of customary worth, or null). The player answers with Sim.answer.
@@ -490,6 +491,11 @@ function offers(st: State, view: View, id: number, out: Opportunity[]) {
       offer = {
         id: o.id,
         basis: o.basis,
+        from: o.from,
+        gives: o.gives,
+        wants: o.wants,
+        made: o.made,
+        due: o.due,
         text: offerText(st, o),
         part:
           !match || mine.key === 'head'
@@ -517,6 +523,12 @@ function offers(st: State, view: View, id: number, out: Opportunity[]) {
   }
 }
 
+// The offers that wait for pawn id's answer, each as forPawn describes it; [] for none. Reads only.
+function offersTo(st: State, id: number) {
+  const out: Opportunity[] = [];
+  if (st.offers.length) offers(st, actorView(st, id), id, out);
+  return out.map((x) => x.offer);
+}
 // What pawn `id` may do here (and at tile `near`, if given): its work, its own acts, a cause, and the round's acts; nothing for marriage
 // (Decided, 8 Nov). Read-only: it writes nothing and draws no random number. `view` is actorView's; every read of the world goes through it.
 function forPawn(st: State, view: View, id: number, near: number | null = null) {
@@ -613,5 +625,5 @@ function succeed(st: State, id: number) {
   return goOnAs(st, id, `The player went on as its ${s.why}, ${fullName(st.pawns[id])}`);
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['successor', 'succeed'] as const;
-export { actorView, forPawn, workFor, successor, succeed, X_PAGE as PAGE };
+const X_PAGE = ['successor', 'succeed', 'offersTo'] as const;
+export { actorView, forPawn, workFor, offersTo, successor, succeed, X_PAGE as PAGE };

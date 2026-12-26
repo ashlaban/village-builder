@@ -55,7 +55,7 @@ declare module './events.ts' {
 //   task at a tile, a goal its kind's methods carry (VB-1777) {kind (a goal kind of sim/kinds GOALS), site (its tile), and a fell
 //   task's n and got, an upgrade's or outbuilding's what}, one a goal kind a tile and a what; from, by: game days, a dated task's).
 //   Written here only (the verb's ops, sim/controller's
-//   checks; the feeder's planDay and planBegun; a fell task's loads home); read through pawnPlan, plansIn and planners
+//   checks; the feeder's tidyOwn and planBegun; a fell task's loads home); read through pawnPlan, plansIn and planners
 const STATES = Object.freeze(['planned', 'open', 'at-risk', 'done', 'failed', 'dropped']),
   AUTHORS = Object.freeze(['custom', 'pawn']),
   LISTS: readonly List[] = Object.freeze(['year', 'season', 'ahead']);

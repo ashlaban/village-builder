@@ -1145,3 +1145,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2247](backlog/VB-2247.md) | The worn tool is carried to the smithy, with the iron and the grain that pay | mill | 2 | M | A client's mending at another's forge still happens with nobody walking: the tool, its iron and the way back |
 | [VB-2258](backlog/VB-2258.md) | The Decision to send a child away | - | 2 | M | A head sends a child of 7 to 13 to another house or a master |
 | [VB-2259](backlog/VB-2259.md) | The child away on the page | - | 2 | S | What a child would bring home, and a child away in the Dynasty tab |
+| [VB-2263](backlog/VB-2263.md) | Proposals wait for the player: a face in the alert column, no pause, and no answer means no deal | - | 1 | M | Trades and marriages offered to the played pawn show as the proposer's face and wait |

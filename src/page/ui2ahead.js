@@ -722,6 +722,8 @@ function laneTaskFacts(t, e, i) {
   }
   const rf = recipeFact(t.kind, 'recipe');
   if (rf) out.push(rf);
+  const sf = t.kind === 'raiseStone' ? stoneFact() : null;
+  if (sf) out.push(sf);
   if (t.waits) out.push(laneWaitFact(t.waits));
   if (v) out.push(laneVerdictFact(e));
   if (e && e.hours) out.push(laneWorkFact(e));

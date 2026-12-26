@@ -10,7 +10,7 @@ import type { Agent, Farmstead, Household, Pawn, State, Village } from '../types
 // reached. The others' order is free.
 // Left out: the state's stepAt, not saved, so hidden from a save where it is written (sim/agents), and the fields only an older save has,
 // taken away as it loads (Old).
-type Old = { pawn: 'diligence' | 'buffer'; farmstead: 'barn' | 'byre' | 'storehouse' | 'booth' };
+type Old = { farmstead: 'barn' | 'byre' | 'storehouse' | 'booth' };
 const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   t: 0,
   tick: 0,
@@ -61,6 +61,7 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   cairns: 0,
   offers: 0,
   offerSeq: 0,
+  saidNo: 0,
   occasions: 0,
   occasionSeq: 0,
   away: 0,
@@ -133,7 +134,7 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   workDue: 0,
   workToday: 0,
 };
-const pawn: Record<Exclude<keyof Pawn, Old['pawn']>, 0> = {
+const pawn: Record<keyof Pawn, 0> = {
   advance: 0,
   advisedIn: 0,
   advocate: 0,

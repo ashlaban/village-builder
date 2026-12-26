@@ -60,14 +60,42 @@ function tileLook(state: string | null, n: Normal | null, t: number) {
   else sea = state === 'thaw' && n.shuts ? ICE.weak : ICE.none;
   return code(tint, lake, sea);
 }
-// Each tile's look now (a Uint8Array of codes, a tile), for the painters; a run with no climate yet, its normal winter's tint.
-function tileLooks(st: State) {
+// Each tile's look now (a Uint8Array of codes, a tile), for the painters; a run with no climate yet, its normal winter's tint. In steps
+// of SLICE tiles, so that the page spreads the map over frames (page/chunks seasonRound); the hour and the winter's day are those it began
+// at. A look follows from the tile's state and its normal winter's dates, and few of these are on a map: each is worked out once.
+const SLICE = 2048,
+  FROST = Climate.DATES.indexOf('frost'),
+  SHUT = Climate.DATES.indexOf('soundShut'),
+  OPEN = Climate.DATES.indexOf('open');
+function* looksSteps(st: State): Generator<void, Uint8Array, void> {
   const w = st.w,
-    out = new Uint8Array(w.N);
-  const on = Climate.hasClimate(st);
-  for (let i = 0; i < w.N; i++)
-    out[i] = tileLook(on ? Climate.tileState(st, i) : null, Climate.normalDates(w, i), st.t);
+    t = st.t,
+    out = new Uint8Array(w.N),
+    W = Climate.winterDates(st);
+  if (!W) return out.fill(tileLook(null, null, t));
+  const looks = new Map<number, number>();
+  for (let i = 0; i < w.N; i++) {
+    const no = Climate.stateNo(W.now, i, W.day),
+      key =
+        (no + 1) * 2 ** 24 +
+        W.normal[6 * i + FROST] * 2 ** 16 +
+        W.normal[6 * i + SHUT] * 2 ** 8 +
+        W.normal[6 * i + OPEN];
+    let c = looks.get(key);
+    if (c === undefined)
+      looks.set(key, (c = tileLook(no < 0 ? 'open' : Climate.DATES[no], Climate.normalDates(w, i), t)));
+    out[i] = c;
+    if (i % SLICE === SLICE - 1) yield;
+  }
   return out;
+}
+// The same in one go.
+function tileLooks(st: State) {
+  const steps = looksSteps(st);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
 }
 // Each tile's look at hour t in a normal winter (warmth 0) of the world's climate, with no run: the state its normal dates have brought
 // by then. What the archipelago editor shows for the start date chosen (page/editor).
@@ -134,6 +162,7 @@ export {
   lakeOf,
   seaOf,
   tileLook,
+  looksSteps,
   tileLooks,
   normalLooks,
   MIX,

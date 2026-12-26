@@ -177,7 +177,10 @@ check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
   bloomery.condAt = t - Sim.YEAR;
   const c = Fac.conditionOf(st, bloomery);
   bloomery.condAt = t;
-  check(c < 1 && near(c, 1 - B.wear), `it wears: ${c} a year after it is built`);
+  check(
+    c < 1 && near(c, 1 - VB['sim/facilityrecords'].FACILITY['furnace/bloomery'].wear),
+    `it wears: ${c} a year after it is built`,
+  );
 }
 hh.ore.bog = I.oreLoads('bog') - 1;
 check(posted(S, 2).length === 0, 'too little ore: no smelting');
@@ -508,6 +511,7 @@ check(
     b.metal.iron = 1;
     setTools(b, 0.7);
     b.toolHours = undefined;
+    b.mending = undefined; // lint-allow: owner a test has its tools home, whatever the half year played left at a smithy
     check(I.forgeOf(st, b) === fa, "a neighbour within reach brings its tools to the farm's forge");
     // the smith does the work: the neighbour posts no mending of its own, the smith's household posts it at its forge once the tool lies
     // there (VB-2247; the way there and the paying: tests/mending.js)

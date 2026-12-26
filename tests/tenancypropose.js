@@ -76,6 +76,24 @@ const offer = (st, O, to, tile) =>
   assert.ok(t && t.basis === 'let' && t.owner.id === O.id, 'and let');
 }
 {
+  // proposed to a played household, it is kept for it while it thinks, a second planning day too; after a no the next household has it
+  const { st, O, fd } = world(),
+    to = T.tenantFor(st, O);
+  assert.strictEqual(Sim.inhabit(st, to.holder), true);
+  const spare = () => {
+    let kept = false;
+    VB['sim/events'].emit(st, 'fieldSpare', { household: O.id, field: fd, proposed: () => (kept = true) });
+    return kept;
+  };
+  assert.ok(spare() && Sim.offersTo(st, to.holder).length === 1, 'the player is asked');
+  assert.ok(spare() && Sim.offersTo(st, to.holder).length === 1, 'still kept, and asked once');
+  assert.strictEqual(Sim.answer(st, to.holder, st.offers[0].id, false), true);
+  const next = T.tenantFor(st, O);
+  assert.ok(next === null || next.id !== to.id, 'not proposed to the one who said no');
+  assert.strictEqual(spare(), next !== null, 'but to the next, if any');
+  assert.deepStrictEqual(checkState(st), [], 'invariants after a no');
+}
+{
   // a field of a farm owned by another is not its tenant's to let, nor to let go: the farm's title holds it
   const { st, O, f, fd } = world(),
     Own = VB['sim/ownership'],
