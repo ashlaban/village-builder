@@ -1,7 +1,7 @@
 // @sys sim/builders [agency]: who a head hires for the open step of its own project (VB-2225; design.md section 7, Grain buys hours): the
 import type { State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
-import { DAY, WORK } from './rules.ts';
+import { BUILD, DAY, WORK } from './rules.ts';
 import { landRate } from './crops.ts';
 import { KINDS, isOpen } from './kinds.ts';
 import { doneOf } from './work.ts';
@@ -89,16 +89,19 @@ function workOn(st: State, hh: Household) {
   return kind === null ? null : { craft: KINDS[kind].craft, hours };
 }
 // The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.ownOf) while it has
-// grain to spare for their wages (Kim, 13 Dec 2026: grain buys hours), at most HIRE.most. Not the played head's: it hires by its own act
+// grain to spare for their wages (Kim, 13 Dec 2026: grain buys hours), at most HIRE.most (a
+// great house's: BUILD.greatHouse.hands). Not the played head's: it hires by its own act
 // (none yet).
 function hire(st: State, hh: Household) {
   if (hh.holder === null || unplanned(st, hh.holder) || hh.farmstead === null) return;
-  let spare = Spare.spare(st, hh, Projects.ownOf(st, hh.id)?.what === 'greathouse' ? 'show' : 'hire');
+  const great = Projects.ownOf(st, hh.id)?.what === 'greathouse', // more hands, and more grain kept back (sim/greathouse)
+    most = great ? BUILD.greatHouse.hands : Hands.HIRE.most;
+  let spare = Spare.spare(st, hh, great ? 'show' : 'hire');
   if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
   const todo = workOn(st, hh);
   if (!todo) return;
   let rest = todo.hours; // what the hands hired so far leave to do: the next is sought for that
-  for (let n = 0; n < Hands.HIRE.most; n++) {
+  for (let n = 0; n < most; n++) {
     const hand = handsFor(st, hh, todo.craft, rest).find((h) => Hands.projectWage(h.hours, h.rate) <= spare);
     if (!hand) return;
     const { id, hours, rate } = hand;
