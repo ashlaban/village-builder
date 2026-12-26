@@ -339,6 +339,7 @@ function drawHud() {
   if (id < 0 || !hh || !f) return;
   alertTick(hh, f); // the events' time on screen (page/ui2alerts)
   perfPiece('alerts');
+  u2DrawAt = performance.now(); // the alerts have had their share: the parts after them have theirs
   renderYear();
   perfPiece('season line');
   renderDec(); // the Decisions button and its list (page/ui2dec)

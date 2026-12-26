@@ -152,9 +152,9 @@ function renderDec() {
     bargain = null; // folded away: the table is closed (page/ui2table)
     redraw('dec');
   }
-  if (id < 0 || !needsRead('dec')) return;
+  if (id < 0 || !needsRead('dec', u2.decp.hidden)) return;
   if (bargain) return void drawTable(); // the bargaining table stands where the list would
-  const list = Sim.decisions(st, id),
+  const list = decisionsNow(id),
     ready = list.filter((d) => d.band === 'ready').length,
     key = `${ready}|${!u2.decp.hidden}|${JSON.stringify(decUI)}|${JSON.stringify(list.map((d) => [d.key, d.args, d.band, d.prereqs.map((p) => p.have)]))}`;
   if (!needsDraw('dec', key)) return;

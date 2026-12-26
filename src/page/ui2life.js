@@ -15,6 +15,7 @@ const LIFE_KINDS = {
   marriage: { label: 'Marriages', icon: () => goodIcon('married') },
   move: { label: 'Moving out', icon: () => actIcon('walk') },
   death: { label: 'Deaths in your household', icon: () => goodIcon('grieving') },
+  stone: { label: 'Memorial stones raised', icon: () => goodIcon('memorial') }, // what came of the carving (page/ui2stone)
   succession: { label: 'Your death and who comes after', icon: () => goodIcon('holder') },
   // the groups that had no card nor badge (Kim, 7 Dec, as proposed 6 Dec): a card that pauses for your own wedding or funeral ale, your
   // own farm and a courtship; a badge alone for the rest, a match proposed or refused among them. A badge-only kind turned off shows nothing.
@@ -63,7 +64,7 @@ try {
 } catch (e) {
   /* no storage: every kind on */
 }
-/** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
+/** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean, outcome?: boolean,
  *   html?: string, note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number,
  *   n?: number, mkey?: string | null, first?: string, village?: number}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
@@ -125,6 +126,7 @@ function lifeRow(ev, me, hhs) {
       note: `${Math.floor((ev.t - p.born) / Sim.YEAR)} winters`,
     };
   }
+  if (k === 'memorial' && ev.pawn === me && !ev.self) return stoneRow(ev);
   if (k === 'sold' && hhs.has(ev.household)) return sellHomeRow(ev);
   // a planned journey called off, and why (sim/journeyplan): an alert, no card
   if (k === 'journeyOff' && hhs.has(ev.household))
@@ -373,7 +375,7 @@ function lifeTick() {
       (dead >= 0 && ev.kind !== 'died' && ev.t <= lineNews.t + Sim.DAY ? lifeRow(ev, dead, hhs) : null) ||
       lifeNewsRow(ev, me);
     if (!row) continue;
-    const badge = !!LIFE_GROUP_OF[ev.kind] || row.kind === 'news' || row.kind === 'journey';
+    const badge = row.outcome || !!LIFE_GROUP_OF[ev.kind] || row.kind === 'news' || row.kind === 'journey';
     if (badge && lifeOff.has(row.kind)) continue; // a badge-only kind turned off shows nothing
     // births, marriages, moves and deaths always pause (Kim, 5 Dec), and a Decision taken (Kim, 11 Dec)
     if (!badge) row.pause = true;
@@ -463,13 +465,15 @@ function lifeCardHTML(c, cls) {
         )
         .join(r.kind === 'marriage' ? `<span class="u2-lifej">${goodIcon('married')}</span>` : '');
       const chips = (r.chips || []).concat(r.note ? [`<span>${esc(r.note)}</span>`] : []);
-      const words = r.words || lifeWords(r);
+      const dead = r.kind === 'succession' || (r.dead && !c.stack) ? r.faces[0] : -1, // of whom a stone may be raised
+        words = (r.words || lifeWords(r)).concat(stoneWords(dead));
       return (
         `<div class="u2-liferow" data-life="${r.kind}"><div class="u2-lifefaces">${faces}</div><b class="u2-lifet">${esc(r.title)}</b>` +
         (chips.length
           ? `<div class="u2-lifechips">${chips.map((x) => `<span class="u2-lifechip">${x}</span>`).join('')}</div>`
           : '') +
         (r.html || '') +
+        stoneOfferHTML(dead) +
         (words.length
           ? `<details class="u2-lifewhy"><summary>▸ ···</summary>${words.map((w) => `<p>${esc(w)}</p>`).join('')}</details>`
           : '') +
@@ -518,6 +522,10 @@ function lifeDraw() {
         // who owes you: the card goes, the portrait's Obligations tab opens
         lifeClose(true);
         openDebts();
+      } else if (t && t.closest('[data-life-stone]')) {
+        // the stone goes into the plan, and the card says so
+        stonePlan(playedHouse().f.house);
+        lifeDraw();
       } else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
     document.body.appendChild(el);
@@ -545,6 +553,7 @@ const LIFE_TINT = {
   marriage: 'm',
   move: 'v',
   death: 'd',
+  stone: 's',
   succession: 's',
   gathering: 'g',
   meeting: 'c',

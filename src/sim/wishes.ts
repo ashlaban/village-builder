@@ -1,4 +1,8 @@
-// @sys sim/wishes [kernel]: every pawn's wish at the moving round (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
+// @sys sim/wishes [kernel]: every pawn's wish (VB-680; docs/plans/VB-682.md, section 3): a ranking of rungs, each one answer
+//   to "where do I live next year", chosen by the pawn on its asking day and at the village year's reading (sim/round villageYear), by its
+//   ambition and its hunger, and by the player for the pawn it plays (the wish verb); wishOf, the one read of it, where a rule asks what a
+//   pawn itself wants; whose yes a move needs (moveWhy); and the asking day's due-queue, when each pawn who seeks next reviews its wish
+//   (VB-823)
 import type { Household, State, Pawn, Village } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -16,9 +20,6 @@ declare module '../types.ts' {
     wish?: Wish | null;
   }
 }
-// to "where do I live next year", chosen by the pawn before the round (its ambition, its hunger) and by the player for the pawn it plays
-// (the wish verb); wishOf, the one read of it, where the round asks what a pawn itself wants; whose yes a move needs (moveWhy); and
-// the asking day's due-queue, when each pawn who seeks next reviews its wish (VB-823)
 
 /** An entry of the asking queue (sim/wishes, @state st.asking): its due time in game hours, the pawn, and the village it is filed under (null: none). */
 export interface AskEntry {
@@ -32,10 +33,10 @@ M_sim_eventkinds.eventKinds('sim/wishes', {
   wishLapsed: { personal: true, skip: 'wish' }, // the played pawn's wish for a match ended or passed by, with why (VB-1113)
 });
 
-// @tunable WISH: a pawn's wish at the moving round: its rungs and what each weighs
-// A pawn's wish at the moving round (sim/wishes, VB-680; docs/plans/VB-682.md, section 3): `rungs`, the answers to "where do I live next
+// @tunable WISH: a pawn's wish: its rungs and what each weighs
+// A pawn's wish (VB-680; docs/plans/VB-682.md, section 3): `rungs`, the answers to "where do I live next
 // year" in their default ranking, best first (heir to the farm it lives on, a match, an empty farm, a plot, new land, service, stay at
-// home: the order of the round's steps); from ambition `landAmbition` a pawn ranks new land above a plot.
+// home); from ambition `landAmbition` a pawn ranks new land above a plot.
 const WISH = Object.freeze({
   rungs: Object.freeze(['heir', 'match', 'farm', 'plot', 'party', 'service', 'stay']),
   landAmbition: 0.75,
@@ -45,7 +46,7 @@ const WISH = Object.freeze({
 //   farm, or null), partner (a pawn id: that partner, or null), and by: 'pawn' when its controller authored it through the wish verb
 //   (VB-1776; kept so even when it is the default), and told: the bar to its match last told (passedOver), absent until one is, and
 //   again once the wish is written anew, and again: the game hour from which a refused match is offered again (refusedPartner), absent
-//   likewise}. Written by the pawn's own choosing at the start of the moving round (chooseWishes)
+//   likewise}. Written by the pawn's own choosing at the village year's reading (chooseWishes)
 //   and on its asking day for every living pawn of an age to marry whose wish is not authored (authored: by 'pawn' while the pawn has a
 //   controller), and by the wish verb (setWish) for any pawn; read through wishOf and wishesOf. Plain data, saved with the pawn.
 const RUNGS = WISH.rungs,
@@ -91,18 +92,18 @@ function write(
 }
 VB.counter(
   'wishWalk',
-  "Pawn records walked by the pawns' own choosing of their wishes, once a moving round (sim/wishes, VB-680)",
+  "Pawn records walked by the pawns' own choosing of their wishes, once a village year (sim/wishes, VB-680)",
 );
-// ---- the pawn's own choosing, at the start of the round (sim/lifecycle) ----
+// ---- the pawn's own choosing: at the village year's reading (sim/round villageYear), and on its asking day (sim/asking askFor) ----
 // Each living pawn of an age to marry whose wish is not authored ranks the rungs (plan, section 3): the default; New land above A plot at
 // ambition WISH.landAmbition or more; Stay above Marry while it is at a hunger of HUNGER.marryBelow or more ("not this year"). Which farm
-// and whom it takes it leaves to the round. One walk of the living, a year (`wishWalk`).
+// and whom, it leaves open. One walk of the living, a year (`wishWalk`).
 function chooseWishes(st: State) {
   if (!st.living) throw new Error('chooseWishes: st.living is not built');
   VB.count.wishWalk += st.living.length;
   for (const id of st.living) if (!authored(st, id)) chooseWish(st, id);
 }
-// One pawn's own choosing (the round's walk, and its asking day, VB-823): nothing for one under the age to marry.
+// One pawn's own choosing (the yearly walk, and its asking day, VB-823): nothing for one under the age to marry.
 function chooseWish(st: State, id: number) {
   const p = st.pawns[id];
   if (age(st, p) < FROM) return;
@@ -112,7 +113,7 @@ function chooseWish(st: State, id: number) {
   write(p, rank, null, null);
 }
 // ---- the read ----
-// What pawn id wishes at the round, by kind: 'out' (true: it would leave though heir to a farm; false: it would stay rather than take
+// What pawn id wishes, by kind: 'out' (true: it would leave though heir to a farm; false: it would stay rather than take
 // land, new land or service; null: as its rungs fall), 'claim' (a farm id, only that one; false, none; null, any), 'serve' (false, it
 // declines service; null, it would serve), 'match' (a pawn id, that partner; false, not this year; null, whoever the asking finds),
 // 'settle' (true: New land heads its ranking, so it leads or follows a party without the draws; false: never; null: the draws decide).
@@ -171,11 +172,8 @@ function setWish(st: State, id: number, kind: string, value: unknown) {
   write(p, rank, farm, partner, 'pawn');
   return true;
 }
-// The default wish, for a pawn the player starts to play (sim/commands' inhabit): as the round would have it with no wish made.
+// The default wish, for a pawn the player starts to play (sim/commands' inhabit): as its own with no wish made.
 const resetWish = (st: State, id: number) => write(st.pawns[id], RUNGS, null, null);
-// A wished partner ends when the one who wished or the partner marries (a and b have married) or dies (a is b): a's and b's own, and
-// that of each pawn with a controller (sim/lifecycle; only a controller's wish names a partner the pair is not: the own choosing names
-// none). A pawn whose controller has ended keeps its partner until its own choosing at the next round.
 // A controlled pawn's wish for a match told as lapsed (VB-1113): the wished partner `q` married the other of the pair (a, b) or died
 // (a is b). A personal event that stops a skip.
 function lapsed(st: State, id: number, q: number, a: number, b: number) {
@@ -211,6 +209,9 @@ function refusedPartner(st: State, a: number, b: number) {
     if (w && w.partner === partner) w.again = askingAfter(id, st.t);
   }
 }
+// A wished partner ends when the one who wished or the partner marries (a and b have married) or dies (a is b): a's and b's own, and
+// that of each pawn with a controller (only a controller's wish names a partner the pair is not: the own choosing names none). A pawn
+// whose controller has ended keeps its partner until its own next choosing.
 function endPartner(st: State, a: number, b: number) {
   const ids = [a, b];
   for (const id of st.controlled || []) if (id !== a && id !== b) ids.push(id);

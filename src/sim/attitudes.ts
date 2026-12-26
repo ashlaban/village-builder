@@ -117,19 +117,24 @@ function initAttitude(p: Pawn, att: Float32Array) {
   compileLeans(p);
   p.anc = Float32Array.from(p.att);
 }
+// The attitudes of the adults among `members` added up, option by option (m), and how many they are (n).
+function adultSum(members: Pawn[]) {
+  const m = new Float32Array(TOTAL);
+  let n = 0;
+  for (const p of members) {
+    if (!p.alive || p.age < AGES.youth) continue;
+    for (let k = 0; k < TOTAL; k++) m[k] += p.att[k];
+    n++;
+  }
+  return { m, n };
+}
 // A newborn's attitude (VB-1230): its parents' mean, with P.upbringing of it the mean attitude of the village's adults (`members`, the
 // village's people; none or no adults leave the parents' alone). The village's mean, not its practice in force: the practice is a
 // single option a meeting chose, the mean is what the people hold, so a view held by many shows in the child before it wins a vote.
 function inherit(mother: Float32Array, father: Float32Array, members: Pawn[] | null) {
   const out = Float32Array.from(mother, (x, k) => (x + father[k]) / 2);
   if (!members) return out;
-  const m = new Float32Array(TOTAL);
-  let n = 0;
-  for (const q of members) {
-    if (!q.alive || q.age < AGES.youth) continue;
-    for (let k = 0; k < TOTAL; k++) m[k] += q.att[k];
-    n++;
-  }
+  const { m, n } = adultSum(members);
   if (!n) return out;
   for (let k = 0; k < TOTAL; k++) out[k] = (1 - P.upbringing) * out[k] + (P.upbringing * m[k]) / n;
   return out;
@@ -165,37 +170,7 @@ interface DriftDay {
   press: Float32Array;
   sq: number;
 }
-// the people stepped: hooks.living's ids (the simulation's living, read by hooks.byId: st.pawns), or a test's env.people:
-// [{ id, alive, age, settlement, att, anc, ties: Map(id -> weight), standing, interest, advocate }]
 const XI = new Float64Array(Math.max(...NOPT)); // scratch for one dimension's noise draws
-function dailyStep(env: CultureEnv, hooks: Hooks, dt: number, rand: () => number) {
-  const mul = env.driftMul || 1;
-  let walked = 0;
-  const means = new Map<number, SettlementMean>();
-  for (const s of env.settlements) {
-    const m = new Float32Array(TOTAL);
-    let n = 0;
-    for (const p of hooks.membersOf(s)) {
-      walked++;
-      if (!p.alive || p.age < AGES.youth) continue;
-      for (let k = 0; k < TOTAL; k++) m[k] += p.att[k];
-      n++;
-    }
-    if (n) for (let k = 0; k < TOTAL; k++) m[k] /= n;
-    // Resolve settlement factors once per day, outside the per-person numerical loops.
-    means.set(s.id, { mean: n ? m : null, anchor: WEIGH.anchor(s.kind), rate: P.kind[s.kind] });
-  }
-  const tgt = new Float32Array(TOTAL),
-    press = new Float32Array(TOTAL),
-    sq = Math.sqrt(dt * mul);
-  const day: DriftDay = { mul, means, tgt, press, sq };
-  if (!hooks.living && !env.people) throw new Error('dailyStep: no people to step (hooks.living or env.people)');
-  for (const id of hooks.living || (env.people ?? []).map((p) => p.id)) {
-    walked++;
-    driftPerson(hooks.byId(id), hooks, dt, rand, day);
-  }
-  VB.count.walkDaily += walked;
-}
 // One settlement's part of the day's step (VB-201: the night's steps take a settlement each): its mean, then its people in id order, as
 // hooks.membersOf gives them. s null drifts the living of no settlement, against no local mean.
 function settlementStep(env: CultureEnv, hooks: Hooks, dt: number, rand: () => number, s: Settlement | null) {
@@ -205,14 +180,8 @@ function settlementStep(env: CultureEnv, hooks: Hooks, dt: number, rand: () => n
     people: Pawn[];
   if (s) {
     people = hooks.membersOf(s);
-    const m = new Float32Array(TOTAL);
-    let n = 0;
-    for (const p of people) {
-      walked++;
-      if (!p.alive || p.age < AGES.youth) continue;
-      for (let k = 0; k < TOTAL; k++) m[k] += p.att[k];
-      n++;
-    }
+    walked += people.length;
+    const { m, n } = adultSum(people);
     if (n) for (let k = 0; k < TOTAL; k++) m[k] /= n;
     means.set(s.id, { mean: n ? m : null, anchor: WEIGH.anchor(s.kind), rate: P.kind[s.kind] });
   } else {
@@ -352,17 +321,4 @@ function leansLoaded(st: State) {
 }
 VB.migration(140, leansLoaded);
 
-export {
-  P,
-  WEIGH,
-  seedAttitude,
-  leaning,
-  initAttitude,
-  inherit,
-  compileLeans,
-  pull,
-  hold,
-  dailyStep,
-  settlementStep,
-  normBlock,
-};
+export { P, WEIGH, seedAttitude, leaning, initAttitude, inherit, compileLeans, pull, hold, settlementStep, normBlock };

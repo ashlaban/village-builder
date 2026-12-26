@@ -10,7 +10,8 @@ import { isOpen } from './landyear.ts';
 
 // @tunable TILTH: tilth (VB-717; docs/review-yields.md, 4): a field's slow soil, built by dung and fading over decades. Estimates, with no medieval
 // Nordic source. `perLoad`: what one load of manure adds to a field's tilth (on top of its soil); `years`: the time constant of its
-// fading, in game years (e^-1 left after that long without dung); `max`: a bound for the invariant, which play should never reach.
+// fading, in game years (e^-1 left after that long without dung); `max`: a bound for the invariant, which play should never reach;
+// `surplus` (VB-718): the most loads a field takes in a year beyond what its soil asks, for its tilth only.
 // A harvest is multiplied by 1 + tilth ----
 const TILTH = { perLoad: 0.0011, years: 70, max: 0.4, surplus: 2 };
 // A reaped crop wears the field's soil.
