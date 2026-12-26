@@ -232,7 +232,11 @@ expect(
 const theirs = job('break', { type: 'household', id: neighbour.id });
 expect('lent', () => {
   a.job = theirs;
-  st.handsToday = { day: Math.floor(st.t / DAY), asked: [], by: { [id]: [neighbour.id, 4, 0, 0] } };
+  st.handsToday = {
+    day: Math.floor(st.t / DAY),
+    asked: [],
+    by: { [id]: { household: neighbour.id, given: 4, worked: 0, ended: false } },
+  };
 });
 // a day owed to the neighbour: on duty, nothing to take there yet
 const hadObligations = !!st.obligations;

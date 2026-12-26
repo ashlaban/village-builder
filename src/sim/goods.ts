@@ -107,7 +107,7 @@ for (const c of CROP_LIST) {
 const isGrain = (good: string) => good === GRAIN || GOOD_CROP[good] !== undefined;
 function grainGood(crop: string) {
   const g = CROP_GOOD[crop];
-  if (!g) throw new Error(`stores: unknown crop ${crop}`);
+  if (!g) throw new Error(`goods: unknown crop ${crop}`);
   return g;
 }
 // ---- keeping (VB-683): how each stored good is lost, one row a good, read alike by every store that holds it (a household's, the
@@ -222,18 +222,24 @@ const PROPERTIES: Record<string, KindTable> = Object.freeze({ stone: STONE, ore:
 const ROWS: Record<string, Record<string, KindRow>> = {}; // good -> {kind -> its frozen row}; filled at load, never saved
 Rules.afterLoad('sim/goods', 0, () => Rules.byName(ROWS)); // in the order of the names, never the load order (VB-2123)
 const NO_KINDS = Object.freeze([]);
-function compileKinds(spec: GoodSpec): Record<string, KindRow> | null {
-  if (!spec.kinds || spec.material === undefined) throw new Error('stores: a good of kinds has none ' + spec.id);
-  const table = PROPERTIES[spec.material],
+const refused = (id: string, fault: string) => new Error(`goods: invalid or duplicate good ${id}: ${fault}`);
+function compileKinds(spec: GoodSpec): Record<string, KindRow> {
+  const { id: good, kinds = NO_KINDS, material = '' } = spec,
+    table = PROPERTIES[material],
     reads = spec.reads || NO_KINDS,
     rows: Record<string, KindRow> = {};
-  if (!table || spec.kinds.length > KINDS_MAX || new Set(spec.kinds).size !== spec.kinds.length) return null;
-  for (const kind of spec.kinds) {
+  if (!table) throw refused(good, `material ${material} has no table of kinds`);
+  if (kinds.length > KINDS_MAX) throw refused(good, `more than ${KINDS_MAX} kinds`);
+  if (new Set(kinds).size !== kinds.length) throw refused(good, 'a kind named twice');
+  for (const kind of kinds) {
     const props = table[kind],
-      id = spec.id + '/' + kind,
+      id = good + '/' + kind,
       worth = Norms.norm('worth', id);
-    if (!props || !(worth > 0) || reads.some((p: string | number) => typeof props[p] !== 'number')) return null;
-    const row: KindRow = { id, good: spec.id, kind, worth, ...(spec.rows && spec.rows[kind]) }; // VB-743: numbers of the good's own, a row a kind
+    if (!props) throw refused(good, `${kind} is no kind of ${material}`);
+    if (!(worth > 0)) throw refused(good, `no worth row for ${id} (sim/norms)`);
+    for (const p of reads)
+      if (typeof props[p] !== 'number') throw refused(good, `it reads ${p}, which ${kind} has not`);
+    const row: KindRow = { id, good, kind, worth, ...(spec.rows && spec.rows[kind]) }; // VB-743: numbers of the good's own, a row a kind
     for (const p of reads) row[p] = props[p];
     if (spec.graded) row.grades = gradeRows(spec, row);
     rows[kind] = Object.freeze(row);
@@ -248,7 +254,7 @@ function compileKinds(spec: GoodSpec): Record<string, KindRow> | null {
 
 function gradeRows(spec: GoodSpec, row: KindRow): readonly GradeRow[] {
   const W = Workmanship.WORKMANSHIP;
-  if (!spec.graded) throw new Error('stores: no grades for graded good ' + spec.id);
+  if (!spec.graded) throw new Error('goods: no grades for graded good ' + spec.id);
   const scaled = spec.graded.work || NO_KINDS;
   return Object.freeze(
     W.grades.map((_, g) => {
@@ -261,7 +267,7 @@ function gradeRows(spec: GoodSpec, row: KindRow): readonly GradeRow[] {
       };
       for (const p of scaled) {
         const v = row[p];
-        if (typeof v !== 'number') throw new Error('stores: graded good scales a property it does not read ' + spec.id);
+        if (typeof v !== 'number') throw new Error('goods: graded good scales a property it does not read ' + spec.id);
         r[p] = v * W.work[g];
       }
       return Object.freeze(r);
@@ -270,36 +276,38 @@ function gradeRows(spec: GoodSpec, row: KindRow): readonly GradeRow[] {
 }
 const GOODS = new Map<string, Good>();
 Rules.afterLoad('sim/goods', 0, () => Rules.byName(GOODS)); // in the order of the names, never the load order (VB-2123)
+// The first thing wrong with a good's declaration, or null; its kinds are checked as they are compiled (compileKinds).
+function goodFault(spec: GoodSpec): string | null {
+  if (!spec || typeof spec.id !== 'string') return 'no id';
+  if (GOODS.has(spec.id)) return 'declared already';
+  for (const k of ['kind', 'unit', 'lump'] as const) if (typeof spec[k] !== 'string') return `no ${k}`;
+  if (spec.class !== undefined && !Norms.CLASSES.includes(spec.class)) return `unknown class ${spec.class}`;
+  if (spec.class !== undefined && !(Norms.norm('worth', spec.id) > 0)) return 'traded, with no worth row (sim/norms)';
+  if (spec.estate !== undefined && spec.store === undefined) return 'an estate rule, with no store';
+  if (!(spec.quantum > 0)) return 'its quantum is not above 0';
+  if (!(spec.rations >= 0)) return 'its rations are not 0 or more';
+  if (typeof spec.keeping !== 'boolean') return 'keeping is not true or false';
+  if (!(spec.weight >= 0)) return 'its weight is not 0 or more';
+  if (spec.material !== undefined && !MATERIALS.includes(spec.material)) return `unknown material ${spec.material}`;
+  if (spec.kinds && !Array.isArray(spec.kinds)) return 'its kinds are not a list';
+  if (spec.kinds && spec.material === undefined) return 'kinds of no material';
+  if (spec.graded !== undefined && !spec.kinds) return 'graded, with no kinds'; // VB-761: one of no kinds would carry its own rows
+  if (spec.perish != null && !((spec.perish.keepsDays ?? 0) > 0) && spec.perish.yearly !== true)
+    return 'it perishes neither by days nor by a yearly share';
+  return null;
+}
 function declareGood(spec: GoodSpec) {
   Rules.atLoad();
   if (spec && spec.food && typeof spec.id === 'string' && !GOODS.has(spec.id)) {
-    if (FOODS[spec.id] || !(spec.food.worth > 0)) throw new Error('stores: invalid or duplicate food ' + spec.id);
+    if (FOODS[spec.id] || !(spec.food.worth > 0)) throw new Error('goods: invalid or duplicate food ' + spec.id);
     FOODS[spec.id] = spec.food; // not frozen: a test may set a food's numbers for a while
     if (spec.food.keeps !== null && !KEEPING[spec.id]) datedRow(spec.id);
     spec = { ...spec, source: spec.food.source };
   }
   if (spec && spec.perish === undefined) spec = { ...spec, perish: perishOf(spec.id) };
-  const kinded = !!(spec && spec.kinds),
-    ok =
-      spec &&
-      typeof spec.id === 'string' &&
-      !GOODS.has(spec.id) &&
-      typeof spec.kind === 'string' &&
-      (spec.class === undefined || Norms.CLASSES.includes(spec.class)) &&
-      (spec.estate === undefined || spec.store !== undefined) &&
-      typeof spec.unit === 'string' &&
-      typeof spec.lump === 'string' &&
-      spec.quantum > 0 &&
-      spec.rations >= 0 &&
-      typeof spec.keeping === 'boolean' &&
-      spec.weight >= 0 &&
-      (spec.material === undefined || MATERIALS.includes(spec.material)) &&
-      (!kinded || (Array.isArray(spec.kinds) && spec.material !== undefined)) &&
-      (spec.graded === undefined || kinded) && // VB-761: a graded good has kinds, today; one of no kinds would carry its own rows
-      (spec.perish == null || (spec.perish.keepsDays ?? 0) > 0 || spec.perish.yearly === true) &&
-      (spec.class === undefined || Norms.norm('worth', spec.id) > 0),
-    rows = ok && kinded ? compileKinds(spec) : null;
-  if (!ok || (kinded && !rows)) throw new Error('stores: invalid or duplicate good ' + (spec && spec.id));
+  const fault = goodFault(spec);
+  if (fault) throw refused(spec && spec.id, fault);
+  const rows = spec.kinds ? compileKinds(spec) : null;
   if (rows) ROWS[spec.id] = rows;
   GOODS.set(
     spec.id,
@@ -314,7 +322,7 @@ function declareGood(spec: GoodSpec) {
       store: spec.store ?? null,
       whole: spec.whole === true,
       estate: spec.store !== undefined && spec.estate !== false,
-      kinds: kinded ? Object.freeze([...(spec.kinds ?? [])]) : NO_KINDS,
+      kinds: spec.kinds ? Object.freeze([...spec.kinds]) : NO_KINDS,
       // the kinds by customary worth, least first, ties in the order declared: what a take of the good, any kind, spends first
       cheapest: rows
         ? Object.freeze(
@@ -351,7 +359,7 @@ const wordOf = (id: string) => (baseOf(id) === 'metal' ? kindIn(id) || id : id);
 // A good by name; a good's kind ('stone/granite', 'ore/bog') is its good.
 function goodOf(id: string): Good {
   const g = GOODS.get(id) ?? (kindIn(id) !== null ? GOODS.get(id.slice(0, id.indexOf('/'))) : undefined);
-  if (!g) throw new Error('stores: unknown good ' + id);
+  if (!g) throw new Error('goods: unknown good ' + id);
   return g;
 }
 // The goods the fair trades, and the goods a household's stores count in a field of their own (sim/stores, sim/heirs), by name.

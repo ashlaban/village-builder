@@ -133,7 +133,7 @@ function owedNow(st: State, id: number, day: number) {
     const o = st.obligations ? st.obligations[e[0]] : undefined;
     out.push({ basis: 'right', to: o ? { ...o.creditor } : null, obligation: e[0], hours: e[1] });
   }
-  if (f) out.push({ basis: 'agreement', to: { type: 'household', id: f[0] }, hire: f[4] === 1, hours: f[2] });
+  if (f) out.push({ basis: 'agreement', to: { type: 'household', id: f.household }, hire: f.hired, hours: f.worked });
   return out;
 }
 // The days of outer levies household hh (or pawn id) bears named in [from, to] for pawn id (or any member, id null): [{day, pawn,

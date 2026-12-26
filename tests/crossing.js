@@ -362,7 +362,7 @@ for (const owner of [0, 1]) {
   a.boat = null;
   Stores.put(st, b, 'salt', 40, 'away');
   const had = Stores.heldOf(b, 'salt');
-  VB['sim/gifts'].setAside(st, b, a, 20, 'sale', 'salt');
+  VB['sim/gifts'].setAside(st, b, a, 20, { kind: 'sale', good: 'salt' });
   assert(!st.away.length && !st.consignments.length, 'nobody goes');
   assert.strictEqual(Stores.heldOf(b, 'salt'), had, "the salt is its seller's still");
 }

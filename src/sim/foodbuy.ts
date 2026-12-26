@@ -319,7 +319,7 @@ Offers.basis('food', {
 // n rations set aside at the seller's house for household hh, whose fetcher sets out with the goods
 function handOver(st: State, hh: Household, from: Household, n: number, p: FoodPrice) {
   const by = fetcherOf(st, hh),
-    set = setAside(st, from, hh, n, 'sale');
+    set = setAside(st, from, hh, n, { kind: 'sale' });
   if (set !== true) return set;
   count(st, from); // what is promised it no longer has to sell
   const to = st.farmsteads[from.farmstead].name;

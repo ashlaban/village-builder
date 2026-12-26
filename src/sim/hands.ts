@@ -35,23 +35,26 @@ declare module './events.ts' {
 //   hand lent works the asker's field work on the basis `helper` (sim/eligibility) for its hours, walking there and home, and its tie with
 //   each adult helped grows by the hours it gave (VB-106: a gift, nothing owed), and the hours' worth is booked as goodwill to its own
 //   credit (sim/relations helped, VB-704).
-// @state st.handsToday: absent until the first hand is lent or asked, then {day (game day), asked: [household ids whose head asked
-//   today], by: {pawn id: [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319),
-//   1 if hired for the household's project (paid in grain at the project wage; Kim, 13 Dec 2026), and the rations an hour it is then
-//   paid (VB-2225)]}}: today's lent hands; a new day's first step closes yesterday's. Written only here.
+// @state st.handsToday: absent until the first hand is lent or asked, then HandsToday below: today's lent hands; a new day's first step
+//   closes yesterday's. Written only here.
 
-// The hands lent today (sim/hands, @state st.handsToday): {day (game day), asked: household ids whose head asked today, by: {pawn id:
-// [household helped, hours given, hours worked, 1 once its hours are given or it is sent home, 1 if hired (VB-319), 1 if hired for a project,
-// the rations an hour it is then paid]}}.
 export interface HandsToday {
-  day: number;
-  asked: number[];
-  by: Record<number, [number, number, number, number, number?, number?, number?]>;
+  day: number; // game day
+  asked: number[]; // the households whose head asked today
+  by: Record<number, Lent>; // by pawn
 }
+type Lent = {
+  household: number; // the household helped
+  given: number; // the hours lent
+  worked: number; // the hours worked of them
+  ended: boolean; // its hours are given, or it is sent home
+  hired: boolean; // for a wage (VB-319), not as a gift
+  project: boolean; // hired for the household's project (paid in grain at the project wage; Kim, 13 Dec 2026)
+  rate: number; // the rations an hour it is paid for a project (VB-2225); 0 for any other hand
+};
 
 const HELP = MATCH.help;
-// A pawn's entry of st.handsToday (HandsToday.by), and a help offer as check makes it: its day and the household it asks
-type Lent = HandsToday['by'][number];
+// A help offer as check makes it: its day and the household it asks
 type HelpOffer = Offer & { day: number; household: number };
 
 // @tunable HANDS: help asked for (VB-470)
@@ -77,23 +80,23 @@ function todays(st: State): HandsToday {
   }
   return d;
 }
-// Whether pawn id is hired today for the project of the household it is lent to (its entry's sixth place)
+// Whether pawn id is hired today for the project of the household it is lent to
 function forProject(st: State, id: number) {
   const d = loans(st),
     e = d && d.by[id];
-  return !!(e && !e[3] && e[5]);
+  return !!(e && !e.ended && e.project);
 }
 // The household pawn id is lent to now, or null: one lookup, for the check of every task.
 function on(st: State, id: number) {
   const d = loans(st),
     e = d && d.by[id];
-  return e && !e[3] ? e[0] : null;
+  return e && !e.ended ? e.household : null;
 }
-// Whether the pawn id lent today is a hired hand (its entry's fifth place), not a gift
+// Whether the pawn id lent today is a hired hand, not a gift
 function hired(st: State, id: number) {
   const d = loans(st),
     e = d && d.by[id];
-  return !!(e && !e[3] && e[4]);
+  return !!(e && !e.ended && e.hired);
 }
 // ---- the asker's window (sim/windows windowEnd) ----
 // The working hours from now to the end of day `end` of the year
@@ -202,7 +205,7 @@ function settle(st: State, o: HelpOffer) {
   if (!spare.length) return `no one at ${st.farmsteads[B.farmstead].name} is free`;
   const d = todays(st);
   for (const [id, h] of spare) {
-    d.by[id] = [A.id, Math.min(o.wants.hours, h, hoursLeft(st)), 0, 0];
+    d.by[id] = lentHand(A, Math.min(o.wants.hours, h, hoursLeft(st)));
     VB.count.handsLent++;
     emit(st, 'leftDay', { pawn: id }); // its tasks at home to the others (sim/day; VB-1758)
     // told at once (the ask's news, the hard rule's exemption): one idling stops, and looks for the work at the next step
@@ -262,8 +265,19 @@ Offers.basis('help', {
   refused,
   what: askWords,
 });
+// A hand lent to household hh today for `given` hours, none yet worked; `hire`: for a wage, on field work or on its project
+const lentHand = (hh: Household, given: number, hire: { hired?: true; project?: true; rate?: number } = {}): Lent => ({
+  household: hh.id,
+  given,
+  worked: 0,
+  ended: false,
+  hired: hire.hired === true,
+  project: hire.project === true,
+  rate: hire.rate ?? 0,
+});
 // The hours lent to household id today
-const lentTo = (d: HandsToday, id: number) => Object.values(d.by).reduce((s, e) => s + (e[0] === id ? e[1] : 0), 0);
+const lentTo = (d: HandsToday, id: number) =>
+  Object.values(d.by).reduce((s, e) => s + (e.household === id ? e.given : 0), 0);
 VB.counter(
   'handsAsked',
   'Asks for hands made by a head short of hands, at the morning allotment (sim/hands askFor, VB-470)',
@@ -352,7 +366,7 @@ VB.counter(
 );
 // Pawn id is hired for today for household hh's project (sim/builders chose it), `hours` of work at `rate` rations an hour
 function hireForProject(st: State, hh: Household, id: number, hours: number, rate: number) {
-  todays(st).by[id] = [hh.id, hours, 0, 0, 1, 1, rate];
+  todays(st).by[id] = lentHand(hh, hours, { hired: true, project: true, rate });
   VB.count.handsHiredProject++;
   emit(st, 'leftDay', { pawn: id });
   const g = st.agents[id];
@@ -384,7 +398,7 @@ function hire(st: State, hh: Household, rest: number, d: HandsToday) {
     const [id, h] = pool[i],
       hours = Math.min(h, Math.ceil(rest), Math.floor(left));
     if (hours < HANDS.least) continue;
-    d.by[id] = [hh.id, hours, 0, 0, 1];
+    d.by[id] = lentHand(hh, hours, { hired: true });
     VB.count.handsHired++;
     rest -= hours;
     emit(st, 'leftDay', { pawn: id });
@@ -395,11 +409,11 @@ function hire(st: State, hh: Household, rest: number, d: HandsToday) {
 }
 VB.counter('wagesHired', 'Rations of wage owed hired hands at the end of a day (sim/hands, VB-319)');
 VB.counter('wagesPaidHired', 'Rations of wage paid hired hands at the end of a day (sim/hands, VB-319)');
-// The wage of hired pawn id for the h hours it worked for household hh, an obligation of the kind `wage` due at the day's end, paid from
+// The wage of hired pawn id for the hours it worked for household hh, as its entry says, an obligation of the kind `wage` due at the day's end, paid from
 // the household's grain above nothing it cannot spare (what is short stays owed, overdue like a loan), to the pawn's household if it has
 // a farm, else to the pawn
-function pay(st: State, id: number, hh: Household, h: number, project = false, rate = CUSTOM) {
-  const n = project ? projectWage(h, rate) : wageFor(h);
+function pay(st: State, id: number, hh: Household, { worked, project, rate }: Lent) {
+  const n = project ? projectWage(worked, rate) : wageFor(worked);
   if (!n) return;
   const p = st.pawns[id],
     oid = Obligations.create(st, {
@@ -435,27 +449,27 @@ const ownWage = (st: State, id: number) => {
 function worked(st: State, id: number, dt: number) {
   const d = loans(st),
     e = d && d.by[id];
-  if (e && !e[3]) e[2] += dt;
+  if (e && !e.ended) e.worked += dt;
 }
 // The help of pawn id, entry e, ends: its tie with the adults helped grows by the hours it worked (sim/relations, VB-106)
 function ended(st: State, id: number, e: Lent) {
-  e[3] = 1;
-  if (e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved)
-    pay(st, id, st.households[e[0]], e[2], !!e[5], e[6]);
-  if (!e[4] && e[2] > 0 && st.pawns[id].alive && !st.households[e[0]].dissolved)
-    emit(st, 'helped', { helpers: [id], household: e[0], farm: null, hours: e[2] });
+  e.ended = true;
+  const hh = st.households[e.household];
+  if (!(e.worked > 0) || !st.pawns[id].alive || hh.dissolved) return;
+  if (e.hired) pay(st, id, hh, e);
+  else emit(st, 'helped', { helpers: [id], household: hh.id, farm: null, hours: e.worked });
 }
 // Lent pawn id has nothing of the household's it can take (sim/day dutyRound): it goes back to its own day
 function release(st: State, id: number) {
   const d = loans(st),
     e = d && d.by[id];
-  if (e && !e[3]) ended(st, id, e);
+  if (e && !e.ended) ended(st, id, e);
 }
 // Yesterday's help closes
 function close(st: State) {
   const d = st.handsToday;
   if (!d) throw new Error('no hands lent today to close (st.handsToday)');
-  for (const [id, e] of Object.entries(d.by)) if (!e[3]) ended(st, +id, e);
+  for (const [id, e] of Object.entries(d.by)) if (!e.ended) ended(st, +id, e);
   st.handsToday = undefined;
 }
 // Each step: a day's help closes with the day; one who has given its hours, or whose working day is over, goes home.
@@ -469,18 +483,19 @@ function step(st: State) {
   for (const [id, e] of Object.entries(d.by)) {
     // one who has joined the household it was lent to (married in, taken in) is no longer lent: its hours there are its own
     // (Extended checks 19 Dec 2026: populous tiny seed 42, a pawn lent to the household it moved into)
-    if (st.pawns[+id].household === e[0]) {
+    if (st.pawns[+id].household === e.household) {
       delete d.by[+id];
       continue;
     }
-    if (e[3]) continue;
+    if (e.ended) continue;
     // the hours worked so far: those booked, and those of the block under way not yet reckoned (sim/work settles a block lazily)
     const a = st.agents[+id],
       j = a.job,
-      now = j && a.leg && a.leg.kind === 'work' && j.owner.id === e[0] && j.rate > 0 ? (st.tick - j.at) / TICKS : 0;
-    if (!over && e[2] + now < e[1] - 1e-9) continue;
+      now =
+        j && a.leg && a.leg.kind === 'work' && j.owner.id === e.household && j.rate > 0 ? (st.tick - j.at) / TICKS : 0;
+    if (!over && e.worked + now < e.given - 1e-9) continue;
     if (Hand.held(a) > 0) continue; // a load on the road is brought in first, as at the day's end (sim/clock)
-    e[2] += now; // booked here: the reckoning its going home makes is not booked again (worked: once ended, no more)
+    e.worked += now; // booked here: the reckoning its going home makes is not booked again (worked: once ended, no more)
     ended(st, +id, e);
     if (st.pawns[+id].alive) issue(st, { actor: +id, verb: 'goHome', source: 'planner' });
   }
