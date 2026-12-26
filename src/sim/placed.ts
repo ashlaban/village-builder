@@ -20,11 +20,11 @@ import { toRef } from './party.ts';
 import * as Norms from './norms.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 
-// @tunable PLACED (Proposed but for the rent): on, whether beasts are placed at all; buy, whether a rich farm buys the beast from its owner
-// and places her itself; early, whether a farm with two cows or more places one in spring with a farm that wants a cow and cannot pay for one
-// (sim/exchange cowWanted), which then mows for her; spring, the day of the year it does; rent, the part of her worth paid a year (Kim: 4 rations for a cow of 40); day, the day of the year heads look (after
-// the hay is in, HERD.want.leadAhead before the stall); term, the years before an owner with no cow asks for one back; tries, the farms weighed
-// a beast.
+// @tunable PLACED (Proposed but for the rent): on, whether beasts are placed at all; buy, whether a rich farm buys the beast from its
+// owner and places her itself; early, whether a farm with two cows or more places one in spring with a farm that wants a cow and cannot
+// pay for one (sim/exchange cowWanted), which then mows for her; spring, the day of the year it does; rent, the part of her worth paid a
+// year (Kim: 4 rations for a cow of 40); day, the day of the year heads look (after the hay is in, HERD.want.leadAhead before the stall);
+// term, the years before an owner with no cow asks for one back; tries, the farms weighed a beast.
 const PLACED = { on: true, buy: false, early: false, rent: 0.1, day: 27, spring: 8, term: 3, tries: 12 };
 M_sim_eventkinds.eventKinds('sim/placed', { cow: { keep: 'generation' } });
 VB.counter('cowsPlaced', 'Beasts placed with a keeper instead of slaughtered (sim/placed)');

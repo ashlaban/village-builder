@@ -308,7 +308,8 @@ function ofKind(st: State, base: ObligationBase, draft: ObligationDraft): Obliga
       throw new Error('a loan is made with its dues and what is lent');
     return { ...base, kind, missed: base.missed, lent: draft.lent };
   }
-  if (kind === 'share' || kind === 'wage' || kind === 'rent' || kind === 'order' || kind === 'cow') return { ...base, kind };
+  if (kind === 'share' || kind === 'wage' || kind === 'rent' || kind === 'order' || kind === 'cow')
+    return { ...base, kind };
   throw new Error(`obligation kind ${kind} has no record`);
 }
 // An outer levy's terms, window and days named (sim/levies), the step it serves and the loan its days work off.
