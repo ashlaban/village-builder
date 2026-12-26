@@ -20,6 +20,7 @@ const st = Sim.seed(island, 7, 'populous', null, { spring: true }); // seed 7 (4
 const ours = () =>
   (st.lying || []).filter(
     (x) =>
+      x.kind !== 'wood' && // a tree felled for the day's trip
       x.kind !== 'leftTimber' &&
       x.kind !== 'leftCart' &&
       x.owner.type === 'household' &&

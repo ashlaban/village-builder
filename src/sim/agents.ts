@@ -637,7 +637,7 @@ VB.counter(
   "Pawn records looked at by the working day's start, for those waiting for it, once a day (sim/agents dayStart; VB-473)",
 );
 // ---- the step (VB-205, VB-473): the legs due end, and nothing else is touched ----
-// @state st.stepAt @cache: {moving, walked}, a cache owned here; null until the first step; derived, not saved (`sim/saves` DERIVED): the
+// @state st.stepAt @cache: {moving, walked}, a cache owned here; null before a run's first step; derived, not saved (`sim/saves` DERIVED): the
 //   tick whose legs have begun to be taken, and the tick whose legs have all been taken. Between steps both are the tick (a loaded run).
 // The working day's start (WORK[0]) is one event for those waiting for it: the free pawns with no leg look for work, or wait for their
 // pause to end. Once a day over the living, where the awake list walked them every hour.
@@ -650,11 +650,14 @@ function dayStart(st: State, c: Cal, offer: (a: Agent) => void) {
     else waitLeg(st, a, st.tick);
   }
 }
+// Before each step (sim/clock); at a run's first, the step before it is past, worked and walked, as in a loaded run (loaded).
+function firstStep(st: State) {
+  if (!st.stepAt) st.stepAt = { moving: st.tick - 1, walked: st.tick - 1 };
+}
 // The tasks due end (dueWork); then the legs due: a walk arrives (or stops on the road for the night), a journey's rest ends and its
 // next leg sets out, and a wait ends: a free pawn that wants work joins the list returned (in id order) for the planner (sim/clock),
 // with those the working day's start finds waiting. A whole 6-minute step, always: the page draws the pawns between steps (VB-244).
 function stepAgents(st: State, c: Cal) {
-  if (!st.stepAt) st.stepAt = { moving: -1, walked: -1 };
   st.stepAt.moving = st.tick; // the step's work is done and its legs are being taken (workTick, walkTick)
   legsOf(st); // the queue, built at the first step
   const out: Agent[] = [],
@@ -1054,6 +1057,7 @@ export {
   goHome,
   standStill,
   loaded,
+  firstStep,
   stepAgents,
   rest,
   describe,

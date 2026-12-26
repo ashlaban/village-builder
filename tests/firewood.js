@@ -77,8 +77,9 @@ assert.deepStrictEqual(
     hh = st.households[hid],
     f = st.farmsteads[hh.farmstead],
     v = st.villages[f.village];
-  // a forest tile not the job's: of the village's wood, not its first tile
-  const tile = v.wood.find((t) => t !== v.wood[0] && st.w.trees[t] >= 3);
+  // a forest tile where no job stands (a tree of a trip under way is down already)
+  const sites = new Set([...st.jobs.values()].map((j) => j.site)),
+    tile = v.wood.find((t) => !sites.has(t) && st.w.trees[t] >= 3);
   assert(tile !== undefined, 'a wooded tile to choose');
   // refusals
   assert.match(

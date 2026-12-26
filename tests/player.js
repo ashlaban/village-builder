@@ -107,8 +107,8 @@ const FARMER = 0,
 // 3. Called off (sim/jobs, allot; VB-466): the woodpile falls low, the head's day is allotted anew at the full hour, and a son leaves the
 // field for the woods while the farmer keeps hoeing (design.md section 7, More urgent work); told to hoe, the son stays.
 {
-  const plain = make(4.5, true),
-    st = make(4.5, true),
+  const plain = make(28.5, true),
+    st = make(28.5, true),
     hoes = (s, id) => s.agents[id].job && s.agents[id].job.kind === 'plow';
   // a grown child at the hoeing (VB-1951: pawn 4 until the draws moved); VB-1771: it holds the wood as its duty, so the trip is its first
   // whoever else fits it (the rule's review may give it to another)
@@ -117,10 +117,11 @@ const FARMER = 0,
   const low = (st) => {
     const hh = st.households[0];
     VB['sim/steps'].giveDuty(st, st.plans.households.get(0), 'wood', SON);
+    st.plans.households.get(0).woke = null; // no store has had it reviewed today
     // the woodpile out and the grain plenty: the trip's worth (sim/value) above the hoeing's (food counts above warmth)
     VB['sim/stores'].put(st, hh, 'grain', 2000, { kind: 'harvest' }, { barley: 2000 });
     VB['sim/stores'].take(st, hh, 'wood', hh.goods.wood, 'burn');
-    Sim.advance(st, 0.6);
+    Sim.advance(st, 0.7); // past its step of the full hour's reviews (sim/plandays HOURLY)
   };
   assert.ok(SON !== undefined && hoes(st, SON), 'a grown child hoes');
   low(plain);
@@ -140,7 +141,7 @@ const FARMER = 0,
 {
   const hungry = (st) => {
     st.households[0].goods.meals = 0;
-    Sim.advance(st, 0.6);
+    Sim.advance(st, 0.7); // past its step of the full hour's reviews (sim/plandays HOURLY)
   };
   const plain = make(7.5),
     st = make(7.5),

@@ -30,8 +30,17 @@ const FIRST = WORK[0] - 1; // the first review hour, 5:00, before the morning's 
 // stands, the asks that weigh one household's day against another's (sim/day morningAsks). All of it is planned as of `hour`, the first
 // review hour of that day, for which its reviews are due.
 const MORNING = Object.freeze({ hour: FIRST, from: 1, shares: FIRST * TICKS - 2, last: FIRST * TICKS - 1 });
+// The reviews of an hour of the day are spread over that hour's steps in the same way: on its first the villages and the island, on each
+// of the others a share of the households (Kim, 26 Dec 2026). So no one step reviews them all, and a new game, which starts between two
+// review hours, plans its first morning over the steps left of the hour it starts in.
+const HOURLY = Object.freeze({ shares: TICKS - 1 });
+// A step of a planning: its number, over how many the households are shared out after step 0, and whether their days are allotted anew.
+type Share = { step: number; shares: number; anew: boolean };
+const stepOf = (id: number, shares: number) => 1 + (id % shares);
+// Whether this step is household id's.
+const onStep = (id: number, share: Share) => stepOf(id, share.shares) === share.step;
 // The step of the morning's planning on which household id is reviewed and allotted.
-const morningStep = (id: number) => 1 + (id % MORNING.shares);
+const morningStep = (id: number) => stepOf(id, MORNING.shares);
 // A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).
 type DueEntry = Plans['due'][number];
 // Days between a holder's reviews: by its head's diligence, every third day (the lowest third), every second, or daily; a village's daily.
@@ -149,14 +158,14 @@ function opens(k: number, hour: number) {
   if (day * DAY + from <= hour) day++;
   return day * DAY + from;
 }
-// The entries due by this hour, taken off the queue (they are its first); given `step`, only those of the households whose step of the
-// morning it is, the others left at its head.
-function dueNow(st: State, hour: number, step: number | null = null) {
+// The entries due by this hour, taken off the queue (they are its first); given `share`, only those of the households whose step it is,
+// the others left at its head.
+function dueNow(st: State, hour: number, share: Share | null = null) {
   const due = Due.take(st.plans.due, hour, entryHour);
-  if (step === null) return due;
+  if (share === null) return due;
   const mine: DueEntry[] = [],
     rest: DueEntry[] = [];
-  for (const e of due) (morningStep(e[1]) === step ? mine : rest).push(e);
+  for (const e of due) (onStep(e[1], share) ? mine : rest).push(e);
   st.plans.due.unshift(...rest);
   return mine;
 }
@@ -197,6 +206,8 @@ function dequeue(st: State, id: number) {
 }
 export {
   MORNING,
+  HOURLY,
+  onStep,
   morningStep,
   reviewHour,
   reviewAfter,
@@ -210,3 +221,4 @@ export {
   enqueue,
   dequeue,
 };
+export type { Share };
