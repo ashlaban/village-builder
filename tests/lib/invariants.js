@@ -506,7 +506,7 @@ function checkState(st) {
     )
       bad.push(`households[${h.id}]: harvestIn is ${h.harvestIn}`);
     // ale (VB-305): whole barrels, one count (Kim, 14 Dec 2026); the souring tally from 0 up to below 1, 0 with none held; the pours,
-    // the last BREW.maxBarrels in order of time
+    // in order of time, each with the guests it served
     {
       const B = globalThis.VB['sim/rules'].BREW,
         n = (h.goods && h.goods.ale) || 0;
@@ -515,7 +515,9 @@ function checkState(st) {
         bad.push(`households[${h.id}]: ale's tally ${h.aleSour} with ${n} held`);
       if (!Array.isArray(h.poured)) bad.push(`households[${h.id}]: no poured`);
       else {
-        if (h.poured.length > B.maxBarrels || h.poured.some((t, i) => !(t <= st.t) || (i && h.poured[i - 1] > t)))
+        if (
+          h.poured.some((x, i) => !(x.t <= st.t) || !Number.isInteger(x.n) || x.n < 1 || (i && h.poured[i - 1].t > x.t))
+        )
           bad.push(`households[${h.id}]: invalid pours ${JSON.stringify(h.poured)}`);
         if (h.dissolved && (n || h.poured.length)) bad.push(`households[${h.id}]: dissolved with ale`);
       }

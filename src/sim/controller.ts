@@ -269,6 +269,11 @@ function feed(st: State, id: number) {
     keepOnly(st, id, (c) => !c.plan);
     return;
   }
+  // at an occasion, or on its way to one, until it ends: the plan waits (its own ale evening; Kim, 26 Dec 2026)
+  if (st.agents[id].occasion !== null) {
+    keepOnly(st, id, () => false);
+    return;
+  }
   if (q.length && q[0].begun !== null && !active(st, q[0], q[0].ref)) keepOnly(st, id, () => false); // its act ended: the next is fed at once
   // the household's tasks at their hours, its own plan in the time between (Kim, 4 Dec): a member at a task of its own plan when an
   // entry of its list of the household's day falls due leaves it for that entry (the task keeps its progress and stays planned)

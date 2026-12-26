@@ -370,4 +370,16 @@ M_sim_methods.carry(KIND, 'drove', {
 });
 
 jobs('sim/droving', { drove: KIND }, { drove: [540, ['farmAfterPlans', 210]] });
-export { passHerds, startHerd, sellEwes, leadable, payInAnimals, animalsFor, leaveAt, frost, emptied, KIND };
+export {
+  passHerds,
+  startHerd,
+  sellEwes,
+  leadable,
+  payInAnimals,
+  animalsFor,
+  animalWorth,
+  leaveAt,
+  frost,
+  emptied,
+  KIND,
+};
