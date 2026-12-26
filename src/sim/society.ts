@@ -51,6 +51,7 @@ import { heirRanking } from './heirranking.ts';
 import { atLeast, rationOf, ofAge } from './ages.ts';
 import { toRef } from './party.ts';
 import { RENOWN, regard } from './regard.ts';
+import { LEGACY, legacyOf } from './dynasty.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -391,9 +392,10 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
 // Pawn p's renown now: a living one's as last reckoned, a dead one's faded since it died; 0 for a child.
 const renownOf = (st: State, p: Pawn) =>
   (p.renown ?? 0) * (p.died === null ? 1 : Math.pow(0.5, (st.t - p.died) / (RISE.half * YEAR)));
-// The renown a child begins with: a share of its better known parent's, living or dead.
+// The renown a child begins with: a share of its better known parent's, living or dead, and of its dynasty's legacy (sim/dynasty).
 const renownOfBirth = (st: State, p: Pawn) =>
-  RISE.child * Math.max(0, ...[p.father, p.mother].map((k) => (k === null ? 0 : renownOf(st, st.pawns[k]))));
+  RISE.child * Math.max(0, ...[p.father, p.mother].map((k) => (k === null ? 0 : renownOf(st, st.pawns[k])))) +
+  LEGACY.start * legacyOf(st, p);
 const UNEARNED: ReadonlySet<StandingFrom> = new Set(['farm', 'office']); // the standing renown does not grow from
 const earned = (parts: StandingPart[]) => sumOf(parts.filter((x) => !UNEARNED.has(x[2])));
 VB.counter('renownWalk', 'Adults whose renown is reckoned, once a season each (sim/society reckonRenown)');

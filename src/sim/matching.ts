@@ -19,6 +19,8 @@ import * as M_sim_tenancy from './tenancy.ts';
 import { foodSum, grainWorth, yearToHarvest, FOOD_LASTING } from './foodneed.ts';
 import { roomOf } from './house.ts';
 import { ofAge } from './ages.ts';
+import { LEGACY } from './regard.ts';
+import { legacyOf } from './dynasty.ts';
 //   what
 // the asking (sim/asking), the offer's answers (sim/marriage) and the player's wish for a match (VB-274) are both checked against
 
@@ -187,8 +189,10 @@ function scoreParts(st: State, m: Pawn, f: Pawn, noise: number, widowed: boolean
   };
 }
 // The score of man m and woman f (pawns) as spokesman `by` reads it, who weighs the other side's spokesman `other` (VB-693; plan
-// VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of his opinion of the other (0 between strangers,
-// and where one pawn speaks for both). `noise`: the fancy drawn at the asking for the side that asked, its mean for one who answers.
+// VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of what he thinks of the other (headsThink: his opinion, and the legacy of the
+// other's dynasty; 0 between strangers, and where one pawn speaks for both). `noise`: the fancy drawn at the asking for the side that asked, its mean for one who answers.
+const headsThink = (st: State, by: number, them: number) =>
+  Math.min(1, opinionOf(st, by, them) + LEGACY.match * legacyOf(st, st.pawns[them]));
 const sideScore = (st: State, m: Pawn, f: Pawn, noise: number, by: number, other: number) =>
   matchScore(
     st,
@@ -196,7 +200,7 @@ const sideScore = (st: State, m: Pawn, f: Pawn, noise: number, by: number, other
     { ...f, age: age(st, f) },
     noise,
     wasWidowed(st, m.id) || wasWidowed(st, f.id),
-  ) + (by === other ? 0 : MARRIAGE.headsLiking * opinionOf(st, by, other));
+  ) + (by === other ? 0 : MARRIAGE.headsLiking * headsThink(st, by, other));
 // The fields on a household's farm: the tie-break of two holders' farms in matchRules' `both`.
 const fieldsAt = (st: State, h: number) => st.farmsteads[st.households[h].farmstead].fields.length;
 // Whether household h may be couple m and f's home: not the master's house a spouse serves in (VB-634), and with room for them (Kim, 11
@@ -412,6 +416,7 @@ function marryBar(st: State, id: number) {
 }
 const X_PAGE = ['meansOf', 'marryBar', 'wishView'] as const;
 export {
+  headsThink,
   scoreParts,
   X_PAGE as PAGE,
   kinOk,
