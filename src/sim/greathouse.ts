@@ -8,7 +8,6 @@ import { declareMaking } from './makings.ts';
 import { newHouse, onStone, decorOf, decorate } from './house.ts';
 import { jobs } from './tasks.ts';
 import { spare } from './spare.ts';
-import { CUSTOM } from './hands.ts';
 //   'hall'), as the making `greathouse`: a project of the household at its house, its stages the job kinds hallcellar, hallframe and
 //   hallroof. A rich farm pays neighbours in grain for most of its work (sim/builders hire, sim/spare `show`). It stands on the farm and
 //   goes with it. When a head begins one: sim/projectmenu's menu.
@@ -90,8 +89,7 @@ declareMaking('decoration', {
   }),
   look: {
     from: 3 * SEASON_DAYS,
-    want: (st: State, hh: Household) =>
-      decorWhy(st, hh) === null && spare(st, hh, 'show') >= (D.hours * CUSTOM) / 2 ? {} : null,
+    want: (st: State, hh: Household) => (decorWhy(st, hh) === null && spare(st, hh, 'show') >= D.grain ? {} : null),
   },
 });
 Object.assign(

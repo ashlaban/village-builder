@@ -150,6 +150,7 @@ const STANDS = {
   roof: atHouse,
   timberroof: atHouse,
   hallroof: atHouse,
+  halldecor: atHouse,
   rebuildroof: atHouse,
   foundation: atHouse,
   raise: atHouse,

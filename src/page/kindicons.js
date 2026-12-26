@@ -428,7 +428,7 @@ const KIND_ICON = {
   hallcellar: 'stone',
   hallframe: 'timber',
   hallroof: 'roof',
-  halldecor: 'house',
+  halldecor: 'chop', // cut in the wood of the house, as a blaze is
   turngate: 'fence',
   firewood: 'wood',
   cutpile: 'wood',
