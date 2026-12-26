@@ -4,7 +4,7 @@
 // a balance moved too far on its planning day have it thought over; a poor head lets more pass than a good one; the review's year stages run then only.
 const assert = require('assert');
 const VB = require('../src/load.js');
-const { DAY, YEAR, SEASON_DAYS, WEEK_DAYS, TICKS, cal } = VB['sim/rules'],
+const { TRAVEL, DAY, YEAR, SEASON_DAYS, WEEK_DAYS, TICKS, cal } = VB['sim/rules'],
   { SURPRISE, tolerance, balanceOf, atOnce, surprised } = VB['sim/surprise'],
   { reckon } = VB['sim/outlook'],
   { dailyNeed } = VB['sim/hunger'],
@@ -20,6 +20,7 @@ const at = (t) => {
 const T0 = YEAR + 8,
   hh = st.households[st.farmsteads[st.villages[0].farmsteads[0]].household],
   plan = st.plans.households.get(hh.id);
+const hhTile = () => st.farmsteads[hh.farmstead].house;
 const held = (days) => (hh.grain = { barley: Stores.reserved(st, hh, 'grain') + dailyNeed(st, hh) * days });
 hh.goods.wood = 5000; // fuel for years
 held(SEASON_DAYS * 6);
@@ -81,6 +82,27 @@ assert(
 st.away.pop(); // lint-allow: owner a test brings it home
 hh.grain.barley += load; // lint-allow: owner a test brings it home
 assert(Math.abs(now()[0] - promised) < 0.5, `home, the balance stands: ${promised} -> ${now()[0]}`);
+// grain its head lends or sells away is no surprise; the same grain lost to rot is
+held(SEASON_DAYS * 6);
+c = at(T0 + 2 * DAY);
+const thinksNow = () => (plan.thought = { ...thought, t: st.t, balance: now(), promised: [0, 0] });
+thinksNow();
+c = at(T0 + 2 * DAY + 1);
+Stores.take(st, hh, 'grain', (far + 5) * dailyNeed(st, hh), { kind: 'loan', to: 'a neighbour' });
+assert.strictEqual(whyRethink(c, 'day'), null, 'lent by its own head: known');
+Stores.take(st, hh, 'grain', (far + 5) * dailyNeed(st, hh), 'spoilage');
+assert.strictEqual(whyRethink(c, 'day'), 'surprise', 'rotten: not known');
+// the timber left lying at a field it cleared is fuel to come, and no surprise when felled or as it comes home
+hh.goods.wood = 40; // lint-allow: owner a test sets the pile
+thinksNow();
+const fuelThen = now()[1];
+c = at(T0 + 2 * DAY + 2);
+const pile = VB['sim/lying'].leave(st, 'leftTimber', 40 * TRAVEL.load, hhTile(), { type: 'household', id: hh.id });
+assert(now()[1] - fuelThen > far, 'the timber lying counts');
+assert.strictEqual(whyRethink(c, 'day'), null, 'its own felling: known');
+VB['sim/lying'].takeFrom(st, pile, pile.n);
+Stores.put(st, hh, 'wood', 40 * st.ECON.woodPerTrip, 'timber');
+assert.strictEqual(whyRethink(c, 'day'), null, 'brought home: known');
 // the rarer looks: once in the household's own week and season, on days that differ by household
 const Surprise = VB['sim/surprise'],
   days = (hold) => {

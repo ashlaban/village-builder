@@ -258,6 +258,12 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
     }
   }
 }
+// What moved in household hh's stores after hour `t` for one of the reasons `kinds` (none of them routine), as fn(good, n), latest first:
+// read from the ledger's end back, so it costs the entries since (sim/surprise).
+function movedSince(hh: Household, t: number, kinds: Set<string>, fn: (good: string, n: number) => void) {
+  const L = hh.ledger ?? [];
+  for (let i = L.length - 1; i >= 0 && L[i].t > t; i--) if (!L[i].stake && kinds.has(L[i].kind)) fn(L[i].good, L[i].n);
+}
 // The household's stores of one count of a good, by the good (field's answer for a household): a new store is a row here, and every view
 // of what a household holds (heldGoods: the stores panel, Kim 10 Dec: each resource stored shown, new ones by themselves) reads this.
 // The field of a household's stores that counts a good, as the good declares it (sim/goods `store`), or undefined.
@@ -1300,6 +1306,7 @@ export {
   yearNow,
   close,
   yearSum,
+  movedSince,
   record,
   put,
   take,
