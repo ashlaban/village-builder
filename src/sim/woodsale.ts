@@ -26,6 +26,8 @@ import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
 import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
+import { neighbours } from './farmways.ts';
+import { count, counts, offered } from './forsale.ts';
 import { byLand } from './villagehours.ts';
 import { targetOf, byHead } from './steps.ts';
 import { sellEwes, leadable } from './droving.ts';
@@ -132,6 +134,18 @@ function takes(st: State, hh: Household, good: string) {
   if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= least;
   return st.villages[f.village].wood.length > 0 && soldOf(st, hh) + load(st) <= BUY.orders + TOLERANCE;
 }
+// Timber and the made goods are counted by their seller once a night (sim/forsale); firewood is felled to order, so there is none to count.
+const COUNTED = ['timber', ...BUY.goods];
+for (const good of COUNTED)
+  counts(good, (st, hh) => {
+    if (!farmOf(st, hh)) return 0;
+    if (isGood(good) && !(Targets.MADE.get(good).held(st, hh) > 0)) return 0; // nothing held: its need is not reckoned
+    const n = spare(st, hh, good);
+    return n + TOLERANCE >= leastOf(st, good) ? n : 0;
+  });
+// Whether household hh sells `good` to one who asks: it counted some this night (a good that is counted), and has it still.
+const sells = (st: State, hh: Household, good: string) =>
+  (!COUNTED.includes(good) || offered(hh, good) > 0) && takes(st, hh, good);
 // The firewood promised by buy b let go, or fetched: off its seller's goal.
 function release(st: State, b: WoodBuy) {
   if (b.good !== 'wood') return;
@@ -177,21 +191,12 @@ VB.counter(
 // The nearest household within BUY.reach of household hh that spares a quantum of made good `good` now, or null. The buyer cannot make the
 // good where it lives, so there are no own hours to weigh: the reach alone bounds the walk.
 function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
-  let best: Household | null = null,
-    bestD = Infinity;
-  for (const id of st.liveHouseholds ?? []) {
-    if (id === hh.id) continue;
+  for (const [o, g] of neighbours(st, f, BUY.reach)) {
     VB.count.goodSeek++;
-    const o = st.households[id],
-      g = farmOf(st, o);
-    if (!g) continue;
-    const d = hexSteps(st.w, f.house, g.house);
-    if (d > BUY.reach || d >= bestD || !byLand(st, f.village, g.village) || !takes(st, o, good)) continue;
-    if (onFoot(good) && !leadable(st, hh, g.house)) continue; // no way home by land in a day
-    best = o;
-    bestD = d;
+    if (!sells(st, o, good) || !byLand(st, f.village, g.village)) continue;
+    if (!onFoot(good) || leadable(st, hh, g.house)) return o; // on foot: a way home by land in a day
   }
-  return best;
+  return null;
 }
 VB.counter(
   'woodSeek',
@@ -201,23 +206,14 @@ VB.counter(
 // the buyer's walk there and back and the seller's own hours on the load, against the buyer's own hours (ownHours), or null.
 function seek(st: State, hh: Household, f: Farmstead, good: string) {
   const own = ownHours(st, hh, f, good);
-  let best: Household | null = null,
-    bestD = Infinity;
-  for (const id of st.liveHouseholds ?? []) {
-    if (id === hh.id) continue;
+  for (const [o, g, d] of neighbours(st, f, BUY.reach)) {
+    const walk = (2 * d) / SPEED;
+    if (walk >= own) return null; // nor is any farther one worth the walk
     VB.count.woodSeek++;
-    const o = st.households[id],
-      g = farmOf(st, o);
-    if (!g) continue;
-    const d = hexSteps(st.w, f.house, g.house);
-    if (d > BUY.reach || d >= bestD || (2 * d) / SPEED >= own || !takes(st, o, good)) continue;
-    if (!byLand(st, f.village, g.village)) continue;
     // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
-    if ((2 * d) / SPEED + ownHours(st, o, g, good) >= own) continue;
-    best = o;
-    bestD = d;
+    if (sells(st, o, good) && byLand(st, f.village, g.village) && walk + ownHours(st, o, g, good) < own) return o;
   }
-  return best;
+  return null;
 }
 // At each review of the household's standing plan (sim/plans): a buy dropped when the household no longer lacks, or its seller no longer
 // spares; on its planning day (why 'day'), a household short of fuel (first) or timber looks for a seller.
@@ -355,6 +351,7 @@ Offers.basis('sale', {
       due: st.t + (isGood(good) ? BUY.goodsLapse : BUY.lapse) + 1,
     });
     plan.buy = { good, from: from.id, n, made: st.t, ob };
+    count(st, from); // what is promised it no longer has to sell
     if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
     return true;
   },
@@ -481,6 +478,7 @@ export {
   takes,
   seek,
   seekGood,
+  sells,
   fuelShort,
   timberShort,
   goodShort,
