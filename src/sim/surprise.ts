@@ -7,11 +7,13 @@
 import type { Household, HouseholdPlan, Outlook, State, Supply, VillagePlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
+import { FOODS } from './goods.ts';
 import { burnBySeason } from './house.ts';
 import { dailyNeed } from './hunger.ts';
 import { outlookNow } from './outlook.ts';
-import { SEASON_DAYS, WEEK_DAYS } from './rules.ts';
+import { PEAT, SEASON_DAYS, WEEK_DAYS } from './rules.ts';
 import { headSkill } from './seasonal.ts';
+import { movedSince } from './stores.ts';
 import { byHand } from './steps.ts';
 
 // @tunable SURPRISE (Proposed, 25 Dec 2026): how far the year's balance of a supply moves, in days of its need, before the head notices:
@@ -23,14 +25,43 @@ VB.counter(
   "Reviews at which a household's head thought its year over again (sim/surprise), of those counted by planReview",
 );
 // @state plan.thought (a household's): null, or its head's last thought of the year: {at (the season it was made in, cal's year × 4 +
-//   season), day, head (the holder's id), balance: [food, fuel] (days of need left at the frame's end, below 0 short of it)}.
+//   season), day, t (the hour), head (the holder's id), balance: [food, fuel] (days of need left at the frame's end, below 0 short of
+//   it), promised: [food, fuel] (what was agreed and not yet home, in rations and loads)}.
+// ---- what the head knows moved the balance, as it agreed to it (Kim, 26 Dec 2026: what it has agreed counts as promised) ----
+// The reasons of the household's ledger (sim/stores KINDS) that are its head's own dealings: grain and wood lent, given, sold, dealt at a
+// fair or by a party, paid as a wage or rent; and the timber of its own felling and building brought home ('timber', 'moving').
+const DEALT = new Set(['loan', 'gift', 'sale', 'fair', 'party', 'wage', 'rent', 'timber', 'moving']);
+// What the outlook counts of supply s as promised: agreed, or lying where the household left it, and not yet home.
+const promisedOf = (s: Supply) => s.parts.intakes.reduce((n, x) => (x.what === 'promised' ? n + x.n : n), 0);
+// How far the head's own dealings since hour `t` moved its food and fuel, in rations and loads.
+function dealt(hh: Household, t: number) {
+  const own = [0, 0];
+  movedSince(hh, t, DEALT, (good, n) => {
+    if (good === 'wood' || good === 'timber') own[1] += n;
+    else if (good === 'peat') own[1] += n * PEAT.worth;
+    else if (good === 'grain' || good === 'flour' || FOODS[good]) own[0] += n;
+  });
+  return own;
+}
 const seasonOf = (c: Cal) => c.year * 4 + c.season;
 const tolerance = (skill: number) => SURPRISE.least + (SURPRISE.most - SURPRISE.least) * (1 - skill) ** 2;
 // The balance of the outlook's food and fuel, each in days of its need (0 where nothing needs it). Hay moves none of the year decisions.
 function balanceOf(st: State, hh: Household, O: Outlook) {
-  const burn = burnBySeason(st, hh),
-    days = (s: Supply, need: number) => (need > 0 ? s.parts.ends!.with / need : 0);
-  return [days(O.food, dailyNeed(st, hh)), days(O.fuel, (burn[0] + burn[1] + burn[2] + burn[3]) / 4)];
+  const need = needOf(st, hh),
+    days = (s: Supply, n: number) => (n > 0 ? s.parts.ends!.with / n : 0);
+  return [days(O.food, need[0]), days(O.fuel, need[1])];
+}
+// A day's need of food and of fuel, the year's mean.
+function needOf(st: State, hh: Household) {
+  const burn = burnBySeason(st, hh);
+  return [dailyNeed(st, hh), (burn[0] + burn[1] + burn[2] + burn[3]) / 4];
+}
+// The balance the head expects now: that of its last thought, moved by what it has agreed to or been paid since (dealt, promisedOf).
+function expected(st: State, hh: Household, O: Outlook, T: NonNullable<HouseholdPlan['thought']>) {
+  const need = needOf(st, hh),
+    own = dealt(hh, T.t),
+    owed = [promisedOf(O.food), promisedOf(O.fuel)];
+  return T.balance.map((x, i) => (need[i] > 0 ? x + (own[i] + owed[i] - T.promised[i]) / need[i] : x));
 }
 // Whether supply s runs short in the season under way, with all that is to come: no head overlooks an empty store.
 const shortNow = (s: Supply) => s.season === 0 && (s.state === 'short' || s.state === 'bad');
@@ -52,7 +83,7 @@ function surprised(st: State, plan: HouseholdPlan, O: Outlook, why: VB.ReviewWhy
   if (shortNow(O.food) || shortNow(O.fuel)) return 'short';
   if (why !== 'day') return null;
   const hh = st.households[plan.holder.id],
-    held = plan.thought!.balance,
+    held = expected(st, hh, O, plan.thought!),
     far = tolerance(headSkill(st, hh.id));
   return balanceOf(st, hh, O).some((x, i) => Math.abs(x - held[i]) > far) ? 'surprise' : null;
 }
@@ -94,19 +125,22 @@ VB.reviewStage({
   note: "the year's balance held, as the head now expects it after its decisions, and its outlook with it",
   run: (st: State, d) => {
     const plan: HouseholdPlan = d.plan,
-      hh = st.households[plan.holder.id];
+      hh = st.households[plan.holder.id],
+      O = outlookNow(st, plan, d.c);
     plan.thought = {
       at: seasonOf(d.c),
       day: d.c.day,
+      t: st.t,
       head: hh.holder,
-      balance: balanceOf(st, hh, outlookNow(st, plan, d.c)),
+      balance: balanceOf(st, hh, O),
+      promised: [promisedOf(O.food), promisedOf(O.fuel)],
     };
   },
 });
-// On load (sim/saves): a plan saved before the thought has none, and its head thinks at its first review
+// On load (sim/saves): a plan saved before the thought, or before it noted what was promised, has none, and its head thinks at its first review
 function thoughtLoaded(st: State) {
-  for (const plan of st.plans.households.values()) plan.thought ??= null;
+  for (const plan of st.plans.households.values()) plan.thought = plan.thought?.promised ? plan.thought : null;
   for (const plans of [st.plans.households, st.plans.villages]) for (const plan of plans.values()) plan.looked ??= null;
 }
 VB.migration(132, thoughtLoaded);
-export { SURPRISE, tolerance, balanceOf, looks, atOnce, surprised };
+export { SURPRISE, tolerance, balanceOf, looks, atOnce, surprised, expected };

@@ -60,7 +60,8 @@ declare module '../types.ts' {
 //   basis's terms, plain data, or null: a want with nothing given is an ask, a gift wants nothing), made, due (game hours), answers[]
 //   ({key, by (a pawn id), yes: null | true | false}: who must say yes, the asked first), and the basis's own fields (the parties of
 //   goods, {from, to} refs; a match's village, its `asker` where the woman's side asks, the asking spokesman's `fancy`, and its
-//   `terms` {dowry, gift} in rations of customary worth, with `norms`, the defaults, where the asking side set its own: sim/terms)}.
+//   `terms` {dowry, gift} in rations of customary worth and, where bargained over, `goods`, the lots of each; with `norms`, the defaults,
+//   once other terms stand, `before`, the terms the last ones changed, and `rounds`, how often unplayed heads named new ones: sim/bargain)}.
 //   An offer is kept only while an answer is owed past the moment it was made: one answered
 //   at once never enters and takes no id, so with no player and nothing due later the queue stays empty. Plain data, saved; an answered
 //   or lapsed offer leaves it.
@@ -183,6 +184,7 @@ export type OfferBasis = {
   what?(st: State, o: Offer): string;
   memory?: boolean;
   breach?(st: State, o: Offer, id: number): boolean;
+  haggle?(st: State, o: Offer): boolean; // o has fallen due: its unplayed heads name other terms; true where it then waits for a played one
   together?(st: State, o: Offer): Offer[]; // when o falls due: the open offers answered with it, in order (o among them)
 };
 const BASES: Record<string, OfferBasis> = {}; // a row a key, declared at load
@@ -361,6 +363,12 @@ function offerOf(st: State, c: OfferCommand) {
     held = Number.isInteger(s) && st.pawns[s] ? st.pawns[s].ask : null;
   return held !== null && held !== undefined ? `pawn ${s} holds an open offer about its future already` : o;
 }
+// The offer a command `offer` describes, with who answers it, not made and not kept; or why there is none. Reads only (the page's table
+// of an ask not yet made: sim/table).
+function drafted(st: State, c: OfferCommand): Offer | string {
+  const o = offerOf(st, c);
+  return typeof o === 'string' ? o : Object.assign(o, { answers: BASES[o.basis].answers(st, o) });
+}
 // The pawn whose own future offer o is (its basis's subject), or null
 const subjectOf = (st: State, o: Offer) => {
   const B = BASES[o.basis],
@@ -508,6 +516,7 @@ function make(st: State, c: OfferCommand, given: string[] = []) {
   const B = BASES[d.basis],
     o: Offer = Object.assign(d, { answers: B.answers(st, d) });
   for (const a of o.answers) if (given.includes(a.key)) a.yes = true;
+  if (o.due <= st.t && B.haggle) B.haggle(st, o);
   if (o.due <= st.t)
     for (const a of o.answers) if (a.yes === null && !answersItself(st, B, a.by)) a.yes = judge(st, o, a);
   if (!o.answers.some((a) => a.yes === false) && o.answers.some((a) => a.yes === null)) {
@@ -606,6 +615,7 @@ function answerNow(st: State, o: Offer) {
   if (at >= 0) st.offers.splice(at, 1);
   delete o.round;
   o.due = st.t;
+  BASES[o.basis].haggle?.(st, o);
   for (const a of o.answers) if (a.yes === null && !answersItself(st, BASES[o.basis], a.by)) a.yes = judge(st, o, a);
   if (!o.answers.some((a) => a.yes === false) && o.answers.some((a) => a.yes === null)) {
     if (waiting(st, o)) o.judged = st.t;
@@ -625,6 +635,10 @@ function conclude(st: State, o: Offer, why: null | string = null, early = false)
     why = 'nobody answered it';
   }
   if (why === null) {
+    if (BASES[o.basis].haggle?.(st, o)) {
+      reopen(st, o);
+      return 'open';
+    }
     for (const a of o.answers) if (a.yes === null) a.yes = judge(st, o, a);
     return close(st, o);
   }
@@ -634,6 +648,29 @@ function conclude(st: State, o: Offer, why: null | string = null, early = false)
   if (s !== null && st.pawns[s].ask === o.id) st.pawns[s].ask = null;
   (BASES[o.basis].lapsed || lapsed)(st, o, why);
   return 'lapsed';
+}
+// The kept offer o, its terms changed, stands open again: `reply` hours for unplayed pawns to answer it; where a played one has an answer
+// to give, for the basis's days, the others' hours counted from its yes (answer), and it is told as when it was made
+function reopen(st: State, o: Offer, reply = 0) {
+  const at = st.offers.findIndex((x) => x === o),
+    B = BASES[o.basis],
+    asks = waiting(st, o);
+  if (at >= 0) st.offers.splice(at, 1);
+  delete o.round;
+  o.judged = asks ? st.t + reply : undefined;
+  o.due = st.t + (asks ? B.wait(st, o) * DAY : reply);
+  Due.append(st.offers, o, o.due, dueKey);
+  if (asks && B.opened) B.opened(st, o);
+}
+// New terms stand in offer o, named by pawn `by`: its answers are yes, and the one of key `again`,
+// another's, is to be given again (sim/bargain)
+function restate(o: Offer, terms: NonNullable<Offer['terms']>, by: number, again: string) {
+  if (!o.norms) o.norms = o.terms;
+  o.before = o.terms;
+  o.terms = terms;
+  for (const a of o.answers)
+    if (a.by === by) a.yes = true;
+    else if (a.key === again) a.yes = null;
 }
 // Is pawn id held by an open offer of `basis`: one of the two a match would marry, else the one who made it
 // The open offer about its future pawn id holds (pawn.ask, this module's: VB-823), or null.
@@ -713,6 +750,11 @@ export {
   make,
   cannotOffer,
   answer,
+  openOffer,
+  cannotAnswer,
+  reopen,
+  restate,
+  drafted,
   advice,
   breaks,
   keepsFaith,

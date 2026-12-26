@@ -518,6 +518,7 @@ function offers(st: State, view: View, id: number, out: Opportunity[]) {
         home: o.gives.home,
         farm: view.farmsteads[view.households[o.gives.home].farmstead].name,
         terms: o.terms ? { ...o.terms } : null, // the dowry and the morning gift, in customary worth (VB-276)
+        rounds: o.rounds || 0, // how often unplayed heads have named other terms (sim/bargain)
       });
     out.push(item('answer', o.id, null, null, { when: 'offer', offer }));
   }
