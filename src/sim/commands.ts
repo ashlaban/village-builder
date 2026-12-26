@@ -30,7 +30,6 @@ const SOURCES = [
   'trust', // a farm held in trust (sim/trust)
   'found', // a household founded (sim/settle)
   'restoration', // an empty farm restored (sim/farmclaims)
-  'preview', // an offer settled on a copy of the state, to show what a yes would bring (sim/preview)
   'construction', // a project's own course: a cottage done, a plot whose household is no more (sim/cottage, sim/plans)
   'debug', // the world's hand: the page's debug drawer and the tests
 ];

@@ -1695,7 +1695,6 @@ export type Source =
   | 'trust'
   | 'found'
   | 'restoration'
-  | 'preview'
   | 'construction'
   | 'debug';
 // A command (sim/commands): plain data, its args checked against its verb's row.
