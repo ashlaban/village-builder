@@ -202,6 +202,9 @@ function noteDissolved(st: State, hh: Household) {
 }
 // A pawn's dress (sim/dress): its worth, the hour it was dressed, and its grade.
 type Dress = { worth: number; at: number; grade: number };
+// @tunable FIRST_DRESS (VB-363): the worth the first people's dress starts at, from a look of 0 to the highest
+const FIRST_DRESS = { from: 0.3, to: 1 };
+const firstDress = (look: number) => FIRST_DRESS.from + ((FIRST_DRESS.to - FIRST_DRESS.from) * look) / 1e9;
 const NO_DRESS: Dress | null = null; // a made person has none until the household mends it
 // A person on record. Patronymics come from the recorded father, or from a name known only from the patronymic.
 type Maker = {
@@ -268,9 +271,9 @@ function person(R: Maker, o: PersonIn) {
     gathered: null,
     dress: NO_DRESS,
   });
-  // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw), 0.3 to 1; a made person has none until
+  // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw; FIRST_DRESS); a made person has none until
   // the household mends it from its cloth (nothing appears)
-  p.dress = { worth: R.t ? 0 : 0.3 + (0.7 * p.look) / 1e9, at: R.t || 0, grade: 1 };
+  p.dress = { worth: R.t ? 0 : firstDress(p.look), at: R.t || 0, grade: 1 };
   R.rand(); // the draw that was pawn.buffer's (VB-216), now generosity's (VB-520): kept, so the stream goes on as before
   if (p.died !== null) {
     p.born = p.died - o.age * YEAR;

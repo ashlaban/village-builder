@@ -677,10 +677,8 @@ VB.migration(97, (st: State) => {
   st.obligationSeq = all.length;
 });
 // ---- the heirs' shares (design.md, Handover and shares: Shares still owed) ----
-// Household hh owes pawn id n rations of its share. As pawn.owedFrom did, the farm that owes last owes all: what earlier farms still
-// owe the pawn passes to hh (VB-1155 gives each farm its own debt).
+// Household hh owes pawn id n rations of its share, beside whatever other farms still owe it.
 function oweShare(st: State, hh: Household, id: number, n: number) {
-  // each share keeps its debtor: a sibling owed by two farms is paid by each (VB-1155)
   return create(st, {
     kind: 'share',
     debtor: { type: 'household', id: hh.id },

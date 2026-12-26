@@ -22,7 +22,7 @@ import * as Stores from './stores.ts';
 import { makeProject } from './projectplans.ts';
 import type { ProjectSpec } from './projectplans.ts';
 import * as Facilities from './facilities.ts';
-import { fenceCondition, belongingOf } from './belongings.ts';
+import { fenceCondition } from './belongings.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -443,7 +443,7 @@ function wellCare(st: State, pawn: number) {
   const village = fac !== own,
     dry = fac.built === null,
     silt = siltOf(st, fac),
-    mend = belongingOf(fac.kind)?.mend ?? Facilities.FACILITIES.mend,
+    mend = Facilities.mendBelow(fac.kind),
     cmd: Command = !dry
       ? { actor: pawn, verb: 'upkeep', target: fac.id, args: {}, source: 'player' }
       : village

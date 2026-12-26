@@ -148,8 +148,8 @@ function decListHTML(list) {
 function renderDec() {
   const id = played();
   u2.decwrap.hidden = id < 0;
-  if (id < 0 || !needsRead('dec')) return;
-  const list = Sim.decisions(st, id),
+  if (id < 0 || !needsRead('dec', u2.decp.hidden)) return;
+  const list = decisionsNow(id),
     ready = list.filter((d) => d.band === 'ready').length,
     key = `${ready}|${!u2.decp.hidden}|${JSON.stringify(decUI)}|${JSON.stringify(list.map((d) => [d.key, d.args, d.band, d.prereqs.map((p) => p.have)]))}`;
   if (!needsDraw('dec', key)) return;

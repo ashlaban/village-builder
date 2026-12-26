@@ -1,5 +1,5 @@
 // @suite integration
-// Clearing a new plot: a village with waiting people and a free site starts a project; the newLand custom picks who gets the plot.
+// Clearing a new plot: one who waits asks for a plot in a village with a free site; the newLand custom picks who gets the plot.
 // On the small islands of tests/lib/probe.js (VB-856; the default island and a 180 by 130 one before).
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -13,7 +13,7 @@ const check = (ok, m) => {
 };
 const { scenario } = require('./lib/probe.js'),
   aged = require('./lib/aged.js');
-// A fresh heirs-scenario state with villager `a` (single, older), a married couple `b`, `c` and a plot started for `a`.
+// A fresh heirs-scenario state with villager `a` (single, older), a married couple `b`, `c` and a plot asked for by each.
 function setup(newLand) {
   const st = scenario('heirs', 1), // 7 until rivers laid silt (20 Dec 2026)
     v = st.villages[0];
@@ -40,7 +40,7 @@ function setup(newLand) {
   st.cenv.settlements[0].practice[k] = Customs.DIMS[k].opts.findIndex((o) => o[0] === newLand);
   // village A's empty farm could be claimed, and nobody who may claim a farm gets a plot (VB-033, tests/farmclaims.js); here it is a ruin
   for (const f of st.farmsteads) if (f.household === null) f.state = 'ruin';
-  VB['sim/allotment'].startPlots(st);
+  for (const p of [a, b, c]) VB['sim/farmclaims'].askLand(st, p.id, v.id, { plot: v.id }, st.t);
   return { st, v, a, b, c };
 }
 for (const rule of ['village', 'labour', 'intended']) {
@@ -54,7 +54,7 @@ for (const rule of ['village', 'labour', 'intended']) {
     plot = live[0]; // a plot under way is its village's project plan (VB-123)
   check(
     plot && plot.intended === a.id && plot.what === 'plot' && plot.plot === 0,
-    `${rule}: a plot is started for the first in demand`,
+    `${rule}: a plot is started for the first to ask`,
   );
   check(live.length === 2 && live[1].plot === 1, `${rule}: two projects at a time (got ${live.length})`);
   // the couple's plot, still being cleared, is both halves' (VB-032): no second is begun for the other
@@ -112,7 +112,8 @@ let cleared = 0;
   }
 }
 check(cleared > 0, 'founders seed 7: no plot is cleared for anyone in two years');
-// VB-646: a plot cleared with nobody to have it is stamped at the next round, allotted when someone waits, else given back after two years
+// VB-646: a plot cleared with nobody to have it is stamped at the next village year, allotted when someone waits, else given back after two
+// years
 {
   const s = setup('village');
   if (!s) check(false, 'no adults to set up (VB-646)');
@@ -128,20 +129,20 @@ check(cleared > 0, 'founders seed 7: no plot is cleared for anyone in two years'
     for (const tr of X.tilesOf(plot)) while (tr.i < tr.steps.length) X.finishStep(st, { plot, tr });
     check(plot.open === 1 && plot.to === null, `VB-646: nobody to have it (to ${plot.to})`);
     const tiles = X.tilesOf(plot).map((t) => t.tile);
-    VB['sim/allotment'].startPlots(st);
-    check(plot.vacant === st.t, 'VB-646: stamped at the first round');
+    VB['sim/allotment'].allotAfresh(st);
+    check(plot.vacant === st.t, 'VB-646: stamped at the first reading');
     st.t += YEAR;
-    st.demand = [a.id]; // someone now waits: the plot is theirs at the next round
-    VB['sim/allotment'].startPlots(st);
+    st.demand = [a.id]; // someone now waits: the plot is theirs at the next reading
+    VB['sim/allotment'].allotAfresh(st);
     check(plot.to === a.id && plot.vacant === undefined, `VB-646: allotted to the one waiting (to ${plot.to})`);
     plot.to = null;
     st.demand = [];
     plot.intended = holder;
     delete plot.vacant;
-    VB['sim/allotment'].startPlots(st);
+    VB['sim/allotment'].allotAfresh(st);
     st.t += 2 * YEAR;
     st.t += 1;
-    VB['sim/allotment'].startPlots(st);
+    VB['sim/allotment'].allotAfresh(st);
     check(!X.livePlots(st, v).includes(plot), 'VB-646: given back after two years');
     check(
       tiles.every(
