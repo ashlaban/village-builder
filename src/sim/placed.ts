@@ -8,7 +8,8 @@ import * as Obligations from './obligations.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, YEAR } from './rules.ts';
 import { animals, marginOf, wouldGo } from './byre.ts';
-import { herdsOf, hayHeld, keepBack, winterNeed, years } from './herds.ts';
+import { cowWanted } from './exchange.ts';
+import { herdsOf, hayHeld, keepBack, kept, winterNeed, years } from './herds.ts';
 import { cowsAway, leadable, leadAway } from './droving.ts';
 import { LOAN, settle } from './credit.ts';
 import { opinionOf } from './relations.ts';
@@ -20,12 +21,14 @@ import * as Norms from './norms.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 
 // @tunable PLACED (Proposed but for the rent): on, whether beasts are placed at all; buy, whether a rich farm buys the beast from its owner
-// and places her itself; rent, the part of her worth paid a year (Kim: 4 rations for a cow of 40); day, the day of the year heads look (after
+// and places her itself; early, whether a farm with two cows or more places one in spring with a farm that wants a cow and cannot pay for one
+// (sim/exchange cowWanted), which then mows for her; spring, the day of the year it does; rent, the part of her worth paid a year (Kim: 4 rations for a cow of 40); day, the day of the year heads look (after
 // the hay is in, HERD.want.leadAhead before the stall); term, the years before an owner with no cow asks for one back; tries, the farms weighed
 // a beast.
-const PLACED = { on: true, buy: false, rent: 0.1, day: 27, term: 3, tries: 12 };
-M_sim_eventkinds.eventKinds('sim/placed', { cowPlaced: { keep: 'generation' } });
+const PLACED = { on: true, buy: false, early: false, rent: 0.1, day: 27, spring: 8, term: 3, tries: 12 };
+M_sim_eventkinds.eventKinds('sim/placed', { cow: { keep: 'generation' } });
 VB.counter('cowsPlaced', 'Beasts placed with a keeper instead of slaughtered (sim/placed)');
+VB.counter('cowsEarly', 'Of those, placed in spring with a farm that wants a cow (sim/placed)');
 VB.counter('cowsBought', 'Of those, bought by a rich farm to be placed (sim/placed)');
 VB.counter('cowsReturned', 'Beasts asked back by an owner with no cow (sim/placed)');
 VB.counter('cowsLost', 'Placed beasts whose keeper had none left, turned into a loan of their worth (sim/placed)');
@@ -114,15 +117,19 @@ function place(st: State, from: Household, herd: CattleHerd, head: Beast, all: H
       VB.count.cowsBought++;
     }
   }
-  leadAway(st, from, keeper, herd, head.id);
   taken.add(keeper.id);
+  handOver(st, from, owner, keeper, herd, head);
+}
+// The beast is the keeper's to lead home from `from`, and the keeper owes `owner` one of her worth
+function handOver(st: State, from: Household, owner: Household, keeper: Household, herd: CattleHerd, head: Beast) {
+  leadAway(st, from, keeper, herd, head.id);
   lay(st, owner, keeper, head);
   VB.count.cowsPlaced++;
   log(
     st,
     `${head.name} of ${st.farmsteads[from.farmstead].name} is placed with ${st.farmsteads[keeper.farmstead].name}.`,
     {
-      kind: 'cowPlaced',
+      kind: 'cow',
       n: 1,
       ...atHousehold(st, keeper),
     },
@@ -182,6 +189,38 @@ function placeBeasts(st: State) {
     for (const { herd, head } of go) if (owes-- <= 0) place(st, hh, herd, head, all, taken);
   }
 }
+// In spring, before the haymaking: each farm that wants a cow and has a byre, the one with least grain first, is offered one by the nearest
+// farm with two or more to spare from (its youngest grown), its own village's first
+function placeInSpring(st: State) {
+  if (!PLACED.on || !PLACED.early) return;
+  const all = heads(st).filter((hh) => !unplanned(st, hh.holder!)),
+    grown = (hh: Household) =>
+      females(st, hh).filter((x) => x.head.kind === 'cow' && years(st, x.head) < HERD.old.cow - 2),
+    wanting = all
+      .filter(
+        (hh) =>
+          cowWanted(st, hh) &&
+          !cowsAway(st, hh) &&
+          M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre'),
+      )
+      .sort((a, b) => spare(st, a, 'pay') - spare(st, b, 'pay') || a.id - b.id);
+  for (const keeper of wanting) {
+    const v = village(st, keeper),
+      at = house(st, keeper),
+      near = (hh: Household) => (village(st, hh) === v ? 0 : hexSteps(st.w, at, house(st, hh))),
+      owner = all
+        .filter(
+          (hh) => hh !== keeper && near(hh) <= HERD.reach && grown(hh).length >= Math.max(2, kept(st, hh, 'cow') + 1),
+        )
+        .sort((a, b) => near(a) - near(b) || grown(b).length - grown(a).length || a.id - b.id)
+        .slice(0, PLACED.tries)
+        .find((hh) => !enemies(st, hh, keeper) && leadable(st, keeper, house(st, hh)));
+    if (!owner) continue;
+    const { herd, head } = grown(owner).sort((a, b) => b.head.born - a.head.born || a.head.id - b.head.id)[0];
+    handOver(st, owner, owner, keeper, herd, head);
+    VB.count.cowsEarly++;
+  }
+}
 // The rent of the year, laid with the rents of land (sim/reckoning) and paid as they are
 function layCowRents(st: State) {
   for (const hh of heads(st))
@@ -192,4 +231,4 @@ function layCowRents(st: State) {
       VB.count.cowRent += n;
     }
 }
-export { PLACED, placeBeasts, layCowRents };
+export { PLACED, placeBeasts, placeInSpring, layCowRents };
