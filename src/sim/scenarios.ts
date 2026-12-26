@@ -434,8 +434,8 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     for (const fid of made) sizes[fid] = drawSize(rand); // a family's size; its fields are only those placed (Kim, 20 Dec 2026)
   });
   if (!gen.farmsteads.length) throw new Error('Nothing is placed to live in');
-  each('green', (t) => ByHand.greenAt(w, gen, t, true));
-  each('field', (t, p) => ByHand.fieldAt(w, gen, t, p.of ?? -1, true));
+  each('green', (t) => ByHand.greenAt(w, gen, t));
+  each('field', (t, p) => ByHand.fieldAt(w, gen, t, p.of ?? -1));
   const pawns = list
     .map((p, k: number) =>
       p.pawn === undefined

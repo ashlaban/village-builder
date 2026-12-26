@@ -9,7 +9,8 @@ import { hexSteps, bfs } from './hex.ts';
 import { walkable } from './walking.ts';
 import { nextTo, placeFields, loneVillage, farmIn, fieldOn } from './layout.ts';
 
-// A field or a meadow placed by hand is of the farm nearest within HAND_REACH steps (sim/meadows' own reach).
+// The steps from its farm's house within which a meadow is placed by hand by the strict rule (sim/meadows meadowAt), and beyond which the
+// editor warns of a field or a meadow (sim/scenarios).
 const HAND_REACH = 6;
 // The settlement generator of sim/layout, as it stands before finish().
 type Gen = ReturnType<typeof settlementGenerator>;
@@ -57,10 +58,10 @@ function farmAt(w: World, gen: Gen, house: number, greens: number[] = [], bend =
   farmsteads.push(f);
   return f;
 }
-// A green with a well on this very tile: of the village with no green whose centre is the nearest within SETTLE.centreApart steps; the
-// green is its centre from then on. False where the tile is taken or water, or no such village is near.
-// bend: with no such village near, the green is a village of its own, which the farms placed near it join (farmAt's greens).
-function greenAt(w: World, gen: Gen, tile: number, bend = false) {
+// A green with a well on this very tile: of the village with no green whose centre is the nearest within SETTLE.centreApart steps, which
+// has it as its centre from then on; with none near, a village of its own, which the farms placed near it join (farmAt's greens). False
+// where the tile is taken or water.
+function greenAt(w: World, gen: Gen, tile: number) {
   const { used, villages, yards } = gen;
   if (w.water[tile] || w.river[tile] || kindAt(w, tile) || used.has(tile)) return false;
   let v = null,
@@ -72,7 +73,6 @@ function greenAt(w: World, gen: Gen, tile: number, bend = false) {
       v = u;
     }
   }
-  if (!v && !bend) return false;
   if (!v) {
     v = loneVillage(gen.rand, villages, tile);
     villages.push(v);
@@ -87,28 +87,25 @@ function greenAt(w: World, gen: Gen, tile: number, bend = false) {
   }
   return true;
 }
-// A field on this very tile: of the farm whose house is nearest, within HAND_REACH steps. False where the tile cannot be a field (not
-// farmable, taken, a yard) or no farm is near enough. of: the house of the farm it is painted for in the editor (Kim, 20 Dec 2026: few
-// hard limits), whose field it is however far, on any farmable tile not taken; -1 for the nearest.
-// bend: any land not taken, of the nearest farm however far.
 // A field on ground where nothing grows (bent) has no fertility, 0 in place of the NaN of a soil with no row (sim/crops fertility).
 function barrenZero(f: Farmstead) {
   const fd = f.fields[f.fields.length - 1];
   if (fd && !Number.isFinite(fd.inherent)) fd.inherent = 0;
 }
-function fieldAt(w: World, gen: Gen, tile: number, of = -1, bend = false) {
+// A field on this very tile, any land not taken (Kim, 20 Dec 2026: few hard limits), however far from its farm: `of`, the house of the
+// farm it is painted for in the editor, or -1 for the farm whose house is nearest. False where the tile is taken or water, or no farm is.
+function fieldAt(w: World, gen: Gen, tile: number, of = -1) {
   if (w.water[tile] || w.river[tile] || kindAt(w, tile) || gen.used.has(tile)) return false;
   if (of >= 0) {
     const g = gen.farmsteads.find((x) => x.house === of);
-    if (!g || (!bend && !clearable(w, tile))) return false;
+    if (!g) return false;
     fieldOn(w, gen.used, g, tile);
     barrenZero(g);
     gen.fieldsAt.add(tile);
     return true;
   }
-  if (!bend && (!clearable(w, tile) || gen.yards.has(tile))) return false;
   let f = null,
-    fd = bend ? Infinity : HAND_REACH + 1;
+    fd = Infinity;
   for (const g of gen.farmsteads) {
     const d = hexSteps(w, g.house, tile);
     if (d < fd) {
