@@ -36,7 +36,8 @@ M_sim_eventkinds.eventKinds('sim/works', {
 // under which nobody crosses a bridge (Kim, 12 Nov); `near`, the steps from the green a bridge is sought in; `least`, the hours a year it
 // must save the village to be thought of; `payback`, the years over which its saving is set against its hours; `trips`, the walks a year a
 // head reckons with (to a field or meadow of the village, for each of its farms to its wood and to a neighbouring green); `day`, how far a
-// neighbouring green may lie, in hours; `parish`, the hours within which one church serves (Kim, 7 Dec); `beside`, the steps from the
+// neighbouring green may lie, in hours; `parish`, the hours within which one church serves (Kim, 7 Dec); `flock`, the people without a church within
+// that reach that make one worth raising (a parish of the time held some 300; a village here is a fifth of one); `beside`, the steps from the
 // giver's house it stands within (Kim, 27 Nov: beside his own farm).
 const WORKS = {
   on: { bridge: true, church: true } as Record<'bridge' | 'church', boolean>,
@@ -49,6 +50,7 @@ const WORKS = {
   trips: { field: 24, wood: 40, green: 6 },
   day: 4,
   parish: 2,
+  flock: 60,
   beside: 4,
 };
 const BRIDGES = ['bridge', 'bridge/wide'],
@@ -230,11 +232,26 @@ function bridgeFor(st: State, v: Village): { tile: number; saves: number } | nul
   }
   return best;
 }
-// Where household hh would raise a church: free ground beside its farm, the nearest first, where no church, standing or begun, serves
-// within WORKS.parish hours; -1 for none.
+// Whether a church, standing or begun, serves village v: one within WORKS.parish hours
+const served = (st: State, v: number) =>
+  Records.ofKind(st, 'church').some(
+    (fac) => hoursBetween(st, v, st.farmsteads[fac.from as number].village, 'land') <= WORKS.parish,
+  );
+// The people within WORKS.parish hours of village v whom no church serves
+function unserved(st: State, v: number) {
+  let n = 0;
+  for (const u of st.villages)
+    if (hoursBetween(st, v, u.id, 'land') <= WORKS.parish && !served(st, u.id))
+      for (const id of u.farmsteads) {
+        const hh = st.farmsteads[id].household;
+        if (hh !== null) n += st.households[hh].members.length;
+      }
+  return n;
+}
+// Where a church would stand by farm f: free ground beside it, the nearest first; -1 for none, or where a church serves its village or
+// too few people would be served (WORKS.flock).
 function churchFor(st: State, f: Farmstead) {
-  for (const fac of Records.ofKind(st, 'church'))
-    if (hoursBetween(st, f.village, st.farmsteads[fac.from as number].village, 'land') <= WORKS.parish) return -1;
+  if (served(st, f.village) || unserved(st, f.village) < WORKS.flock) return -1;
   let best = -1,
     d = WORKS.beside + 1;
   for (let t = 0; t < st.w.N; t++) {
