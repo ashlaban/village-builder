@@ -17,6 +17,7 @@ import {
   holdingOf,
   fullName,
   unplanned,
+  played,
 } from './records.ts';
 import { freeToWed } from './unwed.ts';
 import { hoursBetween } from './villagehours.ts';
@@ -94,6 +95,14 @@ function staleWhy(st: State, o: Offer) {
   if (o.basis === 'place' && o.home !== undefined && st.pawns[servantOf(o)].household !== o.home)
     return `${fullName(st.pawns[servantOf(o)])} has moved`;
   return null;
+}
+// The proposals that stand for a played pawn's answer and can no longer be answered lapse, at the day's end: their time is long (sim/offers
+// PROPOSAL), and none is shown whose proposer has died or whose partner has married.
+function lapseStale(st: State) {
+  for (const o of st.offers.filter((x) => x.judged !== undefined)) {
+    const why = staleWhy(st, o);
+    if (why !== null && st.offers.includes(o)) conclude(st, o, why);
+  }
 }
 // ---- the match, asked for one pawn (VB-823, VB-693; plan VB-682, sections 2 and 4.1) ----
 // Pawn id's spokesman offers it in marriage, due at `due`, to the best-scoring partner the gate allows (unmarried, of age, fed, not
@@ -222,6 +231,8 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
 }
 // The match offer of m and f, to live at `home`, made by `speaker` to the other side's spokesman, due at `due` (the asked side's days to
 // answer): true, or why it was not made.
+// What its controller has asked for is not asked of it again: a played pawn that wishes for this very partner, and the speaker whose
+// controller chose the asking (`chosen`), have said yes in the asking (sim/offers: a proposal unanswered lapses).
 function offerMatch(
   st: State,
   speaker: number,
@@ -229,9 +240,10 @@ function offerMatch(
   due: number,
   source: Source,
   fancy?: number,
+  chosen = false,
   terms?: SetTerms,
 ) {
-  return issue(st, {
+  const r = issue(st, {
     actor: speaker,
     verb: 'offer',
     target: spokesmanOf(st, c.to),
@@ -245,6 +257,16 @@ function offerMatch(
     },
     source,
   });
+  if (r !== true) return r;
+  const pair = [c.m.id, c.f.id];
+  for (const id of new Set([...pair, speaker])) {
+    const o = st.offers.find((x) => x.basis === 'match' && x.gives.man === pair[0] && x.wants.woman === pair[1]);
+    if (!o || !played(st, id) || !o.answers.some((a) => a.by === id && a.yes === null)) continue;
+    const other = id === pair[0] ? pair[1] : id === pair[1] ? pair[0] : null;
+    if ((chosen && id === speaker) || (other !== null && wishOf(st, id, 'match') === other))
+      issue(st, { actor: id, verb: 'answer', target: o.id, args: { yes: true }, source });
+  }
+  return r;
 }
 // Whether a woman's side asks a match now (VB-693; plan, section 4.1): one who holds a farm and speaks for herself asks as a man
 // does; another where nobody asks for her, on any day of the year (Kim, 25 Dec 2026: heads negotiate a marriage on any day).
@@ -348,7 +370,16 @@ declareDecision('ask', {
   take: (st, pawn, a: AskArgs) => {
     const c = askable(st, pawn, a);
     if (!c || a.for === undefined || a.partner === undefined) return 'asked for a hand, too late';
-    const r = offerMatch(st, pawn, c, a.answerBy ?? dueAnswer(st), 'asking', a.fancy, a.terms);
+    const r = offerMatch(
+      st,
+      pawn,
+      c,
+      a.answerBy ?? dueAnswer(st),
+      'asking',
+      a.fancy,
+      a.answerBy === undefined,
+      a.terms,
+    );
     if (r !== true) return `could not ask for the hand of ${fullName(st.pawns[a.partner])}: ${r}`;
     return (
       `Asked for the hand of ${fullName(st.pawns[a.partner])}` + (a.for === pawn ? '' : ` for ${st.pawns[a.for].given}`)
@@ -684,6 +715,7 @@ export {
   askCourted,
   offerKnown,
   staleWhy,
+  lapseStale,
   dueRound,
   dueAnswer,
   candidates,

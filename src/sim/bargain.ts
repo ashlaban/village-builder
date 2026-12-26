@@ -3,7 +3,7 @@ import type { State, Offer, Answer, Household, CommandOf } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, MARRIAGE } from './rules.ts';
 import { register } from './commands.ts';
-import { living, wasWidowed, age, unplanned } from './records.ts';
+import { living, wasWidowed, age, played } from './records.ts';
 import { scoreParts } from './matching.ts';
 import { answerOpinion, cannotAnswer, openOffer, reopen } from './offers.ts';
 import { dailyNeed } from './hunger.ts';
@@ -129,7 +129,7 @@ function name(o: Offer, by: number, side: Side, t: Agreed) {
 // `cannot`: whether a yes is barred whatever the goods (one to marry says no, the home lacks the means).
 function haggle(st: State, o: Offer, cannot: (a: Answer) => boolean) {
   if (o.courted || !o.terms) return false;
-  const waits = (a: Answer) => a.yes === null && unplanned(st, a.by);
+  const waits = (a: Answer) => a.yes === null && played(st, a.by);
   if (o.answers.some((a) => a.yes === false || (a.yes === null && !waits(a) && cannot(a)))) return false;
   let side: Side = o.asker === 'woman' ? 'man' : 'woman';
   if (speech(o, side).yes !== null) side = other(side);
@@ -200,7 +200,7 @@ register('bargain', {
     const o = openOffer(st, c.target)!,
       side = sideFor(o, c.actor)!;
     name(o, c.actor, side, Terms.withSet(o.terms, c.args.terms));
-    reopen(st, o, unplanned(st, speech(o, other(side)).by) ? null : BARGAIN.reply * DAY);
+    reopen(st, o, BARGAIN.reply * DAY);
   },
 });
 

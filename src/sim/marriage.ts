@@ -711,7 +711,8 @@ function answerTogether(st: State, o: Offer) {
 }
 Offers.basis('match', {
   books: 'nothing',
-  wait: () => MARRIAGE.offerDays,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.marriage, // the played pawn's; the others answer within MARRIAGE.offerDays
   haggle: (st: State, o: Offer) => Bargain.haggle(st, o, (a) => barred(st, o, a)),
   check: matchWhy,
   answers: matchAnswers,

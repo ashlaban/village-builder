@@ -363,23 +363,28 @@ const last = (st, id, kind) =>
   sound(st, 'played');
 }
 // 8. Review of VB-1776, F1: their open offer answered now, out of its time (the child on the way; sim/asking offerKnown, sim/offers
-//    answerNow): the woman played on automatic with nothing queued answers by her judgement at once, as the same woman unplayed
+//    answerNow): a match is its controller's to answer, on automatic too (Kim, 26 Dec 2026), so the played woman's answer still waits
 {
   const { twins } = require('./lib/twins.js');
   const { offerKnown } = VB['sim/asking'];
-  const [a] = twins(
-    () => world(true),
-    2,
-    (st) => {
-      fond(st, 8, 2);
-      goodTalk(st, 8, 2);
-      offerKnown(st, { woman: 2, man: 8, t: st.t, until: st.t + DAY });
-    },
-    'the courting pair answered now',
+  const known = (st) => {
+    fond(st, 8, 2);
+    goodTalk(st, 8, 2);
+    offerKnown(st, { woman: 2, man: 8, t: st.t, until: st.t + DAY });
+  };
+  const hers = (st) => st.offers.find((x) => x.courted && x.wants.woman === 2);
+  const [a] = twins(() => world(true), 2, known, 'the courting pair answered now');
+  assert.ok(
+    hers(a) && hers(a).answers.find((x) => x.key === 'woman').yes === null,
+    'her answer waits for her controller',
   );
-  const o = a.offers.find((x) => x.courted && x.to === 2);
-  assert.ok(!o || o.answers.find((x) => x.key === 'woman').yes !== null, 'her answer given, played or not');
   sound(a, 'answered now, played');
+  const u = world(true); // the same woman with no controller
+  known(u);
+  assert.ok(
+    !hers(u) || hers(u).answers.find((x) => x.key === 'woman').yes !== null,
+    'with none, hers is given at once',
+  );
 }
 console.log(
   'courting ok: the gate, one at a time, the offer and the marriage, the wait, the refusal and service, the endings, the played pawn',

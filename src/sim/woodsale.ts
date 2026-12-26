@@ -188,12 +188,15 @@ VB.counter(
   'goodSeek',
   'Households weighed as sellers of a made good by a household that lacks it and cannot make it (sim/woodsale)',
 );
+// Whether seller o, a played pawn's household, turned household hh's order of `good` down lately
+const turnedDown = (st: State, hh: Household, o: Household, good: string) =>
+  Offers.turnedDown(st, { basis: 'sale', from: hh.holder!, to: o.holder!, gives: null, wants: { good } });
 // The nearest household within BUY.reach of household hh that spares a quantum of made good `good` now, or null. The buyer cannot make the
 // good where it lives, so there are no own hours to weigh: the reach alone bounds the walk.
 function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
   for (const [o, g] of neighbours(st, f, BUY.reach)) {
     VB.count.goodSeek++;
-    if (!sells(st, o, good) || !byLand(st, f.village, g.village)) continue;
+    if (!sells(st, o, good) || !byLand(st, f.village, g.village) || turnedDown(st, hh, o, good)) continue;
     if (!onFoot(good) || leadable(st, hh, g.house)) return o; // on foot: a way home by land in a day
   }
   return null;
@@ -211,7 +214,8 @@ function seek(st: State, hh: Household, f: Farmstead, good: string) {
     if (walk >= own) return null; // nor is any farther one worth the walk
     VB.count.woodSeek++;
     // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
-    if (sells(st, o, good) && byLand(st, f.village, g.village) && walk + ownHours(st, o, g, good) < own) return o;
+    if (!sells(st, o, good) || !byLand(st, f.village, g.village) || turnedDown(st, hh, o, good)) continue;
+    if (walk + ownHours(st, o, g, good) < own) return o;
   }
   return null;
 }
@@ -304,7 +308,8 @@ const sold: Deal.LotValue = (st, hh, lot, sign) => (sign < 0 ? 0 : Deal.byNeed(s
   };
 Offers.basis('sale', {
   books: 'nothing',
-  wait: () => 1,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
     const buyer = typeof o.from === 'number' ? headedBy(st, o.from) : null,
       sellerHh = typeof o.to === 'number' ? headedBy(st, o.to) : null;

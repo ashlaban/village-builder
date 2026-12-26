@@ -178,6 +178,8 @@ export interface State {
   places?: PlacePromise[];
   /** @state src/sim/offers.ts:26 */
   offerSeq: number;
+  /** the proposals a played pawn turned down, not made again for a while (sim/offers) */
+  saidNo?: { key: string; until: number }[];
   /** @state src/sim/occasions.ts:20 */
   occasions: Occasion[];
   /** @state src/sim/occasions.ts:28 */
@@ -1617,6 +1619,8 @@ export interface Offer {
   made: number;
   due: number;
   round?: boolean;
+  /** a proposal's that stands longer for a played pawn: when the others answer it (sim/offers) */
+  judged?: number;
   village?: number;
   fancy?: number;
   terms?: any;
