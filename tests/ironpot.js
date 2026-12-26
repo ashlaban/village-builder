@@ -114,7 +114,7 @@ if (o) {
   Stores.take(st, hh, IRON, Stores.heldOf(hh, IRON), 'plot');
   Stores.put(st, hh, IRON, P.IRONPOT.iron + I.mendingNeed(st, hh), 'plot');
   check(P.wantsMade(st, hh), 'a pot wanted again, its iron at hand');
-  VB['sim/gifts'].setAside(st, hh, o, 1, 'sale', IRON, undefined, true);
+  VB['sim/gifts'].setAside(st, hh, o, 1, { kind: 'sale', good: IRON, hold: true });
   const all = Stores.heldOf(hh, IRON);
   check(near(Targets.heldFor(st, hh, IRON), 1), 'a bloom sold and not yet fetched');
   check(!P.wantsMade(st, hh), 'is no iron for the pot');

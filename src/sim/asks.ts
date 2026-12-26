@@ -643,13 +643,13 @@ function handAtDoor(st: State, m: Household, hh: Household, good: string, n: num
   const M = Targets.MADE.get(good),
     price = ask / Goods.goodOf(good).quantum;
   if (!M.gradeWorth) {
-    setAside(st, m, hh, n, 'sale', good, undefined, true); // held in the maker's store until taken up
+    setAside(st, m, hh, n, { kind: 'sale', good, hold: true }); // held in the maker's store until taken up
     return n * price;
   }
   let due = 0;
   for (let left = n; left > TOLERANCE; left--) {
     const grade = freeGrade(st, m, good);
-    setAside(st, m, hh, 1, 'sale', good, grade, true);
+    setAside(st, m, hh, 1, { kind: 'sale', good, grade, hold: true });
     due += price * M.gradeWorth(grade);
   }
   return due;

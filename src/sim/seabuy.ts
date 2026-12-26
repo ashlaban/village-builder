@@ -96,7 +96,7 @@ function fetchOver(st: State, hh: Household) {
     return dropBuy(st, st.plans.households.get(hh.id)!, 'no boat to fetch it with');
   if (outFetching(st, hh) || fetcherOf(st, hh) < 0 || !passage(st, hh, from.farmstead)) return;
   const n = Math.min(b.n, tripOf(st, from, b.good, b.n, payable(st, hh)));
-  if (n <= TOLERANCE || setAside(st, from, hh, n, 'sale', b.good) !== true) return;
+  if (n <= TOLERANCE || setAside(st, from, hh, n, { kind: 'sale', good: b.good }) !== true) return;
   payOut(st, from, hh, unitPrice(st, b.good) * n, []);
   VB.count.seaBought++;
   VB.count.seaBoughtRations += unitPrice(st, b.good) * n;
