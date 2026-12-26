@@ -420,17 +420,16 @@ function memberRows(
 }
 // A task's starts and ends on a member's row, free from `free`. Laid today by the member's list L: from its first part there to its last (a
 // task broken off for a chore's hours held goes on after it: sim/daylist layAround), its parts not in the list (a sowing not posted yet)
-// after them; else after the list. Each part waits for its own opening. Whether any part was laid beyond the list.
-function layOnRow(E: PlanEntry, parts: Part[], L: DayList | null, free: number, clock: LayClock) {
+// after them; else after the list. Each part waits for its own opening. `beyond`: whether any part was laid beyond the list.
+function layOnRow(parts: Part[], L: DayList | null, free: number, clock: LayClock) {
   const keys = new Set(parts.flatMap((x) => (x.key ? [x.key] : []))),
     laid = L ? L.entries.filter((x) => keys.has(x.key)) : [],
     inList = new Set(laid.map((x) => x.key)),
     beyond = parts.filter((P) => !inList.has(P.key ?? ''));
   let u = laid.length ? clock.listed(laid[laid.length - 1].end.mid) : Math.max(free, clock.opens(parts[0].from));
-  E.starts = laid.length ? clock.listed(laid[0].start.mid) : u;
+  const starts = laid.length ? clock.listed(laid[0].start.mid) : u;
   for (const P of beyond) u = clock.work(Math.max(u, P.from), P.e.mid);
-  E.ends = u;
-  return beyond.length > 0;
+  return { starts, ends: u, beyond: beyond.length > 0 };
 }
 // The tasks given to others only (layout's `away`), as `who` reckons them: where the household's day gives the first named member a task,
 // it is laid where that member's list puts it (sim/daylist; Kim, 3 Dec: one timetable, so that the plan and the day never disagree);
@@ -461,9 +460,11 @@ function layAway(
   for (let i = 0; i < entries.length; i++) {
     const E = entries[i];
     if (!away(i) || barred[i] || E.hours === null || !parts[i].length) continue;
-    const m = named(i)[0];
-    if (!layOnRow(E, parts[i], rows.list(m), rows.free(m), clock)) continue; // all in today's list: the member's time is its list's
-    for (const n of named(i)) rows.take(n, E.ends as number);
+    const m = named(i)[0],
+      { starts, ends, beyond } = layOnRow(parts[i], rows.list(m), rows.free(m), clock);
+    E.starts = starts;
+    E.ends = ends;
+    if (beyond) for (const n of named(i)) rows.take(n, ends); // else all in today's list: the member's time is its list's
   }
 }
 // A household's plan as its head sets it, automatic behaviour on (Kim, 14 Dec: every task of the plan laid at its planned start, for
@@ -505,11 +506,12 @@ function layHousehold(
     const E = entries[i];
     if (E.hours === null || !parts[i].length || E.starts !== null) continue;
     const by = named(i)[0] ?? parts[i].map((x) => memberGiven(x.key)).find((m) => m !== null) ?? null,
-      beyond = layOnRow(E, parts[i], rows.list(by), rows.free(by), clock),
-      u = E.ends as number;
-    E.verdict = verdict(E.deadline, u, after(u, E.hours.hi - E.hours.mid));
+      { starts, ends, beyond } = layOnRow(parts[i], rows.list(by), rows.free(by), clock);
+    E.starts = starts;
+    E.ends = ends;
+    E.verdict = verdict(E.deadline, ends, after(ends, E.hours.hi - E.hours.mid));
     // all in today's list: the member's time is its list's; one that never ends (a crop that will not ripen) holds up no other
-    if (beyond && Number.isFinite(u)) rows.take(by, u);
+    if (beyond && Number.isFinite(ends)) rows.take(by, ends);
   }
 }
 // The plan laid from now: {days (NDAYS lists of segments {from, to, what, kind, key, site}; a task at a tile's by the kind and key of
