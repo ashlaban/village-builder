@@ -364,10 +364,8 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
   const promised = onOrder(st, hh, 'wood');
   if (promised > 0) ins.push([c.day, 'promised', promised]);
   const head = cutting(ins),
-    inflow = (d: number, held: number, k: number) => {
-      const got = d === c.day ? planned + promised : 0;
-      return got + (hand ? 0 : head(d, held + got, k));
-    };
+    got = (d: number) => (d === c.day ? planned + promised : 0), // counts toward the goal
+    inflow = (d: number, held: number, k: number) => got(d) + (hand ? 0 : head(d, held + got(d), k));
   const own = walk({ from: c.day, to: end, F, keep, rot: 0, need }),
     w = walk({ from: c.day, to: end, F, keep, rot: 0, need, inflow });
   if (hand && cuts) {
@@ -379,10 +377,7 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
       keep,
       rot: 0,
       need,
-      inflow: (d: number, held: number, k: number) => {
-        const p = d === c.day ? planned : 0; // the wood planned counts toward the goal
-        return p + mine(d, held + p, k);
-      },
+      inflow: (d: number, held: number, k: number) => got(d) + mine(d, held + got(d), k),
     });
     const n = would.reduce((a, x) => a + x[2], 0);
     if (n > 0) left.push({ good: 'fuel', what: 'cutting', n: r1(n) });
