@@ -5,7 +5,7 @@
 //   (VB-1659); the plan tasks' checks (rungWhy, upgradeWhy, VB-1660; foundationWhy, outWhy, VB-1663; sim/upgrade). Reads only.
 import type { State, Household, Farmstead, ProjectPlan, PawnTask } from '../types.ts';
 import { BOOTH, BUILD, HERD } from './rules.ts';
-import { HOUSE, ROOM } from './house.ts';
+import { HOUSE, ROOM, tiled } from './house.ts';
 import { plansIn, householdPlan } from './steps.ts';
 import * as Projects from './projects.ts';
 import * as Stores from './stores.ts';
@@ -348,11 +348,12 @@ function outWhy(st: State, id: number, f: Farmstead | null, what: string) {
     (planned(st, f, what) ? `the ${what} is planned already` : null)
   );
 }
-// Sim.farmView(st, farmId, pawn): plain data for the page, writing nothing: {rung, building (null, or {what, step, hoursLeft}; what a rung,
-// 'foundation' or an outbuilding), next: [{what, needs, ok, why, planned}] (the rungs built from the one standing), foundation: {grade,
-// needs, ok, why, planned, building (null, or as building's)}, roof: the same with kind ('turf' or 'tile'), outbuildings: [{what, built, needs, ok, why, planned, building}]}; null for
-// no such farm. Asked by `pawn` (the page: the played pawn), the farm's head, ok and why are its plan task's check (what its
-// controller may author); asked by no pawn or another, the head's own rule's (VB-1753: keyed by pawn, not by who is played).
+// Sim.farmView(st, farmId, pawn): plain data for the page, writing nothing: {rung, building (null, or {what, step, hoursLeft}; what a
+// rung, 'foundation' or an outbuilding), next: [{what, needs, ok, why, planned}] (the rungs built from the one standing), foundation:
+// {grade, needs, ok, why, planned, building (null, or as building's)}, roof: the same with kind ('turf' or 'tile'), outbuildings: [{what,
+// built, needs, ok, why, planned, building}]}; null for no such farm. Asked by `pawn` (the page: the played pawn), the farm's head, ok and
+// why are its plan task's check (what its controller may author); asked by no pawn or another, the head's own rule's (VB-1753: keyed by
+// pawn, not by who is played).
 function farmView(st: State, id: number, pawn: number | null = null) {
   const f = st.farmsteads[id];
   if (!f) return null;
@@ -376,7 +377,7 @@ function farmView(st: State, id: number, pawn: number | null = null) {
   };
   const rwhy = handPawn !== null ? tileroofWhy(st, handPawn, f) : roofWhy(st, hh, f);
   const roof = {
-    kind: f.roof || 'turf',
+    kind: tiled(f) ? 'tile' : 'turf',
     needs: { ...ROOFING.needs },
     ok: rwhy === null,
     why: rwhy,

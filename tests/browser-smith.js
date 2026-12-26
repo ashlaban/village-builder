@@ -112,7 +112,8 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     const left = await page.evaluate(() => {
       const T = window.__smithTest,
         R = T.VB['sim/facilityrecords'];
-      for (const what of ['smithy', 'furnace/bloomery', 'furnace/copper', 'pottery', 'tilekiln']) R.seedOn(T.st, T.farm(), what);
+      for (const what of ['smithy', 'furnace/bloomery', 'furnace/copper', 'pottery', 'tilekiln'])
+        R.seedOn(T.st, T.farm(), what);
       return T.Sim.workshopsView(T.st, T.hh().id).length;
     });
     assert.strictEqual(left, 0, 'with all built, none to begin');

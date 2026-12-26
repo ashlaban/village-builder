@@ -4,7 +4,7 @@ import type { GoalStep } from './kinds.ts';
 import type { FarmSite } from './sites.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
-import { crowded } from './house.ts';
+import { crowded, tiled } from './house.ts';
 import { on } from './events.ts';
 import { planners, plansIn, taskAt } from './steps.ts';
 import { register, issue } from './commands.ts';
@@ -351,7 +351,7 @@ const tileroof = {
   why: (st: State, { f }: RoofWhere, tile: number, id: number) => tileroofWhy(st, id, f),
   steps: (st: State, hid: number, { f, hh }: RoofWhere): GoalStep[] =>
     roofWhy(st, hh, f) ? [] : [{ kind: 'laytiles', hours: ROOF.hours, n: 1, from: -Infinity, keys: [roofKey(f)] }],
-  gone: (st: State, { f }: RoofWhere) => (f.roof === 'tile' ? 'laid' : null),
+  gone: (st: State, { f }: RoofWhere) => (tiled(f) ? 'laid' : null),
   deadline: () => null,
   // the household's rule that holds the laying back: its tiles not all home
   hold: (st: State, hid: number, { hh }: RoofWhere) => (Stores.heldOf(hh, TILES) < ROOF.tiles ? ['tiles'] : null),

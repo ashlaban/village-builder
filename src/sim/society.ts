@@ -1,5 +1,15 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
-import type { Craft, State, Household, Pawn, Obligation, ObligationSide, Village, VerbArgs } from '../types.ts';
+import type {
+  Craft,
+  State,
+  Household,
+  Pawn,
+  Obligation,
+  ObligationSide,
+  Village,
+  VerbArgs,
+  Farmstead,
+} from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -7,7 +17,7 @@ import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR, YEAR_DAYS, SPEED, OFFICE, BREW, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
-import { houseTerm } from './house.ts';
+import { houseTerm, tiled } from './house.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
@@ -309,6 +319,11 @@ const FROM = [
 ] as const;
 type StandingFrom = (typeof FROM)[number];
 type StandingPart = [string, number, StandingFrom];
+// What a well-kept house is called among the parts of its holder's standing: by what it stands on and what it lies under
+const houseName = (f: Farmstead) => {
+  const on = [f.grade === 'stone' ? 'on stone' : '', tiled(f) ? 'under tiles' : ''].filter(Boolean).join(', ');
+  return `A well-kept house${on ? ' ' + on : ''}`;
+};
 // The parts of a pawn's standing, [label, value, what it comes from]: the base, a farm held (or held before), age from 55, an office, for a
 // holder and a holder's spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the
 // condition), ale poured, the gifts given and the work days. It only reads (the page's Standing line calls it).
@@ -328,8 +343,7 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   let house = 0;
   if (f && hh && f.household === hh.id && f.rung !== 'shelter') {
     house = houseTerm(st, f);
-    const on = [f.grade === 'stone' ? 'on stone' : '', f.roof === 'tile' ? 'under tiles' : ''].filter(Boolean).join(', ');
-    parts.push([`A well-kept house${on ? ' ' + on : ''}`, house, 'house']);
+    parts.push([houseName(f), house, 'house']);
   }
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);

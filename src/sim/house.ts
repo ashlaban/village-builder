@@ -25,7 +25,7 @@ declare module '../types.ts' {
 // A tile roof (f.roof 'tile', VB-369; Proposed) takes `wearTile` off what the house wears a year and adds `termTile` to its term, on either
 // grade: a stone foundation's 0.05, and as much as one finer good shows (sim/finery).
 // @state farmstead.roof: 'tile' once a roof of tiles is laid (sim/roof), absent for the turf roof; it goes with the farm and its house, kept
-//   when the house is built up or rebuilt, as its foundation is. Written by sim/roof.
+//   when the house is built up or rebuilt, as its foundation is.
 // @notstock farmstead.roof: land, buildings and their records (fields, meadows, a site's timber)
 const HOUSE = {
   wear: wearOf('house', 'ground'),
@@ -78,6 +78,11 @@ function keepHouse(st: State, f: Farmstead, cond = houseCondition(st, f)) {
   f.condition = cond;
   f.condAt = st.t;
 }
+// Farm f's house given its roof of tiles: its condition carried over at this hour, so that it wears at the tiles' rate from here
+function layTiles(st: State, f: Farmstead) {
+  keepHouse(st, f);
+  f.roof = 'tile';
+}
 // A house newly built on farm f: whole, both conditions, from now, and not yet tarred.
 function newHouse(st: State, f: Farmstead) {
   f.structure = 1;
@@ -122,6 +127,8 @@ const burnBySeason = (st: State, hh: Household) => {
 const X_PAGE = ['houseTarred'] as const;
 export {
   HOUSE,
+  tiled,
+  layTiles,
   hearthTile,
   burnToday,
   burnInSeason,

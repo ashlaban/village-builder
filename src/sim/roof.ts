@@ -12,7 +12,7 @@ import * as Norms from './norms.ts';
 import * as Finery from './finery.ts';
 import * as Projects from './projects.ts';
 import * as Records from './facilityrecords.ts';
-import { HOUSE, keepHouse } from './house.ts';
+import { HOUSE, tiled, layTiles } from './house.ts';
 import { headTasks } from './steps.ts';
 import { landRate } from './crops.ts';
 import { log, atFarm } from './records.ts';
@@ -39,7 +39,7 @@ const cost = () => ROOF.tiles * Norms.norm('worth', GOOD) + ROOF.hours * landRat
 // more to it than it costs. One begun, with tiles ordered or home, is gone on with while a year's grain is left.
 function wants(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-  if (!f || f.household !== hh.id || f.rung === 'shelter' || f.roof === 'tile') return false;
+  if (!f || f.household !== hh.id || f.rung === 'shelter' || tiled(f)) return false;
   if (asked(st, hh, f)) return true;
   if (hh.holder === null || Projects.heldOff(st, hh.id)) return false;
   // (tiles home are no sign of it in a potter's store)
@@ -50,17 +50,16 @@ function wants(st: State, hh: Household) {
 function roofWhy(st: State, hh: Household | null, f: Farmstead) {
   if (!hh || f.household !== hh.id) return `farm ${f.id} has no household of its own`;
   if (f.rung === 'shelter') return `${f.name} has no cottage yet`;
-  return f.roof === 'tile' ? `the house at ${f.name} has a tile roof` : null;
+  return tiled(f) ? `the house at ${f.name} has a tile roof` : null;
 }
 const key = (f: Farmstead) => `laytiles:f${f.id}`;
 // The slack of the year, when a roof is laid by a head's own rule: before the haymaking and in winter (as a house is raised, sim/building)
 const slack = (c: Cal) => (c.season === 1 && c.sday < SEASON_DAYS / 2) || c.season === 3;
-// The roof laid: its tiles off the heap; the house's condition carried over at this hour, so that it wears at the tiles' rate from here
+// The roof laid: its tiles off the heap
 function laid(st: State, f: Farmstead, hh: Household) {
-  if (f.roof === 'tile' || Stores.heldOf(hh, GOOD) < ROOF.tiles - 1e-9) return;
+  if (tiled(f) || Stores.heldOf(hh, GOOD) < ROOF.tiles - 1e-9) return;
   Stores.take(st, hh, GOOD, ROOF.tiles, 'layroof');
-  keepHouse(st, f);
-  f.roof = 'tile';
+  layTiles(st, f);
   st.biomeDirty.add(f.house);
   st.farmDirty.add(f.id);
   log(st, `The house at ${f.name} has a roof of tiles.`, { kind: 'cottage', ...atFarm(f) });
