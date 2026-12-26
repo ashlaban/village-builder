@@ -168,14 +168,10 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
 }
 // ---- VB-249: windows and the due-queue, planning days ----
 {
-  // the due-queue opens the time-bound kinds at their hour, with no review: water from 5:00, cooking from 14:00
+  // the due-queue opens the time-bound kinds at their hour, with no review: the fodder from 5:00, the shearing from 6:00
   const st = fresh('populous');
   const W = VB['sim/plandays'].WINDOWED;
-  assert.deepStrictEqual(
-    [...W].sort(),
-    ['cook', 'fodder', 'haul', 'herd', 'milk', 'shear', 'sow', 'thresh', 'water'],
-    'the time-bound kinds',
-  );
+  assert.deepStrictEqual([...W].sort(), ['fodder', 'haul', 'herd', 'shear', 'sow', 'thresh'], 'the time-bound kinds');
   assert.strictEqual(st.plans.due.length, st.liveHouseholds.length * W.length, 'one entry per household and kind');
   for (const plan of st.plans.households.values()) plan.nextReview = 1e9;
   for (const plan of st.plans.villages.values()) plan.nextReview = 1e9;
@@ -186,24 +182,21 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   refreshJobs(st, cal(st.t));
   assert.strictEqual(VB.count.planReview, reviews, 'no plan was reviewed');
   const day = cal(st.t).day;
-  for (const id of st.liveHouseholds)
-    assert(st.jobs.has(`water:h${id}:${day}`), `household ${id} has its water posted at 5:00`);
-  assert(![...st.jobs.values()].some((j) => j.kind === 'cook'), 'no cooking before 14:00');
+  const beasts = st.liveHouseholds.filter((id) => st.households[id].herds.length);
+  assert(beasts.length > 1, 'households with animals in the byre');
+  for (const id of beasts) assert(st.jobs.has(`fodder:h${id}:${day}`), `household ${id} has its fodder posted at 5:00`);
   assert.deepStrictEqual(
     checkState(st).filter((x) => x.startsWith('plans')),
     [],
     'queue invariants after a pop',
   );
-  // the water drawn: the next hour's ask takes the job down and the entry waits for tomorrow's 5:00
-  const id0 = st.liveHouseholds[0],
-    k = W.indexOf('water');
-  st.households[id0].waterDay = day;
-  // a trip a hand has taken up stands (sim/chores): its hand let go, as when the water came in by another's trip
-  for (const j of [...st.jobs.values()].filter((x) => x.key.startsWith(`water:h${id0}:`)))
-    for (const a of [...j.claims]) VB['sim/agents'].release(st, st.agents[a]);
+  // the animals fed: the next hour's ask takes the job down and the entry waits for tomorrow's 5:00
+  const id0 = beasts[0],
+    k = W.indexOf('fodder');
+  st.households[id0].fodderDay = day;
   setClock(st, DAY + WORK[0]);
   refreshJobs(st, cal(st.t));
-  assert(!st.jobs.has(`water:h${id0}:${day}`), 'water drawn: its task taken down');
+  assert(!st.jobs.has(`fodder:h${id0}:${day}`), 'fed: its task taken down');
   assert.strictEqual(
     st.plans.due.find((e) => e[1] === id0 && e[2] === k)[0],
     2 * DAY + WORK[0] - 1,

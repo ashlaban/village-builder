@@ -1,18 +1,18 @@
 // @suite fast
 // VB-1583: a site's water is weighed by the site search and carried by the sites a leader chooses among. On drawn maps (tests/lib/tiny.js):
-// the leader's estimate (sim/water siteWater) is the least of the walk to fresh water, the well of the village the site would join and a
-// well of its own at the middle of its band, spread over WELL.payYears; a candidate's score loses SETTLE.perFetch a daily hour, so of two
-// sites alike but for their water the nearer ranks first; and no site is refused: where there is no source and no well, one is still offered.
-// VB-1596: a plot's site in a village (sim/expansion findSite) loses the same a daily hour, its water reckoned with the village's well.
+// the leader's estimate (sim/water siteWater) is the least a house would lack, in hours a year, of the walk to fresh water, the well of the
+// village the site would join and a well of its own at the middle of its band, spread over WELL.payYears; a candidate's score loses
+// SETTLE.perWater for each, so of two sites alike but for their water the nearer ranks first; and no site is refused: where there is no
+// source and no well, one is still offered. VB-1596: a plot's site in a village (sim/expansion findSite) is weighed alike, its water
+// reckoned with the village's well.
 const VB = require('../src/load.js'),
   Settle = VB['sim/settle'],
   Water = VB['sim/water'];
 const { tinyWorld, tinyState, tileAt } = require('./lib/tiny.js');
 const { FRESH, WELL, NO_WELL, bandHours, bandMid } = VB['world/water'];
-const { SETTLE, YEAR_DAYS, WORK } = VB['sim/rules'];
+const { SETTLE } = VB['sim/rules'];
 const { RIVER } = VB['sim/crops'];
-const { WATER, siteFetch, siteWater } = Water;
-const tripHours = (walk) => Water.dayFetch(walk, 1).hours; // one trip by hand
+const { WATER, siteLack, siteWater } = Water;
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -45,112 +45,100 @@ const world = () => {
     st = tinyState(w, [{ at: [36, 12], farms: 2, sizes: [3, 3] }], { seed: 7, gates: false });
   return { w, st, v: st.villages[0], at: (c, r) => tileAt(w, c, r) };
 };
-const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.reachOf(st, v), 3);
+const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.reachOf(st, v));
 
 // ---- 1. the leader's estimate ----
 {
   const { w, st, v, at } = world();
   brook(w, at(60, 12));
   lay(w, NO_WELL);
-  const by = siteWater(st, at(59, 12), 3, null);
+  const by = siteWater(st, at(59, 12), null);
   check(
     by.by === 'source' &&
       by.source.name === 'a brook' &&
       near(by.source.walk, 0.125) &&
-      near(by.hours, 0.36) &&
+      near(by.good, 0.875) &&
+      near(by.lack, WATER.worth * 0.125, 0.1) &&
       by.well === null,
-    `beside a brook: the brook, a step off, 0.36 hours a day, no well (${JSON.stringify(by)})`,
+    `beside a brook: the brook, a step off, nearly as good as at the door, no well (${JSON.stringify(by)})`,
   );
-  check(near(by.share, by.hours / (WORK[1] - WORK[0]), 1e-9), `its share is of one hand's day (${by.share})`);
-  // for whom it is reckoned, and by hand alone (VB-1604): one trip for each six of the party; the tile card asks for one trip's people
-  const eight = siteWater(st, at(59, 12), 8, null),
-    card = siteWater(st, at(59, 12));
-  check(by.people === 3 && by.trips === 1, `reckoned for the party's three, in one trip (${by.people}, ${by.trips})`);
+  const off = siteWater(st, at(53, 12), null);
   check(
-    eight.people === 8 && eight.trips === 2 && near(eight.hours, 2 * by.hours, 1e-9),
-    `eight make two trips by hand, twice the hours (${eight.hours})`,
+    off.by === 'source' && near(off.source.walk, 0.875) && near(off.good, 0.125),
+    `7 steps of meadow off: worth little (${JSON.stringify(off)})`,
   );
-  check(near(eight.hours, Water.dayFetch(by.source.walk, 8).hours, 1e-9), 'the one reckoning, with no cart');
-  check(
-    card.people === WATER.hand && card.trips === 1 && near(card.hours, by.hours, 1e-9),
-    `the tile card's: for six, one trip (${card.people})`,
-  );
-  const off = siteWater(st, at(53, 12), 3, null);
-  check(
-    off.by === 'source' && near(off.source.walk, 0.875) && near(off.hours, 1.95),
-    `7 steps of meadow off: 1.95 hours (${JSON.stringify(off)})`,
-  );
-  check(near(siteFetch(w, at(53, 12), 3), off.hours, 1e-6), 'the search weighs the same hours as the estimate shows');
+  check(near(siteLack(w, at(53, 12)), off.lack, 1e-6), 'the search weighs the same as the estimate shows');
   // a neighbour's well dug beside the way to the brook is not named for it
   w.fresh[at(54, 12)] = FRESH.WELL;
-  const past = siteWater(st, at(53, 12), 3, null).source;
+  const past = siteWater(st, at(53, 12), null).source;
   check(past.name === 'a brook' && past.walk === off.source.walk, `the brook, past a well (${JSON.stringify(past)})`);
   w.fresh[at(54, 12)] = FRESH.NONE;
-  // a well of its own, where the ground has one: the drawing, and the digging at the band's middle over WELL.payYears
+  // a well of its own, where the ground has one: the digging at the band's middle over WELL.payYears
   w.waterDepth[at(53, 12)] = 3;
-  const own = siteWater(st, at(53, 12), 3, null),
-    hours = WATER.draw + bandMid(0) / (WELL.payYears * YEAR_DAYS);
+  const own = siteWater(st, at(53, 12), null),
+    dig = bandMid(0) / WELL.payYears;
   check(
     own.by === 'well' &&
-      near(own.hours, hours, 1e-9) &&
+      near(own.lack, dig, 1e-9) &&
+      own.good === 1 &&
       own.well.band === 'shallow' &&
       own.well.range.join() === bandHours(0).join(),
-    `shallow ground far from the brook: a well of its own, ${hours.toFixed(2)} hours a day, its band and range (${JSON.stringify(own)})`,
+    `shallow ground far from the brook: a well of its own, ${dig.toFixed(1)} hours a year, its band and range (${JSON.stringify(own)})`,
   );
   check(
     near(bandMid(0), 26) && near(bandMid(1), 44) && near(bandMid(2), 76),
     "the bands' middles: 26, 44 and 76 hours",
   );
-  check(siteWater(st, at(59, 12), 3, null).by === 'source', 'beside the brook the brook is the less, well or no well');
+  check(siteWater(st, at(59, 12), null).by === 'source', 'beside the brook the brook is the less, well or no well');
   // the village a site would join: its well on the green, by the walk as it is now
   check(v.well && w.fresh[v.center] === FRESH.WELL, 'the village starts with its well');
   const t = at(41, 12),
-    joined = siteWater(st, t, 3);
+    joined = siteWater(st, t);
   check(
     joined.by === 'village' &&
       joined.village.name === v.name &&
-      near(joined.hours, tripHours(joined.village.walk), 1e-9) &&
+      near(joined.good, Water.near(joined.village.walk), 1e-9) &&
       joined.village.walk <= 1,
     `a site ${SETTLE.centreApart - 1} steps or fewer from a green with a well: the village's well (${JSON.stringify(joined)})`,
   );
-  check(siteWater(st, at(53, 12), 3).village === null, 'a site far from every green joins none');
-  const none = siteWater(st, at(10, 12), 3, null);
+  check(siteWater(st, at(53, 12)).village === null, 'a site far from every green joins none');
+  const none = siteWater(st, at(10, 12), null);
   w.freshWalk[at(10, 12)] = Infinity;
-  const dry = siteWater(st, at(10, 12), 3, null);
-  check(none.by === 'source' && none.hours < tripHours(WATER.search), 'a long walk is a source still');
+  const dry = siteWater(st, at(10, 12), null);
+  check(none.by === 'source' && none.good === 0, 'a long walk is a source still, worth nothing');
   check(
-    dry.by === 'none' && dry.source === null && dry.well === null && near(dry.hours, tripHours(WATER.search), 1e-9),
-    `no source and no well: none, at the farthest fetch a farm makes (${JSON.stringify(dry)})`,
+    dry.by === 'none' && dry.source === null && dry.well === null && near(dry.lack, WATER.worth, 1e-9),
+    `no source and no well: none, all of it lacked (${JSON.stringify(dry)})`,
   );
 }
 // ---- 2. of two sites alike but for their water, the search ranks the nearer first ----
 {
   const keep = RIVER.site.slice(),
-    perFetch = SETTLE.perFetch;
+    perWater = SETTLE.perWater;
   RIVER.site.fill(0); // the brook as water only: not the score a river's nearness adds to a site (sim/layout siteScore)
   const { w, st, v, at } = world();
   brook(w, at(62, 12));
   lay(w, NO_WELL);
-  SETTLE.perFetch = 0;
+  SETTLE.perWater = 0;
   const plain = new Map(cands(st, v).map(([t, , s]) => [t, s]));
-  SETTLE.perFetch = perFetch;
+  SETTLE.perWater = perWater;
   const weighed = cands(st, v),
     rank = new Map(weighed.map(([t], k) => [t, k]));
   check(weighed.length > 20, `the meadow has candidates (${weighed.length})`);
   check(
-    weighed.every(([t, , s]) => near(plain.get(t) - s, SETTLE.perFetch * siteFetch(w, t, 3), 1e-9)),
-    `every candidate loses SETTLE.perFetch (${SETTLE.perFetch}) a daily hour of its fetch, and none is dropped (${plain.size}, ${weighed.length})`,
+    weighed.every(([t, , s]) => near(plain.get(t) - s, SETTLE.perWater * siteLack(w, t), 1e-9)),
+    `every candidate loses SETTLE.perWater (${SETTLE.perWater}) for each hour a year it lacks, and none is dropped (${plain.size}, ${weighed.length})`,
   );
-  // pairs alike in land and nearness (their scores without the water within 0.05) whose walks to water differ by half an hour or more
+  // pairs alike in land and nearness (their scores without the water within 0.05) whose water differs by 10 hours a year or more
   let pairs = 0,
     wrong = 0;
   const list = [...plain].sort((a, b) => a[1] - b[1]);
   for (let k = 1; k < list.length; k++) {
     const [a, sa] = list[k - 1],
       [b, sb] = list[k];
-    if (sb - sa > 0.05 || Math.abs(w.freshWalk[a] - w.freshWalk[b]) < 0.5) continue;
+    if (sb - sa > 0.05 || Math.abs(siteLack(w, a) - siteLack(w, b)) < 10) continue;
     pairs++;
-    const nearer = w.freshWalk[a] < w.freshWalk[b] ? a : b,
+    const nearer = siteLack(w, a) < siteLack(w, b) ? a : b,
       further = nearer === a ? b : a;
     if (rank.get(nearer) > rank.get(further)) wrong++;
   }
@@ -160,7 +148,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
   );
   // the sites a leader chooses among: at most SETTLE.shown, best first, the first the one a leader not played takes, each with its water
   const use = Settle.landInUse(st),
-    shown = Settle.sites(st, v, use, weighed, 3),
+    shown = Settle.sites(st, v, use, weighed),
     first = Settle.newSite(st, v, use, weighed);
   check(
     shown.length > 1 && shown.length <= SETTLE.shown,
@@ -180,7 +168,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
         s.water &&
         s.water.by === 'source' &&
         s.water.source.name === 'a brook' &&
-        near(s.water.hours, siteFetch(w, s.house, 3), 1e-6),
+        near(s.water.lack, siteLack(w, s.house), 1e-6),
     ),
     `each carries its water as the leader's estimate (${JSON.stringify(shown[0].water)})`,
   );
@@ -197,7 +185,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
   const use = Settle.landInUse(st),
     list = cands(st, v),
     site = Settle.newSite(st, v, use, list),
-    shown = Settle.sites(st, v, use, list, 3);
+    shown = Settle.sites(st, v, use, list);
   check(list.length > 0 && list.every(([, , s]) => Number.isFinite(s)), 'every candidate keeps a score');
   check(!!site, 'a site with no source and no well is still offered');
   check(
@@ -213,7 +201,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
   lay(w, NO_WELL); // no fresh water and no well of a site's own: the village's well is all the water there is
   w.worn.fill(0);
   const unweighed = () => X.findSite(st, v, false), // the walk to the green stands in for the water (sim/carry)
-    walk = (t) => siteWater(st, t, 2, v).village.walk;
+    walk = (t) => siteWater(st, t, v).village.walk;
   let plain = unweighed();
   const even = X.findSite(st, v);
   check(
@@ -268,7 +256,7 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
   v.well = false;
   w.fresh[v.center] = FRESH.NONE;
   const dry = X.findSite(st, v);
-  check(siteWater(st, plain.house, 2, v).by === 'none', 'a village with no water at all');
+  check(siteWater(st, plain.house, v).by === 'none', 'a village with no water at all');
   check(
     dry && dry.house === plain.house && dry.land === plain.land,
     'a plot is still found where no site has water, the same as unweighed',
@@ -276,5 +264,5 @@ const cands = (st, v) => Settle.candidates(st, v, Settle.landInUse(st), Settle.r
 }
 if (failed) process.exit(1);
 console.log(
-  "sitewater ok: the leader's estimate (source, village well, own well), the search weighs the fetch, no site refused for its water; a plot's site by the walk to the village's well",
+  "sitewater ok: the leader's estimate (source, village well, own well), the search weighs it, no site refused for its water; a plot's site by the walk to the village's well",
 );

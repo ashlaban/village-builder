@@ -390,26 +390,6 @@ function partCanvases(k = 1) {
     g.ellipse(8, 1.5, 7, 1.6, 0, 0, 7);
     g.fill();
   });
-  mk('bucket', 10, 12, (g) => {
-    g.strokeStyle = 'rgb(60,48,36)';
-    g.lineWidth = 0.9;
-    g.beginPath();
-    g.arc(5, 4, 4.5, Math.PI, 0);
-    g.stroke();
-    g.fillStyle = 'rgb(140,104,66)';
-    g.beginPath();
-    g.moveTo(1, 4);
-    g.lineTo(9, 4);
-    g.lineTo(8.2, 11.5);
-    g.lineTo(1.8, 11.5);
-    g.closePath();
-    g.fill();
-    g.fillStyle = 'rgb(70,58,48)';
-    g.fillRect(1.3, 6, 7.4, 0.9);
-    g.fillRect(1.6, 9.5, 6.8, 0.9);
-    g.fillStyle = 'rgb(120,170,190)';
-    g.fillRect(1.6, 4, 6.8, 1.2);
-  });
   mk('sheaf', 26, 14, (g) => {
     g.strokeStyle = 'rgb(214,178,92)';
     g.lineWidth = 1.4;
@@ -603,7 +583,7 @@ function partCanvases(k = 1) {
       g.stroke();
     }
   });
-  // an old pawn's stick, and the milker's stool
+  // an old pawn's stick
   mk('stick', 10, 33, (g) => {
     g.strokeStyle = wood;
     g.lineWidth = 2.4;
@@ -614,12 +594,6 @@ function partCanvases(k = 1) {
     g.lineTo(3.4, 31);
     g.stroke();
   });
-  mk('stool', 18, 15, (g) => {
-    g.fillStyle = 'rgb(150,70,48)';
-    for (const x of [2.5, 12.5]) g.fillRect(x, 4, 3, 10);
-    g.fillStyle = 'rgb(222,172,88)';
-    g.fillRect(1, 1.5, 16, 4);
-  });
   const loads = [
     'shoe',
     'belt',
@@ -629,7 +603,6 @@ function partCanvases(k = 1) {
     'sickle',
     'mallet',
     'basket',
-    'bucket',
     'sheaf',
     'logs',
     'scythe',
@@ -637,7 +610,6 @@ function partCanvases(k = 1) {
     'rod',
     'catch',
     'stick',
-    'stool',
   ];
   for (const n of loads) P[n] = contoured(P[n], 0.8 * k);
   return P;
@@ -720,10 +692,6 @@ function makeRig(p, married) {
   const prop = new PIXI.Sprite(); // what its work stands by: a ladder, a rock, a fire (page/buildart)
   prop.anchor.set(0.5, 1);
   root.addChild(prop);
-  const stool = S('stool', undefined, 0.5, 1);
-  stool.position.set(-3, 0);
-  stool.visible = false;
-  root.addChild(stool);
   const legB = leg(-2, true),
     legF = leg(2, false);
   const upper = new PIXI.Container();
@@ -866,7 +834,6 @@ function makeRig(p, married) {
     torsoB,
     skirt,
     cloak,
-    stool,
     prop,
     apron,
     belt,
@@ -895,8 +862,7 @@ function pose(R, a, t, winter, stride = a.stride) {
     bob = 0,
     headR = 0,
     kneeF = 0,
-    kneeB = 0,
-    sit = false;
+    kneeB = 0;
   let tool = null,
     toolR = 0,
     back = null,
@@ -1013,34 +979,12 @@ function pose(R, a, t, winter, stride = a.stride) {
         legB = 0.1;
         break;
       }
-      case 'draw': {
-        lean = 0.1;
-        armF = swing(cyc * 4, -1.0, -2.4);
-        armB = swing(cyc * 4 + Math.PI, -1.0, -2.4);
-        break;
-      }
       // behind the ard (VB-138): walking the furrow, both hands on the stilt, leaning into it
       case 'plough': {
         armF = -0.95;
         armB = -0.8;
         lean = 0.42;
         headR = -0.2;
-        break;
-      }
-      // milking (VB-135): crouched on the stool, hands pulling by turns, the pail on the ground beside
-      case 'milk': {
-        const k = Math.sin(cyc * 9);
-        armF = -0.75 + k * 0.2;
-        armB = -0.75 - k * 0.2;
-        heldB = 'bucket';
-        sit = true;
-        bob = 0;
-        lean = 0.35;
-        headR = -0.1;
-        legF = -1.45;
-        kneeF = 1.4;
-        legB = -1.3;
-        kneeB = 1.35;
         break;
       }
       default:
@@ -1105,12 +1049,6 @@ function pose(R, a, t, winter, stride = a.stride) {
     heldF = 'catch';
     armF = armF * 0.25 + 0.05;
   }
-  if (carry === 'buckets') {
-    heldF = 'bucket';
-    heldB = 'bucket';
-    armF = armF * 0.25 + 0.05;
-    armB = armB * 0.25 + 0.05;
-  }
   if (!walking && anim === 'idle' && a.id % 3 === 0) headR = Math.sin(t * 0.4 + a.id) * 0.08;
   if (R.age >= STICK_AGE && !carry && (walking || anim === 'idle')) {
     lean += 0.28;
@@ -1141,12 +1079,11 @@ function pose(R, a, t, winter, stride = a.stride) {
   R.skirt.scale.y = R.apron ? Math.min(1, (-hip + 12) / 39) : 1;
   R.armF.rotation = armF;
   R.armB.rotation = armB;
-  R.head.rotation = headR - (sit ? 0 : up * 0.35);
+  R.head.rotation = headR - up * 0.35;
   // what hangs from a hand hangs straight down
   R.heldF.rotation = -(low + up + armF);
   R.heldB.rotation = -(low + up + armB);
   R.cloak.visible = winter && R.age >= CLOAK_AGE && !back;
-  R.stool.visible = sit;
   if (tool === 'stick') toolR = -(low + up + armF);
   const set = (spr, name) => {
     if (name) {

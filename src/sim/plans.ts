@@ -566,8 +566,8 @@ const planVerb = (household: Record<string, PlanOp>) => {
 };
 // The player edited a plan (Kim, 11 Dec: no member looks for work outside the plan): the plan of the actor's household is reviewed at the
 // next review hour and its day allotted anew (sim/jobs), so that what the edit asks is posted and given to its hands within the hour.
-// The ops that edit the work a plan holds (its tasks, routine and chores; not its sleeping hours).
-const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'routine', 'recur', 'unrecur'];
+// The ops that edit the work a plan holds (its tasks and routine; not its sleeping hours).
+const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'routine'];
 // Whether the player edited plan's work since its last review (replan): it is reviewed at the next review hour (sim/jobs).
 const edited = (plan: HouseholdPlan | VillagePlan) => plan.replan;
 // A village's plan edited by its alderman by hand: reviewed at the next review hour, its routines' work posted or taken down then.

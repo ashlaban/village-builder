@@ -134,25 +134,6 @@ function checkState(st) {
       CL.length > 0 !== CL.some((x) => x > 0)
     )
       bad.push(`households[${h.id}]: cold ${h.cold} against its log ${JSON.stringify(CL)}`);
-    const DL = h.dryLog; // the dry days (VB-331): as the cold, each 0 or 1, or the part of its people a day's loads did not cover (VB-1586)
-    if (!Array.isArray(DL) || DL.length > HD || DL.some((x) => !within(x, 0, 1)))
-      bad.push(`households[${h.id}]: dryLog ${JSON.stringify(DL)}`);
-    else if (
-      !within(h.dry, 0, 1) ||
-      Math.abs(h.dry - DL.reduce((n, x) => n + x, 0) / HD) > 1e-9 ||
-      DL.length > 0 !== DL.some((x) => x > 0)
-    )
-      bad.push(`households[${h.id}]: dry ${h.dry} against its log ${JSON.stringify(DL)}`);
-    // the people the day's loads cover (VB-1586): absent until the first load is brought, then a whole number of people, a load's at least
-    if (
-      h.waterFor !== undefined &&
-      !(
-        Number.isInteger(h.waterFor) &&
-        h.waterFor >= globalThis.VB['sim/water'].WATER.child &&
-        Number.isInteger(h.waterDay)
-      )
-    )
-      bad.push(`households[${h.id}]: waterFor ${h.waterFor} on day ${h.waterDay}`);
     if (h.dissolved) {
       if (h.members.length) bad.push(`households[${h.id}]: dissolved but has members ${h.members}`);
       continue;
@@ -756,8 +737,6 @@ function checkHerds(st, bad) {
     for (const l of hh.larder || [])
       if (!(l.n > 0 && KINDS.includes(l.kind) && Number.isFinite(l.until)))
         bad.push(`households[${hh.id}]: larder lot ${JSON.stringify(l)}`);
-    if (hh.milkDay !== undefined && !(Number.isInteger(hh.milkDay) && hh.milkDay >= -1 && hh.milkDay <= st.t / 24))
-      bad.push(`households[${hh.id}]: milkDay ${hh.milkDay}`);
     if (hh.manure !== undefined && !(hh.manure >= 0)) bad.push(`households[${hh.id}]: manure ${hh.manure}`); // VB-137
     if (hh.goods.wool !== undefined && !(hh.goods.wool >= 0)) bad.push(`households[${hh.id}]: wool ${hh.goods.wool}`); // VB-144
     if (hh.spoilt !== undefined && !(hh.spoilt >= 0)) bad.push(`households[${hh.id}]: spoilt ${hh.spoilt}`); // grain lost in store (balance review)

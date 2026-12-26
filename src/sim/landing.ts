@@ -6,13 +6,13 @@ import { farmable, openGround, fertility } from './crops.ts';
 import { fromState, drawer } from './rng.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
-import { layWalk, siteFetch, dayFetch } from './water.ts';
+import { layWalk, siteLack, lack } from './water.ts';
 import { settlementGenerator, siteScore } from './layout.ts';
 
 // @tunable LANDING: how a site is read for the settler who lands alone. soilSteps: the steps round the house its fields are looked
 // for in; fields: how many of the best tiles there are its soil; woodSteps: the steps a wood is counted within. Each of water, soil
-// and wood is banded 0 to 3, poor to fine, by the first row it meets, best first: water [hours of fetching a day for one, by a
-// natural source alone (true) or by the nearer of source and well, the most hours of digging the well may take]; soil [the least
+// and wood is banded 0 to 3, poor to fine, by the first row it meets, best first: water [the most hours a year it lacks of
+// good water at the door (sim/water), by a natural source alone (true) or by the better of source and well]; soil [the least
 // mean fertility, the least open tiles]; wood [the most steps to the nearest, the least wooded tiles]. apart: the least steps
 // between two of the sites suggested; read: how many of the best-scored meadows are read for them.
 const LANDING = {
@@ -20,9 +20,9 @@ const LANDING = {
   fields: 4,
   woodSteps: 6,
   water: [
-    [0.6, true, 0],
-    [0.7, false, 45],
-    [1.5, false, Infinity],
+    [15, true],
+    [22, false],
+    [45, false],
   ],
   soil: [
     [0.95, 12],
@@ -55,9 +55,9 @@ function why(w: World, i: number) {
   return v.farmsteads.length ? null : 'No room here for a house and its first fields';
 }
 // What the settler sees of tile i as a site: {ok, why; soil: {band, best: the mean fertility of the LANDING.fields best tiles a field
-// can be made on within soilSteps, open: how many of those tiles are open ground}; water: {band, hours: the day's fetch for one,
-// walk: hours one way, name: the source's, well: the band's name of a well there or null, dig: its hours, byWell: whether the
-// fetch reckoned is a well's, the source lying further, srcHours: the day's fetch at the source alone}; wood: {band, n: wooded tiles within
+// can be made on within soilSteps, open: how many of those tiles are open ground}; water: {band, lack: the hours a year it
+// lacks, walk: hours one way, name: the source's, well: the band's name of a well there or null, dig: its hours, byWell: whether the
+// water reckoned is a well's, the source lying further}; wood: {band, n: wooded tiles within
 // woodSteps, steps: to the nearest}; stars: the three bands' sum, 0 to 9}. check: whether a farm's room is tried (why).
 function read(w: World, i: number, check = true) {
   lay(w);
@@ -83,21 +83,17 @@ function read(w: World, i: number, check = true) {
   const walk = w.freshWalk ? w.freshWalk[i] : Infinity,
     near = walk < Infinity ? sourceNear(w, i) : -1,
     k = w.waterDepth ? band(w.waterDepth[i]) : 3,
-    hours = w.freshWalk ? siteFetch(w, i, 1) : Infinity,
-    srcHours = walk < Infinity ? dayFetch(walk, 1).hours : Infinity,
-    dig = k < 3 ? bandMid(k) : Infinity;
+    lacks = w.freshWalk ? siteLack(w, i) : Infinity,
+    natural = lack(walk);
   const soil = { band: bandOf(LANDING.soil, ([f, o]) => best >= f && open >= o), best, open },
     water = {
-      band: bandOf(LANDING.water, ([h, natural, d]) =>
-        natural ? srcHours <= h : hours <= h && (srcHours <= h || dig <= d),
-      ),
-      hours,
-      srcHours,
+      band: bandOf(LANDING.water, ([h, source]) => (source ? natural : lacks) <= h),
+      lack: lacks,
       walk,
       name: near >= 0 ? FRESHES[w.fresh[near]].name : null,
       well: k < 3 ? BANDS[k].name : null,
-      dig: k < 3 ? dig : null,
-      byWell: k < 3 && !(srcHours <= hours),
+      dig: k < 3 ? bandMid(k) : null,
+      byWell: k < 3 && !(natural <= lacks),
     },
     wood = { band: bandOf(LANDING.wood, ([d, m]) => steps <= d && n >= m), n, steps };
   return { tile: i, ok: no === null, why: no, soil, water, wood, stars: soil.band + water.band + wood.band };
@@ -116,7 +112,7 @@ function best(w: World, n = 3) {
   }
   cand.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   const reads = cand.slice(0, LANDING.read).map(([, i]) => read(w, i, false));
-  reads.sort((a, b) => b.stars - a.stars || a.water.hours - b.water.hours || a.tile - b.tile);
+  reads.sort((a, b) => b.stars - a.stars || a.water.lack - b.water.lack || a.tile - b.tile);
   const out: Reading[] = [],
     take = (r: Reading) => {
       if (out.length >= n || out.some((o) => hexSteps(w, o.tile, r.tile) < LANDING.apart) || why(w, r.tile) !== null)

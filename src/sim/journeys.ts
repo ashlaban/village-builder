@@ -62,7 +62,6 @@ import { boatWith, seaShore } from './drying.ts';
 import type { Passage } from './boating.ts';
 import { boatLeft, passage, aboard } from './boating.ts';
 import * as Kin from './records.ts';
-import * as M_sim_thirst from './thirst.ts';
 import { ate, nightCost } from './hunger.ts';
 import { spare } from './spare.ts';
 import * as M_sim_building from './building.ts';
@@ -145,8 +144,7 @@ function potHome(st: State, j: Stay, hh: Household) {
 //   the house of the pawn's household, a carrier's receiver's, a fetcher's stop; a lodger: its bed). A journey's carrier or fetcher
 //   also holds its gift and back (VB-291, VB-461: fetchGift); a lodger its jobs (the keys of the tasks it is away for), walk (the hours
 //   from its house to its bed, its estimate when it set out), host (a guest's: the household whose house or barn it sleeps in), back (true
-//   once it has turned for home), noWater (absent, or the day on which it found no source to drink at from a bed under the open sky:
-//   VB-1601), carry (absent, or {good: n}: what it made away and brings home at the stay's end, a salt trip's salt; sim/saltpan)
+//   once it has turned for home), carry (absent, or {good: n}: what it made away and brings home at the stay's end, a salt trip's salt; sim/saltpan)
 //   and, for a stay at an occasion (VB-295: the gathering), until (the game hour from which it turns for
 //   home: it takes no work, and waits at its bed to be asked to the occasion's days). A journey's course by its kind is read from
 //   JOURNEYS (below, VB-1409), keyed by why; a stay keeps only the word. Plain data, saved; a save with st.journeys loads them as stays.
@@ -377,9 +375,9 @@ VB.counter(
 );
 // The day's meal away (sim/clock, after the households' meals): each pawn away eats from its pack, a ration a day (half below 14). A
 // lodger whose stay is over by its meal (stayOver) comes home.
-// Its night has the cold and the wet of its roof (VB-785, sim/hunger nightCost): a booth's fire burns once for all who sleep in it.
+// Its night has the cold of its roof (VB-785, sim/hunger nightCost): a booth's fire burns once for all who sleep in it.
 function feedAway(st: State) {
-  const { season, day: ended } = cal(st.t - 1),
+  const { season } = cal(st.t - 1),
     fires = new Map();
   for (const j of st.away) {
     VB.count.awayMeals++;
@@ -391,18 +389,14 @@ function feedAway(st: State) {
     if (j.food < need - 1e-9) emit(st, 'packShort', { stay: j, need: need - j.food, give: (n) => (j.food += n) });
     const eat = Math.min(j.food, need);
     j.food = Math.max(0, j.food - eat);
-    let fire = 0,
-      booth = null;
-    if (j.roof === 'booth' && (booth = M_sim_building.boothAt(st, j.bed))) {
+    let fire = 0;
+    const booth = j.roof === 'booth' ? M_sim_building.boothAt(st, j.bed) : null;
+    if (booth) {
       if (!fires.has(booth)) fires.set(booth, M_sim_building.burnBooth(st, booth, fireSeason(st, j.bed ?? -1, season)));
       fire = fires.get(booth);
     }
-    const [cold, dry] = nightCost(st, j.bed ?? -1, season, j.roof, j.host == null ? null : st.households[j.host], fire);
-    // its drink is its roof's: a host's water (a host's part-dry day still gives its guest a drink); a booth's when its day's fetch
-    // came in (VB-1601: walked for, sim/building; marsh water is poor); under the open sky none (water on a journey is Open). Read
-    // back as the pawn's own thirst, so that one with no water where it stays goes to drink at the site's source (VB-1585)
-    const given = booth ? booth.waterDay !== undefined && booth.waterDay >= ended : dry < 1;
-    ate(st, p, eat, need, cold, ...M_sim_thirst.dayEnd(st, p, given, !!booth && booth.marshDay === ended));
+    const cold = nightCost(st, j.bed ?? -1, season, j.roof, j.host == null ? null : st.households[j.host], fire);
+    ate(st, p, eat, need, cold); // its drink it finds on its way (Kim, 26 Dec 2026: water is no task)
     if (j.bed !== null && !j.back && stayOver(st, j, eat < need - 1e-9))
       issue(st, { actor: j.pawn, verb: 'comeHome', source: 'pawn' });
   }
@@ -617,33 +611,6 @@ function stayOver(st: State, s: Stay, hungry: boolean) {
   if (s.walk === undefined) return false; // no walk named: its pack is never down to the walk home's ration
   return s.food <= rationOf(st, p) * (Math.ceil(s.walk / TRAVEL.dayWalk) - 1) + 1e-9;
 }
-// A lodger's water comes before its tasks (VB-1601; design.md, Water by the site: water first, and walked for). Under a booth it takes
-// the booth's fetch while that stands open (sim/building: one trip covers all the booth sleeps, and who draws drinks). Under the open
-// sky there is no pot to fetch for, so it goes to the site's source for its own drink (the verb `drink`), once a day, before it has
-// drunk that day; where the verb refuses (no source in reach) it is not asked again that day (stay.noWater). True if it set out.
-function waterFirst(st: State, a: Agent, s: Stay) {
-  if (s.host !== undefined || s.bed === null) return false;
-  if (s.roof === 'booth') {
-    const key = `boothwater:o${(M_sim_building.boothAt(st, s.bed) || { id: -1 }).id}`;
-    return st.jobs.has(key) && issue(st, { actor: a.id, verb: 'work', target: key, source: 'planner' }) === true;
-  }
-  const day = Math.floor(st.t / DAY);
-  if (st.pawns[a.id].drank >= day * DAY || s.noWater === day) return false;
-  if (issue(st, { actor: a.id, verb: 'drink', source: 'pawn' }) === true) return true;
-  s.noWater = day;
-  return false;
-}
-// The evening (VB-1610): one who sleeps in a booth and has come to its bed after work, free, takes the booth's fetch that stands open, as a
-// household's hand is called to its water then (sim/day eveningCall), and carries it to its end after dark (the kind is lived by). From
-// the end of work to MATCH.day.evening, each hour (sim/clock); a pass over the open stays.
-function eveningWater(st: State) {
-  for (const s of st.away) {
-    if (s.roof !== 'booth' || s.back || s.host !== undefined || s.bed === null) continue;
-    const a = st.agents[s.pawn];
-    if (!a || a.job || a.path || travelling(a) || !st.pawns[s.pawn].alive || tileAt(st, a.x, a.y) !== s.bed) continue;
-    waterFirst(st, a, s);
-  }
-}
 // The working day of the pawns away (sim/clock, before the household's day): of the free pawns `idle`, each lodger takes the first open
 // task of those its stay names, and no other (no chore of its house, no help, no idling about); one with none left, or turned for home,
 // walks home. The others, for the household's day; `idle` itself when none is away.
@@ -673,7 +640,6 @@ function dayAway(st: State, idle: Agent[]) {
       if (st.t >= s.until) issue(st, { actor: a.id, verb: 'comeHome', source: 'pawn' });
       continue;
     }
-    if (waterFirst(st, a, s)) continue;
     let got = false;
     for (const key of s.jobs ?? []) {
       const j = st.jobs.get(key);
@@ -1499,9 +1465,6 @@ function fetchStop(st: State, a: Agent, j: Stay) {
   const g = fetchedOf(j),
     to = st.households[g.to],
     house = st.farmsteads[to.farmstead].house;
-  // at a house or a green he is given a drink, as a guest is at his host's (feedAway): a fetch that goes on for days, stop to home to
-  // stop, never slept under a roof and never drank (playtest 21 Dec 2026: fetchers of many repayments died of thirst on the road)
-  M_sim_thirst.drank(st, st.pawns[a.id]);
   if (g.held === 0 && j.to === house && g.stops.length && g.stops[0].at !== house)
     // home empty-handed with stops still to fetch, its load eaten on the way (eatenUp): fed here for the next trip, and on to it
     return dropped(st, a, j, g, to, house);
@@ -1954,7 +1917,6 @@ export {
   potBroken,
   feedAway,
   dayAway,
-  eveningWater,
   siteLodgers,
   lodgeWhy,
   open,

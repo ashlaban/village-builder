@@ -1228,7 +1228,7 @@ console.log(
     'every kind carries methods',
   );
   const plans = M.compile(KINDS);
-  for (const k of ['plow', 'cook', 'foundation', 'restore', 'herd', 'spin']) {
+  for (const k of ['plow', 'brew', 'foundation', 'restore', 'herd', 'spin']) {
     const s = plans[k].methods[0].steps;
     assert(
       s.length === 2 && s[0].prim === 'go' && s[1].prim === 'work' && KINDS[k].ops[s[1].op].ends,

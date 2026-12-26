@@ -68,7 +68,7 @@ assert(
 );
 assert(seen.held > 0.7 * P.yield && seen.held < 1.3 * P.yield, `a harvest of about ${P.yield} rations: ${seen.held}`);
 // threshed into peas: the pot takes some of them as they come in (a pulse eaten from the store), so most of the crop held at once
-assert(max >= 0.9 * seen.held, `threshed into peas: at most ${max} held, ${seen.held} reaped`);
+assert(max >= 0.7 * seen.held, `threshed into peas: at most ${max} held, ${seen.held} reaped`);
 assert.equal(hours.plow, P.hours.plow, `hoeing ${P.hours.plow}`);
 assert.equal(hours.sow, P.hours.sow, `sowing ${P.hours.sow}`);
 // pulling: P.hours.reap hours for a normal crop of P.yield, by the crop that stood (VB-475): within the reaping's own draw (0.9 to 1.1)

@@ -29,7 +29,6 @@ import * as M_sim_paying from './sim/paying.ts';
 import * as M_sim_debtors from './sim/debtors.ts';
 import * as M_sim_farmoffered from './sim/farmoffered.ts';
 import * as M_sim_dig from './sim/dig.ts';
-import * as M_sim_thirst from './sim/thirst.ts';
 import * as M_sim_facilityrecords from './sim/facilityrecords.ts';
 import * as M_sim_hunger from './sim/hunger.ts';
 import * as M_sim_quern from './sim/quern.ts';
@@ -130,7 +129,6 @@ const PAGE_MODULES = [
   ['sim/stores', M_sim_stores],
   ['sim/obligations', M_sim_obligations],
   ['sim/dig', M_sim_dig],
-  ['sim/thirst', M_sim_thirst],
   ['sim/facilityrecords', M_sim_facilityrecords],
   ['sim/hunger', M_sim_hunger],
   ['sim/quern', M_sim_quern],
@@ -312,8 +310,6 @@ function replay(st: State, entries: { tick: number; cmd: Command }[]) {
 
 // The ops of the verb `plan` on a list of tasks (sim/controller taskOps).
 const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'start'];
-// The ops of the household's plan alone, a head's (sim/day: recur, unrecur).
-const HOUSEHOLD_OPS = ['recur', 'unrecur'];
 const composed = {
   landing: M_sim_landing,
   Culture: M_culture,
@@ -325,12 +321,7 @@ const composed = {
   // op of a household's head is on the household's plan (sim/steps taskHolder; Kim, 3 Dec: the head's tasks are the household's)
   plan: (st: State, id: number, op: string, args?: VerbArgs['plan'] | null) => {
     if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;
-    const hid = HOUSEHOLD_OPS.includes(op) ? Steps.headOf(st, id) : null,
-      h = TASK_OPS.includes(op)
-        ? Steps.taskHolder(st, id)
-        : hid !== null
-          ? { type: 'household' as const, id: hid }
-          : id;
+    const h = TASK_OPS.includes(op) ? Steps.taskHolder(st, id) : id;
     return command(st, {
       actor: id,
       verb: 'plan',

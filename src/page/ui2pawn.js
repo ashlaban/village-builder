@@ -28,8 +28,8 @@ const FACE_WORK = {
   threshing: 'thresh',
   wood: 'fell',
   upkeep: 'mend',
-  household: 'cook',
-  husbandry: 'milk',
+  household: 'pot',
+  husbandry: 'pail',
   foraging: 'gather',
   herding: 'beast',
 };
@@ -239,14 +239,12 @@ function faceRelations(id) {
     });
   return rows.length ? faceList(rows) : '';
 }
-// What wears on a pawn's health now, as the sim has it: hunger, sleep owed past a night, thirst, rags, an illness; the played pawn's
+// What wears on a pawn's health now, as the sim has it: hunger, sleep owed past a night, rags, an illness; the played pawn's
 // last night as its own ailments (page/ui2land ailsNow).
 function faceHealthParts(id, p) {
-  const out = [],
-    hours = st.t - p.drank;
+  const out = [];
   if (p.hunger > 0) out.push(['', 'Hungry', `${Math.round(100 * p.hunger)}%`]);
   if (VB['sim/sleep'].owedBy(st, id) >= VB['sim/sleep'].SLEEP.health.over) out.push(['', 'A night of sleep owed', '']);
-  if (hours >= VB['sim/thirst'].THIRST.thirsty) out.push(['', 'Thirsty', '']);
   if (VB['sim/dress'].rags(st, p)) out.push(['', 'In rags', '']);
   if (p.ill) out.push(['', 'Ill', '']);
   if (id === played()) for (const [, words] of ailsNow()) out.push(['', esc(words), '']);
@@ -261,18 +259,17 @@ function faceNeeds(id, p) {
     mood = M ? Math.round(M.mood) : 50,
     owed = VB['sim/sleep'].owedBy(st, id),
     SLEEP = VB['sim/sleep'].SLEEP,
-    THIRST = VB['sim/thirst'].THIRST,
-    dry = Math.max(0, st.t - p.drank),
     hh = p.household !== null ? st.households[p.household] : null,
     fed = Math.round(100 * (1 - Math.min(1, p.hunger || 0))),
-    wet = Math.round(100 * (1 - Math.min(1, dry / THIRST.leave))),
+    water = hh && hh.farmstead !== null ? VB['sim/water'].waterOf(st, st.farmsteads[hh.farmstead]) : null,
+    good = water ? Math.round(100 * water.good) : 0,
     rested = Math.round(100 * (1 - Math.min(1, owed / SLEEP.cap))),
     health = Math.round(p.health);
   const bars = [
     ['health', goodIcon('health'), 'Health', health, FACE_VERDICT(health, 70, 40), faceHealthParts(id, p)],
     ['mood', goodIcon('mood'), 'Mood', mood, FACE_VERDICT(mood, 40, 20)],
     ['hunger', goodIcon('hunger'), 'Hunger', fed, FACE_VERDICT(fed, 75, 50)],
-    ['thirst', actIcon('water'), 'Thirst', wet, FACE_VERDICT(wet, 33, 10)],
+    ['water', actIcon('water'), 'Water', good, FACE_VERDICT(good, 50, 1)],
     ['tired', goodIcon('tired'), 'Tiredness', rested, FACE_VERDICT(owed <= SLEEP.mood.over ? 100 : rested, 50, 25)],
   ];
   bars[1].push([
@@ -285,8 +282,13 @@ function faceNeeds(id, p) {
     ['', 'Household', hh ? esc(hungerWord(hh)) : '–'],
   ]);
   bars[3].push([
-    ['', 'Since a drink', `${Math.round(dry)}h`],
-    ['', 'Thirsty from', `${THIRST.thirsty}h`],
+    [
+      '',
+      water && !water.none ? esc(cap(water.name)) : 'No fresh water near',
+      water && !water.none ? walkWords(water.walk) : '–',
+    ],
+    ...(water && water.silt > 0 ? [['', 'Silted', `${Math.round(100 * water.silt)}%`]] : []),
+    ['', 'Illnesses', `−${Math.round(100 * VB['sim/water'].WATER.ill * (water ? water.good : 0))}%`, 'sum'],
   ]);
   bars[4].push([
     ['', 'Sleep owed', `${Math.round(owed)}h`],

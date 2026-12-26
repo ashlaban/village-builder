@@ -791,7 +791,7 @@ VB.counter(
   'vitalAsk',
   'Open tasks of its household passed by a pawn on its own plan, for a daily one the day leaves unmanned (sim/controller, VB-1755)',
 );
-// A task of a kind its household lives by each day (sim/kinds `daily`: the water, the meal, the fire, milking, fodder) that stands
+// A task of a kind its household lives by each day (sim/kinds rhythm: fodder, the firewood) that stands
 // open, unmanned and not the next task of another member by the household's day (givenTo), and that pawn id
 // may take now, unless its routine is to take that kind today; or null. Due and vital kinds are slotted in before anything authored
 // (VB-1755; design.md section 7, Authors). A pass

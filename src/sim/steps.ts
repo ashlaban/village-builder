@@ -100,8 +100,6 @@ function goalTaskOf(st: State, hid: number, test: (g: PawnTask) => boolean): Rec
 }
 // The task steps of household hid's own plan, in their order: a walk of its few days-ahead steps.
 const taskSteps = (st: State, hid: number) => householdPlan(st, hid).ahead.filter((s) => s.what.goal);
-// Whether plan holds a recurring chore of kind k.
-const recursKind = (plan: { ahead: RecordStep[] }, k: string) => plan.ahead.some((s) => s.what.recur === k);
 // The plan a key names ('household:3'), or null.
 function planByKey(st: State, key: string) {
   const i = key.indexOf(':');
@@ -452,38 +450,6 @@ function setRoutine(st: State, id: number, kinds: string[]) {
     ...kinds.map((k: string) => old.find((s) => s.what.routine === k) || authored(st, { routine: k }, {})),
     ...plan.ahead.filter((s) => s.what.routine === undefined),
   ];
-}
-// ---- recurring tasks (Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window) ----
-// @state a household plan's recurring steps, in its `ahead`: what {recur (a job kind), every (days: 1 a day), window ({from, to}: the
-//   hours of the day its work falls in) or null}; who as any step's (empty: whoever the day allots); begun: absent, or the game day its
-//   work was last held for in the morning's day (sim/day). Written by setRecurring only, by the household's default author ('custom')
-//   or its played head ('pawn'); read by the morning's allotment, which holds their hours in their windows (sim/day held).
-export type Recur = { recur: string; every: number; window: { from: number; to: number } | null };
-// The recurring steps of household plan `plan`, in their order.
-const recurringOf = (plan: { ahead: RecordStep[] }) => plan.ahead.filter((s) => s.what.recur !== undefined);
-// The recurring steps of household hid's plan, none without a plan (sim/projectview: the hours the chores take from a hand's day).
-const householdRecurring = (st: State, hid: number) => {
-  const plan = planFor(st, 'household', hid);
-  return plan ? recurringOf(plan) : [];
-};
-// The plan's recurring tasks become `whats`, in order, by `author`: a kind kept keeps its step (its id, who and begun), its what set anew.
-function setRecurring(st: State, plan: HouseholdPlan, whats: Recur[], author: string) {
-  const old = new Map(recurringOf(plan).map((s) => [s.what.recur, s]));
-  plan.ahead = [
-    ...whats.map((what) => {
-      const s = old.get(what.recur);
-      if (s) return Object.assign(s, { what: { ...what }, author });
-      return { ...make(st, { ...what }, null, { state: 'open' }), author };
-    }),
-    ...plan.ahead.filter((s) => s.what.recur === undefined),
-  ];
-}
-// Whether recurring step s falls due on game day d: never held, held that day (the day's plan weighed again), or `every` days or more before.
-const recurDue = (s: RecordStep, d: number) =>
-  s.begun === undefined || s.begun === d || d - s.begun >= (s.what.every || 1);
-// Recurring step s was held for on game day d (the morning's allotment, sim/day).
-function recurHeld(s: RecordStep, d: number) {
-  s.begun = d;
 }
 // The sleeping hours become s ({from, until}), or none (null).
 function setSleep(st: State, id: number, s: { from: number; until: number } | null) {
@@ -847,14 +813,8 @@ export {
   plansIn,
   taskAt,
   setRoutine,
-  recurringOf,
-  householdRecurring,
   goalTaskOf,
   taskSteps,
-  recursKind,
-  setRecurring,
-  recurDue,
-  recurHeld,
   setSleep,
   addTask,
   byHand,

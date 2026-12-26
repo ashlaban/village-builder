@@ -59,15 +59,12 @@ function listOf(st: State, day: HouseholdDay, head: number | null, who: number |
   const a = st.agents[id],
     list = day.lists[id],
     entries: Entry[] = [],
-    rest: string[] = [],
-    fixed: Entry[] = []; // the recurring tasks' hours held, at their windows
+    rest: string[] = [];
   let at = tileOf(st, id);
   for (let i = 0; i < list.length; i++) {
     VB.count.timetableEntry++;
     const key = list[i],
-      j = st.jobs.get(key),
-      H = day.held && day.held[key];
-    if (!j && H) fixed.push(heldEntry(st, key, H, day.hours ? day.hours[id][i] : 0));
+      j = st.jobs.get(key);
     if (!j) continue; // its task is gone, or not yet posted
     const fit = day.fits ? day.fits[id][i] : null;
     if (fit !== null && fit < 0) {
@@ -82,12 +79,16 @@ function listOf(st: State, day: HouseholdDay, head: number | null, who: number |
     at = Estimate.homeLeg(st, j).home ?? j.site; // a load carried home leaves it at home
     entries.push(e);
   }
-  const all = layAround(entries, fixed);
-  return { now: a.job ? a.job.key : null, entries: all, rest, free: day.free && id in day.free ? day.free[id] : null };
+  return {
+    now: a.job ? a.job.key : null,
+    entries: layEnd(entries),
+    rest,
+    free: day.free && id in day.free ? day.free[id] : null,
+  };
 }
 // The hours of today's working day still to come.
 const leftToday = (st: State) => WORK[1] - Math.min(WORK[1], Math.max(WORK[0], st.t - Math.floor(st.t / DAY) * DAY));
-// Entry i of member id's list, task j, as pawn `who` reckons it, walked from tile `at`; its start and end laid by layAround.
+// Entry i of member id's list, task j, as pawn `who` reckons it, walked from tile `at`; its start and end laid by layEnd.
 function entryOf(
   st: State,
   day: HouseholdDay,
@@ -129,61 +130,15 @@ function entryOf(
     end: zero,
   };
 }
-// A recurring task's hours held in its window (sim/day heldJobs; plan.day.held H = [kind, from, to]), h hours: laid at its window's
-// opening from now, from where the member is then (not walked).
-function heldEntry(st: State, key: string, H: [string, number, number], h: number): Entry {
-  const from = Math.max(0, H[1] - (st.t - Math.floor(st.t / DAY) * DAY));
-  return {
-    key,
-    kind: H[0],
-    label: KINDS[H[0]].label,
-    site: -1,
-    done: 0,
-    part: false,
-    walk: 0,
-    lo: h,
-    mid: h,
-    hi: h,
-    unseen: [],
-    start: { lo: from, mid: from, hi: from },
-    end: { lo: from + h, mid: from + h, hi: from + h },
-  };
-}
-// The entries laid end to end from now, each with its walk, around the hours held (`fixed`): an entry begun before a held one breaks
-// off for it and goes on after it, in two parts (the member called to the chore at its hour, back at its work after); all of them in the
-// order they fall.
-function layAround(entries: Entry[], fixed: Entry[]) {
-  const t = { lo: 0, mid: 0, hi: 0 },
-    out: Entry[] = [];
-  fixed.sort((x, y) => x.start.mid - y.start.mid);
-  // the block a part laid from s0 for h hours runs into, or null
-  const into = (s0: number, h: number) => fixed.find((F) => h > 0 && s0 < F.end.mid && s0 + h > F.start.mid) || null;
-  for (const e of entries) {
-    let s0 = t.mid + e.walk,
-      left = e.mid,
-      F = into(s0, left);
-    for (let n = 0; F && n < fixed.length; n++, F = into(s0, left)) {
-      if (F.start.mid > s0 + 1e-9) {
-        const h = F.start.mid - s0; // the part before the chore
-        out.push(part(e, s0, h, t));
-        left -= h;
-      }
-      s0 = F.end.mid;
-    }
-    out.push(part(e, s0, left, t));
-  }
-  return fixed.length ? [...out, ...fixed].sort((x, y) => x.start.mid - y.start.mid) : out;
-}
-// Entry e's part of h hours laid from s0 (the middle of its range), its range's ends moved alike; the cursor t moved to its end.
-function part(e: Entry, s0: number, h: number, t: Range): Entry {
-  const d = s0 - t.mid,
-    f = e.mid > 0 ? h / e.mid : 1,
-    start = { lo: t.lo + d, mid: s0, hi: t.hi + d },
-    end = { lo: start.lo + e.lo * f, mid: s0 + h, hi: start.hi + e.hi * f };
-  t.lo = end.lo;
-  t.mid = end.mid;
-  t.hi = end.hi;
-  return { ...e, lo: e.lo * f, mid: h, hi: e.hi * f, part: e.part || f < 1, start, end };
+// The entries laid end to end from now, each with its walk.
+function layEnd(entries: Entry[]): Entry[] {
+  let t = { lo: 0, mid: 0, hi: 0 };
+  return entries.map((e) => {
+    const start = { lo: t.lo + e.walk, mid: t.mid + e.walk, hi: t.hi + e.walk },
+      end = { lo: start.lo + e.lo, mid: start.mid + e.mid, hi: start.hi + e.hi };
+    t = end;
+    return { ...e, start, end };
+  });
 }
 export type { Entry, Range };
 export { listOf, walkHours, tileOf, shareDone };

@@ -1,21 +1,11 @@
 // @sys page/animate: animating the settlement each frame: oxen at the plough, herds by the farm or out with their herder, the clock and the pawns
-// ---- oxen at the plough (VB-138): the team walks ahead of its driver along the furrow, the ard's beam between them; and the cow being
-// milked (VB-135) stands by the milker at the byre ----
+// ---- oxen at the plough (VB-138): the team walks ahead of its driver along the furrow, the ard's beam between them ----
 function drawTeams(show) {
   const used = new Set();
   teamOut.clear();
-  const c = Sim.cal(st.t);
   for (const a of st.agents) {
     if (a.inside || !a.job || !(a.leg && a.leg.kind === 'work')) continue;
-    const hh = st.households[st.pawns[a.id].household],
-      milking = a.job.kind === 'milk';
-    const oxen = milking
-      ? Sim.herdsOf(st, hh)
-          .flatMap((hd) => Sim.inMilk(st, hd, c))
-          .slice(0, 1)
-      : Sim.withOxen(st, a)
-        ? Sim.team(st, hh)
-        : null;
+    const oxen = Sim.withOxen(st, a) ? Sim.team(st, st.households[st.pawns[a.id].household]) : null;
     if (!oxen || !oxen.length) continue;
     for (const h of oxen) teamOut.add(h.id);
     if (!show) continue;
@@ -35,19 +25,6 @@ function drawTeams(show) {
       };
       L.objects.addChild(e.g);
       teamDraw.set(a.id, e);
-    }
-    if (milking) {
-      // the cow stands side on just beyond the milker, chewing, head now down, now up
-      const sp = e.oxen[0],
-        tex = art.cow[(hash(oxen[0].id * 7 + 3) * COATS.length) | 0][Math.sin(time * 0.5 + a.id) > 0.3 ? 1 : 0];
-      for (const q of e.oxen) q.visible = false;
-      if (sp.texture !== tex) sp.texture = tex;
-      sp.visible = true;
-      sp.scale.set(-drawFacing[a.id] * COW_SCALE.cow, COW_SCALE.cow);
-      sp.position.set(ax + drawFacing[a.id] * 8, ay - 1.5);
-      sp.zIndex = ay - 1.5;
-      e.g.clear();
-      continue;
     }
     const dir = drawFacing[a.id],
       sway = Math.sin(time * 3 + a.id) * 0.6;
@@ -531,20 +508,18 @@ function updateSettlement(dt) {
   offerSuccession();
   perfPiece('carts, herds, marks');
   lifeTick(); // the line's life events as cards and an alert (page/ui2life), after the succession is known
-  // The hearth is lit while someone cooks and, where there is wood, in the evening until bedtime, round daybreak, and all through the
+  // Where there is wood the hearth is lit in the evening until bedtime, the supper on it, round daybreak, and all through the
   // winter; it is banked for the night otherwise. A lit hearth sends smoke out of the smoke hole, and after dark its light shows.
   const fireHours =
     (c.hour >= Sim.WORK[1] - 1 && c.hour < 22) || (c.hour >= Sim.WORK[0] - 1 && c.hour < Sim.WORK[0] + 1);
   const night = noNight() ? 0 : lightAt(c.hour, c),
     ease = Math.min(1, dt * 1.5),
     near = cam.z > 0.3;
-  const cooks = new Set(); // households with someone cooking inside: one pass over the agents, not one per house
-  for (const a of st.agents) if (a.job && a.job.kind === 'cook' && a.inside) cooks.add(st.pawns[a.id].household);
   for (const h of houseInfo) {
     const hh = st.households[h.f.household];
     if (!hh) continue;
-    const cooking = cooks.has(hh.id);
-    const fireLit = cooking || (VB['sim/stores'].heldOf(hh, 'wood') > 0.5 && (winter || fireHours));
+    const fireLit = VB['sim/stores'].heldOf(hh, 'wood') > 0.5 && (winter || fireHours),
+      cooking = fireLit && c.hour >= Sim.WORK[1] - 1 && c.hour < Sim.WORK[1] + 1;
     h.smoke += ((fireLit ? 0.55 + (cooking ? 0.3 : 0) + (winter ? 0.15 : 0) : 0) - h.smoke) * ease;
     h.fire += ((fireLit ? night : 0) - h.fire) * ease;
     const smoking = near && h.smoke > 0.02;

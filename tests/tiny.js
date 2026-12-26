@@ -216,30 +216,25 @@ check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
   const bad3 = checkState(s3).filter((e) => /is dead/.test(e) && /demand|guardian/.test(e));
   check(!bad3.length, bad3.join('; '));
 }
-// VB-1541: a household with food and no water, five days: the sheet names the water, and so does the death
+// VB-1541: a dependant left with no keeper at home: the sheet says so; and a death is named by what drained it
 {
   const s4 = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 1 }], { seed: 7 });
   const hh = s4.households.find((h) => !h.dissolved),
     p = s4.pawns[hh.holder];
   Sim.inhabit(s4, p.id);
+  p.born = s4.t - 5 * Sim.YEAR; // a test's write: a child of 5
   const U = VB['sim/hunger'].updateHealth;
   p.hunger = 0;
   p.health = 80;
-  hh.dryLog = [1, 1, 1, 1, 1];
-  hh.dry = 1;
   for (let d = 0; d < 3; d++) {
     s4.t += Sim.DAY;
-    U(s4, p, true, 0, 1, false);
+    U(s4, p, true, 0, true, false);
   }
   const words = Sim.sheetNotes(s4).moved.join(' | ');
-  check(/no water fetched \(-\d+\)/.test(words) && !/damp/.test(words), `the sheet reads the water: ${words}`);
+  check(/nobody at home to tend it \(-\d+\)/.test(words) && !/damp/.test(words), `the sheet says it: ${words}`);
   p.health = 0;
-  check(VB['sim/deaths'].deathRoll(s4, p) === 'thirst', 'a death by dry days is thirst');
-  hh.dry = 0;
-  hh.dryLog = [];
-  check(VB['sim/deaths'].deathRoll(s4, p) === 'starvation', 'and by none of them, starvation');
+  check(VB['sim/deaths'].deathRoll(s4, p) === 'starvation', 'by default, starvation');
   hh.cold = 1;
-  p.hunger = 0;
   check(VB['sim/deaths'].deathRoll(s4, p) === 'cold', 'a death in a cold house, with no hunger, is cold (VB-2030)');
   hh.cold = 0;
 }

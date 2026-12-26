@@ -2,7 +2,7 @@
 //   wear with each trip and are mended; the head counts the loads that found no cart free and begins another through the verb project
 //   (VB-678). Design: design.md, Carts. A pawn taking a load from the field (sheaves, hay, dug loads, felled wood) takes the household's
 //   best free cart: an ox cart if its team is free, else a hand cart, else the load goes on the back (TRAVEL); one carting manure takes one
-//   too, as do the water's barrel (sim/chores) and a dealer bound for the fair (sim/fair). Reads sim/herds (the team), sim/projects;
+//   too, as does a dealer bound for the fair (sim/fair). Reads sim/herds (the team), sim/projects;
 //   writes household.carts and household.cartMiss, and declares the cart's making and ends its project.
 import type { JobKind } from './kinds.ts';
 import type { CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan, LyingOf } from '../types.ts';
@@ -74,8 +74,7 @@ const CART = {
 //   cart or the last cart begun (the head's count; VB-678). Written only here.
 // @notstock household.cartMiss: land, buildings and their records (fields, meadows, a site's timber)
 // A cart is out while the pawn named in `by` is at the job it took it for: carrying a load home, cutting a further load of firewood
-// beside it, or carting dung; or on its way out with a cart taken at the house (the water's barrel, sim/chores: a load beyond the
-// back's on the way to the work, VB-1586); a `by` left by a pawn that died or dropped the job is free again.
+// beside it, or carting dung; a `by` left by a pawn that died or dropped the job is free again.
 // @state household.carts[].at: absent, or {tile, x, y, t}: a cart left standing where its carrier was released on the road with a load
 //   (VB-649: it dies or its household dissolves), until a hand of the household fetches it home (the lying load 'leftCart', sim/lying);
 //   while it stands the cart is out, but the team that drew it counts as led home (oxOut; Kim, 25 Dec 2026). Written only here; it
@@ -202,7 +201,7 @@ const unmanned = (st: State, hh: Household, c: Cart) =>
 // A hand has the ox cart out, and the team with it. The oxen of one left standing count as led home (Kim, 25 Dec 2026).
 const oxOut = (st: State, hh: Household) => hh.carts.some((c) => c.kind === 'ox' && out(st, c) && !unmanned(st, hh, c));
 // How fast a laden pawn walks, of an unladen one's pace: with the load on its back, with a hand cart, or beside the oxen.
-// A pawn's pace a walk (sim/legs): a cart it holds walks at the cart's pace, laden or not (the water's barrel out, VB-1586; a goal's cart
+// A pawn's pace a walk (sim/legs): a cart it holds walks at the cart's pace, laden or not (a goal's cart
 // fetched before its load, VB-1812); else a load in hand at the back's, and none at 1.
 function pace(st: State, a: Agent) {
   const p = st.pawns[a.id],

@@ -41,21 +41,12 @@ function commonWork(st: State, v: Village, at: number, c: Cal, post: Post) {
 export type Post = (key: string, site: number, extra?: Record<string, any>, kind?: string, owner?: OwnerRef) => void;
 // A kind's rhythm: how its work is timed in the day, in one record (thread "Review how game systems are registered and called", step 3):
 //   every    1: daily work, its hours reserved before anything authored (VB-1755)
-//   recur    {from, to}: the hours of the household's recurring task of the kind, as its default author sets it at a review (sim/day
-//            recurFor; Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window)
-//   while    (st, hh, c): whether the household keeps that recurring task now (absent: always)
 //   vital    carried on: a task begun is finished after the end of work; true, or a rule (while the house is cold)
 //   evening  begun after work too, until MATCH.day.evening (sim/day eveningCall); true, or a rule
-//   first    it heads the list of the member best fit for it at the allotment (VB-1582)
-//   late     its deadline is today: unmanned, it calls its hand (sim/day)
 export type Rhythm = {
   every?: number;
-  recur?: { from: number; to: number };
-  while?: (st: State, hh: Household, c: Cal) => boolean;
   vital?: boolean | ((st: State, j: Job) => boolean);
   evening?: boolean | ((st: State, j: Job) => boolean);
-  first?: boolean;
-  late?: boolean;
 };
 export type Amount = number | ((st: State) => number);
 // A kind's record (one row of KINDS). Its hooks take the state first. What it carries home and where are its methods' (sim/methods).
@@ -125,7 +116,6 @@ export type JobKind = {
   // the good made where the work is done, as its work leg ends, set on the pawn as its load; frac: the share of its hours done
   make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => any;
   rank?: (st: State, p: Pawn, j: Job, stand?: any) => number; // its own rank for pawn p, in place of its role's (sim/fit prioOf)
-  spills?: boolean; // a load cut on the way is spilt: nothing lies
   project?: boolean; // a stage of a land project: its job ends with the project (sim/jobs)
   strayCart?: boolean;
   together?: boolean; // worked by all together: a bid does not fall for the hands already at it (MATCH.join, sim/fit)
@@ -179,7 +169,6 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   ale: { name: 'ale', good: 'ale' },
   hay: { name: 'hay' },
   manure: { name: 'manure' },
-  water: { name: 'water' },
   firewood: { name: 'firewood' },
   timber: { name: 'timber' },
   stone: { name: 'stone' },

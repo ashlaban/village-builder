@@ -24,8 +24,6 @@ import type { Actor } from './sim/questions.ts';
 export type { Actor } from './sim/questions.ts';
 import type { DigAt } from './sim/dig.ts';
 export type { DigAt } from './sim/dig.ts';
-import type { ThirstDue } from './sim/drinking.ts';
-export type { ThirstDue } from './sim/drinking.ts';
 import type { RecordEvent } from './sim/eventline.ts';
 export type { RecordEvent } from './sim/eventline.ts';
 import type { MemberEdge, MemberGraph } from './sim/graph.ts';
@@ -277,8 +275,6 @@ export interface State {
   /** @state src/sim/questions.ts */
   decisionLog?: any[];
   lastMeeting?: number;
-  /** @state src/sim/drinking.ts */
-  thirstDue?: ThirstDue[];
   /** @state src/sim/hands.ts */
   handsToday?: HandsToday;
   /** @state src/sim/villagehours.ts */
@@ -875,7 +871,6 @@ export interface Job {
   meadow?: any;
   stretch?: any;
   field?: any;
-  cover?: number;
   plot?: any;
   /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
   party?: number[];
@@ -883,7 +878,6 @@ export interface Job {
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };
   cottage?: boolean;
-  poor?: boolean;
   /** a booth's job: the pawn whose staked booth it raises, and the booth's id (sim/building) */
   boothOf?: number;
   boothId?: number;
@@ -906,15 +900,12 @@ export interface Job {
   use?: string;
   n?: number;
   pawn?: number;
-  cls?: number;
   spare?: boolean;
   crop?: string;
   herd?: any;
   entry?: any;
   common?: boolean;
   cart?: CartKind;
-  /** the day a cook's meal is for (sim/chores, the cook job's own `day`) */
-  day?: number;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/lying.ts */
   left?: any;
@@ -1103,7 +1094,6 @@ export interface Stay {
   host?: number;
   jobs?: string[];
   walk?: number;
-  noWater?: number;
   until?: number;
   carry?: Record<string, number>;
   boat?: { hh: number; home: number; far: number }; // the boat it goes by to another island (sim/boating)
@@ -1226,7 +1216,6 @@ export interface HouseholdDay {
   off?: number[];
   risk?: [string, number][];
   noway?: string[];
-  held?: Record<string, [string, number, number]>;
 }
 // A household's standing plan: each field below is described where it is written (@state plan.<field>); null until first written,
 // but the head, undefined until it is first drawn (sim/seasonal newHead: null while the household has no holder).
@@ -1371,9 +1360,6 @@ export interface Booth {
   wood?: number; // its timber step's loads
   cond: number;
   condAt: number;
-  water?: { tile: number; cls: number; walk: number };
-  waterDay?: number;
-  marshDay?: number;
 }
 /** A project plan (sim/projects, VB-123): what a holder is making, and its steps. */
 export interface ProjectPlan {

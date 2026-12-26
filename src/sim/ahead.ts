@@ -2,10 +2,8 @@
 import type { State, Job, ProjectPlan, Farmstead, HolderRef, PawnTask } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { DAY, WORK, cal } from './rules.ts';
-import { says } from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { taskPlan as planOf } from './steps.ts';
-import * as Water from './water.ts';
 import { frostExpected } from './weather.ts';
 import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan, lostOf } from './windows.ts';
 import { projectsOf } from './projects.ts';
@@ -122,7 +120,7 @@ const verdict = (d: Deadline | null, mid: number, hi: number): Verdict | null =>
   !d ? null : mid > d.t ? 'late' : hi > d.t ? 'tight' : 'in time';
 // ---- what a step leads to ----
 // A pseudo task of kind k and `hours`, for the pawn's estimate of a step whose job is not posted (nothing of it is done).
-// The pseudo task's shape: a posted job's fields the estimate reads, and the farm and site of a kind drawn at the water (routineJob).
+// The pseudo task's shape: a posted job's fields the estimate reads, and its site.
 type Pseudo = Pick<Job, 'key' | 'kind' | 'done' | 'claims'> & {
   hours: number;
   owner: { type: 'household'; id: number | null }; // none for a pawn of no household
@@ -238,15 +236,13 @@ function past(t: number, h: number, s: Sleep) {
   return t + h;
 }
 // A piece of work at job j begun at tile `at` (null: under way, already there), for a pawn of home `home`: its walk there, its work at
-// the pawn's own estimate (e), the walk home of a kind that carries home (a water trip's both ways, as sim/day counts it), and the tile
+// the pawn's own estimate (e), the walk home of a kind that carries home, and the tile
 // it ends on.
 function piece(st: State, id: number, j: Job | Pseudo, at: number | null, home: number, who: number | null = id) {
-  const T = says(KINDS[j.kind], 'trip'), // its method's go step's (VB-1821)
-    e = estimate(st, who, j, handsFor(st, j, id)),
-    trip = at !== null && T && j.farm ? T(st, j) : 0,
-    w = at === null || trip > 0 ? 0 : (walk(st, at, j.site) ?? 0),
+  const e = estimate(st, who, j, handsFor(st, j, id)),
+    w = at === null ? 0 : (walk(st, at, j.site) ?? 0),
     carries = carriesTo(j.kind) !== null, // a kind whose method sets a load down (VB-1820: not a field `back`)
-    back = trip > 0 ? trip : carries ? (walk(st, j.site, home) ?? 0) : 0;
+    back = carries ? (walk(st, j.site, home) ?? 0) : 0;
   return { e, w, back, hours: w + e.mid + back, ends: carries && home >= 0 ? home : (j.site ?? at) };
 }
 // The job of kind k posted for household hid (a household's jobs, a few tens), or null.
@@ -255,21 +251,9 @@ function postedJob(st: State, hid: number | null, k: string) {
   if (js) for (const j of js) if (j.kind === k) return j;
   return null;
 }
-// The job of routine kind k, or where none is posted a step of the kind's hours, at the household's water for a kind drawn there.
-function routineJob(st: State, hid: number | null, k: string) {
-  const j = postedJob(st, hid, k),
-    f = hid === null || st.households[hid].farmstead === null ? null : st.farmsteads[st.households[hid].farmstead],
-    // VB-1670: a house just moved has its water found on its first morning (sim/water find): the agenda reads where it will be, and a
-    // job posted at the water of the house before it moved is not the days' to come
-    water =
-      f && (KINDS[k].at || []).includes('water')
-        ? f.water || Water.source(st.w, f.house, st.villages[f.village])
-        : null;
-  if (j && !(water && j.site !== water.tile)) return j;
-  const s = step(k, KINDS[k].hours ?? 0, hid);
-  if (water && f) Object.assign(s, { farm: f.water ? f : { ...f, water }, site: water.tile });
-  return s;
-}
+// The job of routine kind k, or where none is posted a step of the kind's hours.
+const routineJob = (st: State, hid: number | null, k: string) =>
+  postedJob(st, hid, k) ?? step(k, KINDS[k].hours ?? 0, hid);
 // A segment of a day's agenda: its hours, what fills it (sleep, routine, task, queue, free), its kind, its job's key and its tile.
 type Segment = {
   from: number;
@@ -422,7 +406,7 @@ function layAway(
       laid = L ? L.entries.filter((x) => keys.has(x.key)) : [],
       inList = new Set(laid.map((x) => x.key));
     if (laid.length && parts[i].every((P) => inList.has(P.key ?? ''))) {
-      // from its first part to its last (a task broken off for a chore's hours held goes on after it: sim/daylist layAround)
+      // from its first part to its last
       entries[i].starts = past(st.t, laid[0].start.mid, sl);
       entries[i].ends = past(st.t, laid[laid.length - 1].end.mid, sl);
       continue;

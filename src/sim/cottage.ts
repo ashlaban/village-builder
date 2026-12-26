@@ -157,7 +157,7 @@ function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   if (!houseTr) throw new Error(`The cottage plan in ${v.name} has no house tile`); // the old code crashed on it here
   const f = newFarm(st, plot, v, holder, houseTr.tile);
   const members = start.members || goesWith(st, holder.id); // the start in life every way to a farm shares (sim/holding)
-  siteWell(st, f, v, members.length); // a site chosen for the well it means to dig (VB-1587)
+  siteWell(st, f, v); // a site chosen for the well it means to dig (VB-1587)
   woodTaken(st, f.house);
   if (plot.split) settle(st, plot, f); // its fields leave the farm they were split from (sim/heirland)
   v.farmsteads.push(f.id);

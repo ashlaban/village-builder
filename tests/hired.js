@@ -66,7 +66,7 @@ const make = () => {
   const [id, e] = [+hired[0][0], hired[0][1]];
   assert.ok(st.demand.includes(id) && e[0] === B.id && e[1] >= Hands.HANDS.least && e[1] <= 6, JSON.stringify(e));
   assert.strictEqual(eligible(st, j, st.pawns[id]), 'hired', 'the hand takes the field work as hired');
-  assert.strictEqual(eligible(st, { ...j, kind: 'cook' }, st.pawns[id]), null, 'and no cooking');
+  assert.strictEqual(eligible(st, { ...j, kind: 'grind' }, st.pawns[id]), null, 'and no grinding');
   const { tieOf } = VB['sim/ties'],
     tie0 = tieOf(st, id, B.holder),
     op0 = VB['sim/relations'].opinionOf(st, id, B.holder),
@@ -75,7 +75,6 @@ const make = () => {
   while (Hands.on(st, id) !== null && st.t < t0 + 12) {
     Sim.advance(st, 0.1);
     dropAll(`household:${A.id}`);
-    A.waterDay = B.waterDay = Sim.cal(st.t).day;
   }
   const worked = e[2],
     want = Math.ceil((worked * 3) / 8 - 1e-9);
