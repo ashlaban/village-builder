@@ -7488,7 +7488,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2 .u2-sellrow > button {
   display: grid;
-  grid-template-columns: 22px 1fr 30px 32px 50px;
+  grid-template-columns: 22px minmax(0, 1fr) 30px 32px 50px;
   gap: 6px;
   align-items: center;
   width: 100%;
@@ -7522,13 +7522,20 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-alist.u2-sell li.u2-sellwho {
   display: grid;
-  grid-template-columns: 26px 1fr auto auto 46px 24px;
+  grid-template-columns: 26px minmax(0, 1fr) auto auto 44px 22px;
   gap: 6px;
   align-items: center;
   padding-left: 14px;
 }
+.u2-alist.u2-sell {
+  grid-template-columns: minmax(0, 1fr);
+}
 .u2-sellwho small {
   color: var(--soft);
+}
+.u2-sellwho > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .u2-sellwho > small {
   white-space: nowrap;
@@ -7559,7 +7566,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 /* what the making goes without, and the act that brings it */
 .u2-alist.u2-sell li.u2-selllack {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   gap: 6px;
   align-items: center;
   min-height: 34px;
