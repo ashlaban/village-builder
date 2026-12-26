@@ -287,7 +287,7 @@ function faceNeeds(id, p) {
       water && !water.none ? esc(cap(water.name)) : 'No fresh water near',
       water && !water.none ? walkWords(water.walk) : '–',
     ],
-    ...(water && water.silt > 0 ? [['', 'Silted', `${Math.round(100 * water.silt)}%`]] : []),
+    ...(water && water.silt >= 0.005 ? [['', 'Silted', `${Math.round(100 * water.silt)}%`]] : []),
     ['', 'Illnesses', `−${Math.round(100 * VB['sim/water'].WATER.ill * (water ? water.good : 0))}%`, 'sum'],
   ]);
   bars[4].push([
