@@ -32,7 +32,7 @@ Named natural features that give a bonus the player plans around (`docs/future/l
 | Removing one | Possible, as basic actions stay available, but only as a large project | Decided, 19 Dec (Kim) |
 | Strength | A bonus on the milder scale that is still worth planning around, always a trade-off (an oak may stand a bit too far from good farmland) | Decided, 19 Dec (Kim) |
 | Giant oak | Within one step a gathering trip brings home 1.5 times as much; talks within two steps tie people 1.5 times as fast; stands only south of the oak line | Decided, 19–20 Dec (Kim); numbers Proposed |
-| Erratic boulder | A cairn beside it marks the border for good; an heir on a farm within six steps may carve the memorial stone on it, one to a boulder, with 1.5 times the standing | Decided, 19 Dec (Kim); numbers Proposed |
+| Erratic boulder | A cairn beside it marks the border for good; an heir on a farm within six steps may carve the memorial stone on it, one to a boulder, with 1.5 times the standing; a finer stone already on the farm is carved instead (Kim, 26 Dec) | Decided, 19 Dec (Kim); numbers Proposed |
 | Seal skerry | Fishing within three steps brings home 1.5 times as much | Decided, 20 Dec (Kim); numbers Proposed |
 | Never-freezing spring | In a deep valley; the ground round it has no snow and a longer growing season, by its warmth | Decided, 19–20 Dec (Kim); numbers Proposed |
 | Salmon rapids | On a river the salmon can climb from the sea, at most one per archipelago; in summer's second week, in the middle of the haymaking, a fishing trip to the river within one step brings home 3 times as much; the calendar shows the week to a farm in reach | The kind and the calendar's row Decided, 22 Dec (Kim); season and numbers Proposed |

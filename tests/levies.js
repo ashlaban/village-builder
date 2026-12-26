@@ -1194,6 +1194,20 @@ let fitSeen = '';
   issue(st, { actor: A.holder, verb: 'release', target: L.id, args: { day: today() }, source: 'player' });
   assert.ok(O.left(L) === 3 && !L.named.length, `both adults' day let go (${O.left(L)})`);
   O.forgive(st, L.id, A.holder);
+  // refused, it costs the worth of both days, as not turning up does (Kim, 26 Dec 2026), and forgiven, both are given back
+  L = construct('keep', { substitute: false, names: 'together' }, null);
+  O.setLevy(st, L.id, { named: [0, 1].map(() => ({ day: today(), pawn: null })) });
+  const g2 = balance(st, A.holder, B.holder);
+  const said = issue(st, { actor: B.holder, verb: 'breach', args: { levy: L.id, day: today() }, source: 'player' });
+  assert.strictEqual(said, true, 'both days refused');
+  assert.ok(Math.abs(balance(st, A.holder, B.holder) - g2 - 2 * OU2.worth) < 1e-6, 'the worth of both days owed');
+  assert.strictEqual(L.breaches[0].n, 2, 'the breach keeps how many days it struck');
+  assert.strictEqual(
+    issue(st, { actor: A.holder, verb: 'forgive', target: L.id, args: { day: today() }, source: 'player' }),
+    true,
+  );
+  assert.ok(Math.abs(balance(st, A.holder, B.holder) - g2) < 1e-6, 'and both given back');
+  O.forgive(st, L.id, A.holder);
   // (4) the agent on its own commands: the ask stays open for it; the day is commuted at the terms' rate, from the store to the levier's
   const agentCtl = st.pawns[A.holder].control;
   st.pawns[A.holder].control = { auto: false, queue: [] };

@@ -1371,7 +1371,9 @@ function costOf(st: State, hh: Household, d: number, id: number | null = null) {
 // B: what levy o does to those who breach it, in rations, read from its terms' onBreach: the day's worth booked as goodwill to its
 // levier's agent, weighed by OUTER.breach (the goodwill, and the opinion that follows); a debt's day also stays owed, its worth again.
 // A fine, a case, an estate's penalty and eviction are named in the terms and not built: each reads as the memory for now.
-const breachCost = (o: DaysObligation) => OUTER.worth * OUTER.breach + (o.source === 'debt' ? OUTER.worth : 0);
+// n: the adults named for the day, a together lot's all, each a day owed (Kim, 26 Dec 2026: as dear as not coming, missedDay).
+const breachCost = (o: DaysObligation, n = 1) =>
+  n * (OUTER.worth * OUTER.breach + (o.source === 'debt' ? OUTER.worth : 0));
 // K where nobody can be sent: the day cannot be kept at any cost short of the levier's own answer.
 const CANNOT = 1e6;
 // W: the day's worth to the levier of o on day d, by its agent's reckoning: the keep's, the work at risk a day's hands would save his
@@ -1456,17 +1458,15 @@ function keepDay(st: State, o: DaysObligation, e: Named, by: OnDuty) {
     if (!still()) return;
   }
   // (4) commuted at the terms' rate, from the store above its floor
-  const rate = o.terms.commute;
-  if (
-    rate !== null &&
-    rate !== undefined &&
-    K > rate &&
-    Stores.grainOf(hh) - floorOf(st, hh) >= rate &&
-    act('commute', {})
-  )
-    return;
+  if (paysRate(st, hh, o, K) && act('commute', {})) return;
   // (5) breached, when keeping it costs more than what the levier does
-  if (K > breachCost(o)) act('breach', { levy: o.id, K });
+  const all = dayCost(st, hh, o, D, K);
+  if (all > breachCost(o, adultsOn(o, D))) act('breach', { levy: o.id, K: all });
+}
+// Whether household hh buys off a day of levy o whose keeping costs K: the terms' rate is less, and held above its floor.
+function paysRate(st: State, hh: Household, o: DaysObligation, K: number) {
+  const rate = o.terms.commute ?? null;
+  return rate !== null && K > rate && Stores.grainOf(hh) - floorOf(st, hh) >= rate;
 }
 // The day named `day` of levy o, or null; the days named without it.
 const namedOn = (o: DaysObligation, day: number) => o.named.find((e) => e.day === day) || null;
@@ -1537,8 +1537,13 @@ register('commute', {
     VB.count.dayCommuted++;
   },
 });
+// What keeping day `day` of levy o costs household hh with every adult named for it, K being what one costs.
+const dayCost = (st: State, hh: Household, o: DaysObligation, day: number, K: number) =>
+  K >= CANNOT || adultsOn(o, day) < 2
+    ? K
+    : o.named.reduce((sum, e) => (e.day === day ? sum + costOf(st, hh, day, e.pawn ?? undefined) : sum), 0);
 // The breach of the day named a.day of levy a.levy by its levied head (the verb breach with {levy, day, K}; sim/day's breach of a
-// member's own levy is the other): its onBreach booked at once, the day's worth the head owes the levier's agent, opinion following;
+// member's own levy is the other): its onBreach booked at once, the worth of each day it strikes owed by the head to the levier's agent, opinion following;
 // a debt's day stays owed (named again), any other's is struck. Told in the record with K and B; the agent answers at its next
 // planning day.
 function breachWhy(st: State, actor: number, a: BreachArgs) {
@@ -1563,20 +1568,23 @@ function breach(st: State, actor: number, a: BreachArgs) {
   const o = levyAt(st, a.levy),
     hh = st.households[o.debtor.id],
     agent = agentOf(st, o.creditor),
-    K = Math.min(CANNOT, a.K ?? costOf(st, hh, a.day)),
-    B = breachCost(o);
-  const n = adultsOn(o, a.day);
+    n = adultsOn(o, a.day),
+    K = Math.min(CANNOT, a.K ?? dayCost(st, hh, o, a.day, costOf(st, hh, a.day))),
+    B = breachCost(o, n);
   Obligations.setLevy(st, o.id, { named: without(o, a.day) });
   VB.count.dayBreached++;
   if (o.source !== 'debt') Obligations.lapse(st, o.id, 'breached', Math.min(n, Obligations.left(o)));
   const live =
     Obligations.isLive(o) && agent !== null && agent !== undefined && agent !== actor && st.pawns[agent].alive;
   if (agent !== null && agent !== undefined && agent !== actor && st.pawns[agent].alive) {
-    bookGoodwill(st, agent, actor, OUTER.worth);
+    bookGoodwill(st, agent, actor, OUTER.worth * n);
     remember(st, agent, actor, 'keptBack'); // its agent thinks less of the head (Kim, 4 Dec), felt by honour
   }
   if (o.creditor.type === 'village') thinkLess(st, o.creditor.id, hh.id, actor, agent);
-  if (live) Obligations.setLevy(st, o.id, { breaches: [...o.breaches, { day: a.day, K, by: actor }] });
+  if (live)
+    Obligations.setLevy(st, o.id, {
+      breaches: [...o.breaches, { day: a.day, K, by: actor, ...(n > 1 ? { n } : null) }],
+    });
   if (hh.farmstead !== null) {
     const f = st.farmsteads[hh.farmstead],
       to = agent !== null && agent !== undefined && agent !== actor ? ` to ${fullName(st.pawns[agent])}` : '';
@@ -1699,7 +1707,7 @@ register('forgive', {
       b = o.breaches.find((x) => x.day === c.args.day);
     if (!b) return; // never: the check found the breach
     Obligations.setLevy(st, o.id, { breaches: o.breaches.filter((x) => x !== b) });
-    if (st.pawns[b.by].alive && st.pawns[c.actor].alive) bookGoodwill(st, b.by, c.actor, OUTER.worth);
+    if (st.pawns[b.by].alive && st.pawns[c.actor].alive) bookGoodwill(st, b.by, c.actor, OUTER.worth * (b.n ?? 1));
     VB.count.breachForgiven++;
   },
 });
@@ -1718,7 +1726,12 @@ VB.reviewStage({
       const agent = agentOf(st, o.creditor);
       for (const b of o.breaches.slice()) {
         VB.count.breachAnswered++;
-        if (agent !== null && agent !== undefined && st.pawns[b.by].alive && grants(st, o, agent, b.by, b.K, b.day))
+        if (
+          agent !== null &&
+          agent !== undefined &&
+          st.pawns[b.by].alive &&
+          grants(st, o, agent, b.by, b.K / (b.n ?? 1), b.day)
+        )
           issue(st, { actor: agent, verb: 'forgive', target: o.id, args: { day: b.day }, source: 'planner' });
       }
       if (o.breaches.length) Obligations.setLevy(st, o.id, { breaches: [] }); // the rest let stand

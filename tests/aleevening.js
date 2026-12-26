@@ -52,6 +52,22 @@ const at = (st, t) => {
   assert.strictEqual(ales(st).length, 0, 'no evening called');
 }
 
+// 1b. Asked in vain: not asked again that day, but the next (Kim, 26 Dec 2026).
+{
+  const st = state(),
+    [host] = live(st);
+  at(st, evening(st));
+  st.rng.occasions.fix = 0.999999; // no chance comes up: each asked says no
+  barrel(st, host);
+  assert.strictEqual(callAle(st, host), true, 'it may ask');
+  assert.strictEqual(ales(st).length, 0, 'nobody can come');
+  st.rng.occasions.fix = 0; // now all would
+  assert.match(String(callAle(st, host)), /nobody could come/, 'one asking a day');
+  assert.match(String(Sim.aleView(st, host.holder).why), /nobody could come/, 'and the button says so');
+  at(st, evening(st) + DAY);
+  assert.strictEqual(callAle(st, host), true, 'the next day it may ask again');
+}
+
 // 2. A barrel kept for a wedding called at its farm is not poured: the one barrel is the wedding's.
 {
   const st = state(),

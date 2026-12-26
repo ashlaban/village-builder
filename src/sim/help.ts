@@ -340,11 +340,12 @@ function goodYearGift(st: State, hh: Household) {
       why = 'no route to the one who is short';
       continue;
     }
-    const n = Math.min(
-      assessGift(st, { from: hh, to, n: Infinity, source: 'help' }).allowance,
-      TRAVEL.load,
-      need - spare(st, to),
-    );
+    const lack = need - spare(st, to);
+    if (lack < GIFT.least) {
+      why = 'no one lacks a sack'; // nothing worth the walk: the next may lack more (Kim, 26 Dec 2026)
+      continue;
+    }
+    const n = Math.min(assessGift(st, { from: hh, to, n: Infinity, source: 'help' }).allowance, TRAVEL.load, lack);
     if (n < GIFT.least) return 'the allowance is under a sack';
     const carrier = carrierOf(st, hh);
     if (carrier < 0) return 'no one of the household can carry it';

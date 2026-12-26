@@ -374,6 +374,20 @@ check(
   on === 32 && Math.abs(v.mill.toll - 2) < 1e-9 && Math.abs(v.mill.grist[oh.id] - 30) < 1e-9,
   `the toll left at the mill (${v.mill.toll})`,
 );
+// a sack of toll lies at the mill for the village's hands to carry to its store (Kim, 26 Dec 2026)
+const tolls = () =>
+  (st.lying || []).filter((l) => l.kind === 'leftGrain' && l.tile === fac.tile && l.owner.type === 'village');
+check(!tolls().length, 'under a sack it stays in the mill');
+Stores.put(st, oh, 'grain/barley', 200, 'start');
+let laid = 0;
+for (; laid < 5 && !tolls().length; laid++) {
+  delete v.mill.grist[oh.id]; // ground, as the next load comes
+  Mill.loadLaid(st, oj, Mill.loadTaken(st, oj));
+}
+check(
+  laid === 4 && v.mill.toll === 0 && Math.abs(tolls()[0].n - 10) < 1e-9 && tolls()[0].owner.id === v.id,
+  `ten rations lie for the village (${laid} loads, ${JSON.stringify(tolls())})`,
+);
 let bad = [...checkState(st), ...checkCaches(st)];
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 // a save keeps the village's mill

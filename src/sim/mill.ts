@@ -152,7 +152,7 @@ function stonesRock(st: State, hhs: Household[], m?: VillageMill) {
 //   are hewn, or null), kind ('mill' | 'windmill', the site's), held ({stone, timber, iron}: the loads carried to the site, up to MILL's;
 //   spent as it is founded), rock ({[rock]: n}: the loads of sandstone or granite carried to the green for its millstones, spent as they
 //   are hewn), grist ({[household id]: grain}: the grain a household carried to the standing mill, ground there by it), toll (the grain
-//   other villages' households left at the mill, the owning village's, lying there))} or absent: the village's want of a mill (VB-093).
+//   other villages' households left at the mill, the owning village's, until it makes a sack: leaveToll))} or absent: the village's want of a mill (VB-093).
 //   Written only here.
 const ownMill = (st: State, v: Village) => {
   for (const id of Records.ofOwner(st, { type: 'village', id: v.id }))
@@ -481,10 +481,22 @@ function loadLaid(st: State, j: Job, n: number) {
     const hh = st.households[j.from],
       f = hh && st.farmsteads[hh.farmstead],
       toll = f && f.village !== v.id ? n * MILL.toll : 0;
-    m.toll = (m.toll || 0) + toll;
+    leaveToll(st, v, toll);
     m.grist = m.grist || {};
     m.grist[j.from] = (m.grist[j.from] || 0) + n - toll;
   }
+}
+// The toll of a load, left at village v's mill: kept there until it makes a sack, which then lies for the village's hands to carry to its
+// store (sim/building leftGrain; Kim, 26 Dec 2026), as grain of no crop (STAKE_CROP).
+function leaveToll(st: State, v: Village, n: number) {
+  const m = v.mill!,
+    fac = ownMill(st, v),
+    held = (m.toll || 0) + n;
+  m.toll = held;
+  if (!fac || held < Goods.goodOf('grain').quantum) return;
+  m.toll = 0;
+  const of = { parts: { [Stores.STAKE_CROP]: held } };
+  Lying.leave(st, 'leftGrain', held, fac.tile, { type: 'village', id: v.id }, { of });
 }
 // The household whose turn it is to grind at mill fac (Kim, 7 Dec 2026: one at a time): of those whose grain lies there and who grind at
 // it (one that moved out of its reach holds up nobody), the lowest id; or null.

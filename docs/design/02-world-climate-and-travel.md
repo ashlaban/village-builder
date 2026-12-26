@@ -147,7 +147,7 @@ The map has a day and night cycle, seasons with a temperature, and simple weathe
 | Day and night | Light changes over the day: dawn, full day, dusk and night are visible on the map | Decided, 30 Oct |
 | Weather | Simple weather with wind and rain patterns | Decided, 30 Oct |
 | Seasons | Seasons with temperature | Decided, 30 Oct |
-| Seasons on the map | Seasons show on the map: spring green, autumn colour, snow and ice in winter; on fixed dates first, then following temperature (see Settlements and look; backlog VB-083) | Agreed, 30 Oct; rewritten by slice 10's plan (16 Nov; Proposed): the snow, the ice and the season's colours follow the band's dates (Climate and travel beyond walking), not fixed dates (VB-083) |
+| Seasons on the map | Seasons show on the map: spring green, autumn colour, snow and ice in winter; on fixed dates first, then following temperature (see Settlements and look; backlog VB-083) | Agreed, 30 Oct; rewritten by slice 10's plan (16 Nov; Proposed): the snow, the ice and the season's colours follow the band's dates (Climate and travel beyond walking), not fixed dates (VB-083); a winter without snow shows bare trees (Kim, 26 Dec) |
 | Determinism | Weather comes from the world's seed, so the same seed gives the same weather | Proposed |
 
 #### Daylight (Decided, 30 Oct; the look at night Proposed)

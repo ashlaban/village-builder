@@ -68,6 +68,7 @@ export interface Asked {
   id: number;
   leave: number;
   hours: number;
+  told?: boolean; // told to go by the player: it leaves its work for it when its hour comes
 }
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -145,6 +146,8 @@ const dayOf = (t: number) => Math.floor(t / DAY) * DAY;
 function enqueue(st: State, o: Occasion) {
   Due.append(st.occasions, o, o.due, dueKey);
 }
+// When one `hours` away sets out for what begins at `start`: in time, not before the day's work begins.
+const leaveAt = (start: number, hours: number) => Math.max(dayOf(start) + WORK[0], start - Math.floor(hours));
 // Calls an occasion of `kind` at a tile and spot, on the day that begins at `day`, for the pawns `ids` with their walking hours; the
 // asked set out, each, `hours` before the start (not before the day's work begins), so that the far arrive in time.
 function call(
@@ -160,9 +163,7 @@ function call(
   const K = OCCASIONS[kind],
     start = day + K.from + later,
     asked: Asked[] = [];
-  ids.forEach((id: number, n: number) =>
-    asked.push({ id, leave: Math.max(day + WORK[0], start - Math.floor(hours[n])), hours: hours[n] }),
-  );
+  ids.forEach((id: number, n: number) => asked.push({ id, leave: leaveAt(start, hours[n]), hours: hours[n] }));
   asked.sort((a, b) => a.leave - b.leave || a.id - b.id);
   const o: Occasion = {
     id: st.occasionSeq++,
@@ -425,9 +426,37 @@ function cannotAttend(st: State, id: number, oid: number) {
   if (!o) return `there is no occasion ${oid}`;
   if (st.t >= o.end) return `occasion ${oid} is over`;
   if (held(a, o)) return `pawn ${id} is at occasion ${a.occasion}`;
+  const g = o.asked.find((x) => x.id === id);
+  if (g?.told && g.leave > st.t) return `it sets out at ${String(cal(g.leave).hour).padStart(2, '0')}:00`;
   if ((a.load ?? 0) > 0) return `pawn ${id} is carrying a load home`;
   if (seaBetween(st, tileAt(st, a.x, a.y), o.tile)) return 'the sea lies between'; // asked before it moved to another island
   return null;
+}
+// Pawn id is told by the player to go to occasion oid: too early, it goes on with its day and sets out in time to come as it begins, as
+// one asked does (Kim, 26 Dec 2026). False when its hour has come.
+function goInTime(st: State, id: number, oid: number) {
+  const o = st.occasions.find((x) => x.id === oid)!,
+    hid = st.pawns[id].household,
+    f = hid === null ? null : st.households[hid].farmstead;
+  let g = o.asked.find((x) => x.id === id);
+  if (!g) {
+    if (f === null) return false;
+    const hours = hoursFrom(st, st.households[hid!], o.tile, new Map());
+    if (!Number.isFinite(hours)) return false;
+    g = { id, hours, leave: leaveAt(o.start, hours) };
+  }
+  if (g.leave <= st.t) return false;
+  g.told = true;
+  if (!o.asked.includes(g)) {
+    o.asked.push(g);
+    o.asked.sort((a, b) => a.leave - b.leave || a.id - b.id);
+  }
+  if (g.leave < o.due) {
+    o.due = g.leave;
+    st.occasions.splice(st.occasions.indexOf(o), 1);
+    enqueue(st, o);
+  }
+  return true;
 }
 // Pawn a sets out for occasion oid (the attend verb, which then walks it there and has it stand about until the end): where it stands,
 // somewhere in a ring about the spot, close enough for talk (sim/relations), and until when. [tile, x, y, until]
@@ -448,12 +477,13 @@ on('leaves', 'sim/occasions', (st: State, { a, to }) => {
 });
 // Whether pawn a can go now: not on the player's hands, not held at another occasion, at home or lodging for it (a gathering's goer at
 // its bed in the host village, VB-295); for an occasion that stops work, anyone not carrying a load home; else only those with no work in hand.
-const canGo = (st: State, a: Agent, o: Occasion) =>
-  !unplanned(st, a.id) &&
+// One told by the player goes whatever it is at.
+const canGo = (st: State, a: Agent, o: Occasion, told = false) =>
+  (told || !unplanned(st, a.id)) &&
   !held(a, o) &&
   !((a.load ?? 0) > 0) &&
   (a.away === undefined || lodgedFor(st, a, o)) && // on the road (VB-287), or lodging away (VB-783)
-  (o.overrides || (!a.job && (unbound(a) || goingHome(a))));
+  (told || o.overrides || (!a.job && (unbound(a) || goingHome(a))));
 // Pawn a lodges in the host village for the gathering whose day o is (sim/gathering's stays: why 'gathering', until its end).
 function lodgedFor(st: State, a: Agent, o: Occasion) {
   if (o.kind !== 'gathering' || travelling(a)) return false;
@@ -477,7 +507,10 @@ function visit(st: State) {
       o.asked.splice(i, 1);
       continue;
     }
-    if (canGo(st, a, o) && issue(st, { actor: g.id, verb: 'attend', target: o.id, source: 'occasion' }) === true) {
+    if (
+      canGo(st, a, o, g.told) &&
+      issue(st, { actor: g.id, verb: 'attend', target: o.id, source: 'occasion' }) === true
+    ) {
       o.asked.splice(i, 1);
       continue;
     }
@@ -634,13 +667,14 @@ register('callAt', {
   run: (st: State, c) => callAt(st, c.actor, c.target),
 });
 // attend(occasion): set out for the occasion with id `target` (sim/occasions; source 'occasion'), leaving the work in hand, walk to a spot
-// about it and stand there until its end
+// about it and stand there until its end; told by the player before its hour, it sets out in time (goInTime)
 register('attend', {
   name: 'Attend',
   does: 'Set out for an occasion and stand there until it ends.',
   check: (st: State, c) => free(st, c.actor) || cannotAttend(st, c.actor, c.target),
   run: (st: State, c) => {
     const a = st.agents[c.actor];
+    if (c.source === 'player' && goInTime(st, c.actor, c.target)) return;
     release(st, a);
     const [tile, x, y, until] = join(st, a, c.target);
     walkTo(st, a, tile, x, y);

@@ -32,11 +32,13 @@ function calendarTint(t: number) {
 }
 // The look of a tile in state `state` (sim/climate tileState) with normal winter `n` (sim/climate normalDates: its normal frost, open
 // water and whether its sound shuts, days after autumn day 1), at hour t: snow from the frost to the thaw; the leaves turning
-// TURN.autumn days before the normal frost and until snow lies, the green fresh from the thaw to TURN.spring days after its normal open
+// TURN.autumn days before the normal frost and until snow lies, bare from winter's first day where the normal frost has passed and none
+// does (a mild winter; Kim, 26 Dec 2026), the green fresh from the thaw to TURN.spring days after its normal open
 // water; lake ice from the frost, bearing from lakeBears; sea ice from soundShut, bearing from soundBears; at the thaw no ice bears,
 // until the water is open (the sea's where the sound shuts in a normal winter). No state: the calendar's tint. The normal's dates are the
 // look's: the year's own are a draw ahead of the day (sim/climate's @drawn), read by no one before they fall.
-const AUTUMN = 2 * SEASON_DAYS;
+const AUTUMN = 2 * SEASON_DAYS,
+  WINTER = 3 * SEASON_DAYS;
 type Normal = { frost: number | null; open: number | null; shuts: boolean };
 function tileLook(state: string | null, n: Normal | null, t: number) {
   if (!state || !n) return code(calendarTint(t), ICE.none, ICE.none);
@@ -47,6 +49,7 @@ function tileLook(state: string | null, n: Normal | null, t: number) {
   if (SNOWY.has(state)) tint = TINT.snow;
   else if (state === 'thaw') tint = TINT.spring;
   else if (frost === null || open === null) tint = calendarTint(t);
+  else if (doy >= WINTER && doy >= frost) tint = TINT.bare;
   else if (doy >= AUTUMN) tint = doy >= frost - TURN.autumn ? TINT.autumn : TINT.summer;
   else tint = doy < open + TURN.spring ? TINT.spring : TINT.summer;
   if (state === 'frost') lake = ICE.weak;
