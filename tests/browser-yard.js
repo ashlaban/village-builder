@@ -85,7 +85,7 @@ assert(html.includes('window.__yardTest'), 'page hook exists');
     );
     assert.deepStrictEqual(
       all,
-      ['barn', 'foundation', 'storehouse', 'timber'],
+      ['barn', 'foundation', 'roof', 'storehouse', 'timber'],
       `the farmstead's ring: what can be built there (the byre stands): ${all}`,
     );
     // the first tap on the barn unfolds what it takes and gives; the second puts it in the plan

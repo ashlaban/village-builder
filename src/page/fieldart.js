@@ -309,6 +309,7 @@ function makeArt(R) {
   for (const k of ['grass', 'mown', 'aftermath', 'snow']) fieldTex['meadow-' + k] = T(meadowCanvas(k, R));
   art = {
     stuga: [0, 1, 2].map((v) => T(stugaCanvas(v))),
+    stugaTiled: [0, 1, 2].map((v) => T(stugaCanvas(v, true))),
     harbre: T(harbreCanvas()),
     lada: T(ladaCanvas()),
     wood: [0, 1, 2, 3].map((l) => T(woodpileCanvas(l))),
@@ -350,6 +351,7 @@ function makeArt(R) {
   art.snowOf = new Map([
     ...Object.keys(art.craft).flatMap((k) => art.craft[k].map((t, lit) => [t, craftSnow[k][lit]])),
     ...art.stuga.map((t, v) => [t, T(stugaCanvas(v))]),
+    ...art.stugaTiled.map((t, v) => [t, T(stugaCanvas(v, true))]),
     [art.harbre, T(harbreCanvas())],
     [art.lada, T(ladaCanvas())],
     [art.byre, T(byreCanvas())],

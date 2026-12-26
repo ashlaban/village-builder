@@ -100,25 +100,22 @@ declareWorkshop({
     };
   },
 });
-// The loads household hh's next firing gives: what it lacks of its target, as far as its clay and wood go
-function batch(st: State, hh: Household) {
-  const want = Targets.target(st, hh, GOOD) - held(hh);
-  return Math.max(
+// The loads of tiles household hh's clay and wood go to, `n` at most
+const goesTo = (st: State, hh: Household, n: number) =>
+  Math.max(
     0,
     Math.floor(
-      Math.min(
-        TILERY.loads,
-        Math.ceil(want - 1e-9),
-        Pottery.clayToFire(st, hh) / TILERY.clay,
-        Stores.freeOf(st, hh, 'wood') / TILERY.wood,
-      ) + 1e-9,
+      Math.min(n, Pottery.clayToFire(st, hh) / TILERY.clay, Stores.freeOf(st, hh, 'wood') / TILERY.wood) + 1e-9,
     ),
   );
-}
-// A firing done: its clay and wood taken and its tiles in the store; no more than its hours were for
+// The loads its next firing gives: what it lacks of its target, one kiln full at most
+const batch = (st: State, hh: Household) =>
+  goesTo(st, hh, Math.min(TILERY.loads, Math.ceil(Targets.target(st, hh, GOOD) - held(hh) - 1e-9)));
+// A firing done: its clay and wood taken and its tiles in the store, the loads its hours were for: those of an order withdrawn while the
+// kiln burnt are kept for the next
 function fired(st: State, hh: Household, j: Pick<Job, 'hours'>) {
   const most = j.hours === undefined ? TILERY.loads : Math.round((j.hours - TILERY.base) / TILERY.per),
-    n = Math.min(most, batch(st, hh));
+    n = goesTo(st, hh, most);
   if (n <= 0) return 0;
   Stores.take(st, hh, 'clay', Math.ceil(n * TILERY.clay - 1e-9), 'tilefire');
   Stores.take(st, hh, 'wood', n * TILERY.wood, 'tilefire');

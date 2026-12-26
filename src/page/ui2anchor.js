@@ -283,6 +283,7 @@ const STORE_COUNTED = new Set([
     pot: 'Pots',
     'cookpot/iron': 'Iron cooking pots',
     'crockery/clay': 'Clay crockery',
+    rooftile: 'Roof tiles',
     cloth: 'Cloth',
     cookpot: 'Clay cooking pots',
     whetstone: 'Whetstones',

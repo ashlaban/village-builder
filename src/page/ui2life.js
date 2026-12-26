@@ -203,7 +203,9 @@ function lifeGroupRow(ev, me, hhs) {
       empty: 'A farm stands empty',
       cottage: /foundation/.test(ev.text || '')
         ? `A stone foundation at ${farm}`
-        : `A new house${farm ? ` at ${farm}` : ''}`,
+        : /roof of tiles/.test(ev.text || '')
+          ? `A tile roof at ${farm}`
+          : `A new house${farm ? ` at ${farm}` : ''}`,
       left: `${who} sets out for new land`,
       inherited: `${who} holds ${farm || 'the farm'}`,
       tenancyPassed: `The tenancy of ${farm} passes to ${who}`,

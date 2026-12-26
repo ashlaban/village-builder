@@ -56,6 +56,11 @@ const LADDER = {
     icon: () => goodIcon('stone'),
     line: 'The house raised onto stones: it wears slower, and a well-kept house on stone gives its holder standing.',
   },
+  roof: {
+    name: 'Tile roof',
+    icon: () => goodIcon('rooftile'),
+    line: 'Fired tiles in place of the turf: the house wears slower, and a well-kept house under tiles gives its holder standing.',
+  },
   storehouse: {
     name: 'Storehouse',
     icon: () => actIcon('storehouse'),
@@ -76,7 +81,8 @@ function ladderBuilding(V) {
   if (!b || !b.step) return '';
   return `Building the ${ladderOf(b.what).name.toLowerCase()}: ${kindName(b.step).toLowerCase()} now, about ${fmtWork(b.hoursLeft)} of work left.`;
 }
-// What a building takes, as chips: the work (stopwatch), the timber, the stone; pre: the row's key prefix. needs: {hours, timber, stone}.
+// What a building takes, as chips: the work (stopwatch), the timber, the stone, the tiles; pre: the row's key prefix. needs:
+// {hours, timber, stone, tiles}.
 function buildNeedFacts(n, pre, workWhy) {
   if (!n) return [];
   return [
@@ -107,6 +113,15 @@ function buildNeedFacts(n, pre, workWhy) {
           why: `${n.stone} stone.`,
         }
       : null,
+    n.tiles
+      ? {
+          k: `${pre}r`,
+          icon: goodIcon('rooftile'),
+          n: String(n.tiles),
+          label: `${n.tiles} loads of tiles`,
+          why: `${n.tiles} loads of roof tiles, ordered of a potter who has a tile kiln.`,
+        }
+      : null,
   ].filter(Boolean);
 }
 // ---- the yard (VB-1908; design, Settlements and look, The yard and beyond): the build menu once the farmstead stands, and the card of
@@ -118,7 +133,7 @@ function buildNeedFacts(n, pre, workWhy) {
 const YARD_SIZES = ['shelter', 'cottage', 'timber'];
 const yardShare = (x) => ({ 0.25: '¼', 0.5: '½', 0.75: '¾' })[x] || `${Math.round(x * 100)}%`;
 // What a building gives, as one fact's {icon, n, label, why}: the good it keeps (its spoilage times `loss`), the animals or the people
-// it houses, the standing of a house on stone; null for none.
+// it houses, the standing of a house on stone or under tiles; null for none.
 function yardGives(what) {
   const { RUNGS, FOUNDATION, OUTBUILDINGS } = VB['sim/ladder'],
     { HOUSE } = VB['sim/house'],
@@ -149,6 +164,17 @@ function yardGives(what) {
       why:
         `On stone the house wears ${Math.round(FOUNDATION.gives.wear * 100)}% a year against ${Math.round(HOUSE.wear * 100)}% ` +
         `on the ground, and a well-kept house on stone gives its holder ${up}% more standing.`,
+    };
+  }
+  if (what === 'roof') {
+    const up = Math.round((HOUSE.termTile / HOUSE.term) * 100);
+    return {
+      icon: goodIcon('standing'),
+      n: `+${up}%`,
+      label: `${up}% more standing`,
+      why:
+        `Under tiles the house wears ${Math.round(HOUSE.wearTile * 100)}% a year less, and a well-kept house under tiles gives ` +
+        `its holder ${up}% more standing.`,
     };
   }
   const r = RUNGS[what];
@@ -196,6 +222,7 @@ function yardEntries(V) {
     ...(V.foundation
       ? [{ what: 'foundation', e: V.foundation, built: V.foundation.grade === 'stone', kind: 'stonebase', part: true }]
       : []),
+    ...(V.roof ? [{ what: 'roof', e: V.roof, built: V.roof.kind === 'tile', kind: 'tileroof', part: true }] : []),
     ...V.outbuildings.map((o) => ({ what: o.what, e: o, built: o.built, kind: 'outbuilding', part: false })),
   ];
 }
@@ -341,12 +368,13 @@ function ladderHTML(f, slot = 'cinfo', withAct = true) {
   if (open) h += yardCard(open, slot, withAct);
   return h + factWords(key, slot, 'y-key');
 }
-// A building's recipe for a ring act's unfold (page/ui2kit Recipe): the timber and stone it takes (needs: {hours, timber, stone}),
+// A building's recipe for a ring act's unfold (page/ui2kit Recipe): the timber, stone and tiles it takes (needs: {hours, timber, stone, tiles}),
 // the building it gives, and its hours of work.
 const buildRecipe = (n, icon) => ({
   needs: [
     n && n.timber ? { icon: goodIcon('timber'), n: Math.round(n.timber) } : null,
     n && n.stone ? { icon: goodIcon('stone'), n: Math.round(n.stone) } : null,
+    n && n.tiles ? { icon: goodIcon('rooftile'), n: n.tiles } : null,
   ].filter(Boolean),
   gives: [{ icon }],
   hours: n && n.hours ? n.hours : undefined,
@@ -363,10 +391,13 @@ function yardAct(V) {
     recipe: buildRecipe(x.e.needs, L.icon()),
   });
 }
-// Build: the next rung (upgrade), the foundation, or an outbuilding, as one task of the plan at the house.
+// The plan's words for building `kind` at house tile `house`: the parts of the house name no rung or outbuilding (`what`).
+const buildArgs = (kind, what, house) =>
+  kind === 'stonebase' || kind === 'tileroof' ? { [kind]: house } : { [kind]: house, what };
+// Build: the next rung (upgrade), the foundation, the tile roof, or an outbuilding, as one task of the plan at the house.
 function ladderAdd(kind, what) {
   const { f } = playedHouse(),
-    args = kind === 'stonebase' ? { stonebase: f.house } : { [kind]: f.house, what };
+    args = buildArgs(kind, what, f.house);
   sayResult(Sim.plan(st, st.player.pawn, 'add', args), `Added to the plan: the ${ladderOf(what).name.toLowerCase()}.`);
 }
 function buildHTML() {

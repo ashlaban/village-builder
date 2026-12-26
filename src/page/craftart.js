@@ -1,4 +1,4 @@
-// @sys page/craftart: art of the craft buildings: water mill, windmill, smithy, pottery, bloomery, copper furnace (Kim's picks, 24 Dec 2026)
+// @sys page/craftart: art of the craft buildings: water mill, windmill, smithy, pottery, tile kiln, bloomery, copper furnace (Kim's picks, 24 Dec 2026)
 // Drawn with the brushes of page/farmart (artKit, its walls and its roofs), so that they stand among the farm's own buildings. `lit`: the
 // fire burns, while someone works there (page/animate); the hearth is dark otherwise. Under roofSnow each roof carries its snow.
 const CP = {
@@ -199,6 +199,33 @@ function potteryCanvas(lit) {
   for (const x of [42, 51, 60, 69]) clayPot(K, x, 84);
   return K.c;
 }
+// The tile kiln: a squat clay kiln with two fire mouths under an open roof of its own tiles, the fired tiles stacked beside it.
+function tilekilnCanvas(lit) {
+  const K = artKit(112, 86, 13),
+    { g, ink } = K;
+  K.shadow(56, 78, 50, 6);
+  slab(K, 14, 38, 66, 38, CP.shade, 0);
+  g.beginPath();
+  g.moveTo(24, 78);
+  g.lineTo(24, 56);
+  g.quadraticCurveTo(47, 40, 70, 56);
+  g.lineTo(70, 78);
+  g.closePath();
+  ink(CP.clay, 1);
+  dash(K, 26, 60, 68, 60, CP.clayDk, 1.2, 0.7);
+  for (const x of [37, 57]) {
+    mouth(K, x, 78, 6, lit);
+    if (lit) flame(K, x, 78, 0.4);
+  }
+  for (const x of [14, 80]) K.pole(x, 78, x, 38, MP.post, 3);
+  tileRoof(K, 4, 90, 74, 20, 40, 15);
+  for (const [x, n] of [
+    [88, 4],
+    [99, 3],
+  ])
+    for (let k = 0; k < n; k++) slab(K, x, 78 - k * 4.4, 9, 4, k % 2 ? MP.tileHi : MP.tile, 0.6);
+  return K.c;
+}
 // The bloomery: a clay shaft on a stone front set into an earth bank, its bellows to one side and the slag it has run to the other.
 function bloomeryCanvas(lit) {
   const K = artKit(120, 86, 10),
@@ -257,6 +284,7 @@ const CRAFT = {
     jobs: ['forge', 'mendtools', 'ironpot', 'kettle'],
   },
   pottery: { canvas: potteryCanvas, at: [11, 18.5], sc: 0.13, foot: 0.93, hole: [106, 40], jobs: ['kilnfire'] },
+  tilekiln: { canvas: tilekilnCanvas, at: [4, 0.5], sc: 0.13, foot: 0.93, hole: [47, 14], jobs: ['tilefire'] },
   'furnace/bloomery': { canvas: bloomeryCanvas, at: [-15, -15], sc: 0.13, foot: 0.93, hole: [60, 18], jobs: ['smelt'] },
   'furnace/copper': { canvas: copperCanvas, at: [1, -0.5], sc: 0.12, foot: 0.92, hole: [58, 5], jobs: ['smeltcopper'] },
 };

@@ -407,6 +407,7 @@ const KIND_ICON = {
   fire: 'flame',
   fireware: 'crockery',
   kilnfire: 'flame',
+  tilefire: 'flame',
   carve: 'crockery',
   blaze: 'chop', // a trail blazed: marks cut in the trees
   forge: 'anvil',
@@ -429,6 +430,7 @@ const KIND_ICON = {
   rebuildwalls: 'wall',
   rebuildroof: 'roof',
   timberroof: 'roof',
+  laytiles: 'rooftile',
   timberframe: 'timber',
   turngate: 'fence',
   firewood: 'wood',
