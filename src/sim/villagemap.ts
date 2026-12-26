@@ -17,6 +17,7 @@ import { toHarvest } from './foodneed.ts';
 import { foodOf, hungryDaysOf } from './overview.ts';
 import { trafficOf } from './traffic.ts';
 import * as Stores from './stores.ts';
+import { spare } from './spare.ts';
 import { lastYear } from './yields.ts';
 
 // What a village lives by: the head's sources of food (sim/yields SOURCES), what is earned by dealing and by work for others as one.
@@ -230,7 +231,7 @@ function foods(st: State) {
   }
   for (const v of st.villages) {
     const f = of(v.id);
-    f.rations += Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain'));
+    f.rations += spare(st, v, 'eat');
   }
   return (v: number) => {
     const { rations, need, hungry } = of(v),

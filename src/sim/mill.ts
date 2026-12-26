@@ -23,6 +23,7 @@ import * as Lying from './lying.ts';
 import { on } from './events.ts';
 import * as Records from './facilityrecords.ts';
 import { dailyNeed } from './hunger.ts';
+import { spare } from './spare.ts';
 import { householdsIn, log } from './records.ts';
 import * as Facilities from './facilities.ts';
 import { worn, wearOf, belongingOf, working } from './belongings.ts';
@@ -446,9 +447,7 @@ function stillWanted(st: State, j: Job) {
 function loadFree(st: State, j: Job) {
   const hh = j.from === undefined ? undefined : st.households[j.from];
   if (!hh || hh.dissolved || !stillWanted(st, j)) return false;
-  return j.use === 'grind'
-    ? Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') > 1e-9
-    : j.good !== undefined && free(st, hh, j.good) >= 1 - 1e-9;
+  return j.use === 'grind' ? spare(st, hh, 'eat') > 1e-9 : j.good !== undefined && free(st, hh, j.good) >= 1 - 1e-9;
 }
 // The load taken up at the household's house: its amount, 0 with none free or none wanted.
 function loadTaken(st: State, j: Job) {
@@ -673,7 +672,7 @@ const KINDS: Record<string, JobKind> = {
       // of the days it keeps (a trip to the mill grinds a batch, not the day's top-up of the quern at home)
       available: (st: State, hh: Household, f: Farmstead, c, post) => {
         const fac = turning(st) ? millFor(st, hh, f) : null;
-        if (!fac || !flourLow(st, hh) || Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') <= 1e-9) return;
+        if (!fac || !flourLow(st, hh) || spare(st, hh, 'eat') <= 1e-9) return;
         const m = Records.villageOf(st, fac).mill;
         if (m && m.grist && m.grist[hh.id] > 1e-9) return;
         const n = batch(st, hh, fac);

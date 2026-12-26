@@ -27,6 +27,7 @@ import { hoursBetween } from './villagehours.ts';
 import { wishOf, askingIn, askBy } from './wishes.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+import { spare } from './spare.ts';
 import { pressed } from './levies.ts';
 import { rationOf } from './ages.ts';
 import { travelling, stayOf, placeOf, tileAt } from './pose.ts';
@@ -80,7 +81,7 @@ const busy = (st: State, hh: Household) =>
 // keeping the means to marry (sim/matching meansOf: a home of fewer than two adults is asked for none).
 function spares(st: State, hh: Household, rations: number) {
   const grain = rations / Road.packRate(st, null); // a rough meal on the road at least (sim/roadpots)
-  if (Math.max(0, Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain')) + 1e-9 < grain) return false;
+  if (spare(st, hh, 'eat') + 1e-9 < grain) return false;
   const m = meansOf(st, hh.id);
   return m.exempt || m.held - grain / (YEAR_DAYS * (dailyNeed(st, hh) + st.ECON.ration.adult)) >= m.asked;
 }

@@ -9,6 +9,7 @@ import { next as rnd } from './rng.ts';
 import { log } from './records.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+import { margin } from './spare.ts';
 import { isOpen, underCrop } from './landyear.ts';
 import { sowSpan, doyOf } from './windows.ts';
 import { ripensOn } from './weather.ts';
@@ -243,7 +244,7 @@ function worseRests(x: Field, y: Field) {
 }
 // The household's grain beyond its seed will not feed it to the year's end: a hungry year, as a poor head sees it.
 const hungryYear = (st: State, hh: Household, c: Cal) =>
-  Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') < (YEAR_DAYS - c.doy) * dailyNeed(st, hh);
+  margin(st, hh, 'eat') < (YEAR_DAYS - c.doy) * dailyNeed(st, hh);
 // What the head does with its farm's fields at a review, by its foresight (design.md, How the head chooses what to sow, The fields): one
 // act {verb, args} for sim/plans to issue through the head's verbs, or null. A poor head in a hungry year sows its fallow field with a
 // crop whose window is open and whose seed it has; an ordinary head rests a free field due for a crop whose soil is under SOWING.worn in

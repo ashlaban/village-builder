@@ -317,6 +317,9 @@ function grainOf(holder: Store, crop?: string) {
   }
   return n;
 }
+// The grain a holder has beyond its seed (and what else it holds back of it), 0 when it has less: what may be eaten, packed or ground.
+// How much it can spare for another purpose is sim/spare's to say.
+const aboveSeed = (st: State, holder: Store) => Math.max(0, grainOf(holder) - reserved(st, holder, 'grain'));
 // Grain by crop as a take's `into` gave it, or as a constructor names it: an object of crops of CROPS, each a number >= 0.
 const partsOk = (parts: unknown): parts is Parts =>
   !!parts &&
@@ -1261,6 +1264,7 @@ export {
   dry,
   cookLarder,
   grainOf,
+  aboveSeed,
   heldGoods,
   GRADED,
   holdsGrade,

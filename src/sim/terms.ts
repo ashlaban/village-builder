@@ -19,7 +19,7 @@ import {
 } from './records.ts';
 import { herdsOf } from './herds.ts';
 import { payInAnimals, animalsFor, animalWorth } from './droving.ts';
-import { aboveFloor } from './hunger.ts';
+import { payable } from './spare.ts';
 import * as Stores from './stores.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -220,7 +220,7 @@ function spareOf(st: State, from: Household | null, to: Household | null): Lots 
     else if (hd.species === 'sheep') held.ewe = (held.ewe || 0) + hd.ewes;
   if (held.cow) held.cow--;
   for (const k of NAMED) if (k !== 'grain' && held[k] > 0 && (can === null || can.has(k))) out[k] = held[k];
-  const g = Math.floor(aboveFloor(st, from));
+  const g = payable(st, from);
   if (g > 0) out.grain = g;
   return out;
 }
@@ -292,9 +292,9 @@ function pay(st: State, from: Household, to: Household, n: number, id: number, n
   paid += payGrain(st, from, to, n - paid, id);
   return paid + payInAnimals(st, from, to, n - paid, ['ewe']);
 }
-// Up to n rations of grain above `from`'s floor, laid at its house to be borne to `to`'s; returns the rations given
+// Up to n rations of the grain `from` can pay with (sim/spare), laid at its house to be borne to `to`'s; returns the rations given
 function payGrain(st: State, from: Household, to: Household, n: number, id: number) {
-  const g = Math.min(Math.floor(n), aboveFloor(st, from));
+  const g = Math.min(Math.floor(n), payable(st, from));
   if (!(g > 0)) return 0;
   Stores.move(st, from, to, 'grain', g, { kind: 'share', pawn: id }); // an advance on a share, or a widow's own
   if (from.farmstead !== to.farmstead) emit(st, 'startLaid', { hh: to, piles: [[from.id, g]] });
@@ -459,7 +459,7 @@ const waiting = (st: State, id: number) => {
 // The portion head id gives child `to` now: what is due, as far as the household can spare it
 const portionOf = (st: State, id: number, to: number) => {
   const hh = headedBy(st, id);
-  return hh ? Math.min(lotDue(st, hh, to), aboveFloor(st, hh)) : 0;
+  return hh ? Math.min(lotDue(st, hh, to), payable(st, hh)) : 0;
 };
 declareDecision('endow', {
   label: 'Give a portion',

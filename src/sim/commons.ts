@@ -32,6 +32,7 @@ import { addClaim, realise } from './claims.ts';
 import { freeFor } from './territory.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed, storeRoom, seedNeed } from './hunger.ts';
+import { spare } from './spare.ts';
 import { issue } from './commands.ts';
 import { declareRoutine } from './routinekinds.ts';
 import { clearHours, builtTiles, BREAK_HOURS } from './fieldplans.ts';
@@ -93,7 +94,7 @@ function storeDays(st: State, v: Village) {
     const f = st.farmsteads[id];
     if (f.household !== null) need += dailyNeed(st, st.households[f.household]);
   }
-  return need > 0 ? Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain')) / need : Infinity;
+  return need > 0 ? spare(st, v, 'eat') / need : Infinity;
 }
 // Whether the village has room for another common field: fewer, with the one under way, than one for every COMMONS.perFarms farms.
 const room = (st: State, v: Village, farms: number) =>

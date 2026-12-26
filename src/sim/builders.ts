@@ -7,6 +7,7 @@ import { KINDS, isOpen } from './kinds.ts';
 import { doneOf } from './work.ts';
 import * as Skills from './skills.ts';
 import * as Stores from './stores.ts';
+import * as Spare from './spare.ts';
 import * as Projects from './projects.ts';
 import * as Hands from './hands.ts';
 import { unplanned } from './records.ts';
@@ -92,7 +93,7 @@ function workOn(st: State, hh: Household) {
 // (none yet).
 function hire(st: State, hh: Household) {
   if (hh.holder === null || unplanned(st, hh.holder) || hh.farmstead === null) return;
-  let spare = Hands.spareForHire(st, hh);
+  let spare = Spare.spare(st, hh, 'hire');
   if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
   const todo = workOn(st, hh);
   if (!todo) return;
