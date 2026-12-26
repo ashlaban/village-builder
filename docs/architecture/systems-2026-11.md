@@ -413,7 +413,7 @@ text and the code disagree, the code is right.
 - `Culture` (`src/culture.ts`) holds the customs in force: culture-wide customs and per-settlement practice, and their only writer
   (`setPractice` the one write of a settlement's practice), with the causes (`advocate`, `entrepreneurs`, `endCause`), the villages'
   meetings, the yearly reckoning and the split. `sim/attitudes` (VB-417) holds what each person holds: the attitude, its anchor and its
-  leanings, their only writer (`seedAttitude`, `inherit`, the daily drift `dailyStep`/`settlementStep` weighed by `WEIGH`; culture moves
+  leanings, their only writer (`seedAttitude`, `inherit`, the nightly drift `settlementStep` weighed by `WEIGH`; culture moves
   them through `pull` and `hold`). `sim/norms` (VB-417, kernel) holds the norms on goods (`WORTH`, `CLASSES`, `PROPER`, `norm`).
   `sim/customs` (VB-231, kernel) holds the catalogue (`DIMS`, `ARCHETYPES`, `PRACTICES`, `fromArchetype`) and the one door every module reads a custom in force through: `inForce(st, key, settlement)` (the option's key),
   `inForceAt(st, k, settlement)` (its index) and `customOf(st, key, culture)`; outside the two, no module of `src/sim` indexes a practice array

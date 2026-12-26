@@ -126,7 +126,7 @@ function tieOf(st: State, a: number, b: number) {
   return w === undefined ? 0 : w * scaleOf(st, p);
 }
 // A pawn's ties are stored on its own decay scale, so no step decays them (Rules for cost, 3): the tie now is the stored weight halved each
-// year since pawn.tieT (tieOf; Attitudes.dailyStep divides by their sum, so the scale cancels there), put back on today's scale every
+// year since pawn.tieT (tieOf; sim/attitudes driftPerson divides by their sum, so the scale cancels there), put back on today's scale every
 // TIES.renorm years, on a day spread by the pawn's id.
 // @state pawn.tieT, homeHours: kept with pawn.ties
 // @state pawn.ties: Map of other pawn id to a's familiarity with it, stored on a's scale (tieOf); at most TIES.cap, the strongest, kin
