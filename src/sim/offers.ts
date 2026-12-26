@@ -60,7 +60,8 @@ declare module '../types.ts' {
 //   basis's terms, plain data, or null: a want with nothing given is an ask, a gift wants nothing), made, due (game hours), answers[]
 //   ({key, by (a pawn id), yes: null | true | false}: who must say yes, the asked first), and the basis's own fields (the parties of
 //   goods, {from, to} refs; a match's village, its `asker` where the woman's side asks, the asking spokesman's `fancy`, and its
-//   `terms` {dowry, gift} in rations of customary worth, with `norms`, the defaults, where the asking side set its own: sim/terms)}.
+//   `terms` {dowry, gift} in rations of customary worth and, where bargained over, `goods`, the lots of each; with `norms`, the defaults,
+//   once other terms stand, `before`, the terms the last ones changed, and `rounds`, how often unplayed heads named new ones: sim/bargain)}.
 //   An offer is kept only while an answer is owed past the moment it was made: one answered
 //   at once never enters and takes no id, so with no player and nothing due later the queue stays empty. Plain data, saved; an answered
 //   or lapsed offer leaves it.
