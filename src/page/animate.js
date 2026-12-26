@@ -425,9 +425,11 @@ function updateSettlement(dt) {
   }
   const built = st.visualDirty || st.farmDirty.size > 0 || st.villageDirty.size > 0; // a field, a house or a gate may be another
   if (built || st.rigDirty.size) redrawSettlement(w);
+  perfPiece('settlement');
   cullFarms();
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
   roadsRound(hourly || built || st.pathDirty.size > 0);
+  perfPiece('roads and woods');
   refreshOverlays();
   for (const o of fieldSprites) {
     const s = fieldLook(o.fd);
@@ -447,7 +449,9 @@ function updateSettlement(dt) {
     }
     for (const b of o.blooms) b.sp.texture = bloomTex(o.m, b.part) || PIXI.Texture.EMPTY;
   }
+  perfPiece('overlays, fields');
   refreshSeason();
+  perfPiece('season');
   // a stretch is drawn again as it crosses into, or out of, broken (VB-2137: its condition is read, no pass marks it)
   for (const f of fences) {
     const broken = VB['sim/belongings'].fenceCondition(st, f.s) < 0.45;
@@ -506,6 +510,7 @@ function updateSettlement(dt) {
       R.cloak.visible = false;
     }
   }
+  perfPiece('pawns');
   drawTeams(showPawns);
   drawCarts(show, showPawns);
   drawLed(showPawns);
@@ -524,6 +529,7 @@ function updateSettlement(dt) {
   drawPlayMark();
   drawGatherings(show); // a mark over each gathering that is on (VB-1032, page/gathering)
   offerSuccession();
+  perfPiece('carts, herds, marks');
   lifeTick(); // the line's life events as cards and an alert (page/ui2life), after the succession is known
   // The hearth is lit while someone cooks and, where there is wood, in the evening until bedtime, round daybreak, and all through the
   // winter; it is banked for the night otherwise. A lit hearth sends smoke out of the smoke hole, and after dark its light shows.

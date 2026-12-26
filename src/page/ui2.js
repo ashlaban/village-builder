@@ -287,7 +287,9 @@ function u2Frame() {
     if (!site) u2Marks(editing ? edInfoMarks() : []); // the editor's open tile (page/editor)
     if (!u2.bottom.hidden) renderModes();
   } else renderHud();
+  perfPiece('modes, the rest');
   u2Place();
+  perfPiece('placing');
   if (site) siteMarks();
   if (!playing) return;
   const pace = speed === 0 ? `p${lastSpeed}` : `r${speed}`;

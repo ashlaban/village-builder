@@ -335,9 +335,13 @@ function drawHud() {
   const { id, hh, f } = playedHouse();
   if (id < 0 || !hh || !f) return;
   alertTick(hh, f); // the events' time on screen (page/ui2alerts)
+  perfPiece('alerts');
   renderYear();
+  perfPiece('season line');
   renderDec(); // the Decisions button and its list (page/ui2dec)
+  perfPiece('decisions');
   faceRender(id);
+  perfPiece('portrait');
   renderMarket(); // the catchment of the gathering whose market is open (page/ui2market)
   renderWant(); // the goods of the Wanted lens (page/ui2want)
   renderIsles(); // the views of the Villages lens (page/ui2isles)
@@ -349,8 +353,11 @@ function drawHud() {
   u2.season.classList.toggle('empty', empty);
   u2.acol.classList.toggle('empty', empty);
   renderBuild(f);
+  perfPiece('market, orders, build');
   landMarks(id, hh, f);
+  perfPiece('marks on the land');
   renderPlan();
+  perfPiece('plan strip');
   const hour = Math.floor(st.t),
     ctl = Sim.controlOf(st, st.player.pawn),
     key = `${ui.tab}|${ui.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${ui.msg ? ui.msg.text : ''}`;
