@@ -17,8 +17,8 @@ const { dropKind } = require('./lib/record.js');
 // out by their land, the fields beside the houses; Kim, 12 Nov).
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
 // noLand: no household starts a field or meadow project, so the grown ones are all at the hoeing (part 3)
-const make = (hours = 0, noLand = false) => {
-  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+const make = (hours = 0, noLand = false, seed = 4) => {
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed });
   if (noLand) st.makeFields = false;
   if (hours) Sim.advance(st, hours);
   return st;
@@ -117,10 +117,13 @@ const FARMER = 0,
   const low = (st) => {
     const hh = st.households[0];
     VB['sim/steps'].giveDuty(st, st.plans.households.get(0), 'wood', SON);
+    st.plans.households.get(0).woke = null; // no store has had it reviewed today
+    // his brothers and sisters are ill, so the trip is his
+    for (const id of hh.members) if (![FARMER, WIFE, SON].includes(id)) st.pawns[id].ill = { since: st.t };
     // the woodpile out and the grain plenty: the trip's worth (sim/value) above the hoeing's (food counts above warmth)
     VB['sim/stores'].put(st, hh, 'grain', 2000, { kind: 'harvest' }, { barley: 2000 });
     VB['sim/stores'].take(st, hh, 'wood', hh.goods.wood, 'burn');
-    Sim.advance(st, 0.6);
+    Sim.advance(st, 0.7); // past its step of the full hour's reviews (sim/plandays HOURLY)
   };
   assert.ok(SON !== undefined && hoes(st, SON), 'a grown child hoes');
   low(plain);
@@ -140,7 +143,7 @@ const FARMER = 0,
 {
   const hungry = (st) => {
     st.households[0].goods.meals = 0;
-    Sim.advance(st, 0.6);
+    Sim.advance(st, 0.7); // past its step of the full hour's reviews (sim/plandays HOURLY)
   };
   const plain = make(7.5),
     st = make(7.5),

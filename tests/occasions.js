@@ -159,7 +159,7 @@ Sim.advance(st, ale.start - 0.3 - st.t);
 const working = ale.asked
   .filter((g) => g.leave === ale.start && st.agents[g.id].job && !(st.agents[g.id].load > 0))
   .map((g) => g.id);
-Sim.advance(st, 0.5);
+Sim.advance(st, 0.6); // one at a pause goes as it ends
 // but one that took up its load meanwhile, which it carries home first (as those carrying at the first look)
 for (const id of working)
   assert.ok(

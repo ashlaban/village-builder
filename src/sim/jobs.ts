@@ -28,7 +28,8 @@ import type { AskRule } from './kinds.ts';
 import { ownerKey } from './work.ts';
 import { freeHands, dropJob, release } from './agents.ts';
 import { routineAsks } from './routines.ts';
-import { reviewWhy, WINDOWED, dueNow, again, MORNING, morningStep } from './plandays.ts';
+import type { Share } from './plandays.ts';
+import { reviewWhy, WINDOWED, dueNow, again, MORNING, HOURLY, onStep } from './plandays.ts';
 import { planOf, reviewed, landStep, edited } from './plans.ts';
 import { slotArrived, slotOut, slotIn, recurHolds, morningAsks } from './day.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
@@ -169,9 +170,9 @@ function villageDone(st: State, vid: number, kept: Set<RecordStep> | null) {
   return null;
 }
 // Every live household's day is to be allotted anew (the morning's review), or, given `step`, that of each whose step it is.
-function noteAll(st: State, noted: Set<string>, step: number | null) {
+function noteAll(st: State, noted: Set<string>, share: Share | null) {
   if (!st.liveHouseholds) throw new Error('st.liveHouseholds is not set (sim/jobs)');
-  for (const id of st.liveHouseholds) if (step === null || morningStep(id) === step) noted.add(`household:${id}`);
+  for (const id of st.liveHouseholds) if (!share || onStep(id, share)) noted.add(`household:${id}`);
 }
 // During a household's review: the steps its rules proposed, whose proposed tasks stay (sim/steps dropProposed). It starts with those
 // the due-queue proposed this hour (`hourly`), asked before the reviews (each review is at 5:00, as is the due-queue's first ask).
@@ -325,18 +326,18 @@ function begin() {
   hourly = new Set();
   return (changed = new Set<string>());
 }
-// Whether household hid's farm is looked at in this review: the only one asked for, or those whose step of the morning it is. A farm held
+// Whether household hid's farm is looked at in this review: the only one asked for, or those whose step it is. A farm held
 // in trust posts nothing of its own: its trustee works its fields as its own (VB-309).
-const looksNow = (st: State, hid: number, only: number | null, step: number | null) =>
-  (only === null || hid === only) && (step === null || morningStep(hid) === step) && !trustOf(st, hid);
+const looksNow = (st: State, hid: number, only: number | null, share: Share | null) =>
+  (only === null || hid === only) && (!share || onStep(hid, share)) && !trustOf(st, hid);
 // Each review hour (VB-249; design.md section 7, Planning days): the due-queue opens the time-bound kinds that fall due (sim/plans); each
 // holder whose plan is due a review (its planning day, a window closing, a store crossing a target) has it reviewed: each kind says where
 // it is available for the holder (sim/kinds, `available`), asked in the order of ASK, which is the jobs' ids; what it reports is posted
 // and the holder's tasks it no longer reports are taken down. Between reviews the tasks stand. `everyone` reviews every holder now (tests).
 // `only`: the household whose plan the player has just edited, reviewed at once and alone (editedNow), the due-queue, the villages and
-// the island left to the hour's review. `step`: the step of the night, whose share of the day's planning is done
-// (sim/plandays MORNING); null: the whole review in one.
-function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null = null, step: number | null = null) {
+// the island left to the hour's review. `share`: the step of the night or of the hour, whose share is done (sim/plandays MORNING,
+// HOURLY); null: the whole review in one.
+function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null = null, share: Share | null = null) {
   const hour = c.day * DAY + c.hour,
     noted = begin();
   // a rule calls put for each job it would post: of the kind asked, owned by the farm's household, unless it names them; `only` keeps
@@ -364,7 +365,7 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
   };
   // ---- the due-queue: each entry asks its kind for its household, and takes down that kind's tasks it no longer reports. A task it
   // opens is slotted into the household's day as it stands (sim/day slotIn; VB-1558), but at the hours every day is allotted anew ----
-  const due = onlyHh === null && step !== 0 ? dueNow(st, hour, step) : [],
+  const due = onlyHh === null && share?.step !== 0 ? dueNow(st, hour, share) : [],
     gaveAt: boolean[] = [],
     whole = everyone || c.hour === WORK[0] - 1;
   for (const [, id, k] of due) {
@@ -427,7 +428,7 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
     return plan;
   };
   for (const f of st.farmsteads) {
-    if (f.household === null || !looksNow(st, f.household, onlyHh, step)) continue;
+    if (f.household === null || !looksNow(st, f.household, onlyHh, share)) continue;
     const hh = st.households[f.household],
       plan = review('household', hh.id);
     if (!plan) continue;
@@ -447,7 +448,7 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
     proposing = dropUnproposed(st, hh.id, proposing);
   }
   own = null;
-  if (onlyHh !== null || step) return endReview(st, c, noted, step !== null, step);
+  if (onlyHh !== null || share?.step) return endReview(st, c, noted, !!share?.anew, share);
   // a village's review asks only the kinds of the routines its meeting chose this year (VB-257); the others post nothing
   for (const v of st.villages) {
     const plan = review('village', v.id);
@@ -467,16 +468,16 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
   for (const j of st.jobs.values()) if (islandJob(j)) j.live = false;
   ask(ASK.island, null, null);
   sweepIsland(st);
-  if (step === 0) arrived = []; // every day is allotted after it, on its household's step
-  endReview(st, c, noted, step === null && whole, null);
+  if (share?.anew) arrived = []; // every day is allotted after it, on its household's step
+  endReview(st, c, noted, !share && whole, null);
 }
 // A review's end: each morning every household's day is allotted, over the whole working day (Kim, 3 Dec: no longer again at 14:00,
-// VB-1546; `whole`; given `step`, those whose step it is); in the day, what was posted is slotted in (VB-1758).
-function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: number | null) {
-  if (whole) noteAll(st, noted, step);
+// VB-1546; `whole`; given `share`, those whose step it is); in the day, what was posted is slotted in (VB-1758).
+function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, share: Share | null) {
+  if (whole) noteAll(st, noted, share);
   allotNoted(st, c);
   hourly = null;
-  if (whole && step === null && c.hour === MORNING.hour) morningAsks(st, c);
+  if (whole && !share && c.hour === MORNING.hour) morningAsks(st, c);
 }
 // A step of the night (sim/clock): its share of the day's planning, or on the last the asks between households. On the first each household
 // counts what it can spare, for its neighbours to plan by (sim/forsale).
@@ -484,8 +485,11 @@ function morningReview(st: State, now: Cal, step: number) {
   const c = cal(now.day * DAY + MORNING.hour); // planned as of the first review hour
   if (step === 0) countAll(st);
   if (step === MORNING.last) morningAsks(st, c);
-  else refreshJobs(st, c, false, null, step);
+  else refreshJobs(st, c, false, null, { step, shares: MORNING.shares, anew: true });
 }
+// A step of a review hour of the day (sim/clock): its share of the hour's reviews.
+const hourlyReview = (st: State, c: Cal, step: number) =>
+  refreshJobs(st, c, false, null, { step, shares: HOURLY.shares, anew: false });
 onStanding(standing);
 // The player edited its household's plan (sim/plans replan; Kim, 17 Dec: a task added to the plan is estimated rightly at once, and its
 // hands may take it up at once): the household is reviewed now, alone, so that what the edit asks is posted and given to its hands then,
@@ -498,4 +502,4 @@ on('planEdited', 'sim/jobs', (st: State, { household }) => {
   if (editsWait || hourly !== null || !hh || hh.dissolved || hh.farmstead === null) return;
   refreshJobs(st, cal(st.t), false, household);
 });
-export { post, refreshJobs, morningReview, waitEdits };
+export { post, refreshJobs, morningReview, hourlyReview, waitEdits };

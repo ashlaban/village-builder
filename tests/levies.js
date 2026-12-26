@@ -17,8 +17,8 @@ const Levies = VB['sim/levies'],
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
-const make = (hours) => {
-  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+const make = (hours, seed = 4) => {
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed });
   st.makeFields = false;
   Sim.advance(st, hours);
   return st;
@@ -488,7 +488,7 @@ function handsOf(s, id) {
 {
   const { GIVE, DEMAND } = Levies,
     kept = [GIVE.press, DEMAND.weight],
-    s = make(1),
+    s = make(1, 3), // a seed where a task is at risk within the days
     no0 = VB.count.demandRefused;
   GIVE.press = -10; // every demand refused
   DEMAND.weight = 0; // and each task at risk demanded
@@ -576,9 +576,9 @@ let ownSeen = '';
     D = VB['sim/traits'].IDX.diligence;
   // seed 9 (4 until the tools were separate, VB-2243: the diligent son's 1.4 hours there, 0 after; over seeds 4, 1, 8, 9 the two sons'
   // hours 7.9 and 4.9 before, 8.6 and 3.3 after)
-  const s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 9 });
+  const s = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 8 });
   Sim.advance(s, 4.5);
-  const h = s.households[2],
+  const h = s.households[1],
     sp = spouseOf(s, h.holder),
     [x, y] = h.members.filter((id) => id !== h.holder && id !== sp && age(s, s.pawns[id]) >= 14);
   assert.ok(x !== undefined && y !== undefined, 'a household of two grown sons');

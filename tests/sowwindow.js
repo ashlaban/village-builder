@@ -31,8 +31,8 @@ const day = cal(st.t).day;
 Object.assign(hoedOne, { stage: 'stubble', sown: null });
 KINDS.plow.done(st, { field: hoedOne, farm: f, owner: { type: 'household', id: hh.id } }, hh, cal(st.t));
 assert.strictEqual(hoedOne.stage, 'plowed', 'hoed');
-Sim.advance(st, 1);
-assert.ok(st.jobs.has(`sow:f${f.id}.${hoedOne.id}`), 'its sowing is posted within the hour, not at the next review');
+Sim.advance(st, 1.9); // over the next hour's reviews (sim/plandays HOURLY)
+assert.ok(st.jobs.has(`sow:f${f.id}.${hoedOne.id}`), 'its sowing is posted the next hour, not at the next review');
 Sim.advance(st, at(last, 18) - st.t);
 assert.strictEqual(hoedOne.stage, 'sown', 'the hoed field is sown before the window closes');
 assert.strictEqual(hoedOne.sown, day, 'sown that day');

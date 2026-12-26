@@ -54,7 +54,7 @@ import * as M_sim_hands from './hands.ts';
 import { travelling, placeOf } from './pose.ts';
 import { ownTime } from './pastimes.ts';
 import { reckonAll } from './work.ts';
-import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
+import { placeByDoor, release, dropJob, firstStep, stepAgents, rest } from './agents.ts';
 import { saltTrips } from './saltpan.ts';
 import { fetchGoesOn, feedAway, dayAway, eveningWater, siteLodgers, strayConsignments } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
@@ -66,8 +66,8 @@ import { fairHour } from './fair.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, startDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
-import { refreshJobs, morningReview } from './jobs.ts';
-import { MORNING } from './plandays.ts';
+import { hourlyReview, morningReview } from './jobs.ts';
+import { MORNING, HOURLY } from './plandays.ts';
 import * as M_sim_drinking from './drinking.ts';
 import { ownRung } from './upgrade.ts';
 import { journeysDue } from './journeyplan.ts';
@@ -195,10 +195,10 @@ const CALENDAR: Entry[] = [
   },
   {
     every: 'hour',
-    at: { hour: [WORK[0], WORK[1] + 1] },
+    at: { hour: [WORK[0], WORK[1] + 1], tick: [0, HOURLY.shares + 1] },
     owner: 'sim/jobs',
-    note: "the day's reviews of the standing plans (sim/plandays reviewHour)",
-    run: (st: State, c: Cal) => refreshJobs(st, c),
+    note: "the day's reviews of the standing plans, spread over their hour (sim/plandays reviewHour, HOURLY)",
+    run: (st: State, c: Cal, n: number) => hourlyReview(st, c, n % TICKS),
   },
   {
     every: 'hour',
@@ -880,6 +880,7 @@ function ticking(st: State, hours: number, each: (st: State) => void) {
 function step(st: State) {
   if (watcher !== null) watcher(-1);
   if (!st.w.ground) layGround(st); // the ground compiled at a run's first step (VB-808; a load compiles it at once)
+  firstStep(st);
   stepEnds(st);
   playerStep(st); // the player's queue goes before the pawn's own logic (VB-169)
   const c = cal(st.t);

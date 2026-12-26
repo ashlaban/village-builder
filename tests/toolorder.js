@@ -34,7 +34,7 @@ function setting(iron = 0) {
     [{ at: [16, 8], farms: 3, sizes: [6, 5, 5] }],
     { seed: 4 },
   );
-  st.t = YEAR + 5 * DAY + 10; // lint-allow: owner a test sets the clock
+  st.t = YEAR + 5 * DAY + 10.2; // past the client's step of the hour's reviews; lint-allow: owner a test sets the clock
   st.tick = Math.round(st.t * TICKS); // lint-allow: owner a test sets the clock
   const [smith, client, other] = st.households;
   VB['sim/facilityrecords'].seedOn(st, st.farmsteads[smith.farmstead], 'smithy');

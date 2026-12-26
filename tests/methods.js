@@ -968,6 +968,8 @@ console.log(
       f = st.farmsteads[hh.farmstead],
       forest = st.villages[f.village].wood[0];
     while (cal(st.t).hour < WORK[0] + 1 || cal(st.t).hour > WORK[0] + 3) Sim.advance(st, 0.2);
+    st.plans.households.get(hh.id).woke = cal(st.t).day; // no store has it reviewed: that would take down the tasks posted below
+    Sim.advance(st, 0.1); // past its own step of the hour's reviews
     const day = st.plans.households.get(hh.id).day,
       a = members(st, hh).find((b) => !b.job && !b.path && b.id !== hh.holder && day.lists[b.id]);
     assert(a, 'a member with a list in the day');
