@@ -182,6 +182,15 @@ function leadAway(st: State, from: Household, to: Household, herd: Extract<Herd,
   if (dest.at !== undefined) dest.before = true; // to be home before the stall: she has no hay where she stands
   herd.cull = herd.cull.filter((e) => e.head !== id);
 }
+// The female cattle of household hh standing away, still to be led home
+function cowsAway(st: State, hh: Household) {
+  let n = 0;
+  for (const id of away(st)) {
+    const hd = st.herds[id];
+    if (hd.household === hh.id && hd.species === 'cattle') for (const h of hd.head) if (h.sex === 'f') n++;
+  }
+  return n;
+}
 // Up to n ewes of household `from`'s flock are sold to household `to`, whose member has led them home: those marked for slaughter first. No
 // hay goes with them (the buyer's barn has it: sim/flock). Returns how many went.
 function sellEwes(st: State, from: Household, to: Household, n: number) {
@@ -360,7 +369,8 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the byre door
-  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => (st.herds[j.herd]?.before ? U.slaughterNow : U.other),
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+    st.herds[j.herd]?.before ? U.slaughterNow : U.other,
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     for (const id of away(st)) {
       const hd = st.herds[id];
@@ -383,6 +393,7 @@ M_sim_methods.carry(KIND, 'drove', {
 
 jobs('sim/droving', { drove: KIND }, { drove: [540, ['farmAfterPlans', 210]] });
 export {
+  cowsAway,
   leadAway,
   passHerds,
   startHerd,

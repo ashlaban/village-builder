@@ -9,7 +9,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { HERD, YEAR } from './rules.ts';
 import { animals, marginOf, wouldGo } from './byre.ts';
 import { herdsOf, hayHeld, keepBack, winterNeed, years } from './herds.ts';
-import { leadable, leadAway } from './droving.ts';
+import { cowsAway, leadable, leadAway } from './droving.ts';
 import { LOAN, settle } from './credit.ts';
 import { opinionOf } from './relations.ts';
 import { spare } from './spare.ts';
@@ -95,7 +95,10 @@ function place(st: State, from: Household, herd: CattleHerd, head: Beast, all: H
       break;
     }
   }
-  if (!keeper) return VB.count.placeNone++;
+  if (!keeper) {
+    VB.count.placeNone++;
+    return;
+  }
   let owner = from;
   if (PLACED.buy) {
     const price = Norms.norm('worth', classOf(head)),
@@ -129,12 +132,8 @@ function place(st: State, from: Household, herd: CattleHerd, head: Beast, all: H
 function lost(st: State, keeper: Household) {
   const owed = claims(st, keeper, 'debtor');
   if (!owed.length) return;
-  let n = owed.length - females(st, keeper).length;
   // one still on her way home counts
-  for (const id of st.herdsAway || []) {
-    const hd = st.herds[id];
-    if (hd.household === keeper.id && hd.species === 'cattle') n -= hd.head.filter((h) => h.sex === 'f').length;
-  }
+  const n = owed.length - females(st, keeper).length - cowsAway(st, keeper);
   for (const o of owed.slice(0, Math.max(0, n))) {
     Obligations.create(st, {
       kind: 'loan',

@@ -327,7 +327,7 @@ function wouldGo(st: State, hh: Household) {
     else list.splice(i, 1);
     need -= unit * k;
     room -= a.room * k;
-    if (a.head) out.push({ herd: a.herd, head: a.head });
+    if (a.head && a.herd.species === 'cattle') out.push({ herd: a.herd, head: a.head });
   }
   return out;
 }
