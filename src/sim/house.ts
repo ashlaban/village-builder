@@ -7,10 +7,15 @@ import { wearOf, lastsOf, upkeepArea, structureWorn } from './belongings.ts';
 declare module '../types.ts' {
   interface Farmstead {
     condAt?: number;
+    decor?: number;
   }
 }
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
 // smaller fire (VB-1664)
+
+// @state farmstead.decor: absent for none, else the rounds of decoration its great house has had (sim/greathouse; at most
+//   BUILD.greatHouse.decor.rounds): carving and painting, gone with the house. Written only here.
+// @notstock farmstead.decor: land, buildings and their records
 
 // @tunable HOUSE: a well-kept house (VB-306; design.md, Goods of place and side crafts: A well-kept house)
 // A farmstead's condition 0..1 (f.condition) is the value at f.condAt (game hours; 0 when never set) for an occupied house, and it wears
@@ -36,8 +41,12 @@ const HOUSE = {
   // a great house (f.rung 'hall', sim/greathouse; Proposed): what it adds to the stone house's term, 0.05 for each 120 rations of its
   // work as finery gives, and the times the work its upkeep takes
   termHall: 0.15,
+  termDecor: 0.075, // and each round of its decoration, by the same measure at a skilled hand's pay
   hallHours: 2.5,
 };
+// The rounds of decoration farm f's great house has had, and one more
+const decorOf = (f: Farmstead) => f.decor ?? 0;
+const decorate = (f: Farmstead) => (f.decor = decorOf(f) + 1);
 const onStone = (f: Farmstead) => f.grade === 'stone';
 const houseTarred = (st: State, f: Farmstead) => (f.tarredUntil || 0) > st.t;
 function houseCondition(st: State, f: Farmstead) {
@@ -81,11 +90,12 @@ function newHouse(st: State, f: Farmstead) {
   f.structure = 1;
   f.condition = 1;
   f.condAt = st.t;
+  f.decor = undefined; // its carving went with the old walls
   f.tarredUntil = 0; // lint-allow: owner the old walls' tar goes with them (sim/tar)
 }
 const houseTerm = (st: State, f: Farmstead) =>
   ((onStone(f) ? HOUSE.termStone : HOUSE.term) +
-    (f.rung === 'hall' ? HOUSE.termHall : 0) +
+    (f.rung === 'hall' ? HOUSE.termHall + HOUSE.termDecor * decorOf(f) : 0) +
     (houseTarred(st, f) ? HOUSE.termTarred - HOUSE.term : 0)) *
   houseCondition(st, f);
 // @tunable ROOM: the room of the main building (VB-1664; Kim, 24 Nov 2026: "If a household is over housing capacity tenants will
@@ -126,6 +136,8 @@ export {
   burnBySeason,
   ROOM,
   onStone,
+  decorOf,
+  decorate,
   houseTarred,
   houseCondition,
   houseStructure,

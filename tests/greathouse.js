@@ -11,8 +11,10 @@ const Sim = VB.sim,
   { projectsOf } = VB['sim/projects'],
   { BUILD, DAY, YEAR } = VB['sim/rules'],
   { HOUSE, houseTerm, houseStructure, keepHouse, newHouse, roomOf, ROOM } = VB['sim/house'],
-  { hallWhy } = VB['sim/greathouse'],
+  { hallWhy, decorWhy } = VB['sim/greathouse'],
   { margin } = VB['sim/spare'],
+  { doneOf } = VB['sim/work'],
+  { ageOf } = VB['sim/ages'],
   Stores = VB['sim/stores'];
 const rows = Array.from({ length: 12 }, (_, i) => (i < 4 ? 'FFFFFFFFFFFFFFFF' : '................'));
 const st = tinyState(tinyWorld(rows, { stones: 200 }), [{ at: [8, 7], farms: 3 }], { seed: 4, herds: true });
@@ -67,6 +69,50 @@ while (houseStructure(st, f) > 0.2 && years < 400) {
 }
 st.t = t0;
 assert(years >= 100, `mended, it stands ${years} years`);
+
+// ---- 4. its decoration: work for a skilled hand alone (Kim, 26 Dec 2026), of the household or hired ----
+const D = BUILD.greatHouse.decor,
+  stock = () => {
+    if (margin(st, hh, 'show') < 300) Stores.put(st, hh, Stores.grainGood('barley'), 600, 'harvest');
+  },
+  startDecor = () =>
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'decoration' }, source: 'pawn' }),
+  setSkill = (l) => {
+    for (const id of st.living) (st.pawns[id].skills ??= {}).building = { level: l, at: st.t };
+  };
+assert.strictEqual(decorWhy(st, hh) === null || /being decorated/.test(decorWhy(st, hh)), true);
+stock();
+if (decorWhy(st, hh) === null) assert.strictEqual(startDecor(), true);
+f.decor = 0;
+const doneHours = () =>
+  Object.values(st.jobs)
+    .filter((j) => j && j.kind === 'halldecor')
+    .reduce((s, j) => s + doneOf(st, j), 0);
+const unskilled = doneHours();
+for (let i = 0; i < 12; i++) {
+  setSkill(0.3);
+  Sim.advance(st, DAY);
+  stock();
+}
+assert.strictEqual(f.decor, 0, 'no unskilled hand carves');
+assert.strictEqual(doneHours(), unskilled, 'nor begins to');
+setSkill(0.05);
+const plain = houseTerm(st, f),
+  carver = st.living.find((id) => {
+    const p = st.pawns[id];
+    return p.household !== null && p.household !== hh.id && ageOf(st, p) > 20 && ageOf(st, p) < 50;
+  });
+st.pawns[carver].skills.building = { level: 0.7, at: st.t };
+VB.count.handsHiredProject = 0;
+for (days = 0; f.decor < 1 && days < 300; days++) {
+  Sim.advance(st, DAY);
+  stock();
+}
+assert.strictEqual(f.decor, 1, `a round is done within ${days} days`);
+assert(VB.count.handsHiredProject > 0, 'by the one skilled neighbour, hired');
+newHouse(st, f);
+assert.strictEqual(f.decor, undefined, 'its carving goes with the old walls');
+assert.deepStrictEqual(checkState(st), []);
 console.log(
   `greathouse: ${BUILD.greatHouse.hours.join('+')} h, built in ${days} days with ${VB.count.handsHiredProject} days hired for ` +
     `${VB.count.wagesPaidHired} rations; mended, sound for ${years} years`,

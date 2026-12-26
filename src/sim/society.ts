@@ -6,7 +6,7 @@ import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
-import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
+import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, BUILD, HERD, DAY, GATHERING } from './rules.ts';
 import { HOUSE, houseTerm } from './house.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
@@ -436,7 +436,8 @@ function giftAdds(st: State, id: number, worth: number) {
 }
 // The most a source can give, where it has a bound
 const MOST: { readonly [k in StandingFrom]?: number } = {
-  house: HOUSE.termStone + HOUSE.termHall + HOUSE.termTarred - HOUSE.term,
+  house:
+    HOUSE.termStone + HOUSE.termHall + HOUSE.termDecor * BUILD.greatHouse.decor.rounds + HOUSE.termTarred - HOUSE.term,
   gifts: DEED.gift,
   office: OFFICE.standing,
   others: CLASS.standing,

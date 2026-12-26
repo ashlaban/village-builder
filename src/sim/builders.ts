@@ -40,8 +40,8 @@ type Hand = { id: number; hours: number; rate: number; gain: number };
 // poor, the savers) reckon the customary wage as their other work; anyone else is asked only where it works faster than the hirer's own.
 // One who works faster than the hirer's own may leave the work of its day at home for it (Kim, 22 Dec 2026): it then reckons its other work
 // at what an hour is worth to its household (sim/levies hourWorth), the land's in a season short of hands.
-// `work`: the hours there are to do, which no hand is hired beyond.
-function handsFor(st: State, hh: Household, craft: string | undefined, work = Infinity) {
+// `work`: the hours there are to do, which no hand is hired beyond; `least`: the level at the craft the step asks for.
+function handsFor(st: State, hh: Household, craft: string | undefined, work = Infinity, least = 0) {
   const home = st.farmsteads[hh.farmstead!].village,
     own = ownSpeed(st, hh, craft),
     left = Math.max(0, WORK[1] - Math.max(WORK[0], st.t % DAY)),
@@ -57,6 +57,7 @@ function handsFor(st: State, hh: Household, craft: string | undefined, work = In
       const poor = o.farmstead !== null && Stores.grainOf(o) < yearlyRations(st, o);
       const spare = new Map(Hands.spareOf(st, o));
       for (const [id, whole] of Hands.spareOf(st, o, true)) {
+        if (least && craft && Skills.level(st, id, craft) < least) continue;
         const done = speedAt(st, id, craft) / own,
           free = spare.get(id) ?? 0,
           leaves = done > 1 && whole > free; // its day's work at home left to the others there
@@ -86,7 +87,7 @@ function workOn(st: State, hh: Household) {
     hours += all - doneOf(st, j);
   }
   if (kind === 'timber') hours += Projects.openOf(st, hh.id)!.hours; // the step itself, once its timber is there
-  return kind === null ? null : { craft: KINDS[kind].craft, hours };
+  return kind === null ? null : { craft: KINDS[kind].craft, least: KINDS[kind].least, hours };
 }
 // The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.ownOf) while it has
 // grain to spare for their wages (Kim, 13 Dec 2026: grain buys hours), at most HIRE.most (a
@@ -94,7 +95,7 @@ function workOn(st: State, hh: Household) {
 // (none yet).
 function hire(st: State, hh: Household) {
   if (hh.holder === null || unplanned(st, hh.holder) || hh.farmstead === null) return;
-  const great = Projects.ownOf(st, hh.id)?.what === 'greathouse', // more hands, and more grain kept back (sim/greathouse)
+  const great = ['greathouse', 'decoration'].includes(Projects.hiresFor(st, hh.id)?.what ?? ''), // more hands, and more grain kept back (sim/greathouse)
     most = great ? BUILD.greatHouse.hands : Hands.HIRE.most;
   let spare = Spare.spare(st, hh, great ? 'show' : 'hire');
   if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
@@ -102,7 +103,9 @@ function hire(st: State, hh: Household) {
   if (!todo) return;
   let rest = todo.hours; // what the hands hired so far leave to do: the next is sought for that
   for (let n = 0; n < most; n++) {
-    const hand = handsFor(st, hh, todo.craft, rest).find((h) => Hands.projectWage(h.hours, h.rate) <= spare);
+    const hand = handsFor(st, hh, todo.craft, rest, todo.least).find(
+      (h) => Hands.projectWage(h.hours, h.rate) <= spare,
+    );
     if (!hand) return;
     const { id, hours, rate } = hand;
     Hands.hireForProject(st, hh, id, hours, rate);

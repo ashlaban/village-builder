@@ -428,6 +428,7 @@ const KIND_ICON = {
   hallcellar: 'stone',
   hallframe: 'timber',
   hallroof: 'roof',
+  halldecor: 'house',
   turngate: 'fence',
   firewood: 'wood',
   cutpile: 'wood',

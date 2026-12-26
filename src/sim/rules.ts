@@ -743,8 +743,15 @@ const BUILD = {
   timberHouse: Object.freeze({ timber: 30, hours: Object.freeze([100, 50]), hands: 3 }),
   // the great house, a hall on a stone cellar (sim/greathouse; Proposed): `hours` its cellar's (its stones gathered in them), its frame's
   // and its roof's, with the felling of its `timber` loads (4 hours a trip) some 1,000 in all; `begin`: the share of its wages in customary
-  // pay a head holds in grain to spare before it begins one; `hands`: the most it hires a morning
-  greatHouse: Object.freeze({ timber: 90, hours: Object.freeze([300, 380, 200]), begin: 1, hands: 4 }),
+  // pay a head holds in grain to spare before it begins one; `hands`: the most it hires a morning; `decor`: its decoration (Kim, 26 Dec 2026: skilled
+  // work, and much of it), each round's hours, the rounds, and the level of building skill its hands need (sim/skills: 'skilled')
+  greatHouse: Object.freeze({
+    timber: 90,
+    hours: Object.freeze([300, 380, 200]),
+    begin: 1,
+    hands: 4,
+    decor: Object.freeze({ hours: 300, rounds: 3, level: 0.5 }),
+  }),
 };
 // The village's office (VB-314; design.md, The alderman): standing gained while in office, and what the election weighs: a candidate's
 // standing (`standing` the weight of one point of it) against a voice's opinion of him (opinions run -1 to 1).

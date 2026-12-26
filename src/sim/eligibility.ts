@@ -5,6 +5,7 @@ import { villageOf } from './records.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import * as Projects from './projects.ts';
+import { level } from './skills.ts';
 import { KINDS } from './kinds.ts';
 
 const HELP = M_sim_roles.MATCH.help;
@@ -23,6 +24,8 @@ type Asked = Partial<Job> & Pick<Job, 'owner'>;
 // The basis on which the pawn may take the task, or null. One on duty or lent has that basis only; else it goes by the task's owner.
 function eligible(st: State, task: Asked, pawn: Pawn) {
   if (task.named !== undefined && !task.named.includes(pawn.id)) return null; // a task its household's plan names members for (VB-2090)
+  const K = task.kind === undefined ? undefined : KINDS[task.kind];
+  if (K?.least !== undefined && level(st, pawn.id, K.craft!) < K.least) return null; // work for a skilled hand alone
   const who = task.kind === undefined ? undefined : KINDS[task.kind].who?.(st, task);
   if (who !== undefined && who !== null && who !== pawn.id) return null; // one pawn's work (sim/kinds who: a client's smith)
   const { type, id } = task.owner,

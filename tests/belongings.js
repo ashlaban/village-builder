@@ -45,7 +45,13 @@ assert.strictEqual(belongingOf('quern'), BELONGINGS.quern);
 assert.strictEqual(belongingOf('grain'), null);
 
 // 2. Registries: facility kinds, makings, cart kinds
-const MAKING_ROW = { timberhouse: 'house', greathouse: 'house', rebuild: 'house', maintainwell: 'well' }; // the farmhouse is a rung of the house; a rebuilding, the house anew; maintaining, the well kept
+const MAKING_ROW = {
+  timberhouse: 'house',
+  greathouse: 'house',
+  decoration: 'house',
+  rebuild: 'house',
+  maintainwell: 'well',
+}; // the farmhouse is a rung of the house; a rebuilding, the house anew; maintaining, the well kept
 const NOT_THINGS = {
   heirFarm: 'a farm for the heir: land, not a belonging',
   gate: "turning a farm's gate: a building's entrance (w.gate), not a thing",

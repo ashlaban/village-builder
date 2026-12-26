@@ -168,9 +168,12 @@ const emptyProjects = () => ({ household: new Map(), village: new Map(), pawn: n
 // The plan of the job's household whose open step the job still is (not given up or contested away meanwhile; sim/plans, sim/stakes), or
 // null: the one read of it, for the land steps' finishers (which end that plan) and sim/jobs' hourly sweep of project tasks.
 const onProject = (st: State, j: Job) => planAt(st, 'household', j.owner.id, j.kind, j.site, j.project);
-// Whether j is work the household's large project (ownOf) can use now: its open step's job, or a trip for the timber it waits for (VB-2225)
+// The project household id hires hands for (sim/builders): its large one (ownOf), else its great house's decoration under way, or null
+const hiresFor = (st: State, id: number) =>
+  ownOf(st, id) ?? projectsOf(st, 'household', id).find((p: ProjectPlan) => p.what === 'decoration') ?? null;
+// Whether j is work the project it hires for (hiresFor) can use now: its open step's job, or a trip for the timber it waits for (VB-2225)
 function servesOwn(st: State, j: Job) {
-  const plan = j.owner.type === 'household' ? ownOf(st, j.owner.id) : null,
+  const plan = j.owner.type === 'household' ? hiresFor(st, j.owner.id) : null,
     s = plan && plan.steps[plan.open];
   if (!plan || !s) return false;
   if (j.kind === s.kind && j.site === s.place) return true;
@@ -200,6 +203,7 @@ sharedRule('sim/projects', 'farmAfterPlans', 10, landProject);
 export {
   planAt,
   onProject,
+  hiresFor,
   servesOwn,
   landProject,
   projectsOf,

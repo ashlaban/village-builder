@@ -1,12 +1,14 @@
 // @sys sim/greathouse [material]: the great house, a hall on a stone cellar: the rung of the main building above the farmhouse (farmstead.rung
 import type { Household, State, Job, Farmstead } from '../types.ts';
 import { stageKinds } from './outbuildings.ts';
-import { BUILD } from './rules.ts';
+import { BUILD, SEASON_DAYS } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
-import { newHouse, onStone } from './house.ts';
+import { newHouse, onStone, decorOf, decorate } from './house.ts';
 import { jobs } from './tasks.ts';
+import { spare } from './spare.ts';
+import { CUSTOM } from './hands.ts';
 //   'hall'), as the making `greathouse`: a project of the household at its house, its stages the job kinds hallcellar, hallframe and
 //   hallroof. A rich farm pays neighbours in grain for most of its work (sim/builders hire, sim/spare `show`). It stands on the farm and
 //   goes with it. When a head begins one: sim/projectmenu's menu.
@@ -67,7 +69,51 @@ const KINDS = stageKinds(
     ['hallroof', 'Roofing the great house', 'Roof the great house', 'roof', ['house']],
   ],
 );
+// ---- its decoration (Kim, 26 Dec 2026: skilled work, and much of it) ----
+// Once a great house stands it is carved and painted, a round at a time, at most BUILD.greatHouse.decor.rounds: each a small project of
+// many hours that only a hand skilled at building may work (`least`; sim/eligibility), one of the household or one hired from the villages
+// it deals with. Each adds to its holder's standing (HOUSE.termDecor). A head looks once a winter, with the grain for half its pay to spare.
+const D = BUILD.greatHouse.decor;
+function decorWhy(st: State, hh: Household) {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+  if (!f || f.household !== hh.id) return `the household has no farm of its own`;
+  if (f.rung !== 'hall') return `${f.name} has no great house`;
+  if (decorOf(f) >= D.rounds) return `the great house at ${f.name} is carved and painted throughout`;
+  return Projects.underWay(st, hh.id, 'decoration') ? `the great house is being decorated` : null;
+}
+declareMaking('decoration', {
+  name: 'decoration of the great house',
+  small: true,
+  why: (st: State, hh: Household) => decorWhy(st, hh),
+  begin: (st: State, hh: Household, f: Farmstead) => ({
+    steps: [{ kind: 'halldecor', place: f.house, hours: D.hours }],
+  }),
+  look: {
+    from: 3 * SEASON_DAYS,
+    want: (st: State, hh: Household) =>
+      decorWhy(st, hh) === null && spare(st, hh, 'show') >= (D.hours * CUSTOM) / 2 ? {} : null,
+  },
+});
+Object.assign(
+  KINDS,
+  stageKinds(
+    {
+      go: 'Going to decorate the great house',
+      label: 'Decoration',
+      spot: 'farmhouse',
+      hours: [D.hours],
+      done: (st: State, j: Job) =>
+        Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, () => {
+          if (j.farm.rung === 'hall') decorate(j.farm);
+          st.farmDirty.add(j.farm.id);
+        }),
+    },
+    [['halldecor', 'Carving and painting the great house', 'Decorate the great house', 'chop', ['house']]],
+  ),
+);
+KINDS.halldecor.needs = [];
+KINDS.halldecor.least = D.level;
 KINDS.hallcellar.needs = []; // its stones are gathered in its own hours
 KINDS.hallframe.needs = ['timber'];
-jobs('sim/greathouse', KINDS, { hallcellar: 961, hallframe: 962, hallroof: 963 });
-export { KINDS, STAGES, hallSteps, hallWhy };
+jobs('sim/greathouse', KINDS, { hallcellar: 961, hallframe: 962, hallroof: 963, halldecor: 964 });
+export { KINDS, STAGES, hallSteps, hallWhy, decorWhy };
