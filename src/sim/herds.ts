@@ -381,8 +381,9 @@ function foundersHerds(st: State, alone = false) {
   // a lone hand mows little; its herd is the village's first without the oxen (Kim, 12 Dec)
   startHay(st, HERD.stall[1] + HERD.stallDays * (alone ? 2 : 1));
 }
-// Populous: 3 in 4 farms keep cattle (2 to 4 cows by household size, a heifer at half of them), half keep 4 to 8 ewes; in each village the
-// farm with most cows keeps the bull and the one with most ewes the ram; a farm of 3 or more cows keeps a pair of oxen if the byre has room.
+// Populous: 3 in 4 farms keep cattle (2 to 4 cows by household size, a heifer at half of them), 17 in 20 keep 4 to 8 ewes (Kim, 26 Dec 2026:
+// with half, most people went in rags from year 3, before the flocks had grown); in each village the farm with most cows keeps the bull and
+// the one with most ewes the ram; a farm of 3 or more cows keeps a pair of oxen if the byre has room.
 function populousHerds(st: State) {
   for (const v of st.villages) {
     const hhs = v.farmsteads
@@ -397,7 +398,7 @@ function populousHerds(st: State) {
         for (let c = 0; c < cows; c++) addHead(st, cattle, 'f', bornAgo(3 + ((rnd(st.rng.herds) * 8) | 0)), 'cow');
         if (rnd(st.rng.herds) < 0.5) addHead(st, cattle, 'f', bornAgo(1 + ((rnd(st.rng.herds) * 2) | 0)), 'heifer');
       }
-      if (rnd(st.rng.herds) < 0.5) {
+      if (rnd(st.rng.herds) < 0.85) {
         const sheep = makeHerd(st, hh, 'sheep');
         sheep.ewes = 4 + ((rnd(st.rng.herds) * 5) | 0);
       }

@@ -289,6 +289,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
       fd.sown = D - 5;
     }
     hh.grain = { barley: Math.max(Sim.grainOf(hh), 1000) };
+    hh.goods.wool = 0; // nor any wool to spin: most farms start with sheep (VB-2267), and the spinning would take a hand from the field
     // a full woodpile too: an empty one sends a hand to the wood first (sim/value), and the field is the household's one call
     VB['sim/stores'].put(st, hh, 'wood', 200, 'cutting');
     return { st, hh, f, plan, D, fd: f.fields[0], stage };
