@@ -6,7 +6,6 @@
 //   `debt` its new creditor calls in by season (sim/levies). No grain is promised here: grain now for grain later is a loan (sim/loans).
 import type { Household, Offer, State } from '../types.ts';
 import * as VB from '../vb.ts';
-import { shown } from './board.ts';
 import * as Deal from './deal.ts';
 import * as Fair from './fair.ts';
 import * as Goods from './goods.ts';
@@ -217,11 +216,11 @@ function bestBuy(st: State, hh: Household, short: number) {
     const land = byLand(st, a, v);
     if (land && !withinDay(st, a, v)) continue;
     VB.count.foodSellers++;
-    const spare = shown(st, 'grain', o, () => spareOf(st, o));
+    const spare = spareOf(st, o);
     if (spare < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
     const walk = fetchWalk(st, hh, o);
     if (!land && walk === Infinity) continue;
-    const kept = shown(st, 'keeping', o, () => keptBy(st, o)),
+    const kept = keptBy(st, o),
       price = priceFor(st, hh, o, Math.min(short, spare, TRAVEL.load), walk, (rows ??= payRows(st, hh)), kept),
       n = priceOf(price);
     if (n < FOODBUY.least - TOLERANCE) continue;

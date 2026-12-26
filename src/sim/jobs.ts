@@ -4,7 +4,6 @@ import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../
 import type { PartyKind } from './party.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import * as Board from './board.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
 import {
   stepFor,
@@ -478,15 +477,11 @@ function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: 
   hourly = null;
   if (whole && step === null && c.hour === MORNING.hour) morningAsks(st, c);
 }
-// A step of the night (sim/clock): its share of the day's planning, or on the last the asks between households. What a household shows its
-// neighbours stands on the notice board from the first step to the last (sim/board).
+// A step of the night (sim/clock): its share of the day's planning, or on the last the asks between households.
 function morningReview(st: State, now: Cal, step: number) {
   const c = cal(now.day * DAY + MORNING.hour); // planned as of the first review hour
-  if (step === 0) Board.open(st);
-  if (step === MORNING.last) {
-    Board.close(st);
-    morningAsks(st, c);
-  } else refreshJobs(st, c, false, null, step);
+  if (step === MORNING.last) morningAsks(st, c);
+  else refreshJobs(st, c, false, null, step);
 }
 onStanding(standing);
 // The player edited its household's plan (sim/plans replan; Kim, 17 Dec: a task added to the plan is estimated rightly at once, and its
