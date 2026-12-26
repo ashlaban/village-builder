@@ -752,12 +752,12 @@ function dayEnd(st: State, o: { village: number }, present: number[]) {
     farms: [number, Farmstead][] = [];
   for (const hh of householdsOf(st, h)) farms.push([Stores.aleOf(st, hh), st.farmsteads[hh.farmstead]]);
   farms.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id);
-  let need = Math.ceil(present.length / BREW.guests),
+  let dry = present.length, // those no host has poured for yet
     barrels = 0;
   for (const [n, f] of farms) {
-    if (need <= 0 || n <= 0) break;
-    const k = pourAle(st, f, present, need);
-    need -= k;
+    if (dry <= 0 || n <= 0) break;
+    const k = pourAle(st, f, present, Infinity, dry);
+    dry -= k * BREW.guests;
     barrels += k;
   }
   if (g) g.ale = (g.ale || 0) + barrels;

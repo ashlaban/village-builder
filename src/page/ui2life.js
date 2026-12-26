@@ -64,8 +64,9 @@ try {
 } catch (e) {
   /* no storage: every kind on */
 }
-/** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean, outcome?: boolean,
- *   html?: string, note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number,
+/** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
+ *   outcome?: boolean, farm?: number | null, html?: string, note?: string, chips?: string[], words?: string[], guests?: number[],
+ *   pause?: boolean, shown?: number,
  *   n?: number, mkey?: string | null, first?: string, village?: number}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
 /** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
@@ -128,6 +129,7 @@ function lifeRow(ev, me, hhs) {
   }
   if (k === 'memorial' && ev.pawn === me && !ev.self) return stoneRow(ev);
   if (k === 'sold' && hhs.has(ev.household)) return sellHomeRow(ev);
+  if (ev.gains && ev.farm !== undefined && hhs.has(st.farmsteads[ev.farm].household)) return lifeOutcomeRow(ev);
   // a planned journey called off, and why (sim/journeyplan): an alert, no card
   if (k === 'journeyOff' && hhs.has(ev.household))
     return {
@@ -143,6 +145,60 @@ function lifeRow(ev, me, hhs) {
     return { kind: 'decision', ev, faces: [me, ...other], title: String(ev.text || 'A Decision taken') };
   }
   return lifeGroupRow(ev, me, hhs);
+}
+// What came of an act of the played household (Kim, 26 Dec 2026: an ale evening or a feast, once it is over): a badge alone, whose card
+// shows what it cost and what it gave as chips, the words behind ▸. For any event that carries `gains` (sim/feast Gains).
+const LIFE_OUTCOME = {
+  aleEvening: 'The ale evening is over',
+  harvest: 'The harvest home is over',
+  wedding: 'The wedding feast is over',
+  funeralAle: 'The funeral ale is over',
+};
+const LIFE_GAIN = [
+  {
+    k: 'barrels',
+    icon: () => goodIcon('ale'),
+    short: (n) => `−${n}`,
+    long: (n) => `${plural(n, 'barrel')} of ale poured`,
+  },
+  {
+    k: 'food',
+    icon: () => goodIcon('grain'),
+    short: (n) => `−${n}`,
+    long: (n) => `${plural(n, 'ration')} of food eaten`,
+  },
+  { k: 'guests', icon: () => goodIcon('people'), short: (n) => `${n}`, long: (n) => `${plural(n, 'guest')} came` },
+  {
+    k: 'liked',
+    icon: () => goodIcon('friend'),
+    short: (n) => `${n}`,
+    long: (n) => `${n === 1 ? '1 guest thinks' : `${n} guests think`} better of you`,
+  },
+  {
+    k: 'goodwill',
+    icon: () => traitIcon('generosity'),
+    short: (n) => `+${n}`,
+    long: (n) => `their households owe you ${plural(n, 'ration')} of goodwill`,
+  },
+  { k: 'status', icon: () => goodIcon('standing'), short: (n) => `+${n}`, long: (n) => `your status rose by ${n}` },
+];
+function lifeOutcomeRow(ev) {
+  const got = LIFE_GAIN.map(({ k, icon, short, long }) => {
+    const v = ev.gains[k] === undefined ? 0 : k === 'status' ? 100 * ev.gains[k] : ev.gains[k],
+      n = v > 0 ? Math.max(1, Math.round(v)) : 0;
+    return n ? { chip: `${icon()}<b>${short(n)}</b>`, words: long(n) } : null;
+  }).filter(Boolean);
+  return {
+    kind: 'gathering',
+    ev,
+    outcome: true,
+    faces: [],
+    title: LIFE_OUTCOME[ev.kind] || 'It is done',
+    chips: got.map((x) => x.chip),
+    words: got.length ? got.map((x) => `${cap(x.words)}.`) : ['No guest came.'],
+    guests: ev.gains.who || [],
+    pause: false,
+  };
 }
 // The old toasts' news (VB-2190): an event notable to the played pawn (sim/notable: kin's births, marriages and deaths, a holder's
 // death, a death from hunger, a farm left empty, claimed or built, a custom changed, a cause taken up, a meeting that did not decide,
@@ -295,6 +351,7 @@ function lifeGatheringRow(g, me, hhs) {
     own = g.rare && fors.some((id) => id === me || hhs.has(st.pawns[id].household) || lifeChildOf(id, me));
   return {
     kind: 'gathering',
+    farm: g.farm,
     ev: { t: st.t, kind: 'gatheringBegun', pawn: fors[0] },
     faces: fors.slice(0, 2),
     title:
@@ -389,6 +446,9 @@ function lifeTick() {
         continue;
       }
     }
+    // its outcome takes the place of the notice that it began
+    if (row.outcome && !life.open)
+      life.recent = life.recent.filter((r) => !(r.ev.kind === 'gatheringBegun' && r.farm === ev.farm));
     // one row for an event told twice (in a pawn's own voice and the village's, or from each side of a pair)
     // and a match offered or put off again for the same two is told the first time only
     const pair = [ev.pawn, ev.other].filter((id) => id !== undefined && id !== null).sort((a, b) => a - b),
@@ -450,6 +510,18 @@ function lifeNext() {
   setSpeed(0);
   lifeDraw();
 }
+// Who came (Kim, 26 Dec 2026): the guests' faces in a line, and at a tap each one in the panels' thin list of people (page/ui2anchor),
+// the dead left out; a tap on one opens their portrait.
+const LIFE_FACES = 6;
+function lifeGuests(ids) {
+  const who = ids.map((id) => st.pawns[id]).filter((p) => p.died === null);
+  if (!who.length) return '';
+  const more = who.length - LIFE_FACES;
+  return `<details class="u2-lifewho"><summary aria-label="Who came">${who
+    .slice(0, LIFE_FACES)
+    .map((p) => faceImg(p.id, 'face'))
+    .join('')}${more > 0 ? `<b>+${more}</b>` : ''}<span>▸</span></summary>${anchorPeople(who)}</details>`;
+}
 function lifeCardHTML(c, cls) {
   const rows = c.rows,
     r0 = rows[0],
@@ -473,6 +545,7 @@ function lifeCardHTML(c, cls) {
           ? `<div class="u2-lifechips">${chips.map((x) => `<span class="u2-lifechip">${x}</span>`).join('')}</div>`
           : '') +
         (r.html || '') +
+        lifeGuests(r.guests || []) +
         stoneOfferHTML(dead) +
         (words.length
           ? `<details class="u2-lifewhy"><summary>▸ ···</summary>${words.map((w) => `<p>${esc(w)}</p>`).join('')}</details>`
@@ -518,7 +591,12 @@ function lifeDraw() {
         chronOpen(); // the card stays under it
       else if (t && t.closest('[data-hud="lifeset"]'))
         lifeSetOpen(); // and here
-      else if (t && t.closest('[data-life-debts]')) {
+      else if (t && t.closest('.u2-lifewho [data-pawn]')) {
+        // a guest: the card goes, its badge stays, and the portrait becomes theirs
+        const row = t.closest('.u2-lifewho [data-pawn]');
+        lifeClose(true);
+        if (row instanceof HTMLElement) openFace(Number(row.dataset.pawn));
+      } else if (t && t.closest('[data-life-debts]')) {
         // who owes you: the card goes, the portrait's Obligations tab opens
         lifeClose(true);
         openDebts();

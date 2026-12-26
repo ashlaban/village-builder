@@ -768,7 +768,7 @@ body:not(.ui2) .u2 {
   border-style: dashed;
   opacity: 0.85;
 }
-.u2 .far > .u2-mark.u2-round:not(.market, .note) {
+.u2 .far > .u2-mark.u2-round:not(.market, .note, .occ) {
   display: none;
 } /* zoomed out past reading, the pins go (page/ui2 u2Place); their size scales with the map */
 /* zoomed out, a group of tiles' pin and the list it unfolds (page/ui2notes) */
@@ -4741,6 +4741,43 @@ p.u2-pinfo {
   background: #fff;
   font-weight: 600;
   font-size: 14px;
+}
+.u2 .u2-lifewho,
+.u2-lifewho {
+  margin: 6px 0 0;
+  padding: 0;
+  text-align: left;
+}
+.u2 .u2-lifewho summary,
+.u2-lifewho summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.u2-lifewho summary::-webkit-details-marker {
+  display: none;
+}
+.u2-lifewho summary img {
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid #1f2a26;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: cover;
+}
+.u2-lifewho[open] summary span {
+  transform: rotate(90deg);
+}
+.u2-lifewho .u2-alist {
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.u2-lifewho li {
+  min-height: 44px;
 }
 .u2-lifechip svg {
   width: 18px;

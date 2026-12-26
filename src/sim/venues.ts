@@ -16,7 +16,7 @@ import * as Encounters from './encounters.ts';
 import { opinionOf } from './relations.ts';
 import * as Stores from './stores.ts';
 import { free } from './agents.ts';
-import { pourAle, owing, bookAll } from './feast.ts';
+import { pourAle, owing, bookAll, warmth } from './feast.ts';
 import { OCCASIONS, call, yard, dayOf, onEnd } from './occasions.ts';
 import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -86,11 +86,26 @@ function cannotCallAle(st: State, id: number) {
   }
   return null;
 }
-// The ale evening as the page offers it at the holder's own house: why it may not be called now, or null, and what it adds to the
-// holder's standing if a guest comes.
+// The ale evening as the page offers it at the holder's own house: why it may not be called now, or null, and, when it may be called,
+// what to expect of it (Kim, 26 Dec 2026: costs and gains told before): `asked`
+// (the neighbours who may come), `guests` (how many of them come on the average), `nobody` (the chance that none does), `goodwill`
+// (the rations' worth their households would owe, a barrel's grain shared by all who drink), `status` (what that many guests add to the
+// holder's standing). It draws nothing.
 function aleView(st: State, id: number) {
-  const hid = st.pawns[id].household;
-  return { why: cannotCallAle(st, id), adds: hid === null ? 0 : Stores.pourAdds(st, st.households[hid]) };
+  const hid = st.pawns[id].household,
+    why = cannotCallAle(st, id),
+    hh = hid === null ? null : st.households[hid];
+  if (why !== null || hh === null) return { why, expect: null };
+  const { own, may } = mayCome(st, id, hh);
+  let guests = 0,
+    nobody = 1;
+  for (const g of may) {
+    guests += g.chance;
+    nobody *= 1 - Math.min(1, g.chance);
+  }
+  guests = Math.min(guests, ALE_EVENING.guests);
+  const goodwill = guests > 0 ? (BREW.grain * guests) / (guests + own.length) : 0;
+  return { why, expect: { asked: may.length, guests, nobody, goodwill, status: guests * BREW.standing } };
 }
 // How many of other households have said they come to the ale evening at farm f today, or null with none called there.
 function aleGuests(st: State, f: number) {
@@ -100,16 +115,11 @@ function aleGuests(st: State, f: number) {
     .length;
 }
 VB.counter('aleCalled', 'Ale evenings called, each one pass over the live households (sim/occasions callAle, VB-522)');
-// The holder id opens its house tonight (the verb callAle, its check passed): the adults of its village and of the villages within
-// ALE_EVENING.reach walking hours of it (the table of walking hours) are asked, the near villages first, and each comes by its own wish
-// until ALE_EVENING.guests have said yes; the household's own come. One pass over the live households, and a draw for each adult asked.
-// A pawn on a journey or hungry at 0.5 or more stays at home; one at work when it should set out stays too (canGo). Called only when
-// someone said yes; returns the occasion or null.
-function callAle(st: State, id: number) {
+// Who may come to holder id's ale evening tonight: `own`, its household's members old enough, and `may`, the adults of its village and of
+// the villages within ALE_EVENING.reach walking hours of it (the table of walking hours), the near villages first, each with its walk and
+// its chance to come by its own wish. A pawn on a journey or hungry at 0.5 or more stays at home. One pass over the live households.
+function mayCome(st: State, id: number, host: Household) {
   const E = ALE_EVENING,
-    hid = st.pawns[id].household;
-  if (hid === null) throw new Error(`sim/venues: pawn ${id} has no household to open`);
-  const host = st.households[hid],
     f = st.farmsteads[host.farmstead],
     v = f.village,
     walk = new Map([[v, 0]]);
@@ -132,33 +142,42 @@ function callAle(st: State, id: number) {
     if (!by.has(u)) by.set(u, []);
     by.get(u).push(hh);
   }
-  const ids: number[] = [],
-    hours: number[] = [];
-  for (const m of host.members)
-    if (st.pawns[m].alive && atLeast(st, st.pawns[m], 'child')) {
-      ids.push(m);
-      hours.push(0);
-    }
-  let yes = 0;
+  const own = host.members.filter((m) => st.pawns[m].alive && atLeast(st, st.pawns[m], 'child')),
+    may: { id: number; hours: number; chance: number }[] = [];
   const order = [...by.keys()].sort((a, b) => hoursTo(a) - hoursTo(b) || a - b);
   for (const u of order) {
     const h = hoursTo(u);
     for (const hh of by.get(u))
       for (const m of hh.members) {
-        if (yes >= E.guests) break;
         const p = st.pawns[m];
         if (!p.alive || !ofAge(st, p)) continue;
         VB.count.occasionAsked++;
         if (p.hunger >= 0.5 || st.agents[m].away !== undefined) continue;
         const chance =
           E.come * (0.5 + Traits.of(st, m, 'sociability')) * (1 + opinionOf(st, m, id)) * (1 - h / E.reach);
-        if (!(rnd(st.rng.occasions) < chance)) continue;
-        yes++;
-        ids.push(m);
-        hours.push(h);
+        may.push({ id: m, hours: h, chance });
       }
   }
-  if (!yes) {
+  return { own, may };
+}
+// The holder id opens its house tonight (the verb callAle, its check passed): each who may come (mayCome) is asked in turn, a draw each,
+// until ALE_EVENING.guests have said yes; the household's own come. One at work when it should set out stays too (canGo). Called only
+// when someone said yes; returns the occasion or null.
+function callAle(st: State, id: number) {
+  const hid = st.pawns[id].household;
+  if (hid === null) throw new Error(`sim/venues: pawn ${id} has no household to open`);
+  const host = st.households[hid],
+    f = st.farmsteads[host.farmstead],
+    { own, may } = mayCome(st, id, host),
+    ids = [...own],
+    hours = own.map(() => 0);
+  for (const g of may) {
+    if (ids.length - own.length >= ALE_EVENING.guests) break;
+    if (!(rnd(st.rng.occasions) < g.chance)) continue;
+    ids.push(g.id);
+    hours.push(g.hours);
+  }
+  if (ids.length === own.length) {
     host.aleTried = dayOf(st.t);
     return null;
   }
@@ -198,7 +217,8 @@ function aleEnds(st: State, o: Occasion, present: number[], far: number) {
   if (!host) return;
   const guests = present.filter((id: number) => st.pawns[id].household !== host.id);
   if (!guests.length) return;
-  const barrels = pourAle(st, f, present, 1);
+  const before = warmth(st, host, present),
+    barrels = pourAle(st, f, present, 1);
   if (!barrels) return;
   const owed = new Map(),
     each = (barrels * BREW.grain) / present.length;
@@ -206,13 +226,14 @@ function aleEnds(st: State, o: Occasion, present: number[], far: number) {
     const g = owing(st, host, st.pawns[id]);
     if (g) owed.set(g, (owed.get(g) || 0) + each);
   }
-  bookAll(st, host, owed);
+  const goodwill = bookAll(st, host, owed);
   const by = st.pawns[host.holder],
     from = far ? `, ${far} of them from other villages` : '';
   log(st, `${fullName(by)} opened ${f.name} for an ale evening: ${guests.length} came${from}.`, {
     kind: 'aleEvening',
     pawn: by.id,
     n: guests.length,
+    gains: before({ barrels, food: 0, goodwill }),
     ...atFarm(f),
   });
 }
