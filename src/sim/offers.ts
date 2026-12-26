@@ -487,6 +487,10 @@ const turnedDown = (st: State, o: Pick<Offer, 'basis' | 'from' | 'to' | 'gives' 
   const key = noKey(o);
   return st.saidNo.some((x) => x.key === key && x.until > st.t);
 };
+// Whether an offer of `basis` whose gives are `is` stands for a played pawn's answer: what it offers is kept for that one meanwhile, neither
+// given up nor offered to another
+const stands = (st: State, basis: string, is: (gives: any) => boolean) =>
+  st.offers.some((o) => o.basis === basis && is(o.gives) && waiting(st, o));
 // Keep offer o in the queue, in order of due time (after those due at the same time)
 function keep(st: State, o: Offer) {
   const kept = Object.assign(o, { id: st.offerSeq++ });
@@ -703,6 +707,7 @@ export {
   PROPOSAL,
   agreed,
   waiting,
+  stands,
   turnedDown,
   basis,
   make,

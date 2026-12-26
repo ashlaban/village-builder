@@ -144,6 +144,7 @@ VB.reviewStage({
     if (O.dissolved || by === null || !st.pawns[by].alive || unplanned(st, by)) return;
     for (const { farm, by: mending } of emptyFarmsOf(st, O)) {
       if (mending !== null || woodShort(st, farm) !== null) continue;
+      if (Offers.stands(st, 'farmTenancy', (g) => g.farm === farm.id)) continue; // a played pawn has still to answer
       const pick = tenantsFor(st, O, farm).find(
         (x) =>
           !x.refuses &&

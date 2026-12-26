@@ -39,7 +39,7 @@ import { heirWhy } from './projectmenu.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { siteOf } from './sites.ts';
 import { findSite, activePlots, MAX_PLOTS } from './expansion.ts';
-import { heldBy } from './offers.ts';
+import { heldBy, turnedDown } from './offers.ts';
 //   a season (the due-queue st.asking of sim/wishes) and, holding no open offer about its future, makes the one its best open rung asks
 //   for: a match, by its spokesman (askMatch), answered within the asked side's days at any time of year (dueAnswer; Kim, 5 Dec
 //   2026), or, due at the moving round, which answers it, an empty farm (the basis land); a plot, at home or (with no site there) of a small village within
@@ -131,6 +131,8 @@ VB.counter(
   'askWalk',
   'Entries of the asking queue read for the unmarried of the other sex within reach, a match asked (sim/asking askMatch, VB-823)',
 );
+const turnedDownMatch = (st: State, c: Cand) =>
+  turnedDown(st, { basis: 'match', from: c.m.id, to: c.f.id, gives: { man: c.m.id }, wants: { woman: c.f.id } });
 // Who a pawn asks: not one who has just refused it, only a named partner, or among those of the gathering.
 type AskOpts = { not?: number | null; only?: number | null; among?: Map<number, number[]> | null };
 // `among`: only those of the gathering (a Map, village id -> pawn ids present, VB-298): nobody of the pawn's own village, no queue read.
@@ -142,6 +144,7 @@ function askMatch(st: State, id: number, due: number, opts: AskOpts = {}) {
   let best: (Cand & { fancy: number }) | null = null,
     bs = -Infinity;
   for (const c of candidates(st, id, opts)) {
+    if (turnedDownMatch(st, c)) continue; // a played pawn's no, lately: another is asked
     VB.count.asksWeighed++;
     const fancy = rnd(st.rng.society),
       s = sideScore(st, c.m, c.f, fancy, speaker, spokesmanOf(st, c.to));
@@ -359,7 +362,8 @@ declareDecision('ask', {
   take: (st, pawn, a: AskArgs) => {
     const c = askable(st, pawn, a);
     if (!c || a.for === undefined || a.partner === undefined) return 'asked for a hand, too late';
-    const r = offerMatch(st, pawn, c, a.answerBy ?? dueAnswer(st), 'asking', a.fancy, a.answerBy === undefined);
+    const chosen = a.answerBy === undefined, // by its controller, not its asking day: it may ask again for one it turned down
+      r = offerMatch(st, pawn, c, a.answerBy ?? dueAnswer(st), chosen ? 'player' : 'asking', a.fancy, chosen);
     if (r !== true) return `could not ask for the hand of ${fullName(st.pawns[a.partner])}: ${r}`;
     return (
       `Asked for the hand of ${fullName(st.pawns[a.partner])}` + (a.for === pawn ? '' : ` for ${st.pawns[a.for].given}`)
