@@ -93,10 +93,58 @@ const gapFor = (points) => {
 // 3. Goods do not sway the one to marry: a match far too poor is refused whatever is offered
 {
   const st = world(gapFor(B.BARGAIN.bear + 1));
-  assert.strictEqual(ask(st, { gift: 5000 }), true);
+  assert.strictEqual(ask(st, { gift: 3000 }), true);
   assert.ok(B.willing(st, st.offers[0], 'woman'), 'her head would');
   comeDue(st);
   assert.ok(!betrothed(st), 'she would not');
+}
+// 3b. Nor one who speaks for itself, with no head between: a match short at all is refused, the gift as it may be
+{
+  const st = world(gapFor(0.4)),
+    k = VB['sim/customs'].IDX.matchBy;
+  for (const s of st.cenv.settlements)
+    s.practice[k] = VB['sim/customs'].DIMS[k].opts.findIndex((o) => o[0] === 'couple');
+  assert.strictEqual(
+    issue(st, {
+      actor: 8,
+      verb: 'offer',
+      target: 2,
+      args: {
+        basis: 'match',
+        gives: { man: 8, home: 1 },
+        wants: { woman: 2 },
+        due: st.t + 2 * DAY,
+        terms: { gift: { grain: 900 } },
+      },
+      source: 'player',
+    }),
+    true,
+  );
+  assert.ok(B.willing(st, st.offers[0], 'woman'), 'the goods would sway a head');
+  comeDue(st);
+  assert.ok(!betrothed(st), 'they do not sway her');
+}
+// 3c. A worth beyond what the house holds is no more to be named than the goods
+{
+  const st = world();
+  assert.strictEqual(typeof ask(st, { gift: 1e6 }), 'string', 'no gift of what is not there');
+}
+// 3d. Over the sea nothing is led or borne with her: no dowry stands, is named or sways
+{
+  const row = '...FF...~~~...FF...',
+    dry = '........~~~........',
+    st = tinyState(
+      tinyWorld([dry, dry, row, row, dry, dry, dry, dry, dry]),
+      [
+        { at: [2, 5], farms: 1, sizes: [6] },
+        { at: [14, 5], farms: 1, sizes: [6] },
+      ],
+      { seed: 3 },
+    ),
+    o = { gives: { man: 8, home: 1 }, wants: { woman: 2 } };
+  st.households[0].grain.barley += 4000;
+  assert.strictEqual(Terms.defaults(st, 8, 2, 1).dowry, 0, 'no dowry over the sea');
+  assert.strictEqual(typeof B.setBar(st, o, { dowry: { grain: 10 } }), 'string', 'nor one named');
 }
 // 4. The player asks with goods named; the head asked who falls short names other terms, and the offer waits for the player's word
 {

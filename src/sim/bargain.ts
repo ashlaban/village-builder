@@ -89,10 +89,11 @@ function goodsAdd(st: State, o: Offer, side: Side, t: Agreed | undefined = o.ter
 // How `side`'s spokesman weighs offer o: the points above no; a yes at none or more
 const leaning = (st: State, o: Offer, side: Side) => matchAbove(st, o, side) + goodsAdd(st, o, side);
 const willing = (st: State, o: Offer, side: Side) => leaning(st, o, side) >= -TOLERANCE;
-// Whether answer a is that of one to marry for whom the match falls too short whatever the goods (BARGAIN.bear)
+// Whether answer a is that of one to marry for whom the match falls too short whatever the goods: by more than BARGAIN.bear, or, for one
+// who speaks for itself, at all (Kim, 26 Dec 2026: goods sway the heads, never the two who marry)
 function tooFar(st: State, o: Offer, a: Answer) {
   const side = sideOf(a);
-  return side !== null && !a.key.endsWith('Side') && matchAbove(st, o, side) < -BARGAIN.bear;
+  return side !== null && !a.key.endsWith('Side') && matchAbove(st, o, side) < (speaks(o, a) ? 0 : -BARGAIN.bear);
 }
 // Why answer a of offer o is a no by the match and its goods, or null: 'score', the match itself falls short; 'terms', its goods
 function noTo(st: State, o: Offer, a: Answer) {
@@ -184,13 +185,18 @@ function setBar(st: State, o: Pick<Offer, 'gives' | 'wants' | 'terms'>, set: Set
   if (why) return why;
   for (const k of ['dowry', 'gift'] as const) {
     const v = set[k];
-    if (v === undefined || typeof v === 'number') continue;
+    if (v === undefined) continue;
     const spare = spareFor(st, o, k),
-      t = o.terms || Terms.defaults(st, o.gives.man, o.wants.woman, o.gives.home),
-      stood = Terms.namedIn(t, k, spare); // what custom asks may be more than there is
+      t = o.terms || Terms.defaults(st, o.gives.man, o.wants.woman, o.gives.home), // what custom asks may be more than there is
+      stood = Terms.namedIn(t, k, spare),
+      word = k === 'dowry' ? 'dowry' : 'morning gift';
+    if (typeof v === 'number') {
+      if (v > Math.max(Terms.worthOf(spare), t[k])) return `there is not so much to give as a ${word}`;
+      continue;
+    }
     for (const good of Object.keys(v))
       if (v[good] > Math.max(spare[good] || 0, stood[good] || 0))
-        return `there is not so much ${good} to give as a ${k === 'dowry' ? 'dowry' : 'morning gift'}`;
+        return `there is not so much ${good} to give as a ${word}`;
   }
   return null;
 }

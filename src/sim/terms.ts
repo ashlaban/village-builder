@@ -201,10 +201,13 @@ function setWhy(set: unknown) {
   }
   return null;
 }
-// The household that gives a match's dowry (null: none is given) and the one its morning gift is booked by
+// The household that gives a match's dowry (null: none is given, nor over the sea, where nothing is led or borne with her yet)
+// and the one its morning gift is booked by
 const dowryHouse = (st: State, woman: number, home: number) => {
   const from = houseOf(st, woman);
-  return from && from.id !== home ? from : null;
+  if (!from || from.id === home || !live(st, home)) return null;
+  const village = (hh: Household) => st.farmsteads[hh.farmstead].village;
+  return byLand(st, village(from), village(st.households[home])) ? from : null;
 };
 const giftHouse = (st: State, man: number, home: number) =>
   houseOf(st, man) || holdingOf(st, man) || (live(st, home) ? st.households[home] : null);

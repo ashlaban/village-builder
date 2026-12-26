@@ -102,6 +102,10 @@ assert(html.includes('window.__e'), 'page hook exists');
       drawTable();
     })()`);
     assert.strictEqual(await page.locator('.u2-tans.near').count(), 1, 'near, not yet a yes');
+    // one more of what he gives, asked with it
+    await page.locator('.u2-tcols .r [data-table="lot"]').first().click();
+    const more = await slide.evaluate((e) => String(Math.min(+e.max, +e.value + 1)));
+    await slide.fill(more);
     await page.click('[data-table="ask"]');
     const offer = JSON.parse(
       await ev(`JSON.stringify(st.offers.findLast((o) => o.basis === 'match' && o.from === played()))`),
@@ -110,6 +114,10 @@ assert(html.includes('window.__e'), 'page hook exists');
       offer.answers.find((a) => a.key === 'manSide').yes,
       true,
       'the asker has said yes in the asking',
+    );
+    assert(
+      offer.terms.goods && Object.values(offer.terms.goods.gift).includes(+more),
+      'asked with the goods on the table',
     );
     assert(await page.locator('#u2Decp').isHidden(), 'the table folds away');
     // the answer, on its day: other terms, in the alert column
@@ -147,6 +155,21 @@ assert(html.includes('window.__e'), 'page hook exists');
       'Back,Offer',
     );
     await page.click('[data-table="back"]');
+    // Change and Offer: other terms go back to her head, who names the last ones; then Yes
+    await page.click('[data-table="edit"]');
+    await page.locator('.u2-tcols .r [data-table="lot"]').first().click();
+    await slide.fill('0');
+    await page.click('[data-table="send"]');
+    assert.strictEqual(
+      await ev(`st.offers.find((o) => o.id === ${offer.id}).answers.find((a) => a.key === 'womanSide').yes`),
+      null,
+      'hers to answer',
+    );
+    await ev(`(() => {
+      Sim.advance(st, 48);
+      openTable({ offer: ${offer.id} });
+    })()`);
+    await page.waitForSelector('.u2-tans.yes');
     await page.click('[data-table="yes"]');
     await page.waitForTimeout(200);
     const wed = await ev(`(() => {

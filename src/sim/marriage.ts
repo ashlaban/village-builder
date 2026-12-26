@@ -532,11 +532,20 @@ const WHY_NO: Partial<Record<string, string>> = {
   score: 'the two are ill matched',
   terms: 'the terms are not fair',
 };
-// A match kept for the player's answer is told.
+// A match kept for the player's answer is told; come back with other terms (sim/bargain), those alone.
 function toldMatch(st: State, o: Offer) {
   const { man, home } = o.gives,
     woman = o.wants.woman,
     hh = st.households[home];
+  if (o.before) {
+    log(st, `Other terms are named for the match of ${names(st, o)}.`, {
+      kind: 'offered',
+      pawn: man,
+      other: woman,
+      ...atHousehold(st, hh),
+    });
+    return;
+  }
   for (const id of [man, woman])
     personEvent(st, id, 'offered', `Offered a match with ${fullName(st.pawns[id === man ? woman : man])}`, false);
   log(st, `A match is offered: ${names(st, o)}, to live at ${st.farmsteads[hh.farmstead].name}.`, {
