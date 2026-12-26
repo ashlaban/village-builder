@@ -32,7 +32,7 @@ import { startInLife } from './exchange.ts';
 import { stayOf } from './pose.ts';
 import * as Terms from './terms.ts';
 import * as Bargain from './bargain.ts';
-import { sideOf, speaks } from './bargain.ts';
+import { speaks } from './bargain.ts';
 import { clearMatchWish, matchRefused } from './player.ts';
 import { wedding } from './occasions.ts';
 import { heirRanking } from './heirranking.ts';
@@ -460,7 +460,7 @@ function matchWhy(st: State, o: Offer, c: OfferCall) {
   // its terms (VB-276): the asking side's own (the played spokesman's, args.terms) checked here, the defaults valued once, in the
   // making (matchAnswers): the check runs twice, as the command's check and its run
   const set = c && c.args ? c.args.terms : undefined,
-    bad = Terms.setWhy(set);
+    bad = Terms.setWhy(set) || (set ? Bargain.setBar(st, o, set) : null);
   if (bad) return bad;
   if (set !== undefined && set !== null) out.set = { ...set };
   return out;
@@ -510,26 +510,20 @@ function meansShort(st: State, o: Offer) {
 // pair's own offer asks no score: a spokesman says no to it at enmity or below towards the other side's (unplayedNo), and the means
 // and the two's hunger are read where it settles.
 function whyNo(st: State, o: Offer, a: Answer) {
-  if (a.key === 'head') return movers(st, o).every((id) => opinionOf(st, a.by, id) > SOCIAL.enemy) ? null : 'enmity';
-  if (o.courted) return unplayedNo(st, o.answers, a) ? 'enmity' : null;
-  const side = sideOf(a),
-    own = ownNo(st, o, a);
-  if (own !== null || side === null || !speaks(o, a)) return own;
-  if (Bargain.willing(st, o, side)) return meansShort(st, o) ? 'means' : null;
-  return Bargain.matchAbove(st, o, side) < 0 ? 'score' : 'terms';
+  if (o.courted && a.key !== 'head') return unplayedNo(st, o.answers, a) ? 'enmity' : null;
+  return ownNo(st, o, a) || Bargain.noTo(st, o, a) || (speaks(o, a) && meansShort(st, o) ? 'means' : null);
 }
-// Why the one to marry says no for itself, or null; a spokesman's answer has no such reason
+// Why the head of the home, or the one to marry, says no for itself whatever the match and its goods, or null; a spokesman's answer has no
+// such reason
 function ownNo(st: State, o: Offer, a: Answer) {
-  const side = sideOf(a);
-  if (side === null || a.key.endsWith('Side')) return null;
-  if (opinionOf(st, a.by, side === 'man' ? o.wants.woman : o.gives.man) <= SOCIAL.enemy) return 'enmity';
+  if (a.key === 'head') return movers(st, o).every((id) => opinionOf(st, a.by, id) > SOCIAL.enemy) ? null : 'enmity';
+  if (a.key !== 'man' && a.key !== 'woman') return null;
+  if (opinionOf(st, a.by, a.key === 'man' ? o.wants.woman : o.gives.man) <= SOCIAL.enemy) return 'enmity';
   if (courtsAnother(st, o, a)) return 'courting';
-  if (wishOf(st, a.by, 'match') === false) return 'wish';
-  return Bargain.matchAbove(st, o, side) < -Bargain.BARGAIN.bear ? 'score' : null;
+  return wishOf(st, a.by, 'match') === false ? 'wish' : null;
 }
-// Whether answer a is a no whatever the goods: the head of the home's, the one to marry's own, or a home without the means
-const barred = (st: State, o: Offer, a: Answer) =>
-  a.key === 'head' ? whyNo(st, o, a) !== null : ownNo(st, o, a) !== null || (speaks(o, a) && meansShort(st, o));
+// Whether answer a is a no by more than the match and its goods: its own reason, or a home without the means
+const barred = (st: State, o: Offer, a: Answer) => ownNo(st, o, a) !== null || (speaks(o, a) && meansShort(st, o));
 const matchYes = (st: State, o: Offer, a: Answer) => whyNo(st, o, a) === null;
 const WHY_NO: Partial<Record<string, string>> = {
   enmity: 'for ill will',
@@ -669,7 +663,7 @@ function refusedMatch(st: State, o: Offer, no: Answer) {
   const asked = o.asker === 'woman' ? 'man' : 'woman';
   if (
     !o.courted &&
-    sideOf(no) === asked &&
+    no.key.startsWith(asked) &&
     speaks(o, no) &&
     no.by !== o.from &&
     st.pawns[Offers.pawnSide(o.from, 'match')].alive
@@ -755,4 +749,4 @@ register('marry', {
           : overSea(st, [c.actor, c.target], c.args.home)),
   run: (st: State, c) => wed(st, c.actor, c.target, c.args.home),
 });
-export { wed, handover, wedBetrothed, unbetroth };
+export { wed, handover, wedBetrothed, unbetroth, ownNo, meansShort };

@@ -229,6 +229,29 @@ function* candidates(st: State, id: number, { not = null, only = null, among = n
     }
   }
 }
+// The command that makes the match offer of candidate c (offerMatch)
+const offerCommand = (
+  st: State,
+  speaker: number,
+  c: Cand,
+  due: number,
+  source: Source,
+  fancy?: number,
+  terms?: SetTerms,
+) => ({
+  actor: speaker,
+  verb: 'offer' as const,
+  target: spokesmanOf(st, c.to),
+  args: {
+    basis: 'match' as const,
+    gives: { man: c.m.id, home: c.home, ...(c.promise === undefined ? {} : { promise: c.promise }) },
+    wants: { woman: c.f.id },
+    due,
+    ...(fancy === undefined ? {} : { fancy }),
+    ...(terms === undefined ? {} : { terms }),
+  },
+  source,
+});
 // The match offer of m and f, to live at `home`, made by `speaker` to the other side's spokesman, due at `due` (the asked side's days to
 // answer): true, or why it was not made.
 // What its controller has asked for is not asked of it again: a played pawn that wishes for this very partner, and the speaker whose
@@ -243,20 +266,7 @@ function offerMatch(
   chosen = false,
   terms?: SetTerms,
 ) {
-  const r = issue(st, {
-    actor: speaker,
-    verb: 'offer',
-    target: spokesmanOf(st, c.to),
-    args: {
-      basis: 'match',
-      gives: { man: c.m.id, home: c.home, ...(c.promise === undefined ? {} : { promise: c.promise }) },
-      wants: { woman: c.f.id },
-      due,
-      ...(fancy === undefined ? {} : { fancy }),
-      ...(terms === undefined ? {} : { terms }),
-    },
-    source,
-  });
+  const r = issue(st, offerCommand(st, speaker, c, due, source, fancy, terms));
   if (r !== true) return r;
   const pair = [c.m.id, c.f.id];
   for (const id of new Set([...pair, speaker])) {
@@ -392,6 +402,11 @@ function askable(st: State, pawn: number, a: AskArgs) {
   if (!askFors(st, pawn).includes(a.for)) return null;
   for (const c of candidates(st, a.for, { only: a.partner })) return c;
   return null;
+}
+// The command by which pawn would ask by args `a` now, or null where it may not (the table of an ask not yet made: sim/table)
+function askOffer(st: State, pawn: number, a: AskArgs) {
+  const c = askable(st, pawn, a);
+  return c && offerCommand(st, pawn, c, dueAnswer(st), 'asking');
 }
 VB.counter('asksMade', 'Offers made at an asking (sim/asking, VB-823)');
 // The courtship begins (sim/courting): their offer is made at once, if the gate allows them
@@ -720,4 +735,5 @@ export {
   dueAnswer,
   candidates,
   offerMatch,
+  askOffer,
 };

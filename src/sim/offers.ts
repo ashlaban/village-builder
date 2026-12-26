@@ -361,6 +361,12 @@ function offerOf(st: State, c: OfferCommand) {
     held = Number.isInteger(s) && st.pawns[s] ? st.pawns[s].ask : null;
   return held !== null && held !== undefined ? `pawn ${s} holds an open offer about its future already` : o;
 }
+// The offer a command `offer` describes, with who answers it, not made and not kept; or why there is none. Reads only (the page's table
+// of an ask not yet made: sim/table).
+function drafted(st: State, c: OfferCommand): Offer | string {
+  const o = offerOf(st, c);
+  return typeof o === 'string' ? o : Object.assign(o, { answers: BASES[o.basis].answers(st, o) });
+}
 // The pawn whose own future offer o is (its basis's subject), or null
 const subjectOf = (st: State, o: Offer) => {
   const B = BASES[o.basis],
@@ -643,6 +649,16 @@ function reopen(st: State, o: Offer, reply = 0) {
   Due.append(st.offers, o, o.due, dueKey);
   if (asks && B.opened) B.opened(st, o);
 }
+// New terms stand in offer o, named by pawn `by`: its answers are yes, and the one of key `again`,
+// another's, is to be given again (sim/bargain)
+function restate(o: Offer, terms: NonNullable<Offer['terms']>, by: number, again: string) {
+  if (!o.norms) o.norms = o.terms;
+  o.before = o.terms;
+  o.terms = terms;
+  for (const a of o.answers)
+    if (a.by === by) a.yes = true;
+    else if (a.key === again) a.yes = null;
+}
 // Is pawn id held by an open offer of `basis`: one of the two a match would marry, else the one who made it
 // The open offer about its future pawn id holds (pawn.ask, this module's: VB-823), or null.
 const askOf = (st: State, id: number): number | null => {
@@ -723,6 +739,8 @@ export {
   openOffer,
   cannotAnswer,
   reopen,
+  restate,
+  drafted,
   advice,
   breaks,
   keepsFaith,

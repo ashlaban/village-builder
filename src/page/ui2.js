@@ -246,6 +246,7 @@ function u2Init() {
   u2.acol.addEventListener('contextmenu', lifeBadgeDismiss);
   u2.dec.addEventListener('click', () => u2Fold(u2.decp.hidden ? 'dec' : null));
   u2.decp.addEventListener('click', decClick);
+  u2.decp.addEventListener('input', tableInput); // the bargaining table's slider (page/ui2table)
   u2.menu.addEventListener('click', () => showLanding());
   // the debug corner under the main menu (Kim, 7 Dec 2026): the old interface's debug drawer (page/drawer), taken into the new interface
   // and unfolded under it in its look (src/ui2.css)

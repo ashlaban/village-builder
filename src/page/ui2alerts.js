@@ -204,7 +204,8 @@ function alertColumn(list, room) {
           // a later entry is drawn over the one above it: the foot's in front (problems over the rest, Kim)
           css = i < all.length - 1 && step < ALERT_STEP ? ` style="margin-bottom:${step - ALERT_STEP}px"` : '';
         return (
-          `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" ` +
+          `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" ` +
+          `${a.offer ? offerOpens(a.offer) : 'data-hud="pinfo"'} ` + // a match: the table (page/ui2table)
           `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
           `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>` +
           `${open ? (a.life ? lifePanel(a) : a.offer ? offerPanel(a) : alertPanel(a)) : a.offer && ui.yinfo === null ? offerSlip(a) : ''}</div>`

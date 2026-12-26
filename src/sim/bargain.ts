@@ -5,7 +5,7 @@ import { DAY, MARRIAGE } from './rules.ts';
 import { register } from './commands.ts';
 import { living, wasWidowed, age, played } from './records.ts';
 import { scoreParts } from './matching.ts';
-import { answerOpinion, cannotAnswer, openOffer, reopen } from './offers.ts';
+import { answerOpinion, cannotAnswer, openOffer, reopen, restate } from './offers.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Terms from './terms.ts';
 import type { Agreed, Lots, SetTerms, TermKey } from './terms.ts';
@@ -27,7 +27,8 @@ VB.counter('counterOffers', 'New terms named by an unplayed head for a match off
 // answers as that one's spokesman: a `Side` answer, or the one to marry where no other speaks for it.
 const sideOf = (a: Answer): Side | null =>
   a.key.startsWith('man') ? 'man' : a.key.startsWith('woman') ? 'woman' : null;
-const speaks = (o: Offer, a: Answer) => a.key.endsWith('Side') || !o.answers.some((b) => b.key === a.key + 'Side');
+const speaks = (o: Offer, a: Answer) =>
+  sideOf(a) !== null && (a.key.endsWith('Side') || !o.answers.some((b) => b.key === a.key + 'Side'));
 const speech = (o: Offer, side: Side) => {
   const a = o.answers.find((b) => b.key === side + 'Side') || o.answers.find((b) => b.key === side);
   if (!a) throw new Error(`sim/bargain: offer ${o.id} has no answer for the ${side}`);
@@ -65,7 +66,7 @@ const gets: Record<Side, TermKey> = { man: 'dowry', woman: 'gift' };
 const gives: Record<Side, TermKey> = { man: 'gift', woman: 'dowry' };
 const weight = (k: TermKey) => (k === 'gift' ? BARGAIN.gift : 1);
 // The houses of offer o: the one that gives its dowry, the one that books its gift, and the couple's home
-const housesOf = (st: State, o: Offer) => ({
+const housesOf = (st: State, o: Pick<Offer, 'gives' | 'wants'>) => ({
   dowry: Terms.dowryHouse(st, o.wants.woman, o.gives.home),
   gift: Terms.giftHouse(st, o.gives.man, o.gives.home),
   home: st.households[o.gives.home],
@@ -88,8 +89,21 @@ function goodsAdd(st: State, o: Offer, side: Side, t: Agreed | undefined = o.ter
 // How `side`'s spokesman weighs offer o: the points above no; a yes at none or more
 const leaning = (st: State, o: Offer, side: Side) => matchAbove(st, o, side) + goodsAdd(st, o, side);
 const willing = (st: State, o: Offer, side: Side) => leaning(st, o, side) >= -TOLERANCE;
+// Whether answer a is that of one to marry for whom the match falls too short whatever the goods (BARGAIN.bear)
+function tooFar(st: State, o: Offer, a: Answer) {
+  const side = sideOf(a);
+  return side !== null && !a.key.endsWith('Side') && matchAbove(st, o, side) < -BARGAIN.bear;
+}
+// Why answer a of offer o is a no by the match and its goods, or null: 'score', the match itself falls short; 'terms', its goods
+function noTo(st: State, o: Offer, a: Answer) {
+  const side = sideOf(a);
+  if (side === null) return null;
+  if (tooFar(st, o, a)) return 'score';
+  if (!speaks(o, a) || willing(st, o, side)) return null;
+  return matchAbove(st, o, side) < 0 ? 'score' : 'terms';
+}
 // What the side that gives term k could name now
-const spareFor = (st: State, o: Offer, k: TermKey) => {
+const spareFor = (st: State, o: Pick<Offer, 'gives' | 'wants'>, k: TermKey) => {
   const H = housesOf(st, o);
   return Terms.spareOf(st, H[k], k === 'dowry' ? H.home : null);
 };
@@ -116,21 +130,16 @@ function counterTerms(st: State, o: Offer, side: Side): Agreed | null {
   const out = Terms.withSet(t, set);
   return matchAbove(st, o, side) + goodsAdd(st, seen, side, out) >= -TOLERANCE ? out : null;
 }
-// New terms t stand in offer o, named by `by`: its answers are yes, the other side's spokesman's is asked again
-function name(o: Offer, by: number, side: Side, t: Agreed) {
-  if (!o.norms) o.norms = o.terms;
-  o.terms = t;
-  for (const a of o.answers) if (a.by === by) a.yes = true;
-  const them = speech(o, other(side));
-  if (them.by !== by) them.yes = null;
-}
+// New terms t stand in offer o, named by `by` for `side`: the other side's spokesman is asked again
+const name = (o: Offer, by: number, side: Side, t: Agreed) => restate(o, t, by, speech(o, other(side)).key);
 // Offer o has fallen due (sim/offers): the unplayed heads who would say no to its terms name others, in turn, the one asked first,
 // until both would say yes, neither has any to name, or the player's is the next word: true where the offer then waits for it.
-// `cannot`: whether a yes is barred whatever the goods (one to marry says no, the home lacks the means).
+// `cannot`: whether a yes is barred by more than the match and its goods (ill will, a wish, the home's means).
 function haggle(st: State, o: Offer, cannot: (a: Answer) => boolean) {
   if (o.courted || !o.terms) return false;
   const waits = (a: Answer) => a.yes === null && played(st, a.by);
-  if (o.answers.some((a) => a.yes === false || (a.yes === null && !waits(a) && cannot(a)))) return false;
+  if (o.answers.some((a) => a.yes === false || (a.yes === null && !waits(a) && (tooFar(st, o, a) || cannot(a)))))
+    return false;
   let side: Side = o.asker === 'woman' ? 'man' : 'woman';
   if (speech(o, side).yes !== null) side = other(side);
   let named = false;
@@ -159,15 +168,17 @@ declare module '../types.ts' {
   interface Offer {
     /** a match's: how often unplayed heads have named new terms for it (sim/bargain) */
     rounds?: number;
+    /** a match's: the terms that stood before the ones last named (sim/bargain) */
+    before?: Agreed;
   }
 }
 // The side pawn id speaks for in match offer o, or null
 const sideFor = (o: Offer, id: number): Side | null => {
-  const a = o.answers.find((b) => b.by === id && sideOf(b) !== null && speaks(o, b));
+  const a = o.answers.find((b) => b.by === id && speaks(o, b));
   return a ? sideOf(a) : null;
 };
-// Why terms `set` cannot be named in offer o: not terms, or beyond what a house holds to give
-function setBar(st: State, o: Offer, set: SetTerms | null | undefined) {
+// Why terms `set` cannot be named in match offer o (made, or as drafted): not terms, or beyond what a house holds to give
+function setBar(st: State, o: Pick<Offer, 'gives' | 'wants' | 'terms'>, set: SetTerms | null | undefined) {
   if (!set) return 'no terms are named';
   const why = Terms.setWhy(set);
   if (why) return why;
@@ -175,7 +186,8 @@ function setBar(st: State, o: Offer, set: SetTerms | null | undefined) {
     const v = set[k];
     if (v === undefined || typeof v === 'number') continue;
     const spare = spareFor(st, o, k),
-      stood = o.terms ? Terms.namedIn(o.terms, k, spare) : {}; // what custom asks may be more than there is
+      t = o.terms || Terms.defaults(st, o.gives.man, o.wants.woman, o.gives.home),
+      stood = Terms.namedIn(t, k, spare); // what custom asks may be more than there is
     for (const good of Object.keys(v))
       if (v[good] > Math.max(spare[good] || 0, stood[good] || 0))
         return `there is not so much ${good} to give as a ${k === 'dowry' ? 'dowry' : 'morning gift'}`;
@@ -204,78 +216,41 @@ register('bargain', {
   },
 });
 
-// ---- the table, for the page ----
-export type Table = {
-  offer: number | null;
-  man: number;
-  woman: number;
-  home: number;
-  them: number;
-  side: Side;
-  terms: Agreed;
-  norms: Agreed;
-  goods: Record<TermKey, Lots>;
-  spare: Record<TermKey, Lots>;
-  giver: Record<TermKey, number | null>;
-  parts: { k: keyof Parts | 'floor' | 'goods'; n: number }[];
-  lean: number;
-  barred: string | null;
-};
-// The table of match offer o as pawn id, who speaks for one side of it, sees it, with `set` of its terms changed: what each side gives and
-// could give, and how the other side's spokesman weighs it, part by part (`floor`: the points by which the lowest score accepted lies
-// below none). Reads only.
-function tableOf(st: State, o: Offer, id: number, set: SetTerms | null = null): Table | null {
+// ---- what the table shows (sim/table) ----
+type Goods = Record<TermKey, Lots>;
+const PARTS = ['ages', 'near', 'fancy', 'met', 'liking', 'heads'] as const;
+// Match offer o, made or as drafted, as pawn id, who speaks for one side of it, sees it, with `set` of its terms changed: what each side
+// gives (goods) and could give (spare), and how the other side's spokesman (them) weighs it, part by part; null for one who speaks for
+// neither, or with no terms to bargain over. Reads only.
+function viewOf(st: State, o: Offer, id: number, set: SetTerms | null = null) {
   const side = sideFor(o, id);
-  if (side === null || !o.terms) return null;
-  const norms: Agreed = o.norms || o.terms,
-    terms = set ? Terms.withSet(o.terms, set) : o.terms,
-    seen = { ...o, terms, norms },
+  if (side === null || !o.terms || o.courted) return null;
+  const barred = set ? setBar(st, o, set) : null, // why the terms cannot be named
+    terms = set && !Terms.setWhy(set) ? Terms.withSet(o.terms, set) : o.terms,
+    seen = { ...o, terms, norms: o.norms || o.terms },
     them = other(side),
     p = matchParts(st, o, them),
-    goods = goodsAdd(st, seen, them),
-    spare = { dowry: spareFor(st, o, 'dowry'), gift: spareFor(st, o, 'gift') },
-    H = housesOf(st, o),
-    giver = (h: Household | null) => (h ? h.id : null);
-  return {
-    offer: o.id ?? null,
-    man: o.gives.man,
-    woman: o.wants.woman,
-    home: o.gives.home,
-    them: speech(o, them).by,
-    side,
-    terms,
-    norms,
-    goods: {
-      dowry: Terms.namedIn(terms, 'dowry', spare.dowry),
-      gift: Terms.namedIn(terms, 'gift', spare.gift),
-    },
-    spare,
-    giver: { dowry: giver(H.dowry), gift: giver(H.gift) },
-    parts: [
-      { k: 'floor', n: -MARRIAGE.minScore },
-      ...(['ages', 'near', 'fancy', 'met', 'liking', 'heads'] as const).map((k) => ({ k, n: p[k] })),
-      { k: 'goods', n: goods },
+    parts: { k: string; n: number }[] = [
+      { k: 'floor', n: -MARRIAGE.minScore }, // the points by which the lowest score accepted lies below none
+      ...PARTS.map((k) => ({ k, n: p[k] })),
+      { k: 'goods', n: goodsAdd(st, seen, them) },
     ],
-    lean: sum(p) - MARRIAGE.minScore + goods,
-    barred: set ? setBar(st, o, set) : null,
+    spare: Goods = { dowry: spareFor(st, o, 'dowry'), gift: spareFor(st, o, 'gift') },
+    named = (t: Agreed): Goods => ({
+      dowry: Terms.namedIn(t, 'dowry', spare.dowry),
+      gift: Terms.namedIn(t, 'gift', spare.gift),
+    });
+  return {
+    side,
+    them: speech(o, them).by,
+    terms,
+    goods: named(terms),
+    before: o.before && !set ? named(o.before) : null, // the goods of the terms the last ones changed
+    spare,
+    parts,
+    lean: parts.reduce((n, x) => n + x.n, 0), // a yes at none or more
+    far: o.answers.filter((a) => a.by !== id && tooFar(st, o, a)).map((a) => a.key), // who says no whatever the goods
+    barred,
   };
 }
-// The table of the open match offer `offerId`, or null where it is none that pawn id speaks in
-function bargainTable(st: State, id: number, offerId: number, set: SetTerms | null = null) {
-  const o = openOffer(st, offerId);
-  return o && o.basis === 'match' && !o.courted ? tableOf(st, o, id, set) : null;
-}
-const X_PAGE = ['bargainTable'] as const;
-export {
-  X_PAGE as PAGE,
-  BARGAIN,
-  sideOf,
-  speaks,
-  matchAbove,
-  leaning,
-  willing,
-  counterTerms,
-  haggle,
-  tableOf,
-  bargainTable,
-};
+export { BARGAIN, speaks, matchAbove, leaning, willing, noTo, setBar, counterTerms, haggle, viewOf };
