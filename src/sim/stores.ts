@@ -1252,11 +1252,11 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
   for (let i = 0; i < list.length; i++) if (list[i].reasons[good] === CHECKED) n += list[i].reserved[good];
   if (left !== undefined && left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
 }
-// An older save's pours, the game hours of the barrels alone: each a full barrel's guests, which gives what the barrel gave.
+// An older save's pours, the game hours of the barrels alone: each as the 10 guests who give what a barrel gave then (0.05).
 function poursLoaded(st: State) {
   for (const hh of st.households)
     hh.poured = hh.poured.map((x: unknown) =>
-      typeof x === 'number' ? { t: x, n: BREW.guests } : (x as { t: number; n: number }),
+      typeof x === 'number' ? { t: x, n: 10 } : (x as { t: number; n: number }),
     );
 }
 VB.migration(63, poursLoaded);
