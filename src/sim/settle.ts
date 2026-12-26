@@ -245,7 +245,7 @@ function candidates(st: State, v: Village, use: Use, reach: Map<number, number>,
 function bestSites(st: State, v: Village, use: Use, cands: Candidate[], n: number) {
   const w = st.w,
     minFert = SETTLE.fertility * meanFertility(st, v);
-  const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
+  const { shut, end: house } = cutTests(w); // only a house is closed: fields are crossed by all
   const best: BestSite[] = [];
   let bs = -Infinity, // the score to beat: the last kept, once n are
     tried = 0;

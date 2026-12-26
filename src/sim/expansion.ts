@@ -210,7 +210,7 @@ function findSite(st: State, v: Village, water = true) {
   }
   const fieldOk = (t: number) => farmable(w, t) && !wooded(w, t) && !built.has(t);
   const fieldCandidates = cand.filter(([t]) => fieldOk(t)).map(([t]) => t);
-  const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
+  const { shut, end: house } = cutTests(w); // only a house is closed: fields are crossed by all
   let best = null,
     bs = -Infinity;
   const houses = housesOf(st);
