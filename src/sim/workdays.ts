@@ -193,7 +193,7 @@ VB.counter(
 // for the day (its lot, terms `together`) none of whose adults worked their share (WORKDAY.hours, or the hours the village worked over
 // its adults when that is less) stayed away: it breaches its lot (sim/levies missedDay: the day's worth
 // as goodwill its head owes the alderman, opinion following; pawn.workdays.missed its record), and each other holder of the village
-// with a tie to it remembers. What is left of the lots of those who came, or of all once the work is done, the alderman releases. The
+// with a tie to it remembers. What is left of the lots of those who came the alderman releases. The
 // village's log tells the day. A day is judged where it was called. Returns the pawns whose standing changed.
 function judge(st: State, v: Village, c: Cal) {
   if (!called(v, c) || v.workday.judged) return [];
@@ -206,7 +206,6 @@ function judge(st: State, v: Village, c: Cal) {
   let total = 0;
   for (const id in rec.hoursOf) total += rec.hoursOf[id];
   const share = Math.min(WORKDAY.hours, total / Math.max(1, adults)),
-    done = rec.what === 'fence' ? worn(st, v).length === 0 : rec.cleared,
     lots = new Map();
   for (const o of Ob.due(st, { type: 'village', id: v.id }, 'creditor', 'days'))
     if (o.source === 'routine' && o.terms.names === 'together' && o.window && o.window[0] === c.day)

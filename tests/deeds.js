@@ -139,6 +139,7 @@ near(part(giver, 'Gifts given'), DEED.gift * (1 - Math.exp(-100 / DEED.giftScale
       farm.memorials = [{ kind: 'granite', grade: 1, made: st.t, heir: child.id, dead }];
       emit(st, 'memorial', { heir: child.id, farm: farm.id });
     };
+  near(S.stoneNameAdds(st, child.id, holder.id), NAME.stone * name(holder), 'as the act tells it before');
   stone(giver.id);
   near(name(child), had, 'a stone to one who was no parent and no spouse passes on no name');
   stone(holder.id);

@@ -117,6 +117,7 @@ const STATUS_ROWS = {
   farm: ['Farm and age', () => actIcon('field')],
   followers: ['Followers', () => goodIcon('people')],
   house: ['House', () => actIcon('home')],
+  stones: ['Memorial stones', () => goodIcon('memorial')],
   gifts: ['Gifts', () => actIcon('gift')],
   office: ['Alderman', () => goodIcon('standing')],
   ale: ['Ale poured', () => goodIcon('ale')],

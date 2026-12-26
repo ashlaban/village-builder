@@ -1,4 +1,8 @@
-// @sys sim/visits [agency]: the suitor's visit, planned (VB-289; design.md, Between villages: The suitor's visit): a man who found nobody to ask
+// @sys sim/visits [agency]: the suitor's visit, planned (VB-289; design.md, Between villages: The suitor's visit): on its own
+//   day of a season (sim/round matchDay) a pawn of either sex, free to marry and held by no match, chooses the nearest village beyond a
+//   day's walk that holds one it could marry (seekVisit) and plans a visit there by the verb `visit`: a journey in its household's plan
+//   (sim/journeyplan), set out in the household's spare time as one of sim/journeys; the villages any pawn might visit (visitChoices), a
+//   visit's state for its sheet and the played pawn's order for one (VB-292)
 import type { State, Household, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -47,12 +51,9 @@ declare module '../types.ts' {
     village?: number; // a visit's: the village visited
   }
 }
-//   within a day's walk at his village's round chooses the nearest village beyond it that holds a woman he could marry (seekVisit) and
-//   plans a visit there by the verb `visit`: a journey in his household's plan (sim/journeyplan), set out in the household's spare time as one of sim/journeys;
-//   the villages any pawn might visit (visitChoices), a visit's state for its sheet and the played pawn's order for one (VB-292)
 
-/** A visit planned and not yet set out, read off its task in the plan (sim/journeyplan): who goes, where, the game time he sets out, and
- *  the household he planned it from. */
+/** A visit planned and not yet set out, read off its task in the plan (sim/journeyplan): who goes, where, the game time it sets out, and
+ *  the household it planned it from. */
 export interface VisitPlan {
   pawn: number;
   village: number;
@@ -129,7 +130,7 @@ function planVisit(st: State, id: number, v: number) {
 }
 // Pawn id's visit is called off (Kim, 25 Dec 2026: until it sets out)
 const dropVisit = (st: State, id: number) => void callOff(st, st.pawns[id].household!, 'visit', id);
-// The log's line for a man kept home by his household's food (as he seeks one, or on its morning).
+// The log's line for a pawn kept home by its household's food (as it seeks a visit, or on its morning).
 function keptHome(st: State, p: Pawn, hh: Household, v: number) {
   const farm = st.farmsteads[hh.farmstead].name;
   log(
@@ -140,12 +141,12 @@ function keptHome(st: State, p: Pawn, hh: Household, v: number) {
 }
 VB.counter(
   'visitWalk',
-  "Entries of the asking queue read for the unmarried women beyond a day's walk, a visit sought (sim/visits seekVisit, VB-289)",
+  "Entries of the asking queue read for the unmarried of the other sex beyond a day's walk, a visit sought (sim/visits seekVisit, VB-289)",
 );
 // Those pawn p of household hh in village v might marry who live beyond a day's walk of it, within reach on foot or by boat, the nearest village first: the
 // free to marry of the other sex, fed, not wishing otherwise, each {f (the pawn), fv (its village), h (the hours)}.
 // Read from the queue's part of each village beyond a day's walk (askingIn), the nearest village first, the pawns of one by id, village
-// by village as asked for, so that a visit found at the nearest is the only one read; `counted`: a visit sought at the round (visitWalk).
+// by village as asked for, so that a visit found at the nearest is the only one read; `counted`: a visit sought on its own day (visitWalk).
 function* farSingles(st: State, p: Pawn, hh: Household, v: number, counted: boolean) {
   const far: { w: number; h: number }[] = [];
   for (let w = 0; w < st.villages.length; w++) {
@@ -169,7 +170,7 @@ function* farSingles(st: State, p: Pawn, hh: Household, v: number, counted: bool
     yield* cands;
   }
 }
-// Whether pawns p and q, a man and a woman, could be matched by the round's rules but for the way between them: the kin limit of the
+// Whether pawns p and q, a man and a woman, could be matched by the matching's rules but for the way between them: the kin limit of the
 // man's village's custom; a home under the residence custom; the score, its noise at the mean, reaching MARRIAGE.minScore.
 type MatchRules = ReturnType<typeof matchRules>;
 function suits(st: State, p: Pawn, q: Pawn, rules: MatchRules) {
@@ -200,9 +201,9 @@ boatUse('match', (st, hh, shore) => {
   }
   return null;
 });
-// Man id found nobody he could ask at his village's round (sim/round): the nearest village beyond a day's walk and within walking reach
-// that holds a free woman he could marry (farSingles, suits), and his plan to visit it, by the verb. A man whose household cannot
-// spare the food stays, and the log says so. `rules`: the round's memos of homes and heirs (sim/matching matchRules).
+// Pawn id, on its own day of a season (sim/round matchDay), free to marry and held by no match: the nearest village beyond a day's walk
+// that holds one it could marry (farSingles, suits), and its plan to visit it, by the verb. One whose household cannot spare the food
+// stays, and the log says so. `rules`: the matching's memos of homes and heirs (sim/matching matchRules).
 function seekVisit(st: State, id: number, rules = matchRules(st)) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household],
@@ -384,7 +385,8 @@ register('visit', {
   run: (st: State, c) => (c.target === null ? dropVisit(st, c.actor) : planVisit(st, c.actor, c.target)),
 });
 // sendVisit(son or daughter; args.village) (VB-1168): a head sends an unmarried child of its house on a visit: the head's
-// choice, which every head makes once a season for a child still free (seekVisit); the visit is then planned as the child's own; village null: called off
+// choice, which a head makes on the child's own day of a season while it is free (seekVisit); the visit is then planned as the child's own;
+// village null: called off
 register('sendVisit', {
   name: 'Send on a visit',
   does: 'A head sends an unmarried child of the house on a visit.',

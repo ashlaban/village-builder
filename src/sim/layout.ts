@@ -111,16 +111,16 @@ function placeFields(
   }
   return best;
 }
-// The score of a house site in a village (VB-688: the generator's and a plot's, sim/expansion findSite, alike): near the green (d walking
-// steps from it), not crowded (touch: houses beside it), on a tile neither stony, wet nor wooded; the land it farms is scored beside it.
+// The score that orders the generator's candidate house sites in a village: near the green (d walking steps from it), not crowded (touch:
+// houses beside it), on a tile neither stony, wet, hilly nor wooded. What the site carries then chooses among them (siteRank).
 function houseScore(w: World, t: number, d: number, touch: number) {
   const b = w.biome[t];
   return (
     -HOUSE.far * d -
     HOUSE.crowd * Math.max(0, touch - 1) -
     (d === 1 ? 0 : HOUSE.offGreen) -
-    (1.5 * w.stones[t]) / 255 -
-    (b === B.MARSH ? 2 : b === B.HILLS ? 0.5 : b === B.FOREST || b === B.PINE ? 0.5 : 0)
+    (HOUSE.stony * w.stones[t]) / 255 -
+    (b === B.MARSH ? HOUSE.marsh : b === B.HILLS || b === B.FOREST || b === B.PINE ? HOUSE.rough : 0)
   );
 }
 // cleared: a wooded site, and the wooded land round it, read as the meadow it becomes when grubbed (a new village's site, VB-786).
@@ -304,22 +304,25 @@ function findSite(
   return best;
 }
 // ---- the form of a village: houses round a green, each where its land is best ----
-// A village laid out by its land (Kim, 12 Nov; it was a street and a row, VB-113): the green, then a farm at a time. A house stands on
-// a tile touching the green or hanging together with the village so far (its tile or a neighbour touches one of its houses, or its
-// tile one of its fields, so the village grows out past the fields of its first farms); it keeps off
-// stony and wet ground, and would rather have open ground on most sides than neighbours on all: touching one house costs nothing,
-// each one more costs `crowd` (houseScore orders the sites to try). Of the `tries` best such sites, the house stands where its farm is
-// carries its household with the fewest hours a person a year (sim/carry siteCarry, Kim, 14 Dec 2026: the fields within FIELD_REACH
-// best first, the fishing, the walk to them and the day's water from the green's well; the meadows come later, in play). Its fields lie
-// no nearer the green than the house, so the green stays the village's centre, and off the ring round the green, which stays open;
-// a site whose fields find no room, or only ground too poor to feed a household (`land`), is no site. The village has no laid
-// street: its lanes wear in where its people walk (sim/paths). fieldsAt, yards (the ground kept open: the tiles round a green) and
-// homes (houses and greens) are kept by the settlement generator across villages.
+// A village laid out by its land (Kim, 12 Nov; it was a street and a row, VB-113): the green, then a farm at a time. A house stands on a
+// tile touching the green or hanging together with the village so far (its tile or a neighbour touches one of its houses, or its tile one
+// of its fields, so the village grows out past the fields of its first farms); it keeps off stony and wet ground, and would rather have
+// open ground on most sides than neighbours on all: touching one house costs nothing, each one more costs `crowd` (houseScore orders the
+// sites to try; `stony`, `marsh` and `rough`, hills and wood, are what the ground costs). Of the `tries` best such sites, the house stands
+// where its farm carries its household with the fewest hours a person a year (sim/carry siteCarry, Kim, 14 Dec 2026: the fields within
+// FIELD_REACH best first, the fishing, the walk to them and the day's water from the green's well; the meadows come later, in play). Its
+// fields lie no nearer the green than the house, so the green stays the village's centre, and off the ring round the green, which stays
+// open; a site whose fields find no room, or only ground too poor to feed a household (`land`), is no site. The village has no laid
+// street: its lanes wear in where its people walk (sim/paths). fieldsAt, yards (the ground kept open: the tiles round a green) and homes
+// (houses and greens) are kept by the settlement generator across villages.
 const HOUSE = {
   reach: 8,
   far: 0.3,
   crowd: 0.9,
   offGreen: 1.4,
+  stony: 1.5,
+  marsh: 2,
+  rough: 0.5,
   wander: 1.6,
   land: 2.4,
   tries: 16,

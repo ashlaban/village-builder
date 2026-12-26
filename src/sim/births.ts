@@ -1,4 +1,5 @@
 // @sys sim/births [social]: conception, pregnancy, childbirth and nursing of married women, and of courting ones (VB-555): a child born to an
+//   unmarried mother is born outside marriage, until its parents marry each other
 import type { Household, Pawn, State, Agent } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Attitudes from './attitudes.ts';
@@ -48,7 +49,6 @@ declare module '../types.ts' {
     pregnantCourting?: any;
   }
 }
-//   unmarried mother is born outside marriage, until its parents marry each other
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/births', {

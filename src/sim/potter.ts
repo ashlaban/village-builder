@@ -50,8 +50,6 @@ declareWorkshop({
   takes: { stone: POTTERY.stone, clay: POTTERY.clay },
   timber: POTTERY.timber,
   can: ['fire'],
-  wear: POTTERY.wear,
-  upkeep: POTTERY.upkeep,
   craft: 'pottery',
   rival: (st: State, o: Household) => found(st, o, 'clay'),
   brings: orders,

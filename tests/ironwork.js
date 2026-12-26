@@ -177,7 +177,10 @@ check(/has a bloomery/.test(M2.why(st, hh, f) || ''), 'one a farm');
   bloomery.condAt = t - Sim.YEAR;
   const c = Fac.conditionOf(st, bloomery);
   bloomery.condAt = t;
-  check(c < 1 && near(c, 1 - B.wear), `it wears: ${c} a year after it is built`);
+  check(
+    c < 1 && near(c, 1 - VB['sim/facilityrecords'].FACILITY['furnace/bloomery'].wear),
+    `it wears: ${c} a year after it is built`,
+  );
 }
 hh.ore.bog = I.oreLoads('bog') - 1;
 check(posted(S, 2).length === 0, 'too little ore: no smelting');

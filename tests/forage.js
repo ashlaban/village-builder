@@ -116,7 +116,7 @@ if (f) {
   spare(0);
   check(
     near(K.urgency(st, j, cal(1, 6), MATCH.urgency), MATCH.urgency.need),
-    'urgency need at none (VB-1549; was fishLean 2)',
+    'urgency need at none (VB-1549; not spareLean, 2)',
   );
   const Pot = VB['sim/pot'],
     held = Pot.freshHeld(st, hh, 'gathered');
