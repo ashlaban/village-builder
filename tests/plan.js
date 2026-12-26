@@ -479,6 +479,36 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
     `the next task keeps its times: ${N.starts} to ${N.ends}`,
   );
 }
+// One rule for laying what is given to others, planned by hand, and an automatic household's tasks (Kim, 26 Dec 2026): the same times, in
+// working hours, and each member named for a task is taken by it.
+{
+  const st = make();
+  played(st);
+  const id = st.player.pawn,
+    hh = st.households[st.pawns[id].household],
+    [a, b] = hh.members.filter((m) => m !== id && st.pawns[m].died === null),
+    woods = [...st.villages[0].wood].filter(
+      (i) => st.w.trees[i] >= 2 && Sim.plan(st, id, 'add', { wood: i, n: 2 }) === true,
+    );
+  assert(woods.length >= 2, `setup: two fellings planned (${woods.length})`);
+  Sim.plan(st, id, 'sleep', { from: 21, until: 5 });
+  const S = VB['sim/steps'].taskPlan(st, id).steps;
+  S[0].who = [a, b]; // lint-allow: owner a test gives the tasks
+  S[1].who = [b]; // lint-allow: owner a test gives the tasks
+  VB['sim/jobs'].waitEdits(false);
+  Sim.plan(st, id, 'start', { i: 0, start: null });
+  VB['sim/jobs'].waitEdits(true);
+  const laid = (auto) => {
+    Sim.setAuto(st, id, auto);
+    return Sim.agenda(st, id)
+      .plan.slice(0, 2)
+      .map((e) => [e.starts, e.ends]);
+  };
+  const [byHand, byRule] = [laid(false), laid(true)];
+  assert(byHand.flat().every(Number.isFinite), `laid: ${byHand}`);
+  assert.deepStrictEqual(byRule, byHand, 'the same times either way');
+  assert(byRule[1][0] >= byRule[0][1] - 1e-9, `the second member named is busy too: ${JSON.stringify(byRule)}`);
+}
 {
   const st = alone({ herds: true }),
     f = st.farmsteads[0],
