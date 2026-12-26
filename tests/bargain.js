@@ -27,7 +27,7 @@ const map = [
 // Household 0 (holder 0, daughter 2), household 1 (holder 6, son 8), of one village; `gap` years between the two to marry beyond the
 // gap custom likes
 function world(gap = 0) {
-  const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 2, sizes: [6, 5] }], { seed: 982, still: true });
+  const st = tinyState(tinyWorld(map), [{ at: [3, 5], farms: 2, sizes: [6, 5] }], { seed: 982 });
   const years = { 2: 21, 4: 20, 5: 19, 8: 21 + MARRIAGE.ageGap + gap, 10: 20 };
   for (const id of [2, 4, 5, 8, 10])
     Object.assign(st.pawns[id], { born: st.t - years[id] * YEAR - DAY, age: years[id] });
@@ -47,7 +47,8 @@ const ask = (st, terms, due = st.t + 2 * DAY) =>
     source: 'player',
   });
 const comeDue = (st) => {
-  st.t = st.offers[0].due;
+  st.tick = Math.ceil(st.offers[0].due * 10);
+  st.t = st.tick / 10;
   Offers.dueOffers(st);
 };
 const betrothed = (st) => (st.betrothals || []).some((b) => b.man === 8 && b.woman === 2) || R.spouseOf(st, 2) === 8;
@@ -101,7 +102,7 @@ const gapFor = (points) => {
 {
   const st = world(gapFor(0.4));
   VB.sim.inhabit(st, 6);
-  VB.sim.controlOf(st, 6).auto = false;
+
   assert.strictEqual(ask(st), true);
   const id = st.offers[0].id;
   // the asker has said yes to its own asking
@@ -149,7 +150,7 @@ const gapFor = (points) => {
     hh = st.households[0];
   const fl = herds.herdOf(st, hh, 'sheep') || herds.makeHerd(st, hh, 'sheep');
   fl.ewes = 4;
-  hh.hay = 400;
+  hh.goods.hay = 1000;
   assert.strictEqual(issue(st, { actor: 8, verb: 'marry', target: 2, args: { home: 1 }, source: 'debug' }), true);
   const set = { dowry: { ewe: 2, grain: 30 } },
     t = Terms.withSet({ dowry: 0, gift: 0 }, set),
