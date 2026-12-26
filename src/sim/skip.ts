@@ -1,7 +1,7 @@
 // @sys sim/skip [derived]: what stops a skip to the next event that concerns the played pawn (VB-234), and the gatherings that concern a pawn as
 import type { State, Offer, Occasion, Control, Pawn } from '../types.ts';
 import { eventOf } from './eventkinds.ts';
-import { YEAR, DAY, SEASON_DAYS, WORK, cal } from './rules.ts';
+import { YEAR, cal } from './rules.ts';
 import { fullName, settlementIdOf } from './records.ts';
 import { what as offerText, offersFrom } from './offers.ts';
 import { told, concerns, inLine, eventLine, helpIn } from './eventline.ts';
@@ -24,7 +24,7 @@ const SKIP = {
   offer: 'An offer that waits for its answer',
   refused: 'A command refused',
   idle: 'Nothing queued, with its automatic behaviour off',
-  round: 'The eve of the autumn moving day',
+  year: 'A year has passed with nothing to stop it',
   none: 'No pawn is played',
 };
 // The played pawn, as the frame gives it (st.player, sim/player); only its pawn is read here.
@@ -56,7 +56,6 @@ interface SkipCursor {
   at: number;
   end: number;
   pass: [number, number][] | null;
-  eve: number;
   homeId: number | null;
   short: number;
   hungry: boolean;
@@ -65,9 +64,8 @@ interface SkipCursor {
   ref?: Refusal | null;
   seen: Refusal | null;
 }
-// What a skip asks of the round and of the village (sim.ts skipAids): the round's choice for the played pawn, and the year in brief.
+// What a skip asks of the village (sim.ts skipAids): the year in brief.
 interface SkipAids {
-  choice?: (st: State, id: number) => { text: string; farm?: number } | null;
   brief?: (st: State, vid: number | null) => string;
 }
 // A stop: its reason, the sentence the page says, and what it points at.
@@ -78,22 +76,15 @@ interface SkipStop {
   agenda?: boolean;
   spot?: { x: number; y: number };
   offer?: number;
-  farm?: number;
 }
 // An occasion that has begun and concerns a pawn, with its sentence (gatherings).
 type BegunGathering = Pick<Occasion, 'id' | 'kind' | 'x' | 'y' | 'farm' | 'village' | 'end'> & {
   rare: boolean;
   text: string;
 };
-// The eve of the next moving round after game hour t: the start of work on the day before it (the round is at noon on day 11 of autumn).
-function roundEve(t: number) {
-  const eve = Math.floor(t / YEAR) * YEAR + (2 * SEASON_DAYS + 9) * DAY + WORK[0];
-  return eve > t ? eve : eve + YEAR;
-}
 // Where a skip begins, for skipStop: plain data the page keeps, {t, pawn (the pawn played), n (the record's length: events before it
 // are passed), at and end (the game hour and the record's length when it was last asked), pass (the stretches of the record to pass, in
-// order, or null: skipFrom, below), eve (the game
-// hour of the latest stop), homeId, short, hungry (the played pawn's household, its short meals so far, and whether it hungers
+// order, or null: skipFrom, below), homeId, short, hungry (the played pawn's household, its short meals so far, and whether it hungers
 // already), offer (the id the next offer will have, VB-293: the offers open when it began, and any older, do not stop it, and each
 // that does stops it once), occ (the ids of the occasions already judged, VB-1031: those on when it began, and each since)}; null when no
 // pawn is played; ref (the played pawn's refusal last judged: told, or passed as older than the skip) and seen (its refusal at the last
@@ -112,7 +103,6 @@ function skipFrom(st: State, last?: SkipCursor | null): SkipCursor | null {
     return {
       ...last,
       t: st.t,
-      eve: roundEve(st.t),
       pass: [...(last.pass ?? []), [last.end, st.record.length]],
       occ: last.occ.slice(),
       // a refusal of the stopping step not yet told is told by this skip; one made while the game stood the page has shown
@@ -128,7 +118,6 @@ function skipFrom(st: State, last?: SkipCursor | null): SkipCursor | null {
     at: st.t,
     end: st.record.length,
     pass: null,
-    eve: roundEve(st.t),
     homeId: hid,
     short: hh ? hh.hungryDays : 0,
     hungry: !!hh && hh.hunger > 0,
@@ -315,7 +304,7 @@ function stopInRecord(
 // Has a skip begun at `from` (skipFrom) reached a stop: null, or {why (a key of SKIP), text (a sentence), ev (the record event, if one)}.
 // Asked after each step; it reads the events the record has gained since the last ask (from.n moves on; a stop leaves the rest of its
 // step's events for the next ask, or the next skip: skipFrom), st.player and the clock, and
-// writes nothing to st, so a skipped run is the run played (rule 7). The eve of the moving round always stops it, within a year.
+// writes nothing to st, so a skipped run is the run played (rule 7). A year run with no other stop ends it.
 function skipStop(st: State, from: SkipCursor, aids: SkipAids = {}): SkipStop | null {
   const pl: Played | null = st.player;
   if (!pl) return { why: 'none', text: 'No pawn is played.' };
@@ -366,17 +355,9 @@ function skipStop(st: State, from: SkipCursor, aids: SkipAids = {}): SkipStop | 
   }
   if (ctl && !ctl.auto && !ctl.queue.length)
     return { why: 'idle', text: `${fullName(p)} has nothing queued, and its automatic behaviour is off.` };
-  if (st.t < from.eve) return null;
-  // the eve (VB-1101): it stops the skip for a choice the round will read, else once SKIP_QUIET hours of a skip have gone (never longer than one
-  // and three quarters of a year) with the year in brief; with neither, the skip runs on, and the cursor looks for the next eve
-  const choice = aids.choice ? aids.choice(st, pl.pawn) : null;
-  if (choice) return { why: 'round', text: choice.text, farm: choice.farm };
-  if (st.t - from.t >= SKIP_QUIET) return { why: 'round', text: yearInBrief(st, from, vid, aids) };
-  from.eve = roundEve(st.t);
-  return null;
+  // a year with no other stop ends the skip, with that year in brief (Kim, 26 Dec 2026: no pause on a day of the year)
+  return st.t - from.t >= YEAR ? { why: 'year', text: yearInBrief(st, from, vid, aids) } : null;
 }
-// How long a skip may pass eves with no choice before the next eve stops it with the year in brief: three quarters of a year.
-const SKIP_QUIET = (YEAR * 3) / 4;
 // The year in brief for the village vid, since game hour from.t: births, deaths (its own village's), and, from `aids.brief`, the harvest
 // and the food. Reads the record from its end back to from.t, and writes nothing.
 function yearInBrief(st: State, from: SkipCursor, vid: number | null, aids: SkipAids): string {
@@ -390,7 +371,7 @@ function yearInBrief(st: State, from: SkipCursor, vid: number | null, aids: Skip
     else if (e.kind === 'died') died++;
   }
   const more = aids.brief ? aids.brief(st, vid) : '';
-  return `The autumn moving day is tomorrow. Since the skip began: ${born} born, ${died} dead${more ? `; ${more}` : ''}.`;
+  return `A year has passed. Since the skip began: ${born} born, ${died} dead${more ? `; ${more}` : ''}.`;
 }
 const X_PAGE = ['SKIP', 'skipFrom', 'gatherings'] as const;
-export { X_PAGE as PAGE, SKIP, skipFrom, skipStop, roundEve, gatherings, STOPS };
+export { X_PAGE as PAGE, SKIP, skipFrom, skipStop, gatherings, STOPS };

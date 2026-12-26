@@ -1,6 +1,6 @@
 // @suite integration
 // The gift (VB-216): the verb give settles a gift within the floor and the allowance and refuses one beyond them, unless the player's
-// pawn gives; allowance's terms are slack and reserve, and on a running village it equals help's surplus. On the small islands (VB-854).
+// pawn gives; allowance's terms are slack and reserve, and on a running village it equals what sim/spare gives. On the small islands (VB-854).
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -8,7 +8,7 @@ const VB = require('../src/load.js'),
 const { scenario } = require('./lib/probe.js');
 const { bufferOf } = VB['sim/traits']; // VB-520: the floor and the holder's reserve, by its generosity
 const { issue } = VB['sim/commands'],
-  { surplus } = VB['sim/help'],
+  surplus = (st, hh) => VB['sim/spare'].spare(st, hh, 'give'),
   { floorOf, dailyNeed } = VB['sim/hunger'],
   { HELP } = VB['sim/rules'];
 const fresh = () => {
@@ -169,7 +169,7 @@ let checks = 0;
   checks++;
 }
 {
-  // on a running village (a year of populous) allowance names its terms and, but for the giver's mood (VB-875), equals help's surplus on every household
+  // on a running village (a year of populous) allowance names its terms and, but for the giver's mood (VB-875), equals sim/spare's, to give, on every household
   const st = scenario('populous');
   Sim.advance(st, Sim.YEAR);
   let n = 0,

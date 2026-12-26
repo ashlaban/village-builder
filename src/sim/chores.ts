@@ -18,7 +18,8 @@ import * as Pottery from './pottery.ts';
 import * as Crockery from './crockery.ts';
 import * as Copper from './copper.ts';
 import * as M_sim_thirst from './thirst.ts';
-import { dailyNeed, floorOf, spareDays, spareUrgency } from './hunger.ts';
+import { margin } from './spare.ts';
+import { dailyNeed, spareDays, spareUrgency } from './hunger.ts';
 import * as Carts from './carts.ts';
 import * as Value from './value.ts';
 import { plansIn, taskAt, goalGot } from './steps.ts';
@@ -58,7 +59,7 @@ const cookWanted = (st: State, hh: Household, c: Cal) =>
 const BREWING_MAX = 10;
 const brewKey = (hid: number) => `brew:h${hid}:plan`;
 // Whether the household's grain above its floor (sim/hunger) makes a barrel.
-const brewGrain = (st: State, hh: Household) => Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain;
+const brewGrain = (st: State, hh: Household) => margin(st, hh, 'pay') >= BREW.grain;
 // Whether a brewing task of household hid's members' plans has barrels left.
 const brewPlanned = (st: State, hid: number) =>
   plansIn(st, hid).some((pp) =>
@@ -98,7 +99,7 @@ const brewingGoal: GoalKind = {
 };
 goals('sim/chores', { brewing: [brewingGoal, 2100] });
 const brewWanted = (st: State, hh: Household) =>
-  Stores.aleOf(st, hh) < target(st, hh, 'ale') && Stores.grainOf(hh) - floorOf(st, hh) >= BREW.grain;
+  Stores.aleOf(st, hh) < target(st, hh, 'ale') && margin(st, hh, 'pay') >= BREW.grain;
 // Gathering: from summer day FORAGE.from + 1 to the end of autumn.
 const gathering = (c: Cal) => (c.season === 1 && c.sday >= FORAGE.from) || c.season === 2;
 // ---- the day's water, which grows with the household (VB-1586; design.md, Water by the site, The fetch grows with the household) ----
@@ -293,7 +294,7 @@ const KINDS: Record<string, JobKind> = {
       // while ale is wanted (brewWanted)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
         // with a copper kettle in use, a brewing of KETTLE.barrels in its own hours (sim/copper)
-        const B = Copper.brewing(st, hh, Stores.grainOf(hh) - floorOf(st, hh)),
+        const B = Copper.brewing(st, hh, margin(st, hh, 'pay')),
           o = B.barrels > 1 ? { farm: f, hours: B.hours } : { farm: f };
         if (brewPlanned(st, hh.id) && brewGrain(st, hh)) {
           // the task's job may have stood for days: not yet begun, it takes the hours of the brewing done now

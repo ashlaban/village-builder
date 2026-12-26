@@ -70,7 +70,7 @@ assert(Math.abs(spareIn(st, b, 'tar')) < 1e-9, 'the lender keeps its own need');
 assert(
   Math.abs(
     lack(st, a) -
-      (floorOf(st, a) + VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].dailyNeed(st, a) - Stores.grainOf(a)),
+      (floorOf(st, a) + VB['sim/foodneed'].askDaysAt(st) * VB['sim/hunger'].dailyNeed(st, a) - Stores.grainOf(a)),
   ) < 1e-9,
   'tar on its way counted as grain',
 );

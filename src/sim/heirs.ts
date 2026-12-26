@@ -41,7 +41,7 @@ import { passGoodwill } from './relations.ts';
 import { dropStakes } from './stakes.ts';
 import * as Lying from './lying.ts';
 import { passHerds, payInAnimals } from './droving.ts';
-import { aboveFloor } from './hunger.ts';
+import { payable } from './spare.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_goods from './goods.ts';
 import * as Obligations from './obligations.ts';
@@ -240,7 +240,7 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
           0,
           Math.round((value * wt(q)) / total) - Terms.advanceOf(st, q, hh) - fields * SHARES.perField,
         ),
-        paid = own ? 0 : Math.min(due, aboveFloor(st, hh)); // never the seed or the floor's food
+        paid = own ? 0 : Math.min(due, payable(st, hh)); // never the seed or the floor's food
       Stores.move(st, hh, st.pawns[q], 'grain', paid, { kind: 'share', pawn: q });
       const qh = st.pawns[q].household; // grain short: animals (at their customary worth) go to a sibling's household of their own (VB-140)
       const animals = !own && due > paid && qh !== null ? payInAnimals(st, hh, st.households[qh], due - paid) : 0,

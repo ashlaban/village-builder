@@ -2,14 +2,13 @@
 // Skip to the next event that concerns the played pawn (VB-234): Sim.skipFrom marks where a skip begins and Sim.skipStop, asked after each
 // step, says when it has reached a stop and why. It stops on a birth, marriage or death in the pawn's household or line, on a farm's
 // event and a change of custom in its village but not elsewhere, on hunger come to its household, on a refused command, on an empty
-// queue with the automatic behaviour off, and at the latest on the eve of the moving round. Asking writes nothing: a skipped run is the
+// queue with the automatic behaviour off, and at the latest once a year has gone. Asking writes nothing: a skipped run is the
 // run played. A skip begun where the last one stopped goes on with its cursor (VB-1108).
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   R = VB['sim/records'],
-  N = VB['sim/skip'],
-  { YEAR, DAY, SEASON_DAYS, cal } = VB['sim/rules'];
+  { YEAR, DAY, SEASON_DAYS } = VB['sim/rules'];
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { canon, sha, kept } = require('./lib/canon.js');
 const rows = Array.from({ length: 12 }, (_, i) =>
@@ -31,24 +30,15 @@ function skip(st, limit = 2 * YEAR) {
 const HOLDER = 0,
   WIFE = 1;
 
-// 1. No pawn played: nothing to skip to. The eve of the round is the start of work on the day before it, always ahead and within a year.
+// 1. No pawn played: nothing to skip to.
 {
   const st = make();
   assert.strictEqual(Sim.skipFrom(st), null);
   assert.strictEqual(Sim.skipStop(st, { t: 0, n: 0 }).why, 'none');
-  for (const t of [6, 100.5, 2 * YEAR - 1, N.roundEve(6), N.roundEve(6) + 0.1, 3 * YEAR + 6]) {
-    const eve = N.roundEve(t),
-      c = cal(eve);
-    assert.ok(eve > t && eve - t <= YEAR, `the eve after ${t} is ${eve}`);
-    assert.deepStrictEqual(
-      [c.season, c.sday, c.hour],
-      [2, 9, 6],
-      'day 10 of autumn at 06:00, the day before the round',
-    );
-  }
 }
 
-// 2. A skip always ends, at the eve of the moving round at the latest, and a skipped run is the run played: the same state, hash for hash.
+// 2. A skip always ends, a year after it began at the latest, on no day of the calendar's own, and a skipped run is the run played: the
+// same state, hash for hash.
 {
   const skipped = make(),
     played = make();
@@ -56,33 +46,36 @@ const HOLDER = 0,
   // no plot asked of the village on the way (land is asked when asked, Kim 9 Dec 2026: a move into a new cottage stops a skip)
   for (const st of [skipped, played]) for (const v of st.villages) v.crowded = 1;
   const stops = [];
-  for (let n = 0; n < 60 && !stops.some((s) => s.why === 'round'); n++) {
+  for (let n = 0; n < 60 && skipped.t < YEAR && skipped.pawns[HOLDER].alive; n++) {
     const before = skipped.t,
-      { stop, from, hours } = skip(skipped);
+      { stop, hours } = skip(skipped);
     assert.ok(stop, 'the skip ended');
-    assert.ok(skipped.t <= from.eve + 0.11 && hours <= YEAR, `within a year, by the eve (${hours} h)`);
+    assert.ok(hours <= YEAR + 0.11, `within a year (${hours} h)`);
     assert.ok(Sim.SKIP[stop.why] && typeof stop.text === 'string' && stop.text.length > 0, JSON.stringify(stop));
-    stops.push({ why: stop.why, t: skipped.t, text: stop.text });
+    stops.push(stop.why);
     if (skipped.t === before) Sim.advance(skipped, 0.1); // a stop at once (two events in one step): the next skip goes on from there
-    if (!skipped.pawns[HOLDER].alive) break;
-  }
-  const last = stops[stops.length - 1];
-  assert.ok(
-    last.why === 'round' || !skipped.pawns[HOLDER].alive,
-    `the skips reach the eve of the round (${JSON.stringify(stops.map((s) => s.why))})`,
-  );
-  if (last.why === 'round') {
-    const c = cal(last.t);
-    assert.ok(
-      c.season === 2 && c.sday === 9 && Math.abs(c.hour - 6) < 0.11,
-      `it stopped on the eve at the start of work (${JSON.stringify(c)})`,
-    );
   }
   Sim.advance(played, 0);
   while (played.t < skipped.t - 1e-9) Sim.advance(played, 0.1);
   assert.strictEqual(played.t, skipped.t);
   assert.strictEqual(hash(played), hash(skipped), 'skipping changes nothing in the run');
-  console.log(`  ${stops.length} stops to the eve of the round: ${stops.map((s) => s.why).join(', ')}`);
+  console.log(`  ${stops.length} stops in ${(skipped.t / YEAR).toFixed(2)} years: ${stops.join(', ')}`);
+}
+
+// 2b. The year's end (Kim, 26 Dec 2026): the autumn day that was the moving day's eve stops nothing, and a year with no other stop does.
+{
+  const st = make();
+  Sim.inhabit(st, HOLDER);
+  const from = Sim.skipFrom(st),
+    t0 = st.t;
+  st.t = (2 * SEASON_DAYS + 9) * DAY + 6; // autumn day 10 at 06:00
+  assert.strictEqual(Sim.skipStop(st, from), null, 'no stop on a day of the year');
+  st.t = t0 + YEAR - 0.1;
+  assert.strictEqual(Sim.skipStop(st, from), null, 'nor before a year has gone');
+  st.t = t0 + YEAR;
+  const stop = Sim.skipStop(st, from);
+  assert.strictEqual(stop.why, 'year');
+  assert.ok(/^A year has passed\. Since the skip began: \d+ born, \d+ dead/.test(stop.text), stop.text);
 }
 
 // 3. Events: a death in the household stops it with its sentence; a custom or a farm's event stops it in the pawn's village only.
@@ -262,7 +255,7 @@ const HOLDER = 0,
   );
   R.log(st, 'The player leaves a farm while the game stands.', { kind: 'empty', village: vid }); // its own act: seen, not told again
   const next = Sim.skipFrom(st, first);
-  assert.ok(next !== first && next.t === st.t && next.eve === N.roundEve(st.t));
+  assert.ok(next !== first && next.t === st.t);
   const two = Sim.skipStop(st, next);
   assert.ok(two && two.why === 'farm' && two.ev.kind === 'inherited' && two.ev.pawn === son, JSON.stringify(two));
   assert.ok(st.record.indexOf(one.ev) < st.record.indexOf(two.ev), "in the record's order");
@@ -384,7 +377,7 @@ const HOLDER = 0,
   );
 }
 console.log(
-  'skip ok: it ends by the eve of the moving round; a skipped run is the run played; family, farm and custom events of its own village, ' +
+  'skip ok: it ends within a year; a skipped run is the run played; family, farm and custom events of its own village, ' +
     'hunger come to the household, a refused command, an empty queue and a gathering as it begins stop it; two stops of one step are told in turn, by the next skip',
 );
 

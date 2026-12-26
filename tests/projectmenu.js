@@ -137,7 +137,7 @@ function betrothKids(st, hh) {
       { foodSum, grainWorth, FOOD_LASTING } = VB['sim/foodneed'];
     hh.quern = null; // lint-allow: owner a constructed state
     const seed = Stores.reserved(st, hh, 'grain'),
-      need = A.MENU.years * VB['sim/rules'].YEAR_DAYS * VB['sim/hunger'].dailyNeed(st, hh),
+      need = VB['sim/spare'].SPARE.buildYears * VB['sim/rules'].YEAR_DAYS * VB['sim/hunger'].dailyNeed(st, hh),
       food = (over) => {
         hh.goods.meals = 0; // lint-allow: owner a constructed state
         hh.goods.meals = need + seed * grainWorth(st, hh) + over - foodSum(st, hh, FOOD_LASTING); // lint-allow: owner as above
@@ -293,7 +293,9 @@ function betrothKids(st, hh) {
   hh.workHours = [c.year * 4 + c.season, 0, hands * (WORK[1] - WORK[0]) * SEASON_DAYS * 0.8]; // lint-allow: owner busy four fifths
   // grain only a little beyond the floor and what a head keeps before it hires: not a season of hands' wages
   const keep =
-    VB['sim/hunger'].floorOf(st, hh) + VB['sim/hands'].HIRE.means * VB['sim/fieldplans'].yearlyRations(st, hh) + 20;
+    VB['sim/hunger'].floorOf(st, hh) +
+    VB['sim/spare'].SPARE.hireYears * VB['sim/fieldplans'].yearlyRations(st, hh) +
+    20;
   Stores.take(st, hh, 'grain', Stores.grainOf(hh) - keep, 'spoilage');
   assert.strictEqual(VB['sim/hands'].canHire(st, hh), false);
   P.reviewed(st, plan, c);

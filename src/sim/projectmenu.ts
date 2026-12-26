@@ -3,7 +3,7 @@ import type { Household, State, Farmstead, HouseholdPlan, ProjectPlan } from '..
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { HERD, DAY, SEASON_DAYS, YEAR_DAYS, WORK, MARRIAGE, BUILD, cal } from './rules.ts';
+import { HERD, DAY, SEASON_DAYS, YEAR_DAYS, WORK, BUILD, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { emit, on } from './events.ts';
 import { targetOf } from './steps.ts';
@@ -23,7 +23,6 @@ import * as Targets from './targets.ts';
 import * as Facilities from './facilityrecords.ts';
 import { outbuildingWhy } from './outbuildings.ts';
 import { storehouseWhy, grainLoss } from './storehouse.ts';
-import { dailyNeed } from './hunger.ts';
 import { tierOf, turnWhy, inWindow } from './rotations.ts';
 import { pickField, freesFields } from './fieldplans.ts';
 import { pickMeadow } from './meadows.ts';
@@ -39,7 +38,7 @@ import * as Seasonal from './seasonal.ts';
 import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
-import { foodSum, grainWorth, FOOD_LASTING } from './foodneed.ts';
+import { margin } from './spare.ts';
 import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -64,8 +63,8 @@ M_sim_eventkinds.eventKinds('sim/projectmenu', {
   projectResumed: { group: 'land' },
 });
 
-// The surplus (design.md section 7, How a holder chooses: projects; the first values of VB-255's criteria): food beyond `years` of the
-// household's need over the seed held back (the means to marry's measure, MARRIAGE.means, is the first value), and its hands idle over
+// The surplus (design.md section 7, How a holder chooses: projects; the first values of VB-255's criteria): food to spare for a
+// project (sim/spare, to build), and its hands idle over
 // `idle` of their work hours in the last season. The weights of the menu: `base` for each option, `heirs` for the heir's farm when two or
 // more would inherit (so that one would be left without the home farm); each times the head's lean (choose). An outbuilding that keeps a
 // store (VB-1898: the storehouse the grain, the barn the hay) weighs `base` times what it would save a year (rations, or units of hay)
@@ -75,7 +74,6 @@ M_sim_eventkinds.eventKinds('sim/projectmenu', {
 const MENU = Object.freeze({
   keep: 1,
   outbuilding: 2,
-  years: MARRIAGE.means,
   idle: 1 / 3,
   base: 1,
   heirs: 2,
@@ -125,12 +123,6 @@ function torpShare(st: State, hh: Household) {
     if (o.source === 'torp') days += Obligations.left(o);
   return hands ? (days * OUTER.hours) / (hands * (WORK[1] - WORK[0]) * SEASON_DAYS) : 0;
 }
-// Food held beyond the seed (all that lasts: sim/foodneed's FOOD_LASTING, less the grain reserved at its
-// grainWorth), against MENU.years of need.
-function foodSpare(st: State, hh: Household) {
-  const store = foodSum(st, hh, FOOD_LASTING);
-  return store - Stores.reserved(st, hh, 'grain') * grainWorth(st, hh) - MENU.years * YEAR_DAYS * dailyNeed(st, hh);
-}
 // Every target of the plan met now: the fields it wants, the woodpile's goal of the season, the hay for its herds' winters; the stores
 // against the head's reserve (the template's targets times its bias), not what its horizon adds to lay in before the season's end
 // (targets.ahead, VB-254): a far-seeing head lays that in from what it has, and a capable head reaches a surplus more often (design.md
@@ -149,7 +141,7 @@ function targetsMet(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead,
 // Does the household have a surplus now ({met, food, idle}: each part, and all).
 function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {
   const met = targetsMet(st, plan, hh, f, c),
-    food = foodSpare(st, hh) >= 0,
+    food = margin(st, hh, 'build') >= 0,
     idle = idleShare(st, hh, c) + torpShare(st, hh) > MENU.idle;
   return { met, food, idle, all: met && food && idle };
 }
@@ -372,7 +364,7 @@ function pauseTorp(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPla
 // The head's project under way watched for its surplus: given up (a torp paused) once the household's food has been short a whole season;
 // a paused torp taken up again once its food is spare.
 function watch(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
-  const spare = foodSpare(st, hh) >= 0;
+  const spare = margin(st, hh, 'build') >= 0;
   if (p.paused !== undefined) {
     if (spare) pauseTorp(st, hh, f, A, p, false);
   } else if (spare) A.shortSince = null;
