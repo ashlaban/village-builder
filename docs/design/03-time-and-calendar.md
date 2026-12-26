@@ -9,6 +9,7 @@ A game year has 4 game seasons of 12 game days, so one game day stands for a rea
 | Aspect | Design | Status |
 | --- | --- | --- |
 | Calendar | 4 game seasons × 12 game days = 48 game days a game year (Two scales of time) | Built |
+| The year as shown | The calendar the player sees starts at winter II, and so does a run unless the map editor sets another week. That is the fifth game day of winter: the year opens in the slack before the spring sowing | Decided, 29 Nov (Kim) |
 | Game weeks | A game week is 4 game days, a third of a game season, and stands for a real month (Two scales of time, above). It is the grain at which a plan's fit is judged (The levy and own hours, The labour budget); the game day is the grain at which hours are allotted | Decided, 27 Nov (Kim) |
 | Day length | 48 s at 1×, slow enough that walking reads as walking (at 8 tiles an hour a pawn crosses 4 tiles a second at 1×, a game hour lasting 2 s: brisk; Kim, 12 Nov) | Built |
 | Speeds | Pause, 1×, 3×, 10×, 30×, uncapped (backlog VB-084) | Agreed (to 10×), Decided (30× and uncapped, 30 Oct) |
@@ -18,7 +19,7 @@ A game year has 4 game seasons of 12 game days, so one game day stands for a rea
 | Daily rhythm | Work from 6:00 to 18:00, home by evening, indoors at night. Kim kept this over a fixed night with work from sunrise to sunset, when merging the two lines of design (30 Oct) | Decided, 30 Oct |
 | Night and sleep | Dark for about 6 hours at the equinoxes (22:00 to 4:00), from about 4 hours at midsummer to 8 at midwinter; pawns sleep in the dark (backlog VB-105) | Decided, 30 Oct |
 | Twilight | Dusk and dawn of 2 hours each; pawns sleep about 6 hours. The dark lasts 6 − 2 × cos(2π (doy − 15) / 48) hours, centred on 1:00 (backlog VB-105) | Built, 30 Oct |
-| Yearly round | Sowing in spring; haymaking in summer; harvest in early autumn; village meetings on autumn day 10; moving round on autumn day 11; the gathering of villages and its fair after the harvest (Decided, 10 Nov), on winter days 1 to 3 (see The gathering) | Built |
+| Yearly round | Sowing in spring; haymaking in summer; harvest in early autumn; village meetings and the year's reckoning on autumn day 10; the gathering of villages and its fair after the harvest (Decided, 10 Nov), on winter days 1 to 3 (see The gathering) | Built |
 | Stall period | Animals stand in the byre from about autumn day 9 to spring day 5, 21 of 48 days (see Animals) | Built |
 | Pace of play | A year takes about 38 minutes at 1× and about 4 at 10× | Agreed, trade-off noted |
 

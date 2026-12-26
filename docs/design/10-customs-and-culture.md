@@ -4,7 +4,7 @@
 
 ## 10. Customs and culture
 
-One culture holds a single set of customs with a default when generated; members' attitudes drift every game day, villages change their practice only at a yearly meeting, and remote villages can drift off into new cultures. (Decided)
+One culture holds a single set of customs with a default when generated; members' attitudes drift every game week, villages change their practice only at a yearly meeting, and remote villages can drift off into new cultures. (Decided)
 
 Customs are grounded in history, and a custom's default leans to gameplay where the two part. New customs may be added freely for now; Kim will later review them for a smaller set with the same effects. (Decided, 12 Nov)
 
@@ -14,7 +14,7 @@ Daily contact moves attitudes; only the yearly round turns them into practice, c
 
 ### Two layers
 
-- **Attitudes, per pawn:** a preference over each custom's options, updated every game day (about weekly). Decided.
+- **Attitudes, per pawn:** a preference over each custom's options, updated every game week (4 game days). Decided (Kim, 10 Dec: the game week).
 - **Custom in force, per settlement:** a village applies the culture's custom unless its own practice differs. Practice changes only at the yearly village meeting (*bystämma*) after harvest. Decided.
 - **The culture's customs** change only at the yearly reckoning after all meetings. Decided.
 - **Every system reads customs** rather than hard-coded rules: succession, marriage, claims, who may speak. Agreed.
@@ -68,7 +68,7 @@ Gender eligibility, number of heirs, timing of succession and claims on empty fa
 ### Meetings, culture and splits
 
 - **Village meeting:** practice moves from one option to another only if voice-weighted support beats it by a margin, about 25%. The margin grows with the village's tie to the centre and below 10 voices; returning to the culture's custom is easier. Agreed.
-- **A village's meeting** (Decided, 10 Nov; Kim, code review). Every village meets on autumn day 10, as today, each in its own six-minute step from noon, in the order of village id, and a lone farm meets as a village of one. In its step: the interests of its people, its tie to the centre, the causes its adults take up, and its meeting. The culture's reckoning follows once all its villages have met, and then the land meeting, which settles outland between villages (backlog VB-278; the first village turns by the year: Decided, Kim, 10 Nov; built by VB-280, 16 Nov).
+- **A village's meeting** (Decided, 10 Nov; Kim, code review). Every village meets on autumn day 10, as today, each in its own six-minute step from noon, in the order of village id, a village of two households or more: a village of one household holds no meeting, and its head decides alone what a meeting would, such as which gathering to go to (Decided, Kim, 10 Dec). In its step: the interests of its people, its tie to the centre, the causes its adults take up, and its meeting. The culture's reckoning follows once all its villages have met, and then the land meeting, which settles outland between villages (backlog VB-278; the first village turns by the year: Decided, Kim, 10 Nov; built by VB-280, 16 Nov).
 - **Culture reckoning:** support across settlements, weighted by size, tie and centrality. The margin grows with roughly the square root of the culture's size, with extra inertia below 40 people. Agreed.
 - **Tie to the centre:** travel distance, with sea crossings costing more, plus living kin across the gap. Distant villages drift more easily. Decided (principle), Agreed (measure).
 - **Fission:** automatic when a weakly tied settlement stays far from the culture's customs for 3 years; hard customs count most. The same split function can be called by events later. Decided.
