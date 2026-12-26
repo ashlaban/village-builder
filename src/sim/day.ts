@@ -583,21 +583,20 @@ const standIn = (hh: Household, members: Pawn[]) =>
 // Each member weighed for task j (allot's for every task, the slot's for the one): its fit (score) where it may take it, into `pairs`.
 function weigh(st: State, hh: Household, members: Pawn[], j: Job, c: Cal, memo: Memo, stand: number, pairs: Pair[]) {
   if (hoursLeft(st, j) <= 0) return; // only its load is on the road
-  // a making of a graded good goes to the most skilled hand at its craft of those who may take it (VB-761)
-  const craft = makesGraded(j.kind) ? KINDS[j.kind].craft : undefined; // a making's craft (makesGraded: it has one)
-  const only = craft
-    ? Workmanship.maker(
-        st,
-        members.filter((p: Pawn) => eligible(st, j, p)).map((p: Pawn) => p.id),
-        craft,
-      )
-    : null;
+  // a making of a graded good goes to the most skilled hand at its craft (VB-761) of those whose work it is: a hand of no fit for it (a
+  // child, or a man where weaving is women's work) is not named, or the task would wait for one who never takes it
+  const craft = makesGraded(j.kind) ? KINDS[j.kind].craft : undefined, // a making's craft (makesGraded: it has one)
+    from = pairs.length;
   for (const p of members) {
-    if (only !== null && p.id !== only) continue;
     if (!eligible(st, j, p)) continue;
     const s = score(st, p, j, c, memo, p.id === hh.holder ? stand : 0);
     if (s !== null && s > 0) pairs.push([s, p.id, j]);
   }
+  if (!craft || pairs.length - from < 2) return;
+  const fit = pairs.splice(from),
+    ids = fit.map((x) => x[1]),
+    only = Workmanship.maker(st, ids, craft);
+  pairs.push(...fit.filter((x) => x[1] === only));
 }
 // ---- the recurring tasks' hours held (Kim, 3 Dec: the day planned in one go, the chores at their hours) ----
 // The stand-ins held for recurring tasks (heldJobs): not posted, never taken; weighed in the morning's day only.
