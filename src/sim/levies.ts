@@ -212,11 +212,10 @@ const GIVE = {
 const DEMAND = { weight: 2 };
 const unit = (x: number) => Math.max(-1, Math.min(1, x));
 const DAYWORK = GOODWILL.hour * 8; // a day's work in rations (the worth table's: 3)
-// The need member p of household hh sees in task j (n): 1 when j has a deadline today (`late`) or a window closing within
+// The need member p of household hh sees in task j (n): 1 when j has a window closing within
 // VOICE.closing days, or a member of its household went hungry yesterday; GIVE.open when j is merely open; 0 for no task.
 function needOf(st: State, hh: Household, j: Job | undefined, c = cal(st.t)) {
   if (!j) return 0;
-  if (KINDS[j.kind].rhythm?.late) return 1;
   const end = windowEnd(st, j, c);
   if (end !== null && end - (c.season * SEASON_DAYS + c.sday) < VOICE.closing) return 1;
   for (const id of hh.members) {
@@ -281,7 +280,7 @@ const demands = (st: State, hh: Household, p: Pawn, h: number, R: number) =>
 // ---- own hours, booked (VB-1761; design.md section 7, The levy and own hours: Own hours, booked; Whose an hour is; Sovereignty) ----
 // The six parts, in this order: owed (an outer levy, hands lent), levied (the household's work within the levy left), demanded (its
 // work past it, at the head's call), given (the same of the pawn's own accord, and the head pair's), kept (its own: a pastime, a visit,
-// rest, leave, a walk or a wait with no task, a task of its own such as its drink, any working hour in no leg) and taken (levy hours
+// rest, leave, a walk or a wait with no task, a task of its own, any working hour in no leg) and taken (levy hours
 // kept by a breach, VB-1779).
 const PARTS = ['owed', 'levied', 'demanded', 'given', 'kept', 'taken'];
 const BEHIND = 6; // the strip's six days behind (Sim.hours)
@@ -1355,8 +1354,7 @@ function costOf(st: State, hh: Household, d: number, id: number | null = null) {
     dy = c.season * SEASON_DAYS + c.sday + (d - c.day),
     own = id === null ? null : (levyOf(st, id, d) ?? WORK[1] - WORK[0]),
     taken = own === null ? OUTER.hours : Math.min(OUTER.hours, own),
-    cap = capOf(st, hh, d),
-    mouths = hh.members.filter((m) => st.pawns[m].died === null).length;
+    cap = capOf(st, hh, d);
   let K = 0;
   for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
     VB.count.leviesWeighed++;
@@ -1365,7 +1363,7 @@ function costOf(st: State, hh: Household, d: number, id: number | null = null) {
     const left = Math.max(0, (j.hours ?? KINDS[j.kind].hours ?? 0) - (j.done || 0)),
       x = Math.min(taken, Math.max(0, left - (cap * (e - dy + 1) - taken)));
     if (!(x > 0) || !(left > 0)) continue;
-    const R = KINDS[j.kind].rhythm?.late ? mouths : j.field && CROPS[j.field.crop] ? fieldYield(j.field.crop) : 0;
+    const R = j.field && CROPS[j.field.crop] ? fieldYield(j.field.crop) : 0;
     K += (R * x) / left;
   }
   return Stores.grainOf(hh) < floorOf(st, hh) ? K * OUTER.hunger : K;

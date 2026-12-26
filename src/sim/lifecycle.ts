@@ -28,7 +28,7 @@ import { forget, dailyTies, endGoodwill } from './relations.ts';
 import * as Stores from './stores.ts';
 import { dayOfDeath, CAUSES, COLD } from './deaths.ts';
 import { tileAt, placeOf, travelling } from './pose.ts';
-import { stillAtDeath, dropJob } from './agents.ts';
+import { stillAtDeath } from './agents.ts';
 import { playerDied, clearMatchWish } from './player.ts';
 import { funeral } from './occasions.ts';
 import { heirRanking, successorOf } from './heirranking.ts';
@@ -102,8 +102,6 @@ function killNow(st: State, id: number, cause: string) {
   const a = st.agents[id],
     road = travelling(a) ? tileAt(st, ...placeOf(st, a)) : null; // it dies where it fell on the road (VB-287)
   stillAtDeath(st, a);
-  const drink = st.jobs.get(`drink:p${id}`); // the drink it was going for dies with it
-  if (drink) dropJob(st, drink);
   clearMatchWish(st, id, id);
   playerDied(st, id, successorOf); // the player's pawn: its farm, spouse and friends are noted before the death erases them (VB-213)
   const u = unionOf(st, id);

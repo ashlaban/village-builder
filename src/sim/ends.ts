@@ -8,17 +8,14 @@ import { KINDS } from './kinds.ts';
 // @tunable FILLS (Proposed, 6 Dec; Kim: water survival, ale comfort and goodwill): the needs an end good fills when it is used up. Grain
 //   is eaten and sown; ale is drunk, and poured at a feast it books goodwill.
 const FILLS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  meals: ['food'],
   grain: ['food', 'sowing'],
   flour: ['food'],
   fish: ['food'],
   'dried fish': ['food'],
   meat: ['food'],
   'salt meat': ['food'],
-  milk: ['food'],
   butter: ['food'],
   'wild food': ['food'],
-  water: ['water'],
   firewood: ['warmth'],
   peat: ['warmth'],
   hay: ['fodder'],
@@ -36,7 +33,6 @@ const FILLS: Readonly<Record<string, readonly string[]>> = Object.freeze({
 // the village's own, served by what stands in it; its tier is Proposed (comfort, beside mood).
 const TIER: Readonly<Record<string, number>> = Object.freeze({
   food: 0,
-  water: 0,
   warmth: 0,
   fodder: 0,
   sowing: 0,
@@ -48,8 +44,9 @@ const TIER: Readonly<Record<string, number>> = Object.freeze({
   community: 1,
 });
 // @tunable MEANS (Kim, 6 Dec): goods that fill no need when used up but are worth what they protect (a house: its warmth and stores, a
-//   byre its beasts), the hours they save or the yield they add on the work they serve (boat, cart, trail, harness, pots: speeds), or what
-//   they will bear (new ground: food, discounted by the years). Valued in a later step; here they are only placed.
+//   byre its beasts, a well its people's health), the hours they save or the yield they add on the work they
+//   serve (boat, cart, trail, harness, pots: speeds), or what they will bear (new ground: food, discounted by the years). Valued in a
+//   later step; here they are only placed.
 const MEANS: Readonly<Record<string, 'protects' | 'speeds' | 'bears'>> = Object.freeze({
   house: 'protects',
   barn: 'protects',
@@ -57,7 +54,7 @@ const MEANS: Readonly<Record<string, 'protects' | 'speeds' | 'bears'>> = Object.
   storehouse: 'protects',
   booth: 'protects',
   fence: 'protects',
-  well: 'speeds',
+  well: 'protects',
   boat: 'speeds',
   cart: 'speeds',
   trail: 'speeds',
@@ -90,7 +87,7 @@ const OPEN: Readonly<Record<string, string>> = Object.freeze({});
 // @tunable MORE: what a kind gives beyond its record's `gives`, where the record does not say it: a stage of a building gives the building
 //   (walls of the house), a kind whose good is booked elsewhere its good (grinding at the mill: flour), and clearing stones the new ground
 //   besides the stones (Kim, 6 Dec: clearing gives tools, new ground and less upkeep of the house, through its stones). A need named here
-//   is served directly (herding: fodder; a drink at a source: water).
+//   is served directly (herding: fodder).
 const MORE: Readonly<Record<string, readonly string[]>> = Object.freeze({
   foundation: ['house'],
   walls: ['house'],
@@ -112,7 +109,6 @@ const MORE: Readonly<Record<string, readonly string[]>> = Object.freeze({
   clear: ['field'],
   millgrain: ['flour'],
   herd: ['fodder'],
-  drink: ['water'],
 });
 export type KindEnds = { needs: string[]; main: string | null; means: string[]; by: string };
 let USERS: Map<string, string[]> | null = null,

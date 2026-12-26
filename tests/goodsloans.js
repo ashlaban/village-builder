@@ -30,6 +30,10 @@ const fresh = () => {
 const settle = (st) => {
   for (let s = 0; s < 6 * 48 && st.away.some((j) => j.why === 'fetch' || j.why === 'haul'); s++) Sim.advance(st, 0.5);
 };
+// every hand off its work, before the clock is set on past it
+const letGo = (st) => {
+  for (const id of st.living) if (st.agents[id].job) VB['sim/agents'].release(st, st.agents[id]);
+};
 const loansOf = (st) => Object.values(st.obligations || {}).filter((o) => o.kind === 'loan');
 const tarOf = (hh) => Stores.heldOf(hh, 'tar');
 const setTar = (st, hh, n) => {
@@ -113,6 +117,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the repayment');
     setTar(st2, a2, 0);
     a2.grain = { barley: floorOf(st2, a2) };
     assert.strictEqual(canPayGrain(st2, a2, o2), 0, 'no grain to spare');
+    letGo(st2);
     setClock(st2, o2.due);
     Obligations.step(st2);
   }
@@ -125,6 +130,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the repayment');
   // paid down after the next harvest: the tar it spares, the rest in grain at the premium
   setTar(st2, a2, Targets.need(st2, a2, 'tar') + 1);
   a2.grain = { barley: floorOf(st2, a2) + 100 };
+  letGo(st2);
   setClock(st2, VB['sim/loans'].harvestAfter(st2.t) + 1);
   const g2 = Stores.grainOf(a2);
   assert.strictEqual(VB['sim/paying'].payDefaulted(st2, a2), true, 'it pays down the debt of tar');

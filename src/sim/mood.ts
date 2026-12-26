@@ -24,7 +24,7 @@ export interface PawnMod {
 //   by one rule, the allowance of a gift (`gives`, VB-875)
 // Starting values, each a feeling's weight on that scale (Kim, 30 Oct: "talked with a friend +5"). For a state, read from it: hungry,
 // `value` × the pawn's hunger while over `over`; cold, `value` × its household's cold (VB-327, cold's weight as hunger's until Kim sets
-// one); without water, `value` while its household's hh.dry is above 0 (VB-331); weak, `value` while health is under `under`; tired,
+// one); weak, `value` while health is under `under`; tired,
 // by the played pawn's sleep owed (SLEEP.mood, sim/sleep; VB-1643); crowded, `value` for every member of a household crowded in its
 // house (sim/house crowded: more members than its rung's room, ROOM; VB-1664; Kim, 24 Nov 2026: "every one should be affected by
 // crowding"). For an
@@ -37,7 +37,6 @@ const MOOD = {
   base: 50,
   hungry: { value: -20, over: 0.1 },
   cold: { value: -20 },
-  dry: { value: -10 },
   weak: { value: -10, under: 50 },
   crowded: { value: -10 },
   married: { value: 10, days: 12 },
@@ -52,7 +51,6 @@ const EVENT = ['married', 'child', 'grieving'];
 const LABEL = {
   hungry: 'Hungry',
   cold: 'Cold: no firewood',
-  dry: 'Without water',
   weak: 'Weak',
   tired: 'Tired: sleep owed',
   crowded: 'Crowded: more people than the house has room for',
@@ -102,7 +100,6 @@ function terms(st: State, id: number, p: Pawn, out: MoodMod[] | null) {
   let sum = 0;
   if (p.hunger > MOOD.hungry.over) sum += put(out, 'hungry', MOOD.hungry.value * p.hunger);
   if (hh && hh.cold > 0) sum += put(out, 'cold', MOOD.cold.value * hh.cold);
-  if (hh && hh.dry > 0) sum += put(out, 'dry', MOOD.dry.value);
   if (p.health < MOOD.weak.under) sum += put(out, 'weak', MOOD.weak.value);
   const tired = tiredMood(owedBy(st, id)); // the pawn's sleep owed (sim/sleep, VB-1643, VB-1645)
   if (tired) sum += put(out, 'tired', tired);

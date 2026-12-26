@@ -40,7 +40,7 @@ const ROLES: Record<string, Role> = {
       foraging: 3,
       herding: 2,
     },
-    except: { reap: 9, cook: 1, slaughter: 8, grind: 1 },
+    except: { reap: 9, slaughter: 8, grind: 1 },
   },
   wife: {
     title: 'Mistress of the house',
@@ -59,7 +59,7 @@ const ROLES: Record<string, Role> = {
       husbandry: 9,
       foraging: 4,
     },
-    except: { reap: 7, cook: 10, mow: 4, slaughter: 2, milk: 10, fish: 2, hunt: 0, grind: 7 },
+    except: { reap: 7, mow: 4, slaughter: 2, fish: 2, hunt: 0, grind: 7 },
   },
   farmhand: {
     title: 'Farmhand',
@@ -79,7 +79,7 @@ const ROLES: Record<string, Role> = {
       foraging: 6,
       herding: 3,
     },
-    except: { cook: 0, slaughter: 8, gather: 3, grind: 1 },
+    except: { slaughter: 8, gather: 3, grind: 1 },
   },
   maid: {
     title: 'Maid',
@@ -98,7 +98,7 @@ const ROLES: Record<string, Role> = {
       husbandry: 10,
       foraging: 5,
     },
-    except: { reap: 7, cook: 8, mow: 4, slaughter: 2, fish: 2, hunt: 0, grind: 7 },
+    except: { reap: 7, mow: 4, slaughter: 2, fish: 2, hunt: 0, grind: 7 },
   },
   son: {
     title: 'Son of the house',
@@ -118,7 +118,7 @@ const ROLES: Record<string, Role> = {
       foraging: 7,
       herding: 5,
     },
-    except: { cook: 0, slaughter: 7, gather: 3, grind: 1 },
+    except: { slaughter: 7, gather: 3, grind: 1 },
   },
   daughter: {
     title: 'Daughter of the house',
@@ -138,7 +138,7 @@ const ROLES: Record<string, Role> = {
       foraging: 6,
       herding: 6,
     },
-    except: { reap: 7, cook: 8, mow: 4, slaughter: 2, fish: 2, hunt: 0, grind: 6 },
+    except: { reap: 7, mow: 4, slaughter: 2, fish: 2, hunt: 0, grind: 6 },
   },
   retired: {
     title: 'Retired',
@@ -154,13 +154,13 @@ const ROLES: Record<string, Role> = {
       foraging: 3,
       herding: 4,
     },
-    except: { cook: 4, slaughter: 2, hunt: 0, grind: 3 },
+    except: { slaughter: 2, hunt: 0, grind: 3 },
   },
   child: {
     title: 'Child',
     sv: 'barn',
     work: { harvest: 3, foraging: 5, herding: 8 },
-    except: { water: 6, haul: 4, hay: 4, mow: 0, hunt: 0 },
+    except: { haul: 4, hay: 4, mow: 0, hunt: 0 },
   },
 };
 // @tunable STAND: the roles a holder stands in for (VB-1545; Kim, 23 Nov: a lone holder gains the absent roles' ranks; design.md, A
@@ -197,10 +197,10 @@ const MATCH = {
   // The head's day (VB-466): a task is given hands until they finish it within `horizon` working days, and a member is given tasks
   // up to its working hours of that time, never past the working day's end, its walks counted (sim/levies capacity, sim/day man); what
   // it may do besides follows in its list. Kim, 3 Dec: the day is planned once, at the hour before work, over the whole working day
-  // (horizon 1; it was half a day, allotted again at 14:00 by VB-1546). `afternoon` is the hour the afternoon's urgencies change: water's
-  // rises above cooking's, the cook's window opens (sim/chores); what it posts is slotted in, a task due today calling its hand. `evening`
-  // (VB-1547): the hour after the end of work past which no task is begun, even of a kind that may be begun in the evening (the
-  // water, sim/kinds `evening`): 20:00, so that a half-hour fetch is home before the dark at every season (sim/rules dark: 21:00 at
+  // (horizon 1; it was half a day, allotted again at 14:00 by VB-1546). `afternoon` is an hour the head's work is asked again; what it posts
+  // is slotted in, a task due today calling its hand. `evening`
+  // (VB-1547): the hour after the end of work past which no task is begun, even of a kind that may be begun in the evening (a cold
+  // house's wood, sim/kinds `evening`): 20:00, so that a half-hour errand is home before the dark at every season (sim/rules dark: 21:00 at
   // its earliest, midwinter).
   // `within` (VB-1926): the hours within which a member called while it has a load in hand, the call not urgent, aims to be at the
   // task it is called to, its load brought in first (design.md, A load in hand): a target its plan aims at, shown on its card; nothing
@@ -229,12 +229,8 @@ const MATCH = {
     reapFrostWindow: 10, // days before the expected frost when reaping and hauling outrank the foraging of a household short of food (VB-2029)
     haul: 1.1, // reap: 1.3; both, in autumn, + the days gone of a season ending at the year's frost / 5 (sim/fieldwork frostNear)
     // woodLow: what a new household's first stock never takes an old home's pile below (sim/membership, sim/stores); wood,
-    // cooking, sowing and fishing take their urgency from their worth (sim/value)
+    // sowing and fishing take their urgency from their worth (sim/value)
     woodLow: 8,
-    waterMorning: 1.4,
-    waterMorningHour: 10,
-    water: 1,
-    waterLate: 3.3, // VB-331: from the afternoon (day.afternoon): the water comes before the cooking
     brew: 0.5,
     mendPerCond: 2,
     other: 1,
@@ -246,14 +242,11 @@ const MATCH = {
     shear: 1.4, // shearing at the fold (VB-679): the flock is kept in until it is done
     slaughterNow: 3,
     salt: 1.6, // the byre (sim/byre): slaughterNow when hay runs short
-    milk: 1.5,
-    milkLate: 0.8,
-    milkLateHour: 10, // milking (VB-135): in the morning, less pressing after milkLateHour
     manure: 1.7, // carting manure (VB-137): before the hoeing, as the winter's dung went out before the plough
     manureSurplus: 0.5, // dung to spare (VB-718): after the hoeing and the sowing, so that it never makes a household sow late
     shelter: 3.5, // VB-1544: a roofless household's booth and its timber, above a cold one's wood (3), which burns in no hearth without a roof
     repair: 0.5, // the house's upkeep (VB-306): below the fields' work and the fence's mending
-    herd: 1.5, // herding (VB-136): the animals' daily care, as milking and the byre
+    herd: 1.5, // herding (VB-136): the animals' daily care, as the byre
     spareCalm: 0.2,
     spareLean: 2,
     spareCalmDays: 24, // gathering and hunting: 0.2 while spare food covers 24 days of need, rising in a line to 2 at none

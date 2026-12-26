@@ -17,8 +17,8 @@ const Levies = VB['sim/levies'],
 const { tinyWorld, tinyState } = require('./lib/tiny.js'),
   { checkState } = require('./lib/invariants.js');
 const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
-const make = (hours) => {
-  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4 });
+const make = (hours, opt = {}) => {
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 7], farms: 3 }], { seed: 4, ...opt });
   st.makeFields = false;
   Sim.advance(st, hours);
   return st;
@@ -168,33 +168,38 @@ function handsOf(s, id) {
   return e[1];
 }
 
-// 6. The work a household lives by is slotted first within the levy (Day.vitalFirst): the best pair of a vital task (the water), its
-// member levied, goes before lesser work it fits better; a task due today goes first whoever fits it best (the head's meal; Kim, 3 Dec:
+// 6. The work a household lives by is slotted first within the levy (Day.vitalFirst): the best pair of a vital task (the wood), its
+// member levied, goes before lesser work it fits better; a task due today goes first whoever fits it best (the slaughter, whose window closes; Kim, 3 Dec:
 // the day planned whole has its hours for it), and a vital task's further pairs keep their places.
 {
-  const water = { id: 1, kind: 'water', claims: [] },
-    cook = { id: 2, kind: 'cook', claims: [] },
+  const Windows = VB['sim/windows'];
+  const wood = { id: 1, kind: 'wood', claims: [], farm: { household: hh.id }, owner: { type: 'household', id: hh.id } },
+    cull = { id: 2, kind: 'slaughter', claims: [], entry: {}, hours: 2, owner: { type: 'household', id: hh.id } },
     plow = { id: 3, kind: 'plow', claims: [] };
   const pairs = [
     [9, hh.holder, plow],
-    [8, hh.holder, cook],
+    [8, hh.holder, cull],
     [7, son, plow],
-    [6, son, cook],
-    [5, son, water],
-    [4, hh.holder, water],
+    [6, son, cull],
+    [5, son, wood],
+    [4, hh.holder, wood],
   ];
+  Windows.onHayEnd((s, j, c) => (j === cull ? Windows.doyOf(c) : null)); // a test's declaration: the hay ends today
+  const { wood: pile, timber } = hh.goods;
+  hh.goods.wood = hh.goods.timber = 0; // nothing for tonight's fire: the wood is lived by
   Day.vitalFirst(st, hh, pairs);
+  Object.assign(hh.goods, { wood: pile, timber });
   assert.deepStrictEqual(
     pairs.map(([s, id, j]) => [s, id === son ? 'son' : 'head', j.kind]),
     [
-      [8, 'head', 'cook'],
-      [5, 'son', 'water'],
+      [8, 'head', 'slaughter'],
+      [5, 'son', 'wood'],
       [9, 'head', 'plow'],
       [7, 'son', 'plow'],
-      [6, 'son', 'cook'],
-      [4, 'head', 'water'],
+      [6, 'son', 'slaughter'],
+      [4, 'head', 'wood'],
     ],
-    "the meal due today and the son's water first, in their order; the rest in theirs",
+    "the slaughter due today and the son's wood first, in their order; the rest in theirs",
   );
 }
 
@@ -443,7 +448,7 @@ function handsOf(s, id) {
     sp = spouseOf(s, h.holder),
     m = h.members.find((id) => id !== h.holder && id !== sp && age(s, s.pawns[id]) >= 14 && !s.pawns[id].retired),
     p = s.pawns[m],
-    meal = { kind: 'cook' };
+    meal = { kind: 'grind' };
   // the judgement read: diligence 0 and a wanting member, of a task merely open, takes; diligence 1 complies
   const L = Levies.GIVE;
   assert.ok(L.press === 0.4 && L.hold === 0.8 && Levies.DEMAND.weight === 2, 'the starting values');
@@ -492,7 +497,12 @@ function handsOf(s, id) {
     no0 = VB.count.demandRefused;
   GIVE.press = -10; // every demand refused
   DEMAND.weight = 0; // and each task at risk demanded
-  while (VB.count.demandRefused === no0 && s.t < 3 * DAY) Sim.advance(s, 0.1);
+  while (VB.count.demandRefused === no0 && s.t < 3 * DAY) {
+    // an hour's levy a day, so that it is spent while the sowing's window closes
+    for (const x of s.households)
+      for (const e of Object.values(s.plans.households.get(x.id).levies?.of ?? {})) if (e[0] !== null) e[0] = 1;
+    Sim.advance(s, 0.1);
+  }
   [GIVE.press, DEMAND.weight] = kept;
   const days = s.households.map((x) => s.plans.households.get(x.id).day),
     refusers = s.households.flatMap((x) =>
@@ -818,11 +828,11 @@ let fitSeen = '';
   fitSeen = `; the labour budget ${Math.round(B.total)} hours, a season ${Math.round(F.short)} hours short answered`;
 }
 
-// 10. The season's daily routines in its hours left (VB-1906): the meal, the water, the milking and the fodder count their work on each
+// 10. The season's daily routines in its hours left (VB-1906): the fodder counts its work on each
 // day of the season left by the head's estimate, so a household whose targets fit but whose daily work with them does not is flagged at
 // its first review.
 {
-  const s = make(30);
+  const s = make(30, { herds: true });
   const c = cal(s.t),
     h = s.households[0],
     plan = s.plans.households.get(h.id),
@@ -833,42 +843,37 @@ let fitSeen = '';
       plan.thought = null; // a review at which the head thinks the year over (sim/surprise)
       VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
     };
-  const cook = plan.season.find((x) => x.what.routine === 'cook'),
-    water = plan.season.find((x) => x.what.routine === 'water'),
-    W = VB['sim/water'].waterOf(s, s.farmsteads[h.farmstead]);
-  // the meal's left: the head's estimate of each day's meal left, today's counted once (its open task's, else a day of the kind's
-  // hours where the meal is not yet cooked: review F1, a first review before the meal is posted)
-  {
-    const E = VB['sim/estimate'],
-      head = plan.head.pawn,
-      job = (hours) => ({ kind: 'cook', hours, done: 0, rate: 0, owner: { type: 'household', id: h.id }, claims: [] }),
-      open = [...(s.jobsBy.get(`household:${h.id}`) || [])].filter((j) => j.step === cook.id),
-      n = days + (open.length || h.cookDay === c.day ? 0 : 1),
-      want =
-        open.reduce((a, j) => a + E.estimate(s, head, j).mid, 0) + E.estimate(s, head, job(n * KINDS.cook.hours)).mid;
-    // to a hundredth: the cook's practice fades a little between the review and now (VB-2254)
-    assert.ok(
-      days > 0 && Math.abs(cook.left.mid - want) < 0.01,
-      `the meal's hours left each day (${cook.left.mid}, ${want})`,
-    );
-    // the same review with no meal standing nor cooked today: today's meal counted (F1)
-    const saved = s.jobsBy.get(`household:${h.id}`),
-      was = h.cookDay;
-    s.jobsBy.set(`household:${h.id}`, new Set([...(saved || [])].filter((j) => j.step !== cook.id)));
-    h.cookDay = -1;
-    review();
-    const all = E.estimate(s, head, job((days + 1) * KINDS.cook.hours)).mid;
-    assert.ok(
-      Math.abs(cook.left.mid - all) < 0.01,
-      `before the meal is posted, today's counted (${cook.left.mid}, ${all})`,
-    );
-    if (saved) s.jobsBy.set(`household:${h.id}`, saved);
-    else s.jobsBy.delete(`household:${h.id}`);
-    h.cookDay = was;
-    review();
-  }
-  // (its hours at the norm; a hand practised at the household's work is a little quicker, VB-2254)
-  assert.ok(water.left.mid >= 0.9 * W.hours * days, `the water's fetch each day left (${water.left.mid}, ${W.hours})`);
+  // the fodder's left: the head's estimate of each day's foddering while the herds are stalled, today's counted once (its open task's,
+  // else the day's hours where it is not yet done)
+  const E = VB['sim/estimate'],
+    { dayHours } = VB['sim/byre'],
+    head = plan.head.pawn,
+    fodder = plan.season.find((x) => x.what.routine === 'fodder'),
+    job = (hours) => ({ kind: 'fodder', hours, done: 0, rate: 0, owner: { type: 'household', id: h.id }, claims: [] }),
+    hoursFrom = (d) => {
+      let H = 0;
+      for (; d <= days; d++) H += dayHours(s, h, cal(s.t + d * DAY));
+      return H;
+    },
+    was = h.fodderDay;
+  for (const j of [...(s.jobsBy.get(`household:${h.id}`) || [])].filter((j) => j.kind === 'fodder'))
+    VB['sim/agents'].dropJob(s, j);
+  h.fodderDay = c.day;
+  review();
+  const rest = E.estimate(s, head, job(hoursFrom(1))).mid;
+  assert.ok(
+    rest > 0 && Math.abs(fodder.left.mid - rest) < 0.01,
+    `the fodder's hours left each day (${fodder.left.mid}, ${rest})`,
+  );
+  h.fodderDay = -1;
+  review();
+  const all = E.estimate(s, head, job(hoursFrom(0))).mid;
+  assert.ok(
+    all > rest && Math.abs(fodder.left.mid - all) < 0.01,
+    `not yet done, today's counted (${fodder.left.mid}, ${all})`,
+  );
+  h.fodderDay = was;
+  review();
   assert.ok(plan.fit && plan.fit.short === 0, 'its season, daily work and all, fits');
   // tar placed to fill the budget but for half the daily work: its targets fit, and the daily work with them does not
   const D = sum(daily),
@@ -952,7 +957,6 @@ let fitSeen = '';
   const quiet = () => {
     for (const h of [A, B]) {
       dropAll(`household:${h.id}`);
-      h.waterDay = Sim.cal(st.t).day;
     }
     dropAll(`village:${fA.village}`);
   };
@@ -1081,7 +1085,6 @@ let fitSeen = '';
     if (!st.jobs.has(j.key)) j = post();
     dropAll(`household:${B.id}`);
     others();
-    B.waterDay = Sim.cal(st.t).day;
   }
   const a = st.agents[hand];
   assert.ok(
@@ -1091,7 +1094,6 @@ let fitSeen = '';
   while (st.t < D * DAY + 23) {
     Sim.advance(st, 0.5);
     dropAll(`household:${B.id}`);
-    B.waterDay = Sim.cal(st.t).day;
   }
   assert.ok(o.delivered > 0.3 && o.delivered <= 1 + 1e-9, `the day worked comes out of the levy (${o.delivered})`);
   assert.ok(

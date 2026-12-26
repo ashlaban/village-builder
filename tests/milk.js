@@ -1,13 +1,12 @@
 // @suite integration
-// Milk and butter (VB-135): a cow that calved this spring is in milk from turn-out to the byre; a daily milking job gives 0.5 rations a cow,
-// less for the winter's lean days; 40% is churned to butter that keeps a year, the rest is drunk within the day; no milk in the byre.
+// Milk and butter (VB-135): a cow that calved this spring is in milk from turn-out to the byre; a day's milking, no task of anyone's, gives
+// 0.5 rations a cow, less for the winter's lean days; 40% is churned to butter that keeps a year, the rest is drunk within the day; no milk in the byre.
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
   H = VB['sim/herds'],
   Y = VB['sim/byre'],
-  L = { larderOf: VB['sim/stores'].larderFood }, // the larder's lots and counted foods (salted butter)
-  { dailyNeed } = VB['sim/hunger'];
+  L = { larderOf: VB['sim/stores'].larderFood }; // the larder's lots and counted foods (salted butter)
 const { checkState } = require('./lib/invariants.js');
 let failed = 0;
 const check = (ok, m) => {
@@ -20,6 +19,11 @@ const check = (ok, m) => {
 const world = (seed) => require('./lib/probe.js').island(seed, require('./lib/probe.js').ROOMY);
 const cal = (doy, hour = 8) => ({ doy, day: doy, season: Math.floor(doy / 12), sday: doy % 12, hour });
 const HD = Sim.HERD;
+// household h's milking on day c, however lately its herds were milked
+const milk = (st, h, c) => {
+  for (const herd of H.herdsOf(st, h)) herd.milked = -1;
+  Y.milkDone(st, h, c);
+};
 
 // --- founders seed 4 (1 until the seed's wind blew from the south-west to west (21 Dec 2026): no butter in a larder at the byre; 7 until rivers laid silt, 20 Dec 2026): the first spring's calving puts cows in milk; none in the byre
 let st = Sim.seed(world(4), 4, 'founders', null, { spring: true });
@@ -42,18 +46,9 @@ check(
   'not in milk from turn-out to the byre',
 );
 
-// --- milking: the job is posted from 6:00 while out, gives 0.5 a cow, 40% as butter; the lean days of the winter cut it
+// --- milking: 0.5 a cow, 40% as butter; the lean days of the winter cut it
 const cows = H.milkCows(st, hh, cal(10)),
   ewesNow = Y.milkEwes(st, hh, cal(10));
-check(
-  Y.byreJobs(st, hh, cal(10, 5)).every((j) => j[1] !== 'milk'),
-  'milking posted before 6:00',
-);
-const job = Y.byreJobs(st, hh, cal(10)).find((j) => j[1] === 'milk');
-check(
-  job && Math.abs(job[2].hours - (HD.milkHours[0] + HD.milkHours[1] * cows + HD.eweHours * ewesNow)) < 1e-9,
-  `milking hours ${job && job[2].hours} for ${cows} cows`,
-);
 // herded yesterday and today (VB-136): the full milk
 const herded = (day) => {
   for (const herd of H.herdsOf(st, hh)) herd.herded = day;
@@ -63,7 +58,7 @@ hh.larder = [];
 hh.goods['dried fish'] = 0; // its other counted food aside (a household by a river has dried fish), so the larder is the milk's
 hh.goods.salt = 0; // unsalted first (the founders' island boils salt: Kim, 6 Dec); salted below
 hh.goods.butter = 0;
-Y.milkDone(st, hh, cal(10));
+milk(st, hh, cal(10));
 const all = cows * HD.milk + ewesNow * HD.eweMilk,
   butter = all * HD.butter;
 // without salt no butter is stored (Kim, 14 Dec 2026): the milk is drunk fresh, and keeps a day
@@ -71,19 +66,15 @@ check(
   Math.abs(L.larderOf(hh, 'milk') - all) < 1e-9 && L.larderOf(hh, 'butter') === 0,
   `unsalted: milk ${L.larderOf(hh, 'milk')} of ${all}, butter ${L.larderOf(hh, 'butter')}`,
 );
-check(
-  Y.byreJobs(st, hh, cal(10)).every((j) => j[1] !== 'milk'),
-  'milked twice in a day',
-);
+Y.milkDone(st, hh, cal(10));
+check(Math.abs(L.larderOf(hh, 'milk') - all) < 1e-9, 'milked twice in a day');
 check(hh.larder.length === 1 && Math.abs((hh.larder[0].until - st.t) / Sim.DAY - 1) < 1e-9, 'fresh milk keeps a day');
 // butter keeps only salted (Kim, 6 Dec), churned as far as the salt goes, one count in the stores with no date (Kim, 14 Dec 2026)
 {
   herded(10);
   hh.larder = [];
-  hh.milkDay = -1;
-  for (const herd of H.herdsOf(st, hh)) herd.milked = -1;
   hh.goods.salt = (butter / 2) * HD.saltPerButter;
-  Y.milkDone(st, hh, cal(10));
+  milk(st, hh, cal(10));
   check(
     Math.abs(hh.goods.butter - butter / 2) < 1e-9 && hh.larder.every((l) => l.kind !== 'butter'),
     `salted butter ${hh.goods.butter} of ${butter}, as a count`,
@@ -105,8 +96,7 @@ check(hh.larder.length === 1 && Math.abs((hh.larder[0].until - st.t) / Sim.DAY -
 for (const herd of H.herdsOf(st, hh)) herd.lean = 10;
 herded(10);
 hh.larder = [];
-hh.milkDay = -1;
-Y.milkDone(st, hh, cal(11));
+milk(st, hh, cal(11));
 check(
   Math.abs(L.larderOf(hh) - (cows * HD.milk + ewesNow * HD.eweMilk) * (1 - 10 * HD.leanPer)) < 1e-9,
   `10 lean days: ${L.larderOf(hh)} rations`,
@@ -114,58 +104,22 @@ check(
 for (const herd of H.herdsOf(st, hh)) herd.lean = 100;
 herded(11);
 hh.larder = [];
-hh.milkDay = -1;
-Y.milkDone(st, hh, cal(12));
+milk(st, hh, cal(12));
 check(
   Math.abs(L.larderOf(hh) - (cows * HD.milk + ewesNow * HD.eweMilk) * (1 - HD.leanMax)) < 1e-9,
   `100 lean days: ${L.larderOf(hh)} rations, wanted at most ${HD.leanMax} less`,
 );
-// a day in the shearing days: the cattle out with a herder, a flock in milk waiting at the fold to be shorn; the cows milked at the pasture
-// are not milked again, the ewes are, at the farm
-{
-  const s = JSON.parse(JSON.stringify(st)),
-    h = s.households[hh.id],
-    [cattle, flock] = ['cattle', 'sheep'].map((k) => H.herdOf(s, h, k)),
-    c = cal(HD.shear + 2),
-    f = s.farmsteads[h.farmstead],
-    jobNow = () => Y.byreJobs(s, h, c).find((j) => j[1] === 'milk');
-  cattle.herder = h.holder;
-  for (const herd of [cattle, flock]) Object.assign(herd, { herded: c.day, lean: 0 });
-  Object.assign(flock, { herder: null, ewes: 4, lambed: 4 });
-  h.pasture = { tile: cattle.home, since: c.day };
-  const milk = (site) => {
-    const at = L.larderOf(h, 'milk');
-    Y.milkDone(s, h, c, { site: site ?? f.house, farm: f });
-    return L.larderOf(h, 'milk') - at;
-  };
-  h.goods.salt = 0;
-  h.larder = [];
-  h.milkDay = -1;
-  const first = jobNow();
-  check(first && first[3] === cattle.home, 'shearing: the cows are milked at the pasture first');
-  check(Math.abs(milk(first[3]) - cows * HD.milk) < 1e-9, "shearing: the cows' milk");
-  const next = jobNow();
-  check(next && next[3] === null, 'shearing: the ewes are milked next, at the farm');
-  check(
-    next && Math.abs(next[2].hours - (HD.milkHours[0] + 4 * HD.eweHours)) < 1e-9,
-    `shearing: the ewes' milking takes ${next && next[2].hours} hours`,
-  );
-  check(next && Math.abs(milk(next[3]) - 4 * HD.eweMilk) < 1e-9, "shearing: the ewes' milk alone, no cow milked again");
-  check(!jobNow(), 'shearing: all are milked');
-}
 // VB-136: after a grazing day by the farm with no herder, half the milk; not after a day in the byre (the turn-out)
 for (const herd of H.herdsOf(st, hh)) herd.lean = 0;
 herded(5);
 hh.larder = [];
-hh.milkDay = -1;
-Y.milkDone(st, hh, cal(13));
+milk(st, hh, cal(13));
 check(
   Math.abs(L.larderOf(hh) - (cows * HD.milk + ewesNow * HD.eweMilk) * HD.herding.milk) < 1e-9,
   `unherded yesterday: ${L.larderOf(hh)} rations, wanted ${HD.herding.milk} of ${cows * HD.milk}`,
 );
 hh.larder = [];
-hh.milkDay = -1;
-Y.milkDone(st, hh, cal(HD.stall[1]));
+milk(st, hh, cal(HD.stall[1]));
 check(
   Math.abs(L.larderOf(hh) - (cows * HD.milk + ewesNow * HD.eweMilk)) < 1e-9,
   `at the turn-out: ${L.larderOf(hh)} rations, wanted the full ${cows * HD.milk}`,
@@ -205,29 +159,21 @@ require('./lib/targets.js').target('milk/days-milked', {
 });
 // churned as far as the salt goes (Kim, 14 Dec 2026: unsalted, the milk is drunk fresh): at most the butter share
 check(churned / (fresh + churned) <= HD.butter + 1e-6, `butter share ${churned / (fresh + churned)}`);
-// the meal drinks the day's milk first: across a summer midnight the milk goes and grain and meals fall by the rest of the need
-const s2 = Sim.seed(world(4), 4, 'founders', null, { spring: true });
-Sim.advance(s2, 15 * Sim.DAY + 22 - s2.t); // day 15 (summer), 22:00: the evening's loads are in (one of 8 rye came at 20:30)
-// everyone at home: one on the road eats from its pack, not of the meal (sim/hunger)
-const home = (h) => h.members.every((id) => !s2.agents.find((a) => a.id === id).away),
-  h2 = s2.households.find((h) => L.larderOf(h, 'milk') > 0 && home(h));
-check(h2, 'no household with milk in the larder on a summer evening');
-if (h2) {
-  const m0 = L.larderOf(h2, 'milk'),
-    b0 = VB['sim/larder'].larderOf(h2, 'butter'), // butter in the larder's lots; salted butter, a count, keeps and is not the meal's
-    g0 = Sim.grainOf(h2) + h2.goods.meals,
-    need = dailyNeed(s2, h2),
-    sp0 = h2.spoilt || 0,
-    meals0 = h2.goods.meals;
+// the day's milk comes at midnight before its meal, which drinks it first: a summer night's milk is booked and none of it is left
+{
+  const s2 = Sim.seed(world(4), 4, 'founders', null, { spring: true });
+  Sim.advance(s2, 15 * Sim.DAY + 22 - s2.t); // day 15 (summer), 22:00
+  const sum = (h, kind) => h.totals.filter((x) => x.good === 'milk' && x.kind === kind).reduce((s, x) => s + x.n, 0),
+    was = s2.households.map((h) => [sum(h, 'milk'), sum(h, 'meal')]);
   Sim.advance(s2, 2.5);
-  const used = g0 - (Sim.grainOf(h2) + h2.goods.meals) - ((h2.spoilt || 0) - sp0); // grain that spoiled in store overnight is not eaten
-  check(L.larderOf(h2, 'milk') < 1e-9, 'fresh milk left after the meal');
-  // what meals do not cover is grain eaten uncooked, at 1 / ECON.uncooked a ration (VB-119, VB-327)
-  const rest = need - m0 - b0, // the larder's butter is eaten with it
-    want = Math.min(meals0, rest) + Math.max(0, rest - meals0) / s2.ECON.uncooked;
+  const got = s2.households.map((h, i) => [sum(h, 'milk') - was[i][0], was[i][1] - sum(h, 'meal')]);
   check(
-    Math.abs(used - want) < 1e-6,
-    `the meal took ${used.toFixed(2)} grain and meals, wanted ${want.toFixed(2)} (need less milk)`,
+    got.some(([n]) => n > 0),
+    'no household milked over a summer midnight',
+  );
+  check(
+    got.every(([n, drunk], i) => Math.abs(n - drunk) < 1e-9 && L.larderOf(s2.households[i], 'milk') < 1e-9),
+    `the milk drunk with the day's meal: ${JSON.stringify(got)}`,
   );
 }
 check(
@@ -270,13 +216,11 @@ if (sh) {
   h3.goods.butter = 0;
   h3.goods['salt meat'] = 0;
   h3.goods['smoked meat'] = 0;
-  h3.milkDay = -1;
-  Y.milkDone(s3, h3, cal(10));
+  milk(s3, h3, cal(10));
   eweRations = L.larderOf(h3, 'milk'); // no salt: no butter
   check(Math.abs(eweRations - 4 * HD.eweMilk) < 1e-9, `4 ewes gave ${eweRations} rations, wanted ${4 * HD.eweMilk}`);
   h3.larder = [];
-  h3.milkDay = -1;
-  Y.milkDone(s3, h3, cal(HD.eweEnd + 1));
+  milk(s3, h3, cal(HD.eweEnd + 1));
   check(L.larderOf(h3, 'milk') === 0, 'ewes milked after the end of summer');
   // wool (VB-679): grown by summer day 1, given only when the flock is shorn at the fold; a fleece unshorn at the end of summer is shed
   for (const h of s3.households) h.goods.wool = 0;

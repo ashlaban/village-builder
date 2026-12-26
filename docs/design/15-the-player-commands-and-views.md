@@ -69,7 +69,7 @@ Decided (Kim, 28 November), in the thread on the core gameplay loop; how it is b
 | Two main scenarios | Many scenarios later; first the two main ones, Founders and Solo, with exactly the same mechanics and interface. A difference between them is only for development and testing | Decided |
 | No autoplay | With the automatic planning off, the player alone plans its household's tasks: "if the game autoplays for you there is no game". The switch does not touch pawns that are not played. The game must work and be fun without automatic planning at every scale: pawn, household, village, noble estate, town | Decided |
 | What the player places is manual | Whatever the player places in the plan is the player's planning, not automatic planning, a starting set of standing orders among it | Decided |
-| Standing orders | The daily chores (water, cooking, fodder, milking) are standing orders, with a warning when one is missing for the day. Standing orders and tasks have a priority, possibly by season, so that the harvest is not put off | Decided |
+| Standing orders | The daily work (the fodder, the fire) is a standing order, with a warning when one is missing for the day. Standing orders and tasks have a priority, possibly by season, so that the harvest is not put off | Decided |
 | Hands | A task the player names no hand for goes to whoever is free and fits best | Decided |
 | Growth | The main way to grow is natural; the main arc may run up to 300 game years, and the yearly growth may be raised by tuning. The external ship may come after one to a few generations | Decided |
 

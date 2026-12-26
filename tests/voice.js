@@ -37,13 +37,14 @@ const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invarian
 {
   const { st, A, m } = make();
   VB['sim/day'].allot(st, A, Sim.cal(st.t));
+  VB['sim/windows'].onHayEnd((s, q, c) => VB['sim/windows'].doyOf(c)); // a test's declaration: the hay ends today
   const f = st.farmsteads[A.farmstead],
-    j = Jobs.post(st, 'cook:test', 'cook', { type: 'household', id: A.id }, f.house, {}),
+    j = Jobs.post(st, 'slaughter:test', 'slaughter', { type: 'household', id: A.id }, f.house, { entry: {}, hours: 2 }),
     day = planOf(st, 'household', A.id).day;
-  day.lists[m].unshift(j.key); // the head's day made the member the meal's hand
+  day.lists[m].unshift(j.key); // the head's day made the member the slaughter's hand
   day.fits[m].unshift(null);
   day.hours[m].unshift(2);
-  assert.strictEqual(Voice.wanted(st, A, m, Sim.cal(st.t)), j, "the head's day wants the member for the meal");
+  assert.strictEqual(Voice.wanted(st, A, m, Sim.cal(st.t)), j, "the head's day wants the member for the slaughter");
   assert.strictEqual(Voice.likely(st, m), false, 'its likely answer is no');
   const before = opinionOf(st, m, A.holder);
   assert.strictEqual(askOf(st, m, A.holder, { from: st.t, with: null }), true, 'the ask is made');

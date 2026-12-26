@@ -2,7 +2,7 @@
 // siteCarried: the hours a person a year that feeding a household takes there), with a small label per tile near the played farm
 // ---- the House sites overlay ----
 // A tile's worth is sim/carry's: the household of CARRY.people fed from the ways to food round the site (its fields within reach, not
-// the house's own tile, the fishing, the meadows it could make) filled best first, with the day's water. The label: the number the shade
+// the house's own tile, the fishing, the meadows it could make) filled best first, with what its water lacks. The label: the number the shade
 // reads (hours a person a year, start-up spread in; Kim, 23 Dec 2026), greyed the ways it fills (fields, fish, meadow), then the whole
 // start-up in hours (sim/livelihood siteStartup), which that number already counts a share of, so no plus sign; a site that cannot
 // carry the household is labelled with why (no land, more fields than two hands can till, more hours than they can work) and shaded the
@@ -31,15 +31,13 @@ function hsRunNow() {
   return hsBare;
 }
 // Every tile's worth as a house site: [tile, Carry] for the tiles where a house may stand, with the map's least and most hours a person.
-// The day's water of the household at tile i: the less of the land's own (sim/water siteFetch) and the walk to a village's well.
-function hsSiteFetch(i, wells) {
+// What the water at tile i lacks, in hours a year: the less of the land's own (sim/water siteLack) and of the walk to a village's well.
+function hsSiteLack(i, wells) {
   const Wa = VB['sim/water'],
-    P = VB['sim/carry'].CARRY.people,
-    n = P.adults + P.children,
     { hexSteps } = VB['sim/hex'],
     speed = VB['sim/rules'].SPEED;
-  let f = Wa.siteFetch(w, i, n);
-  for (const c of wells) f = Math.min(f, Wa.dayFetch(hexSteps(w, i, c) / speed, n).hours);
+  let f = Wa.siteLack(w, i);
+  for (const c of wells) f = Math.min(f, Wa.lack(hexSteps(w, i, c) / speed));
   return f;
 }
 function hsSiteScores() {
@@ -55,7 +53,7 @@ function hsSiteScores() {
   let lo = Infinity,
     hi = -Infinity;
   for (let i = 0; i < w.N; i++) {
-    const s = Lv.siteCarried(run, i, free, hsSiteFetch(i, wells), houses, built);
+    const s = Lv.siteCarried(run, i, free, hsSiteLack(i, wells), houses, built);
     if (!s) continue;
     const startup = Lv.siteStartup(run, i, s),
       cost = Lv.siteYearly(s, startup);

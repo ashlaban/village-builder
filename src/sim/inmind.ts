@@ -1,6 +1,6 @@
 // @sys sim/inmind [agency]: the tasks a head has in mind as it gives out the day's work: a poor head overlooks those farther from home
 // A head of poor skill plans worse by itself, and more cheaply (Kim, 26 Dec 2026: "bad heads plan worse"; the mild version of the trial): it
-// weighs fewer of the morning's tasks. Recurring work (water, meals, wood ...), what is due today, what someone is at and what names its hand is never
+// weighs fewer of the morning's tasks. Recurring work (the fodder, the wood ...), what is due today, what someone is at and what names its hand is never
 // overlooked. A hand left idle in the day still finds the rest (sim/day leftOver), and a task arriving in the day is weighed alone (slotIn).
 import type { Household, Job, State } from '../types.ts';
 import * as VB from '../vb.ts';

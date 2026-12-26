@@ -3,7 +3,7 @@
 // forced; a village that gains a second occupied farm may choose the work at its meeting (VB-257), and its review makes it a project plan
 // of the village (VB-123): the green's tile, free and passable between the farms, nearest their mean position, becomes the village's; the
 // green is cleared, six loads of stone are carried to it from the households' heaps, the well is dug and lined, the sweep raised, all as a
-// village duty (farmhand and son 6, farmer 5, the women 3); then v.green and v.well are set, the centre is the green, and water is drawn there.
+// village duty (farmhand and son 6, farmer 5, the women 3); then v.green and v.well are set, the centre is the green, and the farms draw there.
 const assert = require('assert');
 const routinesOf = (plan) => VB['sim/steps'].routinesOf(plan); // a village's routines, its year's steps
 const VB = require('../src/load.js'),
@@ -234,8 +234,6 @@ assert.ok(
 review();
 const { FRESH } = VB['world/water'];
 assert.strictEqual(st.w.fresh[tile], FRESH.WELL, 'the well is a source on the map');
-const water = [...st.jobs.values()].filter((j) => j.kind === 'water' && st.farmsteads[j.farm.id].village === v.id);
-assert.ok(water.length && water.every((j) => j.site === j.farm.water.tile), "water is drawn at each farm's source");
 const walkTo = (f) => VB['sim/routes'].reachCosts(st.w, f.house, 1e9, [tile])[0] / VB['sim/rules'].SPEED;
 for (const id of v.farmsteads) {
   const f = st.farmsteads[id];

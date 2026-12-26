@@ -31,7 +31,7 @@ module.exports = (Sim, st, VB = null) => {
     seen = new Map(),
     unclaimed = {},
     last = new Map(),
-    switches = { other: 0, cook: 0 },
+    switches = { other: 0 },
     pastimes = {}, // role -> season -> pastime kind -> idle hours
     visits = new Set(); // pawn:at of each visit chosen
   let days = 0,
@@ -72,13 +72,12 @@ module.exports = (Sim, st, VB = null) => {
       } else if (st.t - j.posted < 1) (waits[j.kind] ||= []).push(Math.max(0, st.t - Math.max(j.posted, dayStart)));
     }
     for (const [id, rec] of seen) if (st.jobs.get(rec.job.key) !== rec.job) seen.delete(id); // done or dropped without being taken
-    // switches: a pawn at work on a job that still has work left, now on another; the cook's call after 14:00 apart
+    // switches: a pawn at work on a job that still has work left, now on another
     for (const a of st.agents) {
       const p = st.pawns[a.id],
         was = last.get(a.id);
       if (p.alive && was && a.job && a.job !== was && st.jobs.get(was.key) === was) {
-        if (a.job.kind === 'cook' && Sim.cal(st.t).hour >= 14) switches.cook++;
-        else switches.other++;
+        switches.other++;
       }
       if (a.job && a.leg && a.leg.kind === 'work') last.set(a.id, a.job);
       else if (!a.job) last.delete(a.id);
@@ -143,7 +142,6 @@ module.exports = (Sim, st, VB = null) => {
       waitHours: waitRows,
       switchesPerPawnYear: {
         other: +(switches.other / Math.max(1, pawnsSeen) / Math.max(1, years)).toFixed(2),
-        cookCall: +(switches.cook / Math.max(1, pawnsSeen) / Math.max(1, years)).toFixed(2),
       },
       unclaimedAtEndOfDay: Object.fromEntries(
         Object.entries(unclaimed).map(([k, n]) => [k, +(n / Math.max(days, 1)).toFixed(2)]),

@@ -3,7 +3,7 @@
 // read from the world and never kept on the task; `next` takes the rule for a load in hand, then the stray method, then the first method
 // that applies, read from its last step to its first. The world is read through a view, the readers its caller gives, so the engine
 // holds no domain and no state. Loaded before the kinds' modules, which declare their methods with its rows (`trip`, VB-1749).
-import type { State, Job, Pawn, Agent, Household } from '../types.ts';
+import type { State, Job, Pawn, Agent } from '../types.ts';
 import type { JobKind } from './kinds.ts';
 import * as Hand from './hand.ts';
 
@@ -36,8 +36,7 @@ export type MethodDecl = {
 // by sim/doing for a good its kind sets down); a `work` step done indoors says so (`inside`: the pawn works in the house). VB-1821: a
 // `load` step says where a load set down at its site goes (`setDown(st, j, a)`: back with the stooks or the cocks it was
 // taken from; false: those are gone, and it lies as a pile); a
-// `go` step what its hand takes as it sets out (`setOut(st, a, j, teamFree)`, sim/agents start: the water's barrel on a cart) and the
-// hours of its trip besides the work (`trip(st, j)`, counted in its hand's day: sim/day, sim/ahead); a `work` step that goes faster with
+// `go` step what its hand takes as it sets out (`setOut(st, a, j)`, sim/agents start: a fence pole, the herd); a `work` step that goes faster with
 // a cart in hand says so (`carted`: sim/work's rate).
 // A PLACE is 'site' (the goal's `at`), 'store' (the goal's owner's store), 'stray' (the stray pile's place), 'home' (the store of the
 // load's owner), 'here' (where the pawn stands), or a name the view reads (view.place: 'cart', where the cart stands).
@@ -108,8 +107,7 @@ type StepDecl = {
   words?: string;
   deliver?: Deliver;
   setDown?: (st: State, j: Job, a: Agent) => unknown;
-  setOut?: (st: State, a: Agent, j: Job, teamFree?: (st: State, hh: Household) => boolean) => unknown;
-  trip?: (st: State, j: any) => number; // j: a task, or sim/ahead's reckoning of one
+  setOut?: (st: State, a: Agent, j: Job) => unknown;
   carted?: boolean;
   inside?: boolean;
   miss?: boolean;
@@ -550,7 +548,6 @@ type CarryOpts = Says & {
   led?: boolean;
   setOut?: StepDecl['setOut'];
   setDown?: StepDecl['setDown'];
-  trip?: StepDecl['trip'];
   met: (st: State, g: Goal) => unknown;
   run: (st: State, j: Job, g: Goal, at: number, a: Agent, cap: number) => number;
 };
@@ -572,7 +569,6 @@ function carry(K: JobKind, key: string, o: CarryOpts) {
       prim: 'go',
       at: 'site',
       ...(o.setOut ? { setOut: o.setOut } : {}),
-      ...(o.trip ? { trip: o.trip } : {}),
       pre: o.cart ? [cartOrNone] : [],
       eff: [{ at: 'site' }],
     },

@@ -115,7 +115,7 @@ const adults = (st, hh) =>
       `lent ${id}: ${JSON.stringify(e)}`,
     );
     assert.strictEqual(eligible(st, j, st.pawns[id]), 'helper', 'a hand lent takes the hoeing as a helper');
-    assert.strictEqual(eligible(st, { ...j, kind: 'cook' }, st.pawns[id]), null, 'but no cooking');
+    assert.strictEqual(eligible(st, { ...j, kind: 'grind' }, st.pawns[id]), null, 'but no grinding');
     assert.strictEqual(
       eligible(st, { ...j, owner: { type: 'household', id: A.id } }, st.pawns[id]),
       null,
@@ -128,7 +128,6 @@ const adults = (st, hh) =>
   while (helpers.some((id) => Hands.on(st, id) !== null) && st.t < t0 + 12) {
     Sim.advance(st, 0.1);
     dropAll(`household:${A.id}`);
-    A.waterDay = B.waterDay = Sim.cal(st.t).day; // the jobs taken down include the water (VB-331): the households are not left dry
   }
   const worked = lent.map(([, e]) => e[2]);
   assert.ok(
@@ -188,7 +187,6 @@ const adults = (st, hh) =>
   while (st.t % DAY < WORK[1] + 1) {
     Sim.advance(st, 0.1);
     dropAll(`household:${A.id}`);
-    A.waterDay = B.waterDay = Sim.cal(st.t).day;
     seen = seen || (st.agents[id].job === j && st.agents[id].leg && st.agents[id].leg.kind === 'work');
     const a = st.agents[id];
     assert.ok(
@@ -260,7 +258,7 @@ const adults = (st, hh) =>
     `a task too big for its hands falls short by what its window leaves undone (${short})`,
   );
   assert.strictEqual(
-    Hands.shortOf(st, [[{ ...j, kind: 'cook' }, 10000, 0]], c),
+    Hands.shortOf(st, [[{ ...j, kind: 'grind' }, 10000, 0]], c),
     0,
     'work help does not take is not counted',
   );
