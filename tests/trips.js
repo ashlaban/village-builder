@@ -64,7 +64,7 @@ const fetchDay = (n, steps, carts) => {
       const a = st.agents[id];
       if (!a.job || a.job.kind !== 'water') continue;
       ticks++;
-      if (a.job.cart && a.job && a.path && !(a.load > 0) && a.leg && a.leg.kind === 'walk')
+      if (a.job.cart && a.job && a.path && !a.hand && a.leg && a.leg.kind === 'walk')
         pace = a.leg.pace / (SPEED * st.w.HW);
     }
   }
@@ -237,10 +237,10 @@ for (const n of [3, 6]) {
   for (let k = 0; k < 2 * DAY * TICKS && !a; k++) {
     Sim.advance(st, 1 / TICKS);
     a =
-      hh.members.map((id) => st.agents[id]).find((b) => b.job && b.job.kind === 'water' && b.job.cart && b.load > 0) ||
+      hh.members.map((id) => st.agents[id]).find((b) => b.job && b.job.kind === 'water' && b.job.cart && b.hand) ||
       null;
   }
-  check(a && a.load === TRAVEL.hand, `a hand on its way home with the barrel (${a && a.load})`);
+  check(a && a.hand?.n === TRAVEL.hand, `a hand on its way home with the barrel (${a && a.hand?.n})`);
   if (a) {
     A.release(st, a);
     A.placeAtHome(st, a);

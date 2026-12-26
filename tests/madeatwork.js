@@ -64,7 +64,7 @@ const summerOf = (st) => {
     'the ground is picked by the hours worked',
   );
   assert.strictEqual(j.done, 0, 'the hours yielded stay on the task');
-  assert(a.job === null && a.load === 0, 'the hand is let go, its basket set down');
+  assert(a.job === null && !a.hand, 'the hand is let go, its basket set down');
   // found by the stray method of a gathering goal elsewhere (sim/methods; VB-1749: no fetch kind is posted for a kind with methods), and
   // brought home whole: the yield is the household's fresh food
   const posted = [];
@@ -84,7 +84,9 @@ const summerOf = (st) => {
   );
   const fresh0 = Pot.freshHeld(st, hh, 'gathered'),
     taken = Lying.takeAt(st, l.tile, 'wild', owner, Infinity);
-  VB['sim/doing'].said('gather').deliver(st, { ...gj, ...l.of, kind: 'gather' }, hh, f, { id: b.id, load: taken });
+  VB['sim/doing']
+    .said('gather')
+    .deliver(st, { ...gj, ...l.of, kind: 'gather' }, hh, f, { id: b.id, hand: { good: 'wild', n: taken } });
   assert(
     Math.abs(Pot.freshHeld(st, hh, 'gathered') - fresh0 - 0.5 * Forage.FORAGE.trip) < 1e-6,
     'the half trip comes home',
@@ -100,8 +102,8 @@ const summerOf = (st) => {
   Object.assign(a, { x: st.w.hx[wood], y: st.w.hy[wood] }); // cut at its work in the wood, not at home
   A.release(st, a, true);
   assert(a.path, 'it walks home by the methods');
-  assert(a.job === j && a.load > 0, 'the hand goes home with what it gathered');
-  assert(Math.abs(a.load - 0.5 * Forage.FORAGE.trip * s0) < 1e-6, `half a trip's yield in hand (${a.load})`);
+  assert(a.job === j && a.hand, 'the hand goes home with what it gathered');
+  assert(Math.abs(a.hand?.n - 0.5 * Forage.FORAGE.trip * s0) < 1e-6, `half a trip's yield in hand (${a.hand?.n})`);
   assert(!pileOf('wild'), 'nothing is set down');
   A.release(st, a); // a death on the road: it lies
   assert(pileOf('wild') && a.job === null, 'a carrier cut on the road leaves it lying');
@@ -114,13 +116,12 @@ const summerOf = (st) => {
     s0 = Forage.stock(st, wood);
   const j = atWork(a, 'gather', wood, { farm: f }, KINDS.gather.hours);
   const fresh0 = Pot.freshHeld(st, hh, 'gathered');
-  KINDS.gather.make(st, a, j, 1, hh); // as the work leg ends (sim/agents ended)
-  Object.assign(a, { carry: VB['sim/doing'].lookOf('gather') });
-  assert(Math.abs(a.load - Forage.FORAGE.trip * s0) < 1e-6, `the yield is in hand (${a.load})`);
+  VB['sim/hand'].take(a, 'wild', KINDS.gather.make(st, a, j, 1, hh), 'basket'); // as the work leg ends (sim/agents ended)
+  assert(Math.abs(a.hand?.n - Forage.FORAGE.trip * s0) < 1e-6, `the yield is in hand (${a.hand?.n})`);
   assert(Forage.stock(st, wood) < s0, 'the ground is picked where the work is done');
   assert.strictEqual(Pot.freshHeld(st, hh, 'gathered'), fresh0, 'nothing is home yet');
   // the carrier dies on the road: the basket lies where it stood
-  const n = a.load;
+  const n = a.hand?.n;
   A.release(st, a);
   const l = pileOf('wild');
   assert(l && Math.abs(l.n - n) < 1e-9, "a dead carrier's yield exists, lying");
@@ -130,13 +131,13 @@ const summerOf = (st) => {
   const a = hand(),
     j = atWork(a, 'hunt', wood, { farm: f }, KINDS.hunt.hours);
   st.rng.deer.fix = 0; // the kill, whatever the region's deer
-  KINDS.hunt.make(st, a, j, 1);
+  VB['sim/hand'].take(a, 'game', KINDS.hunt.make(st, a, j, 1));
   delete st.rng.deer.fix;
-  const meat = a.load;
+  const meat = a.hand?.n;
   if (meat > 0) {
     const m0 = larderOf(hh, 'meat');
     VB['sim/doing'].said('hunt').deliver(st, j, hh, f, a);
-    a.load = 0; // set down at home, as the unload step does (sim/doing): else the release below leaves it lying as a pile at the wood
+    a.hand = null; // set down at home, as the unload step does (sim/doing): else the release below leaves it lying as a pile at the wood
     assert(Math.abs(larderOf(hh, 'meat') - m0 - meat) < 1e-6, 'the kill comes home as meat');
   }
   // let go with no second roll: a release at the work makes the trip's yield again (sim/agents cutTrip), and a kill there would lie as
@@ -153,7 +154,7 @@ const summerOf = (st) => {
   st.rng.deer.fix = 0.999999; // no kill
   A.release(st, a, true);
   delete st.rng.deer.fix;
-  assert(a.job !== j && !(a.load > 0), 'a hunt with no kill carries nothing home');
+  assert(a.job !== j && !a.hand, 'a hunt with no kill carries nothing home');
   assert(st.jobs.get(j.key) === j, 'the hunt stays posted');
   const b = hand();
   A.release(st, b);

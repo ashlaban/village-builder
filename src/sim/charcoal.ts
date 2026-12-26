@@ -1,5 +1,6 @@
 // @sys sim/charcoal [material]: charcoal (VB-2246): burnt under turf in the village's wood, for the smithy and the furnaces
 import type { JobKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { Agent, Farmstead, Household, Job, State } from '../types.ts';
 import * as M_sim_methods from './methods.ts';
 import { onTile } from '../world/grid.ts';
@@ -94,7 +95,7 @@ const KINDS: Record<string, JobKind> = {
       make: (st: State, a: Agent, j: Job) => {
         const n = j.site < 0 ? 0 : Math.min(CHARCOAL.trees, st.w.trees[j.site]);
         for (let i = 0; i < n; i++) fellTree(st, j.site); // (a last part of a tree with it: fellTree leaves none under nothing)
-        a.load = (n * CHARCOAL.sacks) / CHARCOAL.trees;
+        return (n * CHARCOAL.sacks) / CHARCOAL.trees;
       },
     },
   }),
@@ -103,7 +104,7 @@ M_sim_methods.trip(KINDS.burncharcoal, GOOD, {
   look: 'charcoal',
   words: 'Carrying charcoal home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if ((a.load ?? 0) > 0) Stores.put(st, hh, GOOD, a.load!, 'charburn');
+    if (Hand.held(a) > 0) Stores.put(st, hh, GOOD, Hand.held(a), 'charburn');
   },
 });
 jobs('sim/charcoal', KINDS, { burncharcoal: [745, ['farmAfterPlans', 355]] });

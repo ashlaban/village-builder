@@ -52,7 +52,7 @@ for (const seed of [7, 12]) {
   A.standStill(st, a);
   a.x = 0;
   a.y = 0;
-  a.carry = null;
+  a.hand = null;
   a.seg = 0;
   a.inside = false;
   a.path = [

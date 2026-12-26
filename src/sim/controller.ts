@@ -8,6 +8,7 @@
 // records each command with its game time for a replay (VB-1757: st.commanded)
 import type { State, Source, Control, QueuedCommand, PlanMark, Command, PawnTask, Job, RecordStep } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
@@ -197,7 +198,7 @@ function run(st: State, id: number, begun: (st: State, cmd: QueuedCommand) => vo
     q.shift();
   }
   while (q.length) {
-    if ((a.load ?? 0) > 0) return;
+    if (Hand.held(a) > 0) return;
     // told to walk, go home or idle, the pawn leaves the job in hand, which keeps its progress (work leaves it itself): only if it may
     const cmd = q[0],
       V = VERBS[cmd.verb],

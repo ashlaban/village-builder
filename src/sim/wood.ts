@@ -1,5 +1,6 @@
 // @sys sim/wood [material]: the wood of the household (VB-2011, split from sim/chores): the job kinds and goals that fell timber in the woods and
 import type { JobKind, Post, GoalKind, GoalStep } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { Household, State, Agent, Farmstead, Job, LyingLoad } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -479,7 +480,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
       if (n >= TRAVEL.load - 1e-9) break;
       n += Lying.takeFrom(st, l, TRAVEL.load - n);
     }
-    if (n > 0) a.load = n;
+    return n;
   },
   // met once nothing is left to cut there; never while firewood cut there lies (one set down on its way home: a goal of the owner's,
   // sim/lying BRING)
@@ -488,9 +489,7 @@ M_sim_methods.carry(KINDS.cutpile, 'cutpile', {
     return !cuttableAt(st, g.owner, g.at).n;
   },
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    // delivered only with a load in hand (sim/doing unload: a.load > 0), so a missing one is a broken hand
-    if (a.load === undefined) throw new Error('sim/wood: cutpile delivered with no load in hand');
-    const n = (st.ECON.woodPerTrip * a.load) / TRAVEL.load;
+    const n = (st.ECON.woodPerTrip * Hand.held(a)) / TRAVEL.load;
     Stores.put(st, hh, 'wood', n, 'cutting');
     return n;
   },
@@ -523,7 +522,7 @@ function felledOf(st: State, j: Job) {
   let n = j.owner && j.owner.type === 'household' ? leftAtFell(st, j.owner.id, j.site).wood : 0;
   for (const id of j.claims || []) {
     const a = st.agents[id];
-    if (a && a.job === j && a.load) n += a.load / TRAVEL.load;
+    if (a && a.job === j && Hand.held(a)) n += Hand.held(a) / TRAVEL.load;
   }
   return n;
 }
