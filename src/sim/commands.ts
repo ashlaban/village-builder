@@ -1,25 +1,25 @@
 // @sys sim/commands [kernel]: commands, the one way an actor acts: plain data {actor, verb, target, args, source}, checked, then carried out; each
+//   module registers the verbs of the acts it carries out (target-v2 3.2), so this one knows no domain
 import type { Command, CommandOf, State, Verb } from '../types.ts';
 import { atLoad, afterLoad, byName } from './registry.ts';
-// module registers the verbs of the acts it carries out (target-v2 3.2), so this one knows no domain
 
-// Actors (VB-2130): an actor is a pawn id, but six sites act as a household with no holder ({household}) or as a settlement's meeting
-// ({settlement}). Kim's rule (30 Nov 2026) is that a village or household acts through its head: flagged for investigation, unchanged.
-// A command names its actor (a pawn id), a verb from VERBS, its target and arguments, and its source, one of SOURCES. Each verb checks
-// the command and returns why it is refused, or null; then carries it out. The systems below a verb are unchanged: a command decides
+// Actors (VB-2130): an actor is a pawn id: a village or a household acts through its head (Kim, 30 Nov 2026). Two exceptions: rally, issued
+// as the settlement ({settlement}) by the debug drawer, and the acts with no actor (sim/tar ActorOf).
+// A command names its actor, a verb from VERBS, its target and arguments, and its source, one of SOURCES. Each verb checks
+// the command and returns why it is refused, or null; then carries it out. A command decides
 // nothing, it only puts a name between choosing and doing. A verb's check holds for any pawn (VB-681): it asks the actor's right (the
-// head of the household, the claimant, a match answered yes at the round), so the planner, the round and the player pass the same
-// checks; a verb that only some sources may carry names them (`sources`): the round's settling of an offer, the world's construction,
+// head of the household, the claimant, a match answered yes), so the planner and the player pass the same
+// checks; a verb that only some sources may carry names them (`sources`): the settling of an offer, the world's construction,
 // the page's debug hand.
 // The sources, one list: who chooses the act. 'debug' is the world's hand (the page's drawer, the tests), never a pawn's act.
 const SOURCES = [
-  'planner', // the job matcher (sim/agents)
+  'planner', // a pawn's own day and work, and a household's plan (sim/day, sim/levies, ...)
   'player', // the played pawn's queue and choices (sim/player)
   'pawn', // a pawn's or a head's own rule (sim/projectmenu, sim/plans, ...)
-  'round', // the moving round, and an offer it settles (sim/round, sim/offers)
+  'round', // sim/round's daily and yearly acts, and an offer settled (sim/offers)
   'meeting', // the village meeting (sim/meetings)
   'occasion', // an occasion called or attended (sim/occasions)
-  'talk', // a halt to talk (sim/talk)
+  'talk', // a halt to talk (sim/relations)
   'help', // help given between households (sim/help)
   'offer', // an offer's own goods (sim/offers)
   'asking', // an asking for a match (sim/asking)
@@ -38,7 +38,7 @@ const VERBS: Record<string, any> = {};
 afterLoad('sim/commands', 0, () => byName(VERBS)); // in the order of the names, never the load order (VB-2123)
 // A verb whose act lasts beyond its step (a walk, work) gives `active(st, cmd, ref)`: its `run` returns a reference to what it began
 // (plain data, never null), and `active` says, from the reference, whether that act still goes on. The verb is the one authority on
-// its own act: the player's queue asks it (sim/player), and keeps the reference with the command, in the save. `frees`: the pawn
+// its own act: the player's queue asks it (sim/controller), and keeps the reference with the command, in the save. `frees`: the pawn
 // leaves the job in hand before the act (a walk, going home, idling); the queue releases it first, only if the verb's check allows.
 // A verb's definition: its name and a line of what it does (the guide's Deeds chapter reads them, page/guide; VB-1537), its check (why a
 // command is refused, or null) and its run, each given the command of its own verb.
