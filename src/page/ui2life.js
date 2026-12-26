@@ -61,7 +61,8 @@ try {
   /* no storage: every kind on */
 }
 /** @typedef {{kind: string, ev: any, faces: number[], title: string, dead?: boolean, self?: boolean, arrow?: boolean,
- *   outcome?: boolean, farm?: number | null, html?: string, note?: string, chips?: string[], words?: string[], pause?: boolean, shown?: number,
+ *   outcome?: boolean, farm?: number | null, html?: string, note?: string, chips?: string[], words?: string[], guests?: number[],
+ *   pause?: boolean, shown?: number,
  *   n?: number, mkey?: string | null, first?: string, village?: number}} LifeRow */
 /** @typedef {{day: number, rows: LifeRow[], stack?: boolean, under?: LifeCard, view?: number}} LifeCard */
 /** @type {{st: object | null, from: number, seen: WeakSet<object>, cards: LifeCard[], open: LifeCard | null, resume: number,
@@ -190,6 +191,7 @@ function lifeOutcomeRow(ev) {
     title: LIFE_OUTCOME[ev.kind] || 'It is done',
     chips: got.map((x) => x.chip),
     words: got.length ? got.map((x) => `${cap(x.words)}.`) : ['No guest came.'],
+    guests: ev.gains.who || [],
     pause: false,
   };
 }
@@ -498,6 +500,18 @@ function lifeNext() {
   setSpeed(0);
   lifeDraw();
 }
+// Who came (Kim, 26 Dec 2026): the guests' faces in a line, and at a tap each one in the panels' thin list of people (page/ui2anchor),
+// the dead left out; a tap on one opens their portrait.
+const LIFE_FACES = 6;
+function lifeGuests(ids) {
+  const who = ids.map((id) => st.pawns[id]).filter((p) => p.died === null);
+  if (!who.length) return '';
+  const more = who.length - LIFE_FACES;
+  return `<details class="u2-lifewho"><summary aria-label="Who came">${who
+    .slice(0, LIFE_FACES)
+    .map((p) => faceImg(p.id, 'face'))
+    .join('')}${more > 0 ? `<b>+${more}</b>` : ''}<span>▸</span></summary>${anchorPeople(who)}</details>`;
+}
 function lifeCardHTML(c, cls) {
   const rows = c.rows,
     r0 = rows[0],
@@ -520,6 +534,7 @@ function lifeCardHTML(c, cls) {
           ? `<div class="u2-lifechips">${chips.map((x) => `<span class="u2-lifechip">${x}</span>`).join('')}</div>`
           : '') +
         (r.html || '') +
+        lifeGuests(r.guests || []) +
         (words.length
           ? `<details class="u2-lifewhy"><summary>▸ ···</summary>${words.map((w) => `<p>${esc(w)}</p>`).join('')}</details>`
           : '') +
@@ -564,7 +579,12 @@ function lifeDraw() {
         chronOpen(); // the card stays under it
       else if (t && t.closest('[data-hud="lifeset"]'))
         lifeSetOpen(); // and here
-      else if (t && t.closest('[data-life-debts]')) {
+      else if (t && t.closest('.u2-lifewho [data-pawn]')) {
+        // a guest: the card goes, its badge stays, and the portrait becomes theirs
+        const row = t.closest('.u2-lifewho [data-pawn]');
+        lifeClose(true);
+        if (row instanceof HTMLElement) openFace(Number(row.dataset.pawn));
+      } else if (t && t.closest('[data-life-debts]')) {
         // who owes you: the card goes, the portrait's Obligations tab opens
         lifeClose(true);
         openDebts();

@@ -503,12 +503,12 @@ const stallAhead = (c: Pick<Cal, 'doy'>) =>
 // Ale (VB-305; design.md, Goods, Ale and standing; Kim, 10 Nov): a side craft in autumn and winter. `grain` rations of grain from the
 // household's surplus (above its floor, which holds the seed reserve) and `hours` of work in the house give a barrel, which keeps one season
 // (the good's perish, sim/stores) and serves `guests` guests; a household brews while it holds fewer than `stock` barrels. A barrel poured at
-// an occasion gives the host `standing` for `years` years, at most `maxBarrels` barrels counted (a cap of 0.2); each guest's memory of
-// it is SOCIAL.memories.ale.
+// an occasion gives the host `standing` for each guest of another household it served, for `years` years, at most `maxStanding` in all
+// (Kim, 26 Dec 2026: by the guests who came, not by the barrel; a full barrel's 20 give 0.05); each guest's memory of it is SOCIAL.memories.ale.
 // `aleLoss`: the share of the barrels held that sours in a year (Kim, 14 Dec 2026: one flat share, from history, an imperfect fit: ale
 // brewed with hops, grown in Sweden by the 1300s, kept some months, so about half is gone in half a year), the barrels souring whole by
 // a tally of the days' shares (sim/stores spoilAle; was: a barrel keeps one season).
-const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.05, maxBarrels: 4, years: 3, aleLoss: 0.75 };
+const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.0025, maxStanding: 0.2, years: 3, aleLoss: 0.75 };
 // The ale evening (VB-522; design.md, Where pawns meet): a holder whose household holds a barrel no occasion called at its farm needs
 // opens its house from the end of work to `until`, the small, frequent sibling of the feast. `call`: a holder's chance a day, times
 // (0.5 + sociability) and (0.5 + ambition), asked at its planning day's review; one evening a village a day. `reach`: the walking hours

@@ -1047,9 +1047,8 @@ function aleAct(id, f, facts) {
   }
   const V = Sim.aleView(st, id),
     X = V.expect,
-    some = (n) => `~${Math.max(1, Math.round(n))}`,
-    up = Math.round(100 * V.adds);
-  if (X && ui.ract === 'aleevening:') facts.push(...aleExpect(X, up));
+    some = (n) => `~${Math.max(1, Math.round(n))}`;
+  if (X && ui.ract === 'aleevening:') facts.push(...aleExpect(X));
   const a = act({ hud: 'aleevening' }, goodIcon('ale'), 'Ale evening', {
     group: 'home',
     say: V.why
@@ -1063,17 +1062,18 @@ function aleAct(id, f, facts) {
           gives: [
             { icon: goodIcon('people'), n: X.asked ? some(X.guests) : 0 },
             { icon: traitIcon('generosity'), n: X.asked ? some(X.goodwill) : 0 },
-            ...(up > 0 ? [{ icon: goodIcon('standing'), n: `+${up}` }] : []),
+            ...(X.asked && !X.full ? [{ icon: goodIcon('standing'), n: some(100 * X.status) }] : []),
           ],
         },
   });
   return [a];
 }
 // What to expect of an ale evening, a chip each with its words: X is sim/venues aleView's `expect`, up the status it adds.
-function aleExpect(X, up) {
+function aleExpect(X) {
   const { BREW, YEAR_DAYS } = VB['sim/rules'],
+    each = Math.round(1 / (100 * BREW.standing)), // the guests it takes for one of status
     M = VB['sim/ties'].SOCIAL.memories.ale,
-    most = Math.round(100 * BREW.standing * BREW.maxBarrels),
+    most = Math.round(100 * BREW.maxStanding),
     n = Math.max(1, Math.round(X.guests));
   if (!X.asked)
     return [
@@ -1109,12 +1109,11 @@ function aleExpect(X, up) {
     {
       k: 'alestand',
       icon: goodIcon('standing'),
-      n: `+${up}`,
+      n: X.full ? '+0' : `~${Math.max(1, Math.round(100 * X.status))}`,
       label: 'Status to expect',
-      why:
-        up > 0
-          ? `Your status rises by ${up} for ${BREW.years} years, up to ${most} from ale.`
-          : `Ale already gives you all the status it can, ${most}. Another barrel keeps it there longer.`,
+      why: X.full
+        ? `Ale already gives you all the status it can, ${most}. More guests keep it there longer.`
+        : `Your status rises by 1 for every ${each} guests who come, for ${BREW.years} years, up to ${most} from ale.`,
     },
   ];
 }

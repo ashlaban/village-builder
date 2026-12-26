@@ -384,7 +384,7 @@ const MOST: { readonly [k in StandingFrom]?: number } = {
   house: Memorial.MEMORIAL.cap,
   gifts: DEED.gift,
   office: OFFICE.standing,
-  ale: BREW.standing * BREW.maxBarrels,
+  ale: BREW.maxStanding,
   others: CLASS.standing,
   fine: Finery.FINERY.cap,
   craft: CRAFT_STANDING['grand master'],

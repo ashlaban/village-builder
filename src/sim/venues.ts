@@ -86,16 +86,17 @@ function cannotCallAle(st: State, id: number) {
   }
   return null;
 }
-// The ale evening as the page offers it at the holder's own house: why it may not be called now, or null, what it adds to the holder's
-// standing if a guest comes, and, when it may be called, what to expect of it (Kim, 26 Dec 2026: costs and gains told before): `asked`
-// (the neighbours who may come), `guests` (how many of them come on the average), `nobody` (the chance that none does) and `goodwill`
-// (the rations' worth their households would owe, a barrel's grain shared by all who drink). It draws nothing.
+// The ale evening as the page offers it at the holder's own house: why it may not be called now, or null, and, when it may be called,
+// what to expect of it (Kim, 26 Dec 2026: costs and gains told before): `asked`
+// (the neighbours who may come), `guests` (how many of them come on the average), `nobody` (the chance that none does), `goodwill`
+// (the rations' worth their households would owe, a barrel's grain shared by all who drink), `status` (what that many guests add to the
+// holder's standing) and `full` (ale gives it all it can already). It draws nothing.
 function aleView(st: State, id: number) {
   const hid = st.pawns[id].household,
     why = cannotCallAle(st, id),
-    view = { why, adds: hid === null ? 0 : Stores.pourAdds(st, st.households[hid]) };
-  if (why !== null || hid === null) return { ...view, expect: null };
-  const { own, may } = mayCome(st, id, st.households[hid]);
+    hh = hid === null ? null : st.households[hid];
+  if (why !== null || hh === null) return { why, expect: null };
+  const { own, may } = mayCome(st, id, hh);
   let guests = 0,
     nobody = 1;
   for (const g of may) {
@@ -104,7 +105,10 @@ function aleView(st: State, id: number) {
   }
   guests = Math.min(guests, ALE_EVENING.guests);
   const goodwill = guests > 0 ? (BREW.grain * guests) / (guests + own.length) : 0;
-  return { ...view, expect: { asked: may.length, guests, nobody, goodwill } };
+  const has = Stores.aleStanding(st, hh),
+    status = Stores.aleStanding(st, hh, guests) - has,
+    full = has >= BREW.maxStanding - 1e-9;
+  return { why, expect: { asked: may.length, guests, nobody, goodwill, status, full } };
 }
 // How many of other households have said they come to the ale evening at farm f today, or null with none called there.
 function aleGuests(st: State, f: number) {

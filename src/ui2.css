@@ -4742,6 +4742,43 @@ p.u2-pinfo {
   font-weight: 600;
   font-size: 14px;
 }
+.u2 .u2-lifewho,
+.u2-lifewho {
+  margin: 6px 0 0;
+  padding: 0;
+  text-align: left;
+}
+.u2 .u2-lifewho summary,
+.u2-lifewho summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.u2-lifewho summary::-webkit-details-marker {
+  display: none;
+}
+.u2-lifewho summary img {
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid #1f2a26;
+  border-radius: 50%;
+  background: #fff;
+  object-fit: cover;
+}
+.u2-lifewho[open] summary span {
+  transform: rotate(90deg);
+}
+.u2-lifewho .u2-alist {
+  max-height: 34vh;
+  overflow-y: auto;
+}
+.u2-lifewho li {
+  min-height: 44px;
+}
 .u2-lifechip svg {
   width: 18px;
   height: 18px;

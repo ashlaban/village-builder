@@ -2,7 +2,7 @@
 // Ale (VB-305; design.md, Goods, Ale and standing): brewed as a side craft from grain above the household's floor only (the floor holds the seed
 // reserve), 10 rations of grain and 4 hours a barrel, which keeps one season; poured at a wedding or a funeral ale by the host household, a
 // barrel to 20 guests, used up through sim/stores with the reason 'pour'; each guest remembers the host (SOCIAL.memories.ale) and the host's
-// holder gains 0.05 standing a barrel poured in the last 3 years, at most 0.2.
+// holder gains 0.0025 standing a guest served in the last 3 years, at most 0.2.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -73,18 +73,25 @@ assert.strictEqual(
   S.yearSum(hh, 'spoilage', S.yearNow(st)) > 0 || hh.totals.some((x) => x.good === 'ale' && x.kind === 'spoilage'),
   true,
 );
-// 4. Pouring: a barrel to 20 guests, the oldest first, booked 'pour'; the host's standing counts the last 3 years, at most 0.2.
+// 4. Pouring: a barrel to 20 guests, the oldest first, booked 'pour'; the host's standing counts the guests served
+// in the last 3 years, at most 0.2 (Kim, 26 Dec 2026: by the guests, not the barrel).
 hh.grain.barley += 1000;
 for (let i = 0; i < 6; i++) {
   st.t += 1;
   S.brew(st, hh);
 }
 assert.strictEqual(S.aleOf(st, hh), 6);
-assert.strictEqual(S.pour(st, hh, 2), 2);
+assert.strictEqual(S.pour(st, hh, 2, 6), 2);
+assert.ok(Math.abs(S.aleStanding(st, hh) - 6 * BREW.standing) < 1e-9, 'by the 6 guests, not the 2 barrels');
+assert.ok(Math.abs(S.aleStanding(st, hh, 4) - 10 * BREW.standing) < 1e-9, 'and what 4 more would make it');
 assert.strictEqual(S.aleOf(st, hh), 4);
-assert.strictEqual(S.pour(st, hh, 10), 4, 'only what it has');
-assert.strictEqual(S.pour(st, hh, 1), 0);
-assert.strictEqual(hh.poured.length, BREW.maxBarrels, 'the pours are bounded');
+assert.strictEqual(S.pour(st, hh, 10, 200), 4, 'only what it has');
+assert.strictEqual(S.pour(st, hh, 1, 20), 0);
+assert.deepStrictEqual(
+  hh.poured.map((x) => x.n),
+  [4 * BREW.guests],
+  'a barrel serves 20, and a pouring is dropped when the later ones alone give the most',
+);
 assert.ok(Math.abs(S.aleStanding(st, hh) - 0.2) < 1e-9, 'standing at most 0.2');
 st.t += 2 * YEAR + 1;
 assert.ok(Math.abs(S.aleStanding(st, hh) - 0.2) < 1e-9, 'still there within 3 years');
@@ -162,7 +169,10 @@ assert.deepStrictEqual(
     'booked with its reason',
   );
   const ale = Soc.standingParts(s2, s2.pawns[host.holder]).find((x) => x[0] === 'Ale poured');
-  assert.ok(ale && Math.abs(ale[1] - BREW.standing) < 1e-9, 'the host gains 0.05, listed among the parts');
+  assert.ok(
+    ale && Math.abs(ale[1] - 3 * BREW.standing) < 1e-9,
+    'the host gains by its 3 guests, listed among the parts',
+  );
   assert.ok(s2.pawns[host.holder].standing > standing - 0.2, 'and the standing follows');
   guests.forEach((g, i) =>
     assert.ok(opinionOf(s2, g, host.holder) - before[i] > 0.04, `guest ${g} thinks the better of the host`),

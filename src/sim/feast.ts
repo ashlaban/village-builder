@@ -5,7 +5,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, BREW, YEAR_DAYS } from './rules.ts';
 import * as Rules from './registry.ts';
 import { emit } from './events.ts';
-import { fullName, log, atFarm, age } from './records.ts';
+import { fullName, log, atFarm, age, played } from './records.ts';
 import * as Traits from './traits.ts';
 import { remember, book, opinionOf } from './relations.ts';
 import * as Stores from './stores.ts';
@@ -38,13 +38,20 @@ M_sim_eventkinds.eventKinds('sim/feast', {
 // three times over, the ale poured counted at its grain). Those who ate have eaten the day's meal; guest households owe the host goodwill.
 const FEAST = { above: 2, share: 0.25, perGuest: 3, notice: 3 };
 // The host household pours its ale for those who came (VB-305; a barrel serves BREW.guests): as many barrels as it has for them, used up through
-// sim/stores with the reason 'pour', at most `most` (an ale evening's one). Each guest of another household remembers the host's holder
+// sim/stores with the reason 'pour', at most `most` (an ale evening's one), for `dry` of them (at the fair, those no other host
+// served). Each guest of another household remembers the host's holder
 // for it (SOCIAL.memories.ale), and the host's standing is told to sim/society ('alePoured'). Returns the barrels poured.
-function pourAle(st: State, f: Farmstead, present: number[], most = Infinity) {
+function pourAle(st: State, f: Farmstead, present: number[], most = Infinity, dry = present.length) {
   if (f.household === null) return 0;
   const hh = st.households[f.household];
   if (hh.dissolved || hh.holder === null || !st.pawns[hh.holder].alive) return 0;
-  const barrels = Stores.pour(st, hh, Math.min(Stores.aleOf(st, hh), Math.ceil(present.length / BREW.guests), most));
+  const guests = present.filter((id) => st.pawns[id].household !== hh.id).length,
+    barrels = Stores.pour(
+      st,
+      hh,
+      Math.min(Stores.aleOf(st, hh), Math.ceil(dry / BREW.guests), most),
+      Math.min(guests, dry),
+    );
   if (!barrels) return 0;
   for (const id of present)
     if (id !== hh.holder && st.pawns[id].alive && st.pawns[id].household !== hh.id) remember(st, id, hh.holder, 'ale');
@@ -53,7 +60,8 @@ function pourAle(st: State, f: Farmstead, present: number[], most = Infinity) {
 }
 // What came of an act for the household that did it, kept on the act's event as `gains` and told by the page when it is over (Kim, 26 Dec
 // 2026; page/ui2life lifeOutcomeRow), each part absent when nothing: what it cost (`barrels`, `food` in rations) and what it gave
-// (`guests`, `goodwill` owed in rations' worth, `liked`: how many think better of its holder, `status`). Any act may write one.
+// (`guests`, `goodwill` owed in rations' worth, `liked`: how many think better of its holder, `status`); `who`: the guests' ids, kept for
+// the played household alone, as only its card lists them. Any act may write one.
 export type Gains = {
   guests?: number;
   barrels?: number;
@@ -61,6 +69,7 @@ export type Gains = {
   goodwill?: number;
   liked?: number;
   status?: number;
+  who?: number[];
 };
 // Host hh's guests among `present` before it pours: returns what closes the account after, given what was laid out and booked.
 function warmth(st: State, hh: Household, present: number[]) {
@@ -72,7 +81,8 @@ function warmth(st: State, hh: Household, present: number[]) {
     const liked = by === null ? 0 : guests.filter((id, i) => opinionOf(st, id, by) > was[i] + 1e-9).length,
       all = { guests: guests.length, ...laid, liked, status: Stores.aleStanding(st, hh) - ale },
       out: Gains = {};
-    for (const [k, v] of Object.entries(all)) if (v > 1e-9) out[k as keyof Gains] = v;
+    for (const [k, v] of Object.entries(all)) if (v > 1e-9) out[k as Exclude<keyof Gains, 'who'>] = v;
+    if (guests.length && hh.members.some((id) => played(st, id))) out.who = guests;
     return out;
   };
 }
