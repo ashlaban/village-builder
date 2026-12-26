@@ -2,7 +2,8 @@
 // The memorial stone (VB-745, sim/memorial): an heir who took over a farm at its holder's death, within 3 years, with a free load of stone on
 // the heap, raises a stone for the dead (24 hours of sandstone, 40 granite, 30 marble ...), one on the farm's tile, at most 3; the heir's
 // standing gains the kind's term (granite 0.02 ... marble 0.08) times the grade's worth, fading straight over 30 years, read from when it
-// was raised, under one cap with the well-kept house; a log line and a line in the dead's history.
+// was raised, under one cap with the well-kept house; a log line and a line in the dead's history. A widow or widower may raise one too,
+// it may be planned, and it serves the later heads of the farm of the same blood (Kim, 26 Dec 2026).
 const VB = require('../src/load.js'),
   Mem = VB['sim/memorial'],
   Stores = VB['sim/stores'],
@@ -123,6 +124,13 @@ f.memorials.push({ ...f.memorials[0] }, { ...f.memorials[0] });
 hh.stone = { marble: 1 };
 Mem.inherit(st, heir.id, f, dead.id);
 check(posts().length === 0 && !Mem.raise(st, hh), 'a farm keeps at most 3');
+{
+  // a stone faded to nothing makes room for the next generation's
+  const made = f.memorials[0].made;
+  f.memorials[0].made = st.t - 31 * YEAR;
+  check(posts().length === 1, 'a faded stone takes no place');
+  f.memorials[0].made = made;
+}
 const mine = () => checkState(st).filter((m) => /memorial|inherited/.test(m)); // the dead was made by hand: its other ties are not the check's
 check(!mine().length, 'invariants: ' + mine().join('; '));
 f.memorials.pop();
@@ -150,6 +158,63 @@ hh2.stone = {}; // lint-allow: owner a test's heap
 check(Mem.wantsLoad(st, hh2), 'no load on the heap: one wanted (sim/building fetches it)');
 hh2.stone = { granite: 1 }; // lint-allow: owner a test's heap
 check(!Mem.wantsLoad(st, hh2), 'a load held: none wanted');
+{
+  // Kim, 26 Dec 2026: a widow or widower who takes over may raise a stone, planned from the dead's card; it serves the bloodline
+  const Sim = VB.sim,
+    Soc = VB['sim/society'],
+    st = state(),
+    married = (h) => !h.dissolved && h.holder !== null && Sim.spouseOf(st, h.holder) !== null,
+    hh = st.households.find(
+      (h) =>
+        married(h) &&
+        st.pawns[Sim.spouseOf(st, h.holder)].household === h.id &&
+        h.members.some((k) => st.pawns[k].father === h.holder || st.pawns[k].mother === h.holder),
+    ),
+    f = st.farmsteads[hh.farmstead],
+    dead = st.pawns[hh.holder],
+    widow = Sim.spouseOf(st, dead.id),
+    child = hh.members.map((k) => st.pawns[k]).find((p) => p.father === dead.id || p.mother === dead.id);
+  dead.standing = 99; // lint-allow: owner a test's pawn
+  Sim.killPawn(st, dead.id, 'illness');
+  check(hh.holder === widow && st.pawns[widow].inherited?.dead === dead.id, 'the widow or widower has the claim');
+  Sim.inhabit(st, widow);
+  Sim.setAuto(st, widow, false);
+  hh.stone = {}; // lint-allow: owner a test's heap
+  let V = Sim.stoneView(st, widow);
+  check(V && V.dead === dead.id && V.stone === null, 'offered with no stone home');
+  check(Sim.plan(st, widow, 'add', { raiseStone: f.house }) === true, 'and planned');
+  check(
+    Sim.plan(st, widow, 'add', { raiseStone: f.house + 1 }) !== true &&
+      Sim.plan(st, widow, 'add', { raiseStone: f.house }) !== true,
+    'at the house only, and once',
+  );
+  hh.stone = { limestone: 1 }; // lint-allow: owner a test's heap
+  V = Sim.stoneView(st, widow);
+  const [lo, hi] = V.stone.terms;
+  check(
+    V.stone.kind === 'limestone' && V.stone.hours === 20 && lo > 0 && hi >= lo,
+    'told: limestone, 20 hours, its terms',
+  );
+  const task = () => Sim.planView(st, widow).tasks.some((t) => t.kind === 'raiseStone'),
+    before = Soc.statusOf(st, widow).from.find((x) => x.k === 'stones').v;
+  check(task(), 'the task stands');
+  Mem.raise(st, hh, widow);
+  const m = Mem.memorialsOf(f)[0],
+    row = Soc.statusOf(st, widow).from.find((x) => x.k === 'stones');
+  check(before === 0 && row.v > 0 && row.v <= row.most, 'its own row in the status');
+  check(near(-Soc.stoneAdds(st, widow, -Mem.stoneTerm(st, m)), row.v), 'what it gave, as told after');
+  Sim.advance(st, 1);
+  check(!task() && Sim.stoneView(st, widow) === null, 'raised: the task and the offer are gone');
+  check(Mem.termOf(st, child) === 0, 'a child who holds no farm has none of it');
+  const was = hh.holder;
+  hh.holder = child.id; // lint-allow: owner a test's household
+  check(near(Mem.termOf(st, child), Mem.stoneTerm(st, m)), 'the child, once head, has it whole');
+  const stranger = st.pawns.find((p) => p.alive && p.household !== hh.id && p.household !== null);
+  stranger.household = hh.id; // lint-allow: owner a test's pawn
+  hh.holder = stranger.id; // lint-allow: owner a test's household
+  check(Mem.termOf(st, stranger) === 0, 'a stranger who takes the farm has none');
+  hh.holder = was; // lint-allow: owner a test's household
+}
 if (failed) {
   console.error(`memorial: ${failed} failed`);
   process.exit(1);

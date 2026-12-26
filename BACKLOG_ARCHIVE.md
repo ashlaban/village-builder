@@ -1146,3 +1146,6 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2258](backlog/VB-2258.md) | The Decision to send a child away | - | 2 | M | A head sends a child of 7 to 13 to another house or a master |
 | [VB-2259](backlog/VB-2259.md) | The child away on the page | - | 2 | S | What a child would bring home, and a child away in the Dynasty tab |
 | [VB-2262](backlog/VB-2262.md) | A graded making goes to one whose work it is | mill | 2 | S | Weaving, pots and querns are no longer kept for a child or a man who may not do them |
+| [VB-2263](backlog/VB-2263.md) | Proposals wait for the player: a face in the alert column, no pause, and no answer means no deal | - | 1 | M | Trades and marriages offered to the played pawn show as the proposer's face and wait |
+| [VB-2265](backlog/VB-2265.md) | The bargaining table for a match: goods on both sides, one reckoning, counter-offers | - | 1 | M | Goods beyond custom's sway a head by the days they feed its household, never the couple; a head who falls short names other terms; the table stands where the Decisions' list unfolds |
+| [VB-2266](backlog/VB-2266.md) | The fair's swaps on the bargaining table | - | 1 | M | A swap may name several goods a side; the table shows how the other dealer weighs them; the ring at the fair's mark is gone |

@@ -81,6 +81,7 @@ import * as M_sim_heirs from './sim/heirs.ts';
 import * as M_sim_ladder from './sim/ladder.ts';
 import * as M_sim_outlook from './sim/outlook.ts';
 import * as M_sim_needs from './sim/needs.ts';
+import * as M_sim_table from './sim/table.ts';
 import * as M_sim_matching from './sim/matching.ts';
 import * as M_sim_visits from './sim/visits.ts';
 import * as M_sim_venues from './sim/venues.ts';
@@ -95,7 +96,6 @@ import * as M_sim_society from './sim/society.ts';
 import * as M_sim_lifecycle from './sim/lifecycle.ts';
 import * as M_sim_meetings from './sim/meetings.ts';
 import * as M_sim_round from './sim/round.ts';
-import * as M_sim_preview from './sim/preview.ts';
 import * as M_sim_reasons from './sim/reasons.ts';
 import * as M_sim_planview from './sim/planview.ts';
 import * as M_sim_points from './sim/points.ts';
@@ -178,6 +178,7 @@ const PAGE_MODULES = [
   ['sim/outlook', M_sim_outlook],
   ['sim/needs', M_sim_needs],
   ['sim/matching', M_sim_matching],
+  ['sim/table', M_sim_table],
   ['sim/visits', M_sim_visits],
   ['sim/venues', M_sim_venues],
   ['sim/selling', M_sim_selling],
@@ -189,7 +190,6 @@ const PAGE_MODULES = [
   ['sim/lifecycle', M_sim_lifecycle],
   ['sim/meetings', M_sim_meetings],
   ['sim/round', M_sim_round],
-  ['sim/preview', M_sim_preview],
   ['sim/reasons', M_sim_reasons],
   ['sim/planview', M_sim_planview],
   ['sim/points', M_sim_points],

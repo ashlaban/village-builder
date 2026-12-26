@@ -101,7 +101,7 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   assert.strictEqual(Terms.defaults(st, 8, 2, 0).dowry, 0, 'no dowry where she stays at home');
 }
 
-// 2. The offer carries its terms; the side that asks sets its own; an unplayed spokesman says yes within half to twice the defaults
+// 2. The offer carries its terms; the side that asks may set its own (what a head says to them: tests/bargain.js)
 {
   const st = world(),
     due = roundNoon(st),
@@ -116,18 +116,12 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   assert.deepStrictEqual(st.offers[0].terms, d, 'the defaults, valued once');
   assert.strictEqual(st.offers[0].set, undefined, "the asking side's own terms are not kept beside the terms");
   assert.strictEqual(st.offers[0].norms, undefined, 'no norms beside the defaults');
-  assert.ok(Terms.fair(st.offers[0]), 'the defaults are fair');
   st.offers.length = 0;
   st.pawns[8].ask = null;
-  assert.strictEqual(typeof offer(st, due, { dowry: 5 }), 'string', "the man's side sets only the morning gift");
+  assert.strictEqual(typeof offer(st, due, { dowry: -5 }), 'string', 'no dowry below nothing');
   assert.strictEqual(offer(st, due, { gift: 70 }), true);
   const o = st.offers[0];
   assert.deepStrictEqual([o.terms.gift, o.norms.gift], [70, 40], 'its own gift, the defaults kept beside it');
-  assert.ok(Terms.fair(o), 'within twice the default');
-  o.terms.gift = 90;
-  assert.ok(!Terms.fair(o), 'beyond twice it, no');
-  o.terms.gift = 15;
-  assert.ok(!Terms.fair(o), 'below half, no');
 }
 
 // 3. The close: the dowry from her house, laid and borne, booked as an advance; the gift booked to her. The next division subtracts

@@ -19,7 +19,7 @@ import { targetOf, plansIn } from './steps.ts';
 import { frostSeen, frostExpected, ripeAfter, keepExpected } from './weather.ts';
 import type { Outlook, World } from '../types.ts';
 import { householdHay } from './herds.ts';
-import { lyingOut, lossOver } from './lying.ts';
+import { lyingOut, lossOver, ownedPiles } from './lying.ts';
 import * as Goods from './goods.ts';
 import * as Stores from './stores.ts';
 import { hands } from './targets.ts';
@@ -265,10 +265,10 @@ function cropDays(w: World, fd: Field, c: Cal, end: number, fn: (day: number, cr
 }
 // Food: grain above the seed (it spoils), and the meals, flour, sheaves, larder and fresh food (kept), over the household's daily need.
 // Its intakes: each field's crop, FIELDS.expect of its full yield less the seed it takes back (stooks: what lies in them, less the seed).
-function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: number, less = 0, dz: Doubt = null) {
+function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: number, dz: Doubt) {
   const D = dailyNeed(st, hh),
     seed = hh.farmstead === null ? 0 : Stores.reserved(st, hh, 'grain'), // a household with no farm keeps no seed
-    rot = Math.max(0, Stores.grainOf(hh) - seed - less),
+    rot = Math.max(0, Stores.grainOf(hh) - seed),
     keep = foodSum(st, hh, FOOD_ALL & ~FOOD.grain);
   const ins: Intake[] = [],
     hand = handOf(st, hh),
@@ -330,6 +330,12 @@ function fellings(st: State, hh: Household, cut: boolean, left: LeftOut[]) {
     }
   return planned;
 }
+// The firewood in the timber household hh left lying (sim/lying's leftTimber), in the woodpile's loads.
+function woodLying(st: State, hh: Household) {
+  let n = 0;
+  for (const l of ownedPiles(st, { type: 'household', id: hh.id }) ?? []) if (l.kind === 'leftTimber') n += l.n;
+  return (n / TRAVEL.load) * st.ECON.woodPerTrip;
+}
 const fuelHeld = (hh: Household) => Stores.heldOf(hh, 'wood') + PEAT.worth * Stores.heldOf(hh, 'peat');
 function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: number, end: number, dz: Doubt = null) {
   const use = burnBySeason(st, hh),
@@ -361,8 +367,9 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
     planned = fellings(st, hh, cut, left);
     if (planned > 0) ins.push([c.day, 'firewood', planned]);
   }
-  // the firewood ordered and not yet home, promised as the grain is; the head cuts so much less
-  const promised = onOrder(st, hh, 'wood');
+  // the firewood ordered and not yet home, promised as the grain is, and the household's timber left lying, as at a field it cleared, for
+  // its hands to fetch (not by hand: no task of the plan says so); the head cuts so much less
+  const promised = onOrder(st, hh, 'wood') + (hand ? 0 : woodLying(st, hh));
   if (promised > 0) ins.push([c.day, 'promised', promised]);
   const head = cutting(ins),
     got = (d: number) => (d === c.day ? planned + promised : 0), // counts toward the goal
@@ -552,7 +559,7 @@ function reckon(st: State, hh: Household, plan: PlanOf, c = cal(st.t)) {
     year: c.year,
     season: c.season,
     day: c.day,
-    food: food(st, hh, f, c, F, end, 0, dz),
+    food: food(st, hh, f, c, F, end, dz),
     fuel: fuel(st, hh, f, plan, c, F, end, dz),
     hay: hay(st, hh, f, plan, c, F, dz),
   };
@@ -578,32 +585,33 @@ function supplyOutlook(st: State, id: number | null) {
     head: plan && plan.head ? plan.head.pawn : null, // whose estimate it is (principle "The future is someone's estimate")
   };
 }
-// The food outlook of household id as its head reckons it now, had it given `less` rations of grain away (VB-671: the gift form shows it
-// before and after); the same shape as supplyOutlook, fuel and hay 'none'. Computed when asked, stored nowhere; null with no plan.
-function giftOutlook(st: State, id: number, less = 0) {
+// A supply that is not reckoned, in the shape of one that is: state 'none', for `seasons`.
+const emptySupply = (seasons: number[]) => ({
+  own: FRAME,
+  with: FRAME,
+  lo: FRAME,
+  mid: FRAME,
+  hi: FRAME,
+  state: 'none',
+  season: null,
+  seasons,
+  parts: { store: 0, need: [0, 0, 0, 0], intakes: [], spoilt: 0 },
+});
+// The food outlook of household id as its head reckons it now, before any review too (whom to play: page/ui2anchor foodLine); the same
+// shape as supplyOutlook, fuel and hay 'none'. Computed when asked, stored nowhere; null with no plan.
+function giftOutlook(st: State, id: number) {
   const hh = st.households[id],
     plan = st.plans && st.plans.households.get(id);
   if (!hh || hh.dissolved || !plan) return null;
   const c = cal(st.t),
-    F = c.day - c.sday,
-    none = {
-      own: FRAME,
-      with: FRAME,
-      lo: FRAME,
-      mid: FRAME,
-      hi: FRAME,
-      state: 'none',
-      season: null,
-      seasons: [3],
-      parts: { store: 0, need: [0, 0, 0, 0], intakes: [], spoilt: 0 },
-    };
+    F = c.day - c.sday;
   return {
     year: c.year,
     season: c.season,
     day: c.day,
-    food: food(st, hh, farmOf(st, hh), c, F, F + FRAME * SEASON_DAYS, less, headDoubt(st, hh, plan)),
-    fuel: none,
-    hay: none,
+    food: food(st, hh, farmOf(st, hh), c, F, F + FRAME * SEASON_DAYS, headDoubt(st, hh, plan)),
+    fuel: emptySupply([3]),
+    hay: emptySupply([3]),
     stale: false,
     head: plan.head ? plan.head.pawn : null,
   };
@@ -616,7 +624,7 @@ function giftOutlook(st: State, id: number, less = 0) {
 // `head`, whose estimate it is: the viewer's (the played pawn), else the village's eldest holder, who speaks for it until it has an
 // alderman (as sim/overview's warnings; a village never acts or estimates, a pawn does: principle "The future is someone's estimate"; principle "Every
 // act is a pawn's").
-// One pass over the village's farmsteads, with the card; stores nothing.
+// One pass over the village's farmsteads; stores nothing. No page reads it yet: it waits for the village view (VB-2191).
 function villageOutlook(st: State, vid: number, head: number | null = null) {
   const v = st.villages[vid],
     c = cal(st.t),
@@ -641,17 +649,6 @@ function villageOutlook(st: State, vid: number, head: number | null = null) {
   });
   const food = doubted(supply(w, w, D > 0, [0, 1, 2, 3], store, [], D), w, D * SEASON_DAYS, null, 'food'); // no doubt reckoned
   food.parts.target = r1(HELP.storeTarget * D * YEAR_DAYS);
-  const none = {
-    own: FRAME,
-    with: FRAME,
-    lo: FRAME,
-    mid: FRAME,
-    hi: FRAME,
-    state: 'none',
-    season: null,
-    seasons: [0, 1, 2, 3],
-    parts: { store: 0, need: [0, 0, 0, 0], intakes: [], spoilt: 0 },
-  };
   return {
     year: c.year,
     season: c.season,
@@ -660,8 +657,8 @@ function villageOutlook(st: State, vid: number, head: number | null = null) {
     village: true, // the store's: reckoned when asked, not at a review
     head, // whose estimate it is: sim/overview chooses (viewerOf)
     food,
-    fuel: none,
-    hay: { ...none, seasons: [3] },
+    fuel: emptySupply([0, 1, 2, 3]),
+    hay: emptySupply([3]),
   };
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)

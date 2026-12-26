@@ -130,7 +130,8 @@ const drift = (push, opt = 'uncle') => {
   Sim.refreshInterests(s);
   const pulled = s.pawns.filter((p) => p.alive && p.interest);
   for (let d = 0; d < 4 * Sim.YEAR_DAYS; d++)
-    Attitudes.dailyStep(s.cenv, Sim.hooks(s), 1 / Sim.YEAR_DAYS, VB['sim/rng'].drawer(s.rng.culture));
+    for (const v of [null, ...s.cenv.settlements])
+      Attitudes.settlementStep(s.cenv, Sim.hooks(s), 1 / Sim.YEAR_DAYS, VB['sim/rng'].drawer(s.rng.culture), v);
   const mean = (opt) => pulled.reduce((a, p) => a + p.att[off + opts.indexOf(opt)], 0) / pulled.length;
   return mean(opt);
 };

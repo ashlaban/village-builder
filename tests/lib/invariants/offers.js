@@ -36,7 +36,9 @@ module.exports = function check(st, bad, $) {
           bad.push(`${at}: answers ${JSON.stringify(o.answers)}`);
         for (const x of o.answers || [])
           if (!(x.yes === null || x.yes === true)) bad.push(`${at}: ${x.key} answered ${x.yes}, and the offer is open`);
-        if ((o.answers || []).every((x) => x.yes === true)) bad.push(`${at}: all have said yes, and the offer is open`);
+        // (a swap agreed to waits till the two stand together: sim/offers ready)
+        if (!BASES[o.basis].ready && (o.answers || []).every((x) => x.yes === true))
+          bad.push(`${at}: all have said yes, and the offer is open`);
         if (o.basis === 'match') {
           const man = o.gives && o.gives.man,
             woman = o.wants && o.wants.woman,
@@ -70,7 +72,8 @@ module.exports = function check(st, bad, $) {
         } else if (o.basis === 'swap') {
           // a swap of the fair (VB-1598): whole quanta of its goods, both dealers still carrying their loads
           const F = globalThis.VB['sim/fair'],
-            term = (t) => t && F.FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0;
+            lot = (t) => t && F.FAIR.goods.includes(t.good) && Number.isInteger(t.n) && t.n > 0,
+            term = (t) => t && (t.lots ? t.lots.length > 0 && t.lots.every(lot) : lot(t)); // of one good, or of several
           if (!term(o.gives) || !term(o.wants))
             bad.push(`${at}: a swap of the fair: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           for (const id of [o.from, o.to])
@@ -160,12 +163,18 @@ module.exports = function check(st, bad, $) {
           )
             bad.push(`${at}: answers ${keys.join()} of ${JSON.stringify(o.to)}`);
         }
+        if (o.judged !== undefined && !(o.judged >= o.made && o.judged <= o.due))
+          bad.push(`${at}: judged ${o.judged}, made ${o.made}, due ${o.due}`);
         if (o.round !== undefined && o.round !== true) bad.push(`${at}: round ${o.round}`);
         const sub = BASES[o.basis].subject ? BASES[o.basis].subject(st, o) : null;
         // a place a head offers has none: the adult it is offered to may hold several (VB-694)
         if (BASES[o.basis].subject && sub !== null && !(st.pawns[sub] && st.pawns[sub].ask === o.id))
           bad.push(`${at}: its subject ${sub} does not hold it`);
       });
+    // what a played pawn turned down: whose, and till when (sim/offers PROPOSAL)
+    const until = st.t + globalThis.VB['sim/offers'].PROPOSAL.again * globalThis.VB['sim/rules'].DAY;
+    for (const x of st.saidNo || [])
+      if (typeof x.key !== 'string' || !(x.until <= until)) bad.push(`saidNo: ${JSON.stringify(x)}`);
     for (const p of st.pawns) {
       if (p.ask === undefined || p.ask === null) continue;
       const o = Array.isArray(st.offers) ? st.offers.find((x) => x.id === p.ask) : null,

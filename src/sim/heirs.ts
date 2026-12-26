@@ -672,6 +672,15 @@ function diedAt(p: Pawn) {
   if (p.died === null) throw new Error(`diedAt: pawn ${p.id} has not died`);
   return p.died;
 }
+// How a surviving spouse holds the farm and until when, in words: under "a right to her keep" only for a minor heir, or, with no heir at
+// all, as the one left on the farm.
+function widowTerms(st: State, custom: string, heir: number | null) {
+  if (custom === 'outright') return ['outright', ' as her own'];
+  if (custom === 'life') return ['for life', ' for life'];
+  return heir !== null
+    ? [`as guardian for ${fullName(st.pawns[heir])}`, ' until the heir comes of age']
+    : ['with no heir', ', having no heir'];
+}
 function succession(st: State, hh: Household, reason: string) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
@@ -679,11 +688,13 @@ function succession(st: State, hh: Household, reason: string) {
   const sp = spouseOf(st, dead.id, diedAt(dead) - 0.01);
   const spouse = sp !== null && st.pawns[sp].alive && st.pawns[sp].household === hh.id ? sp : null;
   const asked: { id: number; no: string | null }[] = [],
-    ranking = heirRanking(st, hh, cu, false, null, null, asked),
+    ranking = heirRanking(st, hh, cu, false, null, asked),
     heir = heirFor(st, hh, ranking, dead.id),
     minor = heir !== null && !ofAge(st, st.pawns[heir]);
   if (spouse !== null && (cu.widow === 'life' || cu.widow === 'outright' || heir === null || minor)) {
     hh.holder = spouse;
+    // the widow or widower may raise a stone for the dead as any heir (Kim, 26 Dec 2026)
+    if (reason === 'death') M_sim_memorial.inherit(st, spouse, f, dead.id);
     noteHolder(st, hh);
     emit(st, 'newHead', { household: hh.id });
     if (cu.widow === 'outright') {
@@ -692,23 +703,7 @@ function succession(st: State, hh: Household, reason: string) {
     }
     passGoodwill(st, dead.id, spouse, GOODWILL.share); // the widow takes over as at any holder's death
     if (minor) setGuardian(st, hh, heir);
-    // under "a right to her keep" the spouse holds only for a minor heir, or, with no heir at all, as the one left on the farm
-    const how =
-      cu.widow === 'outright'
-        ? 'outright'
-        : cu.widow === 'life'
-          ? 'for life'
-          : heir !== null
-            ? `as guardian for ${fullName(st.pawns[heir])}`
-            : 'with no heir';
-    const until =
-      cu.widow === 'life'
-        ? ' for life'
-        : cu.widow === 'outright'
-          ? ' as her own'
-          : heir !== null
-            ? ' until the heir comes of age'
-            : ', having no heir';
+    const [how, until] = widowTerms(st, cu.widow, heir);
     personEvent(st, spouse, 'inherited', `Holds ${f.name} ${how}`, false); // recorded below
     log(st, `${fullName(st.pawns[spouse])} keeps ${f.name}${until}.`, {
       kind: 'inherited',

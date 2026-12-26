@@ -239,8 +239,8 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   assert.ok(st.demand.includes(id), 'it wants out all the same');
   Sim.wish(st, st.player.pawn, 'claim', empty.id);
   assert.ok(first() === id && claim().why === null, 'wishing for this farm, it stands where the rule puts it');
-  FC.claimFarms(st);
-  assert.strictEqual(VB['sim/farmclaims'].claimOn(st, empty).by, id, 'and takes it at the round');
+  FC.askLand(st, id, empty.village, { farm: empty.id }, st.t);
+  assert.strictEqual(VB['sim/farmclaims'].claimOn(st, empty).by, id, 'and is given it when it asks');
   // a wish for a farm does not pass the rule that the claimant wants out: an heir stays an heir
   const again = scene();
   Sim.inhabit(again.st, cast.heir);
@@ -330,13 +330,23 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     if (VB['sim/unwed'].betrothedOf(st, id))
       Sim.command(st, { actor: id, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' });
   };
+  // everyone asks and is answered (Sim.askAll); a match is the player's to answer, on automatic too (Kim, 26 Dec 2026): here it follows the
+  // played pawn's own judgement, and the others then answer theirs
+  const askRound = (st, who) => {
+    Sim.askAll(st);
+    if (who === undefined) return;
+    const mine = st.offers.filter((o) => o.basis === 'match' && o.answers.some((a) => a.by === who && a.yes === null));
+    for (const o of mine) if (st.offers.includes(o)) Sim.answer(st, who, o.id, VB['sim/offers'].advice(st, o, who));
+    const now = Math.floor(st.t / Sim.DAY) * Sim.DAY + 13;
+    for (const v of [...st.villages.map((x) => x.id), null]) VB['sim/round'].answerDue(st, v, now);
+  };
   const after = (seed, wish, who) => {
     const st = world(seed);
     if (who !== undefined) {
       Sim.inhabit(st, who);
       if (wish !== undefined) assert.strictEqual(Sim.wish(st, st.player.pawn, 'match', wish), true);
     }
-    Sim.askAll(st);
+    askRound(st, who);
     if (who !== undefined) wedIfBetrothed(st, who);
     return st;
   };
@@ -379,7 +389,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
       'no wish for one of the same sex',
     );
     sound(st, 'a wish for a match');
-    Sim.askAll(st);
+    askRound(st, m);
     assert.ok(
       VB['sim/unwed'].betrothedOf(st, m) && married(st, m) === null,
       'the wished partner is offered at the round; the wedding waits for the player',
@@ -405,13 +415,39 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     );
     const hers = w.offers.find((o) => o.id === w.pawns[f].ask);
     assert.ok(hers && hers.asker === 'woman' && hers.gives.man === m && hers.wants.woman === f, 'her side asks him');
-    Sim.askAll(w);
+    assert.strictEqual(hers.answers.find((a) => a.by === f).yes, true, 'the wish is her yes: she is not asked again');
+    askRound(w, f);
     wedIfBetrothed(w, f);
     assert.ok(
       married(w, m) !== null && !w.offers.some((o) => o.basis === 'match'),
       'his side took the best offer it held, and the rest lapsed',
     );
     sound(w, 'wished by the woman');
+  }
+  // the Decision to ask for a hand is its taker's yes: its own answer is not asked of it again, so it never lapses for want of it
+  {
+    const st = world(seed),
+      s = R.spokesmanOf(st, m);
+    Sim.inhabit(st, s);
+    const choose = { actor: s, verb: 'choose', args: { key: 'ask', args: { for: m, partner: f } }, source: 'player' };
+    assert.strictEqual(Sim.command(st, choose), true);
+    const o = st.offers.find((x) => x.basis === 'match' && x.gives.man === m && x.wants.woman === f);
+    assert.ok(o && o.answers.filter((a) => a.by === s).every((a) => a.yes), `asked is answered: ${JSON.stringify(o)}`);
+  }
+  // a match the played pawn turned down is not asked again: its suitor's next asking goes to another, as if she were not there
+  {
+    const { askMatch } = VB['sim/asking'],
+      st = world(seed),
+      s = R.spokesmanOf(st, f),
+      due = st.t + Sim.DAY;
+    Sim.inhabit(st, s);
+    assert.strictEqual(askMatch(st, m, due, { only: f }), 'made');
+    assert.strictEqual(Sim.answer(st, s, st.pawns[m].ask, false), true);
+    const other = world(seed);
+    Sim.inhabit(other, s);
+    assert.strictEqual(askMatch(st, m, due), askMatch(other, m, due, { not: f }), 'his next asking goes to another');
+    const o = st.offers.find((x) => x.basis === 'match' && x.gives.man === m);
+    assert.ok(!o || o.wants.woman !== f, 'not to her');
   }
   // not this year: the played pawn is left out of the round's matching, and of kinPressure
   {
@@ -438,7 +474,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     Sim.inhabit(wished, who);
     Sim.wish(wished, wished.player.pawn, 'match', partner);
     assert.ok(why.test(matchItem(wished, who, partner).why), `bar ${why}: ${matchItem(wished, who, partner).why}`);
-    Sim.askAll(wished);
+    askRound(wished, who);
     wedIfBetrothed(wished, who);
     const plain = after(sd, undefined, who);
     assert.notStrictEqual(married(wished, who), partner, 'the barred wish makes no match');

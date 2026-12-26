@@ -35,7 +35,8 @@ declare module '../types.ts' {
 // ---- the record of events (VB-075) ----
 // st.record: every event, appended in play: {t, kind, pawn, other, household, farm, village, n, text, self, cold, tile, reason,
 // fromFarm, by}, the fields that do not apply absent (cold: a death in a cold house, VB-327; tile: where a pawn died on the road,
-// VB-287; fromFarm: the farm a `joined` pawn left, VB-1027; by: the pawn who refused a match, VB-693, its `reason` why). log and
+// VB-287; fromFarm: the farm a `joined` pawn left, VB-1027; by: the pawn who refused a match, VB-693, its `reason` why; gains: what came of an
+// act for its household, sim/feast Gains). log and
 // personEvent write their event as they write their text; `false` for ev says another call records the event.
 // A pawn's own events (pawn.events) are positions in it, not copies (VB-199). A slot is never removed, so a position stays good: a
 // routine event, once folded, becomes the index of its count in st.recordYears.
@@ -53,6 +54,7 @@ const FIELDS = [
   'reason',
   'fromFarm',
   'by',
+  'gains',
 ];
 // An event as its maker gives it: its kind and any of FIELDS (absent, null or undefined: not recorded).
 type EventIn = { kind: string; [field: string]: unknown };
@@ -200,6 +202,9 @@ function noteDissolved(st: State, hh: Household) {
 }
 // A pawn's dress (sim/dress): its worth, the hour it was dressed, and its grade.
 type Dress = { worth: number; at: number; grade: number };
+// @tunable FIRST_DRESS (VB-363): the worth the first people's dress starts at, from a look of 0 to the highest
+const FIRST_DRESS = { from: 0.3, to: 1 };
+const firstDress = (look: number) => FIRST_DRESS.from + ((FIRST_DRESS.to - FIRST_DRESS.from) * look) / 1e9;
 const NO_DRESS: Dress | null = null; // a made person has none until the household mends it
 // A person on record. Patronymics come from the recorded father, or from a name known only from the patronymic.
 type Maker = {
@@ -266,9 +271,9 @@ function person(R: Maker, o: PersonIn) {
     gathered: null,
     dress: NO_DRESS,
   });
-  // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw), 0.3 to 1; a made person has none until
+  // sim/dress (VB-363): the first people's dress is drawn from their look (no stream draw; FIRST_DRESS); a made person has none until
   // the household mends it from its cloth (nothing appears)
-  p.dress = { worth: R.t ? 0 : 0.3 + (0.7 * p.look) / 1e9, at: R.t || 0, grade: 1 };
+  p.dress = { worth: R.t ? 0 : firstDress(p.look), at: R.t || 0, grade: 1 };
   R.rand(); // the draw that was pawn.buffer's (VB-216), now generosity's (VB-520): kept, so the stream goes on as before
   if (p.died !== null) {
     p.born = p.died - o.age * YEAR;

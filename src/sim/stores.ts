@@ -60,7 +60,7 @@ declare module '../types.ts' {
     totals: any[];
     unthreshed: number[];
     aleSour: number; // the souring ale's tally (spoilAle)
-    poured: number[];
+    poured: { t: number; n: number }[];
     spoilt: number;
     threshed?: number;
     sheafCrops?: string[];
@@ -257,6 +257,12 @@ function record(st: State, holder: Holder, good: string, n: number, why: Why, ki
       hh.ledger.push(entry);
     }
   }
+}
+// What moved in household hh's stores after hour `t` for one of the reasons `kinds` (none of them routine), as fn(good, n), latest first:
+// read from the ledger's end back, so it costs the entries since (sim/surprise).
+function movedSince(hh: Household, t: number, kinds: Set<string>, fn: (good: string, n: number) => void) {
+  const L = hh.ledger ?? [];
+  for (let i = L.length - 1; i >= 0 && L[i].t > t; i--) if (!L[i].stake && kinds.has(L[i].kind)) fn(L[i].good, L[i].n);
 }
 // The household's stores of one count of a good, by the good (field's answer for a household): a new store is a row here, and every view
 // of what a household holds (heldGoods: the stores panel, Kim 10 Dec: each resource stored shown, new ones by themselves) reads this.
@@ -1046,7 +1052,7 @@ function prune(st: State) {
     VB.count.storeWalk += hh.ledger.length + hh.totals.length;
     hh.ledger = hh.ledger.filter(recent);
     hh.totals = hh.totals.filter(kept);
-    hh.poured = hh.poured.filter((t) => st.t - t < YEAR * BREW.years);
+    hh.poured = hh.poured.filter((x) => st.t - x.t < YEAR * BREW.years);
   }
   for (const v of st.villages) {
     VB.count.storeWalk += v.ledger.length + v.totals.length;
@@ -1071,10 +1077,11 @@ function yearSum(holder: Store, kind: string, year: number) {
 // ---- ale (VB-305; design.md, Goods, Ale and standing): whole barrels, one count in household.goods (Kim, 14 Dec 2026; a household
 // holds ale and no other holder does); BREW.grain rations of grain make a barrel. Ale keeps as every stored good does, a share a year of
 // all held (BREW.aleLoss, sim/goods), but a barrel sours whole: the days' shares are summed in hh.aleSour, and each time the tally
-// reaches one a barrel is lost (the tally starts afresh when none is held). hh.poured: the game hours of the barrels poured in the last
-// BREW.years years, the last BREW.maxBarrels of them (the host's standing counts no more), pruned at the year's turn. ----
+// reaches one a barrel is lost (the tally starts afresh when none is held). hh.poured: when it poured for guests in the last
+// BREW.years years and how many it served, pruned at the year's turn. ----
 // @state household.aleSour: number: the souring tally of the ale held, from 0 up to below 1, 0 when no barrel is held
-// @state household.poured: number[]: the game hours at which barrels were poured, oldest first, at most BREW.maxBarrels, those over BREW.years old pruned
+// @state household.poured: {t, n}[]: the game hour of each pouring and the guests of other households it served (1 or more), oldest
+//   first; those over BREW.years old pruned
 // The barrels the household holds now.
 const aleOf = (st: State, hh: Household) => heldOf(hh, 'ale');
 // Brews a barrel from the household's grain (sim/kinds checks that it is surplus: grain above the floor); 0 if the grain is not there.
@@ -1116,26 +1123,25 @@ function putLots(st: State, hh: Household, { larder }: ReturnType<typeof estateL
     addFood(st, hh, l.kind, l.n, (l.until - st.t) / DAY);
   }
 }
-// Pours up to n barrels and says how many (the host's standing counts them, sim/society); used up with its reason.
-function pour(st: State, hh: Household, n: number) {
+// Pours up to n barrels for `guests` of other households and says how many barrels (the host's standing counts the guests served, at most
+// BREW.guests a barrel, sim/society); used up with its reason.
+function pour(st: State, hh: Household, n: number, guests: number) {
   type(hh);
   const got = Math.min(Math.floor(n), Math.floor(aleOf(st, hh) + 1e-9));
   if (!(got > 0)) return 0;
   take(st, hh, 'ale', got, 'pour');
   if (aleOf(st, hh) <= 0) hh.aleSour = 0;
-  for (let i = 0; i < got; i++) hh.poured.push(st.t);
-  if (hh.poured.length > BREW.maxBarrels) hh.poured.splice(0, hh.poured.length - BREW.maxBarrels);
+  const served = Math.min(guests, got * BREW.guests);
+  if (served > 0) hh.poured.push({ t: st.t, n: served });
   return got;
 }
-// The host's standing from its pours: BREW.standing a barrel poured in the last BREW.years years, counted up to BREW.maxBarrels.
+// The host's standing from its pours: BREW.standing a guest served in the last BREW.years years, without a cap (Kim, 26 Dec
+// 2026).
 function aleStanding(st: State, hh: Household) {
   let n = 0;
-  for (const t of hh.poured) if (st.t - t < BREW.years * YEAR) n++;
+  for (const x of hh.poured) if (st.t - x.t < BREW.years * YEAR) n += x.n;
   return n * BREW.standing;
 }
-// What one more barrel poured now adds to that standing: nothing once BREW.maxBarrels are counted.
-const pourAdds = (st: State, hh: Household) =>
-  hh.poured.filter((t: number) => st.t - t < BREW.years * YEAR).length < BREW.maxBarrels ? BREW.standing : 0;
 // ---- reservations (VB-248; design.md section 7, Reservations): a plan holds back a count of a good in its holder's store, so that
 // two plans do not spend it twice and the holder's free stock is the rest. A count per holder, good and plan, kept on the plan (st.plans,
 // whose records sim/plans makes and drops: a reservation goes with its plan); only these operations write it.
@@ -1249,6 +1255,14 @@ function short(st: State, holder: Holder, kind: HolderKind, good: string, left: 
   for (let i = 0; i < list.length; i++) if (list[i].reasons[good] === CHECKED) n += list[i].reserved[good];
   if (left !== undefined && left < n - 1e-9) emit(st, 'storeShort', { type: kind, id: holder.id, good });
 }
+// An older save's pours, the game hours of the barrels alone: each as the 10 guests who give what a barrel gave then (0.05).
+function poursLoaded(st: State) {
+  for (const hh of st.households)
+    hh.poured = hh.poured.map((x: unknown) =>
+      typeof x === 'number' ? { t: x, n: 10 } : (x as { t: number; n: number }),
+    );
+}
+VB.migration(63, poursLoaded);
 VB.migration(60, heapsLoaded); // an older save's heap of no rock, and its quern's `rock` (VB-733); its bog ore (VB-736)
 VB.migration(61, stakesLoaded); // an older save's stakes: lying at their holders' homes (VB-1696)
 const X_PAGE = ['grainOf', 'heldGoods', 'larderFood'] as const;
@@ -1292,6 +1306,7 @@ export {
   yearNow,
   close,
   yearSum,
+  movedSince,
   record,
   put,
   take,
@@ -1323,5 +1338,4 @@ export {
   spoilAle,
   pour,
   aleStanding,
-  pourAdds,
 };

@@ -65,10 +65,6 @@ const ui = {
    * @type {{view: string, good: string | null, buyer: number | null, first: number | null, pay: Record<string, string>,
    *   who: number | null, said: boolean, fit: number}} */
   sell: { view: 'orders', good: null, buyer: null, first: null, pay: {}, who: null, said: false, fit: 0 },
-  /** @type {{with: number, tile: number} | null} the dealer chosen at the fair, its swap's ring at the fair's tile (page/ui2occ) */
-  swap: null,
-  /** @type {{key: string, n: number} | null} the dealer's lots asked for on the swap's slider, by the act unfolded */
-  swapN: null,
   // ---- the plan bar (page/ui2plan, ui2day) ----
   /** @type {string | null} the open card of the plan bar */
   pc: null,
@@ -96,6 +92,8 @@ const ui = {
   /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
   alertSeen: new Map(),
   alertSeq: 0,
+  /** @type {{k: string, until: number, said?: string} | null} the proposal whose line is out beside its face, or what came of an answer (page/ui2offer) */
+  slip: null,
   /** @type {Map<string, number>} an event alert's ms of running play on screen (page/ui2alerts alertTick, ALERT_SHOW) */
   alertAge: new Map(),
   /** @type {Set<string>} the event alerts dismissed */
@@ -261,10 +259,11 @@ function renderYear() {
   const Y = seasonView(hh, f),
     A = alertsShown(hh, f), // the alerts at three levels and the life events' badges (page/ui2alerts)
     room = alertRoom(),
+    slip = ui.slip ? ui.slip.k + (ui.slip.said || '') : '',
     key =
       `${room}|` +
-      `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
-      A.map((a) => `${a.k}${a.level}${a.n}${a.line}`).join();
+      `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${slip}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
+      A.map((a) => `${a.k}${a.level}${a.n}${a.line}${a.offer ? Math.round(offerLeft(a.offer) * 20) : ''}`).join();
   if (!needsDraw('year', key)) return;
   // the season's pressing window is the calendar button's right part (Kim, 6 Dec, mock E1: the top bar's middle band goes): the
   // window's glyph and the game days left, coloured by how pressing it is; a tap says it in words (Kim) and unfolds the window's act
@@ -336,6 +335,7 @@ function drawHud() {
   if (id < 0 || !hh || !f) return;
   alertTick(hh, f); // the events' time on screen (page/ui2alerts)
   perfPiece('alerts');
+  u2DrawAt = performance.now(); // the alerts have had their share: the parts after them have theirs
   renderYear();
   perfPiece('season line');
   renderDec(); // the Decisions button and its list (page/ui2dec)
@@ -519,25 +519,6 @@ const UI_CLICKS = {
       playerPlan('add', { give: +d.tile, n: +d.n }),
       `Added to the plan: ${plural(+d.n, 'ration')} of grain to ${giveName(+d.tile)}.`,
     ),
-  // a dealer's row of the fair's panel: the swap with them, on the ring at the fair's mark (page/ui2occ)
-  swapwith: (d) => {
-    ui.swap = { with: +d.pawn, tile: +d.tile };
-    ui.panel = ui.ainfo = ui.ring = ui.ract = ui.swapN = null;
-    ui.at = +d.tile;
-    ui.tapAt = performance.now();
-  },
-  // the swap offered, the verb offer on the basis swap (sim/fair), through the queue
-  swap: (d, b, id) => {
-    const gives = { good: d.give, n: +d.k },
-      wants = { good: d.want, n: +d.n },
-      r = Sim.queue(st, st.player.pawn, {
-        actor: id,
-        verb: 'offer',
-        target: +d.with,
-        args: { basis: 'swap', gives, wants },
-      });
-    sayResult(r, `Offered ${gives.n} ${gives.good} for ${wants.n} ${wants.good} to ${st.pawns[+d.with].given}.`);
-  },
   cull: () => {
     ui.cull = ui.cull ? null : { cut: {} }; // the house's panel turns into the cull's, or back (page/ui2cull)
     ui.cinfo = null;
@@ -809,7 +790,8 @@ u2.u2.addEventListener('click', (e) => {
     redraw('marks');
     return renderHud();
   }
-  if (ui.ract && (t || b) && !(b && /^(carry|rcalc)/.test(b.dataset.hud))) {
+  // (but for a chip of the tile's panel, whose words may be of what the act brings)
+  if (ui.ract && (t || b) && !(b && (/^(carry|rcalc)/.test(b.dataset.hud) || b.matches('.place [data-hud="pinfo"]')))) {
     ui.ract = ui.carryOpen = null;
     redraw('marks');
   }

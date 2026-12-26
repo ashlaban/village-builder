@@ -148,8 +148,13 @@ function decListHTML(list) {
 function renderDec() {
   const id = played();
   u2.decwrap.hidden = id < 0;
-  if (id < 0 || !needsRead('dec')) return;
-  const list = Sim.decisions(st, id),
+  if (bargain && u2.decp.hidden) {
+    bargain = null; // folded away: the table is closed (page/ui2table)
+    redraw('dec');
+  }
+  if (id < 0 || !needsRead('dec', u2.decp.hidden)) return;
+  if (bargain) return void drawTable(); // the bargaining table stands where the list would
+  const list = decisionsNow(id),
     ready = list.filter((d) => d.band === 'ready').length,
     key = `${ready}|${!u2.decp.hidden}|${JSON.stringify(decUI)}|${JSON.stringify(list.map((d) => [d.key, d.args, d.band, d.prereqs.map((p) => p.have)]))}`;
   if (!needsDraw('dec', key)) return;
@@ -172,6 +177,7 @@ function decTaken(id) {
 }
 // A tap in the list: a row opens or shuts, a prerequisite says its words, Later unfolds, Decide takes it.
 function decClick(e) {
+  if (st && tableClick(e)) return;
   const b = e.target.closest('[data-dec]');
   if (!b || !st) return;
   const what = b.dataset.dec,
@@ -189,6 +195,7 @@ function decClick(e) {
     if (!open) decUI.row = null;
   } else if (what === 'take') {
     const d = Sim.decisions(st, played()).find((x) => decId(x) === id);
+    if (d && d.key === 'ask' && Sim.askTable(st, played(), d.args)) return void openTable({ ask: d });
     const r = d
       ? Sim.command(st, { actor: played(), verb: 'choose', args: { key: d.key, args: d.args }, source: 'player' })
       : 'it is no longer open';

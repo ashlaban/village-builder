@@ -55,7 +55,7 @@ function frostEarliest() {
   return 2 * Sim.SEASON_DAYS + Math.max(0, Math.min(Sim.SEASON_DAYS - 1, d));
 }
 /** @typedef {{k: string, level: number, icon: string, n: string, line: string, event?: boolean, dismissable?: boolean, go?: any, fix?: any, life?: any,
- *   at?: number}} Alert */
+ *   offer?: any, at?: number}} Alert */
 // ---- 2. condition alerts: one conditionAlert(k, spec) each, declared in page/ui2conds ----
 // A spec has a static part, fixed when it is declared, and a dynamic part, read from the game each time the alerts are worked out:
 //   static   level        'info', 'warning' or 'problem' (a look may give another, for a level that changes: the fire's, the stores')
@@ -68,7 +68,7 @@ function frostEarliest() {
 //                         tile's chain)}
 //            key(x)       what follows k in its key, so that each reading is its own entry ('store-hay'); none: the key is k
 /** @typedef {'info' | 'warning' | 'problem'} AlertLevel */
-/** @typedef {{line: string, n?: string, icon?: string, level?: AlertLevel, go?: any, fix?: any}} AlertLook */
+/** @typedef {{line: string, n?: string, icon?: string, level?: AlertLevel, go?: any, fix?: any, offer?: any}} AlertLook */
 /** @typedef {{level?: AlertLevel, icon?: string, dismissable?: boolean, each?: boolean, check: (hh: any, f: any) => any,
  *   look: (x: any) => AlertLook, key?: (x: any) => string}} ConditionSpec */
 /** @type {Map<string, ConditionSpec>} the conditions in the order declared: the column sorts by level */
@@ -96,6 +96,7 @@ function conditionAlerts(k, spec, hh, f) {
       line: L.line,
     };
     if (spec.dismissable) a.dismissable = true;
+    if (L.offer) a.offer = L.offer;
     if ('go' in L) a.go = L.go;
     if ('fix' in L) a.fix = L.fix;
     return a;
@@ -113,19 +114,27 @@ const alertMore = (list) => (list.length > 1 ? ` (and ${list.length - 1} more)` 
 // Later (Kim, 12 Dec): each condition names what it reads (stores, plan, fields), and the game marks what changed (VB-2198).
 // Marks the alerts and every part that reads the game out of date (page/ui2kit needsRead): for code that changes what they read outside
 // a player's act (a test's hook).
-const alertsStale = () => u2Epoch++;
-/** @type {{key: string, st: object | null, A: Alert[]}} */
-const alertMemo = { key: '', st: null, A: [] };
+const alertsStale = () => ((alertMemo.st = null), u2Epoch++);
+// The conditions are asked a few a drawing (alertsRound), and the last answer stands until all are, a moment later: asked together they
+// held a phone for up to 145 ms, at an hour's turn or a tap. Another pawn played, and alertsStale, ask them all at once.
+/** @type {{who: string, key: string, st: object | null, A: Alert[]}} */
+const alertMemo = { who: '', key: '', st: null, A: [] };
+/** @type {{key: string, st: object, steps: Generator<void, Alert[], void>} | null} */
+let alertJob = null;
+const alertsWho = (hh, f) => `${played()}|${hh.id}|${f.id}`;
+const alertsKey = (hh, f) => `${alertsWho(hh, f)}|${Math.floor(st.t)}|${u2Epoch}`;
+const alertsHeld = (hh, f) => alertMemo.st === st && alertMemo.who === alertsWho(hh, f);
 // The alerts of the played farm now, the worst first. One rule for all (Kim, 2 Dec: is there a general pattern?): an alert with a fix
 // shows where its first fix is, so Show and the marked act never part; one with none goes where its rule says.
-/** @returns {Alert[]} */
-function alertsNow(hh, f) {
-  if (!hh || !f) return [];
-  const key = `${played()}|${hh.id}|${f.id}|${Math.floor(st.t)}|${u2Epoch}`;
-  if (alertMemo.st === st && alertMemo.key === key) return alertMemo.A;
-  const A = [...CONDITIONS]
-    .flatMap(([k, spec]) => conditionAlerts(k, spec, hh, f))
-    .concat(raisedAlerts(hh, f))
+/** @returns {Generator<void, Alert[], void>} */
+function* alertSteps(hh, f) {
+  /** @type {Alert[]} */
+  const A = [];
+  for (const [k, spec] of CONDITIONS) {
+    A.push(...conditionAlerts(k, spec, hh, f));
+    yield;
+  }
+  return A.concat(raisedAlerts(hh, f))
     .map((a) => {
       const all = fixesOf(a),
         fx = (a.go && all.find((x) => x.tile === a.go.tile)) || all[0];
@@ -134,8 +143,35 @@ function alertsNow(hh, f) {
       return fx ? { ...a, go: { ...own, tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } } : a;
     })
     .sort((a, b) => b.level - a.level);
-  Object.assign(alertMemo, { key, st, A });
-  return A;
+}
+/** @returns {Alert[]} */
+function alertsNow(hh, f) {
+  if (!hh || !f) return [];
+  const key = alertsKey(hh, f);
+  if (alertsHeld(hh, f) && (alertMemo.key === key || drawingHud())) return alertMemo.A;
+  const steps = alertSteps(hh, f);
+  let r = steps.next();
+  while (!r.done) r = steps.next();
+  alertJob = null;
+  Object.assign(alertMemo, { who: alertsWho(hh, f), key, st, A: r.value });
+  return r.value;
+}
+// Once a drawing, before what shows them: as many conditions as the drawing has time for. An act or an hour come meanwhile waits for its
+// turn, so that the round always ends; what shows the alerts is drawn again if they changed.
+function alertsRound(hh, f) {
+  if (!alertsHeld(hh, f)) return void alertsNow(hh, f);
+  const key = alertsKey(hh, f);
+  if (alertJob && (alertJob.st !== st || !alertJob.key.startsWith(`${alertMemo.who}|`))) alertJob = null;
+  if (!alertJob && alertMemo.key !== key) alertJob = { key, st, steps: alertSteps(hh, f) };
+  while (alertJob) {
+    const r = alertJob.steps.next();
+    if (r.done) {
+      const was = JSON.stringify(alertMemo.A);
+      Object.assign(alertMemo, { key: alertJob.key, A: r.value });
+      alertJob = null;
+      if (JSON.stringify(r.value) !== was) redraw('year', 'marks');
+    } else if (readsSpent()) return;
+  }
 }
 // What the column shows: the alerts, an event alert while its time lasts and it is not dismissed, a dismissable condition while it is
 // not dismissed, and the life events under one book (page/ui2life), every one an entry alike (Kim, 6 Dec: one stack).
@@ -146,7 +182,7 @@ function alertsShown(hh, f) {
         ? (ui.alertAge.get(a.k) || 0) < ALERT_SHOW && !ui.alertGone.has(a.k)
         : !(a.dismissable && ui.alertGone.has(a.k)),
     )
-    .concat(lifeAlerts());
+    .concat(offerSaid(), lifeAlerts());
 }
 // Each frame: ms of running play (the game not paused, the page in sight) added to the time of each event shown.
 let alertClock = 0;
@@ -154,7 +190,11 @@ function alertTick(hh, f) {
   const now = performance.now(),
     ms = alertClock && speed > 0 && !document.hidden ? Math.min(1000, now - alertClock) : 0;
   alertClock = now;
-  if (!ms || !hh || !f) return;
+  offerSlipTick(now);
+  if (!hh || !f) return;
+  alertsRound(hh, f);
+  offerSlipTick(now);
+  if (!ms) return;
   for (const a of alertsNow(hh, f))
     if (a.event) {
       const was = ui.alertAge.get(a.k) || 0;
@@ -202,9 +242,11 @@ function alertColumn(list, room) {
           // a later entry is drawn over the one above it: the foot's in front (problems over the rest, Kim)
           css = i < all.length - 1 && step < ALERT_STEP ? ` style="margin-bottom:${step - ALERT_STEP}px"` : '';
         return (
-          `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" ` +
+          `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" ` +
+          `${a.offer ? offerOpens(a.offer) : 'data-hud="pinfo"'} ` + // a match: the table (page/ui2table)
           `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
-          `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>${open ? (a.life ? lifePanel(a) : alertPanel(a)) : ''}</div>`
+          `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>` +
+          `${open ? (a.life ? lifePanel(a) : a.offer ? offerPanel(a) : alertPanel(a)) : a.offer && ui.yinfo === null ? offerSlip(a) : ''}</div>`
         );
       })
       .join('')
@@ -267,7 +309,7 @@ const ALERT_GO = [
     say: () => 'Show the gathering',
     tap: (d) => {
       centreOn(+d.tile);
-      ui.tab = ui.msg = ui.yinfo = ui.swap = null;
+      ui.tab = ui.msg = ui.yinfo = null;
       ui.at = -1;
       ui.panel = { kind: 'occ', tile: +d.tile, over: `occ${d.occ}`, id: +d.occ };
       ui.ainfo = null;

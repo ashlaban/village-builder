@@ -1,6 +1,6 @@
 // @suite fast
 // The strip (VB-1764; design.md section 7, Plans at four scales: The page): every body's plan at four zooms through Sim.strip, and
-// the cases of the two views it replaced, the timetable (VB-477) and the agenda (VB-1644), each in its own block, now facades over it.
+// the cases of the two views it replaced, the timetable (VB-477) and the agenda (VB-1644), each in its own block.
 
 // ---- the timetable (VB-477) ----
 // The timetable and the head's verbs on the day (VB-477; design.md section 7, The timetable): a household's day as a view, each member's
@@ -32,19 +32,22 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   const head = hh.holder,
     [m1, m2] = hh.members.filter((m) => dayOf(hh.id).lists[m].length > 1);
 
+  // the household's day as `looker` reckons it, and a row's list
+  const today = (looker) => Sim.strip(st, { type: 'household', id: hh.id }, 'today', looker);
+
   // 1. The view: one row a living member; entries end to end, each walk then its range; lo <= mid <= hi; progress exact; nothing written.
   {
     const before = canon(st);
-    const T = Sim.timetable(st, hh);
+    const T = today(null);
     assert.strictEqual(canon(st), before, 'the timetable writes nothing');
-    assert.strictEqual(T.viewer, st.plans.households.get(hh.id).head.pawn, 'by default the head reckons it');
+    assert.strictEqual(T.reckoner, st.plans.households.get(hh.id).head.pawn, 'by default the head reckons it');
     assert.strictEqual(T.edited, null, 'no change by the head yet');
     assert.deepStrictEqual(
-      T.members.map((r) => r.id).sort(),
+      T.rows.map((r) => r.id).sort(),
       hh.members.filter((m) => st.pawns[m].died === null).sort(),
       'a row a living member',
     );
-    for (const r of T.members) {
+    for (const { id, list: r } of T.rows) {
       let end = { lo: 0, mid: 0, hi: 0 };
       for (const e of r.entries) {
         assert.ok(e.lo <= e.mid + 1e-9 && e.mid <= e.hi + 1e-9, `${e.key}: lo <= mid <= hi`);
@@ -60,17 +63,17 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       }
       const keys = r.entries.map((e) => e.key).concat(r.rest);
       assert.ok(
-        keys.every((k) => dayOf(hh.id).lists[r.id].includes(k)),
-        `pawn ${r.id}: every entry is of its list`,
+        keys.every((k) => dayOf(hh.id).lists[id].includes(k)),
+        `pawn ${id}: every entry is of its list`,
       );
     }
     // another pawn's estimate: the same tasks, by its own judgement
     const other = hh.members.find((m) => m !== head && st.pawns[m].died === null);
-    const O = Sim.timetable(st, hh, other);
-    assert.strictEqual(O.viewer, other);
+    const O = today(other);
+    assert.strictEqual(O.reckoner, other);
     assert.deepStrictEqual(
-      O.members.map((r) => r.entries.map((e) => e.key)),
-      T.members.map((r) => r.entries.map((e) => e.key)),
+      O.rows.map((r) => r.list.entries.map((e) => e.key)),
+      T.rows.map((r) => r.list.entries.map((e) => e.key)),
       'the same lists',
     );
   }
@@ -134,12 +137,8 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       keys = [...st.pathCache.keys()].join();
     for (const h of st.households)
       if (!h.dissolved) {
-        Sim.timetable(st, h);
-        for (const m of h.members)
-          if (st.pawns[m].died === null) {
-            Sim.callCost(st, m);
-            if (Sim.taskLeft) Sim.taskLeft(st, m);
-          }
+        Sim.strip(st, { type: 'household', id: h.id }, 'today');
+        for (const m of h.members) if (st.pawns[m].died === null) Sim.callCost(st, m);
       }
     assert.strictEqual([...st.pathCache.keys()].join(), keys, 'the route cache is not written by a view');
     assert.strictEqual(JSON.stringify(Sim.save(st)), before, 'the save is the same after the view');
@@ -213,7 +212,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     assert.deepStrictEqual(d.hours[m1], [h[1], h[0], ...h.slice(2)], 'their hours with them');
     assert.deepStrictEqual(d.edited, { t: st.t, by: head }, 'the day says the head changed it');
     assert.deepStrictEqual(
-      Sim.timetable(st, hh).edited,
+      today(null).edited,
       { ...d.edited, who: 'the head' },
       'and the timetable says so, in words (VB-1756)',
     );
@@ -251,7 +250,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       );
       assert.deepStrictEqual(d.edited, { t: st.t, by: mem }, 'the day says the member changed it');
       assert.strictEqual(
-        Sim.timetable(st, hh).edited.who,
+        today(null).edited.who,
         Sim.fullName(st.pawns[mem]),
         'the card names the member, not the head (review F1)',
       );
@@ -354,17 +353,12 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     assert.strictEqual(Sim.head(st, st.player.pawn, 'dayOrder', { member: m1, from: 0, to: 0 }), true);
   }
   // 7. Until my task ends: the cursor is the page's, its stops read only; it stops at the end or cut of the played pawn's task or leg, or at
-  // what concerns its household; the pawn's task on its card: its share done, exact, and the hours left by a viewer's estimate.
+  // what concerns its household.
   {
     const who = hh.members.find((m) => st.pawns[m].died === null && st.agents[m].job) ?? head;
     Sim.inhabit(st, who);
     const c = Sim.taskFrom(st);
     assert.strictEqual(c.pawn, who);
-    const T = Sim.taskLeft(st, who, head);
-    if (T) {
-      assert.ok(T.done >= 0 && T.done <= 1, 'a share done');
-      if (T.left) assert.ok(T.left.lo <= T.left.mid + 1e-9 && T.left.mid <= T.left.hi + 1e-9, 'a range');
-    }
     let stop = null,
       steps = 0;
     while (!stop && steps < 480) {
@@ -936,7 +930,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   );
 }
 // ---- the strip (VB-1764): every body's plan at four zooms through one function, read only, by the looker's estimate, through the actor
-// view; the timetable and the agenda are facades over it. On the small constructed state of the timetable's cases. ----
+// view; the agenda is a facade over it. On the small constructed state of the timetable's cases. ----
 {
   const assert = require('assert');
   const VB = require('../src/load.js'),
@@ -974,7 +968,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     assert.strictEqual(canon(st), before, 'the strip writes nothing');
     assert.strictEqual(JSON.stringify(Sim.save(st)), save, 'the save is the same after the strip');
   }
-  // 2. today: a row a living member, its hours by the six parts and its list by the looker's estimate; the timetable is its facade
+  // 2. today: a row a living member, its hours by the six parts and its list by the looker's estimate
   {
     const S = Sim.strip(st, { type: 'household', id: hh.id }, 'today', member);
     assert.deepStrictEqual(
@@ -988,12 +982,6 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       for (const k of PARTS) assert.ok(r.hours[k] >= 0, `pawn ${r.id}: ${k}`);
       assert.ok(Array.isArray(r.owed), 'owed today, with its levier');
     }
-    const T = Sim.timetable(st, hh, member);
-    assert.deepStrictEqual(
-      T.members,
-      S.rows.filter((r) => r.list).map((r) => ({ id: r.id, ...r.list })),
-      'the timetable is the strip of today',
-    );
     assert.strictEqual(
       Sim.strip(st, { type: 'household', id: hh.id }, 'today').reckoner,
       st.plans.households.get(hh.id).head.pawn,
@@ -1068,24 +1056,16 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       null,
       'not a household that does not levy it',
     );
-    // the facade reads what the page read before the strip, until VB-1765 (review F1): another household's day by the played pawn's estimate
-    const TS = Sim.timetable(st, hh, stranger);
-    assert.ok(TS && TS.viewer === stranger && TS.members.length, 'the timetable facade keeps its reading');
     assert.strictEqual(Sim.strip(st, { type: 'household', id: hh.id }, 'week'), null, 'no such zoom');
   }
-  // 6b. one reckoning (review F4, F6): the task in hand's hours left on the card are the Today entry's, with the hands the day gives it
-  // and the pawn's own; the season's hours left say whose estimate they are (F5)
+  // 6b. one reckoning (review F4, F6): a task is reckoned with the hands the day gives it and the pawn's own; the season's
+  // hours left say whose estimate they are (F5)
   {
     const { handsFor } = VB['sim/estimate'];
     const S = Sim.strip(st, { type: 'household', id: hh.id }, 'today', head);
-    for (const r of S.rows) {
-      const L = Sim.taskLeft(st, r.id, head),
-        e = r.list && L && r.list.entries.find((x) => x.key === L.key && !x.part && !x.side);
-      if (e && L.left)
-        assert.ok(Math.abs(L.left.mid - e.mid) < 1e-9, `pawn ${r.id}: the card's range is the Today entry's`);
+    for (const r of S.rows)
       if (st.agents[r.id].job)
         assert.ok(handsFor(st, st.agents[r.id].job, r.id).includes(r.id), 'the pawn among the hands');
-    }
     const key = (S.rows.find((r) => r.list && r.list.entries.length) || {}).list?.entries[0].key,
       j = key && st.jobs.get(key);
     if (j) for (const m of living(hh)) assert.ok(handsFor(st, j, m).includes(m), `pawn ${m}: its own hands counted`);
@@ -1105,6 +1085,6 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     assert.strictEqual(VB.count.stripRow - n, V.rows.length, 'a row a household, no member’s');
   }
   console.log(
-    'strip ok: four zooms of a pawn, a household and a village, read only; the timetable and the agenda its facades; the actor view',
+    'strip ok: four zooms of a pawn, a household and a village, read only; the agenda its facade; the actor view',
   );
 }

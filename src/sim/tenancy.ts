@@ -358,6 +358,9 @@ function tenantFor(st: State, O: Household) {
     if (!h || h.dissolved || h.id === O.id || h.farmstead !== fid) continue;
     const head = holderOf(st, h.id);
     if (head === null || (by !== null && opinionOf(st, head, by) < TENANCY.enmity)) continue;
+    // nor a played one that said no lately
+    if (by !== null && Offers.turnedDown(st, { basis: 'tenancy', from: by, to: head, gives: null, wants: null }))
+      continue;
     VB.count.tenancyLetWeighed++;
     const n = spare(st, h);
     if (n > most) [best, most] = [h, n];
@@ -370,7 +373,8 @@ function tenantFor(st: State, O: Household) {
 Offers.basis('tenancy', {
   books: 'a tenancy',
   memory: false,
-  wait: () => 1,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
     const O = typeof o.from === 'number' ? holdingOf(st, o.from) : null,
       to = typeof o.to === 'number' ? holdingOf(st, o.to) : null;
@@ -406,6 +410,7 @@ Offers.basis('tenancy', {
 // A field the head would let go (sim/plans, the spare field after the harvest): proposed as a tenancy to the household with the most
 // hands to spare instead, when there is one (Kim, 14 Dec 2026: spare land is let, not given back to the village for nothing).
 on('fieldSpare', 'sim/tenancy', (st: State, { household, field, proposed }) => {
+  if (Offers.stands(st, 'tenancy', (g) => g.field === field.tile)) return proposed(); // a played pawn has still to answer
   const O = st.households[household],
     to = O ? tenantFor(st, O) : null;
   if (!O || !to || O.holder === null || to.holder === null || unplanned(st, O.holder)) return;

@@ -17,7 +17,7 @@ import { YEAR } from './rules.ts';
 //   lasts   a building's or vehicle's structure: real years from whole to nothing while kept whole (STRUCTURE.neglect times faster
 //           unkept); absent: none
 //   uses    uses from whole to nothing, in `use` units; null: it does not wear by use today
-//   mend    the condition below which its upkeep is offered; null: none today
+//   mend    the condition below which its upkeep is offered; null: a facility's FACILITIES.mend, else none today
 //   hours   the work hours that mend it from nothing to whole (a share of them for a share worn); absent: mended by a rule of its own
 //   graded  a made good with a grade of workmanship (its life times the grade's); built things are not graded (Kim, 16 Nov)
 //   from    the tunables the numbers mirror, and what the row's model does that the one wear model will change
@@ -75,41 +75,46 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
   }),
   barn: row({
     ...facility(),
-    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+    from: 'read by sim/facilityrecords',
   }),
   byre: row({
     ...facility(),
-    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+    from: 'read by sim/facilityrecords',
   }),
   storehouse: row({
     ...facility(),
-    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+    from: 'read by sim/facilityrecords',
   }),
   'furnace/bloomery': row({
     ...facility(),
-    from: 'sim/ironwork BLOOM.wear (its own, the same 10 years), sim/facilities FACILITIES.mend',
+    hours: 10,
+    from: 'read by sim/facilityrecords (sim/ironwork); Proposed, no source: for the tuning run',
   }),
   'furnace/copper': row({
     ...facility(),
-    from: 'sim/copper COPPER.wear (as the bloomery, 10 years), sim/facilities FACILITIES.mend',
+    hours: 10,
+    from: 'read by sim/facilityrecords (sim/copper); as the bloomery',
   }),
   smithy: row({
     ...facility(),
-    from: 'sim/ironwork SMITHY.wear (its own, 20 years), sim/facilities FACILITIES.mend',
+    years: 20,
+    hours: 20,
+    from: 'read by sim/facilityrecords (sim/ironwork); as the bloomery, slower; Proposed, for the tuning run',
   }),
   pottery: row({
     ...facility(),
-    from: 'sim/pottery POTTERY.wear (its own, the same 10 years), sim/facilities FACILITIES.mend',
+    hours: 8,
+    from: 'read by sim/facilityrecords (sim/pottery); as the bloomery, lighter; Proposed',
   }),
   mill: row({
     ...facility(),
     lasts: 55,
-    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+    from: 'read by sim/facilityrecords',
   }),
   windmill: row({
     ...facility(),
     lasts: 55,
-    from: 'read by sim/facilityrecords (a kind with no wear of its own); sim/facilities FACILITIES.mend',
+    from: 'read by sim/facilityrecords',
   }),
   well: row({
     ...facility(),
@@ -386,8 +391,8 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     from: 'sim/memorial: set on the farm, never changed',
   }),
 });
-// A farm's or village's facility: a building on a tile, built in stages, its upkeep offered below FACILITIES.mend; timber, it wears as a
-// house on the ground does (Kim, 1 Dec: everything wears; a starting value).
+// A farm's or village's facility: a building on a tile, built in stages, its upkeep offered below sim/facilities FACILITIES.mend; timber,
+// it wears as a house on the ground does (Kim, 1 Dec: everything wears; a starting value).
 function facility(): Belonging {
   return {
     group: 'building',
@@ -397,7 +402,7 @@ function facility(): Belonging {
     years: 10,
     lasts: 30,
     uses: null,
-    mend: 0.6,
+    mend: null,
     hours: 40,
     graded: false,
     from: '',
