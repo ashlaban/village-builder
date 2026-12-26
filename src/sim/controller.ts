@@ -407,26 +407,30 @@ function keyWhy(st: State, k: Side, c: OpCmd, pp: PawnPlan) {
   return placeWhy(g, pp.tasks.length);
 }
 // Whether task i of list pp is one the automatic head adopted from its rules' proposals (step 3): a task added in its place takes it
-// over (the adopted one leaves; the added one is the planner's).
+// over (the adopted one leaves; the added one is the planner's). takeOver returns how many left from before place `at`.
 const adoptedAt = (pp: PawnPlan, i: number) =>
   'steps' in pp && !!pp.steps[i] && Steps.isProposed(pp.steps[i] as RecordStep);
 function takeOver(st: State, k: Side, c: OpCmd, name: string | undefined) {
-  if (k !== 'household') return;
+  let before = 0;
+  if (k !== 'household') return before;
   const g = c.args,
     pp = listOf(st, k, c);
   for (let i = pp.tasks.length - 1; i >= 0; i--) {
     const x = pp.tasks[i];
-    if (adoptedAt(pp, i) && (name ? goalOf(x) === name && x.site === g[name] && x.what === g.what : x.key === g.key))
+    if (adoptedAt(pp, i) && (name ? goalOf(x) === name && x.site === g[name] && x.what === g.what : x.key === g.key)) {
       Steps.dropTask(st, holderOf(k, c), i);
+      if (i < g.at) before++;
+    }
   }
+  return before;
 }
 function add(st: State, k: Side, c: OpCmd) {
   const id = judge(k, c),
     g = c.args,
     name = goalName(g);
-  takeOver(st, k, c, name);
-  const n = listOf(st, k, c).tasks.length,
-    at = given(g.at) ? Math.min(g.at, n) : n;
+  const before = takeOver(st, k, c, name),
+    n = listOf(st, k, c).tasks.length,
+    at = given(g.at) ? Math.min(g.at - before, n) : n;
   let goal;
   if (name) {
     const tile = g[name];

@@ -184,6 +184,26 @@ const bad = checkState(st);
 check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 const back = Sim.load(tinyWorld(map), JSON.parse(JSON.stringify(Sim.save(st))));
 check([...back.stories.values()].filter((s) => s.lie).length === lies().length, 'a save keeps the lies');
+// a lie told at a rite to several who know better: the played liar hears of the counter-story once; and a speaker whose memory is full
+// loses the lie to the counter-story, and tells it no further
+for (const full of [false, true]) {
+  const s = tinyState(tinyWorld(map), [{ at: [5, 5], farms: 4, sizes: [4, 4, 4, 4] }], { seed: 3 }),
+    [a, b, c1, c2] = s.households.map((hh) => hh.holder),
+    stranger = s.living.find((id) => s.pawns[id].age >= 16 && ![a, b, c1, c2].includes(id));
+  s.player = { pawn: a, queue: [], auto: true };
+  issue(s, { actor: a, verb: 'slander', target: b, args: { kind: 'shirked' }, source: 'player' });
+  const lie = [...s.stories.values()].find((x) => x.lie);
+  check(!!lie, 'the scene: a lie');
+  for (const id of [c1, c2]) R.remember(s, id, b, 'worked');
+  check(S.knowsBetter(s, c1, lie) && S.knowsBetter(s, c2, lie), 'the scene: two know better');
+  if (full) while (s.pawns[a].known.length < STORY.keep) S.witness(s, 'ale', a, null, null);
+  VB['sim/events'].emit(s, 'spoke', { by: a, heard: [c1, c2, stranger] });
+  const heard = s.record.filter((e) => e.kind === 'heardOfUs' && e.pawn === a).length;
+  check(heard === 1, `heard of once: ${heard}`);
+  for (const id of s.living)
+    for (const e of s.pawns[id].known || [])
+      check(s.stories.has(e.story), `pawn ${id} holds story ${e.story}, not kept`);
+}
 if (failed) process.exit(1);
 console.log(
   'lies ok: an enemy lied about, the honourable never; a witness exposes, a stranger believes; the counter-story by honour; the verb; what is heard',

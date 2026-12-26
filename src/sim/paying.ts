@@ -228,15 +228,20 @@ function payDefaulted(st: State, hh: Household) {
   const year = Math.floor(st.t / YEAR);
   if (hh.dissolved || hh.debtsPaidIn === year || hh.holder === null || !st.pawns[hh.holder].alive) return false;
   if (st.t < harvestAfter(year * YEAR)) return false; // before this year's harvest is in (the end of autumn)
-  hh.debtsPaidIn = year;
-  let paid = false;
+  let paid = false,
+    refused = false;
   for (const o of [...Obligations.due(st, toRef('household', hh.id), 'debtor', 'loan')]) {
     if (o.status !== 'defaulted') continue;
     const n = payWhatItCan(st, hh, o);
-    if (!(n > 0)) continue;
+    if (!(n > 0)) {
+      // with something to pay with, but nobody free to bring it
+      if (!o.withheld && canPay(st, hh, o) + canPayGrain(st, hh, o) > 0) refused = true;
+      continue;
+    }
     VB.count.defaultedRepaid += n * (o.each ?? 1);
     paid = true;
   }
+  if (paid || !refused) hh.debtsPaidIn = year; // else tried again at the next review
   return paid;
 }
 VB.reviewStage({

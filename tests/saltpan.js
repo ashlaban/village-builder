@@ -213,6 +213,25 @@ if (far) {
       s.carry && s.carry.salt === SALT.yield && far.goods.salt === 0,
       'a boiling: its salt carried by the pawn, not yet home',
     );
+    // dead on the way, its salt lies where it fell; moved to another village, it comes along to the new home
+    const { emit } = VB['sim/events'],
+      copy = () => {
+        const t = Sim.load(w, JSON.parse(JSON.stringify(Sim.save(st))));
+        return [t, t.agents[a.id], t.households[far.id]];
+      };
+    {
+      const [t, b, h] = copy();
+      emit(t, 'stillAway', b);
+      const l = (t.lying || []).find((x) => x.kind === 'leftGoods' && x.of.good === 'salt');
+      check(l && l.n === SALT.yield && l.owner.id === h.id, `dead away: its salt lies there ${JSON.stringify(l)}`);
+    }
+    {
+      const [t, b, h] = copy(),
+        j = t.away.find((x) => x.pawn === b.id);
+      j.why = 'move'; // a test's write: the stay turned to a journey to its new home (sim/journeys setOut)
+      emit(t, 'legEnd', b);
+      check(h.goods.salt === SALT.yield, `moved: the salt comes into the new home's store (${h.goods.salt})`);
+    }
     s.back = true;
     VB['sim/events'].emit(st, 'atBed', a);
     check(!S.tripOf(st, far) && far.goods.salt === SALT.yield, `home: the salt in its store (${far.goods.salt})`);

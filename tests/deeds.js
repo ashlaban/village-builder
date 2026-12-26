@@ -121,4 +121,15 @@ assert.deepStrictEqual(
   [],
   'the deeds are well formed',
 );
+// the debug retirement gives a minor heir a guardian, as every handover does
+{
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const s = tinyState(tinyWorld(Array(14).fill('.'.repeat(20))), [{ at: [9, 7], farms: 1, sizes: [5] }], { seed: 3 }),
+    home = s.households[0];
+  for (const m of home.members)
+    if (s.pawns[m].father === home.holder) Object.assign(s.pawns[m], { born: s.t - 9 * Sim.YEAR, age: 9 });
+  assert.ok(Sim.retireHolder(s, home.id), 'handed to the heir');
+  assert.strictEqual(s.pawns[home.holder].age, 9, 'the scene: a minor heir');
+  assert.ok(home.ward === home.holder && Number.isInteger(home.guardian), 'with a guardian');
+}
 console.log('deeds: base, a farm held and held before, gifts given and their fading');

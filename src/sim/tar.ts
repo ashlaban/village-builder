@@ -112,7 +112,7 @@ function pineTile(st: State, v: Village) {
 }
 const villageTar = (st: State, v: Village) => pineTile(st, v) >= 0;
 // ---- the pit: a facility one household builds and owns (design.md, Skill and tools) ----
-// @state farmstead.tarredUntil: written here
+// @state farmstead.tarredUntil: written here, and none on a house newly built (sim/house newHouse)
 // @state household.tarPit: {tile, village, built} or null: the household's tar pit, dug on tile `tile` of village `village`'s wood at game
 //   hour `built`; it burns only while the household's farm is in that village. Written only here.
 // @notstock household.tarPit: land, buildings and their records (fields, meadows, a site's timber)
@@ -252,7 +252,7 @@ Targets.made({
   need: stock,
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     f && pitOf(st, hh, f) && villageTar(st, st.villages[f.village])
-      ? Math.floor(spare / (TAR.barrelHours * TAR.hands))
+      ? Math.floor(spare / TAR.barrelHours) // (a barrel's hours are its hands' together)
       : 0,
   held: (st: State, hh: Household) => Stores.heldOf(hh, 'tar'),
 });

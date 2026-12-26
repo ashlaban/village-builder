@@ -432,7 +432,14 @@ function trimRoutes(st: State) {
 // known) are not set aside. st.routeKept and st.routeCosts are derived, not saved (sim/saves DERIVED): a run loaded searches again, and
 // finds the same routes.
 const costs = (st: State) => st.routeCosts || (st.routeCosts = new Map());
-const kept = (st: State) => st.routeKept || (st.routeKept = { routes: new Map(), log: [], today: new Map(), epoch: 0 });
+// Made afresh in a run loaded, it takes in the tiles changed earlier that day, which are saved (st.routeDirty): changed again, they are
+// not noted anew (costChanged).
+function kept(st: State) {
+  if (st.routeKept) return st.routeKept;
+  const today = new Map<number, number[]>();
+  for (const t of st.routeDirty) note(today, st.w, t);
+  return (st.routeKept = { routes: new Map(), log: [], today, epoch: 0 });
+}
 // The changed tiles, by cell of CELL x CELL tiles: a Map of cell to its tiles' axial coordinates, q and r in turn (sim/hex hexSteps's),
 // so that a route is tested only against the tiles changed near it, and the test grows with the routes, not with the island's changes.
 const CELL = 16;
@@ -638,14 +645,23 @@ function lastAsked(st: State, from: number, to: number) {
 const byLandAllYear = (st: State, from: number, to: number) => M_sim_walking.summerReach(st.w, from, to, ROUTE.reach);
 // A pawn cut off from home by the thaw wades (Kim, 12 Dec 2026: only when cut off, slow and costly; no teleport): with no dry route from
 // `from` to `to`, the route through water no ice bears (findRoute's `wade`), put in the cache for the walk to read. The number of its wet
-// steps: 0 where a dry route is, or none at all.
+// steps: 0 where a dry route is, or none at all. Its walker takes it out again as it sets out (forgetWade).
 function wadeHome(st: State, from: number, to: number) {
   if (from === to || hasRoute(st, from, to)) return 0;
   const p = findRoute(st.w, from, to, ROUTE.reach, 0, stepCost, true);
   if (!p) return 0;
-  st.pathCache.set(from * st.w.N + to, p);
+  for (const k of wadeKeys(st, from, to)) st.pathCache.set(k, p);
   trimRoutes(st);
   return p.filter((t) => st.w.water[t] === 1 && !through(st.w, t)).length;
+}
+// The keys (route's) a wading route is put under: every load class's, since a wader may carry a load.
+const wadeKeys = (st: State, from: number, to: number) => {
+  const N = st.w.N;
+  return [0, 1, 2].map((c) => c * N * N + from * N + to);
+};
+// The wading route from `from` to `to` is taken out of the cache: left there, it would be read as a way by land.
+function forgetWade(st: State, from: number, to: number) {
+  for (const k of wadeKeys(st, from, to)) st.pathCache.delete(k);
 }
 // A walk refused for want of a route: counted (VB-329).
 const refused = (st: State) => st.routeFallbacks++;
@@ -739,6 +755,7 @@ export {
   route,
   hasRoute,
   wadeHome,
+  forgetWade,
   canWalk,
   byLandAllYear,
   refused,

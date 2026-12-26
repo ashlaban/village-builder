@@ -126,6 +126,20 @@ check(
 VB['sim/stores'].put(st, hh, 'dried fish', want, 'drying'); // a count, kept like grain (Kim, 14 Dec 2026)
 check(posts(st, 'rackfish', hh, f, cal(0, 3)).length === 0, 'enough dried fish in store: no more trips');
 
+// --- the most it may dry: twice from a boat it can fish from, not from one left at another house
+{
+  const most = () => VB['sim/targets'].MADE.get('dried fish').most(st, hh, f, 1000),
+    was = hh.boat,
+    boat = { tile: f.house, water: 0, house: f.house, built: st.t };
+  hh.boat = null;
+  const bank = most();
+  hh.boat = boat;
+  check(bank > 0 && most() >= 2 * bank, `from a boat twice the bank's: ${bank}, ${most()}`);
+  hh.boat = { ...boat, house: f.house + 1 };
+  check(most() === bank, `a boat left at another house: ${most()}`);
+  hh.boat = was;
+}
+
 // --- the pot (sim/pot, VB-119): dried fish out of the fishing season, 0.8 of a pot of 2 sources (VB-388), none while fresh fish makes 0.8
 const Pot = VB['sim/pot'],
   pot = (doy, want) => {

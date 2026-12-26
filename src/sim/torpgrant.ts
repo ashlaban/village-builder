@@ -159,7 +159,7 @@ declareDecision('grant', {
     const stages = p ? Math.max(0, cottageAt(p)) : 0,
       can = !!p && Number.isInteger(a.to) && granteesOf(st, hh!, p).includes(a.to);
     const P: Prereq[] = [
-      { k: 'roofed', sort: 'place', have: stages, need: 3, unit: 'stages', met: !!p && roofed(p) },
+      { k: 'roofed', sort: 'place', have: stages, need: COTTAGE.length, unit: 'stages', met: !!p && roofed(p) },
       { k: 'free to take it', sort: 'position', have: can ? 1 : 0, need: 1, unit: '', met: can },
     ];
     return P;

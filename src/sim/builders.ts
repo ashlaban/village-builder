@@ -96,17 +96,18 @@ function hire(st: State, hh: Household) {
   if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
   const todo = workOn(st, hh);
   if (!todo) return;
-  let n = 0;
-  for (const { id, hours, rate } of handsFor(st, hh, todo.craft, todo.hours)) {
-    const wage = Hands.projectWage(hours, rate);
-    if (wage > spare) continue;
+  let rest = todo.hours; // what the hands hired so far leave to do: the next is sought for that
+  for (let n = 0; n < Hands.HIRE.most; n++) {
+    const hand = handsFor(st, hh, todo.craft, rest).find((h) => Hands.projectWage(h.hours, h.rate) <= spare);
+    if (!hand) return;
+    const { id, hours, rate } = hand;
     Hands.hireForProject(st, hh, id, hours, rate);
     if (
       st.farmsteads[st.households[st.pawns[id].household!].farmstead!].village !== st.farmsteads[hh.farmstead].village
     )
       VB.count.handsHiredAfar++;
-    spare -= wage;
-    if (++n >= Hands.HIRE.most) return;
+    spare -= Hands.projectWage(hours, rate);
+    rest -= hours;
   }
 }
 export { hire, handsFor, speedAt };

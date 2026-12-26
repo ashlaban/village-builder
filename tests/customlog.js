@@ -37,6 +37,17 @@ function meet() {
 const label = Customs.DIMS[d].label.toLowerCase(),
   way = (j) => Customs.DIMS[d].opts[j][1];
 
+// a cause for the way already in force, its years run out: told with its share, and with no share it needed
+{
+  const p = people.find((q) => q.age >= 18);
+  minds(0.6, 0.4);
+  meet(); // the meeting whose shares it is told by
+  p.advocate = { dim: d, opt: x, until: st.cenv.t }; // lint-allow: owner a cause that lapses at this meeting
+  meet();
+  const e = st.record.findLast((r) => r.kind === 'cause' && r.pawn === p.id);
+  assert.ok(e && /has lapsed/.test(e.text) && !/needed/.test(e.text), e && e.text);
+}
+
 // nearly even: contested, far from the margin, no line
 minds(0.49, 0.51);
 const b = meet();

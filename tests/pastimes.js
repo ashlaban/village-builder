@@ -167,6 +167,22 @@ assert.strictEqual(Sim.describe(st, w.id), 'Going home to practise');
 for (let h = 0; h < 30 && wg.path; h++) Sim.advance(st, 0.1);
 if (P.of(st, w.id)) assert.strictEqual(Sim.describe(st, w.id), 'Practising milling');
 
+// a practice begun anew at once earns nothing twice: its hours are counted already
+{
+  const until = Math.floor(st.t / Sim.DAY) * Sim.DAY + WORK[1],
+    level = () => VB['sim/skills'].level(st, w.id, 'milling'),
+    go = () => issue(st, { actor: w.id, verb: 'pastime', target: 'practise', args: { until }, source: 'player' });
+  assert.ok(until > st.t, 'the scene: in the working day');
+  free(w);
+  wg.pastime = undefined;
+  const l0 = level();
+  assert.strictEqual(go(), true);
+  const l1 = level();
+  assert.ok(l1 > l0, 'a practice teaches');
+  for (let i = 0; i < 5; i++) assert.strictEqual(go(), true);
+  assert.strictEqual(level(), l1, 'begun again and again, no more');
+}
+
 // company, as built: it joins one it likes who is free out of doors
 SOCIAL.seek = 4;
 only();

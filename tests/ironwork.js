@@ -430,7 +430,7 @@ check(
   // each tool's hours saved: from the wooden ceiling to the mean of whole and what its year wears off, no lower than a mending below; over
   // the blooms the wear of the five takes, each by its part (VB-2241, VB-2243)
   for (const hours of [300, 2000]) {
-    setHours(h, hours);
+    setHours(h, hours, 0, Math.floor(st.t / Sim.YEAR));
     const H = h.toolHours[2],
       worn = (t) => H[t] * WEAR.hour,
       saved = KIT.reduce((n, t) => n + H[t] * WEAR.share * (1 - Math.min(worn(t), TOOLS.mend) / 2 - WEAR.wooden), 0),

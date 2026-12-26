@@ -767,10 +767,11 @@ function heathOn(snow: boolean, full: boolean, rnd: () => number, spot: Spot, it
   }
 }
 // Hills: a pine now and then, the humps that tell them, and close up their stones, drawn last so that the rest stands alike at every level.
-function hillsOn(R: number, snow: boolean, full: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+function hillsOn(R: number, tint: number, full: boolean, rnd: () => number, spot: Spot, items: Mark[]) {
+  const snow = tint === Season.TINT.snow;
   if (rnd() < 0.12) {
     const [x, y] = spot(0.5);
-    items.push({ t: 'pine', x, y, sc: 0.85, v: (rnd() * 8) | 0 });
+    items.push({ t: 'pine', x, y, sc: 0.85, v: (rnd() * 8) | 0, k: tint });
   }
   for (let k = 1 + ((rnd() * 2) | 0); k > 0; k--) {
     const [x, y] = spot(0.5);
@@ -802,7 +803,7 @@ function marksOn(w: World, i: number, b: number, look: Looks, full: boolean, ite
   } else if (b === B.HEATH) {
     heathOn(snow, full, rnd, spot, items);
   } else if (b === B.HILLS) {
-    hillsOn(w.R, snow, full, rnd, spot, items);
+    hillsOn(w.R, tint, full, rnd, spot, items);
   } else if (b === B.MOUNTAIN) {
     rockOn(w, i, snow, rnd, spot, items);
   } else if (b === B.TUNDRA) {

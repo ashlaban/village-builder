@@ -170,7 +170,7 @@ export interface State {
   /** @state src/sim/claims.ts:12 */
   landDirty: Set<number>;
   /** @state src/sim/scenarios.ts:643 */
-  cairns: Map<number, { a: number; b: number; t: number }>;
+  cairns: Map<number, { a: number; b: number; t: number; also?: number[] }>;
   /** @state src/sim/offers.ts:17 */
   offers: KeptOffer[];
   /** @state src/sim/marriage.ts */

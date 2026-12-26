@@ -138,7 +138,7 @@ const HOLDER = 0,
     ['moved', { pawn: HOLDER, ...at(a) }, 'a ward comes back and the trust ends'],
     ['service', { pawn: far, ...at(a) }, 'a servant joins'],
     ['service', { pawn: kid, ...at(b) }, 'a child goes into service'],
-    ['joined', { pawn: far, reason: 'orphaned', ...at(a) }, 'a child joins'],
+    ['joined', { pawn: far, reason: 'takenIn', ...at(a) }, 'a child is taken in'],
   ];
   for (const [kind, f, why] of kinds) {
     R.log(st, 'x', { kind, ...f, village: 0 });
@@ -293,6 +293,60 @@ const HOLDER = 0,
   Sim.skipFrom(st, hers);
   Sim.skipStop(st, hers);
   assert.strictEqual(hash(st), h1, 'asking writes nothing');
+}
+// 7b. Three skips in a row with no step run: the player's act while the game stood is passed though the second stopped before it.
+{
+  const st = make();
+  Sim.inhabit(st, HOLDER);
+  const son = st.households[0].members.find((m) => m !== HOLDER && m !== WIFE),
+    vid = R.settlementIdOf(st, st.pawns[HOLDER]),
+    first = Sim.skipFrom(st);
+  R.log(st, 'The played pawn marries.', { kind: 'married', pawn: HOLDER, other: st.households[3].members[2] });
+  R.log(st, 'Its son takes over a farm.', { kind: 'inherited', pawn: son, household: 3 });
+  R.log(st, 'A custom changed here.', { kind: 'custom', village: vid });
+  assert.strictEqual(Sim.skipStop(st, first).why, 'family');
+  R.log(st, 'The player leaves a farm.', { kind: 'empty', village: vid });
+  const second = Sim.skipFrom(st, first);
+  assert.strictEqual(Sim.skipStop(st, second).ev.kind, 'inherited');
+  R.log(st, 'The player leaves another.', { kind: 'empty', village: vid });
+  const third = Sim.skipFrom(st, second);
+  assert.strictEqual(Sim.skipStop(st, third).ev.kind, 'custom', "the step's last event");
+  assert.strictEqual(Sim.skipStop(st, third), null, "the player's own acts are not told back");
+}
+// 7c. Two offers and two weddings that come at one ask stop it once each, the offers whatever the order they fall due in.
+{
+  const st = make();
+  Sim.inhabit(st, HOLDER);
+  const from = Sim.skipFrom(st),
+    offer = (id, due) => ({
+      id: st.offerSeq + id,
+      due,
+      basis: 'swap',
+      from: WIFE,
+      to: HOLDER,
+      gives: { good: 'grain', n: 1 },
+      wants: { good: 'grain', n: 1 },
+      answers: [{ key: 'to', by: HOLDER, yes: null }],
+    });
+  st.offers.push(offer(1, st.t + 10), offer(0, st.t + 90)); // lint-allow: owner in the order they fall due
+  const told = [Sim.skipStop(st, from), Sim.skipStop(st, from)];
+  assert.deepStrictEqual(
+    told.map((x) => x && x.offer),
+    [st.offerSeq, st.offerSeq + 1],
+    'each offer stops it once',
+  );
+  assert.strictEqual(Sim.skipStop(st, from), null);
+  const wedding = (id) => ({
+    ...{ id, kind: 'wedding', x: 0, y: 0, farm: 0, village: 0, start: st.t, end: st.t + 5 },
+    ...{ for: [HOLDER, WIFE], asked: [], come: [] },
+  });
+  st.occasions.push(wedding(9001), wedding(9002)); // lint-allow: owner two begun together
+  const begun = [Sim.skipStop(st, from), Sim.skipStop(st, from), Sim.skipStop(st, from)];
+  assert.deepStrictEqual(
+    begun.map((x) => x && x.why),
+    ['occasion', 'occasion', null],
+    'each wedding stops it once',
+  );
 }
 // 8. A refusal in the step that stopped a skip (VB-1135): a death in the household and a refused command in one step stop two skips, the
 // death first, the refusal by the next, once; a command refused while the game stands, which the page showed, stops none. Asking writes

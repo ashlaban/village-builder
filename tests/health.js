@@ -125,4 +125,28 @@ for (const health of [100, 50, 0]) {
   updateHealth(st, a, true, 0);
   assert.strictEqual(a.soaked, undefined, 'a day in a warm house clears it');
 }
+// Two cut off on one tile wade home one after the other, and each is soaked: the first one's way is no way by land for the second.
+{
+  const { tinyWorld, tinyState, tileAt } = require('./lib/tiny.js');
+  const rows = Array.from({ length: 12 }, () => '.'.repeat(14) + 'oo' + '..');
+  const st = tinyState(tinyWorld(rows), [{ at: [6, 6], farms: 1, sizes: [5] }], { seed: 4 }),
+    R = VB['sim/routes'],
+    hh = st.households[0],
+    home = st.farmsteads[hh.farmstead].house,
+    at = tileAt(st.w, 16, 6);
+  Sim.advance(st, 1);
+  while (VB['sim/rules'].cal(st.t).season !== 3) moveClock(st, 24); // winter: a wade soaks
+  assert.ok(!R.hasRoute(st, at, home), 'setup: cut off');
+  for (const id of hh.members.filter((m) => st.pawns[m].alive && st.pawns[m].age >= 14).slice(0, 2)) {
+    const a = st.agents[id];
+    VB['sim/agents'].release(st, a);
+    VB['sim/legs'].putAt(st, a, st.w.hx[at], st.w.hy[at]);
+    a.inside = false;
+    st.pawns[id].soaked = undefined;
+    VB['sim/agents'].goHome(st, a);
+    assert.ok(a.path && a.path.length > 2, `pawn ${id} wades home`);
+    assert.ok(st.pawns[id].soaked > 0, `pawn ${id} is soaked`);
+    assert.ok(!R.hasRoute(st, at, home) && !R.hasRoute(st, home, at), 'no way by land is left behind');
+  }
+}
 console.log('health ok');

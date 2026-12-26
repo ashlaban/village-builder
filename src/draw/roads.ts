@@ -60,6 +60,13 @@ function levelsOf(w: World, was: Levels | null): { levels: Levels; changed: numb
     }
     levels.set(t, L);
   }
+  // the ways of a tile whose wear has faded wholly (sim/foot) are gone: each a change
+  for (const [t, had] of was ?? []) {
+    if (w.foot.has(t) || w.dev[t] === 3) continue;
+    const gone = had.filter((level) => level >= least(w, t)).length;
+    shown += gone;
+    moved += gone;
+  }
   return { levels, changed: moved, shown };
 }
 

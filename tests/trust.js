@@ -345,5 +345,20 @@ let report = '';
   check(/not yet: .*a place promised/.test(why), `refused while the farm is held in trust (${why})`);
   check(st.places.includes(e), 'the place is still promised');
 }
+// 9. The trustee is told of a worn thing at the mark its kind is mended at: a well at 0.55 (its row's mend 0.5) is not yet
+{
+  const { st, c, f } = intoTrust(),
+    Rec = VB['sim/facilityrecords'],
+    told = () => {
+      VB.runReviewStages(st, { why: 'day', plan: st.plans.households.get(c.id), c: Sim.cal(st.t) });
+      return st.record.filter((e) => e.kind === 'heldWorn' && /The well/.test(e.text)).length;
+    };
+  const well = Rec.make(st, 'well', f.house, f, st.t);
+  Object.assign(well, { structure: 1, condition: 0.55, condAt: st.t });
+  check(Rec.onFarm(st, f).includes(well.id), 'the scene: a well on the farm');
+  check(told() === 0, 'a well at 0.55 is not told of');
+  well.condition = 0.45;
+  check(told() === 1, 'at 0.45 it is');
+}
 if (failed) process.exit(1);
 console.log(`trust ok: ${report}`);

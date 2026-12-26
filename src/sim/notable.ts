@@ -155,13 +155,13 @@ type Row = { ev: RecordEvent; text: string; note: string | null; fold?: Row[] };
 // farm stood empty. One pass over the record, on demand (the page keeps the result until the record grows): no step calls this.
 // The routine kinds a history folds, one line a kind and year (VB-1102), with the line's words from the events it holds (n: their count,
 // `sum`: the total of their `n`, places: the farms, oldest first, givers: the grain received, [name, rations], the most first). Each is
-// routine because it repeats through the year without one of them deciding anything: help is a day's work among neighbours, frost and a
-// hard winter take a crop or a beast a time, the spring's births and the harvest come once a farm. Births, deaths, marriages, land and
-// customs are never folded.
+// routine because it repeats through the year without one of them deciding anything: help is a day's work among neighbours, frost
+// (or standing too long) and a hard winter take a crop or a beast a time, the spring's births and the harvest come once a farm. Births,
+// deaths, marriages, land and customs are never folded.
 type Folded = { n: number; sum: number; places: string; givers: [string, number][] };
 const ROUTINE: Record<string, (f: Folded) => string> = {
   helped: ({ n, places }) => `Helped at ${places}: ${n} days`,
-  frost: ({ n, places }) => `Frost took ${n} crops${places ? ' at ' + places : ''}`,
+  frost: ({ n, places }) => `Crops lost or cut short${places ? ' at ' + places : ''}, ${n} times`,
   spoilt: ({ n, places }) => `${n} loads left out spoilt${places ? ' at ' + places : ''}`,
   herdBirths: ({ sum, places }) => `${sum} calves and lambs born${places ? ' at ' + places : ''}`,
   herdDeath: ({ sum, places }) => `${sum} animals lost over the winter${places ? ' at ' + places : ''}`,
@@ -246,9 +246,10 @@ function chronicle(st: State, q: Query, group: string | null = null, limit = 0) 
     .map(([e]) => e);
   for (let i = 0; i < list.length; i++) {
     const e = list[i];
-    // its coming to a household is told once: not as `joined` when another event of the same hour tells it (a wedding, a new farm)
-    if (e.kind === 'joined' && list.some((o) => o !== e && o.t === e.t && o.farm === e.farm && o.kind !== 'joined'))
-      continue;
+    // its coming to a household is told once: not as `joined` when another event of the hour names it (a wedding, a new farm)
+    const tells = (o: RecordEvent) =>
+      o.kind !== 'joined' && o.t === e.t && o.farm === e.farm && (o.pawn === e.pawn || o.other === e.pawn);
+    if (e.kind === 'joined' && list.some(tells)) continue;
     if (kinds && !kinds.has(e.kind)) continue;
     let note = null;
     if (e.kind === 'empty' && q.farm !== undefined) {

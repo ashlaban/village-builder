@@ -114,6 +114,28 @@ for (let day = 0; day < 40; day++) {
 }
 assert.ok(taken > asked / 10, `routes are taken back (${taken} of ${asked})`);
 assert.ok(VB.count.routeSearch > 0, 'and routes touched are searched again');
+// A run loaded in the day a tile changed: the route set aside is not taken back once that tile changes again.
+{
+  const [a, b] = pairs.find(([x, y]) => (findRoute(w, x, y) || []).length > 4),
+    s = { w, pathCache: new Map(), routeFallbacks: 0, routeDirty: new Set() };
+  const p = findRoute(w, a, b),
+    mid = p[p.length >> 1],
+    worn = w.worn[mid],
+    biome = w.biome[mid];
+  costChanged(s, mid);
+  s.routeKept = undefined; // as loaded: st.routeDirty is saved, the routes set aside are not
+  route(s, a, b);
+  w.worn[mid] = 0;
+  w.biome[mid] = B.MARSH;
+  costChanged(s, mid);
+  refreshRoutes(s);
+  const n = VB.count.routeSearch;
+  route(s, a, b);
+  assert.strictEqual(VB.count.routeSearch, n + 1, 'a route over a tile changed since is searched again after a load');
+  w.worn[mid] = worn;
+  w.biome[mid] = biome;
+  costChanged(s, mid);
+}
 // Derived, not saved: a save leaves out what is set aside and the costs (sim/saves DERIVED).
 const { DERIVED } = VB['sim/saves'];
 assert.ok('routeKept' in DERIVED && 'routeCosts' in DERIVED, 'the routes set aside are derived state');

@@ -412,14 +412,22 @@ function notOnFoot(st: State, hh: Household): [string, number][] {
 // The kind `buy`: a member walks to the seller's woodpile and carries the back load home, posted at the household's farm while its plan
 // means to buy.
 const KIND = {
-  verb: 'Loading the wood',
-  go: 'Going to buy wood',
-  name: 'Buy wood',
+  verb: 'Loading what was bought',
+  go: 'Going to buy goods',
+  name: 'Buy goods',
+  words: (st: State, j: Job) => {
+    const b = j.owner.type === 'household' ? st.plans.households.get(j.owner.id)?.buy : null;
+    if (!b) return {};
+    const what = b.good === 'wood' ? 'firewood' : b.good.split('/')[0] === 'metal' ? b.good.split('/')[1] : b.good;
+    return onFoot(b.good)
+      ? { verb: `Gathering the ${what} bought`, go: `Going to buy ${what}`, back: `Leading the ${what} home` }
+      : { verb: `Loading the ${what}`, go: `Going to buy ${what}`, back: `Carrying the ${what} home` };
+  },
   at: ['farm'],
   needs: [],
   gives: ['timber', 'firewood'],
   per: { gives: { timber: load, firewood: load } }, // a back load bought (tripOf)
-  label: 'Buying wood',
+  label: 'Buying goods',
   anim: null,
   hours: 0.25,
   hands: 1,
@@ -444,7 +452,7 @@ const KIND = {
 };
 M_sim_methods.carry(KIND, 'buy', {
   look: 'logs',
-  words: 'Carrying the wood home',
+  words: 'Carrying home what was bought',
   deliver: (st: State, j: Job, hh: Household) => boughtHome(st, j, hh), // left at the door: the load is the seller's until it is paid
   name: 'bought',
   op: 'load',

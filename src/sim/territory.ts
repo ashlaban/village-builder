@@ -171,7 +171,7 @@ function claimOutland(st: State) {
             break;
           }
           if (u < 0 || u === q.v.id || !(perFarm(u) > perFarm(q.v.id))) continue;
-          if (cairn && cairn.b === q.v.id && standing(st, cairn.t, t)) continue;
+          if (cairn && (cairn.b === q.v.id || cairn.also?.includes(q.v.id)) && standing(st, cairn.t, t)) continue;
           q.pressed++;
         }
         CL.addClaim(st, t, VILLAGE(q.v.id), 'outland');
@@ -211,9 +211,10 @@ function border(
   const ids = claims.map((c: Claim) => c.by.id),
     rule = decide ? decide.rule : borderRule(st, ids),
     win = decide ? decide.win : Disputes.settle(st, claims, rule, {});
-  for (const c of claims) {
-    if (c === win) continue;
-    st.cairns.set(t, { a: win.by.id, b: c.by.id, t: st.t });
+  const lost = claims.filter((c) => c !== win),
+    [b, ...also] = lost.map((c) => c.by.id);
+  if (lost.length) st.cairns.set(t, { a: win.by.id, b, t: st.t, ...(also.length ? { also } : null) });
+  for (const c of lost) {
     if (quiet) continue;
     const k = `${win.by.id},${c.by.id}`,
       o = out.get(k) || { n: 0, took: 0, rule, rules: Disputes.rulesFor(st, claims, c, {}), at };

@@ -225,6 +225,10 @@ function pieceHours(st: State, hh: Household, n: number) {
     (n / (kiln ? POTTERY.pieces : POTS.load)) * POTS.wood
   );
 }
+// The loads of clay household hh may fire: none of what its plans hold back, nor of what it keeps for a thing that
+// lasts (sim/dig clayKept)
+const clayToFire = (st: State, hh: Household) =>
+  Math.min(Stores.freeOf(st, hh, 'clay'), Stores.heldOf(hh, 'clay') - clayKept(st, hh));
 const canFire = (st: State, hh: Household) =>
   Stores.heldOf(hh, 'clay') - clayKept(st, hh) >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
@@ -428,4 +432,5 @@ export {
   worthOfGrade,
   pieceHours,
   canFire,
+  clayToFire,
 };

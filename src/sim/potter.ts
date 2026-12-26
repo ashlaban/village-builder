@@ -60,7 +60,7 @@ declareWorkshop({
 // The pieces household hh's next firing at its pottery holds, by what it wants: cooking pots, then crockery (POTS.load pieces a set),
 // then store crocks, up to POTTERY.pieces and what its clay gives; `n` all of them.
 function batch(st: State, hh: Household, most: number = POTTERY.pieces) {
-  let left = Math.min(most, Math.floor(Stores.freeOf(st, hh, 'clay') + 1e-9) * POTTERY.pack);
+  let left = Math.min(most, Math.max(0, Math.floor(Pottery.clayToFire(st, hh) + 1e-9)) * POTTERY.pack);
   const n = left,
     pots = Math.min(left, Pottery.cookpotsWanted(st, hh)),
     sets = Math.min(Math.floor((left -= pots) / POTS.load), Crockery.setsWanted(st, hh)),

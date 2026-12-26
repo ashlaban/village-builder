@@ -139,8 +139,13 @@ on('drank', 'sim/drinking', (st: State, j: Job) => {
     const hh = st.households[f.household],
       s = Water.sourceOf(st, f);
     if (hh.waterDay !== c.day && s.tile === j.site && c.hour < EVENING) {
-      const key = `water:h${hh.id}:${c.day}`,
+      // of a large household's trips one still open here, else the day's first
+      const open = [...(st.jobsBy.get(`household:${hh.id}`) ?? [])].find(
+          (x) => x.kind === 'water' && x.site === s.tile && isOpen(st, x),
+        ),
+        key = open ? open.key : `water:h${hh.id}:${c.day}`,
         fetch =
+          open ||
           st.jobs.get(key) ||
           post(st, key, 'water', { type: 'household', id: hh.id }, s.tile, {
             farm: f,

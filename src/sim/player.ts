@@ -157,7 +157,8 @@ function wishWhy(st: State, c: CommandOf<'wish'>) {
       ? `there is no ${kind === 'claim' ? 'farm' : 'pawn'} ${value}`
       : `${kind} cannot be wished ${JSON.stringify(value)}`;
   }
-  if (kind === 'match' && id && (st.pawns[value].sex === p.sex || !st.pawns[value].alive))
+  const q = kind === 'match' && id ? st.pawns[value] : null;
+  if (q && (q.sex === p.sex || !q.alive || spouseOf(st, value) !== null))
     return `${value} is not one the pawn may marry`;
   return null;
 }

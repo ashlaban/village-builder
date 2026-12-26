@@ -161,11 +161,15 @@ function wear(st: State, j: Job, hours: number) {
 // @state household.toolHours: [game year, {[tool]: the hours of its work done in it so far}, the same of the year before]: what the head
 //   reckons its coming year of tool work by; written only here
 // @notstock household.toolHours: hours of work done, a tally the head reckons by, no quantity of a good
-// The hours of a tool's work the head expects of a year: last year's, or this year's so far where that is more (a new farm's first year).
-const toolYear = (hh: Household, tool: Tool) =>
-  hh.toolHours ? Math.max(hh.toolHours[1][tool] || 0, hh.toolHours[2][tool] || 0) : 0;
+// The hours of a tool's work the head expects of a year: last year's, or this year's so far where that is more (a new farm's first year);
+// none of a tally older than that.
+const toolYear = (st: State, hh: Household, tool: Tool) => {
+  const T = hh.toolHours,
+    ago = T ? Math.floor(st.t / YEAR) - T[0] : 2;
+  return !T || ago > 1 ? 0 : Math.max(T[1][tool] || 0, ago === 1 ? 0 : T[2][tool] || 0);
+};
 // Whether the head expects any tool of it to be worked in a year
-const kitWorked = (hh: Household) => hh.toolHours !== undefined && KIT.some((t) => toolYear(hh, t) > 0);
+const kitWorked = (st: State, hh: Household) => hh.toolHours !== undefined && KIT.some((t) => toolYear(st, hh, t) > 0);
 // The household's tools as the page's stores list shows them: each with its condition, its grade, how many spare ones it
 // holds, whether it is worn below a wooden one, and whether it is away at a smithy.
 const toolsView = (st: State, hhId: number) =>

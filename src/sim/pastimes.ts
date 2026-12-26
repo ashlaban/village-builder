@@ -402,8 +402,10 @@ function begin(st: State, c: CommandOf<'pastime'>) {
   if (c.target === 'practise') {
     const k = bestCraft(st, a.id),
       end = Math.floor(st.t / DAY) * DAY + WORK[1];
+    // hours an earlier practice has counted already are not counted again: one cut short and begun anew earns no more
+    const from = a.pastime?.kind === 'practise' ? Math.max(st.t, a.pastime.until) : st.t;
     // counted at SKILLS.idle of work's hours; the children of the house learn too
-    if (k) Skills.learn(st, a.id, 'crafts', k, Skills.SKILLS.idle * Math.max(0, Math.min(until, end) - st.t), []);
+    if (k) Skills.learn(st, a.id, 'crafts', k, Skills.SKILLS.idle * Math.max(0, Math.min(until, end) - from), []);
   }
   a.pastime = {
     kind: c.target,

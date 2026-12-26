@@ -420,6 +420,8 @@ function green(st, v, ids) {
     'only a holder',
   );
   assert.ok(/no routine/.test(propose(played, { what: 'routine', routine: 'gaol' }, 'pawn')), 'a known routine');
+  const rule = VB['sim/customs'].lotsRule(st, v.id);
+  assert.ok(/already/.test(propose(played, { what: 'lots', rule }, 'pawn')), 'not the custom of lots in force');
   assert.strictEqual(
     propose(played, { what: 'routine', routine: 'workdays' }, 'player'),
     true,

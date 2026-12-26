@@ -3,22 +3,12 @@ import type { State, Offer, Occasion, Control, Pawn } from '../types.ts';
 import { eventOf } from './eventkinds.ts';
 import { YEAR, DAY, SEASON_DAYS, WORK, cal } from './rules.ts';
 import { fullName, settlementIdOf } from './records.ts';
-import { what as offerText } from './offers.ts';
+import { what as offerText, offersFrom } from './offers.ts';
 import { told, concerns, inLine, eventLine, helpIn } from './eventline.ts';
 // they begin (VB-1031); a read-only view, no state
 
 // A 'joined' whose reason has its own event (the trust's 'moved', the 'service', an inheritance or a marriage) is not a second stop.
-const JOINED_TOLD = new Set([
-  'care',
-  'home',
-  'service',
-  'heir',
-  'death',
-  'marriage',
-  'retirement',
-  'married away',
-  'claim',
-]);
+const JOINED_TOLD = new Set(['care', 'home', 'service', 'heir', 'marriage']);
 // ---- skip to the next event (VB-234): what stops a run ahead, for the played pawn ----
 // Why a skip stops, in the order they are looked for; the page says the reason's sentence and moves the camera to what happened.
 const SKIP = {
@@ -65,7 +55,7 @@ interface SkipCursor {
   n: number;
   at: number;
   end: number;
-  pass: [number, number] | null;
+  pass: [number, number][] | null;
   eve: number;
   homeId: number | null;
   short: number;
@@ -101,8 +91,8 @@ function roundEve(t: number) {
   return eve > t ? eve : eve + YEAR;
 }
 // Where a skip begins, for skipStop: plain data the page keeps, {t, pawn (the pawn played), n (the record's length: events before it
-// are passed), at and end (the game hour and the record's length when it was last asked), pass (a stretch of the record to pass, or
-// null: skipFrom, below), eve (the game
+// are passed), at and end (the game hour and the record's length when it was last asked), pass (the stretches of the record to pass, in
+// order, or null: skipFrom, below), eve (the game
 // hour of the latest stop), homeId, short, hungry (the played pawn's household, its short meals so far, and whether it hungers
 // already), offer (the id the next offer will have, VB-293: the offers open when it began, and any older, do not stop it, and each
 // that does stops it once), occ (the ids of the occasions already judged, VB-1031: those on when it began, and each since)}; null when no
@@ -123,7 +113,7 @@ function skipFrom(st: State, last?: SkipCursor | null): SkipCursor | null {
       ...last,
       t: st.t,
       eve: roundEve(st.t),
-      pass: [last.end, st.record.length],
+      pass: [...(last.pass ?? []), [last.end, st.record.length]],
       occ: last.occ.slice(),
       // a refusal of the stopping step not yet told is told by this skip; one made while the game stood the page has shown
       ref: sameRefusal(refusedOf(st, pl), last.seen) ? last.ref : refusalOf(st, pl),
@@ -229,6 +219,12 @@ function gatherings(st: State, id: number | null | undefined, seen: number[]): B
     seen.splice(0, seen.length, ...seen.filter((k: number) => st.occasions.some((o) => o.id === k)));
   return out;
 }
+// The first wedding or funeral ale of `gatherings`; another begun at the same ask is taken off `seen`, for the next ask.
+function rareBegun(st: State, id: number, seen: number[]): BegunGathering | undefined {
+  const [g, ...later] = gatherings(st, id, seen).filter((x) => x.rare);
+  for (const x of later) seen.splice(seen.indexOf(x.id), 1);
+  return g;
+}
 // Does the open offer o wait for pawn id's answer.
 const waitsFor = (o: Offer, id: number) => o.answers.some((a) => a.by === id && a.yes === null);
 // Is gift event ev the household's first help received in its year (VB-1114): no earlier one of that year is on the record.
@@ -257,7 +253,8 @@ const STOPS = {
     ev.pawn === about && (ev.reason === 'natural' || ev.reason === 'lapsed' || ev.reason === 'won') ? 'cause' : null,
   // What moves a pawn between homes or brings one in, for the played household (VB-1109); each stops a skip, since the household's hands,
   // mouths or farm change: 'moved' (a child or holder goes to kin who hold its farm in trust, a ward comes back of age and the trust ends, a
-  // pawn comes to help a short household, a farm is taken up again), 'service' (a servant joins), 'joined' (a pawn rehoused: a child taken in).
+  // pawn comes to help a short household, a farm is taken up again), 'service' (a servant joins), 'joined' (a pawn rehoused: one taken in
+  // by kin, reason 'takenIn').
   move(st: State, ev: RecordEvent, about: number, hid: number | null) {
     if (ev.kind === 'joined' && ev.reason !== undefined && JOINED_TOLD.has(ev.reason)) return null;
     const hh = hid !== null ? st.households[hid] : null;
@@ -291,9 +288,9 @@ function stopInRecord(
   vid: number | null,
 ): SkipStop | null {
   while (from.n < st.record.length) {
-    if (from.pass && from.n >= from.pass[0]) {
-      from.n = Math.max(from.n, from.pass[1]); // what was written while the game stood, between two skips
-      from.pass = null;
+    if (from.pass && from.n >= from.pass[0][0]) {
+      from.n = Math.max(from.n, from.pass[0][1]); // what was written while the game stood, between two skips
+      from.pass = from.pass.length > 1 ? from.pass.slice(1) : null;
       continue;
     }
     const ev: RecordEvent | number = st.record[from.n++];
@@ -349,10 +346,10 @@ function skipStop(st: State, from: SkipCursor, aids: SkipAids = {}): SkipStop | 
   }
   // a wedding or a funeral ale stops it; the rite, the meeting and an ale evening come round too often to (measured, VB-1031: 176 of
   // them in a founder's 24 years beside 45 other stops), and are told by the page's notice alone
-  const g = gatherings(st, pl.pawn, from.occ).find((x) => x.rare);
+  const g = rareBegun(st, pl.pawn, from.occ);
   if (g) return { why: 'occasion', text: g.text, spot: { x: g.x, y: g.y } };
-  for (const o of st.offers) {
-    if (!(o.id >= from.offer) || !waitsFor(o, pl.pawn)) continue;
+  for (const o of offersFrom(st, from.offer)) {
+    if (!waitsFor(o, pl.pawn)) continue;
     from.offer = o.id + 1;
     return {
       why: 'offer',

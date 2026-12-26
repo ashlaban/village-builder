@@ -84,6 +84,11 @@ for (const seed of [14, 2]) {
     land.length > 60 && !dupes(land).length,
     `landmark offers ${land.length} names, ${dupes(land).length} repeated`,
   );
+  // a first part is not joined to its own word: Vall + vallen, Myr + myra
+  check(
+    !land.some((nm) => /^(.{3,})\1/i.test(nm)),
+    `doubled: ${land.filter((nm) => /^(.{3,})\1/i.test(nm)).join(', ')}`,
+  );
   check(
     !land.some((nm) => /Bråten|Bryggan|Hult$|^Ros/.test(nm)) &&
       (N.landKind(st.w, f.house) === 'hills') === land.includes('Berga'),

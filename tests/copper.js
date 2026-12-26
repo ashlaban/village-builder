@@ -62,6 +62,17 @@ check(
   'the first kettle is worth more than its price',
 );
 
+// the barrels it reckons by are of last year or this: none of a tally left from before that
+{
+  const was = hh.brews,
+    y = Math.floor(st.t / YEAR),
+    worth = (...T) => ((hh.brews = T), C.kettleWorth(st, hh));
+  check(near(worth(y - 1, 2, 6), worth(y, 0, 2)), "before the year's first brewing, last year's barrels");
+  check(near(worth(y, 1, 6), worth(y, 6, 0)), "last year's where that is more");
+  check(worth(y - 5, 6, 4) === Norms.norm('worth', 'kettle'), "a house that stopped brewing: custom's worth");
+  hh.brews = was;
+}
+
 // --- brewing: a barrel for BREW.hours without one; with one, KETTLE.barrels for KETTLE.brewHours
 const spare = 10 * BREW.grain;
 check(C.brewing(st, hh, spare).barrels === 1 && C.brewing(st, hh, spare).hours === BREW.hours, 'no kettle: a barrel');

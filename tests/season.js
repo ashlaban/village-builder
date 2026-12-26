@@ -208,6 +208,22 @@ check(
   humps.length > 20 && humps.every((p) => further.includes(p)),
   `${humps.filter((p) => !further.includes(p)).length} of ${humps.length} humps jump between the two closest levels`,
 );
+// The lone pines on hills wear the snow too.
+{
+  const seen = new Set(),
+    set = (name) => Array(10).fill({ name }),
+    ctx = new Proxy({}, { get: (_, k) => (k === 'drawImage' ? (im) => seen.add(im.name) : () => {}), set: () => true });
+  Bake.decorateChunk(
+    hills,
+    ctx,
+    0,
+    0,
+    0,
+    { pine: set('pine'), pineSnow: set('pineSnow') },
+    new Uint8Array(hills.N).fill(S.code(TINT.snow, 0, 0)),
+  );
+  check([...seen].join() === 'pineSnow', `pines on snowy hills: ${[...seen]}`);
+}
 
 // Two kinds of ground meet on a wandering line, both ways over the side; by a field and by the water the line keeps to the hexagon.
 const strayed = (from, onto) => {

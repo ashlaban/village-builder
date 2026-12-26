@@ -145,6 +145,19 @@ Enforcement.keepDay(st);
 assert.strictEqual(st.offers.length, before, 'the player gives, or does not');
 for (const id of [0, 1]) issue(st, { actor: id, verb: 'auto', target: null, args: { on: true }, source: 'player' });
 
+// a hungry spell that ate into both keeps: what is left is counted once between them, not once for each
+{
+  const grain0 = hh.grain;
+  kin.grain = { barley: 1000 };
+  Obligations.setKeep(st, o.id, { saved: 40 });
+  Obligations.setKeep(st, keep(1).id, { saved: 40 });
+  hh.grain = { barley: 50 };
+  Enforcement.keepDay(st);
+  assert.ok(Math.abs(keep(0).saved + keep(1).saved - 50) < 1e-9, `${keep(0).saved} and ${keep(1).saved} of 50`);
+  assert.ok(Math.abs(keep(0).saved - 40) < 1e-9, 'the first keep comes first');
+  hh.grain = grain0;
+}
+
 // the keep's end at a death releases what it held back: the grain is the household's
 const held1 = Stores.reserved(st, hh, 'grain'),
   s1 = keep(1).saved;

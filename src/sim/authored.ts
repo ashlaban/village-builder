@@ -16,6 +16,8 @@ import type { OpCmd } from './controller.ts';
 import { planOp } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import { allotted } from './fit.ts';
+import * as Hands from './hands.ts';
+import * as Grants from './grants.ts';
 import { slotIn } from './day.ts';
 import { atLeast } from './ages.ts';
 // risk, and the take-back): the expected hours of a household's daily work reserved before anything authored (reserveOf, ownHours), the
@@ -313,6 +315,12 @@ function reviewAuthored(st: State, plan: HouseholdPlan, c: Cal) {
         laidBy(st, hand),
       ); // each hand's in its own hours
 }
+// Why step s is at risk through its hand's absence (giveBack), while pawn id is still ill or away; else undefined.
+function absence(st: State, id: number, s: RecordStep) {
+  const why = s.risk?.why;
+  if (why === 'fell ill') return illNow(st, id) ? why : undefined;
+  return why && (st.agents[id].away !== undefined || Hands.on(st, id) !== null || Grants.on(st, id)) ? why : undefined;
+}
 // Steps `steps` weighed in pawn id's own hours, in order (reviewAuthored).
 // A pawn's own plan is weighed by its plan laid out (`laid`, sim/ahead agenda's plan, an entry a task in the plan's order), the estimate
 // its card's verdict reads (Kim, 11 Dec: the playtest of 11 Dec saw "in time" and "24 hours short" on one card); a task the layout
@@ -341,19 +349,21 @@ function weigh(
     if (s.by === undefined) continue;
     // a hand-driven plan's reckoned `by` is the plan's own guess at its adding, no date of the player's: its card's verdict, by its
     // window, is what tells it late (Kim, 11 Dec: one estimate), so it is never at risk by that guess
+    const why = absence(st, id, s);
     if (laid && s.byAuto) {
-      if (s.state === 'at-risk' && !(s.risk && s.risk.why === 'fell ill' && illNow(st, id))) Steps.atRisk(st, s, null);
+      if (s.state === 'at-risk' && !why) Steps.atRisk(st, s, null);
       continue;
     }
     const L = laid ? laidShort(laidFor(laid, g), s.by) : null,
-      short = L ?? need - until(st, s.by, per);
+      short = L ?? need - until(st, s.by, per),
+      risk = { short: roundH(short), since: s.risk ? s.risk.since : hour, ...(why ? { why } : null) };
     if (short <= 0) {
-      // at risk for its hand's illness (giveBack): it stays so while the hand is ill
-      if (s.state === 'at-risk' && !(s.risk && s.risk.why === 'fell ill' && illNow(st, id))) Steps.atRisk(st, s, null);
+      // at risk for its hand's absence (giveBack): it stays so while the hand is ill or away
+      if (s.state === 'at-risk' && !why) Steps.atRisk(st, s, null);
     } else if (d > s.by && !s.kept) {
       if (takeBack(st, hh, id, s, g, H, c)) need -= e;
-      else Steps.atRisk(st, s, { short: roundH(short), since: s.risk ? s.risk.since : hour }); // no other hand: it stays, at risk, with its one hand
-    } else Steps.atRisk(st, s, { short: roundH(short), since: s.risk ? s.risk.since : hour });
+      else Steps.atRisk(st, s, risk); // no other hand: it stays, at risk, with its one hand
+    } else Steps.atRisk(st, s, risk);
   }
 }
 // The default author takes step s of pawn id's plan back (its task g): the step becomes the household's, due by the day its head's

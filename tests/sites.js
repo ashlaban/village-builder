@@ -229,6 +229,16 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
   const bad5 = checkState(t.st);
   check(!bad5.length, `invariants after the heir stays: ${bad5.slice(0, 3).join('; ')}`);
 }
+// the work left at a site falls as its open clearing step is worked
+{
+  const t = setUp(),
+    left = () => Sites.hoursLeft(t.st, t.s),
+    plot = Sites.planOf(t.st, t.s).steps[0].places[0],
+    was = left(),
+    key = `site:s${t.s.id}.${plot.tile}`;
+  VB['sim/jobs'].post(t.st, key, plot.steps[plot.i], { type: 'village', id: 0 }, plot.tile, { hours: 10, done: 4 });
+  check(Math.abs(was - left() - 4) < 1e-6, `4 hours done are off the work left (${was}, ${left()})`);
+}
 // 6. a farm's own site beside a staked one (VB-1937: a booth household's cottage, as an older save loads it): the island's site work posts
 // nothing for it, its household's members are of no party (they may stake one), and no lodger sets out for it (it has no booth)
 {

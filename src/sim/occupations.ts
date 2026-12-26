@@ -82,7 +82,7 @@ function worked(st: State, id: number, hours: number, craft: string | undefined)
   }
   h.w[i] += hours;
   if (craft && CRAFT[craft]) (h.c[craft] || (h.c[craft] = [0, 0, 0]))[i] += hours;
-  if (!craft && !rolled) return; // a name changes by a craft's hours or the year's turn: other hours only move it at the next of these
+  if (!craft && !rolled && !h.occ) return; // hours at no craft give no name, but they may take the one held
   const o = occupation(st, p);
   if (o) h.occ = o;
   else delete h.occ;

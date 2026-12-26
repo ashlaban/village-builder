@@ -9,7 +9,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const { setTools, setHours, layTools } = require('./lib/tools.js');
+const { setTools, setHours, layTools, SPREAD } = require('./lib/tools.js');
 const { YEAR, DAY, TICKS, cal } = VB['sim/rules'];
 const I = VB['sim/ironwork'],
   M = VB['sim/mending'],
@@ -51,7 +51,7 @@ function setting({ iron = 0, season = 3, grain = 400 } = {}) {
   if (grain) Stores.put(st, client, 'grain', grain, { kind: 'plot' }, { barley: grain });
   if (iron) Stores.put(st, client, IRON, iron, 'plot');
   for (const t of WORN) T.setCondition(client, t, 0.6);
-  setHours(client, 400);
+  setHours(client, 400, 0, 1);
   for (const h of [smith, client]) attach(st, h.holder).auto = false; // only what the test asks of them
   VB.resetCounts();
   return { st, smith, client, forge };
@@ -179,14 +179,25 @@ for (const iron of [1, 0]) {
   steady(st);
 }
 
+// the year's hours its head reckons by: last year's, or this year's so far where that is more; none of a tally left from before that
+{
+  const { st, client } = setting(), // in year 1
+    of = (year, now, last) => {
+      setHours(client, last, now, year);
+      return Math.round(T.toolYear(st, client, 'axe') / SPREAD.axe);
+    };
+  assert.deepStrictEqual([of(1, 10, 40), of(1, 40, 10)], [40, 40], 'this year begun');
+  assert.strictEqual(of(0, 10, 40), 10, "before this year's first work, last year's");
+  assert.strictEqual(of(-1, 10, 40), 0, 'two years without work: none');
+}
 // a head on its own: it goes when the year's wear costs more hours than the way takes, and a tool whose work stands waiting stays
 {
   const { st, client } = setting();
   attach(st, client.holder).auto = true;
-  setHours(client, 0);
+  setHours(client, 0, 0, 1);
   M.review(st, client);
   assert.strictEqual(journeyOf(st, client.id, 'smith'), null, 'tools hardly used are not worth the way');
-  setHours(client, 1200);
+  setHours(client, 1200, 0, 1);
   const forge = M.smithyOf(st, client).id;
   assert(M.worthTheWay(st, client, forge, WORN), 'much used, they are');
   assert(!M.worthTheWay(st, client, forge, []), 'nothing worn, no way');

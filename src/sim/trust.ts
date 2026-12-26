@@ -3,7 +3,7 @@ import type { Household, State, Farmstead, Trust, Source, CommandOf } from '../t
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HOUSE, keepHouse, houseCondition } from './house.ts';
-import { FACILITIES, conditionOf, offerUpkeep } from './facilities.ts';
+import { FACILITIES, conditionOf, mendBelow, offerUpkeep } from './facilities.ts';
 import { onFarm } from './facilityrecords.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
@@ -302,7 +302,7 @@ register('goToKin', {
 });
 // ---- the trustee keeps the farm (VB-2137; Kim, 1 Dec) ----
 // On its planning day a trustee is told, once, of each thing of a farm it holds in trust that has worn below its upkeep mark (the house
-// under HOUSE.mendBelow, an outbuilding under FACILITIES.mend), and it mends them only once they get really bad: the house's mending is
+// under HOUSE.mendBelow, an outbuilding under its kind's mendBelow), and it mends them only once they get really bad: the house's mending is
 // posted under HOUSE.heldMendBelow (sim/building), the outbuildings' upkeep offered under FACILITIES.held.
 VB.reviewStage({
   at: 250,
@@ -318,7 +318,7 @@ VB.reviewStage({
       const worn: string[] = [];
       if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.mendBelow) worn.push('house');
       for (const id of st.facilities ? onFarm(st, g) : [])
-        if (st.facilities[id].built !== null && conditionOf(st, st.facilities[id]) < FACILITIES.mend)
+        if (st.facilities[id].built !== null && conditionOf(st, st.facilities[id]) < mendBelow(st.facilities[id].kind))
           worn.push(String(id));
       for (const w of worn)
         if (!(t.told || []).includes(w)) {

@@ -117,7 +117,8 @@ function lay(t: Land, metres: number, drop = CLIFFS.drop) {
   const cliff = new Uint8Array(t.N),
     brow = new Uint8Array(t.N);
   if (!(drop > 0)) return { cliff, brow };
-  for (const f of open(t, inRuns(faces(t, metres, drop)))) {
+  // the runs are asked again of what `open` leaves: a cliff left out may cut its run short
+  for (const f of inRuns(open(t, inRuns(faces(t, metres, drop))))) {
     cliff[f.top] |= 1 << f.d;
     brow[f.top] |= 1 << f.d;
     cliff[f.foot] |= 1 << ((f.d + 3) % 6);
