@@ -1166,6 +1166,8 @@ export interface RecordStep {
 // What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
 // record of steps (sim/steps: body, year, ahead; a household's season too).
 export interface PlanBase {
+  /** its last weekly and seasonal looks (sim/surprise, @state plan.looked) */
+  looked: { week: number; season: number } | null;
   holder: HolderRef;
   kind: string;
   nextReview: number;
@@ -1240,6 +1242,8 @@ export interface HouseholdPlan extends PlanBase {
   budget: Budget | null;
   fit: Fit | null;
   outlook: Outlook | null;
+  /** the head's last thought of the year, held until surprised (sim/surprise, @state plan.thought) */
+  thought: { at: number; day: number; head: number | null; balance: number[] } | null;
   weighed: Record<string, number> | null;
   grants: HouseholdGrants | null;
   placed: any;

@@ -736,6 +736,7 @@ let fitSeen = '';
   // the season made not to fit: the head reckons it can place a great deal of tar (sim/asks), more than its people owe the season
   plan.placed = { year: c.year, goods: { tar: Math.ceil(plan.budget.total / KINDS.burntar.hours) * 2 }, heard: [] };
   delete plan.fit;
+  plan.thought = null; // as at the season's first review: the head thinks it over (sim/surprise)
   review();
   const F = plan.fit,
     tar = plan.season.find((x) => x.what.target && x.what.target.good === 'tar');
@@ -828,7 +829,10 @@ let fitSeen = '';
     days = plan.season[0].by - c.day,
     daily = (x) => !!(x.what.routine && KINDS[x.what.routine].rhythm?.every === 1),
     sum = (f) => plan.season.filter(f).reduce((a, x) => a + (x.left ? x.left.mid : 0), 0),
-    review = () => VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
+    review = () => {
+      plan.thought = null; // a review at which the head thinks the year over (sim/surprise)
+      VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
+    };
   const cook = plan.season.find((x) => x.what.routine === 'cook'),
     water = plan.season.find((x) => x.what.routine === 'water'),
     W = VB['sim/water'].waterOf(s, s.farmsteads[h.farmstead]);
@@ -907,6 +911,7 @@ let fitSeen = '';
   h.loom = { built: s.t };
   plan.placed = { year: cal(s.t).year, goods: { yarn: 600, cloth: 100, cookpot: 400 }, heard: [] };
   delete plan.fit;
+  plan.thought = null;
   VB['sim/plans'].reviewed(s, plan, cal(s.t), 'store');
   const left = (good) => plan.season.find((x) => x.what.target && x.what.target.good === good).left.mid;
   assert.ok(left('yarn') > 0 && left('cloth') > 0 && left('cookpot') > 0, 'the spinning, the weaving and the firing');

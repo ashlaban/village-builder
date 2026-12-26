@@ -508,6 +508,7 @@ check(
     b.metal.iron = 1;
     setTools(b, 0.7);
     b.toolHours = undefined;
+    b.mending = undefined; // lint-allow: owner a test has its tools home, whatever the half year played left at a smithy
     check(I.forgeOf(st, b) === fa, "a neighbour within reach brings its tools to the farm's forge");
     // the smith does the work: the neighbour posts no mending of its own, the smith's household posts it at its forge once the tool lies
     // there (VB-2247; the way there and the paying: tests/mending.js)

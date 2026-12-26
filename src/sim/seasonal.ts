@@ -231,7 +231,7 @@ function seasonal(st: State, plan: HouseholdPlan, c: Cal) {
   plan.season = list;
   biased(st, plan, T);
   chosenTargets(plan);
-  project(st, plan, c);
+  projectWood(st, plan, c);
   return list;
 }
 // ---- foresight (design.md section 7, How a holder chooses: foresight; VB-254) ----
@@ -266,7 +266,7 @@ function retarget(st: State, plan: HouseholdPlan) {
   } else {
     biased(st, plan, templateOf(st, cultureOf(st, hh), c));
     chosenTargets(plan);
-    project(st, plan, c);
+    projectWood(st, plan, c);
   }
   if (hh.farmstead !== null) {
     const F = targetOf(plan, 'fields');
@@ -330,7 +330,7 @@ function burnAhead(c: Cal, hz: number, use: readonly number[]) {
 // head (Reservations: the seed kept for sowing is the first), so the horizon does not move it; only the bias does. A few
 // multiplications; draws nothing. (VB-485 had put the horizon in place of the template's look-ahead; withdrawn by the orchestrator,
 // 16 Nov, as against the Decided mechanism: backlog/VB-485.md.)
-function project(st: State, plan: HouseholdPlan, c: Cal) {
+function projectWood(st: State, plan: HouseholdPlan, c: Cal) {
   const W = targetOf(plan, 'wood'),
     H = targetOf(plan, 'hay'),
     A = W.ahead,
@@ -420,7 +420,7 @@ function reviewTargets(st: State, plan: HouseholdPlan, hh: Household, c: Cal) {
   F.workable = fieldsWorkable(st, hh, F.perHand);
   F.level = fieldsWanted(st, hh, F.workable, headBias(plan));
   chosenTargets(plan);
-  project(st, plan, c);
+  projectWood(st, plan, c);
   lowerTarget(plan, 'fields', loweredNow(plan, c).fields);
   goodTargets(st, plan, hh);
 }
@@ -478,5 +478,6 @@ export {
   goodTargets,
   begin,
   reviewTargets,
+  projectWood,
   setOrder,
 };
