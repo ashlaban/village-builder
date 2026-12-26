@@ -1072,10 +1072,10 @@ function yearSum(holder: Store, kind: string, year: number) {
 // holds ale and no other holder does); BREW.grain rations of grain make a barrel. Ale keeps as every stored good does, a share a year of
 // all held (BREW.aleLoss, sim/goods), but a barrel sours whole: the days' shares are summed in hh.aleSour, and each time the tally
 // reaches one a barrel is lost (the tally starts afresh when none is held). hh.poured: when it poured for guests in the last
-// BREW.years years and how many it served, as far back as the host's standing counts them, pruned at the year's turn. ----
+// BREW.years years and how many it served, pruned at the year's turn. ----
 // @state household.aleSour: number: the souring tally of the ale held, from 0 up to below 1, 0 when no barrel is held
 // @state household.poured: {t, n}[]: the game hour of each pouring and the guests of other households it served (1 or more), oldest
-//   first; dropped once the later ones alone give BREW.maxStanding, or when over BREW.years old
+//   first; those over BREW.years old pruned
 // The barrels the household holds now.
 const aleOf = (st: State, hh: Household) => heldOf(hh, 'ale');
 // Brews a barrel from the household's grain (sim/kinds checks that it is surplus: grain above the floor); 0 if the grain is not there.
@@ -1127,17 +1127,14 @@ function pour(st: State, hh: Household, n: number, guests: number) {
   if (aleOf(st, hh) <= 0) hh.aleSour = 0;
   const served = Math.min(guests, got * BREW.guests);
   if (served > 0) hh.poured.push({ t: st.t, n: served });
-  let later = hh.poured.reduce((s, x) => s + x.n, 0);
-  while (hh.poured.length && (later - hh.poured[0].n) * BREW.standing >= BREW.maxStanding - 1e-9)
-    later -= hh.poured.shift()!.n;
   return got;
 }
-// The host's standing from its pours: BREW.standing a guest served in the last BREW.years years, at most BREW.maxStanding; with `more`
-// guests served now too.
-function aleStanding(st: State, hh: Household, more = 0) {
-  let n = more;
+// The host's standing from its pours: BREW.standing a guest served in the last BREW.years years, without a cap (Kim, 26 Dec
+// 2026).
+function aleStanding(st: State, hh: Household) {
+  let n = 0;
   for (const x of hh.poured) if (st.t - x.t < BREW.years * YEAR) n += x.n;
-  return Math.min(BREW.maxStanding, n * BREW.standing);
+  return n * BREW.standing;
 }
 // ---- reservations (VB-248; design.md section 7, Reservations): a plan holds back a count of a good in its holder's store, so that
 // two plans do not spend it twice and the holder's free stock is the rest. A count per holder, good and plan, kept on the plan (st.plans,

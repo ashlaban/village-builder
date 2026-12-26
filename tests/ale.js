@@ -2,7 +2,7 @@
 // Ale (VB-305; design.md, Goods, Ale and standing): brewed as a side craft from grain above the household's floor only (the floor holds the seed
 // reserve), 10 rations of grain and 4 hours a barrel, which keeps one season; poured at a wedding or a funeral ale by the host household, a
 // barrel to 20 guests, used up through sim/stores with the reason 'pour'; each guest remembers the host (SOCIAL.memories.ale) and the host's
-// holder gains 0.005 standing a guest served in the last 3 years, at most 0.2.
+// holder gains 0.005 standing a guest served in the last 3 years.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -74,7 +74,7 @@ assert.strictEqual(
   true,
 );
 // 4. Pouring: a barrel to 20 guests, the oldest first, booked 'pour'; the host's standing counts the guests served
-// in the last 3 years, at most 0.2 (Kim, 26 Dec 2026: by the guests, not the barrel).
+// in the last 3 years (Kim, 26 Dec 2026: by the guests, not the barrel, and no cap).
 hh.grain.barley += 1000;
 for (let i = 0; i < 6; i++) {
   st.t += 1;
@@ -83,18 +83,17 @@ for (let i = 0; i < 6; i++) {
 assert.strictEqual(S.aleOf(st, hh), 6);
 assert.strictEqual(S.pour(st, hh, 2, 6), 2);
 assert.ok(Math.abs(S.aleStanding(st, hh) - 6 * BREW.standing) < 1e-9, 'by the 6 guests, not the 2 barrels');
-assert.ok(Math.abs(S.aleStanding(st, hh, 4) - 10 * BREW.standing) < 1e-9, 'and what 4 more would make it');
 assert.strictEqual(S.aleOf(st, hh), 4);
 assert.strictEqual(S.pour(st, hh, 10, 200), 4, 'only what it has');
 assert.strictEqual(S.pour(st, hh, 1, 20), 0);
 assert.deepStrictEqual(
   hh.poured.map((x) => x.n),
-  [4 * BREW.guests],
-  'a barrel serves 20, and a pouring is dropped when the later ones alone give the most',
+  [6, 4 * BREW.guests],
+  'a barrel serves 20',
 );
-assert.ok(Math.abs(S.aleStanding(st, hh) - 0.2) < 1e-9, 'standing at most 0.2');
+assert.ok(Math.abs(S.aleStanding(st, hh) - 86 * BREW.standing) < 1e-9, 'each guest counts, without a cap');
 st.t += 2 * YEAR + 1;
-assert.ok(Math.abs(S.aleStanding(st, hh) - 0.2) < 1e-9, 'still there within 3 years');
+assert.ok(Math.abs(S.aleStanding(st, hh) - 86 * BREW.standing) < 1e-9, 'still there within 3 years');
 st.t += YEAR;
 assert.strictEqual(S.aleStanding(st, hh), 0, 'gone after 3 years');
 {

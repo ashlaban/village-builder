@@ -6,7 +6,7 @@ import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
-import { YEAR, YEAR_DAYS, SPEED, OFFICE, BREW, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
+import { YEAR, YEAR_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
 import { houseTerm } from './house.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
@@ -384,7 +384,6 @@ const MOST: { readonly [k in StandingFrom]?: number } = {
   house: Memorial.MEMORIAL.cap,
   gifts: DEED.gift,
   office: OFFICE.standing,
-  ale: BREW.maxStanding,
   others: CLASS.standing,
   fine: Finery.FINERY.cap,
   craft: CRAFT_STANDING['grand master'],

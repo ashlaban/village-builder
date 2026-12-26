@@ -90,7 +90,7 @@ function cannotCallAle(st: State, id: number) {
 // what to expect of it (Kim, 26 Dec 2026: costs and gains told before): `asked`
 // (the neighbours who may come), `guests` (how many of them come on the average), `nobody` (the chance that none does), `goodwill`
 // (the rations' worth their households would owe, a barrel's grain shared by all who drink), `status` (what that many guests add to the
-// holder's standing) and `full` (ale gives it all it can already). It draws nothing.
+// holder's standing). It draws nothing.
 function aleView(st: State, id: number) {
   const hid = st.pawns[id].household,
     why = cannotCallAle(st, id),
@@ -105,10 +105,7 @@ function aleView(st: State, id: number) {
   }
   guests = Math.min(guests, ALE_EVENING.guests);
   const goodwill = guests > 0 ? (BREW.grain * guests) / (guests + own.length) : 0;
-  const has = Stores.aleStanding(st, hh),
-    status = Stores.aleStanding(st, hh, guests) - has,
-    full = has >= BREW.maxStanding - 1e-9;
-  return { why, expect: { asked: may.length, guests, nobody, goodwill, status, full } };
+  return { why, expect: { asked: may.length, guests, nobody, goodwill, status: guests * BREW.standing } };
 }
 // How many of other households have said they come to the ale evening at farm f today, or null with none called there.
 function aleGuests(st: State, f: number) {

@@ -109,16 +109,13 @@ const at = (st, t) => {
     X = view.expect;
   const B = VB['sim/rules'].BREW;
   assert.strictEqual(view.why, null);
-  assert.ok(Math.abs(X.status - X.guests * B.standing) < 1e-9 && !X.full, 'the status by the guests to expect');
+  assert.ok(Math.abs(X.status - X.guests * B.standing) < 1e-9, 'the status by the guests to expect');
   // what to expect of it is told before (Kim, 26 Dec 2026), from the same chances the asking draws on; a look draws nothing
   const may = [b, c, live(st)[3]].flatMap((h) => h.members).filter((m) => VB['sim/ages'].ofAge(st, st.pawns[m])).length;
   assert.strictEqual(X.asked, may, 'each adult within reach may come');
   assert.ok(X.guests > 0 && X.guests < may && X.nobody > 0 && X.nobody < 1, `guests to expect: ${JSON.stringify(X)}`);
   assert.ok(X.goodwill > 0 && X.goodwill < VB['sim/rules'].BREW.grain, "at most the barrel's grain is owed");
   assert.strictEqual(Sim.aleGuests(st, a.farmstead), null, 'none called yet');
-  a.poured = [{ t: st.t, n: Math.ceil(B.maxStanding / B.standing) }];
-  const F = Sim.aleView(st, a.holder).expect;
-  assert.deepStrictEqual([F.status, F.full], [0, true], 'with the most that ale gives, more guests add nothing');
   assert.strictEqual(callAle(st, a), true, 'the first host calls');
   const said = ales(st)[0].asked.filter((x) => st.pawns[x.id].household !== a.id).length;
   assert.ok(said > 0 && Sim.aleGuests(st, a.farmstead) === said, `its guests: ${Sim.aleGuests(st, a.farmstead)}`);
