@@ -34,16 +34,14 @@ const POTS = { load: 4, hours: 4, want: 8, per: 60, save: 0.5, breakage: 0.25, u
 //   Proposed). life: a clay pot's mean life in use, game hours (a game year); shape: the gamma's shape its life is drawn from (3: breaking
 //   at a fairly regular age, not memoryless); grades: its life by workmanship grade, shoddy to masterwork (wider than the common row:
 //   breakage is a pot's only property); spare: spares the head keeps besides the pot in use (3: up to four pots, so that one goes on
-//   the road, Kim 22 Dec 2026); hours, waste: cooking without a pot,
-//   improvised (flatbread on the hearth stone, stones in a wooden trough), takes `hours` times the cook's hours and its meals go `waste`
-//   as far, its variety counting for nothing; without: the share of a year a household with no clay in reach reckons it would have no clay
-//   pot (measured 22 Dec: 0.27 of its days, eight seeds), what a pot that lasts spares it.
+//   the road, Kim 22 Dec 2026); waste: cooking without a pot, improvised (flatbread on the hearth
+//   stone, stones in a wooden trough), its meals go `waste` as far, its variety counting for nothing; without: the share of a year a
+//   household with no clay in reach reckons it would have no clay pot (measured 22 Dec: 0.27 of its days, eight seeds), what a pot that lasts spares it.
 const COOKPOT = Object.freeze({
   life: YEAR,
   shape: 3,
   grades: Object.freeze([0.4, 1, 1.4, 2, 3]),
   spare: 3,
-  hours: 1.5,
   waste: 0.9,
   without: 0.25,
 });

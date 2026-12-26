@@ -12,7 +12,7 @@ import { of as traitOf } from './traits.ts';
 import * as M_sim_skills from './skills.ts';
 import { opinionOf, remember, book as bookGoodwill } from './relations.ts';
 import * as Offers from './offers.ts';
-import { KINDS, dutyTypes } from './kinds.ts';
+import { dutyTypes } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import { windowEnd } from './windows.ts';
@@ -57,8 +57,8 @@ function homeOf(st: State, id: number) {
 
 VB.counter('leaveWeighed', "Entries of a member's day read by its head weighing an ask of leave (sim/voice, VB-1555)");
 // ---- the head's answer ----
-// Does the head's day want pawn id's hours: it gave the member hours (the first pass, or the head of its list) at a task with a deadline
-// today (`late`, the meal) or whose window closes within VOICE.closing days (sim/windows windowEnd: the sowing, the frost, the
+// Does the head's day want pawn id's hours: it gave the member hours (the first pass, or the head of its list) at a task
+// whose window closes within VOICE.closing days (sim/windows windowEnd: the sowing, the frost, the
 // haymaking), as its estimate saw them when it allotted the day. A member its day does not know is wanted for nothing.
 function wanted(st: State, hh: Household, id: number, c: Cal) {
   const plan = planOf(st, 'household', hh.id),
@@ -73,7 +73,6 @@ function wanted(st: State, hh: Household, id: number, c: Cal) {
     if (f !== null && f !== undefined && f <= 0) continue; // the rest of the list, after the hours it was given
     const j = st.jobs.get(list[i]);
     if (!j) continue;
-    if (KINDS[j.kind].rhythm?.late) return j;
     const end = windowEnd(st, j, c);
     if (end !== null && end - now < VOICE.closing) return j;
   }

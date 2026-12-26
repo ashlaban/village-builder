@@ -176,8 +176,10 @@ assert.throws(() => Rules.contribute({ ...factor, rule: 'death.hazard' }), /load
 const { YEAR, YEAR_DAYS, HUNGER, HEALTH } = VB['sim/rules'],
   { hazard } = VB['sim/deaths'],
   { CROWD } = VB['sim/crowding'];
+const baseOf = (s, p) =>
+  (hazard((s.t - p.born) / YEAR) * (p.household === undefined ? 1 : VB['sim/water'].illness(s, p))) / YEAR_DAYS;
 const legacyValue = (s, p) =>
-  (hazard((s.t - p.born) / YEAR) / YEAR_DAYS) *
+  baseOf(s, p) *
   (1 + HUNGER.k(Math.floor((s.t - p.born) / YEAR)) * p.hunger) *
   (p.health < HEALTH.riskBelow ? 1 + (HEALTH.riskBelow - p.health) / HEALTH.riskSlope : 1) *
   (p.household === undefined
@@ -185,7 +187,7 @@ const legacyValue = (s, p) =>
     : Math.min(CROWD.max, 1 + CROWD.per * Math.max(0, s.crowdN[p.household] - CROWD.free)));
 function legacyRoll(s, p) {
   const a = (s.t - p.born) / YEAR,
-    base = hazard(a) / YEAR_DAYS,
+    base = baseOf(s, p),
     u = VB['sim/rng'].next(s.rng.deaths);
   if (p.health <= 0) return 'starvation';
   if (u >= legacyValue(s, p)) return null;

@@ -9,7 +9,7 @@ const VB = require('../src/load.js'),
   A = VB['sim/agents'],
   J = VB['sim/jobs'];
 const { generated } = require('./lib/worlds.js');
-const { TRAVEL, SPEED, cal } = VB['sim/rules'],
+const { TRAVEL, SPEED } = VB['sim/rules'],
   { checkState } = require('./lib/invariants.js');
 // a world of its own each run: seeding and play write to the world (its soil, its wells), and the generator reads it
 const world = () => {
@@ -43,8 +43,6 @@ function run(kind, carts, what, hours = 72) {
       pace = a.leg.pace / (SPEED * st.w.HW);
       by = hh.carts.length ? hh.carts[0].by : null;
     }
-    hh.waterDay = cal(st.t).day; // a test's write: the day's water is in, so no other hand goes for it (its barrel's misses are not this hand's)
-    hh.waterFor = Infinity;
     for (const id of hh.members) if (id !== a.id && st.agents[id] && st.agents[id].job) A.release(st, st.agents[id]); // the others idle: their loads are not this hand's misses
     Sim.advance(st, 0.1);
     if (a.job === j && a.hand && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;

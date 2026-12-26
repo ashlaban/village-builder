@@ -1387,7 +1387,6 @@ console.log(
     'poseOf',
     'explainIdle',
     'idleLine',
-    'thirstLine',
     'reasonOf',
     'reasonLine',
     'why',

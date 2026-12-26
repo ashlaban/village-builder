@@ -265,7 +265,7 @@ function pot(st: State, hh: Household, want: number, seed = 0, waste = 0) {
 }
 // Whether household hh may eat its seed (Kim, 8 Dec: the seed is the last thing eaten, only before starving): a member at home is
 // near starving, health below HEALTH.seedBelow (where hunger begins to risk a life, HEALTH.riskBelow). Before that the household goes
-// hungry and keeps its seed for the sowing. Read by the meal (sim/hunger feedHousehold) and the cook (seedForMeal).
+// hungry and keeps its seed for the sowing. Read by the meal (sim/hunger feedHousehold) and its pot (seedForMeal).
 function seedLast(st: State, hh: Household) {
   for (const id of hh.members) {
     const p = st.pawns[id];
@@ -275,7 +275,7 @@ function seedLast(st: State, hh: Household) {
 }
 // The seed the coming day's meal would eat (VB-388; as sim/hunger's feedHousehold): the grain that cooks what `want` rations lack after
 // the grain above the reserve, the flour, the fresh food and the larder, at most the seed held. One sum of the larder's lots; read when
-// the cook is asked.
+// the meal is cooked.
 function seedForMeal(st: State, hh: Household, want: number) {
   const g = grainOf(hh),
     free = Stores.aboveSeed(st, hh);
@@ -287,12 +287,13 @@ function seedForMeal(st: State, hh: Household, want: number) {
   other += Stores.larderFood(hh);
   return Math.max(0, Math.min(g - free - lent, (want - other) / FOODS.grain.worth)); // grain, cooked unground (VB-009)
 }
-// The cook's pot for a household whose day needs `need` rations: the meals still missing, with the seed the meal would eat (VB-388).
-// `waste`: cooked improvised, with no pot (pot's).
-function cookMeal(st: State, hh: Household, need: number, waste = 0) {
+// The day's pot of a household whose day needs `need` rations: the meals still missing, with the seed the meal would eat (VB-388);
+// nothing where there is nothing to cook. `waste`: cooked improvised, with no pot (pot's); given as a function, asked only if it cooks.
+function cookMeal(st: State, hh: Household, need: number, waste: number | (() => number) = 0) {
+  if (!cookable(st, hh, need)) return 0;
   const want = Math.max(0, need - Stores.heldOf(hh, 'meals')),
     seed = seedForMeal(st, hh, want),
-    k = pot(st, hh, want, seed, waste);
+    k = pot(st, hh, want, seed, typeof waste === 'number' ? waste : waste());
   if (seed > 0 && grainOf(hh) < reserved(st, hh, 'grain') - 1e-9) seedTold(st, hh);
   return k;
 }
@@ -311,7 +312,7 @@ function seedTold(st: State, hh: Household) {
     });
 }
 // Something to cook for a household whose day needs `need` rations and lacks meals: flour, grain above the seed reserve, fresh food, or
-// the seed the meal would eat (sim/kinds' cook is posted for it).
+// the seed the meal would eat.
 const cookable = (st: State, hh: Household, need: number) =>
   Stores.heldOf(hh, 'meals') < need &&
   (Stores.heldOf(hh, 'flour') > 0 ||

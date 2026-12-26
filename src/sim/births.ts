@@ -115,7 +115,7 @@ function giveBirth(st: State, m: Pawn) {
   const sex = rnd(st.rng.births) < BIRTH.boys ? 'm' : 'f',
     given = freeName(st, hh, sex);
   const id = person(
-      { pawns: st.pawns, living: st.living, rand: drawer(st.rng.people), t: st.t }, // t: the hour it first drank (VB-1585)
+      { pawns: st.pawns, living: st.living, rand: drawer(st.rng.people), t: st.t },
       { sex, age: 0, given, father: fatherId, mother: m.id },
     ),
     p = st.pawns[id];
