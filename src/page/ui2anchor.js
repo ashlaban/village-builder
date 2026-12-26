@@ -42,7 +42,6 @@ function anchorTap(pin, i, f) {
   }
   if (ui.panel && ['want', 'isle', 'stores'].includes(ui.panel.kind)) ui.sell.fit = performance.now();
   ui.at = -1; // one thing open on the map at a time
-  ui.swap = null;
   ui.band = null;
   ui.tapAt = performance.now();
   redraw('marks');
