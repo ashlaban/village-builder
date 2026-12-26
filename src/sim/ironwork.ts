@@ -220,8 +220,8 @@ function forgeCost(st: State, f: Farmstead, g: Farmstead, walk: number) {
 }
 // The farm whose forge household hh works its tools at: its own farm's smithy, else of the smithies within SMITHY.reach / SPEED hours'
 // walk over land of its house, the one whose mending costs it least by the smith's work, the price and the walk (forgeCost; VB-2220:
-// chosen by value, not as the nearest), the nearest of equals; null for none (it patches at its own hearth). Kept for the game day: read
-// at a mending and each morning's posting (sim/facilityrecords: the farms walked here are the island's few smithies).
+// chosen by value, not as the nearest), the nearest of equals; null for none (it patches at its own hearth). Worked out at every call,
+// over all the island's smithies (sim/facilityrecords).
 function forgeOf(st: State, hh: Household): Farmstead | null {
   if (hh.dissolved || hh.farmstead === null) return null;
   const f = st.farmsteads[hh.farmstead];
@@ -235,8 +235,7 @@ function forgeOf(st: State, hh: Household): Farmstead | null {
       w = hoursApart(st, f, g);
     if (w > SMITHY.reach / SPEED + 1e-9) continue;
     const c = forgeCost(st, f, g, w);
-    if (c < bestC - 1e-9 || (c < bestC + 1e-9 && w < bestW))
-      ((best = c < Infinity ? g : best), (bestC = c), (bestW = w));
+    if (c < bestC - 1e-9 || (c < bestC + 1e-9 && w < bestW)) ((best = g), (bestC = c), (bestW = w));
   }
   return best;
 }
