@@ -74,6 +74,7 @@ const FOOD = new Set([
   'flour',
   'fish',
   'gathered',
+  'rackFish', // the catch waiting by the drying rack: its stock is counted (householdFood), so its catch is too
   'dried fish',
   'salt herring',
   'meat',

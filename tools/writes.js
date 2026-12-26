@@ -111,6 +111,8 @@ const CONV = {
 };
 // per module, names whose binding the scan cannot see (parameters, records made at seeding under other names); a judgement, kept short
 const HINTS = {
+  'sim/outlook': { left: 'local' }, // what a plan by hand leaves out, made fresh each reckoning
+  'sim/surprise': { d: 'local' }, // the review's own data, made fresh each review (sim/plans reviewed)
   culture: { p: 'pawn', s: 'settlement', c: 'culture', nc: 'culture', a: 'local' }, // the culture's people are st.pawns
   'sim/attitudes': { p: 'pawn', s: 'settlement', a: 'local' }, // the people of the environment are st.pawns
   'sim/saves': { v: 'local', h: 'household|village', e: 'local' },

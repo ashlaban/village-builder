@@ -341,6 +341,7 @@ VB.counter('roundsOwn', 'Rounds with ordered goods planned by a maker not played
 VB.reviewStage({
   at: 165,
   owner: 'sim/selling',
+  on: ['week'],
   note: 'round planned with ordered goods',
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household') return;
