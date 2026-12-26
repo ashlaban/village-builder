@@ -231,6 +231,12 @@ const clayToFire = (st: State, hh: Household) =>
   Math.min(Stores.freeOf(st, hh, 'clay'), Stores.heldOf(hh, 'clay') - clayKept(st, hh));
 const canFire = (st: State, hh: Household) =>
   Stores.heldOf(hh, 'clay') - clayKept(st, hh) >= 1 && Stores.freeOf(st, hh, 'wood') >= 1;
+// What a firing goes without (sim/targets lacks)
+const firingLacks = (st: State, hh: Household) =>
+  Targets.short([
+    { good: 'clay', need: 1, have: Stores.heldOf(hh, 'clay') - clayKept(st, hh) },
+    { good: 'wood', need: 1, have: Stores.freeOf(st, hh, 'wood') },
+  ]);
 // The part of household hh's grain loss the pots save: POTS.save by the share of its store they cover (POTS.per rations a pot), 0 to POTS.save.
 function saved(st: State, hh: Household) {
   const n = held(hh);
@@ -314,6 +320,7 @@ Targets.made({
   held: (st: State, hh: Household) => potsHeld(st, hh),
   skilled: (st: State, hh: Household) => bestHand(st, hh),
   gradeWorth: worthOfGrade,
+  lacks: firingLacks,
   hours: (st: State, hh: Household) => pieceHours(st, hh, 1),
   waits: COOKPOT.spare,
   spare: {
@@ -432,5 +439,6 @@ export {
   worthOfGrade,
   pieceHours,
   canFire,
+  firingLacks,
   clayToFire,
 };

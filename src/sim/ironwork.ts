@@ -427,6 +427,12 @@ Rules.contribute({
 // ---- the forge's fire (VB-2246) ----
 // Whether the smith's household hh has the charcoal for `hours` of work at its forge
 const fired = (hh: Household, hours: number) => Charcoal.held(hh) >= hours * SMITHY.fuel - 1e-9;
+// That charcoal, as one of the stuffs of a thing made there (sim/targets lacks)
+const fuelFor = (hh: Household, hours: number) => ({
+  good: 'charcoal',
+  need: hours * SMITHY.fuel,
+  have: Charcoal.held(hh),
+});
 // `hours` of work at the forge of household hh done: their charcoal burnt
 function fire(st: State, hh: Household, hours: number, why: string) {
   Stores.take(st, hh, 'charcoal', Math.min(Charcoal.held(hh), hours * SMITHY.fuel), why);
@@ -638,6 +644,11 @@ for (const t of KIT) {
     gradeWorth: lifeWorth,
     near: forgeOf,
     quote: () => quote(forgeHoursOf(t), 'metal/iron', takesOf(t)),
+    lacks: (st: State, hh: Household) =>
+      Targets.short([
+        { good: 'metal/iron', need: takesOf(t), have: freeIron(st, hh) },
+        fuelFor(hh, forgeHoursOf('ploughshare')), // (as the forging asks: the most any one tool burns)
+      ]),
     frees: (st: State, hh: Household) => mendIronOf(hh, t, forgeOf(st, hh) !== null),
     anyDay: true,
     stands: true,
@@ -1046,6 +1057,7 @@ export {
   smithIron,
   quote,
   fired,
+  fuelFor,
   fire,
   layDown,
   wants,

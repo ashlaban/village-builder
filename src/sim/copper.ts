@@ -203,6 +203,8 @@ Targets.made({
   gradeWorth,
   near: Iron.forgeOf,
   quote: () => Iron.quote(KETTLE.hours, BAR, KETTLE.copper),
+  lacks: (st: State, hh: Household) =>
+    Targets.short([{ good: BAR, need: KETTLE.copper, have: freeCopper(st, hh) }, Iron.fuelFor(hh, KETTLE.hours)]),
   anyDay: true,
   wish: () => true, // the brewing is done without, in more hours
 });

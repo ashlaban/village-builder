@@ -43,7 +43,10 @@ const d = offered[0];
 assert(d.band === 'ready', `every prerequisite met: ${JSON.stringify(d.prereqs)}`);
 const n = P.blooms(st, A, B);
 assert(n >= 1 && n <= 6, `the party buys whole blooms, at most what the seller spares: ${n}`);
-assert.deepStrictEqual(d.preview, [{ k: 'given', pawn: head, good: 'metal/iron', n }], 'the preview: the blooms');
+assert.deepStrictEqual(d.preview[0], { k: 'given', pawn: head, good: 'metal/iron', n }, 'the preview: the blooms');
+// and what the journey costs, seen before it is taken (VB-2262)
+const trip = d.preview[1];
+assert(trip.k === 'trip' && trip.hours > 0 && trip.food > 0 && trip.pay > 0, `its cost: ${JSON.stringify(trip)}`);
 assert(P.profit(st, A, B) > 0, `the head expects a profit: ${P.profit(st, A, B)}`);
 assert(VB['sim/kinds'] && D.KINDS.tradeparty.weigh(st, head, d.args) >= D.DECIDE.take, 'a head not played takes it');
 // a seller within the door's reach: no party (the door is nearer)

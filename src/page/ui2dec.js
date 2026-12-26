@@ -52,9 +52,11 @@ function decEffect(e) {
                         'grain',
                         `${who} ${e.once ? `is owed ${e.n} more ${e.good} for the year begun` : `is owed ${e.n} ${e.good} a year`}`,
                       ]
-                    : e.k === 'frowned'
-                      ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
-                      : [null, ''];
+                    : e.k === 'trip'
+                      ? [null, ''] // told in icons under the title, before Decide (decTrip)
+                      : e.k === 'frowned'
+                        ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
+                        : [null, ''];
   return words ? `<p class="u2-dwords u2-deff">${decIcon(icon)}<span>${esc(words)}.</span></p>` : '';
 }
 // Whom a Decision is about, as faces: an Ask's partner with its age and the traits it is known for as icons, their words once the row is
@@ -99,6 +101,23 @@ function decChild(d, open) {
     open,
   );
 }
+// What a Decision's journey costs, seen before it is taken: the walk there and back, the food eaten on the way, the grain paid, and what
+// it brings
+function decTrip(d) {
+  const T = (d.preview || []).find((e) => e.k === 'trip');
+  if (!T) return '';
+  const got = d.preview.find((e) => e.k === 'given'),
+    fact = (icon, val, say) => `<span title="${esc(say)}" aria-label="${esc(say)}">${icon}${val}</span>`,
+    walk = fmtWork(Math.max(1, Math.round(T.hours)), 'short');
+  return (
+    '<div class="u2-sellcost u2-dtrip">' +
+    fact(actIcon('clock'), walk, `${walk} of walking, there and back`) +
+    fact(goodIcon('meals'), `−${Math.round(T.food)}`, `${Math.round(T.food)} rations eaten on the way`) +
+    fact(goodIcon('grain'), `−${Math.round(T.pay)}`, `${Math.round(T.pay)} rations of grain to pay`) +
+    (got ? fact(goodIcon(got.good), `+${got.n}`, `Brings ${got.n} of ${got.good.split('/').pop()}`) : '') +
+    '</div>'
+  );
+}
 function decRow(d) {
   const id = decId(d),
     open = decUI.row === id,
@@ -120,7 +139,7 @@ function decRow(d) {
     `<div class="u2-drow${open ? ' open' : ''}"><button type="button" class="u2-dic${d.band === 'ready' ? ' ready' : ''}" ` +
     `data-dec="row" data-id="${esc(id)}" aria-expanded="${open}" aria-label="${esc(d.title || d.label)}">${decIcon(d.icon)}</button>` +
     `<div class="u2-dtxt"><b data-dec="row" data-id="${esc(id)}">${esc(d.title || d.label)}</b>` +
-    `${decPartner(d, open)}<div class="u2-dpres">${pres}</div>${pre}${preview}</div>` +
+    `${decPartner(d, open)}${decTrip(d)}<div class="u2-dpres">${pres}</div>${pre}${preview}</div>` +
     (d.band === 'ready' || d.band === 'any'
       ? `<button type="button" class="u2-dgo" data-dec="take" data-id="${esc(id)}">Decide</button>`
       : '') +

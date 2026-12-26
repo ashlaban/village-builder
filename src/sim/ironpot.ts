@@ -110,6 +110,11 @@ Targets.made({
   gradeWorth,
   near: Iron.forgeOf,
   quote: () => Iron.quote(IRONPOT.hours, IRON, IRONPOT.iron),
+  lacks: (st: State, hh: Household) =>
+    Targets.short([
+      { good: IRON, need: IRONPOT.iron + Iron.mendingKept(st, hh), have: freeIron(st, hh) },
+      Iron.fuelFor(hh, IRONPOT.hours),
+    ]),
   anyDay: true,
   wish: (st: State, hh: Household) => Pottery.hasPot(st, hh), // a clay one cooks as well
 });

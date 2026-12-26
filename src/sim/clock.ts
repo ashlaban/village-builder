@@ -63,6 +63,7 @@ import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
 import { riteDay, callRites } from './venues.ts';
 import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
+import { markWorth } from './wealth.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, startDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
@@ -647,6 +648,12 @@ const CALENDAR: Entry[] = [
     owner: 'sim/venues',
     note: "the season's rite called on each village green (VB-522)",
     run: (st: State) => callRites(st),
+  },
+  {
+    every: 'day',
+    owner: 'sim/wealth',
+    note: "what each household is worth, marked as the year begins or at a new one's first midnight (VB-2262)",
+    run: (st: State) => markWorth(st),
   },
   // ---- the year ----
   { every: 'year', owner: 'sim/clock', note: 'the year begins', run: (st: State, c: Cal) => newYear(st, c) },

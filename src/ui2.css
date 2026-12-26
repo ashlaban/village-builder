@@ -7488,7 +7488,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2 .u2-sellrow > button {
   display: grid;
-  grid-template-columns: 22px 1fr 54px 34px;
+  grid-template-columns: 22px 1fr 30px 32px 50px;
   gap: 6px;
   align-items: center;
   width: 100%;
@@ -7522,13 +7522,58 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 }
 .u2-alist.u2-sell li.u2-sellwho {
   display: grid;
-  grid-template-columns: 26px 1fr auto 24px;
+  grid-template-columns: 26px 1fr auto auto 46px 24px;
   gap: 6px;
   align-items: center;
   padding-left: 14px;
 }
 .u2-sellwho small {
   color: var(--soft);
+}
+.u2-sellwho > small {
+  white-space: nowrap;
+}
+.u2-sellwho small svg {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  margin-right: 2px;
+  vertical-align: -2px;
+}
+/* what an order pays, in grain */
+.u2-sellpays {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  font-style: normal;
+}
+.u2-sellpays svg {
+  width: 15px;
+  height: 15px;
+}
+.u2-sellfaces small {
+  align-self: center;
+  color: var(--soft);
+}
+/* what the making goes without, and the act that brings it */
+.u2-alist.u2-sell li.u2-selllack {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+  padding-left: 14px;
+}
+.u2-sellcost.u2-dtrip {
+  justify-content: flex-start;
+  gap: 7px;
+  font-size: 13px;
+}
+.u2-wyear {
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 2px;
 }
 .u2-sellacts {
   display: flex;
