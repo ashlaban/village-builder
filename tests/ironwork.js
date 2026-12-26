@@ -566,7 +566,7 @@ check(
       Records.seedOn(st, fd, 'smithy');
       set(a, 0);
       set(d, 1);
-      const cost = (f) => I.forgeCost(st, fb, f, I.walkHours(st, fb, f));
+      const cost = (f) => I.forgeCost(st, fb, f, VB['sim/farmways'].hoursApart(st, fb, f));
       st.t += Sim.DAY; // the forge is chosen once a game day
       check(cost(fd) < cost(fa), `the master's mending costs less by its worth: ${cost(fd)} vs ${cost(fa)}`);
       check(I.forgeOf(st, b) === fd, "the neighbour takes its tools to the master's forge, not the nearest");
