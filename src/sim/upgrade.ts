@@ -113,7 +113,7 @@ function ownRung(st: State) {
     VB.count.campLook++;
     const f = farmOf(st, hid);
     if (f && !Facilities.standing(st, f, 'byre') && f.rung !== 'shelter') ownByre(st, st.households[hid]);
-    if (f && f.rung !== 'shelter' && f.rung !== 'timber') ownTimber(st, st.households[hid]);
+    if (f && f.rung !== 'shelter' && f.rung !== 'timber' && f.rung !== 'hall') ownTimber(st, st.households[hid]);
     if (!f || f.camp === undefined || f.rung !== 'shelter' || Projects.heldOff(st, hid)) continue;
     const hh = st.households[hid];
     if (f.camp === true) Camp.placeOwn(st, hh, f);

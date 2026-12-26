@@ -15,6 +15,7 @@ import { doneOf } from './progress.ts';
 import { roofless } from './building.ts';
 import { byreWhy } from './byrehouse.ts';
 import { timberWhy } from './timberhouse.ts';
+import { hallWhy } from './greathouse.ts';
 import { BUILDS, stakedHome } from './camp.ts';
 import * as M_sim_sites from './sites.ts';
 import { barnWhy } from './projectmenu.ts';
@@ -56,6 +57,18 @@ const RUNGS: Readonly<Record<string, Rung>> = Object.freeze({
     from: 'cottage',
     needs: { timber: BUILD.timberHouse.timber, stone: 0, hours: sum(BUILD.timberHouse.hours) },
     gives: { roof: 'house', sleeps: ROOM.timber, fire: ROOM.timberFire, wear: HOUSE.wear, standing: HOUSE.term },
+  },
+  // the great house (sim/greathouse), a hall on a stone cellar, from a farmhouse on stone
+  hall: {
+    from: 'timber',
+    needs: { timber: BUILD.greatHouse.timber, stone: 0, hours: sum(BUILD.greatHouse.hours) },
+    gives: {
+      roof: 'house',
+      sleeps: ROOM.hall,
+      fire: ROOM.timberFire,
+      wear: HOUSE.wearStone,
+      standing: HOUSE.termStone + HOUSE.termHall,
+    },
   },
 });
 // The stone foundation (VB-332; Kim, 24 Nov 2026: "Maybe have the foundation as a separate property. It is also more prestigious"): not
@@ -218,6 +231,8 @@ function building(st: State, hh: Household | null, f: Farmstead) {
   }
   const timber = outBuilding(st, hh, f, 'timber', 'timberhouse');
   if (timber) return timber;
+  const hall = outBuilding(st, hh, f, 'hall', 'greathouse');
+  if (hall) return hall;
   const stone = stoneBuilding(st, hh, f);
   if (stone) return stone;
   for (const what of Object.keys(OUTBUILDINGS)) {
@@ -259,6 +274,7 @@ const WHY: Record<string, Check> = {
   },
   // a timber house is begun from a cottage by its making (sim/timberhouse timberWhy), one at a time
   timber: whenOwn(timberRule),
+  hall: whenOwn(hallWhy),
 };
 // the stone foundation's step (sim/building buildStep): a house from the cottage up on the ground, none begun; beside any other project
 // (VB-1668)

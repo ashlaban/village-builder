@@ -741,6 +741,10 @@ const BUILD = {
   // `hours` its frame's and its roof's, about 150 in all; its room and its smaller fire are sim/house's ROOM; a head left to its own rule
   // begins one only with `hands` working hands or more (sim/upgrade ownTimber)
   timberHouse: Object.freeze({ timber: 30, hours: Object.freeze([100, 50]), hands: 3 }),
+  // the great house, a hall on a stone cellar (sim/greathouse; Proposed): `hours` its cellar's (its stones gathered in them), its frame's
+  // and its roof's, with the felling of its `timber` loads (4 hours a trip) some 1,000 in all; `begin`: the share of its wages in customary
+  // pay a head holds in grain to spare before it begins one
+  greatHouse: Object.freeze({ timber: 90, hours: Object.freeze([300, 380, 200]), begin: 0.5 }),
 };
 // The village's office (VB-314; design.md, The alderman): standing gained while in office, and what the election weighs: a candidate's
 // standing (`standing` the weight of one point of it) against a voice's opinion of him (opinions run -1 to 1).

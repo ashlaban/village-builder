@@ -46,7 +46,7 @@ module.exports = function check(st, bad, $) {
         if (globalThis.VB['sim/facilityrecords'].standing(st, f, k)) bad.push(`farmsteads[${f.id}]: a ${k} on a camp`);
     // VB-1664: the rung stored where it cannot be derived: the timber house, or the shelter of a farm with no cottage yet (VB-1937, in
     // place of the booth's mark farmstead.booth, which no longer is)
-    if (f.rung !== undefined && f.rung !== null && f.rung !== 'timber' && f.rung !== 'shelter')
+    if (f.rung !== undefined && f.rung !== null && f.rung !== 'timber' && f.rung !== 'hall' && f.rung !== 'shelter')
       bad.push(`farmsteads[${f.id}]: rung ${JSON.stringify(f.rung)}`);
     if ('booth' in f)
       bad.push(`farmsteads[${f.id}]: the booth's mark ${JSON.stringify(f.booth)} after its load (VB-1937)`);

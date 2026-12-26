@@ -45,7 +45,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     fixed: true,
     at: ['farmstead.condition', 'farmstead.condAt', 'farmstead.tarredUntil', 'farmstead.grade', 'farmstead.rung'],
     years: { ground: 10, tarred: 15, stone: 12.5 },
-    lasts: { ground: 30, tarred: 30, stone: 100 },
+    lasts: { ground: 30, tarred: 30, stone: 100, hall: 200 },
     uses: null,
     mend: 0.8,
     graded: false,

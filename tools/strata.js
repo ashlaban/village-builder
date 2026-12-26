@@ -25,7 +25,7 @@ const KINDS_OF = {
   craft:
     'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar burncharcoal tarhouse tarboat dig boilsalt boilaway smelt mendtools forge smeltcopper kettle ironpot fire fireware kilnfire carve cobble harness spin weave loom fetchRackfish fetchDig fetchBoilsalt hewMillstones dressStones raiseStone',
   household:
-    'wood firewood cutpile buy grind grindAtMill fetchGrindAtMill millgrain millstuff foundation walls hearth roof barnbase barnwalls barnroof byrewalls byreroof turngate storewalls storeroof timberframe timberroof rebuildwalls rebuildroof timber poles booth shelter clearsite leftTimber leftGrain leftGoods pick quarry raise green wellstone well sweep workfence mend repair mendcart housewell raisestage mendfacility fetchWood fetchLeftTimber fetchLeftGrain fetchWellstone blaze fetchPick fetchQuarry',
+    'wood firewood cutpile buy grind grindAtMill fetchGrindAtMill millgrain millstuff foundation walls hearth roof barnbase barnwalls barnroof byrewalls byreroof turngate storewalls storeroof timberframe timberroof hallcellar hallframe hallroof rebuildwalls rebuildroof timber poles booth shelter clearsite leftTimber leftGrain leftGoods pick quarry raise green wellstone well sweep workfence mend repair mendcart housewell raisestage mendfacility fetchWood fetchLeftTimber fetchLeftGrain fetchWellstone blaze fetchPick fetchQuarry',
 };
 const CLASS = {};
 for (const [c, ks] of Object.entries(KINDS_OF)) for (const k of ks.split(' ')) CLASS[k] = c;

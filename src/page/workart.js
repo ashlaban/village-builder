@@ -149,6 +149,7 @@ const STANDS = {
   boilaway: () => AT_PAN,
   roof: atHouse,
   timberroof: atHouse,
+  hallroof: atHouse,
   rebuildroof: atHouse,
   foundation: atHouse,
   raise: atHouse,

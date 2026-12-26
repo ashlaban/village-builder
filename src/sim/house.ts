@@ -33,6 +33,10 @@ const HOUSE = {
   tarYears: 6,
   wearStone: wearOf('house', 'stone'),
   termStone: 0.2,
+  // a great house (f.rung 'hall', sim/greathouse; Proposed): what it adds to the stone house's term, 0.05 for each 120 rations of its
+  // work as finery gives, and the times the work its upkeep takes
+  termHall: 0.15,
+  hallHours: 2.5,
 };
 const onStone = (f: Farmstead) => f.grade === 'stone';
 const houseTarred = (st: State, f: Farmstead) => (f.tarredUntil || 0) > st.t;
@@ -58,7 +62,12 @@ function houseStructure(st: State, f: Farmstead) {
     wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
   const area =
     upkeepArea(c, wearTarred, tarred) + upkeepArea(Math.max(0, c - wearTarred * tarred), wear, hours - tarred);
-  return structureWorn(f.structure ?? 1, hours, area, lastsOf('house', onStone(f) ? 'stone' : 'ground'));
+  return structureWorn(
+    f.structure ?? 1,
+    hours,
+    area,
+    lastsOf('house', f.rung === 'hall' ? 'hall' : onStone(f) ? 'stone' : 'ground'),
+  );
 }
 // Farm f's house carried to now: its structure, and its upkeep condition (or `cond`, a mending's), set at this hour; so a change of its
 // wear's rate (stone, tar), a mending or its holder's leaving starts from here. The closed forms read the same before and after.
@@ -75,14 +84,16 @@ function newHouse(st: State, f: Farmstead) {
   f.tarredUntil = 0; // lint-allow: owner the old walls' tar goes with them (sim/tar)
 }
 const houseTerm = (st: State, f: Farmstead) =>
-  ((onStone(f) ? HOUSE.termStone : HOUSE.term) + (houseTarred(st, f) ? HOUSE.termTarred - HOUSE.term : 0)) *
+  ((onStone(f) ? HOUSE.termStone : HOUSE.term) +
+    (f.rung === 'hall' ? HOUSE.termHall : 0) +
+    (houseTarred(st, f) ? HOUSE.termTarred - HOUSE.term : 0)) *
   houseCondition(st, f);
 // @tunable ROOM: the room of the main building (VB-1664; Kim, 24 Nov 2026: "If a household is over housing capacity tenants will
 //   receive a mood malus", and "every one should be affected by crowding": every member of a crowded household, sim/mood), read by
 //   sim/ladder's RUNGS beside the rungs: the people each rung sleeps without crowding, a shelter's
 //   BOOTH.sleeps, a cottage's `cottage` (6: a founders household, two to five, fits it; seed 7 small, 10 years), a timber house's
 //   `timber`; and `timberFire`, the day's firewood of a timber house over a cottage's (sim/hunger warmHouse). Starting values.
-const ROOM: Record<string, number> = { cottage: 6, timber: 10, timberFire: 0.8 };
+const ROOM: Record<string, number> = { cottage: 6, timber: 10, timberFire: 0.8, hall: 16 };
 // The people farm f's main building sleeps without crowding: none counted in a camp (no house to crowd: the open sky's cold is its
 // cost), a shelter's BOOTH.sleeps, else its rung's (f.rung, sim/timberhouse: the timber house; absent, a cottage).
 const roomOf = (f: Farmstead) =>
@@ -92,7 +103,7 @@ const crowded = (st: State, hh: Household) =>
   !hh.dissolved && hh.farmstead !== null && hh.members.length > roomOf(st.farmsteads[hh.farmstead]);
 // The day's firewood of household hh's hearth over a cottage's: ROOM.timberFire in a timber house, else 1.
 const fireOf = (st: State, hh: Household) =>
-  hh.farmstead !== null && st.farmsteads[hh.farmstead].rung === 'timber' ? ROOM.timberFire : 1;
+  hh.farmstead !== null && ['timber', 'hall'].includes(st.farmsteads[hh.farmstead].rung ?? '') ? ROOM.timberFire : 1;
 // The tile household hh's hearth stands on: its farm's house, else -1 (the world's middle row at sea level, sim/climate tileCurve).
 const hearthTile = (st: State, hh: Household) => (hh.farmstead !== null ? st.farmsteads[hh.farmstead].house : -1);
 // The firewood household hh's hearth burns today (sim/climate fireToday at its tile, times the house's own fire), and a day of each
@@ -114,6 +125,7 @@ export {
   burnInSeason,
   burnBySeason,
   ROOM,
+  onStone,
   houseTarred,
   houseCondition,
   houseStructure,

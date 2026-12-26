@@ -1,0 +1,73 @@
+// @suite fast
+// The great house (sim/greathouse), the rung above the farmhouse: begun only from a farmhouse on stone; raised in part by hired neighbours
+// paid in grain, who are paid only from what the household holds beyond SPARE.buildYears of its need; it gives its holder more standing,
+// stands a century and more while it is mended, and is the farm's, whoever holds it. On a tiny village of three farms.
+const assert = require('assert');
+const VB = require('../src/load.js');
+const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+  { checkState } = require('./lib/invariants.js');
+const Sim = VB.sim,
+  { issue } = VB['sim/commands'],
+  { projectsOf } = VB['sim/projects'],
+  { BUILD, DAY, YEAR } = VB['sim/rules'],
+  { HOUSE, houseTerm, houseStructure, keepHouse, newHouse, roomOf, ROOM } = VB['sim/house'],
+  { hallWhy } = VB['sim/greathouse'],
+  { margin } = VB['sim/spare'],
+  Stores = VB['sim/stores'];
+const rows = Array.from({ length: 12 }, (_, i) => (i < 4 ? 'FFFFFFFFFFFFFFFF' : '................'));
+const st = tinyState(tinyWorld(rows, { stones: 200 }), [{ at: [8, 7], farms: 3 }], { seed: 4, herds: true });
+st.naturalDeaths = false;
+const hh = st.households[2],
+  f = st.farmsteads[hh.farmstead],
+  begin = () =>
+    issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'greathouse' }, source: 'pawn' });
+
+// ---- 1. what it is begun from ----
+assert.match(hallWhy(st, hh), /no farmhouse yet/);
+f.rung = 'timber';
+f.grade = 'ground';
+assert.match(hallWhy(st, hh), /does not stand on stone/);
+f.grade = 'stone';
+newHouse(st, f);
+assert.strictEqual(hallWhy(st, hh), null);
+const before = houseTerm(st, f);
+
+// ---- 2. raised, neighbours paid in grain ----
+Stores.put(st, hh, Stores.grainGood('barley'), 4000, 'harvest');
+assert(
+  margin(st, hh, 'show') > 0 && margin(st, hh, 'show') < margin(st, hh, 'hire'),
+  'keeps more back than for a barn',
+);
+for (const p of projectsOf(st, 'household', hh.id)) assert.notStrictEqual(p.small, false);
+assert.strictEqual(begin(), true);
+assert.match(hallWhy(st, hh), /under way/);
+VB.count.handsHiredProject = VB.count.wagesPaidHired = 0;
+let days = 0;
+while (f.rung !== 'hall' && days < 400) {
+  Sim.advance(st, DAY);
+  days++;
+  // stage by stage the work is there to do; the store is kept full, so that this asks the building, not the harvest
+  if (margin(st, hh, 'show') < 200) Stores.put(st, hh, Stores.grainGood('barley'), 500, 'harvest');
+}
+assert.strictEqual(f.rung, 'hall', `finished within ${days} days`);
+assert(VB.count.handsHiredProject > 0 && VB.count.wagesPaidHired > 0, 'neighbours were hired and paid');
+assert.deepStrictEqual(checkState(st), []);
+
+// ---- 3. what it gives, and how long it stands ----
+newHouse(st, f);
+assert(Math.abs(houseTerm(st, f) - before - HOUSE.termHall) < 1e-9, 'standing');
+assert.strictEqual(roomOf(f), ROOM.hall);
+assert.match(hallWhy(st, hh), /has a great house/);
+const t0 = st.t;
+let years = 0;
+while (houseStructure(st, f) > 0.2 && years < 400) {
+  st.t += YEAR; // only the closed forms of the wear are read here
+  years++;
+  if (VB['sim/house'].houseCondition(st, f) < HOUSE.mendBelow) keepHouse(st, f, 1);
+}
+st.t = t0;
+assert(years >= 100, `mended, it stands ${years} years`);
+console.log(
+  `greathouse: ${BUILD.greatHouse.hours.join('+')} h, built in ${days} days with ${VB.count.handsHiredProject} days hired for ` +
+    `${VB.count.wagesPaidHired} rations; mended, sound for ${years} years`,
+);

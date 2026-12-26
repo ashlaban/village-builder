@@ -93,7 +93,7 @@ function workOn(st: State, hh: Household) {
 // (none yet).
 function hire(st: State, hh: Household) {
   if (hh.holder === null || unplanned(st, hh.holder) || hh.farmstead === null) return;
-  let spare = Spare.spare(st, hh, 'hire');
+  let spare = Spare.spare(st, hh, Projects.ownOf(st, hh.id)?.what === 'greathouse' ? 'show' : 'hire');
   if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
   const todo = workOn(st, hh);
   if (!todo) return;

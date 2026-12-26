@@ -436,7 +436,7 @@ function giftAdds(st: State, id: number, worth: number) {
 }
 // The most a source can give, where it has a bound
 const MOST: { readonly [k in StandingFrom]?: number } = {
-  house: HOUSE.termStone + HOUSE.termTarred - HOUSE.term,
+  house: HOUSE.termStone + HOUSE.termHall + HOUSE.termTarred - HOUSE.term,
   gifts: DEED.gift,
   office: OFFICE.standing,
   others: CLASS.standing,

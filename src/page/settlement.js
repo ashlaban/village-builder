@@ -615,10 +615,10 @@ function drawFarm(wd, f) {
       b.tint = tint;
       if (empty && !ruin) b.alpha = 0.9;
     }
-    if (f.rung === 'timber') {
+    if (f.rung === 'timber' || f.rung === 'hall') {
       // the timber house (VB-1664): a larger house of another of the three cottages' looks, standing where the cottage stood
       stuga.texture = art.stuga[(v + 1) % 3];
-      stuga.scale.set(ART_S * 1.32);
+      stuga.scale.set(ART_S * (f.rung === 'hall' ? 1.6 : 1.32));
     }
     for (const b of all) roofSprite(b, f.house);
     if (ruin) {

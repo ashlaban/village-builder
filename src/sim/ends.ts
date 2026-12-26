@@ -93,6 +93,8 @@ const MORE: Readonly<Record<string, readonly string[]>> = Object.freeze({
   walls: ['house'],
   hearth: ['house'],
   timberframe: ['house'],
+  hallcellar: ['house'],
+  hallframe: ['house'],
   rebuildwalls: ['house'],
   barnbase: ['barn'],
   barnwalls: ['barn'],
