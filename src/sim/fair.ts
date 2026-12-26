@@ -93,7 +93,7 @@ const WEIGHT: Record<string, number> = {
   fleeces: 3,
   crockery: 6,
   length: 3,
-  load: 30, // charcoal, a back's all
+  load: 30, // charcoal, a back's all; roof tiles, two to a back
   head: 0,
 };
 const FAIR = {
@@ -122,6 +122,7 @@ const FAIR = {
     'wool', // two fleeces, beyond what its household spins for its own dress (VB-1976)
     'cloth', // a length of cloth (VB-2221), woven to order for a well-off house's dress
     'crockery/clay', // clay crockery (VB-2226), a set of bowls, plates and jars
+    'rooftile', // roof tiles, a back load of them (VB-368)
     ...ANIMALS,
   ],
   animals: 2,

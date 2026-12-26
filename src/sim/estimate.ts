@@ -17,6 +17,7 @@ import * as Traits from './traits.ts';
 import * as Skills from './skills.ts';
 import { hasTeam, winterNeed, hayHeld } from './herds.ts';
 import * as Targets from './targets.ts';
+import * as Tilery from './tilery.ts';
 import * as Toolset from './toolset.ts';
 import { CHARCOAL } from './charcoal.ts';
 import { forgeHoursOf } from './ironwork.ts';
@@ -461,6 +462,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   whetstone: () => ({ kind: 'cutWhet', hours: KINDS.cutWhet.hours / 8 }),
   grindstone: () => ({ kind: 'hewGrind', hours: KINDS.hewGrind.hours }),
   'crockery/clay': () => ({ kind: 'fireware', hours: KINDS.fireware.hours }),
+  rooftile: () => ({ kind: 'tilefire', hours: Tilery.hoursOf(2) / 2 }), // a back load at a time
   butter: () => ({ kind: 'milk', hours: KINDS.milk.hours }),
   // a ration: its part of a cow's slaughter, and its salting
   'salt meat': () => ({ kind: 'slaughter', hours: KINDS.slaughter.hours / HERD.meat.cow + 1 / HERD.saltPerHour }),

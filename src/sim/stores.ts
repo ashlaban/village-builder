@@ -159,6 +159,7 @@ KINDS.push('smeltcopper', 'beatkettle', 'wornthrough'); // VB-738, VB-739: coppe
 KINDS.push('charburn'); // VB-2246: charcoal burnt in the village's wood and carried home (sim/charcoal)
 KINDS.push('beatpot'); // VB-2229: an iron cooking pot made of a bloom (sim/ironpot)
 KINDS.push('fire', 'breakpots'); // VB-366: pots fired at the household's pit, and the share that break a year (sim/pottery)
+KINDS.push('tilefire', 'layroof'); // VB-368, VB-369: roof tiles fired at the tile kiln (sim/tilery), and laid on the house (sim/roof)
 KINDS.push('poles', 'mend'); // VB-121: fence poles cut in the village's wood and carried home, and one used by a mending of the fence (sim/ironwork)
 KINDS.push('leather'); // VB-911: a hide cut into shoes or harness at home (sim/leather)
 KINDS.push('wear'); // VB-1620: a day's wear of the household's shoes (sim/leather wearDay), a routine total

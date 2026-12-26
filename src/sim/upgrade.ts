@@ -21,13 +21,15 @@ import { timberWhy } from './timberhouse.ts';
 import * as Camp from './camp.ts';
 import * as M_sim_sites from './sites.ts';
 import { KINDS, headCmd } from './kinds.ts';
-import { rungWhy, foundationWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
+import { ROOF, GOOD as TILES, roofWhy, waiting as tilesOrdered, key as roofKey } from './roof.ts';
+import { rungWhy, foundationWhy, tileroofWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 import { goals } from './tasks.ts';
 //   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), declared as goal kinds (sim/tasks goals, VB-1777) at
 //   load; the head's verb that begins the cottage (beginCottage: its plan made as sim/settle and sim/scenarios make it); and the timber
 //   held at home taken into the walls of a cottage so begun before any is fetched; a camp's household left to itself placing its
 //   farmstead and beginning its cottage by its head's own rule (ownRung, VB-1658); the house set on stone and an outbuilding built as
-//   tasks of the plan (VB-1663: the goals `foundation`, its review asked at once, and `outbuilding`, the timber at home first); a farm
+//   tasks of the plan (VB-1663: the goals `foundation`, its review asked at once, and `outbuilding`, the timber at home first); a tile
+//   roof as a task (VB-369: the goal `tileroof`, its tiles ordered of a potter); a farm
 //   with animals and no byre building one by its head's own rule (ownByre, VB-1665); the cottage built up to a timber house (VB-1664) as a
 //   task of the plan (the goal `upgrade`, what 'timber': the making `timberhouse`, sim/timberhouse, the timber at home first) and by a
 //   crowded household's head's own rule (ownTimber)
@@ -323,6 +325,53 @@ const foundation = {
   },
 };
 goals('sim/upgrade', { stonebase: [foundation, 2130] });
+// ---- the goal: tileroof, a roof of tiles (VB-369) ----
+// Tiles laid on the house as a task of the plan. While the head's plan holds it the household wants the tiles (sim/roof wants), so its
+// review orders them of a potter (sim/asks), a back load at a time; the laying is posted once all are home, outside the slack of the year
+// as the foundation's raising is. It leaves when the roof is on ('laid') or the household or its house is gone ('gone').
+type RoofWhere = { f: Farmstead; hh: Household; tile: number };
+const tileroof = {
+  noun: 'tile roof',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Lay a tile roof',
+    icon: 'good:rooftile',
+    offer: 'Build',
+    done: 'tiles ordered of a potter, fetched and laid on the house',
+    recipe: { at: ['house'], needs: ['rooftile'], gives: ['house'] },
+  },
+  mark: null,
+  kinds: ['laytiles'],
+  which: ['laid', 'gone'],
+  at: (st: State, hid: number, tile: number): RoofWhere | null => {
+    const f = farmOf(st, hid);
+    return !f || f.house !== tile || f.household !== hid ? null : { f, hh: st.households[hid], tile };
+  },
+  none: (tile: number) => `the household's house is not at ${tile}`,
+  why: (st: State, { f }: RoofWhere, tile: number, id: number) => tileroofWhy(st, id, f),
+  steps: (st: State, hid: number, { f, hh }: RoofWhere): GoalStep[] =>
+    roofWhy(st, hh, f) ? [] : [{ kind: 'laytiles', hours: ROOF.hours, n: 1, from: -Infinity, keys: [roofKey(f)] }],
+  gone: (st: State, { f }: RoofWhere) => (f.roof === 'tile' ? 'laid' : null),
+  deadline: () => null,
+  // the household's rule that holds the laying back: its tiles not all home
+  hold: (st: State, hid: number, { hh }: RoofWhere) => (Stores.heldOf(hh, TILES) < ROOF.tiles ? ['tiles'] : null),
+  // none ordered yet: the plan asks its head for a review (at most one a day, sim/stores), which orders them
+  ask: (st: State, hid: number) => {
+    const f = farmOf(st, hid),
+      hh = st.households[hid],
+      plan = st.plans.households.get(hid);
+    return (
+      !!f &&
+      !roofWhy(st, hh, f) &&
+      Stores.heldOf(hh, TILES) < ROOF.tiles &&
+      !tilesOrdered(st, hh) &&
+      !Facilities.standing(st, f, 'tilekiln') &&
+      !!plan &&
+      !plan.dirty
+    );
+  },
+};
+goals('sim/upgrade', { tileroof: [tileroof, 2135] });
 // ---- the goal: outbuilding (VB-1663) ----
 // Any outbuilding of sim/ladder's OUTBUILDINGS (`what`, the task's: a storehouse, a barn, a byre) built as a task of the plan: its act begins it by the
 // head's verb `project` and the making of its name (sim/makings; a barn: sim/projectmenu, under barnWhy), as the head's own rule would; then its

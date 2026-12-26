@@ -328,7 +328,8 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   let house = 0;
   if (f && hh && f.household === hh.id && f.rung !== 'shelter') {
     house = houseTerm(st, f);
-    parts.push([f.grade === 'stone' ? 'A well-kept house on stone' : 'A well-kept house', house, 'house']);
+    const on = [f.grade === 'stone' ? 'on stone' : '', f.roof === 'tile' ? 'under tiles' : ''].filter(Boolean).join(', ');
+    parts.push([`A well-kept house${on ? ' ' + on : ''}`, house, 'house']);
   }
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);

@@ -398,6 +398,18 @@ const QUANTITIES = [
     none: 'a brewing gives a barrel for BREW.hours, not KETTLE.barrels for KETTLE.brewHours (sim/copper, VB-739)',
   },
   {
+    id: 'rooftile',
+    of: 'household',
+    name: 'roof tiles',
+    unit: 'loads',
+    fields: ['household.goods.rooftile'],
+    good: 'rooftile',
+    holder: 'household',
+    kinds: ['tilefire', 'layroof', 'fair'],
+    covers: [],
+    none: 'the house keeps its turf roof (sim/roof, VB-369)',
+  },
+  {
     id: 'cookpot/iron',
     of: 'household',
     name: 'iron cooking pots',

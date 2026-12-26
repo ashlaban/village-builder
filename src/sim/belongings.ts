@@ -43,7 +43,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     group: 'building',
     owner: 'body',
     fixed: true,
-    at: ['farmstead.condition', 'farmstead.condAt', 'farmstead.tarredUntil', 'farmstead.grade', 'farmstead.rung'],
+    at: ['farmstead.condition', 'farmstead.condAt', 'farmstead.tarredUntil', 'farmstead.grade', 'farmstead.roof', 'farmstead.rung'],
     years: { ground: 10, tarred: 15, stone: 12.5 },
     lasts: { ground: 30, tarred: 30, stone: 100 },
     uses: null,
@@ -100,6 +100,10 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
   pottery: row({
     ...facility(),
     from: 'sim/pottery POTTERY.wear (its own, the same 10 years), sim/facilities FACILITIES.mend',
+  }),
+  tilekiln: row({
+    ...facility(),
+    from: 'sim/tilery TILERY.wear (as the pottery, 10 years), sim/facilities FACILITIES.mend',
   }),
   mill: row({
     ...facility(),
