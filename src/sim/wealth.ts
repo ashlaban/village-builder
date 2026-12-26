@@ -35,11 +35,11 @@ const LARDER = FOOD.flour | FOOD.meals | FOOD.sheaves | FOOD.larder;
 // The worth of n of a good, in rations: a food its rations, any other good custom's worth of it (none: 0)
 const isFood = (good: string) => Goods.isGrain(good) || good in Goods.FOODS || good === 'flour' || good === 'meals';
 const worthOf = (good: string, n: number) =>
-  isFood(good) ? n : (n / (Goods.goodOf(good)?.quantum ?? 1)) * (Norms.norm('worth', good) ?? 0);
+  isFood(good) ? n : (n / (Goods.goodOf(good)?.quantum ?? 1)) * (Norms.customWorth(good) ?? 0);
 function goodsWorth(hh: Household) {
   let n = 0;
   for (const [good, held] of Stores.heldGoods(hh)) {
-    if (isFood(good) || Norms.norm('worth', good) === undefined) continue;
+    if (isFood(good) || Norms.customWorth(good) === undefined) continue;
     const by = Stores.gradesOf(hh, good);
     if (by) by.forEach((k, grade) => (n += worthOf(good, k) * Norms.norm('workmanship', grade)));
     else n += worthOf(good, held);

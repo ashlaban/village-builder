@@ -783,7 +783,7 @@ function yieldOf(st: State, plan: HouseholdPlan, hh: Household, c: Cal, s: Seaso
   let worth = null;
   if (T.store === 'fields' && !(C && C.fields !== null)) worth = fieldYield('barley');
   else if (T.good && !(C && C.goods && C.goods[T.good] != null)) {
-    const q = Norms.norm('worth', T.good);
+    const q = Norms.customWorth(T.good);
     if (q !== undefined) worth = q / goodOf(T.good).quantum;
   }
   if (worth === null) return null;

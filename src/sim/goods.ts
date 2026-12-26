@@ -231,8 +231,8 @@ function compileKinds(spec: GoodSpec): Record<string, KindRow> | null {
   for (const kind of spec.kinds) {
     const props = table[kind],
       id = spec.id + '/' + kind,
-      worth = Norms.norm('worth', id);
-    if (!props || !(worth > 0) || reads.some((p: string | number) => typeof props[p] !== 'number')) return null;
+      worth = Norms.customWorth(id);
+    if (!props || !worth || reads.some((p: string | number) => typeof props[p] !== 'number')) return null;
     const row: KindRow = { id, good: spec.id, kind, worth, ...(spec.rows && spec.rows[kind]) }; // VB-743: numbers of the good's own, a row a kind
     for (const p of reads) row[p] = props[p];
     if (spec.graded) row.grades = gradeRows(spec, row);
@@ -297,7 +297,7 @@ function declareGood(spec: GoodSpec) {
       (!kinded || (Array.isArray(spec.kinds) && spec.material !== undefined)) &&
       (spec.graded === undefined || kinded) && // VB-761: a graded good has kinds, today; one of no kinds would carry its own rows
       (spec.perish == null || (spec.perish.keepsDays ?? 0) > 0 || spec.perish.yearly === true) &&
-      (spec.class === undefined || Norms.norm('worth', spec.id) > 0),
+      (spec.class === undefined || (Norms.customWorth(spec.id) ?? 0) > 0),
     rows = ok && kinded ? compileKinds(spec) : null;
   if (!ok || (kinded && !rows)) throw new Error('stores: invalid or duplicate good ' + (spec && spec.id));
   if (rows) ROWS[spec.id] = rows;

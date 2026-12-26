@@ -84,7 +84,7 @@ const linksOf = (by: Map<string, number>): Link[] =>
 // The worth of n of a good, in rations; a good with no customary worth counts as nothing
 function worth(good: string, n: number) {
   if (good === 'grain') return n;
-  const w = Norms.norm('worth', good);
+  const w = Norms.customWorth(good);
   return w === undefined ? 0 : (n * w) / Goods.goodOf(good).quantum;
 }
 // Pairs of close family who live in different villages: a parent and a child, or two children of one parent (each pair once)
