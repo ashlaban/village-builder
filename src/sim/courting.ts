@@ -1,4 +1,7 @@
 // @sys sim/courting [social]: courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns who have come to like each
+//   other court, from a good talk (no pass over pairs); it ends when the liking cools, one marries another or dies, or after COURT.years
+//   with no offer of theirs open; a head's refusal of their match is remembered by both, who may ask for service half a year after. The
+//   pair's own offer is made by sim/asking, and answered as a match (sim/marriage)
 import type { State, Pawn } from '../types.ts';
 import { askOf } from './offers.ts';
 import * as VB from '../vb.ts';
@@ -25,9 +28,6 @@ declare module '../types.ts' {
     courtRefused?: any;
   }
 }
-//   other court, from a good talk (no pass over pairs); it ends when the liking cools, one marries another or dies, or after COURT.years
-//   with no offer of theirs open; a head's refusal of their match is remembered by both, who may ask for service at the next round. The
-//   pair's own offer is made by sim/asking, and answered as a match (sim/marriage)
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/courting', {
@@ -38,8 +38,8 @@ M_sim_eventkinds.eventKinds('sim/courting', {
 // @tunable COURT: courting: who courts, how it grows and how it ends
 // Courting (VB-036; design.md, Traits, talk and stories: Courting): two unmarried pawns of age (sim/ages) court once each holds the
 // other at an opinion of `opinion` with a tie of `tie`, read when the two have a good talk; it ends when either's opinion of the other
-// falls under `end`, or `years` after it began with no offer of theirs open. A refusal sends one of the two to ask for service at the
-// next round when it holds the head who refused at an opinion under `leaveBelow` (a threshold on what the pawn feels, in place of
+// falls under `end`, or `years` after it began with no offer of theirs open. Half a year after a refusal, one of the two asks for
+// service when it holds the head who refused at an opinion under `leaveBelow` (a threshold on what the pawn feels, in place of
 // the design's first chance of 0.5: principle "A wait is the thing waited for").
 // A child on the way (VB-555; design.md, Courting: A child on the way): a courting woman conceives at `conceive` a year at the peak of
 // the married women's curve (sim/births, by that curve and her hunger), so that about 5% of births come while courting; the
@@ -59,7 +59,7 @@ const COURT = Object.freeze({
 //   where a courtship starts (a good talk) and ends. Plain data, saved with the pawn.
 // @state pawn.courtingSince: game hours, when the courtship began; null or absent when it courts nobody.
 // @state pawn.courtRefused: absent or null, else {by (the pawn who refused the pair's match: a spokesman, or the head of the home), t
-//   (game hours)}; only while it courts, cleared when the courtship ends and when the next moving round has read it (leavers).
+//   (game hours)}; only while it courts, cleared when the courtship ends and once read, half a year after it (leavers).
 // @state st.courtships @cache[]: the man's id of each courting couple, the index of the live ones (a cache with one writer: Rules for cost,
 //   1), in the order they began. Plain data, saved.
 const courts = (p: Pawn) => (Number.isInteger(p.courting) ? p.courting : null);
@@ -169,9 +169,9 @@ on('married', 'sim/courting', (st: State, d) => {
 on('died', 'sim/courting', (st: State, d) => end(st, d.pawn, 'died'));
 VB.counter(
   'courtWalk',
-  'Courting couples walked at the moving round: its review, and those a head refused (sim/courting, VB-036)',
+  'Courting couples walked each day at the asking hour: their review, and those a head refused (sim/courting, VB-036)',
 );
-// The moving round reads the couples, at its start: a courtship that has run out ends. One walk of the courting couples (courtWalk).
+// Daily, at the asking hour (sim/asking courtDay): a courtship that has run out ends. One walk of the courting couples (courtWalk).
 function review(st: State) {
   if (!st.courtships) throw new Error('courting: st.courtships is missing (seedCourtships has not run)');
   VB.count.courtWalk += st.courtships.length;

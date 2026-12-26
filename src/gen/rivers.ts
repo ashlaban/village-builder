@@ -60,11 +60,11 @@ function minHeap(key: ArrayLike<number>) {
 
 // The tiles' drainage, read from the world's one drainage on the coarse grid (gen/climate drain; Kim, 19 Dec 2026: one model). A tile's
 // level is the lowest water level among the coarse cells in it, its valley floor, so a course keeps to the valleys the erosion cut; it
-// drains to the neighbour its level falls to most steeply (the sea before all). Its catchment is the rain of its own cells, in tiles of land
-// at the world's mean rain, and all that drains into it; two channels side by side join (joinBeside). A tile with no lower neighbour (a flat, or
-// a hollow the tiles' coarser cut leaves) drains to the neighbour already on a way to the sea that its cells send the most water to,
-// else the lowest such. order lists the tiles from the sea up, so a tile always comes after the tile it drains to.
-// t: the tiles and how they sit on the map; c: the coarse drainage, with mean, the raw rain of the mean land cell; CW, STEP: its grid.
+// drains to the neighbour its level falls to most steeply (the sea before all). Its catchment is the wetness of its own cells, in tiles of
+// land at the world's mean wetness, and all that drains into it; two channels side by side join (joinBeside). A tile with no lower
+// neighbour (a flat, or a hollow the tiles' coarser cut leaves) drains to the neighbour already on a way to the sea that its cells send the
+// most water to, else the lowest such. order lists the tiles from the sea up, so a tile always comes after the tile it drains to.
+// t: the tiles and how they sit on the map; c: the coarse drainage, with mean, the raw wetness of the mean land cell; CW, STEP: its grid.
 type CoarseDrain = {
   down: Int32Array;
   order: number[];

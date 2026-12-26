@@ -450,7 +450,7 @@ function updateSettlement(dt) {
     for (const b of o.blooms) b.sp.texture = bloomTex(o.m, b.part) || PIXI.Texture.EMPTY;
   }
   perfPiece('overlays, fields');
-  refreshSeason();
+  seasonRound();
   perfPiece('season');
   // a stretch is drawn again as it crosses into, or out of, broken (VB-2137: its condition is read, no pass marks it)
   for (const f of fences) {

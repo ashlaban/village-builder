@@ -1370,9 +1370,9 @@ function costOf(st: State, hh: Household, d: number, id: number | null = null) {
   }
   return Stores.grainOf(hh) < floorOf(st, hh) ? K * OUTER.hunger : K;
 }
-// B: what levy o does to those who breach it, in rations, read from its terms' onBreach: the day's worth booked as goodwill to its
-// levier's agent, weighed by OUTER.breach (the goodwill, and the opinion that follows); a debt's day also stays owed, its worth again.
-// A fine, a case, an estate's penalty and eviction are named in the terms and not built: each reads as the memory for now.
+// B: what levy o does to those who breach it, in rations: the day's worth booked as goodwill to its levier's agent, weighed by
+// OUTER.breach (the goodwill, and the opinion that follows); a debt's day also stays owed, its worth again.
+// No other kind of breach is built (sim/days TERMS onBreach, which nothing reads yet).
 // n: the adults named for the day, a together lot's all, each a day owed (Kim, 26 Dec 2026: as dear as not coming, missedDay).
 const breachCost = (o: DaysObligation, n = 1) =>
   n * (OUTER.worth * OUTER.breach + (o.source === 'debt' ? OUTER.worth : 0));
@@ -1544,9 +1544,9 @@ const dayCost = (st: State, hh: Household, o: DaysObligation, day: number, K: nu
   K >= CANNOT || adultsOn(o, day) < 2
     ? K
     : o.named.reduce((sum, e) => (e.day === day ? sum + costOf(st, hh, day, e.pawn ?? undefined) : sum), 0);
-// The breach of the day named a.day of levy a.levy by its levied head (the verb breach with {levy, day, K}; sim/day's breach of a
-// member's own levy is the other): its onBreach booked at once, the worth of each day it strikes owed by the head to the levier's agent, opinion following;
-// a debt's day stays owed (named again), any other's is struck. Told in the record with K and B; the agent answers at its next
+// The breach of the day named a.day of levy a.levy by its levied head (the verb breach with {levy, day, K}; sim/day's breach of a member's
+// own levy is the other): the breach booked at once, the worth of each day it strikes owed by the head to the levier's agent, opinion
+// following; a debt's day stays owed (named again), any other's is struck. Told in the record with K and B; the agent answers at its next
 // planning day.
 function breachWhy(st: State, actor: number, a: BreachArgs) {
   return (

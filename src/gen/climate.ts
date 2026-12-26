@@ -510,23 +510,23 @@ function edgeSea(z: Float32Array, CW: number, CH: number) {
 
 // The one drainage of a world's finished relief (Kim, 19 Dec 2026: one model, on this grid; the rivers, the valleys' wetness and the
 // editor's basins all read it). Every cell but the sea drains to the neighbour its water level falls to most steeply, through lakes to
-// their outlets; acc is each cell's own rain (rain[k]) plus all that drains through it, 0 on the sea.
+// their outlets; acc is each cell's own water (wetness[k]) plus all that drains through it, 0 on the sea.
 type Drain = Drainage & { sea: Uint8Array; acc: Float32Array };
 // made: the sea and the drainage of this same relief when pools has found them already.
 function drain(
   z: Float32Array,
   CW: number,
   CH: number,
-  rain: Float32Array,
+  wetness: Float32Array,
   made?: { sea: Uint8Array; drainage: Drainage },
 ): Drain {
   const sea = made ? made.sea : edgeSea(z, CW, CH),
     dr = made ? made.drainage : drainage(z, CW, CH, sea);
   steepest(dr.fill, dr.down, dr.order, CW, CH);
-  return { ...dr, sea, acc: catchment(dr, CW * CH, rain) };
+  return { ...dr, sea, acc: catchment(dr, CW * CH, wetness) };
 }
 
-// The mean of a coarse array over the land cells (z above 0): the raw rain of the mean land cell, which gen/rivers counts catchment by.
+// The mean of a coarse array over the land cells (z above 0): of the raw wetness, what gen/rivers counts catchments by.
 function landMean(a: Float32Array, z: Float32Array) {
   let sum = 0,
     n = 0;
@@ -776,8 +776,8 @@ function rawRain(g: Relief, along = rainFlowOf(g)) {
   return rainfall(g.elev, g.CW, g.CH, g.wind, metres, along.flow, false, along.walk);
 }
 
-// Rain and wetness of a world's coarse grid: mm, the rain in mm a year (rawRain); rain, the local wetness (rawWet), 0..1 between its
-// 2nd and 98th percentile on land (it may pass 1); and wet, what a valley floor adds to its moisture (0..valley * valleyMost), by the
+// Rain and wetness of a world's coarse grid: rainMm, in mm a year (rawRain); wetness, the local wetness (rawWet), 0..1 between its
+// 2nd and 98th percentile on land (it may pass 1); and valleyWet, what a valley floor adds to its moisture (0..valley * valleyMost), by the
 // catchment of the world's one drainage (drain, on the raw wetness; made, pools' sea and drainage of z when found already), and what
 // water standing in a hollow too small or shallow for a lake adds (poolWet); also that drainage, and mean, the raw wetness of the mean
 // land cell. A generator: it yields the share of its work done.
@@ -794,7 +794,7 @@ function* climate(
     relief = { elev: z, CW, CH, wind: dir, metres },
     along = rainFlowOf(relief); // one wind and walk for both
   yield 0.35;
-  const mm = rawRain(relief, along);
+  const rainMm = rawRain(relief, along);
   yield 0.6;
   const raw = rawWet(relief, along),
     on = [];
@@ -806,16 +806,16 @@ function* climate(
     span = Math.max(1e-9, hi - lo);
   const dr = drain(z, CW, CH, raw, made),
     acc = dr.acc,
-    rain = new Float32Array(N),
+    wetness = new Float32Array(N),
     wet = new Float32Array(N);
   for (let k = 0; k < N; k++) {
-    rain[k] = Math.max(0, (raw[k] - lo) / span);
+    wetness[k] = Math.max(0, (raw[k] - lo) / span);
     if (acc[k] > 0) wet[k] = C.valley * Math.min(C.valleyMost, Math.max(0, Math.log(acc[k] / (hi * C.valleyFrom))));
   }
-  const valleys = blur(wet, CW, CH, 4);
+  const valleyWet = blur(wet, CW, CH, 4);
   for (let k = 0; k < N; k++)
-    if (!dr.sea[k]) valleys[k] += C.poolWet * Math.min(1, ((dr.fill[k] - z[k]) * metres) / C.poolFull); // standing water, unblurred
-  return { rain, mm, wet: valleys, drain: dr, mean: landMean(raw, z) };
+    if (!dr.sea[k]) valleyWet[k] += C.poolWet * Math.min(1, ((dr.fill[k] - z[k]) * metres) / C.poolFull); // standing water, unblurred
+  return { wetness, rainMm, valleyWet, drain: dr, mean: landMean(raw, z) };
 }
 
 // Moisture of the land tiles from their wetness: the values of `was` (the generator's noise moisture) handed out again in the order of
@@ -1074,9 +1074,9 @@ function woodShelter(
 }
 
 // The climate of a world's tiles, for gen.js: t is {elev, CW, CH, csample, hx, hy, hm, N, land (its land tiles)} and rand a seeded source.
-// Rewrites hm on the land and returns {wind, rain, airLayer, flow, pressure, shelter}: the wind, each land tile's rain 0..1, and the
-// prevailing wind over the relief for an air layer t.layer metres deep (CLIMATE.layer when not given; see winds).
-// drain is the world's one drainage on the coarse grid (see drain) with mean, the raw rain of the mean land cell, for gen/rivers.
+// Rewrites hm on the land and returns {wind, rain, airLayer, flow, pressure, shelter}: the wind, each land tile's rain in mm a year, and
+// the prevailing wind over the relief for an air layer t.layer metres deep (CLIMATE.layer when not given; see winds).
+// drain is the world's one drainage on the coarse grid (see drain) with mean, the raw wetness of the mean land cell, for gen/rivers.
 // A generator, as climate.
 function* tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => number) {
   const C = CLIMATE,
@@ -1085,9 +1085,9 @@ function* tiles(t: ClimateTiles & { STEP: number; layer?: number }, rand: () => 
     rain = new Float32Array(t.N),
     wetness = new Float32Array(t.N);
   for (const i of t.land) {
-    const r = t.csample(cl.rain, t.hx[i], t.hy[i]);
-    rain[i] = t.csample(cl.mm, t.hx[i], t.hy[i]);
-    wetness[i] = r + t.csample(cl.wet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
+    const wet = t.csample(cl.wetness, t.hx[i], t.hy[i]);
+    rain[i] = t.csample(cl.rainMm, t.hx[i], t.hy[i]);
+    wetness[i] = wet + t.csample(cl.valleyWet, t.hx[i], t.hy[i]) + C.noise * t.hm[i];
   }
   moisture(t.land, wetness, t.hm, t.hm);
   const layer = t.layer || C.layer;

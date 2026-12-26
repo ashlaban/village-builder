@@ -346,10 +346,15 @@ on('boothRaised', 'sim/camp', (st: State, b) => {
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   if (f && f.camp === true && hexSteps(st.w, b.tile, f.house) <= 1) f.camp = false;
 });
+type CampAt =
+  | { f: Farmstead; camp: true }
+  | { f: Farmstead; shelter: NonNullable<Farmstead['shelter']> }
+  | { f: Farmstead; staked: BoothPlan }
+  | { f: Farmstead; raised: true };
 // What stands for the farmstead goal of household hid at `tile` (GOALS.farmstead), or null: {f, camp: true} while its
 // camp has no shelter begun (any tile, its placing to come); at its house's tile {f, shelter} (farmstead.shelter being raised) or {f,
 // raised: true} once it stands; in a save before VB-1666, {f, staked} (the booth plan) or {f, raised: true} beside it.
-function campAt(st: State, hid: number, tile: number) {
+function campAt(st: State, hid: number, tile: number): CampAt | null {
   const hh = st.households[hid],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.camp === undefined || f.household !== hid) return null;
@@ -495,33 +500,10 @@ const farmstead: GoalKind = {
   none: (tile: number) => `there is no camp to place a farmstead from, nor a farmstead under way at ${tile}`,
   why: (st: State, where, tile: number, id: number) =>
     where.camp ? placeWhy(st, id, 'farmstead', tile) : where.raised ? `the farmstead at ${tile} stands` : null,
-  // the timber trips (their hours the kind's: sim/kinds goalSteps) and the raising
-  steps: (st: State, hid: number, { f, camp, staked, shelter, raised }) => {
-    if (shelter || (camp && !staked)) {
-      const lack = lacks(shelter || {}, BOOTH.wood),
-        raise = { kind: 'shelter', hours: BOOTH.hours, n: 1, from: -Infinity, keys: [`shelter:f${f.id}`] };
-      const move = shelter ? moveSteps(st, hid) : [];
-      // Kim 15 Dec: the ground cleared first, its own work; the timber fetched once it is
-      const clear = shelter && shelter.cleared ? [] : [clearStep([`clearsite:f${f.id}`])];
-      if (!lack) return [...move, ...clear, raise];
-      return [
-        ...move,
-        ...clear,
-        { kind: 'timber', n: trips(lack), from: -Infinity, keys: [`timber:f${f.id}`, `timber:f${f.id}b`] },
-        raise,
-      ];
-    }
-    if (raised) return moveSteps(st, hid); // VB-1667: the shelter raised before the move was all fetched
-    if (!camp && !staked) return [];
-    const s = staked && staked.steps[staked.open],
-      bid = staked ? staked.booth : null,
-      raise = { kind: 'booth', hours: BOOTH.hours, n: 1, from: -Infinity, keys: staked ? [`booth:o${bid}`] : [] };
-    if (s && s.kind !== 'timber' && s.kind !== 'clearsite') return [raise];
-    const t = staked ? staked.steps.find((x: { kind: string }) => x.kind === 'timber') : null,
-      lack = t ? lacks(t, t.timber) : BOOTH.wood,
-      keys = staked ? [`timber:o${bid}`, `timber:o${bid}b`] : [],
-      clear = !s || s.kind === 'clearsite' ? [clearStep(staked ? [`clearsite:o${bid}`] : [])] : [];
-    return lack > 0 ? [...clear, { kind: 'timber', n: trips(lack), from: -Infinity, keys }, raise] : [...clear, raise];
+  steps: (st: State, hid: number, where: CampAt) => {
+    if ('raised' in where) return moveSteps(st, hid); // VB-1667: the shelter raised before the move was all fetched
+    if ('staked' in where) return boothSteps(where.staked);
+    return shelterSteps(st, hid, where.f, 'shelter' in where ? where.shelter : null);
   },
   gone: (st: State, where) =>
     where.raised && !(where.f.household !== null && moveSteps(st, where.f.household).length) ? 'raised' : null,
@@ -566,6 +548,36 @@ const farmstead: GoalKind = {
     return !!(y && !y.job && y.from <= st.t);
   },
 };
+// The steps left to a camp not yet placed (shelter null) or to farm f's shelter being raised: the move, the ground cleared (Kim 15 Dec:
+// before its timber is fetched), the timber trips (their hours the kind's: sim/kinds goalSteps) and the raising
+function shelterSteps(
+  st: State,
+  hid: number,
+  f: Farmstead,
+  shelter: NonNullable<Farmstead['shelter']> | null,
+): GoalStep[] {
+  const lack = lacks(shelter || {}, BOOTH.wood),
+    out = shelter ? moveSteps(st, hid) : [];
+  if (!shelter || !shelter.cleared) out.push(clearStep([`clearsite:f${f.id}`]));
+  if (lack)
+    out.push({ kind: 'timber', n: trips(lack), from: -Infinity, keys: [`timber:f${f.id}`, `timber:f${f.id}b`] });
+  out.push({ kind: 'shelter', hours: BOOTH.hours, n: 1, from: -Infinity, keys: [`shelter:f${f.id}`] });
+  return out;
+}
+// The steps left to a booth staked beside the house (a save before VB-1666): the clearing, the timber trips and the raising, from the
+// plan's open step on
+function boothSteps(plan: BoothPlan): GoalStep[] {
+  const bid = plan.booth,
+    open = plan.steps[plan.open].kind,
+    raise = { kind: 'booth', hours: BOOTH.hours, n: 1, from: -Infinity, keys: [`booth:o${bid}`] };
+  if (open !== 'timber' && open !== 'clearsite') return [raise];
+  const t = plan.steps.find((x) => x.kind === 'timber'),
+    lack = t ? lacks(t, t.timber) : BOOTH.wood,
+    out: GoalStep[] = open === 'clearsite' ? [clearStep([`clearsite:o${bid}`])] : [];
+  if (lack > 0)
+    out.push({ kind: 'timber', n: trips(lack), from: -Infinity, keys: [`timber:o${bid}`, `timber:o${bid}b`] });
+  return [...out, raise];
+}
 // Clearing the ground (Kim 15 Dec): the first step of a shelter's or a booth's building, BOOTH.clear hours
 function clearStep(keys: string[]) {
   return { kind: 'clearsite', hours: BOOTH.clear, n: 1, from: -Infinity, keys };

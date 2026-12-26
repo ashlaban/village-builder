@@ -21,7 +21,6 @@ import { next as rnd } from './rng.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
 import { nextTo, farmedLand } from './layout.ts';
-import { HAND_REACH } from './byhand.ts';
 import { setOwner } from './ownership.ts';
 import { log, atFarm, atHousehold, age, living } from './records.ts';
 import { register, VERBS } from './commands.ts';
@@ -271,48 +270,30 @@ function finishMeadow(st: State, f: Farmstead, hh: Household, plan: ProjectPlan)
   st.farmDirty.add(f.id);
   log(st, `${f.name} has made a new hay meadow.`, { kind: 'meadow', ...atFarm(f) });
 }
-// A hay meadow on this very tile, placed by hand (the archipelago editor) on a run just seeded: of the live household whose house is
-// nearest within HAND_REACH steps, with fewer than MAX meadows. False where the tile cannot be a meadow (as for chooseMeadow) or no such
-// farm is near enough.
-// bend (the editor; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile", the rest warnings): any land not
-// taken, of the nearest live household however far and however many meadows it has.
-function meadowAt(st: State, tile: number, built = builtTiles(st), of = -1, bend = false) {
-  const w = st.w;
-  if (kindAt(w, tile) && kindAt(w, tile) !== LANDMARK.MEADOW) return false; // a landmark is a thing on its tile
-  if (bend && (w.river[tile] || w.water[tile] || st.used.has(tile) || built.has(tile))) return false;
-  if (of >= 0) {
-    // painted for the farm whose house is `of` (the editor; Kim, 20 Dec 2026: few hard limits): its meadow however far, on meadow
-    // ground not taken, the farm lived in
-    const g = st.farmsteads.find((x) => x.house === of);
-    if (!g || g.household === null || (!bend && !meadowGround(w, tile)) || w.river[tile] || w.water[tile]) return false;
-    if (st.used.has(tile) || built.has(tile)) return false;
-    addMeadow(st, g, st.households[g.household], tile);
-    return true;
-  }
-  if (
-    !bend &&
-    (!meadowGround(w, tile) ||
-      w.river[tile] ||
-      w.water[tile] ||
-      st.used.has(tile) ||
-      built.has(tile) ||
-      !farmedLand(w, st.villages, null, tile)(tile))
-  )
-    return false;
-  let f: Farmstead | null = null,
-    fd = bend ? Infinity : HAND_REACH + 1;
-  const live = st.liveHouseholds;
-  if (!live) throw new Error('meadowAt: the state has no live households list');
-  for (const id of live) {
-    const g = st.farmsteads[st.households[id].farmstead],
-      d = hexSteps(w, g.house, tile);
-    if (d < fd && (bend || (g.meadows.length < MAX && freeFor(st, tile, g.village)))) {
-      fd = d;
-      f = g;
+// A hay meadow on this very tile, placed by hand (the archipelago editor) on a run just seeded: of the farm whose house is `of` (-1: of
+// the live household whose house is nearest), however far and however many meadows it has. False on water, on a tile that holds a thing
+// already, or with no such farm lived in (Kim, 20 Dec 2026: the other rules only warn, sim/scenarios).
+function meadowAt(st: State, tile: number, of = -1) {
+  const w = st.w,
+    mark = kindAt(w, tile);
+  if (mark && mark !== LANDMARK.MEADOW) return false; // a landmark is a thing on its tile
+  if (w.river[tile] || w.water[tile] || st.used.has(tile) || builtTiles(st).has(tile)) return false;
+  let f: Farmstead | null = null;
+  if (of >= 0) f = st.farmsteads.find((x) => x.house === of) || null;
+  else {
+    const live = st.liveHouseholds;
+    if (!live) throw new Error('meadowAt: the state has no live households list');
+    let fd = Infinity;
+    for (const id of live) {
+      const g = st.farmsteads[st.households[id].farmstead],
+        d = hexSteps(w, g.house, tile);
+      if (d < fd) {
+        fd = d;
+        f = g;
+      }
     }
   }
-  if (!f) return false;
-  if (f.household === null) throw new Error(`farm ${f.id} has no household`);
+  if (!f || f.household === null) return false;
   addMeadow(st, f, st.households[f.household], tile);
   return true;
 }

@@ -101,7 +101,7 @@ const landless = (u) =>
 const v = st.villages.find((u) => landless(u).length && X.findSite(st, u)) || st.villages[0],
   ids = landless(v); // the first village with an adult without land and room for a plot
 st.demand = ids.slice(0, 1);
-VB['sim/allotment'].startPlots(st);
+VB['sim/farmclaims'].askLand(st, ids[0], v.id, { plot: v.id }, st.t);
 const plot = X.livePlots(st, v).slice(-1)[0]; // its village's project plan (VB-123)
 check(plot && !X.tilesOf(plot).some((t) => t.kind === 'field'), 'a plot is started, with no field');
 if (failed) process.exit(1);

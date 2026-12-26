@@ -19,9 +19,8 @@ declare module '../types.ts' {
 // @tunable DRESS (VB-363; Proposed by slice 6's plan, 11 Nov): years: a length worn from new (1) to nothing (0), times the grade's life;
 //   mend: the worth under which a person takes a new length at the household's planning day; rags: the worth under which it is rags;
 //   cold: what the cold's health loss is multiplied by in rags; shame: the standing lost in rags; child: the share of a length a child
-//   takes (its dress lasts the longer for it: it wears the span 1 / child as long); start: the worth the scenarios' first people start
-//   at, [from, to], drawn.
-const DRESS = { years: 3, mend: 0.3, rags: 0.1, cold: 1.5, shame: 0.1, child: 0.5, start: Object.freeze([0.3, 1]) };
+//   takes (its dress lasts the longer for it: it wears the span 1 / child as long).
+const DRESS = { years: 3, mend: 0.3, rags: 0.1, cold: 1.5, shame: 0.1, child: 0.5 };
 // @state pawn.dress: {worth (at `at`), at (game hour), grade (of its cloth, sim/workmanship), span (absent: 1; 1 / DRESS.child for a
 //   child's half length)}: the worth now is read in closed form, falling to 0 over DRESS.years times the grade's life times span; set at
 //   the pawn's making (sim/records) and renewed only here

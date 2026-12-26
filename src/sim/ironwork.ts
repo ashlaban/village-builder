@@ -107,9 +107,8 @@ const ownOre = (hh: Household) =>
   Stores.heldOf(hh, 'ore/bog') > 0;
 // @tunable BLOOM: the bloomery (VB-364; Proposed, slice 6's plan, VB-185): a small furnace of stone lined with clay, raised at the
 // household's house (within the plan's 3 steps: at the farmstead, so the ore, the wood and the bloom never leave its stores' place) in one
-// stage of `hours` taking `stone` and `clay` loads; wear: the condition it loses a year (a furnace relined every few years), upkeep: the
-// hours to mend it from nothing (both Proposed, no source: for the tuning run).
-const BLOOM = { hours: 20, stone: 4, clay: 2, wear: 0.1, upkeep: 10 };
+// stage of `hours` taking `stone` and `clay` loads; its wear and upkeep: sim/belongings.
+const BLOOM = { hours: 20, stone: 4, clay: 2 };
 // ---- the bloomery (VB-364): a farm's workshop (sim/workshops), where its household smelts ----
 // What a year of smelting brings household hh: its own iron, the year's wear of its tools where iron pays it and what it lacks now, at
 // custom's worth of a bloom (what buying it costs), and the blooms neighbours ask that no maker has taken on; less the wood burnt, the
@@ -120,8 +119,6 @@ declareWorkshop({
   hours: BLOOM.hours,
   takes: { stone: BLOOM.stone, clay: BLOOM.clay },
   can: ['smelt'],
-  wear: BLOOM.wear,
-  upkeep: BLOOM.upkeep,
   ready: (st: State, hh: Household) => smeltOre(hh) !== null,
   brings: (st: State, hh: Household) =>
     smelting(st, hh, {
@@ -136,10 +133,10 @@ declareWorkshop({
 // @tunable SMITHY (Proposed, 21 Dec 2026, no source but the reckoning in docs/mocks/farmer-trader/iron.md: for the tuning run): a forge
 // hearth of stone under a roof at the house (Kim, 22 Dec 2026: no clay, which places far from it cannot get; VB-2231), raised in one
 //   stage of `hours` taking `stone` loads and `iron`
-// blooms (the anvil, the tongs and the hammers: what makes it an investment, and places it where iron is at hand); wear, upkeep: as a
-// bloomery's, slower; patch: the condition a household mends its tools to at its own hearth, with iron but no forge; waste: the factor
-// on the iron such patching takes (a cold mend wastes iron); reach: the walking steps within which a household takes its tools to
-// another's forge (sim/woodsale BUY.reach: a day's walk, read as SMITHY.reach / SPEED hours over land) and within which no second
+// blooms (the anvil, the tongs and the hammers: what makes it an investment, and places it where iron is at hand); its
+// wear and upkeep: sim/belongings; patch: the condition a household mends its tools to at its own hearth, with iron but no forge; waste:
+// the factor on the iron such patching takes (a cold mend wastes iron); reach: the walking steps within which a household takes its tools
+// to another's forge (sim/woodsale BUY.reach: a day's walk, read as SMITHY.reach / SPEED hours over land) and within which no second
 // smithy is begun; fee: the customary rations of grain for a visit's work at another's forge (its charcoal and its anvil), the opening
 // ask; visit: the hours of that work, one morning's mending;
 // share: how far the price of a mending settles from the fee's worth of an hour toward the food an hour of land work brings (design 09,
@@ -153,8 +150,6 @@ const SMITHY = {
   hours: 40,
   stone: 4,
   iron: 1,
-  wear: 0.05,
-  upkeep: 20,
   patch: 0.7,
   waste: 1.5,
   reach: 27,
@@ -172,8 +167,6 @@ declareWorkshop({
   hours: SMITHY.hours,
   takes: { stone: SMITHY.stone, 'metal/iron': SMITHY.iron },
   can: ['forge'],
-  wear: SMITHY.wear,
-  upkeep: SMITHY.upkeep,
   craft: 'smithing',
   // of those that go to the same forge, or to none: a neighbour served elsewhere wants no smithy where one is lacking
   rival: (st: State, o: Household, hh: Household) => forgeOf(st, o) === forgeOf(st, hh),
@@ -221,8 +214,8 @@ function forgeCost(st: State, f: Farmstead, g: Farmstead, walk: number) {
 }
 // The farm whose forge household hh works its tools at: its own farm's smithy, else of the smithies within SMITHY.reach / SPEED hours'
 // walk over land of its house, the one whose mending costs it least by the smith's work, the price and the walk (forgeCost; VB-2220:
-// chosen by value, not as the nearest), the nearest of equals; null for none (it patches at its own hearth). Kept for the game day: read
-// at a mending and each morning's posting (sim/facilityrecords: the farms walked here are the island's few smithies).
+// chosen by value, not as the nearest), the nearest of equals; null for none (it patches at its own hearth). Worked out at every call,
+// over all the island's smithies (sim/facilityrecords).
 function forgeOf(st: State, hh: Household): Farmstead | null {
   if (hh.dissolved || hh.farmstead === null) return null;
   const f = st.farmsteads[hh.farmstead];
@@ -236,8 +229,7 @@ function forgeOf(st: State, hh: Household): Farmstead | null {
       w = hoursApart(st, f, g);
     if (w > SMITHY.reach / SPEED + 1e-9) continue;
     const c = forgeCost(st, f, g, w);
-    if (c < bestC - 1e-9 || (c < bestC + 1e-9 && w < bestW))
-      ((best = c < Infinity ? g : best), (bestC = c), (bestW = w));
+    if (c < bestC - 1e-9 || (c < bestC + 1e-9 && w < bestW)) ((best = g), (bestC = c), (bestW = w));
   }
   return best;
 }

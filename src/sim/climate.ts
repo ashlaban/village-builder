@@ -463,10 +463,15 @@ function tileDates(w: World, warmth: number): TileDates {
 // Tile i's state on day k (after autumn day 1) of a winter whose dates are `td`: the last of DATES fallen by then, 'open' before the
 // first.
 function stateIn(td: TileDates, i: number, k: number): ClimateDate {
-  let s: ClimateDate = 'open';
+  const d = stateNo(td.dates, i, k);
+  return d < 0 ? 'open' : DATES[d];
+}
+// The same as its place in DATES, -1 before the first: for a pass over the whole map (draw/season looksSteps).
+function stateNo(dates: Uint8Array, i: number, k: number) {
+  let s = -1;
   for (let d = 0; d < 6; d++) {
-    const x = td.dates[6 * i + d];
-    if (x !== NONE && x <= k) s = DATES[d];
+    const x = dates[6 * i + d];
+    if (x !== NONE && x <= k) s = d;
   }
   return s;
 }
@@ -648,6 +653,12 @@ function normalDates(w: World, i: number) {
     };
   return { frost: at('frost'), open: at('open'), shuts: at('soundShut') !== null };
 }
+// The tiles' dates this winter and in a normal one, six a tile in DATES' order, and the last day fallen: what tileState and normalDates
+// read a tile at a time, for a pass over the whole map. Null with no climate yet.
+function winterDates(st: State) {
+  const cl = st.climate;
+  return cl && { now: tileDates(st.w, cl.warmth).dates, normal: tileDates(st.w, 0).dates, day: cl.day };
+}
 VB.migration(10, layGround); // the ground compiled on the tiles' states, from the land as loaded (VB-808)
 export {
   CLIMATE,
@@ -674,6 +685,8 @@ export {
   hasClimate,
   normalState,
   normalDates,
+  stateNo,
+  winterDates,
   firstDate,
   dateDue,
   growDays,

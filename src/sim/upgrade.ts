@@ -333,11 +333,13 @@ function openOut(st: State, hid: number, what: string) {
   for (const p of projectsOf(st, 'household', hid)) if (p.what === what) return p;
   return null;
 }
-// The steps a making of `what` begins at farm f (sim/makings begin); a making that does not exist is a crash, as it always was.
+// The steps a making of `what` begins at farm f (sim/makings begin); one that does not exist, or that has no steps, is a crash.
 function beginSteps(st: State, hh: Household, f: Farmstead, what: string): PlanStep[] {
   const making = makingOf(what);
   if (!making) throw new Error(`sim/upgrade: there is no making ${what}`);
-  return making.begin(st, hh, f).steps;
+  const plan = making.begin(st, hh, f);
+  if (!plan) throw new Error(`sim/upgrade: the making ${what} gives no steps`);
+  return plan.steps;
 }
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).

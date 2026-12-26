@@ -1,4 +1,9 @@
 // @sys sim/carts [material]: the household's carts (the distance review, Kim, 12 Nov): hand carts and ox carts as items that carry a larger load home,
+//   wear with each trip and are mended; the head counts the loads that found no cart free and begins another through the verb project
+//   (VB-678). Design: design.md, Carts. A pawn taking a load from the field (sheaves, hay, dug loads, felled wood) takes the household's
+//   best free cart: an ox cart if its team is free, else a hand cart, else the load goes on the back (TRAVEL); one carting manure takes one
+//   too, as do the water's barrel (sim/chores) and a dealer bound for the fair (sim/fair). Reads sim/herds (the team), sim/projects;
+//   writes household.carts and household.cartMiss, and declares the cart's making and ends its project.
 import type { JobKind } from './kinds.ts';
 import * as Hand from './hand.ts';
 import type { CartKind, Household, State, Agent, Farmstead, Job, ProjectPlan, LyingOf } from '../types.ts';
@@ -21,10 +26,6 @@ declare module '../types.ts' {
     cartMiss: number;
   }
 }
-// wear with each trip and are mended; the head counts the loads that found no cart free and begins another through the verb project (VB-678)
-// Design: design.md, Carts. A pawn taking a load from the field takes the household's best free cart: an ox cart if its team is free, else a
-// hand cart, else the load goes on the back (TRAVEL). Today only sheaves are carried by the load (sim/kinds, haul); hay, firewood and manure
-// are to follow. Reads sim/herds (the team), sim/projects; writes household.carts and household.cartMiss, and declares the cart's making and ends its project.
 
 export interface Cart {
   kind: CartKind;

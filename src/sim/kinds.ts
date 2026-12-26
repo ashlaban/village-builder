@@ -31,58 +31,6 @@ import * as Commons from './commons.ts';
 // ranks, and holds the order in which sim/jobs asks the kinds' rules (ASK). A kind's record lives with its domain (VB-418). It joins
 //   the goal kinds likewise (GOALS, VB-1777: a task at a tile carried through several steps, for any pawn) and reads them (goalSteps)
 
-// A kind's fields:
-//   verb, go, back: what the pawn panel says while working, walking there and carrying home (words(st, j): any of them read from the
-//   state, VB-1670: sim/byre's fodder with no byre standing); name: the job in the settlers panel;
-//   label: the job in the line that says why a pawn is idle; anim: the page's work animation; hours: work hours to finish;
-//   hands: how many pawns may work one job at once (VB-102: field, land and threshing work takes the whole household);
-//   type: the type of work, which roles rank (ROLES in sim/roles); craft: the craft the work is (SKILLS.crafts, sim/skills; VB-360),
-//   whose level speeds a hand and which its hours practise; field: worked row by row across the tile, at `pace` map units an hour;
-//   inside: worked in the house; carry: what is carried home when the work is done, to the cottage door, the woodpile or the barn (`to`);
-//   spot(st, a, j): where on the site the pawn stands; urgency(st, j, c, U): the job's weight in a bid (U is MATCH.urgency; absent:
-//   read from its worth, sim/fit, else 1);
-//   done(st, j, hh, c): what finishing the work does; deliver(st, j, hh, f, a): what arriving home with a load does;
-//   load(st, a, j, cap): a trip's load from the field; again(j): the job stays open for the next (haul, VB-335);
-//   make(st, a, j, frac, hh): the good made where the work is done, as its work leg ends (VB-1748: the tree felled, the stones taken
-//   off the tile, the catch and the game rolled, the ground dug), returned, its load to carry (sim/hand), in the units its delivery
-//   puts): its `deliver` then only puts the load into the store, and a carrier cut on the road leaves it lying (sim/lying);
-//   accrues: a trip whose yield accrues with its hours (fishing, hunting, gathering): one cut at its work makes `frac` of its yield,
-//   the share of its hours done, which lies where it was cut; lies: the kind whose load lying it is, if not its own (timber's);
-//   draw(st, j): the site of a job of the kind, drawn when it is first posted, in place of the site its rule names (VB-326: firewood);
-//   worked(st, j, dt, a, from): what dt hours of work by pawn a do besides the progress, run as the task is reckoned (from: its hours done
-//   before; VB-472); project: true for a stage of a land project, whose job ends with
-//   the project (sim/jobs drops it, its hands freed, once it is no longer posted);
-//   available(st, holder, at, c, post, f): where the kind could be done now (VB-208); it calls post(key, site, extra) for each job it
-//   would post. holder is the household (or the village), at the field, farm or village asked about, f the household's farm. sim/jobs'
-//   refreshJobs asks the rules in the order of ASK, below. A rule shared by the kinds a module posts together names each job's kind,
-//   post(key, site, extra, kind), and the owner of a job not the household's, post(key, site, extra, kind, owner). A kind posted by two
-//   rules names its household's: clear and break, also a plot's steps, and the cottage's stages, also a plot's (plotWork).
-//   stages: a field kind's, the field stages at which it can be available; refreshJobs asks it only at a field in one of them.
-//   window: a time-bound kind's (VB-249), {from: the hour of the day its work can first fall due}: the due-queue (sim/plans) asks it for
-//   each household from that hour, and again each hour while it gives work, so it waits for no review of the plan.
-//   rate: a kind watched by the clock, not laboured (the herd, VB-136): each hand at it does `rate` hours of it a game hour, whatever
-//   its age, pace or tools (sim/work manning); minAge.
-//   who(st, j): the one pawn that does the task j (a client's mending: the smith its forge was chosen for), or null for any who may take it
-//   (sim/eligibility).
-//   rank(st, p, j, stand): the kind's own rank for pawn p, in place of its role's (sim/fit prioOf; VB-362: by a practice and the sex).
-//   late: a task with a deadline today: unmanned, it goes first in its hand's list and calls it when the day is allotted (sim/day; the cook).
-//   vital: a kind a household lives by, true or (st, j) => boolean: once begun it is carried to its end though the work day ends
-//   meanwhile (`carriedOn`, below; VB-1547, Kim, 23 November). evening: a vital kind a hand may also begin after the end of work, until
-//   MATCH.day.evening: open and unmanned then, it calls a hand at home (sim/day eveningCall; the water); true or, as vital, (st, j) =>
-//   boolean (the firewood cut at home while the house is cold or the pile short, VB-1653).
-//   daily: a kind due each day that a household lives by (the water, the meal, the fire, milking, fodder; VB-1755, design.md section 7,
-//   Authors): its expected hours are reserved before anything authored (sim/day reserveOf), and a pawn on its own plan takes one the
-//   day leaves unmanned before its routine and its tasks (sim/controller nextOf).
-//   first: a kind that heads the list of the member best fit for it when the day is allotted (the water; VB-1582). The hours of its
-//   trip besides its work and what its hand takes as it sets out are its method's go step's (`trip`, `setOut`: sim/methods, VB-1821).
-//   together: worked by all together (VB-120: a work day): a bid does not fall for the hands already at the job (MATCH.join, sim/fit).
-//   loads(st, j): the loads a job that goes on load after load until its goal is met still wants, the one under way counted: each its
-//   kind's hours of work, and for a kind that carries home a walk home laden and out again (sim/estimate; Kim, 14 Dec: the plan counts
-//   every step). Absent: one, or one a trip where the kind says what it carries;
-//   carried(st, j): what a job that carries load after load home still has to carry, in TRAVEL's units of a load: the trips it takes are
-//   that over the household's best cart's load, else a back load (sim/estimate tripsOf); tripMost: the most a trip takes up (the hay's).
-//   norm(st, j): the job's hours for a normal crop, where its hours go by the crop's size (reap, thresh): what a head that does not
-//   reckon with the size estimates (sim/estimate, VB-476).
 // ---- the rules shared by the kinds a module posts together; each names its jobs' kinds ----
 // The village's common fields (VB-100): their kinds, as at a farm's fields, while its meeting chose the routine.
 function commonWork(st: State, v: Village, at: number, c: Cal, post: Post) {
@@ -91,7 +39,6 @@ function commonWork(st: State, v: Village, at: number, c: Cal, post: Post) {
 // What a kind's `available` calls for each job it would post (sim/jobs' put): its key and site, what the job carries, and, for a
 // rule shared by kinds, the kind and the owner when not the household's.
 export type Post = (key: string, site: number, extra?: Record<string, any>, kind?: string, owner?: OwnerRef) => void;
-// A kind's record, as the fields above say (one row of KINDS). Its hooks take the state first; `methods` are sim/methods' plans.
 // A kind's rhythm: how its work is timed in the day, in one record (thread "Review how game systems are registered and called", step 3):
 //   every    1: daily work, its hours reserved before anything authored (VB-1755)
 //   recur    {from, to}: the hours of the household's recurring task of the kind, as its default author sets it at a review (sim/day
@@ -111,69 +58,85 @@ export type Rhythm = {
   late?: boolean;
 };
 export type Amount = number | ((st: State) => number);
+// A kind's record (one row of KINDS). Its hooks take the state first. What it carries home and where are its methods' (sim/methods).
 export type JobKind = {
+  // what the pawn panel says while working (verb), walking there (go) and carrying home (back)
   verb: string;
   go: string;
   back?: string;
-  name: string;
-  label: string;
-  anim?: string | null;
+  name: string; // the job in the settlers panel
+  label: string; // the job in the line that says why a pawn is idle
+  anim?: string | null; // the page's work animation
+  // where it is done, what it takes and what it gives: names of PLACES and THINGS, below
   at: string[];
   needs: string[];
   gives: string[];
   // how much of a thing one task uses and gives, where that is fixed (Kim, 17 Dec 2026: design 07, The needs graph, Amounts): a number
   // or a reading of the state's constants; a name not in `needs` or `gives` fails at load. Read by sim/ways.
   per?: { needs?: Record<string, Amount>; gives?: Record<string, Amount> };
-  hours: number;
-  hands: number;
-  type: string;
-  craft?: string;
-  field?: boolean;
+  hours: number; // work hours to finish
+  hands: number; // how many pawns may work one job at once
+  type: string; // the type of work, which roles rank (ROLES in sim/roles)
+  craft?: string; // whose level speeds a hand, and which its hours practise (SKILLS.crafts, sim/skills)
+  field?: boolean; // worked row by row across the tile, at `pace` map units an hour as the page draws it
   pace?: number;
   methods?: MethodDecl[]; // methods and met are joined to the record at load (sim/methods)
-  met?(st: State, g: Goal, v?: any): boolean;
+  met?(st: State, g: Goal, v?: any): boolean; // whether its goal is met
+  // what the work of a method's `work` step does, by the step's op (sim/doing); ends: the task is completed with it (its `done`)
   ops?: Record<
     string,
     { hours?: number; ends?: boolean; run(st: State, j: Job, g: Goal, at: any, a: Agent, cap: number): any }
   >;
+  // the hour of the day its work can first fall due: the due-queue (sim/plans) asks it for each household from then, and again each hour
+  // while it gives work, so it waits for no review of the plan
   window?: { from: number };
+  // the places and the facts its methods name (sim/methods PLACE, {can: NAME})
   places?: Record<string, (st: State, g: Goal, v?: any) => any>;
   can?: Record<string, (st: State, g: Goal, p: any, v: any) => any>;
-  stages?: string[];
+  stages?: string[]; // a field kind's: the field stages at which it can be available, the only ones it is asked at
+  // the goods left lying that it brings home; strayCart: it fetches a free cart for them first where that pays
   strays?: (string | { good: string; look?: string; words?: string; deliver?: (...a: any[]) => unknown })[];
-  spot?: (st: State, a: Agent, j: Job) => number[];
+  spot?: (st: State, a: Agent, j: Job) => number[]; // where on the site the pawn stands
+  // its weight in a bid (U is MATCH.urgency); absent: read from its worth (sim/fit), else 1
   urgency?: (st: State, j: Job, c: Cal, U: Record<string, number>) => number;
   // the goods its work goes into: where neighbours ordered them, it weighs at least what the orders pay (sim/fit)
   orders?: (j: Job) => readonly string[];
   // what an hour of it is worth, in days of survival (sim/value; its urgency is read from it)
   worth?: (st: State, j: Job, c: Cal) => { days: number; hours: number; perHour: number };
-  done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any;
+  done?: (st: State, j: Job, hh: any, c?: any, aid?: any) => any; // what finishing the work does
+  // where it could be done now (VB-208): it calls post for each job. holder is the household (or the village), at the field, farm or
+  // village asked about, f the household's farm. sim/jobs' refreshJobs asks the rules in the order of ASK, below
   // a common field's rules are asked with its village as f (sim/commons): method syntax, so the farm kinds' f stays bivariant
   available?(st: State, holder: any, at: any, c: Cal, post: Post, f?: Farmstead | Village): any;
   // whether `available` is asked at all now (sim/tasks guard): the season of its work, what the holder must hold
   when?: (st: State, holder: any, c: Cal) => boolean;
+  // its hours for a normal crop, where they go by the crop's size: what a head that does not reckon with the size estimates (sim/estimate)
   norm?(st: State, j: Task): number;
-  need?: (...a: any[]) => any;
-  loads?(st: State, j: Job): number;
+  need?: (...a: any[]) => any; // the loads its job still wants, the most a cart takes up at once (sim/doing cap)
+  loads?(st: State, j: Job): number; // the loads still to work, the one under way counted, where it goes on load after load (absent: one)
+  // what a job that carries load after load home still has to carry, in TRAVEL's units, and the most a trip takes up (sim/estimate tripsOf)
   carried?(st: State, j: Job): number;
   tripMost?: number;
   rhythm?: Rhythm;
-  draw?: (st: State, j: Job) => any;
-  words?: (st: State, j: Job) => any;
+  draw?: (st: State, j: Job) => any; // its site, drawn when it is first posted, in place of the one its rule names
+  words?: (st: State, j: Job) => any; // any of the panel's words, read from the state
+  // what dt hours of work by pawn a do besides the progress, as the task is reckoned (from: its hours done before)
   worked?: (st: State, j: Job, dt: number, a: Agent | null, from: number) => any;
+  // the good made where the work is done, as its work leg ends: returns how much, its load to carry (sim/hand); frac: the share of its
+  // hours done
   make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => number;
-  rank?: (st: State, p: Pawn, j: Job, stand?: any) => number;
-  spills?: boolean;
-  project?: boolean;
+  rank?: (st: State, p: Pawn, j: Job, stand?: any) => number; // its own rank for pawn p, in place of its role's (sim/fit prioOf)
+  spills?: boolean; // a load cut on the way is spilt: nothing lies
+  project?: boolean; // a stage of a land project: its job ends with the project (sim/jobs)
   strayCart?: boolean;
-  together?: boolean;
-  minAge?: number;
-  who?: (st: State, j: Partial<Job>) => number | null;
-  accrues?: boolean;
+  together?: boolean; // worked by all together: a bid does not fall for the hands already at it (MATCH.join, sim/fit)
+  minAge?: number; // years
+  who?: (st: State, j: Partial<Job>) => number | null; // the one pawn that does the task, or null for any who may (sim/eligibility)
+  accrues?: boolean; // its yield accrues with its hours (fishing, hunting, gathering): cut at its work, it makes the share done
   // its job's hours are a whole stock's work (threshing the barn's first entry), worked a share a day as a routine kind (sim/ahead)
   stock?: boolean;
-  rate?: number;
-  led?: boolean;
+  rate?: number; // watched by the clock, not laboured (the herd): each hand does `rate` hours of it a game hour, whatever its age or tools
+  led?: boolean; // its load is an animal led: let go on the road, nothing lies (sim/doing)
 };
 // Every kind, in the order of the task kinds' declarations (sim/tasks: each module declares its kinds with an order number, beside
 // their records): the order is part of saved state (st.plans.due holds an index into the windowed kinds, sim/plans) and of the ranks'
@@ -289,7 +252,7 @@ const carriedOn = (st: State, j: Job) => {
   const v = KINDS[j.kind].rhythm?.vital;
   return v === true || (!!v && v(st, j));
 };
-// Whether task j is daily work a household lives by now (VB-1755): a `daily` kind, while its `vital` rule, if it has one, holds (the
+// Whether task j is daily work a household lives by now (VB-1755): a kind of `every` 1, while its `vital` rule, if it has one, holds (the
 // fire: while the house is cold or the pile short, not the woodpile's stocking).
 const dailyNow = (st: State, j: Job) => {
   const R = KINDS[j.kind].rhythm;
@@ -327,27 +290,15 @@ const ASK = {
 // ---- goals (VB-1777; docs/plans/four-scales/README.md, 3.2): a task at a tile carried through several steps, for any pawn ----
 // A goal kind is declared as data by the domain whose kinds carry its steps, beside their rules, with sim/tasks goals: a task kind with
 // both parts (hay, wood, firewood) is a goal whose own job is one of its steps; sim/upgrade declares upgrade, stonebase and outbuilding
-// at load, before the first seed. Each step is a job of a kind whose methods carry it (sim/methods,
-// sim/doing). A goal kind's fields: noun; mark (the land project a marked or a free tile begins, 'field' or 'meadow', or null) and
-// project(st, hh, tile) (the project it would make, read only); kinds (the job kinds that carry it: sim/ahead's gaps, sim/outlook's
-// cover); which (why its task leaves); args(g, st, id) (its own args, or why not; optional); at(st, hid, tile, task) (what of the
-// household's stands at the tile for it, or null); none(tile); why(st, where, tile, id) (why it takes no task now, or null);
-// steps(st, hid, where) ([{kind, hours (of one piece; absent: its kind's), n (pieces: a carrying's loads, else 1), from (the game hour
-// it may begin while its job is not posted), what (what `from` waits for), keys (its jobs found by key, not at the tile), posted
-// (listed only while posted), trip}], in the order the work goes); gone(st, where) (one of `which`, or null while it stands);
-// deadline(st, hid, where, frost) ({t, what} or null); and as it needs: act(st, id, where, tile) (a command of its own before its
-// steps), hold(st, hid, where, y, tile) (the household's rule that holds open step y's job back: [rule, ...args] of sim/controller's
-// HOLDS, or null), due(where, y) (what is raised at the next ask of the review hour, or null), ask(st, hid, task, steps) (whether the
-// plan asks its head now; steps() the goal's steps left), whole (kinds whose trip is not left for the sleeping hours).
-// A goal kind's record, as the fields above say. `where` is the goal's place record (a field, a tile, a farm), as its kind reads it.
+// at load, before the first seed. Each step is a job of a kind whose methods carry it (sim/methods, sim/doing).
 export type GoalStep = {
   kind: string;
-  hours?: number;
-  n: number;
-  from: number;
-  what?: string;
-  keys?: string[];
-  posted?: boolean;
+  hours?: number; // of one piece; absent: its kind's
+  n: number; // pieces: a carrying's loads, else 1
+  from: number; // the game hour it may begin while its job is not posted
+  what?: string; // what `from` waits for
+  keys?: string[]; // its jobs, found by key and not at the tile
+  posted?: boolean; // listed only while posted
   trip?: any;
 };
 // A goal's act, as the player is offered it on a tile's ring and reads it in the plan (page/ui2land, page/ui2plan): its name, its short
@@ -362,25 +313,28 @@ export type TileAct = {
   done: string;
   recipe?: { at: string[]; needs: string[]; gives: string[]; says?: string };
 };
+// A goal kind's record. `where` is the goal's place record (a field, a tile, a farm), as its kind reads it.
 export type GoalKind = {
   noun: string;
   tileAct?: TileAct;
-  mark: string | null; // 'field' or 'meadow'
-  project?: (st: State, hh: Household, tile: number) => any;
-  kinds: string[];
-  which: string[];
+  mark: string | null; // the land project a marked or a free tile begins: 'field' or 'meadow'
+  project?: (st: State, hh: Household, tile: number) => any; // the project it would make, read only
+  kinds: string[]; // the job kinds that carry it
+  which: string[]; // why its task leaves
+  // its own args, or why not
   args?: (g: any, st: State, id: number) => any;
-  at: (st: State, hid: number, tile: number, task?: any) => any;
+  at: (st: State, hid: number, tile: number, task?: any) => any; // what of the household's stands at the tile for it, or null
   none: (tile: number) => any;
-  why: (st: State, where: any, tile: number, id: number) => string | null;
-  steps: (st: State, hid: number, where: any) => GoalStep[];
-  gone: (st: State, where: any) => string | null;
+  why: (st: State, where: any, tile: number, id: number) => string | null; // why it takes no task now
+  steps: (st: State, hid: number, where: any) => GoalStep[]; // in the order the work goes
+  gone: (st: State, where: any) => string | null; // one of `which`, or null while it stands
   deadline(st: State, hid: number | null, where: any, frost?: any): { t: number; what: string } | null;
-  act?: (st: State, id: number, where: any, tile: number) => any;
+  act?: (st: State, id: number, where: any, tile: number) => any; // a command of its own before its steps
+  // the household's rule that holds open step y's job back: [rule, ...args] of sim/controller's HOLDS, or null
   hold?: (st: State, hid: number, where: any, y: GoalStep, tile: number) => any[] | null;
-  due?: (where: any, y: GoalStep) => any;
-  ask?: (st: State, hid: number, task: any, steps: () => any) => boolean;
-  whole?: string[];
+  due?: (where: any, y: GoalStep) => any; // what is raised at the next ask of the review hour, or null
+  ask?: (st: State, hid: number, task: any, steps: () => any) => boolean; // whether the plan asks its head now; steps(): those left
+  whole?: string[]; // kinds whose trip is not left for the sleeping hours
   keyed?: boolean; // its jobs are its own by their keys only, not every job of its kinds (sim/drying's fishing: the rule's own trips are not)
   journey?: boolean; // a journey planned for its day: it sets out by itself then (sim/journeyplan), never fed to a pawn as a command
   once?: boolean; // its act done once is the whole task (sim/giftplan): met when begun (sim/controller planBegun)
