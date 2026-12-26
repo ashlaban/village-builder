@@ -88,7 +88,7 @@ let present = 0,
 for (const o of weddings) {
   for (const id of o.for) {
     const a = st.agents[id];
-    if (a.load > 0 && a.occasion === null) continue; // still carrying a load home: it sets out when the load is in (canGo)
+    if (a.hand && a.occasion === null) continue; // still carrying a load home: it sets out when the load is in (canGo)
     assert.strictEqual(a.occasion, o.id, `pawn ${id} is at its own wedding`);
     if (!a.path) {
       assert.ok(near(st, a, o), `pawn ${id} stands about the spot`);
@@ -157,15 +157,12 @@ for (const id of [...mates, ...kin])
   }
 Sim.advance(st, ale.start - 0.3 - st.t);
 const working = ale.asked
-  .filter((g) => g.leave === ale.start && st.agents[g.id].job && !(st.agents[g.id].load > 0))
+  .filter((g) => g.leave === ale.start && st.agents[g.id].job && !st.agents[g.id].hand)
   .map((g) => g.id);
 Sim.advance(st, 0.5);
 // but one that took up its load meanwhile, which it carries home first (as those carrying at the first look)
 for (const id of working)
-  assert.ok(
-    st.agents[id].occasion === ale.id || st.agents[id].load > 0,
-    `pawn ${id} leaves its work for the funeral ale`,
-  );
+  assert.ok(st.agents[id].occasion === ale.id || st.agents[id].hand, `pawn ${id} leaves its work for the funeral ale`);
 // at the ale, or on its way home to it with a cart it led out (as a load carried home first, above)
 assert.ok(/funeral ale|home/i.test(Sim.describe(st, mates[0])), Sim.describe(st, mates[0]));
 const mark2 = st.record.length;

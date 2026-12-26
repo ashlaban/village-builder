@@ -6,6 +6,7 @@
 //   what the way takes, and how it sets out. One made by several households together (a trading party) stands in the plan of each, and
 //   sets out, waits or is called off as one.
 import type { GoalKind, GoalStep } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { Household, PawnTask, RecordStep, State } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as VB from '../vb.ts';
@@ -146,7 +147,7 @@ const onDealing = (fn: (st: State, id: number) => boolean) => (dealing = fn);
 // (sim/fair: the load set down on the way, no fair dealt)
 function freeToGo(st: State, id: number) {
   const a = st.agents[id];
-  if (a.away !== undefined || (a.load ?? 0) > 0 || a.fetching !== undefined) return false;
+  if (a.away !== undefined || Hand.held(a) > 0 || a.fetching !== undefined) return false;
   return !heldFor(st, id) && !heldForJourney(st, id) && !dealing(st, id);
 }
 // Each hour (sim/clock): one whose goer has died or left the household is called off at once, however far off its day (a shared one, or one any may

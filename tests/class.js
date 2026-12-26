@@ -102,7 +102,7 @@ assert(Class.isElite(D) && Class.isLanded(D), 'landed as well, still elite');
     a = s.agents[hh.members[0]];
   assert(!s.titles || !s.titles.size, 'no title');
   Object.assign(fd, { hoursOwn: 1, hoursOther: 2 });
-  a.load = 6;
+  VB['sim/hand'].take(a, 'haul', 6);
   VB['sim/doing'].said('haul').deliver(s, { field: fd, farm: f, crop: 'barley' }, hh, f, a);
   Class.reckon(s, hh);
   assert(Math.abs(Class.classOf(s, hh).parts.hours - 4) < 1e-9, 'two thirds of the load is income from others');

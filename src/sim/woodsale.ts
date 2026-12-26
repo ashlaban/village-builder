@@ -458,9 +458,7 @@ M_sim_methods.carry(KIND, 'buy', {
   deliver: (st: State, j: Job, hh: Household) => boughtHome(st, j, hh), // left at the door: the load is the seller's until it is paid
   name: 'bought',
   op: 'load',
-  run: (st: State, j: Job, g: Goal, at: number, a: Agent) => {
-    a.load = TRAVEL.load;
-  },
+  run: () => TRAVEL.load,
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 // The kinds of event it writes on the record (sim/eventkinds): what was still owed of an order, lapsed

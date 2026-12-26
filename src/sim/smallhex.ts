@@ -87,29 +87,42 @@ function slotFor(w: World, t: number) {
   price(w, costsOf(w), t);
   return i;
 }
-// The tiles a walk along route p may use: its own, then the open ones beside them; -1 for a side barred.
-function openTiles(w: World, p: number[]) {
-  const M = slotsOf(w),
-    run = ++M.run;
+// The tiles a walk along route p may use, for a search now begun: its own, then the open ones beside them; marked in `may`.
+function tilesFor(w: World, p: number[]) {
+  const s = slotsOf(w),
+    { may } = s,
+    run = ++s.run,
+    out: number[] = [],
+    use = (t: number) => {
+      may[t] = run;
+      out.push(t);
+    };
   S.n = 0;
-  const open = (t: number) => {
-    if (M.at[t] !== run) slotFor(w, t);
-  };
-  for (const t of p) open(t);
+  for (const t of p) if (may[t] !== run) use(t);
   for (const t of p)
     for (let k = 0; k < 6; k++) {
       const u = w.nb[t * 6 + k];
-      if (u >= 0 && M.at[u] !== run && !w.water[u] && through(w, u)) open(u);
+      if (u >= 0 && may[u] !== run && !w.water[u] && through(w, u)) use(u);
     }
-  for (let i = 0; i < S.n; i++) {
-    const t = S.tile[i];
-    for (let k = 0; k < 6; k++) {
-      const u = w.nb[t * 6 + k],
-        in_ = u >= 0 && M.at[u] === run;
-      S.to[i * 6 + k] = in_ && !barred(w, t, k) ? M.slot[u] : -1;
-      S.gate[i * 6 + k] = in_ && (w.dev[t] === 3 || w.dev[u] === 3) ? 1 : 0;
-    }
+  return out;
+}
+// The slots beside slot i, by slotAt (which may open them); -1 for a side barred, or onto a tile the walk may not use.
+function linkSides(w: World, i: number, slotAt: (w: World, t: number) => number) {
+  const t = S.tile[i],
+    { may, run } = slotsOf(w);
+  for (let k = 0; k < 6; k++) {
+    const u = w.nb[t * 6 + k],
+      in_ = u >= 0 && may[u] === run && !barred(w, t, k),
+      j = in_ ? slotAt(w, u) : -1; // first: opening may grow the scratch, and S.to is then another array
+    S.to[i * 6 + k] = j;
+    S.gate[i * 6 + k] = in_ && (w.dev[t] === 3 || w.dev[u] === 3) ? 1 : 0;
   }
+}
+const slotOf = (w: World, t: number) => slotsOf(w).slot[t];
+// All of them opened and linked.
+function openTiles(w: World, p: number[]) {
+  for (const t of tilesFor(w, p)) slotFor(w, t);
+  for (let i = 0; i < S.n; i++) linkSides(w, i, slotOf);
 }
 // Whether the step from tile t over its side k is barred: a cliff, or a house's side that is not its gate; with a point, away from the gate.
 function barred(w: World, t: number, k: number, x?: number, y?: number) {
@@ -133,6 +146,7 @@ function barred(w: World, t: number, k: number, x?: number, y?: number) {
   return false;
 }
 // A* over one level's hexes in the tiles of S (and, where `within`, only in the sevens marked open), from node a to b; nodes are slot x n + seat.
+// Its step to a hex's neighbours is also spreadJoin's.
 function search(w: World, L: Level, a: number, b: number, within: boolean): number[] | null {
   const { n, side, seat, step, x: LX, y: LY } = L,
     { g, prev, shut, x: X, y: Y, to: beyond, gate, open, heap } = S,
@@ -267,26 +281,16 @@ function sharedRoute(w: World, p: number[], ax: number, ay: number, bx: number, 
 const J = { run: 0, end: -1, x: 0, y: 0, kept: { days: 0, next: new Map(), ground: new Map() } as Footways };
 // Its tiles: those a walk along route p may use, opened as the search comes to them.
 function startJoin(w: World, p: number[], end: number, kept: Footways) {
-  const slots = slotsOf(w),
-    { may } = slots,
-    run = ++slots.run,
-    t = Math.floor(end / 49);
+  const t = Math.floor(end / 49);
+  tilesFor(w, p);
   Object.assign(J, {
-    run,
+    run: slotsOf(w).run,
     end,
     kept,
     x: w.hx[t] / w.HW + FINE.x[end - t * 49],
     y: w.hy[t] / w.HW + FINE.y[end - t * 49],
   });
-  S.n = 0;
   S.heap.clear();
-  for (const t of p) {
-    may[t] = run;
-    for (let k = 0; k < 6; k++) {
-      const u = w.nb[t * 6 + k];
-      if (u >= 0 && may[u] !== run && !w.water[u] && through(w, u)) may[u] = run;
-    }
-  }
 }
 // Tile t's slot in it, opened now if it was not.
 function openJoin(w: World, t: number) {
@@ -299,19 +303,6 @@ function openJoin(w: World, t: number) {
   S.left.fill(-1, i * 49, i * 49 + 49);
   S.shut.fill(0, i * 49, i * 49 + 49);
   return i;
-}
-// The slots beside slot i, opened.
-function linkJoin(w: World, i: number) {
-  const t = S.tile[i],
-    { may } = slotsOf(w);
-  S.loaded[i] = 1;
-  for (let k = 0; k < 6; k++) {
-    const u = w.nb[t * 6 + k],
-      in_ = u >= 0 && may[u] === J.run && !barred(w, t, k),
-      j = in_ ? openJoin(w, u) : -1; // first: opening may grow the scratch, and S.to is then another array
-    S.to[i * 6 + k] = j;
-    S.gate[i * 6 + k] = in_ && (w.dev[t] === 3 || w.dev[u] === 3) ? 1 : 0;
-  }
 }
 // What is left from small hex c along the kept ways; Infinity where they leave the walk's tiles, or no longer hold. The ways run together,
 // so it is noted for every hex passed, and the next to come this way goes only as far as the first of them.
@@ -353,6 +344,7 @@ function leftFrom(w: World, c: number) {
   return left;
 }
 // Node c's neighbours reached from it, each kept with its cost so far and put on the heap, but not one the search would stop at (`stop`).
+// The same step as in search, where one function for both made the search a tenth slower: a change to the gates' rule or PULL goes in both.
 function spreadJoin(w: World, c: number, stop: number) {
   const { side, seat, step, x: LX, y: LY } = FINE,
     { g, prev, shut, x: X, y: Y, to: beyond, gate, tile, heap } = S,
@@ -416,7 +408,10 @@ function joinWays(w: World, p: number[], from: number, end: number, kept: Footwa
         continue;
       }
     }
-    if (!S.loaded[i]) linkJoin(w, i);
+    if (!S.loaded[i]) {
+      S.loaded[i] = 1;
+      linkSides(w, i, openJoin);
+    }
     spreadJoin(w, c, best);
   }
   if (met < 0) return null;

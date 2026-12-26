@@ -1,6 +1,7 @@
 // @sys sim/legs [agency]: a pawn's leg (a walk, a wait or work) and the one due-queue of walks and waits: a walk set out on, begun, cut, its pace
 import type { State, Agent, World } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import { DAY, TICKS, WORK, SPEED, HERD, TRAVEL } from './rules.ts';
 import { emit } from './events.ts';
 import * as Due from './due.ts';
@@ -99,7 +100,7 @@ const paceOf = (st: State, a: Agent) => SPEED * st.w.HW * Carts.pace(st, a);
 const legAt = (id: number, st: State) => st.agents[id].leg.due,
   pawnId = (id: number) => id;
 // The walk step runs for every pawn on a leg each step of the clock, and sim/agents loads after this module:
-// @reads agent.journey, agent.idleUntil, agent.homeward, agent.basis, agent.opener, agent.carry, st.stepAt: the hot walk step
+// @reads agent.journey, agent.idleUntil, agent.homeward, agent.basis, agent.opener, st.stepAt: the hot walk step
 // The queue, built from the pawns' state the first time it is needed (a fresh run, an older save).
 function legsOf(st: State) {
   if (!st.legDue) {
@@ -284,7 +285,7 @@ function repace(st: State, a: Agent) {
 }
 // The load class a route is chosen for (sim/walking DISCOMFORT.load, VB-448): 0 unladen, 1 a load on the back, 2 with a cart.
 // As Carts.pace reads it: a load beyond the back's with a cart out for it goes by the cart.
-const loadClass = (st: State, a: Agent) => (!a.carry ? 0 : Carts.pace(st, a) < TRAVEL.pace.back ? 2 : 1);
+const loadClass = (st: State, a: Agent) => (!Hand.held(a) ? 0 : Carts.pace(st, a) < TRAVEL.pace.back ? 2 : 1);
 // The next 6:00 after game time t (t itself excluded at 6:00 sharp).
 function nextLeg(t: number) {
   const day = Math.floor(t / DAY);
