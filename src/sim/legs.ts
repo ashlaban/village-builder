@@ -449,6 +449,7 @@ export {
   repace,
   setOut,
   setOutOver,
+  sideTo,
   listenWalks,
   putAt,
   workAt,

@@ -109,6 +109,25 @@ function hearWith(st, v, base) {
   assert.deepStrictEqual(checkState(st), [], 'invariants forgiven');
 }
 {
+  // a debt of goods is told in its own good when forgiven and when written off, as when pressed
+  for (const how of ['forgive', 'writeOff']) {
+    const { st, b, o, v } = defaulted(50);
+    Object.assign(o, { good: 'butter', each: 5, owes: { goods: 10 }, delivered: 0 });
+    if (how === 'forgive')
+      assert.strictEqual(
+        issue(st, { actor: b.holder, verb: 'forgive', target: o.id, args: {}, source: 'planner' }),
+        true,
+      );
+    else {
+      o.extensions = Enforcement.CASE.writeOff;
+      (st.cases || (st.cases = [])).push({ loan: o.id, by: b.holder, since: st.t });
+      hearWith(st, v, -5);
+    }
+    const e = st.record.findLast((x) => x.kind === 'debtForgiven');
+    assert(e && /a debt of 10 butter/.test(e.text) && e.n === 10, `${how}: ${e && e.text}`);
+  }
+}
+{
   // extended by the creditor: a year more
   const { st, b, o } = defaulted();
   assert.strictEqual(issue(st, { actor: b.holder, verb: 'extend', target: o.id, args: {}, source: 'planner' }), true);

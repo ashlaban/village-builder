@@ -184,6 +184,22 @@ function matchScene(matchBy) {
     );
   assert.ok(R.spokesmanOf(st, 5) === 2, 'the head speaks for the grandchild');
 }
+// a grandchild the head does not speak for (its aunt holds the farm) is passed by, and the head's own child is still advised for
+{
+  const { st, man } = matchScene('heads');
+  st.pawns[4].mother = 3; // lint-allow: owner a test's scene: a child of the head's sister, listed before the head's own
+  st.pawns[4].father = null; // lint-allow: owner a test's scene
+  st.idx = null; // lint-allow: owner the index of kin built afresh for the scene
+  assert.notStrictEqual(R.spokesmanOf(st, 4), 2, 'the scene: the head does not speak for its niece');
+  if (!askingIn(st, 0).some((e) => e.pawn === man)) enqueue(st, man, st.t);
+  for (let i = 0; i < 6; i++) remember(st, 0, man, 'ale');
+  lean(st, 2, 0, true);
+  advise(st, st.pawns[0], st.households[0]);
+  assert.ok(
+    st.offers.some((o) => o.basis === 'match' && o.wants.woman === 5),
+    'the head’s own child is advised for',
+  );
+}
 const { twins } = require('./lib/twins.js');
 // VB-1776: on automatic with nothing queued, the played head answers advice at once as unplayed; the played retired advises at the
 // planning day (sim/advice planReviewed) and the played grandchild is advised for, as the same pawns unplayed

@@ -32,7 +32,7 @@ const homeOf = (st: State, hid: number) => {
 };
 // A loan's args {what, n}: the good lent (sim/loans LEND; grain, by default, has none; `what`, so that loans of two goods at one tile
 // are two tasks, sim/controller), n of it: grain in whole sacks, another good in whole units
-function loanArgs(g: { what?: any; n?: any }) {
+function loanArgs(g: { what?: any; n?: any }): string | { n: number; got: number; what?: string } {
   const good = g.what === undefined || g.what === null ? 'grain' : g.what;
   if (!lendable(good)) return `${good} is not lent`;
   const unit = good === 'grain' ? LOAN.sack : 1,
@@ -60,7 +60,11 @@ const borrow: GoalKind = {
   kinds: [],
   which: ['asked', 'gone'],
   once: true,
-  args: (g) => loanArgs(g),
+  args: (g, st: State) => {
+    const a = loanArgs(g),
+      v = typeof a === 'string' || a.what === undefined ? undefined : st.villages.find((x) => x.center === g.borrow);
+    return v ? `${v.name}'s store lends only grain` : a;
+  },
   // the borrowing household and the lender at the tile: another living household's house, or a village's green (its store)
   at: (st: State, hid: number, tile: number, task): Where | null => {
     const f = homeOf(st, hid),

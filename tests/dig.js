@@ -256,6 +256,42 @@ if (hc && bog >= 0) {
   check(seen > 0, "a household within a day's walk of clay to check");
 }
 
+// --- a rock ore waits for its firewood and holds up no other digging; a woodpile's goal of none weighs peat as upkeep
+{
+  const s = Sim.seed(world(SEED), SEED, 'populous');
+  let seen = false;
+  for (const id of s.liveHouseholds) {
+    const hh = s.households[id],
+      f = hh.farmstead === null ? null : s.farmsteads[hh.farmstead];
+    if (!f) continue;
+    hh.goods.clay = 1;
+    hh.goods.wood = 50;
+    const first = D.digSite(s, hh, f);
+    if (!first || first.good !== 'clay') continue;
+    seen = true;
+    // a test's write: rock iron ore on a tile it may dig, wanted, of which none is held
+    const t = Array.from({ length: s.w.N }, (_, i) => i).find((i) => !s.w.deposit[i] && D.mayDig(s, hh, f, i));
+    [s.w.deposit[t], s.w.depositLeft[t]] = [DEPOSIT.IRON, 100];
+    hh.digAt['ore/iron'] = t;
+    for (const x of s.plans.households.get(hh.id).season)
+      if (x.what.target && ['ore/iron', 'metal/iron'].includes(x.what.target.good)) x.what.target.level = 5;
+    hh.metal.iron = 0;
+    hh.ore.iron = 0;
+    check(
+      D.digSite(s, hh, f)?.good === 'ore/iron',
+      `the ore it holds least of: ${JSON.stringify(D.digSite(s, hh, f))}`,
+    );
+    hh.goods.wood = 0;
+    check(D.digSite(s, hh, f)?.good === 'clay', `no firewood: clay meanwhile ${JSON.stringify(D.digSite(s, hh, f))}`);
+    hh.goods.peat = 0;
+    for (const x of s.plans.households.get(hh.id).season)
+      if (x.what.target && x.what.target.seasons) x.what.target.seasons = [0, 0, 0, 0];
+    check(K.urgency(s, { good: 'peat', farm: f }) === DIG.urgency, 'no wood wanted: peat as upkeep');
+    break;
+  }
+  check(seen, 'a household with clay to dig');
+}
+
 // --- a year of populous: households dig, nothing beyond the stock, the state keeps its invariants
 {
   const s = Sim.seed(world(SEED), SEED, 'populous');

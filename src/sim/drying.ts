@@ -597,7 +597,7 @@ Targets.made({
   most: (st: State, hh: Household, f: Farmstead, spare: number) => {
     const v = f && st.villages[f.village];
     if (!v || (v.fishing && !v.fishing.near)) return 0;
-    return Math.floor((spare * FISH.trip * (hh.boat ? BOAT.catch : 1)) / (KINDS.rackfish.hours + DRY.hours));
+    return Math.floor((spare * FISH.trip * (hasBoat(st, hh, f) ? BOAT.catch : 1)) / (KINDS.rackfish.hours + DRY.hours));
   },
   held: (st: State, hh: Household) => kept(hh),
 });

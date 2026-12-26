@@ -29,6 +29,13 @@ assert.match(
   /no alderman/,
   'no alderman yet: the store lends nothing',
 );
+st.villages[0].alderman = lender.holder; // lint-allow: owner as sim/standing chooses him
+assert.match(
+  String(Sim.plan(st, hh.holder, 'add', { borrow: st.villages[0].center, n: 2, what: 'tar' })),
+  /lends only grain/,
+  "a village's store lends no tar: said, not planned and dropped",
+);
+st.villages[0].alderman = null; // lint-allow: owner none again
 assert.strictEqual(Sim.plan(st, hh.holder, 'add', { borrow: house, n: 30 }), true, 'planned');
 for (let k = 0; k < 12; k++) Sim.advance(st, R.DAY / 4);
 const loans = Object.values(st.obligations || {}).filter((o) => o.kind === 'loan' && o.debtor.id === hh.id);

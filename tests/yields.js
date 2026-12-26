@@ -26,6 +26,7 @@ Stores.put(st, hh, 'rackFish', 2, 'catch');
 Stores.put(st, hh, 'grain/barley', 5, { kind: 'gift', from: 'a neighbour' });
 Stores.put(st, hh, 'grain/barley', 3, { kind: 'wage', pawn: hh.members[0] }); // a day's hire (VB-2218)
 Stores.put(st, hh, 'wood', 5, 'start'); // no food
+Stores.put(st, hh, 'grain/barley', 9, { kind: 'gift', back: 'its own farm' }); // its own gift, never fetched: no yield
 Stores.record(st, hh, 'milk', -1, 'cooking'); // taken out: no yield
 const T = hh.yields.tally;
 check(
@@ -42,6 +43,8 @@ check(Y.expects(st, hh, 'fields').years === 0 && Y.expects(st, hh, 'fields').mea
 Stores.record(st, hh, 'meat', 3, 'hunt'); // a deer brought home (sim/deer game)
 Stores.put(st, hh, 'hide', 1, 'hunt');
 check(sum('wild') === 3, `a deer is its meat, not its hide: ${sum('wild')}`);
+Stores.put(st, hh, 'grain/barley', 7, { kind: 'share', pawn: hh.members[0] }); // a dowry: given once, no year's work
+check(sum('work') === 3 && sum('gifts') === 12, `a dowry is given: ${sum('work')}, ${sum('gifts')}`);
 const year = [10, 4, 8, 6];
 for (let i = 0; i < year.length; i++) {
   hh.yields.tally.fields = year[i];

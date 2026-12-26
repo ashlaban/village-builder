@@ -752,10 +752,12 @@ function atBed(st: State, a: Agent) {
   const hh = st.households[hid];
   close(st, s);
   packHome(st, s, hh);
-  // what it made away and carried home (a salt trip's salt, sim/saltpan)
-  const carry = s.carry || {};
-  for (const good in carry) Stores.put(st, hh, good, carry[good], good === 'salt' ? 'saltboil' : 'away');
+  madeHome(st, s, hh);
   driveHome(st, hh, a.id);
+}
+// What stay s's pawn made away and carried home into household hh's store (a salt trip's salt, sim/saltpan)
+function madeHome(st: State, s: Stay, hh: Household) {
+  for (const good in s.carry) Stores.put(st, hh, good, s.carry[good], good === 'salt' ? 'saltboil' : 'away');
 }
 // What sim/agents tells of the pawns away (sim/events): one away is at its bed; a booth over beds is gone or raised.
 on('atBed', 'sim/journeys', atBed);
@@ -896,11 +898,13 @@ function dropStay(st: State, a: Agent) {
   layPack(st, a, j);
   close(st, j);
 }
-// What is left of a pack lies where its bearer fell (sim/lying), for the household it came from to fetch (as a gift's grain is laid).
+// What is left of a pack, and what the pawn made away, lies where its bearer fell (sim/lying), for the household it came from to fetch (as
+// a gift's grain is laid).
 function layPack(st: State, a: Agent, j: Stay) {
   const g = packLeft(st, j),
     hh = st.pawns[a.id].household;
   if (g && hh !== null) layGift(st, a, g.n, g.parts, hh);
+  if (hh !== null) for (const good in j.carry) layGift(st, a, j.carry[good], {}, hh, undefined, { good });
   if (hh !== null) potHome(st, j, st.households[hh]); // its pot to its household (not left lying: Proposed)
 }
 // A bearer who dies on the road lays n of grain (by crop, `parts`) down where he fell: the household `to`'s (its village's, if it is gone),
@@ -1907,6 +1911,7 @@ function endJourney(st: State, a: Agent) {
   const hh = homeOf(st, a.id);
   close(st, j);
   packHome(st, j, hh);
+  madeHome(st, j, hh);
   placeAtHome(st, a);
   personEvent(st, a.id, 'arrived', `Arrived at ${st.farmsteads[hh.farmstead].name}`, false);
 }

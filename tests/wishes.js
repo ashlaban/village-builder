@@ -569,6 +569,17 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
     },
     'the rungs after Stay are declined',
   );
+  // a narrower wish keeps the ranking given: the farm named, its rung where it was
+  const mine = ['farm', 'heir', 'match', 'plot', 'party', 'service', 'stay'];
+  Sim.wish(st, st.player.pawn, 'rank', mine);
+  Sim.wish(st, st.player.pawn, 'claim', st.farmsteads[0].id);
+  assert.deepStrictEqual(Sim.wishesOf(st, a).rank, mine, 'an authored ranking survives a farm named');
+  Sim.wish(st, st.player.pawn, 'claim', null);
+  // the married are refused at once
+  const wed = st.pawns.find(
+    (p) => p.alive && p.sex !== st.pawns[a].sex && VB['sim/records'].spouseOf(st, p.id) !== null,
+  );
+  assert.match(String(Sim.wish(st, st.player.pawn, 'match', wed.id)), /not one the pawn may marry/);
   Sim.wish(st, st.player.pawn, 'rank', [...WISH.rungs]);
   assert.deepStrictEqual(
     st.pawns[a].wish,

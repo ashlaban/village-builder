@@ -96,6 +96,17 @@ const pots0 = P.potsHeld(st, hh);
 W.kilnFired(st, hh, job, hh.holder);
 check(P.potsHeld(st, hh) > pots0, 'cooking pots first');
 check(Stores.heldOf(hh, 'clay') === 0, 'a full kiln takes its clay');
+{
+  // the clay kept for a bloomery (none in its own ground) is not fired: of three loads, one
+  const was = [hh.digAt, hh.workshops],
+    D = VB['sim/dig'];
+  hh.digAt = { ...Object.fromEntries(D.DUG.map((g) => [g, -1])), house: f.house, year: 0, far: false };
+  hh.workshops = { 'furnace/bloomery': 1 };
+  const kept = D.clayKept(st, hh);
+  hold('clay', kept + 1);
+  check(kept > 0 && P.canFire(st, hh) && W.batch(st, hh).n <= POTTERY.pack, `clay kept: ${kept}, ${W.batch(st, hh).n}`);
+  [hh.digAt, hh.workshops] = was;
+}
 hold('clay', 1);
 check(W.batch(st, hh).n <= POTTERY.pack, 'one load of clay: a smaller firing');
 delete hh.digAt;

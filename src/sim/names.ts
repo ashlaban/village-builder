@@ -162,8 +162,8 @@ function landmark(ctx: FarmCtx, rand: Rand) {
     start = (f.house * 7919) % n;
   for (let k = 0; k < n; k++)
     for (const x of words) {
-      const nm = pre[(start + k) % n] + lower(x);
-      if (!nm.toLowerCase().startsWith(lower(x) + lower(x))) out.push(nm);
+      const p = pre[(start + k) % n];
+      if (!lower(x).startsWith(p.toLowerCase())) out.push(p + lower(x)); // not joined to itself (Vall + vallen)
     }
   return [...new Set(out)];
 }

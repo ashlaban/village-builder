@@ -27,6 +27,9 @@ for (let d = 0; d < 30; d++) {
       // one value: the kind declares its worth alone, and sim/fit reads its urgency from it (VALUE.scale × perHour)
       assert.strictEqual(KINDS[k].urgency, undefined, `${k}: no urgency of its own`);
     }
+    // with no cooking pot the cook takes longer, and an hour of it is worth less
+    const per = (hours) => KINDS.cook.worth(st, { kind: 'cook', farm: f, hours }, c).perHour;
+    assert.ok(Math.abs(per(3) * 3 - per(undefined) * KINDS.cook.hours) < 1e-9, "the cook's worth by its own hours");
     read++;
   }
   assert.strictEqual(sha(canon(kept(st))), before, 'read only');

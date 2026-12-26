@@ -56,7 +56,8 @@ function sharesOf(share?: number[]) {
   if (!share) return RELIEF.share;
   const m = Math.max(0, Math.min(1, share[2] || 0)),
     u = Math.max(0, Math.min(1 - m, share[1] || 0));
-  return [1 - u - m, u, m];
+  const p = 1 - u - m; // under a rounding's crumb: none asked for
+  return [p < 1e-9 ? 0 : p, u, m];
 }
 // Where a cell lies for a layout's pull: its map position u, v (map heights; the map is `wide` map heights across), e the direction
 // as a unit vector on the map (v grows southward), d its distance to the shore in coarse cells and dMax the farthest any land lies;

@@ -30,7 +30,10 @@ function homeOf(st: State, b: Betrothal) {
   const hh = b.promise === undefined ? st.households[b.home] : holdingOf(st, b.promise);
   return hh && !hh.dissolved && hh.farmstead !== null ? hh : null;
 }
-// Why the pair of betrothal b cannot marry now, by prerequisite: the home stands, each of the two fed.
+// Whether the pair of b may still marry each other: both live, neither has married.
+const stands = (st: State, b: Betrothal) =>
+  [b.man, b.woman].every((id) => st.pawns[id].alive && spouseOf(st, id) === null);
+// Why the pair of betrothal b cannot marry now, by prerequisite: the betrothal and the home stand, each of the two fed.
 function prereqsOf(st: State, b: Betrothal) {
   const hh = st.households[b.home],
     home = homeOf(st, b),
@@ -44,7 +47,7 @@ function prereqsOf(st: State, b: Betrothal) {
       met,
     });
   return [
-    one('betrothed', 'social', true),
+    one('betrothed', 'social', stands(st, b)),
     one(
       b.promise === undefined ? 'a home' : 'the promised farm',
       'place',
@@ -128,8 +131,7 @@ VB.counter('betrothalWalk', 'Betrothals read each day: their weddings taken, the
 function betrothalDay(st: State) {
   for (const b of [...(st.betrothals || [])]) {
     VB.count.betrothalWalk++;
-    const gone = [b.man, b.woman].find((id) => !st.pawns[id].alive || spouseOf(st, id) !== null);
-    if (gone !== undefined) {
+    if (!stands(st, b)) {
       unbetroth(st, b);
       continue;
     }

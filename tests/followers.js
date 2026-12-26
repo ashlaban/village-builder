@@ -184,6 +184,29 @@ assert(term2(b, l) && term2(b, l).factor > 0, "the follower's yes");
   );
   ok(st, 'after the revision checks');
 }
+// a member's own debt tie, not its head's, is told as ended when its lord dies
+{
+  const lord = d,
+    H = holders.find(
+      (h) =>
+        h.holder !== lord &&
+        village(h) === v0 &&
+        P(h.holder).alive &&
+        P(h.holder).looksTo !== lord &&
+        h.members.some((m) => m !== h.holder && P(m).alive && P(m).age >= 18 && !P(m).servant),
+    ),
+    m = H.members.find((x) => x !== H.holder && P(x).alive && P(x).age >= 18 && !P(x).servant);
+  owes(m, lord, 3);
+  F.review(st, lord);
+  assert.strictEqual(P(m).looksTo, lord, 'the member looks to the lord it owes');
+  assert.notStrictEqual(P(H.holder).looksTo, lord, 'its head does not');
+  killPawn(st, lord, 'killed');
+  assert.strictEqual(P(m).looksTo, null);
+  assert(
+    st.record.some((x) => x.kind === 'follower' && x.reason === 'died' && x.pawn === m && x.other === lord),
+    'its tie ended is told',
+  );
+}
 console.log(
   'followers ok: a tie by debt, followed by its household, kept, a pyramid, a cycle refused, failed, met, saved, ended at a death',
 );

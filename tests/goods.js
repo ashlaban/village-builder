@@ -247,6 +247,23 @@ near(needValue(st, hh, 'grain', 1), 5, 'a sack beyond two years');
 stock(0);
 near(needValue(st, hh, 'grain', 1), NEED.lacking * (30 - (2 * 100) / (2 * reach)), 'a sack at empty stores');
 assert(reach / 2 > NEED.lackingShare * days * need + 10, 'halfway, the pot has grain');
+// sheaves in the barn are grain the pot has; peas are not
+{
+  const bare = NEED.lacking * needValue(st, hh, 'grain', 1),
+    sheaves = hh.unthreshed,
+    ofPot = () => {
+      const { need, held, reach: r, ample: a } = VB['sim/foodneed'].foodReach(st, hh),
+        W = VB['sim/foodneed'].stockWorth;
+      return need > 0 && needValue(st, hh, 'grain', 1) / (W(held + 10, r, a) - W(held, r, a));
+    };
+  assert(bare > 0);
+  stock(0);
+  hh.unthreshed = [reach / 2];
+  near(ofPot(), 1, 'a barn of sheaves: grain is not lacking');
+  hh.unthreshed = sheaves;
+  hh.grain = { peas: reach / 2 };
+  near(ofPot(), NEED.lacking, 'peas alone: grain is lacking');
+}
 stock(reach / 2);
 near(needValue(st, hh, 'grain', 1), 10 * (3 - (2 * (reach / 2 + 5)) / reach), 'halfway down the line');
 // with no quern or mill a unit of grain feeds 1 / ECON.unground, held and dealt alike: giving all of it empties the store, no more

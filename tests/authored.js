@@ -326,6 +326,28 @@ for (const kept of [false, true]) {
   else assert.strictEqual(mine.length, 0);
   checkState(s);
 }
+// 7b. Kept past its `by` and short of hours too, the step's reason stays while its hand is ill, and goes with the illness.
+{
+  const s = make();
+  for (const p of s.pawns) if (p.id > 1 && p.alive) VB['sim/lifecycle'].killPawn(s, p.id);
+  Sim.advance(s, 0.1);
+  const P = s.plans.households.get(0);
+  assert.strictEqual(setAutoOff(s, 0), true);
+  assert.strictEqual(Sim.plan(s, 0, 'add', { key: 'plow:f0.0', by: today(s) + 3 }), true);
+  assert.strictEqual(Sim.plan(s, 0, 'keep', { i: 0 }), true);
+  const step = Steps.taskPlan(s, 0).steps[0];
+  s.pawns[0].ill = { since: s.t };
+  VB['sim/events'].emit(s, 'fellIll', { pawn: 0 });
+  assert.strictEqual(step.risk?.why, 'fell ill', 'setup: at risk for the illness');
+  const stage = VB.REVIEW_STAGES.find((x) => x.owner === 'sim/authored'),
+    review = () => stage.run(s, { plan: P, c: VB['sim/rules'].cal(s.t), why: 'day' });
+  step.by = today(s) - 1; // short of hours as well
+  review();
+  assert(step.risk.short > 0 && step.risk.why === 'fell ill', `the reason stays (${JSON.stringify(step.risk)})`);
+  s.pawns[0].ill = undefined;
+  review();
+  assert(step.risk && step.risk.why === undefined, 'well again, it is only short of hours');
+}
 // 8. A planner who dies (VB-1894): its task by key is taken back with the reason, not dropped.
 {
   const s = make();

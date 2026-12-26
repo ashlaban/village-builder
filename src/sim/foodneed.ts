@@ -82,9 +82,13 @@ function foodReach(st: State, hh: Household) {
   const reach = reserved(st, hh, 'grain') * grainWorth(st, hh) + (days + bufferOf(st, hh.holder)) * need;
   return { need, held, days, reach, ample: Math.max(reach, NEED.beyondYears * YEAR_DAYS * need) };
 }
-// The food a household holds of one source of the pot, in rations (FOODS' source; dried fish 'fish'; grain at its grainWorth).
+// The food a household holds of one source of the pot, in rations (FOODS' source; dried fish 'fish'; grain at its
+// grainWorth, with the sheaves and the flour, but not the peas, a source of their own).
 function sourceHeld(st: State, hh: Household, source: string) {
-  let s = source === 'grain' ? grainOf(hh) * grainWorth(st, hh) + heldOf(hh, 'flour') : 0;
+  let s =
+    source === 'grain'
+      ? (grainOf(hh) - grainOf(hh, 'peas') + sheavesOf(hh)) * grainWorth(st, hh) + heldOf(hh, 'flour')
+      : 0;
   for (const l of hh.larder) {
     const f = FOODS[l.kind],
       g = Goods.GOODS.get(l.kind),

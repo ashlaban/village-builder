@@ -64,7 +64,7 @@ const wayOf = (st: State, hh: Household, g: number) =>
 // (sim/levies: little in the slack season, so that a farmer goes to the smith in winter). The price of the work is paid sooner or later
 // for what wears, and weighs on neither side.
 function worthTheWay(st: State, hh: Household, g: number, tools: Tool[]) {
-  const lost = tools.reduce((n, t) => n + toolYear(hh, t) * shareOf(hh, t) * (1 - condition(hh, t)), 0);
+  const lost = tools.reduce((n, t) => n + toolYear(st, hh, t) * shareOf(hh, t) * (1 - condition(hh, t)), 0);
   return lost * landRate() > 2 * wayOf(st, hh, g) * hourWorth(st, hh);
 }
 // Whether tool t needs the smith no more: worn by less than half a mending

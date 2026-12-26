@@ -21,6 +21,25 @@ const raise = (opt) => {
   while (!(r = it.next()).done);
   return r.value;
 };
+// How many runs of cliffs, joined where their ends meet, are shorter than CLIFFS.run.
+function shortRuns(x) {
+  const runs = [];
+  for (const [top, foot] of cliffList(x)) {
+    const [mx, my] = [(x.hx[top] + x.hx[foot]) / 2, (x.hy[top] + x.hy[foot]) / 2],
+      [dx, dy] = [x.hx[foot] - x.hx[top], x.hy[foot] - x.hy[top]],
+      k = x.R / 2 / Math.hypot(dx, dy),
+      ends = [1, -1].map((s) => `${Math.round(2 * (mx - s * dy * k))},${Math.round(2 * (my + s * dx * k))}`),
+      met = runs.filter((r) => ends.some((e) => r.ends.has(e))),
+      run = { n: 1, ends: new Set(ends) };
+    for (const r of met) {
+      run.n += r.n;
+      for (const e of r.ends) run.ends.add(e);
+      runs.splice(runs.indexOf(r), 1);
+    }
+    runs.push(run);
+  }
+  return runs.filter((r) => r.n < CLIFFS.run).length;
+}
 const DROP = CLIFFS.levels[3],
   plain = raise({ cliffs: 0 }),
   w = raise({ cliffs: DROP });
@@ -90,6 +109,27 @@ check(lost === 0, `the foot of a cliff is reached from its top by a way round ($
 check(crossed === 0, `no route steps over a cliff (${crossed} steps do)`);
 check(short === 0, `the way round is longer than the one step (${short})`);
 check(reached === 0, `a search of what is in reach does not step over a cliff (${reached})`);
+// a cliff left out so that no land is walled off leaves no lone face behind: every cliff of the land stands in a run of CLIFFS.run
+{
+  const { lay } = VB['gen/cliffs'],
+    { mulberry32 } = VB['gen/noise'],
+    t = require('./lib/tiny.js').tinyWorld(Array(20).fill('.'.repeat(20)));
+  // land smoothed between 7 by 7 random heights; seeds where the open ground once cut a run short
+  for (const seed of [50, 65, 99, 215]) {
+    const r = mulberry32(seed),
+      h = Array.from({ length: 49 }, () => r());
+    for (let i = 0; i < t.N; i++) {
+      const x = ((i % 20) / 19) * 5.99,
+        y = (((i / 20) | 0) / 19) * 5.99,
+        a = (y | 0) * 7 + (x | 0),
+        [u, v] = [x % 1, y % 1];
+      t.he[i] = (h[a] * (1 - u) + h[a + 1] * u) * (1 - v) + (h[a + 7] * (1 - u) + h[a + 8] * u) * v + 0.05;
+    }
+    Object.assign(t, lay({ ...t, level: new Float32Array(t.N) }, 200, 35));
+    check(shortRuns(t) === 0, `land ${seed}: ${shortRuns(t)} runs of under ${CLIFFS.run} cliffs`);
+  }
+  check(shortRuns(w) === 0, `the world has ${shortRuns(w)} runs of under ${CLIFFS.run} cliffs`);
+}
 if (failed) process.exit(1);
 console.log(
   `cliffs ok: ${all.length} cliffs (${sea} sea cliffs) at ${DROP} m on a 90 by 64 world, none walling land off`,

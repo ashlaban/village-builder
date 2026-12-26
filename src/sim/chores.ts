@@ -24,6 +24,7 @@ import * as Value from './value.ts';
 import { plansIn, taskAt, goalGot } from './steps.ts';
 import { kind, jobs, goals } from './tasks.ts';
 import { atLeast } from './ages.ts';
+import { keptDone } from './progress.ts';
 // The household fields this module owns, declared beside their code (the shared record is src/types.ts's Household; TypeScript merges them).
 declare module '../types.ts' {
   interface Household {
@@ -129,10 +130,10 @@ const waterTrips = (st: State, hh: Household) => {
   return out;
 };
 // The worth of the next day's meals to household hh (sim/value): the grain they save over its eating its need uncooked (a ration of
-// grain feeds ECON.uncooked uncooked), in days of food, over the cook's hours.
+// grain feeds ECON.uncooked uncooked), in days of food, over the cook's `hours` (the longer with no cooking pot).
 const COOK_HOURS = 2;
-const cookWorth = (st: State, hh: Household) =>
-  Value.worth(Value.foodDays(st, hh, dailyNeed(st, hh) * (1 / st.ECON.uncooked - 1)), COOK_HOURS);
+const cookWorth = (st: State, hh: Household, hours: number) =>
+  Value.worth(Value.foodDays(st, hh, dailyNeed(st, hh) * (1 / st.ECON.uncooked - 1)), hours);
 const KINDS: Record<string, JobKind> = {
   water: kind({
     words: {
@@ -250,7 +251,7 @@ const KINDS: Record<string, JobKind> = {
     value: {
       // its worth (sim/value, Kim 4 Dec): the grain the meals save over eating it uncooked; not yet a missed meal's mood nor the health
       // of cooked and varied food (Kim, 4 Dec), so it ranks low, and its deadline (late, vital) sees it done
-      worth: (st: State, j) => cookWorth(st, st.households[j.farm.household]),
+      worth: (st: State, j) => cookWorth(st, st.households[j.farm.household], j.hours ?? COOK_HOURS),
     },
     rhythm: {
       every: 1,
@@ -294,7 +295,12 @@ const KINDS: Record<string, JobKind> = {
         // with a copper kettle in use, a brewing of KETTLE.barrels in its own hours (sim/copper)
         const B = Copper.brewing(st, hh, Stores.grainOf(hh) - floorOf(st, hh)),
           o = B.barrels > 1 ? { farm: f, hours: B.hours } : { farm: f };
-        if (brewPlanned(st, hh.id) && brewGrain(st, hh)) post(brewKey(hh.id), f.house, o);
+        if (brewPlanned(st, hh.id) && brewGrain(st, hh)) {
+          // the task's job may have stood for days: not yet begun, it takes the hours of the brewing done now
+          const j = st.jobs.get(brewKey(hh.id));
+          if (j && !j.claims.length && !keptDone(st, j.key, Infinity, 0)) j.hours = o.hours;
+          post(brewKey(hh.id), f.house, o);
+        }
         if ((c.season === 2 || c.season === 3) && brewWanted(st, hh)) post(`brew:h${hh.id}:${c.day}`, f.house, o);
       },
     },

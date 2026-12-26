@@ -272,7 +272,7 @@ function smithOrders(fn: SmithOrders) {
 // What a year without a forge costs household hh that mends at its hearth: the iron wasted, and the edge its tools lack above the patch.
 const hearthYear = (st: State, hh: Household) =>
   yearBlooms(st, hh) * (SMITHY.waste - 1) * Norms.norm('worth', 'metal/iron') +
-  KIT.reduce((n, t) => n + toolYear(hh, t) * shareOf(hh, t), 0) * (1 - SMITHY.patch) * landRate();
+  KIT.reduce((n, t) => n + toolYear(st, hh, t) * shareOf(hh, t), 0) * (1 - SMITHY.patch) * landRate();
 // The hours a year household hh's tools take of a smith; none where iron does not pay it
 const mendYear = (st: State, hh: Household) => (ironPays(st, hh) ? visitsOf(st, hh) * SMITHY.visit : 0);
 // The part of its smithing that the smith of forge g covers (Kim, 24 Dec 2026: demand less what other smiths cover): all while its own and
@@ -321,11 +321,12 @@ function smithyBrings(st: State, hh: Household, f: Farmstead) {
 // are to the household, by mechanic or by custom; the mechanic, with custom's worth as the opening ask) ----
 // The blooms the year's wear of household hh's tools takes, by the hours of each one's work its head expects (sim/toolset toolYear).
 const yearBlooms = (st: State, hh: Household) =>
-  KIT.reduce((n, t) => n + toolYear(hh, t) * wearOf(st, hh, t) * TOOLSET[t].part, 0) * (TOOLS.mendIron / TOOLS.mend);
+  KIT.reduce((n, t) => n + toolYear(st, hh, t) * wearOf(st, hh, t) * TOOLSET[t].part, 0) *
+  (TOOLS.mendIron / TOOLS.mend);
 // What iron saves household hh a year of tool t's work, in hours: kept between whole and what the year's work wears off, no lower than a
 // mending below whole, since it is mended as it wears (VB-2241), instead of at the wooden ceiling; by the tool's share of the rate.
 const savedHours = (st: State, hh: Household, t: Tool, wear = wearOf(st, hh, t)) => {
-  const H = toolYear(hh, t),
+  const H = toolYear(st, hh, t),
     worn = Math.min(H * wear, TOOLS.mend);
   return H * shareOf(hh, t) * Math.max(0, 1 - worn / 2 - WEAR.wooden);
 };
@@ -333,13 +334,13 @@ const savedHours = (st: State, hh: Household, t: Tool, wear = wearOf(st, hh, t))
 // (savedHours), at the food an hour of land work brings (sim/crops landRate: tooled work is the land's and the wood's), over the blooms
 // the year's wear takes. A household with no year of tooled work to reckon by yet goes by custom: the bloom's customary worth.
 function bloomWorth(st: State, hh: Household) {
-  if (!kitWorked(hh)) return Norms.norm('worth', 'metal/iron');
+  if (!kitWorked(st, hh)) return Norms.norm('worth', 'metal/iron');
   let saved = 0,
     worn = 0; // the kit's wear of the year, by the iron in each (yearBlooms)
   for (const t of KIT) {
     const wear = wearOf(st, hh, t);
     saved += savedHours(st, hh, t, wear);
-    worn += toolYear(hh, t) * wear * TOOLSET[t].part;
+    worn += toolYear(st, hh, t) * wear * TOOLSET[t].part;
   }
   return (saved * landRate()) / (worn * (TOOLS.mendIron / TOOLS.mend));
 }
@@ -379,7 +380,8 @@ function alsoTakes(use: IronUse) {
   Rules.atLoad();
   USES.push(use);
 }
-const toolIron = (st: State, hh: Household) => (ironPays(st, hh) ? mendingNeed(st, hh) : 0) + keeps(hh, 'metal/iron');
+const mendingKept = (st: State, hh: Household) => (ironPays(st, hh) ? mendingNeed(st, hh) : 0);
+const toolIron = (st: State, hh: Household) => mendingKept(st, hh) + keeps(hh, 'metal/iron');
 const ironNeed = (st: State, hh: Household) => USES.reduce((n, u) => n + u.blooms(st, hh), toolIron(st, hh));
 // What the next bloom is worth to household hh: its tools' (bloomWorth) while they lack iron, then the best of the other uses that want it
 const nextWorth = (st: State, hh: Household) =>
@@ -542,14 +544,15 @@ function broughtTo(st: State, hh: Household, f: Farmstead): Household[] {
 // The household's tools in the order the smith's work on them is worth most to it (VB-2243): the hours a year that the condition the work
 // gives (up to `gives`, no further than whole) saves the head, by the tool's part of the smith's hours, the most first (the order of
 // TOOLSET for equals, as before a first year is worked).
-const byWorth = (hh: Household, gives: number) => {
-  const w = (t: Tool) => (toolYear(hh, t) * shareOf(hh, t) * Math.min(gives, 1 - condition(hh, t))) / TOOLSET[t].part;
-  return kitWorked(hh) ? [...KIT].sort((a, b) => w(b) - w(a)) : KIT;
+const byWorth = (st: State, hh: Household, gives: number) => {
+  const w = (t: Tool) =>
+    (toolYear(st, hh, t) * shareOf(hh, t) * Math.min(gives, 1 - condition(hh, t))) / TOOLSET[t].part;
+  return kitWorked(st, hh) ? [...KIT].sort((a, b) => w(b) - w(a)) : KIT;
 };
 // The one tool to be worked on now, of those `wanted` says are: the one whose job (`key` of a tool) is already begun, so that no work is
 // left half done, else the first by worth; null for none.
 function oneOf(st: State, hh: Household, gives: number, key: (t: Tool) => string, wanted: (t: Tool) => boolean) {
-  const all = byWorth(hh, gives).filter(wanted);
+  const all = byWorth(st, hh, gives).filter(wanted);
   return all.find((t) => keptDone(st, key(t), Infinity, 0) > 0) ?? all[0] ?? null;
 }
 // ---- forging a tool anew (VB-762) ----
@@ -676,7 +679,7 @@ function clientsLack(st: State, hh: Household) {
       n += Math.max(0, takes - lot.iron);
       continue;
     }
-    const t = byWorth(o, TOOLS.mend).find((x) => condition(o, x) < 1 - TOOLS.mend / 2 && !wantsNew(st, o, x));
+    const t = byWorth(st, o, TOOLS.mend).find((x) => condition(o, x) < 1 - TOOLS.mend / 2 && !wantsNew(st, o, x));
     if (t) n += Math.max(0, TOOLS.mendIron * TOOLSET[t].part - ownIron(st, o, t));
   }
   return Math.min(n, SMITHY.ahead);
@@ -750,7 +753,7 @@ const wornTools = (st: State, hh: Household) =>
   KIT.filter((t) => condition(hh, t) < 1 - TOOLS.mend / 2 && mendable(st, hh, t)).map((tool) => ({
     tool,
     at: condition(hh, tool),
-    lost: toolYear(hh, tool) * shareOf(hh, tool) * (1 - condition(hh, tool)),
+    lost: toolYear(st, hh, tool) * shareOf(hh, tool) * (1 - condition(hh, tool)),
   }));
 // ---- fence poles (VB-121) ----
 // The household's fence poles (household.goods.poles, sim/stores): put by a poles trip, carried out by a mender of the fence (takePole).
@@ -1047,6 +1050,7 @@ export {
   layDown,
   wants,
   mendingNeed,
+  mendingKept,
   bloomWorth,
   yearBlooms,
   ironPays,

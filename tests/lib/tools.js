@@ -4,10 +4,11 @@ function setTools(hh, at, grade) {
   hh.tools = at === undefined ? undefined : {};
   if (at !== undefined) for (const t of Toolset().KIT) hh.tools[t] = grade === undefined ? { at } : { at, grade };
 }
-// A year of `hours` of tooled work behind the household, spread over the tools as a farm's is (by the measure in docs/tuning.md).
+// A year of `hours` of tooled work behind the household, spread over the tools as a farm's is (by the measure in docs/tuning.md); `year`, the game year
+// it is now.
 const SPREAD = { ploughshare: 0.48, spade: 0.03, sickle: 0.27, scythe: 0.13, axe: 0.09 };
 const workedYear = (hours) => Object.fromEntries(Object.entries(SPREAD).map(([t, s]) => [t, s * hours]));
-const setHours = (hh, last, now = 0) => (hh.toolHours = [0, workedYear(now), workedYear(last)]);
+const setHours = (hh, last, now = 0, year = 0) => (hh.toolHours = [year, workedYear(now), workedYear(last)]);
 const toolsAt = (hh) => Toolset().meanCondition(hh);
 // Household hh's `tools` laid at the forge of farm `forge` for the smith's work, with `iron` blooms of its own (as sim/mending leaves them)
 function layTools(st, hh, forge, tools, iron = 0) {

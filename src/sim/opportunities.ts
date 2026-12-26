@@ -24,7 +24,7 @@ import { goOnAs } from './player.ts';
 import * as M_sim_occasions from './occasions.ts';
 import * as M_sim_gathering from './gathering.ts';
 import { likely as leaveLikely, dutyLikely } from './voice.ts';
-import { appraise, workCommand, jobsFor } from './fit.ts';
+import { appraise, workCommand, jobsFor, standOf } from './fit.ts';
 import { heirRanking, successorOf } from './heirranking.ts';
 import { staysWhy } from './heirs.ts';
 import { matchBar, matchRules, kinOk } from './matching.ts';
@@ -88,7 +88,9 @@ const check = (
 ) => VERBS[verb].check(view, { actor: id, verb, target, args, source: 'player' });
 
 // ---- work: where each kind is available for its household and its village, matched to the posted job, with the planner's fit ----
-function work(view: View, p: Pawn, hh: Household, c: Cal, out: Opportunity[]) {
+const UNPOSTED = 'not given out yet: work is given out in working hours';
+// `stand`: the roles a lone holder stands in for, as its household's day weighs them
+function work(view: View, p: Pawn, hh: Household, c: Cal, out: Opportunity[], stand: number) {
   const f = view.farmsteads[hh.farmstead],
     vid = villageOf(view, p),
     a = view.agents[p.id];
@@ -104,7 +106,7 @@ function work(view: View, p: Pawn, hh: Household, c: Cal, out: Opportunity[]) {
     seen.add(key);
     // a posted job as the matcher weighs it (sim/fit appraise), then the verb's own check of the command it would be given; one not
     // yet posted is shown, with why it cannot be taken
-    const r = j ? appraise(view, a, j, c) : 'not given out yet: work is given out in working hours',
+    const r = j ? appraise(view, a, j, c, undefined, undefined, stand) : UNPOSTED,
       cmd = workCommand(p.id, key, 'player');
     const why =
       j && a.job === j ? 'doing it now' : typeof r === 'string' ? r : VERBS.work.check(view, { ...cmd, args: null });
@@ -523,7 +525,7 @@ function forPawn(st: State, view: View, id: number, near: number | null = null) 
   if (!p || p.died !== null || !view.agents[id]) return out;
   const hh = p.household === null ? null : view.households[p.household],
     housed = !!hh && !hh.dissolved;
-  if (housed) work(view, p, hh, cal(view.t), out);
+  if (housed) work(view, p, hh, cal(view.t), out, standOf(view, p));
   own(view, p, near, out);
   causes(view, p, out);
   offers(st, view, id, out);
@@ -541,7 +543,7 @@ function workFor(st: State, id: number) {
     out: Opportunity[] = [];
   if (!p || p.died !== null || !view.agents[id] || p.household === null) return out;
   const hh = view.households[p.household];
-  if (hh && !hh.dissolved) work(view, p, hh, cal(view.t), out);
+  if (hh && !hh.dissolved) work(view, p, hh, cal(view.t), out, standOf(view, p));
   return out;
 }
 

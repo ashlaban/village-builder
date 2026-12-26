@@ -29,9 +29,20 @@ const people = [...hh.members];
 let begun = null;
 for (let i = 0; i < 500 * 24 && houseStructure(st, f) < 0.99; i++) {
   Sim.advance(st, 1);
-  if (begun === null && projectsOf(st, 'household', hh.id).some((p) => p.what === 'rebuild')) begun = st.t;
+  if (begun === null && projectsOf(st, 'household', hh.id).some((p) => p.what === 'rebuild')) {
+    begun = st.t;
+    f.rung = 'timber'; // a test's write: a timber house finished meanwhile
+    f.tarredUntil = st.t + 100 * VB['sim/rules'].YEAR; // and the old walls tarred
+  }
 }
 assert(begun !== null, 'the head began the rebuilding by itself, at its look');
+const spare = hh.ledger.filter((e) => e.kind === 'timber' && e.good === 'wood' && e.t >= begun).map((e) => e.n);
+assert(
+  spare.includes(VB['sim/rules'].BUILD.timber * REBUILD.firewood),
+  `firewood by the timber of the walls raised: ${spare}`,
+);
+f.rung = undefined;
+assert.strictEqual(f.tarredUntil, 0, 'the new walls are not tarred');
 assert(houseStructure(st, f) > 0.99 && houseCondition(st, f) > 0.99, `rebuilt whole: ${houseStructure(st, f)}`);
 // the household stays: each of its people still lives in it, or has moved to land of its own over the years (a plot asked for when
 // asked, sim/asking)

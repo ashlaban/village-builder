@@ -212,14 +212,15 @@ VB.counter(
   'facilityAsk',
   "An owner's facilities read on its planning day for their upkeep (sim/facilities offerUpkeep, VB-361)",
 );
-// The owner's planning day: each of its facilities worn below `below` (FACILITIES.mend; a trustee's FACILITIES.held) is offered to its
+// The condition below which a facility of `kind` is mended: its row's `mend` (sim/belongings), else FACILITIES.mend.
+const mendBelow = (kind: string) => belongingOf(kind)?.mend ?? FACILITIES.mend;
+// The owner's planning day: each of its facilities worn below `below` (mendBelow; a trustee's FACILITIES.held) is offered to its
 // head, who begins the upkeep through the verb. The owner's few facilities, by the index.
 function offerUpkeep(st: State, of: PartyRef | Farmstead, actor: number, below?: number) {
   for (const id of 'house' in of ? R.onFarm(st, of) : ofOwner(st, of)) {
     VB.count.facilityAsk++;
     const fac = st.facilities[id];
-    // below its kind's row's `mend` (sim/belongings; FACILITIES.mend for a kind with none), or the caller's bound (a trustee's)
-    const at = below ?? belongingOf(fac.kind)?.mend ?? FACILITIES.mend;
+    const at = below ?? mendBelow(fac.kind);
     if (fac.built === null || conditionOf(st, fac) >= at || upkeepWhy(st, id)) continue;
     issue(st, { actor, verb: 'upkeep', target: id, args: {}, source: 'pawn' });
   }
@@ -420,6 +421,7 @@ export {
   fallenIn,
   foundWhy,
   found,
+  mendBelow,
   offerUpkeep,
   upkeepWhy,
   villageUpkeep,

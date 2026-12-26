@@ -27,6 +27,7 @@ import { atLeast, rationOf } from './ages.ts';
 import * as Road from './roadpots.ts';
 import { journey, planJourney, type Member, type Outcome } from './journeyplan.ts';
 import * as Steps from './steps.ts';
+import * as Goods from './goods.ts';
 import { DAY, TRAVEL, WORK } from './rules.ts';
 import { hoursApart, stepsApart } from './farmways.ts';
 import * as Targets from './targets.ts';
@@ -127,11 +128,14 @@ const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as numb
 // beyond what it holds.
 const lack = (st: State, hh: Household, good: string) =>
   Math.max(0, Targets.need(st, hh, good) - Stores.heldOf(hh, good));
+// What a back carries of a good, in its units, by its weight (sim/goods)
+const backOf = (good: string) => Math.floor(TRAVEL.load / (Goods.goodOf(good).weight ?? 1));
 // The units of a good a party of household hh buys from household o: its lack, or PARTY.years of its wear where that is more, whole, at
-// least one, at most what o spares.
+// least one, at most what o spares and a back load (each household sends one carrier at most).
 const blooms = (st: State, hh: Household, o: Household, good = 'metal/iron') =>
   Math.min(
     Math.floor(spare(st, o, good) + 1e-9),
+    backOf(good),
     Math.max(1, Math.ceil(Math.max(lack(st, hh, good), PARTY.years * GOODS[good].wear(st, hh)))),
   );
 // The walking hours over land from household hh's house to household o's (sim/farmways); there and back, twice that.
@@ -468,8 +472,8 @@ const freeOf = (st: State, hh: Household) => {
   const id = fetcherOf(st, hh);
   return id >= 0 && st.agents[id].away === undefined ? id : -1;
 };
-const loadsOf = (n: number) => Math.ceil(n / TRAVEL.load);
-// The carriers of party x, one a back load (TRAVEL.load units, as sim/journeys loads them), the biggest stake first, are named in their
+const loadsOf = (n: number, good: string) => Math.ceil(n / backOf(good));
+// The carriers of party x, one a back load (backOf), the biggest stake first, are named in their
 // households' plans before its day, and so sent on no other errand; those named already stay. The day is the party's: a household's
 // task moved to another is set back.
 function crew(st: State, x: TradeParty) {
@@ -477,7 +481,7 @@ function crew(st: State, x: TradeParty) {
   for (const { s } of all) {
     if (Math.floor(Steps.startsAt(s) / DAY) !== dayOf(x)) Steps.openFrom(s, dayOf(x));
   }
-  let left = loadsOf(stakes(st, x)) - all.filter(({ s }) => s.who.length).length;
+  let left = loadsOf(stakes(st, x), x.good) - all.filter(({ s }) => s.who.length).length;
   for (const { hh, s } of all) {
     if (left <= 0) return;
     if (s.who.length) continue;
@@ -498,7 +502,7 @@ function setOut(st: State, x: TradeParty): Outcome {
   if (!live2(o)) return 'the seller has left the farm';
   const share = shares(st, x),
     total = share.reduce((s, j) => s + j.n, 0),
-    loads = loadsOf(total);
+    loads = loadsOf(total, x.good);
   if (total < 1) return `${st.farmsteads[o.farmstead as number].name} has no ${GOODS[x.good].name} left`;
   const named = share.filter((j) => j.who >= 0 && carries(st, j.hh, j.who)).map((j) => ({ ...j, by: j.who })),
     others = share
@@ -513,7 +517,7 @@ function setOut(st: State, x: TradeParty): Outcome {
   x.back = st.t + days * DAY;
   let rest = total;
   carriers.forEach((c, i) => {
-    const k = Math.min(TRAVEL.load, rest);
+    const k = Math.min(backOf(x.good), rest);
     rest -= k;
     if (setAside(st, o, c.hh, k, 'sale', x.good, undefined, true, c.by) !== true) return; // held in the seller's store until taken up
     tagSale(st, c.by, c.hh.id, house, { party: x.id });

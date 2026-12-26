@@ -133,7 +133,8 @@ function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']
   const give = stockOf(st, m),
     orders = ordersOf(st, m),
     T: SaleTrip = { stops: [], hours: 0, days: 0, food: 0, load: 0, grain: 0, debt: 0, gift: 0 };
-  const off: number[] = []; // what comes off each buyer's price for the metal it gives (sim/asks metalFor)
+  // the metal each buyer gives, and what comes off its price for it (sim/asks metalFor)
+  const off: ReturnType<typeof metalFor>[] = [];
   let at = houseOf(st, m);
   const walk = (to: number) => {
     T.hours += hasRoute(st, at, to) ? walkHours(st, at, to) : Infinity;
@@ -149,16 +150,17 @@ function saleTrip(st: State, m: Household, who: number, stops: SalePlan['stops']
           if (L.length) took.push([o.ask, L.reduce((n, x) => n + x.n, 0) / Goods.goodOf(o.good).quantum]);
           return L;
         });
-    off.push(metalFor(st, b, took).worth);
+    off.push(metalFor(st, b, took));
     walk(houseOf(st, b));
     T.load += weigh(lots);
     T.stops.push({ household: b.id, pay: s.pay, lots, at: T.hours, grain: 0, debt: 0, gift: 0 });
   }
-  let left = T.load;
+  let left = T.load; // the weight on the back beside the grain: the wares still to sell and the metal taken
   for (const x of T.stops) {
     const b = st.households[x.household],
-      due = Math.max(0, price(x.lots) - off.shift()!);
-    left -= weigh(x.lots);
+      metal = off.shift()!,
+      due = Math.max(0, price(x.lots) - metal.worth);
+    left += weigh(metal.ware as SaleLot[]) - weigh(x.lots);
     if (x.pay === 'grain') x.grain = Math.min(due, payable(st, b), Math.max(0, TRAVEL.load - left - T.grain));
     const rest = due - x.grain,
       trust = x.pay === 'gift' ? 0 : trusts(st, m, b),

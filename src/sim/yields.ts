@@ -23,7 +23,8 @@ export interface HouseholdYields {
   closed: number;
 }
 
-// The sources, and which reason books to which; days worked for others are paid as a 'share' (sim/cottage) or a 'wage'. What a
+// The sources, and which reason books to which; days worked for others are paid as a 'wage'; a 'share' is a dowry, a portion
+// or an inheritance, given once and not a year's work. What a
 // household earns by dealing, goods made or work done at its forge, is booked at the deal by `dealt`, not as the grain comes home
 // (VB-2218).
 const SOURCES = Object.freeze(['fields', 'animals', 'fish', 'wild', 'deals', 'work', 'gifts']);
@@ -36,7 +37,7 @@ const BY_KIND: Record<string, string> = {
   gathering: 'wild',
   hunt: 'wild',
   gift: 'gifts',
-  share: 'work',
+  share: 'gifts',
   wage: 'work', // a day's hire paid into the household (sim/hands, sim/service)
 };
 const FOOD_GIFT = (good: string) =>
@@ -57,9 +58,10 @@ function make(): HouseholdYields {
 const of = (hh: Household) => hh.yields || (hh.yields = make());
 // A food operation, as sim/stores books it: n rations of `good` into a household for `why` (n > 0 only; what is taken out is no yield).
 // What a booking is for: its kind (a key of BY_KIND, else no yield), and the harvest's detail (first load; its crop, barley by default).
-type Booking = { kind: string; first?: boolean; crop?: string };
+// `back`: its own come back to it, a gift never fetched: no yield.
+type Booking = { kind: string; first?: boolean; crop?: string; back?: string };
 function book(hh: Household, good: string, n: number, why: Booking) {
-  if (!(n > 0)) return;
+  if (!(n > 0) || why.back !== undefined) return;
   const s = BY_KIND[why.kind];
   if (s === undefined) return;
   if ((s === 'gifts' || s === 'work') && !FOOD_GIFT(good)) return;

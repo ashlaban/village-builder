@@ -322,6 +322,8 @@ Offers.basis('loan', {
     return makeLoan(st, from, to, lender, borrower, good, n, short);
   },
 });
+// What household `to` repays for n lent: custom's extra on it, by its own village's custom.
+const repaid = (st: State, to: Household, n: number) => n * (1 + LOAN.adds[inForce(st, 'loans', villageOf(st, to))]);
 // A loan made (a yes to a loan asked, or to one offered: sim/loans lend): n of good lent by `from` (a household, or a village's store:
 // grain) to household `to`, its pawns `lender` and `borrower` acting; delivered (the verb deliver, args.loan: set aside and fetched), and
 // the obligation booked, custom's extra on it, in its good. A seed loan's short (seedShort) is kept for the sowing. True, or why not.
@@ -350,7 +352,7 @@ function makeLoan(
     source: 'offer',
   });
   if (r !== true) return r;
-  const back = n * (1 + LOAN.adds[inForce(st, 'loans', villageOf(st, to))]);
+  const back = repaid(st, to, n);
   Obligations.create(st, {
     kind: 'loan',
     debtor: { type: 'household', id: to.id },
@@ -616,7 +618,6 @@ function loanChances(st: State, hh: Household, side: 'borrow' | 'lend', most = 1
   if (!hh || hh.dissolved || hh.farmstead === null || hh.holder === null) return [];
   const v = villageOf(st, hh),
     me = hh.holder,
-    extra = 1 + LOAN.adds[inForce(st, 'loans', v)],
     out = [];
   const others: Party[] = [];
   for (const k of st.households) {
@@ -649,7 +650,7 @@ function loanChances(st: State, hh: Household, side: 'borrow' | 'lend', most = 1
         tile: house ? st.farmsteads[(x as Household).farmstead].house : (x as Village).center,
         good,
         n,
-        back: n * extra,
+        back: repaid(st, side === 'lend' && isHousehold(x) ? x : hh, n),
         worth: n * each,
         opinion: by === null || by === undefined ? 0 : opinionOf(st, by, me),
         refuses:
