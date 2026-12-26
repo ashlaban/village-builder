@@ -7,7 +7,7 @@ import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR, YEAR_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
-import { houseTerm } from './house.ts';
+import { HOUSE, houseTerm } from './house.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
@@ -298,6 +298,7 @@ const FROM = [
   'farm',
   'followers',
   'house',
+  'stones',
   'gifts',
   'office',
   'ale',
@@ -325,16 +326,14 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   if (office > 0) parts.push([inOffice ? 'Alderman' : 'Was alderman', office, 'office']);
   const hh = (holder || spHolder) && p.household !== null ? st.households[p.household] : null,
     f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
-  let house = 0;
-  if (f && hh && f.household === hh.id && f.rung !== 'shelter') {
-    house = houseTerm(st, f);
+  const house = keptHouse(st, f, hh);
+  if (house !== null && f)
     parts.push([f.grade === 'stone' ? 'A well-kept house on stone' : 'A well-kept house', house, 'house']);
-  }
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);
   // the stones raised for its dead (VB-745), by custom's worth, fading over MEMORIAL.fade years, under one cap with the house's term
-  const stones = Memorial.capped(Memorial.termOf(st, p), house);
-  if (stones > 0) parts.push(['Stones raised for the dead', stones, 'house']);
+  const stones = Memorial.capped(Memorial.termOf(st, p), house ?? 0);
+  if (stones > 0) parts.push(['Stones raised for the dead', stones, 'stones']);
   if (holder) {
     const farm = holdingOf(st, p.id);
     if (farm === null) throw new Error(`standingParts: pawn ${p.id} is a holder with no farm`);
@@ -372,6 +371,18 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   }
   return parts;
 }
+// The standing the condition of household hh's house on farm f gives (VB-306), or null with no house of its own.
+const keptHouse = (st: State, f: State['farmsteads'][number] | null, hh: Household | null) =>
+  f && hh && f.household === hh.id && f.rung !== 'shelter' ? houseTerm(st, f) : null;
+// What a stone of term `term` (sim/memorial stoneView) would add now to the standing of pawn id, who raises it: what is left under the cap.
+function stoneAdds(st: State, id: number, term: number) {
+  const p = st.pawns[id],
+    hh = p.household === null ? null : st.households[p.household],
+    f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null,
+    house = (isHolder(st, id) && keptHouse(st, f, hh)) || 0,
+    now = Memorial.termOf(st, p);
+  return Memorial.capped(now + term, house) - Memorial.capped(now, house);
+}
 const sumOf = (parts: StandingPart[]) => parts.reduce((s, x) => s + x[1], 0);
 // The standing a sum of gifts gives, and what a gift of `worth` rations more would add to pawn id's (the page's Give).
 const giftTerm = (sum: number) => DEED.gift * (1 - Math.exp(-sum / DEED.giftScale));
@@ -381,7 +392,7 @@ function giftAdds(st: State, id: number, worth: number) {
 }
 // The most a source can give, where it has a bound
 const MOST: { readonly [k in StandingFrom]?: number } = {
-  house: Memorial.MEMORIAL.cap,
+  house: HOUSE.termStone + HOUSE.termTarred - HOUSE.term,
   gifts: DEED.gift,
   office: OFFICE.standing,
   others: CLASS.standing,
@@ -395,7 +406,13 @@ function statusOf(st: State, id: number) {
   const p = st.pawns[id],
     parts = standingParts(st, p),
     total = sumOf(parts),
-    from = FROM.map((k) => ({ k, v: sumOf(parts.filter((x) => x[2] === k)), most: MOST[k] ?? null })),
+    of = (k: StandingFrom) => sumOf(parts.filter((x) => x[2] === k)),
+    // the stones have what the house leaves of the cap they share (sim/memorial)
+    from = FROM.map((k) => ({
+      k,
+      v: of(k),
+      most: k === 'stones' ? Memorial.MEMORIAL.cap - of('house') : (MOST[k] ?? null),
+    })),
     home = settlementIdOf(st, p);
   let village: [number, number] | null = null,
     all: [number, number] | null = null;
@@ -751,7 +768,15 @@ register('rally', {
       Culture.advocate(q, c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
   },
 });
-const X_PAGE = ['standingParts', 'statusOf', 'giftAdds', 'hooks', 'refreshInterests', 'updateTies'] as const;
+const X_PAGE = [
+  'standingParts',
+  'statusOf',
+  'giftAdds',
+  'stoneAdds',
+  'hooks',
+  'refreshInterests',
+  'updateTies',
+] as const;
 export {
   officeStanding,
   CRAFT_STANDING,
@@ -761,6 +786,7 @@ export {
   standingParts,
   statusOf,
   giftAdds,
+  stoneAdds,
   DEED,
   hooks,
   initCulture,

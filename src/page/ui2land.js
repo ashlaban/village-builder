@@ -401,6 +401,7 @@ function placeView(i, id, hh, f) {
     fi = f.fields.findIndex((q) => q.tile === i),
     mi = (f.meadows || []).findIndex((q) => q.tile === i),
     seen = new Set(),
+    stones = stoneActs(id),
     jobs = Sim.opportunities(st, id).filter(
       (o) =>
         o.verb === 'work' &&
@@ -409,6 +410,7 @@ function placeView(i, id, hh, f) {
         o.kind &&
         o.kind !== 'firewood' && // the house offers its cutting as a task of its own (page/ui2wood)
         !(MOVE_STEPS[o.kind] && P0move) && // the move's loads are the farmstead task's to fetch
+        !(o.kind === 'raiseStone' && stones.length) && // the house's own act (page/ui2stone)
         !seen.has(o.kind) &&
         seen.add(o.kind),
     );
@@ -563,6 +565,7 @@ function placeView(i, id, hh, f) {
         }),
       );
   }
+  if (i === f.house) acts.push(...stones); // a stone for the dead (page/ui2stone)
   if (i === f.house && hh.holder === id) {
     const torp = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
     if (torp) acts.push(torp);

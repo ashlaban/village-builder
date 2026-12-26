@@ -89,6 +89,9 @@ function chronEvents(id) {
       );
     } else if ((k === 'inherited' || k === 'claim' || k === 'holds') && ev.pawn === id && ev.farm !== undefined) {
       add(ev, 'succession', `${p.given} holds ${farm(ev.farm)}`, `${p.given} took the high seat at ${farm(ev.farm)}.`);
+    } else if (k === 'memorial' && ev.pawn === id) {
+      const n = chronGiven(ev.other);
+      add(ev, 'stone', `A stone for ${n}`, `${p.given} raised a ${ev.stone} stone for ${n} at ${farm(ev.farm)}.`);
     } else if (k === 'died' && (ev.pawn === id || child(ev.pawn))) {
       const d = P[ev.pawn],
         n = chronWinters(d, ev.t);
@@ -113,6 +116,7 @@ function chronCounts(events) {
     ['death', n('death')],
     ['marriage', n('marriage')],
     ['move', n('move')],
+    ['stone', n('stone')],
   ].filter(([, c]) => c > 0);
 }
 // The ladder, as HTML: `id` is the pawn whose line it is (the played pawn, or the one the Dynasty tab shows).

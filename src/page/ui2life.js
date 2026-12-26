@@ -15,6 +15,7 @@ const LIFE_KINDS = {
   marriage: { label: 'Marriages', icon: () => goodIcon('married') },
   move: { label: 'Moving out', icon: () => actIcon('walk') },
   death: { label: 'Deaths in your household', icon: () => goodIcon('grieving') },
+  stone: { label: 'Memorial stones raised', icon: () => goodIcon('memorial') }, // what came of the carving (page/ui2stone)
   succession: { label: 'Your death and who comes after', icon: () => goodIcon('holder') },
   // the groups that had no card nor badge (Kim, 7 Dec, as proposed 6 Dec): a card that pauses for your own wedding or funeral ale, your
   // own farm and every match; a badge alone for the rest. A badge-only kind turned off shows nothing.
@@ -123,6 +124,7 @@ function lifeRow(ev, me, hhs) {
       note: `${Math.floor((ev.t - p.born) / Sim.YEAR)} winters`,
     };
   }
+  if (k === 'memorial' && ev.pawn === me && !ev.self) return stoneRow(ev);
   if (k === 'sold' && hhs.has(ev.household)) return sellHomeRow(ev);
   if (ev.gains && ev.farm !== undefined && hhs.has(st.farmsteads[ev.farm].household)) return lifeOutcomeRow(ev);
   // a planned journey called off, and why (sim/journeyplan): an alert, no card
@@ -527,7 +529,8 @@ function lifeCardHTML(c, cls) {
         )
         .join(r.kind === 'marriage' ? `<span class="u2-lifej">${goodIcon('married')}</span>` : '');
       const chips = (r.chips || []).concat(r.note ? [`<span>${esc(r.note)}</span>`] : []);
-      const words = r.words || lifeWords(r);
+      const dead = r.kind === 'succession' || (r.dead && !c.stack) ? r.faces[0] : -1, // of whom a stone may be raised
+        words = (r.words || lifeWords(r)).concat(stoneWords(dead));
       return (
         `<div class="u2-liferow" data-life="${r.kind}"><div class="u2-lifefaces">${faces}</div><b class="u2-lifet">${esc(r.title)}</b>` +
         (chips.length
@@ -535,6 +538,7 @@ function lifeCardHTML(c, cls) {
           : '') +
         (r.html || '') +
         lifeGuests(r.guests || []) +
+        stoneOfferHTML(dead) +
         (words.length
           ? `<details class="u2-lifewhy"><summary>▸ ···</summary>${words.map((w) => `<p>${esc(w)}</p>`).join('')}</details>`
           : '') +
@@ -588,6 +592,10 @@ function lifeDraw() {
         // who owes you: the card goes, the portrait's Obligations tab opens
         lifeClose(true);
         openDebts();
+      } else if (t && t.closest('[data-life-stone]')) {
+        // the stone goes into the plan, and the card says so
+        stonePlan(playedHouse().f.house);
+        lifeDraw();
       } else if (t && t.closest('[data-life-ok]')) lifeClose(life.open === null || life.open.view === undefined);
     });
     document.body.appendChild(el);
@@ -615,6 +623,7 @@ const LIFE_TINT = {
   marriage: 'm',
   move: 'v',
   death: 'd',
+  stone: 's',
   succession: 's',
   gathering: 'g',
   meeting: 'c',
