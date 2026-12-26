@@ -14,7 +14,7 @@ function occPins() {
     return {
       id: occMarkId(o),
       tile,
-      cls: `u2-round occ ${o.kind}`,
+      cls: `u2-round occ ${o.kind}`, // readable with the map far out, as its panel (page/ui2 u2Steady)
       off: [(o.x - w.hx[tile]) * U2_PANEL_Z, (o.y - OCC_LIFT - w.hy[tile]) * U2_PANEL_Z],
       html: roundIcon(occasionIcon(o.kind)),
       note: { icon: occasionIcon(o.kind), name: occTitle(o), n: '', press: 0 },

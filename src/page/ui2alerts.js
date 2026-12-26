@@ -193,6 +193,7 @@ function alertTick(hh, f) {
   offerSlipTick(now);
   if (!hh || !f) return;
   alertsRound(hh, f);
+  offerSlipTick(now);
   if (!ms) return;
   for (const a of alertsNow(hh, f))
     if (a.event) {

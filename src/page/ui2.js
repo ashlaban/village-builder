@@ -64,7 +64,7 @@ const U2_PANEL_Z = 1; // the zoom at which an anchored panel shows at its own si
 const U2_PIN_Z = 1.3,
   U2_MARKET_MIN = 0.85; // the least scale of a gathering's mark and market
 // the panels, and the gathering's mark, that keep that least scale
-const u2Steady = (el) => ['market', 'want', 'isle', 'note'].some((c) => el.classList.contains(c));
+const u2Steady = (el) => ['market', 'want', 'isle', 'note', 'occ'].some((c) => el.classList.contains(c));
 function u2Marks(list) {
   const seen = new Set();
   for (const m of list) {
