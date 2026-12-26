@@ -18,7 +18,7 @@ import {
   played,
 } from './records.ts';
 import { herdsOf } from './herds.ts';
-import { payInAnimals } from './droving.ts';
+import { payInAnimals, animalsFor, animalWorth } from './droving.ts';
 import { payable } from './spare.ts';
 import * as Stores from './stores.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
@@ -52,18 +52,21 @@ declare module '../types.ts' {
 
 // @tunable TERMS: a marriage's terms (VB-276; VB-233's proposals, inside Kim's answer of 9 November): the dowry is dowryShare of the
 // bride's share of her house's movable worth; the morning gift the lesser of giftCap (a cow's customary worth) and giftShare of the
-// groom's house's movable worth; an unplayed spokesman says yes to terms within `within` times the defaults, give or take `slack` rations
+// groom's house's movable worth. The terms may be bargained over (Kim, 26 Dec 2026; sim/bargain weighs them)
 const TERMS = Object.freeze({
   dowryShare: 0.5,
   giftCap: Norms.norm('worth', 'cattle/cow'),
   giftShare: 0.1,
-  within: Object.freeze([0.5, 2]),
-  slack: 1,
 });
-const KEYS = ['dowry', 'gift'];
-// A marriage's terms as the asking side may set them: the dowry or the morning gift, each a whole number of rations
-type Agreed = ReturnType<typeof defaults>;
-export type SetTerms = Partial<Agreed>;
+// Goods named in the terms, by kind: `grain` in rations, an animal kind (ewe, heifer, steer, cow, ox) in head
+export type Lots = Record<string, number>;
+export type TermKey = 'dowry' | 'gift';
+// A marriage's terms: the dowry and the morning gift, each a whole number of rations of customary worth, and, where they were bargained
+// over, the goods either was named in (sim/bargain); the worth is then those goods'
+export type Agreed = { dowry: number; gift: number; goods?: Partial<Record<TermKey, Lots>> };
+// Terms as a side may set them: either or both, as a worth in rations or as goods; what is left out stays as it was
+export type SetTerms = Partial<Record<TermKey, number | Lots>>;
+const KEYS: readonly TermKey[] = ['dowry', 'gift'];
 const live = (st: State, id: number | null): id is number =>
   id !== null && Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
 VB.counter(
@@ -143,60 +146,162 @@ const paysOut = (st: State, hh: Household) => farmPractice(st, st.farmsteads[hh.
 // dowry is given by her house, none where she has none or it is the home itself; the gift is booked by his (his house, the household he
 // holds, else the home).
 function defaults(st: State, man: number, woman: number, home: number) {
-  const from = houseOf(st, woman),
-    dowry = from && from.id !== home ? shareOf(st, from, woman) * leaving(st, from) : 0,
-    his = houseOf(st, man) || holdingOf(st, man) || (live(st, home) ? st.households[home] : null),
+  const from = dowryHouse(st, woman, home),
+    dowry = from ? shareOf(st, from, woman) * leaving(st, from) : 0,
+    his = giftHouse(st, man, home),
     gift = his ? Math.min(TERMS.giftCap, movableWorth(st, his) * TERMS.giftShare) : 0;
   return { dowry: Math.round(dowry), gift: Math.round(gift) };
 }
-// The terms of match offer o (its man, woman, home and asker read), `set` the asking side's own terms ({dowry} where the woman's side asks,
-// {gift} where the man's does; the played spokesman's): {terms, norms (the defaults, only where the terms differ from them)}, or why not
-function termsFor(st: State, o: Offer, set: SetTerms | null | undefined) {
-  const why = setWhy(o, set);
+// The goods terms are named in, the most worth first, and one's customary worth
+const NAMED = ['ox', 'cow', 'heifer', 'steer', 'ewe', 'grain'];
+const lotWorth = (good: string) => (good === 'grain' ? 1 : animalWorth(good));
+const worthOf = (lots: Lots) => Object.entries(lots).reduce((n, [good, k]) => n + k * lotWorth(good), 0);
+// Terms `t` with `set` written over them: a worth names no goods, goods set the worth
+function withSet(t: Agreed, set: SetTerms): Agreed {
+  const out: Agreed = { dowry: t.dowry, gift: t.gift },
+    goods: Partial<Record<TermKey, Lots>> = { ...t.goods };
+  for (const k of KEYS) {
+    const v = set[k];
+    if (v === undefined) continue;
+    if (typeof v === 'number') {
+      out[k] = Math.round(v);
+      delete goods[k];
+    } else {
+      goods[k] = Object.fromEntries(NAMED.filter((g) => v[g] > 0).map((g) => [g, v[g]]));
+      out[k] = worthOf(v);
+    }
+  }
+  if (Object.keys(goods).length) out.goods = goods;
+  return out;
+}
+// The terms of match offer o (its man, woman and home read), `set` the asking side's own terms, if any: {terms, norms (the defaults,
+// only where the terms differ from them)}, or why not
+function termsFor(st: State, o: Offer, set: SetTerms | null | undefined): string | { terms: Agreed; norms?: Agreed } {
+  const why = setWhy(set);
   if (why) return why;
   const d = defaults(st, o.gives.man, o.wants.woman, o.gives.home);
-  const k = o.asker === 'woman' ? 'dowry' : 'gift',
-    v = set === undefined || set === null ? undefined : set[k];
-  if (v === undefined) return { terms: d };
-  const t = { ...d, [k]: Math.round(v) };
-  return t[k] === d[k] ? { terms: d } : { terms: t, norms: d };
+  if (set === undefined || set === null) return { terms: d };
+  const t = withSet(d, set);
+  return t.dowry === d.dowry && t.gift === d.gift && !t.goods ? { terms: d } : { terms: t, norms: d };
 }
-// Why `set` is not terms the asking side of offer o may set, or null; values nothing (the offer's check: sim/marriage matchWhy)
-function setWhy(o: Pick<Offer, 'asker'>, set: SetTerms | null | undefined) {
+// Why `set` is not terms a side may set, or null; values nothing (the offer's check: sim/marriage matchWhy)
+function setWhy(set: unknown) {
   if (set === undefined || set === null) return null;
-  const k = o.asker === 'woman' ? 'dowry' : 'gift';
-  if (typeof set !== 'object' || Object.keys(set).some((x) => x !== k))
-    return `the side that asks sets only the ${k === 'dowry' ? 'dowry' : 'morning gift'}`;
-  const v = set[k];
-  if (v !== undefined && !(Number.isFinite(v) && v >= 0))
-    return `a ${k === 'dowry' ? 'dowry' : 'morning gift'} cannot be ${v}`;
+  if (typeof set !== 'object') return `terms are not ${JSON.stringify(set)}`;
+  for (const [k, v] of Object.entries(set)) {
+    if (k !== 'dowry' && k !== 'gift') return `terms name no ${k}`;
+    const word = k === 'dowry' ? 'dowry' : 'morning gift';
+    if (typeof v === 'number') {
+      if (!(Number.isFinite(v) && v >= 0)) return `a ${word} cannot be ${v}`;
+    } else if (!v || typeof v !== 'object') return `a ${word} cannot be ${JSON.stringify(v)}`;
+    else
+      for (const [good, n] of Object.entries(v))
+        if (!NAMED.includes(good) || !(Number.isInteger(n) && (n as number) >= 0))
+          return `a ${word} cannot name ${n} ${good}`;
+  }
   return null;
 }
-// Whether offer o's terms are within what an unplayed spokesman accepts: each within TERMS.within times its default
-function fair(o: Offer) {
-  const t = o.terms,
-    n = o.norms || t;
-  if (!t) return true;
-  return KEYS.every(
-    (k) => t[k] >= n[k] * TERMS.within[0] - TERMS.slack && t[k] <= n[k] * TERMS.within[1] + TERMS.slack,
-  );
+// The household that gives a match's dowry (null: none is given, nor over the sea, where nothing is led or borne with her yet)
+// and the one its morning gift is booked by
+const dowryHouse = (st: State, woman: number, home: number) => {
+  const from = houseOf(st, woman);
+  if (!from || from.id === home || !live(st, home)) return null;
+  const village = (hh: Household) => st.farmsteads[hh.farmstead].village;
+  return byLand(st, village(from), village(st.households[home])) ? from : null;
+};
+const giftHouse = (st: State, man: number, home: number) =>
+  houseOf(st, man) || holdingOf(st, man) || (live(st, home) ? st.households[home] : null);
+// What household `from` could name in the terms now: its grain above its floor and its animals, one cow kept (sim/droving's rule for what a
+// household may give). A dowry's animals must be such as `to` can lead home; a gift's stay where they are (`to` null).
+function spareOf(st: State, from: Household | null, to: Household | null): Lots {
+  const out: Lots = {};
+  if (!from || from.dissolved) return out;
+  const can = to === null ? null : new Set(animalsFor(st, from, to, Infinity).map((a) => a.kind)),
+    held: Lots = {};
+  for (const hd of herdsOf(st, from))
+    if (hd.species === 'cattle') for (const h of hd.head) held[h.kind] = (held[h.kind] || 0) + 1;
+    else if (hd.species === 'sheep') held.ewe = (held.ewe || 0) + hd.ewes;
+  if (held.cow) held.cow--;
+  for (const k of NAMED) if (k !== 'grain' && held[k] > 0 && (can === null || can.has(k))) out[k] = held[k];
+  const g = payable(st, from);
+  if (g > 0) out.grain = g;
+  return out;
+}
+// `lots` with goods of worth `n` more named, from what is spare: grain first, then the animals that come nearest without falling short,
+// or all there is
+function moreOf(lots: Lots, spare: Lots, n: number): Lots {
+  const out = { ...lots },
+    left = (g: string) => (spare[g] || 0) - (out[g] || 0),
+    add = (g: string, k: number) => (out[g] = (out[g] || 0) + k);
+  let due = Math.ceil(n);
+  const g = Math.min(due, left('grain'));
+  if (g > 0) {
+    add('grain', g);
+    due -= g;
+  }
+  while (due > 0) {
+    const kinds = NAMED.filter((k) => k !== 'grain' && left(k) > 0);
+    if (!kinds.length) break;
+    const enough = kinds.filter((k) => lotWorth(k) >= due),
+      k = enough.length ? enough[enough.length - 1] : kinds[0]; // the least that covers it, else the most there is
+    add(k, 1);
+    due -= lotWorth(k);
+  }
+  return out;
+}
+// `lots` with goods of worth `n` less: grain first, then the least animals
+function lessOf(lots: Lots, n: number): Lots {
+  const out = { ...lots };
+  let due = Math.ceil(n);
+  for (const g of ['grain', ...NAMED.filter((k) => k !== 'grain').reverse()])
+    while (due > 0 && out[g] > 0) {
+      const k = g === 'grain' ? Math.min(due, out[g]) : 1;
+      out[g] -= k;
+      due -= k * lotWorth(g);
+      if (!out[g]) delete out[g];
+    }
+  return out;
+}
+// The goods side `k` of terms `t` stands for: those named, or, for a worth alone, what it would be paid in (pay's order: the animals of
+// most worth, then grain; what the house could not spare counted as grain)
+function namedIn(t: Agreed, k: TermKey, spare: Lots): Lots {
+  const named = t.goods && t.goods[k];
+  if (named) return { ...named };
+  const out: Lots = {};
+  let due = t[k];
+  for (const g of NAMED) {
+    const n =
+      g === 'grain' ? Math.round(due) : g === 'ewe' ? 0 : Math.min(spare[g] || 0, Math.floor(due / lotWorth(g)));
+    if (n > 0) {
+      out[g] = n;
+      due -= n * lotWorth(g);
+    }
+  }
+  return out;
 }
 // ---- what moves, and only by a journey (Kim, 16 November: nothing teleports) ----
 // Household `from` gives household `to` up to n rations of customary worth, from the cells of most worth first (Kim, 16 November,
 // 13.5): an ox, a cow, a heifer, a steer, each left at `from`'s farm until one of `to` leads it home (sim/droving, VB-674: it keeps a
 // cow and its winter's hay); then grain above its floor (its seed and some days' food), laid at `from`'s house and
 // borne or fetched (sim/gifts layStart, VB-675) unless the two share a farmstead; then ewes. Returns the rations given. id: the woman
-// it is hers by (the stores' reason, a share)
-function pay(st: State, from: Household, to: Household, n: number, id: number) {
+// it is hers by (the stores' reason, a share). `named`: the goods the terms named, their animals led first
+function pay(st: State, from: Household, to: Household, n: number, id: number, named: Lots = {}) {
   let paid = 0;
+  for (const kind of NAMED)
+    if (kind !== 'grain' && named[kind] > 0)
+      paid += payInAnimals(st, from, to, Math.min(n - paid, named[kind] * animalWorth(kind)), [kind]);
+  if (named.grain > 0) paid += payGrain(st, from, to, Math.min(n - paid, named.grain), id);
   for (const kind of ['ox', 'cow', 'heifer', 'steer']) paid += payInAnimals(st, from, to, n - paid, [kind]);
-  const g = Math.min(Math.floor(n - paid), payable(st, from));
-  if (g > 0) {
-    Stores.move(st, from, to, 'grain', g, { kind: 'share', pawn: id }); // an advance on a share, or a widow's own
-    if (from.farmstead !== to.farmstead) emit(st, 'startLaid', { hh: to, piles: [[from.id, g]] });
-    paid += g;
-  }
+  paid += payGrain(st, from, to, n - paid, id);
   return paid + payInAnimals(st, from, to, n - paid, ['ewe']);
+}
+// Up to n rations of the grain `from` can pay with (sim/spare), laid at its house to be borne to `to`'s; returns the rations given
+function payGrain(st: State, from: Household, to: Household, n: number, id: number) {
+  const g = Math.min(Math.floor(n), payable(st, from));
+  if (!(g > 0)) return 0;
+  Stores.move(st, from, to, 'grain', g, { kind: 'share', pawn: id }); // an advance on a share, or a widow's own
+  if (from.farmstead !== to.farmstead) emit(st, 'startLaid', { hh: to, piles: [[from.id, g]] });
+  return g;
 }
 // ---- the close of a match (sim/marriage settleMatch): the terms `t` of the married match of man and woman, her house before the
 // marriage `fromId` ----
@@ -215,7 +320,7 @@ function settle(st: State, man: number, woman: number, t: Agreed, fromId: number
   const from = st.households[fromId];
   // nothing is led or borne over the sea with her yet: she marries without one
   if (!byLand(st, st.farmsteads[from.farmstead].village, st.farmsteads[to.farmstead].village)) return;
-  const paid = pay(st, from, to, t.dowry, woman);
+  const paid = pay(st, from, to, t.dowry, woman, t.goods && t.goods.dowry);
   if (!(paid > 0)) return;
   addAdvance(st, woman, fromId, paid);
   const name = st.farmsteads[from.farmstead].name;
@@ -454,7 +559,14 @@ export {
   defaults,
   termsFor,
   setWhy,
-  fair,
+  withSet,
+  worthOf,
+  dowryHouse,
+  giftHouse,
+  spareOf,
+  moreOf,
+  lessOf,
+  namedIn,
   settle,
   advanceOf,
   addAdvance,

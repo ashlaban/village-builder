@@ -5153,6 +5153,291 @@ p.u2-pinfo {
   background: #2f6b4f;
   color: #fff;
 }
+/* the bargaining table (page/ui2table; Kim, 26 Dec 2026): two heads, the goods each gives, and the other head's reckoning; it stands where
+   the Decisions' list unfolds */
+.u2-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  color: var(--ink2);
+}
+.u2-table > div:empty {
+  display: none;
+}
+.u2-table .face {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: var(--line);
+  background: #efe3c6;
+}
+.u2-table .mini {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.u2-ttop {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+}
+.u2-thd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font: 800 14px/1.15 var(--body);
+}
+.u2-thd.r {
+  justify-content: flex-end;
+}
+.u2-tpair {
+  display: flex;
+  align-items: center;
+}
+.u2-tpair .face {
+  width: 38px;
+  height: 38px;
+}
+.u2-tpair svg {
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  margin: 0 -6px;
+  box-sizing: border-box;
+  padding: 2px;
+  border: var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+}
+.u2-tcols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: var(--line);
+  border-radius: 12px;
+}
+.u2-tcols > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  min-height: 78px;
+  padding: 8px;
+}
+.u2-tcols > .r {
+  border-left: var(--line);
+  text-align: right;
+}
+.u2-decp .u2-tcols h4 {
+  margin: 0;
+  font-size: 11px;
+}
+.u2-lots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.r > .u2-lots {
+  justify-content: flex-end;
+}
+.u2 .u2-lot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  height: 40px;
+  padding: 0 10px;
+  border: var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink2);
+  font: 800 16px/1 var(--body);
+}
+.u2-lot svg {
+  width: 21px;
+  height: 21px;
+}
+.u2-lot s {
+  opacity: 0.55;
+  font-size: 13px;
+}
+.u2 .u2-lot.new {
+  background: #f3dfa6;
+  --ico-bg: #f3dfa6;
+}
+.u2 .u2-lot.sel {
+  background: var(--ink2);
+  color: var(--paper);
+  --ico-bg: var(--ink2);
+}
+.u2 .u2-lot.add {
+  border-style: dashed;
+}
+.u2-lnone {
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 40px;
+}
+.u2-tslide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 4px;
+}
+.u2-tslide svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+}
+.u2-tslide input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  accent-color: var(--ink2);
+}
+.u2-textra,
+.u2-tfacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.u2 .u2-tfact {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(31, 42, 38, 0.08);
+  color: var(--ink2);
+  font: 800 13px/1 var(--body);
+}
+.u2 .u2-tfact.bad {
+  background: rgba(168, 52, 38, 0.14);
+  color: #8c2b1f;
+}
+.u2-tfact svg {
+  width: 17px;
+  height: 17px;
+}
+.u2-tmeter {
+  position: relative;
+  display: flex;
+  height: 30px;
+  border: var(--line);
+  border-radius: 9px;
+  background: rgba(31, 42, 38, 0.07);
+}
+.u2-tmeter span {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-right: 1.5px solid var(--paper);
+  background: #2f6b4f;
+  color: var(--paper);
+  --ico-bg: #2f6b4f;
+}
+.u2-tmeter span:first-child {
+  border-radius: 7px 0 0 7px;
+}
+.u2-tmeter .g {
+  background: #a8720c;
+  --ico-bg: #a8720c;
+}
+.u2-tmeter .l {
+  background: repeating-linear-gradient(135deg, rgba(168, 52, 38, 0.55) 0 4px, transparent 4px 8px);
+}
+.u2-tmeter svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.u2-tmeter u {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink2);
+}
+.u2-tmeter u::after {
+  content: '✓';
+  position: absolute;
+  top: -15px;
+  left: -5px;
+  font: 800 13px/1 var(--body);
+}
+.u2-tans {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+}
+.u2-tmood {
+  position: relative;
+}
+.u2-tmood i {
+  position: absolute;
+  right: -6px;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  color: #fff;
+  font: 800 12px/1 var(--body);
+}
+.yes > .u2-tmood i {
+  background: #2f6b4f;
+}
+.near > .u2-tmood i {
+  background: #a8720c;
+}
+.no > .u2-tmood i {
+  background: #a83426;
+}
+.u2-tfacts {
+  margin-top: 8px;
+}
+.u2-tacts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u2-tacts small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  color: var(--soft);
+  font-size: 13px;
+}
+.u2-tacts small svg {
+  width: 16px;
+  height: 16px;
+}
+.u2 .u2-tacts .u2-ygo {
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+}
+.u2 .u2-tacts .u2-oyes {
+  background: #2f6b4f;
+  color: #fff;
+}
+.u2 .u2-tacts .off {
+  opacity: 0.45;
+}
 /* the life events' badges, unfolded beside the column's book (page/ui2life lifePanel) */
 .u2 .u2-abody.u2-lifefold {
   display: flex;

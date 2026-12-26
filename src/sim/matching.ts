@@ -172,14 +172,19 @@ const nearTerm = (st: State, a: number | null, b: number | null) =>
 // The score of man m and woman f (pawns) with `noise` in 0..1 of its amplitude: the ages' gap, the walking hours between their villages,
 // the noise and the two's opinions of each other.
 function matchScore(st: State, m: Pawn, f: Pawn, noise: number, widowed: boolean) {
+  const s = scoreParts(st, m, f, noise, widowed);
+  return s.ages + s.near + s.fancy + s.met + s.liking;
+}
+// The score, part by part: what the bargaining table shows of it (sim/bargain)
+function scoreParts(st: State, m: Pawn, f: Pawn, noise: number, widowed: boolean) {
   const gw = widowed ? MARRIAGE.widowedGapWeight : MARRIAGE.gapWeight;
-  return (
-    -Math.abs(m.age - f.age - MARRIAGE.ageGap) * gw +
-    nearTerm(st, settlementIdOf(st, m), settlementIdOf(st, f)) +
-    noise * MARRIAGE.noise +
-    (metAt(st, m, f) ? MARRIAGE.gathered : 0) +
-    (MARRIAGE.liking * (opinionOf(st, m.id, f.id) + opinionOf(st, f.id, m.id))) / 2
-  ); // opinion (VB-275)
+  return {
+    ages: -Math.abs(m.age - f.age - MARRIAGE.ageGap) * gw,
+    near: nearTerm(st, settlementIdOf(st, m), settlementIdOf(st, f)),
+    fancy: noise * MARRIAGE.noise,
+    met: metAt(st, m, f) ? MARRIAGE.gathered : 0,
+    liking: (MARRIAGE.liking * (opinionOf(st, m.id, f.id) + opinionOf(st, f.id, m.id))) / 2, // opinion (VB-275)
+  };
 }
 // The score of man m and woman f (pawns) as spokesman `by` reads it, who weighs the other side's spokesman `other` (VB-693; plan
 // VB-682, 4.1): matchScore at the ages of now, and MARRIAGE.headsLiking a point of his opinion of the other (0 between strangers,
@@ -407,6 +412,7 @@ function marryBar(st: State, id: number) {
 }
 const X_PAGE = ['meansOf', 'marryBar', 'wishView'] as const;
 export {
+  scoreParts,
   X_PAGE as PAGE,
   kinOk,
   poolFor,
