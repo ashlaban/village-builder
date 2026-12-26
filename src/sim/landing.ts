@@ -123,11 +123,9 @@ function best(w: World, n = 3) {
         return;
       out.push(r);
     };
-  const stream = reads.find((r) => r.water.band === 3);
-  for (const r of reads) {
-    if (out.length === n - 1 && stream && out.every((o) => o.water.band < 3)) take(stream);
-    take(r);
-  }
+  for (const r of reads) if (out.length < n - 1) take(r);
+  if (out.length && out.every((o) => o.water.band < 3)) for (const r of reads) if (r.water.band === 3) take(r);
+  for (const r of reads) take(r);
   return out;
 }
 export { LANDING, lay, why, read, best };

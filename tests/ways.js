@@ -63,4 +63,21 @@ assert.strictEqual(W.mix(st, hh).tasks.length, 0, 'a goal met plans nothing');
   );
   assert.ok(VB['sim/woodsale'].spare(st, hh, 'timber') <= 1e-9, 'none of it spare');
 }
+// a wood that cannot be walked to is no way: no felling is reckoned with
+{
+  Stores.take(st, hh, 'wood', hh.goods.wood, 'gift');
+  Stores.take(st, hh, 'timber', Wood.timberOf(hh), 'gift');
+  const fells = () => W.mix(st, hh).tasks.some((t) => t.via.timber === 'wood'),
+    house = st.farmsteads[hh.farmstead].house,
+    R = VB['sim/routes'];
+  assert.ok(fells(), 'setup: short with no timber, it reckons with felling');
+  for (let d = 0; d < 6; d++) {
+    const t = st.w.nb[house * 6 + d];
+    st.w.water[t] = 1;
+    st.w.ocean[t] = 1;
+    R.costChanged(st, t);
+  }
+  R.refreshRoutes(st);
+  assert.ok(!fells(), 'cut off from the wood, it does not');
+}
 console.log('ways: ok');

@@ -131,9 +131,10 @@ Iron.smithOrders((st: State, o: Household) => {
 const freeIron = (st: State, hh: Household) =>
   Stores.heldOf(hh, IRON) - Stores.reserved(st, hh, IRON) - Targets.heldFor(st, hh, IRON);
 // Whether the smith's household o has a pot to make, for itself or to order (its target; sim/asks), of its own iron: fewer than its
-// target, and a pot's iron free beyond what its tools' mending takes (its tools first: Proposed, 22 Dec 2026).
+// target, and a pot's iron free beyond what its head keeps for its tools' mending (as its target
+// of iron does; its tools first: Proposed, 22 Dec 2026).
 const wantsMade = (st: State, o: Household) =>
-  lacks(st, o) && Iron.fired(o, IRONPOT.hours) && freeIron(st, o) >= IRONPOT.iron + Iron.mendingNeed(st, o) - 1e-9;
+  lacks(st, o) && Iron.fired(o, IRONPOT.hours) && freeIron(st, o) >= IRONPOT.iron + Iron.mendingKept(st, o) - 1e-9;
 // A pot made by pawn `by` of the smith's household hh: its iron taken, the pot in its store at the grade the smith's skill draws (sound
 // with no smith named) and put to use where none is.
 function made(st: State, hh: Household, by?: number) {

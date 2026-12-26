@@ -20,33 +20,43 @@ function meadowStones(seed: number, i: number, macroAt: number, hillDist: number
   const near = hillDist <= 2 ? Math.round((100 * (3 - hillDist)) / 2) : 0;
   return Math.min(255, 30 + Math.round((0.5 * mc + 0.5 * rn) * 60) + near);
 }
+// The tiles within two steps of tile i, itself among them.
+function within2(w: World, i: number) {
+  const out = new Set<number>();
+  for (let d = 0; d < 6; d++) {
+    const j = w.nb[i * 6 + d];
+    if (j < 0) continue;
+    out.add(j);
+    for (let e = 0; e < 6; e++) if (w.nb[j * 6 + e] >= 0) out.add(w.nb[j * 6 + e]);
+  }
+  return out;
+}
+// Tile i's stones laid as its cover and the hills near it now ask: a meadow's (meadowStones), none on other ground.
+function layStones(w: World, i: number) {
+  let near = 9;
+  if (w.biome[i] === B.MEADOW) {
+    for (const j of within2(w, i)) if (w.biome[j] === B.HILLS) near = 2;
+    for (let d = 0; d < 6; d++) if (w.biome[w.nb[i * 6 + d]] === B.HILLS) near = 1;
+  }
+  w.stones[i] = w.biome[i] === B.MEADOW ? meadowStones(w.seed, i, tintAt(w, w.hx[i], w.hy[i]), near) : 0;
+}
 // A land tile given another cover by hand (the editor; before a run is seeded on the world): its layers as generate lays a tile of
 // biome b (world/terrain layersOf), its biome worked out from them (the page recolours it; a wood's kind is the place's forest type,
-// whichever wood was chosen), a wood's trees at full cover and a meadow's stones, as generate lays them. Its height, rain and rivers
-// stay; water, and a cover of water, are refused.
+// whichever wood was chosen), a wood's trees at full cover and a meadow's stones, as generate lays them, and the
+// stones of the meadows within two steps where hills come or go. Its height, rain and rivers stay; water, and a cover of water, are refused.
 function set(w: World, i: number, b: number) {
   if (w.water[i] || BIOMES[b].water) return false;
   [w.soil[i], w.veg[i]] = layersOf(
     b,
     w.heightModel === 'provinces' ? slopeOf(w, i) > COVER.hills : w.hp[i] > COVER.upland,
   );
+  const was = w.biome[i];
   setBiome(w, i, biomeOf(w, i));
   b = w.biome[i];
   w.trees[i] = w.treesMax[i] = fullTrees(w.seed, i, b);
-  let hd = 9;
-  if (b === B.MEADOW) {
-    for (let d = 0; d < 6 && hd > 1; d++) {
-      const j = w.nb[i * 6 + d];
-      if (j < 0) continue;
-      if (w.biome[j] === B.HILLS) hd = 1;
-      else
-        for (let e = 0; e < 6; e++) {
-          const k = w.nb[j * 6 + e];
-          if (k >= 0 && w.biome[k] === B.HILLS) hd = 2;
-        }
-    }
-  }
-  w.stones[i] = b === B.MEADOW ? meadowStones(w.seed, i, tintAt(w, w.hx[i], w.hy[i]), hd) : 0;
+  layStones(w, i);
+  if ((was === B.HILLS) !== (b === B.HILLS))
+    for (const j of within2(w, i)) if (w.biome[j] === B.MEADOW) layStones(w, j); // their stones go by the hills beside them
   return true;
 }
 // The woods whose ground a never-freezing spring has warmed or its going has cooled (world/landmarks) made the forest type of their place

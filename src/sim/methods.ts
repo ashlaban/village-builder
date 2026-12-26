@@ -33,7 +33,8 @@ export type MethodDecl = {
 // A step that carries a good says what a load of it is (VB-1820: no kind's fields say it): its `haul` the load drawn (`look`, agent.carry)
 // and the leg's words (`words`, sim/agents describe), its `unload` the good's delivery at its place (`deliver(st, j, hh, f, a)`, read
 // by sim/doing for a good its kind sets down); a `work` step done indoors says so (`inside`: the pawn works in the house). VB-1821: a
-// `load` step says where a load set down at its site goes (`setDown(st, j, a)`: back with the stooks or the cocks it was taken from); a
+// `load` step says where a load set down at its site goes (`setDown(st, j, a)`: back with the stooks or the cocks it was
+// taken from; false: those are gone, and it lies as a pile); a
 // `go` step what its hand takes as it sets out (`setOut(st, a, j, teamFree)`, sim/agents start: the water's barrel on a cart) and the
 // hours of its trip besides the work (`trip(st, j)`, counted in its hand's day: sim/day, sim/ahead); a `work` step that goes faster with
 // a cart in hand says so (`carted`: sim/work's rate).

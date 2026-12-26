@@ -379,7 +379,10 @@ function fuel(st: State, hh: Household, f: FarmOf, plan: PlanOf, c: Cal, F: numb
       keep,
       rot: 0,
       need,
-      inflow: (d: number, held: number, k: number) => (d === c.day ? planned : 0) + mine(d, held, k),
+      inflow: (d: number, held: number, k: number) => {
+        const p = d === c.day ? planned : 0; // the wood planned counts toward the goal
+        return p + mine(d, held + p, k);
+      },
     });
     const n = would.reduce((a, x) => a + x[2], 0);
     if (n > 0) left.push({ good: 'fuel', what: 'cutting', n: r1(n) });

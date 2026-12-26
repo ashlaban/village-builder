@@ -17,6 +17,13 @@ const check = (ok, m) => {
     console.error('RELIEF FAIL:', m);
   }
 };
+// Shares that leave no plains ask for none, whatever the rounding (1 - 0.7 - 0.3 is not 0).
+for (const share of [
+  [0, 0.7, 0.3],
+  [0, 0.8, 0.2],
+  [0, 0.45, 0.55],
+])
+  check(R.sharesOf(share)[0] === 0, `no plains asked for in ${share}: ${R.sharesOf(share)[0]}`);
 // 1. Drainage on a tilted plane: falling 1 a cell eastwards and 0.3 northwards, sea on the east edge.
 const CW = 30,
   CH = 20,

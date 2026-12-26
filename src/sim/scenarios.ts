@@ -529,7 +529,7 @@ function seedHeirs(w: World, seedNum: number) {
   const comp = landComponents(w),
     minLand = Math.round((1500 * sizeAsked(w)) / (280 * 200)); // on a small map, the requirement scaled to it
   // On the forested island (VB-780) meadow lies in small patches, and the first site found may hold too few farms: a site that held too
-  // few is set aside and the next best tried, up to `tries` times; each generator writes only gates before its finish(), afresh.
+  // few, or left none for the second village, is set aside, up to `tries` times; each generator writes only gates before its finish().
   const tries = 12,
     skipA = new Set<number>(),
     skipB = new Set<number>();
@@ -556,7 +556,7 @@ function seedHeirs(w: World, seedNum: number) {
     Bf = gen.farmsteads.filter((f) => f.village === 1);
     if (A.length >= 4 && Bf.length >= 3) break;
     if (k + 1 >= tries) throw new Error('Not enough room for the debug villages');
-    if (A.length < 4) skipA.add(a);
+    if (A.length < 4 || b < 0) skipA.add(a);
     else skipB.add(b);
   }
   const { used, farmsteads, villages } = gen.finish();
@@ -810,7 +810,8 @@ function makeState(
   // @notstock village.ledger, village.totals: ledgers and statistics of what moved (sim/stores, sim/hunger)
   // @notstock village.green, village.well, village.crowded, village.founded: land, buildings and their records (fields, meadows, a site's timber)
   // @state st.owner: Int32Array of tile owners (see sim/ownership). st.claims, st.claimSeq, st.landDirty: see sim/claims
-  // @state st.cairns: Map of tile to {a (village that won it), b (village that lost it), t (game hours)}: the marks of settled borders (sim/territory)
+  // @state st.cairns: Map of tile to {a (village that won it), b (village that lost it), t (game hours),
+  //   also (the others that lost it, if any)}: the marks of settled borders (sim/territory)
   // @state st.makeFields: boolean; households start projects for new fields and meadows (every scenario since the balance review, 1 Nov 2026;
   //   tests may turn it off; see sim/fields, sim/meadows)
   // @state st.used: Set of tile indexes taken by houses and fields

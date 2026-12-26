@@ -281,7 +281,7 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
               : reason === 'inherited away'
                 ? ` as ${fullName(op)} moves away` // the heir to another farm, or its spouse: op holds this one either way
                 : reason === 'claim'
-                  ? `, left with no heir when ${fullName(op)} moved away`
+                  ? `, left with no heir when ${fullName(op)} ${op.alive ? 'moved away' : 'died'}`
                   : reason === 'reclaim'
                     ? ` again, given back by the meeting for a keep kept short by ${fullName(op)}`
                     : ' as the old holder retires'
@@ -921,7 +921,18 @@ function countDemand(st: State) {
 }
 // Why a pawn changes household (VB-822; docs/plans/VB-682.md, section 5); whether pawn id keeps the minor m: its child, its spouse's
 // child or its ward, under 18.
-const MOVE_REASONS = ['marriage', 'heir', 'service', 'guardian', 'care', 'home', 'settle', 'found', 'foster'];
+const MOVE_REASONS = [
+  'marriage',
+  'heir',
+  'service',
+  'guardian',
+  'care',
+  'takenIn',
+  'home',
+  'settle',
+  'found',
+  'foster',
+];
 const keeps = (st: State, id: number, m: number) => {
   if (m === id || ofAge(st, st.pawns[m])) return false;
   const sp = spouseOf(st, id);

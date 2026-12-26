@@ -101,6 +101,26 @@ const ask = (st, id, near) => O.forPawn(st, O.actorView(st, id), id, near);
   );
 }
 
+// ---- a holder who works alone stands in for the roles its household lacks: the list weighs its work so, as its day does ----
+{
+  const st = tinyState(tinyWorld(rows), [{ at: [8, 6], farms: 1 }], { seed: 5 }),
+    hh = st.households[0],
+    p = st.pawns[hh.holder];
+  for (const id of [...hh.members]) if (id !== p.id) VB['sim/lifecycle'].killPawn(st, id);
+  while (st.t % Sim.DAY < 8) Sim.advance(st, 0.1);
+  const Fit = VB['sim/fit'],
+    c = Sim.cal(st.t),
+    stand = Fit.standOf(st, p);
+  assert.ok(stand, 'setup: it stands in');
+  let differ = 0;
+  for (const o of ask(st, p.id).filter((x) => x.verb === 'work' && x.fit !== null)) {
+    const j = st.jobs.get(o.target);
+    assert.strictEqual(o.fit, Fit.appraise(st, st.agents[p.id], j, c, undefined, undefined, stand), o.target);
+    if (o.fit !== Fit.appraise(st, st.agents[p.id], j, c)) differ++;
+  }
+  assert.ok(differ > 0, 'some of it is work its standing in weighs otherwise');
+}
+
 // ---- asking changes nothing and draws nothing; the acts of its own, a cause, and the round's ----
 {
   // four farms (seed 5: at seed 4 no household has a grown, unmarried child since the villages were laid out anew, VB-402): household 2

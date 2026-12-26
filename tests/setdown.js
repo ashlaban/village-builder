@@ -99,6 +99,39 @@ const summerOf = (st) => {
   assert.strictEqual(fd.stage, 'stooks');
   assert(a.load === 0 && a.carry === null && !a.job && !a.homeward && !a.journey);
 }
+// 2b. the field's last load set down there: the field has gone on to its next course, so the sheaves lie as a pile of their own crop
+{
+  const a = hand();
+  carrier(a);
+  KINDS.haul.ops.pitch.run(st, a.job, null, a.job.site, a, 1000); // the last of the stooks
+  const n = a.load,
+    was = { crop: fd.crop, step: fd.step, stage: fd.stage };
+  a.job.crop = crop0.crop;
+  a.x = st.w.hx[fd.tile];
+  a.y = st.w.hy[fd.tile];
+  A.release(st, a);
+  assert.deepStrictEqual({ crop: fd.crop, step: fd.step, stage: fd.stage }, was, 'the field stays in stubble');
+  const l = ours();
+  assert.deepStrictEqual(
+    [l.length, l[0].n, l[0].tile, l[0].of.crop],
+    [1, n, fd.tile, crop0.crop],
+    'its load lies there',
+  );
+  Lying.takeFrom(st, l[0], l[0].n);
+}
+// 2c. a field passes to another farm while its carrier has been told to move: the load put down, it makes the move
+{
+  const a = hand();
+  carrier(a);
+  st.pawns[a.id].household = other.id;
+  VB['sim/journeys'].moved(st, a, hh, other);
+  assert(a.moving, 'setup: told to move once its load is in');
+  VB['sim/events'].emit(st, 'fieldPassing', { field: fd });
+  assert(!a.moving && !a.load && !a.job, 'the load put down, the move is no longer pending');
+  st.pawns[a.id].household = hh.id;
+  A.release(st, a);
+  for (const l of ours()) Lying.takeFrom(st, l, l.n);
+}
 // 3. its death on the road: the load lies where the hand fell, and is in the barn only once another hand has fetched it and carried it home
 const onRoad = (a) => {
   a.x = st.w.hx[fd.tile] + 400;

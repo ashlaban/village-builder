@@ -5,7 +5,7 @@ import type { FarmSite } from './sites.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
 import { crowded } from './house.ts';
-import { on, emit } from './events.ts';
+import { on } from './events.ts';
 import { planners, plansIn, taskAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { living } from './records.ts';
@@ -126,9 +126,8 @@ VB.counter('campLook', 'Households read each working hour for a camp left to its
 // from a camp with no shelter begun it places the farmstead (sim/camp placeOwn); once the shelter stands (camp false, f.rung === 'shelter') it begins
 // its cottage (beginCottage), as the solo start without `hand` makes it at the landing (sim/scenarios landAlone). Few farms are camps;
 // the rest are passed over at one read each (the work counter campLook).
-// And the played head's foundation task asks its review (askFoundation, VB-1663); its outbuilding begun takes the timber at home (outTimber).
+// And a played head's outbuilding begun takes the timber at home (outTimber).
 function ownRung(st: State) {
-  askFoundation(st);
   for (const id of planners(st)) {
     const hid = st.pawns[id].household;
     if (hid !== null) outTimber(st, hid); // an outbuilding whose first step is its walls (a byre, VB-1665)
@@ -194,10 +193,10 @@ const upgrade = {
     const why = rungWhy(st, id, farmOf(st, st.pawns[id].household), g.what);
     return why === null ? { what: g.what } : why;
   },
-  at: (st: State, hid: number, tile: number): UpgradeWhere | null => {
+  at: (st: State, hid: number, tile: number, task?: PawnTask): UpgradeWhere | null => {
     const f = farmOf(st, hid);
     if (!f || f.house !== tile || f.household !== hid) return null;
-    const t = taskAt(st, hid, 'upgrade', tile);
+    const t = task && task.kind === 'upgrade' ? task : taskAt(st, hid, 'upgrade', tile);
     const what = t ? t.what : 'cottage';
     return {
       f,
@@ -260,7 +259,7 @@ const upgrade = {
 goals('sim/upgrade', { upgrade: [upgrade, 2120] }); // declared at load, before the first seed (VB-1660)
 // ---- the goal: stonebase, the house set on stone (VB-1663) ----
 // The house set on stone as a task of the plan: the head's own building step (sim/building buildStep, opened at a review of its plan),
-// which a head holding off projects opens for this task alone; the plan asks its head for that review at once (askFoundation,
+// which a head holding off projects opens for this task alone; the plan asks its head for that review at once (`ask`,
 // the event planAsks), as a firewood task asks for its cutting (VB-1661). Then the stone's loads as the step posts them (stoneWork:
 // picked or quarried, two trips at a time, found by their keys at the source), and the raising at the house, outside the slack of the
 // year as the cottage's stages are (VB-1660: the plan says when): the task is a step its controller authored, and it stands, whoever
@@ -316,20 +315,14 @@ const foundation = {
   // the household's rule that holds the stone back: no source in reach of the house (VB-1663)
   hold: (st: State, hid: number, where: FoundationWhere, y: GoalStep) =>
     y.kind !== 'raise' && where.step && where.step.tile < 0 ? ['stone'] : null,
+  // no building step open yet: the plan asks its head for a review (at most one a day, sim/stores)
+  ask: (st: State, hid: number) => {
+    const f = farmOf(st, hid),
+      plan = st.plans.households.get(hid);
+    return !!f && f.rung !== 'shelter' && f.grade === 'ground' && !!plan && !plan.build && !plan.dirty;
+  },
 };
 goals('sim/upgrade', { stonebase: [foundation, 2130] });
-// A foundation task of a pawn's plan (VB-1746: the played pawn's before) with no building step open: the plan asks its household's
-// head for a review (at most one a day, sim/stores).
-function askFoundation(st: State) {
-  for (const id of planners(st)) {
-    const hid = st.pawns[id].household;
-    if (hid === null) continue;
-    const f = farmOf(st, hid);
-    if (!f || f.rung === 'shelter' || f.grade !== 'ground' || !taskAt(st, hid, 'stonebase', f.house)) continue;
-    const plan = st.plans.households.get(hid);
-    if (plan && !plan.build && !plan.dirty) emit(st, 'planAsks', { household: hid });
-  }
-}
 // ---- the goal: outbuilding (VB-1663) ----
 // Any outbuilding of sim/ladder's OUTBUILDINGS (`what`, the task's: a storehouse, a barn, a byre) built as a task of the plan: its act begins it by the
 // head's verb `project` and the making of its name (sim/makings; a barn: sim/projectmenu, under barnWhy), as the head's own rule would; then its

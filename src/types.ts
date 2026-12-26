@@ -170,7 +170,7 @@ export interface State {
   /** @state src/sim/claims.ts:12 */
   landDirty: Set<number>;
   /** @state src/sim/scenarios.ts:643 */
-  cairns: Map<number, { a: number; b: number; t: number }>;
+  cairns: Map<number, { a: number; b: number; t: number; also?: number[] }>;
   /** @state src/sim/offers.ts:17 */
   offers: KeptOffer[];
   /** @state src/sim/marriage.ts */
@@ -1502,7 +1502,7 @@ export interface DaysObligation extends ObligationBase {
   asked: number;
   named: { day: number; pawn: number | null }[];
   worked: number;
-  breaches: { day: number; K: number; by: number }[];
+  breaches: { day: number; K: number; by: number; n?: number }[];
   why?: { step: any; of: any };
   debt?: number;
 }

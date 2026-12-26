@@ -44,6 +44,14 @@ M_sim_eventkinds.eventKinds('sim/venues', {
 });
 
 // ---- the ale evening (VB-522; design.md, Where pawns meet: The ale evening) ----
+// @state household.aleTried: the game hour at which the day began when its holder last asked to an ale evening and nobody could come (one
+//   asking a day; Kim, 26 Dec 2026), or null; written only here
+// @notstock household.aleTried: a date, no quantity held
+declare module '../types.ts' {
+  interface Household {
+    aleTried: number | null;
+  }
+}
 // The barrels household hh holds that no occasion called at its farm needs: those called keep a barrel for each BREW.guests asked or
 // come (at least one). The occasions called are few (live only), so the walk is short.
 function spareAle(st: State, hh: Household) {
@@ -70,6 +78,7 @@ function cannotCallAle(st: State, id: number) {
     return 'too late in the day: an ale evening is called before the end of work';
   if (Stores.aleOf(st, hh) < 1) return 'its household holds no barrel of ale';
   if (spareAle(st, hh) < 1) return 'its ale is kept for an occasion at its farm';
+  if (hh.aleTried === dayOf(st.t)) return 'nobody could come when asked today';
   const o = aleToday(st, f.village);
   if (o) {
     if (o.farm === null) throw new Error(`sim/venues: the ale evening ${o.id} is held at no farm`);
@@ -149,7 +158,10 @@ function callAle(st: State, id: number) {
         hours.push(h);
       }
   }
-  if (!yes) return null;
+  if (!yes) {
+    host.aleTried = dayOf(st.t);
+    return null;
+  }
   VB.count.aleCalled++;
   return call(st, 'ale', dayOf(st.t), yard(st, f), ids, hours, [id]);
 }

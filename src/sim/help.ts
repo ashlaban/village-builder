@@ -182,9 +182,11 @@ function askFood(st: State, hh: Household) {
   // its lord, first after kin (VB-708): one who looks to another asks him before the village's store, unless he refused it this season
   const lord = st.pawns[by].looksTo,
     lh = lord !== null && lord !== undefined && st.pawns[lord].alive ? holdingOf(st, lord) : null;
+  let lordAsked = false;
   if (want >= HELP.askLeast && lh && lh.id !== hh.id && !near.includes(lh.id) && head(lh.id) === lord) {
     const a = st.farmsteads[lh.farmstead].village,
       b = st.farmsteads[hh.farmstead].village;
+    lordAsked = withinDay(st, a, b) || byLand(st, a, b);
     if (withinDay(st, a, b)) ask(lh, lh.holder, { good: 'grain', n: want });
     else if (byLand(st, a, b)) ask(lh, lh.holder, { good: 'grain', n: Math.min(want, TRAVEL.load) });
   }
@@ -200,6 +202,7 @@ function askFood(st: State, hh: Household) {
   if (want >= HELP.askLeast && alderman !== null && !no) ask(v, alderman, { good: 'grain', n: want, store: v.id });
   for (const k of far) {
     if (want < HELP.askLeast) break;
+    if (lordAsked && lh && k === lh.id) continue; // its lord, asked above
     const h = head(k);
     if (h !== null) ask(st.households[k], h, { good: 'grain', n: Math.min(want, TRAVEL.load) });
   }
@@ -337,11 +340,12 @@ function goodYearGift(st: State, hh: Household) {
       why = 'no route to the one who is short';
       continue;
     }
-    const n = Math.min(
-      assessGift(st, { from: hh, to, n: Infinity, source: 'help' }).allowance,
-      TRAVEL.load,
-      need - spare(st, to),
-    );
+    const lack = need - spare(st, to);
+    if (lack < GIFT.least) {
+      why = 'no one lacks a sack'; // nothing worth the walk: the next may lack more (Kim, 26 Dec 2026)
+      continue;
+    }
+    const n = Math.min(assessGift(st, { from: hh, to, n: Infinity, source: 'help' }).allowance, TRAVEL.load, lack);
     if (n < GIFT.least) return 'the allowance is under a sack';
     const carrier = carrierOf(st, hh);
     if (carrier < 0) return 'no one of the household can carry it';

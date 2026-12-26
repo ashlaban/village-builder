@@ -120,6 +120,33 @@ const bufferOf = (st, id) => VB['sim/traits'].bufferOf(st, id); // VB-520: the f
   );
 }
 {
+  // a lord who is also far kin is asked once
+  const { tinyWorld, tinyState } = require('./lib/tiny.js'),
+    { TRAVEL } = VB['sim/rules'];
+  const st = tinyState(
+    tinyWorld(Array(18).fill('.'.repeat(60))),
+    [
+      { at: [6, 9], farms: 1, sizes: [5] },
+      { at: [52, 9], farms: 1, sizes: [5] },
+    ],
+    { seed: 4 },
+  );
+  const [a, b] = st.households,
+    [va, vb] = [a, b].map((h) => st.farmsteads[h.farmstead].village);
+  st.pawns[a.holder].father = b.holder;
+  st.idx = null;
+  st.pawns[a.holder].looksTo = b.holder;
+  a.grain = { barley: 0 };
+  a.goods.meals = 0;
+  b.grain = { barley: 0 }; // he has nothing to give
+  const day = TRAVEL.dayWalk;
+  TRAVEL.dayWalk = VB['sim/villagehours'].hoursBetween(st, va, vb) / 2; // his village is more than a day away
+  const n = VB.count.foodAsked;
+  askFood(st, a);
+  TRAVEL.dayWalk = day;
+  assert.strictEqual(VB.count.foodAsked - n, 1, 'one ask of the lord who is kin');
+}
+{
   // the amount: until the next harvest (the start of autumn), at least a season's; in autumn a season's
   const st = fresh(),
     at = (doy) => {

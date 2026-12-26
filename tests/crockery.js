@@ -84,6 +84,13 @@ check(VB['sim/deal'].needValue(st, hh, GOOD, 1) === 0, 'a third set is worth not
   C.inUse(st, hh);
   check(hh.crockery.clay.grade === 3 && hh.claysets.join() === '1,0,0,0,0', 'the finest is eaten from first');
 }
+// a set made after the one in use broke starts its life as it is made
+{
+  hh.claysets = undefined;
+  hh.crockery.clay.end = st.t - CROCKERY.life.clay * 50;
+  C.setsMade(st, hh, 1);
+  check(hh.crockery.clay && hh.crockery.clay.end > st.t && Stores.heldOf(hh, GOOD) === 0, 'a new set, whole from now');
+}
 check(checkState(st).length === 0, 'the state holds: ' + checkState(st).slice(0, 3).join('; '));
 if (failed) {
   console.error(`crockery: ${failed} failed`);

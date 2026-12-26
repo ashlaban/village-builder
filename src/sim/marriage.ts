@@ -617,8 +617,7 @@ function unbetroth(st: State, b: Betrothal) {
 function wedBetrothed(st: State, b: Betrothal) {
   const torp = b.promise === undefined ? null : holdingOf(st, b.promise);
   if (b.promise !== undefined && !torp) return 'the promised farm is not yet held';
-  const home = torp ? torp.id : b.home,
-    hh = st.households[home];
+  const home = torp ? torp.id : b.home;
   // one who yields: it courts another, and marries the one its spokesman chose (read before the wedding ends the courtship)
   const yielded = [];
   if (!b.courted)
@@ -633,6 +632,10 @@ function wedBetrothed(st: State, b: Betrothal) {
   const olds = [st.pawns[b.man].household, st.pawns[b.woman].household]; // the households the wedding touches
   const why = issue(st, { actor: b.man, verb: 'marry', target: b.woman, args: { home }, source: 'round' });
   if (why !== true) return why;
+  if (spouseOf(st, b.man) !== b.woman) return 'they have no farm to live on';
+  // where they live: another farm than the home when that went as a trust ended (wed)
+  const lives = st.pawns[b.man].household,
+    hh = st.households[st.households[home].dissolved && lives !== null ? lives : home];
   unbetroth(st, b);
   Terms.settle(st, b.man, b.woman, b.terms, olds[1]); // the dowry led and laid, the morning gift booked to her
   for (const y of yielded) {

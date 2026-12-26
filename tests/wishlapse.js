@@ -20,7 +20,7 @@ const other = st.living.map((i) => st.pawns[i]).find((p) => p.sex === 'm' && p.i
 assert(man && women.length && other);
 assert.strictEqual(Sim.inhabit(st, man.id), true);
 const told = () => st.pawns[man.id].events.map((i) => st.record[i]).filter((e) => e.kind === 'wishLapsed');
-const she = women[0];
+const she = women.find((p) => R.spouseOf(st, p.id) === null); // free: a wish for the married is refused
 assert.strictEqual(Sim.wish(st, st.player.pawn, 'match', she.id), true);
 // the wished partner marries another: the wish is cleared, and the pawn told
 VB['sim/player'].clearMatchWish(st, other.id, she.id);

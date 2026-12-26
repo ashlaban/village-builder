@@ -136,6 +136,7 @@ function spareOf(st: State, hh: Household, whole = false) {
       p = st.pawns[id];
     if (
       f === undefined ||
+      day.off?.includes(id) || // called home for the day (sim/day call)
       (!whole && !(f > 0)) ||
       !p.alive ||
       p.retired ||

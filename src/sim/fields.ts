@@ -199,10 +199,9 @@ function carried(fd: Field, cap: number) {
   if (fd.held <= 0) cropEnds(fd); // the crop is in
   return n;
 }
-// A load set down by a carrier released on the road (VB-581) lies with the stooks for the next hand: the field is not hauled after all.
+// A load set down by a carrier released at the field (VB-581) lies with the stooks still there for the next hand.
 function laidDown(fd: Field, n: number) {
   fd.held += n;
-  fd.stage = 'stooks';
 }
 const binned = (fd: Field, seq: number | undefined) => {
   fd.bin = seq;

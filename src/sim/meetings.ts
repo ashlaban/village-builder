@@ -455,9 +455,8 @@ function causeEnded(st: State, p: Pawn) {
   const tail =
     lc.sup === null
       ? ''
-      : lc.how === 'won'
-        ? `; at the last meeting it had ${pct(lc.sup)} against ${pct(lc.vs)} for ${d.opts[lc.vsOpt][1].toLowerCase()}`
-        : `; at the last meeting it had ${pct(lc.sup)} against ${pct(lc.vs)} for ${d.opts[lc.vsOpt][1].toLowerCase()}, and needed ${pct(lc.need)}`;
+      : `; at the last meeting it had ${pct(lc.sup)} against ${pct(lc.vs)} for ${d.opts[lc.vsOpt][1].toLowerCase()}` +
+        (lc.how === 'won' || lc.need === null ? '' : `, and needed ${pct(lc.need)}`);
   personEvent(st, p.id, 'cause', `${head}${tail}.`, { reason: lc.how, village: settlementIdOf(st, p) });
 }
 function toMeetingLog(st: State, lines: MeetingLine[]) {
@@ -591,7 +590,10 @@ register('propose', {
     if ((plan.proposed || []).some((x) => x.by === c.actor && x.year === y)) return 'a holder proposes once a year';
     if (a.what === 'routine')
       return Object.hasOwn(VILLAGE_ROUTINES, a.routine) ? null : `there is no routine ${a.routine}`;
-    if (a.what === 'lots') return LOTS.includes(a.rule) ? null : `there is no custom of lots ${a.rule}`;
+    if (a.what === 'lots') {
+      if (!LOTS.includes(a.rule)) return `there is no custom of lots ${a.rule}`;
+      return a.rule === Customs.lotsRule(st, vid) ? 'the lots are split so already' : null;
+    }
     return 'a holder proposes a routine or the lots';
   },
   run: (st, c) => {

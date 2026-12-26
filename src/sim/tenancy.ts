@@ -37,8 +37,8 @@ M_sim_eventkinds.eventKinds('sim/tenancy', {
 const BASIS = 'foreclosed'; // sim/enforcement's basis of a holding taken by a ruling (read here without it: it sits a layer above)
 const LET = 'let'; // the basis of a field its owner let by a tenancy proposed (Kim, 14 Dec 2026: Proposing a tenancy)
 const tenancyBasis = (b: string | null) => b === BASIS || b === LET;
-// @state st.tenancyEnds: Map of holding (a title's key, sim/ownership) to the end of its tenancy to come: 'refused' at a handover (it ends
-//   at the moving round), 'vacant' a farm its tenants left (let by its owner as an empty farm is claimed); absent until the first.
+// @state st.tenancyEnds: Map of holding (a title's key, sim/ownership) to the end of its tenancy to come: 'refused' at a handover or by
+//   notice (it ends at the moving round), 'vacant' a farm its tenants left (let by its owner as an empty farm is claimed); absent until the first.
 const endOf = (st: State, key: number) => (st.tenancyEnds ? st.tenancyEnds.get(key) : undefined);
 function setEnd(st: State, key: number, how: string | null) {
   if (how) (st.tenancyEnds || (st.tenancyEnds = new Map())).set(key, how);
@@ -161,6 +161,12 @@ function endField(st: State, key: number, t: Title, why: string) {
   Own.setOwner(st, key, { type: 'household', id: to.id }); // a field of g's farm, worked by its household
   const at = { kind: 'tenancyEnded', pawn: by, ...atHousehold(st, O) };
   if (to === O) {
+    const owner = Own.ownerOf(st, key);
+    // on a farm O rents itself, the field stays O's own, not its landlord's with the farm
+    if (owner && !(owner.type === 'household' && owner.id === O.id)) {
+      Own.split(st, g, fd, why);
+      Own.transfer(st, key, 'own', { type: 'household', id: O.id }, 'returned', why);
+    }
     log(st, `A field of ${from.name} goes back to ${hhName(st, O)}: ${why}.`, at);
     return;
   }
@@ -217,7 +223,7 @@ function endTenancies(st: State) {
     }
     if (t.kind !== 'field' || t.owner.id === (user && user.id)) continue;
     if (!user || Own.standsEmpty(st, user.id)) endField(st, key, t, 'its tenants are gone');
-    else if (endOf(st, key) === 'refused') endField(st, key, t, `${hhName(st, user)} was refused it at the handover`);
+    else if (endOf(st, key) === 'refused') endField(st, key, t, `its owner would not let it on to ${hhName(st, user)}`);
   }
 }
 // ---- letting a vacant farm (its claimants: sim/farmclaims lettorOf; a home to marry onto: sim/matching) ----

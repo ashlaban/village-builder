@@ -27,12 +27,12 @@ import { atLeast, rationOf } from './ages.ts';
 import * as Road from './roadpots.ts';
 import { journey, planJourney, type Member, type Outcome } from './journeyplan.ts';
 import * as Steps from './steps.ts';
-import { DAY, SPEED, TRAVEL, WORK } from './rules.ts';
-import { hexSteps } from './hex.ts';
-import { hoursBetween } from './villagehours.ts';
+import * as Goods from './goods.ts';
+import { DAY, TRAVEL, WORK } from './rules.ts';
+import { hoursApart, stepsApart } from './farmways.ts';
 import * as Targets from './targets.ts';
 import * as Stores from './stores.ts';
-import { BUY, takes, spare, unitPrice } from './woodsale.ts';
+import { BUY, sells, takes, spare, unitPrice } from './woodsale.ts';
 import { setAside, fetcherOf, worth } from './gifts.ts';
 import { openOf, placedOf } from './asks.ts';
 import { payInHand } from './credit.ts';
@@ -128,22 +128,20 @@ const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as numb
 // beyond what it holds.
 const lack = (st: State, hh: Household, good: string) =>
   Math.max(0, Targets.need(st, hh, good) - Stores.heldOf(hh, good));
+// What a back carries of a good, in its units, by its weight (sim/goods)
+const backOf = (good: string) => Math.floor(TRAVEL.load / (Goods.goodOf(good).weight ?? 1));
 // The units of a good a party of household hh buys from household o: its lack, or PARTY.years of its wear where that is more, whole, at
-// least one, at most what o spares.
+// least one, at most what o spares and a back load (each household sends one carrier at most).
 const blooms = (st: State, hh: Household, o: Household, good = 'metal/iron') =>
   Math.min(
     Math.floor(spare(st, o, good) + 1e-9),
+    backOf(good),
     Math.max(1, Math.ceil(Math.max(lack(st, hh, good), PARTY.years * GOODS[good].wear(st, hh)))),
   );
-// The walking hours over land from household hh's village to household o's (sim/villagehours; Infinity by no land route), at least the
-// walk between the houses as the crow flies; there and back, twice that.
+// The walking hours over land from household hh's house to household o's (sim/farmways); there and back, twice that.
 const villageOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as number].village;
-const oneWay = (st: State, hh: Household, o: Household) => {
-  const a = villageOf(st, hh),
-    b = villageOf(st, o),
-    h = Number.isInteger(a) && Number.isInteger(b) ? hoursBetween(st, a, b, 'land') : Infinity;
-  return Math.max(h, hexSteps(st.w, houseOf(st, hh), houseOf(st, o)) / SPEED);
-};
+const oneWay = (st: State, hh: Household, o: Household) =>
+  hoursApart(st, st.farmsteads[hh.farmstead as number], st.farmsteads[o.farmstead as number]);
 const walk = (st: State, hh: Household, o: Household) => 2 * oneWay(st, hh, o);
 const backAt = (st: State, hours: number) => st.t + Math.ceil(hours / TRAVEL.dayWalk) * DAY;
 // Whether household hh has iron ordered that can come by the next gathering (sim/asks: makers work to order, Kim, 21 Dec 2026): the
@@ -207,8 +205,8 @@ function reachable(st: State, hh: Household, good: string): Household[] {
   for (const id of st.liveHouseholds ?? []) {
     const o = st.households[id];
     if (o === hh || o.dissolved || o.farmstead === null) continue;
-    const d = hexSteps(st.w, f.house, houseOf(st, o));
-    if (!takes(st, o, good)) continue;
+    const d = stepsApart(st, f, st.farmsteads[o.farmstead]);
+    if (!sells(st, o, good)) continue;
     if (d <= PARTY.near) return []; // fetched at the door (sim/woodsale seekGood)
     const h = oneWay(st, hh, o);
     if (h <= PARTY.hours) near.push([h, o]);
@@ -474,8 +472,8 @@ const freeOf = (st: State, hh: Household) => {
   const id = fetcherOf(st, hh);
   return id >= 0 && st.agents[id].away === undefined ? id : -1;
 };
-const loadsOf = (n: number) => Math.ceil(n / TRAVEL.load);
-// The carriers of party x, one a back load (TRAVEL.load units, as sim/journeys loads them), the biggest stake first, are named in their
+const loadsOf = (n: number, good: string) => Math.ceil(n / backOf(good));
+// The carriers of party x, one a back load (backOf), the biggest stake first, are named in their
 // households' plans before its day, and so sent on no other errand; those named already stay. The day is the party's: a household's
 // task moved to another is set back.
 function crew(st: State, x: TradeParty) {
@@ -483,7 +481,7 @@ function crew(st: State, x: TradeParty) {
   for (const { s } of all) {
     if (Math.floor(Steps.startsAt(s) / DAY) !== dayOf(x)) Steps.openFrom(s, dayOf(x));
   }
-  let left = loadsOf(stakes(st, x)) - all.filter(({ s }) => s.who.length).length;
+  let left = loadsOf(stakes(st, x), x.good) - all.filter(({ s }) => s.who.length).length;
   for (const { hh, s } of all) {
     if (left <= 0) return;
     if (s.who.length) continue;
@@ -504,7 +502,7 @@ function setOut(st: State, x: TradeParty): Outcome {
   if (!live2(o)) return 'the seller has left the farm';
   const share = shares(st, x),
     total = share.reduce((s, j) => s + j.n, 0),
-    loads = loadsOf(total);
+    loads = loadsOf(total, x.good);
   if (total < 1) return `${st.farmsteads[o.farmstead as number].name} has no ${GOODS[x.good].name} left`;
   const named = share.filter((j) => j.who >= 0 && carries(st, j.hh, j.who)).map((j) => ({ ...j, by: j.who })),
     others = share
@@ -519,7 +517,7 @@ function setOut(st: State, x: TradeParty): Outcome {
   x.back = st.t + days * DAY;
   let rest = total;
   carriers.forEach((c, i) => {
-    const k = Math.min(TRAVEL.load, rest);
+    const k = Math.min(backOf(x.good), rest);
     rest -= k;
     if (setAside(st, o, c.hh, k, 'sale', x.good, undefined, true, c.by) !== true) return; // held in the seller's store until taken up
     tagSale(st, c.by, c.hh.id, house, { party: x.id });

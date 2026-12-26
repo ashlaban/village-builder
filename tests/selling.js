@@ -89,6 +89,19 @@ agreed.price = 20;
 assert.strictEqual(S.saleTrip(st, maker, maker.holder, stops).gift, 20, 'at the price agreed as it was ordered');
 delete agreed.price;
 
+{
+  // the metal a buyer gives weighs on the seller's back: that much less grain
+  const ask = st.asks.open.cookpot[0],
+    { TRAVEL } = VB['sim/rules'];
+  ask.price = 200;
+  ask.metal = { good: 'metal/iron', n: 4, each: 1, brings: true };
+  Stores.put(st, near, 'metal/iron', 4, 'plot');
+  const [s] = S.saleTrip(st, maker, maker.holder, stops.slice(0, 1)).stops;
+  assert.strictEqual(s.grain, TRAVEL.load - 4 * VB['sim/fair'].FAIR.weight.bar, 'grain beside the four blooms');
+  Stores.take(st, near, 'metal/iron', 4, 'plot');
+  delete ask.price;
+  delete ask.metal;
+}
 assert.strictEqual(sell(st, maker, stops), true, 'the round is planned');
 assert.strictEqual(S.salePlanOf(st, maker.id).due, Math.floor(st.t / DAY) * DAY + DAY + 6, 'for the next morning');
 assert.strictEqual(P.potsHeld(st, maker), 6 + KEEPS, 'nothing leaves before the seller does');

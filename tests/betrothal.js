@@ -104,6 +104,21 @@ const yes = (st, m, f) =>
     'told to both',
   );
 }
+// 5. a partner who dies: "Marry and move" is ready no more, and is refused before the day's round has dropped the betrothal
+{
+  const st = state();
+  const { m, f } = pair(st);
+  Sim.inhabit(st, m);
+  yes(st, m, f);
+  VB['sim/lifecycle'].killPawn(st, f, 'illness');
+  assert.ok(U.betrothedOf(st, m), 'the betrothal is still kept');
+  assert.ok(!Sim.decisions(st, m).some((x) => x.key === 'wed' && x.band === 'ready'), 'not ready with the dead');
+  assert.strictEqual(
+    typeof issue(st, { actor: m, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
+    'string',
+    'and refused',
+  );
+}
 console.log(
   'betrothal: a yes betroths; not played they marry at once, played by "Marry and move"; a betrothal lapses after its years',
 );

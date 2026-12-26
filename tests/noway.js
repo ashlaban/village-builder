@@ -28,6 +28,17 @@ const why = issue(st, { actor: id, verb: 'walkTo', target: east, source: 'debug'
 assert(typeof why === 'string' && /no way there/.test(why), `walked over the sea: ${why}`);
 assert.deepStrictEqual([a.x, a.y], at);
 assert.strictEqual(st.routeFallbacks, f, 'a refused verb is a question, not a walk');
+// nor a stroll (`near`), but to a tile beside it, which it crosses to with no route asked
+assert.match(
+  String(issue(st, { actor: id, verb: 'walkTo', target: east, args: { near: true }, source: 'debug' })),
+  /no way there/,
+  'a stroll over the sea',
+);
+assert.strictEqual(
+  VB['sim/agents'].noWay(st, a, st.w.nb[VB['sim/pose'].tileAt(st, a.x, a.y) * 6], true),
+  false,
+  'a step beside it',
+);
 const ok = issue(st, { actor: id, verb: 'walkTo', target: st.farmsteads[W1.farmstead].house, source: 'debug' });
 assert(ok === true || (/./.test(String(ok)) && !/no way/.test(ok)), `refused by land: ${ok}`);
 // the walk itself (not through the verb): the pawn stays, idle, and it is counted

@@ -14,7 +14,7 @@ import { issue } from './commands.ts';
 import { landRate } from './crops.ts';
 import { DIG, distantClay } from './dig.ts';
 import { atLeast } from './ages.ts';
-import { hexSteps } from './hex.ts';
+import { stepsApart } from './farmways.ts';
 // Design: design.md, Goods, production and animals (When a workshop is worth building: Kim, 24 Dec 2026). A smithy, a bloomery, a copper
 // furnace and a pottery are one thing: a small building at the house, of hours and loads, that saves its household something a year and
 // earns something of its neighbours. The module of each declares what it takes and what it would bring (declareWorkshop); whether it is
@@ -190,7 +190,7 @@ function foremost(st: State, hh: Household, f: Farmstead, W: Workshop) {
   for (const id of st.liveHouseholds || []) {
     const o = st.households[id],
       g = o === hh || o.holder === null ? null : farmOf(st, o);
-    if (!g || hexSteps(st.w, f.house, g.house) > WORKSHOP.reach || Records.standing(st, g, W.what)) continue;
+    if (!g || stepsApart(st, f, g) > WORKSHOP.reach || Records.standing(st, g, W.what)) continue;
     if (W.rival && !W.rival(st, o, hh)) continue;
     if (Projects.underWay(st, o.id, W.what)) return false;
     const s = skill(o);

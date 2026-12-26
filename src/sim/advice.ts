@@ -214,13 +214,14 @@ function matchAdvice(st: State, r: Pawn, g: Pawn, hh: Household) {
   }
   return best === null ? null : { pawn: g.id, partner: best };
 }
-// The grandchildren of r in household hh whose match it may wish: unmarried, of age, holding no open offer, not the played pawn
+// The grandchildren of r in household hh whose match it may wish: unmarried, of age, spoken for by the head, holding no open offer, not
+// the played pawn
 function grandchildren(st: State, r: Pawn, hh: Household) {
   const out = [];
   for (const m of hh.members) {
     const g = st.pawns[m];
     if (g.household !== hh.id || unplanned(st, g.id) || Offers.askOf(st, g.id) !== null) continue;
-    if (grandchildOf(st, r.id, g) && freeToWed(st, g)) out.push(g);
+    if (grandchildOf(st, r.id, g) && freeToWed(st, g) && spokesmanOf(st, g.id) === hh.holder) out.push(g);
   }
   return out;
 }

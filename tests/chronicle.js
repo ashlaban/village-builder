@@ -116,6 +116,26 @@ assert.ok(
     "the village's history does not tell it",
   );
 }
+// a move is told unless another event of the hour names the one who moved: a neighbour's news at the farm does not hide it
+{
+  moveClock(st, Sim.DAY);
+  const g = st.farmsteads[st.households[2].farmstead],
+    [who, mate] = st.households[2].members,
+    came = (id) => {
+      const text = `${Sim.fullName(st.pawns[id])} came to ${f.name} from ${g.name}.`;
+      return Sim.chronicle(st, { farm: f.id }).some((r) => r.ev.t === st.t && r.text === text);
+    };
+  for (const id of [who, mate])
+    personEvent(st, id, 'moved', `Moved to ${f.name}`, {
+      ...atFarm(f),
+      kind: 'joined',
+      reason: 'home',
+      fromFarm: g.id,
+    });
+  log(st, `${Sim.fullName(st.pawns[who])} goes back to ${f.name}.`, { kind: 'moved', pawn: who, ...atFarm(f) });
+  assert.ok(!came(who), 'the one the event names is told by it');
+  assert.ok(came(mate), 'the one who came along is told');
+}
 // while it stands empty the note counts to now
 {
   const g = st.farmsteads[st.households[2].farmstead];

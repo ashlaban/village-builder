@@ -23,7 +23,7 @@ import * as Stores from './stores.ts';
 import { planOf } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
-import { pawnSide } from './offers.ts';
+import { offersFrom, pawnSide } from './offers.ts';
 import * as Ahead from './ahead.ts';
 import { listOf, walkHours, tileOf, shareDone } from './daylist.ts';
 import { onLaid } from './authored.ts';
@@ -513,8 +513,7 @@ function taskStop(st: State, from: TaskCursor) {
       };
     }
   }
-  for (const o of st.offers) {
-    if (!(o.id >= from.offer)) continue;
+  for (const o of offersFrom(st, from.offer)) {
     from.offer = o.id + 1;
     const ours = (r: number | OfferSide) => typeof r === 'number' && Number.isInteger(r) && hh.members.includes(r);
     if (o.basis === 'ask' && (ours(o.from) || ours(o.to)))

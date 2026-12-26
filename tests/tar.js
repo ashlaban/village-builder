@@ -189,6 +189,11 @@ const summer = (st, day) => {
   const P = VB['sim/pose'],
     summerDay = Math.floor(st.t / YEAR) * YEAR + SEASON_DAYS * DAY;
   while (st.t < summerDay) VB.sim.advance(st, DAY);
+  const { barrelHours } = T.TAR;
+  check(
+    VB['sim/targets'].MADE.get('tar').most(st, hh, f, 4 * barrelHours) === 4,
+    'a barrel for its own hours, however many hands share them',
+  );
   let home = null;
   for (let h = 0; h < 6 * DAY && home === null; h++) {
     VB.sim.advance(st, 1);

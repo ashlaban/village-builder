@@ -42,7 +42,7 @@ function seeded(w: World, t: number) {
 }
 // @state st.front: Set of tile indexes; the open tiles the forest may take (open land beside forest or thick scrub, and every scrub
 //   tile), visited once a game day (spreadForest); a tile that no longer qualifies is dropped when visited. Made at seed and at the load
-//   of an older save (initFront); joined by a tile cut bare (the event cutBare of sim/forest) and by the open neighbours of a tile that
+//   of an older save (initFront); joined by a tile cut bare (the event cutBare of sim/forest), a house's razed, and the open neighbours of a tile that
 //   becomes thick scrub or forest. Written here only.
 // @state w.tended: Int32Array per tile; the game day of the last work on the tile (a clearing step, a field or meadow made, a field
 //   reclaimed) plus 1, 0 for none; work keeps a tile open SPREAD.tendedDays. Written here only (tended).
@@ -61,9 +61,12 @@ function initFront(st: State) {
   st.lapsed = new Set();
   for (let t = 0; t < w.N; t++) if (open(w, t) && (w.trees[t] > 0 || seeded(w, t))) st.front.add(t);
 }
-on('cutBare', 'sim/spread', (st: State, e) => {
-  if (st.front && open(st.w, e.tile) && seeded(st.w, e.tile)) st.front.add(e.tile);
-});
+// Tile t, open land now, joins the forest's front where a wood seeds it.
+function joinFront(st: State, t: number) {
+  if (st.front && open(st.w, t) && seeded(st.w, t)) st.front.add(t);
+}
+on('cutBare', 'sim/spread', (st: State, e) => joinFront(st, e.tile));
+on('razed', 'sim/spread', (st: State, e) => joinFront(st, e.tile));
 // Work on tile t today keeps it open (a clearing step, a field or meadow made, a field reclaimed).
 function tended(st: State, t: number) {
   st.w.tended[t] = Math.floor(st.t / DAY) + 1;
@@ -82,7 +85,7 @@ function lapse(st: State, t: number, day?: number) {
   if (day !== undefined && Number.isInteger(day)) w.tended[t] = Math.max(w.tended[t], day + 1);
   else if (!w.tended[t]) tended(st, t);
   lapsedOf(st).add(t);
-  if (st.front && open(w, t) && seeded(w, t)) st.front.add(t);
+  joinFront(st, t);
 }
 // The lapsed ground; an older save's is found once: every developed tile (w.dev 1) in nobody's use, lapsing from today.
 function lapsedOf(st: State) {
@@ -118,7 +121,7 @@ function wild(st: State, t: number) {
   if (w.dev[t] !== 1) return;
   Land.ground(st, t, Land.GROUND.wild);
   st.treeDirty.add(t);
-  if (st.front && open(w, t) && seeded(w, t)) st.front.add(t);
+  joinFront(st, t);
 }
 // The hours the trees on tile t add to clearing it: none without trees, SPREAD.scrubHours for scrub below half cover, a felling and a
 // grubbing for thick scrub or forest (as forest, VB-031; a plot fells and grubs as steps of their own, before its clearing).

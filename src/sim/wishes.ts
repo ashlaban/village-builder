@@ -149,6 +149,8 @@ function setWish(st: State, id: number, kind: string, value: unknown) {
     partner = w ? w.partner : null;
   const leaveAgain = (r: readonly string[]) =>
     LEAVING.every((x) => !wanted(r, x)) ? LEAVING.reduce((a, x) => place(a, x, 'want'), r) : r;
+  // a rung already wanted keeps the place an authored ranking gave it
+  const want = (r: string, yes: boolean) => (yes && wanted(rank, r) ? rank : place(rank, r, yes ? 'want' : 'decline'));
   if (kind === 'rank') {
     if (!Array.isArray(value) || value.length !== RUNGS.length || RUNGS.some((r) => !value.includes(r)))
       return `a ranking holds each of ${RUNGS.join(', ')} once`;
@@ -157,11 +159,11 @@ function setWish(st: State, id: number, kind: string, value: unknown) {
     if (value === false) rank = LEAVING.reduce((a, x) => place(a, x, 'decline'), place(rank, 'heir', 'want'));
     else rank = leaveAgain(place(rank, 'heir', value === true ? 'decline' : 'want'));
   } else if (kind === 'claim') {
-    rank = place(rank, 'farm', value === false ? 'decline' : 'want');
+    rank = want('farm', value !== false);
     farm = typeof value === 'number' && Number.isInteger(value) ? value : null;
-  } else if (kind === 'serve') rank = place(rank, 'service', value === false ? 'decline' : 'want');
+  } else if (kind === 'serve') rank = want('service', value !== false);
   else if (kind === 'match') {
-    rank = place(rank, 'match', value === false ? 'decline' : 'want');
+    rank = want('match', value !== false);
     partner = typeof value === 'number' && Number.isInteger(value) ? value : null;
   } else if (kind === 'settle')
     rank = place(rank, 'party', value === true ? 'first' : value === false ? 'decline' : 'want');
@@ -238,7 +240,7 @@ function moveWhy(
   st: State,
   id: number,
   hh: number | null,
-  reason: 'found' | 'marriage' | 'settle' | 'heir' | 'care',
+  reason: 'found' | 'marriage' | 'settle' | 'heir' | 'care' | 'takenIn',
 ): MoveAsk[];
 function moveWhy(st: State, id: number, hh: number | null, reason: string): string | MoveAsk[];
 function moveWhy(st: State, id: number, hh: number | null, reason: string): string | MoveAsk[] {
@@ -247,7 +249,8 @@ function moveWhy(st: State, id: number, hh: number | null, reason: string): stri
     out: MoveAsk[] = [];
   if (minor && reason === 'service' && kept(st, p))
     return 'a minor goes into service only with the grown pawn who keeps it';
-  if (!(minor && reason === 'care')) out.push({ key: 'self', by: id });
+  const taken = minor && (reason === 'care' || reason === 'takenIn'); // a child taken in by kin is not asked
+  if (!taken) out.push({ key: 'self', by: id });
   const to = hh === null || hh === undefined ? null : st.households[hh],
     head = to && !to.dissolved ? to.holder : null;
   if (head !== null && head !== id) out.push({ key: 'head', by: head });
@@ -257,7 +260,7 @@ function moveWhy(st: State, id: number, hh: number | null, reason: string): stri
         ? null
         : reason === 'marriage'
           ? spokesmanOf(st, id)
-          : minor && reason !== 'care'
+          : minor && !taken
             ? from.holder
             : null;
   if (left !== null && left !== id && left !== head) out.push({ key: 'left', by: left });

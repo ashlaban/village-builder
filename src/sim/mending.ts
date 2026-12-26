@@ -21,7 +21,8 @@ import * as Norms from './norms.ts';
 import * as Stores from './stores.ts';
 import { KIT, TOOL_OF, condition, shareOf, toolYear, type Tool } from './toolset.ts';
 import { bringHome, callForLot, layAtForge, lotOf, takeAway, takeUpLot } from './toolset.ts';
-import { TOOLS, forgeOf, freeIron, litForge, mendIronOf, mendable, needsMending, walkHours } from './ironwork.ts';
+import { TOOLS, forgeOf, freeIron, litForge, mendIronOf, mendable, needsMending } from './ironwork.ts';
+import { hoursApart } from './farmways.ts';
 
 // The fields this module owns, declared beside their code (the shared records are in src/types.ts; TypeScript merges them).
 declare module '../types.ts' {
@@ -56,13 +57,14 @@ function unused(st: State, hh: Household, tools: Tool[]) {
   return tools.filter((t) => !busy.has(t));
 }
 // The walking hours from household hh's house to the forge of farm g and home again
-const wayOf = (st: State, hh: Household, g: number) => 2 * walkHours(st, st.farmsteads[hh.farmstead], st.farmsteads[g]);
+const wayOf = (st: State, hh: Household, g: number) =>
+  2 * hoursApart(st, st.farmsteads[hh.farmstead], st.farmsteads[g]);
 // Whether taking `tools` to the smithy now is worth the way to head hh: the hours of work a year their wear costs, at the food an hour of
 // land work brings, against the hours of the way there with them and the way for them, at what an hour is worth to the household now
 // (sim/levies: little in the slack season, so that a farmer goes to the smith in winter). The price of the work is paid sooner or later
 // for what wears, and weighs on neither side.
 function worthTheWay(st: State, hh: Household, g: number, tools: Tool[]) {
-  const lost = tools.reduce((n, t) => n + toolYear(hh, t) * shareOf(hh, t) * (1 - condition(hh, t)), 0);
+  const lost = tools.reduce((n, t) => n + toolYear(st, hh, t) * shareOf(hh, t) * (1 - condition(hh, t)), 0);
   return lost * landRate() > 2 * wayOf(st, hh, g) * hourWorth(st, hh);
 }
 // Whether tool t needs the smith no more: worn by less than half a mending

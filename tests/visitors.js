@@ -116,6 +116,29 @@ assert.ok(!found.some((g) => g.id === w.id), 'nor is it drawn from inside');
 assert.ok(!day(w.id).has(y.id), 'the passer-by and the one inside do not talk');
 for (const id of st.living) st.pawns[id].homeHours = 0; // the talk hours above were walked more than once
 assert.deepStrictEqual(checkState(st), [], 'invariants');
+// a visitor asks for a bed at the house of his kin first, whoever of that house comes first in the asking queue (sim/hosting askBed)
+{
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const s = tinyState(tinyWorld(Array(18).fill('.'.repeat(28))), [{ at: [14, 9], farms: 3, sizes: [5, 5, 5] }], {
+    seed: 5,
+  });
+  const [home, other, kinHouse] = s.households,
+    v = s.farmsteads[home.farmstead].village,
+    him = s.pawns[home.holder],
+    girl = (h) => s.pawns[h.members.find((m) => m !== h.holder && VB['sim/records'].spouseOf(s, m) === null)],
+    [f1, f2] = [girl(other), girl(kinHouse)],
+    child =
+      s.pawns[
+        kinHouse.members.find((m) => m !== kinHouse.holder && m !== f2.id && VB['sim/records'].spouseOf(s, m) === null)
+      ];
+  for (const f of [f1, f2]) Object.assign(f, { sex: 'f', born: s.t - 20 * Sim.YEAR, age: 20 });
+  him.sex = 'm';
+  child.father = him.id;
+  s.idx = null;
+  s.askingBy[v] = [f2, child, f1].map((p, i) => ({ t: s.t + i, pawn: p.id }));
+  assert.ok(f1.id < f2.id, 'the scene: the stranger has the lower id');
+  assert.strictEqual(VB['sim/hosting'].askBed(s, him.id, v), kinHouse, 'his kin first');
+}
 console.log(
   `visitors ok: a caller at the door talks with its friend inside within a day (${st.talks - t0} talks); a passer-by does not`,
 );

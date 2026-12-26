@@ -256,6 +256,25 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   );
 }
 {
+  // the close of the rye's window is a review day for a household that works a rye field, its own or one held in trust (VB-309)
+  const { tinyWorld, tinyState } = require('./lib/tiny.js');
+  const st = tinyState(tinyWorld(Array(12).fill('.'.repeat(24))), [{ at: [8, 6], farms: 3 }], { seed: 4 }),
+    { closing } = VB['sim/plandays'],
+    { ROTATIONS } = VB['sim/crops'],
+    [a, , c] = st.households,
+    rye = Object.keys(ROTATIONS).find((k) => ROTATIONS[k].courses.includes('rye')),
+    bare = Object.keys(ROTATIONS).find((k) => !ROTATIONS[k].courses.includes('rye')),
+    W = CROPS.rye.sow,
+    day = cal((W[0] * VB['sim/rules'].SEASON_DAYS + W[2] + 1) * DAY + WORK[0]),
+    set = (h, r) => st.farmsteads[h.farmstead].fields.forEach((fd) => (fd.rotation = r)),
+    plan = { holder: { type: 'household', id: c.id } };
+  set(c, bare);
+  set(a, rye);
+  assert(!closing(st, day, plan), 'no rye of its own: no close');
+  VB['sim/trust'].holdInTrust(st, a, 'a test', null, c.id);
+  assert(closing(st, day, plan), "the rye of the farm it holds in trust: the window's close is its own");
+}
+{
   // VB-322: fields due. A household of cadence 3 reviewed on its planning day is reviewed out of turn, at the first review hour, the day a
   // field ripens (and reaps it), and on a day of the sowing window while a field is hoed and not sown (and sows it); once that day
   const { SEASON_DAYS } = VB['sim/rules'],

@@ -122,6 +122,30 @@ const make = () => {
   const Projects = VB['sim/projects'],
     { emit } = VB['sim/events'],
     tile = st.farmsteads[B.farmstead].house;
+  // a second hand is hired only for what the first leaves to do
+  {
+    const { st, A, B } = make();
+    const day = st.plans.households.get(A.id).day,
+      tile = st.farmsteads[B.farmstead].house;
+    st.plans.projects.household.delete(B.id);
+    VB['sim/events'].emit(st, 'projectBegun', {
+      type: 'household',
+      id: B.id,
+      project: { what: 'barn', steps: [{ kind: 'booth', place: tile, hours: 40 }] },
+    });
+    for (const id of A.members) day.free[id] = 8;
+    Stores.put(st, B, Stores.grainGood('barley'), 3000, 'harvest');
+    const j = Jobs.post(st, 'booth:few', 'booth', { type: 'household', id: B.id }, tile, { hours: 4 });
+    assert(Builders.handsFor(st, B, undefined, 4).length >= 2, 'setup: two hands to be had');
+    st.handsToday = undefined;
+    Builders.hire(st, B);
+    const by = Object.values(st.handsToday?.by || {}).filter((e) => e[5]);
+    assert.strictEqual(
+      by.reduce((n, e) => n + e[1], 0),
+      j.hours,
+      'no more hours hired than there are to do',
+    );
+  }
   // a project of its own under way (as sim/projectplans makes one on projectBegun): one step of building work at the farm
   st.plans.projects.household.delete(B.id); // its meadow, begun first
   emit(st, 'projectBegun', {
@@ -256,6 +280,23 @@ const make = () => {
   Hands.release(st, y);
   assert.strictEqual(before - Stores.grainOf(B), Math.ceil(4 * sought[0].rate), 'and paid the wage agreed');
   assert(sought[0].rate < landRate() * (Skills.craftRate(0.8) / Skills.craftRate(0)), 'below what its work is worth');
+}
+// ---- a member called home for the day is not hired out, whatever is asked for (the verb call) ----
+{
+  const { st, A } = make();
+  const id = Hands.spareOf(st, A, true)
+    .map((x) => x[0])
+    .find((x) => x !== A.holder);
+  assert.ok(id !== undefined, 'the scene: a member with hours to lend');
+  const r = VB['sim/commands'].issue(st, {
+    actor: A.holder,
+    verb: 'call',
+    target: A.id,
+    args: { member: id },
+    source: 'player',
+  });
+  assert.strictEqual(r, true, `called home: ${r}`);
+  assert.ok(!Hands.spareOf(st, A, true).some((x) => x[0] === id), 'its hours are its own');
 }
 console.log(
   'hired ok: hands hired after the asks, the wage paid at the day end, a project hand works the project for grain',

@@ -84,6 +84,18 @@ if (o) {
   Stores.take(st, hh, IRON, Stores.heldOf(hh, IRON), 'plot');
   Stores.put(st, hh, IRON, P.IRONPOT.iron, 'plot');
   check(!P.wantsMade(st, hh), 'only a bloom, and tools to mend: the tools first');
+  {
+    // where iron does not pay, the head's target keeps none for the tools, nor does the pot wait for it
+    // (shoddy ploughshares, worked hard, and no ore of its own)
+    const was = [hh.toolHours, hh.digAt, hh.ore, hh.tools];
+    hh.toolHours = [Math.floor(st.t / Sim.YEAR), { ploughshare: 2000 }, {}];
+    hh.digAt = { ...hh.digAt, 'ore/bog': -1, 'ore/iron': -1 };
+    hh.ore = {};
+    setTools(hh, 0.6, 0);
+    check(!I.ironPays(st, hh) && I.mendingNeed(st, hh) > 0, `setup: iron does not pay: ${I.bloomWorth(st, hh)}`);
+    check(P.wantsMade(st, hh), 'where iron does not pay a bloom is enough for the pot');
+    [hh.toolHours, hh.digAt, hh.ore, hh.tools] = was;
+  }
   Stores.put(st, hh, IRON, I.mendingNeed(st, hh), 'plot');
   check(
     posted(hh, f, 3).some((x) => x.key === `ironpot:h${hh.id}`),

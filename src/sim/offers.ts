@@ -488,6 +488,8 @@ function close(st: State, o: Offer) {
   (B.lapsed || lapsed)(st, o, r);
   return 'lapsed';
 }
+// The open offers of id `from` and later, oldest first (st.offers is in the order they fall due): what a run ahead has yet to tell.
+const offersFrom = (st: State, from: number) => st.offers.filter((o) => o.id >= from).sort((a, b) => a.id - b.id);
 const openOffer = (st: State, id: number) => st.offers.find((o) => o.id === id) || null;
 // Why pawn id may not answer offer `offerId`, or null: the offer is open and the pawn has an answer in it still to give.
 function cannotAnswer(st: State, id: number, offerId: number) {
@@ -647,4 +649,5 @@ export {
   what,
   refused,
   pawnSide,
+  offersFrom,
 };

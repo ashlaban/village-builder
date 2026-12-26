@@ -6,9 +6,9 @@ import type { Amount } from './kinds.ts';
 import { KINDS } from './kinds.ts';
 import { FILLS } from './ends.ts';
 import { PEAT, SPEED } from './rules.ts';
+import { stepsApart } from './farmways.ts';
 import { hexSteps } from './hex.ts';
 import { nearestWood } from './woodpick.ts';
-import { woodTiles } from './forest.ts';
 import { fuelFree } from './stores.ts';
 import { timberFree, goalNow, FELL_MAX } from './wood.ts';
 import * as Steps from './steps.ts';
@@ -90,16 +90,13 @@ function placeOf(st: State, hh: Household, f: Farmstead, way: Way): Place {
     if (room < 1) return none; // no seller is sought for what it cannot order
     const o = seek(st, hh, f, good);
     if (!o || o.farmstead === null) return none;
-    const d = hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house);
+    const d = stepsApart(st, f, st.farmsteads[o.farmstead]);
     return { hours: (2 * d) / SPEED, room, pay: price / landRate(), from: o.id };
   }
   if (way.at === 'farm' || way.at === 'house') return { hours: 0, room: Infinity, pay: 0 };
   if (way.at === 'woods') {
-    const wood = woodTiles(st, st.villages[f.village]); // where trees stand
-    if (!wood.length) return none;
-    let d = Infinity;
-    for (const t of wood) d = Math.min(d, hexSteps(st.w, f.house, t));
-    return { hours: (2 * d) / SPEED, room: Infinity, pay: 0 }; // its tile the head picks as it plans (plan, below)
+    const w = nearestWood(st, st.villages[f.village], f.house); // the nearest it can walk to, as the head picks it (plan, below)
+    return w ? { hours: (2 * w.steps) / SPEED, room: Infinity, pay: 0 } : none;
   }
   // peat: not yet planned by the head (its season, cut in summer and dried a season, is the rule's, sim/dig wants): no place for now
   if (way.at === 'bog' && way.good === 'peat' && PEAT_PLANNED) {

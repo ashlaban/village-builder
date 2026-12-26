@@ -71,6 +71,24 @@ hh.stone = { marble: 1, sandstone: 1 };
 heir.inherited.t = st.t - 3.5 * YEAR;
 check(posts().length === 0 && !Mem.claimOf(st, heir), 'past 3 years: the claim is gone');
 heir.inherited.t = st.t;
+{
+  // a boulder in reach is carved for want of a finer stone; a finer one on the heap is carved in its stead (Kim, 26 Dec 2026)
+  const at = VB['sim/walking'].reachTiles(st.w, f.house, 1).find((t) => t !== f.house),
+    was = st.w.landmark;
+  st.w.landmark = new Uint8Array(st.w.N); // lint-allow: owner a test's boulder
+  st.w.landmark[at] = VB['world/landmarks'].LANDMARK.BOULDER; // lint-allow: owner a test's boulder
+  const heap = hh.stone;
+  for (const [kind, site] of [
+    ['sandstone', at],
+    ['soapstone', f.house],
+    ['marble', f.house],
+  ]) {
+    hh.stone = { [kind]: 1 }; // lint-allow: owner a test's heap
+    check(posts().length === 1 && posts()[0].s === site, `${kind} on the heap: carved at ${posts()[0].s}, not ${site}`);
+  }
+  hh.stone = heap; // lint-allow: owner a test's heap
+  st.w.landmark = was; // lint-allow: owner a test's boulder
+}
 const t0 = Stores.heldOf(hh, 'stone/marble');
 check(Mem.raise(st, hh, null), 'raised');
 check(

@@ -211,6 +211,29 @@ const heirOf = (st, hh) =>
   assert.deepStrictEqual(checkState(st), [], 'invariants refused farm');
 }
 {
+  // the owner has lost its own farm to a third household: the field that comes back to it is its own, not its landlord's
+  const { st, a, b } = setup();
+  foreclosed(st, a, b);
+  const [key] = fieldTitle(st),
+    Own = VB['sim/ownership'],
+    c = st.households.find((h) => !h.dissolved && h.id !== a.id && h.id !== b.id),
+    g = st.farmsteads[b.farmstead];
+  Own.transfer(st, g.house, 'own', { type: 'household', id: c.id }, 'foreclosed', 'a test');
+  st.tenancyEnds = new Map([[key, 'refused']]);
+  g.fields.length = 0; // a hand to spare
+  Tenancy.endTenancies(st);
+  assert(
+    g.fields.some((x) => x.tile === key),
+    'the field is worked by its owner',
+  );
+  assert.deepStrictEqual(Own.ownerOf(st, key), { type: 'household', id: b.id }, 'and is its own');
+  assert.deepStrictEqual(
+    Own.ownerOf(st, g.house),
+    { type: 'household', id: c.id },
+    'its farm the other household still owns',
+  );
+}
+{
   // a foreclosed field gone back to the land while its tenants are gone ends its title (VB-2118: the round's endField threw on it)
   const { st, a, b } = setup();
   foreclosed(st, a, b);

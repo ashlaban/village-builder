@@ -299,8 +299,13 @@ function drawChunk(
   ctx.save();
   ctx.beginPath();
   ctx.rect(cx * lv.size, cy * lv.size, lv.size, lv.size);
-  strips(ctx, open);
-  ctx.clip('evenodd'); // all but the open water
+  ctx.clip();
+  for (const f of open) {
+    ctx.beginPath(); // all but the open water, a ford at a time: of two strips that overlap, both are cut out
+    ctx.rect(cx * lv.size, cy * lv.size, lv.size, lv.size);
+    strips(ctx, [f]);
+    ctx.clip('evenodd');
+  }
   paint(ctx, curves, sc, LOOK.bare);
   paint(ctx, snowy, sc, M_draw_season.TRODDEN);
   ctx.restore();

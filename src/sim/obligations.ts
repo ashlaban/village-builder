@@ -49,7 +49,7 @@ export interface ObligationBase {
   missed?: number;
   /** an outer levy's days named and breaches (DaysObligation), emptied as any obligation closes (sim/obligations close) */
   named?: { day: number; pawn: number | null }[];
-  breaches?: { day: number; K: number; by: number }[];
+  breaches?: { day: number; K: number; by: number; n?: number }[];
   /** the hour it closed (met, forgiven or lapsed); absent while it lives */
   ended?: number;
 }
@@ -91,9 +91,10 @@ export interface ObligationDraft {
 //   day, or null), carry, onBreach}: the draft's, sim/days TERMS by source), window ([first, last] game day the days asked may
 //   be named in, or null until its levier asks), asked (the days asked in the window, less the hours worked of them over OUTER.hours),
 //   named ([{day, pawn (an id, or null: picked on the day)}], by day: the days named and not yet come), worked (the days worked) and
-//   breaches ([{day, K (what the levied head reckoned keeping it would cost, rations), by (that head's id)}]: the breaches its levier's
-//   agent has still to let stand or forgive at its next planning day, VB-1769; emptied as it closes); a debt's (VB-315) may have debt
-//   (the id of the loan its days work off, sim/enforcement: each day worked or commuted is booked against it).
+//   breaches ([{day, K (what the levied head reckoned keeping it would cost, rations), by (that head's id), n (the days it struck,
+//   where more than one)}]: the breaches its levier's agent has still to let stand or forgive at its next planning day, VB-1769;
+//   emptied as it closes); a debt's (VB-315) may have debt (the id of the loan its days work off, sim/enforcement:
+//   each day worked or commuted is booked against it).
 //   A `loan` one (VB-312, sim/loans) also has lent (the grain lent, before what custom adds) and
 //   missed (its dues passed unpaid: overdue at the first, defaulted at the second).
 //   A `keep` one (VB-1315, the retired's keep: debtor the new holder's household, creditor the retired pawn) owes {rations (one adult's
@@ -453,7 +454,13 @@ function setLevy(
   if (fields.window !== undefined) o.window = fields.window && [fields.window[0], fields.window[1]];
   if (fields.asked !== undefined) o.asked = fields.asked;
   if (fields.named !== undefined) o.named = fields.named.map((e) => ({ day: e.day, pawn: e.pawn }));
-  if (fields.breaches !== undefined) o.breaches = fields.breaches.map((b) => ({ day: b.day, K: b.K, by: b.by }));
+  if (fields.breaches !== undefined)
+    o.breaches = fields.breaches.map((b) => ({
+      day: b.day,
+      K: b.K,
+      by: b.by,
+      ...(b.n === undefined ? null : { n: b.n }),
+    }));
 }
 // A keep's working fields (VB-1315, VB-2097), written by sim/enforcement and sim/gifts through this one door: any of {short, pressed,
 // pressedIn, ordered, saved, giftIn}.

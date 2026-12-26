@@ -48,6 +48,7 @@ import {
   begin,
   repace,
   setOut,
+  sideTo,
   putAt,
   workAt,
   walked,
@@ -170,7 +171,8 @@ function stillAtDeath(st: State, a: Agent) {
 function noWay(st: State, a: Agent, tile: number, near?: boolean, keep?: boolean) {
   const from = tileAt(st, a.x, a.y),
     R = M_sim_routes;
-  return !near && from >= 0 && from !== tile && !(keep ? R.hasRoute(st, from, tile) : R.canWalk(st, from, tile));
+  if (near && from >= 0 && sideTo(st.w, from, tile) >= 0) return false;
+  return from >= 0 && from !== tile && !(keep ? R.hasRoute(st, from, tile) : R.canWalk(st, from, tile));
 }
 function walkTo(st: State, a: Agent, tile: number, x: number, y: number, near?: boolean, errand?: boolean) {
   if (noWay(st, a, tile, near, true)) {
@@ -348,6 +350,13 @@ function freeHands(st: State, j: Job, finisher: number) {
   rerate(st, j);
   for (const hh of carts) retune(st, hh);
 }
+// The carrier a of a task that ends puts its load down where it stands, and stops there or makes the move it was told of on the road.
+function putDownLoad(st: State, a: Agent) {
+  release(st, a);
+  if (a.moving)
+    emit(st, 'moveOn', a); // sim/journeys' moved
+  else standStill(st, a);
+}
 // Household hh is going (sim/heirs' extinct): the jobs it posted and those on its farm f go, and those working them stop, as freeHands
 // stops them (a neighbour helping, VB-106, would finish a job of no household); a load on its way home, its own people's or a helper's,
 // is put down first where its carrier stands (release), for the task's owner to fetch (VB-611; one of the household going rots at the frost).
@@ -359,10 +368,7 @@ function stopWorkFor(st: State, hh: Household, f: Farmstead) {
   for (const id of carriers) {
     const a = st.agents[id];
     if (!a || !(held(a) > 0) || !a.job || !st.pawns[id].alive) continue;
-    release(st, a);
-    if (a.moving)
-      emit(st, 'moveOn', a); // the move it was told of (sim/journeys' moved)
-    else standStill(st, a);
+    putDownLoad(st, a);
     a.anim = 'idle';
   }
   for (const j of jobs) {
@@ -435,10 +441,18 @@ function goHome(st: State, a: Agent) {
     a.homeward = true;
     return;
   }
-  const wet = M_sim_routes.wadeHome(st, tileAt(st, a.x, a.y), to); // cut off by the thaw, it wades (Kim, 12 Dec 2026)
-  walkTo(st, a, to, x, y);
+  wadeTo(st, a, to, x, y); // cut off by the thaw, it wades (Kim, 12 Dec 2026)
   if (a.path) a.homeward = true; // with no way home it stays where it is, idle (VB-329)
-  if (a.path && wet) soak(st, st.pawns[a.id]); // and comes home cold in the cold seasons
+}
+// Pawn a walks to (x, y) in tile `to`, wading where no dry way leads there: it then comes there cold in the cold seasons. The wading route
+// is this walk's alone: the next to ask finds no way by land, and is soaked in its turn.
+function wadeTo(st: State, a: Agent, to: number, x: number, y: number) {
+  const from = tileAt(st, a.x, a.y),
+    wet = M_sim_routes.wadeHome(st, from, to);
+  walkTo(st, a, to, x, y);
+  if (!wet) return;
+  M_sim_routes.forgetWade(st, from, to);
+  if (a.path) soak(st, st.pawns[a.id]);
 }
 // A work leg is done: its effect where the pawn stands, if it is still the step the world asks for, and on (VB-1775, VB-1750).
 function ended(st: State, a: Agent) {
@@ -724,10 +738,10 @@ function walkLeg(st: State, a: Agent, to: number) {
   a.journey = 'walk';
   if (rowed(st, a, to)) return;
   if (!a.path) {
-    const [x, y] = doorSpot(st, a, to),
-      wet = cutOff(st, a) ? M_sim_routes.wadeHome(st, tileAt(st, a.x, a.y), to) : 0; // cut off from home by the thaw: it wades on
-    walkTo(st, a, to, x, y);
-    if (a.path && wet) soak(st, st.pawns[a.id]);
+    const [x, y] = doorSpot(st, a, to);
+    if (cutOff(st, a))
+      wadeTo(st, a, to, x, y); // cut off from home by the thaw: it wades on
+    else walkTo(st, a, to, x, y);
     // no route from where it stands (VB-329: the ice gone, a ferry not running): it rests on the road and tries again at its next leg,
     // never stands on a walk with no leg (VB-2088: founders seed 42, year 27); one with a home to go back to may give it up (sim/journeys)
     if (!a.path) {
@@ -807,7 +821,7 @@ function describe(st: State, id: number) {
   if (a.job) {
     const J = KINDS[a.job.kind],
       K = J.words ? { ...J, ...J.words(st, a.job) } : J; // VB-1670: a kind whose words read the state (sim/byre fodder)
-    if (held(a) > 0) return Doing.wordsOf(a.job.kind); // the haul leg's words, its method's
+    if (held(a) > 0) return K.back ?? Doing.wordsOf(a.job.kind); // the haul leg's words: read from the state, else its method's
     if (!atWork(a)) return K.go;
     return withOxen(st, a) ? 'Ploughing with the oxen' : K.verb;
   }
@@ -861,10 +875,7 @@ on('fieldPassing', 'sim/agents', (st: State, { field }) => {
     if (j.field !== field) continue;
     for (const id of [...j.claims]) {
       const a = st.agents[id];
-      if (a && held(a) > 0 && a.job === j && st.pawns[id].alive) {
-        release(st, a);
-        standStill(st, a);
-      }
+      if (a && held(a) > 0 && a.job === j && st.pawns[id].alive) putDownLoad(st, a);
     }
     freeHands(st, j, -1);
     dropJob(st, j);

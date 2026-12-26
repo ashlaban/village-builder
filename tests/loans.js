@@ -467,6 +467,17 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     if (played) Sim.setAuto(st, a.holder, false);
     const owed = Obligations.left(o);
     a.grain = { barley: floorOf(st, a) + 10.5 };
+    if (!played) {
+      // owed to the village's store, and nobody free to bring it: tried again at the next review, not next year
+      const to = o.creditor;
+      o.creditor = { type: 'village', id: st.farmsteads[a.farmstead].village }; // lint-allow: owner a test's write
+      const out = a.members.map((id) => st.agents[id]).filter((x) => x.away === undefined);
+      for (const x of out) x.away = -1; // lint-allow: owner a test's write: all its people out
+      assert.strictEqual(payDefaulted(st, a), false, 'nobody to bring it');
+      for (const x of out) x.away = undefined; // lint-allow: owner a test's write
+      assert.strictEqual(Obligations.left(o), owed, 'nothing paid yet');
+      o.creditor = to; // lint-allow: owner a test's write
+    }
     assert.strictEqual(payDefaulted(st, a), !played, 'paid down at the first review after the harvest');
     if (played) {
       assert.strictEqual(Obligations.left(o), owed, 'the played holder repays by the verb, as it chooses');
@@ -497,5 +508,21 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
     Sim.advance(st, 0.1);
     assert.deepStrictEqual(checkState(st), [], 'invariants after a debt paid down');
   }
+}
+{
+  // offered to a household of another village, a loan is repaid by that village's custom: the list says what is booked
+  const st = fresh(),
+    { loanChances } = VB['sim/loans'],
+    a = st.households.find((h) => !h.dissolved && h.holder !== null),
+    va = st.farmsteads[a.farmstead].village;
+  setPractice(st, va, { loans: 'quarter' });
+  for (const v of st.villages) if (v.id !== va) setPractice(st, v.id, { loans: 'asLent' });
+  rich(st, a, 500);
+  for (const h of st.households) if (h !== a) h.grain = { barley: 0 };
+  const there = loanChances(st, a, 'lend', 99).filter((x) => x.good === 'grain'),
+    far = there.filter((x) => st.farmsteads[st.households[x.hh].farmstead].village !== va),
+    near = there.filter((x) => !far.includes(x));
+  assert(far.length && near.length, `both to lend to (${far.length}, ${near.length})`);
+  assert(far.every((x) => x.back === x.n) && near.every((x) => x.back === x.n * 1.25), 'each by its own village');
 }
 console.log('loans ok');

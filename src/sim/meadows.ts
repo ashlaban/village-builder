@@ -37,7 +37,7 @@ import { dayLoss } from './goods.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { seedPer } from './hunger.ts';
-import { builtTiles } from './fieldplans.ts';
+import { builtTiles, mownByOthers } from './fieldplans.ts';
 import { onField, farmsOf } from './fieldwork.ts';
 import { setStones } from './ground.ts';
 import { kind, jobs, sharedRule, goals } from './tasks.ts';
@@ -124,6 +124,7 @@ function chooseMeadow(
 ) {
   const w = st.w,
     own = new Set(f.meadows.map((m) => m.tile)),
+    mown = mownByOthers(st, f),
     fields = new Set(f.fields.map((fd: Field) => fd.tile));
   const may = farmedLand(w, st.villages, st.villages[f.village], f.house, st);
   const hh = f.household === null || f.household === undefined ? null : st.households[f.household],
@@ -131,7 +132,7 @@ function chooseMeadow(
     perRation = (hh && Value.foodDays(st, hh, one) / one) || 1; // with nobody to feed yet, a ration a ration: the order is the same
   const scored: [number, number][] = [];
   for (const [t, d] of gateSteps(w, f.house, REACH)) {
-    if (d < 1 || Land.bar(st, t, 'meadow', free, built, may) !== null) continue;
+    if (d < 1 || mown.has(t) || Land.bar(st, t, 'meadow', free, built, may) !== null) continue;
     const k = (nextTo(w, t, own) ? MEADOW_SITE.together : 1) * (nextTo(w, t, fields) ? MEADOW_SITE.byFields : 1);
     scored.push([t, meadowScore(st, t, d, perRation) * k]);
   }
@@ -183,6 +184,7 @@ function meadowWhy(st: State, f: Farmstead, hh: Household, t: number, built = bu
   const d = gateSteps(st.w, f.house, REACH).get(t); // out by the house's gate (VB-1951), as a field's
   if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;
   if (d < 1) return 'the house stands there';
+  if (mownByOthers(st, f).has(t)) return 'another farm mows the grass there this year';
   return (
     Land.bar(
       st,

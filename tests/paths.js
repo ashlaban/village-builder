@@ -226,6 +226,18 @@ rules(pw, ran);
 const lane = pw.worn.findIndex((s, i) => s === 3 && !pw.dev[i] && !pw.river[i]);
 check(lane >= 0 || extended, 'no lane to draw');
 check(Roads.changed(net, Roads.network(pw)).length === 0, 'an unchanged ground changes the roads');
+// worked out in steps, as the page does over its frames, it is the network worked out whole
+{
+  pw.foot = new Map(pw.foot); // another wear, as the network sees it: worked out from nothing
+  const steps = Roads.networkSteps(pw);
+  let n = 0,
+    r = steps.next();
+  for (; !r.done; r = steps.next()) n++;
+  check(n > 5, `the roads are worked out in ${n} steps`);
+  pw.foot = new Map(pw.foot);
+  check(Roads.changed(r.value, Roads.network(pw)).length === 0, 'the roads in steps are not the roads whole');
+  check(r.value.byTile.size > 0, 'no roads worked out in steps');
+}
 if (lane >= 0) {
   // decorations: an item on a road goes; one well clear of every road stays
   const [c] = all,
@@ -316,6 +328,13 @@ wearDown(
   river.flatMap((i) => [...rw.nb.slice(6 * i, 6 * i + 6)].filter((j) => land(j) || rw.crossing[j]).map((j) => [i, j])),
 );
 rules(rw, 'lanes all along the rivers', false); // from bank to ford a way may turn square here: every tile about is a lane
+// a way whose wear has faded wholly counts as changed (its tiles are gone from w.foot), and goes from the picture
+{
+  const before = Roads.network(rw);
+  for (const t of [...rw.foot.keys()]) rw.foot.delete(t); // lint-allow: owner as sim/foot fadeFoot leaves a tile no one walks
+  const gone = Roads.network(rw);
+  check(before.byTile.size > 0 && gone.byTile.size === 0, `${gone.byTile.size} tiles still show a way faded wholly`);
+}
 if (failed) process.exit(1);
 console.log(
   `paths ok: populous seed 7 ${extended ? 'on the default island' : 'on a 36 by 26 island'} trodden/path/lane worn in ${start

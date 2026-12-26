@@ -129,6 +129,20 @@ const pair = () => {
   assert.strictEqual(planOf(buyer).buy.good, 'wood', 'then firewood');
   assert.strictEqual(s.obligations[timber.ob].status, 'lapsed', 'the timber order is let go, not left open');
 }
+// the panel names the good on order, not wood alone
+{
+  const { s, seller, buyer, planOf } = pair(),
+    a = s.agents[buyer.holder],
+    said = (good) => {
+      planOf(buyer).buy = { good, from: seller.id, n: 1, made: s.t }; // lint-allow: owner an order out
+      a.job = { key: 'buy:test', kind: 'buy', owner: { type: 'household', id: buyer.id }, claims: [] }; // lint-allow: owner a job taken
+      return Sim.describe(s, buyer.holder);
+    };
+  assert.deepStrictEqual(
+    ['wood', 'salt', 'metal/iron', 'sheep'].map(said),
+    ['firewood', 'salt', 'iron', 'sheep'].map((g) => `Going to buy ${g}`),
+  );
+}
 console.log(
   `woodsale ok: ${sales} sales, ${JSON.stringify(S)}, pay fetched ${paid.toFixed(1)} rations, ${credit} on credit, orders ${orders.length}`,
 );

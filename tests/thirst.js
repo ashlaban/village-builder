@@ -206,6 +206,28 @@ const farmBy = (steps, size, opt = {}) => {
   }
 }
 
+// ---- 3b. a large household's first trip taken by another: the pawn that drank takes the next one open there ----
+{
+  const { st, hh, f } = farmBy(5, 9);
+  hh.carts = []; // a test's write: by hand, two trips
+  const [p, other] = hh.members.map((id) => st.pawns[id]).filter((q) => age(st, q) >= 15),
+    src = Water.sourceOf(st, f),
+    A = VB['sim/agents'];
+  st.t = DAY + 10; // a test's clock
+  for (const j of [...st.jobs.values()]) if (j.kind === 'water') A.dropJob(st, j);
+  hh.waterDay = 0;
+  const post = (key, at, x) => VB['sim/jobs'].post(st, key, 'water', { type: 'household', id: hh.id }, at, x);
+  KINDS.water.available(st, hh, f, cal(st.t), post);
+  const trips = [...st.jobs.values()].filter((j) => j.kind === 'water');
+  check(trips.length === 2, `two trips posted (${trips.map((j) => j.key)})`);
+  for (const q of [p, other]) A.release(st, st.agents[q.id]);
+  A.start(st, st.agents[other.id], trips[0]);
+  const a = st.agents[p.id];
+  [a.x, a.y, a.inside] = [st.w.hx[src.tile], st.w.hy[src.tile], false]; // a test's write: it stands at the brook
+  VB['sim/events'].emit(st, 'drank', { pawn: p.id, site: src.tile });
+  check(a.job === trips[1], `it takes the second (${a.job && a.job.key})`);
+}
+
 // ---- 4. no source in reach: the verb is refused with the reason; a child under 7 does not go ----
 {
   const { st, hh, f } = farmBy(0, 5);

@@ -228,7 +228,8 @@ useFieldScore((w: World, t: number, d: number) => siteScore({ w }, t, d, TERMS))
 // the green than the house): the best score (siteScore), whatever its ground, and SITE.together times better when it touches one of the
 // farm's fields. -1 when there is none. `free`: whether the household may take a tile in (a stake it may contest, for sim/stakes).
 // `built`: builtTiles(st), when the caller has it (the review asks every farm in one hour, VB-227).
-// The tiles another farm mows this year or has hay lying on (its places of the year, sim/meadows f.wild): no field is begun there.
+// The tiles another farm mows this year or has hay lying on (its places of the year, sim/meadows f.wild): no field is begun there, nor a
+// hay meadow (sim/meadows; Kim, 26 Dec 2026).
 function mownByOthers(st: State, f: Farmstead) {
   const taken = new Set<number>();
   for (const g of st.farmsteads)
@@ -342,6 +343,7 @@ function harvestEstimate(st: State, hh: Household) {
 }
 const X_PAGE = ['harvestEstimate', 'fieldsWanted'] as const;
 export {
+  mownByOthers,
   X_PAGE as PAGE,
   yearlyRations,
   fieldsWorkable,
