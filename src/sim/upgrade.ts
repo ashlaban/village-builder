@@ -5,7 +5,7 @@ import type { FarmSite } from './sites.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
 import { crowded } from './house.ts';
-import { planners, plansIn, taskAt } from './steps.ts';
+import { taskAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { living } from './records.ts';
 import { fillFromHome } from './building.ts';
