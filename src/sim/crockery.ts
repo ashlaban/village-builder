@@ -153,7 +153,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'crockery',
   rations: 0,
-  weight: 1,
+  weight: 6,
   perish: null,
   keeping: false,
 });

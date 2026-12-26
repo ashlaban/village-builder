@@ -255,7 +255,7 @@ function gathersWith(st: State, hh: Household) {
 // What a back load holds of a good, in its units, less the room left for what the dealer takes (sim/fair's packing)
 function carried(good: string) {
   const G = Goods.goodOf(good),
-    per = FAIR.weight[G.lump];
+    per = G.weight * G.quantum;
   return per ? Math.floor((TRAVEL.load - FAIR.room + TOLERANCE) / per) * G.quantum : 0;
 }
 // Whether maker `id` is on its way to household `to`, or has a round planned that sees it (sim/selling): it waits for the maker then, and
@@ -602,7 +602,7 @@ function payOut(st: State, m: Household, hh: Household, due: number, ware: { goo
     Stores.take(st, hh, x.good, x.n, { kind: 'sale', to: to.name });
     if (near) Stores.put(st, m, x.good, x.n, { kind: 'sale', from: to.name });
     passed(st, hh, m, x.good, x.n);
-    room -= (x.n / Goods.goodOf(x.good).quantum) * FAIR.weight[Goods.goodOf(x.good).lump];
+    room -= x.n * Goods.weightOf(x.good);
     VB.count.metalBrought++;
   }
   if (near) {
