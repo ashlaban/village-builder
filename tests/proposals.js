@@ -42,6 +42,18 @@ const scene = (play) => {
   assert.strictEqual(Sim.answer(st, seller.holder, o.id, true), true);
   assert.ok(bought() && !st.offers.length, 'yes: ordered');
 }
+// one at a time: while it thinks of one neighbour's order, neither that one nor another asks the same
+{
+  const { st, seller, order } = scene(true),
+    third = st.households[2];
+  order();
+  assert.ok(/another asks/.test(order()), 'not twice by one');
+  const args = { basis: 'sale', wants: { good: 'tar', n: 1 }, gives: { good: 'grain', n: 200 } };
+  const by = { actor: third.holder, verb: 'offer', target: seller.holder, args, source: 'planner' };
+  assert.ok(/another asks/.test(issue(st, by)), 'nor by another');
+  assert.strictEqual(Sim.answer(st, seller.holder, st.offers[0].id, true), true);
+  assert.strictEqual(issue(st, by), true, 'once answered, the next may ask');
+}
 // 2. Unanswered: nothing ordered, nobody's memory, and not asked again for PROPOSAL.again days, unless a player asks it
 {
   const { st, seller, buyer, order, bought } = scene(true);

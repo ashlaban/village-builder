@@ -743,7 +743,9 @@ function propose(st: State, fair: FairDay, me: number, other: number) {
     ql = st.pawns[other].load;
   if (!pl || !ql || dealersWhy(st, me, other) || !together(st, me, other)) return;
   const asks = played(st, other); // its controller answers: the proposer cannot haggle with it
-  if (asks && st.offers.some((o) => o.basis === 'swap' && o.from === me && o.to === other)) return; // one still stands
+  // one swap at a time: while it thinks of one, no other dealer proposes, and one agreed to is not proposed again
+  if (asks && st.offers.some((o) => o.basis === 'swap' && o.to === other && (o.from === me || Offers.waiting(st, o))))
+    return;
   let best: { gives: Quanta; wants: Quanta; score: number } | null = null,
     mine: { gives: Quanta; wants: Quanta; score: number } | null = null;
   const i = dealerOf(st, me, other),

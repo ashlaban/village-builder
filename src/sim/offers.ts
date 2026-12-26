@@ -354,7 +354,8 @@ function offerOf(st: State, c: OfferCommand) {
   if (a.round === true) o.round = true;
   const r = B.check(st, o, c);
   if (typeof r === 'string') return r;
-  if (B.proposal && c.source !== 'player' && turnedDown(st, o)) return 'it was turned down a short while ago';
+  if (B.proposal && c.source !== 'player' && turnedDown(st, o))
+    return 'it was turned down a short while ago, or another asks the same now';
   Object.assign(o, r);
   const s = B.subject ? B.subject(st, o) : null,
     held = Number.isInteger(s) && st.pawns[s] ? st.pawns[s].ask : null;
@@ -473,8 +474,15 @@ const noteNo = (st: State, o: Offer) => {
   st.saidNo = (st.saidNo || []).filter((x) => x.until > st.t);
   st.saidNo.push({ key: noKey(o), until: st.t + PROPOSAL.again * DAY });
 };
-// Has the pawn asked, a played one, said no to this lately, or left it unanswered: the one who would propose it asks somebody else
+// May this not be proposed to the pawn asked, a played one, now: it has said no to it lately, or left it unanswered; or it is still
+// thinking of the same from another (one order of tar at a time, not every neighbour's: a pawn that answers at once has settled the first
+// before the second asks). A match is its own; a swap is
+// held to the same where it is proposed, sim/fair propose. The one who would propose it asks somebody else.
 const turnedDown = (st: State, o: Pick<Offer, 'basis' | 'from' | 'to' | 'gives' | 'wants'>) => {
+  const good = o.wants && o.wants.good;
+  if (o.basis !== 'match' && o.basis !== 'swap')
+    for (const x of st.offers)
+      if (x.basis === o.basis && x.to === o.to && (x.wants && x.wants.good) === good && waiting(st, x)) return true;
   if (!st.saidNo || !st.saidNo.length) return false;
   const key = noKey(o);
   return st.saidNo.some((x) => x.key === key && x.until > st.t);
