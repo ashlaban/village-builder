@@ -201,6 +201,7 @@ const pawn: Record<keyof Pawn, 0> = {
   pregnantUntil: 0,
   proposal: 0,
   rel: 0,
+  renown: 0,
   retired: 0,
   role: 0,
   sat: 0,

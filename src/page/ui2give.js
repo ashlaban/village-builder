@@ -88,8 +88,8 @@ function giveView(i, g, id, hh, facts) {
     k: 'status',
     icon: goodIcon('standing'),
     n: `+${adds}`,
-    label: `Status +${adds}`,
-    why: `A gift of ${plural(n, 'ration')} adds ${adds} to your status. The more you have given lately, the less one more adds.`,
+    label: `Standing +${adds}`,
+    why: `A gift of ${plural(n, 'ration')} adds ${adds} to your standing. The more you have given lately, the less one more adds.`,
   });
   const walk = walkHours(playedHouse().f.house, i);
   return act({ hud: 'give', tile: i, n }, actIcon('gift'), `Give ${n}`, {

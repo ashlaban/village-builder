@@ -42,6 +42,7 @@ import * as GoodsReg from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
 import { isHand } from './ages.ts';
+import { regard } from './regard.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -405,9 +406,9 @@ function judge(st: State, o: Offer, a: Answer) {
   }
   return yes;
 }
-// What a thinks of b for an answer to an offer (VB-706; sim/offers): opinion where there is a tie (a tie, a bond or a memory), else b's standing as a
-// knows it, above the base of a member, times SOCIAL.standing.weight (times .far from another village), -1..1. Read as the offer is
-// answered: no pass, no state. VB.count.answerOpinion(Standing) count the two.
+// What a thinks of b for an answer to an offer (VB-706; sim/offers): opinion where there is a tie (a tie, a bond or a memory), else b's regard
+// (its standing and renown, sim/regard), above the base of a member, times SOCIAL.standing.weight (times .far from another village), -1..1.
+// Read as the offer is answered: no pass, no state. VB.count.answerOpinion(Standing) count the two.
 const seen = new Set<string>(); // the bases the answers since it was cleared read (sim/offers judge, answerOpinion.basis)
 VB.counter('answerOpinionTie', 'Answers whose opinion of the asker rests on a tie (sim/offers answerOpinion, VB-706)');
 VB.counter(
@@ -425,8 +426,10 @@ const answerOpinion = Object.assign(
     seen.add('standing');
     const pb = st.pawns[b],
       S = SOCIAL.standing,
-      far = settlementIdOf(st, pa) === settlementIdOf(st, pb) ? 1 : S.far,
-      o = Relations.opinionOf(st, a, b) + far * S.weight * (pb.standing - S.base);
+      near = settlementIdOf(st, pa) === settlementIdOf(st, pb),
+      o =
+        Relations.opinionOf(st, a, b) +
+        (near ? 1 : S.far) * S.weight * (regard(pb, near ? 'stranger' : 'afar') - S.base);
     return Math.max(-1, Math.min(1, o));
   },
   { basis: seen },

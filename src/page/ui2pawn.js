@@ -110,8 +110,9 @@ function faceFacts(id) {
   return facts;
 }
 // ---- the tabs ----
-// Status (Kim, 25 Dec 2026): the crown chip; a tap unfolds the place among the farms of the village and of the whole map, and what the
-// status comes from, each with how much of it there is to have. Shown in hundredths.
+// Standing (Kim, 25 Dec 2026): the crown chip; a tap unfolds the place among the farms of the village and of the whole map, and what the
+// standing comes from, each with how much of it there is to have. Beside it the renown (Kim, 26 Dec 2026), the long term of the two, whose
+// words tell what a season adds and what a child begins with. Shown in hundredths.
 const STATUS_ROWS = {
   farm: ['Farm and age', () => actIcon('field')],
   followers: ['Followers', () => goodIcon('people')],
@@ -220,15 +221,36 @@ function faceStay(me) {
     ? `<button type="button" class="u2-chip" data-hud="faceof" data-pawn="${q.id}">${goodIcon('courting')} ${esc(q.given)}</button>`
     : wishChip('', actIcon('no'), 'Marry nobody now', w === false);
 }
+// The renown's chip, and its words.
+function renownFact({ now, gain }) {
+  const { RISE } = VB['sim/society'],
+    season = Math.round(1000 * gain) / 10;
+  return {
+    k: 'renown',
+    icon: goodIcon('renown'),
+    n: statusN(now),
+    label: `Renown ${statusN(now)}`,
+    why:
+      `Renown ${statusN(now)}, built up over the years. Each season standing ` +
+      (season < 0 ? `takes ${-season} from it` : `adds ${season}`) +
+      `. It halves in ${RISE.half} years, and a grown child begins with ${Math.round(100 * RISE.child)}% of it.`,
+  };
+}
 // Summary (Kim: the main tab, to be filled out later): the chips, each one's words a tap away, and Follow for the played pawn.
 function faceSummary(id, p, me) {
   const facts = faceFacts(id),
     S = VB['sim/ages'].ofAge(st, p) ? Sim.statusOf(st, id) : null,
-    crown = S && { k: 'status', icon: goodIcon('standing'), n: statusN(S.total), label: `Status ${statusN(S.total)}` },
+    crown = S && {
+      k: 'status',
+      icon: goodIcon('standing'),
+      n: statusN(S.total),
+      label: `Standing ${statusN(S.total)}`,
+    },
+    known = S && renownFact(S.renown),
     W = Sim.wealthOf(st, id),
     purse = W && { k: 'wealth', icon: actIcon('purse'), n: wealthN(W.total), label: `Wealth ${wealthN(W.total)}` };
   return (
-    `<div class="u2-facts">${factChips([...facts, crown, purse], 'finfo')}</div>${factWords(facts, 'finfo')}` +
+    `<div class="u2-facts">${factChips([...facts, crown, known, purse], 'finfo')}</div>${factWords([...facts, known], 'finfo')}` +
     (S && ui.finfo === 'status' ? faceStatus(id, S) : '') +
     (W && ui.finfo === 'wealth' ? faceWealth(id, W) : '') +
     (id !== me && me >= 0 ? faceWish(id, me) : '') +
