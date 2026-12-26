@@ -234,9 +234,9 @@ function compileKinds(spec: GoodSpec): Record<string, KindRow> {
   for (const kind of kinds) {
     const props = table[kind],
       id = good + '/' + kind,
-      worth = Norms.norm('worth', id);
+      worth = Norms.customWorth(id);
     if (!props) throw refused(good, `${kind} is no kind of ${material}`);
-    if (!(worth > 0)) throw refused(good, `no worth row for ${id} (sim/norms)`);
+    if (!worth) throw refused(good, `no worth row for ${id} (sim/norms)`);
     for (const p of reads)
       if (typeof props[p] !== 'number') throw refused(good, `it reads ${p}, which ${kind} has not`);
     const row: KindRow = { id, good, kind, worth, ...(spec.rows && spec.rows[kind]) }; // VB-743: numbers of the good's own, a row a kind
@@ -282,7 +282,8 @@ function goodFault(spec: GoodSpec): string | null {
   if (GOODS.has(spec.id)) return 'declared already';
   for (const k of ['kind', 'unit', 'lump'] as const) if (typeof spec[k] !== 'string') return `no ${k}`;
   if (spec.class !== undefined && !Norms.CLASSES.includes(spec.class)) return `unknown class ${spec.class}`;
-  if (spec.class !== undefined && !(Norms.norm('worth', spec.id) > 0)) return 'traded, with no worth row (sim/norms)';
+  if (spec.class !== undefined && !((Norms.customWorth(spec.id) ?? 0) > 0))
+    return 'traded, with no worth row (sim/norms)';
   if (spec.estate !== undefined && spec.store === undefined) return 'an estate rule, with no store';
   if (!(spec.quantum > 0)) return 'its quantum is not above 0';
   if (!(spec.rations >= 0)) return 'its rations are not 0 or more';

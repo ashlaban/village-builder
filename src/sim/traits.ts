@@ -5,6 +5,7 @@ import { on } from './events.ts';
 import { next as rnd } from './rng.ts';
 import { settlementIdOf, spouseOf } from './records.ts';
 import { atLeast, ageOf, AGES } from './ages.ts';
+import { cultureAt, culturesOf } from './customs.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -83,11 +84,7 @@ function pass(st: State, mean: number, b: number, a: null | number = null, c: nu
 }
 // The four means of the culture pawn `id` belongs to (its village's), or of culture 0, or of the archetype's (before any culture).
 function cultureValues(st: State, id: number): NonNullable<Culture['values']> {
-  const env = st.cenv;
-  if (!env || !env.cultures.length) return TRAITS.culture.oldNordic;
-  const s = settlementIdOf(st, st.pawns[id]),
-    set = s !== null ? env.settlements[s] : null,
-    c = env.cultures[set ? set.culture : 0];
+  const c = cultureAt(st, settlementIdOf(st, st.pawns[id])) ?? culturesOf(st)[0];
   return (c && c.values) || TRAITS.culture.oldNordic;
 }
 const meanOf = (cv: NonNullable<Culture['values']>, i: number) => (GROUP[i] === 'values' ? cv[NAMES[i]] : 0.5);
@@ -294,6 +291,7 @@ export {
   VALUES,
   raisersIn,
   valuesOf,
+  cultureValues,
   setAtAge,
   yearRaised,
   hungryDay,

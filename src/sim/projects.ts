@@ -1,5 +1,16 @@
 // @sys sim/projects [material]: the project plans' record and its reads (VB-123; design.md section 7, Holders and plans), for every module: a holder's
-import type { Household, State, Job, Farmstead, OwnerRef, ProjectPlan, PlanStep, HolderRef } from '../types.ts';
+import type {
+  Household,
+  State,
+  Job,
+  Farmstead,
+  OwnerRef,
+  ProjectLists,
+  ProjectPlan,
+  PlanStep,
+  SitePlace,
+  HolderRef,
+} from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { emit } from './events.ts';
@@ -77,6 +88,20 @@ function stepOf(plan: ProjectPlan, kind: string) {
   for (const s of plan.steps) if (s.kind === kind) return s;
   return undefined;
 }
+// Plan step s with its tile and hours, which every step has but the ground of a plot; that is an error here
+type WorkStep = PlanStep & { place: number; hours: number };
+const isWork = (s: PlanStep): s is WorkStep => s.place !== undefined && s.hours !== undefined;
+function workStep(s: PlanStep): WorkStep {
+  if (!isWork(s)) throw new Error(`a step of ${s.kind} has no tile or no hours`);
+  return s;
+}
+// A plot's tiles: its project plan's first step's places, or a plot built's (village.plots, its tiles).
+type PlotTiles = { steps?: PlanStep[]; tiles?: SitePlace[] };
+const tilesOf = (p: PlotTiles): SitePlace[] => {
+  const tiles = p.steps ? p.steps[0].places : p.tiles;
+  if (!tiles) throw new Error('sim/projects: a plot has no tiles');
+  return tiles;
+};
 // What a building site lacks (VB-1407): the loads of timber still to bring to `site` (its `wood`, loads brought) for `need`, the loads its
 // stage needs, which the site's module says (a project step's `timber`, a cottage's walls BUILD.timber, a staked booth's BOOTH.wood; none
 // once its walls stand). The one read of it: sim/building posts the trips by it, and each site waits by it.
@@ -108,7 +133,7 @@ function timberOf(st: State, f: Farmstead) {
 // Every live project plan, in the order of holders' types and ids (a few per village at most).
 function forEach(st: State, fn: (plan: ProjectPlan) => void) {
   if (!st.plans || !st.plans.projects) return;
-  for (const type of ['household', 'village', 'pawn'])
+  for (const type of ['household', 'village', 'pawn'] as const)
     for (const list of st.plans.projects[type].values()) for (const plan of list) fn(plan);
 }
 // The holder a plan names: a household, a village or a pawn.
@@ -164,7 +189,12 @@ function underWay(st: State, id: number, what: string) {
   return false;
 }
 // The empty record, at seed (sim/plans makes st.plans) and at the load of a save made before project plans.
-const emptyProjects = () => ({ household: new Map(), village: new Map(), pawn: new Map(), heirPlots: [] });
+const emptyProjects = (): ProjectLists => ({
+  household: new Map(),
+  village: new Map(),
+  pawn: new Map(),
+  heirPlots: [],
+});
 // The plan of the job's household whose open step the job still is (not given up or contested away meanwhile; sim/plans, sim/stakes), or
 // null: the one read of it, for the land steps' finishers (which end that plan) and sim/jobs' hourly sweep of project tasks.
 const onProject = (st: State, j: Job) => planAt(st, 'household', j.owner.id, j.kind, j.site, j.project);
@@ -187,13 +217,9 @@ function servesOwn(st: State, j: Job) {
 const landProject = (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
   for (const p of projectsOf(st, 'household', hh.id)) {
     const s = p.what !== 'plot' && p.what !== 'cottage' ? p.steps[p.open] : null;
-    if (s && supplied(s))
-      post(
-        p.side ? `${s.kind}:f${f.id}.p${p.id}` : `${s.kind}:f${f.id}`,
-        s.place,
-        { farm: f, hours: s.hours, project: p.id },
-        s.kind,
-      );
+    if (!s || !supplied(s)) continue;
+    const { kind, place, hours } = workStep(s);
+    post(p.side ? `${kind}:f${f.id}.p${p.id}` : `${kind}:f${f.id}`, place, { farm: f, hours, project: p.id }, kind);
   }
 };
 sharedRule('sim/projects', 'farmAfterPlans', 10, landProject);
@@ -206,6 +232,8 @@ export {
   ownOf,
   openOf,
   stepOf,
+  workStep,
+  tilesOf,
   lacks,
   timberOf,
   forEach,

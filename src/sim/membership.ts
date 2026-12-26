@@ -8,7 +8,7 @@ import { issue, register } from './commands.ts';
 import { farmTo } from './ownership.ts';
 import { islandOf } from './sea.ts';
 import * as M_sim_graph from './graph.ts';
-import { living, makeHousehold, joinHousehold, setServant, home } from './records.ts';
+import { notLivingWhy, makeHousehold, joinHousehold, setServant, home } from './records.ts';
 import { onFarm } from './projects.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
@@ -158,7 +158,7 @@ register('foundHousehold', {
       return 'the household must include its holder and unique members';
     }
     for (const id of a.members) {
-      const dead = living(st, id);
+      const dead = notLivingWhy(st, id);
       if (dead) return dead;
     }
     if (a.piles !== undefined && !(Array.isArray(a.piles) && a.piles.every(([h, n]) => home(st, h) && n > 0)))

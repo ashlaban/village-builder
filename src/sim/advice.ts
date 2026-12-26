@@ -89,14 +89,14 @@ function matchWhy(st: State, head: number, hh: Household, args: AdviceArgs) {
 const commandOf = (st: State, o: AdviceOffer): Command => ({
   actor: Offers.pawnSide(o.to, 'advice'),
   verb: o.gives.verb,
-  target: st.pawns[Offers.pawnSide(o.from, 'advice')].household,
+  target: st.pawns[o.from].household,
   args: o.gives.args,
   source: 'pawn',
 });
 // Why advice o may not be offered, or null: the adviser is retired and lives in the household its target holds; the verb is one of
 // ADVISED and its check holds for the head (VB-1316).
 function adviceWhy(st: State, o: AdviceOffer) {
-  const p = st.pawns[Offers.pawnSide(o.from, 'advice')],
+  const p = st.pawns[o.from],
     hh = p.household === null ? null : st.households[p.household];
   if (!p.retired) return `${fullName(p)} is not retired`;
   if (!hh || hh.dissolved || hh.holder !== o.to || o.to === o.from)
@@ -139,7 +139,7 @@ VB.counter('adviceTaken', 'Advice taken by a head and carried out (sim/advice, V
 // the asked side's days (sim/asking dueAnswer)
 function carry(st: State, o: AdviceOffer) {
   const g = o.gives,
-    from = Offers.pawnSide(o.from, 'advice'),
+    from = o.from,
     to = Offers.pawnSide(o.to, 'advice');
   let r;
   if (g.verb === 'match') {
@@ -169,11 +169,9 @@ Offers.basis('advice', {
   wait: () => ADVICE.wait,
   check: (st: State, o) => adviceWhy(st, o) || {},
   answers: (st: State, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'advice'), yes: null }],
-  weigh: (st: State, o) =>
-    weightOf(st, Offers.pawnSide(o.to, 'advice'), Offers.pawnSide(o.from, 'advice')) >= ADVICE.heed,
+  weigh: (st: State, o) => weightOf(st, Offers.pawnSide(o.to, 'advice'), o.from) >= ADVICE.heed,
   settle: carry,
-  what: (st: State, o) =>
-    `the advice of ${fullName(st.pawns[Offers.pawnSide(o.from, 'advice')])}, ${words(st, o.gives)}`,
+  what: (st: State, o) => `the advice of ${fullName(st.pawns[o.from])}, ${words(st, o.gives)}`,
 });
 
 // ---- the unplayed retired's own advice (plan VB-1122, section 3) ----

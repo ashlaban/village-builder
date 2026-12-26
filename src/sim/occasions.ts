@@ -19,6 +19,7 @@ import { release, walkTo, idle, free } from './agents.ts';
 import { pourAle, feast, surplus, warmth, FEAST } from './feast.ts';
 import type { Gains } from './feast.ts';
 import { goingHome } from './standing.ts';
+import { cultureEnv } from './customs.ts';
 import { afterLoad, byName } from './registry.ts';
 import { atLeast } from './ages.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
@@ -398,7 +399,7 @@ function callMeetings(st: State) {
   const day = dayOf(st.t),
     n = st.villages.length;
   for (const v of st.villages) {
-    const s = st.cenv.settlements[v.id];
+    const s = cultureEnv(st).settlements[v.id];
     if (!s || !meets(st, v)) continue; // a village of one household holds no meeting (Kim, 10 Dec)
     const people = membersOf(st, v.id),
       ids: number[] = [];

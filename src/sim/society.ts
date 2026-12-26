@@ -17,8 +17,8 @@ import { next as rnd, drawer } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import * as M_sim_graph from './graph.ts';
 import {
-  living,
-  settlement,
+  notLivingWhy,
+  noSettlementWhy,
   personEvent,
   log,
   age,
@@ -71,13 +71,12 @@ M_sim_eventkinds.eventKinds('sim/society', {
 const TIE = { hours: 8, sea: 1.6 };
 // The lookups Culture's functions take (VB-073): built from st on each call, so nothing in st.cenv is a function.
 function hooks(st: State): Culture.Hooks {
-  const env = st.cenv;
   return {
     living: st.living,
     byId: (id: number) => st.pawns[id],
     settlementOf: (p: Pawn) => {
       const s = settlementIdOf(st, p);
-      return s === null ? null : env.settlements[s];
+      return s === null ? null : Customs.cultureEnv(st).settlements[s];
     },
     voiceOf: (p: Pawn, s) => voiceOf(st, p, s),
     // a follower leans to its lord's side (VB-708; PATRON.lean): the lord's record and the share, or null
@@ -93,6 +92,7 @@ function hooks(st: State): Culture.Hooks {
     act: (p: Pawn, name: string, rule: string) => act(st, p.id, name, rule), // what a trait does to the drift (sim/traits, VB-520)
     nameCulture: (s) => `${s.name.replace(/(by|sta|vik|nes|inge|berga|tuna|säter)$/, '') || s.name}folk`,
     onSplit: (nc, from) => {
+      const env = Customs.cultureEnv(st);
       for (const s of env.settlements) if (s.culture === nc.id) M_sim_graph.cultureOf(st, s.id, nc.id); // VB-043
       log(
         st,
@@ -147,7 +147,8 @@ function addSettlement(st: State, v: Village, culture: number, practice: ArrayLi
     fissionYears: 0,
     divergence: 0,
   };
-  st.cenv.settlements.push(s);
+  const env = Customs.cultureEnv(st);
+  env.settlements.push(s);
   M_sim_graph.cultureOf(st, v.id, culture);
   return s;
 }
@@ -155,11 +156,12 @@ function addSettlement(st: State, v: Village, culture: number, practice: ArrayLi
 // hours (VB-290: it was unweighted steps), from the table of walking hours (sim/routes), or TIE.sea times the hex steps over SPEED over
 // the sea or beyond walking reach (a sea crossing costs more). `updateTies(st)` sets every settlement's; `updateTie(st, sid, people)` one
 // settlement's (by id), from its living people (a village's meeting, VB-278), counting the near kin of each who live in the centre.
-function updateTie(st: State, sid: string | number, people: Pawn[]) {
-  const env = st.cenv,
+function updateTie(st: State, sid: number, people: Pawn[]) {
+  const env = Customs.cultureEnv(st),
     s = env.settlements[sid],
-    c = env.cultures[s.culture],
-    centre = c.centres[0];
+    c = Customs.cultureAt(st, sid);
+  if (!c) throw new Error(`village ${sid} is of no culture`);
+  const centre = c.centres[0];
   if (s.id === centre) {
     s.tie = 1;
     return;
@@ -196,7 +198,7 @@ function updateTies(st: State) {
     if (l) l.push(p);
     else by.set(v, [p]);
   }
-  for (const s of st.cenv.settlements) updateTie(st, s.id, by.get(s.id) || []);
+  for (const s of Customs.cultureEnv(st).settlements) updateTie(st, s.id, by.get(s.id) || []);
 }
 // @tunable DEED: standing as the sum of a pawn's public deeds (VB-705), each a term that fades, read in closed form (rule 3)
 // Every adult starts at `base` 1, the one weight a voice has at the meeting with no deeds behind it (no base by status: it was 1.6 a holder,
@@ -730,7 +732,7 @@ const option = (c: { args?: VerbArgs['rally'] }) =>
       : null;
 const causeWait = (st: State, p: Pawn) => {
   // why the pawn may not take up a new cause yet, or null
-  const left = Culture.causeFree(p) - st.cenv.t;
+  const left = Culture.causeFree(p) - Customs.cultureEnv(st).t;
   return left > 0
     ? `took up a cause ${(Culture.P.causeEvery - left).toFixed(1)} years ago: ${left.toFixed(1)} more before a new one`
     : null;
@@ -756,7 +758,7 @@ register('decide', {
   name: 'Decide a custom',
   does: "The village meeting sets the village's practice of a custom.",
   check: (st: State, c) =>
-    (st.cenv.settlements[c.args.village]
+    (Customs.cultureEnv(st).settlements[c.args.village]
       ? agentWhy(st, c.args.village, c.actor)
       : `there is no settlement ${c.args.village}`) ||
     option(c) ||
@@ -764,7 +766,7 @@ register('decide', {
   run: (st: State, c) => {
     const { village, dim, option: to, waited } = c.args,
       from = inForceAt(st, dim, village),
-      s = st.cenv.settlements[village],
+      s = Customs.cultureEnv(st).settlements[village],
       voices = waited ? membersOf(st, village).filter((p) => voiceOf(st, p, s) > 0) : []; // before a change of who speaks
     Culture.setPractice(s, dim, to);
     // one that waited for the alderman is told now (sim/meetings); one carried out at once, by the meeting that decided it
@@ -777,10 +779,11 @@ register('argue', {
   name: 'Argue a cause',
   does: 'Take up a cause: argue for a custom at talk and at meetings for some years.',
   check: (st: State, c) =>
-    living(st, c.actor) || option(c) || (c.source === 'debug' ? null : causeWait(st, st.pawns[c.actor])),
+    notLivingWhy(st, c.actor) || option(c) || (c.source === 'debug' ? null : causeWait(st, st.pawns[c.actor])),
   run: (st: State, c) => {
-    const d = Customs.DIMS[c.args.dim];
-    Culture.advocate(st.pawns[c.actor], c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
+    const d = Customs.DIMS[c.args.dim],
+      { t } = Customs.cultureEnv(st);
+    Culture.advocate(st.pawns[c.actor], c.args.dim, c.args.option, t + Culture.P.causeEvery, t);
     personEvent(
       st,
       c.actor,
@@ -793,13 +796,14 @@ register('argue', {
 register('dropCause', {
   name: 'Drop the cause',
   does: 'Lay down the cause one argues.',
-  check: (st: State, c) => living(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
+  check: (st: State, c) =>
+    notLivingWhy(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
   run: (st: State, c) => {
     const p = st.pawns[c.actor],
       a = p.advocate;
     if (!a) throw new Error(`dropCause: pawn ${p.id} argues no cause`); // its check
     const d = Customs.DIMS[a.dim];
-    Culture.advocate(p, null, undefined, undefined, st.cenv.t);
+    Culture.advocate(p, null, undefined, undefined, Customs.cultureEnv(st).t);
     personEvent(st, c.actor, 'cause', `Dropped the cause: ${d.label.toLowerCase()}`);
   },
 });
@@ -807,15 +811,15 @@ register('dropCause', {
 register('rally', {
   name: 'Rally',
   does: "A fifth of the village's voices, the most esteemed first, take up a cause.",
-  check: (st: State, c) => settlement(st, c) || option(c),
+  check: (st: State, c) => noSettlementWhy(st, c) || option(c),
   run: (st: State, c) => {
-    const s = st.cenv.settlements[c.actor.settlement];
+    const { t, settlements } = Customs.cultureEnv(st),
+      s = settlements[c.actor.settlement];
     const voiced = membersOf(st, s.id)
       .filter((q) => voiceOf(st, q, s) > 0)
       .sort((x, y) => regard(y, 'rally') - regard(x, 'rally'));
     const want = Math.max(1, Math.ceil(voiced.length * 0.2));
-    for (const q of voiced.slice(0, want))
-      Culture.advocate(q, c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
+    for (const q of voiced.slice(0, want)) Culture.advocate(q, c.args.dim, c.args.option, t + Culture.P.causeEvery, t);
   },
 });
 const X_PAGE = [

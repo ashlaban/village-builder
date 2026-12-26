@@ -22,7 +22,7 @@ import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { log, personEvent, fullName, living, age, played, unplanned } from './records.ts';
+import { log, personEvent, fullName, notLivingWhy, age, played, unplanned } from './records.ts';
 import { book, remember, balancesOf } from './relations.ts';
 import { herdOf, makeHerd, hasTeam } from './herds.ts';
 import * as Lying from './lying.ts';
@@ -209,7 +209,7 @@ function spare(st: State, hh: Household, good: string) {
   // cooking pots and crockery beyond the household's need (VB-2216): one in use, or its spare, is not for the fair;
   // nor is the wool its people's dress takes (VB-1976)
   if (NEEDED.has(good) || good.startsWith('tool/'))
-    return Math.max(0, Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good));
+    return Math.max(0, Targets.madeOf(good).held(st, hh) - Targets.need(st, hh, good));
   if (Goods.kindIn(good) !== null && Goods.baseOf(good) === 'whetstone') return Stores.heldOf(hh, good); // VB-743
   return Stores.larderFood(hh, good); // a larder food: its lots, or its count (salted butter, salt meat, kept fish: Kim, 14 Dec 2026)
 }
@@ -624,7 +624,7 @@ register('swap', {
   name: 'Swap',
   does: "Give goods from one's load for goods from another's.",
   check: (st: State, c: CommandOf<'swap'>) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (c.source !== 'offer' ? 'a swap is settled from an offer both said yes to' : null) ||
     swapWhy(st, c.actor, c.target, c.args && c.args.gives, c.args && c.args.wants),
   run: (st: State, c: CommandOf<'swap'>) => swapLoads(st, c),
@@ -640,11 +640,11 @@ Offers.basis('swap', {
     const l = st.pawns[Offers.pawnSide(o.to, 'swap')].load;
     return Math.max(FAIR.answerHours, l ? l.until - st.t : 0) / DAY;
   },
-  ready: (st: State, o: Offer) => together(st, Offers.pawnSide(o.from, 'swap'), Offers.pawnSide(o.to, 'swap')),
+  ready: (st: State, o: Offer) => together(st, o.from, Offers.pawnSide(o.to, 'swap')),
   memory: false,
   what: (st: State, o: Offer) => `a swap of ${words(o.gives)} for ${words(o.wants)}`,
   check: (st: State, o: Offer, c) => {
-    const from = Offers.pawnSide(o.from, 'swap');
+    const from = o.from;
     const why = swapWhy(st, from, o.to, o.gives, o.wants);
     if (why) return why;
     if (c.source !== 'player' && !weigh(st, from, Offers.pawnSide(o.to, 'swap'), o.gives, o.wants).accept)
@@ -653,12 +653,11 @@ Offers.basis('swap', {
   },
   answers: (st: State, o: Offer) => [{ key: 'to', by: Offers.pawnSide(o.to, 'swap'), yes: null }],
   // both still carry their loads: an open swap lapses when either is unpacked (unload)
-  weigh: (st: State, o: Offer) =>
-    weigh(st, Offers.pawnSide(o.to, 'swap'), Offers.pawnSide(o.from, 'swap'), o.wants, o.gives).accept,
+  weigh: (st: State, o: Offer) => weigh(st, Offers.pawnSide(o.to, 'swap'), o.from, o.wants, o.gives).accept,
   refused: () => {},
   settle: (st: State, o: Offer) =>
     issue(st, {
-      actor: Offers.pawnSide(o.from, 'swap'),
+      actor: o.from,
       verb: 'swap',
       target: Offers.pawnSide(o.to, 'swap'),
       args: { gives: o.gives, wants: o.wants },

@@ -889,9 +889,10 @@ function voiceOf(st: State, p: Pawn, s: { id: number }) {
   }
   return 0;
 }
-// Guards of the commands' checks (VB-228), lookups on the register: why id is not a living pawn, or null; whether id is a live household.
-const living = (st: State, id: number) =>
-  st.pawns[id] && st.pawns[id].died === null && st.agents[id] ? null : `pawn ${id} is not a living pawn`;
+// Lookups on the register, for the commands' checks (VB-228): whether id is a living pawn, and why it is not, or null; whether id is a live
+// household.
+const isLiving = (st: State, id: number) => !!st.pawns[id] && st.pawns[id].died === null && !!st.agents[id];
+const notLivingWhy = (st: State, id: number) => (isLiving(st, id) ? null : `pawn ${id} is not a living pawn`);
 const home = (st: State, id: number) => Number.isInteger(id) && st.households[id] && !st.households[id].dissolved;
 // Lookups on a pawn against its controller (pawn.control; sim/controller writes it, VB-1745): the planner's sites ask these two
 // (docs/review-life.md, section 2). commanded: a command of its controller's is queued or under way for the pawn, so nothing else moves
@@ -907,7 +908,8 @@ const unplanned = (st: State, id: number) => {
 // played: it has a controller at all, automatic or not: its Decisions, and its own wedding and move among them, wait for that
 // controller (Kim, 25 Dec 2026), whatever its automatic behaviour does with its days.
 const played = (st: State, id: number | null) => id !== null && !!st.pawns[id].control;
-const settlement = (st: State, c: { actor?: { settlement: number } | null }) =>
+// Why a command's actor names no settlement, or null
+const noSettlementWhy = (st: State, c: { actor?: { settlement: number } | null }) =>
   c.actor && st.cenv && st.cenv.settlements[c.actor.settlement]
     ? null
     : `there is no settlement ${c.actor && c.actor.settlement}`;
@@ -934,11 +936,12 @@ const X_PAGE = [
 export {
   X_PAGE as PAGE,
   newAgent,
-  settlement,
+  noSettlementWhy,
   commanded,
   unplanned,
   played,
-  living,
+  isLiving,
+  notLivingWhy,
   home,
   rebuildLiving,
   notePeopleCheck,

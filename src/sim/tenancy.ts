@@ -370,7 +370,7 @@ Offers.basis('tenancy', {
   proposal: true,
   wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
-    const O = typeof o.from === 'number' ? holdingOf(st, o.from) : null,
+    const O = holdingOf(st, o.from),
       to = typeof o.to === 'number' ? holdingOf(st, o.to) : null;
     if (!O || O.holder !== o.from) return 'a tenancy is proposed by the holder of a household';
     if (!to || to.holder !== o.to) return 'a tenancy is proposed to the holder of a household';
@@ -384,8 +384,7 @@ Offers.basis('tenancy', {
     if (!('farmstead' in to) || to.holder === null || O.holder === null) return false;
     return spare(st, to) >= TENANCY.spare && opinionOf(st, to.holder, O.holder) >= TENANCY.enmity;
   },
-  what: (st: State, o: Offer) =>
-    `the tenancy of a field of ${st.farmsteads[holdingOf(st, o.from as number)!.farmstead].name}`,
+  what: (st: State, o: Offer) => `the tenancy of a field of ${st.farmsteads[holdingOf(st, o.from)!.farmstead].name}`,
   settle: (st: State, o: Offer) => {
     const { asked: to, asker: O } = Offers.sidesOf(st, o);
     if (!('farmstead' in to)) return 'a tenancy is let to a household';

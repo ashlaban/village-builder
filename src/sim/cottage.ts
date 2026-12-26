@@ -1,5 +1,5 @@
 // @sys sim/cottage [social]: a finished cottage becomes a farmstead and a household (start in life from shares); owed shares are paid down
-import type { State, Household, Farmstead, Village, ProjectPlan, Obligation, Pawn } from '../types.ts';
+import type { State, Household, Farmstead, Village, ProjectPlan, Obligation, Pawn, CommandOf } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, ECON } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -190,19 +190,22 @@ declare module '../types.ts' {
     finishCottage: { village?: any; grain?: any; piles?: any; members?: number[]; followers?: number[] };
   }
 }
+// The plot a command `finishCottage` names, or undefined
+const plotNamed = (st: State, c: CommandOf<'finishCottage'>) => {
+  const v = st.villages[c.args && c.args.village];
+  return v && livePlots(st, v).find((p) => p.plot === c.target);
+};
 register('finishCottage', {
   name: 'Finish the cottage',
   does: 'A cottage under way is done and the household moves in.',
   check: (st: State, c) => {
-    const v = st.villages[c.args && c.args.village],
-      plot = v && livePlots(st, v).find((p: ProjectPlan) => p.plot === c.target);
+    const plot = plotNamed(st, c);
     return plot && cottageAt(plot) >= COTTAGE.length ? null : 'there is no finished cottage';
   },
-  run: (st: State, c) =>
-    finishCottage(
-      st,
-      livePlots(st, st.villages[c.args.village]).find((p: ProjectPlan) => p.plot === c.target),
-      { grain: c.args.grain, piles: c.args.piles, members: c.args.members, followers: c.args.followers },
-    ),
+  run: (st: State, c) => {
+    const plot = plotNamed(st, c),
+      { grain, piles, members, followers } = c.args;
+    if (plot) finishCottage(st, plot, { grain, piles, members, followers });
+  },
 });
 export { farmName, finishCottage };

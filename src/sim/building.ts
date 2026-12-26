@@ -32,7 +32,7 @@ import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
 import { islandOf } from './sea.ts';
 import { findRoute } from './routes.ts';
-import { log, atFarm, living } from './records.ts';
+import { log, atFarm, notLivingWhy } from './records.ts';
 import * as Projects from './projects.ts';
 import { freeFor } from './territory.ts';
 import { addClaim, dropClaim } from './claims.ts';
@@ -457,7 +457,7 @@ register('letIn', {
 register('raiseBooth', {
   name: 'Raise a booth',
   does: 'Stake a booth on free ground for the household and its guests, and build it.',
-  check: (st: State, c) => living(st, c.actor) || raiseBoothWhy(st, c.actor, c.target),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || raiseBoothWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     raiseBooth(st, c.actor, c.target, (c.args && c.args.guests) || []);
   },
@@ -473,7 +473,7 @@ function dropBoothWhy(st: State, actor: number, bid: number | undefined) {
 register('dropBooth', {
   name: 'Drop a booth',
   does: 'Give up a booth staked and not yet raised.',
-  check: (st: State, c) => living(st, c.actor) || dropBoothWhy(st, c.actor, c.target),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || dropBoothWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     emit(st, 'projectGivenUp', { plan: stakedId(st, c.target) });
     st.visualDirty = true;

@@ -783,7 +783,7 @@ function yieldOf(st: State, plan: HouseholdPlan, hh: Household, c: Cal, s: Seaso
   let worth = null;
   if (T.store === 'fields' && !(C && C.fields !== null)) worth = fieldYield('barley');
   else if (T.good && !(C && C.goods && C.goods[T.good] != null)) {
-    const q = Norms.norm('worth', T.good);
+    const q = Norms.customWorth(T.good);
     if (q !== undefined) worth = q / goodOf(T.good).quantum;
   }
   if (worth === null) return null;
@@ -1777,7 +1777,7 @@ function askSettle(st: State, o: Offer) {
   const r =
     to !== null && by('transfer', { day: o.wants.day, to }) === true ? true : by('release', { day: o.wants.day });
   if (r !== true) return r;
-  const from = M_sim_offers.pawnSide(o.from, 'release'),
+  const from = o.from,
     head = M_sim_offers.pawnSide(o.to, 'release');
   if (st.pawns[from].alive && st.pawns[head].alive) bookGoodwill(st, head, from, OUTER.worth);
   VB.count.releaseGranted++;
@@ -1785,7 +1785,7 @@ function askSettle(st: State, o: Offer) {
 }
 const askWords = (st: State, o: Offer) => {
   const L = levyAt(st, o.wants.levy);
-  return `an ask by ${fullName(st.pawns[M_sim_offers.pawnSide(o.from, 'release')])} to be let off a day of ${L ? L.source : 'days'} owed`;
+  return `an ask by ${fullName(st.pawns[o.from])} to be let off a day of ${L ? L.source : 'days'} owed`;
 };
 for (const name of ['release', 'transfer'])
   M_sim_offers.basis(name, {
@@ -1795,14 +1795,7 @@ for (const name of ['release', 'transfer'])
     check: askCheck,
     answers: (st: State, o: Offer) => [{ key: 'agent', by: M_sim_offers.pawnSide(o.to, 'release'), yes: null }],
     weigh: (st: State, o: Offer) =>
-      grants(
-        st,
-        levyAt(st, o.wants.levy),
-        M_sim_offers.pawnSide(o.to, 'release'),
-        M_sim_offers.pawnSide(o.from, 'release'),
-        o.wants.K,
-        o.wants.day,
-      ),
+      grants(st, levyAt(st, o.wants.levy), M_sim_offers.pawnSide(o.to, 'release'), o.from, o.wants.K, o.wants.day),
     settle: askSettle,
     what: askWords,
   });
@@ -2035,7 +2028,7 @@ function releaseDone(st: State, plan: VillagePlan, v: Village, a: number) {
   for (const o of L) {
     if (o.source !== 'routine' || !o.why || o.terms.names === 'together') continue;
     const s = Steps.find(st, plan, o.why.step),
-      k = s && s.what.routine;
+      k = s && 'what' in s && s.what.routine;
     // a routine no longer set (its step gone) has nothing left to work
     if (k && !done.has(k)) done.set(k, !Steps.holdsRoutine(plan, k) || hoursLeft(st, v, k, a) <= 0);
     if (k && !done.get(k)) continue;

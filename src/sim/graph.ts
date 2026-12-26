@@ -1,6 +1,7 @@
 // @sys sim/graph [kernel]: the membership graph (VB-043): typed edges from pawns and bodies to bodies, written by Membership (sim/records, sim/membership,
 import type { Household, State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
+import { cultureAt } from './customs.ts';
 import type { Kit } from './scenarios.ts';
 // sim/marriage, sim/society) as each membership changes; the index of live edges; the household caches derived from the edges and checked against them
 
@@ -257,7 +258,10 @@ function migrate(st: State) {
   for (const p of st.pawns)
     if (p.servant) mk(p.id, p.household, 'service', p.servedSince !== null ? p.servedSince : t, p.died);
   for (const f of st.farmsteads) if (f.line !== null && f.line !== undefined) mk(f.line, f.id, 'line');
-  if (st.cenv) for (const s of st.cenv.settlements) mk(s.id, s.culture, 'culture');
+  for (const { id } of st.cenv?.settlements ?? []) {
+    const c = cultureAt(st, id);
+    if (c) mk(id, c.id, 'culture');
+  }
   for (const v of st.villages || [])
     if (v.alderman !== null && v.alderman !== undefined)
       mk(v.alderman, v.id, 'alderman', v.aldermanSince !== null && v.aldermanSince !== undefined ? v.aldermanSince : t);
@@ -349,7 +353,7 @@ function check(st: State): string[] {
   if (st.cenv)
     for (const s of st.cenv.settlements) {
       const c = one(liveFrom(st, 'culture', s.id));
-      if (!c || c.to !== s.culture) bad.push(`villages[${s.id}]: its culture edge`);
+      if (!c || c.to !== cultureAt(st, s.id)?.id) bad.push(`villages[${s.id}]: its culture edge`);
     }
   for (const v of st.villages || []) {
     const a = liveTo(st, 'alderman', v.id).map((k: number) => edges[k].from),
