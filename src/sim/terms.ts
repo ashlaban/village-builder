@@ -19,7 +19,7 @@ import {
 } from './records.ts';
 import { herdsOf } from './herds.ts';
 import { payInAnimals } from './droving.ts';
-import { aboveFloor } from './hunger.ts';
+import { payable } from './spare.ts';
 import * as Stores from './stores.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -190,7 +190,7 @@ function fair(o: Offer) {
 function pay(st: State, from: Household, to: Household, n: number, id: number) {
   let paid = 0;
   for (const kind of ['ox', 'cow', 'heifer', 'steer']) paid += payInAnimals(st, from, to, n - paid, [kind]);
-  const g = Math.min(Math.floor(n - paid), aboveFloor(st, from));
+  const g = Math.min(Math.floor(n - paid), payable(st, from));
   if (g > 0) {
     Stores.move(st, from, to, 'grain', g, { kind: 'share', pawn: id }); // an advance on a share, or a widow's own
     if (from.farmstead !== to.farmstead) emit(st, 'startLaid', { hh: to, piles: [[from.id, g]] });
@@ -357,7 +357,7 @@ const waiting = (st: State, id: number) => {
 // The portion head id gives child `to` now: what is due, as far as the household can spare it
 const portionOf = (st: State, id: number, to: number) => {
   const hh = headedBy(st, id);
-  return hh ? Math.min(lotDue(st, hh, to), aboveFloor(st, hh)) : 0;
+  return hh ? Math.min(lotDue(st, hh, to), payable(st, hh)) : 0;
 };
 declareDecision('endow', {
   label: 'Give a portion',

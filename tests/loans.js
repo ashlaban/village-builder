@@ -14,7 +14,7 @@ const { setClock } = require('./lib/clock.js'),
 const setPractice = (st, v, c) => {
   for (const [k, o] of Object.entries(c)) st.cenv.settlements[v].practice[Customs.IDX[k]] = Customs.optIndex(k, o);
 };
-const { borrow, lack, spareOf, LOAN, harvestAfter } = VB['sim/loans'],
+const { borrow, lack, LOAN, harvestAfter } = VB['sim/loans'],
   { payDefaulted } = VB['sim/paying'],
   { seasonOf } = VB['sim/help'];
 const { seedReserve, floorOf } = VB['sim/hunger'],
@@ -48,7 +48,7 @@ const pair = (st) => {
 const rich = (st, hh, n) => {
   hh.grain = { barley: floorOf(st, hh) + spareNeed(st, hh) + n };
 };
-const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].dailyNeed(st, hh);
+const spareNeed = (st, hh) => VB['sim/foodneed'].askDaysAt(st) * VB['sim/hunger'].dailyNeed(st, hh);
 
 {
   // the loan: from the one with most to spare, in whole sacks, set aside and fetched; an obligation, no goodwill
@@ -57,7 +57,7 @@ const spareNeed = (st, hh) => VB['sim/help'].askDaysAt(st) * VB['sim/hunger'].da
   rich(st, b, 37);
   rich(st, c, 500);
   assert(
-    Math.abs(spareOf(st, c) - 500) < 1e-6,
+    Math.abs(VB['sim/spare'].spare(st, c, 'lend') - 500) < 1e-6,
     'a lender spares its grain above its floor and its need to the harvest',
   );
   a.askedIn = seasonOf(st.t); // help has gone round

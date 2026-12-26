@@ -64,6 +64,7 @@ import { boatLeft, passage, aboard } from './boating.ts';
 import * as Kin from './records.ts';
 import * as M_sim_thirst from './thirst.ts';
 import { ate, nightCost } from './hunger.ts';
+import { spare } from './spare.ts';
 import * as M_sim_building from './building.ts';
 import * as Sites from './sites.ts';
 import type { StakedSite } from './sites.ts';
@@ -336,7 +337,7 @@ function provide(st: State, j: Stay, from: Household[], want: number) {
   packPot(st, j, from[0]);
   const R = 1 / Road.packRate(st, j);
   for (const src of from) {
-    const n = Math.min(want - j.food, Math.max(0, Stores.grainOf(src) - Stores.reserved(st, src, 'grain')) / R);
+    const n = Math.min(want - j.food, spare(st, src, 'eat') / R);
     if (n > 1e-9) {
       if (!j.parts) j.parts = {};
       Stores.takeSpare(st, src, n * R, { kind: 'away', pawn: j.pawn }, j.parts);
@@ -452,8 +453,8 @@ function lodgeWhy(st: State, id: number, at: number, args: VerbArgs['lodge'] | u
     }
   }
   const R = 1 / Road.packRate(st, null),
-    spare = Math.max(0, Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain')) / R;
-  return spare + 1e-9 < packOf(st, p, o.days) ? `the household has no food to spare for the pack` : null;
+    food = spare(st, hh, 'eat') / R;
+  return food + 1e-9 < packOf(st, p, o.days) ? `the household has no food to spare for the pack` : null;
 }
 // The pawns booth b is open to that walk home to pack for a bed at tile `at` (agent.packing, VB-1175): its beds are theirs already.
 function packingFor(st: State, b: Booth, at: number) {

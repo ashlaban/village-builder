@@ -25,6 +25,7 @@ import * as Stores from './stores.ts';
 import { hands } from './targets.ts';
 import * as M_sim_facilityrecords from './facilityrecords.ts';
 import { dailyNeed, seedPer } from './hunger.ts';
+import { spare } from './spare.ts';
 import { HAY } from './meadows.ts';
 import { HAYING, sowSpan } from './windows.ts';
 import { fuelFree, timberFree } from './wood.ts';
@@ -627,7 +628,7 @@ function villageOutlook(st: State, vid: number, head: number | null = null) {
     const f = st.farmsteads[id];
     if (f.household !== null && !st.households[f.household].dissolved) D += dailyNeed(st, st.households[f.household]);
   }
-  const store = Math.max(0, Stores.grainOf(v) - Stores.reserved(st, v, 'grain')),
+  const store = spare(st, v, 'eat'),
     share = Goods.dailyShare(st, 'grain'); // the day's share (grain's keeping)
   const w = walk({
     from: c.day,

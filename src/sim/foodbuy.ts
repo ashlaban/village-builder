@@ -22,16 +22,16 @@ import { issue } from './commands.ts';
 import { LOAN } from './credit.ts';
 import { OUTER } from './days.ts';
 import { on } from './events.ts';
-import { foodHeld, foodReach, NEED } from './foodneed.ts';
+import { foodReach } from './foodneed.ts';
 import { fetcherOf, setAside } from './gifts.ts';
-import { dailyNeed, floorOf } from './hunger.ts';
+import { spare } from './spare.ts';
 import { carryOut, outFetching } from './journeys.ts';
 import { hourWorth } from './levies.ts';
 import { coming } from './loans.ts';
 import { refOf } from './party.ts';
 import { holdingOf, unplanned } from './records.ts';
 import { opinionOf } from './relations.ts';
-import { TRAVEL, WORK, YEAR, YEAR_DAYS } from './rules.ts';
+import { TRAVEL, WORK, YEAR } from './rules.ts';
 import { passed } from './traffic.ts';
 import { byLand, withinDay } from './villagehours.ts';
 
@@ -65,14 +65,6 @@ const pays = (good: string) =>
 function shortOf(st: State, hh: Household) {
   const { need, held, reach } = foodReach(st, hh);
   return need > 0 ? Math.max(0, reach - held - coming(st, hh)) : 0;
-}
-// The grain household hh sells: what it holds beyond two years' food (Kim, 13 Dec 2026: "a rich one sells its grain beyond two years'
-// need"), never below its floor
-function spareOf(st: State, hh: Household) {
-  // most households fall short of the two years alone: their seed and reserve need no reckoning
-  if (foodHeld(hh, st) <= NEED.beyondYears * YEAR_DAYS * dailyNeed(st, hh)) return 0;
-  const { held, ample } = foodReach(st, hh);
-  return Math.max(0, Math.min(held - ample, Stores.grainOf(hh) - floorOf(st, hh)));
 }
 // Rations a quantum of a good of a grade passes for: custom's worth, by the grade of its work
 function worthOf(good: string, grade?: number) {
@@ -119,7 +111,7 @@ const sellerWeighs = (st: State, from: Household, n: number, p: FoodPrice, kept 
     gives: [grainLot(n)],
     gets: lotsOf(p, kept),
     allowance: 0,
-    floorOk: spareOf(st, from) + TOLERANCE >= n,
+    floorOk: spare(st, from, 'sell') + TOLERANCE >= n,
     value: valuing(0),
   });
 // What the buyer makes of it, its walk there and back counted
@@ -216,12 +208,12 @@ function bestBuy(st: State, hh: Household, short: number) {
     const land = byLand(st, a, v);
     if (land && !withinDay(st, a, v)) continue;
     VB.count.foodSellers++;
-    const spare = spareOf(st, o);
-    if (spare < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
+    const most = spare(st, o, 'sell');
+    if (most < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
     const walk = fetchWalk(st, hh, o);
     if (!land && walk === Infinity) continue;
     const kept = keptBy(st, o),
-      price = priceFor(st, hh, o, Math.min(short, spare, TRAVEL.load), walk, (rows ??= payRows(st, hh)), kept),
+      price = priceFor(st, hh, o, Math.min(short, most, TRAVEL.load), walk, (rows ??= payRows(st, hh)), kept),
       n = priceOf(price);
     if (n < FOODBUY.least - TOLERANCE) continue;
     const b = buyerWeighs(st, hh, n, price, walk);
@@ -311,8 +303,7 @@ Offers.basis('food', {
     if (!hh || !from) return 'the buyer or the seller is gone';
     const why = buyWhy(st, hh, from, o.wants.n, o.gives);
     if (why) return why;
-    if (Stores.grainOf(from) - Stores.reserved(st, from, 'grain') + TOLERANCE < o.wants.n)
-      return 'the grain is no longer there';
+    if (spare(st, from, 'eat') + TOLERANCE < o.wants.n) return 'the grain is no longer there';
     return handOver(st, hh, from, o.wants.n, o.gives);
   },
 });
@@ -376,4 +367,4 @@ VB.reviewStage({
     if (d.plan.holder.type === 'household') buyFood(st, st.households[d.plan.holder.id]);
   },
 });
-export { FOODBUY, buyFood, bestBuy, shortOf, spareOf, priceFor, priceOf };
+export { FOODBUY, buyFood, bestBuy, shortOf, priceFor, priceOf };

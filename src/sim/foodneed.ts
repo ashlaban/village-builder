@@ -1,6 +1,6 @@
 // @sys sim/foodneed [material]: how a household values food in exchange, given its stores and the time until harvest
 import type { Household, State } from '../types.ts';
-import { DAY, YEAR_DAYS, SEASON_DAYS, ECON } from './rules.ts';
+import { DAY, YEAR_DAYS, SEASON_DAYS, ECON, HELP } from './rules.ts';
 import * as Rules from './registry.ts';
 import { bufferOf } from './traits.ts';
 import * as Goods from './goods.ts';
@@ -18,7 +18,7 @@ export type NeedCtx = { hh: Household | null; good: Goods.Good | null; n: number
 Rules.declare({ id: 'need', owner: 'sim/foodneed', combine: 'sum', base: () => 0 });
 const NEED = { empty: 3, beyond: 0.5, beyondYears: 2, lacking: 1.2, lackingShare: 0.2 };
 const AUTUMN = 2;
-// Days to the next harvest, the start of autumn; in autumn, while it comes in, a season (as help's askDaysAt). Allocates nothing.
+// Days to the next harvest, the start of autumn; in autumn, while it comes in, a season. Allocates nothing.
 function toHarvest(t: number) {
   const doy = Math.floor(t / DAY) % YEAR_DAYS,
     season = Math.floor(doy / SEASON_DAYS);
@@ -28,6 +28,9 @@ function toHarvest(t: number) {
       ? AUTUMN * SEASON_DAYS - doy
       : YEAR_DAYS - doy + AUTUMN * SEASON_DAYS;
 }
+// Days of food a household asks for, and a lender keeps: enough to reach the next harvest, and at least HELP.askDays (a season's); in
+// autumn, while the harvest comes in, a season's. From 12 days (late summer, autumn) to 36 (the start of winter).
+const askDaysAt = (st: State) => Math.max(HELP.askDays, toHarvest(st.t));
 // The part of a year, of 1, from time t to the harvest of the coming autumn, or, in autumn, to next year's: 1 as autumn starts, and
 // falling evenly to 0 as the next one does.
 function yearToHarvest(t: number) {
@@ -142,6 +145,7 @@ export {
   foodSum,
   grainWorth,
   toHarvest,
+  askDaysAt,
   yearToHarvest,
   foodHeld,
   foodReach,

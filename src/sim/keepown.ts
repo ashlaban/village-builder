@@ -8,6 +8,7 @@ import { unplanned, childrenOf } from './records.ts';
 import * as M_sim_stores from './stores.ts';
 import * as Obligations from './obligations.ts';
 import { dailyNeed, floorOf } from './hunger.ts';
+import { spare } from './spare.ts';
 import { byLand } from './villagehours.ts';
 import { coming } from './loans.ts';
 // Each day, after the meals, every keep met at the table sets aside KEEP.spare of an adult's ration from its household's free grain as
@@ -36,7 +37,7 @@ function keepDay(st: State) {
       const o = Obligations.keepOf(st, id);
       if (!o || o.debtor.id !== hh.id) continue;
       const held = M_sim_stores.grainOf(hh),
-        free = Math.max(0, held - M_sim_stores.reserved(st, hh, 'grain')),
+        free = spare(st, hh, 'eat'),
         add = Math.min(margin, free),
         saved = Math.min(o.saved + add, o.owes.rations ?? 0, Math.max(0, held - kept));
       if (saved > o.saved) {

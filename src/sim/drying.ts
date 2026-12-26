@@ -24,6 +24,7 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Pot from './pot.ts';
 import { dailyNeed, floorOf, spareDays } from './hunger.ts';
+import { margin } from './spare.ts';
 import * as Value from './value.ts';
 import { stock, expected } from './fish.ts';
 import { kind, jobs, goals } from './tasks.ts';
@@ -309,7 +310,7 @@ function boatShore(st: State, house: number) {
 // and a year's need besides, and BOAT.hands working hands that its fields do not need (FIELDS.perHand fields a hand).
 function boatable(st: State, hh: Household, f: Farmstead) {
   const free = hands(st, hh) - Math.ceil(f.fields.length / FIELDS.perHand);
-  return free >= BOAT.hands && Stores.grainOf(hh) - floorOf(st, hh) >= dailyNeed(st, hh) * YEAR_DAYS;
+  return free >= BOAT.hands && margin(st, hh, 'pay') >= dailyNeed(st, hh) * YEAR_DAYS;
 }
 // The uses a household has for a boat beyond fishing (over the sea: sim/visits' suitor), each given at load by the module that knows it:
 // what the household would do with a boat put out from shore tile `shore`, in words, or null.
