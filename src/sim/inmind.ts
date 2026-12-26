@@ -11,7 +11,8 @@ import { byHand } from './steps.ts';
 
 // @tunable MIND (26 Dec 2026): the other tasks a head weighs in the morning, those nearest its house first: `least`, and `more` for each
 // point of its skill over `from`: 4 at skill 0.35, 7 at 0.4, 11 at the middle; a household has about 10 of them, so a middling head
-// overlooks little and a good one nothing. (24 small worlds, 3 years: hungry days of poor heads' households 5.4 to 8.7 (±1.7) in 1,000, the others' within chance.)
+// overlooks little and a good one nothing.
+// (24 small worlds, 3 years: hungry days of poor heads' households 5.4 to 8.7 (±1.7) in 1,000, the others' within chance.)
 const MIND = Object.freeze({ least: 2, more: 45, from: 0.3 });
 const inMind = (skill: number) => Math.max(MIND.least, Math.round(MIND.least + MIND.more * (skill - MIND.from)));
 VB.counter('taskOverlooked', "Tasks a head did not have in mind as it gave out the morning's work (sim/inmind)");
