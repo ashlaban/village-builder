@@ -370,7 +370,8 @@ function tenantFor(st: State, O: Household) {
 Offers.basis('tenancy', {
   books: 'a tenancy',
   memory: false,
-  wait: () => 1,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
     const O = typeof o.from === 'number' ? holdingOf(st, o.from) : null,
       to = typeof o.to === 'number' ? holdingOf(st, o.to) : null;

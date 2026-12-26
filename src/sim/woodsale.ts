@@ -174,6 +174,9 @@ VB.counter(
   'goodSeek',
   'Households weighed as sellers of a made good by a household that lacks it and cannot make it (sim/woodsale)',
 );
+// Whether seller o, a played pawn's household, turned household hh's order of `good` down lately
+const turnedDown = (st: State, hh: Household, o: Household, good: string) =>
+  Offers.turnedDown(st, { basis: 'sale', from: hh.holder!, to: o.holder!, gives: null, wants: { good } });
 // The nearest household within BUY.reach of household hh that spares a quantum of made good `good` now, or null. The buyer cannot make the
 // good where it lives, so there are no own hours to weigh: the reach alone bounds the walk.
 function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
@@ -187,6 +190,7 @@ function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
     if (!g) continue;
     const d = hexSteps(st.w, f.house, g.house);
     if (d > BUY.reach || d >= bestD || !byLand(st, f.village, g.village) || !takes(st, o, good)) continue;
+    if (turnedDown(st, hh, o, good)) continue;
     if (onFoot(good) && !leadable(st, hh, g.house)) continue; // no way home by land in a day
     best = o;
     bestD = d;
@@ -211,7 +215,7 @@ function seek(st: State, hh: Household, f: Farmstead, good: string) {
     if (!g) continue;
     const d = hexSteps(st.w, f.house, g.house);
     if (d > BUY.reach || d >= bestD || (2 * d) / SPEED >= own || !takes(st, o, good)) continue;
-    if (!byLand(st, f.village, g.village)) continue;
+    if (!byLand(st, f.village, g.village) || turnedDown(st, hh, o, good)) continue;
     // the seller's hours on the load, its own walk to its wood included (what the price stands for), and the buyer's walk there and back
     if ((2 * d) / SPEED + ownHours(st, o, g, good) >= own) continue;
     best = o;
@@ -308,7 +312,8 @@ const sold: Deal.LotValue = (st, hh, lot, sign) => (sign < 0 ? 0 : Deal.byNeed(s
   };
 Offers.basis('sale', {
   books: 'nothing',
-  wait: () => 1,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
     const buyer = typeof o.from === 'number' ? headedBy(st, o.from) : null,
       sellerHh = typeof o.to === 'number' ? headedBy(st, o.to) : null;

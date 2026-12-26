@@ -14,7 +14,7 @@ import { sideScore, matchRules, wishedMatches, matchBar, askerOf, askedOf } from
 import { seekVisit } from './visits.ts';
 import { placeAll, placeKey } from './service.ts';
 import { markCrowded, settleRound } from './settle.ts';
-import { askFor, staleWhy, freeToMarry, kinPush } from './asking.ts';
+import { askFor, staleWhy, lapseStale, freeToMarry, kinPush } from './asking.ts';
 //   (villageYear, autumn day ASK.day, 18:00), the daily matchDay (wished matches, proposals, visits), and askAll, everyone asking at
 //   once with what is due answered (the drawer's button, the tests) (split from sim/lifecycle, VB-876)
 
@@ -41,6 +41,7 @@ function askAll(st: State) {
     placeAll(st, now); // and each short head's place offer, his own day's (sim/service, VB-694)
     let married = 0;
     for (const v of [...st.villages.map((x) => x.id), null]) married += answerDue(st, v, now).length;
+    lapseStale(st);
     dueOffers(st);
     villageYear(st, true);
     if (married) refreshRoles(st);

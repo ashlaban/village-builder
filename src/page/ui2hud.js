@@ -96,6 +96,8 @@ const ui = {
   /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
   alertSeen: new Map(),
   alertSeq: 0,
+  /** @type {{k: string, until: number, said?: string} | null} the proposal whose line is out beside its face, or what came of an answer (page/ui2offer) */
+  slip: null,
   /** @type {Map<string, number>} an event alert's ms of running play on screen (page/ui2alerts alertTick, ALERT_SHOW) */
   alertAge: new Map(),
   /** @type {Set<string>} the event alerts dismissed */
@@ -261,10 +263,11 @@ function renderYear() {
   const Y = seasonView(hh, f),
     A = alertsShown(hh, f), // the alerts at three levels and the life events' badges (page/ui2alerts)
     room = alertRoom(),
+    slip = ui.slip ? ui.slip.k + (ui.slip.said || '') : '',
     key =
       `${room}|` +
-      `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
-      A.map((a) => `${a.k}${a.level}${a.n}${a.line}`).join();
+      `${Y.c.year}|${Y.c.doy}|${Y.line}|${Y.ripe.join()}|${ui.yinfo}|${slip}|${Y.go ? `${Y.go.chain}${Y.go.tile}` : ''}|` +
+      A.map((a) => `${a.k}${a.level}${a.n}${a.line}${a.offer ? Math.round(offerLeft(a.offer) * 20) : ''}`).join();
   if (!needsDraw('year', key)) return;
   // the season's pressing window is the calendar button's right part (Kim, 6 Dec, mock E1: the top bar's middle band goes): the
   // window's glyph and the game days left, coloured by how pressing it is; a tap says it in words (Kim) and unfolds the window's act

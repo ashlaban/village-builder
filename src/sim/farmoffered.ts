@@ -98,7 +98,8 @@ const farmOf = (st: State, o: Offer): Farmstead | null => (o.gives && st.farmste
 Offers.basis('farmTenancy', {
   books: 'a tenancy',
   memory: false,
-  wait: () => 1,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
     const O = typeof o.from === 'number' ? holdingOf(st, o.from) : null,
       f = farmOf(st, o);
@@ -143,7 +144,12 @@ VB.reviewStage({
     if (O.dissolved || by === null || !st.pawns[by].alive || unplanned(st, by)) return;
     for (const { farm, by: mending } of emptyFarmsOf(st, O)) {
       if (mending !== null || woodShort(st, farm) !== null) continue;
-      const pick = tenantsFor(st, O, farm).find((x) => !x.refuses && !unplanned(st, x.id));
+      const pick = tenantsFor(st, O, farm).find(
+        (x) =>
+          !x.refuses &&
+          !unplanned(st, x.id) &&
+          !Offers.turnedDown(st, { basis: 'farmTenancy', from: by, to: x.id, gives: null, wants: null }),
+      );
       if (!pick) continue;
       VB.count.farmsOffered++;
       const args = { basis: 'farmTenancy', gives: { farm: farm.id } };

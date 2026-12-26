@@ -2,8 +2,8 @@
 // Marriage offers (VB-293, VB-693; design.md, Marriage as a negotiation, The round as offers): a match is an offer a spokesman makes at
 // an asking, kept in st.offers until the moving round, which the two who would marry and their spokesmen answer: each by its own
 // judgement at the round, the played pawn whenever it likes before. Yes marries them in the offer's home and the handover follows; no
-// leaves both unmarried, and a young pawn that refuses its head's match costs the head's opinion; silence is the pawn's own judgement at
-// the round; a death lets it lapse; a save with an offer open plays on as the unbroken run.
+// leaves both unmarried, and a young pawn that refuses its head's match costs the head's opinion; the played pawn's silence lets
+// it lapse with no hard feelings (Kim, 26 Dec 2026); a death lets it lapse; a save with an offer open plays on as the unbroken run.
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -114,7 +114,10 @@ const round = (st) => roll(st, () => Sim.askAll(st));
       ['woman', woman, null],
     ],
   );
-  assert.strictEqual(o.due, noonOf(st), 'due at the round');
+  assert.ok(
+    o.judged === noonOf(st) && o.due === o.made + VB['sim/offers'].PROPOSAL.marriage * Sim.DAY,
+    'it stands for the player to answer; the others answer at the round, once it has (Kim, 26 Dec 2026)',
+  );
   assert.ok(
     typeof o.fancy === 'number' && o.fancy >= 0 && o.fancy <= 1,
     'the fancy drawn at the asking is kept on the offer',
@@ -148,6 +151,7 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   const { st, o } = offered();
   assert.strictEqual(Sim.answer(st, st.player.pawn, o.id, true), true);
   assert.ok(st.offers.includes(o) && R.spouseOf(st, man) === null, 'the others answer at the round');
+  assert.strictEqual(o.due, noonOf(st), 'due at the round again');
   round(st);
   assert.ok(
     VB['sim/unwed'].betrothedOf(st, man) && R.spouseOf(st, man) === null,
@@ -215,41 +219,30 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   sound(st, 'an offer refused');
 }
 
-// 5. No answer: at the round the man answers as he would unplayed, and they are betrothed; he marries by his Decision, on automatic too, the handover following.
+// 5. No answer: the match stands past the round, on automatic too, and then lapses with no hard feelings: nobody marries, no opinion
+// falls, and the same match is not made again for a while (Kim, 26 Dec 2026).
 {
-  const { st, o } = offered();
-  Sim.advance(st, 3);
-  assert.ok(st.offers.includes(o), 'open until the round');
+  const { PROPOSAL, turnedDown } = VB['sim/offers'];
+  const { st, mark, o } = offered(),
+    was = opinionOf(st, head, man);
+  Sim.setAuto(st, man, true);
   round(st);
+  assert.ok(st.offers.includes(o) && !VB['sim/unwed'].betrothedOf(st, man), 'the round does not answer for the player');
+  assert.strictEqual(o.answers.find((a) => a.by === man).yes, null, 'nor does his judgement, on automatic');
+  st.t = o.due; // no days are played: his opinion of others stands still
+  VB['sim/offers'].dueOffers(st);
+  assert.ok(!st.offers.includes(o) && R.spouseOf(st, man) === null, 'unanswered to its end: closed, nobody married');
   assert.ok(
-    !st.offers.some((x) => x.basis === 'match') && VB['sim/unwed'].betrothedOf(st, man),
-    'the match is closed: betrothed, the played man to marry by his Decision',
+    told(st, mark, 'offerLapsed').some((e) => e.pawn === man && /nobody answered/.test(e.text)),
+    'told as lapsed',
   );
-  Sim.setAuto(st, man, true); // his own logic again: his household's asks of leave answered at once (VB-1776), the handover left open
-  Sim.advance(st, 2 * Sim.DAY);
-  assert.strictEqual(
-    R.spouseOf(st, man),
-    null,
-    'on automatic too, the wedding waits for the player (Kim, 25 Dec 2026)',
+  assert.ok(
+    Math.abs(opinionOf(st, head, man) - was) < 0.01,
+    'no hard feelings (old memories fade a little in the days)',
   );
-  assert.strictEqual(
-    Sim.command(st, { actor: man, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' }),
-    true,
-    'he takes "Marry and move"',
-  );
-  Sim.advance(st, 6 * Sim.DAY);
-  assert.strictEqual(R.spouseOf(st, man), woman, 'married');
-  // none left of theirs (others ask in the days since: a match of another pair, a place in service; at seed 17 the man, holder now,
-  // answers another pair's match, no match of his own)
-  assert.deepStrictEqual(
-    st.offers.filter(
-      (x) => x.basis !== 'place' && [x.gives?.man, x.wants?.woman].some((i) => i === man || i === woman),
-    ),
-    [],
-  );
-  assert.strictEqual(st.pawns[woman].household, home);
-  assert.strictEqual(st.households[home].holder, man, 'and the handover follows, unanswered, at its due time');
-  sound(st, 'an offer closed at the round');
+  assert.ok(turnedDown(st, o), 'not made again at once');
+  st.t += PROPOSAL.again * Sim.DAY;
+  assert.ok(!turnedDown(st, o), 'but after a while');
 }
 
 // 6. The player as head: a son's match is asked as any, and waits for the head's answer with the others'.
@@ -291,6 +284,7 @@ const round = (st) => roll(st, () => Sim.askAll(st));
   );
   for (const s of [st, back]) {
     Sim.advance(s, 3);
+    assert.strictEqual(Sim.answer(s, man, o.id, true), true);
     round(s);
     Sim.advance(s, 2 * Sim.DAY);
   }

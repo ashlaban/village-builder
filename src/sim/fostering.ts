@@ -202,6 +202,7 @@ const asSending = (o: { gives: any }): Sending => ({
 const aimOf = (craft: string | null) => (craft === null ? 'to be raised' : `to learn ${craft}`);
 Offers.basis('foster', {
   books: 'nothing',
+  proposal: true,
   wait: () => MARRIAGE.offerDays,
   check: (st, o) => {
     const a = o.gives ? asSending(o) : null;

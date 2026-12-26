@@ -208,6 +208,12 @@ const hate = (st, a, b) => {
   assert.strictEqual(R.spouseOf(st, 10), null, 'refused');
   assert.ok(!st.offers.length && st.pawns[10].ask === null, 'the refused offer is closed, and his ask let go');
   assert.strictEqual(ask(5, d1 + DAY), true, 'he makes his next offer, due the next day');
+  const mine = st.offers.find((o) => o.id === st.pawns[10].ask);
+  assert.strictEqual(
+    issue(st, { actor: 10, verb: 'answer', target: mine.id, args: { yes: true }, source: 'player' }),
+    true,
+    'the player says yes for him (one left unanswered lapses: Kim, 26 Dec 2026)',
+  );
   steps(st, d1 + DAY - 0.1);
   assert.strictEqual(R.spouseOf(st, 10), null, 'not answered before it is due');
   steps(st, d1 + DAY);

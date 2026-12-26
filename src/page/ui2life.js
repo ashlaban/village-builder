@@ -17,7 +17,7 @@ const LIFE_KINDS = {
   death: { label: 'Deaths in your household', icon: () => goodIcon('grieving') },
   succession: { label: 'Your death and who comes after', icon: () => goodIcon('holder') },
   // the groups that had no card nor badge (Kim, 7 Dec, as proposed 6 Dec): a card that pauses for your own wedding or funeral ale, your
-  // own farm and every match; a badge alone for the rest. A badge-only kind turned off shows nothing.
+  // own farm and a courtship; a badge alone for the rest, a match proposed or refused among them. A badge-only kind turned off shows nothing.
   gathering: { label: 'Gatherings', icon: () => goodIcon('ale') },
   meeting: { label: 'Village meetings', icon: () => actIcon('green') },
   land: { label: 'Land and farms', icon: () => goodIcon('field') },
@@ -52,6 +52,9 @@ const LIFE_GROUP = {
   debt: ['gift', 'helped', 'loanDefaulted', 'debtPressed', 'debtForgiven', 'debtExtended', 'keepPressed'],
   bond: ['closeFriend', 'enemy', 'quarrel', 'fellOut', 'heardOfUs', 'lieExposed', 'case', 'levyBreached'],
 };
+// A proposal, and what came of it, never pauses (Kim, 26 Dec 2026): one that waits for an answer is its proposer's face in the column
+// (page/ui2offer), and these are badges alone.
+const LIFE_ASKED = new Set(['offered', 'matchRefused', 'offerLapsed', 'offerRefused']);
 const LIFE_GROUP_OF = Object.fromEntries(Object.entries(LIFE_GROUP).flatMap(([g, ks]) => ks.map((k) => [k, g])));
 let lifeOff = new Set();
 try {
@@ -215,6 +218,11 @@ function lifeGroupRow(ev, me, hhs) {
   }
   if (g === 'match') {
     if (!mine(ev.pawn) && !mine(ev.other)) return null;
+    if (
+      k === 'offered' &&
+      offersNow().some((o) => o.basis === 'match' && o.man.id === ev.pawn && o.woman.id === ev.other)
+    )
+      return null; // told by its face in the column
     if ((k === 'offerLapsed' || k === 'offerRefused') && !/match|marr/i.test(ev.text || '')) return null; // a place in service is no match
     const t = {
       offered: `A match for ${who}`,
@@ -228,7 +236,7 @@ function lifeGroupRow(ev, me, hhs) {
       marriedAgainst: `${who} marries against the match`,
       leftRefused: `${who} may not leave`,
     };
-    return row(t[k], true);
+    return row(t[k], !LIFE_ASKED.has(k));
   }
   if (g === 'people') {
     if (!ours || ev.self || ev.pawn === me || lifeChildOf(ev.pawn, me) || ev.reason === 'marriage') return null;

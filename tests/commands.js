@@ -1332,6 +1332,7 @@ console.log(
     'fairSides',
     'swapTerms',
     'foodDays',
+    'offersTo',
     'successor',
     'villageSummary',
     'supplyOutlook',

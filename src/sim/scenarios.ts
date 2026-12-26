@@ -909,6 +909,7 @@ function makeState(
     cairns: new Map(),
     offers: [],
     offerSeq: 0,
+    saidNo: [],
     occasions: [],
     occasionSeq: 0,
     away: [],
