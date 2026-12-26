@@ -7,8 +7,8 @@ const { margin, spare, payable, SPARE } = VB['sim/spare'],
   { dailyNeed, seedReserve } = VB['sim/hunger'],
   { askDaysAt, NEED } = VB['sim/foodneed'],
   { HELP, YEAR_DAYS } = VB['sim/rules'];
-const st = VB.sim.seed(island(7), 7, 'founders', null, { spring: true }),
-  hh = st.households[0],
+const st = VB.sim.seed(island(7), 7, 'populous', null, { spring: true }),
+  hh = st.households.find((h) => !h.dissolved && h.farmstead !== null && h.holder !== null && seedReserve(st, h) > 0),
   seed = seedReserve(st, hh),
   need = dailyNeed(st, hh);
 // grain is all the food it has, and it can grind it
