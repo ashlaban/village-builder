@@ -8,7 +8,7 @@ import type { Household, Offer, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Deal from './deal.ts';
 import * as Fair from './fair.ts';
-import { counts, offered } from './forsale.ts';
+import { count, counts, offered } from './forsale.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Norms from './norms.ts';
@@ -324,6 +324,7 @@ function handOver(st: State, hh: Household, from: Household, n: number, p: FoodP
   const by = fetcherOf(st, hh),
     set = setAside(st, from, hh, n, 'sale');
   if (set !== true) return set;
+  count(st, from); // what is promised it no longer has to sell
   const to = st.farmsteads[from.farmstead].name;
   for (const x of p.lots)
     Stores.take(st, hh, x.good, x.n, { kind: 'sale', to, ...(x.grade === undefined ? {} : { grade: x.grade }) });

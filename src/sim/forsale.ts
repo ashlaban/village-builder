@@ -12,8 +12,9 @@ declare module '../types.ts' {
 // What a household can spare is its own reckoning (its food to the harvest, its own need of the good), not one for each neighbour who
 // looks for a seller to make again (Kim, 26 Dec 2026). So each counts it as the night's planning begins (sim/jobs morningReview), and a
 // buyer reads the numbers to choose whom to ask. The one asked still looks in its store before it says yes: a count is no promise.
-// @state household.forSale: {[what]: number}, as counted this night: the units it sells of each good (above 0 only), and what the
-//   counts' owners keep beside them (sim/foodbuy's `kept`); absent in a household that has not counted yet. Written only here.
+// @state household.forSale: {[what]: number}, as counted this night, and again when it promises some to a buyer: the units it sells of
+//   each good (above 0 only), and what the counts' owners keep beside them (sim/foodbuy's `kept`); absent in a household that has not
+//   counted yet. Written only here.
 // @notstock household.forSale: a reading of the stores, no quantity held
 type Count = (st: State, hh: Household) => number;
 const COUNTS: [string, Count][] = [];
@@ -23,7 +24,7 @@ function counts(what: string, fn: Count) {
   if (COUNTS.some(([k]) => k === what)) throw new Error(`sim/forsale: ${what} counted twice`);
   COUNTS.push([what, fn]);
 }
-VB.counter('forSale', 'Households that counted what they can spare, once a night (sim/forsale)');
+VB.counter('forSale', 'Households that counted what they can spare, once a night and at each sale (sim/forsale)');
 function count(st: State, hh: Household) {
   VB.count.forSale++;
   const out: Record<string, number> = {};

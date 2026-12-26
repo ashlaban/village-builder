@@ -27,7 +27,7 @@ import { passed } from './traffic.ts';
 import { fuelFree } from './stores.ts';
 import { hexSteps } from './hex.ts';
 import { neighbours } from './farmways.ts';
-import { counts, offered } from './forsale.ts';
+import { count, counts, offered } from './forsale.ts';
 import { byLand } from './villagehours.ts';
 import { targetOf, byHead } from './steps.ts';
 import { sellEwes, leadable } from './droving.ts';
@@ -351,6 +351,7 @@ Offers.basis('sale', {
       due: st.t + (isGood(good) ? BUY.goodsLapse : BUY.lapse) + 1,
     });
     plan.buy = { good, from: from.id, n, made: st.t, ob };
+    count(st, from); // what is promised it no longer has to sell
     if (good === 'wood') st.plans.households.get(from.id)!.sold += n;
     return true;
   },
