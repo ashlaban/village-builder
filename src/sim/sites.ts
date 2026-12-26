@@ -490,8 +490,8 @@ on('stepDone', 'sim/sites', (st: State, d) => {
 // The roof on site plan.siteNo's cottage (sim/cottageplan finishCottageStage): told, and the move tried.
 on('settlersRoofed', 'sim/sites', (st: State, d) => {
   const s = d.plan.siteNo === undefined ? null : byId(st, d.plan.siteNo);
-  if (s && !staked(s)) return roofOn(st, s); // a farm's own: its household leaves its shelter
   if (!s) return;
+  if (!staked(s)) return roofOn(st, s); // a farm's own: its household leaves its shelter
   s.stage = 'roofed';
   log(st, `The cottage at the site of ${fullName(st.pawns[s.leader])}'s new farm has its roof.`, {
     kind: 'siteRoofed',
@@ -716,6 +716,7 @@ export {
   farmSite,
   houseSteps,
   byId,
+  staked,
   passageOver,
   movers,
   crossingWhy,

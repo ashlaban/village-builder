@@ -59,7 +59,7 @@ function waysOf(st: State, id: number): Way[] {
 // a party, by default the couple and their children).
 function partyOf(st: State, p: ProjectPlan): { all: number[]; followers: number[] } {
   const s = p.siteNo === undefined ? null : Sites.byId(st, p.siteNo);
-  if (s && s.farm === undefined) return Sites.movers(st, s);
+  if (s && Sites.staked(s)) return Sites.movers(st, s);
   return { all: goesWith(st, p.to as number), followers: [] };
 }
 const plotOf = (st: State, w: { village: number; plot: number }) =>
@@ -128,7 +128,7 @@ function prereqs(st: State, w: Way, by: number) {
   }
   const p = plotOf(st, w),
     s = p?.siteNo === undefined ? null : Sites.byId(st, p.siteNo),
-    over = s && s.farm === undefined && s.landing !== undefined ? s : null; // over the sea: together, in their boat
+    over = s && Sites.staked(s) && s.landing !== undefined ? s : null; // over the sea: together, in their boat
   // one who came to hold a household meanwhile (took over its own, married a holder) moves into no cottage: it stands empty (movingDay);
   // food to the next harvest and seed for all who go, from their stakes and what their homes can spare (sim/settle provisions: one rule
   // for every new farm, Kim 14 Dec 2026)
@@ -244,7 +244,7 @@ function movingDay(st: State) {
       const to = p.to as number;
       if (p.siteNo !== undefined) {
         const s = Sites.byId(st, p.siteNo); // a settlers' party, its leader followed if gone (sim/sites)
-        if (s && s.farm === undefined) Sites.tryMove(st, s);
+        if (s && Sites.staked(s)) Sites.tryMove(st, s);
       } else if (!st.pawns[to].alive || landed(st, to))
         issue(st, {
           actor: null,
