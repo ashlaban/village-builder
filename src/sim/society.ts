@@ -238,7 +238,8 @@ const CRAFT_STANDING: Readonly<Record<CraftWord, number>> = Object.freeze({
 const CRAFT_WEIGHT: Readonly<Partial<Record<Craft, number>>> = Object.freeze({ spinning: 0.25, milling: 0.25 });
 const CRAFT_KEPT = 0.1;
 // @tunable NAME: the lasting part of standing, a person's name (Kim, 26 Dec 2026: status that builds up, "Both, person and family"; the numbers
-// Proposed). Once a year each adult's name gains `gain` of the standing it has earned (all but what is every member's: the base, a farm held, age),
+// Proposed). Once a year each adult's name gains `gain` of the standing it has earned (all but what is every member's: the base, a farm held, age; and
+// the office's own, which passes to nobody and gives him who sits no start in the vote),
 // less where that is shame, and halves in `half` years, so it levels off by itself with no cap. A child begins, at its first reckoning as an
 // adult, with `child` of the name of its better known parent; a memorial stone raised to a parent or a spouse passes on `stone` of the dead's more.
 const NAME = { gain: 0.05, half: 25, child: 0.5, stone: 0.5 };
@@ -395,12 +396,15 @@ const setName = (st: State, p: Pawn, v: number) => {
   if (!p.deeds) p.deeds = {};
   p.deeds.name = [Math.max(0, v), st.t];
 };
+const UNNAMED: ReadonlySet<StandingFrom> = new Set(['farm', 'office', 'name']); // what the name does not grow from
+VB.counter('nameWalk', 'Adults whose name is reckoned, once a year each (sim/society reckonNames)');
 // The year's part of every adult's name, once a year before the first village meets (sim/meetings). One walk of the living.
 function reckonNames(st: State) {
   for (const id of livingIds(st)) {
     const p = st.pawns[id];
     if (!ofAge(st, p)) continue;
-    const earned = sumOf(standingParts(st, p).filter((x) => x[2] !== 'farm' && x[2] !== 'name')),
+    VB.count.nameWalk++;
+    const earned = sumOf(standingParts(st, p).filter((x) => !UNNAMED.has(x[2]))),
       had = p.deeds && p.deeds.name ? deedNow(st, p, 'name') : nameOfBirth(st, p);
     setName(st, p, had + NAME.gain * earned);
   }

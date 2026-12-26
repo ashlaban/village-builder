@@ -109,8 +109,13 @@ near(part(giver, 'Gifts given'), DEED.gift * (1 - Math.exp(-100 / DEED.giftScale
     name = (p) => part(p, 'Name'),
     earned = (p) =>
       S.standingParts(st, p)
-        .filter((x) => x[2] !== 'farm' && x[2] !== 'name')
+        .filter((x) => !['farm', 'office', 'name'].includes(x[2]))
         .reduce((n, x) => n + x[1], 0);
+  // in office, whose own standing is left out of the name (and so out of the vote: Kim, 25 Dec)
+  const village = st.villages[st.farmsteads[st.households[1].farmstead].village],
+    alderman = village.alderman;
+  village.alderman = giver.id;
+  assert.ok(part(giver, 'Alderman') > 0, 'the scene: a giver in office');
   assert.ok(earned(giver) > 0.1, 'the scene: a giver known for its gifts');
   S.reckonNames(st);
   near(name(giver), NAME.gain * earned(giver), 'a year adds its share of what was earned');
@@ -142,6 +147,7 @@ near(part(giver, 'Gifts given'), DEED.gift * (1 - Math.exp(-100 / DEED.giftScale
   child.deeds.name[1] = st.t - NAME.half * YEAR;
   near(name(child), (had + NAME.stone * name(holder)) / 2, 'a name halves in NAME.half years');
   // what was changed by hand, put back
+  village.alderman = alderman;
   farm.memorials = undefined;
   Object.assign(child, was);
   for (const p of st.pawns) if (p.deeds) delete p.deeds.name;
