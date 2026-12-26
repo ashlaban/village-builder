@@ -47,7 +47,7 @@ assert(html.includes('window.__give'), 'page hook exists');
     // the unfolded act says what the gift adds to one's standing (Kim, 25 Dec 2026)
     const adds = () =>
       page.evaluate(() => {
-        const m = /Status \+([\d.]+)/.exec(document.getElementById('u2').innerHTML);
+        const m = /Standing \+([\d.]+)/.exec(document.getElementById('u2').innerHTML);
         return m ? Number(m[1]) : null;
       });
     const small = await adds();
