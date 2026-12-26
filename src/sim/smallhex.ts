@@ -2,7 +2,9 @@
 import type { World } from '../types.ts';
 import * as VB from '../vb.ts';
 import { cliffSide } from '../world/cliffs.ts';
-import { MID, FINE, cellAt } from '../world/nested.ts';
+import { MID, FINE, cellAt, placeOf } from '../world/nested.ts';
+import { seat } from '../world/groups.ts';
+import { axialOf } from '../world/grid.ts';
 import type { Level } from '../world/nested.ts';
 import { through, stepCost } from './walking.ts';
 import { gatePoint } from './entrances.ts';
@@ -421,6 +423,45 @@ function joinWays(w: World, p: number[], from: number, end: number, kept: Footwa
   for (let c = cells[cells.length - 1]; c !== end;) cells.push((c = kept.next.get(c) as number));
   return cells;
 }
+// ---- a long walk, a stretch at a time ----
+// A search with no kept way to meet looks at most small hexes of the tiles it may use, so a long walk's costs by its length times their
+// width (26 Dec 2026: a tenth of the walks took a third of the searching). A walk along route p longer than a stretch is therefore found
+// in stretches, each making for the middle of its last tile and ending where it comes into that tile, and joined: of FOOTWAYS.stretch
+// tiles at most, ending sooner at the middle tile of a seven of tiles (world/groups), a few to a walk and the same for every walker, so
+// that the ways of many run together there. Null: a stretch has no way (the whole is then looked for at once).
+function inStretches(w: World, p: number[], ax: number, ay: number, bx: number, by: number): number[] | null {
+  const { stretch, rest } = FOOTWAYS,
+    n = p.length - 1,
+    middle = (t: number) => seat(axialOf(w, t), Math.floor(t / w.COLS)) === 0;
+  let out: number[] = [],
+    x = ax,
+    y = ay;
+  for (let i = 0; i < n;) {
+    let j = Math.min(i + stretch, n);
+    for (let k = i + rest; k < j; k++)
+      if (middle(p[k])) {
+        j = k;
+        break;
+      }
+    if (n - j < rest) j = n;
+    const tx = j === n ? bx : w.hx[p[j]],
+      ty = j === n ? by : w.hy[p[j]],
+      cells = sharedRoute(w, p.slice(i, j + 1), x, y, tx, ty);
+    if (!cells) return null;
+    // a stretch between ends where the walk comes into its last tile, not at the middle it made for: no walk is bent to a middle
+    const into = j === n ? -1 : cells.findIndex((c) => Math.floor(c / 49) === p[j]),
+      part = into < 0 ? cells : cells.slice(0, into + 1);
+    out = out.length ? out.concat(part.slice(1)) : part;
+    [x, y] = j === n ? [tx, ty] : placeOf(w, part[part.length - 1]);
+    i = j;
+  }
+  return out;
+}
+// The small hexes of a walk from (ax, ay) to (bx, by) along route p: a long one in stretches, any other, or one with a stretch that has no
+// way, at once.
+const wayOver = (w: World, p: number[], ax: number, ay: number, bx: number, by: number) =>
+  (p.length > FOOTWAYS.stretch + FOOTWAYS.rest ? inStretches(w, p, ax, ay, bx, by) : null) ??
+  sharedRoute(w, p, ax, ay, bx, by);
 // Whether the step between two small hexes beside each other is open where it goes into or out of a house's yard: by its gate.
 function gated(w: World, a: number, b: number) {
   const t = Math.floor(a / 49),
@@ -438,7 +479,7 @@ type TilePoint = [number, number, number?, number?, number?];
 function smallWay(w: World, p: number[], way: TilePoint[]): TilePoint[] | null {
   const from = way[0],
     to = way[way.length - 1],
-    cells = sharedRoute(w, p, from[0], from[1], to[0], to[1]);
+    cells = wayOver(w, p, from[0], from[1], to[0], to[1]);
   if (!cells || cells.length < p.length + 1) return null;
   const { X, Y, C } = lineOf(w, cells, from, to);
   ease(X, Y, C);
@@ -532,4 +573,4 @@ function wearInSmall(w: World, trips: { p: number[]; n: number }[], days: number
 function laySmall(w: World, p: number[], n: number) {
   for (const c of wayAlong(w, p)) layCell(w, c, n);
 }
-export { smallRoute, sharedRoute, smallWay, wearInSmall, laySmall };
+export { smallRoute, sharedRoute, wayOver, smallWay, wearInSmall, laySmall };
