@@ -410,10 +410,11 @@ function updateSettlement(dt) {
     const key = Sim.stakedBegun(st).join();
     if (key !== begunKey) ((begunKey = key), (st.visualDirty = true));
   }
-  if (st.visualDirty || st.rigDirty.size || st.farmDirty.size || st.villageDirty.size) redrawSettlement(w);
+  const built = st.visualDirty || st.farmDirty.size > 0 || st.villageDirty.size > 0; // a field, a house or a gate may be another
+  if (built || st.rigDirty.size) redrawSettlement(w);
   cullFarms();
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
-  roadsRound(hourly || st.pathDirty.size > 0);
+  roadsRound(hourly || built || st.pathDirty.size > 0);
   refreshOverlays();
   for (const o of fieldSprites) {
     const s = fieldLook(o.fd);
