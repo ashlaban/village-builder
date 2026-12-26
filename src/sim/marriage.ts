@@ -730,7 +730,8 @@ function answerTogether(st: State, o: Offer) {
 }
 Offers.basis('match', {
   books: 'nothing',
-  wait: () => MARRIAGE.offerDays,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.marriage, // the played pawn's; the others answer within MARRIAGE.offerDays
   check: matchWhy,
   answers: matchAnswers,
   weigh: matchYes,

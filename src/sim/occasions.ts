@@ -9,13 +9,14 @@ import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import * as Due from './due.ts';
 import { findRoute, routeCost, reachCosts } from './routes.ts';
-import { kinNear, membersOf, voiceOf, fullName, log, atFarm, unplanned, meets } from './records.ts';
+import { kinNear, membersOf, voiceOf, fullName, log, atFarm, unplanned, played, commanded, meets } from './records.ts';
 import { freeToWed, notFreeWhy } from './unwed.ts';
 import { SOCIAL } from './ties.ts';
 import { unbound, stayOf, tileAt, travelling } from './pose.ts';
 import { seaBetween } from './sea.ts';
 import { release, walkTo, idle, free } from './agents.ts';
-import { pourAle, feast, surplus, FEAST } from './feast.ts';
+import { pourAle, feast, surplus, warmth, FEAST } from './feast.ts';
+import type { Gains } from './feast.ts';
 import { goingHome } from './standing.ts';
 import { afterLoad, byName } from './registry.ts';
 import { atLeast } from './ages.ts';
@@ -477,13 +478,17 @@ on('leaves', 'sim/occasions', (st: State, { a, to }) => {
 });
 // Whether pawn a can go now: not on the player's hands, not held at another occasion, at home or lodging for it (a gathering's goer at
 // its bed in the host village, VB-295); for an occasion that stops work, anyone not carrying a load home; else only those with no work in hand.
-// One told by the player goes whatever it is at.
+// One told by the player goes whatever it is at, and so does a played pawn to what is held for it (its own ale evening, wedding, harvest
+// home), its automatic behaviour off or not (Kim, 26 Dec 2026: the host was away from its own evening).
+// An order the player queued by hand goes first.
+const hosts = (st: State, id: number, o: Occasion) =>
+  played(st, id) && o.for.includes(id) && !st.pawns[id].control?.queue.some((c) => !c.plan);
 const canGo = (st: State, a: Agent, o: Occasion, told = false) =>
-  (told || !unplanned(st, a.id)) &&
+  (told || !unplanned(st, a.id) || hosts(st, a.id, o)) &&
   !held(a, o) &&
   !((a.load ?? 0) > 0) &&
   (a.away === undefined || lodgedFor(st, a, o)) && // on the road (VB-287), or lodging away (VB-783)
-  (told || o.overrides || (!a.job && (unbound(a) || goingHome(a))));
+  (told || o.overrides || hosts(st, a.id, o) || (!a.job && (unbound(a) || goingHome(a))));
 // Pawn a lodges in the host village for the gathering whose day o is (sim/gathering's stays: why 'gathering', until its end).
 function lodgedFor(st: State, a: Agent, o: Occasion) {
   if (o.kind !== 'gathering' || travelling(a)) return false;
@@ -544,16 +549,29 @@ onEnd('call', freed);
 // a farm's occasion (the wedding, the funeral ale): the host household pours its ale for those present and may lay out a feast, and
 // `tell` writes the log's line of who came
 // `tell`'s line: the occasion, its farm, how many came, the words of who came, and the farm's place on the record
-type Tell = (st: State, o: Occasion, f: Farmstead, n: number, came: string, at: ReturnType<typeof atFarm>) => void;
+type Tell = (
+  st: State,
+  o: Occasion,
+  f: Farmstead,
+  n: number,
+  came: string,
+  at: ReturnType<typeof atFarm> & { gains?: Gains },
+) => void;
 const farmEnd = (tell: Tell): End => ({
   end: (st: State, o, pre, present, far) => {
     if (o.farm === null) throw new Error(`sim/occasions: occasion ${o.id} is held at no farm`);
     const f = st.farmsteads[o.farm],
       n = o.come.length,
-      barrels = pourAle(st, f, present);
-    feast(st, f, present, barrels);
+      hh = f.household === null ? null : st.households[f.household],
+      after = hh && !hh.dissolved ? warmth(st, hh, present) : null,
+      barrels = pourAle(st, f, present),
+      laid = feast(st, f, present, barrels),
+      gains = after && after({ barrels, food: laid ? laid.rations : 0, goodwill: laid ? laid.booked : 0 });
     const ale = barrels ? `; ${barrels === 1 ? 'a barrel' : barrels + ' barrels'} of ale poured` : '';
-    tell(st, o, f, n, `${n} came${far ? `, ${far} of them from other villages` : ''}${ale}`, atFarm(f));
+    tell(st, o, f, n, `${n} came${far ? `, ${far} of them from other villages` : ''}${ale}`, {
+      ...atFarm(f),
+      ...(gains ? { gains } : {}),
+    });
   },
 });
 onEnd(
@@ -605,7 +623,8 @@ function finish(st: State, o: Occasion) {
       st.farmsteads[st.households[st.pawns[id].household].farmstead].village !== o.village
     )
       far++;
-    if (late && !a.inside && st.pawns[id].alive && !unplanned(st, id))
+    // one with its automatic behaviour off too, unless an order waits: it was sent here, so it is sent home
+    if (late && !a.inside && st.pawns[id].alive && !commanded(st, id))
       issue(st, { actor: id, verb: 'goHome', source: 'occasion' });
   }
   end.end(st, o, pre, present, far);

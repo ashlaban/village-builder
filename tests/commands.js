@@ -1330,6 +1330,7 @@ console.log(
     'opportunities',
     'fairSides',
     'swapTerms',
+    'offersTo',
     'successor',
     'villageSummary',
     'supplyOutlook',

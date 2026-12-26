@@ -214,6 +214,10 @@ function bestBuy(st: State, hh: Household, short: number) {
     VB.count.foodSellers++;
     const most = offered(o, 'grain'); // its own count of this night (sim/forsale); its store is looked in before it says yes, below
     if (most < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
+    if (
+      Offers.turnedDown(st, { basis: 'food', from: hh.holder!, to: o.holder!, gives: null, wants: { good: 'grain' } })
+    )
+      continue;
     const walk = fetchWalk(st, hh, o);
     if (!land && walk === Infinity) continue;
     const kept = offered(o, 'kept'),
@@ -282,7 +286,8 @@ const priceWords = (p: FoodPrice) =>
   [...p.lots.map(countOf), ...(p.days ? [`${p.days} ${p.days === 1 ? 'day' : 'days'} of work`] : [])].join(', ');
 Offers.basis('food', {
   books: 'nothing',
-  wait: () => 1,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
     const hh = headed(st, o.from),
       from = headed(st, o.to);
