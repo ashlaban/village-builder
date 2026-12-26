@@ -1308,6 +1308,7 @@ console.log(
     ...['wealthOf', 'wealthPlace'], // what a head's household is worth and its place among the farms (sim/wealth, VB-2262)
     'tradeView', // what is ordered of a maker, what it pays and what the making lacks (sim/selling, VB-2262)
     ...['statusOf', 'giftAdds'], // a pawn's standing in its parts and its place, and what a gift adds to it (sim/society, VB-2252)
+    ...['statusOf', 'giftAdds', 'stoneAdds', 'stoneView', 'stoneTerm'], // a pawn's standing in its parts and its place, and what a gift or a memorial stone (sim/memorial) adds to it (sim/society, VB-2252)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/paying; Kim, 14 Dec 2026)
     'landlordsOf', // whom a household rents land of, for the Obligations tab (sim/debtors; Kim, 25 Dec 2026)
     'debtorsOf', // who rents of a household and who owes it, for the Obligations tab (sim/debtors; Kim, 24 Dec 2026)
@@ -1320,9 +1321,7 @@ console.log(
     'recordOf',
     'headView',
     'strip',
-    'timetable',
     'callCost',
-    'taskLeft',
     'taskFrom',
     'taskStop',
     'sheetNotes',
@@ -1330,10 +1329,8 @@ console.log(
     'standing',
     'wishesOf',
     'opportunities',
-    'offerPreview',
     'fairSides',
     'swapTerms',
-    'foodDays',
     'successor',
     'villageSummary',
     'supplyOutlook',

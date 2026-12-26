@@ -12,6 +12,7 @@ declare module '../types.ts' {
 }
 
 // @tunable DIRNAME: the prefixes of a farm named by its direction from the green, by hex direction
+// Which directions share a prefix is bound to the layout's stream (drawnFarm): changing it changes how a seed's land is finished.
 const DIRNAME = ['Öster', 'Norr', 'Norr', 'Väster', 'Söder', 'Söder'];
 
 // ---- farms ----
@@ -77,6 +78,7 @@ function around(w: World, t: number, steps: number) {
   return g;
 }
 type Around = ReturnType<typeof around>;
+// The kind of the ground. When it is 'open' is bound to the layout's stream too (drawnFarm).
 const kindOf = (g: Around) =>
   g.coast ? 'coast' : g.woods >= 4 ? 'woods' : g.hills >= 3 ? 'hills' : g.marsh >= 2 ? 'marsh' : 'open';
 const landKind = (w: World, t: number) => kindOf(around(w, t, 2));
@@ -449,7 +451,7 @@ function villageName(ctx: PlaceCtx, taken: Set<string>, rand: Rand, order = plac
 // ---- at seeding (called by sim/layout) ----
 // The layout's stream is drawn as it was when village names came from it (VB-026: 11 first parts and 8 last, drawn again while
 // taken), so every seed's villages stand where they stood: a village holds the drawn name while the villages are laid, and
-// nameVillages and nameFarms replace it. A change of the name stock (sim/names) never comes here.
+// nameVillages and nameFarms replace it. These lists are kept apart from the name stock above, which may change freely.
 const DRAWN = [
   ['Hal', 'Skog', 'Ul', 'Bred', 'Lin', 'Sand', 'Hög', 'Ek', 'Vall', 'Rön', 'Al'],
   ['by', 'sta', 'vik', 'nes', 'inge', 'berga', 'tuna', 'säter'],
@@ -505,7 +507,8 @@ function nameFarms(w: World, villages: LaidVillage[], farmsteads: Farmstead[], r
 }
 // The draws VB-026's names took from the layout's stream, taken still, so every seed's land is finished as it was: one draw for a
 // farm named by its surroundings on open land, which a lone farm was, and a village's farm once its compass name, the middle farm
-// and the new farm were taken (`old`: those names by village).
+// and the new farm were taken (`old`: those names by village). It reads compass and landKind as they are now, so the draws stand
+// only while DIRNAME's grouping and kindOf's 'open' do.
 function drawnFarm(w: World, v: LaidVillage, f: Farmstead, many: boolean, old: Map<number, Set<string>>, rand: Rand) {
   if (many && f.house !== v.center) {
     let had = old.get(v.id);

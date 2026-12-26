@@ -36,12 +36,12 @@ near(of(a).year.change, 100, 'one mark a year');
 const lent = part(a, 'lent'),
   owes = part(b, 'owes');
 Obligations.create(st, {
-    kind: 'loan',
-    debtor: { type: 'household', id: b.id },
-    creditor: { type: 'household', id: a.id },
-    owes: { rations: 80 },
-    lent: 80,
-  });
+  kind: 'loan',
+  debtor: { type: 'household', id: b.id },
+  creditor: { type: 'household', id: a.id },
+  owes: { rations: 80 },
+  lent: 80,
+});
 near(part(a, 'lent'), lent + 80, 'owed to it, not yet due');
 near(part(b, 'owes'), owes - 80, 'and owed by the other');
 Obligations.due(st, { type: 'household', id: b.id }, 'debtor', 'loan').at(-1).status = 'overdue';

@@ -27,7 +27,7 @@ import * as Stores from './stores.ts';
 import { reserved } from './stores.ts';
 import * as Offers from './offers.ts';
 import { builtTiles, fieldProject } from './fieldplans.ts';
-import { findSite, activePlots, building, roomAt, livePlots, tilesOf } from './expansion.ts';
+import { findSite, activePlots, building, MAX_PLOTS, roomAt, livePlots, tilesOf } from './expansion.ts';
 import { siteWell } from './wells.ts';
 import { makeProject } from './projectplans.ts';
 import * as M_sim_sites from './sites.ts';
@@ -66,7 +66,6 @@ type Provisions = { grain: number; gifts: [number, number][] };
 type Candidate = [number, number, number];
 type BestSite = { house: number; field: number; hours: number; score: number };
 type Site = ReturnType<typeof Sites.byId>;
-const MAX_PLOTS = 2; // plots and booths under way in a village, as sim/expansion's projects at a time
 const listed = (xs: string[]) =>
   xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 
@@ -245,7 +244,7 @@ function candidates(st: State, v: Village, use: Use, reach: Map<number, number>,
 function bestSites(st: State, v: Village, use: Use, cands: Candidate[], n: number) {
   const w = st.w,
     minFert = SETTLE.fertility * meanFertility(st, v);
-  const { shut, end: house } = cutTests(w); // a closed field counts as a house does (VB-816)
+  const { shut, end: house } = cutTests(w); // only a house is closed: fields are crossed by all
   const best: BestSite[] = [];
   let bs = -Infinity, // the score to beat: the last kept, once n are
     tried = 0;
@@ -370,6 +369,8 @@ const foundedName = (st: State, p: Pawn, home: Village, site: number) =>
     names.tileRand(site, names.VILLAGE.salt),
   );
 // ---- a small village to join (VB-147) ----
+// The design's rule (Moving to new land, Where), read by the tests alone today: a settler founds, and asks for a plot in its own village
+// only (sim/asking landRung); VB-1741 measures what that costs.
 // The small village settler p of village `home` joins before founding one: 1 to SETTLE.smallFarms farms, its green within SETTLE.join
 // walking hours of home's by the villages' table (hoursBetween, VB-786), and not crowded: none of its own adults waits for land
 // (waiting), fewer than MAX_PLOTS plots and booths are under way (plots not cleared or not built on, booths), and findSite finds room.
@@ -544,7 +545,7 @@ function settleOne(st: State, ctx: SettleCtx, id: number, chance: (felt: number)
   )
     return false;
   const party = partyOf(st, p, ctx.ids, ctx.taken); // the provisions are reckoned at the move (step 4), not here
-  // a small village is not joined unasked: a plot there is asked of its alderman on the asking day (sim/asking, VB-697)
+  // a small village is not joined unasked (VB-697)
   if (ctx.noLand) return overSea(st, ctx, p, party);
   const u = (ctx.use ||= landInUse(st)),
     r = (ctx.reach ||= reachOf(st, v));

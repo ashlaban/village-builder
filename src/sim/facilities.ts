@@ -38,10 +38,10 @@ M_sim_eventkinds.eventKinds('sim/facilities', {
 });
 
 const { FACILITY, at, ofOwner, make } = R;
-// @tunable FACILITIES: a built facility's upkeep (VB-361). `mend`: below this condition (or its belongings row's `mend`) its owner is
-// offered its upkeep on its planning day; a kind's own `wear` (condition lost a year) and `upkeep` (hours to mend it from nothing)
-// are its record's. `held`: below this a
-// trustee mends the outbuildings of a farm it holds in trust (Kim, 1 Dec: told of their state, it acts only when it gets really bad).
+// @tunable FACILITIES: a built facility's upkeep (VB-361); its wear and the hours that mend it are its belongings row's (sim/belongings).
+// `mend`: below this condition, or its row's own `mend`, its owner is offered its upkeep on its planning day (mendBelow). `held`: below
+// this a trustee mends the outbuildings of a farm it holds in trust (Kim, 1 Dec: told of their state, it acts only when it gets really
+// bad).
 const FACILITIES = { mend: 0.6, held: 0.3 };
 const ownerKey = (ref: { type: string; id: number }) => `${ref.type}:${ref.id}`;
 const all = (st: State) => st.facilities || [];
@@ -212,7 +212,7 @@ VB.counter(
   'facilityAsk',
   "An owner's facilities read on its planning day for their upkeep (sim/facilities offerUpkeep, VB-361)",
 );
-// The condition below which a facility of `kind` is mended: its row's `mend` (sim/belongings), else FACILITIES.mend.
+// The condition below which a facility of `kind` is mended: its row's own `mend` (sim/belongings), else FACILITIES.mend.
 const mendBelow = (kind: string) => belongingOf(kind)?.mend ?? FACILITIES.mend;
 // The owner's planning day: each of its facilities worn below `below` (mendBelow; a trustee's FACILITIES.held) is offered to its
 // head, who begins the upkeep through the verb. The owner's few facilities, by the index.

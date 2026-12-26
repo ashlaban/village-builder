@@ -305,15 +305,15 @@ function betrothKids(st, hh) {
 // a grown child neither married nor betrothed waits: no torp begun for it yet (Kim, 14 Dec 2026)
 {
   const { st, hh } = surplusState();
-  assert.ok(A.heirOf(st, hh)[0] !== null, 'betrothed: an heir for a torp');
+  assert.ok(A.heirOf(st, hh) !== null, 'betrothed: an heir for a torp');
   st.betrothals = [];
-  assert.strictEqual(A.heirOf(st, hh)[0], null, 'unpromised: none yet');
+  assert.strictEqual(A.heirOf(st, hh), null, 'unpromised: none yet');
 }
 
 // a member betrothed on the promise of a torp (Kim, 8 Dec 2026): its farm is the one project offered
 {
   const { st, hh, f, plan } = surplusState();
-  const [heir] = A.heirOf(st, hh);
+  const heir = A.heirOf(st, hh);
   assert.ok(heir !== null, 'an adult heir at home past the first');
   const bride = st.pawns.find((p) => p.alive && p.sex === 'f' && p.household !== hh.id);
   st.betrothals = [{ man: heir, woman: bride.id, home: hh.id, terms: {}, courted: false, since: st.t, promise: heir }];
@@ -326,11 +326,11 @@ function betrothKids(st, hh) {
   st.betrothals = [];
 }
 
-// the heir's farm: its weight doubles with two or more ranked heirs, and leans by generosity; begun, it is the household's plot
+// the heir's farm: it weighs MENU.heirs, and leans by generosity; begun, it is the household's plot
 {
   const { st, hh, f, plan } = surplusState();
-  const [heir, ranked] = A.heirOf(st, hh);
-  assert.ok(heir !== null && ranked >= 2, 'an adult heir at home past the first');
+  const heir = A.heirOf(st, hh);
+  assert.ok(heir !== null, 'an adult heir at home past the first');
   {
     st.pawns[hh.holder].traits[Traits.IDX.generosity] = 0.5; // lint-allow: owner
     const all = A.menu(st, plan, hh, f),
@@ -344,7 +344,7 @@ function betrothKids(st, hh) {
       // generosity 1.5 x ambition (1 + trait) x the children who will need a farm (Kim, 13 Dec 2026: trait and situation)
       const amb = 1 + Traits.of(st, hh.holder, 'ambition'),
         kids = Math.max(1, A.waitingChildren(st, hh));
-      assert.ok(near(o.weight, (ranked >= 2 ? 2 : 1) * 1.5 * amb * kids), `the heir's farm weighs ${o.weight}`);
+      assert.ok(near(o.weight, 2 * 1.5 * amb * kids), `the heir's farm weighs ${o.weight}`);
       assert.strictEqual(
         issue(st, {
           actor: hh.holder,
@@ -403,7 +403,7 @@ const X = VB['sim/expansion'],
 function heirPlot(pick = null) {
   const o = surplusState(),
     { st, hh } = o;
-  const heir = pick ? pick(st, hh) : A.heirOf(st, hh)[0];
+  const heir = pick ? pick(st, hh) : A.heirOf(st, hh);
   assert.strictEqual(
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'heirFarm', heir }, source: 'pawn' }),
     true,

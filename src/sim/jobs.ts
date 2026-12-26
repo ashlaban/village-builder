@@ -139,7 +139,10 @@ function byHandStep(
 function adoptByKey(st: State, hid: number, key: string, k: string, site: number): true | RecordStep {
   const hh = st.households[hid];
   if (hh.holder === null) return true;
-  const s = taskStep(st, hid, key, k, site, carries) || adoptTask(st, hid, { key, kind: k, site });
+  const s =
+    taskStep(st, hid, key, k, site, carries) ||
+    (GOALS[k] ? stepOfGoal(st, hid, key) : null) || // a goal of the job's own name the player planned (a memorial stone)
+    adoptTask(st, hid, { key, kind: k, site });
   if (proposing) proposing.add(s);
   if (hourly) hourly.add(s);
   return s;

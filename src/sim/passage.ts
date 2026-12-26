@@ -5,7 +5,7 @@ import * as VB from '../vb.ts';
 import { inForce } from './customs.ts';
 import { costChanged } from './routes.ts';
 import { isStanding } from './landyear.ts';
-//   (crossed by all, Kim 29 Nov; a discomfort to the route search, sim/walking DISCOMFORT.standing)
+//   (crossed by all, Kim 29 Nov; a discomfort to the route search, sim/walking DISCOMFORT.crop)
 // ===== Passage on foot (design.md, Built ways, passage and upkeep: Passage on foot, Decided 3 Nov; target-v2 4.2) =====
 // Read where a tile lies, not by who walks, so that one ground serves every walker (sim/walking): a field from its sowing to its reaping
 // is crossed by all, its holder included, at a discomfort (design.md, Passage on foot, Kim 29 Nov: fields and meadows are passable to all;

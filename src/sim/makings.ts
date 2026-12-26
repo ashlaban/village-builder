@@ -1,21 +1,21 @@
 // @sys sim/makings [material]: the makings (VB-678), the registry of what a head may begin through the verb `project` (sim/plans) beyond a field and
-import type { State, Household, Farmstead } from '../types.ts';
+import type { State, Household, Farmstead, PlanStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { atLoad, afterLoad, byName } from './registry.ts';
 // a meadow: each declared at load by the module that carries it out (a boat by sim/drying, a cart by sim/carts, a tar pit by sim/tar, a
 // barn and a farm for the heir by sim/projectmenu), as sim/kinds and sim/commands are; it holds no domain's rule and no state
 
 // A making is {why(st, hh, f, args): why household hh, holding farm f, may not begin it now, or null (the verb's one check for every
-// head, played or not); begin(st, hh, f, args): the project plan's record {steps, ...} for sim/plans to make, or null when the making's
-// own module begins it (heirFarm's plot, sim/expansion), also asked for its steps only (sim/upgrade makingSteps), so it writes nothing;
-// made(st, hh, f, plan): what its module does as the plan is made, optional (a farm's outbuilding founded, sim/facilities); small (a
-// small construction, VB-1414); look (absent for a large project, which sim/projectmenu' menu offers): {from (the day of the year from
-// which the head weighs it, once a year at its first review on or after it), want(st, hh, f, c): the args the head's rule
-// begins it with, or null: what makes it possible and attractive to the head}; name: what it makes, in a word or two, where its key does
-// not read so (a tar pit; a facility's is its kind's: sim/facilityrecords)}.
+// head, played or not); begin(st, hh, f, args): the project plan's record {steps, ...} for sim/plans to make, or null when begin itself
+// has it begun (heirFarm, whose event begins the plot: sim/torp). sim/upgrade beginSteps asks begin for its steps alone, so one asked
+// there returns a record and begins nothing; made(st, hh, f, plan): what its module does as the plan is made, optional (a farm's
+// outbuilding founded, sim/facilities); small (a small construction, VB-1414); look (absent for a large project, which sim/projectmenu'
+// menu offers): {from (the day of the year from which the head weighs it, once a year at its first review on or after it), want(st, hh,
+// f, c): the args the head's rule begins it with, or null: what makes it possible and attractive to the head}; name: what it makes, in a
+// word or two, where its key does not read so (a tar pit; a facility's is its kind's: sim/facilityrecords)}.
 export type Making = {
   why(st: State, hh: Household, f: Farmstead, args?: any): string | null;
-  begin(st: State, hh: Household, f: Farmstead, args?: any): any;
+  begin(st: State, hh: Household, f: Farmstead, args?: any): { steps: PlanStep[]; [k: string]: any } | null;
   made?(st: State, hh: Household, f: Farmstead, plan: any): void;
   small?: boolean;
   name?: string;

@@ -1,6 +1,7 @@
 // @sys sim/allotment [social]: who gets a plot (VB-032, VB-142, VB-646): the village's pick by its custom `newLand`, a household's heir's, the
+//   allotment told, and a cleared plot nobody has yet allotted afresh each village year, given up when nobody comes (allotAfresh); it hears
+//   sim/expansion's plots cleared and handed to the village (VB-1475). A plot is begun when one is asked for (sim/farmclaims askLand)
 import type { State, Village, ProjectPlan } from '../types.ts';
-import { askOf } from './offers.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { on, emit } from './events.ts';
@@ -8,26 +9,14 @@ import { log, fullName, spouseOf, settlementIdOf, personEvent, practice } from '
 import { landed, mayHoldFarm, contribute } from './holding.ts';
 import { ofAge } from './ages.ts';
 import { villageOf, COTTAGE } from './cottageplan.ts';
-import {
-  livePlots,
-  activePlots,
-  building,
-  cottageAt,
-  findSite,
-  startPlot,
-  handToVillage,
-  releasePlot,
-  MAX_PLOTS,
-} from './expansion.ts';
-// allotment told, a cleared plot allotted afresh at each moving round and given up when nobody comes; and the moving round's plots, each who
-// waits asking for one (startPlots); it hears sim/expansion's plots cleared and handed to the village (VB-1475)
+import { livePlots, building, cottageAt, handToVillage, releasePlot } from './expansion.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
 M_sim_eventkinds.eventKinds('sim/allotment', {
   plot: { group: 'land' },
 });
 
-const VACANT_YEARS = 2; // moving rounds a cleared plot waits for someone to have it before the village gives it up (VB-646)
+const VACANT_YEARS = 2; // the years a cleared plot waits for someone to have it before the village gives it up (VB-646)
 // A plot already waits for the pawn, or for their spouse, until a cottage stands on it (VB-032): no second plot is begun for either.
 const hasPlot = (st: State, id: number) => plotWaits(st, id, spouseOf(st, id));
 // A plot waits for the pawn: cleared, one it or its spouse is to have; still being cleared, one meant for it or for pawn `clearedFor`.
@@ -40,36 +29,9 @@ function plotWaits(st: State, id: number, clearedFor: number | null) {
   const built = (p: { holder: number }) => p.holder === id || (sp !== null && p.holder === sp);
   return st.villages.some((v) => v.plots.some(built) || livePlots(st, v).some(mine));
 }
-// At the moving round: the caller filters out farm claimants; two plots are cleared at a time per village. Each who waits, in turn,
-// asks for a plot at the site the village would clear next (`ask`: the round's, the basis `land` of sim/farmclaims, due at once;
-// VB-692; by default the plot is begun); none found, the village stops. One who holds an open offer about its future takes part only in that offer's step.
-function startPlots(
-  st: State,
-  mayStart: (id: number) => boolean = () => true,
-  ask = (v: Village, id: number, site: NonNullable<ReturnType<typeof findSite>>) => startPlot(st, v, id, null, site),
-) {
-  for (const v of st.villages) {
-    reallot(st, v);
-    const waiting = st.demand.filter(
-      (id) =>
-        st.pawns[id].alive &&
-        settlementIdOf(st, st.pawns[id]) === v.id &&
-        mayStart(id) &&
-        !hasPlot(st, id) &&
-        askOf(st, id) === null,
-    );
-    for (const id of waiting) {
-      if (activePlots(st, v).filter((p: ProjectPlan) => p.holder.type === 'village').length >= MAX_PLOTS) break;
-      if (hasPlot(st, id)) continue;
-      const site = findSite(st, v);
-      if (!site) break;
-      ask(v, id, site);
-    }
-  }
-}
-// A village's plot cleared (or roofed) with nobody to have it waits for the one the round finds then (VB-646): at each moving round it is
-// allotted afresh, to one then waiting; the first round that finds it unclaimed stamps `vacant`, and once VACANT_YEARS rounds have passed
-// unclaimed the village gives the ground back (releasePlot). The wait is the rounds in which someone might come for it.
+// A village's plot cleared (or roofed) with nobody to have it waits for someone to come (VB-646): at each village year's reading
+// (sim/round villageYear) it is allotted afresh, to one then waiting; the first reading that finds it unclaimed stamps `vacant`, and
+// VACANT_YEARS after that the village gives the ground back (releasePlot).
 function reallot(st: State, v: Village) {
   for (const plot of [...livePlots(st, v)]) {
     if (plot.open < 1 || plot.to !== null || plot.by !== undefined) continue;
@@ -82,6 +44,9 @@ function reallot(st: State, v: Village) {
     } else if (plot.vacant === undefined) plot.vacant = st.t;
     else if (st.t - plot.vacant >= VACANT_YEARS * YEAR) releasePlot(st, v, plot);
   }
+}
+function allotAfresh(st: State) {
+  for (const v of st.villages) reallot(st, v);
 }
 // The pawn, or their spouse, is already to have a cleared plot whose cottage is not yet built.
 function awaitsCottage(st: State, id: number) {
@@ -172,4 +137,4 @@ function allotted(st: State, v: Village, plot: ProjectPlan) {
     village: v.id,
   });
 }
-export { hasPlot, awaitsCottage, startPlots };
+export { hasPlot, awaitsCottage, allotAfresh };

@@ -266,7 +266,7 @@ const askingOf = (st, id) => {
   assert.ok(!asks(st, by), 'not while he is of a party building a new farm');
   st.sites = [];
   assert.ok(asks(st, by), 'and again when he is not');
-  const plot = VB['sim/farmclaims'].askLand(st, 8, 0, { plot: 0 }, dueAnswer(st), false);
+  const plot = VB['sim/farmclaims'].askLand(st, 8, 0, { plot: 0 }, dueAnswer(st));
   assert.strictEqual(plot, true, `he asks for a plot: ${plot}`);
   assert.ok(!asks(st, by), 'not while he waits for the answer to it');
 }

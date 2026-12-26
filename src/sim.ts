@@ -96,7 +96,6 @@ import * as M_sim_society from './sim/society.ts';
 import * as M_sim_lifecycle from './sim/lifecycle.ts';
 import * as M_sim_meetings from './sim/meetings.ts';
 import * as M_sim_round from './sim/round.ts';
-import * as M_sim_preview from './sim/preview.ts';
 import * as M_sim_reasons from './sim/reasons.ts';
 import * as M_sim_planview from './sim/planview.ts';
 import * as M_sim_points from './sim/points.ts';
@@ -191,7 +190,6 @@ const PAGE_MODULES = [
   ['sim/lifecycle', M_sim_lifecycle],
   ['sim/meetings', M_sim_meetings],
   ['sim/round', M_sim_round],
-  ['sim/preview', M_sim_preview],
   ['sim/reasons', M_sim_reasons],
   ['sim/planview', M_sim_planview],
   ['sim/points', M_sim_points],
