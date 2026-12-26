@@ -23,7 +23,7 @@ declare module '../types.ts' {
 // A house raised onto a stone foundation (f.grade 'stone', VB-332) wears `wearStone` a year and its term is `termStone`; tar's gain adds on
 // either grade (the term's 0.03, wear a third less), so a house on the ground reads as before.
 // A tile roof (f.roof 'tile', VB-369; Proposed) takes `wearTile` off what the house wears a year and adds `termTile` to its term, on either
-// grade: a stone foundation's 0.05, and as much as one finer good shows (sim/finery).
+// grade: as much as tar's, so that it is worth its tiles to the wealthiest of a village; at 0.05 a quarter of the farms had one in 10 years.
 // @state farmstead.roof: 'tile' once a roof of tiles is laid (sim/roof), absent for the turf roof; it goes with the farm and its house, kept
 //   when the house is built up or rebuilt, as its foundation is.
 // @notstock farmstead.roof: land, buildings and their records (fields, meadows, a site's timber)
@@ -40,7 +40,7 @@ const HOUSE = {
   wearStone: wearOf('house', 'stone'),
   termStone: 0.2,
   wearTile: 0.02,
-  termTile: 0.05,
+  termTile: 0.03,
 };
 const onStone = (f: Farmstead) => f.grade === 'stone';
 const tiled = (f: Farmstead) => f.roof === 'tile';
