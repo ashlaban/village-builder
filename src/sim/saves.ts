@@ -48,6 +48,9 @@ declare const Buffer:
 function bytesToB64(bytes: Uint8Array) {
   if (typeof Buffer !== 'undefined')
     return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).toString('base64');
+  // the browser's own, where it has it: in a fraction of the time
+  const own = (bytes as Uint8Array & { toBase64?: () => string }).toBase64;
+  if (own) return own.call(bytes);
   let s = '';
   // apply, not a spread, which goes through an iterator a byte and takes several times as long; it takes a typed array as it is
   for (let i = 0; i < bytes.length; i += 0x8000)

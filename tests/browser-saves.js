@@ -45,7 +45,7 @@ const check = (ok, m) => {
         builtPage().replace(
           HOOK,
           HOOK +
-            ' window.__play = { get st() { return st; }, Sim, get speed() { return speed; }, set speed(v) { speed = v; }, roundEnd: (y) => roundEnd(y), autosaveRound: (f) => autosaveRound(f), listSaves: () => listSaves(), saveTx: (...a) => saveTx(...a), paintOf };',
+            ' window.__play = { get st() { return st; }, Sim, get speed() { return speed; }, set speed(v) { speed = v; }, roundEnd: (y) => roundEnd(y), autosaveRound: (f) => autosaveRound(f), get roundDue() { return roundDue; }, listSaves: () => listSaves(), saveTx: (...a) => saveTx(...a), paintOf };',
         ),
       ),
     }),
@@ -213,9 +213,15 @@ const check = (ok, m) => {
       y = Math.floor(st.t / Sim.YEAR),
       e = roundEnd(y) > st.t ? roundEnd(y) : roundEnd(y + 1);
     st.t = e;
+    st.tick = Math.round(e * 10); // it runs on from there
+    window.__play.speed = 1;
     autosaveRound(e - 0.1);
     return e;
   });
+  // it waits while the game runs, and is written once the game is paused (Kim, 26 Dec 2026)
+  await page.waitForTimeout(700);
+  check((await page.evaluate(() => window.__play.roundDue)) > 0, 'the round autosave did not wait for a pause');
+  await page.evaluate(() => (window.__play.speed = 0));
   await until(async (a) => (await window.__play.listSaves()).find((x) => x.slot === 'auto').savedAt !== a, a2);
   const tr = await page.evaluate(() => window.__play.st.t);
   check(tr >= end, 'the round autosave fell at ' + tr + ', the round ending at ' + end);

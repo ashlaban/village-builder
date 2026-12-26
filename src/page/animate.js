@@ -376,16 +376,29 @@ function placePawns() {
 let tAcc = 0;
 // The daylight over the map follows the time the simulation has reached (st.tick), floored to 5 game minutes, redrawn only when that
 // value changes (the old top bar's clock, which read the same, went in Dec 2026; the new interface's calendar shows the date).
+// At 30x and over a day is a second or two, and the map would only flicker: it stays in full daylight (Kim, 26 Dec 2026), the wash taken
+// out of the page, so that the browser lays no sheet over the map.
+const NO_NIGHT = 30,
+  noNight = () => speed >= NO_NIGHT && !demo;
 let uiClock = null,
   uiClockSt = null;
 function updateClock() {
+  if (noNight()) {
+    if (uiClock !== null) setDaylight(0);
+    uiClock = null;
+    return;
+  }
   const step = Math.floor((st.tick * 6) / 5 + 1e-9); // 5-minute steps from the clock's 6-minute ones (st.tick, VB-235)
   if (step === uiClock && st === uiClockSt) return;
   uiClock = step;
   uiClockSt = st;
   const c = Sim.cal(step / 12),
     minutes = (((step * 5) % 1440) + 1440) % 1440;
-  dayLight.style.opacity = (0.4 * lightAt(minutes / 60, c)).toFixed(3);
+  setDaylight(0.4 * lightAt(minutes / 60, c));
+}
+function setDaylight(dark) {
+  dayLight.style.opacity = dark.toFixed(3);
+  dayLight.style.display = dark > 0 ? '' : 'none';
 }
 let begunHour = -1,
   begunKey = '';
@@ -410,10 +423,13 @@ function updateSettlement(dt) {
     const key = Sim.stakedBegun(st).join();
     if (key !== begunKey) ((begunKey = key), (st.visualDirty = true));
   }
-  if (st.visualDirty || st.rigDirty.size || st.farmDirty.size || st.villageDirty.size) redrawSettlement(w);
+  const built = st.visualDirty || st.farmDirty.size > 0 || st.villageDirty.size > 0; // a field, a house or a gate may be another
+  if (built || st.rigDirty.size) redrawSettlement(w);
+  perfPiece('settlement');
   cullFarms();
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
-  roadsRound(hourly || st.pathDirty.size > 0);
+  roadsRound(hourly || built || st.pathDirty.size > 0);
+  perfPiece('roads and woods');
   refreshOverlays();
   for (const o of fieldSprites) {
     const s = fieldLook(o.fd);
@@ -433,7 +449,9 @@ function updateSettlement(dt) {
     }
     for (const b of o.blooms) b.sp.texture = bloomTex(o.m, b.part) || PIXI.Texture.EMPTY;
   }
+  perfPiece('overlays, fields');
   refreshSeason();
+  perfPiece('season');
   // a stretch is drawn again as it crosses into, or out of, broken (VB-2137: its condition is read, no pass marks it)
   for (const f of fences) {
     const broken = VB['sim/belongings'].fenceCondition(st, f.s) < 0.45;
@@ -492,6 +510,7 @@ function updateSettlement(dt) {
       R.cloak.visible = false;
     }
   }
+  perfPiece('pawns');
   drawTeams(showPawns);
   drawCarts(show, showPawns);
   drawLed(showPawns);
@@ -510,12 +529,13 @@ function updateSettlement(dt) {
   drawPlayMark();
   drawGatherings(show); // a mark over each gathering that is on (VB-1032, page/gathering)
   offerSuccession();
+  perfPiece('carts, herds, marks');
   lifeTick(); // the line's life events as cards and an alert (page/ui2life), after the succession is known
   // The hearth is lit while someone cooks and, where there is wood, in the evening until bedtime, round daybreak, and all through the
   // winter; it is banked for the night otherwise. A lit hearth sends smoke out of the smoke hole, and after dark its light shows.
   const fireHours =
     (c.hour >= Sim.WORK[1] - 1 && c.hour < 22) || (c.hour >= Sim.WORK[0] - 1 && c.hour < Sim.WORK[0] + 1);
-  const night = lightAt(c.hour, c),
+  const night = noNight() ? 0 : lightAt(c.hour, c),
     ease = Math.min(1, dt * 1.5),
     near = cam.z > 0.3;
   const cooks = new Set(); // households with someone cooking inside: one pass over the agents, not one per house

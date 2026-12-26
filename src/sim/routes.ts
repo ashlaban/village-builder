@@ -622,9 +622,26 @@ function canWalk(st: State, from: number, to: number) {
   const N = st.w.N,
     p = st.pathCache.get(from * N + to) || st.pathCache.get(to * N + from);
   if (p) return p.length > 1 || p[0] !== to;
-  const found = findRoute(st.w, from, to);
-  if (found) ASKED.set(st, { tick: st.tick, from, to, path: found, cost: buffers(st.w).found });
-  return !!found;
+  const found = lookedAt(st, from, to);
+  if (found.path) ASKED.set(st, { tick: st.tick, from, to, path: found.path, cost: found.cost });
+  return !!found.path;
+}
+// The routes searched for a question alone (canWalk, routeHours), kept until the ground next changes, as NO_ROUTE's pairs are: the plan
+// strip, the alerts and the marks on the land ask for the same few walks some twenty times a drawing (Kim, 26 Dec 2026), and a long one
+// takes 2 ms. It answers as a new search would, and is not saved. cost: the route's choice cost (buffers found), for ASKED.
+type Looked = { path: number[] | null; cost: number };
+const LOOKED = new WeakMap<State, Map<number, Looked>>(), // lint-allow: derived, emptied on every change of ground
+  LOOKED_MAX = 2000; // kept at most: then begun anew
+function lookedAt(st: State, from: number, to: number): Looked {
+  let m = LOOKED.get(st);
+  if (!m || m.size >= LOOKED_MAX) LOOKED.set(st, (m = new Map()));
+  const k = from * st.w.N + to;
+  let r = m.get(k);
+  if (!r) {
+    const path = findRoute(st.w, from, to);
+    m.set(k, (r = { path, cost: path ? buffers(st.w).found : 0 }));
+  }
+  return r;
 }
 // The last route a check searched for and did not keep (Kim, 4 Dec: a costly question is answered once, for the head, the check and the
 // act alike, outside the save): the act that follows in the same step (sim/commands issue: the check, then the run) takes it in place of
@@ -673,6 +690,7 @@ const costChanged = (st: State, tile: number) => {
   st.routeDirty.add(tile);
   ASKED.delete(st); // a check's route is not taken across a change of ground
   NO_ROUTE.delete(st);
+  LOOKED.delete(st);
   recost(st.w, tile); // the compiled ground (sim/walking, VB-808)
   invalidateReach(st.w, tile);
 };
@@ -682,6 +700,7 @@ VB.counter('routeRefresh', 'Cached routes tested for invalidation');
 function groundChanged(st: State) {
   ASKED.delete(st);
   NO_ROUTE.delete(st);
+  LOOKED.delete(st);
   VB.count.routeRefresh += st.pathCache.size;
   st.pathCache.clear();
   st.routeCosts = null;
@@ -738,7 +757,7 @@ function routeHours(st: State, from: number, to: number) {
     back = st.pathCache.get(to * N + from),
     p = st.pathCache.get(from * N + to) ||
       (back && back[0] === to ? back.slice().reverse() : null) ||
-      findRoute(st.w, from, to) || [to];
+      lookedAt(st, from, to).path || [to];
   return routeCost(st.w, p) / SPEED;
 }
 export {
