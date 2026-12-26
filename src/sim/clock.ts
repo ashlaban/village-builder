@@ -74,7 +74,7 @@ import { journeysDue } from './journeyplan.ts';
 import { takeIn } from './service.ts';
 import { dailyLife, dailyDeaths } from './lifecycle.ts';
 import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.ts';
-import { askingDay } from './asking.ts';
+import { askingDay, lapseStale } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
 import { movingDay } from './moving.ts';
 import { fosterDay } from './fostering.ts';
@@ -554,7 +554,7 @@ const CALENDAR: Entry[] = [
     when: cenv,
     owner: 'sim/offers',
     note: 'offers due close, the unanswered answered by their pawns (VB-293, VB-690)',
-    run: (st: State) => dueOffers(st),
+    run: (st: State) => (lapseStale(st), dueOffers(st)),
   },
   {
     every: 'day',

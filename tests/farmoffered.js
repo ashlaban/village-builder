@@ -119,4 +119,18 @@ const rentOf = (st, f) => st.titles.get(f.house).rent;
     );
   }
 }
+{
+  // while a played pawn thinks of it, the farm is offered to nobody else
+  const { st, b, f } = setup(),
+    yes = Sim.emptyFarms(st, b, f.id)[0].tenants.filter((x) => !x.refuses);
+  assert(yes.length > 1, 'setup: two who would take it');
+  assert.strictEqual(Sim.inhabit(st, yes[0].id), true);
+  offer(st, b, f, yes[0].id);
+  assert.strictEqual(Sim.offersTo(st, yes[0].id).length, 1, 'the player is asked');
+  Sim.advance(st, 3 * VB['sim/rules'].DAY); // past its owner's next planning day
+  assert(!FC.claimOn(st, f), 'nobody else has taken it');
+  const o = Sim.offersTo(st, yes[0].id).find((x) => x.basis === 'farmTenancy');
+  assert.strictEqual(Sim.answer(st, yes[0].id, o.id, true), true);
+  assert.strictEqual(FC.claimOn(st, f).by, yes[0].id, 'its yes still takes it');
+}
 console.log('farmoffered: ok');

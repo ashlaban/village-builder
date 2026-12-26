@@ -45,7 +45,8 @@ const parties = (st: State, o: Offer) => ({
 Offers.basis('fieldForDebt', {
   books: 'nothing',
   memory: false,
-  wait: () => 1,
+  proposal: true,
+  wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
     const { C, D } = parties(st, o);
     if (!C || C.holder !== o.from) return 'a field is asked by the holder of a household';
@@ -88,13 +89,22 @@ Offers.basis('fieldForDebt', {
     );
     return true;
   },
+  // left unanswered it lapses, and the creditor decides on the debts as after a no
+  lapsed: (st: State, o: Offer, why) => {
+    Offers.lapsed(st, o, why);
+    toldNo(st, o);
+  },
   refused: (st: State, o: Offer, no) => {
     Offers.refused(st, o, no);
-    if (o.id === undefined || typeof o.from !== 'number' || unplanned(st, o.from)) return; // answered at once: chosen for the same day
-    const { C, D } = parties(st, o);
-    if (C && D && C.holder === o.from) for (const x of defaulted(st, C, D)) Enforcement.decide(st, o.from, x);
+    toldNo(st, o);
   },
 });
+// The debts stay unpaid after a field asked for them was not given: their creditor, not played, decides on each now
+function toldNo(st: State, o: Offer) {
+  if (o.id === undefined || typeof o.from !== 'number' || unplanned(st, o.from)) return; // answered at once: chosen for the same day
+  const { C, D } = parties(st, o);
+  if (C && D && C.holder === o.from) for (const x of defaulted(st, C, D)) Enforcement.decide(st, o.from, x);
+}
 // At a household's planning day its holder, not played, asks each debtor whose debts it is about to press for a field first
 // (sim/enforcement, at 150): a yes settles them, a no leaves them to be pressed.
 VB.reviewStage({

@@ -139,7 +139,8 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
     assert.ok(await page.locator('#u2LifeSet').evaluate((e) => e.hidden), 'Esc closes the panel');
     assert.ok(await page.locator('#u2Facep').isVisible(), 'back to the panel of the pawn');
     await page.locator('#u2Facep .u2-fpt').click();
-    // the groups added on 7 Dec (Kim): a quarrel of the played pawn is a badge alone; a match offered to it pauses with a card
+    // the groups added on 7 Dec (Kim): a quarrel of the played pawn is a badge alone; so is a match, whose face
+    // in the column asks for the answer (Kim, 26 Dec 2026; tests/browser-offers)
     const other = await page.evaluate(() => {
       const T = __lifeTest,
         st = T.st,
@@ -178,12 +179,12 @@ assert(html.includes('window.__lifeTest'), 'page hook exists');
         text: `A match is offered: ${st.pawns[me].given} and ${st.pawns[o].given}.`,
       });
     }, other);
-    await page.waitForSelector('#u2Life:not([hidden]) .u2-lifecard');
-    assert.ok(/A match for/.test(await page.locator('#u2Life').textContent()), 'a match offered has a card');
-    assert.strictEqual(await page.evaluate(() => __lifeTest.speed), 0, 'and pauses');
-    await shot('life-match');
-    await page.locator('#u2Life [data-life-dismiss]').click();
-    await page.waitForFunction(() => document.getElementById('u2Life').hidden);
+    await page.waitForTimeout(1200);
+    const match = await page.evaluate(() => ({
+      shown: !document.getElementById('u2Life').hidden,
+      speed: __lifeTest.speed,
+    }));
+    assert.ok(!match.shown && match.speed === 2, 'a match offered does not pause');
     // the played pawn dies: its card and the succession's, stacked, and paused
     await page.evaluate(() => {
       // of standing, so that a stone may be raised for it (sim/memorial)

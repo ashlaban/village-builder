@@ -55,7 +55,7 @@ function frostEarliest() {
   return 2 * Sim.SEASON_DAYS + Math.max(0, Math.min(Sim.SEASON_DAYS - 1, d));
 }
 /** @typedef {{k: string, level: number, icon: string, n: string, line: string, event?: boolean, dismissable?: boolean, go?: any, fix?: any, life?: any,
- *   at?: number}} Alert */
+ *   offer?: any, at?: number}} Alert */
 // ---- 2. condition alerts: one conditionAlert(k, spec) each, declared in page/ui2conds ----
 // A spec has a static part, fixed when it is declared, and a dynamic part, read from the game each time the alerts are worked out:
 //   static   level        'info', 'warning' or 'problem' (a look may give another, for a level that changes: the fire's, the stores')
@@ -68,7 +68,7 @@ function frostEarliest() {
 //                         tile's chain)}
 //            key(x)       what follows k in its key, so that each reading is its own entry ('store-hay'); none: the key is k
 /** @typedef {'info' | 'warning' | 'problem'} AlertLevel */
-/** @typedef {{line: string, n?: string, icon?: string, level?: AlertLevel, go?: any, fix?: any}} AlertLook */
+/** @typedef {{line: string, n?: string, icon?: string, level?: AlertLevel, go?: any, fix?: any, offer?: any}} AlertLook */
 /** @typedef {{level?: AlertLevel, icon?: string, dismissable?: boolean, each?: boolean, check: (hh: any, f: any) => any,
  *   look: (x: any) => AlertLook, key?: (x: any) => string}} ConditionSpec */
 /** @type {Map<string, ConditionSpec>} the conditions in the order declared: the column sorts by level */
@@ -96,6 +96,7 @@ function conditionAlerts(k, spec, hh, f) {
       line: L.line,
     };
     if (spec.dismissable) a.dismissable = true;
+    if (L.offer) a.offer = L.offer;
     if ('go' in L) a.go = L.go;
     if ('fix' in L) a.fix = L.fix;
     return a;
@@ -181,7 +182,7 @@ function alertsShown(hh, f) {
         ? (ui.alertAge.get(a.k) || 0) < ALERT_SHOW && !ui.alertGone.has(a.k)
         : !(a.dismissable && ui.alertGone.has(a.k)),
     )
-    .concat(lifeAlerts());
+    .concat(offerSaid(), lifeAlerts());
 }
 // Each frame: ms of running play (the game not paused, the page in sight) added to the time of each event shown.
 let alertClock = 0;
@@ -191,6 +192,7 @@ function alertTick(hh, f) {
   alertClock = now;
   if (!hh || !f) return;
   alertsRound(hh, f);
+  offerSlipTick(now);
   if (!ms) return;
   for (const a of alertsNow(hh, f))
     if (a.event) {
@@ -241,7 +243,8 @@ function alertColumn(list, room) {
         return (
           `<div class="u2-acell${open ? ' open' : ''}"${css}><button type="button" class="u2-yalert a${a.level}" data-hud="pinfo" ` +
           `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
-          `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>${open ? (a.life ? lifePanel(a) : alertPanel(a)) : ''}</div>`
+          `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>` +
+          `${open ? (a.life ? lifePanel(a) : a.offer ? offerPanel(a) : alertPanel(a)) : a.offer && ui.yinfo === null ? offerSlip(a) : ''}</div>`
         );
       })
       .join('')

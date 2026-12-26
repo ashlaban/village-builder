@@ -61,6 +61,7 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   cairns: 0,
   offers: 0,
   offerSeq: 0,
+  saidNo: 0,
   occasions: 0,
   occasionSeq: 0,
   away: 0,
