@@ -1170,6 +1170,8 @@ export interface RecordStep {
 // What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
 // record of steps (sim/steps: body, year, ahead; a household's season too).
 export interface PlanBase {
+  /** its last weekly and seasonal looks (sim/surprise, @state plan.looked) */
+  looked: { week: number; season: number } | null;
   holder: HolderRef;
   kind: string;
   nextReview: number;

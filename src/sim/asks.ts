@@ -114,7 +114,7 @@ const lapsesAt = (a: AskOpen) => a.made + YEAR;
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
 // lacks and cannot make, one ask a good, up to ASKS.cap, each for at most a back load (carried: 22 Dec 2026, a smith's copper for all its
 // kettles, 13 to 21 bars, was more than one maker could carry, so none took it); the rest is asked once it is met. A few reads a made good.
-function review(st: State, hh: Household) {
+function review(st: State, hh: Household, all = true) {
   // first its open asks, closed or counted, so that the cap counts all it holds whatever the goods' order
   let mine = 0;
   const asked = new Set<string>(),
@@ -145,6 +145,8 @@ function review(st: State, hh: Household) {
   weigh(st, hh, asked);
   for (const good of Targets.MADE.keys()) {
     if (!traded(good) || asked.has(good) || mine >= ASKS.cap) continue;
+    // between its weekly looks (`all`), only what it has none of and cannot make: a pot broken, the salt used up
+    if (!all && (heldOf(st, hh, good) > TOLERANCE || canMake(st, hh, good))) continue;
     const need = needOf(st, hh, good);
     if (!Number.isFinite(need) || need <= 0) continue;
     const lack = need - heldOf(st, hh, good);
@@ -706,13 +708,14 @@ function orderHour(st: State, hh: Household, goods?: readonly string[]) {
 VB.reviewStage({
   at: 160,
   owner: 'sim/asks',
+  on: ['day', 'week'],
   note: 'asks for goods closed or opened',
   run: (st: State, d) => {
     const plan = d.plan;
     if (plan.holder.type !== 'household') return;
     const hh = st.households[plan.holder.id];
     if (!hh || hh.dissolved) return;
-    review(st, hh);
+    review(st, hh, !!d.due?.week);
     read(st, plan, hh, d.c);
     fetchOrders(st, hh);
   },

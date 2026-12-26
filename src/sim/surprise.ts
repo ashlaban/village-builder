@@ -1,17 +1,16 @@
 // @sys sim/surprise [agency]: when a head thinks its household's year over again, and when it holds the plan it has
 // A long-term plan updated step by step, which a poor head plans worse by itself (Kim's question, 25 Dec 2026; design.md section 7,
 // Planning days). The head holds the year's balance it last reckoned: of each supply, what is held and what is to come, less what will
-// be needed. Work done as planned leaves the balance as it was; only what the head did not expect moves it. The review's year decisions
-// (its targets, the workshops, the grain bought: VB.reviewStage, on 'rethink') are made when it moved further than the head lets pass, and
-// at the few times named in whyRethink. All else runs at every review as before, the asks for goods too: a broken pot is no matter of the
-// year's food, fuel or hay.
-import type { Household, HouseholdPlan, State, Supply } from '../types.ts';
+// be needed. Work done as planned leaves the balance as it was; only what the head did not expect moves it. Its targets are set again when
+// it moved further than the head lets pass, and at the few times named in atOnce. Beside it, the rarer looks (Kim, 26 Dec 2026): dealings
+// with neighbours once a game week, a workshop once a season (looks); all else runs at every review as before.
+import type { Household, HouseholdPlan, Outlook, State, Supply, VillagePlan } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { burnBySeason } from './house.ts';
-import { householdHay } from './herds.ts';
 import { dailyNeed } from './hunger.ts';
-import { reckon } from './outlook.ts';
+import { outlookNow } from './outlook.ts';
+import { SEASON_DAYS, WEEK_DAYS } from './rules.ts';
 import { headSkill } from './seasonal.ts';
 import { byHand } from './steps.ts';
 
@@ -24,54 +23,75 @@ VB.counter(
   "Reviews at which a household's head thought its year over again (sim/surprise), of those counted by planReview",
 );
 // @state plan.thought (a household's): null, or its head's last thought of the year: {at (the season it was made in, cal's year × 4 +
-//   season), day, head (the holder's id), balance: [food, fuel, hay] (days of need left at the frame's end, below 0 short of it)}.
+//   season), day, head (the holder's id), balance: [food, fuel] (days of need left at the frame's end, below 0 short of it)}.
 const seasonOf = (c: Cal) => c.year * 4 + c.season;
 const tolerance = (skill: number) => SURPRISE.least + (SURPRISE.most - SURPRISE.least) * (1 - skill) ** 2;
-// The balance of the outlook's supplies, each in days of its need (0 where nothing needs it).
-function balanceOf(st: State, hh: Household, O: ReturnType<typeof reckon>) {
+// The balance of the outlook's food and fuel, each in days of its need (0 where nothing needs it). Hay moves none of the year decisions.
+function balanceOf(st: State, hh: Household, O: Outlook) {
   const burn = burnBySeason(st, hh),
     days = (s: Supply, need: number) => (need > 0 ? s.parts.ends!.with / need : 0);
-  return [
-    days(O.food, dailyNeed(st, hh)),
-    days(O.fuel, (burn[0] + burn[1] + burn[2] + burn[3]) / 4),
-    days(O.hay, householdHay(st, hh)),
-  ];
+  return [days(O.food, dailyNeed(st, hh)), days(O.fuel, (burn[0] + burn[1] + burn[2] + burn[3]) / 4)];
 }
 // Whether supply s runs short in the season under way, with all that is to come: no head overlooks an empty store.
 const shortNow = (s: Supply) => s.season === 0 && (s.state === 'short' || s.state === 'bad');
-// Why the head thinks the year over at this review of its plan, or null: its first thought ('first'), a season begun ('season'), a new
-// head ('head'), a household planned by hand, whose head's ideas are the player's to see at every review ('hand'), a store short in
-// the season under way ('short'), a window some days after its last thought ('window'), or a balance moved further than it lets pass
-// ('surprise').
-function whyRethink(st: State, plan: HouseholdPlan, c: Cal, why: VB.ReviewWhy) {
+// Why the head thinks the year over at this review of its plan before it reckons anything, or null: its first thought ('first'), a season
+// begun ('season'), a new head ('head'), a household planned by hand, whose head's ideas are the player's to see at every review
+// ('hand'), a window some days after its last thought ('window').
+function atOnce(st: State, plan: HouseholdPlan, c: Cal, why: VB.ReviewWhy) {
   const T = plan.thought,
     hh = st.households[plan.holder.id];
   if (!T || !plan.season) return 'first';
   if (T.at !== seasonOf(c)) return 'season';
   if (T.head !== hh.holder) return 'head';
   if (why === 'edit' || byHand(st, hh.id)) return 'hand';
-  if (why === 'window' && c.day - T.day >= SURPRISE.window) return 'window';
-  const O = reckon(st, hh, plan, c);
+  return why === 'window' && c.day - T.day >= SURPRISE.window ? 'window' : null;
+}
+// Why outlook O has the head think the year over, or null: a store short in the season under way ('short', at any review), or, on its
+// planning day, a balance moved further than it lets pass ('surprise'): the slack head notices later.
+function surprised(st: State, plan: HouseholdPlan, O: Outlook, why: VB.ReviewWhy) {
   if (shortNow(O.food) || shortNow(O.fuel)) return 'short';
-  const far = tolerance(headSkill(st, hh.id));
-  return balanceOf(st, hh, O).some((x, i) => Math.abs(x - T.balance[i]) > far) ? 'surprise' : null;
+  if (why !== 'day') return null;
+  const hh = st.households[plan.holder.id],
+    held = plan.thought!.balance,
+    far = tolerance(headSkill(st, hh.id));
+  return balanceOf(st, hh, O).some((x, i) => Math.abs(x - held[i]) > far) ? 'surprise' : null;
+}
+// @state plan.looked: null, or the body's own week and season of its last looks: {week, season}, counted from its id, so that the looks of
+//   a village's households fall on different days.
+// The rarer looks due at this review, noted as made: a week's (what neighbours sell, order and buy) and a season's (a workshop, a trail);
+// all of them for a household planned by hand, whose player is to see its head's ideas at every review.
+function looks(st: State, plan: HouseholdPlan | VillagePlan, c: Cal) {
+  const { type, id } = plan.holder,
+    all = type === 'household' && byHand(st, id),
+    was = plan.looked,
+    week = Math.floor((c.day + id) / WEEK_DAYS),
+    season = Math.floor((c.day + id) / SEASON_DAYS);
+  plan.looked = { week, season };
+  return { week: all || !was || was.week !== week, season: all || !was || was.season !== season };
 }
 VB.reviewStage({
   at: 1,
   owner: 'sim/surprise',
-  note: 'whether the head thinks the year over again, or holds the plan it has',
+  body: ['household', 'village'],
+  note: 'which rarer looks are due, and whether the head thinks the year over again or holds the plan it has',
   run: (st: State, d) => {
-    d.rethinks = whyRethink(st, d.plan, d.c, d.why) !== null;
-    if (d.rethinks) {
+    // with its alderman away a village's looks wait for a review at which it is home
+    if (d.plan.holder.type === 'village' && (d.actor === null || d.actor === undefined)) return;
+    d.due = looks(st, d.plan, d.c);
+    if (d.plan.holder.type !== 'household') return;
+    // reckoned once a review: the plan held, this is its outlook too
+    d.due.rethink =
+      atOnce(st, d.plan, d.c, d.why) !== null || surprised(st, d.plan, outlookNow(st, d.plan, d.c), d.why) !== null;
+    if (d.due.rethink) {
       VB.count.planRethink++;
     }
   },
 });
 VB.reviewStage({
-  at: 245,
+  at: 240,
   owner: 'sim/surprise',
   on: ['rethink'],
-  note: "the year's balance held, as the head now expects it",
+  note: "the year's balance held, as the head now expects it after its decisions, and its outlook with it",
   run: (st: State, d) => {
     const plan: HouseholdPlan = d.plan,
       hh = st.households[plan.holder.id];
@@ -79,13 +99,14 @@ VB.reviewStage({
       at: seasonOf(d.c),
       day: d.c.day,
       head: hh.holder,
-      balance: balanceOf(st, hh, reckon(st, hh, plan, d.c)),
+      balance: balanceOf(st, hh, outlookNow(st, plan, d.c)),
     };
   },
 });
 // On load (sim/saves): a plan saved before the thought has none, and its head thinks at its first review
 function thoughtLoaded(st: State) {
   for (const plan of st.plans.households.values()) plan.thought ??= null;
+  for (const plans of [st.plans.households, st.plans.villages]) for (const plan of plans.values()) plan.looked ??= null;
 }
 VB.migration(132, thoughtLoaded);
-export { SURPRISE, tolerance, balanceOf, whyRethink };
+export { SURPRISE, tolerance, balanceOf, looks, atOnce, surprised };

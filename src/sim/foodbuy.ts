@@ -31,7 +31,7 @@ import { coming } from './loans.ts';
 import { refOf } from './party.ts';
 import { holdingOf, unplanned } from './records.ts';
 import { opinionOf } from './relations.ts';
-import { TRAVEL, WORK, YEAR, YEAR_DAYS } from './rules.ts';
+import { TRAVEL, WEEK_DAYS, WORK, YEAR, YEAR_DAYS } from './rules.ts';
 import { passed } from './traffic.ts';
 import { byLand, withinDay } from './villagehours.ts';
 
@@ -370,10 +370,11 @@ on('fetchPaid', 'sim/foodbuy', (st: State, { buyer, seller, lots, days, n }) => 
 VB.reviewStage({
   at: 45,
   owner: 'sim/foodbuy',
-  on: ['rethink'],
-  note: 'grain bought of a neighbour when short of the year ahead',
+  on: ['day', 'week'],
+  note: 'grain bought of a neighbour when short of the year ahead: looked for once a week, or with less than a week of food held',
   run: (st: State, d) => {
-    if (d.plan.holder.type === 'household') buyFood(st, st.households[d.plan.holder.id]);
+    const hh = st.households[d.plan.holder.id];
+    if (d.due?.week || foodHeld(hh, st) < WEEK_DAYS * dailyNeed(st, hh)) buyFood(st, hh);
   },
 });
 export { FOODBUY, buyFood, bestBuy, shortOf, spareOf, priceFor, priceOf };

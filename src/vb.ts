@@ -47,18 +47,26 @@ export const migration = (at: number, fn: Migration['fn']) => {
 // part (sim/plans reviewed), each for the bodies `body` names (absent: a household's), each declared at load by the module whose state it
 // changes, beside its code, VB.reviewStage({ at, owner, on, note, run }) (`grep -rn "VB.reviewStage(" src`), here since the owners load
 // before and after sim/plans. sim/plans runs them in the order of `at` (numbers with room between them, never the load order), each
-// only for a review whose `why` (sim/plandays reviewWhy: 'day', 'store', 'window') is one of `on` (absent: every review), or, with
-// 'rethink' in `on`, for a review at which the head thinks the year over again (d.rethinks: sim/surprise's first stage). Two at one
-// place are an error. `node tools/review-stages.js` prints the list; tests/review-stages.js holds its order.
+// only for a review whose `why` (sim/plandays reviewWhy: 'day', 'store', 'window') is one of `on` (absent: every review), or at
+// which a rarer look named there is due (d.due, by sim/surprise's first stage): 'week' or 'season', the body's first review of its own
+// week or season, 'rethink', the head thinking the year over again. Two at one place are an error. `node tools/review-stages.js` prints
+// the list; tests/review-stages.js holds its order.
 export type ReviewWhy = 'day' | 'store' | 'window' | 'edit';
+export type ReviewLook = 'week' | 'season' | 'rethink';
 export type ReviewBody = 'household' | 'village';
 // actor: the pawn acting for a village now (its alderman, at home and planned; sim/routines actorFor), or null with none
-export type ReviewData = { plan: any; c: any; why: ReviewWhy; actor?: number | null; rethinks?: boolean };
+export type ReviewData = {
+  plan: any;
+  c: any;
+  why: ReviewWhy;
+  actor?: number | null;
+  due?: Partial<Record<ReviewLook, boolean>>;
+};
 export type ReviewStage = {
   at: number;
   owner: string;
   body?: ReviewBody[];
-  on?: (ReviewWhy | 'rethink')[];
+  on?: (ReviewWhy | ReviewLook)[];
   note: string;
   run: (st: State, d: ReviewData) => void;
 };
@@ -75,7 +83,7 @@ export const runReviewStages = (st: State, d: ReviewData) => {
   for (const s of REVIEW_STAGES)
     if (
       (s.body ? s.body.includes(body) : body === 'household') &&
-      (!s.on || s.on.includes(d.why) || (d.rethinks && s.on.includes('rethink')))
+      (!s.on || s.on.some((o) => o === d.why || (d.due && d.due[o as ReviewLook])))
     )
       s.run(st, d);
 };

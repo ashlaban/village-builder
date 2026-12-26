@@ -165,6 +165,7 @@ const HOUSEHOLD_EMPTY = {
   fit: null,
   outlook: null,
   thought: null,
+  looked: null,
   weighed: null,
   grants: null,
   placed: null,
@@ -176,7 +177,15 @@ const HOUSEHOLD_EMPTY = {
   chosen: null,
   idea: null,
 };
-const VILLAGE_EMPTY = { proposed: null, lotsAt: null, lotsOf: null, lotsHad: null, routineLeft: null, lotsRule: null };
+const VILLAGE_EMPTY = {
+  looked: null,
+  proposed: null,
+  lotsAt: null,
+  lotsOf: null,
+  lotsHad: null,
+  routineLeft: null,
+  lotsRule: null,
+};
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
 function dropPlan(st: State, type: PartyKind, id: number) {
   mapOf(st, type).delete(id);
@@ -293,7 +302,7 @@ VB.reviewStage({
   at: 5,
   owner: 'sim/plans',
   note: "the head's land and stores: seasonal plan, rotation, sowing, targets, a field let go, seed, a cow, wood bought, the house",
-  run: (st, { plan, c, why, rethinks }) => headStage(st, plan, c, why, !!rethinks),
+  run: (st, { plan, c, why, due }) => headStage(st, plan, c, why, !!due?.rethink),
 });
 // The land step (at each review of a household's plan): a new field while the household has fewer than the plan's target, else a hay
 // meadow while it is short of one; none while its head holds off projects (VB-253; sim/projects' heldOff: also the played head with

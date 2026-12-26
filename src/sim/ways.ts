@@ -241,16 +241,18 @@ function coming(st: State, hh: Household) {
   return n + onOrder(st, hh, 'wood');
 }
 const WAYS_BY = 'ways'; // the why of the head's tasks planned here (sim/steps headTask)
-// The tasks of the mix written into the plan: the trips of each kind summed, a task each where the plan holds none of its kind.
-function plan(st: State, hid: number) {
+// The tasks of the mix written into the plan: the trips of each kind summed, a task each where the plan holds none of its kind. A head that
+// holds the plan it has (sim/surprise) lets it be while a felling and a cutting laid before are still under way.
+function plan(st: State, hid: number, held: boolean) {
   const hh = st.households[hid];
   if (!byHead(st, hid) || hh.farmstead === null || hh.dissolved) return;
   const f = st.farmsteads[hh.farmstead],
-    m = mix(st, hh, 'warmth', coming(st, hh));
-  if (!m || !m.tasks.length) return;
-  const hp = householdTasks(st, hid, false),
+    hp = householdTasks(st, hid, false),
     has = (k: string, tile?: number) =>
       !!hp && hp.tasks.some((t) => t.key === undefined && t.kind === k && (tile === undefined || t.site === tile));
+  if (held && has('wood') && has('firewood', f.house)) return;
+  const m = mix(st, hh, 'warmth', coming(st, hh));
+  if (!m || !m.tasks.length) return;
   let trips = 0,
     peat = 0,
     cut = false,
@@ -279,9 +281,10 @@ function plan(st: State, hid: number) {
 VB.reviewStage({
   at: 7,
   owner: 'sim/ways',
+  on: ['day', 'store', 'rethink'],
   note: "the head's warmth: the fuel its plan does not yet bring, planned as tasks by the needs graph (fell, cut, dig peat, buy)",
   run: (st: State, d) => {
-    if (d.plan && d.plan.holder && d.plan.holder.type === 'household') plan(st, d.plan.holder.id);
+    if (d.plan && d.plan.holder && d.plan.holder.type === 'household') plan(st, d.plan.holder.id, !d.due?.rethink);
   },
 });
 export { WAYS, waysTo, servesOf, mix, coming };
