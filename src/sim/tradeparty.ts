@@ -27,9 +27,8 @@ import { atLeast, rationOf } from './ages.ts';
 import * as Road from './roadpots.ts';
 import { journey, planJourney, type Member, type Outcome } from './journeyplan.ts';
 import * as Steps from './steps.ts';
-import { DAY, SPEED, TRAVEL, WORK } from './rules.ts';
-import { hexSteps } from './hex.ts';
-import { hoursBetween } from './villagehours.ts';
+import { DAY, TRAVEL, WORK } from './rules.ts';
+import { hoursApart, stepsApart } from './farmways.ts';
 import * as Targets from './targets.ts';
 import * as Stores from './stores.ts';
 import { BUY, takes, spare, unitPrice } from './woodsale.ts';
@@ -135,15 +134,10 @@ const blooms = (st: State, hh: Household, o: Household, good = 'metal/iron') =>
     Math.floor(spare(st, o, good) + 1e-9),
     Math.max(1, Math.ceil(Math.max(lack(st, hh, good), PARTY.years * GOODS[good].wear(st, hh)))),
   );
-// The walking hours over land from household hh's village to household o's (sim/villagehours; Infinity by no land route), at least the
-// walk between the houses as the crow flies; there and back, twice that.
+// The walking hours over land from household hh's house to household o's (sim/farmways); there and back, twice that.
 const villageOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as number].village;
-const oneWay = (st: State, hh: Household, o: Household) => {
-  const a = villageOf(st, hh),
-    b = villageOf(st, o),
-    h = Number.isInteger(a) && Number.isInteger(b) ? hoursBetween(st, a, b, 'land') : Infinity;
-  return Math.max(h, hexSteps(st.w, houseOf(st, hh), houseOf(st, o)) / SPEED);
-};
+const oneWay = (st: State, hh: Household, o: Household) =>
+  hoursApart(st, st.farmsteads[hh.farmstead as number], st.farmsteads[o.farmstead as number]);
 const walk = (st: State, hh: Household, o: Household) => 2 * oneWay(st, hh, o);
 const backAt = (st: State, hours: number) => st.t + Math.ceil(hours / TRAVEL.dayWalk) * DAY;
 // Whether household hh has iron ordered that can come by the next gathering (sim/asks: makers work to order, Kim, 21 Dec 2026): the
@@ -207,7 +201,7 @@ function reachable(st: State, hh: Household, good: string): Household[] {
   for (const id of st.liveHouseholds ?? []) {
     const o = st.households[id];
     if (o === hh || o.dissolved || o.farmstead === null) continue;
-    const d = hexSteps(st.w, f.house, houseOf(st, o));
+    const d = stepsApart(st, f, st.farmsteads[o.farmstead]);
     if (!takes(st, o, good)) continue;
     if (d <= PARTY.near) return []; // fetched at the door (sim/woodsale seekGood)
     const h = oneWay(st, hh, o);

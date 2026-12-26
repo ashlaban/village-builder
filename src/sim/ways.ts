@@ -6,6 +6,7 @@ import type { Amount } from './kinds.ts';
 import { KINDS } from './kinds.ts';
 import { FILLS } from './ends.ts';
 import { PEAT, SPEED } from './rules.ts';
+import { stepsApart } from './farmways.ts';
 import { hexSteps } from './hex.ts';
 import { nearestWood } from './woodpick.ts';
 import { woodTiles } from './forest.ts';
@@ -90,7 +91,7 @@ function placeOf(st: State, hh: Household, f: Farmstead, way: Way): Place {
     if (room < 1) return none; // no seller is sought for what it cannot order
     const o = seek(st, hh, f, good);
     if (!o || o.farmstead === null) return none;
-    const d = hexSteps(st.w, f.house, st.farmsteads[o.farmstead].house);
+    const d = stepsApart(st, f, st.farmsteads[o.farmstead]);
     return { hours: (2 * d) / SPEED, room, pay: price / landRate(), from: o.id };
   }
   if (way.at === 'farm' || way.at === 'house') return { hours: 0, room: Infinity, pay: 0 };

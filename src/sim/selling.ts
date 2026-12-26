@@ -24,6 +24,7 @@ import { LOAN, CREDIT, owing, payable, payInHand, trusts } from './credit.ts';
 import { inForce } from './customs.ts';
 import { FAIR } from './fair.ts';
 import { fetcherOf } from './gifts.ts';
+import { stepsApart } from './farmways.ts';
 import { hexSteps } from './hex.ts';
 import { sellRound, walkHours, walkOn } from './journeys.ts';
 import { callOff, journey, journeyOf, planJourney } from './journeyplan.ts';
@@ -301,7 +302,9 @@ function ownRound(st: State, m: Household) {
     most += due * share.get(b.id)!;
   }
   const near = Math.min(
-    ...[...share.keys()].map((id) => hexSteps(st.w, houseOf(st, m), houseOf(st, st.households[id]))),
+    ...[...share.keys()].map((id) =>
+      stepsApart(st, st.farmsteads[m.farmstead!], st.farmsteads[st.households[id].farmstead!]),
+    ),
   );
   if (!share.size) return;
   const hour = makerHour(st, m);
