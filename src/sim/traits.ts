@@ -15,7 +15,8 @@ declare module '../types.ts' {
   }
 }
 // temperament, four aptitudes, one number in [0.02, 0.98] per pawn and trait, passed on by one equation (TRAITS, sim/rules) at birth and,
-// for the values and a hungry childhood, once at youth (sim/ages); placed pawns draw from their culture's distribution; all from the stream `traits`.
+// for the values and a hungry childhood, once at youth (sim/ages); placed pawns draw from their culture's distribution; all from the stream
+// `traits`.
 // Read through Traits.of, and named by Traits.labelsOf; a head's skill and its bias, as numbers, for sim/plans; a culture's values as the
 // mean of its people's from youth on (the hook addValues, for culture's yearly reckoning and its split)
 

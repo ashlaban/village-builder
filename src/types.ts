@@ -1,8 +1,8 @@
 // The shapes of the state (VB-382): `st` (State), its world `w` (World), and the records it holds. Types only: no module imports this
 // file at run time, and src/load.js does not import it. Drafted on 30 Nov 2026 from seeded runs (founders and heirs, seeds 7 and 11, 300
-// game days each) and from the `@state` lines; each field names the module that has its line
-// (grep `@state st.NAME` there); a field typed `any` is still to be written out. A field that
-// was absent in some of the runs is optional (`?`). tests/state-types.js checks that every key a seeded state has is declared here.
+// game days each) and from the `@state` lines; each field names the module that has its line (grep
+// `@state st.NAME` there); a field typed `any` is still to be written out. A field that was absent in some of the runs is optional (`?`).
+// tests/state-types.js checks that every key a seeded state has is declared here.
 // The exported functions take them at their signatures (VB-382 part 3: `st: State`, `hh: Household`, `w: World`). The state's caches,
 // built after sim/scenarios' makeState (st.living, st.graph and the like), are optional: makeState's fresh state has none.
 

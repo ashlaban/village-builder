@@ -370,10 +370,10 @@ onLaid((st, id) => {
   const A = agenda(st, id);
   return A ? A.plan : null;
 });
-// What calling member id off costs, as pawn `viewer` reckons it (the household's head when null), as the verb call (sim/day) carries it out (VB-1958
-// has the unplayed head weigh it): walk, the hours of its walk home from where it stands; load, what it carries home now and would put down where it
-// stands (0 when none); task, the key of its task in hand (or null) and left, the viewer's range of that task's hours left with its hands
-// ({lo, mid, hi}, or null). With `key`, the call is to that task (VB-1926): to, its key; come, the hours until the member is at it, not
+// What calling member id off costs, as pawn `viewer` reckons it (the household's head when null; the verb call, sim/day; for VB-1958,
+// where an unplayed head weighs it): walk, the hours of its walk home from where it stands; load, what it carries home now and would put
+// down where it stands (0 when none); task, the key of its task in hand (or null) and left, the viewer's range of that task's hours left
+// with its hands ({lo, mid, hi}, or null). With `key`, the call is to that task (VB-1926): to, its key; come, the hours until the member is at it, not
 // urgent (the load brought in first, then the walk out from home) and urgent (straight from where it stands): {calm, now}, or null for
 // a task gone.
 function callCost(st: State, id: number, viewer: number | null = null, key: string | null = null) {

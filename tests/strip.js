@@ -1058,7 +1058,8 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     );
     assert.strictEqual(Sim.strip(st, { type: 'household', id: hh.id }, 'week'), null, 'no such zoom');
   }
-  // 6b. one reckoning (review F4, F6): a task is reckoned with the hands the day gives it and the pawn's own; the season's hours left say whose estimate they are (F5)
+  // 6b. one reckoning (review F4, F6): a task is reckoned with the hands the day gives it and the pawn's own; the season's
+  // hours left say whose estimate they are (F5)
   {
     const { handsFor } = VB['sim/estimate'];
     const S = Sim.strip(st, { type: 'household', id: hh.id }, 'today', head);

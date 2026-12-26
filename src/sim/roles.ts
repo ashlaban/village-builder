@@ -259,7 +259,8 @@ const MATCH = {
     spareCalmDays: 24, // gathering and hunting: 0.2 while spare food covers 24 days of need, rising in a line to 2 at none
     // A household out of food (VB-1549; Kim, 24 Nov: fix the inversion): under needDays of spare food gathering and hunting rise in a line
     // to `need` at none, against the work whose payoff is months away; the water late stays first (a mistress's 9 x 3.3 to a holder's
-    // foraging, 3 x 8). Over a few days only: one trip's catch lifts a household of one past it, so the day's other work still gets its hours.
+    // foraging, 3 x 8). Over a few days only: one trip's catch lifts a household of one past it, so the day's other work still
+    // gets its hours.
     need: 8,
     needDays: 3,
   },
