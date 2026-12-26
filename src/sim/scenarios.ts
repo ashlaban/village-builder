@@ -468,7 +468,7 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
   const { used, farmsteads, villages } = gen.finish();
   const R = kitOf(rand);
   const st = makeState(w, S, R, people(R, farmsteads), farmsteads, villages, used, 'manual');
-  handNewcomers(st, R, seedNum, () => each('meadow', (m, p) => meadowAt(st, m, undefined, p.of ?? -1, true)));
+  handNewcomers(st, R, seedNum, () => each('meadow', (m, p) => meadowAt(st, m, p.of ?? -1)));
   each('way', (way, p) => layWay(w, way, p.stage || 3) > 0);
   return st;
 }
