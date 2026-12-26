@@ -1,5 +1,6 @@
 // @sys sim/mill [material]: the village mill (VB-093): a brook mill on a river tile within reach of the green (none without: the windmill
 import type { Goal } from './methods.ts';
+import * as Hand from './hand.ts';
 import type { NearCtx } from './quern.ts';
 import type { Household, State, Agent, Village, Farmstead, Facility, Job, OwnerRef } from '../types.ts';
 import type { JobKind, Post } from './kinds.ts';
@@ -553,17 +554,14 @@ const carried = (K: JobKind, key: string, words: string, look: string) =>
     look,
     words,
     deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-      if (a.load === undefined) throw new Error('mill: a load carried has no amount');
-      loadLaid(st, j, a.load);
+      loadLaid(st, j, Hand.held(a));
     },
     name: 'to the mill',
     op: 'take',
     source: true,
     why: 'nothing free to carry',
     to: 'dest',
-    run: (st: State, j: Job, g, at: number, a: Agent) => {
-      a.load = loadTaken(st, j);
-    },
+    run: (st: State, j: Job) => loadTaken(st, j),
     met: (st: State, g: Goal) => (g.job.made || 0) > 0,
   });
 const KINDS: Record<string, JobKind> = {
@@ -727,7 +725,7 @@ const KINDS: Record<string, JobKind> = {
       // the grain carried there ground: the flour in the hand, carried home
       make: (st: State, a: Agent, j, n, hh: Household) => {
         const fac = j.mill === undefined ? undefined : st.facilities[j.mill];
-        a.load = fac && hh ? ground(st, hh, fac) : 0;
+        return fac && hh ? ground(st, hh, fac) : 0;
       },
     },
   }),
@@ -745,8 +743,7 @@ M_sim_methods.trip(KINDS.grindAtMill, 'flour', {
   look: 'sack',
   words: 'Carrying the flour home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load === undefined) throw new Error('mill: the flour carried home has no amount');
-    Stores.put(st, hh, 'flour', a.load, 'grind');
+    Stores.put(st, hh, 'flour', Hand.held(a), 'grind');
   },
 });
 // A village's work (asked at the village, sim/kinds ASK): its standing mill's stones dressed once blunted below their mend (VB-2137);

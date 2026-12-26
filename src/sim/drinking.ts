@@ -1,6 +1,7 @@
 // @sys sim/drinking [agency]: the verb `drink` (VB-1585; design.md, Water by the site, The thirsty pawn): a pawn walks to the nearest source it
 import type { State, Job, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import { FRESH, FRESHES } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { WORK, cal } from './rules.ts';
@@ -185,7 +186,7 @@ function step(st: State) {
       continue;
     }
     if (Thirst.thirst(st, p) < THIRST.leave || !Thirst.goes(st, p) || travelling(a)) continue;
-    if ((a.load ?? 0) > 0 || a.occasion !== null || commanded(st, p.id)) {
+    if (Hand.held(a) > 0 || a.occasion !== null || commanded(st, p.id)) {
       hold(st, { pawn: p.id, at: st.t + 1 });
       continue;
     }

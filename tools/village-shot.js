@@ -178,8 +178,7 @@ async function shootSeed(browser, seed) {
           f = st.farmsteads[hh.farmstead];
         if (!a || !hh.carts.length) continue;
         a.job = { kind: 'haul', farm: f };
-        a.carry = 'hay';
-        a.load = 90;
+        a.hand = { good: 'hay', n: 90, look: 'hay', from: null };
         a.x = st.w.hx[f.house] + 40;
         a.y = st.w.hy[f.house] + 20;
         a.path = null;
@@ -205,8 +204,7 @@ async function shootSeed(browser, seed) {
         if (!a) continue;
         if (plan && !plan.want) plan.want = { what: 'cow', from: null, kind: 'heifer', by: null };
         a.job = { kind: 'lead', farm: f };
-        a.carry = 'cow';
-        a.load = 1;
+        a.hand = { good: 'cow', n: 1, look: 'cow', from: null };
         a.x = st.w.hx[f.house] + 40;
         a.y = st.w.hy[f.house] + 20;
         a.path = null;

@@ -1,5 +1,6 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -977,8 +978,9 @@ const KINDS: Record<string, JobKind> = {
       // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
       make: (st: State, a: Agent, j: Job) => {
         const t = j.site;
-        a.load = t >= 0 && st.w.trees[t] > 0 ? POLES.n : 0;
-        if (a.load) M_sim_forest.fellTree(st, t);
+        if (!(t >= 0 && st.w.trees[t] > 0)) return 0;
+        M_sim_forest.fellTree(st, t);
+        return POLES.n;
       },
     },
   }),
@@ -988,7 +990,7 @@ M_sim_methods.trip(KINDS.poles, 'poles', {
   look: 'logs',
   words: 'Carrying fence poles home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    const load = a.load || 0;
+    const load = Hand.held(a);
     if (load > 0) Stores.put(st, hh, 'poles', load, 'poles');
   },
 });

@@ -1,5 +1,6 @@
 // @sys sim/drying [material]: dried fish (VB-300), the first good of place: a village's reach to fishing water, refreshed when its farms change;
 import type { JobKind, GoalKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan, PlanStep } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -474,7 +475,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       make: (st: State, a: Agent, j: Job, frac) => {
-        a.load = catchOf(st, j, frac);
+        return catchOf(st, j, frac);
       },
     },
   }),
@@ -582,7 +583,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       make: (st: State, a: Agent, j: Job, frac) => {
-        a.load = catchOf(st, j, frac); // the catch made as the fishing ends (VB-1748)
+        return catchOf(st, j, frac); // the catch made as the fishing ends (VB-1748)
       },
     },
   }),
@@ -609,7 +610,7 @@ M_sim_methods.trip(KINDS.fish, 'fish', {
   // the catch, for the played pawn's sheet (VB-1118); a trip of a fishing task counted on it
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     if (j.water !== undefined && j.key === fishKey(hh.id, j.water)) goalGot(st, hh.id, 'fishing', j.water);
-    return potCatch(st, j, hh, a.load);
+    return potCatch(st, j, hh, Hand.held(a));
   },
 });
 M_sim_methods.trip(KINDS.rackfish, 'fish', {
@@ -617,10 +618,10 @@ M_sim_methods.trip(KINDS.rackfish, 'fish', {
   words: 'Carrying the catch to the rack',
   // herring is salted as it is landed, what the salt does not reach eaten fresh; other fish wait by the rack to be hung
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (!(a.load !== undefined && a.load > 0)) return;
-    if (!isSea(st, j.water)) return Stores.put(st, hh, 'rackFish', a.load, 'catch');
-    Pot.putFresh(st, hh, 'fish', a.load, 'catch');
-    const n = Math.min(a.load, Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
+    if (!(Hand.held(a) > 0)) return;
+    if (!isSea(st, j.water)) return Stores.put(st, hh, 'rackFish', Hand.held(a), 'catch');
+    Pot.putFresh(st, hh, 'fish', Hand.held(a), 'catch');
+    const n = Math.min(Hand.held(a), Stores.heldOf(hh, 'salt') / FISH.saltPerHerring);
     if (n > 1e-9) saltHerring(st, hh, Pot.takeFresh(st, hh, n, 'salting', 'fish').fish || 0);
   },
 });

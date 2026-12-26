@@ -34,7 +34,7 @@ const place = (spots) => {
     const g = ag[id];
     A.release(st, g);
     A.standStill(st, g);
-    Object.assign(g, { inside, carry: null, x, y, occasion: null });
+    Object.assign(g, { inside, hand: null, x, y, occasion: null });
   }
 };
 const adults = st.living.filter((id) => st.pawns[id].age >= 16);

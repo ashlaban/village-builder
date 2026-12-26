@@ -1,6 +1,7 @@
 // @sys sim/deer [material]: roe deer (VB-139), the one wild grazer: a stock in each region with forest, growing towards a capacity set by its
 import type { Household, State, World, Job, Agent, Farmstead, Village } from '../types.ts';
 import type { Post, GoalKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { Cal } from './rules.ts';
 import { anyNeighbour, onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
@@ -297,9 +298,7 @@ const KIND = {
   // by the household's spare food (sim/hunger; fishing's until it took its worth, sim/value)
   urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => spareUrgency(st, j, U),
   accrues: true,
-  make: (st: State, a: Agent, j: Job, frac: number | undefined) => {
-    a.load = kill(st, j.site, frac) * DEER.hunt.meat;
-  },
+  make: (st: State, a: Agent, j: Job, frac: number | undefined) => kill(st, j.site, frac) * DEER.hunt.meat,
   // the key names the tile, so a ground whose region is hunted out is left for the next one at the following review
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     if (!huntSeason(c)) return;
@@ -318,7 +317,7 @@ M_sim_methods.trip(KIND, 'game', {
   // the game home; a trip of a hunting task counted on it, kill or none
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     if (j.key === huntKey(hh.id, j.site)) goalGot(st, hh.id, 'hunting', j.site);
-    game(st, hh, a.load ?? 0);
+    game(st, hh, Hand.held(a));
   },
 });
 jobs('sim/deer', { hunt: KIND }, { hunt: [590, ['farmAfterPlans', 190]] });

@@ -41,8 +41,8 @@ const cook = day().lists[id].find((k) => /^cook/.test(k));
 check(!!cook, `the meal posted at the cook's hour is slotted into his list (${day().lists[id]})`);
 // a load on its way home is brought in first (VB-581: a hand that can walk on is not released until it has; since the seed's wind blows
 // from the south-west to west, 21 Dec 2026, he is carrying logs home at the cook's hour on day 4), then the meal calls him
-const hauling = a.load > 0;
-for (let k = 0; k < 4 * TICKS && a.load > 0; k++) Sim.advance(st, 1 / TICKS);
+const hauling = a.hand;
+for (let k = 0; k < 4 * TICKS && a.hand; k++) Sim.advance(st, 1 / TICKS);
 check(
   a.job && a.job.key === cook,
   `he leaves the ${busy && busy.kind} for the meal${hauling ? ', its load brought in' : ''} (${a.job && a.job.key})`,

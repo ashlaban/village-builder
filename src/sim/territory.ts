@@ -290,25 +290,10 @@ function sameGathering(st: State, vids: number[]) {
     vids.every((v) => hostOf(st, v) === h && st.villages[v].gathering?.year === st.villages[h].gathering?.year)
   );
 }
-// The claims of case c, the oldest first, or [] when the tile has gone to another use (the case is then dropped, its claims too): the
-// holder's right (older than any claim) when it has a farm in use, then the claims of the villages.
-function claimsOfCase(st: State, c: BorderCase) {
-  if (!st.owner) throw new Error(NO_OWNER);
-  const t = c.t,
-    n = st.owner[t],
-    u = n < 0 && isOutland(st, t, -n - 1) ? -n - 1 : -1;
-  const list = (st.claims.get(t) || []).filter(
-    (x) => x.by.type === 'village' && x.why === 'outland' && c.villages.includes(x.by.id),
-  );
-  if (u !== c.holder) {
-    dropCase(st, t); // the holder has changed: the claims are settled at the next meeting as they stand
-    return [];
-  }
-  if ((n !== 0 && u < 0) || (st.claims.get(t) || []).some((x) => x.by.type !== 'village' || x.why !== 'outland')) {
-    for (const x of list) CL.dropClaim(st, t, x.by);
-    dropCase(st, t);
-    return [];
-  }
+// Who disputes a tile whose holder is village u (holderOf; -1 for none): the holder's right, older than any claim, when it has an occupied
+// farm to defend it, then `claims`.
+function partiesOn(st: State, u: number, claims: Claim[]): Claim[] {
+  if (u < 0 || !occupied(st, st.villages[u])) return claims;
   const right = {
     by: VILLAGE(u),
     state: 'realised',
@@ -318,10 +303,36 @@ function claimsOfCase(st: State, c: BorderCase) {
     seq: 0,
     until: null,
   };
-  const all = u >= 0 && occupied(st, st.villages[u]) ? [right, ...list] : list;
+  return [right, ...claims];
+}
+// The dispute over tile t is over: `claims` on it are dropped, and the case that waited.
+function dropDispute(st: State, t: number, claims: Claim[]) {
+  for (const c of claims) CL.dropClaim(st, t, c.by);
+  dropCase(st, t);
+}
+// The claims of case c, the oldest first, or [] when the tile has gone to another use (the case is then dropped, its claims too): the
+// holder's right (older than any claim) when it has a farm in use, then the claims of the villages.
+function claimsOfCase(st: State, c: BorderCase) {
+  if (!st.owner) throw new Error(NO_OWNER);
+  const t = c.t,
+    u = holderOf(st, t);
+  const list = (st.claims.get(t) || []).filter(
+    (x) => x.by.type === 'village' && x.why === 'outland' && c.villages.includes(x.by.id),
+  );
+  if (u !== c.holder) {
+    dropCase(st, t); // the holder has changed: the claims are settled at the next meeting as they stand
+    return [];
+  }
+  if (
+    (st.owner[t] !== 0 && u < 0) ||
+    (st.claims.get(t) || []).some((x) => x.by.type !== 'village' || x.why !== 'outland')
+  ) {
+    dropDispute(st, t, list);
+    return [];
+  }
+  const all = partiesOn(st, u, list);
   if (all.length < 2) {
-    for (const x of list) CL.dropClaim(st, t, x.by);
-    dropCase(st, t);
+    dropDispute(st, t, list);
     if (all.length === 1 && all[0].by.id !== u) CL.realise(st, t, all[0].by); // free ground, or a holder with nobody left to defend it
     return [];
   }
@@ -365,15 +376,14 @@ function settleOutland(st: State, now = false) {
     if (vs.length) due.push([t, vs, list.length > vs.length]);
   }
   for (const [t, vs, staked] of due) {
-    const n = st.owner[t],
-      u = n < 0 && isOutland(st, t, -n - 1) ? -n - 1 : -1;
-    if ((n !== 0 && u < 0) || staked) {
-      for (const c of vs) CL.dropClaim(st, t, c.by);
-      dropCase(st, t);
+    const u = holderOf(st, t);
+    if ((st.owner[t] !== 0 && u < 0) || staked) {
+      dropDispute(st, t, vs);
       continue;
     }
     // villages of one gathering do not settle it at their meetings: the case waits, as data, for the gathering (VB-297)
-    const parties = [...new Set(vs.map((c) => c.by.id).concat(u >= 0 && occupied(st, st.villages[u]) ? [u] : []))];
+    const all = partiesOn(st, u, vs),
+      parties = [...new Set(all.map((c) => c.by.id))];
     if (!now && parties.length > 1 && sameGathering(st, parties)) {
       parties.sort((a, b) => a - b);
       const k = caseOn(st, t);
@@ -381,23 +391,8 @@ function settleOutland(st: State, now = false) {
       else (st.borderCases || (st.borderCases = [])).push({ t, villages: parties, holder: u, since: st.t });
       continue;
     }
-    dropCase(st, t);
-    let win;
-    if (u >= 0) {
-      // border pressure: the holder's right against the claims
-      const right = {
-        by: VILLAGE(u),
-        state: 'realised',
-        why: 'outland',
-        since: -Infinity,
-        renewed: st.t,
-        seq: 0,
-        until: null,
-      };
-      const all = occupied(st, st.villages[u]) ? [right, ...vs] : vs;
-      win = all.length === 1 ? all[0] : border(st, t, all, now, out, u);
-    } else win = vs.length === 1 ? vs[0] : border(st, t, vs, now, out);
-    for (const c of vs) CL.dropClaim(st, t, c.by);
+    const win = all.length === 1 ? all[0] : border(st, t, all, now, out, u);
+    dropDispute(st, t, vs);
     if (win.by.id !== u) CL.realise(st, t, win.by);
   }
   afterBorders(st, out);

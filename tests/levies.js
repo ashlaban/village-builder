@@ -1506,18 +1506,18 @@ let fitSeen = '';
   // hours booked while the creditor's load is on the road: it is brought in before the pawn goes home (VB-1548)
   {
     const ag = st.agents[hand],
-      was = [ag.job, ag.load, st.daysToday];
+      was = [ag.job, ag.hand, st.daysToday];
     st.daysToday = { day: today(), by: { [hand]: [oid, OUTER.hours, 0] } };
     const e = st.daysToday.by[hand];
     ag.job = j;
-    ag.load = 1;
+    VB['sim/hand'].take(ag, 'haul', 1);
     Levies.step(st);
     assert.strictEqual(e[2], 0, 'a load on the road: no goHome yet');
-    ag.load = 0;
+    ag.hand = null;
     ag.job = null;
     Levies.step(st);
     assert.strictEqual(e[2], 1, 'the load delivered: the hand goes home');
-    [ag.job, ag.load, st.daysToday] = was;
+    [ag.job, ag.hand, st.daysToday] = was;
   }
   // VB-1813: an owed hand whose hours are booked while it is cut at a creditor's trip (a basket of stone picked: the load made, carried to the
   // creditor's store by the methods) and on a wood haul (the load in hand set in the creditor's store) sets the load in the store, then walks home
@@ -1571,7 +1571,7 @@ let fitSeen = '';
       if (kind === 'gather') {
         while (!(ag.leg && ag.leg.kind === 'work') && n++ < 400) Sim.advance(s, 0.1);
         for (let i = 0; i < 5; i++) Sim.advance(s, 0.1); // half an hour of its two hours worked
-      } else while (!(ag.load > 0) && n++ < 600) Sim.advance(s, 0.1);
+      } else while (!ag.hand && n++ < 600) Sim.advance(s, 0.1);
       assert.ok(
         n < 400 && ag.job === jj && (kind === 'wood' || ag.leg.kind === 'work'),
         `${kind}: the hand is at the trip (${n}, ${ag.job && ag.job.key})`,
@@ -1582,8 +1582,8 @@ let fitSeen = '';
       let i = 0;
       for (; i < 25 && (ag.job || !ag.inside); i++) Sim.advance(s, 0.1); // well within the hours it would take to work on
       assert.ok(
-        !ag.job && ag.inside && !(ag.load > 0),
-        `${kind}: the load set down, the hand home (${ag.job && ag.job.key}, ${ag.load}, inside ${ag.inside})`,
+        !ag.job && ag.inside && !ag.hand,
+        `${kind}: the load set down, the hand home (${ag.job && ag.job.key}, ${ag.hand?.n}, inside ${ag.inside})`,
       );
       assert.ok(
         stone() > was[0] && mine() === was[1],
