@@ -632,15 +632,12 @@ function canWalk(st: State, from: number, to: number) {
 type Looked = { path: number[] | null; cost: number };
 const LOOKED = new WeakMap<State, Map<number, Looked>>(), // lint-allow: derived, emptied on every change of ground
   LOOKED_MAX = 2000; // kept at most: then begun anew
-VB.counter('routeLookedAgain', 'Routes asked about again, answered without a search (sim/routes lookedAt)');
 function lookedAt(st: State, from: number, to: number): Looked {
   let m = LOOKED.get(st);
   if (!m || m.size >= LOOKED_MAX) LOOKED.set(st, (m = new Map()));
   const k = from * st.w.N + to;
   let r = m.get(k);
-  if (r) {
-    VB.count.routeLookedAgain++;
-  } else {
+  if (!r) {
     const path = findRoute(st.w, from, to);
     m.set(k, (r = { path, cost: path ? buffers(st.w).found : 0 }));
   }
