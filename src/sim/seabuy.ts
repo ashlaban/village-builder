@@ -40,7 +40,7 @@ function tripOf(st: State, o: Household, good: string, lack: number, grain: numb
       Math.min(
         Math.ceil(lack / q - TOLERANCE),
         whole(spare(st, o, good) / q),
-        whole(TRAVEL.load / (FAIR.weight[Goods.goodOf(good).lump] || TRAVEL.load)),
+        whole(TRAVEL.load / (Goods.weightOf(good) * q || TRAVEL.load)),
         whole(Math.min(grain, TRAVEL.load) / price),
       ),
     )

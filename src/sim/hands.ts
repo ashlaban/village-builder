@@ -15,7 +15,7 @@ import { windowEnd } from './windows.ts';
 import { opinionOf, remember } from './relations.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
-import { floorOf } from './hunger.ts';
+import { keptOf } from './hunger.ts';
 import { spare } from './spare.ts';
 import { yearlyRations } from './fieldplans.ts';
 import * as Offers from './offers.ts';
@@ -365,7 +365,7 @@ VB.counter('handsHired', 'Hands hired by a head still short after its asks, a pa
 // (spareOf: its own day's free hours, after its own work), most first.
 function hire(st: State, hh: Household, rest: number, d: HandsToday) {
   // a household below its floor does not hire; nor one that could not pay the wages it asks
-  if (Stores.grainOf(hh) < floorOf(st, hh) + wageFor(rest)) return;
+  if (Stores.grainOf(hh) < keptOf(st, hh) + wageFor(rest)) return;
   const demand = new Set(st.demand || []),
     v = st.farmsteads[hh.farmstead].village,
     left = hoursLeft(st),

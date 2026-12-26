@@ -59,6 +59,10 @@ assert(
   'the cart and its load lie',
 );
 assert.deepStrictEqual(checkState(st), [], 'invariants hold with a cart standing');
+// another hand's cart let go at the death (a digger's, VB-684) stands at its own place: taken home, so that the ox cart is the one to fetch
+for (const l of [...st.lying])
+  if (l.kind === 'leftCart' && l.owner.id === hh.id && l.tile !== at) Lying.take(st, l.id, Infinity);
+for (const c of hh.carts) if (c.at && c !== cart) delete c.at;
 // a hand goes for the cart: the household's goal for it (VB-1814, no fetch kind) is posted at its tile; its hand takes it up and leads
 // it home, where it is free with its team
 let jc = null;
