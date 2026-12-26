@@ -11,6 +11,7 @@ import type { Field, Household, State } from '../types.ts';
 import * as Own from './ownership.ts';
 import * as VB from '../vb.ts';
 import * as Obligations from './obligations.ts';
+import * as FarmDue from './farmdue.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import { inForce } from './customs.ts';
@@ -76,15 +77,16 @@ function owing(st: State, seller: Household, buyer: Household, n: number) {
     promised = trusted >= CREDIT.least ? Math.min(n, trusted) : 0;
   if (promised > TOLERANCE) {
     const village = st.farmsteads[buyer.farmstead].village;
-    Obligations.create(st, {
-      kind: 'loan',
-      debtor: { type: 'household', id: buyer.id },
-      creditor: { type: 'household', id: seller.id },
-      owes: { rations: promised * (1 + LOAN.adds[inForce(st, 'loans', village)]) },
-      enforcer: { type: 'village', id: village },
-      lent: promised,
-      source: 'credit', // a loan for goods, not grain lent (sim/loans' own have none)
-    });
+    if (!FarmDue.instead(st, seller, buyer, promised))
+      Obligations.create(st, {
+        kind: 'loan',
+        debtor: { type: 'household', id: buyer.id },
+        creditor: { type: 'household', id: seller.id },
+        owes: { rations: promised * (1 + LOAN.adds[inForce(st, 'loans', village)]) },
+        enforcer: { type: 'village', id: village },
+        lent: promised,
+        source: 'credit', // a loan for goods, not grain lent (sim/loans' own have none)
+      });
     VB.count.creditSales++;
     VB.count.creditRations += promised;
   }

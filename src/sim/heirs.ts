@@ -45,6 +45,7 @@ import { payable } from './spare.ts';
 import * as Stores from './stores.ts';
 import * as M_sim_goods from './goods.ts';
 import * as Obligations from './obligations.ts';
+import * as FarmDue from './farmdue.ts';
 import { abandoned } from './fields.ts';
 import * as M_sim_leather from './leather.ts';
 import { birthright, claimOf } from './farmclaims.ts';
@@ -596,10 +597,14 @@ function extinct(st: State, hh: Household, why = 'no heir would take it', right 
   passHerds(st, hh, firstHome);
   M_sim_leather.passShoes(st, hh, firstHome === null ? null : st.households[firstHome]); // what none could carry (VB-1620)
   layEstate(st, hh, f, estate, firstHome);
-  settleObligations(st, hh, firstHome); // its debts and claims pass to its successor, or lapse (design, A dissolved debtor)
+  settleOwed(st, hh, firstHome); // its debts and claims pass to its successor, or lapse (design, A dissolved debtor)
   clearMembers(st, hh);
   log(st, `${f.name} stands empty: ${why}.`, { kind: 'empty', ...atHousehold(st, hh) });
   st.visualDirty = true;
+}
+function settleOwed(st: State, hh: Household, to: number | null) {
+  FarmDue.dissolving(st, hh, to); // the yearly dues it owns (sim/farmdue)
+  settleObligations(st, hh, to);
 }
 // The household the first of a dying-out household's people found as a new home, or null when none did.
 function firstNewHome(st: State, hh: Household, people: number[]) {

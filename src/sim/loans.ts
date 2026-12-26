@@ -17,6 +17,7 @@ import { CROP_LIST } from './goods.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import * as Obligations from './obligations.ts';
+import * as FarmDue from './farmdue.ts';
 import { LOAN } from './credit.ts'; // the terms of every loan, of grain or for goods
 import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
 import * as Offers from './offers.ts';
@@ -345,15 +346,18 @@ function makeLoan(
   });
   if (r !== true) return r;
   const back = repaid(st, to, n);
-  Obligations.create(st, {
-    kind: 'loan',
-    debtor: { type: 'household', id: to.id },
-    creditor: isHousehold(from) ? { type: 'household', id: from.id } : { type: 'village', id: from.id },
-    owes: good === 'grain' ? { rations: back } : { goods: back },
-    enforcer: { type: 'village', id: villageOf(st, to) },
-    lent: n,
-    ...(good === 'grain' ? {} : { good, each: unitPrice(st, good) }),
-  });
+  const due = FarmDue.instead(st, from, to, n * (good === 'grain' ? 1 : unitPrice(st, good))),
+    terms = due ? 'for a yearly due on the farm' : `to repay ${Math.round(back)} at the harvest`;
+  if (!due)
+    Obligations.create(st, {
+      kind: 'loan',
+      debtor: { type: 'household', id: to.id },
+      creditor: isHousehold(from) ? { type: 'household', id: from.id } : { type: 'village', id: from.id },
+      owes: good === 'grain' ? { rations: back } : { goods: back },
+      enforcer: { type: 'village', id: villageOf(st, to) },
+      lent: n,
+      ...(good === 'grain' ? {} : { good, each: unitPrice(st, good) }),
+    });
   if (good !== 'grain') {
     VB.count.goodsLent++;
   } else {
@@ -361,13 +365,11 @@ function makeLoan(
     VB.count.loanLent += n;
   }
   if (short) lendSeed(st, to, n, short.until); // kept as seed for the sowing (sim/hunger)
-  personEvent(
-    st,
-    borrower,
-    'loan',
-    `Borrowed ${n} ${short ? 'seed corn' : good} from ${nameOf(st, from)}, to repay ${Math.round(back)} at the harvest`,
-    { n, other: lender, ...atHousehold(st, to) },
-  );
+  personEvent(st, borrower, 'loan', `Borrowed ${n} ${short ? 'seed corn' : good} from ${nameOf(st, from)}, ${terms}`, {
+    n,
+    other: lender,
+    ...atHousehold(st, to),
+  });
   personEvent(st, lender, 'loan', `Lent ${n} ${good} to ${nameOf(st, to)}`, false);
   return true;
 }

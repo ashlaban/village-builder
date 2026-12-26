@@ -116,6 +116,7 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   lyingBy: 0,
   lyingSeq: 0,
   obligationSeq: 0,
+  farmDues: 0,
   obligations: 0,
   obligationsBy: 0,
   obligationsDue: 0,

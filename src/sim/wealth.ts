@@ -6,6 +6,7 @@ import * as VB from '../vb.ts';
 import * as Goods from './goods.ts';
 import * as Norms from './norms.ts';
 import * as Obligations from './obligations.ts';
+import { capitalOf } from './farmdue.ts';
 import * as Stores from './stores.ts';
 import * as Toolset from './toolset.ts';
 import { worthLeft } from './enforcement.ts';
@@ -60,7 +61,12 @@ function debts(st: State, hh: Household) {
     sum = (list: ReturnType<typeof of>) => list.reduce((n, o) => n + worthLeft(o), 0),
     late = (o: { status: string }) => o.status === 'overdue' || o.status === 'defaulted',
     owed = of('creditor');
-  return { lent: sum(owed.filter((o) => !late(o))), late: sum(owed.filter(late)), owes: -sum(of('debtor')) };
+  const { owned, borne } = capitalOf(st, hh); // the yearly dues it owns and bears (sim/farmdue)
+  return {
+    lent: sum(owed.filter((o) => !late(o))) + owned,
+    late: sum(owed.filter(late)),
+    owes: -sum(of('debtor')) - borne,
+  };
 }
 // Household hh's worth: {total, from (each part, in FROM's order), late (owed to it and past due, not counted)}
 function worth(st: State, hh: Household) {

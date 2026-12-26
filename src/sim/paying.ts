@@ -13,6 +13,7 @@ import * as Obligations from './obligations.ts';
 import { LOAN } from './credit.ts';
 import * as Spare from './spare.ts';
 import { setAside } from './gifts.ts';
+import * as FarmDue from './farmdue.ts';
 import { toRef } from './party.ts';
 import { payInAnimals, animalsFor } from './droving.ts';
 import { spareIn, goodOfLoan, grainEach, harvestAfter, nameOf } from './loans.ts';
@@ -209,6 +210,12 @@ function payDues(st: State) {
         payWhatItCan(st, hh, o);
       }
   }
+  FarmDue.buyOff(st, (hh, to, n) => buyOffDue(st, hh, to, n));
+}
+// A yearly due bought off for its sum n (sim/farmdue): a head not played does so from grain beyond what it keeps before it builds
+function buyOffDue(st: State, hh: Household, to: Household, n: number) {
+  if (hh.holder === null || unplanned(st, hh.holder)) return false;
+  return Math.min(Spare.spare(st, hh, 'build'), Spare.spare(st, hh, 'pay')) >= n && setAside(st, hh, to, n) === true;
 }
 // What a pawn was owed ends with its life (design.md, Shares still owed)
 on('died', 'sim/paying', (st: State, { pawn }) => {
@@ -294,6 +301,7 @@ Obligations.kind('loan', {
     if (hh.holder !== null)
       personEvent(st, hh.holder, 'loanDefaulted', `D${text}`, { n: left, ...atHousehold(st, hh) });
     else log(st, `${nameOf(st, hh)} d${text}.`, { kind: 'loanDefaulted', pawn: null, ...atHousehold(st, hh) });
+    FarmDue.turn(st, o); // it becomes a yearly due on the farm, as far as the farm can carry it
   },
 });
 // ---- the household's obligations, for the page's Obligations tab (Kim, 14 Dec 2026: repaid from an "Obligations" tab) ----
