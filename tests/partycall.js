@@ -39,6 +39,7 @@ for (const h of joiners) {
   setHours(h, 300);
 }
 for (const h of mine) if (!joiners.includes(h)) setTools(h, 1); // the rest lack no iron
+VB['sim/forsale'].countAll(st);
 for (const h of joiners) assert(P.sellers(st, h).includes(B), 'each wants iron from the far seller');
 // the alderman: a head of the village not played
 const alder = joiners[0].holder;

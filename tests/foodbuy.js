@@ -29,6 +29,7 @@ function setting({ tar = 4, more = 1500 } = {}) {
   Stores.take(st, buyer, 'grain', Stores.grainOf(buyer) * 0.8, 'away');
   if (more) Stores.put(st, seller, 'grain', more, { kind: 'plot' }, { barley: more });
   if (tar) Stores.put(st, buyer, 'tar', tar, 'away');
+  VB['sim/forsale'].countAll(st); // what each has to spare, as the night's planning begins
   VB.resetCounts();
   return { st, buyer, seller };
 }
