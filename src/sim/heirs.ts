@@ -679,7 +679,7 @@ function succession(st: State, hh: Household, reason: string) {
   const sp = spouseOf(st, dead.id, diedAt(dead) - 0.01);
   const spouse = sp !== null && st.pawns[sp].alive && st.pawns[sp].household === hh.id ? sp : null;
   const asked: { id: number; no: string | null }[] = [],
-    ranking = heirRanking(st, hh, cu, false, null, null, asked),
+    ranking = heirRanking(st, hh, cu, false, null, asked),
     heir = heirFor(st, hh, ranking, dead.id),
     minor = heir !== null && !ofAge(st, st.pawns[heir]);
   if (spouse !== null && (cu.widow === 'life' || cu.widow === 'outright' || heir === null || minor)) {

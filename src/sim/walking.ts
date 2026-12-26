@@ -112,7 +112,7 @@ const DISCOMFORT = {
 // and its wear takes away a share of what its ground costs above meadow (PATHS.clear, VB-439; not at a ford or on a bridge);
 // the green (w.dev 2) wears no path.
 // A field in crop, or a meadow in grass where the practice `passage` is `ways` (sim/passage, VB-816: w.shut 1), is crossed as any field
-// (Kim, 29 Nov: fields and meadows are passable to all); standing, it is a discomfort to the route search (DISCOMFORT.standing).
+// (Kim, 29 Nov: fields and meadows are passable to all); standing, it is a discomfort to the route search (DISCOMFORT.crop).
 // The ground by season (VB-808; design.md, Climate and travel beyond walking, The ground by season; WINTER): ice that bears is crossed at
 // WINTER.ice whatever lies under it (a lake, every river tile, the sea near land); snow, and the soft ground of the thaw, multiply what a
 // tile with no lane trodden on it costs; frozen marsh is ground of WINTER.marsh in place of TERRAIN's.
@@ -221,14 +221,13 @@ function setTile(w: World, i: number, f: number) {
 const ruleCost = (w: World, i: number) => groundCost(w, i, w.ground ? w.ground.season[i] : 0);
 // Whether ice bears tile i now (a journey's night is not spent on it, sim/legs).
 const iced = (w: World, i: number) => !!w.ground && i >= 0 && w.ground.ice[i] === 1;
-// Land a pawn can stand on: what is in walking reach counts steps over it, a house too (the reach searches of sim/hex end at houses),
-// and a closed field or meadow (VB-816: its holder works it; only crossing it is barred).
+// Land a pawn can stand on: what is in walking reach counts steps over it, a house too (the reach searches of sim/hex end at houses).
 const passable = (w: World, i: number) => i >= 0 && (tileCost(w, i) < Infinity || ended(w, i));
-// Land a route may cross: passable, and not a house or a closed field.
+// Land a route may cross: passable, and not a house.
 const through = (w: World, i: number) => i >= 0 && tileCost(w, i) < Infinity;
 // A house's gate (VB-1951; sim/entrances; Kim, 27 Nov: a hard rule): a walk enters and leaves a house by its gate (w.gate) and no other
 // side. gateMiss: the sides of the step between tiles i and j that miss a house's gate, 0, 1 or 2 (a house to a house); a step that
-// misses one is barred. A gate that opens on land no route may cross (a field closed for its crop, water) is missed by nobody: the
+// misses one is barred. A gate that opens on land no route may cross (water, a house) is missed by nobody: the
 // house is entered from any side until the gate's way is open again.
 // Only a house has a gate: a gate left on a tile that is no house now (its house moved or gone by a way that kept w.gate) bars nothing (a
 // pawn walked home beside such a tile could never leave: small-y40, VB-2088).
@@ -314,7 +313,7 @@ const stepCost = (w: World, a: number, b: number) => {
 // what a path there would (PATHS.clear and speed at stage 2: broadleaf 1.59, pine 1.36), the trail the party cuts before it carries
 // anything; every other tile what it costs now (tileCost). A step along it is stepCost's, by these costs.
 const TRAIL = 2;
-// The worn stage from which a closed field is crossed along its way (VB-816): a path or a lane.
+// The worn stage from which a standing crop is no discomfort to cross (VB-816): a path or a lane.
 const OPEN_WAY = 2;
 // The worn stage of a lane: trodden under snow, and firm in the thaw (VB-808).
 const LANE = 3;
@@ -343,7 +342,7 @@ const trailStep = (w: World, a: number, b: number) => {
 };
 
 // The discomfort of tile i (DISCOMFORT): its footing, less what its wear has cleared, and its wet; 0 where it is firm (a field, a
-// meadow, the green, a house, a bridge, a ford frozen over) or closed. Read by the route search only when DISCOMFORT.weight is not 0.
+// meadow, the green, a house, a bridge, a ford frozen over) and on water. Read by the route search only when DISCOMFORT.weight is not 0.
 function discomfort(w: World, i: number) {
   if (w.water[i] || (w.dev && w.dev[i])) return 0;
   if (w.river && w.river[i]) return w.crossing[i] === 1 && !iced(w, i) ? DISCOMFORT.ford : DISCOMFORT.bridge;

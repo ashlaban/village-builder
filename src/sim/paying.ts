@@ -256,22 +256,6 @@ VB.reviewStage({
     if (d.plan.holder.type === 'household') payDefaulted(st, st.households[d.plan.holder.id]);
   },
 });
-// A party gone: a household's successor on its farm owes, or is owed (design.md, Partial failure); with none the loan lapses. True
-// when it still stands.
-function successor(st: State, o: Obligation) {
-  for (const as of ['debtor', 'creditor'] as const) {
-    if (o[as].type !== 'household' || !st.households[o[as].id].dissolved) continue;
-    const old = st.households[o[as].id],
-      f = old.farmstead === null ? null : st.farmsteads[old.farmstead],
-      heir = f && f.household !== null && f.household !== old.id ? st.households[f.household] : null;
-    if (heir && !heir.dissolved) Obligations.transfer(st, o.id, { [as]: { type: 'household', id: heir.id } });
-    else {
-      Obligations.lapse(st, o.id, `the household that ${as === 'debtor' ? 'owed' : 'was owed'} it is gone`);
-      return false;
-    }
-  }
-  return true;
-}
 VB.counter(
   'loanDefaulted',
   'Grain of loans defaulted, in rations unpaid after the second harvest (sim/paying, VB-312)',
@@ -282,7 +266,6 @@ Obligations.kind('loan', {
   term: harvestAfter,
   // at its due, the end of autumn: the debtor repays what it can; unpaid, it is overdue and due at the next harvest, or defaulted
   ended: (st: State, o) => {
-    if (!successor(st, o)) return 'lapsed';
     payWhatItCan(st, st.households[o.debtor.id], o);
     return 'overdue';
   },

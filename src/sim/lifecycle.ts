@@ -168,7 +168,7 @@ function retireHolder(st: State, hhId: number) {
   return true;
 }
 
-VB.counter('walkDaily', 'Pawn records walked by dailyLife and Attitudes.dailyStep');
+VB.counter('walkDaily', 'Pawn records walked by dailyLife and Attitudes.settlementStep');
 function dailyLife(st: State) {
   if (!st.living) throw new Error('dailyLife: no living index (built at seed and load)');
   VB.count.walkDaily += st.living.length;

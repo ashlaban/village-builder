@@ -222,7 +222,7 @@ function slander(view: View, p: Pawn, out: Opportunity[]) {
 // someone's estimate"). ----
 function handOn(view: View, p: Pawn, hh: Household, out: Opportunity[]) {
   const asked: { id: number; no: string | null }[] = [];
-  heirRanking(view, hh, null, false, null, null, asked);
+  heirRanking(view, hh, null, false, null, asked);
   const line = asked
       .filter((e) => ofAge(view, view.pawns[e.id]))
       .map((e) => ({ id: e.id, name: fullName(view.pawns[e.id]), no: e.no })),

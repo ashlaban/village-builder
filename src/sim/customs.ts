@@ -4,7 +4,8 @@
 // and this module no module under src/sim indexes a settlement's practice or a culture's customs (tests/lint.js holds it).
 import type { Culture, State } from '../types.ts';
 
-// malleability m: 1 changes most easily; the order follows the agreed ranking
+// m: the malleability, 1 changes most easily. A row's place is its index in saves and in the attitudes' arrays, so a new custom goes
+// last, never between (sim/attitudes grownCustoms).
 const DIMS = [
   {
     key: 'claims',

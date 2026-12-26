@@ -217,7 +217,7 @@ out.push(
     second = FC.claimants(st, f)[1];
   check(first === who.gunhild && second === who.brita, 'the scene: Gunhild stands before Brita');
   st.pawns[second].wish = null;
-  const o = FC.askLand(st, second, f.village, { farm: f.id });
+  const o = FC.askLand(st, second, f.village, { farm: f.id }, st.t);
   const told = Sim.villageLog(st, Infinity).filter((e) => /is refused the empty farm/.test(e.text));
   check(
     told.length === 1 && /claims custom of .*\(kin\), .* stands before/.test(told[0].text),
@@ -233,7 +233,7 @@ const refusals = (st) => Sim.villageLog(st, Infinity).filter((e) => / is refused
   st.demand = [who.jons, who.gunhild];
   st.pawns[who.jons].born = st.pawns[who.gunhild].born - 1;
   check(FC.claimants(st, f)[0] === who.jons, 'the scene: Jöns, the older, stands for the couple');
-  FC.askLand(st, who.gunhild, f.village, { farm: f.id });
+  FC.askLand(st, who.gunhild, f.village, { farm: f.id }, st.t);
   check(FC.claimOn(st, f)?.by === who.gunhild, `the farm goes to the couple: ${refusals(st).map((e) => e.text)}`);
 }
 {
@@ -296,7 +296,7 @@ const refusals = (st) => Sim.villageLog(st, Infinity).filter((e) => / is refused
     o && o.to === al && o.wants.plot === B.id,
     `a plot is asked of the alderman of the village it is in (${o && o.to} for ${al})`,
   );
-  check(st.offers.length === n + 1 && st.pawns[who.gunnar].ask === o.id, 'the ask is held, due at the round');
+  check(st.offers.length === n + 1 && st.pawns[who.gunnar].ask === o.id, 'the ask is held until it is answered');
   VB['sim/offers'].conclude(st, o);
   check(
     VB['sim/allotment'].hasPlot(st, who.gunnar) &&
@@ -306,7 +306,8 @@ const refusals = (st) => Sim.villageLog(st, Infinity).filter((e) => / is refused
   ok(st, 'a plot asked of a small village');
 }
 
-// ---- the claim: at the moving round the first claimant takes the farm, mends it and moves in ----
+// ---- the claim: the first claimant asks for the farm, is given it, mends it and moves in ----
+const claims = (st, f) => FC.askLand(st, FC.claimants(st, f)[0], f.village, { farm: f.id }, st.t); // answered at once
 const J = VB['sim/jobs'],
   X = VB['sim/expansion'],
   { KINDS } = VB['sim/kinds'],
@@ -325,7 +326,7 @@ const P = (id) => ({ type: 'pawn', id });
   f.fields[0].stage = 'fallow';
   f.fields[1].stage = 'scrub';
   const n = Sim.villageLog(st, Infinity).length;
-  FC.claimFarms(st);
+  claims(st, f);
   const c = CL.claimOf(st, f.house, P(who.gunhild));
   check(
     FC.claimOn(st, f) &&
@@ -451,7 +452,7 @@ const P = (id) => ({ type: 'pawn', id });
 // ---- a claim ends: the claimant dies; or nobody works it for 3 years ----
 {
   const { st, f, who } = scene('kin');
-  FC.claimFarms(st);
+  claims(st, f);
   VB['sim/lifecycle'].killPawn(st, who.gunhild, 'illness');
   moveClock(st, 10);
   J.refreshJobs(st, cal(st.t));
@@ -460,7 +461,7 @@ const P = (id) => ({ type: 'pawn', id });
     'the claim dies with the claimant; the farm is claimable again',
   );
   ok(st, 'died');
-  FC.claimFarms(st);
+  claims(st, f);
   check(
     FC.claimOn(st, f) && FC.claimOn(st, f).by === who.brita,
     `the next claimant takes it (${FC.claimOn(st, f) && st.pawns[FC.claimOn(st, f).by].given})`,
@@ -477,7 +478,7 @@ const P = (id) => ({ type: 'pawn', id });
 {
   const { st, f, last } = scene('kin');
   st.demand = [last];
-  FC.claimFarms(st);
+  claims(st, f);
   const c = CL.claimOf(st, f.house, P(last));
   check(
     FC.claimOn(st, f) &&
@@ -492,10 +493,21 @@ const P = (id) => ({ type: 'pawn', id });
 }
 // ---- no plot for those who may claim a farm ----
 {
-  const { st, who } = scene('kin');
-  st.demand = [who.olof, who.cecilia];
-  VB['sim/allotment'].startPlots(st, (id) => FC.claimableFarm(st, id) === null);
-  check(!X.livePlots(st, st.villages[1]).length, 'nobody who may claim an empty farm gets a plot');
+  // each wishes for a plot before all else; with the farm a ruin it asks for one, with the farm to claim it does not
+  for (const ruin of [true, false])
+    for (const k of ['olof', 'cecilia']) {
+      const { st, f, who } = scene('kin'),
+        id = who[k];
+      if (ruin) f.state = 'ruin';
+      VB['sim/controller'].attach(st, id);
+      VB['sim/wishes'].setWish(st, id, 'rank', ['plot', 'farm', 'match', 'party', 'service', 'stay', 'heir']);
+      VB['sim/asking'].askFor(st, id);
+      const asked = st.offers.find((o) => o.basis === 'land' && o.from === id)?.wants;
+      check(
+        ruin ? asked?.plot === 1 : asked?.farm === f.id,
+        `nobody who may claim an empty farm asks for a plot: ${k}, ${ruin ? 'a ruin' : 'a farm'}: ${JSON.stringify(asked)}`,
+      );
+    }
 }
 // ---- in play: a claimant asks for the farm on its asking day (Kim, 9 Dec 2026: land is asked when asked), is answered within days,
 // mends it and moves in, all within a season ----

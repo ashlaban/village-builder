@@ -239,8 +239,8 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   assert.ok(st.demand.includes(id), 'it wants out all the same');
   Sim.wish(st, st.player.pawn, 'claim', empty.id);
   assert.ok(first() === id && claim().why === null, 'wishing for this farm, it stands where the rule puts it');
-  FC.claimFarms(st);
-  assert.strictEqual(VB['sim/farmclaims'].claimOn(st, empty).by, id, 'and takes it at the round');
+  FC.askLand(st, id, empty.village, { farm: empty.id }, st.t);
+  assert.strictEqual(VB['sim/farmclaims'].claimOn(st, empty).by, id, 'and is given it when it asks');
   // a wish for a farm does not pass the rule that the claimant wants out: an heir stays an heir
   const again = scene();
   Sim.inhabit(again.st, cast.heir);

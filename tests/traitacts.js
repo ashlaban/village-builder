@@ -162,7 +162,7 @@ const AT = [0, 0.5, 1];
     set(st, i, 'openness', open);
     set(st, i, 'piety', pious);
     p.ties = new Map([[j, 1]]);
-    Attitudes.dailyStep({ people: st.pawns, settlements: [], cultures: [], driftMul: 1 }, hooks(o), 1 / 120, () => 0.5);
+    Attitudes.settlementStep({ settlements: [], cultures: [], driftMul: 1 }, hooks(o), 1 / 120, () => 0.5, null);
     const moved = p.att.reduce((s, x, k) => s + Math.abs(x - att[k]), 0);
     p.att.set(att);
     p.anc.set(anc);

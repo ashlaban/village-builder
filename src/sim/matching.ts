@@ -204,68 +204,40 @@ function homeOk(st: State, h: number, m: Pawn, f: Pawn) {
   const coming = (m.household === h ? 0 : 1) + (f.household === h ? 0 : 1);
   return hh.members.length + coming <= roomOf(st.farmsteads[hh.farmstead]);
 }
-// A ranking read for household h by `read(deps)`, kept in `memo`, the pawns it read noted in `readers` (matchRules touched clears by them).
-function kept<T>(readers: Map<number, Set<number>>, memo: Map<number, T>, h: number, read: (deps: Set<number>) => T) {
-  if (!memo.has(h)) {
-    const deps = new Set<number>();
-    memo.set(h, read(deps));
-    for (const id of deps) {
-      const r = readers.get(id);
-      if (r) r.add(h);
-      else readers.set(id, new Set([h]));
-    }
-  }
-  return memo.get(h) as T;
-}
-// Where each pawn would live if married (placeIfMarried), memoized with the heir rankings it reads (`rank(h)`, heirRanking ranked afresh,
-// VB-277) until `clear()`, which a village's round calls after each marriage or handover it makes: ranking every farm's heirs for every
-// pair of candidates made the round cost about a second at populous medium. `homeFor(m, f, cu)`: where a couple would
-// live, or null. Under 'land' one of them needs a place (the farm they hold or are first heir to, or a vacant
-// tenancy of their village they are first in line for, VB-317, living where they live until it is mended). When both have one (VB-153): a holder
-// keeps their farm, and a spouse who is only first heir lives there and stays in that line only while its farm has more fields
-// (heirRanking, VB-1141); of two holders, the couple lives where the other farm is
-// best handed on (handOn: an adult heir, then a landless adult of its village, then a child or nobody), then on the farm with more
+// Where each pawn would live if married (placeIfMarried), memoized with the heir rankings it reads until `clear()`, which a village's
+// round calls after each marriage or handover it makes: ranking every farm's heirs for every pair of candidates made the round cost
+// about a second at populous medium. `homeFor(m, f, cu)`: where a couple would live, or null. Under 'land' one of them needs a place
+// (the farm they hold or are first heir to, or a vacant tenancy of their village they are first in line for, VB-317, living where they
+// live until it is mended). When both have one (VB-153): a holder keeps their farm, and a spouse who is only first heir lives there and
+// stays in that line only while its farm has more fields (heirRanking, VB-1141); of two holders, the couple lives where the other farm
+// is best handed on (handOn: an adult heir, then a landless adult of its village, then a child or nobody), then on the farm with more
 // fields, the man's on a tie. Under the other customs the spouse's home counts. `affords(h)`: the means to marry (VB-153): the home
 // holds food above its seed for MARRIAGE.means years of its members and one more, counting grain still in sheaf and the larder, so that
-// marriages fall after a bad harvest (the preventive check). A home with fewer than two adults needs no means: a lone holder, or a
-// widow with small children, needs the spouse's hands. Memoized per household until clear().
+// marriages fall after a bad harvest (the preventive check). A home with fewer than two adults needs no means: a lone holder, or a widow
+// with small children, needs the spouse's hands. Memoized per household until clear().
 function matchRules(st: State) {
   const ranks = new Map<number, number[]>(),
     firsts = new Map<number, number | undefined>(),
     places = new Map(),
     handed = new Map(),
     means = new Map();
-  const readers = new Map<number, Set<number>>(); // pawn id -> the households whose cached ranking read that pawn
   // the pawns first in line for a vacant tenancy (sim/tenancy, VB-317): a home under 'land', where they live until it is mended
   let tenants: ReturnType<typeof M_sim_tenancy.firstTenants> | null = null;
   const tenant = (id: number) => (tenants || (tenants = M_sim_tenancy.firstTenants(st))).has(id);
-  const rank = (h: number) =>
-    kept(readers, ranks, h, (deps) => heirRanking(st, st.households[h], null, false, null, deps));
-  // the first of rank(h) alone (firstHeir: the same one, cheaper), read where only the first counts (place, homeBy)
-  const first = (h: number) =>
-    ranks.has(h)
-      ? (ranks.get(h) as number[])[0]
-      : kept(readers, firsts, h, (deps) => firstHeir(st, st.households[h], deps));
-  const clear = () => {
-    for (const m of [ranks, firsts, places, handed, means, readers]) m.clear();
-    tenants = null;
+  const rank = (h: number) => {
+    let r = ranks.get(h);
+    if (!r) ranks.set(h, (r = heirRanking(st, st.households[h])));
+    return r;
   };
-  // After a marriage that moved only `pawns` (neither holds a farm) between households `homes`: the rankings of those homes and of every
-  // household whose ranking read one of the pawns are cleared, and the places of the pawns and of the members of the cleared households.
-  const touched = (pawns: number[], homes: number[]) => {
-    const hs = new Set(homes);
-    for (const id of pawns) for (const h of readers.get(id) || []) hs.add(h);
-    for (const h of hs) {
-      ranks.delete(h);
-      firsts.delete(h);
-    }
-    for (const id of pawns) places.delete(id);
-    for (const id of [...places.keys()]) {
-      const q = st.pawns[id].household;
-      if (q !== null && hs.has(q)) places.delete(id);
-    }
-    handed.clear();
-    means.clear();
+  // the first of rank(h) alone (firstHeir: the same one, cheaper), read where only the first counts (place, homeBy)
+  const first = (h: number) => {
+    const r = ranks.get(h);
+    if (r) return r[0];
+    if (!firsts.has(h)) firsts.set(h, firstHeir(st, st.households[h]));
+    return firsts.get(h);
+  };
+  const clear = () => {
+    for (const m of [ranks, firsts, places, handed, means]) m.clear();
     tenants = null;
   };
   const place = (id: number) => {
@@ -331,7 +303,7 @@ function matchRules(st: State) {
     const m = meansOf(st, h, ids);
     return m.held >= m.asked;
   };
-  return { rank, place, homeFor, affords, clear, touched };
+  return { place, homeFor, affords, clear };
 }
 // Why the match of pawns a and b (ids, either sex) may not be made at the round now ({why}), or the match ({man, woman, home}: pawns and
 // a household id). The round's rules: both free to marry (sim/unwed), fed, the man in no open offer and the woman asked by

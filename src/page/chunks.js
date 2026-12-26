@@ -88,13 +88,17 @@ const seasonLookOf = (wd) => (wd === w && seasonFor === w ? seasonShown : season
 // Whether snow lies, as shown, on tile i (fields, meadows and roofs: page/settlement).
 const tintShown = (i) => (seasonFor === w && seasonShown ? Season.tintOf(seasonShown[i]) : 0); // summer's before any is shown
 const snowShown = (i) => tintShown(i) === Season.TINT.snow;
+// What the looks are worked out for: the day, and the last day of the winter whose dates have fallen (or the editor's start date).
+function seasonOf(at) {
+  const t = at === null ? (st ? st.t : 0) : at,
+    cl = at === null && st ? st.climate : null; // drawn-allow: the day fallen keys the redraw only
+  return `${Math.floor(t / VB['sim/rules'].DAY)}:${cl ? `${cl.year}.${cl.day}` : at}`;
+}
 function refreshSeason() {
   if (!w) return;
   // the archipelago editor's world: each tile as a normal winter has it at the start date chosen (page/editor edStartT), placed or not
   const at = edStartT(),
-    t = at === null ? (st ? st.t : 0) : at,
-    cl = at === null && st ? st.climate : null, // drawn-allow: the day fallen keys the redraw only
-    key = `${Math.floor(t / VB['sim/rules'].DAY)}:${cl ? `${cl.year}.${cl.day}` : at}`;
+    key = seasonOf(at);
   if (seasonFor === w && seasonKey === key) return;
   if (seasonFor !== w) {
     seasonFor = w;
@@ -102,20 +106,45 @@ function refreshSeason() {
     if (seasonShown) for (const o of roofSprites) roofLook(o);
   }
   seasonKey = key;
+  seasonJob = null;
   const now = at !== null ? Season.normalLooks(w, at) : st && st.w === w ? Season.tileLooks(st) : null;
-  if (!now) return;
+  if (now) for (const _ of showSeason(now));
+}
+// The same while the game runs, SEASON_SLICE ms a frame: over the whole map at once it held a phone for up to 211 ms, at midnight and at
+// the hour a winter's dates fall. The last looks are shown until the new are whole; a day turned meanwhile begins them again. A world
+// just swapped in, and the editor's, are worked out at once.
+const SEASON_SLICE = 3;
+let seasonJob = null; // {key, steps}
+function* seasonSteps() {
+  yield* showSeason(yield* Season.looksSteps(st));
+}
+function seasonRound() {
+  if (seasonFor !== w || edStartT() !== null || st.w !== w) return refreshSeason();
+  const key = seasonOf(null);
+  if (seasonKey === key) return void (seasonJob = null);
+  if (!seasonJob || seasonJob.key !== key) seasonJob = { key, steps: seasonSteps() };
+  const until = performance.now() + SEASON_SLICE;
+  do {
+    if (seasonJob.steps.next().done) return void ((seasonKey = key), (seasonJob = null));
+  } while (performance.now() < until);
+}
+// The looks `now` shown: in steps up to the last, which changes what is shown.
+function* showSeason(now) {
   const was = seasonShown,
-    changed = [];
-  for (let i = 0; i < w.N; i++) if ((was ? was[i] : 0) !== now[i]) changed.push(i);
-  if (!changed.length) return;
-  seasonShown = now;
-  const stale = new Set(),
+    stale = new Set(),
     reach = 36 + 2 * w.R;
-  for (const i of changed)
+  let changed = 0;
+  for (let i = 0; i < w.N; i++) {
+    if (i % 8192 === 8191) yield;
+    if ((was ? was[i] : 0) === now[i]) continue;
+    if (++changed % 512 === 0) yield;
     for (const l of [0, 1, 2]) {
       const [x0, y0, x1, y1] = rangeIn(l, [w.hx[i] - reach, w.hy[i] - reach, w.hx[i] + reach, w.hy[i] + reach]);
       for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) stale.add(ckey(l, cx, cy));
     }
+  }
+  if (!changed) return;
+  seasonShown = now;
   for (const k of stale) {
     staleChunk(k);
     const o = Math.floor(k / 1e6) === 2 && overOf(k % 1000, Math.floor((k % 1e6) / 1000));

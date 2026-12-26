@@ -49,7 +49,7 @@ const COOKPOT = Object.freeze({
 });
 // @tunable POTTERY: the potter's workshop (VB-2217; design.md, The pottery: Decided, Kim 21 Dec, cheaper than a smithy, about 25 rations;
 //   the numbers Proposed): a shed with a kick wheel and a small kiln at the house, raised in one stage of `hours` taking `timber`, `stone`
-//   and `clay` loads; wear, upkeep: as a bloomery's, lighter; pieces: the most a firing holds; base, per: a firing's hours, `base` and
+//   and `clay` loads (its wear and upkeep: sim/belongings); pieces: the most a firing holds; base, per: a firing's hours, `base` and
 //   `per` a piece; pack: the pieces a load of clay gives there; lift: the skill the wheel adds to the potter's
 //   (sim/potter).
 const POTTERY = Object.freeze({
@@ -57,8 +57,6 @@ const POTTERY = Object.freeze({
   timber: 2,
   stone: 2,
   clay: 2,
-  wear: 0.1,
-  upkeep: 8,
   pieces: 12,
   base: 2,
   per: 1 / 3,

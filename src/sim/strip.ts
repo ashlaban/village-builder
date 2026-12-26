@@ -18,14 +18,13 @@ import { agentOf } from './questions.ts';
 import { fullName } from './records.ts';
 import { winterNeed, hayWinters } from './herds.ts';
 import * as Obligations from './obligations.ts';
-import { KINDS } from './kinds.ts';
 import * as Stores from './stores.ts';
 import { planOf } from './plans.ts';
 import * as Estimate from './estimate.ts';
 import * as Levies from './levies.ts';
 import { offersFrom, pawnSide } from './offers.ts';
 import * as Ahead from './ahead.ts';
-import { listOf, walkHours, tileOf, shareDone } from './daylist.ts';
+import { listOf, walkHours, tileOf } from './daylist.ts';
 import { onLaid } from './authored.ts';
 //   horizon, read through one function, Sim.strip(st, body, zoom, looker): a pawn, a household's members or a village's households, a row
 //   each, their hours by part (sim/levies: owed with its levier, levied, demanded, given, kept, taken); past days exact (Sim.hours); today's
@@ -35,8 +34,8 @@ import { onLaid } from './authored.ts';
 //   step; with it the cost of calling a member off, named before the call, and the stops of a run until the inhabited pawn's task ends.
 //   Writes nothing
 // Principle (principle "The future is someone's estimate"): what is shown of the future is some pawn's estimate (sim/estimate).
-// Principle (principle "Like is shown alike"): one view of every plan; Sim.timetable and Sim.agenda are thin facades over it (VB-1765
-// removes them with the page's drawings).
+// Principle (principle "Like is shown alike"): one view of every plan; Sim.agenda is a thin facade over it (VB-1765
+// removes it with the page's drawings).
 
 const { PARTS } = Levies;
 // A range of hours as a looker reckons it (sim/estimate).
@@ -302,7 +301,7 @@ function householdRow(st: State, hh: Household, vid: number, zoom: string, d0: n
 // outer levies it bears and lays; year, a village's routines and the levies it lays, a household's year steps and levies}. Read only.
 const strip = (st: State, body: PartyRef | null, zoom = 'today', looker: number | null = null) =>
   !body || mayRead(st, looker, body) ? stripOf(st, body, zoom, looker) : null;
-// The strip with no actor view: for the facades, which read what the page read before the strip (VB-1765 draws the strip in their place).
+// The strip itself, the looker already allowed to read it.
 function stripOf(st: State, body: PartyRef | null, zoom: string, looker: number | null | undefined): Strip | null {
   if (!body || !ZOOMS.includes(zoom)) return null;
   const d0 = Math.floor(st.t / DAY),
@@ -361,16 +360,7 @@ function stripOf(st: State, body: PartyRef | null, zoom: string, looker: number 
     });
   return out;
 }
-// ---- the facades the page reads until VB-1765 draws the strip ----
-// Sim.timetable(st, hh, viewer): household hh's strip of today as VB-477's timetable gave it, or null with no day (or one the viewer
-// may not read): {household, viewer, made, edited (the last change by the verbs on the day, standing until the day is next allotted, or
-// null: {t, by, who, the words for who made it}), members: [{id, now, entries, rest, free}] (listOf)}.
-function timetable(st: State, hh: Household, viewer: number | null = null) {
-  const S = stripOf(st, { type: 'household', id: hh.id }, 'today', viewer);
-  if (!S || S.made === null) return null;
-  const members = S.rows.filter((r) => r.list).map((r) => ({ id: r.id, ...r.list }));
-  return { household: hh.id, viewer: S.reckoner, made: S.made, edited: S.edited, members };
-}
+// ---- the facade the page reads until VB-1765 draws the strip ----
 // Sim.agenda(st, pawn): pawn id's own strip of today, its queue, open work and plan laid in days (sim/ahead agenda), by its own estimate.
 function agenda(st: State, id: number) {
   return Ahead.agenda(st, id);
@@ -380,10 +370,10 @@ onLaid((st, id) => {
   const A = agenda(st, id);
   return A ? A.plan : null;
 });
-// What calling member id off costs, as pawn `viewer` reckons it (the household's head when null), named before the call (the verb
-// call, sim/day): walk, the hours of its walk home from where it stands; load, what it carries home now and would put down where it
-// stands (0 when none); task, the key of its task in hand (or null) and left, the viewer's range of that task's hours left with its hands
-// ({lo, mid, hi}, or null). With `key`, the call is to that task (VB-1926): to, its key; come, the hours until the member is at it, not
+// What calling member id off costs, as pawn `viewer` reckons it (the household's head when null; the verb call, sim/day; for VB-1958,
+// where an unplayed head weighs it): walk, the hours of its walk home from where it stands; load, what it carries home now and would put
+// down where it stands (0 when none); task, the key of its task in hand (or null) and left, the viewer's range of that task's hours left
+// with its hands ({lo, mid, hi}, or null). With `key`, the call is to that task (VB-1926): to, its key; come, the hours until the member is at it, not
 // urgent (the load brought in first, then the walk out from home) and urgent (straight from where it stands): {calm, now}, or null for
 // a task gone.
 function callCost(st: State, id: number, viewer: number | null = null, key: string | null = null) {
@@ -414,24 +404,9 @@ function callCost(st: State, id: number, viewer: number | null = null, key: stri
     left: left && { lo: left.lo, mid: left.mid, hi: left.hi },
   };
 }
-// Pawn id's task in hand as pawn `viewer` reckons it (the pawn itself when null): {key, label, done (the share done, exact), left
-// ({lo, mid, hi}, the hours its work left takes, or null when unknown)}, or null with none. For the pawn's card.
-function taskLeft(st: State, id: number, viewer: number | null = null) {
-  const j = st.agents[id].job;
-  if (!j) return null;
-  const who = viewer === null || viewer === undefined ? id : viewer,
-    r = Estimate.estimate(st, who, j, Estimate.handsFor(st, j, id));
-  return {
-    key: j.key,
-    label: KINDS[j.kind].label,
-    done: shareDone(st, j),
-    left: r && Number.isFinite(r.mid) ? { lo: r.lo, mid: r.mid, hi: r.hi } : null,
-  };
-}
-// ---- until my task ends (Kim, 15 Nov; VB-477): the stops of a run ahead that the page's skip adds to its own (sim/skip skipStop,
-// which already stops at a death, a wedding or funeral ale, the first help received, an offer waiting for the pawn) when the player asks
-// to run until the inhabited pawn's task ends. Not a verb: the cursor is the page's plain data, and nothing here writes to st, so the
-// run is the same with or without it. ----
+// ---- until my task ends (Kim, 15 Nov; VB-477): the stops of a run ahead until the inhabited pawn's task ends, beside those of sim/skip
+// skipStop. No page control asks them yet: VB-2195 waits for Kim's choice. Not a verb: the cursor is the asker's plain data, and nothing
+// here writes to st, so the run is the same with or without it. ----
 // A leg as the cursor keeps it: its kind and the step it began (a walk or work; a wait is no leg of a task), or null.
 const legOf = (a: Agent) => (a.leg && a.leg.kind !== 'wait' ? { kind: a.leg.kind, t: a.leg.t } : null);
 // Is household hh above its targets of hay (winters of the herds' need) and firewood (this season's loads): [hay, wood], or null.
@@ -537,5 +512,5 @@ function taskStop(st: State, from: TaskCursor) {
   return null;
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['strip', 'timetable', 'agenda', 'callCost', 'taskLeft', 'taskFrom', 'taskStop'] as const;
-export { ZOOMS, strip, mayRead, timetable, agenda, callCost, taskLeft, taskFrom, taskStop, X_PAGE as PAGE };
+const X_PAGE = ['strip', 'agenda', 'callCost', 'taskFrom', 'taskStop'] as const;
+export { ZOOMS, strip, mayRead, agenda, callCost, taskFrom, taskStop, X_PAGE as PAGE };
