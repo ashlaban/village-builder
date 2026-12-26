@@ -78,8 +78,8 @@ function lifeOf(st: State, id: number) {
     return { t: e.t, kind: 'died', text: told, cause: e.text, at };
   });
 }
-// Why an event is notable (Kim, 9 Nov: QUESTION_ARCHIVE.md, "VB-098"), in order. No page shows
-// them yet (VB-2190); the keys are what a kind's record names as its `notice` (sim/eventkinds).
+// Why an event is notable (Kim, 9 Nov: QUESTION_ARCHIVE.md, "VB-098"). The keys are what counts: `notable` gives them, and
+// a kind's record names one as its `notice` (sim/eventkinds). No page shows the sentences.
 const NOTABLE = {
   family: "Births, marriages and deaths in the selected person's household or line",
   holder: 'Deaths of landholders',
