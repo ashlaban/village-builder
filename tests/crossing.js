@@ -306,6 +306,19 @@ for (const owner of [0, 1]) {
     { boatShore } = VB['sim/drying'],
     want = () => !!VB['sim/makings'].makingOf('boat').look.want(st, a, f, VB['sim/rules'].cal(st.t));
   assert(boatShore(st, f.house) && w.ocean[boatShore(st, f.house).water], `the sea within ${FISH.reach} steps`);
+  // ice that bears, and no bank to be had: a boat lies on no ice (a populous game, seed 7, year 30)
+  {
+    const { ground } = w,
+      river = w.river.slice();
+    w.ground = { cost: new Float64Array(w.N).fill(1) }; // lint-allow: owner a constructed state
+    for (let t = 0; t < w.N; t++) {
+      if (!w.water[t] && t !== f.house && w.nb.slice(t * 6, t * 6 + 6).some((j) => j >= 0 && w.water[j]))
+        w.river[t] = 1;
+    }
+    assert.strictEqual(boatShore(st, f.house), null, 'no boat on the ice');
+    w.ground = ground; // lint-allow: owner a constructed state
+    w.river.set(river);
+  }
   if (!v.wood.length) v.wood.push(v.center);
   for (const id of [m, s, q]) be(id, 'm', 8);
   Stores.put(st, a, 'grain', 1500 - Stores.grainOf(a), 'harvest', { barley: 1500 - Stores.grainOf(a) });

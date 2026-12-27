@@ -838,6 +838,12 @@ const inHand = (st: State, id: number, good: string) => {
   const l = st.pawns[id].load;
   return l ? held(l, good) : 0;
 };
+// Units of `good`, in whole quanta, that pawn id can still take into the load it carries, or into one of its own begun for them.
+function roomFor(st: State, id: number, good: string) {
+  const l = st.pawns[id].load,
+    room = l ? l.cap - weight(l) : TRAVEL.load;
+  return Math.max(0, Math.floor(room / weightOf(good) + TOLERANCE)) * quantum(good);
+}
 // The goods handed over to order at the fair (sim/asks): up to n of `good` out of dealer `from`'s load into the custody of pawn `to`, who
 // stands there with it: into the load it carries, else a load of its own, taken home as any dealer's. Returns the lots handed.
 function handTo(st: State, from: number, to: number, good: string, n: number) {
@@ -931,6 +937,7 @@ export {
   carriedBy,
   inHand,
   handTo,
+  roomFor,
   packLot,
   unpackLot,
   fairSides,
