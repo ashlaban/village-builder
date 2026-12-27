@@ -47,6 +47,7 @@ const LANE_NOUN = {
   upgrade: 'The building',
   stonebase: 'The foundation',
   tileroof: 'The tile roof',
+  stonewalls: 'The stone walls',
   outbuilding: 'The outbuilding',
 };
 const laneNoun = (t) =>
@@ -572,6 +573,7 @@ const LANE_SHORT = {
   upgrade: 'Build',
   stonebase: 'Foundation',
   tileroof: 'Tile roof',
+  stonewalls: 'Stone walls',
   outbuilding: 'Outbuilding',
   publicwork: 'Gift',
 };
