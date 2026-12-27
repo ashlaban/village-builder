@@ -45,10 +45,11 @@ function carryGift(st: State, o: Goods) {
 // load comes in. One member fetches all of hh's gifts of the day, a stop after the other.
 // j.gift of a fetch: {to (household), held (the grain on his back, 0 on the way out), parts, stops: [{at (tile), from (household id, or
 // null), village (the store's village, or null), name, left (grain still lying there), parts}]}.
-// The member of household hh who fetches its gift: the one already fetching or about to, else its youngest of 14 or more who is not away nor
+// The member of household hh who fetches its gift: the one already fetching or about to (not a bride with a hanging of hers on her way to
+// her wedding, who takes on nothing more), else its youngest of 14 or more who is not away nor
 // carrying a load home; -1 when none can go.
 function fetcherOf(st: State, hh: Household) {
-  return fetchJourney(st, hh)?.pawn ?? haulerOf(st, hh, worth(st, hh));
+  return fetchJourney(st, hh, (id) => !heldFor(st, id))?.pawn ?? haulerOf(st, hh, worth(st, hh));
 }
 // What a gift fetched home brings household hh's dependants, in health a day (sim/records leaves): the hunger it eases, its members'
 // (sim/hunger hungerLoss), the minder's own with them (VB-1693: the lone parent's hunger is its child's keeping too).
@@ -459,4 +460,38 @@ register('deliver', {
   },
 });
 on('startLaid', 'sim/gifts', (st: State, e) => layStart(st, e.hh, e.piles));
+// A hanging given with a match or as a share (sim/heirlooms): borne by its owner, on the way from that house to its new home (a bride to her
+// wedding: one light piece, where she stands), else fetched by one of its household, else it lies there for its household's hands
+on('heirloomGiven', 'sim/gifts', (st: State, { from, to, grade, by }) => {
+  const f = st.farmsteads[from.farmstead],
+    good = 'hanging',
+    why = { kind: 'share', pawn: by, grade };
+  Stores.take(st, from, good, 1, why);
+  if (from.farmstead === to.farmstead) return void Stores.put(st, to, good, 1, why);
+  passed(st, from, to, good, 1);
+  const stop: GiftStop = {
+    at: f.house,
+    from: from.id,
+    village: null,
+    name: f.name,
+    as: 'share',
+    left: 1,
+    parts: {},
+    good,
+    grade,
+  };
+  const on = stayOf(st, by);
+  if (on?.why === 'move' && on.from === f.id && bear(st, by, to.id, [stop])) return;
+  if (
+    on?.why === 'fetch' &&
+    on.gift &&
+    'stops' in on.gift &&
+    on.gift.stops[0]?.at === f.house &&
+    addFetchStop(st, by, stop)
+  )
+    return; // a second piece
+  const c = fetcherOf(st, to);
+  if (c >= 0) goFetch(st, c, to, stop, f.village);
+  else Lying.leaveGoods(st, stop, 1, f.house, { type: 'household', id: to.id });
+});
 export { setAside, startShares, fetchStakes, fetcherOf, worth };

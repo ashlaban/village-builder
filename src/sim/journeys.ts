@@ -1346,7 +1346,11 @@ function unfetched(st: State, g: FetchedGift) {
     }
     // a loan's grain or goods, lent or repaid, are no longer the one's they lie at (VB-312): they lie there for the fetcher's household's hands
     // so is a start in life's over the sea, which its household fetches another day by its boat (sim/gifts fetchLeft)
-    if ((s.loan || (s.start && startOver(st, g, s))) && !st.households[g.to].dissolved) {
+    // and a piece given with a match or as a share is its owner's already (sim/heirlooms)
+    if (
+      (s.loan || (s.as === 'share' && s.good !== undefined) || (s.start && startOver(st, g, s))) &&
+      !st.households[g.to].dissolved
+    ) {
       Lying.leaveGoods(st, s, s.left, s.at, { type: 'household', id: g.to });
       continue;
     }

@@ -56,8 +56,11 @@ const tableKeys = (T) =>
 const tableWord = (good, n) =>
   bargain.swap !== undefined
     ? swapWord(good, n)
-    : `${n} ${good === 'grain' ? 'grain' : plural(n, good).replace(/^\S+ /, '')}`;
-const tableGood = (g) => VB['sim/goods'].wordOf(g);
+    : good.startsWith('hanging/')
+      ? `${plural(n, 'hanging')} with ${hangingShows(good)}`
+      : `${n} ${good === 'grain' ? 'grain' : plural(n, good).replace(/^\S+ /, '')}`;
+const hangingShows = (g) => VB['sim/hangings'].MOTIFS[+g.split('/')[1]]; // what a hanging of this grade shows (sim/heirlooms)
+const tableGood = (g) => (g.startsWith('hanging/') ? `hanging with ${hangingShows(g)}` : VB['sim/goods'].wordOf(g));
 function tableLots(T, k, edit) {
   const now = T.goods[k],
     was = T.before ? T.before[k] : now,
@@ -151,6 +154,12 @@ function tableExtra(T) {
     fact(
       `${faceImg(T.woman, 'mini')}${goodIcon('grieving')}${T.terms.gift}`,
       `The morning gift is set aside as ${she.given}'s: the farm may not give, sell or pay with it, and it goes with her if ${he.given} dies first`,
+    );
+  const hung = ['dowry', 'gift'].flatMap((k) => Object.keys(T.goods[k]).filter((g) => g.startsWith('hanging/')));
+  if (hung.length)
+    fact(
+      `${faceImg(T.woman, 'mini')}${lotIcon(hung[0])}`,
+      `The hanging is ${she.given}'s own: it hangs at ${farm} and gives standing there, and goes to her daughters`,
     );
   fact(`${goodIcon('wedmove')}${esc(farm)}`, `They will live at ${farm}`);
   for (const k of T.no)

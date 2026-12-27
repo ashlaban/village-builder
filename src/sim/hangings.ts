@@ -89,6 +89,14 @@ const ownOf = (st: State, hh: Household) => {
   const n = heldOf(hh);
   return n && Math.max(0, n - Targets.heldFor(st, hh, GOOD) - waiting(st, hh).length);
 };
+// Those by grade
+const ownGrades = (st: State, hh: Household) => {
+  const by = Stores.gradesOf(hh, GOOD),
+    due = by ? waiting(st, hh) : [];
+  return [0, 1, 2, 3, 4].map((g) =>
+    by ? Math.max(0, by[g] - Targets.heldFor(st, hh, GOOD, g) - due.filter((d) => d.grade === g).length) : 0,
+  );
+};
 // What hh's own hangings are worth, in rations by custom: each by its grade
 function ownWorth(st: State, hh: Household) {
   const by = Stores.gradesOf(hh, GOOD),
@@ -320,6 +328,7 @@ export {
   wantsMore,
   makes,
   ownOf,
+  ownGrades,
   ownWorth,
   stitched,
   unpick,

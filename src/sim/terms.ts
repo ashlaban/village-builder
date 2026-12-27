@@ -22,6 +22,7 @@ import { payInAnimals, animalsFor, animalWorth } from './droving.ts';
 import { payable } from './spare.ts';
 import { setApart } from './hunger.ts';
 import * as Stores from './stores.ts';
+import * as Heirlooms from './heirlooms.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { opinionOf } from './relations.ts';
@@ -63,7 +64,8 @@ const TERMS = Object.freeze({
   giftCap: Norms.norm('worth', 'cattle/cow'),
   giftShare: 0.1,
 });
-// Goods named in the terms, by kind: `grain` in rations, an animal kind (ewe, heifer, steer, cow, ox) in head
+// Goods named in the terms, by kind: `grain` in rations, an animal kind (ewe, heifer, steer, cow, ox) in head, a hanging by its grade
+// (`hanging/<grade>`, sim/heirlooms) in pieces
 export type Lots = Record<string, number>;
 export type TermKey = 'dowry' | 'gift';
 // A marriage's terms: the dowry and the morning gift, each a whole number of rations of customary worth, and, where they were bargained
@@ -80,24 +82,28 @@ VB.counter(
 );
 // ---- the valuation: one a household (VB.count.termsValued) ----
 // Household hh's estate as its inheritance divides it (sim/heirs transfer; one reckoning, VB-276): the fields it owns (sim/ownership,
-// VB-311) and its grain at SHARES' rates, its livestock at customary worth (Kim, 8 Dec 2026), less `less` (a widow's dower), never
+// VB-311) and its grain at SHARES' rates, its livestock and the house's hangings at customary worth (Kim, 8 and 27 Dec 2026), less `less` (a widow's dower), never
 // below nothing
 function estateWorth(st: State, hh: Household, less = 0) {
   VB.count.termsValued++;
   return Math.max(
     0,
-    fieldsOwned(st, hh.id) * SHARES.perField + Stores.grainOf(hh) * SHARES.perGrain + herdWorth(st, hh) - less,
+    fieldsOwned(st, hh.id) * SHARES.perField +
+      Stores.grainOf(hh) * SHARES.perGrain +
+      herdWorth(st, hh) +
+      Heirlooms.freeWorth(st, hh) -
+      less,
   );
 }
 // An heir's weight in a division under custom cu: a daughter's half where the custom halves it
 const shareWeight = (st: State, cu: ReturnType<typeof farmPractice>, q: number) =>
   cu.daughterShare === 'half' && st.pawns[q].sex === 'f' ? 1 : 2;
-// Household hh's movable worth in rations of customary worth: its grain (rations are the unit of account) and its livestock by kind
-// (a calf, with no worth in the table, counts nothing), the two a dowry is paid in. Reads only.
+// Household hh's movable worth in rations of customary worth: its grain (rations are the unit of account), its livestock by kind
+// (a calf, with no worth in the table, counts nothing) and the house's hangings, what a dowry is paid in. Reads only.
 function movableWorth(st: State, hh: Household) {
   VB.count.termsValued++;
   if (!hh || hh.dissolved) return 0;
-  return Stores.grainOf(hh) + herdWorth(st, hh);
+  return Stores.grainOf(hh) + herdWorth(st, hh) + Heirlooms.freeWorth(st, hh);
 }
 // Household hh's livestock at its customary worth, by kind (a calf or a bull counts nothing); an estate counts it (Kim, 8 Dec 2026) as a
 // dowry is paid in it. Reads only.
@@ -158,8 +164,13 @@ function defaults(st: State, man: number, woman: number, home: number) {
   return { dowry: Math.round(dowry), gift: Math.round(gift) };
 }
 // The goods terms are named in, the most worth first, and one's customary worth
-const NAMED = ['ox', 'cow', 'heifer', 'steer', 'ewe', 'grain'];
-const lotWorth = (good: string) => (good === 'grain' ? 1 : animalWorth(good));
+const ANIMALS = ['ox', 'cow', 'heifer', 'steer', 'ewe'];
+const PIECES = [...Heirlooms.KEYS].reverse(); // the finest first
+const NAMED = [...PIECES, ...ANIMALS, 'grain'];
+const lotWorth = (good: string) =>
+  good === 'grain' ? 1 : PIECES.includes(good) ? Heirlooms.worthOf(Heirlooms.gradeOf(good)) : animalWorth(good);
+// The hangings among `lots`, by grade
+const piecesIn = (lots: Lots = {}) => Heirlooms.KEYS.map((k) => lots[k] || 0);
 const worthOf = (lots: Lots) => Object.entries(lots).reduce((n, [good, k]) => n + k * lotWorth(good), 0);
 // Terms `t` with `set` written over them: a worth names no goods, goods set the worth
 function withSet(t: Agreed, set: SetTerms): Agreed {
@@ -217,7 +228,7 @@ const dowryHouse = (st: State, woman: number, home: number) => {
 const giftHouse = (st: State, man: number, home: number) =>
   houseOf(st, man) || holdingOf(st, man) || (live(st, home) ? st.households[home] : null);
 // What household `from` could name in the terms now: its grain above its floor and its animals, one cow kept (sim/droving's rule for what a
-// household may give), less what is a wife's there. Animals must be such as `to` can lead home; `to` null: they stay where they are.
+// household may give), and the house's hangings, less what is a wife's there. Animals must be such as `to` can lead home; `to` null: they stay where they are.
 function spareOf(st: State, from: Household | null, to: Household | null): Lots {
   const out: Lots = {};
   if (!from || from.dissolved) return out;
@@ -227,13 +238,16 @@ function spareOf(st: State, from: Household | null, to: Household | null): Lots 
     if (hd.species === 'cattle') for (const h of hd.head) held[h.kind] = (held[h.kind] || 0) + 1;
     else if (hd.species === 'sheep') held.ewe = (held.ewe || 0) + hd.ewes;
   for (const k of Object.keys(held)) held[k] -= Math.max(k === 'cow' ? 1 : 0, setAside(st, from, k));
-  for (const k of NAMED) if (k !== 'grain' && held[k] > 0 && (can === null || can.has(k))) out[k] = held[k];
+  Heirlooms.freeOf(st, from).forEach((n, grade) => {
+    if (n > 0) out[Heirlooms.KEYS[grade]] = n;
+  });
+  for (const k of ANIMALS) if (held[k] > 0 && (can === null || can.has(k))) out[k] = held[k];
   const g = payable(st, from);
   if (g > 0) out.grain = g;
   return out;
 }
 // `lots` with goods of worth `n` more named, from what is spare: grain first, then the animals that come nearest without falling short,
-// or all there is
+// then the hangings so, or all there is
 function moreOf(lots: Lots, spare: Lots, n: number): Lots {
   const out = { ...lots },
     left = (g: string) => (spare[g] || 0) - (out[g] || 0),
@@ -245,7 +259,8 @@ function moreOf(lots: Lots, spare: Lots, n: number): Lots {
     due -= g;
   }
   while (due > 0) {
-    const kinds = NAMED.filter((k) => k !== 'grain' && left(k) > 0);
+    const beasts = ANIMALS.filter((k) => left(k) > 0),
+      kinds = beasts.length ? beasts : PIECES.filter((k) => left(k) > 0);
     if (!kinds.length) break;
     const enough = kinds.filter((k) => lotWorth(k) >= due),
       k = enough.length ? enough[enough.length - 1] : kinds[0]; // the least that covers it, else the most there is
@@ -254,7 +269,7 @@ function moreOf(lots: Lots, spare: Lots, n: number): Lots {
   }
   return out;
 }
-// `lots` with goods of worth `n` less: grain first, then the least animals
+// `lots` with goods of worth `n` less: grain first, then the least animals, a hanging last
 function lessOf(lots: Lots, n: number): Lots {
   const out = { ...lots };
   let due = Math.ceil(n);
@@ -267,14 +282,14 @@ function lessOf(lots: Lots, n: number): Lots {
     }
   return out;
 }
-// The goods side `k` of terms `t` stands for: those named, or, for a worth alone, what it would be paid in (pay's order: the animals of
-// most worth, then grain; what the house could not spare counted as grain)
+// The goods side `k` of terms `t` stands for: those named, or, for a worth alone, what it would be paid in (pay's order: the hanging a
+// bride brings by custom, the animals of most worth, then grain; what the house could not spare counted as grain)
 function namedIn(t: Agreed, k: TermKey, spare: Lots): Lots {
   const named = t.goods && t.goods[k];
   if (named) return { ...named };
-  const out: Lots = {};
-  let due = t[k];
-  for (const g of NAMED) {
+  const out: Lots = k === 'dowry' ? broughtOf(spare, t.dowry) : {};
+  let due = t[k] - worthOf(out);
+  for (const g of [...ANIMALS, 'grain']) {
     const n =
       g === 'grain' ? Math.round(due) : g === 'ewe' ? 0 : Math.min(spare[g] || 0, Math.floor(due / lotWorth(g)));
     if (n > 0) {
@@ -283,6 +298,11 @@ function namedIn(t: Agreed, k: TermKey, spare: Lots): Lots {
     }
   }
   return out;
+}
+// The hanging a bride brings by custom, of a dowry worth `most`, from a house that can spare those in `spare`
+function broughtOf(spare: Lots, most: number): Lots {
+  const g = Heirlooms.customary(piecesIn(spare), most).indexOf(1);
+  return g < 0 ? {} : { [Heirlooms.KEYS[g]]: 1 };
 }
 // ---- what moves, and only by a journey (Kim, 16 November: nothing teleports) ----
 // Household `from` gives household `to` up to n rations of customary worth, from the cells of most worth first (Kim, 16 November,
@@ -302,8 +322,7 @@ function pay(st: State, from: Household, to: Household, n: number, id: number, n
       if (got > 0) gone.grain = (gone.grain || 0) + got;
       paid += got;
     };
-  for (const kind of NAMED)
-    if (kind !== 'grain' && named[kind] > 0) lead(kind, Math.min(n - paid, named[kind] * animalWorth(kind)));
+  for (const kind of ANIMALS) if (named[kind] > 0) lead(kind, Math.min(n - paid, named[kind] * animalWorth(kind)));
   if (named.grain > 0) bear(Math.min(n - paid, named.grain));
   for (const kind of ['ox', 'cow', 'heifer', 'steer']) lead(kind, n - paid);
   bear(n - paid);
@@ -348,7 +367,13 @@ const BEASTS: Record<string, [string, string]> = {
   ewe: ['a ewe', 'ewes'],
 };
 const lotWord = (g: string, n: number) =>
-  g === 'grain' ? `${n} rations of grain` : n === 1 ? BEASTS[g][0] : `${n} ${BEASTS[g][1]}`;
+  PIECES.includes(g)
+    ? Heirlooms.wordOf(Heirlooms.gradeOf(g), n)
+    : g === 'grain'
+      ? `${n} rations of grain`
+      : n === 1
+        ? BEASTS[g][0]
+        : `${n} ${BEASTS[g][1]}`;
 const lotWords = (lots: Lots) =>
   NAMED.filter((g) => lots[g] > 0)
     .map((g) => lotWord(g, lots[g]))
@@ -364,10 +389,13 @@ function giftAside(st: State, woman: number, t: Agreed, to: Household, hisId: nu
   if (!here && !byLandTo(st, his, to)) return out;
   const spare = spareOf(st, his, here ? null : to),
     named = namedIn(t, 'gift', spare);
-  if (!here) pay(st, his, to, t.gift, woman, named, out);
-  else for (const g of NAMED) if (named[g] > 0 && spare[g] > 0) out[g] = Math.min(named[g], spare[g]);
-  return out;
+  if (!here) pay(st, his, to, t.gift - worthOf(pieceLots(piecesIn(named))), woman, named, out);
+  else for (const g of [...ANIMALS, 'grain']) if (named[g] > 0 && spare[g] > 0) out[g] = Math.min(named[g], spare[g]);
+  const given = pieceLots(Heirlooms.giveNamed(st, his, woman, piecesIn(named))); // after the grain, which another fetches
+  return { ...out, ...given };
 }
+const pieceLots = (n: Heirlooms.Pieces): Lots =>
+  Object.fromEntries(Heirlooms.KEYS.flatMap((k, g) => (n[g] > 0 ? [[k, n[g]]] : [])));
 const byLandTo = (st: State, a: Household, b: Household) =>
   byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village);
 // ---- the close of a match (sim/marriage settleMatch): the terms `t` of the married match of man and woman, her house before the
@@ -376,9 +404,11 @@ function settle(st: State, man: number, woman: number, t: Agreed, fromId: number
   const w = st.pawns[woman],
     to = live(st, w.household) ? st.households[w.household] : null;
   if (t.gift > 0) {
-    const aside = to ? giftAside(st, woman, t, to, hisId) : {};
-    w.morningGift = (w.morningGift || 0) + t.gift;
-    if (!none(aside)) w.giftGoods = plus(w.giftGoods, aside); // a widow wed again keeps what was hers
+    const aside = to ? giftAside(st, woman, t, to, hisId) : {},
+      goods = Object.fromEntries(Object.entries(aside).filter(([k]) => !PIECES.includes(k))),
+      owed = t.gift - (worthOf(aside) - worthOf(goods)); // a hanging is hers outright (sim/heirlooms), the rest as a widow
+    if (owed > 0) w.morningGift = (w.morningGift || 0) + owed;
+    if (!none(goods)) w.giftGoods = plus(w.giftGoods, goods); // a widow wed again keeps what was hers
     const hers = none(aside) ? '' : `, set aside as hers: ${lotWords(aside)}`,
       text = `Was given a morning gift worth ${t.gift} by ${fullName(st.pawns[man])}${hers}`;
     personEvent(st, woman, 'share', text, { n: t.gift, other: man, ...(to ? atHousehold(st, to) : {}) });
@@ -387,7 +417,12 @@ function settle(st: State, man: number, woman: number, t: Agreed, fromId: number
   const from = st.households[fromId];
   // nothing is led or borne over the sea with her yet: she marries without one
   if (!byLandTo(st, from, to)) return;
-  const paid = pay(st, from, to, t.dowry, woman, t.goods && t.goods.dowry);
+  const named = (t.goods && t.goods.dowry) || broughtOf(pieceLots(Heirlooms.freeOf(st, from)), t.dowry),
+    free = Heirlooms.freeOf(st, from),
+    has = piecesIn(named).map((n, g) => Math.min(n, free[g])),
+    rest = pay(st, from, to, t.dowry - Heirlooms.total(has), woman, named),
+    pieces = Heirlooms.giveNamed(st, from, woman, has), // after the grain, which another fetches: she bears these herself
+    paid = rest + Heirlooms.total(pieces);
   if (!(paid > 0)) return;
   addAdvance(st, woman, fromId, paid);
   const name = st.farmsteads[from.farmstead].name;
@@ -395,7 +430,8 @@ function settle(st: State, man: number, woman: number, t: Agreed, fromId: number
     st,
     woman,
     'share',
-    `Was given a dowry worth ${paid} from ${name}${paid < t.dowry ? ` (of ${t.dowry} agreed)` : ''}, an advance on her share`,
+    `Was given a dowry worth ${paid} from ${name}${paid < t.dowry ? ` (of ${t.dowry} agreed)` : ''}, an advance on her share` +
+      (none(pieceLots(pieces)) ? '' : `, with ${lotWords(pieceLots(pieces))}`),
     { n: paid, other: from.holder, ...atHousehold(st, to) },
   );
 }
@@ -637,6 +673,7 @@ export {
   setWhy,
   withSet,
   worthOf,
+  lotWord,
   dowryHouse,
   giftHouse,
   spareOf,

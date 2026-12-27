@@ -52,6 +52,7 @@ import * as M_sim_memorial from './memorial.ts';
 import { stayOf } from './pose.ts';
 import { stopWorkFor } from './agents.ts';
 import * as Terms from './terms.ts';
+import * as Heirlooms from './heirlooms.ts';
 import { dropPlan } from './plans.ts';
 import { heirsPlace, heirRanking, ownFirstOf } from './heirranking.ts';
 import { divide } from './heirland.ts';
@@ -235,12 +236,17 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
       own = unplanned(st, heir); // a played heir pays the shares when it chooses (sim/paying)
     // under "split" the siblings who want land take fields as their share, at SHARES.perField each, the rest in goods (VB-034)
     const land = cu.heirCount === 'split' ? divide(st, hh, heir, sibs, wt) : new Map();
-    for (const q of sibs) {
+    const lots = sibs.map((q) => ({
+      id: q,
+      due: Math.max(
+        0,
+        Math.round((value * wt(q)) / total) - Terms.advanceOf(st, q, hh) - (land.get(q) || 0) * SHARES.perField,
+      ),
+    }));
+    const hung = Heirlooms.deal(st, hh, heir, lots); // the hangings, a piece each in turn (Kim, 27 Dec 2026)
+    for (const { id: q, due: lot } of lots) {
       const fields = land.get(q) || 0;
-      const due = Math.max(
-          0,
-          Math.round((value * wt(q)) / total) - Terms.advanceOf(st, q, hh) - fields * SHARES.perField,
-        ),
+      const due = lot - (hung.get(q) ?? 0),
         paid = own ? 0 : Math.min(due, payable(st, hh)); // never the seed or the floor's food
       Stores.move(st, hh, st.pawns[q], 'grain', paid, { kind: 'share', pawn: q });
       const qh = st.pawns[q].household; // grain short: animals (at their customary worth) go to a sibling's household of their own (VB-140)
@@ -551,7 +557,8 @@ function extinct(st: State, hh: Household, why = 'no heir would take it', right 
   // holder refuses (VB-779); then the woodpile and the barn are laid at the house for its heir (takeEstate, layEstate)
   dropPlan(st, 'household', hh.id);
   Terms.dissolving(st, hh); // a widow's dower, paid before the estate is taken (VB-276)
-  const estate = takeEstate(st, hh);
+  const own = Heirlooms.takeOut(st, hh), // its members' own hangings are no part of it
+    estate = takeEstate(st, hh);
   hh.dissolved = true;
   noteDissolved(st, hh);
   Stores.close(st, hh);
@@ -599,6 +606,17 @@ function extinct(st: State, hh: Household, why = 'no heir would take it', right 
   passHerds(st, hh, firstHome);
   M_sim_leather.passShoes(st, hh, firstHome === null ? null : st.households[firstHome]); // what none could carry (VB-1620)
   layEstate(st, hh, f, estate, firstHome);
+  Heirlooms.restore(st, hh, own, (to, grade) => {
+    if (to && to.farmstead === hh.farmstead) Stores.put(st, to, 'hanging', 1, { ...ESTATE, grade });
+    else
+      Lying.leaveGoods(
+        st,
+        { good: 'hanging', grade },
+        1,
+        f.house,
+        to ? { type: 'household', id: to.id } : { type: 'village', id: f.village },
+      );
+  });
   settleObligations(st, hh, firstHome); // its debts and claims pass to its successor, or lapse (design, A dissolved debtor)
   clearMembers(st, hh);
   log(st, `${f.name} stands empty: ${why}.`, { kind: 'empty', ...atHousehold(st, hh) });

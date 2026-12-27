@@ -196,7 +196,9 @@ function setBar(st: State, o: Pick<Offer, 'gives' | 'wants' | 'terms'>, set: Set
     }
     for (const good of Object.keys(v))
       if (v[good] > Math.max(spare[good] || 0, stood[good] || 0))
-        return `there is not so much ${good} to give as a ${word}`;
+        return good.startsWith('hanging/')
+          ? `there is no such hanging to give as a ${word}`
+          : `there is not so much ${good} to give as a ${word}`;
   }
   return null;
 }
