@@ -130,10 +130,18 @@ function fieldsSown(st: State, hh: Household) {
     T = targetOf(plan, 'fields');
   if (!plan || !T) return Math.max(1, fieldsWorkable(st, hh));
   if (hh.farmstead === null || (hh.holder !== null && unplanned(st, hh.holder))) return Math.max(1, T.workable);
+  // the fields it wants and holds count those lying fallow in their turn (fieldsWanted); here the sown ones of them
+  const R = ROTATIONS[rotationOf(st, hh)].courses,
+    share = R.filter((k) => !CROPS[k].fallow).length / R.length,
+    sown = (n: number) => Math.floor(n * share + 1e-9);
   let held = 0;
   for (const g of [st.farmsteads[hh.farmstead], ...Own.heldFarms(st, hh.id)]) held += g.fields.length;
-  const freed = Math.max(0, alone(st, plan, hh) - T.level);
-  return Math.max(1, Math.min(T.workable, Math.max(T.level, Math.min(T.workable, held) - freed)));
+  const want = sown(T.level),
+    freed = Math.max(0, sown(alone(st, plan, hh)) - want);
+  return Math.max(
+    1,
+    Math.min(T.workable, Math.max(want, Math.min(T.workable, Math.ceil(held * share - 1e-9)) - freed)),
+  );
 }
 // The field the head lets go this year, or null (at its planning day after the harvest, sim/plans): only the fields its other sources
 // free, those it would want on its fields alone (fieldsWanted with others false; so a household shrunk by a death or a marriage keeps

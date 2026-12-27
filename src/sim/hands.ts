@@ -50,7 +50,7 @@ type Lent = {
   ended: boolean; // its hours are given, or it is sent home
   hired: boolean; // for a wage (VB-319), not as a gift
   // what it works at: the household's field work, its project (paid in grain at the project wage; Kim, 13 Dec 2026), or any of its everyday
-  // work (sim/daywork, VB-2280)
+  // work (sim/daywork, VB-2286)
   work: 'field' | 'project' | 'daily';
   rate: number; // the rations an hour agreed for a project or everyday work (VB-2225); 0 for any other hand
 };
@@ -369,7 +369,7 @@ VB.counter(
   'Hands hired for a household project, paid in grain, a pawn a day (sim/hands hireForProject)',
 );
 VB.counter('handsHiredDaily', 'Hands hired for everyday work, paid in grain, a pawn a day (sim/hands hireFor)');
-// Pawn id is hired today by household hh for its project (sim/builders chose it) or its everyday work (sim/daywork, VB-2280), `hours` of it at
+// Pawn id is hired today by household hh for its project (sim/builders chose it) or its everyday work (sim/daywork, VB-2286), `hours` of it at
 // `rate` rations an hour
 function hireFor(st: State, hh: Household, work: 'project' | 'daily', id: number, hours: number, rate: number) {
   todays(st).by[id] = lentHand(hh, hours, { hired: true, work, rate });

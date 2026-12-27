@@ -136,6 +136,13 @@ for (const k of ['weave', 'forge', 'timber', 'halldecor', 'decoration'])
   assert.strictEqual(fieldsSown(st, B), 3, "a field's food from elsewhere leaves a field unsown");
   T.level = 0;
   assert(fieldsSown(st, B) >= 1, 'and one is always sown');
+  // in two courses half its fields lie fallow in their turn: of eight it sows four, and three when a field's food comes from elsewhere
+  while (f.fields.length < 8) f.fields.push({ ...f.fields[0], id: 90 + f.fields.length });
+  for (const fd of f.fields) fd.rotation = 'two';
+  T.level = fieldsWanted(st, B, 4, bias, false);
+  assert.strictEqual(fieldsSown(st, B), 4, 'two courses, fed by its fields alone');
+  T.level -= 2;
+  assert.strictEqual(fieldsSown(st, B), 3, 'two courses, a sown field and its fallow fewer');
   assert(all >= 1);
 }
 console.log('daywork: ok');
