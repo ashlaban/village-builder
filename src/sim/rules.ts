@@ -359,7 +359,7 @@ const HERD_SLAUGHTER: ByKind = { cattle: 3, sheep: 1 };
 const HERD = {
   // hay lost a year of all that is held (VB-159; Kim, 14 Dec 2026: one flat share, no tiers of need; was [0.05, 0.25, 0.5]). From
   // history, an imperfect fit: extension trials lose 2-8% of hay's dry matter a year under a roof and 25-65% of bales left in the open;
-  // a well-built, thatched stack or a loft lies between (0.2), and a barn (BUILD.barn.loss 0.5) halves it (0.1). Proposed.
+  // a well-built, thatched stack or a loft lies between (0.2), and a barn (BUILD.barn.loss 0.25) brings it to a roof's (0.05). Proposed.
   hayLoss: 0.2,
   hay: HERD_HAY,
   stall: [32, 5],
@@ -727,9 +727,10 @@ const BUILD = {
   sweepHours: 10,
   greenReach: 4,
   // a barn (VB-255; Kim, 10 Nov: QUESTION_ARCHIVE.md, "VB-255: the barn as a project"): a second store building on the farm's block,
-  // built by a plot's cottage's stages (hours as theirs) with `timber` loads felled in the village's wood for its walls; a farm with one
-  // loses `loss` times the hay to spoilage (HERD.hayLoss, sim/byre), the grain no longer (VB-1898: the storehouse keeps it)
-  barn: Object.freeze({ timber: 40, hours: Object.freeze([30, 60, 30]), loss: 0.5 }),
+  // built by a plot's cottage's stages with `timber` loads felled in the village's wood for its walls; a farm with one
+  // loses `loss` times the hay to spoilage (HERD.hayLoss, sim/byre), the grain no longer (VB-1898: the storehouse keeps it).
+  // Its cost is the byre's (Kim, 27 Dec 2026: a barn worth more; it was 40 loads, 120 hours, loss 0.5). Proposed
+  barn: Object.freeze({ timber: 20, hours: Object.freeze([15, 30, 15]), loss: 0.25 }),
   // a storehouse on posts (VB-1898; design.md, Settlements and look, Farmstead, Decided 27 Nov; its cost Proposed, as the byre's): its
   // walls take `timber` loads felled in the village's wood, `hours` its walls' and its roof's (sim/storehouse); a farm with one loses
   // `loss` times the grain to spoilage (sim/hunger storeLoss)
@@ -741,6 +742,18 @@ const BUILD = {
   // `hours` its frame's and its roof's, about 150 in all; its room and its smaller fire are sim/house's ROOM; a head left to its own rule
   // begins one only with `hands` working hands or more (sim/upgrade ownTimber)
   timberHouse: Object.freeze({ timber: 30, hours: Object.freeze([100, 50]), hands: 3 }),
+  // the great house, a hall on a stone cellar (sim/greathouse; Proposed): `hours` its cellar's (its stones gathered in them), its frame's
+  // and its roof's, with the felling of its `timber` loads (4 hours a trip) some 1,000 in all; `begin`: the share of its wages in customary
+  // pay a head holds in grain to spare before it begins one; `hands`: the most it hires a morning; `decor`: its decoration (Kim, 26 Dec 2026: skilled
+  // work, and much of it), each round's hours, the rounds, the level of building skill its hands need (sim/skills:
+  // 'skilled') and the rations to spare, half a round's customary pay, a head begins one with
+  greatHouse: Object.freeze({
+    timber: 90,
+    hours: Object.freeze([300, 380, 200]),
+    begin: 1,
+    hands: 4,
+    decor: Object.freeze({ hours: 300, rounds: 3, level: 0.5, grain: 56.25 }),
+  }),
 };
 // The village's office (VB-314; design.md, The alderman): standing gained while in office, and what the election weighs: a candidate's
 // standing (`standing` the weight of one point of it) against a voice's opinion of him (opinions run -1 to 1).
