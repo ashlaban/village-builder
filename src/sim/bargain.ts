@@ -4,8 +4,8 @@ import * as VB from '../vb.ts';
 import { DAY, MARRIAGE } from './rules.ts';
 import { register } from './commands.ts';
 import { notLivingWhy, wasWidowed, age, played } from './records.ts';
-import { scoreParts } from './matching.ts';
-import { answerOpinion, cannotAnswer, openOffer, reopen, restate } from './offers.ts';
+import { headsThink, scoreParts } from './matching.ts';
+import { cannotAnswer, openOffer, reopen, restate } from './offers.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Terms from './terms.ts';
 import type { Agreed, Lots, SetTerms, TermKey } from './terms.ts';
@@ -53,7 +53,7 @@ function matchParts(st: State, o: Offer, side: Side) {
       asked && o.fancy !== undefined ? o.fancy : 0.5,
       wasWidowed(st, m.id) || wasWidowed(st, f.id),
     ),
-    heads: by === them ? 0 : MARRIAGE.headsLiking * answerOpinion(st, by, them),
+    heads: by === them ? 0 : MARRIAGE.headsLiking * headsThink(st, by, them),
   };
 }
 type Parts = ReturnType<typeof matchParts>;

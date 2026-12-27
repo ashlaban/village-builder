@@ -42,7 +42,8 @@ import * as GoodsReg from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
 import { isHand } from './ages.ts';
-import { regard } from './regard.ts';
+import { regard, LEGACY } from './regard.ts';
+import { legacyOf } from './dynasty.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -427,9 +428,9 @@ const answerOpinion = Object.assign(
     const pb = st.pawns[b],
       S = SOCIAL.standing,
       near = settlementIdOf(st, pa) === settlementIdOf(st, pb),
-      o =
-        Relations.opinionOf(st, a, b) +
-        (near ? 1 : S.far) * S.weight * (regard(pb, near ? 'stranger' : 'afar') - S.base);
+      task = near ? 'stranger' : 'afar',
+      known = regard(pb, task) + LEGACY[task] * legacyOf(st, pb), // its own, and its dynasty's
+      o = Relations.opinionOf(st, a, b) + (near ? 1 : S.far) * S.weight * (known - S.base);
     return Math.max(-1, Math.min(1, o));
   },
   { basis: seen },

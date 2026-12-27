@@ -40,23 +40,29 @@ function decEffect(e) {
             ? ['heir', `${who} follows you at the farm`]
             : e.k === 'resents'
               ? ['people', `${who} stood first, and will hold it against you for years`]
-              : e.k === 'raised'
-                ? ['people', `${who} grows up with ${Sim.fullName(st.pawns[e.by])} until ${e.until}`]
-                : e.k === 'taught'
-                  ? [
-                      'people',
-                      `${who} learns ${e.craft} from ${Sim.fullName(st.pawns[e.by])}, and could be ${e.word} by ${e.until}`,
-                    ]
-                  : e.k === 'pays'
+              : e.k === 'branches'
+                ? [
+                    'legacy',
+                    `${who} leads a dynasty of its own${e.n ? `, with ${plural(e.n, 'descendant')}` : ''}. ` +
+                      `It begins with ${statusN(e.legacy)} legacy, and the old one loses none`,
+                  ]
+                : e.k === 'raised'
+                  ? ['people', `${who} grows up with ${Sim.fullName(st.pawns[e.by])} until ${e.until}`]
+                  : e.k === 'taught'
                     ? [
-                        'grain',
-                        `${who} ${e.once ? `is owed ${e.n} more ${e.good} for the year begun` : `is owed ${e.n} ${e.good} a year`}`,
+                        'people',
+                        `${who} learns ${e.craft} from ${Sim.fullName(st.pawns[e.by])}, and could be ${e.word} by ${e.until}`,
                       ]
-                    : e.k === 'trip'
-                      ? [null, ''] // told in icons under the title, before Decide (decTrip)
-                      : e.k === 'frowned'
-                        ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
-                        : [null, ''];
+                    : e.k === 'pays'
+                      ? [
+                          'grain',
+                          `${who} ${e.once ? `is owed ${e.n} more ${e.good} for the year begun` : `is owed ${e.n} ${e.good} a year`}`,
+                        ]
+                      : e.k === 'trip'
+                        ? [null, ''] // told in icons under the title, before Decide (decTrip)
+                        : e.k === 'frowned'
+                          ? ['people', `${e.n} in the village hold by the custom, and will think less of you`]
+                          : [null, ''];
   return words ? `<p class="u2-dwords u2-deff">${decIcon(icon)}<span>${esc(words)}.</span></p>` : '';
 }
 // Whom a Decision is about, as faces: an Ask's partner with its age and the traits it is known for as icons, their words once the row is

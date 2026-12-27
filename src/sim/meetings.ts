@@ -41,7 +41,8 @@ import { setAlderman } from './membership.ts';
 import { officeStanding, updateTie, refreshStanding, refreshInterests, hooks } from './society.ts';
 import * as M_sim_class from './class.ts';
 import { ofAge } from './ages.ts';
-import { regard } from './regard.ts';
+import { regard, LEGACY } from './regard.ts';
+import { legacyOf } from './dynasty.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -102,6 +103,7 @@ VB.counter(
 // so that he who sits has no start on the others (Kim, 25 Dec 2026)
 // (elected), or the farm next in the order of founding (by turns, each farm a year in its turn). A tie at the top, with no alderman to
 // decide it, goes to the holder of most standing.
+const fame = (st: State, id: number) => regard(st.pawns[id], 'alderman') + LEGACY.alderman * legacyOf(st, st.pawns[id]);
 defineKind('alderman', {
   procedure: 'vote',
   evaluate: (st: State, q) => {
@@ -112,7 +114,7 @@ defineKind('alderman', {
       S[next < 0 ? 0 : next] = 1;
     } else if (heir >= 0) S[heir] = 1;
     else {
-      const own = q.cands.map((c: number) => regard(st.pawns[c], 'alderman') - officeStanding(st, st.pawns[c]));
+      const own = q.cands.map((c: number) => fame(st, c) - officeStanding(st, st.pawns[c]));
       for (const voice of q.voices) {
         let best = 0,
           top = -Infinity;
@@ -134,8 +136,7 @@ defineKind('alderman', {
   },
   fallback: (st: State, q) => {
     let best = 0;
-    for (let j = 1; j < q.cands.length; j++)
-      if (regard(st.pawns[q.cands[j]], 'alderman') > regard(st.pawns[q.cands[best]], 'alderman')) best = j;
+    for (let j = 1; j < q.cands.length; j++) if (fame(st, q.cands[j]) > fame(st, q.cands[best])) best = j;
     return best;
   },
 });

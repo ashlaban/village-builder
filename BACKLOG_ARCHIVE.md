@@ -1153,3 +1153,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2262](backlog/VB-2262.md) | A graded making goes to one whose work it is | mill | 2 | S | Weaving, pots and querns are no longer kept for a child or a man who may not do them |
 | [VB-2267](backlog/VB-2267.md) | Wealth and order prices on the page | - | 1 | M | Wealth and its yearly change on the portrait; each order's price, wait and lacks; a journey's cost before Decide |
 | [VB-2272](backlog/VB-2272.md) | A morning gift is set aside as the wife's own | - | 1 | S | The goods promised are held back at the couple's farm from all it gives, sells and pays, and go with her |
+| [VB-2271](backlog/VB-2271.md) | A landed family's dynasty and its legacy | - | 2 | M | A household that becomes landed founds a dynasty; its living kin's renown gathers slowly into its legacy, which gives its children a better start and counts in matches; a landed member may found a junior branch |
