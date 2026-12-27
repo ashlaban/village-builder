@@ -11,7 +11,7 @@ import { district, whenHeld } from './gathering.ts';
 import * as Fair from './fair.ts';
 import { FAIR } from './fair.ts';
 import { on } from './events.ts';
-import { payable, payInHand, settle } from './credit.ts';
+import { inHand, payInHand, settle } from './credit.ts';
 import { outFetching, payFor } from './journeys.ts';
 import { passed } from './traffic.ts';
 import { unplanned } from './records.ts';
@@ -538,12 +538,15 @@ function fetchGain(st: State, hh: Household, m: Household, lots: [string, AskOpe
   return worth * Math.min(1, untilGathering(st, farmOf(st, hh)!.village) / YEAR) - fetchWalk(st, hh, m) * landRate();
 }
 // Over the sea nothing is owed: the creditor could not fetch what is paid later. Whether hh can pay for its orders ready at m as it takes
-// them up, in grain and the metal it brings; true where a way leads by land.
+// them up, in grain, butter and the metal it brings; true where a way leads by land.
 function paidOver(st: State, hh: Household, m: Household, lots: [string, AskOpen, number][]) {
   if (byLand(st, farmOf(st, hh)!.village, farmOf(st, m)!.village)) return true;
   const took = lots.map(([good, ask, n]): [AskOpen, number] => [ask, n / Goods.goodOf(good).quantum]),
     price = lots.reduce((s, [good, ask], i) => s + took[i][1] * agreed(good, ask), 0);
-  return price - metalFor(st, hh, took).worth <= Math.min(payable(st, hh), TRAVEL.load) + TOLERANCE;
+  const due = price - metalFor(st, hh, took).worth;
+  if (due <= TOLERANCE) return true;
+  const { inGoods, grain } = inHand(st, m, hh, due, TRAVEL.load);
+  return due <= inGoods + grain + TOLERANCE;
 }
 // At household hh's review: the maker whose ready orders are most worth the walk now, if any is, is fetched from by a member of hh
 // (sim/gifts setAside), all it has ready for hh in one trip; what pays it goes out with the one who fetches it (VB-2244: nothing
@@ -610,8 +613,9 @@ function payOut(st: State, m: Household, hh: Household, due: number, ware: { goo
     return;
   }
   const parts: Record<string, number> = {},
-    { paid } = payInHand(st, m, hh, due, Math.max(0, room), parts);
-  if (paid > TOLERANCE || ware.length) payFor(st, hh.id, to.house, { to: m.id, n: paid, parts, ware });
+    got = payInHand(st, m, hh, due, Math.max(0, room), parts),
+    all = [...ware, ...got.ware];
+  if (got.grain > TOLERANCE || all.length) payFor(st, hh.id, to.house, { to: m.id, n: got.grain, parts, ware: all });
 }
 VB.counter('metalBrought', 'Metals brought by a client to a smith for the ware it ordered (sim/asks, VB-2244)');
 // n units of an ask handed over: it is met, or lacks that much less; and its maker reads its orders again (placeAgain)

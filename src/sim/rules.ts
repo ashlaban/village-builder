@@ -413,15 +413,16 @@ const HERD = {
   // measures of salt a ration, worked in as it is churned: Kim, 6 Dec, butter keeps only salted; unsalted, the milk is drunk fresh);
   // butterNeed, the rations of butter a household wants put by for each member to last the winter until the cows milk again (Kim,
   // 14 Dec 2026; Proposed: ~15 kg a person a year, a ration ~2.8 kg of butter, half of it for the winter); butterLoss, the share of the
-  // salted butter held lost in a year (Kim, 14 Dec 2026: no tier of need; from history: salted butter in the cask kept six months to a
-  // year before it turned, so about half is gone in a year); fresh milk keeps a day
+  // salted butter held lost in a year (Kim, 14 Dec 2026: no tier of need; Kim, 27 Dec 2026: it keeps longer than grain, so below a
+  // storehouse's half of ECON.storeLoss. From history: old butter was still food and still paid dues, stored for years in the Faroes, and
+  // Old Norse has a word for butter three years old; at a tenth a year, about 3/4 of it is left after three); fresh milk keeps a day
   milkHours: [0.3, 0.2],
   milk: 0.5,
   leanPer: 0.02,
   leanMax: 0.4,
   butter: 0.4,
   butterNeed: 2.5,
-  butterLoss: 0.5,
+  butterLoss: 0.1,
   saltPerButter: 0.04,
   // ewes' milk and wool (VB-144; Walter of Henley): a ewe that lambed this spring gives eweMilk rations a day from turn-out to the end of
   // summer (day `eweEnd`, a doy), eweHours more milking hours a ewe; each sheep of a year or more grows a fleece by summer day 1 (doy

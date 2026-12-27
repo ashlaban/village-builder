@@ -11,7 +11,8 @@ import { remember } from './relations.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import * as Obligations from './obligations.ts';
-import { LOAN } from './credit.ts';
+import { LOAN, payInGoods, worthOf } from './credit.ts';
+import { tender } from './tender.ts';
 import * as Spare from './spare.ts';
 import { setAside } from './gifts.ts';
 import { toRef } from './party.ts';
@@ -28,7 +29,8 @@ declare module '../types.ts' {
 }
 // Every payment is the verb `repay` of the debtor household's holder, against one obligation, in part or whole:
 // - from what: its grain above its floor (sim/hunger floorOf: its seed and HELP.floorDays of food), whatever is owed; a loan of goods
-//   from what it spares of the good, else in grain; only a share also in animals (Kim, 24 Dec 2026).
+//   from what it spares of the good, else in grain; only a share also in animals (Kim, 24 Dec 2026); a rent or a wage owed a household
+//   first in the goods both would as soon deal in, butter (Kim, 27 Dec 2026; sim/tender).
 // - where to: a pawn who lives in the household, or in none, is paid into its stake, where the grain lies; anyone else's is set aside
 //   at the debtor's house and fetched home by the creditor's household, or hauled to the green for a village's store (sim/gifts setAside).
 // - when: a loan at the end of autumn; wages, shares and rents at the year's reckoning (payDues). A played holder pays when it chooses,
@@ -75,6 +77,12 @@ function canLead(st: State, hh: Household, o: Obligation) {
   const to = o.kind === 'share' ? payee(st, hh, creditorOf(st, o)) : null;
   return to && 'farmstead' in to ? animalsFor(st, hh, to, Obligations.left(o)) : [];
 }
+// What household hh could pay now of a rent or a wage o in goods instead of grain (sim/tender), and their worth; none for anything else
+// owed, nor to one with no other household to take them
+function canTender(st: State, hh: Household, o: Obligation) {
+  const to = o.kind === 'rent' || o.kind === 'wage' ? payee(st, hh, creditorOf(st, o)) : null;
+  return to && 'farmstead' in to ? tender(st, hh, to, Obligations.left(o)) : [];
+}
 // What of a share o household hh could pay from its chest now, in rations (sim/chest); 0 for anything else owed, nor for one with no
 // other household to take it
 function canPayMetal(st: State, hh: Household, o: Obligation) {
@@ -82,12 +90,13 @@ function canPayMetal(st: State, hh: Household, o: Obligation) {
   return to && 'farmstead' in to && to !== hh ? Terms.fromChest(hh, Obligations.left(o)) : 0;
 }
 // ---- the act ----
-// repay(target: an obligation's id, {n, grain?, animals?, metal?}): the debtor household's holder pays n of it in what is owed; or, of a loan of
-// goods, (grain) in grain at the good's worth and the premium; or, of a share, (animals: their kinds) in animals worth up to n,
-// or (metal) in iron and copper of the household's chest worth up to n
+// repay(target: an obligation's id, {n, grain?, animals?, goods?, metal?}): the debtor household's holder pays n of it in what is owed; or,
+// of a loan of goods, (grain) in grain at the good's worth and the premium; or, of a share, (animals: their kinds) in animals worth up to
+// n, or (metal) in iron and copper of the household's chest worth up to n; or, of a rent or a wage, (goods) in goods worth up to n, as
+// many as suit both
 function repayWhy(st: State, c: CommandOf<'repay'>) {
   const o = Obligations.liveOf(st, c.target),
-    { n, grain, animals, metal } = c.args ?? {};
+    { n, grain, animals, goods, metal } = c.args ?? {};
   if (!o || !payable(o)) return `there is nothing unpaid under ${c.target}`;
   const hh = st.households[o.debtor.id];
   if (hh.dissolved) return 'the household that owes it is gone';
@@ -99,6 +108,9 @@ function repayWhy(st: State, c: CommandOf<'repay'>) {
     if (n > Obligations.left(o) + 1e-9) return 'more than is owed';
     if (!canLead(st, hh, o).some((a) => animals.includes(a.kind) && a.worth <= n))
       return 'it has no such animal to spare';
+  } else if (goods) {
+    if (n > Obligations.left(o) + 1e-9) return 'more than is owed';
+    if (!canTender(st, hh, o).length) return 'it has no goods that both would deal in';
   } else if (metal === true) {
     if (n > canPayMetal(st, hh, o) + 1e-9) return 'its chest does not hold so much';
   } else if (n > (grain === true ? canPayGrain(st, hh, o) : canPay(st, hh, o))) return `cannot pay ${n}`;
@@ -115,7 +127,7 @@ VB.counter(
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
-    repay: { n?: any; grain?: any; animals?: string[]; metal?: boolean };
+    repay: { n?: any; grain?: any; animals?: string[]; goods?: boolean; metal?: boolean };
   }
 }
 register('repay', {
@@ -134,12 +146,13 @@ const stillOwed = (st: State, hh: Household, to: Pawn, kind: string) =>
   Obligations.due(st, toRef('pawn', to.id), 'creditor', kind)
     .filter((o) => o.debtor.id === hh.id)
     .reduce((n, o) => n + Obligations.left(o), 0);
-// n of a wage, a share or a rent paid, in grain, animals or metal: booked at once (a right moves at once), and the pawn owed remembers it
+// n of a wage, a share or a rent paid, in grain, animals, goods or metal: booked at once (a right moves at once), and the pawn owed
+// remembers it
 function payDue(
   st: State,
   hh: Household,
   o: Obligation,
-  { n, animals, metal }: { n?: any; animals?: string[]; metal?: boolean },
+  { n, animals, goods, metal }: { n?: any; animals?: string[]; goods?: boolean; metal?: boolean },
 ) {
   const to = creditorOf(st, o),
     at = payee(st, hh, to),
@@ -147,6 +160,9 @@ function payDue(
   let paid = n;
   if (animals) {
     paid = payInAnimals(st, hh, at as Household, n, animals); // led home by its household (sim/herds)
+    Obligations.fulfil(st, o.id, paid, why);
+  } else if (goods) {
+    paid = worthOf(payInGoods(st, hh, at as Household, n, o.kind)); // brought home by its household (sim/lying)
     Obligations.fulfil(st, o.id, paid, why);
   } else if (metal) {
     const gave: number[] = [];
@@ -162,7 +178,7 @@ function payDue(
   VB.count.duesPaid += paid;
   if (isPawn(to)) {
     const rest = Math.round(stillOwed(st, hh, to, o.kind)),
-      what = animals ? `animals worth ${paid}` : metal ? `metal worth ${paid}` : paid;
+      what = animals ? `animals worth ${paid}` : goods ? `goods worth ${paid}` : metal ? `metal worth ${paid}` : paid;
     personEvent(
       st,
       to.id,
@@ -207,14 +223,15 @@ function payWhatItCan(st: State, hh: Household, o: Obligation) {
   if (by === null) return 0;
   delete o.withheld;
   if (unplanned(st, by)) {
-    if (canPay(st, hh, o) + canPayGrain(st, hh, o) > 0) o.withheld = true;
+    if (canPay(st, hh, o) + canPayGrain(st, hh, o) > 0 || canTender(st, hh, o).length) o.withheld = true;
     return 0;
   }
   const before = o.delivered,
-    pay = (args: { n: number; grain?: boolean; animals?: string[]; metal?: boolean }) =>
+    pay = (args: { n: number; grain?: boolean; animals?: string[]; goods?: boolean; metal?: boolean }) =>
       args.n > 0 && issue(st, { actor: by, verb: 'repay', target: o.id, args, source: 'pawn' });
   pay({ n: canPayMetal(st, hh, o), metal: true });
-  pay({ n: canPay(st, hh, o) });
+  if (canTender(st, hh, o).length) pay({ n: Obligations.left(o), goods: true });
+  if (Obligations.isLive(o)) pay({ n: canPay(st, hh, o) });
   pay({ n: canPayGrain(st, hh, o), grain: true });
   const led = canLead(st, hh, o);
   if (led.length) pay({ n: Obligations.left(o), animals: led.map((a) => a.kind) });
@@ -323,7 +340,8 @@ Obligations.kind('loan', {
 // What household hh owes and is owed, live: [{id, kind, as ('debtor' | 'creditor'), household (the other party's, or null), with (its
 // name), left, unit ('rations' | 'days' | 'hours', or a loan's good), status, due (the hour, or null once defaulted), payable (it owes it,
 // and pays it by the verb repay), pay (of what it owes: what it can pay now in that unit; else 0), payGrain (of a loan of goods, the units
-// it can repay in grain), animals (of a share, the kinds it can pay it in now and their worth), fetched (what it pays is set down for
+// it can repay in grain), animals (of a share, the kinds it can pay it in now and their worth), goods (of a rent or
+// a wage, the goods it can pay it in now and their worth: sim/tender), fetched (what it pays is set down for
 // another to fetch, not put to the savings of one with no other household), each (the grain a unit so costs), placed (of animals placed
 // out, else null: the rent a year and the worth owed when their term ends, sim/placed)}], what it owes first, then
 // the oldest first.
@@ -358,6 +376,7 @@ function debtsOf(st: State, hh: Household) {
         pay: as === 'debtor' && payable(o) ? canPay(st, hh, o) : 0,
         payGrain: as === 'debtor' && payable(o) ? canPayGrain(st, hh, o) : 0,
         animals: as === 'debtor' ? canLead(st, hh, o) : [],
+        goods: as === 'debtor' ? canTender(st, hh, o) : [],
         fetched: as === 'debtor' && payable(o) && payee(st, hh, creditorOf(st, o)) !== null,
         each: grainEach(o),
         placed: o.rent === undefined ? null : { rent: o.rent * worth, worth },

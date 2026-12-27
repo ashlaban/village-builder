@@ -589,6 +589,15 @@ function faceDebts(id, p, me) {
               )
               .join('') +
             '</li>';
+        // a rent or a wage in goods that suit both, butter for one (sim/tender)
+        if (head && x.goods.length) {
+          const worth = x.goods.reduce((s, g) => s + g.worth, 0),
+            icons = x.goods.map((g) => `${g.n}${goodIcon(g.good)}`).join(' ');
+          pay +=
+            `<li class="u2-row2"><button type="button" class="u2-chip" data-hud="repay" data-k="${x.id}" data-n="${x.left}" ` +
+            `data-good="${x.goods.map((g) => esc(g.good)).join(' and ')}" data-w="1" aria-label="Pay in goods worth ${worth}">` +
+            `${actIcon('purse')} ${icons} for ${worth}${goodIcon('grain')}</button></li>`;
+        }
         // a loan of goods lacked: all it can of it in grain at the good's worth and the premium (sim/loans grainEach)
         if (head && owe && goods && x.payGrain > 0) {
           const k = x.payGrain,
