@@ -53,10 +53,11 @@ const toolsWorth = (hh: Household) =>
       Toolset.condition(hh, t) * Norms.norm('worth', `tool/${t}`) * Norms.norm('workmanship', Toolset.gradeOf(hh, t)),
     0,
   );
+const COUNTED = ['loan', 'rent', 'placed']; // placed: animals in another's keeping, their worth owed back (sim/placed)
 function debts(st: State, hh: Household) {
   const party = { type: 'household' as const, id: hh.id },
     of = (as: 'debtor' | 'creditor') =>
-      Obligations.due(st, party, as).filter((o) => (o.kind === 'loan' || o.kind === 'rent') && Obligations.isLive(o)),
+      Obligations.due(st, party, as).filter((o) => COUNTED.includes(o.kind) && Obligations.isLive(o)),
     sum = (list: ReturnType<typeof of>) => list.reduce((n, o) => n + worthLeft(o), 0),
     late = (o: { status: string }) => o.status === 'overdue' || o.status === 'defaulted',
     owed = of('creditor');

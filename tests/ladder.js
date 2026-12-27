@@ -21,7 +21,7 @@ const v0 = (st, f) => Sim.farmView(st, f.id, st.player && st.player.pawn);
 // ---- 1. the tables: each rung built from one before it, the numbers the rules' own ----
 assert.deepStrictEqual(
   Object.keys(RUNGS).map((k) => RUNGS[k].from),
-  [null, 'camp', 'shelter', 'cottage'],
+  [null, 'camp', 'shelter', 'cottage', 'timber'],
 );
 assert.deepStrictEqual(RUNGS.shelter.needs, { timber: BOOTH.wood, stone: 0, hours: BOOTH.hours });
 assert.deepStrictEqual(RUNGS.cottage.needs, { timber: BUILD.timber, stone: 0, hours: 120 });

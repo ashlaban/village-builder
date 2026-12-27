@@ -16,7 +16,7 @@ import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
-import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
+import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, BUILD, HERD, DAY, GATHERING } from './rules.ts';
 import { HOUSE, houseTerm, tiled } from './house.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
@@ -454,7 +454,10 @@ function giftAdds(st: State, id: number, worth: number) {
 }
 // The most a source can give, where it has a bound
 const MOST: { readonly [k in StandingFrom]?: number } = {
-  house: Object.values(HOUSE.gain).reduce((a, b) => a + b, HOUSE.term),
+  // (a great house's decoration a round at a time)
+  house:
+    Object.values(HOUSE.gain).reduce((a, b) => a + b, HOUSE.term) +
+    HOUSE.gain.decor * (BUILD.greatHouse.decor.rounds - 1),
   gifts: DEED.gift,
   office: OFFICE.standing,
   others: CLASS.standing,
@@ -475,7 +478,7 @@ function statusOf(st: State, id: number) {
     from = FROM.map((k) => ({
       k,
       v: of(k),
-      most: k === 'stones' ? Memorial.MEMORIAL.cap - of('house') : (MOST[k] ?? null),
+      most: k === 'stones' ? Memorial.roomFor(of('house')) : (MOST[k] ?? null),
     })),
     home = settlementIdOf(st, p);
   let village: [number, number] | null = null,

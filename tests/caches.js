@@ -883,6 +883,20 @@ const inheritance = (st, yes) => {
     'the move is carried, and finishCottage with it',
   );
 }
+// a head says that hands are hired for what it builds (sim/builders)
+{
+  const st = runs[0];
+  assert(
+    first(
+      st,
+      'hireBuilders',
+      held(st)
+        .slice(0, 1)
+        .map((h) => ({ actor: h.holder, target: h.id, args: { on: true }, source: 'player' })),
+    ),
+    'a head says to hire',
+  );
+}
 // a head short of hands asks a neighbour's head for them (no head of the runs may be short in their 46 days: the day calls its idle
 // members, Kim 11 Dec): its field ploughed, a test's post of the job
 {

@@ -531,6 +531,7 @@ module.exports = function check(st, bad, $) {
                   'pottery',
                   'tilekiln',
                   'upkeep',
+                  'decoration',
                 ].includes(p.what)
               )
                 bad.push(`plans: household ${id}'s ${p.what} is marked small`);

@@ -301,7 +301,8 @@ Obligations.kind('loan', {
 // name), left, unit ('rations' | 'days' | 'hours', or a loan's good), status, due (the hour, or null once defaulted), payable (it owes it,
 // and pays it by the verb repay), pay (of what it owes: what it can pay now in that unit; else 0), payGrain (of a loan of goods, the units
 // it can repay in grain), animals (of a share, the kinds it can pay it in now and their worth), fetched (what it pays is set down for
-// another to fetch, not put to the savings of one with no other household), each (the grain a unit so costs)}], what it owes first, then
+// another to fetch, not put to the savings of one with no other household), each (the grain a unit so costs), placed (of animals placed
+// out, else null: the rent a year and the worth owed when their term ends, sim/placed)}], what it owes first, then
 // the oldest first.
 function debtsOf(st: State, hh: Household) {
   if (!hh || hh.dissolved) return [];
@@ -317,7 +318,8 @@ function debtsOf(st: State, hh: Household) {
               ? st.households[other.id].farmstead === null
                 ? 'a household'
                 : st.farmsteads[st.households[other.id].farmstead].name
-              : st.pawns[other.id].given;
+              : st.pawns[other.id].given,
+        worth = Obligations.left(o) * (o.each ?? 1);
       out.push({
         id: o.id,
         kind: o.kind,
@@ -335,6 +337,7 @@ function debtsOf(st: State, hh: Household) {
         animals: as === 'debtor' ? canLead(st, hh, o) : [],
         fetched: as === 'debtor' && payable(o) && payee(st, hh, creditorOf(st, o)) !== null,
         each: grainEach(o),
+        placed: o.rent === undefined ? null : { rent: o.rent * worth, worth },
       });
     }
   return out;
