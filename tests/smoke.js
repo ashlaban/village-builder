@@ -49,7 +49,9 @@ const layerNames = [
     .match(/for \(const k of \[([\s\S]*?)\n\]\)/)[1]
     .matchAll(/^  '(\w+)'/gm),
 ].map((m) => m[1]);
-const objectsLayer = () => P.APP.stage.children[0].children[layerNames.indexOf('objects')];
+const layer = (name) => P.APP.stage.children[0].children[layerNames.indexOf(name)],
+  objectsLayer = () => layer('objects'),
+  fieldsLayer = () => layer('fields');
 const start = Date.now();
 const generate = (scenario, size, seed) => {
   doc.getElementById('genScenario').value = scenario;
@@ -402,12 +404,23 @@ const iv = setInterval(async () => {
       y = P.st.w.hy[f.house],
       // the plain shapes of the objects layer at depth z of this farm's yard
       shapes = (z) =>
-        objectsLayer().children.filter((c) => !c.destroyed && c.zIndex === z && typeof c.poly === 'function'),
+        objectsLayer().children.filter(
+          (c) => !c.destroyed && c.visible && c.zIndex === z && typeof c.poly === 'function', // a hidden one waits in a pool
+        ),
       block = () => shapes(y + 6).length,
       barn = R.standing(P.st, f, 'barn'),
       whole = { ...barn };
+    // the whole layer asked for: every field and yard drawn anew where it stood, over a few frames (page/settlement rebuildRound)
+    const ground = () => fieldsLayer().children.filter((c) => !c.destroyed),
+      had = ground();
     P.st.visualDirty = true;
-    tick(3);
+    tick(1);
+    if (ground().length !== had.length)
+      fail(`${ground().length} things lie on the ground during a redraw, not ${had.length}`);
+    for (let k = 0; k < 200 && ground().some((c) => had.includes(c)); k++) tick(1);
+    if (ground().some((c) => had.includes(c))) fail('a whole redraw leaves some of the ground as it was drawn');
+    if (ground().length !== had.length)
+      fail(`${ground().length} things lie on the ground after a redraw, not ${had.length}`);
     const clean = block();
     if (clean) fail(`${clean} plain blocks are drawn over the yard of a farm with a barn`);
     const foot = y - 6, // where the barn's foot is drawn (page/settlement YARD)

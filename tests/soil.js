@@ -122,8 +122,9 @@ VB['sim/soil'].manureDone(st, f0.fields[2], hh0, 100);
 check(near(hh0.manure, 0) && f0.fields[2].nutrients <= S.cap + 1e-9, 'spreading more than the heap holds');
 
 // --- founders seed 2, a year on: the heap of a farm that wintered animals is carted onto its fields in spring days 1-6, the poorest first
-// (seed 2; 3 until no pastime was a stroll, 27 Dec 2026: over seeds 1-8 31 and 34 of 62 to 64 farms with a heap cart after, by the dice, 32
-// to 39 of 63 before; 7 until the tools were separate, VB-2243: 38 of 63 before, 35 of 61 after)
+// (seed 2; 7 until the tools were separate, VB-2243, 3 until heads looked at their projects each season, 27 Dec 2026: over seeds 1-20 94 of
+// 155 farms with a heap cart before, 83 of 155 after; no pastime a stroll, the same day: over seeds 1-8 31 and 34 of about 63 after, by
+// the dice, 32 to 39 before)
 st = scenario('founders', 2);
 Sim.advance(st, Sim.YEAR);
 // a farm without a heap to compare: since a cow is bought on credit (sim/credit, 13 Dec 2026) every farm of seed 7 keeps cattle by now,

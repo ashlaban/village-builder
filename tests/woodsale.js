@@ -14,10 +14,10 @@ const st = tinyState(
     { at: [8, 6], farms: 3 },
     { at: [33, 6], farms: 3 },
   ],
-  // 2 since no pastime is a stroll (Kim, 27 Dec 2026): seeds 1-8 meet an order on 3 of 8 before and after (2, 7 and 8 after); 3 since
+  // 7 since no pastime is a stroll (Kim, 27 Dec 2026): seeds 1-8 meet an order on 4 of 8 before and after (5, 7 and 8 both); 3 since
   // members through their list get ahead (Kim, 14 Dec): 3 of 8 before and after (1 before, 3 both); 1 before that, 4 before house sites
   // were scored from the 3 best fields around them (its far farms spread out and no order was met)
-  { seed: 2 },
+  { seed: 7 },
 );
 const [near, far] = st.villages;
 // the strip has no clay: each household is given cooking pots for the run, so that the cooking's own wear (sim/pottery, VB-2216) leaves

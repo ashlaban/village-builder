@@ -64,7 +64,8 @@ assert(!tasks().some((t) => t.what === 'hall'), 'its task leaves the plan');
 // ---- 3. its decoration: a round at a time, by a skilled hand hired ----
 const skill = (id, level) => ((st.pawns[id].skills ??= {}).building = { level, at: st.t });
 for (const id of st.living) skill(id, 0.05);
-const carver = st.living.find((id) => {
+// every grown hand of the other houses: one alone may have work of its own for years, and its skill fades meanwhile
+const carvers = st.living.filter((id) => {
   const p = st.pawns[id];
   return p.household !== null && p.household !== hh.id && ageOf(st, p) > 20 && ageOf(st, p) < 50;
 });
@@ -77,7 +78,7 @@ assert(
   tasks().some((t) => t.what === 'decor1'),
   'and the task stands',
 );
-skill(carver, 0.8);
+for (const id of carvers) skill(id, 0.8);
 const carved = days(Math.round((3 * YEAR) / DAY), () => f.decor === 1);
 assert.strictEqual(f.decor, 1, `carved in ${carved} days`);
 days(3, () => !tasks().some((t) => t.what === 'decor1'));

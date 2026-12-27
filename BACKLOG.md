@@ -99,7 +99,6 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-1927](backlog/VB-1927.md)<a id="VB-1927"></a> | A log building is taken down and raised elsewhere for hours and no new timber | - | 3 | M | Decided 27 Nov (Kim): a log building may be taken down and raised elsewhere, so an empty farm's buildings are worth fetching; no code does it. |
 | [VB-1928](backlog/VB-1928.md)<a id="VB-1928"></a> | A kiln and bathhouse in the yard dries wet sheaves, malts barley and is the bath | - | 3 | M | Decided 27 Nov (Kim): a kiln and bathhouse (ria, bastu) set apart for its fire answers the wet autumn VB-1910 makes cost grain; VB-368's kiln is for brick and lime, a different one. |
 | [VB-1929](backlog/VB-1929.md)<a id="VB-1929"></a> | Plan: a rich farmer's wooden church, the first large work | ship | 3 | M | Decided 27 Nov (Kim): a rich farmer raises a wooden church beside his own farm, with levy days on his neighbours; it needs a design pass for its stages, its owner, its levy and what the village gains. |
-| [VB-1930](backlog/VB-1930.md)<a id="VB-1930"></a> | Plan: land bartered and sold, with the kin's right | debt | 3 | M | Decided 25 Nov (Kim): land is bartered and sold, and dear by mechanism; the offer, the holder's reasons, the kin's right, a public act and payment are Proposed and need a design pass before any task builds them. |
 | [VB-1958](backlog/VB-1958.md)<a id="VB-1958"></a> | The unplayed head weighs an urgent call when a deadline would be missed | plans | 3 | S | The deadline call is always non-urgent; the head should weigh the urgent kind when the load first would miss the deadline (VB-1926 review F6) |
 | [VB-1961](backlog/VB-1961.md)<a id="VB-1961"></a> | Split land: a dead heir's plot, and wanting land as a judgement | debt | 3 | M | VB-034 review advisories F3, F7, F8 |
 | [VB-2000](backlog/VB-2000.md)<a id="VB-2000"></a> | Wet game days: a share of what lies out lost on each | - | 3 | M | the wet share of VB-1910, waiting for a wet day in the sim |
@@ -120,6 +119,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2216](backlog/VB-2216.md)<a id="VB-2216"></a> | Cooking needs a pot: the cooking pot as its own good | mill | 3 | M | Cooking needs a cooking pot (clay, soapstone, sheet iron, cast bronze) that breaks by its kind; with none, the household eats uncooked. |
 | [VB-2237](backlog/VB-2237.md)<a id="VB-2237"></a> | A head asks for grain before its harvest's seed is set aside | debt | 3 | S | Gift or loan asked before the seed reserve jumps, so that fewer families go hungry beside their seed |
 | [VB-2268](backlog/VB-2268.md)<a id="VB-2268"></a> | Parts of the house: a roof of slate | - | 3 | S | farmstead.roof 'slate' beside 'tile': quarried where the bedrock is slate, laid as tiles are; split from VB-369. |
+| [VB-2278](backlog/VB-2278.md)<a id="VB-2278"></a> | A place of wild hay made the farm's own meadow is one place | mill | 3 | S | A farm that makes a meadow of a tile where it mows wild hay holds the tile twice, as meadow and as wild place |
 
 </details>
 
