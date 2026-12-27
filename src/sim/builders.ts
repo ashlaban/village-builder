@@ -41,7 +41,8 @@ type Hand = { id: number; hours: number; rate: number; gain: number };
 // poor, the savers) reckon the customary wage as their other work; anyone else is asked only where it works faster than the hirer's own.
 // One who works faster than the hirer's own may leave the work of its day at home for it (Kim, 22 Dec 2026): it then reckons its other work
 // at what an hour is worth to its household (sim/levies hourWorth), the land's in a season short of hands.
-// `work`: the hours there are to do, which no hand is hired beyond; `least`: the level at the craft the step asks for.
+// `work`: the hours there are to do, which no hand is hired beyond, but for the least a hand is hired for (else the last hours of a work
+// only a hired hand can do would never be done); `least`: the level at the craft the step asks for.
 function handsFor(st: State, hh: Household, craft: string | undefined, work = Infinity, least = 0) {
   const home = st.farmsteads[hh.farmstead!].village,
     own = ownSpeed(st, hh, craft),
@@ -64,7 +65,9 @@ function handsFor(st: State, hh: Household, craft: string | undefined, work = In
           leaves = done > 1 && whole > free; // its day's work at home left to the others there
         if (!leaves && !free) continue;
         VB.count.buildersWeighed++;
-        const hours = Math.floor(Math.min((leaves ? whole : free) - walk, left - walk, work)),
+        const hours = Math.floor(
+            Math.min((leaves ? whole : free) - walk, left - walk, Math.max(work, Hands.HANDS.least)),
+          ),
           forGrain = poor || (demand.has(id) && o.holder !== id) || Hands.saver(st, id);
         if (hours < Hands.HANDS.least || (!forGrain && done <= 1)) continue;
         const other = forGrain && !leaves ? Hands.CUSTOM : hourWorth(st, o),
@@ -116,6 +119,7 @@ function hire(st: State, hh: Household) {
       VB.count.handsHiredAfar++;
     spare -= Hands.projectWage(hours, rate);
     rest -= hours;
+    if (rest <= 0) return;
   }
 }
 // ---- the verb: a head says whether hands are hired for its buildings ----
