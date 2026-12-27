@@ -485,6 +485,8 @@ function placeView(i, id, hh, f) {
     if (borrow) acts.push(borrow);
     const lend = lendView(i, g.name, id, hh, facts, other); // Lend (Kim, 14 Dec 2026), beside Borrow
     if (lend) acts.push(lend);
+    const animals = keeperAct(i, g, id, hh); // animals placed there, or kept for them (page/ui2keeper)
+    if (animals) acts.push(animals);
   } else {
     title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : ''); // a river runs through it (Kim, 15 Dec)
     if (!w.water[i]) {
@@ -654,6 +656,9 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
+  const farm = otherFarm(i, f),
+    pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
+  if (pv) return { ...pv, acts };
   // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar
   return { name: title, aside, body, facts: i === f.house ? facts : [...placeTabs(i, fi < 0), ...facts], acts };
 }
@@ -694,6 +699,7 @@ function landMarks(id, hh, f) {
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
       JSON.stringify(ui.cull || 0),
+      JSON.stringify(ui.keeper || 0),
       ui.ainfo,
       ui.dinfo,
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
@@ -966,7 +972,7 @@ function closePlace() {
   ui.at = -1;
   ui.badge = null;
   ui.panel = ui.band = null;
-  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
+  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
   ui.up = false;
   ui.tapAt = performance.now();
   ui.msg = null;
@@ -1024,7 +1030,7 @@ function mapTap(sx, sy) {
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
-  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
   ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;

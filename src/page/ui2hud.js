@@ -61,6 +61,9 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
+  /** @type {{tile: number, side: string, pick: string | null, n: number, rent: number, years: number} | null}
+   *  the trade in animals placed out, open at another farm (page/ui2keeper) */
+  keeper: null,
   /** the Trade tab and its round (page/ui2sell)
    * @type {{view: string, good: string | null, buyer: number | null, first: number | null, pay: Record<string, string>,
    *   who: number | null, said: boolean, fit: number}} */
@@ -474,7 +477,7 @@ const UI_CLICKS = {
     ui.panel = null;
     ui.at = t;
     ui.band = null;
-    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
+    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
     ui.up = false;
     ui.msg = null;
     ui.tapAt = performance.now();

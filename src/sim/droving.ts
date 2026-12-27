@@ -10,7 +10,7 @@ import { HERD, SHARES, TRAVEL, WORK, SPEED } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { route, routeCost, hasRoute } from './routes.ts';
 import { log, atHousehold, atFarm } from './records.ts';
-import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, canSpare } from './herds.ts';
+import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, canSpare, byreRoom } from './herds.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
@@ -45,6 +45,7 @@ function standAway(st: State, herd: Herd, owner: Household | null, at: number, t
 }
 function unlist(st: State, herd: Herd) {
   delete herd.at;
+  delete herd.before;
   delete herd.tile;
   if (!st.herdsAway) return;
   st.herdsAway.splice(st.herdsAway.indexOf(herd.id), 1);
@@ -170,6 +171,51 @@ function giveAnimal(st: State, hh: Household, to: Household, kind: string, led?:
   passed(st, hh, to, kind === 'ewe' ? 'sheep' : 'cattle/' + kind, 1);
   return true;
 }
+// One head of `from`'s cattle is `to`'s at once and stands at `from`'s farm until led home; no hay goes with her (sim/placed: `to` has it).
+function leadAway(st: State, from: Household, to: Household, herd: Extract<Herd, { species: 'cattle' }>, id: number) {
+  const i = herd.head.findIndex((h) => h.id === id);
+  if (i < 0) return;
+  const dest = sameFarm(from, to)
+    ? herdOf(st, to, 'cattle') || makeHerd(st, to, 'cattle')
+    : awayHerd(st, to, 'cattle', from.farmstead);
+  dest.head.push(...herd.head.splice(i, 1));
+  if (dest.at !== undefined) dest.before = true; // to be home before the stall: she has no hay where she stands
+  herd.cull = herd.cull.filter((e) => e.head !== id);
+}
+// What the animals of household hh standing away, still to be led home, will want there: hay a stall day, and places in the byre
+function awayNeeds(st: State, hh: Household) {
+  const out = { hay: 0, room: 0 };
+  for (const id of away(st)) {
+    const hd = st.herds[id];
+    if (hd.household !== hh.id) continue;
+    out.room += byreRoom(hd);
+    if (hd.species === 'cattle') for (const h of hd.head) out.hay += HERD.hay[h.kind];
+    else out.hay += hd.ewes * HERD.hay.ewe + hd.rams * HERD.hay.ram + hd.lambs * HERD.hay.lamb;
+  }
+  return out;
+}
+// n ewes leave flock `src`, those marked for slaughter first
+function takeEwes(src: Extract<Herd, { species: 'sheep' }>, n: number) {
+  src.ewes -= n;
+  let left = n;
+  for (const e of src.cull) {
+    const k = e.sheep === 'ewe' ? Math.min(e.lot, left) : 0;
+    e.lot -= k;
+    left -= k;
+  }
+  src.cull = src.cull.filter((e) => e.lot > 0);
+}
+// n ewes of `from`'s flock are `to`'s at once and stand at `from`'s farm until led home, as leadAway's beast
+function leadEwes(st: State, from: Household, to: Household, n: number) {
+  const src = herdOf(st, from, 'sheep');
+  if (!src || src.ewes < n) return;
+  takeEwes(src, n);
+  const dest = sameFarm(from, to)
+    ? herdOf(st, to, 'sheep') || makeHerd(st, to, 'sheep')
+    : awayHerd(st, to, 'sheep', from.farmstead);
+  dest.ewes += n;
+  if (dest.at !== undefined) dest.before = true;
+}
 // Up to n ewes of household `from`'s flock are sold to household `to`, whose member has led them home: those marked for slaughter first. No
 // hay goes with them (the buyer's barn has it: sim/flock). Returns how many went.
 function sellEwes(st: State, from: Household, to: Household, n: number) {
@@ -177,14 +223,7 @@ function sellEwes(st: State, from: Household, to: Household, n: number) {
   if (!src) return 0;
   const got = Math.min(n, src.ewes);
   if (!(got > 0)) return 0;
-  src.ewes -= got;
-  let left = got;
-  for (const e of src.cull) {
-    const k = e.sheep === 'ewe' ? Math.min(e.lot, left) : 0;
-    e.lot -= k;
-    left -= k;
-  }
-  src.cull = src.cull.filter((e) => e.lot > 0);
+  takeEwes(src, got);
   const dest = herdOf(st, to, 'sheep') || makeHerd(st, to, 'sheep');
   dest.ewes += got;
   passed(st, from, to, 'sheep', got);
@@ -348,7 +387,8 @@ const KIND = {
   hands: 1,
   type: 'husbandry',
   spot: onTile('byreDoor'), // by the byre door
-  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) => U.other,
+  urgency: (st: State, j: Job, c: Cal, U: Record<string, number>) =>
+    st.herds[j.herd]?.before ? U.slaughterNow : U.other,
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
     for (const id of away(st)) {
       const hd = st.herds[id];
@@ -371,6 +411,9 @@ M_sim_methods.carry(KIND, 'drove', {
 
 jobs('sim/droving', { drove: KIND }, { drove: [540, ['farmAfterPlans', 210]] });
 export {
+  awayNeeds,
+  leadAway,
+  leadEwes,
   passHerds,
   startHerd,
   sellEwes,
