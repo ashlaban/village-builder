@@ -39,6 +39,7 @@ import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 import { margin, spare } from './spare.ts';
+import * as Works from './works.ts';
 import { dailyNeed } from './hunger.ts';
 import { hallWhy } from './greathouse.ts';
 import { atLeast } from './ages.ts';
@@ -80,7 +81,7 @@ const MENU = Object.freeze({
   base: 1,
   heirs: 2,
 });
-const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'hall', 'trial']);
+const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'hall', 'trial', 'work', 'enlarge']);
 // plan.aim as it is held (see the @state above; written only here): the fields of an aim, its trial and fair optional.
 type Aim = {
   year: number | null;
@@ -95,7 +96,15 @@ type Aim = {
   fair?: number;
 };
 // One option of the menu (menu): its kind and weight, and the detail its kind needs (a tile, an heir, a crop, rations of fish).
-type Option = { what: string; weight: number; tile?: number; heir?: number; crop?: string; n?: number };
+type Option = {
+  what: string;
+  weight: number;
+  tile?: number;
+  heir?: number;
+  crop?: string;
+  n?: number;
+  work?: string;
+};
 // An outbuilding as BUILD holds it (sim/rules): the share of its store's loss it saves, and its hours of work.
 type KeepBuild = { loss: number; hours: readonly number[] };
 
@@ -236,6 +245,7 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
     const w = keepWeight(hayLoss(st, hh), BUILD.barn);
     if (w > 0) out.push({ what: 'barn', weight: w });
   }
+  if (!heirWaits) out.push(...gifts(st, hh, f, ambition, generosity));
   // a great house (sim/greathouse), from grain to spare, while no heir waits for a farm
   if (!heirWaits && hallPaid(st, hh) && hallWhy(st, hh) === null)
     out.push({ what: 'hall', weight: MENU.base * ambition });
@@ -246,6 +256,20 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   const n = fairDried(st, hh, f);
   if (n > 0) out.push({ what: 'fair', weight: MENU.base * (plan.head ? plan.head.bias.hours : 1), n });
   return out;
+}
+// The gifts to its village a rich head may choose (sim/works offers; Kim, 26 Dec 2026: gifts that keep a name), each by the head's ambition,
+// for the name it leaves: one left half built first; a bridge by the head's generosity too, a church or its enlargement by its piety, by a
+// head who has grain beyond two years' need (sim/spare, to sell).
+function gifts(st: State, hh: Household, f: Farmstead, ambition: number, generosity: number): Option[] {
+  const by = {
+    begun: MENU.heirs,
+    bridge: MENU.base * generosity,
+    church: MENU.base * (1 + Traits.of(st, hh.holder, 'piety')),
+  };
+  return Works.offers(st, hh, f, spare(st, hh, 'sell') > 0).map(({ lean, worth, ...o }) => ({
+    ...o,
+    weight: by[lean] * ambition * worth,
+  }));
 }
 // The rations of dried fish beyond its year that household hh can make for the fair: what its spare hands bring (sim/targets' bound), within
 // a back load (sim/asks' carried); 0 where its village does not fish; from the sea, herring, what its salt salts (Kim, 6 Dec).
@@ -306,6 +330,8 @@ const ARGS: Record<string, (o: Option) => object> = {
   heir: (o) => ({ what: 'heirFarm', heir: o.heir }),
   storehouse: () => ({ what: 'storehouse' }),
   barn: () => ({ what: 'barn' }),
+  work: (o) => ({ what: 'work', kind: o.work, tile: o.tile }),
+  enlarge: () => ({ what: 'enlarge' }),
   hall: () => ({ what: 'greathouse' }),
 };
 function begin(st: State, hh: Household, o: Option) {
@@ -323,6 +349,8 @@ const TAKEN: Record<string, (st: State, p: ProjectPlan | null, o: Option) => str
   },
   storehouse: () => 'build a storehouse',
   barn: () => 'build a barn',
+  work: (st, p, o) => `give ${Works.NAMES[o.work ?? '']} to the village`,
+  enlarge: () => 'enlarge the church',
   hall: () => 'build a great house',
   trial: (st, p, o) => `try ${o.crop} on a field`,
 };
@@ -332,6 +360,8 @@ const DONE: Record<string, string> = {
   heir: 'a new farm for its heir',
   storehouse: 'a new storehouse',
   barn: 'a new barn',
+  work: 'given its gift to the village',
+  enlarge: 'a larger church',
   hall: 'a great house',
 };
 // A notable event of the head and its household: a project taken (told on as headTookProject) or finished.
@@ -362,7 +392,7 @@ const underWay = (st: State, hh: Household, A: Aim) =>
 function dropMenuProject(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
   if (A.what === null) throw new Error(`${f.name}'s project has no kind to give up`);
   if (p.what === 'plot') return pauseTorp(st, hh, f, A, p, true);
-  const text = `${f.name} gives up building ${DONE[A.what]}: its surplus is gone.`;
+  const text = `${f.name} gives up building ${A.what === 'work' ? 'its gift to the village' : DONE[A.what]}: its surplus is gone.`;
   personEvent(st, hh.holder, 'projectDropped', text, false); // recorded below
   A.project = A.what = A.since = A.shortSince = null; // given up, not ended: planDropped below leaves `again` as it is
   for (const s of p.steps) if (s.stake && s.place !== undefined) M_sim_claims.dropClaim(st, s.place, p.holder);

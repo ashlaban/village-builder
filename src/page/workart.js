@@ -161,6 +161,7 @@ const STANDS = {
   byreroof: atYard('byre', 13),
   storeroof: atYard('harbre', 11),
   raisestage: (j) => round(plotAt(j), 13),
+  enlargechurch: () => round([0, 13], 13),
   smelt: atFire('furnace/bloomery', -7),
   smeltcopper: atFire('furnace/copper', -7),
   kilnfire: atFire('pottery', -4),

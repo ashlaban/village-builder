@@ -13,7 +13,7 @@ import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { emit } from './events.ts';
-import { targetOf, taskAt, byHand } from './steps.ts';
+import { taskAt, byHand } from './steps.ts';
 import { heldFarms } from './ownership.ts';
 import { log, atFarm } from './records.ts';
 import { sowOpen, frostExpected, frostExpectedAt, ripeExpected, groundOpen } from './weather.ts';
@@ -26,7 +26,7 @@ import * as M_sim_facilityrecords from './facilityrecords.ts';
 import * as M_sim_hunger from './hunger.ts';
 import * as M_sim_pot from './pot.ts';
 import { courseFor } from './rotations.ts';
-import { fieldsWorkable, fieldProject } from './fieldplans.ts';
+import { fieldsWorkable, fieldsSown, fieldProject } from './fieldplans.ts';
 import { manureWanted, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
 import { hoed, sown, reaped, standing, carried, laidDown, binned, reclaimed } from './fields.ts';
@@ -130,18 +130,15 @@ const homeOf = (st: State, hh: Household, f: Farmstead) =>
   hh.farmstead === null || hh.farmstead === undefined ? f : st.farmsteads[hh.farmstead];
 // Whether household hh's hands can take on field fd (VB-1186): a household hoes and sows no more fields than its hands can till, its plan's
 // targets.workable (FIELDS.perHand a working adult and more for a team, sim/fields; at least one field, as fieldsWanted), so that what it
-// sows it can reap before the frost; the rest lie in stubble this year. Counted are its fields of the same harvest under a crop and, for
-// hoeing, those hoed, with those ahead of fd in its farms' order at fd's own stage (in stubble in the window, or hoed): the first are
+// sows it can reap before the frost, less those its other sources of food free (sim/fieldplans fieldsSown); the rest lie in stubble this
+// year. Counted are its fields of the same harvest under a crop and, for hoeing, those hoed, with those ahead of fd in its farms' order at
+// fd's own stage (in stubble in the window, or hoed): the first are
 // worked. A winter crop sown in autumn is next year's harvest, so it counts only the winter crop's fields; a spring crop counts the
 // winter crop growing since the autumn. A household's fields are few (its hands' share and the fallow), so the walk is short.
-const handsCap = (st: State, hh: Household) => {
-  const plan = st.plans.households.get(hh.id);
-  return Math.max(1, targetOf(plan, 'fields') ? targetOf(plan, 'fields').workable : fieldsWorkable(st, hh));
-};
 function underHands(st: State, hh: Household, fd: Field, c: Cal, home: Household | Farmstead) {
   if (home === hh) return true; // a common field, the village's own (sim/commons passes the village as both): it sows by its own rule
   if (!('fields' in home)) throw new Error(`underHands: home ${home.id} is a household, not a farm`);
-  const cap = handsCap(st, hh),
+  const cap = fieldsSown(st, hh),
     winter = !!CROPS[fd.crop].winter,
     at = fd.stage;
   let n = 0,

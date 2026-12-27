@@ -11,17 +11,28 @@ import { KINDS } from './kinds.ts';
 const HELP = M_sim_roles.MATCH.help;
 
 // A hand lent to another household today (sim/hands, VB-470) helps with its field work, of the kinds help takes: a gift, nothing owed.
-// A hand hired for the household's project (sim/hands hireForProject) works that project's open step instead, or fetches the timber it waits for.
+// A hand hired for the household's project (sim/hands hireForProject) works that project's open step instead, or fetches the timber it
+// waits for; one hired for its everyday work (sim/daywork) takes any task of that (everyday).
 const helps = (st: State, t: Asked, p: Pawn) =>
   t.owner.type === 'household' &&
   t.kind !== undefined &&
   Hands.on(st, p.id) === t.owner.id &&
-  (Hands.forProject(st, p.id)
-    ? Projects.onProject(st, t as Job) !== null || Projects.servesOwn(st, t as Job)
-    : HELP.kinds.includes(t.kind));
+  WORKS[Hands.workOf(st, p.id)!](st, t as Job);
+// Whether a job is of the work a hand is lent or hired for, by what that is
+const WORKS = {
+  field: (_: State, j: Job) => HELP.kinds.includes(j.kind),
+  project: (st: State, j: Job) => Projects.onProject(st, j) !== null || Projects.servesOwn(st, j),
+  daily: (_: State, j: Job) => everyday(j.kind),
+};
+// Whether work of kind `kind` is everyday work a neighbour may be hired for by the day (MATCH.daywork)
+function everyday(kind: string) {
+  const K = KINDS[kind],
+    { types, trades } = M_sim_roles.MATCH.daywork;
+  return types.includes(K.type) && !(K.craft && trades.includes(K.craft)) && K.least === undefined;
+}
 // Whether pawn p is hired today for the project of task t's household
 const hiredFor = (st: State, t: Asked, p: Pawn) =>
-  t.owner.type === 'household' && Hands.on(st, p.id) === t.owner.id && Hands.forProject(st, p.id);
+  t.owner.type === 'household' && Hands.on(st, p.id) === t.owner.id && Hands.workOf(st, p.id) === 'project';
 // The task a basis is asked of: a job, or the owner alone of a work opportunity not yet posted (sim/opportunities).
 type Asked = Partial<Job> & Pick<Job, 'owner'>;
 // The basis on which the pawn may take the task, or null. One on duty or lent has that basis only; else it goes by the task's owner.
@@ -47,4 +58,4 @@ function eligible(st: State, task: Asked, pawn: Pawn) {
   if (type === 'village') return villageOf(st, pawn) === id ? 'volunteer' : null;
   return 'self';
 }
-export { eligible };
+export { eligible, everyday };

@@ -155,11 +155,15 @@ const tooYoung = (st: State, p: Pawn, j: Job) => {
   const minAge = KINDS[j.kind].minAge;
   return (p.role === 'child' && !atLeast(st, p, 'child')) || (minAge && age(st, p) < minAge);
 };
+// Whether job j is work pawn p does at all, wherever it is: of an age for it, and of its rank
+const does = (st: State, p: Pawn, j: Job) => !tooYoung(st, p, j) && prioOf(st, p, j) > 0;
 function score(st: State, p: Pawn, j: Job, c: Cal, memo?: Map<Job, number>, stand = 0) {
   if (tooYoung(st, p, j)) return null;
   const pr = prioOf(st, p, j, stand);
   if (pr <= 0) return null;
-  const here = bed(st, st.agents[p.id]); // the walk from where its day starts (VB-783)
+  // the walk from where its day starts (VB-783); a hand hired by the day (sim/daywork) starts it at the hirer's farm, its walk there paid for
+  const at = Hands.workOf(st, p.id) === 'daily' ? st.households[Hands.on(st, p.id)!].farmstead : null,
+    here = at === null ? bed(st, st.agents[p.id]) : st.farmsteads[at].house;
   const walk =
     KINDS[j.kind].rhythm?.vital && carriedOn(st, j) ? 0 : hexSteps(st.w, here, j.site) * MATCH.distanceWeight;
   return floored(pr, pr * urgency(st, j, c, memo) - walk);
@@ -280,6 +284,7 @@ export {
   score,
   urgency,
   bid,
+  does,
   appraise,
   matchBar,
   joined,

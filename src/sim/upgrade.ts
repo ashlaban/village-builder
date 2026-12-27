@@ -399,9 +399,11 @@ function beginSteps(st: State, hh: Household, f: Farmstead, what: string): PlanS
 }
 // The stages left of making `what`'s project p at farm f (all of them before it is begun, as its making would begin it), each that
 // carries timber after the trips it lacks: before it opens, what the timber at home will not cover (an outbuilding's; the timber house's).
-function makingSteps(st: State, f: Farmstead, hh: Household, what: string, p: ProjectPlan | null): GoalStep[] {
-  const list: PlanStep[] = p ? p.steps.slice(p.open) : beginSteps(st, hh, f, what),
-    out: GoalStep[] = [];
+const makingSteps = (st: State, f: Farmstead, hh: Household, what: string, p: ProjectPlan | null): GoalStep[] =>
+  withTrips(f, hh, p ? p.steps.slice(p.open) : beginSteps(st, hh, f, what), p);
+// The steps `list` of project p at farm f (null: not begun) as a goal's, the timber trips before each that lacks its timber.
+function withTrips(f: Farmstead, hh: Household, list: PlanStep[], p: ProjectPlan | null): GoalStep[] {
+  const out: GoalStep[] = [];
   let home = Stores.heldOf(hh, 'timber');
   list.forEach((s, i: number) => {
     if (s.timber) {
@@ -468,4 +470,4 @@ const outbuilding = {
     y.kind === 'timber' && !st.villages[where.f.village].wood.length ? ['wood', where.what] : null,
 };
 goals('sim/upgrade', { outbuilding: [outbuilding, 2140] });
-export { ownRung };
+export { ownRung, withTrips };

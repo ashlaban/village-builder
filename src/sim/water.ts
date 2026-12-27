@@ -30,6 +30,7 @@ const WATER = { search: 8, marshShy: 0.5, far: 1, ill: 0.2, worth: 75 };
 // What tile i costs to cross with no path, no field and no house on it: its ground's cost (sim/walking terrainCost), a river's tile only at
 // a crossing, as a ford. It reads the generated fields alone, so the walk is the same whatever has been built or worn since.
 const bare = (w: World, i: number) =>
+  // @reads w.crossing: per tile, in the walk from the water over the whole map
   w.water[i] ? Infinity : w.river[i] ? (w.crossing[i] ? TERRAIN.ford : Infinity) : terrainCost(w, i);
 // The walk in hours of every land tile to the nearest source of good water (design.md, Water by the site, The walk to water, as a
 // field): one search outward from every source at once. A river's tile is drawn at where it runs (0); a lake at its bank, half a step

@@ -54,6 +54,7 @@ import * as M_sim_routines from './sim/routines.ts';
 import * as M_sim_pottery from './sim/pottery.ts';
 import * as M_sim_crockery from './sim/crockery.ts';
 import * as M_sim_copper from './sim/copper.ts';
+import * as M_sim_hangings from './sim/hangings.ts';
 import * as M_sim_toolset from './sim/toolset.ts';
 import * as M_sim_workshops from './sim/workshops.ts';
 import * as M_sim_potter from './sim/potter.ts';
@@ -152,6 +153,7 @@ const PAGE_MODULES = [
   ['sim/pottery', M_sim_pottery],
   ['sim/crockery', M_sim_crockery],
   ['sim/copper', M_sim_copper],
+  ['sim/hangings', M_sim_hangings],
   ['sim/toolset', M_sim_toolset],
   ['sim/workshops', M_sim_workshops],
   ['sim/potter', M_sim_potter],

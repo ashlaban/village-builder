@@ -52,7 +52,7 @@ const LANE_NOUN = {
 const laneNoun = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? `The ${LADDER[t.what].name.toLowerCase()}`
-    : LANE_NOUN[t.kind] || `“${kindName(t.kind)}”`;
+    : giftNoun(t) || LANE_NOUN[t.kind] || `“${kindName(t.kind)}”`;
 // The deadline an entry is judged against: the whole chain's (a field broken now, sown in time?), else its own.
 const laneDeadline = (e) => (e && e.then && e.then.deadline) || (e && e.deadline) || null;
 // The plan's task steps, by the tasks' index (at risk: state 'at-risk', risk.short in hours).
@@ -571,11 +571,12 @@ const LANE_SHORT = {
   stonebase: 'Foundation',
   tileroof: 'Tile roof',
   outbuilding: 'Outbuilding',
+  publicwork: 'Gift',
 };
 const laneShort = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
     ? LADDER[t.what].name
-    : LANE_SHORT[t.kind] || kindName(t.kind);
+    : giftName(t) || LANE_SHORT[t.kind] || kindName(t.kind);
 // The day of the season a game hour falls on: the chip's number for a date.
 const laneDayN = (t) => String(Sim.cal(t).sday + 1);
 // A second date after a first: its day alone in the same season ("10"), else in full.

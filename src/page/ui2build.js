@@ -485,10 +485,13 @@ function hireFact(x, pre) {
       : null,
   ].filter(Boolean);
 }
-function hireSwitch() {
-  const on = !!playedHouse().hh.hiring;
+// `daily`: the switch for the everyday work instead (sim/daywork, page/ui2anchor hireRows)
+function hireSwitch(daily = false) {
+  const { hh } = playedHouse(),
+    on = !!(daily ? hh.daywork : hh.hiring);
   return (
-    `<button type="button" class="u2-chip${on ? ' go' : ''}" data-hud="hirehands" data-on="${on ? '' : '1'}" aria-pressed="${on}" ` +
+    `<button type="button" class="u2-chip${on ? ' go' : ''}" data-hud="hirehands" data-on="${on ? '' : '1'}" ` +
+    `${daily ? 'data-daily="1" ' : ''}aria-pressed="${on}" ` +
     `aria-label="Hire hands each morning">${goodIcon('people')} Hire hands${on ? ' ✓' : ''}</button>`
   );
 }
@@ -563,7 +566,8 @@ function placeTiles(f, what = ui.place) {
   for (let j = 0; j < w.N && seen.length <= PLACE_MAX; j++)
     if (w.hx[j] >= x0 && w.hx[j] <= x1 && w.hy[j] >= y0 && w.hy[j] <= y1 && !w.water[j]) seen.push(j);
   if (seen.length <= PLACE_MAX)
-    for (const j of seen) if (Sim.placeWhy(st, st.player.pawn, what, j) === null) set.add(j);
+    for (const j of seen)
+      if (GIFTS[what] ? giftTakes(what, j) : Sim.placeWhy(st, st.player.pawn, what, j) === null) set.add(j);
   ui.placeTiles = { key, set };
   return set;
 }
@@ -581,8 +585,9 @@ function moveWords(i) {
 }
 // Each frame in play (renderHud): the line of help while placing, and the tiles that take it marked on the map.
 function renderBuild(f) {
-  if (ui.place && !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)) ui.place = null; // it can no longer be placed
-  const B = ui.place ? BUILD_WHAT[ui.place] : null,
+  if (ui.place && !GIFTS[ui.place] && !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok))
+    ui.place = null; // it can no longer be placed
+  const B = ui.place ? BUILD_WHAT[ui.place] || GIFTS[ui.place] : null,
     // the build mode marks the tiles the farmstead can stand on while there is a camp (page/ui2bmode)
     mark =
       ui.place ||
