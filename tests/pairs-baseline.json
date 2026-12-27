@@ -1,11 +1,12 @@
 {
  "sim/graph -> sim/records": 8,
  "sim/fields -> sim/fieldwork": 7,
+ "sim/terms -> sim/heirs": 7,
+ "sim/terms -> sim/bargain": 7,
  "sim/legs -> sim/agents": 11,
  "sim/doing -> sim/agents": 11,
  "sim/agents -> sim/journeys": 6,
- "sim/terms -> sim/heirs": 7,
- "sim/terms -> sim/bargain": 8,
+ "sim/farmclaims -> sim/moving": 5,
  "sim/seasonal -> sim/plans": 9,
  "sim/service -> sim/asking": 5,
  "sim/people -> sim/scenarios": 5
