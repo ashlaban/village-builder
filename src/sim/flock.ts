@@ -3,7 +3,8 @@ import type { Farmstead, Household, State } from '../types.ts';
 import * as Targets from './targets.ts';
 import { hayBesideEwes, marginOf } from './byre.ts';
 import { DRESS } from './dress.ts';
-import { ewesOf, hayHeld } from './herds.ts';
+import { ewesOf } from './herds.ts';
+import { fodderHeld } from './fodder.ts';
 import { HERD, cal } from './rules.ts';
 import { TEXTILE } from './textile.ts';
 // Before the autumn count (sim/byre autumnCount) slaughters the ewes a farm's hay will not carry, they are for sale at the farm's door
@@ -25,7 +26,7 @@ function carries(st: State, hh: Household) {
   const ewe = HERD.hay.ewe * HERD.stallDays;
   return Math.max(
     0,
-    Math.floor((hayHeld(st, hh) / HERD.margins[marginOf(st, hh)] - hayBesideEwes(st, hh)) / ewe + 1e-9),
+    Math.floor((fodderHeld(st, hh) / HERD.margins[marginOf(st, hh)] - hayBesideEwes(st, hh)) / ewe + 1e-9),
   );
 }
 // From the end of summer, with the hay in, until the animals are stalled: when a flock is weighed against the hay
