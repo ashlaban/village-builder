@@ -107,9 +107,21 @@ function wantsMore(st: State, hh: Household) {
   if (Finery.treasureWorth(st, hh, price()) <= price()) return false;
   return !hh.members.some((id) => st.pawns[id].alive && Dress.due(st, st.pawns[id], 0));
 }
+// The hanks hh's neighbours in the village lack for their dress: the wool they ask for that nobody has taken on
+// @reads st.asks, agent.maker: as `ordered`
+function neighboursLack(st: State, hh: Household) {
+  const villageOf = (h: Household) => (h.farmstead === null ? null : st.farmsteads[h.farmstead].village),
+    village = villageOf(hh);
+  let fleeces = 0;
+  for (const a of st.asks?.open.wool || [])
+    if (a.maker === null && a.household !== hh.id && villageOf(st.households[a.household]) === village) fleeces += a.n;
+  return fleeces * Textile.TEXTILE.hanks;
+}
 // ---- who makes one ----
-// Whether household hh can take one on: one under way or waiting, or its loom, a weaver, and the wool beyond its own people's dress
-const makes = (st: State, hh: Household) => !!hh.stitching || waits(st, hh) || Textile.hasYarnFor(st, hh, HANKS);
+// Whether household hh can take one on: one under way or waiting, or its loom, a weaver, and wool beyond its own
+// people's dress and what its neighbours lack
+const makes = (st: State, hh: Household) =>
+  !!hh.stitching || waits(st, hh) || Textile.hasYarnFor(st, hh, HANKS + neighboursLack(st, hh));
 // The hangings it holds and means to hold: to begin one, fewer than its target
 const mayBegin = (st: State, hh: Household) =>
   !hh.stitching && heldOf(hh) < Targets.target(st, hh, GOOD) && makes(st, hh);

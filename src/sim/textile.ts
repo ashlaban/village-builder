@@ -327,13 +327,14 @@ function weaverOf(st: State, hh: Household) {
       top = Math.max(top, Workmanship.expectedWorth(st, id, 'weaving'));
   return top;
 }
-// Whether household hh can weave, and holds `hanks` hanks, spun or as wool, beyond its people's dress within a year and the cloth ordered of
-// it: for a work beside its cloth (sim/hangings)
+// Whether household hh can weave, and holds `hanks` hanks, spun or as wool, beyond its people's dress within a year and the cloth and
+// fleeces ordered of it: for a work beside its cloth (sim/hangings)
 const hasYarnFor = (st: State, hh: Household, hanks: number) =>
   hasLoom(st, hh) &&
   weaverOf(st, hh) > 0 &&
   woolOf(hh) * TEXTILE.hanks +
     yarnOf(hh) -
+    (st.plans.households.get(hh.id)?.placed?.goods.wool || 0) * TEXTILE.hanks -
     TEXTILE.perLength * Math.max(0, dressDue(st, hh, YEAR) + ordered(st, hh) - clothOf(hh)) >=
     hanks;
 Targets.made({

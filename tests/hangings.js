@@ -108,6 +108,16 @@ near(Textile.woolNeed(st, hh), hanks / Textile.TEXTILE.hanks);
 while (Textile.spun(st, hh)); // spun
 assert(posts('stitch') === 1 && Textile.yarnOf(hh) === hanks, 'begun once its yarn is spun');
 assert(posts('weave') === 0, 'the loom leaves the yarn of the ground');
+// it leaves the wool a neighbour asks for and nobody has taken on, and begins one only with enough for both
+const next = live.find((h) => h !== hh && st.farmsteads[h.farmstead].village === village);
+const lacks = { household: next.id, n: 1, made: st.t, basis: '', maker: null, sought: 0 };
+st.asks = { open: { wool: [lacks] }, tally: {} };
+assert(posts('stitch') === 0, 'none begun of the wool a neighbour lacks');
+Stores.put(st, hh, 'wool', 1, 'shear');
+assert(posts('stitch') === 1, 'with enough for both it can');
+Stores.take(st, hh, 'wool', 1, 'away');
+delete st.asks;
+assert(posts('stitch') === 1);
 dress(hh, Dress.DRESS.mend / 2);
 Stores.take(st, hh, 'cloth', Stores.heldOf(hh, 'cloth'), 'away');
 assert(posts('weave') === 1, 'but not while its people want for clothes');
