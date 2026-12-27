@@ -386,6 +386,7 @@ const KIND_ICON = {
   harness: 'harness',
   spin: 'spindle',
   weave: 'loom',
+  stitch: 'hanging',
   loom: 'loom',
   workfence: 'fence',
   plow: 'hoe',

@@ -20,6 +20,7 @@ const SELL_WORK = {
   cloth: ['weave'],
   'cookpot/iron': ['ironpot'],
   kettle: ['kettle'],
+  hanging: ['stitch'],
 };
 // The work that gives what a maker goes without (sim/targets lacks), and what it is called there
 const LACK_WORK = {
