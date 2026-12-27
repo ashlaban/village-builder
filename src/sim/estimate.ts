@@ -1,6 +1,7 @@
 // @sys sim/estimate [agency]: the head's estimate of a task (VB-476; design.md section 7, The estimate; docs/review-blocks.md, section 2): its hours by
 import type { Household, Job, State, HouseholdPlan, PawnTask, RecordStep, Task } from '../types.ts';
 import type { Cal } from './rules.ts';
+import * as Goods from './goods.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { HUNGER, HEALTH, HERD, FIELDS, DAY, TRAVEL, cal } from './rules.ts';
@@ -16,6 +17,7 @@ import * as Traits from './traits.ts';
 import * as Skills from './skills.ts';
 import { hasTeam, winterNeed, hayHeld } from './herds.ts';
 import * as Targets from './targets.ts';
+import * as Tilery from './tilery.ts';
 import * as Toolset from './toolset.ts';
 import { CHARCOAL } from './charcoal.ts';
 import { forgeHoursOf } from './ironwork.ts';
@@ -443,7 +445,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   clay: () => ({ kind: 'dig', hours: KINDS.dig.hours }),
   'ore/bog': () => ({ kind: 'dig', hours: KINDS.dig.hours }),
   'ore/iron': () => ({ kind: 'dig', hours: KINDS.dig.hours }), // at the surface (sim/dig MINE.hours)
-  peat: (st: State) => ({ kind: 'dig', hours: KINDS.dig.hours / st.ECON.woodPerTrip }),
+  peat: () => ({ kind: 'dig', hours: KINDS.dig.hours / Goods.bears('peat') }),
   charcoal: () => ({ kind: 'burncharcoal', hours: KINDS.burncharcoal.hours / CHARCOAL.sacks }),
   salt: () => ({ kind: 'boilsalt', hours: KINDS.boilsalt.hours / 10 }),
   'metal/iron': () => ({ kind: 'smelt', hours: KINDS.smelt.hours }),
@@ -456,6 +458,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   whetstone: () => ({ kind: 'cutWhet', hours: KINDS.cutWhet.hours / 8 }),
   grindstone: () => ({ kind: 'hewGrind', hours: KINDS.hewGrind.hours }),
   'crockery/clay': () => ({ kind: 'fireware', hours: KINDS.fireware.hours }),
+  rooftile: () => ({ kind: 'tilefire', hours: Tilery.hoursOf(2) / 2 }), // a back load at a time
   // a ration: its part of a cow's slaughter, and its salting
   'salt meat': () => ({ kind: 'slaughter', hours: KINDS.slaughter.hours / HERD.meat.cow + 1 / HERD.saltPerHour }),
   'dried fish': () => ({ kind: 'rackfish', hours: KINDS.rackfish.hours / 4 + KINDS.dry.hours / 10 }),

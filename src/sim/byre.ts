@@ -28,7 +28,7 @@ import { emit } from './events.ts';
 import { register, issue } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { hexSteps } from './hex.ts';
-import { log, atFarm, atHousehold, living } from './records.ts';
+import { log, atFarm, atHousehold, notLivingWhy } from './records.ts';
 import { unherded, milkFactor, unshorn } from './grazing.ts';
 import { herdsOf, dailyHay, winterNeed, hayHeld, stalled, years, bullsNear, inMilk } from './herds.ts';
 import * as M_sim_droving from './droving.ts';
@@ -301,6 +301,36 @@ function autumnCount(st: State, hh: Household) {
       ...atFarm(f),
     });
 }
+// The cattle of household hh the count would send off for want of hay or room, were it held now (sim/placed): autumnCount's reckoning read
+// ahead, its old ewes by their share.
+function wouldGo(st: State, hh: Household) {
+  const out: { herd: CattleHerd; head: Beast }[] = [],
+    all = animals(st, hh),
+    sent = unneeded(st, hh, all),
+    house = houseOf(st, hh),
+    margin = HERD.margins[marginOf(st, hh)],
+    hay = hayHeld(st, hh),
+    list = all.filter((a) => !sent.has(a));
+  for (const a of list) {
+    if (a.sheep === 'ewe') a.n *= 1 - HERD.oldEwe;
+    if (a.sheep === 'lamb' && a.herd.species === 'sheep') a.n -= ramLambs(st, a.herd, house);
+  }
+  let need = list.reduce((s, a) => s + a.hay * a.n, 0) * HERD.stallDays * margin,
+    room = list.reduce((s, a) => s + a.room * a.n, 0);
+  while (list.length && (need > hay + 1e-6 || room > HERD.byre)) {
+    const i = need > hay + 1e-6 ? 0 : list.findIndex((a) => a.room > 0);
+    if (i < 0) break;
+    const a = list[i],
+      unit = a.hay * HERD.stallDays * margin,
+      k = a.head ? 1 : Math.min(a.n, (need - hay) / unit); // sheep go no more than the hay is short
+    if (k < a.n) a.n -= k;
+    else list.splice(i, 1);
+    need -= unit * k;
+    room -= a.room * k;
+    if (a.head && a.herd.species === 'cattle') out.push({ herd: a.herd, head: a.head });
+  }
+  return out;
+}
 // When the hay left will not last the stall days to come, the household slaughters at once what it must; that meat is lean.
 function emergency(st: State, hh: Household, c: Cal) {
   const left = stallLeft(c);
@@ -511,7 +541,7 @@ function spoilHay(st: State, hh: Household) {
   let lost = hayLoss(st, hh);
   if (!(lost > 0)) return;
   if (hh.farmstead !== null && M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'barn'))
-    lost *= BUILD.barn.loss; // a barn halves it (VB-255)
+    lost *= BUILD.barn.loss; // under a roof (VB-255)
   hh.haySpoilt = (hh.haySpoilt || 0) + Stores.take(st, hh, 'hay', lost, 'spoilage');
 }
 // At the start of each game day: food past its day spoils; in the byre the herds eat their hay (a herd unfed starveDays running loses its
@@ -762,7 +792,7 @@ function cullWhy(st: State, actor: number, id: number, args: { animals?: any } |
   const hh = Number.isInteger(id) ? st.households[id] : null;
   if (!hh || hh.dissolved || hh.farmstead === null) return `there is no household ${id}`;
   if (!Number.isInteger(actor)) return `only the head of the household chooses the cull`;
-  const why = living(st, actor);
+  const why = notLivingWhy(st, actor);
   if (why) return why;
   if (hh.holder !== actor) return `pawn ${actor} is not the head of the household: only its head chooses the cull`;
   if (!hh.herds.length) return `the household has no animals`;
@@ -1045,6 +1075,7 @@ VB.migration(100, cullLoaded);
 jobs('sim/byre', KINDS, { fodder: 170, slaughter: 200, shear: 210, salt: 220 });
 sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
+  wouldGo,
   butterNeedOf,
   marginOf,
   hayBesideEwes,

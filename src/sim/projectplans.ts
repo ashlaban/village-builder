@@ -37,6 +37,13 @@ M_sim_eventkinds.eventKinds('sim/projectplans', {
 
 const { projectsOf, holderOf } = Projects;
 
+// The plan at the end of its holder's list
+function add(st: State, plan: ProjectPlan) {
+  const map = st.plans.projects[plan.holder.type],
+    list = map.get(plan.holder.id);
+  if (list) list.push(plan);
+  else map.set(plan.holder.id, [plan]);
+}
 // The plan out of its holder's list, and its year step out of the holder's plan record (sim/steps unlink).
 function remove(st: State, plan: ProjectPlan) {
   Steps.unlink(st, plan);
@@ -77,8 +84,7 @@ function makeProject(st: State, type: PartyKind, id: number, { what, steps, hold
     reserved: {},
     reasons: {},
   };
-  if (!P[type].has(id)) P[type].set(id, []);
-  P[type].get(id).push(plan);
+  add(st, plan);
   Steps.link(st, plan); // a year step of its holder's plan, its steps under it (VB-1752)
   if (type === 'household' && what === 'plot') P.heirPlots.push(plan);
   for (const s of steps) if (s.spends) for (const good in s.spends) spend[good] = (spend[good] || 0) + s.spends[good];
@@ -232,13 +238,11 @@ on('projectBegun', 'sim/projectplans', (st: State, d) => {
 });
 // A plan passes to another holder (sim/expansion: a household's plot for its heir, to its village; VB-255), its steps and work with it.
 on('projectHanded', 'sim/projectplans', (st: State, d) => {
-  const P = st.plans.projects,
-    plan = d.plan;
+  const plan = d.plan;
   remove(st, plan);
   plan.holder = { type: d.type, id: d.id };
-  if (!P[d.type].has(d.id)) P[d.type].set(d.id, []);
-  P[d.type].get(d.id).push(plan);
-  if (d.type === 'household' && plan.what === 'plot') P.heirPlots.push(plan); // a settlers' plot to its leader's next household
+  add(st, plan);
+  if (d.type === 'household' && plan.what === 'plot') st.plans.projects.heirPlots.push(plan); // a settlers' plot to its leader's next household
   Steps.link(st, plan);
 });
 // A village gives up a cleared plot nobody came for (sim/expansion, VB-646): the plan goes, its reservations released.

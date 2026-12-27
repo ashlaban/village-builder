@@ -112,8 +112,8 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
   const { looks, makingOf } = VB['sim/makings'];
   assert.deepStrictEqual(
     looks().map((M) => M.what),
-    ['boat', 'cart', 'drain', 'loom', 'rebuild', 'tarpit'],
-    'the heads weigh the four small constructions, ditching a wet field and rebuilding a house near its end (VB-721, VB-362, VB-2137)',
+    ['boat', 'cart', 'decoration', 'drain', 'loom', 'rebuild', 'tarpit'],
+    'the heads weigh the four small constructions, ditching a wet field, decorating a great house and rebuilding a house near its end (VB-721, VB-362, VB-2137)',
   );
   assert.ok(
     makingOf('barn') && makingOf('heirFarm') && !makingOf('barn').look,
@@ -1296,6 +1296,7 @@ console.log(
   // still called on the state below, a second guard
   const READS = [
     'save',
+    'dynastyView', // a pawn's dynasty, its legacy and its place among the others (sim/dynasty, VB-2271)
     'fosterOf', // a child living in another house (sim/fosterlings, VB-2259)
     ...['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'], // a round with ordered goods (sim/selling, VB-2224)
     'smithView', // the way to the smithy with the worn tools (sim/mending, VB-2247)
@@ -1330,6 +1331,8 @@ console.log(
     'opportunities',
     'fairSides',
     'swapTable',
+    'placingLots',
+    'placingAsked',
     'offersTo',
     'bargainTable',
     'askTable',

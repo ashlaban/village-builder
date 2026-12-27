@@ -28,9 +28,24 @@ declare module '../types.ts' {
 // A household's day (sim/day, @state plan.day): each member's list of task keys, with the fit and hours each entry was given, its free
 // hours of the horizon; the head's last change (edited), the members called off (off), the tasks at risk (risk).
 // Keyed by pawn id (a string key, as Object.keys gives it back).
-/** A window of a task a household's day gave a member (sim/obliged): [job key, hours given (0 once judged), its end, hours worked on
- * it, its planned start and end (game hours), hours of the planned span spent on the member's own business]. */
-export type Due = [string, number, number, number, number, number, number];
+/** A window of a task a household's day gave a member (sim/obliged). */
+export interface Due {
+  /** the key of its job */
+  key: string;
+  /** the hours the household gave it */
+  given: number;
+  /** the game hour the window closes */
+  end: number;
+  /** the hours worked on it */
+  worked: number;
+  /** its planned start and end, in game hours */
+  from: number;
+  to: number;
+  /** the hours of its planned span spent on the member's own business */
+  away: number;
+  /** whether the window has closed and been judged */
+  judged: boolean;
+}
 
 M_sim_eventkinds.eventKinds('sim/obliged', {
   ranLate: { keep: 'short' }, // a member short of its given hours when its task's window closed (Kim, 4 Dec)
@@ -50,11 +65,11 @@ function held(st: State, hh: Household, id: number) {
   const c = st.pawns[id] && st.pawns[id].control;
   return LATE.auto || (!!c && !c.auto);
 }
-// @state agent.due: a member's windows on the tasks its household's day gives it (Due, types.ts), absent until its first; a window
+// @state agent.due: a member's windows on the tasks its household's day gives it (Due), absent until its first; a window
 //   closed on an earlier day leaves at the next step; plain data, saved. Written only here.
 // Member a's windows on its household's day: a task given it hours (the morning's allotment, or a slot-in since) with no window today
 // gets one, its given hours laid end to end after what is left of the others' from the working day's start (or now), closing at that
-// planned end plus LATE.slack of its hours, and never before the end of today's working day. A window judged stays, its hours 0, until the day's end.
+// planned end plus LATE.slack of its hours, and never before the end of today's working day. A window judged stays until the day's end.
 function open(st: State, a: Agent, day: HouseholdDay, today: number) {
   const k = String(a.id),
     list = day.lists[k],
@@ -66,14 +81,15 @@ function open(st: State, a: Agent, day: HouseholdDay, today: number) {
   list.forEach((key, i) => {
     const h = hours[i] || 0;
     if (!(h > 0) || !st.jobs.has(key)) return; // done, its key still in the list: no hours ahead
-    const x = w.find((x) => x[0] === key);
+    const x = w.find((x) => x.key === key);
     if (x) {
-      if (x[1] > 0) t += Math.max(0, h - x[3]); // its hours still to work
+      if (!x.judged) t += Math.max(0, h - x.worked); // its hours still to work
       return;
     }
     const from = t,
-      end = (t += h);
-    w.push([key, h, Math.max(close, end + LATE.slack * h), 0, from, end, 0]);
+      to = (t += h),
+      end = Math.max(close, to + LATE.slack * h);
+    w.push({ key, given: h, end, worked: 0, from, to, away: 0, judged: false });
     VB.count.lateWindows++;
   });
 }
@@ -89,18 +105,18 @@ function obligedStep(st: State) {
       plan = hh ? planOf(st, 'household', hh.id) : null;
     if (!hh || !plan || !held(st, hh, id)) continue;
     // a window closed on an earlier day leaves, and one of an earlier day judged since midnight
-    if (a.due) a.due = a.due.filter((x) => x[2] >= today && (x[1] > 0 || x[4] >= today));
+    if (a.due) a.due = a.due.filter((x) => x.end >= today && (!x.judged || x.from >= today));
     if (plan.day && h >= WORK[0] && h < WORK[1]) open(st, a, plan.day, today);
     if (!a.due || !a.due.length) continue;
     const j = a.job,
       elsewhere = ownWay(st, id, j ? j.key : null);
     for (const x of a.due) {
-      if (!(x[1] > 0)) continue; // judged
-      if (j && j.key === x[0]) x[3] += 1 / TICKS;
-      else if (elsewhere && st.t >= x[4] - 1e-9 && st.t < x[5]) x[6] += 1 / TICKS; // in its planned span, about its own business
-      if (st.t >= x[2] - 1e-9) {
+      if (x.judged) continue;
+      if (j && j.key === x.key) x.worked += 1 / TICKS;
+      else if (elsewhere && st.t >= x.from - 1e-9 && st.t < x.to) x.away += 1 / TICKS; // in its planned span, about its own business
+      if (st.t >= x.end - 1e-9) {
         judge(st, hh, id, x);
-        x[1] = 0;
+        x.judged = true;
       }
     }
   }
@@ -116,9 +132,9 @@ function ownWay(st: State, id: number, key: string | null) {
 // Window x of member id closed: kept when its task is done (its job gone), or when it worked its hours or spent none of the task's planned
 // span elsewhere, but for LATE.short; else it ran late, by the hours short it spent elsewhere.
 function judge(st: State, hh: Household, id: number, x: Due) {
-  const [key, h, , got, , , away] = x,
-    j = st.jobs.get(key),
-    short = Math.min(h - got, away), // the hours short that it spent elsewhere
+  const { given, worked } = x,
+    j = st.jobs.get(x.key),
+    short = Math.min(given - worked, x.away), // the hours short that it spent elsewhere
     head = hh.holder;
   if (!j || !(short > LATE.short) || head === null || !st.pawns[head] || !st.pawns[head].alive) return;
   VB.count.ranLate++;
@@ -127,11 +143,11 @@ function judge(st: State, hh: Household, id: number, x: Due) {
   for (const m of hh.members)
     if (m !== id && m !== head && st.pawns[m].alive && st.pawns[m].role !== 'child')
       remember(st, m, id, 'ranLate', LATE.others * SOCIAL.memories.ranLate.v);
-  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+    task = String((KINDS[j.kind] && KINDS[j.kind].label) || j.kind).toLowerCase();
   log(
     st,
-    `${fullName(st.pawns[id])} ran late with the ${String((KINDS[j.kind] && KINDS[j.kind].label) || j.kind).toLowerCase()}: ${r1(got)} of the ${r1(h)} hours ` +
-      `${fullName(st.pawns[head])} gave.`,
+    `${fullName(st.pawns[id])} ran late with the ${task}: ${r1(worked)} of the ${r1(given)} hours ${fullName(st.pawns[head])} gave.`,
     { kind: 'ranLate', pawn: id, ...(f ? atFarm(f) : {}) },
   );
 }

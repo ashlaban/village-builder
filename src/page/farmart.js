@@ -32,6 +32,9 @@ const MP = {
   post: [150, 70, 48],
   shingle: [200, 188, 160],
   shingleDk: [120, 104, 84],
+  tile: [206, 98, 62],
+  tileDk: [138, 56, 38],
+  tileHi: [226, 130, 88],
   thatch: [236, 196, 100],
   thatchDk: [180, 128, 58],
   stone: [218, 210, 194],
@@ -265,6 +268,34 @@ function shingleRoof(K, e0, e1, r1, r0, yE, yR) {
   ink(MP.eave, 0.6);
   snowOnRoof(K, e0, e1, r1, r0, yE, yR, 0);
 }
+// Fired clay tiles in straight courses, their round tails over the joints of the course below, a few paler from the kiln, under ridge tiles.
+function tileRoof(K, e0, e1, r1, r0, yE, yR) {
+  const { g, r, ink, line } = K,
+    W = 5.2,
+    H = 5;
+  roofPath(g, e0, e1, r1, r0, yE, yR, 0);
+  ink(MP.tile);
+  g.save();
+  roofPath(g, e0 + 1, e1 - 1, r1 - 1, r0 + 1, yE - 1, yR + 1, 0);
+  g.clip();
+  for (let y = yR + H, row = 0; y < yE + H; y += H, row++)
+    for (let x = e0 - (row % 2) * (W / 2); x < e1 + W; x += W) {
+      if (r() < 0.16) {
+        g.beginPath();
+        g.rect(x - W / 2 + 0.4, y - H, W - 0.8, H - 0.4);
+        ink(MP.tileHi, 0);
+      }
+      g.beginPath();
+      g.moveTo(x - W / 2, y - H);
+      g.lineTo(x - W / 2, y - 1.6);
+      g.quadraticCurveTo(x, y + 1.6, x + W / 2, y - 1.6);
+      line(MP.tileDk, 0.8, 0.8);
+    }
+  g.restore();
+  rr(g, r0 - 1.5, yR - 1.9, r1 - r0 + 3, 3.8, 1.6);
+  ink(MP.tileDk, 0.6);
+  snowOnRoof(K, e0, e1, r1, r0, yE, yR, 0);
+}
 // A plank door in a heavy frame, on iron strap hinges.
 function plankDoor(K, x, y, w, h) {
   const { g, ink, line } = K;
@@ -287,10 +318,11 @@ function plankDoor(K, x, y, w, h) {
     line(MP.iron, 1.2);
   }
 }
-// The cottage (stuga): four fat log courses on a stone footing, a low door, a wind-eye with its shutter, a turf roof and its smoke hole.
+// The cottage (stuga): four fat log courses on a stone footing, a low door, a wind-eye with its shutter, a turf roof and its smoke hole;
+// `tiled`: under tiles (farmstead.roof, VB-369).
 // STUGA names where its openings are, in art units, for the smoke and the firelight (page/settlement).
 const STUGA = { w: 104, h: 80, door: [30.5, 58], eye: [65.7, 52.7], hole: [66.5, 8] };
-function stugaCanvas(v) {
+function stugaCanvas(v, tiled = false) {
   const K = artKit(STUGA.w, STUGA.h, 100 + v),
     { g, ink, line } = K;
   K.shadow(54, 73, 48, 7);
@@ -303,7 +335,8 @@ function stugaCanvas(v) {
   g.beginPath();
   g.rect(71.4, 48, 5.2, 9.5);
   ink(MP.board, 0.6);
-  turfRoof(K, 2, 102, 86, 18, 40, 11, v);
+  if (tiled) tileRoof(K, 2, 102, 86, 18, 40, 11);
+  else turfRoof(K, 2, 102, 86, 18, 40, 11, v);
   for (const x of [17.5, 86.5]) {
     g.beginPath();
     g.arc(x, 12.4, 2.9, 0, 7);

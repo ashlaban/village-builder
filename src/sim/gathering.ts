@@ -20,7 +20,7 @@ import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import * as Questions from './questions.ts';
 import { next as rnd } from './rng.ts';
-import { settlement, unplanned, fullName, living, log, practice } from './records.ts';
+import { unplanned, fullName, notLivingWhy, log, practice } from './records.ts';
 import { freeToWed } from './unwed.ts';
 import { hoursBetween, withinDay } from './villagehours.ts';
 import * as Traits from './traits.ts';
@@ -210,7 +210,7 @@ function chooseGathering(st: State, s: Settlement, quorum: boolean, people: Pawn
     prefs = rank(st, v, people).map((x) => x[1]);
     hosting = prefs[0] === v.id;
   } else {
-    by = Customs.practiceOf(st.cenv.cultures[s.culture], 'noDecision') === 'asLastYear' ? 'asLastYear' : 'nothing';
+    by = Customs.practiceOf(Customs.cultureAt(st, s.id), 'noDecision') === 'asLastYear' ? 'asLastYear' : 'nothing';
     const g = choiceOf(st, v.id);
     if (by === 'asLastYear' && g) {
       prefs = g.prefs.filter((h) => withinDay(st, v.id, h) && canHost(st, st.villages[h]));
@@ -887,14 +887,14 @@ declare module '../types.ts' {
 register('goGathering', {
   name: 'Go to the gathering',
   does: "Go to the village's gathering this winter.",
-  check: (st: State, c) => living(st, c.actor) || goWhy(st, c.actor),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || goWhy(st, c.actor),
   run: (st: State, c) => setGoing(st, c.actor, true),
 });
 // stayHome: stay at home from the village's gathering this winter (VB-295), until the household packs
 register('stayHome', {
   name: 'Stay home',
   does: "Stay home from the village's gathering this winter.",
-  check: (st: State, c) => living(st, c.actor) || stayWhy(st, c.actor),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || stayWhy(st, c.actor),
   run: (st: State, c) => setGoing(st, c.actor, false),
 });
 // gathering({offer, prefs, by}): the village's choice of gathering this year (VB-294): whether it offers to host, and the hosts it

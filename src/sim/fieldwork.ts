@@ -1,6 +1,7 @@
 // @sys sim/fieldwork [material]: the job kinds of a farm's fields and their goals (plant, harvest; VB-1777): hoeing, sowing, reaping,
 import type { Goal, MethodView } from './methods.ts';
 import * as Hand from './hand.ts';
+import * as Carts from './carts.ts';
 import type { GoalKind, JobKind } from './kinds.ts';
 import type { Farmstead, Field, Household, Job, State, Agent, Village, PawnTask } from '../types.ts';
 import type { Post } from './kinds.ts';
@@ -677,7 +678,8 @@ const KINDS: Record<'plow' | 'sow' | 'reap' | 'haul' | 'thresh' | 'clear' | 'bre
           post(`manure:f${f.id}.${dung[0].id}`, dung[0].tile, {
             field: dung[0],
             farm: f,
-            hours: dung[1],
+            loads: dung[1],
+            hours: dung[1] * KINDS.manure.hours,
             spare: dung[2],
           });
       },
@@ -738,7 +740,7 @@ Methods.tend(KINDS.manure, {
   op: 'spread',
   cart: true,
   carted: true, // faster with a cart (sim/carts)
-  run: (st: State, j: Job, g) => manureDone(st, j.field, st.households[g.owner], j.hours),
+  run: (st: State, j: Job, g) => manureDone(st, j.field, st.households[g.owner], Carts.loadsOf(j)),
 });
 Object.assign(KINDS.manure, { can: { cartPays: () => true } });
 // ---- goals (VB-1777): a task at a tile carried through several steps by these kinds' methods (sim/kinds GOALS joins them) ----

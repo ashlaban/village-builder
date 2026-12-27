@@ -288,8 +288,9 @@ function driftPerson(p: Pawn, hooks: Hooks, dt: number, rand: () => number, { mu
 // arrays grow here with the pawns' (culture.js and sim/society hold them), since how short they are tells how short the pawns' are.
 function grownCustoms(st: State) {
   const C = M_sim_customs;
-  if (!st.cenv || !st.cenv.cultures.length) return;
-  const old = st.cenv.cultures[0].customs.length;
+  const cultures = C.culturesOf(st);
+  if (!st.cenv || !cultures.length) return;
+  const old = cultures[0].customs.length;
   if (old >= C.DIMS.length) return;
   const base = C.fromArchetype('oldNordic'),
     from = C.OFF[old],
@@ -304,10 +305,10 @@ function grownCustoms(st: State) {
     return out;
   };
   const longer = (a: Int8Array) => Int8Array.from([...a, ...base.slice(a.length)]);
-  for (const c of st.cenv.cultures) c.customs = longer(c.customs);
+  for (const c of cultures) c.customs = longer(c.customs);
   for (const v of st.cenv.settlements) {
     if (v.practice) v.practice = longer(v.practice);
-    v.lastSupport = grow(v.lastSupport);
+    if (v.lastSupport) v.lastSupport = grow(v.lastSupport);
   }
   for (const p of st.pawns) {
     p.att = grow(p.att);
