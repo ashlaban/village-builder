@@ -144,6 +144,7 @@ import * as M_sim_green from './sim/green.ts';
 import * as M_sim_ground from './sim/ground.ts';
 import * as M_sim_hand from './sim/hand.ts';
 import * as M_sim_hands from './sim/hands.ts';
+import * as M_sim_hangings from './sim/hangings.ts';
 import * as M_sim_heirland from './sim/heirland.ts';
 import * as M_sim_heirname from './sim/heirname.ts';
 import * as M_sim_heirranking from './sim/heirranking.ts';
@@ -336,6 +337,7 @@ import * as M_world_nested from './world/nested.ts';
 import * as M_world_rivers from './world/rivers.ts';
 import * as M_world_terrain from './world/terrain.ts';
 import * as M_world_water from './world/water.ts';
+import * as M_world_yards from './world/yards.ts';
 M_sim_registry.loaded(); // the registries join what every module declared (VB-2123)
 const VB = { ...M_vb };
 VB['coast/paint'] = M_coast_paint;
@@ -481,6 +483,7 @@ VB['sim/green'] = M_sim_green;
 VB['sim/ground'] = M_sim_ground;
 VB['sim/hand'] = M_sim_hand;
 VB['sim/hands'] = M_sim_hands;
+VB['sim/hangings'] = M_sim_hangings;
 VB['sim/heirland'] = M_sim_heirland;
 VB['sim/heirname'] = M_sim_heirname;
 VB['sim/heirranking'] = M_sim_heirranking;
@@ -672,6 +675,7 @@ VB['world/nested'] = M_world_nested;
 VB['world/rivers'] = M_world_rivers;
 VB['world/terrain'] = M_world_terrain;
 VB['world/water'] = M_world_water;
+VB['world/yards'] = M_world_yards;
 // Under Node (the tests and tools), setting a module's export through VB fails loudly: an ES module's exports cannot be set from outside,
 // and a plain assignment in a test would otherwise do nothing. A test that replaces a function loads through tests/lib/load.js
 // loadModules({ patchable: true }) (VB-377). In the page, VB['key'] is a plain copy of the module's exports, as the IIFEs' objects were,

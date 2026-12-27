@@ -326,11 +326,27 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     Math.abs(log[log.length - 1] - (1 - Road.packRate(s, j) / 2)) < 1e-9,
     `and the carrier goes short of the rest (${log[log.length - 1]})`,
   );
+  // eaten whole, no crop is left below nothing by rounding, whatever the load (4% of loads were: the store refused what arrived)
+  const kept = j.gift;
+  for (let i = 1; i <= 200; i++) {
+    j.gift = { ...kept, n: i / 300, parts: { barley: i / 300 } };
+    VB['sim/events'].emit(s, 'packShort', { stay: j, need: 1, give: () => {} });
+    assert.strictEqual(j.gift.parts.barley, 0, `a load of ${i / 300} eaten whole`);
+  }
+  j.gift = kept;
   // a load that is not grain is no meal
   Object.assign(j.gift, { n: 3, parts: {}, good: 'salt' });
   VB['sim/journeys'].feedAway(s);
   assert.strictEqual(j.gift.n, 3, 'salt carried is not eaten');
   assert.strictEqual(log[log.length - 1], 1, 'and the carrier goes hungry');
+  // a load eaten whole on the road is no gift when its carrier arrives: nothing received, nothing told of
+  j.gift = { ...kept, n: 0, parts: { barley: 0 }, good: undefined };
+  j.food = 10;
+  const told = () => s.pawns[rec.holder].events.filter((k) => s.record[k].kind === 'gift').length,
+    before = told();
+  for (let i = 0; i < 5 * 24 && j.gift; i++) Sim.advance(s, 1);
+  assert.strictEqual(j.gift, null, 'the empty-handed carrier arrives');
+  assert.strictEqual(told(), before, 'and gives nothing');
 }
 // ---- repayments fetched from a far farm (playtest 21 Dec 2026): fed at home for each trip there and back, given a drink at each house,
 // and once worn below FETCH.rest he stays home and what is left lies for his household's hands; before, such a fetcher walked on hungry

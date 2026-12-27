@@ -214,6 +214,20 @@ function checkState(st) {
       !(k1 && Number.isInteger(k1.grade) && k1.grade >= 0 && k1.grade <= 4 && Number.isFinite(k1.end))
     )
       bad.push(`households[${h.id}]: kettle ${JSON.stringify(k1)}`);
+    // the hanging under way (VB-2280): absent, or {done a whole number of stints, skill their sum, order}
+    const w1 = h.stitching;
+    if (
+      w1 !== undefined &&
+      !(
+        w1 &&
+        Number.isInteger(w1.done) &&
+        w1.done > 0 &&
+        w1.skill >= 0 &&
+        w1.skill <= w1.done + 1e-9 &&
+        typeof w1.order === 'boolean'
+      )
+    )
+      bad.push(`households[${h.id}]: stitching ${JSON.stringify(w1)}`);
     // the iron pot in use (VB-2229): as the kettle
     if (h.ironpot !== undefined && !(h.ironpot && okWare(h.ironpot)))
       bad.push(`households[${h.id}]: ironpot ${JSON.stringify(h.ironpot)}`);
@@ -329,7 +343,7 @@ function checkState(st) {
     ])
       if (h.goods[k] !== undefined && !(Number.isInteger(h.goods[k] * by) && h.goods[k] >= 0))
         bad.push(`households[${h.id}]: ${k} is ${h.goods[k]}`);
-    for (const k of ['cookpots', 'claysets', 'kettles', 'ironpots'])
+    for (const k of ['cookpots', 'claysets', 'kettles', 'ironpots', 'hangings'])
       if (
         h[k] !== undefined &&
         !(Array.isArray(h[k]) && h[k].length === 5 && h[k].every((n) => Number.isInteger(n) && n >= 0))
