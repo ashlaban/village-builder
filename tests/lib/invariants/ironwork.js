@@ -7,7 +7,7 @@ module.exports = function check(st, bad, $) {
   // the tools in use (VB-2243, sim/toolset): of its five kinds, each a condition in [0, 1], a grade of sim/workmanship or none, and the
   // game day it was forged or none; the spare ones five whole counts by grade
   const { KIT } = globalThis.VB['sim/toolset'],
-    trips = (st.away || []).filter((j) => j.smith).map((j) => j.smith);
+    trips = (st.away || []).filter((j) => j.smith && !j.smith.laid).map((j) => j.smith); // its bearer walks home without what is laid down
   for (const hh of st.households) {
     for (const [t, x] of Object.entries(hh.tools || {}))
       if (

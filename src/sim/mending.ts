@@ -169,8 +169,9 @@ function setOut(st: State, hh: Household, who: number) {
   VB.count.smithWalk += hours;
   smithTrip(st, st.agents[who], trip, g.house, hours);
 }
-// The lot that stay j is on the way with, or for; null, it is no more (its household gone)
+// The lot that stay j is on the way with, or for; null, it is no more (its household gone), or it lies at the smithy and its bearer has done
 const lotFor = (st: State, j: Stay) => {
+  if (j.smith!.laid) return null;
   const m = lotOf(st.households[j.smith!.household]);
   return m && m.forge === j.smith!.forge ? m : null;
 };
@@ -200,6 +201,7 @@ on('smithReached', 'sim/mending', (st: State, { stay: j }) => {
     Stores.put(st, smith, 'metal/iron', s.iron, { kind: 'mendtools', from: st.farmsteads[j.from!].name });
   layAtForge(st.households[s.household], st.t, s.iron);
   s.iron = 0;
+  s.laid = true;
 });
 // Home again: the tools it brings, mended or not, are in use, and iron that found no smith is back in the store
 on('smithDone', 'sim/mending', (st: State, { stay: j }) => {
