@@ -61,7 +61,10 @@ assert(html.includes('window.__work'), 'page hook exists');
           `JSON.stringify(planNow().tasks.filter((t) => t.kind === 'publicwork' && t.site === ${chapel}).map((t) => t.what))`,
         ),
       walls = act('[data-hud="giftput"][data-what="stonechurch"]');
-    if (!(await walls.count())) await act('[data-hud="ringgrp"]:has-text("Give")').click(); // folded with the larger churches
+    // folded under Give with the larger churches, once the tile's ring is drawn
+    const fold = act('[data-hud="ringgrp"]:has-text("Give")');
+    await fold.waitFor();
+    if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
     await walls.click();
     if ((await planned()) === '[]') await walls.click();
     assert.strictEqual(await planned(), '["stonechurch"]', 'its walls in stone are in the plan');
