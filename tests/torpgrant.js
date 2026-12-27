@@ -296,6 +296,30 @@ const crofterWorld = {
   check(!checkState(st).length, 'invariants hold');
 }
 {
+  // the one it was cleared for has gone to another home (Kim, 27 Dec 2026): the torp is the head's again, an unused house, open to a
+  // landless couple beside the head's other children; a head not played still puts its own children first
+  const { st, hh, p } = world(true);
+  const T = VB['sim/torpgrant'],
+    { childless, couple } = crofterWorld;
+  finishCottageStage(st, p);
+  childless(st, hh);
+  const pair = couple(st, hh),
+    kid = p.to ?? p.intended;
+  check(!T.unusedTorps(st, hh).length || !st.pawns[kid].alive, 'not unused while its one is at home');
+  const gone = st.pawns.find((q) => q.alive && q.household !== null && q.household !== hh.id && !pair.includes(q.id));
+  if (p.to !== null) p.to = gone.id;
+  p.intended = gone.id;
+  check(
+    JSON.stringify(T.unusedTorps(st, hh).map((x) => [x.plan, x.was])) === JSON.stringify([[p.id, gone.id]]),
+    `unused once its one lives elsewhere (${JSON.stringify(T.unusedTorps(st, hh))})`,
+  );
+  const ds = Sim.decisions(st, hh.holder).filter((d) => d.key === 'grant' && d.band === 'ready');
+  check(
+    ds.some((d) => pair.includes(d.args.to) && d.title.startsWith('Let the torp to')),
+    `a landless couple may have it let (${JSON.stringify(ds.map((d) => d.title))})`,
+  );
+}
+{
   // a head not played, no child to take the torp and a landless couple in the village: the torp waits for the head's season review, which
   // may put them on it as crofters; held back there, it is handed on as before
   const { emptyTorps } = VB['sim/torpgrant'],
