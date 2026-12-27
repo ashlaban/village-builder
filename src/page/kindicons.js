@@ -132,6 +132,8 @@ const ACT_PATHS = {
     '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>' +
     '<path d="M12 4v6M12 14v6M4 12h6M14 12h6M6.3 6.3l4.3 4.3M13.4 13.4l4.3 4.3M17.7 6.3l-4.3 4.3M10.6 13.4l-4.3 4.3"/>',
   bridge: '<path d="M2 11c6-5 14-5 20 0M2 15c6-5 14-5 20 0M5.5 9v4.2M12 7.3v4M18.5 9v4.2M6 14v6M18 14v6"/>',
+  chapel: '<path d="M7 21v-7.5L12 8l5 5.5V21zM5 15.5L12 8l7 7.5M12 8V2.5M10 4.5h4M10.8 21v-3.5h2.4V21"/>',
+  churchsmall: '<path d="M3 21v-7l5-6 5 6v7M8 8V3M6.3 4.8h3.4M8 8h8l5 6v7H3M13 14h8M6.8 21v-3.5h2.4V21"/>',
   church: '<path d="M4 21V9l3-6 3 6v12M10 21h11v-7l-5.5-4.5L10 13M4 9h6M7 14v3M14.5 21v-3.5h2V21"/>',
   manor: '<path d="M2.5 21V11.5h19V21M1.5 11.5L6 6h12l4.5 5.5M6.5 21v-5.5H9V21M12 15h2M17 15h2M12 18.3h2M17 18.3h2"/>',
   townhouses:
@@ -296,6 +298,11 @@ const ACT_STEN = {
     '<circle class="l" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/>' +
     '<path class="l" d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/>',
   bridge: '<path d="M1.5 11.5c6-5.5 15-5.5 21 0V16c-6-5.5-15-5.5-21 0z"/><path class="l" d="M6 13v8M18 13v8"/>',
+  chapel:
+    '<path class="l" d="M12 8V2M10 4h4"/><path d="M5 15l7-7.5 7 7.5-1.5 1V21h-11v-5z"/><path class="c" d="M10.8 21v-3.5h2.4V21"/>',
+  churchsmall:
+    '<path class="l" d="M8 8V2.5M6.2 4.5h3.6"/><path d="M8 7.5h8l5.5 6.5v7H14v-7z"/><path d="M2.5 14L8 7.5l5.4 6.5v7H2.5z"/>' +
+    '<path class="c" d="M6.8 21v-3.5h2.4V21"/>',
   church:
     '<path d="M4 21V9l3-6.5L10 9v12z"/><path d="M10.6 21v-7.8l5-4.2 5.4 4.4V21z"/><path class="c" d="M7 14v3M14.5 21v-3.5H17V21"/>',
   manor:
@@ -368,6 +375,7 @@ const KIND_ICON = {
   pick: 'stone',
   quarry: 'pick',
   raise: 'build',
+  wallstone: 'build',
   raisestage: 'build',
   mendfacility: 'build',
   enlargechurch: 'build',

@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
-import { DAY, BREW, ALE_EVENING, RITE, cal } from './rules.ts';
+import { DAY, WEEK_DAYS, BREW, ALE_EVENING, RITE, EVENING, cal } from './rules.ts';
 import { emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
@@ -34,7 +34,8 @@ declare module '../types.ts' {
   }
 }
 //   for (its check, its asking, the holder's choice at its planning day, what its end pours and books) and the season's rite on the green
-//   (its day, its asking, its leader and the ties to it); sim/occasions calls, sends and ends them
+//   (its day, its asking, its leader and the ties to it), and the evening on the green of every game week (Kim, 27 Dec 2026), led as
+//   the rite is; sim/occasions calls, sends and ends them
 // @state village.riteDays: [spring, summer, winter] days (0-based) of a village's own rites, each within RITE.spread days after the season's day;
 //   drawn when first asked, absent before (VB-775)
 // @notstock village.riteDays: identity, links and membership
@@ -43,6 +44,7 @@ declare module '../types.ts' {
 M_sim_eventkinds.eventKinds('sim/venues', {
   aleEvening: { keep: 'short', group: 'custom' }, // a holder's open house on a barrel of its ale (VB-522)
   rite: { keep: 'generation', group: 'custom' }, // the season's rite on a village green, and who led it (VB-522)
+  greenEvening: { keep: 'short', group: 'custom' }, // a game week's evening on a village green, and who led it (Kim, 27 Dec 2026)
 });
 
 // ---- the ale evening (VB-522; design.md, Where pawns meet: The ale evening) ----
@@ -262,6 +264,13 @@ function heldToday(st: State, v: Village, c: Cal) {
   const i = RITE.days.findIndex((d) => d[0] === c.season);
   return i >= 0 && c.sday === (keepsOwnDays(st, v) ? riteDaysOf(st, v)[i] : RITE.days[i][1]);
 }
+// Where village v gathers for its rite and for its evening: on its green, until a church stands; from then on the church is this place
+// (Kim, 27 Dec 2026: the evening on the green is the root of the common worship; VB-2178 moves both indoors). The one door for it.
+// Exported: the work on churches reads and replaces it.
+function commonPlace(st: State, v: Village) {
+  const c = v.center;
+  return { village: v.id, farm: null, tile: c, x: st.w.hx[c], y: st.w.hy[c] + 6 };
+}
 VB.counter('riteCalled', "Rites called on the villages' greens, three days a year (sim/occasions callRites, VB-522)");
 // On a rite's day, at midnight (sim/clock): each village with a green whose day it is calls a rite there; its adults come, each at
 // RITE.come + RITE.piety × its piety. Under 'common' days, those of a village with no green (a lone farm) within RITE.reach walking
@@ -315,9 +324,7 @@ function callRites(st: State) {
     const a = asked.get(v.id);
     if (!a) continue;
     VB.count.riteCalled++;
-    const c = v.center,
-      place = { village: v.id, farm: null, tile: c, x: st.w.hx[c], y: st.w.hy[c] + 6 };
-    call(st, 'rite', day, place, a.ids, a.hours, []);
+    call(st, 'rite', day, commonPlace(st, v), a.ids, a.hours, []);
   }
 }
 // The rite's leader: of those standing at it, the holder highest in piety × regard (sim/regard; read now, stored nowhere but in its event); with
@@ -336,23 +343,75 @@ function lead(st: State, o: Occasion) {
   }
   return best === null ? null : { id: best, heard: Encounters.said(st, o.id, best) };
 }
-// The rite ends: those who heard the leader each gain SOCIAL.ties.rite to it, one way and to it only; told in the log.
-function riteEnds(st: State, o: Occasion, led: ReturnType<typeof lead>, present: number[], far: number) {
-  if (!led) return;
-  for (const id of led.heard) if (st.pawns[id].alive) addTie(st, id, led.id, SOCIAL.ties.rite);
-  emit(st, 'spoke', { by: led.id, heard: led.heard }); // what the leader says is known to all who heard (sim/stories, VB-523)
-  const v = st.villages[o.village],
-    by = st.pawns[led.id],
-    from = far ? `, ${far} of them from other villages` : '';
-  log(st, `The rite on the green of ${v.name}, led by ${fullName(by)}: ${present.length} came${from}.`, {
-    kind: 'rite',
-    pawn: by.id,
-    n: present.length,
-    village: v.id,
-  });
+// What is led ends (the rite, the evening on the green): those who heard the leader each gain SOCIAL.ties.rite to it, one way and to it
+// only; told in the log as `kind`, in `words`.
+const ledEnds =
+  (kind: 'rite' | 'greenEvening', words: string) =>
+  (st: State, o: Occasion, led: ReturnType<typeof lead>, present: number[], far: number) => {
+    if (!led) return;
+    for (const id of led.heard) if (st.pawns[id].alive) addTie(st, id, led.id, SOCIAL.ties.rite);
+    emit(st, 'spoke', { by: led.id, heard: led.heard }); // what the leader says is known to all who heard (sim/stories, VB-523)
+    const v = st.villages[o.village],
+      by = st.pawns[led.id],
+      from = far ? `, ${far} of them from other villages` : '';
+    log(st, `${words} of ${v.name}, led by ${fullName(by)}: ${present.length} came${from}.`, {
+      kind,
+      pawn: by.id,
+      n: present.length,
+      village: v.id,
+    });
+  };
+// ---- the evening on the green (Kim, 27 Dec 2026; design.md, Where pawns meet: The evening on the green) ----
+// The day of the evening: the last day of a game week.
+const eveningDay = (c: Cal) => c.sday % WEEK_DAYS === WEEK_DAYS - 1;
+VB.counter('eveningCalled', "Evenings called on the villages' greens, one a game week (sim/venues callEvenings)");
+// On the last day of a game week, at midnight (sim/clock): each village with a green calls its evening there (commonPlace); its adults
+// come, each at EVENING.come × (0.5 + its sociability). Those of a village with no green (a lone farm) go to the nearest green within
+// EVENING.reach walking hours. One pass over the live households.
+function callEvenings(st: State) {
+  const greens = st.villages.filter((v) => v.green);
+  if (!greens.length) return;
+  const to = new Map<number, [number, number] | null>(); // a village id to [the village of its green, walking hours], or null
+  const greenOf = (vid: number) => {
+    let at = to.get(vid);
+    if (at !== undefined) return at;
+    at = st.villages[vid].green ? [vid, 0] : null;
+    if (!at && st.villageHours)
+      for (const g of greens) {
+        const h = hoursBetween(st, vid, g.id);
+        if (h <= EVENING.reach && (!at || h < at[1])) at = [g.id, h];
+      }
+    to.set(vid, at);
+    return at;
+  };
+  if (st.liveHouseholds === undefined) throw new Error('sim/venues: st.liveHouseholds is not built');
+  const asked = new Map<number, { ids: number[]; hours: number[] }>(); // a green's village to those who come
+  for (const k of st.liveHouseholds) {
+    const hh = st.households[k],
+      at = hh.farmstead === null ? null : greenOf(st.farmsteads[hh.farmstead].village);
+    if (!at) continue;
+    for (const m of hh.members) {
+      const p = st.pawns[m];
+      if (!p.alive || !ofAge(st, p)) continue;
+      VB.count.occasionAsked++;
+      if (!(rnd(st.rng.occasions) < EVENING.come * (0.5 + Traits.of(st, m, 'sociability')))) continue;
+      let a = asked.get(at[0]);
+      if (!a) asked.set(at[0], (a = { ids: [], hours: [] }));
+      a.ids.push(m);
+      a.hours.push(at[1]);
+    }
+  }
+  const day = dayOf(st.t);
+  for (const v of greens) {
+    const a = asked.get(v.id);
+    if (!a) continue;
+    VB.count.eveningCalled++;
+    call(st, 'evening', day, commonPlace(st, v), a.ids, a.hours, []);
+  }
 }
 onEnd('ale', { end: (st: State, o, pre, present, far) => aleEnds(st, o, present, far) });
-onEnd('rite', { before: lead, end: riteEnds });
+onEnd('rite', { before: lead, end: ledEnds('rite', 'The rite on the green') });
+onEnd('evening', { before: lead, end: ledEnds('greenEvening', 'The evening on the green') });
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
@@ -368,4 +427,16 @@ register('callAle', {
   run: (st: State, c) => callAle(st, c.actor),
 });
 const X_PAGE = ['aleView', 'aleGuests'] as const;
-export { X_PAGE as PAGE, aleView, aleGuests, spareAle, cannotCallAle, callAle, riteDay, callRites };
+export {
+  X_PAGE as PAGE,
+  aleView,
+  aleGuests,
+  spareAle,
+  cannotCallAle,
+  callAle,
+  riteDay,
+  callRites,
+  eveningDay,
+  callEvenings,
+  commonPlace,
+};

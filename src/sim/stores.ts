@@ -168,6 +168,7 @@ const MOVEMENTS: Record<string, 'entry' | 'total'> = {
   carve: 'entry', // bowls carved
   breakware: 'entry', // a spare clay set put to use
   tilefire: 'entry', // roof tiles fired at the tile kiln (sim/tilery, VB-368)
+  stonewalls: 'entry', // stone laid in a building's walls (sim/stonewalls, VB-370)
   layroof: 'entry', // tiles laid on the house (sim/roof, VB-369)
   // cloth and leather
   spin: 'entry', // fleeces spun to yarn (sim/textile, VB-362)

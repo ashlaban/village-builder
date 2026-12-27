@@ -296,8 +296,10 @@ const CRAFT = {
   windmill: { canvas: windmillCanvas, sc: 0.29, foot: 0.93 },
   bridge: { canvas: () => bridgeCanvas(false), sc: 0.3, foot: 0.95 },
   'bridge/wide': { canvas: () => bridgeCanvas(true), sc: 0.32, foot: 0.95 },
-  church: { canvas: () => churchCanvas(false), sc: 0.17, foot: 0.957 },
-  'church/enlarged': { canvas: () => churchCanvas(true), sc: 0.17, foot: 0.957 }, // and its bell frame and gate (page/churchart)
+  chapel: { canvas: () => churchCanvas('chapel'), sc: 0.17, foot: churchFoot('chapel') },
+  'church/small': { canvas: () => churchCanvas('church/small'), sc: 0.17, foot: churchFoot('church/small') },
+  church: { canvas: () => churchCanvas('church'), sc: 0.17, foot: churchFoot('church') },
+  'church/enlarged': { canvas: () => churchCanvas('church', true), sc: 0.17, foot: churchFoot('church', true) }, // and its bell frame and gate (page/churchart)
   bellframe: { canvas: bellFrameCanvas, sc: 0.105, foot: 0.97 },
   lychgate: { canvas: lychgateCanvas, sc: 0.145, foot: 0.94 },
   smithy: {
