@@ -123,4 +123,66 @@ assert.strictEqual(b.chest, undefined, 'a hungry house keeps no savings');
   );
   Targets.MADE.set(IRON, spec);
 }
+
+// a house that lacks iron for its tools and means to save besides orders and is sold only what its tools lack (F1, F2 of the review)
+{
+  const st = tinyState(tinyWorld(map.map((r) => r + r)), [{ at: [3, 4], farms: 3, sizes: [5, 4, 4] }], { seed: 7 });
+  const [maker, both, gone] = st.households,
+    Asks = VB['sim/asks'];
+  const spec = Targets.madeOf(IRON);
+  Targets.MADE.set(IRON, {
+    ...spec,
+    need: (s, hh) => (hh === both ? 1 : 0),
+    most: (s, hh) => (hh === maker ? 3 : 0),
+    reserve: undefined,
+  });
+  for (const hh of st.households) Stores.take(st, hh, IRON, Stores.heldOf(hh, IRON), 'start');
+  both.chest = { [IRON]: 3 }; // lint-allow: owner a test lays by
+  Asks.review(st, both);
+  assert.deepStrictEqual(
+    Asks.openOf(st, IRON).map((x) => [x.household, x.n, x.maker]),
+    [[both.id, 1, maker.id]],
+    'its order is for use alone, and fits the maker',
+  );
+  gone.chest = { [IRON]: 3 }; // lint-allow: owner a test lays by
+  gone.dissolved = true; // lint-allow: owner a test ends a household
+  assert.strictEqual(Targets.saves(st, gone, IRON), false, 'a household that is gone saves nothing');
+  Targets.MADE.set(IRON, spec);
+}
+
+// the verb: a played head lays by and lets go as any other, and what it lets go is spare; a share owed at the reckoning is paid in metal,
+// and the one paid is told; what was given and is not home yet stays laid by
+{
+  const st = tinyState(tinyWorld(map.map((r) => r + r)), [{ at: [3, 4], farms: 2, sizes: [5, 4] }], { seed: 7 });
+  const [from, to] = st.households,
+    { issue } = VB['sim/commands'],
+    Fair = VB['sim/fair'],
+    Obligations = VB['sim/obligations'],
+    layBy = (hh, args, actor = hh.holder) => issue(st, { actor, verb: 'layBy', target: hh.id, args, source: 'player' });
+  Stores.put(st, from, IRON, Targets.useOf(st, from, IRON) - Stores.heldOf(from, IRON) + 4, 'start');
+  assert.strictEqual(layBy(from, { good: IRON, n: 4 }), true);
+  assert.ok(Fair.spare(st, from, IRON) < 1e-9, 'what is laid by is not spare');
+  assert.strictEqual(layBy(from, { good: IRON, n: 0 }), true);
+  near(Fair.spare(st, from, IRON), 4, 'what is let go is');
+  assert.strictEqual(typeof layBy(from, { good: 'cloth', n: 1 }), 'string', 'metal alone');
+  assert.strictEqual(typeof layBy(from, { good: IRON, n: 1 }, to.holder), 'string', 'by its own head alone');
+  layBy(from, { good: IRON, n: 4 });
+
+  Obligations.oweShare(st, from, to.holder, 95);
+  setGrain(from, 0); // no grain: the metal pays what it can
+  VB['sim/paying'].payDues(st);
+  const share = Obligations.due(st, { type: 'pawn', id: to.holder }, 'creditor', 'share')[0];
+  assert.ok(!share || Obligations.left(share) <= 5 + 1e-9, 'three blooms pay 90 of the 95');
+  assert.deepStrictEqual([from.chest, to.chest], [{ [IRON]: 1 }, { [IRON]: 3 }], 'from chest to chest');
+  setGrain(to, 60 * dailyNeed(st, to));
+  stage.run(st, { plan: { holder: { type: 'household', id: to.id } } });
+  assert.deepStrictEqual(to.chest, { [IRON]: 3 }, 'still laid by while it is being fetched');
+
+  // a dowry of a worth is paid partly in it, by the metal's part of what the house has
+  Stores.put(st, from, IRON, 5, 'start');
+  layBy(from, { good: IRON, n: 6 });
+  setGrain(from, 0);
+  Terms.settle(st, to.holder, to.holder, { dowry: 60, gift: 0 }, from.id);
+  assert.ok(to.chest[IRON] > 3, 'blooms with the bride');
+}
 console.log('CHEST OK: laid by after the tools are served, counted, given and let go');
