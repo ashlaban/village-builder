@@ -23,7 +23,7 @@ for (const fd of f.fields) Object.assign(fd, { rotation: 'every', crop: 'barley'
 const [begun, stubble] = f.fields;
 // ---- a field is sown patch by patch: what is sown stays sown, and at the window's end it is the crop (Kim, 27 Dec 2026) ----
 const { PATCHES } = VB['sim/landyear'],
-  { workedPatches } = VB['sim/fieldwork'],
+  { workedPatches, reapedPatches } = VB['sim/fieldwork'],
   { fieldsDay } = VB['sim/fields'],
   Stores = VB['sim/stores'];
 const near = (a, b) => Math.abs(a - b) < 1e-6;
@@ -89,6 +89,17 @@ assert.ok(
 );
 assert.strictEqual(workedPatches(st, f, begun), n, 'the page still reads them');
 assert.strictEqual(stubble.stage, 'stubble', 'a field not begun is not sown');
+{
+  // reaped again, half of what was sown is off the ground at half the hours, and none of a field not being reaped
+  const reap = { kind: 'reap', key: `reap:f${f.id}.${begun.id}`, claims: [], done: 6, hours: 12 };
+  assert.strictEqual(reapedPatches(st, f, begun), 0);
+  begun.stage = 'ripe';
+  st.jobs.set(reap.key, reap);
+  assert.strictEqual(reapedPatches(st, f, begun), Math.floor(n / 2), 'the patches reaped');
+  st.jobs.delete(reap.key);
+  assert.strictEqual(reapedPatches(st, f, begun), 0);
+  begun.stage = 'sown';
+}
 assert.deepStrictEqual(checkState(st), [], 'invariants');
 // a field in stubble: offered for hoeing while its plant job fits the work hours left in the window by the household's hands
 const hands = VB['sim/fieldplans'].fieldsWorkable(st, hh, 1),
