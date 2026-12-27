@@ -1590,7 +1590,8 @@ export type Obligation = DaysObligation | KeepObligation | LoanObligation | Plai
 export type ObligationSide = 'debtor' | 'creditor';
 
 /** The kinds of occasion (sim/occasions OCCASIONS). */
-export type OccasionKind = 'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'gathering';
+export type OccasionKind =
+  'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'evening' | 'gathering';
 /** An occasion called and not yet over (sim/occasions, @state st.occasions[]). */
 export interface Occasion extends OccasionPlace {
   id: number;

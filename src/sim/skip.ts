@@ -150,20 +150,22 @@ function gatheringLine(st: State, o: Occasion): string {
     ? `The village meeting gathers on ${at}.`
     : o.kind === 'rite'
       ? `The rite begins on ${at}.`
-      : o.kind === 'wedding'
-        ? `The wedding of ${who.join(' and ')} begins at ${at}.`
-        : o.kind === 'funeral'
-          ? `The funeral ale for ${who.join(' and ')} begins at ${at}.`
-          : o.kind === 'harvest'
-            ? `The harvest home of ${who[0]} begins at ${at}.`
-            : o.kind === 'call'
-              ? `${who[0]} calls at ${at}.`
-              : o.kind === 'gathering'
-                ? `The gathering meets on ${at}.`
-                : `An ale evening begins at ${at}${who.length ? `, opened by ${who[0]}` : ''}.`;
+      : o.kind === 'evening'
+        ? `The village gathers for the evening on ${at}.`
+        : o.kind === 'wedding'
+          ? `The wedding of ${who.join(' and ')} begins at ${at}.`
+          : o.kind === 'funeral'
+            ? `The funeral ale for ${who.join(' and ')} begins at ${at}.`
+            : o.kind === 'harvest'
+              ? `The harvest home of ${who[0]} begins at ${at}.`
+              : o.kind === 'call'
+                ? `${who[0]} calls at ${at}.`
+                : o.kind === 'gathering'
+                  ? `The gathering meets on ${at}.`
+                  : `An ale evening begins at ${at}${who.length ? `, opened by ${who[0]}` : ''}.`;
 }
 // Does occasion o concern pawn id: it is asked to it or has set out for it; it is held for one of its household or line (a wedding,
-// a funeral ale, its own house's ale evening); or it is the meeting or the rite of its village, or a day of its village's gathering.
+// a funeral ale, its own house's ale evening); or it is the meeting, the rite or the evening of its village, or a day of its village's gathering.
 function gatheringConcerns(st: State, o: Occasion, id: number): boolean {
   const p = st.pawns[id];
   if (st.agents[id].occasion === o.id || o.come.includes(id) || o.asked.some((a) => a.id === id)) return true;
@@ -180,7 +182,7 @@ function gatheringConcerns(st: State, o: Occasion, id: number): boolean {
       g = v && v.gathering;
     return !!g && g.host === o.village && g.year === cal(o.start).year;
   }
-  return (o.kind === 'meeting' || o.kind === 'rite') && o.village === settlementIdOf(st, p);
+  return (o.kind === 'meeting' || o.kind === 'rite' || o.kind === 'evening') && o.village === settlementIdOf(st, p);
 }
 // The occasions that have begun, are not over and concern living pawn id, each once: `seen` is the caller's own list of occasion ids
 // already judged (plain data, never st's), which this adds to and trims to the occasions that still stand, so an occasion costs one
