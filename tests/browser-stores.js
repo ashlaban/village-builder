@@ -88,7 +88,7 @@ assert(html.includes('window.__storesTest'), 'page hook exists');
     const kinds = await page.locator('.u2-astore li:has([data-k="food-amount"])').innerHTML();
     assert(/Salt meat/.test(kinds), `the salt meat has its row: ${kinds}`);
     await amount.click();
-    // the hangings (VB-2277): a row a grade, each with its own picture and what it shows, and the one under way
+    // the hangings (VB-2280): a row a grade, each with its own picture and what it shows, and the one under way
     const motifs = await page.evaluate(() => {
       const { st, VB } = window.__storesTest,
         hh = st.households[st.pawns[window.__storesTest.played()].household];

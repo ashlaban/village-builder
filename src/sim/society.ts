@@ -374,7 +374,7 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   if (house !== null && f) parts.push([houseName(f), house, 'house']);
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);
-  // the embroidered hangings of the house (VB-2277)
+  // the embroidered hangings of the house (VB-2280)
   const shown = hh && !hh.dissolved ? Finery.treasures(st, hh) : 0;
   if (shown > 0) parts.push(['House treasures', shown, 'treasures']);
   // the stones raised for its dead (VB-745), by custom's worth, fading over MEMORIAL.fade years, under one cap with the house's term

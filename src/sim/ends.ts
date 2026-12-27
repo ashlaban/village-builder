@@ -77,7 +77,7 @@ const MEANS: Readonly<Record<string, 'protects' | 'speeds' | 'bears'>> = Object.
 const STANDS: Readonly<Record<string, readonly string[]>> = Object.freeze({
   green: ['community'],
   memorial: ['community'],
-  hanging: ['goodwill'], // shown at home: the house's standing (sim/hangings, VB-2277; Proposed)
+  hanging: ['goodwill'], // shown at home: the house's standing (sim/hangings, VB-2280; Proposed)
 });
 // @tunable USES: a good a kind uses up that its record's `needs` does not list (it is taken in the act, not asked for before): mending
 //   a fence takes a fence pole from the household's store (sim/ironwork takePole).

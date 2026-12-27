@@ -68,7 +68,7 @@ const hasLoom = (st: State, hh: Household) => !!hh.loom && st.t < hh.loom.built 
 const woolOf = (hh: Household) => Stores.heldOf(hh, 'wool');
 const yarnOf = (hh: Household) => Stores.heldOf(hh, 'yarn');
 const clothOf = (hh: Household) => Stores.heldOf(hh, 'cloth');
-// ---- what else takes the yarn (sim/hangings, VB-2277), registered at load: the hanks household hh's embroidery has still to take, 0 for none
+// ---- what else takes the yarn (sim/hangings, VB-2280), registered at load: the hanks household hh's embroidery has still to take, 0 for none
 type Takes = (st: State, hh: Household) => number;
 const TAKES: Takes[] = [];
 function alsoTakes(fn: Takes) {
@@ -294,7 +294,7 @@ const ordered = (st: State, hh: Household): number => st.plans.households.get(hh
 // spare, and what it lacks it asks for, buys at a door or swaps for at the fair; a flock's own fleeces are its first source.
 function woolNeed(st: State, hh: Household) {
   const lengths = dressDue(st, hh, YEAR) + ordered(st, hh), // and the lengths ordered of it (VB-2221)
-    other = taken(st, hh); // and what its embroidery has still to take (VB-2277)
+    other = taken(st, hh); // and what its embroidery has still to take (VB-2280)
   if (!(lengths || other) || !Targets.hands(st, hh)) return 0;
   const hanks = Math.max(0, lengths - clothOf(hh)) * TEXTILE.perLength + other - yarnOf(hh);
   return Math.max(0, hanks) / TEXTILE.hanks;

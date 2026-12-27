@@ -356,7 +356,7 @@ function kinHomeFor(st: State, id: number, hh: Household) {
 // restores the farm when it is founded there (passEstate, from sim/membership); what nobody takes rots at the frost, as lying loads do.
 function takeEstate(st: State, hh: Household) {
   layDown(st, hh); // the tools in use, with the spare ones (VB-2243)
-  unpick(st, hh); // the yarn of a hanging under way (VB-2277)
+  unpick(st, hh); // the yarn of a hanging under way (VB-2280)
   const parts: Record<string, number> = {},
     grain = Stores.grainOf(hh) > 1e-9 ? Stores.take(st, hh, 'grain', Stores.grainOf(hh), ESTATE, parts) : 0,
     trips = Math.floor(Stores.heldOf(hh, 'wood') / ECON.woodPerTrip);

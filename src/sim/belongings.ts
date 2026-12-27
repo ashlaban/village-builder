@@ -356,7 +356,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     uses: null,
     mend: null,
     graded: true,
-    from: 'sim/hangings HANGING.life (VB-2277; Proposed): a chance a season, about 60 years for a sound one, by grade',
+    from: 'sim/hangings HANGING.life (VB-2280; Proposed): a chance a season, about 60 years for a sound one, by grade',
   }),
   ironpot: row({
     group: 'implement',

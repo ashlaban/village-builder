@@ -214,7 +214,7 @@ function checkState(st) {
       !(k1 && Number.isInteger(k1.grade) && k1.grade >= 0 && k1.grade <= 4 && Number.isFinite(k1.end))
     )
       bad.push(`households[${h.id}]: kettle ${JSON.stringify(k1)}`);
-    // the hanging under way (VB-2277): absent, or {done a whole number of stints, skill their sum, order}
+    // the hanging under way (VB-2280): absent, or {done a whole number of stints, skill their sum, order}
     const w1 = h.stitching;
     if (
       w1 !== undefined &&

@@ -256,7 +256,7 @@ function storeTools(hh) {
     })
     .join('');
 }
-// The hangings (VB-2277): a row for each grade held, with its own picture and what it shows, and one for the piece under way, how far it is.
+// The hangings (VB-2280): a row for each grade held, with its own picture and what it shows, and one for the piece under way, how far it is.
 function storeHangings(hh) {
   const V = Sim.hangingsView(st, hh.id),
     row = (icon, name, words, n) =>
