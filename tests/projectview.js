@@ -53,7 +53,8 @@ for (let d = 0; d < 60; d += 4) {
 }
 assert.ok(crops > 0, 'a crop project seen');
 assert.ok(hay > 0, 'the haymaking seen');
-// the work already done on a posted job is off the project's hours: a posted harvest job's hours all but one done take as many off
+// the work already done on a posted job is off the project's hours: its hours come off in proportion, whatever
+// the pace (a field ploughed with oxen takes a fifth of the hours one hoed by hand does)
 {
   const job = [...st.jobs.values()].find(
       (j) => j.owner?.type === 'household' && j.field && ['plow', 'sow', 'reap'].includes(j.kind) && !j.done,
@@ -63,10 +64,19 @@ assert.ok(hay > 0, 'the haymaking seen');
         .projects.find((P) => P.crop === job.field.crop)
         .steps.reduce((n, s) => n + s.hours, 0);
   assert.ok(job, 'a field job posted');
-  const before = hoursOf();
-  job.done = (job.hours ?? VB['sim/kinds'].KINDS[job.kind].hours) - 1; // lint-allow: owner the job worked
-  const off = before - hoursOf();
-  assert.ok(off > 0.5 * job.done, `${job.done} h done on the ${job.kind} job take ${off} h off its crop's project`);
+  const whole = job.hours ?? VB['sim/kinds'].KINDS[job.kind].hours,
+    leftAt = (done) => {
+      job.done = done; // lint-allow: owner the job worked
+      return hoursOf();
+    },
+    before = leftAt(0),
+    all = before - leftAt(whole),
+    off = before - leftAt(whole - 1);
+  assert.ok(all > 1, `the ${job.kind} job whole takes ${all} h off its crop's project`);
+  assert.ok(
+    Math.abs(off / all - (whole - 1) / whole) < 0.02,
+    `${whole - 1} of ${whole} h done on the ${job.kind} job take ${off} of its ${all} h off its crop's project`,
+  );
 }
 // a crop partly sown: its harvest opens when the field already sown ripens, not when the first of those still to sow does
 {
