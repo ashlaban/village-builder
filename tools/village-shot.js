@@ -12,7 +12,7 @@
 //   --clouds      keep the clouds (cleared by default: they hide the village on the whole-island shot)
 //   --land        with the Land overlay on
 //   --walks       the Walks map mode switched on after the --years, then one game year more advanced: the walks of that year (VB-2042)
-//   --halls       the first four farms stand with a great house, plain and after each round of its decoration (page/hallart)
+//   --halls       the first four farms stand with a great house in its court, plain and after each round of its decoration (page/hallart)
 //   --cart-out    put a pawn of each of the first farms out with its cart, hay on it (VB-410)
 //   --cow-led     put a pawn of each of the first farms out leading a cow home (VB-429)
 //   --scale S     device pixel ratio (default 2: 2880 by 1800 pixels; 1 for a quick look)
@@ -171,7 +171,13 @@ async function shootSeed(browser, seed) {
   if (has('halls'))
     await page.evaluate(() => {
       const st = window.__vb.st;
-      st.farmsteads.slice(0, 4).forEach((f, k) => Object.assign(f, { rung: 'hall', grade: 'stone', decor: k }));
+      const { courtSites, layCourt } = window.VB['sim/court'];
+      st.farmsteads.slice(0, 4).forEach((f, k) => {
+        const site = courtSites(st, f)[0]; // each on a hex of its own beside the yard, where it has land for one
+        if (site) layCourt(st, st.households[f.household], f, site);
+        if (site) window.VB['sim/entrances'].hallStands(st.w, f.court);
+        Object.assign(f, { rung: 'hall', grade: 'stone', decor: k });
+      });
       st.visualDirty = true;
     });
   if (has('cart-out'))

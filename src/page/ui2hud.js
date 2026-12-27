@@ -497,6 +497,8 @@ const UI_CLICKS = {
   placeoff: () => buildPick(null),
   buildhere: () => buildHere(),
   upgrade: (d) => ladderAdd(d.kind, d.what),
+  courtbuild: (d) => courtBuild(+d.site), // the great house's hex (page/ui2court)
+  courtask: (d) => courtAsk(+d.site),
   hirehands: (d) =>
     sayResult(
       Sim.head(st, st.player.pawn, d.daily ? 'hireDaywork' : 'hireBuilders', { on: d.on === '1' }),

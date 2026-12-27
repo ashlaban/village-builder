@@ -360,11 +360,14 @@ function yardCard(x, slot, withAct = true) {
           )
           .join('')}</div>`
       : '';
-  const build =
-    withAct && s === 'can'
-      ? `<button type="button" class="u2-chip go" data-hud="upgrade" data-kind="${x.kind}" data-what="${esc(x.what)}" ` +
-        `aria-label="${esc(`Build the ${L.name.toLowerCase()}`)}">${actIcon('plus')} Build</button>`
-      : '';
+  const call = withAct ? courtCall(x.what) : null,
+    build = call
+      ? `<button type="button" class="u2-chip go" data-hud="buildpick" data-what="court" aria-label="${esc(`${L.name}: ${call}`)}">` +
+        `${goodIcon('tile')} ${esc(call)}</button>`
+      : withAct && s === 'can'
+        ? `<button type="button" class="u2-chip go" data-hud="upgrade" data-kind="${x.kind}" data-what="${esc(x.what)}" ` +
+          `aria-label="${esc(`Build the ${L.name.toLowerCase()}`)}">${actIcon('plus')} Build</button>`
+        : '';
   return (
     `<div class="u2-ycard"><div class="u2-yhead">${L.icon()}<b>${esc(L.name)}</b>` +
     `${factI(slot, pre, `${L.name}: what it means`)}</div>` +
@@ -438,6 +441,12 @@ const buildRecipe = (n, icon) => ({
 // The ring's Build for the yard's open card, when that building can be built now (page/ui2place Act), or null.
 function yardAct(V) {
   const x = yardEntries(V).find((e) => e.what === ui.yard);
+  const call = x && courtCall(x.what);
+  if (call)
+    return act({ hud: 'buildpick', what: 'court' }, goodIcon('tile'), call, {
+      say: 'The great house: choose its place',
+      go: true,
+    });
   if (!x || yardState(x) !== 'can') return null;
   const L = ladderOf(x.what);
   return act({ hud: 'upgrade', kind: x.kind, what: x.what }, L.icon(), 'Build', {
@@ -561,8 +570,9 @@ function placeTiles(f, what = ui.place) {
     q = (v) => Math.round(v / (w.R * 4)),
     key = `${what}|${Math.floor(st.t)}|${f.house}|${q(x0)},${q(y0)},${q(x1)},${q(y1)}`;
   if (ui.placeTiles && ui.placeTiles.key === key) return ui.placeTiles.set;
-  const set = new Set(),
+  const set = new Set(what === 'court' ? courtChoices().keys() : []),
     seen = [];
+  if (what === 'court') return (ui.placeTiles = { key, set }).set;
   for (let j = 0; j < w.N && seen.length <= PLACE_MAX; j++)
     if (w.hx[j] >= x0 && w.hx[j] <= x1 && w.hy[j] >= y0 && w.hy[j] <= y1 && !w.water[j]) seen.push(j);
   if (seen.length <= PLACE_MAX)
@@ -595,12 +605,13 @@ function renderBuild(f) {
   if (
     ui.place &&
     ui.place !== 'torp' &&
+    !(ui.place === 'court' && courtChoices().size) &&
     !GIFTS[ui.place] &&
     !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)
   )
     ui.place = null; // it can no longer be placed
   const torp = ui.place === 'torp',
-    B = ui.place && !torp ? BUILD_WHAT[ui.place] || GIFTS[ui.place] : null,
+    B = ui.place && !torp ? (ui.place === 'court' ? COURT_PICK : BUILD_WHAT[ui.place] || GIFTS[ui.place]) : null,
     // the build mode marks the tiles the farmstead can stand on while there is a camp (page/ui2bmode)
     mark =
       ui.place ||

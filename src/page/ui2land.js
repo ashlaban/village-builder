@@ -393,6 +393,7 @@ const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   if (ui.place === 'torp') return torpView(i);
+  if (ui.place === 'court') return courtView(i);
   if (ui.place) return GIFTS[ui.place] ? giftView(i) : placingView(i);
   const torp = torpPlotView(i, hh);
   if (ui.bmode && torp) return { name: torp.title, body: torp.body, facts: torp.facts, acts: [] };
@@ -1041,7 +1042,7 @@ function mapTap(sx, sy) {
     return true;
   }
   if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
-  const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
+  const i = pin ? pin.tile : VB['world/yards'].homeTile(w, loc(...toWorld(sx, sy), [0, 0])); // a court is its farm's yard
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;

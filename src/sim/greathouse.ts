@@ -8,9 +8,11 @@ import { declareMaking } from './makings.ts';
 import { newHouse, onStone, decorOf, decorate } from './house.ts';
 import { jobs } from './tasks.ts';
 import { spare } from './spare.ts';
+import { hallStands } from './entrances.ts';
+import { courtOf, courtSites, layCourt } from './court.ts';
 //   'hall'), as the making `greathouse`: a project of the household at its house, its stages the job kinds hallcellar, hallframe and
 //   hallroof. A rich farm pays neighbours in grain for most of its work (sim/builders hire, sim/spare `show`). It stands on the farm and
-//   goes with it. When a head begins one: sim/projectmenu's menu.
+//   goes with it, on a hex of its own beside the farm's yard (sim/court). When a head begins one: sim/projectmenu's menu.
 
 const STAGES = ['hallcellar', 'hallframe', 'hallroof'];
 // The steps of a great house's project plan at house tile `house`. The cellar's hours count the gathering of its stones.
@@ -21,9 +23,9 @@ const hallSteps = (house: number) =>
     hours: BUILD.greatHouse.hours[i],
     ...(kind === 'hallframe' ? { wood: 0, timber: BUILD.greatHouse.timber } : {}),
   }));
-// Why household hh may not begin a great house now, or null: a farm of its own with a farmhouse on a stone foundation, a village wood to
+// Why household hh is not ready for a great house, or null: a farm of its own with a farmhouse on a stone foundation, a village wood to
 // fell its timber in, and none under way.
-function hallWhy(st: State, hh: Household) {
+function readyWhy(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   if (f.rung === 'hall') return `${f.name} has a great house`;
@@ -32,10 +34,31 @@ function hallWhy(st: State, hh: Household) {
   if (!st.villages[f.village].wood.length) return `${st.villages[f.village].name} has no wood to fell its timber in`;
   return Projects.underWay(st, hh.id, 'greathouse') ? `the household has a great house under way` : null;
 }
+// Why household hh may not begin a great house now, or null: ready for one, and with a hex for it beside its yard (sim/court; Kim, 27 Dec
+// 2026), its court already, or one it can take: `site`, where its head names it. With none it must buy one (sim/courtsale).
+function hallWhy(st: State, hh: Household, site?: number) {
+  const why = readyWhy(st, hh);
+  if (why) return why;
+  const f = st.farmsteads[hh.farmstead];
+  if (courtOf(f) !== null) return null;
+  const sites = courtSites(st, f);
+  if (!sites.length) return `${f.name} has no land beside its yard for a great house: it must buy some`;
+  return site === undefined || sites.some((s) => s.tile === site)
+    ? null
+    : `the great house cannot stand on tile ${site}`;
+}
 declareMaking('greathouse', {
   name: 'great house',
-  why: (st: State, hh: Household) => hallWhy(st, hh),
-  begin: (st: State, hh: Household, f: Farmstead) => ({ steps: hallSteps(f.house) }),
+  why: (st: State, hh: Household, f: Farmstead, args) => hallWhy(st, hh, args?.site),
+  begin: (st: State, hh: Household, f: Farmstead, args) => ({
+    steps: hallSteps(f.house),
+    ...(args?.site === undefined ? {} : { site: args.site }),
+  }),
+  made: (st: State, hh: Household, f: Farmstead, plan) => {
+    if (courtOf(f) !== null) return;
+    const sites = courtSites(st, f);
+    layCourt(st, hh, f, sites.find((s) => s.tile === plan.site) ?? sites[0]);
+  },
 });
 // The roof on: the farm's main building is the great house, whole whatever the farmhouse's wear was.
 function built(st: State, j: Job) {
@@ -44,6 +67,8 @@ function built(st: State, j: Job) {
     hh = st.households[f.household];
   f.rung = 'hall'; // lint-allow: owner the rung above the timber house, of the same ladder
   newHouse(st, f);
+  const court = courtOf(f);
+  if (court !== null) hallStands(st.w, court);
   st.biomeDirty.add(f.house);
   st.farmDirty.add(f.id);
   log(st, `The great house at ${f.name} is finished; ${fullName(st.pawns[hh.holder])} and the household move in.`, {
@@ -58,7 +83,7 @@ const KINDS = stageKinds(
   {
     go: 'Going to build the great house',
     label: 'Great house',
-    spot: 'farmhouse',
+    spot: 'greathouse',
     hours: BUILD.greatHouse.hours,
     done,
   },
@@ -105,7 +130,7 @@ Object.assign(
     {
       go: 'Going to decorate the great house',
       label: 'Decoration',
-      spot: 'farmhouse',
+      spot: 'greathouse',
       hours: [D.hours],
       done: (st: State, j: Job) =>
         Projects.stepEnds(st, j, j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null, () => {
@@ -121,4 +146,4 @@ KINDS.halldecor.least = D.level;
 KINDS.hallcellar.needs = []; // its stones are gathered in its own hours
 KINDS.hallframe.needs = ['timber'];
 jobs('sim/greathouse', KINDS, { hallcellar: 961, hallframe: 962, hallroof: 963, halldecor: 964 });
-export { KINDS, STAGES, hallSteps, hallWhy, decorWhy, roundOf, nextRound };
+export { KINDS, STAGES, hallSteps, readyWhy, hallWhy, decorWhy, roundOf, nextRound };

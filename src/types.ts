@@ -446,6 +446,8 @@ export interface World {
   /** @state src/sim/entrances.ts */
   gate: Int8Array;
   yard: Int8Array;
+  /** the side open to the other half of a yard, on a farm's house and on its court, -1 none (sim/entrances) */
+  court?: Int8Array;
   /** @state src/sim/land.ts */
   dev: Uint8Array;
   /** @state src/sim/walking.ts */
@@ -1143,6 +1145,7 @@ export interface PawnTask {
   from?: number;
   by?: number;
   sowBy?: number; // a plant task planned after its year's sowing shut: the end of the next sowing it waits for (game hours; sim/fieldwork)
+  on?: number; // an upgrade task to a great house: the tile its head chose for it (sim/court)
   mown?: number; // a hay task at a tile of wild grass mown before this year: the mowings done there when it was planned (sim/meadows)
 }
 export interface RecordStep {
@@ -1416,6 +1419,8 @@ export interface ProjectPlan {
   side?: boolean;
   /** a gate's plan: the side of the house it turns to, 0 to 5 (sim/gateturn) */
   gateSide?: number;
+  /** a great house's plan: the tile its head named for it, taken as the plan is made (sim/court) */
+  site?: number;
 }
 /** A culture (culture.ts makeCulture; @state st.cenv). */
 export interface Culture {

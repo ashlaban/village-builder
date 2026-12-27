@@ -84,6 +84,22 @@ const GROUND: Partial<Record<Place, readonly [number, number]>> = {
   storehouse: [8, 6],
 };
 
+// ---- a second hex (Kim, 27 Dec 2026: "one open yard") ----
+// A farm's great house stands on a hex of its own beside the yard, its court: the side between the two is open, and nothing else stands
+// there. The farm's address stays its house's tile, so who stands in the court counts as at the farm (homeTile). w.court names the side
+// open to the other half, on both tiles; w.yard on the court's own tile is COURT.open until the great house stands, then COURT.hall.
+const COURT = { open: 6, hall: 7 } as const;
+const HALL_FOOT: readonly [number, number] = [0, 8]; // the great house's foot in its court, and the ground it covers
+const HALL_GROUND: readonly [number, number] = [34, 11];
+type Laid = Partial<Pick<World, 'yard' | 'court' | 'nb'>>;
+// @reads w.court: per step in or out of a yard and per place asked for; set as the court is laid (sim/entrances)
+// The other half of the yard on tile t: a house's court, a court's house; -1 where it has one hex.
+const otherHalf = (w: Laid, t: number) => (w.court && w.nb && w.court[t] >= 0 ? w.nb[t * 6 + w.court[t]] : -1);
+// Whether tile t is a court, not a house's own tile.
+const isCourt = (w: Laid, t: number) => !!w.yard && w.yard[t] >= COURT.open;
+// The tile that stands for t: a court's is its farm's house, any other its own.
+const homeTile = (w: Laid, t: number) => (t >= 0 && isCourt(w, t) ? otherHalf(w, t) : t);
+
 // @reads w.yard: per small hex priced and per spot asked for; set with the gate (sim/entrances)
 // The side the yard of the house on tile t was laid by, east where it has none. It stays when the gate is turned: buildings do not move.
 const sideOf = (w: Partial<Pick<World, 'yard'>>, t: number) => (w.yard && w.yard[t] >= 0 ? w.yard[t] : 0);
@@ -91,16 +107,41 @@ const sideOf = (w: Partial<Pick<World, 'yard'>>, t: number) => (w.yard && w.yard
 const hasYard = (w: Partial<Pick<World, 'yard'>>, t: number) => !!w.yard && w.yard[t] >= 0;
 // Where `place` stands in the yard of the house on tile t, from the tile's middle.
 const placeIn = (w: Partial<Pick<World, 'yard'>>, t: number, place: Place) => YARDS[sideOf(w, t)][place];
+// Where the farm on tile t lives, from that tile's middle: its great house's foot in the court once it stands (`raising`: or is being
+// raised there), else its house's.
+function dwellingIn(
+  w: Laid & Partial<Pick<World, 'hx' | 'hy'>>,
+  t: number,
+  raising = false,
+): readonly [number, number] {
+  const c = otherHalf(w, t);
+  if (c < 0 || !w.hx || !w.hy || !(raising || sideOf(w, c) === COURT.hall)) return placeIn(w, t, 'house');
+  return [w.hx[c] - w.hx[t] + HALL_FOOT[0], w.hy[c] - w.hy[t] + HALL_FOOT[1]];
+}
+const covers = ([px, py]: readonly [number, number], [wide, deep]: readonly [number, number], x: number, y: number) =>
+  Math.abs(x - px) <= wide / 2 && y <= py && y >= py - deep;
 // The place whose ground the point (x, y), from its tile's middle, lies in, in a yard laid by `side`; null in the open yard.
 function onGround(side: number, x: number, y: number): Place | null {
+  if (side >= COURT.open) return side === COURT.hall && covers(HALL_FOOT, HALL_GROUND, x, y) ? 'house' : null;
   for (const k in GROUND) {
-    const place = k as Place,
-      [px, py] = YARDS[side][place],
-      [wide, deep] = GROUND[place]!;
-    if (Math.abs(x - px) <= wide / 2 && y <= py && y >= py - deep) return place;
+    const place = k as Place;
+    if (covers(YARDS[side][place], GROUND[place]!, x, y)) return place;
   }
   return null;
 }
 
 export type { Place, Yard };
-export { YARDS, GROUND, placeIn, sideOf, hasYard, onGround };
+export {
+  YARDS,
+  GROUND,
+  COURT,
+  HALL_FOOT,
+  placeIn,
+  dwellingIn,
+  sideOf,
+  hasYard,
+  onGround,
+  otherHalf,
+  isCourt,
+  homeTile,
+};

@@ -73,6 +73,11 @@ const OFFER_KINDS = {
     words: (o) => (o.gives.last ? `would sell you ${st.farmsteads[o.gives.farm].name}` : 'would sell you a field'),
     facts: (o) => [`They farm it on as your tenant, for ${Math.round(o.gives.rent)} grain a year.`],
   },
+  courtSale: {
+    icon: (o) => goodIcon(o.wants.meadow ? 'meadow' : 'field'),
+    words: (o) => `would buy your ${o.wants.meadow ? 'meadow' : 'field'} to build on`,
+    facts: () => ['It lies beside their yard, for their great house. You give it up for good.'],
+  },
   placing: {
     icon: (o) => goodIcon((o.gives.good || o.wants.good) === 'sheep' ? 'sheep' : 'cow'),
     words: (o) =>

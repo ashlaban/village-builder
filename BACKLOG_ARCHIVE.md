@@ -1168,3 +1168,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2288](backlog/VB-2288.md) | Hangings are seen at feasts | - | 2 | S | A house's hangings are up at its weddings, ales and harvest homes, and each guest thinks better of the host for them |
 | [VB-2290](backlog/VB-2290.md) | Hangings in a marriage and at a death | - | 2 | M | Hangings go with a bride as dowry or morning gift, her own, and are shared among the children at a death |
 | [VB-2285](backlog/VB-2285.md) | A chest of iron and copper, laid by after tools are served | - | 2 | M | A farm with grain beyond its need lays by iron and copper; dowries and shares count it; tools come first |
+| [VB-2292](backlog/VB-2292.md) | A planned great house is begun while the head plans for itself | - | 2 | S | With automatic planning on, a great house the player adds to the plan is never begun |

@@ -217,8 +217,14 @@ function abandoned(f: Farmstead) {
 // stubble or fallow as it lay: developed ground, outland any household of the village may take in again (sim/territory's freeFor). Only
 // an idle field is let go (the verb checks it: no crop, no sheaves, no job on it), so no work and no store is touched.
 function letGo(st: State, f: Farmstead, fd: Field, c: Cal) {
+  if (!leaveField(st, f, fd, c, 'let go')) return;
+  lapse(st, fd.tile, fd.used); // developed ground until LAPSE.years from its last use, then its terrain again (sim/spread, VB-1527)
+  log(st, `${f.name} lets a field go: its household no longer needs its grain.`, { kind: 'fieldLeft', ...atFarm(f) });
+}
+// An idle field fd leaves farm f, its tile its village's and in nobody's use, as it lay: false when it is not the farm's.
+function leaveField(st: State, f: Farmstead, fd: Field, c: Cal, why: string) {
   const i = f.fields.indexOf(fd);
-  if (i < 0) return;
+  if (i < 0) return false;
   f.fields.splice(i, 1);
   M_sim_courses.fieldsGone(f);
   const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
@@ -227,12 +233,11 @@ function letGo(st: State, f: Farmstead, fd: Field, c: Cal) {
   L.year = c.year;
   L.inYear++;
   Land.release(st, fd.tile);
-  M_sim_ownership.end(st, fd.tile, 'let go'); // a title over it (split off, let) ends with the field (VB-2118)
+  M_sim_ownership.end(st, fd.tile, why); // a title over it (split off, let) ends with the field (VB-2118)
   setOwner(st, fd.tile, { type: 'village', id: f.village });
-  lapse(st, fd.tile, fd.used); // developed ground until LAPSE.years from its last use, then its terrain again (sim/spread, VB-1527)
   st.farmDirty.add(f.id);
   st.biomeDirty.add(fd.tile);
-  log(st, `${f.name} lets a field go: its household no longer needs its grain.`, { kind: 'fieldLeft', ...atFarm(f) });
+  return true;
 }
 // Field fd of farm `from` becomes farm f's (VB-034: an heir's field, as its house stands; sim/heirland settle): it leaves the list of the
 // farm it was split from, whose ids it does not give again (`left`, as a field let go), and is f's last, its id the next of f's; its
@@ -433,6 +438,7 @@ function stooksDecay(st: State, days = 1) {
 }
 export {
   passField,
+  leaveField,
   book,
   hoed,
   sown,

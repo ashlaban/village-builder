@@ -55,7 +55,7 @@ function pick(sx, sy, inspect = true) {
     if (inspect || pw !== selPawn) selectPawn(pw, inspect);
     return;
   }
-  const i = loc(x, y, [0, 0]);
+  const i = VB['world/yards'].homeTile(w, loc(x, y, [0, 0])); // a farm's court is its yard (sim/court)
   if (i !== sel || selPawn >= 0) {
     selPawn = -1;
     sel = i;
