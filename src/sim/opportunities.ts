@@ -28,6 +28,7 @@ import { appraise, workCommand, jobsFor, standOf } from './fit.ts';
 import { heirRanking, successorOf } from './heirranking.ts';
 import { staysWhy } from './heirs.ts';
 import { matchBar, matchRules, kinOk } from './matching.ts';
+import { homeAt } from './terms.ts';
 import { visitChoices, visitWhy, sendWhy } from './visits.ts';
 import { serviceShut } from './service.ts';
 import { ofAge, atLeast } from './ages.ts';
@@ -513,8 +514,8 @@ function offers(st: State, view: View, id: number, out: Opportunity[]) {
       Object.assign(offer, {
         man: who(o.gives.man),
         woman: who(o.wants.woman),
-        home: o.gives.home,
-        farm: view.farmsteads[view.households[o.gives.home].farmstead].name,
+        home: homeAt(o),
+        farm: view.farmsteads[view.households[homeAt(o)].farmstead].name,
         terms: o.terms ? { ...o.terms } : null, // the dowry and the morning gift, in customary worth (VB-276)
         rounds: o.rounds || 0, // how often unplayed heads have named other terms (sim/bargain)
       });

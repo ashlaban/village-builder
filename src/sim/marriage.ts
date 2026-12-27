@@ -496,7 +496,7 @@ function courtsAnother(st: State, o: Offer, a: Answer) {
 }
 // Whether the home of offer o lacks the means to marry (sim/matching meansOf): the farm cannot feed another mouth
 function meansShort(st: State, o: Offer) {
-  const hh = st.households[o.gives.home],
+  const hh = st.households[Terms.homeAt(o)],
     m = hh.dissolved ? null : meansOf(st, hh.id, [o.gives.man, o.wants.woman]); // their portions counted (VB-637)
   return !!m && !m.exempt && m.held < m.asked;
 }
@@ -534,7 +534,8 @@ const WHY_NO: Partial<Record<string, string>> = {
 };
 // A match kept for the player's answer is told; come back with other terms (sim/bargain), those alone.
 function toldMatch(st: State, o: Offer) {
-  const { man, home } = o.gives,
+  const { man } = o.gives,
+    home = Terms.homeAt(o),
     woman = o.wants.woman,
     hh = st.households[home];
   if (o.before) {
@@ -562,7 +563,7 @@ function toldMatch(st: State, o: Offer) {
 //   hours), promise (absent, or the pawn a torp is promised to: the home is then its farm once it holds one)}; written here only, the
 //   entry dropped at the wedding or when it lapses (sim/betrothal). Plain data, saved.
 function settleMatch(st: State, o: Offer) {
-  const hh = st.households[o.gives.home];
+  const hh = st.households[Terms.homeAt(o)];
   if (o.courted) {
     // the gate's last two lines, read at the answer: the couple waits, courting (hunger postpones the marriage, not the courting)
     for (const id of [o.gives.man, o.wants.woman])
@@ -579,7 +580,7 @@ function settleMatch(st: State, o: Offer) {
   const b: Betrothal = {
     man: o.gives.man,
     woman: o.wants.woman,
-    home: o.gives.home,
+    home: Terms.homeAt(o),
     terms,
     courted: !!o.courted,
     since: st.t,
@@ -645,7 +646,7 @@ function wedBetrothed(st: State, b: Betrothal) {
 // where she speaks for herself) is remembered by the spokesman who asked (refusedSuit). A home that cannot feed another mouth is no
 // refusal of anyone: the couple put it off, nobody remembers it, and it is told as that (the kind `putOff`).
 function refusedMatch(st: State, o: Offer, no: Answer) {
-  const hh = st.households[o.gives.home],
+  const hh = st.households[Terms.homeAt(o)],
     at = { pawn: o.gives.man, other: o.wants.woman, ...atHousehold(st, hh) };
   // a head refused a courting pair: each of the two remembers it, and they keep courting (sim/courting, VB-036)
   if (o.courted && st.pawns[o.gives.man].courting === o.wants.woman && no.by !== o.gives.man && no.by !== o.wants.woman)
@@ -691,7 +692,7 @@ function refusedMatch(st: State, o: Offer, no: Answer) {
   });
 }
 function lapsedMatch(st: State, o: Offer, why: string) {
-  const at = { pawn: o.gives.man, other: o.wants.woman, ...atHousehold(st, st.households[o.gives.home]) };
+  const at = { pawn: o.gives.man, other: o.wants.woman, ...atHousehold(st, st.households[Terms.homeAt(o)]) };
   log(st, `The match of ${names(st, o)} lapsed: ${why}.`, { kind: 'offerLapsed', ...at });
 }
 // When a match falls due (Kim, 7 Dec 2026: the one asked waits a while, then answers best first): every open match it is asked in,
