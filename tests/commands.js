@@ -1331,6 +1331,8 @@ console.log(
     'opportunities',
     'fairSides',
     'swapTable',
+    'placingLots',
+    'placingAsked',
     'offersTo',
     'bargainTable',
     'askTable',
