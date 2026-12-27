@@ -21,6 +21,8 @@ let now = 0,
   calls = 0,
   clocks = 0,
   cost = 3,
+  left = 0,
+  rests = 0,
   nextTimer = 0;
 const ctx = {
   document: { hidden: false, hasFocus: () => true, querySelector: () => button, addEventListener: listen('document') },
@@ -36,13 +38,30 @@ const ctx = {
   DEMO: { speed: 3 },
   reduceMotion: false,
   // whole 6-minute steps only (VB-244): the page keeps the part of a step its frames have asked for
+  perfRest: () => rests++,
+  app: { canvas: {} },
   Sim: {
-    advance(st, hours) {
-      assert.strictEqual(hours, 0.1, 'the page asks for whole steps, one at a time');
-      calls++;
-      st.t += hours;
-      now += cost;
+    // a step rests after each 12 ms or more of it (sim/clock advanceWithin); `left` is what the one under way still costs
+    advanceWithin(st, spent) {
+      if (!left) {
+        calls++;
+        left = cost;
+      }
+      while (left > 0) {
+        const piece = Math.min(left, 4);
+        now += piece;
+        left -= piece;
+        if (left > 0 && spent()) return false;
+      }
+      st.t += 0.1;
+      return true;
     },
+    finishStep() {
+      now += left;
+      if (left) ctx.st.t += 0.1;
+      left = 0;
+    },
+    stepUnderWay: () => left > 0,
     poseOf: (st, a) => [a.x, a.y, a.face, a.stride || 0],
   },
   setInterval: (fn) => {
@@ -83,6 +102,20 @@ cost = 20;
 calls = 0;
 ctx.advanceSimulation(0.016);
 assert.strictEqual(calls, 1, 'a costly step must not start a second step');
+assert(left > 0, 'and rests when the share is spent');
+const half = ctx.st.t;
+ctx.advanceSimulation(0.016);
+assert.strictEqual(calls, 1, 'the next frame goes on with the same step');
+assert(left === 0 && ctx.st.t > half, 'and ends it');
+ctx.advanceSimulation(0.016);
+assert(left > 0);
+listeners['window:keydown']();
+assert.strictEqual(left, 0, 'what the player does ends the step under way first');
+ctx.advanceSimulation(0.016);
+ctx.building = true;
+ctx.advanceSimulation(0.016);
+assert.strictEqual(left, 0, 'and so does a pause');
+ctx.building = false;
 cost = 3;
 for (const flag of ['building', 'skipping']) {
   ctx[flag] = true;

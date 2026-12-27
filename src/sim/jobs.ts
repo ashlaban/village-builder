@@ -30,6 +30,8 @@ import { routineAsks } from './routines.ts';
 import { reviewWhy, WINDOWED, dueNow, again, MORNING, morningStep } from './plandays.ts';
 import { planOf, reviewed, landStep, edited } from './plans.ts';
 import { slotArrived, slotOut, slotIn, morningAsks } from './day.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
 // anew at the morning and where a slot finds nobody (sim/day; VB-1758; Kim, 3 Dec: not at 14:00)
 
@@ -335,6 +337,10 @@ const looksNow = (st: State, hid: number, only: number | null, step: number | nu
 // the island left to the hour's review. `step`: the step of the night, whose share of the day's planning is done
 // (sim/plandays MORNING); null: the whole review in one.
 function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null = null, step: number | null = null) {
+  finish(refreshSteps(st, c, everyone, onlyHh, step));
+}
+// The same, a rest after each household and village (sim/rests).
+function* refreshSteps(st: State, c: Cal, everyone: boolean, onlyHh: number | null, step: number | null): Rests {
   const hour = c.day * DAY + c.hour,
     noted = begin();
   // a rule calls put for each job it would post: of the kind asked, owned by the farm's household, unless it names them; `only` keeps
@@ -397,6 +403,7 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
           changedFor(j.owner);
     }
     gaveAt.push(gave);
+    yield;
   }
   if (due.length) again(st, due, gaveAt, hour);
   // ---- the reviews ----
@@ -439,6 +446,7 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
     ask(ASK.farmAfterPlans, hh, f, f);
     takeDown(st, 'household', hh.id);
     proposing = dropUnproposed(st, hh.id, proposing);
+    yield;
   }
   own = null;
   if (onlyHh !== null || step) return endReview(st, c, noted, step !== null, step);
@@ -455,6 +463,7 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
     proposing = villageDone(st, v.id, proposing);
     // A task it posts is slotted into its households' days (post), one taken down leaves them (sweep); its review alone changes
     // nobody's day (VB-1554).
+    yield;
   }
   // ---- the island: plots, and empty farms being restored, every review hour; and a farm's land project that has ended (given up,
   // or contested away, sim/stakes) takes its task down at once, its hands freed, whatever the holder's planning day ----
@@ -474,11 +483,12 @@ function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: 
 }
 // A step of the night (sim/clock): its share of the day's planning, or on the last the asks between households. On the first each household
 // counts what it can spare, for its neighbours to plan by (sim/forsale).
-function morningReview(st: State, now: Cal, step: number) {
+function* morningReview(st: State, now: Cal, step: number): Rests {
   const c = cal(now.day * DAY + MORNING.hour); // planned as of the first review hour
   if (step === 0) countAll(st);
+  yield;
   if (step === MORNING.last) morningAsks(st, c);
-  else refreshJobs(st, c, false, null, step);
+  else yield* refreshSteps(st, c, false, null, step);
 }
 onStanding(standing);
 // The player edited its household's plan (sim/plans replan; Kim, 17 Dec: a task added to the plan is estimated rightly at once, and its
@@ -492,4 +502,4 @@ on('planEdited', 'sim/jobs', (st: State, { household }) => {
   if (editsWait || hourly !== null || !hh || hh.dissolved || hh.farmstead === null) return;
   refreshJobs(st, cal(st.t), false, household);
 });
-export { post, refreshJobs, morningReview, waitEdits };
+export { post, refreshJobs, refreshSteps, morningReview, waitEdits };

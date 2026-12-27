@@ -35,7 +35,7 @@ const onFrame = (tk) => {
     if (keys.has('arrowdown') || keys.has('s')) cam.y += sp * dt;
   }
   // a tile's callout open in the new interface holds the camera: following would move its buttons under the finger
-  if (followPlayed && st && !intro && !drag && !pinch && !(ui.at >= 0)) followCamera();
+  if (followPlayed && st && !stepping() && !intro && !drag && !pinch && !(ui.at >= 0)) followCamera();
   // the showcase island behind the menu: the camera drifts slowly about its village
   if (demo && demoAt) {
     const k = reduceMotion ? 0 : 1;
@@ -53,7 +53,7 @@ const onFrame = (tk) => {
   // paint in bigger slices while the view is still; keep frames smooth while it moves
   const busy =
     intro || drag || pinch || keys.size || Math.abs(vel.x) + Math.abs(vel.y) > 2 || Math.abs(zt - cam.z) > 1e-3;
-  if (!building) schedule(intro ? 14 : busy ? 9 : 22);
+  if (!building && !stepping()) schedule(intro ? 14 : busy ? 9 : 22);
   display();
   perfLap('ground');
   lodEl.hidden = pending === 0;
@@ -85,14 +85,14 @@ const onFrame = (tk) => {
   updateGrid();
   updateSettlement(dt);
   L.regions.alpha = clamp(1.25 - cam.z, 0.35, 1);
-  if (hoverDirty || sel >= 0) {
+  if ((hoverDirty || sel >= 0) && !stepping()) {
     drawHover();
     hoverDirty = false;
   }
   perfLap('map');
-  u2Frame();
+  if (!stepping()) u2Frame();
   perfLap('interface');
-  autosaveDue();
+  if (!stepping()) autosaveDue();
   perfLap('saving');
 };
 // Pixi stops its ticker for good when a frame throws; catch it, say so, and keep the game running.

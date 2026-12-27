@@ -52,6 +52,7 @@ import { windowEnd, doyOf } from './windows.ts';
 import { callOf } from './standing.ts';
 import { minded } from './inmind.ts';
 import { atLeast } from './ages.ts';
+import type { Rests } from './rests.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -1057,7 +1058,7 @@ function allotDays(st: State, ids: Iterable<number>, c: Cal) {
 // As work starts (sim/clock step, 6:00, after the player's own queue): each household's day planned in the night begins, its head calling
 // every member to the first task it was given hours at, as an allotment in the day does (call). So the hand the plan names takes it, not
 // the first to look.
-function startDay(st: State, c: Cal) {
+function* startDay(st: State, c: Cal): Rests {
   for (const hid of st.liveHouseholds ?? []) {
     const day = planOf(st, 'household', hid)?.day;
     if (!day || day.made < c.day * DAY) continue;
@@ -1066,6 +1067,7 @@ function startDay(st: State, c: Cal) {
         j = i < 0 ? undefined : st.jobs.get(day.lists[id][i]);
       if (j && st.pawns[id].alive) callNamed(st, st.pawns[id], j, c);
     }
+    yield;
   }
 }
 // @state st.plans.short: [[household id, hours]]: the households the morning's allotment has found short of hands so far, and the hours

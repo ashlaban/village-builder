@@ -153,12 +153,20 @@ for (const type of ['pointerdown', 'pointerup', 'click', 'keydown'])
     capture: true,
     passive: true,
   });
+let restAt = 0; // when the step under way last rested (page/speed runSteps)
+const perfRest = () => (restAt = performance.now());
 // Told by the clock as each part of a step ends (sim/clock watch).
 function perfPart(i) {
   if (!perfOn) return;
   const now = performance.now();
-  if (i < 0) {
+  if (i === -1) {
     stepAt = partAt = now;
+    return;
+  }
+  if (i === -2) {
+    // the step goes on after a rest: the frames drawn meanwhile are no part's
+    stepAt += now - restAt;
+    partAt += now - restAt;
     return;
   }
   const b = perfStretch(now),

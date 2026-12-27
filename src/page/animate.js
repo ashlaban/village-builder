@@ -391,6 +391,7 @@ function updateSettlement(dt) {
   perfLap('map');
   if (!simulationAway()) advanceSimulation(dt);
   perfLap('simulation');
+  if (stepping()) return; // half done, it is not to be read: the picture stays (page/speed)
   updateClock();
   // a staked site whose work has just begun: its ground is drawn cleared (page/settlement), read once a game hour
   const hour = Math.floor(st.t),

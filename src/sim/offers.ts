@@ -44,6 +44,8 @@ import { afterLoad, byName } from './registry.ts';
 import { isHand } from './ages.ts';
 import { regard, LEGACY } from './regard.ts';
 import { legacyOf } from './dynasty.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -597,18 +599,22 @@ function advice(st: State, o: Offer, id: number) {
 }
 // At the day's end: the offers due close, each unanswered answer given by its pawn's judgement. Only the first offer's due time is read
 // (Rules for cost, 4).
-function dueOffers(st: State) {
+const dueOffers = (st: State) => finish(offerSteps(st));
+// The same, a rest after each offer answered with those beside it (sim/rests).
+function* offerSteps(st: State): Rests {
   while (st.offers.length && st.offers[0].due <= st.t) {
     const o = st.offers[0],
       B = BASES[o.basis];
     if (!B.together) {
       conclude(st, o);
+      yield;
       continue;
     }
     // the basis answers o with the others open to the same one, in its order (a match: the one asked, best first; Kim, 7 Dec 2026)
     // (but not one that still stands for a played pawn to answer)
     for (const x of B.together(st, o))
       if (st.offers.some((y) => y === x) && (x === o || x.due <= st.t || !waiting(st, x))) conclude(st, x);
+    yield;
   }
 }
 // The open offer o is answered now, out of its time (a courting pair's offer of the round, their child on the way: VB-555): due now
@@ -745,6 +751,7 @@ register('answer', {
   run: (st: State, c) => answer(st, c.actor, c.target, c.args.yes),
 });
 export {
+  offerSteps,
   BASES,
   PROPOSAL,
   agreed,

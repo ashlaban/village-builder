@@ -35,7 +35,7 @@ import * as Stores from './stores.ts';
 import * as M_sim_obligations from './obligations.ts';
 import * as M_sim_pottery from './pottery.ts';
 import { feedHousehold, spoilGrain } from './hunger.ts';
-import { dueOffers } from './offers.ts';
+import { offerSteps } from './offers.ts';
 import { fellShort } from './help.ts';
 import { obligedStep } from './obliged.ts';
 import { fieldsDay, fieldsFrost, stooksDecay } from './fields.ts';
@@ -58,6 +58,8 @@ import * as M_sim_hands from './hands.ts';
 import { travelling, placeOf } from './pose.ts';
 import { ownTime } from './pastimes.ts';
 import { reckonAll } from './work.ts';
+import { finish } from './rests.ts';
+import type { Rests } from './rests.ts';
 import { placeByDoor, release, dropJob, stepAgents, rest } from './agents.ts';
 import { saltTrips } from './saltpan.ts';
 import { fetchGoesOn, feedAway, dayAway, siteLodgers, strayConsignments } from './journeys.ts';
@@ -71,19 +73,19 @@ import { markWorth } from './wealth.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, startDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
-import { refreshJobs, morningReview } from './jobs.ts';
+import { refreshSteps, morningReview } from './jobs.ts';
 import { MORNING } from './plandays.ts';
 import { ownRung } from './upgrade.ts';
 import { journeysDue } from './journeyplan.ts';
 import { takeIn } from './service.ts';
 import { dailyLife, dailyDeaths } from './lifecycle.ts';
 import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.ts';
-import { askingDay, lapseStale } from './asking.ts';
+import { askingSteps, lapseStale } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
 import { movingDay } from './moving.ts';
 import { fosterDay } from './fostering.ts';
 import { anyAway } from './fosterlings.ts';
-import { villageYear, matchDay } from './round.ts';
+import { villageYear, matchSteps } from './round.ts';
 import { dailyBirths } from './births.ts';
 
 // The kinds of event it writes on the record (sim/eventkinds, VB-1946).
@@ -129,7 +131,7 @@ type Entry = {
   when?: (st: State, c: Cal) => boolean;
   owner: string;
   note: string;
-  run(st: State, c: Cal | null, n: number): void;
+  run(st: State, c: Cal | null, n: number): Rests | void; // a pass that may rest part way (sim/rests), or done at once
 };
 const CALENDAR: Entry[] = [
   // ---- the season's weather, first of all that runs on a season's first step (VB-354) ----
@@ -216,7 +218,7 @@ const CALENDAR: Entry[] = [
     at: { hour: [WORK[0], WORK[1] + 1] },
     owner: 'sim/jobs',
     note: "the day's reviews of the standing plans (sim/plandays reviewHour)",
-    run: (st: State, c: Cal) => refreshJobs(st, c),
+    run: (st: State, c: Cal) => refreshSteps(st, c, false, null, null),
   },
   {
     every: 'hour',
@@ -256,8 +258,9 @@ const CALENDAR: Entry[] = [
     at: { hour: WORK[1] },
     owner: 'sim/agents',
     note: 'the work day ends: the tasks under work are reckoned (VB-472), and everyone free goes home',
-    run: (st: State) => {
+    *run(st: State) {
       reckonAll(st);
+      yield;
       if (!st.living) throw new Error('calendar: st.living is not set (sim/records)');
       for (const liveId of st.living) {
         const a = st.agents[liveId];
@@ -270,6 +273,7 @@ const CALENDAR: Entry[] = [
         if (a.job && carriedOn(st, a.job)) continue; // a task lived by, finished (VB-1547)
         release(st, a, true); // a trip cut at its work carries its yield home (sim/agents tripHome, VB-1748)
         if (!a.inside && !(Hand.held(a) > 0)) issue(st, { actor: a.id, verb: 'goHome', source: 'planner' });
+        yield;
       }
     },
   },
@@ -581,7 +585,7 @@ const CALENDAR: Entry[] = [
     when: cenv,
     owner: 'sim/offers',
     note: 'offers due close, the unanswered answered by their pawns (VB-293, VB-690)',
-    run: (st: State) => (lapseStale(st), dueOffers(st)),
+    run: (st: State) => (lapseStale(st), offerSteps(st)),
   },
   {
     every: 'day',
@@ -589,7 +593,7 @@ const CALENDAR: Entry[] = [
     when: cenv,
     owner: 'sim/asking',
     note: 'the askings due: each who seeks reviews its wish and makes its offer (a match answered within days, the rest at the moving round; VB-823)',
-    run: (st: State) => askingDay(st),
+    run: (st: State) => askingSteps(st),
   },
   {
     every: 'day',
@@ -621,7 +625,7 @@ const CALENDAR: Entry[] = [
     when: cenv,
     owner: 'sim/round',
     note: "wished matches, proposals and visits, each on the person's own asking day (Kim, 9 and 25 Dec 2026)",
-    run: (st: State) => matchDay(st),
+    run: (st: State) => matchSteps(st),
   },
   {
     every: 'day',
@@ -859,7 +863,7 @@ const watch = (f: ((part: number) => void) | null) => {
 // @state st.t @open is st.tick / TICKS, written here only.
 // Each 6-minute step that ends here runs the calendar's entries the step reached, in the table's order. The step of the day says what is
 // due, so a save between two steps goes on. Nothing is allocated but the step's date, once, when an entry reads it.
-function stepEnds(st: State) {
+function* stepEnds(st: State): Rests {
   const k = st.tick,
     hour = Math.floor(k / TICKS),
     n = mod(k, STEPS_A_DAY);
@@ -868,8 +872,10 @@ function stepEnds(st: State) {
     const e = compiled[i];
     if (!e.steps[n]) continue;
     if (e.bare) {
-      e.run(st, null, n);
+      const r = e.run(st, null, n);
+      if (r) yield* r;
       if (watcher !== null) watcher(i);
+      yield;
       continue;
     }
     if (c === null) c = cal(hour);
@@ -880,8 +886,10 @@ function stepEnds(st: State) {
     )
       continue;
     if (e.when !== null && !e.when(st, c)) continue;
-    e.run(st, c, n);
+    const r = e.run(st, c, n);
+    if (r) yield* r;
     if (watcher !== null) watcher(i);
+    yield;
   }
 }
 // The clock's arithmetic: moves st by `hours`, which must be whole 6-minute steps, a step at a time, calling each(st) after each. The
@@ -903,16 +911,19 @@ function ticking(st: State, hours: number, each: (st: State) => void) {
     each(st);
   }
 }
-function step(st: State) {
+const step = (st: State) => finish(stepSteps(st));
+// One step, resting wherever a page may draw a frame (advanceWithin).
+function* stepSteps(st: State): Rests {
   if (watcher !== null) watcher(-1);
   if (!st.w.ground) layGround(st); // the ground compiled at a run's first step (VB-808; a load compiles it at once)
-  stepEnds(st);
+  yield* stepEnds(st);
   playerStep(st); // the player's queue goes before the pawn's own logic (VB-169)
   const c = cal(st.t);
-  if (st.tick % (DAY * TICKS) === WORK[0] * TICKS) startDay(st, c); // work starts: the days planned in the night begin
+  if (st.tick % (DAY * TICKS) === WORK[0] * TICKS) yield* startDay(st, c); // work starts: the days planned in the night begin
   if (watcher !== null) watcher(OWN);
   const all = stepAgents(st, c);
   if (watcher !== null) watcher(OWN + 1);
+  yield;
   const own = st.controlled && st.controlled.length ? all.filter((a) => !unplanned(st, a.id)) : all, // any controller's pawn (VB-1745)
     sited = st.sites.length ? siteLodgers(st, own, c) : own, // a site's workers set out to lodge there (VB-787)
     mine = saltTrips(st, sited, c), // a salt trip to a far spring sets out (sim/saltpan; Kim, 6 Dec)
@@ -922,8 +933,15 @@ function step(st: State) {
   // looks for work outside the plan: Kim, 11 Dec) (a pawn on its own plan stays idle, Kim 3 Dec)
   if (idle.length) {
     const onDuty = !!st.daysToday || !!st.handsToday;
-    const left = idle.filter((a) => !freeAct(st, a, c, onDuty)); // its own time after all have decided (a pastime may call another)
-    for (const a of left) if (!getAhead(st, a, c)) ownTime(st, a); // one through its list early may get ahead (Kim, 14 Dec)
+    const left: Agent[] = []; // its own time after all have decided (a pastime may call another)
+    for (const a of idle) {
+      if (!freeAct(st, a, c, onDuty)) left.push(a);
+      yield;
+    }
+    for (const a of left) {
+      if (!getAhead(st, a, c)) ownTime(st, a); // one through its list early may get ahead (Kim, 14 Dec)
+      yield;
+    }
   }
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
   obligedStep(st); // the windows of the tasks a household gave its members (sim/obliged)
@@ -952,7 +970,38 @@ function freeAct(st: State, a: Agent, c: Cal, onDuty: boolean) {
   if (onDuty && dutyRound(st, [a], new Set(), c).size) return true;
   return takeDay(st, [a], c).size > 0;
 }
-const advance = (st: State, hours: number) => ticking(st, hours, step);
+const advance = (st: State, hours: number) => {
+  if (under) throw new Error('advance: a step is under way (advanceWithin); finish it first (finishStep)');
+  ticking(st, hours, step);
+};
+// The same one step, for a page that must draw meanwhile: works until spent() says its time is up, at the next rest, and goes on where it
+// was when asked again; true once the step is done. The run is the same as with advance if nothing else touches or asks the state while a
+// step is under way: what does calls finishStep first.
+let under: { st: State; steps: Rests } | null = null;
+function advanceWithin(st: State, spent: () => boolean) {
+  if (under && under.st !== st) finishStep();
+  if (!under) {
+    st.tick++;
+    st.t = st.tick / TICKS;
+    under = { st, steps: stepSteps(st) };
+  } else if (watcher !== null) watcher(-2); // it goes on: the time it rested is no part's
+  try {
+    do {
+      if (under.steps.next().done) {
+        under = null;
+        return true;
+      }
+    } while (!spent());
+  } catch (e) {
+    under = null;
+    throw e;
+  }
+  return false;
+}
+function finishStep() {
+  while (under) advanceWithin(under.st, () => false);
+}
+const stepUnderWay = (st: State | null) => under !== null && under.st === st;
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
@@ -973,5 +1022,17 @@ register('skip', {
   run: (st: State, c) => advance(st, c.args.hours),
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
-const X_PAGE = ['advance'] as const;
-export { CALENDAR, calendarRows, PARTS, watch, advance, ticking, stepsIn, X_PAGE as PAGE };
+const X_PAGE = ['advance', 'advanceWithin', 'finishStep', 'stepUnderWay'] as const;
+export {
+  CALENDAR,
+  calendarRows,
+  PARTS,
+  watch,
+  advance,
+  advanceWithin,
+  finishStep,
+  stepUnderWay,
+  ticking,
+  stepsIn,
+  X_PAGE as PAGE,
+};

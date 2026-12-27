@@ -22,19 +22,31 @@ function timed(f, group, name) {
   const key = `${group}\t${name}`;
   let a = acc.get(key);
   if (!a) acc.set(key, (a = { group, name, ms: 0, calls: 0 }));
-  return function (...args) {
-    if (!active) return f.apply(this, args);
+  const lap = (run) => {
     const t0 = now();
     stack.push(0);
     try {
-      return f.apply(this, args);
+      return run();
     } finally {
       const total = now() - t0,
         inner = stack.pop();
       if (stack.length) stack[stack.length - 1] += total;
       a.ms += total - inner;
-      a.calls++;
     }
+  };
+  return function (...args) {
+    if (!active) return f.apply(this, args);
+    a.calls++;
+    const r = lap(() => f.apply(this, args));
+    if (typeof r?.next !== 'function') return r;
+    // a pass that rests part way (sim/rests): each stretch between two rests is timed
+    return (function* () {
+      for (;;) {
+        const x = lap(() => r.next());
+        if (x.done) return x.value;
+        yield x.value;
+      }
+    })();
   };
 }
 const rowName = (e) => `${e.owner}: ${e.note.length > 70 ? e.note.slice(0, 67) + '...' : e.note}`;
