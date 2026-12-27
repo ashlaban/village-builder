@@ -100,13 +100,19 @@ VB.counter(
   "Jobs read to see whether a field a household might let go has a task on it, on its head's planning day after the harvest " +
     '(sim/fieldplans letGoWhy, VB-768)',
 );
+// Why field fd is not farm f's own to give up, whatever stands on it, or null.
+function notOwnWhy(st: State, f: Farmstead, fd: Field) {
+  if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
+  const t = Own.titles(st).get(fd.tile) || Own.titles(st).get(f.house); // its own title, else its farm's
+  return t && !(t.owner.type === 'household' && t.owner.id === f.household)
+    ? 'the field is not its own: only its owner lets it go (VB-2118)'
+    : null;
+}
 // Why field fd of farm f cannot be let go now, or null: the farm's household owns it, it bears no crop and no sheaves (stubble, fallow or
 // scrub, nothing held), and no job of the household stands on it (VB.count.letGoJobs), so letting it go touches no work and no store.
 function letGoWhy(st: State, f: Farmstead, fd: Field) {
-  if (!f.fields.includes(fd)) return `field ${fd.id} is not a field of ${f.name}`;
-  const t = Own.titles(st).get(fd.tile) || Own.titles(st).get(f.house); // its own title, else its farm's
-  if (t && !(t.owner.type === 'household' && t.owner.id === f.household))
-    return 'the field is not its own: only its owner lets it go (VB-2118)';
+  const why = notOwnWhy(st, f, fd);
+  if (why) return why;
   if (!IDLE.has(fd.stage) || fd.held > 0)
     return `the field is ${fd.stage}: only a field with no crop and no sheaves is let go`;
   const mine = st.jobsBy.get(`household:${f.household}`);
@@ -392,6 +398,7 @@ export {
   newFieldSeed,
   harvestEstimate,
   letGoWhy,
+  notOwnWhy,
   fieldToLetGo,
   freesFields,
 };

@@ -1184,3 +1184,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2332](backlog/VB-2332.md) | A church a village raises together | - | 2 | M | A village's meeting votes to raise a church, its farms owe days of work on it, and all who worked on it share its standing (Kim, 27 Dec 2026) |
 | [VB-2340](backlog/VB-2340.md) | The village's mills in stone | - | 2 | S | A village's meeting votes for stone walls on its mill, the village lays them and its holders share the standing (Kim, 27 Dec) |
 | [VB-2380](backlog/VB-2380.md) | A farmhouse keeps its stone walls beside a great house | - | 3 | S | The farmhouse left standing beside a great house keeps the walls of stone it had |
+| [VB-2381](backlog/VB-2381.md) | A great house is begun in the build menu, on a hex marked for it | - | 2 | S | The great house leaves the farmhouse's upgrades: a construction of the build mode, its hexes marked, a field in crop among them |

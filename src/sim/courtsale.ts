@@ -50,7 +50,7 @@ function sitesOf(st: State, hh: Household) {
   const f = st.farmsteads[hh.farmstead];
   if (hh.dissolved || hh.holder === null || readyWhy(st, hh) || courtOf(f) !== null || courtSites(st, f).length)
     return [];
-  return courtSites(st, f, true);
+  return courtSites(st, f, 'bought');
 }
 const holderOf = (st: State, f: Farmstead) => (f.household === null ? null : st.households[f.household].holder);
 function courtLots(st: State, hh: Household): CourtLot[] {
