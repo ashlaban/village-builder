@@ -30,7 +30,7 @@ assert.strictEqual(FOUNDATION.gives.wear, HOUSE.wearStone);
 assert(!RUNGS.stone, 'the foundation is no rung (VB-1663)');
 assert.strictEqual(RUNGS.cottage.gives.standing, HOUSE.term);
 assert.strictEqual(RUNGS.timber.gives.standing, HOUSE.term + HOUSE.gain.farmhouse, 'the larger house shows more');
-assert.deepStrictEqual(OUTBUILDINGS.barn.needs, { timber: BUILD.barn.timber, stone: 0, hours: 120 });
+assert.deepStrictEqual(OUTBUILDINGS.barn.needs, { timber: BUILD.barn.timber, stone: 0, hours: 60 });
 
 // ---- 2. rungOf, for every farm, against the state read directly ----
 // A farm with no cottage: a camp while its shelter (VB-1666) does not stand, or (a farm with none: a save before VB-1666) while no booth

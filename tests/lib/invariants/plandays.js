@@ -152,7 +152,8 @@ module.exports = function check(st, bad, $) {
           Ai !== null &&
           Ai !== undefined &&
           !(
-            Number.isInteger(Ai.year) &&
+            (Ai.year === null || Number.isInteger(Ai.year)) &&
+            Number.isInteger(Ai.season) &&
             typeof Ai.surplus === 'boolean' &&
             typeof Ai.again === 'boolean' &&
             (Ai.fair === undefined || Ai.fair > 0) &&

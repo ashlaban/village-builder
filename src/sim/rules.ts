@@ -359,7 +359,7 @@ const HERD_SLAUGHTER: ByKind = { cattle: 3, sheep: 1 };
 const HERD = {
   // hay lost a year of all that is held (VB-159; Kim, 14 Dec 2026: one flat share, no tiers of need; was [0.05, 0.25, 0.5]). From
   // history, an imperfect fit: extension trials lose 2-8% of hay's dry matter a year under a roof and 25-65% of bales left in the open;
-  // a well-built, thatched stack or a loft lies between (0.2), and a barn (BUILD.barn.loss 0.5) halves it (0.1). Proposed.
+  // a well-built, thatched stack or a loft lies between (0.2), and a barn (BUILD.barn.loss 0.25) brings it to a roof's (0.05). Proposed.
   hayLoss: 0.2,
   hay: HERD_HAY,
   stall: [32, 5],
@@ -728,9 +728,10 @@ const BUILD = {
   sweepHours: 10,
   greenReach: 4,
   // a barn (VB-255; Kim, 10 Nov: QUESTION_ARCHIVE.md, "VB-255: the barn as a project"): a second store building on the farm's block,
-  // built by a plot's cottage's stages (hours as theirs) with `timber` loads felled in the village's wood for its walls; a farm with one
-  // loses `loss` times the hay to spoilage (HERD.hayLoss, sim/byre), the grain no longer (VB-1898: the storehouse keeps it)
-  barn: Object.freeze({ timber: 40, hours: Object.freeze([30, 60, 30]), loss: 0.5 }),
+  // built by a plot's cottage's stages with `timber` loads felled in the village's wood for its walls; a farm with one
+  // loses `loss` times the hay to spoilage (HERD.hayLoss, sim/byre), the grain no longer (VB-1898: the storehouse keeps it).
+  // Its cost is the byre's (Kim, 27 Dec 2026: a barn worth more; it was 40 loads, 120 hours, loss 0.5). Proposed
+  barn: Object.freeze({ timber: 20, hours: Object.freeze([15, 30, 15]), loss: 0.25 }),
   // a storehouse on posts (VB-1898; design.md, Settlements and look, Farmstead, Decided 27 Nov; its cost Proposed, as the byre's): its
   // walls take `timber` loads felled in the village's wood, `hours` its walls' and its roof's (sim/storehouse); a farm with one loses
   // `loss` times the grain to spoilage (sim/hunger storeLoss)

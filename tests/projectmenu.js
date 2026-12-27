@@ -23,7 +23,7 @@ const rows = Array.from({ length: 14 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFFFFFF
 const make = () => tinyState(tinyWorld(rows), [{ at: [9, 8], farms: 2, sizes: [5, 4] }], { seed: 8, herds: true });
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 
-// a storehouse halves the grain lost to spoilage (BUILD.storehouse.loss), a barn the barn hay lost (BUILD.barn.loss), each its own only
+// a storehouse halves the grain lost to spoilage (BUILD.storehouse.loss), a barn takes the hay lost to BUILD.barn.loss of it, each its own only
 {
   const st = make(),
     hh = st.households[0],
@@ -47,7 +47,7 @@ const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
   VB['sim/facilityrecords'].seedOn(st, f, 'barn');
   const [g1, h1] = lose();
   assert.ok(near(g1, g0, 1e-6), `grain lost with a barn ${g1} is as without, ${g0}`);
-  assert.ok(near(h1, h0 * BUILD.barn.loss, 1e-9), `hay lost with a barn ${h1} is half of ${h0}`);
+  assert.ok(near(h1, h0 * BUILD.barn.loss, 1e-9), `hay lost with a barn ${h1} is its share of ${h0}`);
   VB['sim/facilityrecords'].seedOn(st, f, 'storehouse');
   const [g2, h2] = lose();
   assert.ok(near(g2, g0 * BUILD.storehouse.loss, 1e-6), `grain lost with a storehouse ${g2} is half of ${g0}`);
@@ -169,7 +169,10 @@ function betrothKids(st, hh) {
   );
   const saved = VB['sim/byre'].hayLoss(st, hh) * VB['sim/rules'].YEAR_DAYS * (1 - BUILD.barn.loss);
   assert.ok(
-    near(by.barn.weight, Math.min(A.MENU.outbuilding, saved / (A.MENU.keep * 120))),
+    near(
+      by.barn.weight,
+      Math.min(A.MENU.outbuilding, saved / (A.MENU.keep * BUILD.barn.hours.reduce((a, h) => a + h, 0))),
+    ),
     `the barn by the hay it saves: ${by.barn.weight}`,
   );
   assert.ok(!by.storehouse, 'no storehouse where one stands');
@@ -263,6 +266,46 @@ function betrothKids(st, hh) {
   );
   assert.strictEqual(plan.aim.project, null);
   assert.deepStrictEqual(checkState(st), [], 'invariants after the drop');
+}
+
+// a look each season (Kim, 27 Dec 2026): a head that found no surplus in autumn looks again in winter, once
+{
+  const { st, hh, f, plan, c } = surplusState(),
+    hay = hh.goods.hay,
+    winter = { ...c, doy: 36, season: 3, sday: 0, day: c.day + 36 - c.doy };
+  hh.goods.hay = 0; // short of hay: no surplus
+  P.reviewed(st, plan, c);
+  assert.ok(!plan.aim.surplus && Projects.ownOf(st, hh.id) === null, 'none in autumn');
+  hh.goods.hay = hay;
+  P.reviewed(st, plan, c);
+  assert.strictEqual(Projects.ownOf(st, hh.id), null, 'no second look in the season');
+  st.rng.plans.fix = 0; // the first option: a field
+  P.reviewed(st, plan, winter);
+  delete st.rng.plans.fix;
+  assert.ok(plan.aim.surplus && Projects.ownOf(st, hh.id), 'a project taken in winter');
+}
+// ... its food and hay judged by what should be left of autumn's by then
+{
+  const { st, hh, f, plan, c } = surplusState(),
+    need = VB['sim/hunger'].dailyNeed(st, hh),
+    asks = (x) => A.surplusOf(st, plan, hh, f, x),
+    at = (doy) => ({ ...c, doy, season: Math.floor(doy / SEASON_DAYS), sday: doy % SEASON_DAYS });
+  // food to a half day over what autumn asks
+  const over = VB['sim/spare'].margin(st, hh, 'build') - need / 2;
+  Stores.take(st, hh, Stores.grainGood('barley'), over / VB['sim/foodneed'].grainWorth(st, hh), 'harvest');
+  assert.ok(asks(c).food, 'enough in autumn');
+  Stores.take(st, hh, Stores.grainGood('barley'), (10 * need) / VB['sim/foodneed'].grainWorth(st, hh), 'harvest');
+  assert.ok(!asks(c).food, 'ten days short in autumn');
+  assert.ok(!asks(at(37)).food, 'and six days on, ten days eaten');
+  assert.ok(asks(at(42)).food, 'as much as is left of it eleven days on');
+  assert.ok(asks(at(6)).food, 'and in spring');
+  // hay: the whole target in autumn, less the stall days fed in winter, none asked before the mowing
+  assert.ok(asks(c).met);
+  hh.goods.hay *= 0.7;
+  assert.ok(!asks(c).met, 'short of hay in autumn');
+  assert.ok(asks(at(47)).met, 'fed out by the end of winter');
+  hh.goods.hay = 0;
+  assert.ok(!asks(at(47)).met && asks(at(14)).met, 'none asked in summer');
 }
 
 // no surplus, no project: a household whose hands were busy takes none
@@ -411,6 +454,7 @@ function heirPlot(pick = null) {
   const p = Projects.ownOf(st, hh.id);
   o.plan.aim = {
     year: o.c.year,
+    season: o.c.year * 4 + o.c.season,
     surplus: true,
     again: false,
     project: p.id,
@@ -549,7 +593,16 @@ const roofOn = (st, hh, p) => {
   );
   const p = Projects.ownOf(st, hh.id),
     plan = st.plans.households.get(hh.id);
-  plan.aim = { year: 0, surplus: true, again: false, project: p.id, what: 'barn', since: st.t, shortSince: null }; // lint-allow: owner the head's project
+  plan.aim = {
+    year: 0,
+    season: 0,
+    surplus: true,
+    again: false,
+    project: p.id,
+    what: 'barn',
+    since: st.t,
+    shortSince: null,
+  }; // lint-allow: owner the head's project
   VB['sim/projectplans'].drop(st, p);
   assert.ok(
     plan.aim.project === null && plan.aim.what === null && plan.aim.again,
