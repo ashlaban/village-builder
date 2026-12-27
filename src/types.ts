@@ -445,6 +445,7 @@ export interface World {
   waterDepth: Float32Array;
   /** @state src/sim/entrances.ts */
   gate: Int8Array;
+  yard: Int8Array;
   /** @state src/sim/land.ts */
   dev: Uint8Array;
   /** @state src/sim/walking.ts */

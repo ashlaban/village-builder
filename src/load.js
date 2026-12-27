@@ -336,6 +336,7 @@ import * as M_world_nested from './world/nested.ts';
 import * as M_world_rivers from './world/rivers.ts';
 import * as M_world_terrain from './world/terrain.ts';
 import * as M_world_water from './world/water.ts';
+import * as M_world_yards from './world/yards.ts';
 M_sim_registry.loaded(); // the registries join what every module declared (VB-2123)
 const VB = { ...M_vb };
 VB['coast/paint'] = M_coast_paint;
@@ -672,6 +673,7 @@ VB['world/nested'] = M_world_nested;
 VB['world/rivers'] = M_world_rivers;
 VB['world/terrain'] = M_world_terrain;
 VB['world/water'] = M_world_water;
+VB['world/yards'] = M_world_yards;
 // Under Node (the tests and tools), setting a module's export through VB fails loudly: an ES module's exports cannot be set from outside,
 // and a plain assignment in a test would otherwise do nothing. A test that replaces a function loads through tests/lib/load.js
 // loadModules({ patchable: true }) (VB-377). In the page, VB['key'] is a plain copy of the module's exports, as the IIFEs' objects were,

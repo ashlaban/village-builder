@@ -35,7 +35,7 @@ function settle(at, brook, depth) {
     w.river[house + brook] = 1;
     w.fresh[house + brook] = FRESH.BROOK;
   }
-  const st = tinyState(w, [{ at: [7, 7], farms: 2, sizes: [6, 4] }], { seed: 7 });
+  const st = tinyState(w, [{ at: [7, 7], farms: 2, sizes: [6, 4] }], { seed: 8 });
   Water.layWalk(w);
   const home = st.households[0],
     grown = home.members // the holder's spouse goes to no new farm (sim/holding landed)

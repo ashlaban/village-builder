@@ -232,8 +232,14 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
     skipA = new Set<number>(),
     skipB = new Set<number>();
   let a = center,
-    best: { gen: Gen; village: LaidVillage; second: LaidVillage | null; score: number; gate: World['gate'] } | null =
-      null;
+    best: {
+      gen: Gen;
+      village: LaidVillage;
+      second: LaidVillage | null;
+      score: number;
+      gate: World['gate'];
+      yard: World['yard'];
+    } | null = null;
   for (let k = 0; k < TWO.tries && a >= 0; k++) {
     const gen = settlementGenerator(w, rand, true),
       village = gen.addVillage(a, nA);
@@ -248,7 +254,14 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
       got = [village.farmsteads.length, second ? second.farmsteads.length : 0],
       score = Math.min(...got) * 100 + got[0] + got[1];
     if (village.farmsteads.length && (!best || score > best.score))
-      best = { gen, village, second: second && second.farmsteads.length ? second : null, score, gate: w.gate };
+      best = {
+        gen,
+        village,
+        second: second && second.farmsteads.length ? second : null,
+        score,
+        gate: w.gate,
+        yard: w.yard,
+      };
     if (got[0] >= FOUNDERS.farmsMin && got[1] >= FOUNDERS.farmsMin) break;
     if (got[0] < FOUNDERS.farmsMin || b < 0) {
       skipA.add(a);
@@ -257,6 +270,7 @@ function twoVillages(w: World, rand: () => number, comp: Comp, center: number, m
   }
   if (!best) throw new Error('No village site found');
   w.gate = best.gate;
+  w.yard = best.yard;
   return best;
 }
 // The lone settler lands (VB-1544; the solo start): no cottage stands on its farm, which is at the rung of its shelter (f.rung
