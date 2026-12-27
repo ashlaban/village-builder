@@ -49,7 +49,7 @@ function couple(st: State, hh: Household) {
 const waiting = (st: State, hh: Household) =>
   (st.asks?.open.cloth || []).some((a) => a.household === hh.id && a.maker !== null);
 // What good clothes cost beyond the sound length the wearer needs anyway, in rations at custom's worth
-const extra = () => Norms.norm('worth', 'cloth')! * (Norms.norm('workmanship', Finery.FINERY.grade) - 1);
+const extra = () => Norms.norm('worth', 'cloth') * (Norms.norm('workmanship', Finery.FINERY.grade) - 1);
 // Those of the couple whose head wants them good clothes: whose dress is due within a year, so that the good length takes the place of
 // another and adds none (wool is short), of a well-off head for whom the standing is worth more than the length costs beyond a sound one
 // (an order given stands, though the grain runs down over the year, while a year's need is left)

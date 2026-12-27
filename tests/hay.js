@@ -61,6 +61,7 @@ for (const invalid of [NaN, Infinity, -1]) {
 }
 st.households[0].haySpoilt = savedLoss;
 const start = new Map(st.households.map((h) => [h.id, h.goods.hay]));
+const herding = new Set(st.households.filter((h) => h.herds.length).map((h) => h.id)); // with a herd from the spring on
 at(st, 31); // autumn day 8: since barley ripens in 15 days (Kim, 8 Dec) its reaping falls in summer, amid the haymaking, which ends later
 // mown by autumn day 8 (a meadow mown once may be grown again and closed for a second mowing, or lie mown a second time: Kim, 2 Dec),
 // and of them, most carried in: at most a quarter with hay lying mown
@@ -89,7 +90,10 @@ const fed = st.households.filter((h) => h.herds.length);
 // what came in: the store's yearly total of hay mown and carried home (sim/stores 'mow'), the hay at the start fed in spring; hay lying
 // to dry spoils a share a warm day (Kim, 20 Dec 2026), so the barn's count alone may end under its start
 const mown = (h) => h.totals.filter((x) => x.kind === 'mow' && x.good === 'hay').reduce((n, x) => n + x.n, 0);
-for (const h of fed) check(mown(h) > 0, `populous: household ${h.id} brought in no hay`);
+// of those with a herd since spring: one that bought its first beasts in the summer (household 7, day 20)
+// may not have mown yet. Over seeds 1-20, 17 of 257 herding households without hay, as many as before VB-684 (26 Dec 2026)
+for (const h of fed.filter((q) => herding.has(q.id)))
+  check(mown(h) > 0, `populous: household ${h.id} brought in no hay`);
 const ratio = fed.map((h) => h.goods.hay / Sim.winterNeed(st, h)).sort((a, b) => a - b);
 check(!checkState(st).length, 'populous: ' + checkState(st).slice(0, 3).join('; '));
 

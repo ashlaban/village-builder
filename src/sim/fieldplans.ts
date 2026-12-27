@@ -157,12 +157,12 @@ function builtTiles(st: State) {
     // plots built, and under way (their village's project plans, VB-123)
     for (const p of v.plots || []) for (const tr of p.tiles) if (tr.kind === 'house') out.add(tr.tile);
     for (const p of Projects.projectsOf(st, 'village', v.id))
-      if (p.what === 'plot') for (const tr of p.steps[0].places) if (tr.kind === 'house') out.add(tr.tile);
+      if (p.what === 'plot') for (const tr of Projects.tilesOf(p)) if (tr.kind === 'house') out.add(tr.tile);
   }
   // and the plots households clear for their heirs (VB-255)
   if (st.plans && st.plans.projects)
     for (const p of st.plans.projects.heirPlots)
-      for (const tr of p.steps[0].places) if (tr.kind === 'house') out.add(tr.tile);
+      for (const tr of Projects.tilesOf(p)) if (tr.kind === 'house') out.add(tr.tile);
   return out;
 }
 // A field's ground: farmable (sim/land bar asks it first, then the common checks: claimed, built on, in use, outside the farm's block).

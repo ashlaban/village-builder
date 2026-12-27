@@ -160,8 +160,7 @@ function holdsLeave(st: State, v: Village, hh: Household) {
 const leaveless = (v: Village) => v.alderman === undefined || v.alderman === null;
 // The option of farm f's culture for hunting, as it stands.
 function customOf(st: State, f: Farmstead): string {
-  const s = st.cenv && st.cenv.settlements[f.village];
-  return s ? M_sim_customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') : 'free';
+  return M_sim_customs.practiceOf(M_sim_customs.cultureAt(st, f.village), 'hunting');
 }
 // The hunting rule in force for farm f: 'free', 'landed' or 'leave' (a `leave` with no alderman acts as `landed`).
 function ruleFor(st: State, f: Farmstead) {

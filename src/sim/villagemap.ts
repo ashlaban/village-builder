@@ -10,7 +10,7 @@ import { friendsOf } from './relations.ts';
 import { gatherings } from './gathering.ts';
 import * as Obligations from './obligations.ts';
 import { refOf } from './party.ts';
-import { DIMS, customOf, inForce } from './customs.ts';
+import { DIMS, cultureAt, cultureEnv, customOf, inForce } from './customs.ts';
 import { bondOf } from '../culture.ts';
 import { dailyNeed } from './hunger.ts';
 import { toHarvest } from './foodneed.ts';
@@ -84,7 +84,7 @@ const linksOf = (by: Map<string, number>): Link[] =>
 // The worth of n of a good, in rations; a good with no customary worth counts as nothing
 function worth(good: string, n: number) {
   if (good === 'grain') return n;
-  const w = Norms.norm('worth', good);
+  const w = Norms.customWorth(good);
   return w === undefined ? 0 : (n * w) / Goods.goodOf(good).quantum;
 }
 // Pairs of close family who live in different villages: a parent and a child, or two children of one parent (each pair once)
@@ -239,13 +239,19 @@ function foods(st: State) {
     return { days, hungry, short: days < toHarvest(st.t), plenty: days >= toHarvest(st.t) + YEAR_DAYS };
   };
 }
+// The culture of village id: every village with people is of one once the map can be asked for
+function cultureOf(st: State, id: number) {
+  const c = cultureAt(st, id);
+  if (!c) throw new Error(`village ${id} is of no culture`);
+  return c;
+}
 function holdOf(st: State, id: number) {
-  const s = st.cenv.settlements[id],
-    c = st.cenv.cultures[s.culture];
+  const s = cultureEnv(st).settlements[id],
+    c = cultureOf(st, id);
   return {
     centre: c.centres[0],
     ...bondOf(s),
-    differs: DIMS.filter((x) => inForce(st, x.key, id) !== customOf(st, x.key, s.culture)).map((x) => x.label),
+    differs: DIMS.filter((x) => inForce(st, x.key, id) !== customOf(st, x.key, c.id)).map((x) => x.label),
   };
 }
 // The living a village leans on most beside the average village; one under APART.least of its food, or under APART.beyond times the
@@ -283,7 +289,7 @@ function villageMap(st: State): VillageMap {
       .map((id) => ({
         id,
         people: people.get(id)!,
-        culture: st.cenv.settlements[id].culture,
+        culture: cultureOf(st, id).id,
         live: live.get(id)!,
         apart: apartOf(live.get(id)!, mean),
         food: food(id),

@@ -7,7 +7,7 @@ import { BUILD, ECON, cal } from './rules.ts';
 import { crowded } from './house.ts';
 import { taskAt } from './steps.ts';
 import { register, issue } from './commands.ts';
-import { living } from './records.ts';
+import { notLivingWhy } from './records.ts';
 import { fillFromHome } from './building.ts';
 import * as Projects from './projects.ts';
 import { makingOf } from './makings.ts';
@@ -89,7 +89,7 @@ declare module '../types.ts' {
 register('beginCottage', {
   name: 'Begin a cottage',
   does: "Begin raising a cottage in place of the household's hut.",
-  check: (st: State, c) => living(st, c.actor) || beginWhy(st, c.actor, c.target),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || beginWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     const hid = st.pawns[c.actor].household;
     if (hid === null) throw new Error('sim/upgrade: beginCottage for a pawn with no household');

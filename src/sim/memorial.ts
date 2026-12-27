@@ -6,7 +6,7 @@ import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
-import { YEAR } from './rules.ts';
+import { YEAR, TRAVEL } from './rules.ts';
 import { emit, on } from './events.ts';
 import { log, personEvent, fullName, atHousehold, villageOf, ancestorsOf } from './records.ts';
 import { atLeast, ofAge } from './ages.ts';
@@ -326,6 +326,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'memorial',
   rations: 0,
+  weight: TRAVEL.load,
   perish: null,
   keeping: false,
   material: 'stone',

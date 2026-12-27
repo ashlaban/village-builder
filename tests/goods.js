@@ -124,8 +124,12 @@ assert(
 assert.throws(() => Goods.goodOf('cheese'), /unknown good/); // cheese is not a good yet
 // wool is dealt by the two fleeces of a length of cloth, bought to be spun and not kept to pass on (VB-1976)
 assert.ok(Goods.goodOf('wool').quantum === 2 && !Goods.goodOf('wool').keeping, 'wool by two fleeces, no keeping good');
-assert.throws(() => Goods.declareGood({ id: 'grain' }), /invalid or duplicate/);
-checks += 3;
+assert.throws(() => Goods.declareGood({ id: 'grain' }), /invalid or duplicate good grain: declared already/);
+assert.throws(
+  () => Goods.declareGood({ id: 'cheese', kind: 'food', class: 'food', unit: 'ration', lump: 'cheese' }),
+  /invalid or duplicate good cheese: .*no worth row/,
+);
+checks += 4;
 
 // ---- materials and kinds (VB-733): a good's material, its kinds (at most 8) and the properties its use reads, compiled at load into one
 // frozen row a good and kind; worth is custom's row a kind; a kind the material has not, or a property it lacks, is refused ----

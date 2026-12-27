@@ -2,7 +2,7 @@
 import type { State, Pawn } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { DAY, TRAITS } from './rules.ts';
+import { DAY } from './rules.ts';
 import { on } from './events.ts';
 import { register, issue } from './commands.ts';
 import { next as rnd } from './rng.ts';
@@ -384,16 +384,6 @@ function knowsBetter(st: State, b: number, s: Story) {
     }
   return false;
 }
-// the mean honour of the culture pawn id belongs to (its village's, or culture 0's, or the archetype's before any culture), as sim/traits
-// reads a culture's values
-function cultureHonour(st: State, id: number) {
-  const env = st.cenv;
-  if (!env || !env.cultures.length) return TRAITS.culture.oldNordic.honour;
-  const v = settlementIdOf(st, st.pawns[id]),
-    set = v !== null ? env.settlements[v] : null,
-    c = env.cultures[set ? set.culture : 0];
-  return ((c && c.values) || TRAITS.culture.oldNordic).honour;
-}
 VB.counter('lieExposed', 'Lies told to one who knew better (sim/stories, VB-554)');
 // A lie told by a to b, who knows better (its told valence v; a's entry e): not believed. b holds first-hand the counter-story about the
 // lie's inventor, of −min(1, counter × |v| × (0.5 + b's honour) × (0.5 + its culture's mean honour)), and remembers the liar by it; a is
@@ -408,7 +398,7 @@ function expose(st: State, a: number, b: number, s: Story, v: number, e: KnownSt
   if (!pl.alive) return;
   const x = -Math.min(
     1,
-    STORY.counter * Math.abs(v) * Traits.act(st, b, 'honour', 'judge') * (0.5 + cultureHonour(st, b)),
+    STORY.counter * Math.abs(v) * Traits.act(st, b, 'honour', 'judge') * (0.5 + Traits.cultureValues(st, b).honour),
   );
   let c = s.counter !== undefined ? st.stories?.get(s.counter) : undefined;
   if (!c) {

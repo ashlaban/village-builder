@@ -292,7 +292,7 @@ function* shapeRelief(
   band: Band,
 ) {
   const provinces = (opt.heightModel || HEIGHT_MODEL) === 'provinces';
-  const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.CLIMATE.metres;
+  const metres = provinces ? M_gen_relief.RELIEF.metres : M_gen_climate.SCALE.metres;
   if (provinces) M_gen_relief.provinces(elev, g, seed, opt.relief);
   const how = provinces ? M_gen_relief.RELIEF : undefined;
   yield* M_gen_climate.shape(elev, g.CW, g.CH, opt.erosion, () => mulberry32(seed ^ 0xc11a7e), how, opt.windFrom, {
@@ -907,7 +907,7 @@ function* generate(seed: number, opt: GenOptions = {}) {
       land: (landFrac || 0.36) * (cols || 280) * (rows || 200),
       R,
       share: opt.relief?.share,
-      wind: typeof opt.windFrom === 'number' ? [opt.windFrom] : M_gen_climate.CLIMATE.windFrom,
+      wind: typeof opt.windFrom === 'number' ? [opt.windFrom] : M_gen_climate.AIRFLOW.windFrom,
       isles: opt.isles,
       downs: opt.relief?.downs,
     }),
