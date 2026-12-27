@@ -40,7 +40,7 @@ import { atLeast, ofAge } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
-    gatheringEnds: { host: number; present: number[] };
+    gatheringEnds: { host: number; present: number[]; ale: number };
     gatheringSetOut: { pawn: number; household: number | null; until: number };
   }
 }
@@ -370,11 +370,6 @@ function district(st: State, h: number): number[] {
     if (v.id !== h && x && x.year === g.year && x.host === h) out.push(v.id);
   }
   return out;
-}
-// The latest gathering village h hosted, while no later one is settled: the other villages of it and the barrels poured; or null
-function hostedBy(st: State, h: number) {
-  const guests = district(st, h).length - 1;
-  return guests < 0 ? null : { guests, ale: choiceOf(st, h)?.ale || 0 };
 }
 // The gatherings of the latest winter settled: [{host, year, villages (its district)}], by host id.
 function gatherings(st: State) {
@@ -797,7 +792,7 @@ function dayEnd(st: State, o: { village: number }, present: number[]) {
 // event, whose matches are the unions that it adds): the gathering's second purpose, design.md, The gathering, Marriages between villages.
 function matches(st: State, h: number, present: number[]) {
   const year = cal(st.t).year,
-    d = { host: h, present },
+    d = { host: h, present, ale: choiceOf(st, h)?.ale || 0 },
     unions = st.unions.length;
   for (const id of present) {
     const p = st.pawns[id];
@@ -918,7 +913,6 @@ register('gathering', {
   run: (st: State, c) => setGathering(st, c.args.village, c.args),
 });
 export {
-  hostedBy,
   chooseGathering,
   choiceWhy,
   setGathering,

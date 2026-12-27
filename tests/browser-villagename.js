@@ -40,9 +40,8 @@ assert(html.includes('window.__vn'), 'page hook exists');
     await page.waitForFunction(() => !document.getElementById('u2').hidden);
     // a village three years on in name: its gathering hosted, food sent out, somebody known; one farm hungry
     await run(`setSpeed(0); {
-      const v = st.villages[st.farmsteads[st.households[st.pawns[played()].household].farmstead].village],
-        other = st.villages.filter((u) => u !== v).slice(0, 3);
-      for (const u of [v, ...other]) u.gathering = { ...u.gathering, host: v.id, year: 1, ale: u === v ? 6 : 0 };
+      const v = st.villages[st.farmsteads[st.households[st.pawns[played()].household].farmstead].village];
+      v.hosted = { guests: 3, ale: 6, t: st.t };
       v.aid = [250, st.t];
       const f = v.farmsteads.map((k) => st.farmsteads[k]).filter((x) => x.household !== null),
         head = (x) => st.pawns[st.households[x.household].holder];

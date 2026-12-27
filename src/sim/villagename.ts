@@ -9,7 +9,6 @@ import { settlementIdOf } from './records.ts';
 import * as Records from './facilityrecords.ts';
 import * as Works from './works.ts';
 import { hungryDaysOf } from './hunger.ts';
-import { hostedBy } from './gathering.ts';
 import { RISE, craftOf, renownOf, standingParts } from './society.ts';
 import { villageRegard } from './regard.ts';
 
@@ -18,9 +17,10 @@ import { villageRegard } from './regard.ts';
 // its bridges give (each WORKS.term.bridge, wide or not); each by how it is kept, a church or a mill `stone` times as much in stone. The homes: the
 // mean over its farms of what the house and its treasures give the holder, so that many farms alone give nothing. `known`, the share of the
 // renown of its best-known adult; `craft`, of its best craftsman's standing. A gathering hosted: `guest` a village that came, `ale` a barrel
-// poured, at most `host`, while it is the latest. Food given to farms of other villages: a sum in rations that halves in `aidHalf` years, `aid` x (1 -
+// poured, at most `host`, for `hostYears` from its end (till the next winter's end). Food given to farms of other villages: a sum in rations that
+// halves in `aidHalf` years, `aid` x (1 -
 // exp(-sum / aidScale)). Against it: `hungry` and `empty`, each times the share of its farms that hunger (`hungryDays` of a season, as sim/overview warns of)
-// or stand empty, and its holders' mean shame (rags, faith broken).
+// or stand empty (a ruin is no farm any more), and its holders' mean shame (rags, faith broken).
 // Left out, measured or by choice: how many live there (the large build more as it is), the food in store (each farm's own), the gifts
 // between neighbours (nearly the same everywhere).
 const NAME = {
@@ -32,6 +32,7 @@ const NAME = {
   guest: 0.02,
   ale: 0.007,
   host: 0.2,
+  hostYears: 1.05,
   aid: 0.2,
   aidScale: 300,
   aidHalf: 4,
@@ -41,12 +42,15 @@ const NAME = {
 };
 // @state village.standing: its standing as last reckoned, as a season begins; absent before its first. village.renown: the long term of it, as a person's
 //   (sim/society RISE: the same gain and fading), 0 or more; absent with it. village.aid: absent, or [the rations its farms gave to other
-//   villages', the hour of the last], read with its half-life. Written here only; the first two read through sim/regard villageRegard.
+//   villages', the hour of the last], read with its half-life.
+//   village.hosted: absent, or the last gathering it hosted: guests, the other villages whose people were there as it ended, ale, the barrels poured,
+//   and t, the hour it ended. Written here only; the first two read through sim/regard villageRegard.
 declare module '../types.ts' {
   interface Village {
     standing?: number;
     renown?: number;
     aid?: [number, number];
+    hosted?: { guests: number; ale: number; t: number };
   }
 }
 const FROM = [
@@ -86,11 +90,12 @@ function partsOf(st: State, v: Village): Parts {
     shame = 0,
     known = 0,
     craft = 0;
+  // @reads farmstead.state: a ruin told from an empty farm, in the one walk of the village's farms
   for (const id of v.farmsteads) {
     const h = st.farmsteads[id].household,
       hh = h === null ? null : st.households[h];
     if (!hh || hh.dissolved) {
-      empty++;
+      if (st.farmsteads[id].state !== 'ruin') empty++; // a ruin is no farm any more
       continue;
     }
     farms++;
@@ -108,7 +113,8 @@ function partsOf(st: State, v: Village): Parts {
     }
   }
   if (!farms) return { ...NONE }; // nobody lives there to be known for anything
-  const hosted = hostedBy(st, v.id);
+  // the latest it hosted, till the next winter's have been held
+  const hosted = v.hosted && st.t - v.hosted.t < NAME.hostYears * YEAR ? v.hosted : null;
   return {
     church: churchOf(st, v),
     mill: millOf(st, v),
@@ -168,14 +174,21 @@ on('gift', 'sim/villagename', (st: State, e) => {
   const v = st.villages[from];
   v.aid = [aidNow(st, v) + e.worth, st.t];
 });
+// A gathering has ended (sim/gathering): its host is known for it, by the villages that came.
+on('gatheringEnds', 'sim/villagename', (st: State, e) => {
+  const from = new Set(e.present.map((id) => settlementIdOf(st, st.pawns[id])));
+  from.delete(e.host);
+  from.delete(null);
+  st.villages[e.host].hosted = { guests: from.size, ale: e.ale, t: st.t };
+});
 // ---- the page ----
 // Village v's standing as the player reads it: now, by what it comes from, each with the most it can give (null: no bound); its renown, and what a season
-// adds; and its place among the villages people live in, by standing as last reckoned and renown: [place, of how many]. It only reads.
+// adds; and its place among the villages people live in, all by standing as last reckoned and renown: [place, of how many]. It only reads.
 function villageNameOf(st: State, vid: number) {
   const v = st.villages[vid],
     parts = partsOf(st, v),
     total = totalOf(parts),
-    mine = total + (v.renown ?? 0),
+    mine = villageRegard(v),
     lived = st.villages.filter((u) => u.id === vid || u.farmsteads.some((f) => st.farmsteads[f].household !== null));
   return {
     total,

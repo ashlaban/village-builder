@@ -373,6 +373,7 @@ const village: Record<keyof Village, 0> = {
   grain: 0,
   green: 0,
   hearths: 0,
+  hosted: 0,
   huntNoLeave: 0,
   huntRights: 0,
   id: 0,
