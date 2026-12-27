@@ -16,7 +16,7 @@ import { jobs } from './tasks.ts';
 //   (VB-1911: its row in sim/ladder OUTBUILDINGS, its record sim/facilityrecords')
 
 // The farm's storehouse (VB-1898, VB-1911): the facility `storehouse` of its farm (sim/facilities, loaded after this module), where its
-//   threshed grain and food keep (storeLoss). Every farm that stands at seeding has one (seedStorehouses), but a camp landed by hand
+//   grain and food keep (storeLoss). Every farm that stands at seeding has one (seedStorehouses), but a camp landed by hand
 //   (noStorehouse); a farm made in play (a settler's, an heir's) has none until its household builds it.
 
 // Why household hh may not begin a storehouse now, or null: a farm of its own with none, its cottage built, a village wood to fell its

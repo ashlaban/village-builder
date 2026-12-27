@@ -396,8 +396,10 @@ const WORLD_DERIVED: Partial<Record<keyof World, string>> = {
 // is another build's, and refused.
 // Format 19: a field is ploughed and sown as one task (field.patches), with no stage between and no windowed sowing in st.plans.due; a
 // save of format 18 is another build's, and refused.
-const FORMAT = 19,
-  READS = [19];
+// Format 20: no threshing: a household holds no sheaves (unthreshed), and pawn.skill and practice have no place for it; a save of format 19
+// is another build's, and refused.
+const FORMAT = 20,
+  READS = [20];
 function packRel(rel: Map<number, { mem: Record<string, { v: number; t: number }> }>) {
   const a: (number | string)[] = [];
   for (const [j, r] of rel) {

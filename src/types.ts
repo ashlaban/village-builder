@@ -620,8 +620,8 @@ export interface Field {
   /** the year's work hours by its own household and by others (VB-462) */
   hoursOwn?: number;
   hoursOther?: number;
-  /** the barn entry of its harvest, or -1 when it rotted in the stooks with none home (sim/fields) */
-  bin?: number;
+  /** whether a load of its latest harvest is home: absent before the first, false when it rotted in the stooks (sim/fields) */
+  home?: boolean;
   /** times cattle or deer got into the standing crop since it was sown (VB-136) */
   trampled?: number;
   browsed?: number;
@@ -897,8 +897,8 @@ export interface Job {
   /** what was left at a landing when a house moved, and the grain's kinds by share (VB-1667) */
   moving?: boolean;
   parts?: Record<string, number>;
-  /** the barn entry of the harvest a lying load came from (sim/lying lay, VB-1814) */
-  bin?: number;
+  /** the day the harvest a lying load came from was reaped (sim/lying lay, VB-1814) */
+  reaped?: number;
   /** @state src/sim/methods.ts */
   made?: number;
   from?: number;
@@ -1769,7 +1769,7 @@ export interface LyingLoad {
 export interface LyingOf {
   src?: number;
   cart?: string | { kind: string; built: number };
-  field?: { crop?: string; bin?: number };
+  field?: { crop?: string; reaped?: number | null };
   meadow?: unknown;
   farm?: number;
   village?: number;
@@ -1784,6 +1784,6 @@ export interface LyingOf {
   kept?: boolean;
   walk?: number;
   crop?: string;
-  bin?: number;
+  reaped?: number;
   goods?: EstateGoods;
 }

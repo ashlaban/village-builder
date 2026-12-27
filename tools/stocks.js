@@ -3,7 +3,7 @@
 // node tools/stocks.js            a table a quantity, then the quantities read by nothing and those only shown
 // node tools/stocks.js --json     the same as JSON
 // Built on the writes map (tools/writes.js): its fields' write sites and read sites, by module and line, and the calls of sim/stores' operations
-// (put, take, takeSpare, move, cook, sheaf, thresh, spoil, dug, start, brew, pour, spoilAle, villageDay) with their good and reason, found in the
+// (put, take, takeSpare, move, cook, harvest, spoil, dug, start, brew, pour, spoilAle, villageDay) with their good and reason, found in the
 // modules' syntax (acorn). A line is placed in its function (the innermost named one; a job kind's property as `kind.property`).
 // - adds and takes: a store operation (by its good; a grain call is the village's when its holder or reason names a village), or a direct
 //   write: `+=`, `++` and push add; `-=`, `--`, filter, splice, shift and pop take; `=` and `*=` set. A take is a use unless its reason
@@ -36,7 +36,7 @@ const QUANTITIES = [
     fields: ['household.grain'],
     good: 'grain',
     holder: 'household',
-    kinds: ['thresh'],
+    kinds: ['haul'],
     none:
       'meals and the larder feed the household; then the seed is eaten and fields go unsown; then its members go hungry, slow and lose ' +
       'health (sim/hunger), and it asks kin and the village for food (sim/help)',
@@ -77,18 +77,6 @@ const QUANTITIES = [
     none:
       'the pot is of grain and dried fish alone, a pot of one source in summer, fishing for the pot is posted (it waits while fresh fish ' +
       'covers 2 days, VB-388), and fishing and gathering are more urgent (sim/pot, VB-119)',
-  },
-  {
-    id: 'sheaves',
-    of: 'household',
-    name: 'sheaves in the barn',
-    unit: 'rations',
-    fields: ['household.unthreshed'],
-    good: 'sheaves',
-    holder: 'household',
-    kinds: ['haul'],
-    covers: ['household.threshed', 'household.sheafCrops'],
-    none: 'nothing to thresh: the threshing job is not posted',
   },
   {
     id: 'larder',
@@ -717,8 +705,7 @@ const OPS = {
   takeSpare: 'take',
   move: 'move',
   cook: 'cook',
-  sheaf: 'add',
-  thresh: 'thresh',
+  harvest: 'add',
   spoil: 'take',
   dug: 'add',
   start: 'start',
@@ -812,8 +799,7 @@ function storeCalls(mod, src, fns) {
       else if (op === 'takeSpare') goods = [g('grain', -1, reason(a[3]))];
       else if (op === 'move') goods = [g(good(a[3]), 0, reason(a[5]))];
       else if (op === 'cook') goods = [g(lit(a[2]), -1, 'cooking'), g('meals', +1, 'cooking')];
-      else if (op === 'sheaf') goods = [g('sheaves', +1, 'harvest')];
-      else if (op === 'thresh') goods = [g('sheaves', -1, 'thresh'), g('grain', +1, 'thresh')];
+      else if (op === 'harvest') goods = [g('grain', +1, 'harvest')];
       else if (op === 'spoil') goods = [g('grain', -1, 'spoilage')];
       else if (op === 'dug') goods = [g(lit(a[2]), +1, 'dig')];
       else if (op === 'start') goods = [g('grain', +1, 'provisions'), g('meals', +1, 'provisions')];

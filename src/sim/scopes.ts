@@ -99,7 +99,6 @@ const STORE_COLUMNS = Object.freeze([
   { key: 'flour', label: 'Flour', food: true },
   { key: 'meals', label: 'Meals', food: true },
   ...LARDER.map((k) => ({ key: k, label: k[0].toUpperCase() + k.slice(1), food: true })),
-  { key: 'sheaves', label: 'Sheaves', food: false },
   { key: 'wood', label: 'Firewood', food: false },
   { key: 'peat', label: 'Peat', food: false },
   { key: 'stone', label: 'Stone', food: false },
@@ -122,7 +121,6 @@ function householdStores(st: State, hh: Household): StoreRow {
   r.flour = heldOf(hh, 'flour');
   r.meals = heldOf(hh, 'meals');
   for (const k of LARDER) r[k] = larderFood(hh, k);
-  r.sheaves = hh.unthreshed.reduce((s, x) => s + x, 0);
   r.wood = heldOf(hh, 'wood') || 0;
   r.peat = heldOf(hh, 'peat');
   r.stone = sum(hh.stone);

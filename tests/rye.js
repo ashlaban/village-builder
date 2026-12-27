@@ -2,7 +2,7 @@
 // Winter rye and fallow (VB-348; design.md, Crops and rotations, The first crops). A field forced through the courses fallow, rye and
 // barley over three years on a tiny farm at seed 7, run by the simulation: fallow is tilled once in summer (10 hours) and rests the soil at
 // the year's end; rye is sown in autumn days 1-6 from the household's rye, stands the frost and the winter, is ripe 39 days after sowing,
-// in summer days 7-12, and is threshed into rye; barley follows in spring. Checked: the stages on their days, the harvest, the soil at
+// in summer days 7-12, and is carried in as rye; barley follows in spring. Checked: the stages on their days, the harvest, the soil at
 // each year's end, the invariants every day (across the year's turn under rye). Then on constructed states: sowing refused without a
 // field's seed, with the reason; an untilled fallow rests half; a manured field keeps its soil; a ripe rye field left standing to autumn
 // day 1 is lost, and a reaping that ends after it reaps nothing (VB-356); the frost spares rye; a fallow field reserves the seed sown on it next (VB-350: the rotation moves the field on; village and farm hold three courses).
@@ -53,7 +53,7 @@ for (let d = 1; d < 3 * YEAR_DAYS; d++) {
   if (c.year === 1 && c.season === 2 && c.sday === 0) {
     const sow = f.fields.filter((q) => q.crop === 'rye').length;
     Stores.put(st, hh, Stores.grainGood('rye'), sow * CROPS.rye.seed + 5, 'start');
-    Stores.put(st, hh, Stores.grainGood('barley'), 200, 'start'); // fed until the harvest is threshed: a hungry household eats its seed
+    Stores.put(st, hh, Stores.grainGood('barley'), 200, 'start'); // fed until the harvest is in: a hungry household eats its seed
   }
   for (let h = 0; h < DAY; h++) {
     Sim.advance(st, 1); // an hour at a time, to see the field's jobs while they are posted
@@ -88,7 +88,7 @@ assert(
   `fallow marked and tilled in summer: ${JSON.stringify(tilled)}`,
 );
 assert.equal(hours['fallow.plow'], CROPS.fallow.hours.plow, 'fallow is tilled in 10 hours');
-// rye: sown in autumn days 1-6 of year 1, ripe 39 days on, reaped in summer days 4-12 of year 2, threshed into rye
+// rye: sown in autumn days 1-6 of year 1, ripe 39 days on, reaped in summer days 4-12 of year 2, carried in as rye
 const rs = when(rye.sown),
   rr = when(rye.reaped);
 assert(rs.year === 1 && rs.season === 2 && rs.sday <= 5, `rye sown on ${JSON.stringify(rs)}`);
@@ -97,7 +97,10 @@ assert(
   `rye reaped on ${JSON.stringify(rr)}`,
 );
 assert(rye.held > 0.6 * CROPS.rye.yield && rye.held < 1.3 * CROPS.rye.yield, `rye harvest ${rye.held}`);
-assert(ryeMax >= rye.held - 1, `the rye threshed goes to the store as rye: at most ${ryeMax} held, ${rye.held} reaped`);
+assert(
+  ryeMax >= rye.held - 1,
+  `the rye brought in goes to the store as rye: at most ${ryeMax} held, ${rye.held} reaped`,
+);
 // barley follows in spring of year 3 and is reaped in summer (ripe in 15 days: Kim, 8 Dec)
 const bs = when(barley.sown),
   br = when(barley.reaped);

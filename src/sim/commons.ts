@@ -196,7 +196,7 @@ function brokenUp(st: State, j: Job) {
     village: v.id,
   });
 }
-// A load of the common field's sheaves brought to the green (the kind `haul`): threshed there, its grain goes into the village store
+// A load of the common field's sheaves brought to the green (the kind `haul`): its grain goes into the village store
 // (the village has no barn; the agent's reading). The last load is told in the village's log.
 function brought(st: State, j: Job, a: Agent) {
   if (j.village === undefined) throw new Error(`a common field's job ${j.key} has no village`);

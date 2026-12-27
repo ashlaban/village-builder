@@ -48,7 +48,7 @@ review();
         KINDS[k].type === type && (KINDS[k].rhythm?.every === 1 || KINDS[k].rhythm?.vital),
         `${k} is recurring work of ${type}`,
       );
-  for (const k of ['plow', 'reap', 'haul', 'mow', 'hay', 'thresh'])
+  for (const k of ['plow', 'reap', 'haul', 'mow', 'hay'])
     assert.ok(!(T.get(KINDS[k].type) || new Set()).has(k), `${k} is never a duty's`);
   assert.ok(T.has(KINDS.wood.type) && T.has(KINDS.fodder.type), 'the wood and the fodder are');
 }

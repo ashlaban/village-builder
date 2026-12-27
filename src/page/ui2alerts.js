@@ -268,8 +268,7 @@ const jumpToAlert = (d) => {
 /** @type {{hud: string, is: (g: any) => boolean, data: (g: any) => object, icon: (g: any) => string, label: (g: any) => string,
  *   say: (g: any) => string, title?: (g: any) => string, tap: (d: any) => void}[]} */
 const ALERT_GO = [
-  // a card of the plan bar (a lack of sleep: the sleep card, where the sleeping hours are set; hunger with the food in sheaves: the
-  // suggested threshing, page/ui2plan): go {pc, icon, label, say}
+  // a card of the plan bar (a lack of sleep: the sleep card, where the sleeping hours are set, page/ui2plan): go {pc, icon, label, say}
   {
     hud: 'openPc',
     is: (g) => g.pc !== undefined,

@@ -42,7 +42,7 @@ M_sim_eventkinds.eventKinds('sim/estimate', {
 // @tunable ESTIMATE (VB-476; design.md section 7, The estimate; Kim, 15 Nov: the worker's skill moves the time taken, the head's the
 //   estimate; a poor head's range is honest and wide):
 //   reckons: the causes a judgement reckons with, in the order skill as head brings them in, each from the skill named: hunger and health
-//   (a hand's rate), then the crop's size (a reaping's or a threshing's hours), then each hand's skill at the type of work. Every judgement
+//   (a hand's rate), then the crop's size (a reaping's hours), then each hand's skill at the type of work. Every judgement
 //   reckons with the walk, the hands' role and age, their crafts, the ox team and the norm.
 //   unseen: what a cause not reckoned with may make of the task's hours, [the share less, the share more]: a crop between a half and one and
 //   a half of a normal one (sim/fieldwork SIZE), a hand slowed by hunger and poor health (HUNGER.slow, HEALTH.slow; only slower), and skill's
@@ -110,7 +110,7 @@ function paceSeen(st: State, head: number, id: number, type: string) {
 }
 // ---- the parts ----
 const hoursOf = (j: Task) => j.hours ?? KINDS[j.kind].hours ?? 0;
-// A task's hours for a normal crop: its kind's `norm` (sim/fieldwork: a reaping and a threshing go by the crop's size), else its hours.
+// A task's hours for a normal crop: its kind's `norm` (sim/fieldwork: a reaping goes by the crop's size), else its hours.
 const normOf = (st: State, j: Task) => {
   const K = KINDS[j.kind];
   return K.norm ? K.norm(st, j) : hoursOf(j);

@@ -102,10 +102,11 @@ const keepKey = <K extends keyof LyingOf>(of: LyingOf, j: LyingOf, k: K) => {
 function lay(st: State, a: Agent, j: LyingTask, kind: string, tile: number, x: number, y: number) {
   const of: LyingOf = { src: j.src ?? j.site };
   for (const k of OF) keepKey(of, j, k);
-  // the sheaves' crop and the barn entry of their harvest, as they were: the field may be sown anew before they are fetched
+  // the sheaves' crop and the day they were reaped, as they were: the field may be sown anew before they are fetched
   if (j.field) {
     of.crop = j.crop ?? j.field.crop; // the task's crop: its field may be on its next course (VB-350)
-    if (j.field.bin !== undefined) of.bin = j.field.bin;
+    const reaped = j.reaped ?? j.field.reaped;
+    if (reaped !== undefined && reaped !== null) of.reaped = reaped;
   }
   st.lyingSeq = (st.lyingSeq || 0) + 1;
   return add(st, { id: st.lyingSeq, kind, n: Hand.held(a), tile, x, y, t: st.t, owner: { ...j.owner }, of });

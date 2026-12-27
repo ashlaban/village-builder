@@ -48,7 +48,7 @@ Rules.declare({
   base: (st) => MARRIAGE.means - 1 + yearToHarvest(st.t),
 });
 // One formula for the gate (`affords`) and the words (the pawn panel, matchBar's reason): {held, asked, exempt} of household h. held: years
-// of food above the seed for its members and one more (grain, grain in sheaf, meals, the larder, less what is reserved, each grain at
+// of food above the seed for its members and one more (grain, meals, the larder, less what is reserved, each grain at
 // sim/foodneed's grainWorth); asked: the rule's value; exempt: fewer than two adults, who need the spouse's hands. `ids`: the two who would
 // marry there (VB-637), whose stakes (a servant's wages, shares paid out) come to the home with them and count as its food: the home holds
 // 1.2 of 1.5 years, portions counted.
@@ -222,7 +222,7 @@ function homeOk(st: State, h: number, m: Pawn, f: Pawn) {
 // stays in that line only while its farm has more fields (heirRanking, VB-1141); of two holders, the couple lives where the other farm
 // is best handed on (handOn: an adult heir, then a landless adult of its village, then a child or nobody), then on the farm with more
 // fields, the man's on a tie. Under the other customs the spouse's home counts. `affords(h)`: the means to marry (VB-153): the home
-// holds food above its seed for MARRIAGE.means years of its members and one more, counting grain still in sheaf and the larder, so that
+// holds food above its seed for MARRIAGE.means years of its members and one more, counting the larder, so that
 // marriages fall after a bad harvest (the preventive check). A home with fewer than two adults needs no means: a lone holder, or a widow
 // with small children, needs the spouse's hands. Memoized per household until clear().
 function matchRules(st: State) {

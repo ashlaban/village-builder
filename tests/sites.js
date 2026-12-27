@@ -175,7 +175,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
   for (const id of t.s.party.all) giveStake(t.st, t.st.pawns[id], 0);
   let away = 0;
   for (let d = 0; d < 20; d++) {
-    // kept empty each hour: a crop threshed meanwhile (the rye, ripe in summer) would be food to spare
+    // kept empty each hour: a crop brought in meanwhile (the rye, ripe in summer) would be food to spare
     for (let hr = 0; hr < 24; hr++) {
       for (const h of t.st.households) h.grain = { barley: 0 };
       Sim.advance(t.st, 1);

@@ -148,7 +148,7 @@ on('newHead', 'sim/marriage', (st: State, d) => {
   const hh = st.households[d.household];
   if (hh.expected) hh.expected = null;
 });
-// What farm hh made last calendar year, in rations: its sheaves (the ledger) and its milk and butter (the year's totals); null when it
+// What farm hh made last calendar year, in rations: its harvest (the ledger) and its milk and butter (the year's totals); null when it
 // has no year behind it on record (its first year, or a constructed state).
 function madeLastYear(st: State, hh: Household) {
   const y = Math.floor(st.t / YEAR) - 1;
@@ -162,7 +162,7 @@ function madeLastYear(st: State, hh: Household) {
   }
   if (!seen) return null;
   for (const e of hh.ledger || [])
-    if (e.kind === 'harvest' && e.good === 'sheaves' && e.n > 0 && Math.floor(e.t / YEAR) === y) n += e.n;
+    if (e.kind === 'harvest' && e.good === 'grain' && e.n > 0 && Math.floor(e.t / YEAR) === y) n += e.n;
   return n;
 }
 // The keep's share of what the farm made last year (HANDOVER.keep's keepShare): a ration a day for the holder and its spouse living

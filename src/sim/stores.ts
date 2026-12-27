@@ -58,12 +58,9 @@ declare module '../types.ts' {
     metal: Record<string, number>; // the metal by kind (Kim, 21 Dec 2026: iron under the kinds umbrella)
     ledger: any[];
     totals: any[];
-    unthreshed: number[];
     aleSour: number; // the souring ale's tally (spoilAle)
     poured: { t: number; n: number }[];
     spoilt: number;
-    threshed?: number;
-    sheafCrops?: string[];
     cloth?: number[];
     cookpots?: number[];
     claysets?: number[];
@@ -104,7 +101,6 @@ const MOVEMENTS: Record<string, 'entry' | 'total'> = {
   feast: 'entry', // the food a host lays out at a wedding or a funeral ale, eaten there by those who came (sim/occasions, VB-458)
   brew: 'entry',
   pour: 'entry',
-  thresh: 'total',
   grind: 'total', // grain ground to flour on the hand quern (sim/quern, VB-009)
   toll: 'entry', // the toll of 1 in 16 left at another village's mill (sim/mill, VB-093)
   gathering: 'total',
@@ -318,7 +314,7 @@ function fieldOf(good: string, kind: ReturnType<typeof type>): StoreField {
 // (takeSpare: to what is held of it above its reservation), and a put of 'grain' names its crops, as a take's `into` gave them. The
 // ledger counts grain as 'grain' whatever its crop. A pawn's stake is one number of no crop; it goes into a store as STAKE_CROP (VB-352
 // gives stakes and starts their crops).
-// @state household.goods, unthreshed, ledger, totals, spoilt, village.ledger, totals, pawn.stake: written here; described with
+// @state household.goods, ledger, totals, spoilt, village.ledger, totals, pawn.stake: written here; described with
 //   st.households[], st.villages[] and st.pawns[] (sim/scenarios)
 // @state plan.reasons: see plan.reserved
 // @state household.grain, village.grain: {[crop]: rations >= 0}, crops of CROPS; their sum, grainOf, is the grain the readers see
@@ -408,17 +404,9 @@ function heapsLoaded(st: State) {
     }
   }
 }
-// What a household's store holds of its food beside the threshed grain (grainOf), in rations: its flour, its cooked meals, and the
-// sheaves in its barn (grain once threshed). sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
+// What a household's store holds of its food beside the grain (grainOf), in rations: its flour and its cooked meals.
+// sim/foodneed's foodSum adds them, with the larder and the fresh food, into the one reading
 // of a household's food; nobody else reads the fields.
-// The lots of `crop`'s sheaves waiting in the barn to be threshed (sim/projectview: the threshing still owed)
-const sheafLots = (hh: Household, crop: string) =>
-  (hh.unthreshed || []).filter((_, i) => (hh.sheafCrops ? hh.sheafCrops[i] : 'barley') === crop).length;
-function sheavesOf(hh: Household) {
-  let n = 0;
-  if (hh.unthreshed) for (let i = 0; i < hh.unthreshed.length; i++) n += +hh.unthreshed[i] || 0;
-  return n;
-}
 // The fuel pile in wood loads: the woodpile less what a project plan holds back, and the peat held at PEAT.worth (VB-367). The one
 // reading of fuel on hand: sim/wood, sim/dig, sim/outlook and sim/reasons ask it.
 // What a household may use of a good now: what it holds less what its plans hold back (a project's wood, the seed).
@@ -595,7 +583,7 @@ function set(holder: Holder, good: string, n: number, kind: string) {
   hh.goods[good] = n;
 }
 // VB-249: a store crossing a target wakes its household's plan for a review (sim/plans reads and clears the flag, at most one such review
-// a day): the grain above the seed reserve running out or coming back, sheaves coming into an empty barn. The one call from the stores
+// a day): the grain above the seed reserve running out or coming back, a harvest's first load come home. The one call from the stores
 // to the plans is this flag.
 // @state plan.dirty: true when a store of the plan's household crossed a target since the plan's last review, or the player's plan
 //   asked for work its head posts at a review, or animals were marked for slaughter (the event planAsks, VB-1661); set only here.
@@ -957,51 +945,12 @@ function cookLarder(st: State, hh: Household, kind: string | undefined, n: numbe
   put(st, hh, 'meals', got * goodOf(kind).rations, 'cooking');
   return got;
 }
-// @state household.threshed: entries of unthreshed threshed so far (absent: 0); seq numbers a field's entry
-// @state household.sheafCrops: absent while every entry of unthreshed is barley's; else the crop of each entry, in its order (VB-348)
-function sheaf(st: State, hh: Household, n: number, seq = -1, crop: string = 'barley') {
-  const th = hh.threshed || 0,
-    i = seq - th,
-    old = i >= 0 && i < hh.unthreshed.length; // a field's loads add to its entry
-  // first: its first load; crop: a crop other than barley (VB-350: the balance reads the harvest by crop)
-  const first = seq < 0 ? { first: true } : null;
-  record(
-    st,
-    hh,
-    'sheaves',
-    n,
-    crop === 'barley' ? (first ? { kind: 'harvest', ...first } : 'harvest') : { kind: 'harvest', ...first, crop },
-  );
-  if (!hh.unthreshed.length) wake(st, hh);
-  if (old) {
-    hh.unthreshed[i] += n;
-    return seq;
-  }
-  grainGood(crop); // an unknown crop throws
-  if (crop !== 'barley' && !hh.sheafCrops) hh.sheafCrops = hh.unthreshed.map(() => 'barley');
-  if (hh.sheafCrops) hh.sheafCrops.push(crop);
-  return th + hh.unthreshed.push(n) - 1;
-}
-// The barn's first entry is threshed into grain of its crop.
-function thresh(st: State, hh: Household) {
-  type(hh);
-  const entry = hh.unthreshed.length ? 1 : 0, // counted though threshPart has emptied it: a field's later loads find theirs by the count
-    n = hh.unthreshed.shift() || 0,
-    crop = hh.sheafCrops ? hh.sheafCrops.shift() || 'barley' : 'barley';
-  if (hh.sheafCrops && !hh.sheafCrops.some((c) => c !== 'barley')) hh.sheafCrops = undefined;
-  hh.threshed = (hh.threshed || 0) + entry;
-  record(st, hh, 'sheaves', -n, 'thresh');
-  put(st, hh, grainGood(crop), n, 'thresh');
-}
-// Part of the barn's first entry threshed (Kim, 12 Dec 2026: threshing gives grain as its hours are worked, so a short session puts food on
-// the table): n rations of its sheaves become grain of its crop, the entry staying first until its task's end threshes what is left.
-function threshPart(st: State, hh: Household, n: number) {
-  type(hh);
-  const k = Math.min(n, hh.unthreshed[0] || 0);
-  if (!(k > 0)) return;
-  hh.unthreshed[0] -= k;
-  record(st, hh, 'sheaves', -k, 'thresh');
-  put(st, hh, grainGood(hh.sheafCrops ? hh.sheafCrops[0] || 'barley' : 'barley'), k, 'thresh');
+// n rations of a field's `crop` carried home: grain in the store at once (Kim, 27 Dec 2026: no threshing). `first`: the first load of its
+// harvest (sim/fields cameHome), which wakes the household's plan and takes the seed off the year's yield (sim/yields).
+function harvest(st: State, hh: Household, n: number, crop: string, first: boolean) {
+  const why: Why = { kind: 'harvest', crop, ...(first ? { first } : null) };
+  put(st, hh, grainGood(crop), n, why); // an unknown crop throws
+  if (first) wake(st, hh);
 }
 // ---- dug goods (VB-359, VB-736; sim/dig): whole loads of clay, and of ore by its kind ('ore/bog'), in a household's store; peat ----
 const DUG = ['clay'];
@@ -1320,8 +1269,6 @@ export {
   heldOf,
   fuelFree,
   freeOf,
-  sheavesOf,
-  sheafLots,
   heapsLoaded,
   grainGood,
   partsOk,
@@ -1348,9 +1295,7 @@ export {
   stakesLoaded,
   mealsFrom,
   cook,
-  sheaf,
-  thresh,
-  threshPart,
+  harvest,
   start,
   spoil,
   villageDay,

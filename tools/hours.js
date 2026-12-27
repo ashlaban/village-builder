@@ -12,8 +12,8 @@
 // through the whole year sampled; its fields and its ox team are as they were at the end of the spring (the fields it tilled that year).
 // Printed, by group of households (by number of fields, or as --fields and --team keep and split them): for each kind the mean hours of
 // work and of walking and carrying a household-year, the spread of the two together by household (10th, 50th, 90th percentile) and the
-// share of the group's hands' and workers' working hours; then the farming year: for each field, the days it is sown, ripe, reaped,
-// in the barn and threshed, read from its stage changes at every step (and the barn's sheaves for the threshing), as the median and the
+// share of the group's hands' and workers' working hours; then the farming year: for each field, the days it is sown, ripe, reaped
+// and in the barn, read from its stage changes at every step, as the median and the
 // latest day of the group's fields, with the fields never sown and the crops lost to frost (a sown crop gone to stubble without reaping);
 // and by season (VB-356): the fields' work (sim/fieldwork's job kinds), all jobs, idle and the hands' hours, and the idle share of the hands'.
 // It samples outside the simulation, as tools/idle.js does: it steps the run (Sim.advance, a step at a time, the same run as by any chunks:
@@ -33,11 +33,10 @@ module.exports = (VB, st, { from = 1, every = 'step', fields = null, team = fals
   if (!['hour', 'step'].includes(every)) throw new Error('hours: --every is hour or step');
   const STEP = 1 / TICKS,
     STAGE = { sown: 'sown', ripe: 'ripe', stooks: 'reaped' },
-    DAYS = ['sown', 'ripe', 'reaped', 'barn', 'threshed'];
+    DAYS = ['sown', 'ripe', 'reaped', 'barn'];
   const recs = new Map(); // `${year}:${household}` -> household-year
   const fieldYears = new Map(); // `${year}:${farm}:${field}` -> {household, year, days {...}, frost}
-  const lastStage = new Map(),
-    barn = new Map(); // field key -> stage; household id -> field keys in the barn, oldest first (null: from before)
+  const lastStage = new Map(); // field key -> stage
   let year = 0,
     starting = false; // starting: in the year's first step, when the households that live through it are met
   const recOf = (hh, y) => {
@@ -114,12 +113,6 @@ module.exports = (VB, st, { from = 1, every = 'step', fields = null, team = fals
         );
       return fy;
     };
-    for (const id of st.liveHouseholds)
-      if (!barn.has(id))
-        barn.set(
-          id,
-          st.households[id].unthreshed.map(() => null),
-        ); // lots from before
     for (const f of st.farmsteads) {
       if (f.household === null) continue;
       for (const fd of f.fields) {
@@ -133,16 +126,7 @@ module.exports = (VB, st, { from = 1, every = 'step', fields = null, team = fals
         if (fd.stage === 'sown') recOf(st.households[f.household], year).sown.add(fd.id);
         if (fd.stage === 'stubble' && was === 'stooks') {
           at(fy, 'barn');
-          (barn.get(f.household) || barn.set(f.household, []).get(f.household)).push(fy);
         } else if (fd.stage === 'stubble' && ['sown', 'growing', 'ripe'].includes(was)) fy.frost = true;
-      }
-    }
-    for (const id of st.liveHouseholds) {
-      const hh = st.households[id],
-        q = barn.get(id);
-      while (q.length > hh.unthreshed.length) {
-        const fy = q.shift();
-        if (fy && fy.days.threshed === null) fy.days.threshed = day;
       }
     }
   }

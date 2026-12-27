@@ -48,7 +48,7 @@ for (const id of [8, 9, 10]) {
   p.alive = false;
   p.died = T - 0.5 * YEAR;
 }
-// stores: h0 holds its grain, 8 meals and 20 in sheaves; h1 holds nothing; the village store nothing
+// stores: h0 holds its grain, 20 more brought in and 8 meals; h1 holds nothing; the village store nothing
 for (const hh of [h0, h1]) {
   hh.goods.flour = 0;
   hh.larder = [];
@@ -56,16 +56,15 @@ for (const hh of [h0, h1]) {
   hh.ledger = [];
 }
 h0.goods.meals = 8;
-h0.unthreshed = [20];
+h0.grain.barley += 20;
 h1.grain = {};
 h1.goods.meals = 0;
-h1.unthreshed = [];
 v.grain = {};
 v.ledger = [];
-// the latest harvest: 60 in sheaves for h0 and 15 of grain for the village store in year 1's autumn; one of year 0's left out
+// the latest harvest: 60 for h0 and 15 of grain for the village store in year 1's autumn; one of year 0's left out
 h0.ledger.push(
-  { t: 26 * DAY, kind: 'harvest', good: 'sheaves', n: 60 },
-  { t: 27 * DAY, kind: 'thresh', good: 'sheaves', n: -20 },
+  { t: 26 * DAY, kind: 'harvest', good: 'grain', n: 60 },
+  { t: 27 * DAY, kind: 'gift', good: 'grain', n: -20 },
 );
 v.ledger.push(
   { t: 30 * DAY, kind: 'harvest', good: 'grain', n: 15 },
@@ -96,7 +95,7 @@ check(Sim.villageSummary(st, 0, 8).viewer.pawn === 6, 'a dead viewer: the eldest
 check(s.people === 8, `people ${s.people}`);
 check(s.bands.now.join() === '4,1,3', `bands now ${s.bands.now}`);
 check(s.bands.ago.join() === '5,3,2', `bands a year ago ${s.bands.ago}`);
-// food: the households' (h0's grain less its seed, its meals and sheaves) and the village store's, against a day's need
+// food: the households' (h0's grain less its seed, and its meals) and the village store's, against a day's need
 const ad = ECON.ration.adult,
   ch = ECON.ration.child;
 const food0 = Math.max(0, ECON.startGrain - Stores.reserved(st, h0, 'grain')) + 8 + 20; // h0's grain: a new household's
@@ -147,7 +146,7 @@ check(near(s2.food.store, store) && near(s2.food.rations, food0 + store), `villa
     food = () => Sim.villageSummary(st, 0, 0).food.rations - store;
   h0.quern = undefined; // lint-allow: owner a constructed state
   const seed = Stores.reserved(st, h0, 'grain'),
-    grain = Stores.grainOf(h0) + 20; // and the sheaves
+    grain = Stores.grainOf(h0);
   check(worth(st, h0) < 1 && seed > 0, `${worth(st, h0)} a unit, ${seed} held back`);
   // and the food that reaches the harvest counts the seed so too (sim/foodneed foodReach)
   const { foodReach } = VB['sim/foodneed'],

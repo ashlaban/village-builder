@@ -77,9 +77,9 @@ const LADDER = {
   storehouse: {
     name: 'Storehouse',
     icon: () => actIcon('storehouse'),
-    line: 'A storehouse on posts: threshed grain spoils half as fast in it.',
+    line: 'A storehouse on posts: grain spoils half as fast in it.',
   },
-  barn: { name: 'Barn', icon: () => actIcon('barn'), line: 'Hay and sheaves keep in it: hay spoils half as fast.' },
+  barn: { name: 'Barn', icon: () => actIcon('barn'), line: 'Hay keeps in it, spoiling half as fast.' },
   byre: {
     name: 'Byre',
     icon: () => actIcon('byre'),
@@ -184,7 +184,7 @@ function yardGives(what, walls) {
       icon: goodIcon(good),
       n: yardShare(o.gives.loss),
       label: `${cap(good)} spoils ${as}`,
-      why: `The ${good === 'grain' ? 'threshed grain' : good} kept in it spoils ${as}.`,
+      why: `The ${good} kept in it spoils ${as}.`,
     };
   }
   if (o && o.gives.places)
