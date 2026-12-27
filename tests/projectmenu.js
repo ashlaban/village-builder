@@ -23,7 +23,7 @@ const rows = Array.from({ length: 14 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFFFFFF
 const make = () => tinyState(tinyWorld(rows), [{ at: [9, 8], farms: 2, sizes: [5, 4] }], { seed: 8, herds: true });
 const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
 
-// a storehouse halves the grain lost to spoilage (BUILD.storehouse.loss), a barn the barn hay lost (BUILD.barn.loss), each its own only
+// a storehouse halves the grain lost to spoilage (BUILD.storehouse.loss), a barn takes the hay lost to BUILD.barn.loss of it, each its own only
 {
   const st = make(),
     hh = st.households[0],
@@ -47,7 +47,7 @@ const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
   VB['sim/facilityrecords'].seedOn(st, f, 'barn');
   const [g1, h1] = lose();
   assert.ok(near(g1, g0, 1e-6), `grain lost with a barn ${g1} is as without, ${g0}`);
-  assert.ok(near(h1, h0 * BUILD.barn.loss, 1e-9), `hay lost with a barn ${h1} is half of ${h0}`);
+  assert.ok(near(h1, h0 * BUILD.barn.loss, 1e-9), `hay lost with a barn ${h1} is its share of ${h0}`);
   VB['sim/facilityrecords'].seedOn(st, f, 'storehouse');
   const [g2, h2] = lose();
   assert.ok(near(g2, g0 * BUILD.storehouse.loss, 1e-6), `grain lost with a storehouse ${g2} is half of ${g0}`);
@@ -169,7 +169,10 @@ function betrothKids(st, hh) {
   );
   const saved = VB['sim/byre'].hayLoss(st, hh) * VB['sim/rules'].YEAR_DAYS * (1 - BUILD.barn.loss);
   assert.ok(
-    near(by.barn.weight, Math.min(A.MENU.outbuilding, saved / (A.MENU.keep * 120))),
+    near(
+      by.barn.weight,
+      Math.min(A.MENU.outbuilding, saved / (A.MENU.keep * BUILD.barn.hours.reduce((a, h) => a + h, 0))),
+    ),
     `the barn by the hay it saves: ${by.barn.weight}`,
   );
   assert.ok(!by.storehouse, 'no storehouse where one stands');
