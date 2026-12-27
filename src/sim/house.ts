@@ -7,12 +7,17 @@ import { wearOf, lastsOf, upkeepArea, structureWorn, STRUCTURE } from './belongi
 declare module '../types.ts' {
   interface Farmstead {
     condAt?: number;
+    decor?: number;
     roof?: 'tile';
     roofLife?: number;
   }
 }
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
 // smaller fire (VB-1664)
+
+// @state farmstead.decor: absent for none, else the rounds of decoration its great house has had (sim/greathouse; at most
+//   BUILD.greatHouse.decor.rounds): carving and painting, gone with the house. Written only here.
+// @notstock farmstead.decor: land, buildings and their records
 
 // @tunable HOUSE: a well-kept house (VB-306; design.md, Goods of place and side crafts: A well-kept house)
 // A farmstead's condition 0..1 (f.condition) is the value at f.condAt (game hours; 0 when never set) for an occupied house, and it wears
@@ -22,8 +27,9 @@ declare module '../types.ts' {
 // Upkeep is offered under `mendBelow` (a trustee's under `heldMendBelow`); `hours` of work raise it `raise`; the holder and the spouse have standing
 // by the house, `term` for any cottage and `gain` more for each thing that sets it apart, their sum times the condition. The gains (Kim, 26
 // Dec 2026: "calibrate how much standing buildings and parts give"; Proposed) go by the work each takes, at a finer good's price, 0.05 for
-// 120 rations of it (sim/finery): a farmhouse about 185, the stone foundation 62, a roof of tiles 89, a barrel of tar 16. So what nearly
-// every house has, the foundation and the tar, gives little; the outbuildings give nothing beside their use.
+// 120 rations of it (sim/finery): a farmhouse about 185, the stone foundation 62, a roof of tiles 89, a barrel of tar 16; a great house
+// (f.rung 'hall', sim/greathouse) 375 over the farmhouse it was, and each round of its decoration 180 at a skilled hand's pay. So what
+// nearly every house has, the foundation and the tar, gives little; the outbuildings give nothing beside their use.
 // A stone foundation (f.grade 'stone', VB-332) makes the house wear `wearStone` a year, tar a third less, and a tile roof (f.roof 'tile',
 // VB-369) `wearTile` less. The tiles' gain is what the wealthiest of a village lay them for: at 0.05 up to a quarter of farms had them in ten years.
 // @state farmstead.roof: 'tile' once a roof of tiles is laid (sim/roof), absent for the turf roof; it goes with the farm and its house, kept
@@ -36,7 +42,7 @@ const HOUSE = {
   wear: wearOf('house', 'ground'),
   wearTarred: wearOf('house', 'tarred'),
   term: 0.1,
-  gain: { farmhouse: 0.08, stone: 0.03, tar: 0.01, tile: 0.03 },
+  gain: { farmhouse: 0.08, stone: 0.03, tar: 0.01, tile: 0.03, hall: 0.15, decor: 0.075 },
   mendBelow: 0.8,
   heldMendBelow: 0.3, // a trustee mends the house of a farm it holds in trust only below this: when it gets really bad (Kim, 1 Dec)
   hours: 4,
@@ -44,7 +50,12 @@ const HOUSE = {
   tarYears: 6,
   wearStone: wearOf('house', 'stone'),
   wearTile: 0.02,
+  // the times the work the upkeep of a great house takes (f.rung 'hall', sim/greathouse)
+  hallHours: 2.5,
 };
+// The rounds of decoration farm f's great house has had, and one more
+const decorOf = (f: Farmstead) => f.decor ?? 0;
+const decorate = (f: Farmstead) => (f.decor = decorOf(f) + 1);
 const onStone = (f: Farmstead) => f.grade === 'stone';
 const tiled = (f: Farmstead) => f.roof === 'tile';
 // What farm f's house wears a year, untarred: by its grade, less under a roof of tiles
@@ -64,13 +75,14 @@ function houseCondition(st: State, f: Farmstead) {
 // the house's `lasts` (30 years kept whole on the ground, 100 on stone) times 1 + STRUCTURE.neglect (1 - upkeep): a well-kept house wears
 // slower. Closed form over the upkeep's line (its tarred hours first: tar is laid at condAt).
 const houseStructure = (st: State, f: Farmstead) =>
-  wornWith(st, f, f.structure ?? 1, lastsOf('house', onStone(f) ? 'stone' : 'ground'));
+  wornWith(st, f, f.structure ?? 1, lastsOf('house', f.rung === 'hall' ? 'hall' : onStone(f) ? 'stone' : 'ground'));
+// How the roof of farm f's house is laid: of tiles, a great house's of shingles, any other's of turf
+const roofOf = (f: Farmstead) => (tiled(f) ? 'tile' : f.rung === 'hall' ? 'shingle' : 'turf');
 // The life left of the roof of farm f's house now: worn by the same rule at its own `lasts` (sim/belongings, roof)
-const roofNow = (st: State, f: Farmstead) =>
-  wornWith(st, f, f.roofLife ?? 1, lastsOf('roof', tiled(f) ? 'tile' : 'turf'));
+const roofNow = (st: State, f: Farmstead) => wornWith(st, f, f.roofLife ?? 1, lastsOf('roof', roofOf(f)));
 // The years the roof has left, the house kept as it is now
 const roofYears = (st: State, f: Farmstead) =>
-  roofNow(st, f) / lastsOf('roof', tiled(f) ? 'tile' : 'turf') / (1 + STRUCTURE.neglect * (1 - houseCondition(st, f)));
+  roofNow(st, f) / lastsOf('roof', roofOf(f)) / (1 + STRUCTURE.neglect * (1 - houseCondition(st, f)));
 // A long life `s` at f.condAt, worn since at `lasts` as the house was kept
 function wornWith(st: State, f: Farmstead, s: number, lasts: number) {
   const c = f.condition ?? 1,
@@ -114,11 +126,13 @@ function newHouse(st: State, f: Farmstead) {
   f.roofLife = 1;
   f.condition = 1;
   f.condAt = st.t;
+  f.decor = undefined; // its carving went with the old walls
   f.tarredUntil = 0; // lint-allow: owner the old walls' tar goes with them (sim/tar)
 }
 const houseTerm = (st: State, f: Farmstead) =>
   (HOUSE.term +
-    (f.rung === 'timber' ? HOUSE.gain.farmhouse : 0) +
+    (f.rung === 'timber' || f.rung === 'hall' ? HOUSE.gain.farmhouse : 0) +
+    (f.rung === 'hall' ? HOUSE.gain.hall + HOUSE.gain.decor * decorOf(f) : 0) +
     (onStone(f) ? HOUSE.gain.stone : 0) +
     (houseTarred(st, f) ? HOUSE.gain.tar : 0) +
     (tiled(f) ? HOUSE.gain.tile : 0)) *
@@ -128,7 +142,7 @@ const houseTerm = (st: State, f: Farmstead) =>
 //   sim/ladder's RUNGS beside the rungs: the people each rung sleeps without crowding, a shelter's
 //   BOOTH.sleeps, a cottage's `cottage` (6: a founders household, two to five, fits it; seed 7 small, 10 years), a timber house's
 //   `timber`; and `timberFire`, the day's firewood of a timber house over a cottage's (sim/hunger warmHouse). Starting values.
-const ROOM: Record<string, number> = { cottage: 6, timber: 10, timberFire: 0.8 };
+const ROOM: Record<string, number> = { cottage: 6, timber: 10, timberFire: 0.8, hall: 16 };
 // The people farm f's main building sleeps without crowding: none counted in a camp (no house to crowd: the open sky's cold is its
 // cost), a shelter's BOOTH.sleeps, else its rung's (f.rung, sim/timberhouse: the timber house; absent, a cottage).
 const roomOf = (f: Farmstead) =>
@@ -138,7 +152,7 @@ const crowded = (st: State, hh: Household) =>
   !hh.dissolved && hh.farmstead !== null && hh.members.length > roomOf(st.farmsteads[hh.farmstead]);
 // The day's firewood of household hh's hearth over a cottage's: ROOM.timberFire in a timber house, else 1.
 const fireOf = (st: State, hh: Household) =>
-  hh.farmstead !== null && st.farmsteads[hh.farmstead].rung === 'timber' ? ROOM.timberFire : 1;
+  hh.farmstead !== null && ['timber', 'hall'].includes(st.farmsteads[hh.farmstead].rung ?? '') ? ROOM.timberFire : 1;
 // The tile household hh's hearth stands on: its farm's house, else -1 (the world's middle row at sea level, sim/climate tileCurve).
 const hearthTile = (st: State, hh: Household) => (hh.farmstead !== null ? st.farmsteads[hh.farmstead].house : -1);
 // The firewood household hh's hearth burns today (sim/climate fireToday at its tile, times the house's own fire), and a day of each
@@ -166,6 +180,9 @@ export {
   burnInSeason,
   burnBySeason,
   ROOM,
+  onStone,
+  decorOf,
+  decorate,
   houseTarred,
   houseCondition,
   houseStructure,

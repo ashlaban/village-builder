@@ -38,7 +38,7 @@ function timberWhy(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   if (f.rung === 'shelter') return `${f.name} has no cottage yet`;
-  if (f.rung === 'timber') return `${f.name} has a farmhouse`;
+  if (f.rung === 'timber' || f.rung === 'hall') return `${f.name} has a farmhouse`;
   if (!st.villages[f.village].wood.length) return `${st.villages[f.village].name} has no wood to fell its timber in`;
   return null;
 }

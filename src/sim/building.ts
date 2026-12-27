@@ -1189,7 +1189,11 @@ const UPKEEP = {
           houseCondition(st, f) < HOUSE.mendBelow &&
           roofNow(st, f) > 0
         )
-          post(`repair:f${f.id}`, f.house, { farm: f });
+          post(
+            `repair:f${f.id}`,
+            f.house,
+            f.rung === 'hall' ? { farm: f, hours: HOUSE.hours * HOUSE.hallHours } : { farm: f },
+          );
         // the houses of the farms it holds in trust, once they get really bad (VB-2137; Kim, 1 Dec)
         for (const g of heldFarms(st, hh.id))
           if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.heldMendBelow && roofNow(st, g) > 0)

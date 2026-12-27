@@ -16,6 +16,7 @@ import { roofless } from './building.ts';
 import { ROOF, roofWhy, key as roofKey } from './roof.ts';
 import { byreWhy } from './byrehouse.ts';
 import { timberWhy } from './timberhouse.ts';
+import { hallWhy, decorWhy, roundOf, nextRound } from './greathouse.ts';
 import { BUILDS, stakedHome } from './camp.ts';
 import * as M_sim_sites from './sites.ts';
 import { barnWhy } from './projectmenu.ts';
@@ -62,6 +63,18 @@ const RUNGS: Readonly<Record<string, Rung>> = Object.freeze({
       fire: ROOM.timberFire,
       wear: HOUSE.wear,
       standing: HOUSE.term + HOUSE.gain.farmhouse,
+    },
+  },
+  // the great house (sim/greathouse), a hall on a stone cellar, from a farmhouse on stone
+  hall: {
+    from: 'timber',
+    needs: { timber: BUILD.greatHouse.timber, stone: 0, hours: sum(BUILD.greatHouse.hours) },
+    gives: {
+      roof: 'house',
+      sleeps: ROOM.hall,
+      fire: ROOM.timberFire,
+      wear: HOUSE.wearStone,
+      standing: HOUSE.term + HOUSE.gain.farmhouse + HOUSE.gain.stone + HOUSE.gain.hall,
     },
   },
 });
@@ -238,6 +251,11 @@ function building(st: State, hh: Household | null, f: Farmstead) {
   }
   const timber = outBuilding(st, hh, f, 'timber', 'timberhouse');
   if (timber) return timber;
+  const hall = outBuilding(st, hh, f, 'hall', 'greathouse');
+  if (hall) return hall;
+  const round = nextRound(f),
+    decor = round && outBuilding(st, hh, f, round, 'decoration');
+  if (decor) return decor;
   const stone = stoneBuilding(st, hh, f);
   if (stone) return stone;
   const roof = roofBuilding(st, f);
@@ -281,6 +299,7 @@ const WHY: Record<string, Check> = {
   },
   // a timber house is begun from a cottage by its making (sim/timberhouse timberWhy), one at a time
   timber: whenOwn(timberRule),
+  hall: whenOwn(hallWhy),
 };
 // the stone foundation's step (sim/building buildStep): a house from the cottage up on the ground, none begun; beside any other project
 // (VB-1668)
@@ -316,6 +335,10 @@ function rungWhy(st: State, id: number, f: Farmstead | null, what: string) {
   if (!f) throw new Error(`sim/ladder: rung ${what} of no farm (pawn ${id})`);
   const why = headWhy(st, id, f);
   if (why) return why;
+  if (roundOf(what)) {
+    const hh = householdOf(st, f)!; // headWhy: the farm's own household
+    return decorWhy(st, hh) || (what === nextRound(f) ? null : `the great house is decorated a round at a time`);
+  }
   if (!Object.hasOwn(RUNGS, what)) return `there is no rung ${what}`;
   const rung = rungOf(st, f);
   if (rung === 'camp')
@@ -326,6 +349,10 @@ function rungWhy(st: State, id: number, f: Farmstead | null, what: string) {
   if (what === 'timber') {
     const hh = householdOf(st, f);
     return hh ? timberRule(st, hh) : own(st, hh, f);
+  }
+  if (what === 'hall') {
+    const hh = householdOf(st, f);
+    return hh ? hallWhy(st, hh) : own(st, hh, f);
   }
   if (what !== 'cottage') return 'not yet';
   return homeSite(st, f) ? `the household has a cottage under way` : null;
@@ -354,6 +381,20 @@ function outWhy(st: State, id: number, f: Farmstead | null, what: string) {
     (planned(st, f, what) ? `the ${what} is planned already` : null)
   );
 }
+// What can be built up next at farm f (farmView): the rungs built from the one standing, and a great house's next round of decoration
+function nextOf(st: State, f: Farmstead, hh: Household | null, rung: string, handPawn: number | null) {
+  const next = Object.keys(RUNGS)
+    .filter((k) => RUNGS[k].from === rung)
+    .map((what) => {
+      const why = handPawn !== null && what !== 'shelter' ? upgradeWhy(st, handPawn, f, what) : WHY[what](st, hh, f);
+      return { what, needs: { ...RUNGS[what].needs }, ok: why === null, why, planned: planned(st, f, what) };
+    });
+  const round = nextRound(f);
+  if (!round) return next;
+  const why = handPawn !== null ? upgradeWhy(st, handPawn, f, round) : own(st, hh, f) || decorWhy(st, hh!),
+    needs = { timber: 0, stone: 0, hours: BUILD.greatHouse.decor.hours };
+  return [...next, { what: round, needs, ok: why === null, why, planned: planned(st, f, round) }];
+}
 // Sim.farmView(st, farmId, pawn): plain data for the page, writing nothing: {rung, building (null, or {what, step, hoursLeft}; what a
 // rung, 'foundation' or an outbuilding), next: [{what, needs, ok, why, planned}] (the rungs built from the one standing), foundation:
 // {grade, needs, ok, why, planned, building (null, or as building's)}, roof: the same with kind ('turf' or 'tile') and
@@ -366,12 +407,7 @@ function farmView(st: State, id: number, pawn: number | null = null) {
   const hh = householdOf(st, f),
     rung = rungOf(st, f),
     handPawn: number | null = pawn !== null && hh !== null && hh.holder === pawn ? pawn : null;
-  const next = Object.keys(RUNGS)
-    .filter((k) => RUNGS[k].from === rung)
-    .map((what) => {
-      const why = handPawn !== null && what !== 'shelter' ? upgradeWhy(st, handPawn, f, what) : WHY[what](st, hh, f);
-      return { what, needs: { ...RUNGS[what].needs }, ok: why === null, why, planned: planned(st, f, what) };
-    });
+  const next = nextOf(st, f, hh, rung, handPawn);
   const fwhy = handPawn !== null ? foundationWhy(st, handPawn, f) : stoneWhy(st, hh, f);
   const foundation = {
     grade: f.grade || 'ground',

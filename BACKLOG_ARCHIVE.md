@@ -1158,3 +1158,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2271](backlog/VB-2271.md) | A landed family's dynasty and its legacy | - | 2 | M | A household that becomes landed founds a dynasty; its living kin's renown gathers slowly into its legacy, which gives its children a better start and counts in matches; a landed member may found a junior branch |
 | [VB-2274](backlog/VB-2274.md) | Salted butter keeps longer than grain | - | 1 | S | Butter in store loses a tenth a year, less than grain in a storehouse |
 | [VB-2275](backlog/VB-2275.md) | Rent, wages and purchases may be paid in butter | - | 1 | M | Butter a farm can spare is paid at its customary worth before its grain, where the one paid is not short of food |
+| [VB-2273](backlog/VB-2273.md) | A great house, decorated by skilled hands, paid in grain | - | 2 | L | A rich farm raises a timber hall and has it carved and painted by skilled hands; the player builds and hires |

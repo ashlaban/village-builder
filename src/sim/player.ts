@@ -393,6 +393,7 @@ const HEAD_VERBS = [
   'order',
   'project',
   'dropProject',
+  'hireBuilders',
   'rotation',
   'sowOutOfTurn',
   'dayOrder',
