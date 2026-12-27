@@ -1307,6 +1307,7 @@ console.log(
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     ...['aleView', 'aleGuests', 'wishView'], // the ale evening's act and its guests (sim/venues), a wish for a match (sim/matching)
     ...['wealthOf', 'wealthPlace'], // what a head's household is worth and its place among the farms (sim/wealth, VB-2267)
+    ...['notices', 'lookWhy', 'hireOf'], // the paid work a pawn could take today, and the one it is at (sim/notices)
     'tradeView', // what is ordered of a maker, what it pays and what the making lacks (sim/selling, VB-2267)
     'hangingsView', // a household's embroidered hangings, by grade, and the one under way (sim/hangings, VB-2280)
     ...['statusOf', 'giftAdds', 'stoneAdds', 'stoneRenown', 'stoneView', 'stoneTerm'], // a pawn's standing in its parts and its place, and what a gift or a memorial stone (sim/memorial) adds to it (sim/society, VB-2252)

@@ -907,6 +907,38 @@ const inheritance = (st, yes) => {
     'a head says to hire by the day (sim/daywork)',
   );
 }
+// a head takes a neighbour's paid work off the notice board, and leaves it (sim/notices): the farms made rich and with grinding to do, at a working hour
+{
+  const st = runs[0],
+    hs = held(st);
+  while (st.t % 24 < 8 || st.t % 24 > 12) Sim.advance(st, 1);
+  for (const h of hs) {
+    const f = st.farmsteads[h.farmstead];
+    fill(st, h, 20000);
+    VB['sim/jobs'].post(st, `grind:board${h.id}`, 'grind', { type: 'household', id: h.id }, f.house, {
+      hours: 5,
+      farm: f,
+    });
+  }
+  const offers = hs.flatMap((h) =>
+    Sim.notices(st, h.holder).map((n) => ({
+      actor: h.holder,
+      verb: 'takeHire',
+      target: n.household,
+      args: { work: n.work },
+      source: 'player',
+    })),
+  );
+  assert(first(st, 'takeHire', offers), 'a job is taken off the notice board');
+  assert(
+    first(
+      st,
+      'leaveHire',
+      hs.map((h) => ({ actor: h.holder, target: null, args: {}, source: 'player' })),
+    ),
+    'and left',
+  );
+}
 // a head short of hands asks a neighbour's head for them (no head of the runs may be short in their 46 days: the day calls its idle
 // members, Kim 11 Dec): its field ploughed, a test's post of the job
 {

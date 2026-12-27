@@ -73,7 +73,7 @@ function handsFor(st: State, hh: Household, craft: string | undefined, work = In
         leaves = done > 1 && whole > free; // its day's work at home left to the others there
       if (!leaves && !free) continue;
       VB.count.buildersWeighed++;
-      const hours = Math.floor(Math.min((leaves ? whole : free) - walk, left, Math.max(work, Hands.HANDS.least))),
+      const hours = hoursFor(Math.min((leaves ? whole : free) - walk, left), work),
         forGrain = poor || (demand.has(id) && o.holder !== id) || Hands.saver(st, id);
       if (hours < Hands.HANDS.least || (!forGrain && done <= 1)) continue;
       const other = forGrain && !leaves ? Hands.CUSTOM : hourWorth(st, o),
@@ -97,29 +97,39 @@ function workOn(st: State, hh: Household) {
   }
   const own = Projects.hiresFor(st, hh.id);
   if (kind === 'timber' && own) hours += Projects.workStep(own.steps[own.open]).hours; // the step itself, once its timber is there
-  return kind === null ? null : { craft: KINDS[kind].craft, least: KINDS[kind].least, hours };
+  return kind === null ? null : { kind, craft: KINDS[kind].craft, least: KINDS[kind].least, hours };
 }
-// The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.hiresFor) while it has
-// grain to spare for their wages (Kim, 13 Dec 2026: grain buys hours), at most HIRE.most (a
-// great house's: BUILD.greatHouse.hands). A head planned by its controller hires so while it has said to (the verb hireBuilders).
-function hire(st: State, hh: Household) {
-  if (hh.holder === null || hh.farmstead === null || (unplanned(st, hh.holder) && !hh.hiring)) return;
+// What household hh would hire for today on its own project (Projects.hiresFor): the work there is to do (workOn), the hands it still takes, at
+// most HIRE.most (a great house's: BUILD.greatHouse.hands), and the rations it has for their wages, those promised already taken off; or null
+// when it hires nobody. A head planned by its controller hires while it has said to (the verb hireBuilders). Read by its own morning's hire and
+// by one who looks for work (sim/notices).
+function offer(st: State, hh: Household) {
+  if (hh.holder === null || hh.farmstead === null || (unplanned(st, hh.holder) && !hh.hiring)) return null;
   const great = ['greathouse', 'decoration'].includes(Projects.hiresFor(st, hh.id)?.what ?? ''), // more hands, and more grain kept back (sim/greathouse)
-    most = great ? BUILD.greatHouse.hands : Hands.HIRE.most;
-  let spare = Spare.spare(st, hh, great ? 'show' : 'hire');
-  if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
+    had = Hands.promised(st, hh, 'project'),
+    most = (great ? BUILD.greatHouse.hands : Hands.HIRE.most) - had.taken,
+    spare = Spare.spare(st, hh, great ? 'show' : 'hire') - had.wage;
+  if (most <= 0 || spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return null;
   const todo = workOn(st, hh);
-  if (!todo) return;
-  let rest = todo.hours; // what the hands hired so far leave to do: the next is sought for that
-  for (let n = 0; n < most; n++) {
-    const hand = handsFor(st, hh, todo.craft, rest, todo.least).find(
-      (h) => Hands.projectWage(h.hours, h.rate) <= spare,
-    );
+  if (!todo) return null;
+  const hours = todo.hours - had.left.reduce((n, [, h]) => n + h, 0);
+  return hours > 0 ? { ...todo, hours, most, spare } : null;
+}
+// The hours a hand with `free` of them for it is hired for, `work` hours there to do (see handsFor)
+const hoursFor = (free: number, work: number) => Math.floor(Math.min(free, Math.max(work, Hands.HANDS.least)));
+// The head of household hh, at the morning's allotment, hires hands for the open step of its own project while it has grain to spare for
+// their wages (Kim, 13 Dec 2026: grain buys hours).
+function hire(st: State, hh: Household) {
+  const O = offer(st, hh);
+  if (!O) return;
+  let { spare, hours: rest } = O; // what the hands hired so far leave to do: the next is sought for that
+  for (let n = 0; n < O.most; n++) {
+    const hand = handsFor(st, hh, O.craft, rest, O.least).find((h) => Hands.projectWage(h.hours, h.rate) <= spare);
     if (!hand) return;
     const { id, hours, rate } = hand;
     Hands.hireFor(st, hh, 'project', id, hours, rate);
     if (
-      st.farmsteads[st.households[st.pawns[id].household!].farmstead!].village !== st.farmsteads[hh.farmstead].village
+      st.farmsteads[st.households[st.pawns[id].household!].farmstead!].village !== st.farmsteads[hh.farmstead!].village
     )
       VB.count.handsHiredAfar++;
     spare -= Hands.projectWage(hours, rate);
@@ -154,4 +164,4 @@ register('hireBuilders', {
     st.households[c.target].hiring = c.args.on || undefined;
   },
 });
-export { hire, handsFor, neighbours, speedAt };
+export { hire, handsFor, neighbours, speedAt, ownSpeed, offer, hoursFor };
