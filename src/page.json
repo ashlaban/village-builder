@@ -89,6 +89,7 @@
   "page/ui2give.js",
   "page/ui2stone.js",
   "page/ui2cull.js",
+  "page/ui2keeper.js",
   "page/ui2well.js",
   "page/ui2cookpot.js",
   "page/ui2smith.js",

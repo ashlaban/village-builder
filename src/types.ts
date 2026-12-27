@@ -1528,7 +1528,7 @@ export interface LoanObligation extends ObligationBase {
 }
 /** A sibling's share, a wage or a rent: the common fields only. */
 export interface PlainObligation extends ObligationBase {
-  kind: 'share' | 'wage' | 'rent' | 'order' | 'cow';
+  kind: 'share' | 'wage' | 'rent' | 'order' | 'placed';
 }
 // A lot in a dealer's load at the fair (sim/fair, @state pawn.load): units of a good; grain's rations by crop; a larder good's spoiling
 // hour; an animal's record (the lot one head); got: taken in a swap, to be passed on.

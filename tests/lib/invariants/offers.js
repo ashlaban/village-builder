@@ -95,6 +95,15 @@ module.exports = function check(st, bad, $) {
             bad.push(`${at}: food: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           if (keys.join() !== 'to' || o.answers[0].by !== o.to)
             bad.push(`${at}: food: answers ${keys.join()} of ${o.to}`);
+        } else if (o.basis === 'placing') {
+          // animals to be placed with a keeper, by their owner or asked for by the keeper (sim/placed)
+          const asked = !!(o.wants && o.wants.good),
+            lot = asked ? o.wants : o.gives,
+            terms = asked ? o.gives : o.wants;
+          if (!(lot && lot.n > 0 && terms && terms.rent >= 0 && terms.years >= 1))
+            bad.push(`${at}: placing: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
+          if (keys.join() !== (asked ? 'owner' : lot.seller === undefined ? 'keeper' : 'keeper,seller'))
+            bad.push(`${at}: placing: answers ${keys.join()} of ${o.to}`);
         } else if (o.basis === 'leave') {
           // a member's ask of leave (VB-1555): of its household's head, from an hour, a visit named or none
           const hh = st.households[o.household],

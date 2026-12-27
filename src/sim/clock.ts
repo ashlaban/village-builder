@@ -42,7 +42,7 @@ import { fieldsDay, fieldsFrost, stooksDecay } from './fields.ts';
 import { meadowsSpring, hayDecay } from './meadows.ts';
 import { passageDay } from './passage.ts';
 import { byreDay, milkDone, autumnCounts, strays, shearing } from './byre.ts';
-import { PLACED, placeBeasts, placeInSpring } from './placed.ts';
+import { PLACED, placeAnimals, askForCows } from './placed.ts';
 import { recount, deerGraze, browseCrops } from './deer.ts';
 import { wearDay as leatherWear } from './leather.ts';
 import { lapsedFarmClaims } from './farmclaims.ts';
@@ -492,15 +492,22 @@ const CALENDAR: Entry[] = [
     every: 'year',
     at: { doy: PLACED.spring },
     owner: 'sim/placed',
-    note: 'a farm with cows to spare places one with a farm that wants one, before the haymaking (Kim, 26 Dec 2026)',
-    run: (st: State) => placeInSpring(st),
+    note: 'a farm that wants a cow asks one with cows to spare to place one with it, before the haymaking (Kim, 27 Dec 2026)',
+    run: (st: State) => askForCows(st),
   },
   {
     every: 'year',
     at: { doy: PLACED.day },
     owner: 'sim/placed',
-    note: 'heads look for a keeper for the beasts their hay will not winter (Kim, 26 Dec 2026)',
-    run: (st: State) => placeBeasts(st),
+    note: 'heads offer the cattle their hay will not winter to a keeper (Kim, 26 Dec 2026)',
+    run: (st: State) => placeAnimals(st),
+  },
+  {
+    every: 'year',
+    at: { doy: PLACED.ewesDay },
+    owner: 'sim/placed',
+    note: 'and the ewes nobody has bought at the door (Kim, 27 Dec 2026)',
+    run: (st: State) => placeAnimals(st, true),
   },
   {
     every: 'year',
