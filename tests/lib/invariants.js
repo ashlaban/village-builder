@@ -47,6 +47,7 @@ const OWNERS = [
   'births',
   'fostering',
   'dynasty',
+  'villagename',
   'relations',
   'legs',
   'spread',

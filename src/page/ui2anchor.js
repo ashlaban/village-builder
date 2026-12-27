@@ -842,6 +842,49 @@ const VILLAGE_TROUBLE = [
   { k: 'hands', level: 0, icon: () => goodIcon('field'), word: 'more fields than hands' },
   { k: 'kin', level: 0, icon: () => actIcon('gift'), word: 'lives on help' },
 ];
+// A village's standing (Kim, 27 Dec 2026; sim/villagename): the crown chip of its green's panel; a tap unfolds its place among the villages, its renown and
+// what a season adds to it, and what the standing comes from. In hundredths, as a pawn's (page/ui2pawn faceStatus).
+const VILLAGE_NAME_ROWS = {
+  church: { label: 'Church', icon: () => actIcon('church') },
+  mill: { label: 'Mill', icon: () => actIcon('mill') },
+  bridges: { label: 'Bridges', icon: () => actIcon('bridge') },
+  homes: { label: 'Homes', icon: () => actIcon('home') },
+  known: { label: 'Best-known person', icon: () => goodIcon('renown') },
+  craft: { label: 'Best craftsman', icon: () => actIcon('anvil') },
+  host: { label: 'Gathering hosted', icon: () => goodIcon('ale') },
+  aid: { label: 'Food sent out', icon: () => actIcon('gift') },
+  hungry: { label: 'Hungry farms', icon: () => goodIcon('meals') },
+  empty: { label: 'Empty farms', icon: () => actIcon('home') },
+  shame: { label: 'Shame', icon: () => actIcon('no') },
+};
+function villageNameFact(v) {
+  const S = Sim.villageNameOf(st, v.id),
+    rows = S.from
+      .filter((x) => Math.round(100 * x.v))
+      .map((x) => {
+        const { label, icon } = VILLAGE_NAME_ROWS[x.k],
+          part = x.most === null ? 0 : x.v / x.most;
+        return faceRow(
+          icon(),
+          label,
+          x.most === null ? '<span></span>' : faceBar(100 * part, FACE_VERDICT(part, 0.85, 0.01)),
+          `<b>${statusN(x.v)}${x.most === null ? '' : `<small>/${statusN(x.most)}</small>`}</b>`,
+          x.v < 0 ? 'differs' : '',
+        );
+      }),
+    gain = Math.round(1000 * S.renown.gain) / 10;
+  return {
+    k: 'standing',
+    icon: goodIcon('standing'),
+    n: statusN(S.total),
+    label: `Standing ${statusN(S.total)}`,
+    list:
+      `<div class="u2-srank"><span>Of all villages <b>${S.place[0]}</b><small>/${S.place[1]}</small></span>` +
+      `<span title="Renown, and what a season adds">${goodIcon('renown')} <b>${statusN(S.renown.now)}</b>` +
+      `<small>${gain < 0 ? '−' : '+'}${Math.abs(gain)}</small></span></div>` +
+      `<ul class="u2-alist u2-astore u2-fpawn u2-stand">${rows.join('')}</ul>`,
+  };
+}
 function anchorGreen(v) {
   if (!v) return null;
   const me = played(),
@@ -939,6 +982,7 @@ function anchorGreen(v) {
           ),
         }
       : null,
+    villageNameFact(v),
     noticeFact(v), // the notice board: paid work today (page/ui2notice)
     Number.isInteger(v.well) && v.well >= 0
       ? { k: 'well', icon: actIcon('water'), n: '', label: 'A well', why: 'The green has its well.' }

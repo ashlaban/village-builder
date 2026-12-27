@@ -498,9 +498,23 @@ const spareUrgency = (st: State, j: Job, U: Record<string, number>) => {
     lean = d >= U.spareCalmDays ? U.spareCalm : U.spareLean - ((U.spareLean - U.spareCalm) * d) / U.spareCalmDays;
   return d >= U.needDays ? lean : Math.max(lean, U.need * (1 - d / U.needDays));
 };
+// The days of the window on which someone of the household ate short: the last `window` entries of each member's hunger log (a day's
+// meal each, the newest last), a day counted once whoever went short.
+function hungryDaysOf(st: State, hh: Household) {
+  const W = HUNGER.days,
+    day = new Uint8Array(W);
+  for (const id of hh.members) {
+    const L = st.pawns[id].alive ? st.pawns[id].hungerLog : null;
+    if (L) for (let k = 0; k < W && k < L.length; k++) if (L[L.length - 1 - k] > 1e-9) day[k] = 1;
+  }
+  let n = 0;
+  for (let k = 0; k < W; k++) n += day[k];
+  return n;
+}
 const X_PAGE = ['seedReserve'] as const;
 export {
   X_PAGE as PAGE,
+  hungryDaysOf,
   spareDays,
   spareUrgency,
   storeRoom,

@@ -12,6 +12,7 @@ import type {
   VerbArgs,
 } from '../types.ts';
 import * as VB from '../vb.ts';
+import { villageRegard } from './regard.ts';
 import { wordOf } from './goods.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -165,7 +166,8 @@ VB.counter(
 // Village v's effective hours to each village that can host within a day's walk (design.md, The gathering, How a village comes to host):
 // the walk between the greens (its own 0), less GATHERING.kin for each household of kin in the villages that went there last winter (at
 // most kinMax), less or plus up to `disposition` by the pull between the two villages, less `held` if it was held last winter, less up
-// to aleMax for the ale its host poured there. The hours added for customs that differ are not counted: opinion carries them (Kim, 12
+// to aleMax for the ale its host poured there, less up to nameMax for the host village's name (sim/villagename).
+// The hours added for customs that differ are not counted: opinion carries them (Kim, 12
 // Nov; VB-520, chemistry's customs term). [[hours, host id]] of those under TRAVEL.dayWalk, fewest first, then by id. One read of v's
 // row of st.villageHours (VB-286); no search.
 function rank(st: State, v: Village, people: Pawn[]) {
@@ -191,6 +193,7 @@ function rank(st: State, v: Village, people: Pawn[]) {
     e -= Math.min(G.kinMax, G.kin * (kin.get(h.id) || 0));
     e -= G.disposition * (disp.get(h.id) || 0);
     if (last) e -= G.held + Math.min(G.aleMax, G.ale * (last.ale || 0));
+    e -= Math.min(G.nameMax, G.name * villageRegard(h));
     if (e < TRAVEL.dayWalk) out.push([e, h.id]);
   }
   return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -367,6 +370,11 @@ function district(st: State, h: number): number[] {
     if (v.id !== h && x && x.year === g.year && x.host === h) out.push(v.id);
   }
   return out;
+}
+// The latest gathering village h hosted, while no later one is settled: the other villages of it and the barrels poured; or null
+function hostedBy(st: State, h: number) {
+  const guests = district(st, h).length - 1;
+  return guests < 0 ? null : { guests, ale: choiceOf(st, h)?.ale || 0 };
 }
 // The gatherings of the latest winter settled: [{host, year, villages (its district)}], by host id.
 function gatherings(st: State) {
@@ -910,6 +918,7 @@ register('gathering', {
   run: (st: State, c) => setGathering(st, c.args.village, c.args),
 });
 export {
+  hostedBy,
   chooseGathering,
   choiceWhy,
   setGathering,

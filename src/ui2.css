@@ -3471,6 +3471,12 @@ p.u2-pinfo {
   margin: 8px 0 2px;
   font-size: 13px;
 }
+.u2-srank svg {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+}
 .u2-srank b {
   font-size: 16px;
 }

@@ -37,6 +37,17 @@ Villages are clusters of farmsteads around a green with a well sweep, fenced tog
 - **One form:** the irregular cluster village (*klungby*), the most common form in medieval Sweden, and lone farms (*ensamgårdar*). The laid street and its row (*radby*, the regulated villages of the plains under *solskifte*) were built with VB-113 and removed on 12 November: a village has no laid street, and its lanes wear in where its people walk. Farms differ in age, size and number of buildings.
 - **Fitted to the land:** villages follow shores, slopes, rivers and the edge of the forest, and avoid stony and wet ground for houses.
 
+### A village's name (Kim, 27 December 2026)
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Standing and renown | A village has the two values a person has: **standing**, how it does now, reckoned as each season begins, and **renown**, the long term, which gains and fades as a person's does (People, households and family records, Standing and renown) | Decided, 27 Dec (Kim) |
+| What gives it | Its largest church by size, its mill and its bridges, each by how it is kept, and a church or a mill more with walls of stone; its homes and their treasures, as the mean of its farms; the renown of its best-known person and the craft of its best craftsman; the winter's gathering it hosted, by the villages that came and the ale poured; food given to farms of other villages, forgotten over the years | Decided, 27 Dec (Kim: "sounds about right"); the numbers Proposed |
+| What takes from it | The share of its farms that hunger, the share that stand empty, and its holders' shame (rags, faith broken) | Decided, 27 Dec (Kim); the numbers Proposed |
+| What gives nothing | How many live there: a large village can build more as it is. The food in store, which is each farm's own. Gifts between neighbours, nearly the same in every village | Decided, 27 Dec (Kim) |
+| What it does | A stranger of another village thinks better of its people, which counts in a match, in service and in dealings; a neighbour, or one with a tie, judges the person. Its gathering is chosen sooner, as if it lay up to 2 hours nearer. A poor name takes nothing away. That it draws new settlers may come later | Decided, 27 Dec (Kim); the weights Proposed |
+| Where it shows | The panel of the village's green: the crown and its points; a tap shows its place among the villages, its renown and what the points come from | Built |
+
 ### The gathering (slice 4, 10 November)
 
 The first thing that happens between villages, and what the fair, marriages across villages and the settling of borders are latched

@@ -354,6 +354,7 @@ const household: Record<keyof Household, 0> = {
 };
 const village: Record<keyof Village, 0> = {
   acts: 0,
+  aid: 0,
   alderman: 0,
   aldermanFarm: 0,
   aldermanSince: 0,
@@ -385,8 +386,10 @@ const village: Record<keyof Village, 0> = {
   parish: 0,
   partyBack: 0,
   plots: 0,
+  renown: 0,
   riteDays: 0,
   rotation: 0,
+  standing: 0,
   tarBy: 0,
   totals: 0,
   well: 0,
