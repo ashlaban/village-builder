@@ -377,10 +377,12 @@ function addWhy(st: State, k: Side, c: OpCmd) {
     const tile = g[name],
       why = goalWhy(st, id, name, tile);
     if (why) return why;
-    // one task a goal kind a tile, but for one of a different `what` there (VB-1668: a barn and a byre at the house side by side)
-    if (pp.tasks.some((x, i) => goalOf(x) === name && x.site === tile && x.what === g.what && !adoptedAt(pp, i)))
+    // one task a goal kind a tile, but for one of a different `what` there (VB-1668: a barn and a byre at the house side by side), as
+    // the call names it or as the goal tells it from the ground (sim/publicwork)
+    const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null,
+      what = (more && typeof more === 'object' && more.what) || g.what;
+    if (pp.tasks.some((x, i) => goalOf(x) === name && x.site === tile && x.what === what && !adoptedAt(pp, i)))
       return `the ${GOALS[name].noun} at ${tile} is already planned`;
-    const more = GOALS[name].args ? GOALS[name].args(g, st, id) : null;
     return placeWhy(g, pp.tasks.length) || (typeof more === 'string' ? more : null) || handWhy(st, id, g);
   }
   return handWhy(st, id, g) || keyWhy(st, k, c, pp);
