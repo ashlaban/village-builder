@@ -142,7 +142,7 @@ const atFire = (kind, from) => (j) => {
   const [x, y] = craftAt(j.farm, kind);
   return [[x + from, y + 1, 1]];
 };
-const atYard = (key, half) => (j) => round(yardAt(j.farm, key), half);
+const atYard = (key, half) => (j) => round(yardAt({ house: j.site }, key), half);
 const atHouse = atYard('house', 12); // the cottage, or the farmhouse in its place
 // The stands by the kind of work, each a function of the job, so that the places drawn (page/settlement, page/craftart) are known by then.
 const STANDS = {
