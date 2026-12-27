@@ -1182,3 +1182,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2289](backlog/VB-2289.md) | The notice board: a settler takes paid work | - | 2 | M | A pawn sees on its village's green the paid work it could take today and takes a job |
 | [VB-2331](backlog/VB-2331.md) | The notice board as the hub for paid work and trade | - | 2 | L | One board for every household's paid work, goods for sale and goods wanted |
 | [VB-2340](backlog/VB-2340.md) | The village's mills in stone | - | 2 | S | A village's meeting votes for stone walls on its mill, the village lays them and its holders share the standing (Kim, 27 Dec) |
+| [VB-2375](backlog/VB-2375.md) | Villages have a standing and a renown of their own | - | 2 | M | A village is known for its church, mill, bridges, homes, best people, gatherings and the food it sends out; strangers think better of its people and its gathering is chosen sooner |

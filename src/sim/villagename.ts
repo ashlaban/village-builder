@@ -34,7 +34,7 @@ const NAME = {
   host: 0.2,
   hostYears: 1.05,
   aid: 0.2,
-  aidScale: 300,
+  aidScale: 1000,
   aidHalf: 4,
   hungry: 0.1,
   hungryDays: 2,
