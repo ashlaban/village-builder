@@ -292,9 +292,9 @@ function riseOf(st: State, t: number, land: number[]) {
     round = land.filter((i) => i !== t && hexSteps(st.w, i, t) <= WORKS.site.round);
   return round.length ? (he[t] - round.reduce((a, i) => a + he[i], 0) / round.length) * metres : 0;
 }
-// Where a church given from farm f would stand (Kim, 27 Dec 2026): free, open ground with earth for graves within WORKS.beside steps of its house and off the trodden
-// ways, by the walk of the people it would serve from their greens, less what its height above the land round it is worth; -1 for none, or
-// where a church serves its village or too few people would be served (WORKS.flock).
+// Where a church given from farm f would stand (Kim, 27 Dec 2026): free, open ground with earth for graves, within WORKS.beside steps of its
+// house and off the trodden ways, by the walk of the people it would serve from their greens, less what its height above the land round it
+// is worth; -1 for none, or where a church serves its village or too few people would be served (WORKS.flock).
 VB.counter('churchSites', "Tiles weighed for a church, by a rich head's yearly look (sim/works churchFor)");
 function churchFor(st: State, f: Farmstead) {
   if (served(st, f.village) || unserved(st, f.village) < WORKS.flock) return -1;
@@ -431,6 +431,26 @@ const JOBS = {
   },
 };
 jobs('sim/works', JOBS, { enlargechurch: 991 });
+// What a head may give its village now, for its menu (sim/projectmenu): the work it left half built, alone; else the best bridge, its
+// `worth` the walking it saves over WORKS.payback years against its hours, at most 1; and, for a head who is `rich`, its forebear's church
+// enlarged and a church of its own. `lean`: which side of the head's nature weighs it.
+type Gift = { what: string; lean: 'begun' | 'bridge' | 'church'; worth: number; tile?: number; work?: string };
+function offers(st: State, hh: Household, f: Farmstead, rich: boolean): Gift[] {
+  const half = begun(st, hh);
+  if (half) return [{ what: 'work', lean: 'begun', worth: 1, tile: half.tile, work: half.kind }];
+  const out: Gift[] = [],
+    b = WORKS.on.bridge ? bridgeFor(st, st.villages[f.village]) : null;
+  if (b) {
+    const work = bridgeKind(st, b.tile),
+      worth = Math.min(1, (b.saves * WORKS.payback) / Records.FACILITY[work].stages[0].hours);
+    out.push({ what: 'work', lean: 'bridge', worth, tile: b.tile, work });
+  }
+  if (!WORKS.on.church || !rich) return out;
+  if (churchToEnlarge(st, hh)) out.push({ what: 'enlarge', lean: 'church', worth: 1 });
+  const tile = churchFor(st, f);
+  if (tile >= 0) out.push({ what: 'work', lean: 'church', worth: 1, tile, work: 'church' });
+  return out;
+}
 // The works as a report reads them (a trial's measure).
 const view = (st: State) =>
   all(st).map((fac) => ({
@@ -447,4 +467,4 @@ const view = (st: State) =>
     wear: Math.round(st.w.wear[fac.tile]),
     open: st.w.crossing[fac.tile] === 2,
   }));
-export { WORKS, isWork, season, nameTerm, bridgeFor, bridgeKind, churchFor, churchToEnlarge, begun, view, NAMES };
+export { WORKS, isWork, season, nameTerm, bridgeFor, bridgeKind, churchFor, offers, view, NAMES };

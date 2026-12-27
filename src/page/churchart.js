@@ -32,6 +32,15 @@ function shingles({ g, line }, a, b, y0, y1) {
       line(CH.shingleDk, 0.7, 0.8);
     }
 }
+// A gable's triangle about x, `half` its half width, from y0 up to its point at y1
+function gable(K, x, half, y0, y1, c3, lw) {
+  K.poly([
+    [x - half, y0],
+    [x, y1],
+    [x + half, y0],
+  ]);
+  K.ink(c3, lw);
+}
 function woodenCross(K, x, y, s) {
   K.pole(x, y, x, y - 14 * s, MP.board, 1.6);
   K.pole(x - 5 * s, y - 9 * s, x + 5 * s, y - 9 * s, MP.board, 1.6);
@@ -39,7 +48,8 @@ function woodenCross(K, x, y, s) {
 // The church from the south, the choir to the east (right): of tarred logs, or as an heir enlarges it, with shingled walls and a porch.
 function churchCanvas(large) {
   const M = CHURCH.metre,
-    [nave, choir] = [CHURCH.nave, CHURCH.choir].map(([l, d]) => ({ long: l * M, deep: d * M })),
+    nave = { long: CHURCH.nave[0] * M, deep: CHURCH.nave[1] * M },
+    choir = { long: CHURCH.choir[0] * M, deep: CHURCH.choir[1] * M },
     high = (large ? 3.8 : 3.4) * M,
     low = high * 0.72,
     K = artKit(nave.long + choir.long + 40, high + nave.deep * 0.95 + 34, 12),
@@ -84,17 +94,8 @@ function churchCanvas(large) {
   const door = x0 + nave.long * CHURCH.door;
   if (large) {
     logWall(K, door - 16, door + 16, foot - 28, 4, 7, CH.tarHi);
-    for (const [half, y, top, c3, lw] of [
-      [21, 26, 52, churchRoof(), 0.9],
-      [13, 27, 45, MP.board, 0.6],
-    ]) {
-      poly([
-        [door - half, foot - y],
-        [door, foot - top],
-        [door + half, foot - y],
-      ]);
-      ink(c3, lw);
-    }
+    gable(K, door, 21, foot - 26, foot - 52, churchRoof(), 0.9);
+    gable(K, door, 13, foot - 27, foot - 45, MP.board, 0.6);
   }
   g.beginPath();
   g.moveTo(door - 8, foot);
@@ -137,17 +138,8 @@ function bellFrameCanvas() {
   g.closePath();
   ink(CH.bell, 0.8);
   pole(22, 46, 48, 46, CH.tarDk, 2.2);
-  for (const [half, top, c3, lw] of [
-    [23, 6, churchRoof(), 1],
-    [15, 22, CH.tar, 0.6],
-  ]) {
-    poly([
-      [35 - half, 48],
-      [35, top],
-      [35 + half, 48],
-    ]);
-    ink(c3, lw);
-  }
+  gable(K, 35, 23, 48, 6, churchRoof(), 1);
+  gable(K, 35, 15, 48, 22, CH.tar, 0.6);
   pole(35, 6, 35, 0, MP.iron, 1);
   return K.c;
 }
@@ -157,12 +149,7 @@ function lychgateCanvas() {
   K.shadow(22, 37, 18, 2.5);
   for (const x of [8, 36]) K.pole(x, 38, x, 16, CH.tarHi, 2.6);
   slab(K, 10, 22, 24, 15, MP.board, 0.6);
-  K.poly([
-    [2, 18],
-    [22, 4],
-    [42, 18],
-  ]);
-  K.ink(churchRoof(), 0.9);
+  gable(K, 22, 20, 18, 4, churchRoof(), 0.9);
   return K.c;
 }
 // The church fac on its tile: the church, its bell frame if it has one, the fence with its roofed gate, the way to the door and the graves,

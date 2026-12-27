@@ -257,33 +257,19 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   if (n > 0) out.push({ what: 'fair', weight: MENU.base * (plan.head ? plan.head.bias.hours : 1), n });
   return out;
 }
-// The gifts to its village a rich head may choose (sim/works; Kim, 26 Dec 2026: gifts that keep a name): one it left half built; else a
-// bridge, by the walking it saves over WORKS.payback years against its hours, and a church by a head who has grain beyond two years' need
-// (sim/spare, to sell), by its piety, or the church a forebear gave enlarged. Each by the head's ambition, for the name it leaves; the bridge by its generosity too.
+// The gifts to its village a rich head may choose (sim/works offers; Kim, 26 Dec 2026: gifts that keep a name), each by the head's ambition,
+// for the name it leaves: one left half built first; a bridge by the head's generosity too, a church or its enlargement by its piety, by a
+// head who has grain beyond two years' need (sim/spare, to sell).
 function gifts(st: State, hh: Household, f: Farmstead, ambition: number, generosity: number): Option[] {
-  const half = Works.begun(st, hh);
-  if (half) return [{ what: 'work', weight: MENU.heirs * ambition, tile: half.tile, work: half.kind }];
-  const out: Option[] = [];
-  if (Works.WORKS.on.bridge) {
-    const b = Works.bridgeFor(st, st.villages[f.village]);
-    if (b) {
-      const work = Works.bridgeKind(st, b.tile),
-        worth = (b.saves * Works.WORKS.payback) / Facilities.FACILITY[work].stages[0].hours;
-      out.push({
-        what: 'work',
-        weight: MENU.base * ambition * generosity * Math.min(1, worth),
-        tile: b.tile,
-        work,
-      });
-    }
-  }
-  if (Works.WORKS.on.church && spare(st, hh, 'sell') > 0) {
-    const weight = MENU.base * ambition * (1 + Traits.of(st, hh.holder, 'piety'));
-    if (Works.churchToEnlarge(st, hh)) out.push({ what: 'enlarge', weight });
-    const tile = Works.churchFor(st, f);
-    if (tile >= 0) out.push({ what: 'work', weight, tile, work: 'church' });
-  }
-  return out;
+  const by = {
+    begun: MENU.heirs,
+    bridge: MENU.base * generosity,
+    church: MENU.base * (1 + Traits.of(st, hh.holder, 'piety')),
+  };
+  return Works.offers(st, hh, f, spare(st, hh, 'sell') > 0).map(({ lean, worth, ...o }) => ({
+    ...o,
+    weight: by[lean] * ambition * worth,
+  }));
 }
 // The rations of dried fish beyond its year that household hh can make for the fair: what its spare hands bring (sim/targets' bound), within
 // a back load (sim/asks' carried); 0 where its village does not fish; from the sea, herring, what its salt salts (Kim, 6 Dec).
