@@ -1308,6 +1308,7 @@ console.log(
     ...['aleView', 'aleGuests', 'wishView'], // the ale evening's act and its guests (sim/venues), a wish for a match (sim/matching)
     ...['wealthOf', 'wealthPlace'], // what a head's household is worth and its place among the farms (sim/wealth, VB-2267)
     'tradeView', // what is ordered of a maker, what it pays and what the making lacks (sim/selling, VB-2267)
+    'hangingsView', // a household's embroidered hangings, by grade, and the one under way (sim/hangings, VB-2277)
     ...['statusOf', 'giftAdds', 'stoneAdds', 'stoneRenown', 'stoneView', 'stoneTerm'], // a pawn's standing in its parts and its place, and what a gift or a memorial stone (sim/memorial) adds to it (sim/society, VB-2252)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/paying; Kim, 14 Dec 2026)
     'landlordsOf', // whom a household rents land of, for the Obligations tab (sim/debtors; Kim, 25 Dec 2026)

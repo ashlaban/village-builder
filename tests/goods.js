@@ -45,6 +45,7 @@ const WANT = {
   'metal/copper': 40, // a bar of copper (VB-738; Proposed)
   'cookpot/iron': 40, // an iron cooking pot (VB-2229; Proposed)
   kettle: 150, // a copper kettle (VB-739; Kim 22 Dec 2026, precious)
+  hanging: 270, // an embroidered hanging (VB-2277; Kim 27 Dec 2026, fairly expensive; the number Proposed)
   pot: 3,
   stone: 2,
   wool: 6, // two fleeces (VB-1976; Proposed)
