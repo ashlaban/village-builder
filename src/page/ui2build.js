@@ -485,10 +485,13 @@ function hireFact(x, pre) {
       : null,
   ].filter(Boolean);
 }
-function hireSwitch() {
-  const on = !!playedHouse().hh.hiring;
+// `daily`: the switch for the everyday work instead (sim/daywork, page/ui2anchor hireRows)
+function hireSwitch(daily = false) {
+  const { hh } = playedHouse(),
+    on = !!(daily ? hh.daywork : hh.hiring);
   return (
-    `<button type="button" class="u2-chip${on ? ' go' : ''}" data-hud="hirehands" data-on="${on ? '' : '1'}" aria-pressed="${on}" ` +
+    `<button type="button" class="u2-chip${on ? ' go' : ''}" data-hud="hirehands" data-on="${on ? '' : '1'}" ` +
+    `${daily ? 'data-daily="1" ' : ''}aria-pressed="${on}" ` +
     `aria-label="Hire hands each morning">${goodIcon('people')} Hire hands${on ? ' ✓' : ''}</button>`
   );
 }
