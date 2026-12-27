@@ -1166,3 +1166,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2288](backlog/VB-2288.md) | Hangings are seen at feasts | - | 2 | S | A house's hangings are up at its weddings, ales and harvest homes, and each guest thinks better of the host for them |
 | [VB-2290](backlog/VB-2290.md) | Hangings in a marriage and at a death | - | 2 | M | Hangings go with a bride as dowry or morning gift, her own, and are shared among the children at a death |
 | [VB-2285](backlog/VB-2285.md) | A chest of iron and copper, laid by after tools are served | - | 2 | M | A farm with grain beyond its need lays by iron and copper; dowries and shares count it; tools come first |
+| [VB-2291](backlog/VB-2291.md) | Any bride from a house with two hangings brings one | - | 2 | S | A bride brings a hanging on top of her usual dowry, however small that is |
