@@ -10,6 +10,7 @@ declare module '../types.ts' {
     decor?: number;
     roof?: 'tile';
     walls?: 'stone';
+    oldWalls?: 'stone';
     roofLife?: number;
   }
 }
@@ -44,6 +45,9 @@ declare module '../types.ts' {
 // @state farmstead.walls: 'stone' once the walls of its house are laid in stone, absent for timber; kept when a cottage is built up to a
 //   farmhouse or the house is rebuilt, as its foundation is, and gone with a great house, which is raised anew in timber.
 // @notstock farmstead.walls: land, buildings and their records
+// @state farmstead.oldWalls: 'stone' where the farmhouse left standing beside a great house in its court (sim/court) had stone walls when the great
+//   house was raised, absent otherwise. Its look alone: the standing and the wear are the great house's.
+// @notstock farmstead.oldWalls: land, buildings and their records
 const HOUSE = {
   wear: wearOf('house', 'ground'),
   wearTarred: wearOf('house', 'tarred'),
@@ -129,8 +133,11 @@ function wallHouse(st: State, f: Farmstead) {
   f.structure = 1;
   f.walls = 'stone';
 }
-// The great house raised in timber in place of farm f's house, whatever its walls were (sim/greathouse)
-const timberWalls = (f: Farmstead) => (f.walls = undefined);
+// The great house of farm f raised in timber, whatever its farmhouse's walls were; the farmhouse keeps its own where it `stays` (sim/greathouse)
+function timberWalls(f: Farmstead, stays: boolean) {
+  if (stays && walled(f)) f.oldWalls = 'stone';
+  f.walls = undefined;
+}
 // The roof of farm f's house laid anew, of what it was: new bark and turf, or its tiles lifted and laid again
 function newRoof(st: State, f: Farmstead) {
   keepHouse(st, f);
