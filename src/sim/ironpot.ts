@@ -49,7 +49,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'cauldron',
   rations: 0,
-  weight: 2,
+  weight: 3,
   perish: null,
   keeping: true,
 }); // kept by grade: it wears only in use, so a spare one keeps

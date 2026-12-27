@@ -9,7 +9,7 @@ import { register } from './commands.ts';
 import { PATHS, trailStep, unblazed } from './walking.ts';
 import { findRoute } from './routes.ts';
 import { blazeTile } from './paths.ts';
-import { log, living, fullName, atFarm } from './records.ts';
+import { log, notLivingWhy, fullName, atFarm } from './records.ts';
 import { agentOf } from './questions.ts';
 import { kind, jobs } from './tasks.ts';
 import { ofAge } from './ages.ts';
@@ -81,7 +81,7 @@ register('blaze', {
   name: 'Blaze a trail',
   does: 'Mark a trail through the wood, each wooded tile a job.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!c.args
       ? 'blaze names from and to'
       : c.args.village !== undefined && agentOf(st, c.args.village) !== c.actor

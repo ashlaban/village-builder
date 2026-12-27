@@ -66,7 +66,7 @@ const TOLERANCE = 1e-9;
 const finite = (n: number) => (Number.isFinite(n) && n > 0 ? n : 0);
 // The pieces of a good a household lacks (over 0) or has over (under 0), where it is a good households make
 const lackOf = (st: State, hh: Household, good: string) =>
-  (Targets.need(st, hh, good) - Targets.MADE.get(good).held(st, hh)) / Goods.goodOf(good).quantum;
+  (Targets.need(st, hh, good) - Targets.madeOf(good).held(st, hh)) / Goods.goodOf(good).quantum;
 // The market round the gathering held at village `host`, as household hh sees it
 function marketRound(st: State, hh: Household, host: number) {
   const villages = district(st, host),
@@ -112,7 +112,7 @@ function marketRound(st: State, hh: Household, host: number) {
 // How badly household hh wants a good (Kim, 22 Dec 2026: the alerts' three levels): 0 it goes without, 1 it is running low, 2 it would
 // like it, having something else that does its work (another food, a wooden bowl: sim/targets `wish`)
 function wantLevel(st: State, hh: Household, good: string): 0 | 1 | 2 {
-  const M = Targets.MADE.get(good);
+  const M = Targets.madeOf(good);
   if (Goods.goodOf(good).rations > 0 || M.wish?.(st, hh)) return 2;
   return M.held(st, hh) > TOLERANCE ? 1 : 0;
 }

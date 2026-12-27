@@ -36,7 +36,8 @@ M_sim_eventkinds.eventKinds('sim/tenancy', {
 
 const BASIS = 'foreclosed'; // sim/enforcement's basis of a holding taken by a ruling (read here without it: it sits a layer above)
 const LET = 'let'; // the basis of a field its owner let by a tenancy proposed (Kim, 14 Dec 2026: Proposing a tenancy)
-const tenancyBasis = (b: string | null) => b === BASIS || b === LET;
+const BOUGHT = 'bought'; // sim/landsale's basis of a holding bought of the household that works it
+const tenancyBasis = (b: string | null) => b === BASIS || b === LET || b === BOUGHT;
 // @state st.tenancyEnds: Map of holding (a title's key, sim/ownership) to the end of its tenancy to come: 'refused' at a handover or by
 //   notice (it ends at the moving round), 'vacant' a farm its tenants left (let by its owner as an empty farm is claimed); absent until the first.
 const endOf = (st: State, key: number) => (st.tenancyEnds ? st.tenancyEnds.get(key) : undefined);
@@ -370,7 +371,7 @@ Offers.basis('tenancy', {
   proposal: true,
   wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
-    const O = typeof o.from === 'number' ? holdingOf(st, o.from) : null,
+    const O = holdingOf(st, o.from),
       to = typeof o.to === 'number' ? holdingOf(st, o.to) : null;
     if (!O || O.holder !== o.from) return 'a tenancy is proposed by the holder of a household';
     if (!to || to.holder !== o.to) return 'a tenancy is proposed to the holder of a household';
@@ -384,8 +385,7 @@ Offers.basis('tenancy', {
     if (!('farmstead' in to) || to.holder === null || O.holder === null) return false;
     return spare(st, to) >= TENANCY.spare && opinionOf(st, to.holder, O.holder) >= TENANCY.enmity;
   },
-  what: (st: State, o: Offer) =>
-    `the tenancy of a field of ${st.farmsteads[holdingOf(st, o.from as number)!.farmstead].name}`,
+  what: (st: State, o: Offer) => `the tenancy of a field of ${st.farmsteads[holdingOf(st, o.from)!.farmstead].name}`,
   settle: (st: State, o: Offer) => {
     const { asked: to, asker: O } = Offers.sidesOf(st, o);
     if (!('farmstead' in to)) return 'a tenancy is let to a household';

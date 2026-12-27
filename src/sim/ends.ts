@@ -63,6 +63,7 @@ const MEANS: Readonly<Record<string, 'protects' | 'speeds' | 'bears'>> = Object.
   cookpot: 'speeds',
   'crockery/clay': 'speeds',
   'crockery/wood': 'speeds',
+  rooftile: 'protects', // laid on the house
   gate: 'speeds',
   facility: 'speeds',
   millstones: 'speeds',
@@ -93,6 +94,8 @@ const MORE: Readonly<Record<string, readonly string[]>> = Object.freeze({
   walls: ['house'],
   hearth: ['house'],
   timberframe: ['house'],
+  hallcellar: ['house'],
+  hallframe: ['house'],
   rebuildwalls: ['house'],
   barnbase: ['barn'],
   barnwalls: ['barn'],

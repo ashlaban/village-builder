@@ -3,7 +3,7 @@ import { fireUse } from './climate.ts';
 import type { Claim, State, Village, World } from '../types.ts';
 import { B, wooded } from '../world/biomes.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { customOf } from './customs.ts';
+import { customOf, cultureAt } from './customs.ts';
 import { CLAIMS, YEAR, WOOD, SEASON_DAYS } from './rules.ts';
 import { emit } from './events.ts';
 import { bfs, hexSteps } from './hex.ts';
@@ -44,7 +44,7 @@ type Outcome = { n: number; took: number; rule: string; rules: string[]; at: num
 type Decision = { rule: string; win: Claim };
 // A border case waiting for a gathering (st.borderCases): the tile, the parties' village ids, the holder's village id (-1 for none), and the
 // meeting that left it.
-type BorderCase = { t: number; villages: number[]; holder: number; since: number };
+export type BorderCase = { t: number; villages: number[]; holder: number; since: number };
 // A case a gathering hears (casesFor): its tile, its parties, and their claims, the oldest first.
 type CaseClaims = { t: number; villages: number[]; claims: Claim[] };
 const NO_OWNER = 'st.owner is not set: no tile has an owner until seedOwners (sim/ownership) has run';
@@ -190,10 +190,9 @@ function claimOutland(st: State) {
 function borderRule(st: State, vids: number[]): string {
   const rules = new Set(vids.map((v) => practice(st, v).dispute));
   if (rules.size === 1) return [...rules][0];
-  const env = st.cenv,
-    cults = new Set(vids.map((v: number) => env.settlements[v].culture));
-  if (cults.size > 1) return 'first';
-  return customOf(st, 'dispute', [...cults][0]);
+  const cults = new Set(vids.map((v) => cultureAt(st, v))),
+    [c] = cults;
+  return cults.size > 1 || !c ? 'first' : customOf(st, 'dispute', c.id);
 }
 // The winning claim of a disputed tile; the tile gets a cairn. `claims` may start with the holder's right to its outland (a realised claim
 // older than any other). Unless `quiet` (a scenario's old borders), the result is noted in `out` (a Map of 'winner,loser' to {n tiles, took
@@ -270,11 +269,10 @@ function afterBorders(st: State, out: Map<string, Outcome>) {
 //   village id, or -1), since (the meeting that left it)}]; the claims themselves stay in st.claims. Written by settleOutland, which
 //   leaves a case, and hearCase, which settles it; a case whose villages no longer share a gathering is settled at the meeting as before.
 // @notstock st.borderCases: cases waiting for a hearing (plain data, not an amount)
-const caseOn = (st: State, t: number) =>
-  st.borderCases ? st.borderCases.find((c: BorderCase) => c.t === t) : undefined;
+const caseOn = (st: State, t: number) => st.borderCases?.find((c) => c.t === t);
 function dropCase(st: State, t: number) {
   if (!st.borderCases) return;
-  const i = st.borderCases.findIndex((c: BorderCase) => c.t === t);
+  const i = st.borderCases.findIndex((c) => c.t === t);
   if (i >= 0) st.borderCases.splice(i, 1);
 }
 // The gathering village v goes to this winter (its host's id), read from the village's choice (sim/gathering writes it), else null.
@@ -341,7 +339,7 @@ function claimsOfCase(st: State, c: BorderCase) {
 // The cases waiting that the gathering of host h (its district: villages) may hear: [{t, claims}]
 function casesFor(st: State, villages: number[]): CaseClaims[] {
   const out: CaseClaims[] = [];
-  const cases: BorderCase[] = st.borderCases || [];
+  const cases = st.borderCases || [];
   for (const c of [...cases]) {
     if (!c.villages.every((v) => villages.includes(v))) continue;
     const claims = claimsOfCase(st, c);
@@ -353,8 +351,10 @@ function casesFor(st: State, villages: number[]): CaseClaims[] {
 // realised as at a meeting; the log, the grudges and the grievances follow (afterBorders). Returns nothing.
 function hearCase(st: State, k: CaseClaims, decide: { rule: string | null; win: Claim }, at: number | null) {
   if (decide.rule === null) throw new Error(`no dispute rule settles the case at tile ${k.t}`);
+  const waits = caseOn(st, k.t);
+  if (!waits) throw new Error(`no border case waits at tile ${k.t}`);
   const out = new Map<string, Outcome>(),
-    u = st.borderCases.find((c: BorderCase) => c.t === k.t).holder;
+    u = waits.holder;
   const win = border(st, k.t, k.claims, false, out, u, { rule: decide.rule, win: decide.win }, at);
   for (const x of k.claims) if (x.since !== -Infinity) CL.dropClaim(st, k.t, x.by);
   if (win.by.id !== u) CL.realise(st, k.t, win.by);

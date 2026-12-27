@@ -29,6 +29,7 @@ import * as M_sim_paying from './sim/paying.ts';
 import * as M_sim_debtors from './sim/debtors.ts';
 import * as M_sim_wealth from './sim/wealth.ts';
 import * as M_sim_farmoffered from './sim/farmoffered.ts';
+import * as M_sim_landsale from './sim/landsale.ts';
 import * as M_sim_dig from './sim/dig.ts';
 import * as M_sim_facilityrecords from './sim/facilityrecords.ts';
 import * as M_sim_hunger from './sim/hunger.ts';
@@ -76,12 +77,14 @@ import * as M_sim_levies from './sim/levies.ts';
 import { leviesOf } from './sim/levies.ts';
 import * as M_sim_fit from './sim/fit.ts';
 import * as M_sim_fosterlings from './sim/fosterlings.ts';
+import * as M_sim_dynasty from './sim/dynasty.ts';
 import * as M_sim_heirranking from './sim/heirranking.ts';
 import * as M_sim_heirs from './sim/heirs.ts';
 import * as M_sim_ladder from './sim/ladder.ts';
 import * as M_sim_outlook from './sim/outlook.ts';
 import * as M_sim_needs from './sim/needs.ts';
 import * as M_sim_table from './sim/table.ts';
+import * as M_sim_placed from './sim/placed.ts';
 import * as M_sim_matching from './sim/matching.ts';
 import * as M_sim_visits from './sim/visits.ts';
 import * as M_sim_venues from './sim/venues.ts';
@@ -166,12 +169,14 @@ const PAGE_MODULES = [
   ['sim/debtors', M_sim_debtors],
   ['sim/wealth', M_sim_wealth],
   ['sim/farmoffered', M_sim_farmoffered],
+  ['sim/landsale', M_sim_landsale],
   ['sim/feast', M_sim_feast],
   ['sim/fair', M_sim_fair],
   ['sim/plans', M_sim_plans],
   ['sim/levies', M_sim_levies],
   ['sim/fit', M_sim_fit],
   ['sim/fosterlings', M_sim_fosterlings],
+  ['sim/dynasty', M_sim_dynasty],
   ['sim/heirranking', M_sim_heirranking],
   ['sim/heirs', M_sim_heirs],
   ['sim/ladder', M_sim_ladder],
@@ -179,6 +184,7 @@ const PAGE_MODULES = [
   ['sim/needs', M_sim_needs],
   ['sim/matching', M_sim_matching],
   ['sim/table', M_sim_table],
+  ['sim/placed', M_sim_placed],
   ['sim/visits', M_sim_visits],
   ['sim/venues', M_sim_venues],
   ['sim/selling', M_sim_selling],

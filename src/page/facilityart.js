@@ -43,7 +43,7 @@ function drawYardFacilities(wd, f) {
     at = (dx, dy) => [wd.hx[f.house] + dx, wd.hy[f.house] + dy];
   for (const kind of [...Object.keys(OUTBUILDING), ...Object.keys(CRAFT)]) {
     const fac = R.ofFarm(st, f, kind),
-      foot = OUTBUILDING[kind] ? YARD[OUTBUILDING[kind]] : CRAFT[kind].at;
+      foot = OUTBUILDING[kind] ? yardAt(f, OUTBUILDING[kind]) : CRAFT[kind].at;
     if (!fac || !foot) continue;
     const [x, y] = at(...foot);
     if (fac.built === null && /roof$/.test(R.FACILITY[kind].stages[fac.stage].job || ''))

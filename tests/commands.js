@@ -112,8 +112,8 @@ assert.deepStrictEqual(calls, [], `acts called outside a verb: ${calls.join(', '
   const { looks, makingOf } = VB['sim/makings'];
   assert.deepStrictEqual(
     looks().map((M) => M.what),
-    ['boat', 'cart', 'drain', 'loom', 'rebuild', 'tarpit'],
-    'the heads weigh the four small constructions, ditching a wet field and rebuilding a house near its end (VB-721, VB-362, VB-2137)',
+    ['boat', 'cart', 'decoration', 'drain', 'loom', 'rebuild', 'tarpit'],
+    'the heads weigh the four small constructions, ditching a wet field, decorating a great house and rebuilding a house near its end (VB-721, VB-362, VB-2137)',
   );
   assert.ok(
     makingOf('barn') && makingOf('heirFarm') && !makingOf('barn').look,
@@ -1296,6 +1296,7 @@ console.log(
   // still called on the state below, a second guard
   const READS = [
     'save',
+    'dynastyView', // a pawn's dynasty, its legacy and its place among the others (sim/dynasty, VB-2271)
     'fosterOf', // a child living in another house (sim/fosterlings, VB-2259)
     ...['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'], // a round with ordered goods (sim/selling, VB-2224)
     'smithView', // the way to the smithy with the worn tools (sim/mending, VB-2247)
@@ -1310,6 +1311,7 @@ console.log(
     ...['statusOf', 'giftAdds', 'stoneAdds', 'stoneRenown', 'stoneView', 'stoneTerm'], // a pawn's standing in its parts and its place, and what a gift or a memorial stone (sim/memorial) adds to it (sim/society, VB-2252)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/paying; Kim, 14 Dec 2026)
     'landlordsOf', // whom a household rents land of, for the Obligations tab (sim/debtors; Kim, 25 Dec 2026)
+    'landLots', // the fields a household could sell, each with its rent, and the price of one (sim/landsale; Kim, 27 Dec 2026)
     'debtorsOf', // who rents of a household and who owes it, for the Obligations tab (sim/debtors; Kim, 24 Dec 2026)
     'emptyFarms', // the empty farms a household owns and the landless adults it may offer them to (sim/farmoffered; Kim, 25 Dec 2026)
     'loanChances', // the loans to be had or made, for the Obligations tab's Borrow and Lend lists (sim/loans; Kim, 14 Dec 2026)
@@ -1330,6 +1332,8 @@ console.log(
     'opportunities',
     'fairSides',
     'swapTable',
+    'placingLots',
+    'placingAsked',
     'offersTo',
     'bargainTable',
     'askTable',

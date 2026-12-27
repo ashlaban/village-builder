@@ -495,7 +495,15 @@ function faceStories(id) {
 // a share or a keep it is owed, each a row of whom, how much is left and its state, its due a tap away; then its tenants and debtors, a
 // household a row (owedList; Kim, 24 Dec 2026); a loan, a rent, a share or a wage it owes carries Pay
 // for its head, played, with what it can pay now above its floor, less in steps of a sack (payments may be partial; Kim, 24 Dec 2026).
-const DEBT_WORDS = { loan: 'Loan', rent: 'Rent', days: 'Days of work', keep: 'Keep', share: 'Share', wage: 'Wage' },
+const DEBT_WORDS = {
+    loan: 'Loan',
+    rent: 'Rent',
+    days: 'Days of work',
+    keep: 'Keep',
+    share: 'Share',
+    wage: 'Wage',
+    placed: 'Animals kept',
+  },
   DEBT_TONE = { open: 'v0', part: 'v0', overdue: 'v1', defaulted: 'v2' },
   DEBT_STATE = { open: 'Due', part: 'Part paid', overdue: 'Overdue', defaulted: 'Unpaid after two harvests' };
 // An amount to pay in words: to a tenth, up, as what is owed is shown rounded up
@@ -528,13 +536,24 @@ function faceDebts(id, p, me) {
       .map((x) => {
         const owe = x.as === 'debtor',
           goods = x.unit !== 'rations' && x.unit !== 'days' && x.unit !== 'hours',
-          unit = x.unit === 'rations' ? goodIcon('grain') : goods ? goodIcon(x.unit) : actIcon('day'),
+          unit =
+            x.unit === 'rations'
+              ? goodIcon('grain')
+              : goods
+                ? goodIcon(x.unit.startsWith('cattle/') ? 'cow' : x.unit)
+                : actIcon('day'),
           step = goods ? 1 : Sim.LOAN.sack,
           n = Math.ceil(x.left - 1e-9),
           what = debtName(x),
           rec = [
             ['', owe ? `Owed to ${esc(x.with)}` : `${esc(x.with)} owes it`, ''],
             ['', DEBT_STATE[x.status] || x.status, x.due === null ? '' : whenWords(x.due)],
+            ...(x.placed // animals kept (sim/placed): the rent, and the debt they become
+              ? [
+                  ['', 'Rent a year', payWords(x.placed.rent) + goodIcon('grain')],
+                  ['', 'Then owed', Math.round(x.placed.worth) + goodIcon('grain')],
+                ]
+              : []),
           ];
         let pay = '';
         // whole units, but the most clears the debt, its last part of a unit too, where the household can pay it all
@@ -582,7 +601,56 @@ function faceDebts(id, p, me) {
   // Borrow and Lend (Kim, 14 Dec 2026): shortcuts to the loans to be had or made, a list of who with, how much and what comes back; a
   // line goes to that household's tile with its act (page/ui2hud loango)
   const top = head ? loanButtons(hh) : '';
-  return top + (rows.length ? faceList(rows) : '') + rentedList(hh) + owedList(hh, head);
+  return top + (rows.length ? faceList(rows) : '') + rentedList(hh) + owedList(hh, head) + (head ? landToSell(hh) : '');
+}
+// The fields the played head may sell (Sim.landLots; Kim, 26 Dec 2026): a field a row, the rent it would owe a year once sold; a tap unfolds
+// the neighbour who would have it and the price, with Show and Sell; Sell asks once more, for it is not taken back.
+function landToSell(hh) {
+  const open = /^sell-/.test(ui.finfo || '') ? +ui.finfo.slice(5) : null,
+    all = Sim.landLots(st, hh, open),
+    said =
+      ui.oweSaid && ui.oweSaid.r === 'land'
+        ? `<li class="u2-owemore"><p class="u2-owesaid">${esc(ui.oweSaid.text)}</p></li>`
+        : '';
+  if (!all.length && !said) return '';
+  return (
+    `<ul class="u2-alist u2-owes one"><li class="u2-owehead"><span>Your own fields ${all.length}</span>` +
+    `<span title="Rent a year, once sold">${goodIcon('rent')}</span></li>${said}` +
+    `${all.map((x) => lotRow(hh, x, open === x.tile)).join('')}</ul>`
+  );
+}
+function lotRow(hh, x, open) {
+  const fd = st.farmsteads[hh.farmstead].fields.find((q) => q.tile === x.tile),
+    q = x.quote,
+    to = q && q.to,
+    row =
+      `<li><button type="button" class="u2-owerow" data-hud="pinfo" data-slot="finfo" data-k="sell-${x.tile}" aria-expanded="${open}">` +
+      `<span class="u2-letico">${goodIcon('field')}</span><span class="u2-owewho">${esc(fieldName(fd))}</span>` +
+      `<b>${fmtRations(x.rent)}</b></button></li>`;
+  if (!open) return row;
+  const show = `<button type="button" class="u2-chip" data-hud="oweshow" data-tile="${x.tile}">${actIcon('target')} Show</button>`;
+  if (!q)
+    return `${row}<li class="u2-owemore"><p class="u2-owesaid">No neighbour can pay for it now.</p><div class="u2-row2">${show}</div></li>`;
+  const who = st.pawns[to.holder].given,
+    farm = st.farmsteads[to.farmstead].name,
+    asks = ui.oweAsk && ui.oweAsk.act === 'sell' && ui.oweAsk.r === x.tile;
+  return (
+    `${row}<li class="u2-owemore"><div class="u2-lotbuyer"><span>${faceImg(to.holder, 'u2-aface')}</span>` +
+    `<span class="u2-owewho">${esc(farm)}<small>${esc(who)}${q.kin ? ', your kin' : ''}</small></span>` +
+    `<b title="The price">${goodIcon('grain')}${fmtRations(q.price)}</b></div>` +
+    (asks
+      ? `<div class="u2-oweask"><p>Sell ${x.last ? 'your last field and the farm' : 'it'} for good? ` +
+        `You farm on as tenant, for ${fmtRations(x.rent)} grain a year.</p>` +
+        '<div class="u2-row2"><button type="button" class="u2-chip" data-hud="oweask">Keep</button>' +
+        `<button type="button" class="u2-chip" data-hud="sellfield" data-tile="${x.tile}" data-to="${to.holder}" data-n="${q.price}">` +
+        `${actIcon('purse')} Sell for ${fmtRations(q.price)}</button></div></div>`
+      : '') +
+    `<div class="u2-row2">${show}` +
+    (asks
+      ? ''
+      : `<button type="button" class="u2-chip" data-hud="oweask" data-act="sell" data-r="${x.tile}" data-at="all">${actIcon('purse')} Sell</button>`) +
+    '</div></li>'
+  );
 }
 // The tenants and debtors of household hh (Sim.debtorsOf; Kim, 24 Dec 2026: "One list, tenants first"): a household a row, its head's
 // face, its farm and village, the fields it rents, the rent a year and what it owes in all, coloured as a debt's row (DEBT_TONE: gold

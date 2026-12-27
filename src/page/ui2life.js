@@ -36,7 +36,18 @@ const LIFE_KINDS = {
 // The record's kinds of each new group.
 const LIFE_GROUP = {
   meeting: ['custom', 'split', 'meetingFailed', 'millVote', 'cause'],
-  land: ['claim', 'empty', 'cottage', 'left', 'inherited', 'tenancyPassed', 'tenancyEnded', 'foreclosed', 'fieldGiven'],
+  land: [
+    'claim',
+    'empty',
+    'cottage',
+    'left',
+    'inherited',
+    'tenancyPassed',
+    'tenancyEnded',
+    'foreclosed',
+    'fieldGiven',
+    'landSold',
+  ],
   match: [
     'offered',
     'matchRefused',
@@ -264,15 +275,19 @@ function lifeGroupRow(ev, me, hhs) {
       empty: 'A farm stands empty',
       cottage: /foundation/.test(ev.text || '')
         ? `A stone foundation at ${farm}`
-        : `A new house${farm ? ` at ${farm}` : ''}`,
+        : /roof of tiles/.test(ev.text || '')
+          ? `A tile roof at ${farm}`
+          : `A new house${farm ? ` at ${farm}` : ''}`,
       left: `${who} sets out for new land`,
       inherited: `${who} holds ${farm || 'the farm'}`,
       tenancyPassed: `The tenancy of ${farm} passes to ${who}`,
       tenancyEnded: `The tenancy of ${farm || 'a farm'} ends`,
       foreclosed: `${farm || 'A farm'} is taken for its debt`,
       fieldGiven: `${farm || 'A farm'} becomes a tenant for its debt`,
+      landSold: /last field/.test(ev.text || '') ? `${farm || 'A farm'} is sold` : `${farm || 'A farm'} sells a field`,
     };
-    return row(t[k], own);
+    // a sale of the played head's own needs no pause: it has just said yes to it
+    return row(t[k], own && !(k === 'landSold' && (ev.pawn === me || ev.other === me)));
   }
   if (g === 'match') {
     if (!mine(ev.pawn) && !mine(ev.other)) return null;

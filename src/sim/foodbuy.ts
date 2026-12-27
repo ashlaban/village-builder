@@ -171,7 +171,7 @@ function priceFor(
     full = kept; // and what it takes of the goods before: one room for them all (sim/deal fills)
   for (const r of rows) {
     const g = Goods.goodOf(r.good),
-      weight = Fair.FAIR.weight[g.lump] ?? 0;
+      weight = g.weight * g.quantum;
     let n = 0;
     for (; n < r.free && paid + r.worth <= most + TOLERANCE && load + weight <= TRAVEL.load; n++) {
       const brings =
@@ -265,7 +265,7 @@ function buyWhy(st: State, hh: Household, from: Household, n: number, p: FoodPri
     if (Stores.bestGrade(hh, x.good) >= 0 !== (x.grade !== undefined)) return `${x.good} is not kept so`;
     const held = x.grade === undefined ? Stores.heldOf(hh, x.good) : Stores.gradeHeld(hh, x.good, x.grade);
     if (held + TOLERANCE < x.n) return `the buyer holds no ${x.n} ${x.good}`;
-    load += (x.n / g.quantum) * (Fair.FAIR.weight[g.lump] ?? 0);
+    load += x.n * g.weight;
   }
   if (load > TRAVEL.load + TOLERANCE) return 'it is more than one can carry';
   if (p.days > daysLeft(st, hh)) return 'the buyer owes too many days of work already';
@@ -319,7 +319,7 @@ Offers.basis('food', {
 // n rations set aside at the seller's house for household hh, whose fetcher sets out with the goods
 function handOver(st: State, hh: Household, from: Household, n: number, p: FoodPrice) {
   const by = fetcherOf(st, hh),
-    set = setAside(st, from, hh, n, 'sale');
+    set = setAside(st, from, hh, n, { kind: 'sale' });
   if (set !== true) return set;
   count(st, from); // what is promised it no longer has to sell
   const to = st.farmsteads[from.farmstead].name;

@@ -268,6 +268,7 @@ function churchFor(st: State, f: Farmstead) {
   const w = st.w,
     land: number[] = [],
     sites: number[] = [];
+  // @reads w.worn: the tiles near one house, in one head's yearly look
   for (let t = 0; t < w.N; t++) {
     const n = hexSteps(w, t, f.house);
     if (n > WORKS.beside + WORKS.site.round || w.water[t]) continue;

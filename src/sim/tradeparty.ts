@@ -129,7 +129,7 @@ const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as numb
 const lack = (st: State, hh: Household, good: string) =>
   Math.max(0, Targets.need(st, hh, good) - Stores.heldOf(hh, good));
 // What a back carries of a good, in its units, by its weight (sim/goods)
-const backOf = (good: string) => Math.floor(TRAVEL.load / (Goods.goodOf(good).weight ?? 1));
+const backOf = (good: string) => Goods.bears(good);
 // The units of a good a party of household hh buys from household o: its lack, or PARTY.years of its wear where that is more, whole, at
 // least one, at most what o spares and a back load (each household sends one carrier at most).
 const blooms = (st: State, hh: Household, o: Household, good = 'metal/iron') =>
@@ -536,7 +536,7 @@ function setOut(st: State, x: TradeParty): Outcome {
   carriers.forEach((c, i) => {
     const k = Math.min(backOf(x.good), rest);
     rest -= k;
-    if (setAside(st, o, c.hh, k, 'sale', x.good, undefined, true, c.by) !== true) return; // held in the seller's store until taken up
+    if (setAside(st, o, c.hh, k, { kind: 'sale', good: x.good, hold: true, carrier: c.by }) !== true) return; // held in the seller's store until taken up
     tagSale(st, c.by, c.hh.id, house, { party: x.id });
     if (i === 0) payOut(st, x, o, share, c.by, c.hh, house);
     feedCarrier(st, share, carriers, c.hh, (days * rationOf(st, st.pawns[c.by])) / Road.packRate(st, null), total);

@@ -22,7 +22,7 @@ import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
 import { nextTo, farmedLand } from './layout.ts';
 import { setOwner } from './ownership.ts';
-import { log, atFarm, atHousehold, age, living } from './records.ts';
+import { log, atFarm, atHousehold, age, notLivingWhy } from './records.ts';
 import { register, VERBS } from './commands.ts';
 import { factor, frostSeen } from './weather.ts';
 import { HAYING, doyOf, haying, hayOver, hoursOf } from './windows.ts';
@@ -583,7 +583,7 @@ register('mowWild', {
   name: 'Mow wild grass',
   does: "Make hay on a tile of grass that is not one of the farm's meadows.",
   check: (st: State, c) => {
-    const dead = living(st, c.actor as number);
+    const dead = notLivingWhy(st, c.actor as number);
     if (dead) return dead;
     const hid = st.pawns[c.actor as number].household,
       f = hid === null ? null : (farmsOf(st, hid)[0] ?? null);

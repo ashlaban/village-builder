@@ -7,7 +7,7 @@ import type { JobKind, Post } from './kinds.ts';
 import { onTile, anyNeighbour } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import { B } from '../world/biomes.ts';
-import { DAY, YEAR, YEAR_DAYS, cal } from './rules.ts';
+import { DAY, YEAR, YEAR_DAYS, cal, TRAVEL } from './rules.ts';
 import type { Cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as M_sim_registry from './registry.ts';
@@ -402,6 +402,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'millstones',
   rations: 0,
+  weight: 2 * TRAVEL.load,
   perish: null,
   keeping: true,
   material: 'stone',

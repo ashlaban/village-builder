@@ -21,7 +21,7 @@ const v0 = (st, f) => Sim.farmView(st, f.id, st.player && st.player.pawn);
 // ---- 1. the tables: each rung built from one before it, the numbers the rules' own ----
 assert.deepStrictEqual(
   Object.keys(RUNGS).map((k) => RUNGS[k].from),
-  [null, 'camp', 'shelter', 'cottage'],
+  [null, 'camp', 'shelter', 'cottage', 'timber'],
 );
 assert.deepStrictEqual(RUNGS.shelter.needs, { timber: BOOTH.wood, stone: 0, hours: BOOTH.hours });
 assert.deepStrictEqual(RUNGS.cottage.needs, { timber: BUILD.timber, stone: 0, hours: 120 });
@@ -29,7 +29,8 @@ assert.deepStrictEqual(FOUNDATION.needs, { timber: 0, stone: BUILD.foundationSto
 assert.strictEqual(FOUNDATION.gives.wear, HOUSE.wearStone);
 assert(!RUNGS.stone, 'the foundation is no rung (VB-1663)');
 assert.strictEqual(RUNGS.cottage.gives.standing, HOUSE.term);
-assert.deepStrictEqual(OUTBUILDINGS.barn.needs, { timber: BUILD.barn.timber, stone: 0, hours: 120 });
+assert.strictEqual(RUNGS.timber.gives.standing, HOUSE.term + HOUSE.gain.farmhouse, 'the larger house shows more');
+assert.deepStrictEqual(OUTBUILDINGS.barn.needs, { timber: BUILD.barn.timber, stone: 0, hours: 60 });
 
 // ---- 2. rungOf, for every farm, against the state read directly ----
 // A farm with no cottage: a camp while its shelter (VB-1666) does not stand, or (a farm with none: a save before VB-1666) while no booth

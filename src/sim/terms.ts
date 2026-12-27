@@ -99,13 +99,13 @@ function movableWorth(st: State, hh: Household) {
   if (!hh || hh.dissolved) return 0;
   return Stores.grainOf(hh) + herdWorth(st, hh);
 }
-// Household hh's livestock at its customary worth, by kind (a calf counts nothing); an estate counts it (Kim, 8 Dec 2026) as a dowry
-// is paid in it. Reads only.
+// Household hh's livestock at its customary worth, by kind (a calf or a bull counts nothing); an estate counts it (Kim, 8 Dec 2026) as a
+// dowry is paid in it. Reads only.
 function herdWorth(st: State, hh: Household) {
   if (!hh || hh.dissolved) return 0;
   let n = 0;
   for (const hd of herdsOf(st, hh))
-    if (hd.species === 'cattle') for (const h of hd.head) n += Norms.norm('worth', 'cattle/' + h.kind) || 0;
+    if (hd.species === 'cattle') for (const h of hd.head) n += Norms.customWorth('cattle/' + h.kind) ?? 0;
     else if (hd.species === 'sheep') n += (hd.ewes + hd.rams + hd.lambs) * Norms.norm('worth', 'sheep');
   return n;
 }

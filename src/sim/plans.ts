@@ -21,7 +21,7 @@ import { ROTATIONS } from './crops.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
 import { emit } from './events.ts';
-import { living, home } from './records.ts';
+import { notLivingWhy, home } from './records.ts';
 import * as Projects from './projects.ts';
 import { makingOf } from './makings.ts';
 import type { Making } from './makings.ts';
@@ -359,7 +359,7 @@ function targetWhy(st: State, id: number, store: string, n: number | null) {
   if (!b) return `there is no target ${store}`;
   if (n === null) return null;
   if (!Number.isFinite(n) || n < b[0] || n > b[1]) return `${store} must be from ${b[0]} to ${b[1]}`;
-  const whole = store === 'fields' || store === 'cow' || (Targets.isMade(store) && Targets.MADE.get(store).whole);
+  const whole = store === 'fields' || store === 'cow' || (Targets.isMade(store) && Targets.madeOf(store).whole);
   return whole && !Number.isInteger(n) ? `${store} must be a whole number` : null;
 }
 const choices = (plan: HouseholdPlan) =>
@@ -495,7 +495,7 @@ function heads(st: State, c: Command | OpCmd) {
   const hh = st.households[id];
   if (!Number.isInteger(c.actor)) return `only the head of the household changes its plan`;
   return (
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (hh.holder !== c.actor ? `pawn ${c.actor} is not the head of the household: only its head changes its plan` : null)
   );
 }
@@ -553,7 +553,7 @@ function bodyWhy(st: State, c: CommandOf<'plan'>) {
   if (b.type === 'household') return heads(st, opCmd(c));
   if (b.type === 'village') return null; // its op's check asks for the alderman (sim/routines editWhy)
   if (!st.pawns[b.id]) return `there is no pawn ${b.id}`;
-  return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : living(st, b.id);
+  return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : notLivingWhy(st, b.id);
 }
 const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);
@@ -738,7 +738,8 @@ register('dropProject', {
         : `the household has no project ${id} under way`;
   },
   run: (st: State, c) => {
-    giveUp(st, st.households[c.target], droppable(st, c.target, c.args ? c.args.id : undefined));
+    const plan = droppable(st, c.target, c.args ? c.args.id : undefined);
+    if (plan) giveUp(st, st.households[c.target], plan);
     if (c.args && c.args.hold) holdProject(st, c.target, true);
   },
 });

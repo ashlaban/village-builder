@@ -23,6 +23,7 @@ import * as M_sim_projects from './projects.ts';
 import { talkHour, fadeRelations } from './relations.ts';
 import { reckonRenown } from './society.ts';
 import * as Works from './works.ts';
+import { reckonLegacy } from './dynasty.ts';
 import { lapseClaims } from './claims.ts';
 import { lapsedStakes } from './stakes.ts';
 import { growTrees } from './forest.ts';
@@ -42,6 +43,7 @@ import { fieldsDay, fieldsFrost, stooksDecay } from './fields.ts';
 import { meadowsSpring, hayDecay } from './meadows.ts';
 import { passageDay } from './passage.ts';
 import { byreDay, milkDone, autumnCounts, strays, shearing } from './byre.ts';
+import { PLACED, placeAnimals } from './placed.ts';
 import { recount, deerGraze, browseCrops } from './deer.ts';
 import { wearDay as leatherWear } from './leather.ts';
 import { lapsedFarmClaims } from './farmclaims.ts';
@@ -150,6 +152,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/works',
     note: 'the bridges and churches given are looked at: one too rotten is closed, one past its life falls in',
     run: (st: State) => Works.season(st),
+  },
+  {
+    every: 'year',
+    when: cenv,
+    owner: 'sim/dynasty',
+    note: "a little of its living kin's renown turns into each dynasty's legacy",
+    run: (st: State) => reckonLegacy(st),
   },
   // ---- the winter's dates (VB-807): reckoned on autumn's first step, after its weather; each falls at 4:00 of its day (VB-808) ----
   {
@@ -485,6 +494,20 @@ const CALENDAR: Entry[] = [
     owner: 'sim/drying',
     note: 'the ice is gone: a boat untarred too long has rotted (VB-301); heads weigh a boat at their look (VB-678)',
     run: (st: State) => boatsRot(st),
+  },
+  {
+    every: 'year',
+    at: { doy: PLACED.day },
+    owner: 'sim/placed',
+    note: 'heads offer the cattle their hay will not winter to a keeper (Kim, 26 Dec 2026)',
+    run: (st: State) => placeAnimals(st),
+  },
+  {
+    every: 'year',
+    at: { doy: PLACED.ewesDay },
+    owner: 'sim/placed',
+    note: 'and the ewes nobody has bought at the door (Kim, 27 Dec 2026)',
+    run: (st: State) => placeAnimals(st, true),
   },
   {
     every: 'year',
