@@ -184,6 +184,15 @@ function workView(i, id, hh, f) {
       label: `Given by ${who(fac.giver)}`,
       why: `Given by ${who(fac.giver)}.`,
     });
+  const hands = fac.hands ? Object.keys(fac.hands).length : 0;
+  if (hands)
+    facts.push({
+      k: 'hands',
+      icon: actIcon('gift'),
+      n: st.villages[W.parishOf(st, fac)].name,
+      label: `Raised by ${hands} people of ${st.villages[W.parishOf(st, fac)].name}`,
+      why: `${hands} people of ${st.villages[W.parishOf(st, fac)].name} raised it together, and share the standing it gives.`,
+    });
   if (fac.enlarged)
     facts.push({
       k: 'larger',
@@ -211,7 +220,7 @@ function workView(i, id, hh, f) {
       n: `${c}%`,
       cls: c >= 60 ? 'v0' : c >= 30 ? 'v1' : 'v2',
       label: `${c}% whole`,
-      why: `It is ${c}% whole. The farm it was given from keeps it up.`,
+      why: `It is ${c}% whole. The ${fac.from === undefined ? 'village' : 'farm it was given from'} keeps it up.`,
     });
   }
   const mine = fac.owner && fac.owner.id === hh.id && hh.holder === id;

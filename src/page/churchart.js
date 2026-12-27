@@ -197,7 +197,7 @@ function drawChurchyard(wd, fac) {
     left = (-(S.nave[0] + S.choir[0]) / 2) * CHURCH.metre * ART_S,
     door = [x + left + S.nave[0] * S.door * CHURCH.metre * ART_S, y + CHURCH.line],
     gate = VB['sim/entrances'].gatePoint(st.w, fac.tile),
-    village = st.villages[st.farmsteads[fac.from].village],
+    village = st.villages[VB['sim/works'].parishOf(st, fac)],
     g = new PIXI.Graphics();
   if (gate) {
     // round by the south, clear of the building

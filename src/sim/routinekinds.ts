@@ -11,6 +11,7 @@ import { atLoad, afterLoad } from './registry.ts';
 //   meeting        set only by a meeting (the founders' first routines hold none); together, its days fall on one date the alderman
 //                  names (sim/levies); common, its tasks are the village's on its common fields;
 //   layout         the place its alderman lays out (verb layOut, sim/routines); ownCall, whether he may lay it out unchosen;
+//   left           the hours of work left of it, where that is more than its tasks posted now (a building of several stages);
 //   review         its step at the village's review (`chosen`: the village's year holds it; `a`: its alderman acting, or null).
 type Layout = {
   name: string;
@@ -27,6 +28,7 @@ type VillageRoutine = {
   common?: boolean;
   layout?: Layout;
   ownCall?: (st: State, v: Village) => boolean;
+  left?: (st: State, v: Village) => number;
   review?: (st: State, chosen: boolean, plan: VillagePlan, v: Village, a: number | null) => void;
 };
 // The routines declared, joined once every module has loaded in the order of `order` (weighed first and reviewed first; a tie at the
