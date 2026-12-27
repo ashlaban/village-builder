@@ -29,8 +29,19 @@ import { courseFor } from './rotations.ts';
 import { fieldsWorkable, fieldsSown, fieldProject } from './fieldplans.ts';
 import { manureWanted, manureDone } from './soil.ts';
 import { finishClear, finishBreak } from './newground.ts';
-import { patchesSown, tilled, sown, reaped, standing, carried, laidDown, binned, reclaimed } from './fields.ts';
-import { isOpen, underCrop, TASKS, doneAt, PATCHES, shareSown } from './landyear.ts';
+import {
+  patchesSown,
+  tilled,
+  sown,
+  patchesReaped,
+  reaped,
+  standing,
+  carried,
+  laidDown,
+  binned,
+  reclaimed,
+} from './fields.ts';
+import { isOpen, underCrop, TASKS, doneAt, PATCHES, shareSown, patchesUnder, shareUncut } from './landyear.ts';
 import { sowSpan, hoursOf } from './windows.ts';
 import { doneOf } from './progress.ts';
 import * as Value from './value.ts';
@@ -105,12 +116,17 @@ const plowJob = (st: State, hh: Household, f: Farmstead, fd: Field) => {
     n = to - (fd.patches ?? 0);
   return { field: fd, farm: f, patches: to, hours: Math.round((plantHours(fd.crop) * n * 10) / PATCHES) / 10 };
 };
-// the reaping of field fd, its hours by the crop standing
-const reapJob = (st: State, f: Farmstead, fd: Field) => ({
-  field: fd,
-  farm: f,
-  hours: Math.round(sized(fd.crop, 'reap', standing(st, fd) / (fd.part ?? 1)) * (fd.part ?? 1) * 10) / 10,
-});
+// the reaping of field fd's patches not yet reaped (`patches`), its hours by the crop standing on them
+const reapJob = (st: State, f: Farmstead, fd: Field) => {
+  const left = (fd.part ?? 1) * shareUncut(fd),
+    hours = sized(fd.crop, 'reap', standing(st, fd) / (fd.part ?? 1)) * left;
+  return { field: fd, farm: f, patches: patchesUnder(fd) - (fd.cut ?? 0), hours: Math.round(hours * 10) / 10 };
+};
+// The patches of its field reaped once job j, its reaping, is done to `share`: those reaped before it was posted, and its own.
+function cutAt(j: Job, share: number) {
+  const all = patchesUnder(j.field);
+  return all - Math.ceil((j.patches ?? all) * (1 - Math.min(1, share)) - 1e-6);
+}
 // the threshing of the sheaves first in household hh's barn (one field's crop), its hours by what they hold
 const threshJob = (hh: Household, f: Farmstead) => ({
   farm: f,
@@ -420,6 +436,12 @@ const KINDS: Record<'plow' | 'reap' | 'haul' | 'thresh' | 'clear' | 'break' | 'r
         harvestUrgency(st, j, Math.max(U.reap + frostNear(st, j, c, U), reapOverNeed(st, j, c, U) + 0.01)),
     },
     ends: {
+      // the patches are reaped as the hours are worked, once for each reckoning however many hands
+      // @reads job.done: the hours done as sim/work has just reckoned them (the kind's worked hook)
+      worked: (st: State, j: Job) => {
+        const fd = j.field;
+        if (doneAt('reap', fd)) patchesReaped(st, fd, cutAt(j, j.done / (j.hours ?? KINDS.reap.hours)) - (fd.cut ?? 0));
+      },
       done: (st: State, j: Job, hh: Household, c: Cal) => reaped(st, j.field, c),
     },
   }),
@@ -882,7 +904,7 @@ const harvest: GoalKind = {
     return [
       {
         kind: 'reap',
-        hours: CROPS[fd.crop].hours.reap ?? KINDS.reap.hours,
+        hours: (CROPS[fd.crop].hours.reap ?? KINDS.reap.hours) * shareUncut(fd),
         n: 1,
         from: ripe,
         what: `the ${fd.crop} ripe`,
@@ -941,4 +963,11 @@ function workedPatches(st: State, f: Farmstead, fd: Field) {
     patchesAt(j, doneOf(st, j, j.hours ?? KINDS.plow.hours) / (j.hours ?? KINDS.plow.hours)),
   );
 }
-export { workedPatches, KINDS, STAGES, sowWhy, rowAngle, onField, fieldKey, farmsOf };
+// And how many of those are reaped again while field fd's reaping is under way, the hands' work since it was last reckoned counted in.
+function reapedPatches(st: State, f: Farmstead, fd: Field) {
+  if (fd.stage !== 'ripe') return 0;
+  const j = st.jobs.get('reap:' + fieldKey(f, fd));
+  if (!j?.hours) return fd.cut ?? 0;
+  return Math.max(fd.cut ?? 0, cutAt(j, doneOf(st, j, j.hours) / j.hours));
+}
+export { workedPatches, reapedPatches, KINDS, STAGES, sowWhy, rowAngle, onField, fieldKey, farmsOf };

@@ -17,6 +17,7 @@ import * as Facilities from './facilityrecords.ts';
 import { COTTAGE, cottageSteps } from './cottageplan.ts';
 import * as M_sim_expansion from './expansion.ts';
 import { byreWhy } from './byrehouse.ts';
+import { wantsMore } from './cowgoal.ts';
 import { timberWhy } from './timberhouse.ts';
 import * as Camp from './camp.ts';
 import * as M_sim_sites from './sites.ts';
@@ -124,11 +125,13 @@ function ownRung(st: State) {
       issue(st, { actor: hh.holder, verb: 'beginCottage', target: f.house, source: 'pawn' });
   }
 }
-// The byre (VB-1665; one rule for every household, Kim): a head not held off projects whose farm has its cottage, animals and no byre
+// The byre (VB-1665; one rule for every household, Kim): a head not held off projects whose farm has its cottage, no byre, and animals, or
+// a meadow made for the cows it aims for (sim/cowgoal; Kim, 27 Dec 2026),
 // begins one (the making `byre`, sim/byrehouse, under byreWhy) as soon as its hands are free of any other large project (its prudence,
 // its own choice and not a refusal, VB-1668), before its first winter if it can: its animals winter in the open until it stands.
 function ownByre(st: State, hh: Household) {
-  if (!hh.herds.length || hh.holder === null || Projects.heldOff(st, hh.id) || Projects.ownOf(st, hh.id)) return;
+  if (hh.holder === null || Projects.heldOff(st, hh.id) || Projects.ownOf(st, hh.id)) return;
+  if (!hh.herds.length && !(st.farmsteads[hh.farmstead].meadows.length && wantsMore(st, hh))) return;
   if (byreWhy(st, hh) !== null) return;
   issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: { what: 'byre' }, source: 'pawn' });
 }

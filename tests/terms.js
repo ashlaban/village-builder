@@ -183,7 +183,10 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   for (const kind of ['cow', 'cow', 'heifer'])
     herd.head.push({ id: 9000 + herd.head.length, kind, sex: 'f', born: st.t - 3000 });
   Stores.put(st, hh, 'hay', 5000, { kind: 'share' });
-  assert.ok(Herds.canSpare(st, hh, 'heifer') && Herds.canSpare(st, hh, 'cow'), 'hay enough to spare a beast');
+  assert.ok(
+    VB['sim/fodder'].canSpare(st, hh, 'heifer') && VB['sim/fodder'].canSpare(st, hh, 'cow'),
+    'hay enough to spare a beast',
+  );
   const cows = herd.head.filter((h) => h.kind === 'cow').length,
     heifers = herd.head.filter((h) => h.kind === 'heifer').length;
   const pays = payable(st, hh),
@@ -196,7 +199,7 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   Terms.settle(st, 8, 2, t, 0, 1);
   assert.deepStrictEqual(st.pawns[2].giftGoods, { heifer: heifers, grain: 30 }, 'the goods named are set aside');
   assert.strictEqual(payable(st, hh), eats - 30, 'her grain pays nothing');
-  assert.strictEqual(Herds.canSpare(st, hh, 'heifer'), false, 'nor is her heifer given away');
+  assert.strictEqual(VB['sim/fodder'].canSpare(st, hh, 'heifer'), false, 'nor is her heifer given away');
   const spare = Terms.spareOf(st, hh, null);
   assert.ok(!spare.heifer, 'nor promised to another');
   assert.strictEqual(spare.cow, cows - 1, 'the cows are as they were');
