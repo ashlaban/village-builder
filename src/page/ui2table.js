@@ -13,8 +13,17 @@
 let bargain = null;
 const TABLE_LINE = 72, // where yes stands on the bar, in percent of its width
   TABLE_POINT = 24, // the width of one point of the reckoning, in percent
-  TABLE_PART = { ages: 'clock', near: 'walk', fancy: 'courting', met: 'round', liking: 'friend', heads: 'people' },
+  TABLE_PART = {
+    home: 'home',
+    ages: 'clock',
+    near: 'walk',
+    fancy: 'courting',
+    met: 'round',
+    liking: 'friend',
+    heads: 'people',
+  },
   TABLE_WORDS = {
+    home: ['The couple would live at their farm', 'The couple would live at your farm'],
     ages: ['Their ages suit', 'Too far apart in age'],
     near: ['The farms are near', 'The farms are far apart'],
     fancy: ['The two would suit', 'No spark is told of'],
@@ -161,7 +170,25 @@ function tableExtra(T) {
       `${faceImg(T.woman, 'mini')}${lotIcon(hung[0])}`,
       `The hanging is ${she.given}'s own: it hangs at ${farm} and gives standing there, and goes to her daughters`,
     );
-  fact(`${goodIcon('wedmove')}${esc(farm)}`, `They will live at ${farm}`);
+  if (bargain.edit && T.homes.length > 1)
+    // where they live is part of the proposal (Kim, 27 Dec 2026): the farms they may live at, custom's first, one chosen
+    x.push(
+      `<span class="u2-thomes" role="group" aria-label="Where they will live">${goodIcon('wedmove')}` +
+        T.homes
+          .map((h) => {
+            const name = esc(st.farmsteads[st.households[h].farmstead].name);
+            return `<button type="button" class="u2-tfact" data-table="home" data-home="${h}" aria-pressed="${h === T.home}">${name}</button>`;
+          })
+          .join('') +
+        '</span>',
+    );
+  else fact(`${goodIcon('wedmove')}${esc(farm)}`, `They will live at ${farm}`);
+  if (T.heir !== null)
+    fact(
+      `${faceImg(T.heir, 'mini')}${goodIcon('heir')}!`,
+      `${st.pawns[T.heir].given} is first in line for your farm, and would live at ${farm}`,
+      true,
+    );
   for (const k of T.no)
     if (k === 'means') fact(goodIcon('grain') + '✕', `${farm} has not the means for a couple yet`, true);
     else if (k === 'head') fact(goodIcon('people') + '✕', `The head of ${farm} would not have them`, true);
@@ -288,6 +315,10 @@ const TABLE_CLICKS = {
         d.good,
         d.good === 'grain' && bargain.swap === undefined ? Math.min(10, tableMost(T, d.k, d.good)) : 1,
       );
+  },
+  home: (d) => {
+    bargain.set = { home: +d.home }; // another home begins from custom's goods for it (sim/terms changed)
+    Object.assign(bargain, { sel: null, add: null, msg: null });
   },
   say: (d) => {
     bargain.say = bargain.say === d.say ? null : d.say;

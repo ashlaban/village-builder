@@ -417,6 +417,7 @@ function marryBar(st: State, id: number) {
 }
 const X_PAGE = ['meansOf', 'marryBar', 'wishView'] as const;
 export {
+  homeOk,
   headsThink,
   scoreParts,
   X_PAGE as PAGE,

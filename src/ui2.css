@@ -5384,6 +5384,20 @@ p.u2-pinfo {
   background: rgba(168, 52, 38, 0.14);
   color: #8c2b1f;
 }
+.u2-thomes {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.u2-thomes > svg {
+  width: 17px;
+  height: 17px;
+}
+.u2 .u2-tfact[aria-pressed='true'] {
+  background: var(--ink2);
+  color: var(--paper);
+}
 .u2-tfact svg {
   width: 17px;
   height: 17px;
