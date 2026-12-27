@@ -43,6 +43,26 @@ function newField(
     tilthAt,
   };
 }
+// @state w.broken: Uint8Array per tile; 1 once its ground was broken for a field, for good (Kim, 27 Dec 2026: a tile is broken new only once),
+//   whatever grows there since. Made at seed from the fields laid out (seedBroken); written here only.
+// Whether tile t was ever broken for a field: fresh land (SOIL.fresh) is ground that never was. A world being generated has no field yet.
+const wasBroken = (w: World, t: number) => !!w.broken?.[t];
+// Tile t's ground is broken for a field, for good. Returns the soil it gives: fresh the first time only.
+function breakGround(w: World, t: number) {
+  const soil = wasBroken(w, t) ? SOIL.start : SOIL.fresh;
+  (w.broken ??= new Uint8Array(w.N))[t] = 1;
+  return soil;
+}
+// At seed: the fields laid out, farms' and villages' common ones, lie on broken ground.
+function seedBroken(st: State) {
+  const w = st.w;
+  w.broken = new Uint8Array(w.N);
+  for (const f of st.farmsteads) for (const fd of f.fields) w.broken[fd.tile] = 1;
+  for (const v of st.villages) for (const fd of v.commonFields || []) w.broken[fd.tile] = 1;
+}
+VB.migration(148, (st: State) => {
+  if (!st.w.broken) seedBroken(st); // an older save's: the fields it has
+});
 // A save from before VB-1520: each field's ground is its tile's biome, read at load (a field of ground with no row reads meadow).
 function grounded(st: State) {
   const w = st.w,
@@ -50,4 +70,4 @@ function grounded(st: State) {
   for (const fd of all) if (fd.ground === undefined) fd.ground = groundKey(w, fd.tile); // lint-allow: owner older field, as newField
 }
 VB.migration(20, grounded); // an older save's field gets its ground (VB-1520)
-export { newField, groundKey, farmableKeys, grounded };
+export { newField, groundKey, farmableKeys, grounded, wasBroken, breakGround, seedBroken };

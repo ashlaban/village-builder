@@ -2,15 +2,14 @@
 import type { Household, State, Farmstead, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { DAY, ECON, TRAVEL } from './rules.ts';
-import { SOIL } from './crops.ts';
 import { emit } from './events.ts';
 import { LANDMARK, kindAt, nameOf, setLandmark } from '../world/landmarks.ts';
-import { newField } from './fieldrec.ts';
+import { newField, breakGround } from './fieldrec.ts';
 import { log, atFarm } from './records.ts';
 import { woodTaken } from './territory.ts';
 import { realiseStake } from './stakes.ts';
 import { fellAll, clearTile } from './forest.ts';
-import { clearScrub, farmed, tended } from './spread.ts';
+import { clearScrub, tended } from './spread.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { placeField } from './courses.ts';
@@ -75,7 +74,7 @@ function ploughUp(st: State, tile: number) {
   emit(st, 'flowersLost', { tile });
   return name;
 }
-// Breaking done: the stake is the household's own land, a field in stubble; on ground never farmed (w.dev 0) its soil starts fresh
+// Breaking done: the stake is the household's own land, a field in stubble; on ground never broken before its soil starts fresh
 // (SOIL.fresh, VB-149). The project is finished.
 function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
   if (f.household === null) throw new Error(`farm ${f.id} breaks new ground with no household`);
@@ -98,11 +97,10 @@ function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
 // save has none: the tile's now).
 function broken(st: State, tile: number, id: number, ground: string | undefined) {
   const w = st.w,
-    fd = newField(w, id, tile, farmed(st, tile) ? SOIL.start : SOIL.fresh, st.t, ground);
+    fd = newField(w, id, tile, breakGround(w, tile), st.t, ground);
   fd.used = Math.floor(st.t / DAY); // broken today: its years unused count from now (sim/fields, VB-1527)
   tended(st, tile); // VB-091
   Land.take(st, tile); // a wood tile broken to a field leaves its village's wood (VB-326)
-  const fresh = !w.dev[tile];
   // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
   Land.ground(st, tile, Land.GROUND.worked);
   st.biomeDirty.add(tile);

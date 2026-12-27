@@ -41,6 +41,7 @@ import { seedAsking } from './wishes.ts';
 import { seedOutland } from './territory.ts';
 import { stake } from './stakes.ts';
 import { initFront } from './spread.ts';
+import { seedBroken } from './fieldrec.ts';
 import { foundersHerds, populousHerds, heirsHerds } from './herds.ts';
 import { seedStorehouses, noStorehouse } from './storehouse.ts';
 import { dailyNeed, seedNeed } from './hunger.ts';
@@ -937,6 +938,7 @@ function makeState(
   });
   rebuildLiving(st);
   initDeer(st); // roe deer in every region with forest edges, at their capacity (VB-139)
+  seedBroken(st); // the ground of the fields laid out is no fresh land (sim/fieldrec)
   initFront(st); // the open land beside the forest, where it may spread (VB-091)
   seedPlans(st);
   seedOwners(st);

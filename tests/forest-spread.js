@@ -201,8 +201,7 @@ check(T.reckonWood(st, v).includes(scrubTile), 'thick scrub near the green is cu
 w.trees[scrubTile] = 10;
 check(!T.reckonWood(st, v).includes(scrubTile), 'young scrub is not');
 
-// --- a field let go lapses (VB-1527): developed ground LAPSE.grass years untended, then wild ground of its terrain, and ground never
-// farmed only after LAPSE.years; taken in again, it stays
+// --- a field let go lapses (VB-1527): developed ground LAPSE.years untended, then wild ground of its terrain; taken in again, it stays
 {
   const f2 = st.farmsteads[1],
     at = (fd) => fd.tile,
@@ -223,8 +222,8 @@ check(!T.reckonWood(st, v).includes(scrubTile), 'young scrub is not');
   check(checkState(st).length === 0, `invariants with lapsed ground: ${checkState(st).join('; ')}`);
   const n0 = VB.count.lapsedTile,
     day0 = Math.floor(st.t / DAY),
-    L = S.LAPSE.grass * YEAR_DAYS;
-  w.tended[ht] = w.tended[at2] = day0 + 1 - (L - 1); // let go LAPSE.grass years less a day ago
+    L = S.LAPSE.years * YEAR_DAYS;
+  w.tended[ht] = w.tended[at2] = day0 + 1 - (L - 1); // let go LAPSE.years less a day ago
   days(1);
   check(
     w.dev[ht] === 1 && st.lapsed.has(ht) && VB.count.lapsedTile === n0 + 2,
@@ -235,28 +234,24 @@ check(!T.reckonWood(st, v).includes(scrubTile), 'young scrub is not');
   st.biomeDirty.clear();
   days(1);
   check(
-    w.dev[ht] === 0 && w.biome[ht] === B.HILLS && st.biomeDirty.has(ht),
-    `${S.LAPSE.grass} years untended: hills again`,
+    w.dev[ht] === 0 && !st.lapsed.has(ht) && w.biome[ht] === B.HILLS && st.biomeDirty.has(ht),
+    `${S.LAPSE.years} years untended: hills again`,
   );
-  const kept = Sim.load(w, JSON.parse(JSON.stringify(Sim.save(st))));
-  check(S.farmed(st, ht) && S.farmed(kept, ht), 'its soil is a farmed one still, also in a save');
-  const { broken } = VB['sim/newground'],
-    { SOIL } = VB['sim/crops'];
-  st.used.add(ht); // claimed for a new field, not yet broken
-  days(1);
-  check(S.farmed(st, ht), 'claimed again, it is not taken for ground never farmed');
-  st.used.delete(ht);
-  w.tended[ht] = Math.floor(st.t / DAY) + 1 - S.LAPSE.years * YEAR_DAYS;
-  days(1);
-  check(!S.farmed(st, ht) && !st.lapsed.has(ht), `${S.LAPSE.years} years untended: ground never farmed`);
-  const freed = w.dev[at2];
-  w.dev[at2] = 0;
-  st.lapsed.add(at2);
-  check(broken(st, at2, 90, undefined).nutrients === SOIL.start, 'broken again sooner, a field has a farmed soil');
-  st.used.delete(at2);
-  st.lapsed.delete(at2);
-  w.dev[at2] = freed;
   check(w.dev[at2] === 1 && !st.lapsed.has(at2), 'ground taken into use again does not revert');
+  // new ground only once (Kim, 27 Dec 2026): gone back to the hills, its soil is no fresh land, now or ever, also from a save
+  const { broken } = VB['sim/newground'],
+    { wasBroken } = VB['sim/fieldrec'],
+    { SOIL } = VB['sim/crops'],
+    kept = Sim.load(w, JSON.parse(JSON.stringify(Sim.save(st))));
+  check(wasBroken(w, ht) && wasBroken(kept.w, ht), 'ground once broken is known for it, also in a save');
+  check(broken(st, ht, 90, undefined).nutrients === SOIL.start, 'broken again, it starts with a farmed soil');
+  const never = w.dev.findIndex((d, t) => !d && w.biome[t] === B.MEADOW && !st.used.has(t) && !wasBroken(w, t));
+  check(broken(st, never, 91, undefined).nutrients === SOIL.fresh, 'ground never broken starts fresh');
+  check(wasBroken(w, never), 'and only once');
+  for (const t of [ht, never]) {
+    st.used.delete(t);
+    w.dev[t] = 0; // lint-allow: owner the ground as it lay
+  }
   st.used.delete(at2);
   w.tended[at2] = 0; // no work on it is dated
   delete st.lapsed; // an older save: the developed ground in nobody's use is found, and lapses from today
