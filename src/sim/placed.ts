@@ -18,7 +18,7 @@ import { LOAN, settle } from './credit.ts';
 import { issue } from './commands.ts';
 import { opinionOf } from './relations.ts';
 import { spare } from './spare.ts';
-import { purchaseOf, spare as spareAtDoor } from './woodsale.ts';
+import { onOrder, promised, spare as spareAtDoor } from './woodsale.ts';
 import { log, atHousehold, holdingOf, unplanned } from './records.ts';
 import { hexSteps } from './hex.ts';
 import { refOf, toRef } from './party.ts';
@@ -162,16 +162,10 @@ function doomed(st: State, hh: Household): { lot: PlacedLot; head: Beast | null 
   return out;
 }
 // The ewes household hh has for sale at its door now (sim/woodsale: those its hay will not carry, before the count)
-function ewesToSpare(st: State, hh: Household) {
-  if (!(ewesOf(st, hh) > 0)) return 0;
-  let n = Math.floor(spareAtDoor(st, hh, 'sheep') + TOLERANCE);
-  if (n > 0)
-    for (const id of st.plans.households.keys()) {
-      const b = purchaseOf(st, st.households[id]);
-      if (b && b.good === 'sheep' && b.from === hh.id) n -= b.n; // sold already
-    }
-  return Math.max(0, n);
-}
+const ewesToSpare = (st: State, hh: Household) =>
+  ewesOf(st, hh) > 0
+    ? Math.max(0, Math.floor(spareAtDoor(st, hh, 'sheep') + TOLERANCE) - promised(st, hh, 'sheep'))
+    : 0;
 // Whether household hh would part with lot: one the count would send off gladly, one it can do without where it gets `least` for it
 function partsWith(st: State, hh: Household, lot: PlacedLot, enough: boolean) {
   if (isEwes(lot)) return ewesToSpare(st, hh) >= lot.n;
@@ -385,7 +379,7 @@ function place(st: State, from: Household, lot: PlacedLot, head: Beast | null, a
     at = house(st, from),
     list = all
       .filter((hh) => hh !== from && !taken.has(hh.id) && far(hh) <= HERD.reach && hasRoom(st, hh, lot, head))
-      .filter((hh) => head || purchaseOf(st, hh)?.good !== 'sheep') // it has bought its own
+      .filter((hh) => head || !onOrder(st, hh, 'sheep')) // it has bought its own
       .map((hh) => ({ hh, far: far(hh), has: has(hh), grain: spare(st, hh, 'pay') }))
       .sort((a, b) => a.far - b.far || a.has - b.has || a.grain - b.grain || a.hh.id - b.hh.id)
       .slice(0, PLACED.tries);

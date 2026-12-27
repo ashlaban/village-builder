@@ -53,7 +53,7 @@ function keeperAct(i, g, id, hh) {
     beasts = (h) => h.herds.some((k) => (st.herds[k].head || []).length || st.herds[k].ewes);
   if (hh.holder !== id || to.holder === null || !(beasts(hh) || beasts(to))) return null;
   return act({ hud: 'keeper', tile: i }, goodIcon('cow'), 'Animals', {
-    group: 'home',
+    group: 'beasts',
     say: `Animals: place some with ${g.name}, or keep some of theirs, for a rent`,
   });
 }

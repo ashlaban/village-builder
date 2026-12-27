@@ -54,7 +54,7 @@ assert(html.includes('window.__keep'), 'page hook exists');
     await page.waitForTimeout(500);
     await dismissLife(page);
     const ring = page.locator('.u2-ract[data-hud="keeper"]').first();
-    if (!(await ring.isVisible())) await page.locator('[data-hud="ringgrp"][aria-label^="Home"]').click();
+    if (!(await ring.isVisible())) await page.locator('[data-hud="ringgrp"][aria-label^="More"]').click();
     await ring.click(); // its label, then the panel
     await page.waitForTimeout(500);
     await shot('1-ring');
