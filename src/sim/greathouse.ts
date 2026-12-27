@@ -65,10 +65,10 @@ function built(st: State, j: Job) {
   if (j.kind !== 'hallroof') return;
   const f = j.farm,
     hh = st.households[f.household];
-  timberWalls(f);
+  const court = courtOf(f);
+  timberWalls(f, court !== null);
   f.rung = 'hall'; // lint-allow: owner the rung above the timber house, of the same ladder
   newHouse(st, f);
-  const court = courtOf(f);
   if (court !== null) hallStands(st.w, court);
   st.biomeDirty.add(f.house);
   st.farmDirty.add(f.id);

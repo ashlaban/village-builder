@@ -664,7 +664,8 @@ function drawFarm(wd, f) {
   } else if (f.rung === 'shelter') drawBooth(wd, f, empty);
   else {
     // the barn and the storehouse only where the farm has them (VB-1898; farmstead.barn, farmstead.storehouse), the cottage always
-    const house = f.walls === 'stone' ? stoneArt : (k, i) => art[k][i],
+    const inWalls = (walls) => (walls === 'stone' ? stoneArt : (k, i) => art[k][i]),
+      house = inWalls(f.walls),
       looks = f.roof === 'tile' ? 'stugaTiled' : 'stuga',
       stuga = place(house(looks, v), ...inYard(f, 'house'), 0.5, 0.92),
       out = yardOut(f).map((k) => place(outArt(f, k), ...inYard(f, k), 0.5, k === 'barn' ? 0.93 : 0.95)),
@@ -685,7 +686,7 @@ function drawFarm(wd, f) {
     } else if (f.court !== undefined && !empty) drawSill(hallAt(f), 9, 3.6); // its cellar's stones, laid out while it is raised
     if (f.rung === 'timber' || courted) {
       // the timber house (VB-1664): a larger house of another of the three cottages' looks, standing where the cottage stood
-      stuga.texture = courted ? art[looks][(v + 1) % 3] : house(looks, (v + 1) % 3); // beside a great house, whose the stone walls are
+      stuga.texture = inWalls(courted ? f.oldWalls : f.walls)(looks, (v + 1) % 3); // beside a great house, its own walls
       stuga.scale.set(ART_S * 1.32);
     }
     for (const b of all) roofSprite(b, f.house);
