@@ -160,6 +160,11 @@ assert(html.includes('window.__mkt'), 'page hook exists');
     await run(`ui.panel.rows = 8, ui.panel.more = 2, ui.sell.fit = performance.now(), redraw('marks')`);
     await whole('a list too long for its room');
     assert.strictEqual((await rows())[0], first[0], 'shortened from the goods that were shown');
+    // one good over the six its room holds is not shown with them: the panel would be laid again without end
+    const shown = await run(
+      `{ const was = ui.panel.rows; ui.panel.rows = 6; const n = marketRows(Array(7).fill('<li class="u2-mktrow">')).split('u2-mktrow"').length - 1; ui.panel.rows = was; n }`,
+    );
+    assert(shown <= 6, `no more goods than its room holds: ${shown}`);
     await panel.locator('[data-hud="selljob"]').tap();
     await page.waitForSelector('[data-seg="buyers"]');
     assert(
