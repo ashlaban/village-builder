@@ -185,6 +185,7 @@ const pawn: Record<keyof Pawn, 0> = {
   lastCause: 0,
   leanDays: 0,
   leans: 0,
+  leaving: 0,
   load: 0,
   look: 0,
   looksTo: 0,

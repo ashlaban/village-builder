@@ -260,6 +260,7 @@ function kidActs(id, me) {
     plan = torpOfKid(hh, id),
     grants = dec.filter((d) => d.key === 'grant' && d.band === 'ready' && d.args.to === id),
     grant = grants.find((d) => plan && d.args.plan === plan.id) || grants[0],
+    keep = dec.find((d) => d.key === 'keepHome' && d.band === 'ready' && d.args.to === id), // it asks to leave (sim/moving)
     asks = dec.filter((d) => d.key === 'ask' && d.band === 'ready' && d.args.for === id),
     b = VB['sim/unwed'].betrothedOf(st, id),
     row = (icon, words, tile) =>
@@ -274,6 +275,14 @@ function kidActs(id, me) {
   let chips = '',
     more = '',
     says = '';
+  if (keep) {
+    const days = Math.max(1, Math.ceil((keep.lapses - st.t) / Sim.DAY));
+    says += row(
+      actIcon('home'),
+      `${p.given} means to move to ${VB['sim/moving'].leavesFor(st, id)} in ${days} ${days === 1 ? 'day' : 'days'}, unless you say no`,
+    );
+    chips += `<button type="button" class="u2-chip" data-hud="kidgrant" data-id="${esc(decId(keep))}">${actIcon('home')} Keep at home</button>`;
+  }
   if (grant) {
     chips += chip('grant', goodIcon('torp'), 'Grant the farm', true);
     if (ui.kidAct === 'grant')
@@ -363,7 +372,11 @@ Object.assign(UI_CLICKS, {
       x
         ? Sim.command(st, { actor: id, verb: 'choose', args: { key: x.key, args: x.args }, source: 'player' })
         : 'it is no longer open',
-      x ? `The farm is granted to ${st.pawns[x.args.to].given}.` : '',
+      x
+        ? x.key === 'keepHome'
+          ? `${st.pawns[x.args.to].given} stays at home.`
+          : `The farm is granted to ${st.pawns[x.args.to].given}.`
+        : '',
     );
     ui.kidAct = null;
     redraw('facep');
