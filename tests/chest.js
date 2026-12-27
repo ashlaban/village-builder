@@ -76,4 +76,51 @@ assert.deepStrictEqual(b.chest, { [IRON]: 1, [COPPER]: 1 });
 setGrain(b, 0);
 look(b);
 assert.strictEqual(b.chest, undefined, 'a hungry house keeps no savings');
+
+// one maker of iron with room for three blooms, a saver who asks for three first, and a neighbour whose tools need one: the maker takes the
+// order for use besides, and its one bloom at the gathering goes to use though the saver asked first
+{
+  const st = tinyState(tinyWorld(map.map((r) => r + r)), [{ at: [3, 4], farms: 3, sizes: [5, 4, 4] }], { seed: 7 });
+  const [maker, saver, user] = st.households,
+    Asks = VB['sim/asks'],
+    { DAY } = VB['sim/rules'];
+  const spec = Targets.madeOf(IRON);
+  Targets.MADE.set(IRON, {
+    ...spec,
+    need: (s, hh) => (hh === user ? 1 : 0),
+    most: (s, hh) => (hh === maker ? 3 : 0),
+    reserve: undefined,
+  });
+  for (const hh of st.households) Stores.take(st, hh, IRON, Stores.heldOf(hh, IRON), 'start');
+  saver.chest = { [IRON]: 3 }; // lint-allow: owner a test lays by
+  Asks.review(st, saver);
+  Asks.review(st, user);
+  const ofMaker = () => Asks.openOf(st, IRON).filter((x) => x.maker === maker.id);
+  assert.deepStrictEqual(
+    ofMaker().map((x) => [x.household, x.n]),
+    [
+      [saver.id, 3],
+      [user.id, 1],
+    ],
+    'an order for savings holds no room from one for use',
+  );
+  st.asks.open[IRON].reverse(); // lint-allow: owner a test puts the saver where it was once served first
+  for (const [hh, lots] of [
+    [maker, [{ good: IRON, n: 1 }]],
+    [saver, []],
+    [user, []],
+  ]) {
+    st.pawns[hh.holder].load = { household: hh.id, until: st.t + DAY, cap: 40, lots }; // lint-allow: owner a test packs a load
+    (st.fair ??= { loads: [], round: 0 }).loads.push(hh.holder); // lint-allow: owner a test packs a load
+    st.agents[hh.holder].occasion = 99; // lint-allow: owner a test stands them at a gathering
+  }
+  VB['sim/events'].emit(st, 'fairMeets', { dealers: [maker.holder] });
+  assert.strictEqual(VB['sim/fair'].inHand(st, user.holder, IRON), 1, 'the bloom is for the one who needs it');
+  assert.deepStrictEqual(
+    ofMaker().map((x) => x.household),
+    [saver.id],
+    'the saver waits',
+  );
+  Targets.MADE.set(IRON, spec);
+}
 console.log('CHEST OK: laid by after the tools are served, counted, given and let go');
