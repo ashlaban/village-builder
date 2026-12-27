@@ -5,6 +5,7 @@ import { YEAR } from './rules.ts';
 import { SOIL } from '../world/terrain.ts';
 import { KIND } from '../world/rivers.ts';
 import * as Records from './facilityrecords.ts';
+import { atLoad, afterLoad, byName } from './registry.ts';
 import { upkeepArea, structureWorn, lastsOf } from './belongings.ts';
 import { costChanged, reachCosts } from './routes.ts';
 import { SPEED, SEASON_DAYS } from './rules.ts';
@@ -34,6 +35,7 @@ declare module '../types.ts' {
     enlarged?: { by: number; at: number };
     replaced?: number;
     hands?: Record<number, number>;
+    walledBy?: { by: number; from: number };
   }
 }
 M_sim_eventkinds.eventKinds('sim/works', {
@@ -57,7 +59,16 @@ M_sim_eventkinds.eventKinds('sim/works', {
 // church's work and a third of its standing).
 const WORKS = {
   on: { bridge: true, church: true } as Record<'bridge' | 'church', boolean>,
-  term: { bridge: 0.04, 'bridge/wide': 0.08, chapel: 0.1, 'church/small': 0.2, church: 0.4 } as Record<string, number>,
+  term: {
+    bridge: 0.04,
+    'bridge/wide': 0.08,
+    chapel: 0.1,
+    'church/small': 0.2,
+    church: 0.4,
+    mill: 0.08,
+    windmill: 0.16,
+    millwalls: 0.05,
+  } as Record<string, number>,
   line: 4,
   closed: 0.2,
   near: 14,
@@ -67,15 +78,41 @@ const WORKS = {
   day: 4,
   parish: { chapel: 0.5, 'church/small': 2, church: 2 } as Record<string, number>,
   flock: { chapel: 15, 'church/small': 30, church: 60 } as Record<string, number>,
-  grain: { chapel: 37, 'church/small': 75, church: 150 } as Record<string, number>,
+  grain: { chapel: 37, 'church/small': 75, church: 150, mill: 25, windmill: 60, millwalls: 10 } as Record<
+    string,
+    number
+  >,
   beside: 8,
   site: { metre: 0.03, most: 10, round: 3, way: 2 },
   enlarge: { hours: 500, timber: 12, term: 0.13, sound: 0.5 },
 };
 const BRIDGES = ['bridge', 'bridge/wide'],
   CHURCHES = ['chapel', 'church/small', 'church'], // the smallest first: a larger one may be raised in a smaller one's yard
-  KINDS = [...BRIDGES, ...CHURCHES];
-const isWork = (kind: string) => KINDS.includes(kind);
+  KINDS = [...BRIDGES, ...CHURCHES],
+  MILLS = ['mill', 'windmill'];
+// The kind a gift stands as: a mill is raised as another than the village's own, 'mill/given' (sim/millgift)
+const standsAs = (kind: string) => kind.replace('/given', '');
+// ---- the gifts another module declares (sim/millgift: the mills), beside the bridges and churches here ----
+// `why`: why household hh's farm f may not give one (at tile t), or null; `offer`: what a rich head's menu has of it, or null; `raise`: the kind of
+// facility it is while it is raised by the giver, absent for one with a making of its own; `steps`: that making's; `late`: why one left
+// half built is not gone on with, or null; `done`: whether it stands at t.
+type GiftKind = {
+  why: (st: State, hh: Household, f: Farmstead, t?: number) => string | null;
+  offer: (st: State, hh: Household, f: Farmstead, grain: number) => Gift | null;
+  done: (fac: Facility) => boolean;
+  late?: (st: State, f: Farmstead) => string | null;
+  steps?: (st: State, t: number) => PlanStep[];
+};
+const GIVEN: Record<string, GiftKind> = {};
+function declareGift(kind: string, G: GiftKind) {
+  atLoad();
+  GIVEN[kind] = G;
+}
+afterLoad('sim/works', 0, () => byName(GIVEN));
+// Whether a gift `what` is a making of its own, on a building that stands (a church enlarged, a mill walled in stone)
+const onStanding = (what: string) => what === 'enlarge' || !!GIVEN[what]?.steps;
+const isMillGift = (what: string) => Object.hasOwn(GIVEN, what);
+const isWork = (kind: string) => KINDS.includes(kind) || (Object.hasOwn(GIVEN, kind) && !onStanding(kind));
 const isChurch = (kind: string) => CHURCHES.includes(kind);
 const rank = (kind: string) => CHURCHES.indexOf(kind);
 const isBridge = (kind: string) => BRIDGES.includes(kind);
@@ -100,6 +137,8 @@ const mayBridge = (st: State, t: number) =>
       : null;
 // @state st.facilities[].giver, from, ford: of a given work alone: the pawn who gave it, the farm it was given from, and how its tile was
 //   crossed before a bridge (0 not at all, 1 a ford), given back as it closes. Written only here.
+// @state st.facilities[].walledBy: of a village's mill whose walls of stone a farm gave alone: {by: the pawn who gave them, from: its farm};
+//   gone as the mill falls in. Written only here.
 // @state st.facilities[].enlarged: of a church an heir has enlarged alone: {by: the pawn who gave it, at: the game hour}; gone as the
 //   church falls in. Written only here.
 // @state st.facilities[].replaced: of a church a larger one stands in the place of alone: the larger one's id. It is kept as the record of a
@@ -122,6 +161,8 @@ const NAMES: Record<string, string> = {
   chapel: 'a chapel',
   'church/small': 'a small church',
   church: 'a big church',
+  mill: 'a water mill',
+  windmill: 'a windmill',
 };
 // The churches standing or being raised, but those a larger one has replaced.
 const churches = (st: State) =>
@@ -144,9 +185,27 @@ function stands(st: State, fac: Facility) {
   if (fac.giver === undefined || fac.from === undefined) return;
   const p = st.pawns[fac.giver],
     f = st.farmsteads[fac.from],
-    text = `${fullName(p)} of ${f.name} has given ${NAMES[fac.kind]} to ${st.villages[f.village].name}.`;
+    text = `${fullName(p)} of ${f.name} has given ${NAMES[standsAs(fac.kind)]} to ${st.villages[f.village].name}.`;
   log(st, text, { kind: 'workGiven', pawn: p.id, farm: f.id, village: f.village });
   personEvent(st, p.id, 'workGiven', text, false);
+}
+// The village's mill walled in stone by household hh, as its head's gift (sim/millgift)
+function wallsGiven(st: State, hh: Household, id: number) {
+  if (hh.holder === null || hh.farmstead === null) return;
+  const fac = st.facilities[id],
+    p = st.pawns[hh.holder],
+    f = st.farmsteads[hh.farmstead],
+    text = `${fullName(p)} of ${f.name} has given the mill of ${st.villages[f.village].name} walls of stone.`;
+  fac.walledBy = { by: p.id, from: f.id };
+  log(st, text, { kind: 'workGiven', pawn: p.id, farm: f.id, village: f.village });
+  personEvent(st, p.id, 'workGiven', text, false);
+}
+// A mill fallen in: the names of those who gave it and its walls go with it.
+function forget(st: State, id: number) {
+  const fac = st.facilities[id];
+  delete fac.giver;
+  delete fac.from;
+  delete fac.walledBy;
 }
 Records.declareFacility('bridge', {
   name: 'bridge',
@@ -209,7 +268,7 @@ function structureOf(st: State, fac: Facility) {
     area = upkeepArea(fac.condition ?? 1, (Records.FACILITY[fac.kind].wear ?? 0) / YEAR, hours);
   return structureWorn(fac.structure ?? 1, hours, area, lastsOf(fac.kind));
 }
-const all = (st: State) => KINDS.flatMap((k) => Records.ofKind(st, k));
+const all = (st: State) => [...KINDS, ...Object.keys(GIVEN)].flatMap((k) => Records.ofKind(st, k));
 // Once a season (sim/clock): a bridge too far gone is closed, one mended is open again, a work at the end of its structure falls in, and
 // one whose household is gone passes to whoever holds the farm it was given from, who may keep it up.
 VB.counter('worksRead', 'Given works read for their condition, once a season each (sim/works season)');
@@ -261,10 +320,13 @@ function nameTerm(st: State, p: Pawn) {
   let sum = 0,
     line: Set<number> | null = null;
   // the household that keeps the name of a gift: the work's owner, or for one a larger church has replaced that of the farm it came from
-  const names = (fac: Facility, giver: number) => {
+  // and for a mill, the village's own, likewise
+  const names = (fac: Facility, giver: number, from = fac.from) => {
     if (giver === p.id) return true;
     const id =
-        fac.replaced === undefined ? (fac.owner as { id: number }).id : st.farmsteads[fac.from as number].household,
+        fac.replaced === undefined && fac.owner?.type === 'household'
+          ? fac.owner.id
+          : st.farmsteads[from as number].household,
       hh = id === null ? null : st.households[id];
     if (!hh || hh.dissolved || hh.holder !== p.id) return false;
     line ??= ancestorsOf(st, [p.id], WORKS.line);
@@ -283,10 +345,18 @@ function nameTerm(st: State, p: Pawn) {
       if (fac.enlarged && names(fac, fac.enlarged.by)) term += WORKS.enlarge.term;
       if (term > 0) sum += term * conditionOf(st, now);
     }
+  for (const kind of MILLS)
+    for (const fac of Records.ofKind(st, kind)) {
+      if (fac.built === null) continue;
+      let term = fac.giver !== undefined && names(fac, fac.giver) ? WORKS.term[kind] : 0;
+      if (fac.walledBy && names(fac, fac.walledBy.by, fac.walledBy.from)) term += WORKS.term.millwalls;
+      if (term > 0) sum += term * Records.soundness(st, fac);
+    }
   return sum;
 }
 // The standing a work of this kind (or 'enlarge') gives while it is whole, in hundredths, as the page shows standing
-const standingOf = (what: string) => Math.round(100 * (what === 'enlarge' ? WORKS.enlarge.term : WORKS.term[what]));
+const standingOf = (what: string) =>
+  Math.round(100 * (what === 'enlarge' ? WORKS.enlarge.term : WORKS.term[standsAs(what)]));
 // ---- what a head reckons ----
 VB.counter('bridgeSites', "River tiles weighed for a bridge, by a rich head's yearly look (sim/works bridgeFor)");
 // The walks a head of village v reckons its village makes in a year: [tile, walks], from its green
@@ -416,6 +486,10 @@ function churchWhy(st: State, from: From, kind: string) {
 // smaller one, whoever keeps that
 // (Kim, 27 Dec 2026: churches start small and can grow), and the first has a site of its own.
 function placeWhy(st: State, farm: Farmstead, kind: string, t?: number) {
+  if (GIVEN[kind])
+    return farm.household === null
+      ? 'nobody holds the farm'
+      : GIVEN[kind].why(st, st.households[farm.household], farm, t);
   const f = fromFarm(farm),
     why = churchWhy(st, f, kind);
   if (why || t === undefined) return why;
@@ -492,9 +566,10 @@ declareMaking('work', {
     const there = Records.at(st, args.tile);
     if (there && !(isChurch(args.kind) && isChurch(there.kind) && there.built !== null))
       return there === begun(st, hh) && !Projects.planAt(st, 'household', hh.id, 'raisestage', there.tile, undefined)
-        ? null
+        ? (GIVEN[args.kind]?.late?.(st, f) ?? null)
         : 'something stands there';
     if (isChurch(args.kind)) return placeWhy(st, f, args.kind, args.tile);
+    if (GIVEN[args.kind]) return GIVEN[args.kind].why(st, hh, f, args.tile);
     if (args.kind !== bridgeKind(st, args.tile)) return `the river there takes ${NAMES[bridgeKind(st, args.tile)]}`;
     return hexSteps(st.w, args.tile, st.villages[f.village].center) > WORKS.near
       ? `it is more than ${WORKS.near} tiles from the village green`
@@ -582,16 +657,21 @@ jobs('sim/works', JOBS, { enlargechurch: 991 });
 // `worth` the walking it saves over WORKS.payback years against its hours, at most 1; and, for a head with `grain` rations to
 // spare, its forebear's church enlarged and the largest church it has the grain and the village the people for. `lean`: which side of the
 // head's nature weighs it.
-type Gift = { what: string; lean: 'begun' | 'bridge' | 'church'; worth: number; tile?: number; work?: string };
+type Gift = { what: string; lean: 'begun' | 'bridge' | 'church' | 'mill'; worth: number; tile?: number; work?: string };
 function offers(st: State, hh: Household, f: Farmstead, grain: number): Gift[] {
   const half = begun(st, hh);
-  if (half) return [{ what: 'work', lean: 'begun', worth: 1, tile: half.tile, work: half.kind }];
+  if (half && !GIVEN[half.kind]?.late?.(st, f))
+    return [{ what: 'work', lean: 'begun', worth: 1, tile: half.tile, work: half.kind }];
   const out: Gift[] = [],
     b = WORKS.on.bridge ? bridgeFor(st, st.villages[f.village]) : null;
   if (b) {
     const work = bridgeKind(st, b.tile),
       worth = Math.min(1, (b.saves * WORKS.payback) / Records.FACILITY[work].stages[0].hours);
     out.push({ what: 'work', lean: 'bridge', worth, tile: b.tile, work });
+  }
+  for (const kind in GIVEN) {
+    const o = grain < WORKS.grain[standsAs(kind)] ? null : GIVEN[kind].offer(st, hh, f, grain);
+    if (o) out.push(o);
   }
   if (!WORKS.on.church || grain <= 0) return out;
   if (churchToEnlarge(st, hh)) out.push({ what: 'enlarge', lean: 'church', worth: 1 });
@@ -608,6 +688,14 @@ function offers(st: State, hh: Household, f: Farmstead, grain: number): Gift[] {
 // there, the largest first (with none, the big one, for its reason why); 'enlarge' at a big church it keeps. And the steps of one from the
 // first stage left. Reads only.
 function worksAt(st: State, hh: Household, t: number): string[] {
+  const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
+    own = ownAt(st, hh, t),
+    given = f ? Object.keys(GIVEN).filter((k) => GIVEN[k].why(st, hh, f, t) === null) : [];
+  if (!f || !given.length || Records.at(st, t)) return [...own, ...given];
+  // what the ground names only for its reason why gives way to a mill that may stand there
+  return [...own.filter((k) => (isChurch(k) ? placeWhy(st, f, k, t) : mayBridge(st, t)) === null), ...given];
+}
+function ownAt(st: State, hh: Household, t: number): string[] {
   const there = Records.at(st, t),
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
     mine = there?.owner?.type === 'household' && there.owner.id === hh.id;
@@ -618,6 +706,12 @@ function worksAt(st: State, hh: Household, t: number): string[] {
   if (there) return mine && there.kind === 'church' ? ['enlarge'] : fit;
   return fit.length ? fit : ['church'];
 }
+// Whether the gift `what` stands whole at t
+function isDone(st: State, what: string, t: number) {
+  const fac = Records.at(st, t);
+  if (!fac || fac.built === null) return false;
+  return what === 'enlarge' ? !!fac.enlarged : GIVEN[what] ? GIVEN[what].done(fac) : fac.kind === what;
+}
 const workAt = (st: State, hh: Household, t: number): string | null => worksAt(st, hh, t)[0] ?? null;
 // The half-built work of kind `what` at t, or its site as it would be begun
 function siteOf(st: State, t: number, what: string) {
@@ -625,7 +719,11 @@ function siteOf(st: State, t: number, what: string) {
   return there && there.kind === what && there.built === null ? there : ({ tile: t, stage: 0, done: 0 } as Facility);
 }
 const workSteps = (st: State, t: number, what: string): PlanStep[] =>
-  what === 'enlarge' ? enlargeSteps(t) : Records.stepsOn(st, what, null, siteOf(st, t, what)).steps;
+  what === 'enlarge'
+    ? enlargeSteps(t)
+    : GIVEN[what]?.steps
+      ? GIVEN[what].steps!(st, t)
+      : Records.stepsOn(st, what, null, siteOf(st, t, what)).steps;
 // The works as a report reads them (a trial's measure).
 const view = (st: State) =>
   all(st).map((fac) => ({
@@ -646,6 +744,15 @@ const view = (st: State) =>
 export {
   WORKS,
   isWork,
+  onStanding,
+  isMillGift,
+  standsAs,
+  GIVEN,
+  isDone,
+  declareGift,
+  wallsGiven,
+  forget,
+  stands,
   isBridge,
   isChurch,
   parishOf,

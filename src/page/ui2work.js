@@ -25,13 +25,30 @@ const GIFTS = {
     icon: () => actIcon('church'),
     line: 'A log church of 15 metres, for a rich village. It gives its giver standing, then the heirs who keep the farm.',
   },
+  mill: {
+    name: 'Water mill',
+    icon: () => actIcon('mill'),
+    line: 'A mill on a brook near the green, turning in spring and autumn. The village uses it and keeps it up; you have the name of it, then your heirs.',
+  },
+  windmill: {
+    name: 'Windmill',
+    icon: () => actIcon('mill'),
+    line: 'A mill for a village with no brook, turning all year. The village uses it and keeps it up; you have the name of it, then your heirs.',
+  },
+  millwalls: {
+    name: 'Stone mill',
+    icon: () => actIcon('mill'),
+    line: 'Walls of stone for the village’s mill, which then wears half as fast. You have the name of them, then your heirs on the farm.',
+  },
   enlarge: {
     name: 'Porch and bells',
     icon: () => actIcon('church'),
     line: 'A porch, shingled walls and a bell frame: a gift of your own to the church of your forebear.',
   },
 };
-const giftOf = (what) => GIFTS[what === 'bridge/wide' ? 'bridge' : what] || null;
+const giftOf = (what) => GIFTS[what === 'bridge/wide' ? 'bridge' : (what || '').replace('/given', '')] || null;
+// The gift of GIFTS as sim/millgift names it, or null for a bridge or a church
+const millGift = (key) => Object.keys(VB['sim/works'].GIVEN).find((k) => giftOf(k) === GIFTS[key]) || null;
 // A gift's task in the plan by what it gives: its name, and as the subject of a sentence; null for any other task
 const giftName = (t) => (t.kind === 'publicwork' && giftOf(t.what) ? giftOf(t.what).name : null);
 const giftNoun = (t) => (giftName(t) ? `The ${giftName(t).toLowerCase()}` : null);
@@ -44,6 +61,11 @@ function giftAt(i, id, hh, want = null) {
     P = planNow();
   if (!what && all.length && W.isChurch(want) && !w.river[i])
     return { what: want, why: W.placeWhy(st, st.farmsteads[hh.farmstead], want, i) || 'nothing can be given there' };
+  if (!what && want && millGift(want))
+    return {
+      what: millGift(want),
+      why: W.placeWhy(st, st.farmsteads[hh.farmstead], millGift(want), i) || 'nothing can be given there',
+    };
   if (!what) return { what: null, why: 'nothing can be given there' };
   const why = P && P.tasks.some((t) => t.kind === 'publicwork' && t.site === i) ? 'it is in the plan already' : null;
   return { what, why: why || VB['sim/kinds'].goalWhy(st, id, 'publicwork', i) };
@@ -108,7 +130,9 @@ function giftAct(what, i, hh, go = true) {
       ? `Go on building the ${G.name.toLowerCase()}`
       : what === 'enlarge'
         ? 'Enlarge the church: a gift of your own'
-        : `Give the village a ${G.name.toLowerCase()} here`,
+        : what === 'millwalls'
+          ? 'Give the mill walls of stone'
+          : `Give the village a ${G.name.toLowerCase()} here`,
     go,
     plan: true,
     days: fmtWork(needs.hours, 'short'),
@@ -132,6 +156,19 @@ function giftPicks(f) {
           group: 'gift',
         }),
       );
+  for (const what in W.GIVEN) {
+    const key = what.replace('/given', '');
+    if (W.placeWhy(st, f, what) === null)
+      out.push(
+        act({ hud: 'buildpick', what: key }, GIFTS[key].icon(), GIFTS[key].name, {
+          say:
+            key === 'millwalls'
+              ? 'Give the mill walls of stone: tap the mill'
+              : `Give a ${GIFTS[key].name.toLowerCase()}: choose its place`,
+          group: 'gift',
+        }),
+      );
+  }
   return out;
 }
 // Whether tile j would take the gift being placed
@@ -170,7 +207,7 @@ function giftView(i) {
 function workView(i, id, hh, f) {
   const fac = VB['sim/facilityrecords'].at(st, i),
     W = VB['sim/works'];
-  if (!fac || !W.isWork(fac.kind)) return null;
+  if (!fac || !(W.isWork(fac.kind) || VB['sim/mill'].isMill(fac))) return null;
   const G = giftOf(fac.kind),
     who = (p) => `${st.pawns[p].given}${p === id ? ' (you)' : ''}`,
     facts = [],
@@ -183,6 +220,14 @@ function workView(i, id, hh, f) {
       n: st.pawns[fac.giver].given,
       label: `Given by ${who(fac.giver)}`,
       why: `Given by ${who(fac.giver)}.`,
+    });
+  if (fac.walledBy)
+    facts.push({
+      k: 'walled',
+      icon: actIcon('gift'),
+      n: st.pawns[fac.walledBy.by].given,
+      label: `Walls of stone given by ${who(fac.walledBy.by)}`,
+      why: `Its walls of stone were given by ${who(fac.walledBy.by)}.`,
     });
   const hands = fac.hands ? Object.keys(fac.hands).length : 0;
   if (hands)
@@ -220,10 +265,10 @@ function workView(i, id, hh, f) {
       n: `${c}%`,
       cls: c >= 60 ? 'v0' : c >= 30 ? 'v1' : 'v2',
       label: `${c}% whole`,
-      why: `It is ${c}% whole. The ${fac.from === undefined ? 'village' : 'farm it was given from'} keeps it up.`,
+      why: `It is ${c}% whole. The ${fac.owner && fac.owner.type === 'village' ? 'village' : 'farm it was given from'} keeps it up.`,
     });
   }
-  const mine = fac.owner && fac.owner.id === hh.id && hh.holder === id;
+  const mine = fac.owner && fac.owner.type === 'household' && fac.owner.id === hh.id && hh.holder === id;
   if (g.what === 'enlarge' && g.why === null) facts.push(...giftFacts('enlarge', i, f));
   else if (g.what === 'enlarge' && g.why && !fac.enlarged)
     facts.push({
@@ -232,12 +277,14 @@ function workView(i, id, hh, f) {
       icon: actIcon('no'),
       why: `It cannot be enlarged now: ${plainWords(g.why)}.`,
     });
+  if (g.what === 'millwalls' && g.why === null) facts.push(...giftFacts('millwalls', i, f));
   // the church enlarged, the work gone on with, or a larger church in the place of this one, of each size that may
   if (g.what && g.why === null) for (const x of W.worksAt(st, hh, i)) acts.push(giftAct(x, i, hh, !acts.length));
-  const working = mine && (fac.built === null || VB['sim/projects'].underWay(st, hh.id, 'enlarge'));
+  const under = (what) => VB['sim/projects'].underWay(st, hh.id, what),
+    working = mine ? fac.built === null || under('enlarge') : VB['sim/mill'].isMill(fac) && under('millwalls');
   if (working) facts.push(...hireFact({ what: 'gift' }, 'g'));
   return {
-    title: G.name,
+    title: fac.walls === 'stone' && fac.kind === 'mill' ? 'Stone water mill' : G.name,
     facts,
     acts,
     body: working ? `<div class="u2-facts">${hireSwitch()}</div>` : '',
@@ -253,7 +300,9 @@ Object.assign(UI_CLICKS, {
       r,
       larger
         ? 'Added to the plan: a porch and bells for the church.'
-        : `Added to the plan: the ${giftOf(d.what).name.toLowerCase()}.`,
+        : d.what === 'millwalls'
+          ? 'Added to the plan: walls of stone for the mill.'
+          : `Added to the plan: the ${giftOf(d.what).name.toLowerCase()}.`,
     );
     if (r !== true) return;
     ui.place = null;

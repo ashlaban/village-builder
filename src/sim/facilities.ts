@@ -299,6 +299,7 @@ function ends(st: State, j: Job, effect: (st: State, fac: Facility, plan: Projec
 function raised(st: State, fac: Facility, plan: ProjectPlan) {
   const F = FACILITY[fac.kind];
   if (!R.raiseOn(st, plan)) return;
+  if (FACILITY[fac.kind] !== F) return; // a mill given, the village's from now: told as a gift (sim/works)
   const hh = fac.owner?.type === 'household' ? st.households[fac.owner.id] : null,
     f = hh && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null,
     farm = fac.farm !== undefined ? st.farmsteads[fac.farm] : null,
