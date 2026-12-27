@@ -9,8 +9,9 @@ import * as Records from './facilityrecords.ts';
 import * as Works from './works.ts';
 import { withTrips } from './upgrade.ts';
 import { goals } from './tasks.ts';
-//   the goal `publicwork`, a task at the work's tile, `what` it is told from the ground there (sim/works workAt): a bridge over a river, a
-//   church on dry land, a church the household keeps enlarged. Its act begins the work by the head's verb `project`, under the check every
+//   the goal `publicwork`, a task at the work's tile, `what` it is as the call names it or told from the ground there (sim/works worksAt): a
+//   bridge over a river, a church of one of its sizes on dry land or in the place of a smaller one, a church the household keeps enlarged. Its act
+//   begins the work by the head's verb `project`, under the check every
 //   head is held to; then its stages, the timber trips before each that lacks its timber. It leaves when the work stands ('built'), or
 //   when nothing of it is the household's ('gone').
 
@@ -35,10 +36,11 @@ const publicwork = {
   mark: null,
   kinds: ['timber', 'raisestage', 'enlargechurch'],
   which: ['built', 'gone'],
-  args: (g: { [NAME]?: number }, st: State, id: number) => {
+  args: (g: { [NAME]?: number; what?: string }, st: State, id: number) => {
     const hid = st.pawns[id].household,
-      what = hid === null || g[NAME] === undefined ? null : Works.workAt(st, st.households[hid], g[NAME]);
-    return what ? { what } : 'nothing can be given there';
+      may = hid === null || g[NAME] === undefined ? [] : Works.worksAt(st, st.households[hid], g[NAME]),
+      what = g.what ?? may[0];
+    return what !== undefined && may.includes(what) ? { what } : 'nothing can be given there';
   },
   at: (st: State, hid: number, tile: number, task?: PawnTask): Where | null => {
     const hh = st.households[hid];
@@ -46,7 +48,10 @@ const publicwork = {
     const t = task && task.kind === NAME ? task : taskAt(st, hid, NAME, tile),
       what = t?.what ?? Works.workAt(st, hh, tile),
       there = Records.at(st, tile);
-    if (!what || (there && there.owner?.id !== hid) || (what === 'enlarge' && !there)) return null;
+    if (!what || (what === 'enlarge' && !there)) return null;
+    // another's work, but for a smaller church a larger one is to replace
+    if (there && there.owner?.id !== hid && !(there.built !== null && there.kind !== what && Works.isChurch(what)))
+      return null;
     const project =
       projectsOf(st, 'household', hid).find(
         (p) => p.what === (what === 'enlarge' ? what : 'work') && p.facility === there?.id,
