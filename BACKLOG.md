@@ -119,6 +119,7 @@ The order tasks are taken in, the first first (`node tools/backlog.js next`). So
 | [VB-2216](backlog/VB-2216.md)<a id="VB-2216"></a> | Cooking needs a pot: the cooking pot as its own good | mill | 3 | M | Cooking needs a cooking pot (clay, soapstone, sheet iron, cast bronze) that breaks by its kind; with none, the household eats uncooked. |
 | [VB-2237](backlog/VB-2237.md)<a id="VB-2237"></a> | A head asks for grain before its harvest's seed is set aside | debt | 3 | S | Gift or loan asked before the seed reserve jumps, so that fewer families go hungry beside their seed |
 | [VB-2268](backlog/VB-2268.md)<a id="VB-2268"></a> | Parts of the house: a roof of slate | - | 3 | S | farmstead.roof 'slate' beside 'tile': quarried where the bedrock is slate, laid as tiles are; split from VB-369. |
+| [VB-2278](backlog/VB-2278.md)<a id="VB-2278"></a> | A place of wild hay made the farm's own meadow is one place | mill | 3 | S | A farm that makes a meadow of a tile where it mows wild hay holds the tile twice, as meadow and as wild place |
 
 </details>
 
