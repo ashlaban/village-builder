@@ -127,7 +127,7 @@ function ownRung(st: State) {
       issue(st, { actor: hh.holder, verb: 'beginCottage', target: f.house, source: 'pawn' });
   }
 }
-// The rungs its player planned (VB-2331): a played head with automatic behaviour on begins each upgrade task of its plan from its day
+// The rungs its player planned (VB-2341): a played head with automatic behaviour on begins each upgrade task of its plan from its day
 // on, by the task's own act, as the plan's feeder (sim/controller) does with it off.
 function ownPlanned(st: State, hh: Household) {
   const id = hh.holder;
