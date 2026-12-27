@@ -107,9 +107,8 @@ function dealtIn(seller: Household, buyer: Household, ware: readonly { good: str
     Yields.dealt(buyer, -food);
   }
 }
-// The goods household `from` pays household `to` toward `due` rations, out of its store and into the hands of who carries them
-function takeTender(st: State, from: Household, to: Household, due: number, room: number, kind: string) {
-  const ware = tender(st, from, to, due, room);
+// The goods `ware` that household `from` pays household `to`, out of its store and into the hands of who carries them
+function takeTender(st: State, from: Household, to: Household, ware: Tendered[], kind: string) {
   for (const x of ware) {
     Stores.take(st, from, x.good, x.n, { kind, to: st.farmsteads[to.farmstead].name });
     passed(st, from, to, x.good, x.n);
@@ -121,7 +120,7 @@ function takeTender(st: State, from: Household, to: Household, due: number, room
 // the other's, which its household brings home (sim/lying, the job leftGoods). Returns the goods.
 function payInGoods(st: State, from: Household, to: Household, due: number, kind: string) {
   const f = st.farmsteads[from.farmstead],
-    ware = takeTender(st, from, to, due, Infinity, kind);
+    ware = takeTender(st, from, to, tender(st, from, to, due), kind);
   for (const x of ware)
     if (from.farmstead === to.farmstead) Stores.put(st, to, x.good, x.n, { kind, from: f.name });
     else Lying.leaveGoods(st, { good: x.good }, x.n, f.house, { type: 'household', id: to.id });
@@ -150,6 +149,14 @@ function settle(st: State, seller: Household, buyer: Household, n: number) {
   passed(st, buyer, seller, 'grain', paid);
   return { paid: paid + inGoods, promised: owing(st, seller, buyer, n - inGoods - paid) };
 }
+// What household `buyer` would pay household `seller` of n rations at once, by hand and at most `room` rations' weight of it: the goods
+// that suit both, then its grain above its floor. {ware, inGoods (their worth), grain}. Reads only: the forecast is the payment.
+function inHand(st: State, seller: Household, buyer: Household, n: number, room: number) {
+  const ware = tender(st, buyer, seller, n, room),
+    inGoods = worthOf(ware),
+    load = ware.reduce((w, x) => w + x.n * Goods.weightOf(x.good), 0);
+  return { ware, inGoods, load, grain: Math.max(0, Math.min(n - inGoods, room - load, payable(st, buyer))) };
+}
 // As settle, but what is paid is put in a bearer's hands (the seller's, at the buyer's door: sim/selling; or the buyer's own, on its way
 // out): at most `room` rations' weight of it, the grain by crop into `parts` and the goods as `ware`; the rest owing. Returns {paid (all
 // of it, in rations of worth), grain, ware, promised}.
@@ -161,14 +168,12 @@ function payInHand(
   room: number,
   parts: Record<string, number>,
 ) {
-  const ware = takeTender(st, buyer, seller, n, room, 'sale'),
-    inGoods = worthOf(ware),
-    load = ware.reduce((w, x) => w + x.n * Goods.weightOf(x.good), 0),
-    grain = Math.min(n - inGoods, room - load, payable(st, buyer)),
-    paid =
-      grain > TOLERANCE
-        ? Stores.takeSpare(st, buyer, grain, { kind: 'sale', to: st.farmsteads[seller.farmstead].name }, parts)
-        : 0;
+  const { ware, inGoods, grain } = inHand(st, seller, buyer, n, room);
+  takeTender(st, buyer, seller, ware, 'sale');
+  const paid =
+    grain > TOLERANCE
+      ? Stores.takeSpare(st, buyer, grain, { kind: 'sale', to: st.farmsteads[seller.farmstead].name }, parts)
+      : 0;
   dealtIn(seller, buyer, ware);
   Yields.dealt(seller, paid);
   Yields.dealt(buyer, -paid);
@@ -187,4 +192,18 @@ on('workDone', 'sim/credit', (st, { maker, client, price }) => {
 });
 // The grain buyer can pay at the door now (settle's grain: what it holds above its floor).
 const payable = (st: State, buyer: Household) => spare(st, buyer, 'pay');
-export { LOAN, CREDIT, settle, payInHand, payInGoods, worthOf, dealtIn, payable, owing, creditOf, trusts, ownedFields };
+export {
+  LOAN,
+  CREDIT,
+  settle,
+  inHand,
+  payInHand,
+  payInGoods,
+  worthOf,
+  dealtIn,
+  payable,
+  owing,
+  creditOf,
+  trusts,
+  ownedFields,
+};

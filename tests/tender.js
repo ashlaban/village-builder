@@ -70,6 +70,15 @@ const sound = (st) =>
   const { st, a, b } = setup(200);
   b.goods.butter = 300;
   assert.deepStrictEqual(tender(st, a, b, 60), [], 'one with plenty to pass on takes no more');
+  b.goods.butter = 0;
+  const lacks = VB['sim/targets'].need(st, b, 'butter');
+  b.goods['salt meat'] = 1000;
+  const n = tender(st, a, b, 300)[0]?.n ?? 0;
+  assert.strictEqual(
+    n,
+    Math.floor(lacks),
+    'the cap is one for all it keeps to pass on: what it lacks of butter, no more',
+  );
 }
 {
   // a rent at the reckoning: the butter first, then grain; a share in grain alone
@@ -93,9 +102,11 @@ const sound = (st) =>
   assert.strictEqual(waits(st, b, 'butter'), 4);
   assert(Math.abs(grain - Sim.grainOf(a) - 14) < 1e-6, 'the rest in grain');
   a.goods.butter = 4;
+  const seen = Credit.inHand(st, b, a, 20, 10);
   const parts = {},
     h = Credit.payInHand(st, b, a, 20, 10, parts);
   assert.deepStrictEqual(h.ware, [{ good: 'butter', n: 4 }]);
+  assert(Math.abs(seen.grain - h.grain) < 1e-6 && seen.ware[0].n === 4, 'as it was forecast');
   assert(Math.abs(h.grain - 6) < 1e-6 && Math.abs(h.paid - 12) < 1e-6, 'within the load: ' + JSON.stringify(h));
   sound(st);
 }

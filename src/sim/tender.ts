@@ -24,12 +24,26 @@ const spared = (st: State, payer: Household, good: string, held: number) => {
   const food = Goods.goodOf(good).rations || 0;
   return food > 0 ? Math.min(held, held + margin(st, payer, 'pay') / food) : held;
 };
+// The keeping goods household hh holds beyond its own need of them, in customary worth: what it has to pass on (sim/deal KEEPING). A good
+// with no reckoned need (a hide, a sheep) is its stock, not counted.
+VB.counter('keepingCounted', 'Keeping goods of a household paid counted against what it keeps to pass on (sim/tender)');
+function toPassOn(st: State, hh: Household) {
+  let worth = 0;
+  for (const g of Goods.GOODS.values()) {
+    if (!g.keeping || !Targets.isMade(g.id)) continue;
+    VB.count.keepingCounted++;
+    const held = Targets.madeOf(g.id).held(st, hh);
+    if (held > 0) worth += Math.max(0, held - Targets.need(st, hh, g.id)) * each(g.id);
+  }
+  return worth;
+}
 // How many units payee takes for their worth in grain: none while it lacks food to the next harvest (grain is more meals for the same
-// worth), else what it needs of it and KEEPING.cap's worth more, to pass on
+// worth), else what it lacks of it, and more to pass on up to KEEPING.cap's worth of all it keeps so
 const taken = (st: State, payee: Household, good: string) =>
   margin(st, payee, 'lend') < 0
     ? 0
-    : Targets.need(st, payee, good) + KEEPING.cap / each(good) - Stores.heldOf(payee, good);
+    : Math.max(0, Targets.need(st, payee, good) - Stores.heldOf(payee, good)) +
+      Math.max(0, KEEPING.cap - toPassOn(st, payee)) / each(good);
 // What payer pays payee with beside grain toward `due` rations, at most `room` rations of weight: the goods in whole units, each at its
 // customary worth; empty when it holds none to spare, or the payee would rather have the grain.
 function tender(st: State, payer: Household, payee: Household, due: number, room = Infinity): Tendered[] {
