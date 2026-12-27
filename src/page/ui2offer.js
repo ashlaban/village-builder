@@ -33,12 +33,19 @@ const offerGoods = (x) =>
       ? x.lots.map((l) => [l.good, l.n]).concat(x.days ? [['work', x.days]] : [])
       : x.good
         ? [[x.good, x.n]]
-        : [];
+        : x.field !== undefined
+          ? [['field', 1]]
+          : [];
 const offerChips = (x) =>
   offerGoods(x)
     .map(([good, n]) => {
       const icon = good === 'work' ? unitIcon('day', 'days') : goodIcon(good),
-        word = good === 'work' ? plural(n, 'day') + ' of work' : `${Math.round(n)} ${VB['sim/goods'].wordOf(good)}`;
+        word =
+          good === 'work'
+            ? plural(n, 'day') + ' of work'
+            : good === 'field'
+              ? 'a field'
+              : `${Math.round(n)} ${VB['sim/goods'].wordOf(good)}`;
       return `<span class="u2-ochip" title="${esc(word)}" aria-label="${esc(word)}">${icon}<b>${Math.round(n)}</b></span>`;
     })
     .join('');
@@ -61,6 +68,11 @@ const OFFER_KINDS = {
   tenancy: { icon: () => goodIcon('lease'), words: () => 'would let you a field' },
   farmTenancy: { icon: () => goodIcon('lease'), words: (o) => `would let you ${st.farmsteads[o.gives.farm].name}` },
   fieldForDebt: { icon: () => actIcon('scales'), words: () => 'asks a field for a debt' },
+  fieldSale: {
+    icon: () => goodIcon('field'),
+    words: (o) => (o.gives.last ? `would sell you ${st.farmsteads[o.gives.farm].name}` : 'would sell you a field'),
+    facts: (o) => [`They farm it on as your tenant, for ${Math.round(o.gives.rent)} grain a year.`],
+  },
   placing: {
     icon: (o) => goodIcon((o.gives.good || o.wants.good) === 'sheep' ? 'sheep' : 'cow'),
     words: (o) =>
