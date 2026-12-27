@@ -59,6 +59,8 @@ type MadeSpec = {
   // whether an order of it is read as it is made, and worked in any season (the smith's wares: Kim, 24 Dec 2026, smithing all year);
   // absent: the orders are read once a year, after the harvest
   anyDay?: boolean;
+  // the years an order of it stays open unmet (a hanging is stitched over some winters); absent: one
+  years?: number;
   // whether an order a maker has taken stands though its buyer would do without by now: it keeps the piece for later (the smith's tools)
   stands?: boolean;
   // of its need, the units a household that buys can wait for till the gathering (a pot's spare): the rest it makes itself when short
@@ -252,7 +254,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
     ]),
   }),
   drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale', 'kettle', 'metal/copper', 'ore/copper']) }),
-  standing: Object.freeze({ tier: 2, stores: Object.freeze(['rooftile']) }), // what a house shows (VB-369)
+  standing: Object.freeze({ tier: 2, stores: Object.freeze(['rooftile', 'hanging']) }), // what a house shows (VB-369)
 });
 let BY_STORE: Map<string, string> | null = null;
 // The need the target of `store` orders, or null (a means: fields, the cow).

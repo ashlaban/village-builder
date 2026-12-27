@@ -102,6 +102,7 @@ const FAIR = {
     'cookpot', // the cooking pot (VB-2216; Kim, 21 Dec: a household with clay fires for sale), a pot 3 of a back load
     'wool', // two fleeces, beyond what its household spins for its own dress (VB-1976)
     'cloth', // a length of cloth (VB-2221), woven to order for a well-off house's dress
+    'hanging', // an embroidered hanging (VB-2274), stitched to order for a well-off house
     'crockery/clay', // clay crockery (VB-2226), a set of bowls, plates and jars
     'rooftile', // roof tiles, a back load of them (VB-368)
     ...ANIMALS,
@@ -191,6 +192,7 @@ const NEEDED = new Set([
   'cookpot/iron',
   'crockery/clay',
   'wool',
+  'hanging',
   'kettle',
   'metal/copper',
   'rooftile',

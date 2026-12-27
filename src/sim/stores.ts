@@ -69,6 +69,7 @@ declare module '../types.ts' {
     claysets?: number[];
     kettles?: number[];
     ironpots?: number[];
+    hangings?: number[];
     peatCut?: any;
   }
 }
@@ -160,7 +161,7 @@ const MOVEMENTS: Record<string, 'entry' | 'total'> = {
   beatpot: 'entry', // an iron cooking pot made of a bloom (sim/ironpot, VB-2229)
   smeltcopper: 'entry', // copper smelted (sim/copper, VB-738)
   beatkettle: 'entry', // a kettle beaten (sim/copper, VB-739)
-  wornthrough: 'entry', // a kettle worn through
+  wornthrough: 'entry', // a kettle or a hanging worn through
   fire: 'entry', // pots fired at the household's pit (sim/pottery, VB-366)
   breakpots: 'entry', // the share of them that break a year
   fireware: 'entry', // crockery fired (sim/crockery, VB-2226)
@@ -171,6 +172,7 @@ const MOVEMENTS: Record<string, 'entry' | 'total'> = {
   // cloth and leather
   spin: 'entry', // fleeces spun to yarn (sim/textile, VB-362)
   weave: 'entry', // yarn woven to cloth
+  stitch: 'entry', // yarn stitched into a hanging, and the hanging finished (sim/hangings, VB-2274)
   dress: 'entry', // a length of cloth taken for a person's dress (sim/dress, VB-363)
   leather: 'entry', // a hide cut into shoes or harness at home (sim/leather, VB-911)
   wear: 'total', // a day's wear of the household's shoes (sim/leather wearDay, VB-1620)
@@ -484,12 +486,14 @@ function takeHay(st: State, hh: Household, why: Why) {
 // @state household.kettles: copper kettles by grade, the one in use among them (VB-739)
 // @state household.spareTools: {[tool]: spare iron tools by grade} (sim/toolset; VB-2243), the ones in use not among them
 // @state household.ironpots: iron cooking pots by grade, the one in use among them (VB-2229)
+// @state household.hangings: embroidered hangings by grade (sim/hangings, VB-2274)
 const GRADED = Object.freeze({
   cloth: 'cloth',
   cookpot: 'cookpots',
   'crockery/clay': 'claysets',
   kettle: 'kettles',
   'cookpot/iron': 'ironpots',
+  hanging: 'hangings',
   'tool/ploughshare': 'spareTools',
   'tool/spade': 'spareTools',
   'tool/sickle': 'spareTools',
@@ -500,7 +504,13 @@ type GradedField = (typeof GRADED)[keyof typeof GRADED];
 const gradedField = (good: string): GradedField | undefined =>
   Object.hasOwn(GRADED, good) ? GRADED[good as keyof typeof GRADED] : undefined;
 const isGraded = (k: string): k is GradedField =>
-  k === 'cloth' || k === 'cookpots' || k === 'claysets' || k === 'kettles' || k === 'ironpots' || k === 'spareTools';
+  k === 'cloth' ||
+  k === 'cookpots' ||
+  k === 'claysets' ||
+  k === 'kettles' ||
+  k === 'ironpots' ||
+  k === 'hangings' ||
+  k === 'spareTools';
 // The counts by grade household hh holds of a graded good, or undefined: a field of its own, but the tools', which are in one, by tool
 const gradesOf = (hh: Household, good: string): number[] | undefined => {
   const k = gradedField(good);
@@ -530,6 +540,9 @@ function addGrade(hh: Household, good: string, g: number, n: number) {
   } else if (k === 'ironpots') {
     if (!hh.ironpots) hh.ironpots = [0, 0, 0, 0, 0];
     hh.ironpots[g] += n;
+  } else if (k === 'hangings') {
+    if (!hh.hangings) hh.hangings = [0, 0, 0, 0, 0];
+    hh.hangings[g] += n;
   } else {
     if (!hh.cookpots) hh.cookpots = [0, 0, 0, 0, 0];
     hh.cookpots[g] += n;

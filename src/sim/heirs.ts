@@ -380,6 +380,7 @@ type EstateGoods = { [good: string]: number | number[] | EstateLots['larder'] | 
   cookpot?: number[];
   'crockery/clay'?: number[];
   kettle?: number[];
+  hanging?: number[];
   'cookpot/iron'?: number[];
   'tool/ploughshare'?: number[];
   'tool/spade'?: number[];

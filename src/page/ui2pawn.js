@@ -123,6 +123,7 @@ const STATUS_ROWS = {
   ale: ['Ale poured', () => goodIcon('ale')],
   others: ['Lives on others', () => goodIcon('rent')],
   fine: ['Fine things', () => goodIcon('crockery')],
+  treasures: ['House treasures', () => goodIcon('hanging')],
   craft: ['Craft', () => actIcon('anvil')],
   days: ['Work days', () => actIcon('hoe')],
   shame: ['Shame', () => actIcon('no')],

@@ -74,4 +74,32 @@ function worthTo(st: State, hh: Household, p: Pawn, id: string) {
   const room = Math.min(FINERY.standing, FINERY.cap - others);
   return room > 1e-9 ? (prideOf(st, hh) * room) / FINERY.standing : 0;
 }
-export { FINERY, FINE, fine, parts, prideOf, wellOff, worthTo };
+// ---- the house's treasures (VB-2274): what is made to be shown and handed on, in a line of its own beside the cap ----
+// @tunable TREASURE (VB-2274; Proposed; Kim, 27 Dec 2026: fairly dear, but worth it as standing): of and worth, the standing treasures worth W
+//   rations give the couple, of × ln(1 + W / worth): the first ration counts as one of work on the house does (sim/house, 0.05 for 120), each
+//   further one a little less, with no cap; keeps, the part of its price a head reckons a treasure still worth later (it can go with a
+//   daughter or be sold).
+const TREASURE = Object.freeze({ of: 0.25, worth: 600, keeps: 0.5 });
+// A treasure: its id, and what household hh's own pieces are worth, in rations by custom, each by its grade; a read with no change
+type Treasure = { id: string; worth: (st: State, hh: Household) => number };
+const TREASURES = new Map<string, Treasure>();
+Rules.afterLoad('sim/finery treasures', 0, () => Rules.byName(TREASURES));
+function treasure(spec: Treasure) {
+  Rules.atLoad();
+  if (TREASURES.has(spec.id)) throw new Error('sim/finery: declared twice ' + spec.id);
+  TREASURES.set(spec.id, Object.freeze({ ...spec }));
+}
+const shown = (worth: number) => TREASURE.of * Math.log(1 + worth / TREASURE.worth);
+function treasured(st: State, hh: Household) {
+  let worth = 0;
+  for (const T of TREASURES.values()) worth += T.worth(st, hh);
+  return worth;
+}
+// The standing the holder of hh and the spouse have of the house's treasures now
+const treasures = (st: State, hh: Household) => shown(treasured(st, hh));
+// What one more treasure worth `worth` rations is worth to hh's head: the pride of the standing it adds, and what it keeps
+function treasureWorth(st: State, hh: Household, worth: number) {
+  const has = treasured(st, hh);
+  return (prideOf(st, hh) * (shown(has + worth) - shown(has))) / FINERY.standing + TREASURE.keeps * worth;
+}
+export { FINERY, FINE, fine, parts, prideOf, wellOff, worthTo, TREASURE, treasure, treasures, treasureWorth };

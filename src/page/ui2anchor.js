@@ -229,7 +229,10 @@ function anchorStores(hh) {
       `<span class="u2-adaywrap"><span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${Math.round(n)}</span></span>` +
       '<span class="u2-adaywrap"></span></li>';
   }
-  return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}${storeTools(hh)}</ul>${smithWay(hh)}` };
+  return {
+    title: 'Stores',
+    html: `<ul class="u2-alist u2-astore">${rows}${storeHangings(hh)}${storeTools(hh)}</ul>${smithWay(hh)}`,
+  };
 }
 // The farm's five tools (VB-2243): each its icon, its name, the spare ones held and its condition in hundredths, red when it is worn below
 // a wooden tool; the smith's grade and the rest in the row's title.
@@ -253,9 +256,37 @@ function storeTools(hh) {
     })
     .join('');
 }
+// The hangings (VB-2274): a row for each grade held, with its own picture and what it shows, and one for the piece under way, how far it is.
+function storeHangings(hh) {
+  const V = Sim.hangingsView(st, hh.id),
+    row = (icon, name, words, n) =>
+      `<li data-hanging><span class="u2-aico">${goodIcon(icon)}</span><span>${esc(name)}</span><span class="u2-adaywrap">` +
+      `<span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${n}</span></span><span class="u2-adaywrap"></span></li>`;
+  return (
+    V.held
+      .map((x) =>
+        row(
+          'hanging/' + x.grade,
+          'Hanging: ' + x.motif,
+          `${x.n}, ${x.name} work, worth ${Math.round(x.worth)} rations each`,
+          x.n,
+        ),
+      )
+      .join('') +
+    (V.under === null
+      ? ''
+      : row(
+          'hanging',
+          'Hanging under way',
+          `${Math.round(100 * V.under)}% embroidered${V.order ? ', to order' : ''}`,
+          Math.round(100 * V.under) + '%',
+        ))
+  );
+}
 // The goods of the stores the rows above already count (the food's and the fuel's), and the names of the others where the good's own
 // word is not one (page/goodicons draws each it has; the rest the tile's).
 const STORE_COUNTED = new Set([
+    'hanging', // rows of their own (storeHangings)
     'hay',
     'meals',
     'flour',
@@ -284,6 +315,7 @@ const STORE_COUNTED = new Set([
     'crockery/clay': 'Clay crockery',
     rooftile: 'Roof tiles',
     cloth: 'Cloth',
+    hanging: 'Hangings',
     cookpot: 'Clay cooking pots',
     whetstone: 'Whetstones',
     poles: 'Fence poles',

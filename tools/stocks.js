@@ -398,6 +398,17 @@ const QUANTITIES = [
     none: 'a brewing gives a barrel for BREW.hours, not KETTLE.barrels for KETTLE.brewHours (sim/copper, VB-739)',
   },
   {
+    id: 'hanging',
+    of: 'household',
+    name: 'embroidered hangings',
+    unit: 'hangings, by grade',
+    fields: ['household.hangings'],
+    good: 'hanging',
+    holder: 'household',
+    kinds: ['stitch', 'wornthrough', 'fair'],
+    none: 'no house treasures: none of their standing (sim/hangings, VB-2274)',
+  },
+  {
     id: 'rooftile',
     of: 'household',
     name: 'roof tiles',

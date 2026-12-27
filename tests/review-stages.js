@@ -12,6 +12,7 @@ const ORDER = [
   '10 sim/water household day',
   '20 sim/yields household day',
   '30 sim/dress household day',
+  '31 sim/hangings household season',
   '41 sim/workshops household season',
   '45 sim/foodbuy household day,week',
   '50 sim/help household day,store',
