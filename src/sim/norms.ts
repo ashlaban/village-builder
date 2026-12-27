@@ -49,6 +49,7 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   pot: 3, // a peasant pot fired in a pit (VB-366; Proposed, slice 6's plan)
   cookpot: 3, // a clay cooking pot, fired as the crock (VB-2216; Proposed, until its worth follows what it saves)
   'crockery/clay': 12, // a set of bowls, plates and jars, a whole firing (VB-2226; Proposed)
+  rooftile: 10, // a load of roof tiles (VB-368; Proposed, slice 6's plan): about 10 hours, clay and wood with it
   quern: 25,
   // two fleeces, the wool of a length of cloth (VB-1976; Proposed): half a sheep's worth a fleece, a sixth of the cloth's worth, the rest
   // of which is its spinning and weaving

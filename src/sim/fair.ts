@@ -103,6 +103,7 @@ const FAIR = {
     'wool', // two fleeces, beyond what its household spins for its own dress (VB-1976)
     'cloth', // a length of cloth (VB-2221), woven to order for a well-off house's dress
     'crockery/clay', // clay crockery (VB-2226), a set of bowls, plates and jars
+    'rooftile', // roof tiles, a back load of them (VB-368)
     ...ANIMALS,
   ],
   animals: 2,
@@ -192,6 +193,7 @@ const NEEDED = new Set([
   'wool',
   'kettle',
   'metal/copper',
+  'rooftile',
 ]);
 // What household hh can spare of a good for the load: grain above its floor, the rest what it holds
 function spare(st: State, hh: Household, good: string) {

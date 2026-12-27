@@ -16,7 +16,11 @@ const S = VB['sim/workshops'],
   { landRate } = VB['sim/crops'];
 const { WORKSHOP, SHOPS } = S;
 const near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-6, `${m}: ${a} vs ${b}`);
-assert.deepStrictEqual([...SHOPS.keys()], ['furnace/bloomery', 'furnace/copper', 'pottery', 'smithy'], 'the workshops');
+assert.deepStrictEqual(
+  [...SHOPS.keys()],
+  ['furnace/bloomery', 'furnace/copper', 'pottery', 'smithy', 'tilekiln'],
+  'the workshops',
+);
 
 const st = Sim.seed(island(7), 7, 'populous');
 for (const fac of st.facilities) if (fac && SHOPS.has(fac.kind)) Records.raze(st, st.farmsteads[fac.farm], fac.kind);
@@ -135,6 +139,7 @@ Records.raze(st, farm(b), 'smithy');
     assert.ok(!S.wantsStone(st, a), `${what}: the stone home, no more`);
     hold(a, 'stone', 0);
   }
+  a.workshops = { smithy: 1 };
   assert.strictEqual(S.keeps(a, 'metal/iron'), I.SMITHY.iron, 'iron kept for the anvil');
   delete a.workshops;
   hold(a, 'stone', I.SMITHY.stone);

@@ -43,13 +43,34 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     group: 'building',
     owner: 'body',
     fixed: true,
-    at: ['farmstead.condition', 'farmstead.condAt', 'farmstead.tarredUntil', 'farmstead.grade', 'farmstead.rung'],
+    at: [
+      'farmstead.condition',
+      'farmstead.condAt',
+      'farmstead.tarredUntil',
+      'farmstead.grade',
+      'farmstead.roof',
+      'farmstead.rung',
+    ],
     years: { ground: 10, tarred: 15, stone: 12.5 },
     lasts: { ground: 30, tarred: 30, stone: 100 },
     uses: null,
     mend: 0.8,
     graded: false,
     from: 'sim/house HOUSE (mendBelow, the tar and stone terms); an empty house wears as a lived-in one (Kim, 1 Dec)',
+  }),
+  roof: row({
+    group: 'building',
+    owner: 'body',
+    fixed: true,
+    at: ['farmstead.roof', 'farmstead.roofLife'],
+    years: null,
+    lasts: { turf: 40, tile: 100 },
+    uses: null,
+    mend: null,
+    graded: false,
+    from:
+      "sim/house roofNow: a house's roof wears as its structure does, the faster the worse the house is kept, and is laid anew at its end " +
+      '(sim/roof newroof); an outbuilding falls in before its thatch or shingles are worn out, so its roof is part of it',
   }),
   shelter: row({
     group: 'building',
@@ -105,6 +126,11 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     ...facility(),
     hours: 8,
     from: 'read by sim/facilityrecords (sim/pottery); as the bloomery, lighter; Proposed',
+  }),
+  tilekiln: row({
+    ...facility(),
+    hours: 8,
+    from: 'read by sim/facilityrecords (sim/tilery); as the pottery; Proposed',
   }),
   mill: row({
     ...facility(),

@@ -24,7 +24,7 @@ import { rockKey } from '../world/geology.ts';
 import { BUILD, ECON, SEASON_DAYS, SPEED, TRAVEL, YEAR, BOOTH, WOOD } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import * as Methods from './methods.ts';
-import { HOUSE, houseCondition, keepHouse } from './house.ts';
+import { HOUSE, houseCondition, keepHouse, roofNow } from './house.ts';
 import { emit, on } from './events.ts';
 import { headTasks } from './steps.ts';
 import { register } from './commands.ts';
@@ -1181,12 +1181,18 @@ const UPKEEP = {
       type: 'upkeep',
     },
     find: {
+      // (not under a worn-out roof: it is laid anew first, sim/roof newroof)
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
-        if (f.household === hh.id && f.rung !== 'shelter' && houseCondition(st, f) < HOUSE.mendBelow)
+        if (
+          f.household === hh.id &&
+          f.rung !== 'shelter' &&
+          houseCondition(st, f) < HOUSE.mendBelow &&
+          roofNow(st, f) > 0
+        )
           post(`repair:f${f.id}`, f.house, { farm: f });
         // the houses of the farms it holds in trust, once they get really bad (VB-2137; Kim, 1 Dec)
         for (const g of heldFarms(st, hh.id))
-          if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.heldMendBelow)
+          if (g.rung !== 'shelter' && houseCondition(st, g) < HOUSE.heldMendBelow && roofNow(st, g) > 0)
             post(`repair:f${g.id}`, g.house, { farm: g });
       },
     },

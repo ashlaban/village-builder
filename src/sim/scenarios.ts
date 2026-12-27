@@ -1,5 +1,5 @@
 // @sys sim/scenarios: the founders (and solo), heirs and populous scenarios and the initial simulation state
-import { burnBySeason } from './house.ts';
+import { burnBySeason, agedHouse } from './house.ts';
 import type { State, World, Pawn, Union, Farmstead, Household, LaidVillage, Village, FieldStage } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { sizeAsked } from '../world/grid.ts';
@@ -945,7 +945,7 @@ function makeState(
 // the houses of a village do not all come to their end in one year (VB-2137 part 2).
 function seedBuilt(st: State) {
   const [f0, f1] = STRUCTURE.seed;
-  for (const f of st.farmsteads) f.structure = f0 + (f1 - f0) * tileRand(f.house, 0x2137)();
+  for (const f of st.farmsteads) agedHouse(f, f0 + (f1 - f0) * tileRand(f.house, 0x2137)());
   seedByres(st);
   seedStorehouses(st);
   seedBarns(st);

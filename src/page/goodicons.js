@@ -44,6 +44,10 @@ const GOOD_PATHS = {
     '<path d="M17.3 11.5l4.7-3M6.3 18.5l-1 3M14.7 18.5l1 3"/>',
   crockery:
     '<path d="M2.5 11h13c0 5-2.5 8-6.5 8s-6.5-3-6.5-8zM6.5 21.5h5"/><ellipse cx="19.5" cy="6" rx="2" ry="3"/><path d="M19.5 9v12.5"/>',
+  // roof tiles: three flat tiles hung in two courses, the lower over the joint of the upper
+  rooftile:
+    '<path d="M3.5 3h8.5v7a4.25 4.25 0 0 1-8.5 0zM12 3h8.5v7a4.25 4.25 0 0 1-8.5 0z"/>' +
+    '<path d="M7.75 14.2V17a4.25 4.25 0 0 0 8.5 0v-2.8"/>',
   sheaves: '<path d="M8 21l2-9M16 21l-2-9M12 21v-9M7 12h10M10 12L7 4M12 12V3M14 12l3-8M9 12L4 7M15 12l5-5"/>',
   hay: ACT_PATHS.hay,
   wood: '<circle cx="7" cy="16" r="3.5"/><circle cx="17" cy="16" r="3.5"/><circle cx="12" cy="8.5" r="3.5"/><path d="M7 16h.01M17 16h.01M12 8.5h.01"/>',
@@ -255,6 +259,9 @@ const GOOD_STEN = {
     '<rect x="4.5" y="6" width="12" height="2.3" rx=".6"/><path class="l" d="M18 11.5l4-2.5M6 19l-.8 2.5M15 19l.8 2.5"/>',
   crockery:
     '<path d="M2.5 11h13c0 5-2.5 8-6.5 8s-6.5-3-6.5-8z"/><path class="l" d="M6.5 21.5h5M19.5 9v12.5"/><ellipse cx="19.5" cy="6" rx="2" ry="3"/>',
+  rooftile:
+    '<path d="M3 3h8.6v7.2a4.3 4.3 0 0 1-8.6 0zM12.4 3H21v7.2a4.3 4.3 0 0 1-8.6 0z"/>' +
+    '<path d="M7.7 15.6c1.9-.2 3.4-1 4.3-2.4.9 1.4 2.4 2.2 4.3 2.4v1.6a4.3 4.3 0 0 1-8.6 0z"/>',
   sheaves:
     '<path d="M12 12.5C8 10 6.5 6.5 6.5 3 9.5 4 11.5 6 12 9c.5-3 2.5-5 5.5-6 0 3.5-1.5 7-5.5 9.5z"/>' +
     '<path d="M10.5 12.5h3l4.5 9H6z"/><path class="c" d="M9 15.5h6"/>',

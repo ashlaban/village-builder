@@ -664,6 +664,7 @@ const HOLDS: Record<string, (...a: any[]) => string> = {
   booth: () => "the shelter's timber is not all fetched",
   wood: (what = 'booth') => `there is no wood to fetch the ${what}'s timber from`,
   stone: () => 'there is no stone to pick or quarry within reach of the house', // VB-1663: the foundation's
+  tiles: () => 'the roof tiles are not all home: they are ordered of a potter with a tile kiln', // VB-369
   season: (what: string) => `out of the ${what} season`,
   brewgrain: (n: number) => `the grain above the household's need is short of the ${n} a barrel takes`,
   carving: () => 'no load of stone is home to carve yet',

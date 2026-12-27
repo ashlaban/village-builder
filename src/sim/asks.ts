@@ -63,10 +63,10 @@ export interface AskOpen {
 }
 
 // @tunable ASKS (VB-699; the agent's starting values): cap, the open asks a household holds at once (one a good it cannot make: there are
-//   seventeen such goods today: tar, charcoal, dried fish, salt, iron, copper, kettles, cooking pots, iron pots, clay crockery, wool, cloth and the
+//   eighteen such goods today: roof tiles, tar, charcoal, dried fish, salt, iron, copper, kettles, cooking pots, iron pots, clay crockery, wool, cloth and the
 //   five iron tools); season, the season from
 //   whose first review the head reads the asks (autumn: after the harvest, before the gathering its dealer carries the goods to).
-const ASKS = Object.freeze({ cap: 17, season: 2 });
+const ASKS = Object.freeze({ cap: 18, season: 2 });
 // @state plan.bought (a household's standing plan): null until its head first weighs making against buying, else {at (the season it did,
 //   counted from the start), goods (those it could make and buys)}, read by sim/seasonal's goodTargets. Written only here.
 // @tunable BARGAIN (VB-2219; Proposed): gain, the least part of its own cost a household must save to buy what it could make; share, how far
@@ -672,7 +672,7 @@ const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && 
 // The wares a material goes into: the work of getting it serves the orders for them
 const TOOLWARE = ['tool/ploughshare', 'tool/spade', 'tool/sickle', 'tool/scythe', 'tool/axe', 'cookpot/iron'];
 const GOES_INTO: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  clay: ['cookpot', 'crockery/clay'],
+  clay: ['cookpot', 'crockery/clay', 'rooftile'],
   'ore/bog': ['metal/iron', ...TOOLWARE],
   'ore/iron': ['metal/iron', ...TOOLWARE],
   'metal/iron': TOOLWARE,

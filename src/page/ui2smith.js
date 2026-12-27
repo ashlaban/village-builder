@@ -1,4 +1,4 @@
-// @sys page/ui2smith: the acts that begin a workshop, on the house's ring: the smithy, the two furnaces and the pottery (VB-2242; design 08);
+// @sys page/ui2smith: the acts that begin a workshop, on the house's ring: the smithy, the two furnaces, the pottery and its tile kiln (VB-2242; design 08);
 // and the way to the smithy with the worn tools (VB-2247)
 // Each workshop's icon and words, by the making it is (the verb project, page/ui2hud `workshop`).
 const WORKSHOPS = {
@@ -21,6 +21,11 @@ const WORKSHOPS = {
     label: 'Pottery',
     icon: () => goodIcon('crockery'),
     say: 'Build a pottery: a wheel and a kiln, for more and better pots from each load of clay',
+  },
+  tilekiln: {
+    label: 'Tile kiln',
+    icon: () => goodIcon('rooftile'),
+    say: 'Build a tile kiln: to fire the roof tiles that well-off neighbours order',
   },
 };
 // What a workshop costs and brings, in words, both in rations

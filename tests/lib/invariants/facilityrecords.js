@@ -100,6 +100,8 @@ module.exports = function check(st, bad, $) {
       if (f.camp === true && sh.built !== null) bad.push(`farmsteads[${f.id}]: a camp with its shelter standing`);
     }
     if (f.grade !== 'ground' && f.grade !== 'stone') bad.push(`farmsteads[${f.id}]: grade ${f.grade}`); // VB-332
+    if (f.roof !== undefined && (f.roof !== 'tile' || f.rung === 'shelter'))
+      bad.push(`farmsteads[${f.id}]: roof ${f.roof}`); // VB-369
     for (const fd of f.fields)
       if (!tileOk(fd.tile)) bad.push(`farmsteads[${f.id}]: field ${fd.id} tile ${fd.tile} out of range`);
     // VB-1520: a field's ground is the key of a farmable ground (a biome with a row of GROUND)

@@ -57,6 +57,7 @@ const WANT = {
   memorial: 10,
   'crockery/clay': 12, // a set of clay crockery (VB-2226; Proposed)
   cookpot: 3, // a clay cooking pot (VB-2216; Proposed)
+  rooftile: 10, // a load of roof tiles (VB-368; Proposed)
   timber: 1.5, // a back load, sold at home or where felled (Kim, 11 Dec 2026)
   wood: 2.25, // firewood, likewise
   'tool/ploughshare': 7, // the five tools, finished (VB-2244; Proposed)

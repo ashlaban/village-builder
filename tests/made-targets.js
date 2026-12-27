@@ -52,6 +52,7 @@ assert.deepStrictEqual(
     'ore/iron',
     'peat',
     'quern',
+    'rooftile',
     'salt',
     'salt meat',
     'sheep',
