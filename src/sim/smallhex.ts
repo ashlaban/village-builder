@@ -8,7 +8,6 @@ import { axialOf } from '../world/grid.ts';
 import type { Level } from '../world/nested.ts';
 import { through, stepCost } from './walking.ts';
 import { gatePoint } from './entrances.ts';
-import { Heap } from './routes.ts';
 import { treadCell, layCell, fadeFoot, costsOf, price } from './foot.ts';
 import { FOOTWAYS, waysTo, endKept, keepWay } from './footways.ts';
 import type { Footways } from './footways.ts';
@@ -24,9 +23,72 @@ const GATE = 7; // how far from a gate's middle, in map units, a yard is still e
 
 // ---- the search, a level at a time ----
 VB.counter('smallSearch', 'Routes looked for over the small hexes (sim/smallhex)');
-VB.counter('smallExpand', 'Hexes of the two small levels taken from the heap (sim/smallhex)');
+VB.counter('smallExpand', 'Hexes of the two small levels taken from the queue (sim/smallhex)');
 VB.counter('smallJoined', 'Walks that joined ways already walked to one of their ends (sim/footways)');
 VB.counter('smallMissed', 'Routes over the small hexes not found: the walk goes by the tiles (sim/smallhex)');
+// The searches' queue: the nodes waiting, by their keys in buckets a share of a step wide, so that taking the least is a look at the
+// lowest bucket and no sorting (Kim, 27 Dec 2026: "if the bucket priority queue saves 10% on searches we should build it"; a heap took
+// 12 to 15% longer over the same walks, 25 Dec). Within a bucket the last put in is the first out, so a way found may be dearer than the
+// best by a bucket's width a step at the most. A bucket is a chain: `head` of each, -1 for an empty one, and `next` from entry to entry.
+const BUCKETS = 32; // buckets to a unit of cost: a step over open ground (a seventh of a tile's width at cost 1) spans four or five
+class Buckets {
+  head = new Int32Array(1024).fill(-1);
+  next = new Int32Array(1024);
+  node = new Int32Array(1024);
+  n = 0; // entries given out since it was cleared
+  size = 0; // entries waiting
+  at = 0; // no bucket below this one holds any
+  low = 0; // the buckets used since it was cleared lie from `low` to `top`
+  top = -1;
+  clear() {
+    if (this.top >= this.low) this.head.fill(-1, this.low, this.top + 1);
+    this.n = this.size = this.at = 0;
+    this.low = this.head.length;
+    this.top = -1;
+  }
+  // room for bucket k, and for one entry more
+  grow(k: number) {
+    if (k >= this.head.length) {
+      const head = new Int32Array(Math.max(k + 1, this.head.length * 2)).fill(-1);
+      head.set(this.head);
+      this.head = head;
+    }
+    if (this.n === this.node.length) {
+      const next = new Int32Array(this.n * 2),
+        node = new Int32Array(this.n * 2);
+      next.set(this.next);
+      node.set(this.node);
+      this.next = next;
+      this.node = node;
+    }
+  }
+  push(key: number, e: number) {
+    const k = (key * BUCKETS) | 0;
+    if (k >= this.head.length || this.n === this.node.length) this.grow(k);
+    const i = this.n++;
+    this.node[i] = e;
+    this.next[i] = this.head[k];
+    this.head[k] = i;
+    if (this.size++ === 0 || k < this.at) this.at = k;
+    if (k < this.low) this.low = k;
+    if (k > this.top) this.top = k;
+  }
+  // The least key waiting, to a bucket's width (its lower edge); only while some wait.
+  least() {
+    const { head } = this;
+    let a = this.at;
+    while (head[a] < 0) a++;
+    this.at = a;
+    return a / BUCKETS;
+  }
+  pop() {
+    this.least();
+    const i = this.head[this.at];
+    this.head[this.at] = this.next[i];
+    this.size--;
+    return this.node[i];
+  }
+}
 // Scratch, by slot: the tiles a search may use are numbered as it opens them, so it grows with the route and not the map. Of each slot: its
 // tile, its middle (in tile widths), the slots beside it (-1 none, or barred), and whether a side is a house's gate. `loaded` and `sound`:
 // whether a search has come to it, and whether the kept ways through it still hold (joinWays). `left`, of its 49: what is left from there
@@ -46,7 +108,7 @@ const S = {
   left: new Float64Array(0),
   prev: new Int32Array(0),
   shut: new Uint8Array(0),
-  heap: new Heap(),
+  heap: new Buckets(),
 };
 function grow() {
   const n = Math.max(64, S.room * 2),
@@ -354,7 +416,7 @@ function leftFrom(w: World, c: number) {
   }
   return left;
 }
-// Node c's neighbours reached from it, each kept with its cost so far and put on the heap, but not one the search would stop at (`stop`).
+// Node c's neighbours reached from it, each kept with its cost so far and put in the queue, but not one the search would stop at (`stop`).
 function spreadJoin(w: World, c: number, stop: number) {
   const { side, seat, step, x: LX, y: LY } = FINE,
     { g, prev, shut, x: X, y: Y, to: beyond, gate, tile, heap } = S,
@@ -401,7 +463,7 @@ function joinWays(w: World, p: number[], from: number, end: number, kept: Footwa
   let best = Infinity,
     met = -1;
   while (heap.size) {
-    const near = heap.k[0],
+    const near = heap.least(),
       c = heap.pop();
     if (near * (1 + FOOTWAYS.join) >= best) break;
     if (S.shut[c]) continue;
@@ -578,4 +640,4 @@ function wearInSmall(w: World, trips: { p: number[]; n: number }[], days: number
 function laySmall(w: World, p: number[], n: number) {
   for (const c of wayAlong(w, p)) layCell(w, c, n);
 }
-export { smallRoute, sharedRoute, wayOver, smallWay, wearInSmall, laySmall };
+export { Buckets, smallRoute, sharedRoute, wayOver, smallWay, wearInSmall, laySmall };
