@@ -3,22 +3,6 @@
 
 const ALERT_FROST_DAYS = 3; // game days before the earliest frost the warning shows
 const ALERT_LAPSE_DAYS = 3; // game days before a Decision lapses that its alert turns a warning (Kim, 10 Dec)
-// Whether household hh's food is in sheaves: sheaves held and less than three days' rations of food it can eat without threshing (every
-// part of sim/foodneed's foodSum but the sheaves, less the seed kept, at its worth); then the thresh suggested to its plan ({key}) or already
-// planned ({planned}), else null.
-function inSheaves(hh) {
-  if (!hh) return null;
-  const sheaves = (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0),
-    F = VB['sim/foodneed'],
-    eat = Math.max(0, F.foodSum(st, hh, F.FOOD_ALL & ~F.FOOD.sheaves) - Sim.seedReserve(st, hh) * F.grainWorth(st, hh)),
-    need = VB['sim/hunger'].dailyNeed(st, hh);
-  if (!(sheaves > 0) || eat >= 3 * need) return null;
-  const P = planNow(),
-    planned = !!P && P.tasks.some((t) => t.kind === 'thresh' || (t.key && t.key.startsWith('thresh:'))),
-    chore = !!P && P.routine.some((r) => r.kind === 'thresh'), // a daily chore (Kim, 11 Dec: on in a new hand plan)
-    j = laneSuggested().find((x) => x.kind === 'thresh');
-  return { planned, chore, key: planned || chore || !j ? null : j.key };
-}
 // The household's rules that hold a task of the plan back for good (sim/controller HOLDS), warned of; the others lift by waiting (the
 // thaw, the seed, timber on its way home, the woodpile's goal met, the next planning day).
 const ALERT_HOLDS = ['window', 'wood', 'stone'];
@@ -337,8 +321,7 @@ conditionAlert('late', {
 });
 // warning: hunger or lack of sleep wore down the settler's health at the last day's reckoning (Kim, 10 Dec: as alerts; the playtest of
 // 10 Dec saw them only as words at the house, "all year"); the house's own ail icons and words (page/ui2land AILS). Each leads to its
-// fix: lack of sleep to the plan's sleep card; hunger with the food in sheaves to threshing (the playtest of 11 Dec: hungry all year
-// with 466 rations of sheaves "in store" and no thresh in the plan), else to the house.
+// fix: lack of sleep to the plan's sleep card; hunger to the house.
 conditionAlert('ail', {
   level: 'warning',
   each: true,
@@ -348,33 +331,16 @@ conditionAlert('ail', {
       .map(([icon, words]) => ({
         icon,
         base: plainWords(words).replace('its health', 'health').replace(/\.+$/, ''),
-        sheaves: icon === 'hunger' ? inSheaves(hh) : null,
         house: f.house,
       })),
   key: (x) => x.icon,
-  look: ({ icon, base, sheaves, house }) => ({
+  look: ({ icon, base, house }) => ({
     icon: goodIcon(icon),
-    line: sheaves
-      ? `${base}: the food is in sheaves, ${sheaves.planned ? 'threshing is in the plan' : sheaves.chore ? 'threshing is a daily chore' : 'thresh them'}`
-      : base,
+    line: base,
     go:
       icon === 'tired'
         ? { pc: 'sleep', icon: actIcon('idle'), label: 'Sleep', say: 'The sleeping hours' }
-        : sheaves && sheaves.chore && !sheaves.planned
-          ? {
-              pc: 'r:thresh',
-              icon: actIcon(KIND_ICON.thresh || 'hoe'),
-              label: 'Thresh',
-              say: 'Threshing, a daily chore',
-            }
-          : sheaves && sheaves.key
-            ? {
-                pc: `s:${sheaves.key}`,
-                icon: actIcon(KIND_ICON.thresh || 'hoe'),
-                label: 'Thresh',
-                say: 'Threshing, suggested',
-              }
-            : { tile: house, chain: null },
+        : { tile: house, chain: null },
   }),
 });
 // the stores (the head's reckoning, Sim.supplyOutlook, as the stores panel's chips): a problem when a store is empty while it is

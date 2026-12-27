@@ -726,7 +726,7 @@ function raised(st: State, j: Job, hh: Household) {
 }
 // ---- a barn (VB-255; BUILD.barn): a project of its household at the house, by the cottage's stages, its walls waiting for their timber ----
 // The farm's barn (VB-255, VB-1911): the facility `barn` of its farm (sim/facilities, loaded after this module; its row in sim/ladder
-//   OUTBUILDINGS), a second store building on its block, drawn beside the house, where its hay and its unthreshed sheaves keep (a farm
+//   OUTBUILDINGS), a second store building on its block, drawn beside the house, where its hay keeps (a farm
 //   with one loses BUILD.barn.loss as much hay: sim/byre spoilHay). Every farm that stands at seeding has one (seedBarns, VB-1898), but a
 //   camp landed by hand (noBarn); a save keeps the barns it had. One a farm; it goes with the farm, not the household.
 

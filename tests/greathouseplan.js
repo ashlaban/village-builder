@@ -46,10 +46,22 @@ feed();
 // ---- 1. offered, planned, and built with nobody hired unasked ----
 assert.deepStrictEqual([next().what, next().ok, next().why], ['hall', true, null]);
 assert.match(String(add('decor1')), /no great house/);
-assert.strictEqual(add('hall'), true);
+const site = VB['sim/court'].courtSites(st, f).at(-1).tile, // the hex its head names for it (sim/court)
+  on = (tile) => Sim.plan(st, me, 'add', { upgrade: f.house, what: 'hall', hand: me, site: tile });
+assert.match(String(on(f.house)), /cannot stand on/);
+{
+  // with automatic behaviour on, the head begins it too (VB-2371)
+  const s2 = Sim.load(tinyWorld(rows, { stones: 200 }), JSON.parse(JSON.stringify(Sim.save(st))));
+  Sim.setAuto(s2, me, true);
+  assert.strictEqual(Sim.plan(s2, me, 'add', { upgrade: f.house, what: 'hall', site }), true);
+  Sim.advance(s2, DAY);
+  assert.strictEqual(s2.farmsteads[f.id].court, site, 'begun by a head planning for itself');
+}
+assert.strictEqual(on(site), true);
 assert.strictEqual(next().planned, true);
 days(6, () => false);
 assert.strictEqual(Sim.farmView(st, f.id, me).building.what, 'hall');
+assert.strictEqual(f.court, site, 'on the hex named');
 assert.strictEqual(hired(), 0, 'nobody is hired unasked');
 
 // ---- 2. the switch: the head alone, and hands beside the member named ----

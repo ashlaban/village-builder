@@ -71,10 +71,17 @@ export type Lots = Record<string, number>;
 export type TermKey = 'dowry' | 'gift';
 // A marriage's terms: the dowry and the morning gift, each a whole number of rations of customary worth, and, where they were bargained
 // over, the goods either was named in (sim/bargain); the worth is then those goods'. `piece`: the grade of the hanging she brings by custom,
-// its worth counted in the dowry
-export type Agreed = { dowry: number; gift: number; goods?: Partial<Record<TermKey, Lots>>; piece?: number };
-// Terms as a side may set them: either or both, as a worth in rations or as goods; what is left out stays as it was
-export type SetTerms = Partial<Record<TermKey, number | Lots>>;
+// its worth counted in the dowry. `home`: the household the couple is to live in where that is another than custom's, the offer's own (Kim,
+// 27 Dec 2026: where they live is part of the proposal)
+export type Agreed = {
+  dowry: number;
+  gift: number;
+  home?: number;
+  goods?: Partial<Record<TermKey, Lots>>;
+  piece?: number;
+};
+// Terms as a side may set them: either or both, as a worth in rations or as goods, and the home; what is left out stays as it was
+export type SetTerms = Partial<Record<TermKey, number | Lots>> & { home?: number };
 const KEYS: readonly TermKey[] = ['dowry', 'gift'];
 const live = (st: State, id: number | null): id is number =>
   id !== null && Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
@@ -207,7 +214,7 @@ const piecesIn = (lots: Lots = {}) => Heirlooms.KEYS.map((k) => lots[k] || 0);
 const worthOf = (lots: Lots) => Object.entries(lots).reduce((n, [good, k]) => n + k * lotWorth(good), 0);
 // Terms `t` with `set` written over them: a worth names no goods, goods set the worth
 function withSet(t: Agreed, set: SetTerms): Agreed {
-  const out: Agreed = { dowry: t.dowry, gift: t.gift },
+  const out: Agreed = { dowry: t.dowry, gift: t.gift, ...(t.home === undefined ? {} : { home: t.home }) },
     goods: Partial<Record<TermKey, Lots>> = { ...t.goods };
   for (const k of KEYS) {
     const v = set[k];
@@ -224,6 +231,19 @@ function withSet(t: Agreed, set: SetTerms): Agreed {
   if (t.piece !== undefined && set.dowry === undefined) out.piece = t.piece;
   return out;
 }
+// The household the couple of match offer o is to live in: the one its terms name, else custom's
+const homeAt = (o: Pick<Offer, 'gives' | 'terms'>): number => o.terms?.home ?? o.gives.home;
+// Terms `t` of match offer o with `set` written over them, and `norms`, what custom gives at the home they name: another home begins from
+// its own defaults, what was named for the last one dropped (a dowry is led from another house, or none is)
+function changed(st: State, o: Pick<Offer, 'gives' | 'wants' | 'norms'>, t: Agreed, set: SetTerms) {
+  const to = set.home;
+  if (to === undefined || to === (t.home ?? o.gives.home)) return { terms: withSet(t, set), norms: o.norms || t };
+  const norms: Agreed = {
+    ...defaults(st, o.gives.man, o.wants.woman, to),
+    ...(to === o.gives.home ? {} : { home: to }),
+  };
+  return { terms: withSet(norms, set), norms };
+}
 // The terms of match offer o (its man, woman and home read), `set` the asking side's own terms, if any: {terms, norms (the defaults,
 // only where the terms differ from them)}, or why not
 function termsFor(st: State, o: Offer, set: SetTerms | null | undefined): string | { terms: Agreed; norms?: Agreed } {
@@ -231,14 +251,18 @@ function termsFor(st: State, o: Offer, set: SetTerms | null | undefined): string
   if (why) return why;
   const d = defaults(st, o.gives.man, o.wants.woman, o.gives.home);
   if (set === undefined || set === null) return { terms: d };
-  const t = withSet(d, set);
-  return t.dowry === d.dowry && t.gift === d.gift && !t.goods ? { terms: d } : { terms: t, norms: d };
+  const { terms: t, norms: n } = changed(st, o, d, set);
+  return t.dowry === n.dowry && t.gift === n.gift && !t.goods ? { terms: n } : { terms: t, norms: n };
 }
 // Why `set` is not terms a side may set, or null; values nothing (the offer's check: sim/marriage matchWhy)
 function setWhy(set: unknown) {
   if (set === undefined || set === null) return null;
   if (typeof set !== 'object') return `terms are not ${JSON.stringify(set)}`;
   for (const [k, v] of Object.entries(set)) {
+    if (k === 'home') {
+      if (!Number.isInteger(v)) return `a home cannot be ${JSON.stringify(v)}`;
+      continue;
+    }
     if (k !== 'dowry' && k !== 'gift') return `terms name no ${k}`;
     const word = k === 'dowry' ? 'dowry' : 'morning gift';
     if (typeof v === 'number') {
@@ -723,6 +747,8 @@ export {
   termsFor,
   setWhy,
   withSet,
+  homeAt,
+  changed,
   worthOf,
   lotWord,
   dowryHouse,

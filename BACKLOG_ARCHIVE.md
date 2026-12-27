@@ -1181,3 +1181,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2331](backlog/VB-2331.md) | The notice board as the hub for paid work and trade | - | 2 | L | One board for every household's paid work, goods for sale and goods wanted |
 | [VB-2332](backlog/VB-2332.md) | A church a village raises together | - | 2 | M | A village's meeting votes to raise a church, its farms owe days of work on it, and all who worked on it share its standing (Kim, 27 Dec 2026) |
 | [VB-2341](backlog/VB-2341.md) | A rich farm gives its village a mill, or walls of stone for it | - | 2 | M | A rich farm, or the player, gives the village a brook mill or a windmill, or walls of stone for its mill, and has the name of it |
+| [VB-2371](backlog/VB-2371.md) | A planned great house is begun while the head plans for itself | - | 2 | S | With automatic planning on, a great house the player adds to the plan is never begun |
+| [VB-2370](backlog/VB-2370.md) | A great house on a second hex beside the farm | - | 2 | L | A great house stands on a hex of its own, one open yard with the farm; a farm with no land beside its yard buys it of a neighbour |

@@ -97,12 +97,12 @@ function estimateOf(st: State, id: number) {
     perHand = F && F.perHand > 0 ? F.perHand : FIELDS.perHand;
   return { pawn: id, horizon: hz, days: Math.min(harvest, ahead), toHarvest: harvest, perHand };
 }
-// A household's food in rations: all it holds (sim/foodneed's foodSum: grain, flour, meals, the sheaves in its barn, larder, fresh food)
+// A household's food in rations: all it holds (sim/foodneed's foodSum: grain, flour, meals, larder, fresh food)
 // less the seed held back, a unit of it worth what the sum counts grain at (grainWorth: less where nobody can grind it).
 function foodOf(st: State, hh: Household) {
   return Math.max(0, foodSum(st, hh, FOOD_ALL) - Stores.reserved(st, hh, 'grain') * grainWorth(st, hh));
 }
-// The rations a holder's harvest brought in calendar year `year` (0 the first): a household's sheaves, the village's grain (its ledger, kept three years).
+// The rations a holder's harvest brought in calendar year `year` (0 the first): a household's or the village's grain (its ledger, kept three years).
 function harvestOf(holder: Household | Village, year: number, good: string) {
   let n = 0;
   for (const e of holder.ledger || [])
@@ -203,7 +203,7 @@ function villageSummary(st: State, vid: number, viewer: number | null = null): V
       f = st.farmsteads[hh.farmstead];
     out.food.rations += food;
     out.food.need += need;
-    out.harvest.rations += harvestOf(hh, year, 'sheaves');
+    out.harvest.rations += harvestOf(hh, year, 'grain');
     const hungry = hungryDaysOf(st, hh);
     if (hungry > 0) out.hungry.households.push(hh.id);
     if (hungry >= OVERVIEW.hungry) out.warnings.hunger.push(hh.id);

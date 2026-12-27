@@ -98,7 +98,7 @@ slices of `docs/slices.md` build towards them, and the sections below say how fa
 Decided (Kim, 27 November). It says what the planning is about; the sections below and the page are read against it.
 
 **The day is short and the work is long.** A game day stands for a real week and passes in under a minute at 1×. A field takes
-several days to break, a harvest several more to reap and thresh, a cottage most of a season. Every evening the pawn walks home,
+several days to break, a harvest several more to reap, a cottage most of a season. Every evening the pawn walks home,
 eats and sleeps; every morning it walks out again. So a day's end is a stitch in the work, not a seam: work is cut and taken up
 as a matter of course (Progress lives in the world), and where a pawn stands when the light goes hardly matters.
 
@@ -109,8 +109,8 @@ hands against windows, read through a pawn's uncertain estimate (The future is s
 to leave undone.
 
 The numbers behind it: 12 game days a season, in three game weeks of 4 (section 3, Two scales of time); work from 6:00 to 18:00, home by evening; a walk of 8 tiles an hour on meadow, so a
-field a few tiles off costs minutes of the day; a new field 60 work hours to break before 20 of ploughing, barley 15 to reap and
-20 to thresh, a cottage 120. What follows for the page: the days ahead are the main planning surface, each piece of work in days
+field a few tiles off costs minutes of the day; a new field 60 work hours to break before 40 of ploughing, barley 60 to reap,
+a cottage 120. What follows for the page: the days ahead are the main planning surface, each piece of work in days
 against its window; today is what is happening and why, not where planning is done; no paths are drawn on the land, a walk being
 part of its work; a cut is ordinary and marked only when something is lost by it; and leaving work undone is an act like adding
 it, with its cost shown.

@@ -5,6 +5,7 @@ import { cliffSide } from '../world/cliffs.ts';
 import { MID, FINE, cellAt, placeOf } from '../world/nested.ts';
 import { seat } from '../world/groups.ts';
 import { axialOf } from '../world/grid.ts';
+import { otherHalf, isCourt } from '../world/yards.ts';
 import type { Level } from '../world/nested.ts';
 import { through, stepCost } from './walking.ts';
 import { gatePoint } from './entrances.ts';
@@ -164,6 +165,10 @@ function tilesFor(w: World, p: number[]) {
     };
   S.n = 0;
   for (const t of p) if (may[t] !== run) use(t);
+  for (const t of p) {
+    const c = otherHalf(w, t); // a farm's court belongs to its yard
+    if (c >= 0 && may[c] !== run) use(c);
+  }
   for (const t of p)
     for (let k = 0; k < 6; k++) {
       const u = w.nb[t * 6 + k];
@@ -194,6 +199,8 @@ function barred(w: World, t: number, k: number, x?: number, y?: number) {
   if (cliffSide(w, t, k)) return true;
   const u = w.nb[t * 6 + k];
   if (w.dev[t] !== 3 && w.dev[u] !== 3) return false;
+  if (otherHalf(w, t) === u) return false; // the open side between a farm's yard and its court
+  if (isCourt(w, t) || isCourt(w, u)) return true; // a court is entered from its own yard alone
   for (const [h, o] of [
     [t, u],
     [u, t],
@@ -303,21 +310,26 @@ function openMids(mids: number[]) {
     }
   }
 }
+// The small hex (x, y) lies in at a route's end t: in its tile, or in the other half of the yard there.
+function cellBy(w: World, t: number, x: number, y: number) {
+  const c = otherHalf(w, t);
+  return cellAt(w, c >= 0 && Math.hypot(x - w.hx[c], y - w.hy[c]) < Math.hypot(x - w.hx[t], y - w.hy[t]) ? c : t, x, y);
+}
 // The small hexes from (ax, ay) to (bx, by) along the tiles of route p, both ends included; null if there is no way (counted).
 function smallRoute(w: World, p: number[], ax: number, ay: number, bx: number, by: number): number[] | null {
   VB.count.smallSearch++;
   openTiles(w, p);
-  const last = p.length - 1,
-    a = cellAt(w, p[0], ax, ay) - p[0] * 49,
-    b = cellAt(w, p[last], bx, by) - p[last] * 49,
-    end = slotsOf(w).slot[p[last]],
-    mids = search(w, MID, end * 7 + ((b / 7) | 0), (a / 7) | 0, false);
+  const { slot } = slotsOf(w),
+    node = (c: number) => slot[Math.floor(c / 49)] * 49 + (c % 49),
+    a = node(cellBy(w, p[0], ax, ay)),
+    b = node(cellBy(w, p[p.length - 1], bx, by)),
+    mids = search(w, MID, (b / 7) | 0, (a / 7) | 0, false);
   let cells: number[] | null = null;
   if (mids) {
     openMids(mids);
-    cells = search(w, FINE, a, end * 49 + b, true);
+    cells = search(w, FINE, a, b, true);
   }
-  if (!cells) cells = search(w, FINE, a, end * 49 + b, false);
+  if (!cells) cells = search(w, FINE, a, b, false);
   if (!cells) {
     VB.count.smallMissed++;
     return null;
@@ -331,8 +343,8 @@ function smallRoute(w: World, p: number[], ax: number, ay: number, bx: number, b
 // ---- joining the ways of others ----
 // As smallRoute, but by the ways already walked to one of its ends (sim/footways), where the walk meets them; its own is kept with them.
 function sharedRoute(w: World, p: number[], ax: number, ay: number, bx: number, by: number): number[] | null {
-  const a = cellAt(w, p[0], ax, ay),
-    b = cellAt(w, p[p.length - 1], bx, by),
+  const a = cellBy(w, p[0], ax, ay),
+    b = cellBy(w, p[p.length - 1], bx, by),
     end = endKept(w, a, b),
     kept = waysTo(w, end),
     turned = (way: number[]) => (end === b ? way : way.slice().reverse()),
@@ -607,7 +619,7 @@ function lineOf(w: World, cells: number[], from: TilePoint, to: TilePoint) {
     const c = cells[k],
       h = Math.floor(cells[k - 1] / 49),
       i = Math.floor(c / 49),
-      house = h === i ? -1 : w.dev[h] === 3 ? h : w.dev[i] === 3 ? i : -1,
+      house = h === i || otherHalf(w, h) === i ? -1 : w.dev[h] === 3 ? h : w.dev[i] === 3 ? i : -1,
       g = house >= 0 ? gatePoint(w, house) : null;
     if (g) put(g[0], g[1], -1);
     put(w.hx[i] + FINE.x[c - i * 49] * w.HW, w.hy[i] + FINE.y[c - i * 49] * w.HW, c);

@@ -844,17 +844,6 @@ function checkHerds(st, bad) {
     if (!ROTATIONS[v.rotation]) bad.push(`villages[${v.id}]: rotation ${v.rotation}`);
     for (const fd of v.commonFields || []) rotOk(fd, `villages[${v.id}].commonFields[${fd.id}]`, 'every');
   }
-  // the barn's crops (VB-348): absent, or one known crop for each unthreshed entry
-  for (const h of st.households)
-    if (
-      h.sheafCrops !== undefined &&
-      !(
-        Array.isArray(h.sheafCrops) &&
-        h.sheafCrops.length === h.unthreshed.length &&
-        h.sheafCrops.every((c) => LOADED['sim/stores'].CROP_LIST.includes(c))
-      )
-    )
-      bad.push(`households[${h.id}]: sheafCrops ${JSON.stringify(h.sheafCrops)}`);
 }
 // Goodwill balances (sim/relations, VB-217): none for the dead or with them, at most GOODWILL.cap, each {v, t} with v non-zero and finite,
 // t no later than now, mirrored exactly on the other pawn ({v: -v, t}).
@@ -1174,7 +1163,7 @@ const IDS = Object.entries(require('../../src/owners.json').ids).map(([path, spe
   const [kind, as, unique] = spec.split(' ');
   return { path, steps: path.slice(3).match(/[^.[{<]+|\[\]|\{\}|<>/g), kind, live: as === 'live', unique: !!unique };
 });
-// a household's stores (sim/stores field, sim/larder, sim/pot, sim/leather, sim/quern), and the sheaves not yet threshed
+// a household's stores (sim/stores field, sim/larder, sim/pot, sim/leather, sim/quern)
 const STORE_FIELDS = [
   'grain',
   'stone',
@@ -1185,7 +1174,6 @@ const STORE_FIELDS = [
   'manure',
   'larder',
   'fresh',
-  'unthreshed',
   'quern',
   'whetstones',
 ];

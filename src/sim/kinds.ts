@@ -124,8 +124,6 @@ export type JobKind = {
   least?: number; // the level of its `craft` (sim/skills) under which a pawn may not take it (sim/eligibility)
   who?: (st: State, j: Partial<Job>) => number | null; // the one pawn that does the task, or null for any who may (sim/eligibility)
   accrues?: boolean; // its yield accrues with its hours (fishing, hunting, gathering): cut at its work, it makes the share done
-  // its job's hours are a whole stock's work (threshing the barn's first entry), worked a share a day as a routine kind (sim/ahead)
-  stock?: boolean;
   rate?: number; // watched by the clock, not laboured (the herd): each hand does `rate` hours of it a game hour, whatever its age or tools
   led?: boolean; // its load is an animal led: let go on the road, nothing lies (sim/doing)
 };
@@ -146,8 +144,7 @@ const PLACES: Record<string, string> = {
   farm: 'the farmyard',
   house: 'in the house',
   barn: 'the barn',
-  storehouse:
-    'the storehouse on posts, where the threshed grain and the food keep (a farm without one keeps them in the house)',
+  storehouse: 'the storehouse on posts, where the grain and the food keep (a farm without one keeps them in the house)',
   byre: 'the byre and the fold',
   pasture: 'the pasture and the outland',
   woods: 'the woods',

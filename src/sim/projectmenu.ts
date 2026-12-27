@@ -42,7 +42,8 @@ import { margin, spare } from './spare.ts';
 import * as Works from './works.ts';
 import { dailyNeed } from './hunger.ts';
 import { hallWhy } from './greathouse.ts';
-import { atLeast } from './ages.ts';
+import { courtDeal, askFor } from './courtsale.ts';
+import { AGES, ageOf, atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -74,12 +75,14 @@ M_sim_eventkinds.eventKinds('sim/projectmenu', {
 // over `keep` times its hours of work, at most `outbuilding` (a cap of its own, so that no store's saving outweighs the rest of the menu
 // by more); none while it would save nothing (Proposed; Kim, 27 Dec 2026, a barn worth more: a building whose savings of five years
 // come to a ration or a unit of hay for each hour of its work weighs as any other option; it stands about 22 years. It was one year's).
+// `ahead`, how many years before a child is of age its farm may be begun (Kim, 27 Dec 2026: shortly before; the number Proposed).
 const MENU = Object.freeze({
   keep: 0.2,
   outbuilding: 2,
   idle: 1 / 3,
   base: 1,
   heirs: 2,
+  ahead: 1,
 });
 const KIND = Object.freeze([
   'field',
@@ -88,6 +91,7 @@ const KIND = Object.freeze([
   'storehouse',
   'barn',
   'hall',
+  'court',
   'trial',
   'work',
   'enlarge',
@@ -178,11 +182,10 @@ function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, 
     idle = idleShare(st, hh, c) + torpShare(st, hh) > MENU.idle;
   return { met, food, idle, all: met && food && idle };
 }
-// The heir a farm would be built for: a youth or adult of the household at home (Kim, 13 Dec 2026: begun from 14, so that it stands
-// ready when the child is grown), holding no farm nor to have a plot, among those the custom of
+// The heir a farm would be built for: a child of the household at home, holding no farm nor to have a plot, among those the custom of
 // inheritance ranks, past the first, who has the home farm (Kim, 8 Dec 2026: a torp is for the other grown children); null for none.
-// Married (a living spouse) or betrothed: a head begins a torp for a child once it is promised in marriage (Kim, 14 Dec 2026: "try
-// betrothal"), so that it does not stand empty for years. heirWhy does not ask it: a betrothal on the promise of a torp reads heirWhy.
+// Begun shortly before the child comes of age (Kim, 27 Dec 2026), MENU.ahead years, so that the farm stands ready then; wed or betrothed
+// before that, from 14, at once.
 function heirOf(st: State, hh: Household): number | null {
   const ranking = heirRanking(st, hh);
   for (let i = 1; i < ranking.length; i++) {
@@ -190,8 +193,7 @@ function heirOf(st: State, hh: Household): number | null {
       p = st.pawns[id];
     if (
       p.alive &&
-      atLeast(st, p, 'youth') &&
-      spokenFor(st, id) &&
+      (ageOf(st, p) >= AGES.adult - MENU.ahead || (atLeast(st, p, 'youth') && spokenFor(st, id))) &&
       p.household === hh.id &&
       !isHolder(st, id) &&
       !hasPlot(st, id) &&
@@ -258,8 +260,11 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   }
   if (!heirWaits) out.push(...gifts(st, hh, f, ambition, generosity));
   // a great house (sim/greathouse), from grain to spare, while no heir waits for a farm
-  if (!heirWaits && hallPaid(st, hh) && hallWhy(st, hh) === null)
-    out.push({ what: 'hall', weight: MENU.base * ambition });
+  if (!heirWaits && hallPaid(st, hh)) {
+    if (hallWhy(st, hh) === null) out.push({ what: 'hall', weight: MENU.base * ambition });
+    // or the land for it bought of a neighbour (sim/courtsale), with the house's wages still to spare
+    else if (courtDeal(st, hh, hallWages)) out.push({ what: 'court', weight: MENU.base * ambition });
+  }
   const crop = trialCrop(st, plan, hh, f);
   if (crop) out.push({ what: 'trial', weight: MENU.base * ambition, crop });
   // dried fish for the fair (VB-644): in a village by fishing water, rations beyond the household's year that its spare hands can fish and
@@ -349,6 +354,11 @@ const ARGS: Record<string, (o: Option) => object> = {
 };
 function begin(st: State, hh: Household, o: Option) {
   if (o.what === 'trial') return true; // no plan: carried out at its window (tryCrop)
+  if (o.what === 'court') {
+    const lot = courtDeal(st, hh, hallWages);
+    if (lot) askFor(st, hh, lot);
+    return false; // no project yet: the great house is one, once the land is its own
+  }
   return (
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: ARGS[o.what](o), source: 'pawn' }) === true
   );
@@ -629,12 +639,14 @@ function openTo(st: State, hh: Household, S: { all: boolean; met: boolean; food:
   if (!S.met || !S.food) return null;
   const heir = Hands.canHire(st, hh),
     hall = hallPaid(st, hh);
-  return heir || hall ? (x: Option) => (x.what === 'heir' && heir) || (x.what === 'hall' && hall) : null;
+  return heir || hall
+    ? (x: Option) => (x.what === 'heir' && heir) || ((x.what === 'hall' || x.what === 'court') && hall)
+    : null;
 }
-// Whether household hh has the grain to begin a great house: BUILD.greatHouse.begin of its wages at the customary pay (sim/spare `show`)
-const hallPaid = (st: State, hh: Household) =>
-  spare(st, hh, 'show') >=
+// Whether household hh has the grain to begin a great house (sim/spare `show`): BUILD.greatHouse.begin of its wages at the customary pay
+const hallWages =
   BUILD.greatHouse.begin * Hands.CUSTOM * BUILD.greatHouse.hours.reduce((a: number, h: number) => a + h, 0);
+const hallPaid = (st: State, hh: Household) => spare(st, hh, 'show') >= hallWages;
 // The children of the household's head who will need a farm of their own: alive, at home, 12 or older, past the first of the custom's
 // ranking (who has the home farm), holding no farm nor plot
 function waitingChildren(st: State, hh: Household) {

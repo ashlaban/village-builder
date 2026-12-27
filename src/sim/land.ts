@@ -6,7 +6,7 @@ import type { State, PartyRef } from '../types.ts';
 import { LANDMARK, kindAt } from '../world/landmarks.ts';
 import { costChanged, byLandAllYear } from './routes.ts';
 import { woodTaken } from './territory.ts';
-import { faceGate, clearGate } from './entrances.ts';
+import { faceGate, clearGate, openCourt } from './entrances.ts';
 import { emit } from './events.ts';
 // The data of the event this module emits (sim/events), declared beside its emit.
 declare module './events.ts' {
@@ -43,6 +43,16 @@ function raise(st: State, t: number, toward: number) {
   faceGate(st.w, t, toward); // the gate turned on the ground as it stood, then the ground walks anew
   costChanged(st, t);
   st.biomeDirty.add(t);
+}
+// The tile over side `side` of the house on tile `house` becomes its court (world/yards): closed ground as a house's, in use.
+function court(st: State, house: number, side: number) {
+  const t = st.w.nb[house * 6 + side];
+  take(st, t);
+  st.w.dev[t] = GROUND.house;
+  openCourt(st.w, house, side);
+  costChanged(st, t);
+  st.biomeDirty.add(t);
+  return t;
 }
 // The house on tile t razed: wild ground again, its gate gone with it, which the forest may take (sim/spread, on `razed`).
 function raze(st: State, t: number) {
@@ -134,4 +144,4 @@ function held(st: State, ref: PartyRef): Held {
   }
   return out;
 }
-export { GROUND, take, release, ground, raise, raze, use, bar, byLand, holds, held };
+export { GROUND, take, release, ground, raise, court, raze, use, bar, byLand, holds, held };

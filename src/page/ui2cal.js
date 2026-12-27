@@ -177,10 +177,10 @@ function u2CalPop(t) {
     words = `${cap(t.k)} takes ${plural(C.ripe, 'day')} from sowing to ripe.${C.winter ? ' It stands through the winter.' : ''}`;
   } else {
     line =
-      q(actIcon('sickle'), `${C.hours.reap + C.hours.thresh}${unitIcon('clock', 'hours of work')}`) +
+      q(actIcon('sickle'), `${C.hours.reap}${unitIcon('clock', 'hours of work')}`) +
       ar +
       q(u2CropIcon(t.k), C.yield, 'out');
-    words = `Reaping and threshing a field of ${t.k} takes about ${C.hours.reap + C.hours.thresh} hours. A ripe crop left standing is lost to the frost.`;
+    words = `Reaping a field of ${t.k} takes about ${C.hours.reap} hours. A ripe crop left standing is lost to the frost.`;
   }
   return (
     `<div class="u2-cpop" style="left:${t.x}px;top:${t.y}px"><div class="u2-cpline">${line}` +

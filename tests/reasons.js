@@ -87,9 +87,8 @@ expect(
   },
   (r) => assert.strictEqual(r.why, 'due every day', r.line),
 );
-// work of a season asked for by the hour of the day too (threshing) is not due every day; the herding, each grazing day, is
+// work of a season asked for by the hour of the day too is not due every day; the herding, each grazing day, is
 for (const [kind, daily] of [
-  ['thresh', false],
   ['shear', false],
   ['fodder', true],
   ['herd', true],

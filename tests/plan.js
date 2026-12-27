@@ -611,7 +611,10 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
     JSON.stringify(VB['sim/steps'].taskPlan(st, st.player.pawn).last),
   );
   assert.strictEqual(fd.stage, 'stubble');
-  assert(st.households[0].unthreshed.length > 0, 'the sheaves in the barn');
+  assert(
+    st.households[0].ledger.some((e) => e.kind === 'harvest' && e.good === 'grain' && e.n > 0),
+    'the grain in the store',
+  );
   sound(st, 'harvest in');
   // the run saved in spring goes on the same
   const back = Sim.load(tinyWorld(rows), saved),

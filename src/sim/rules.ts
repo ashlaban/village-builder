@@ -280,7 +280,7 @@ const MARRIAGE = {
 // keepShare reaches `at` (sim/marriage, handover). due: 1 once the custom's time has come (the heir married and living in the house, or
 // the holder at 60); hand: 1 while the holder is a working hand (sim/ages: not yet old); wish: 1 when the heir is married in the house,
 // or courts with no place to marry onto; op: the holder's opinion of the heir (-1 to 1); keepShare: the keep of the holder and its
-// spouse (a ration a day each) over what the farm made last year (sheaves and milk), at most 1. A holder who holds out past the
+// spouse (a ration a day each) over what the farm made last year (grain and milk), at most 1. A holder who holds out past the
 // custom's time loses its heir's opinion, grudge a year from then up to grudgeMax (sim/relations, derived). First values, Proposed. ----
 const HANDOVER = {
   custom: 0.8, // the pull of what the village expects
@@ -547,7 +547,7 @@ const EVENING = { hour: 18, hours: 3, reach: 2, come: 0.9, mix: 0.2 };
 // `disposition` hours by the pull between the two villages' holders, less `held` if it was held last winter, less `ale` an hour for each
 // barrel its host poured there (at most `aleMax`); a village goes to the host with the fewest, under TRAVEL.dayWalk. A gathering stands
 // with `least` villages or more; a host lodges `lodge` guests a farm, `goers` from each household of a village beyond `homeHours` of
-// walk. `dates`: when it is held, by the key of its date (`harvest`: winter days 1 to 3, after the threshing; VB-809's custom adds others).
+// walk. `dates`: when it is held, by the key of its date (`harvest`: winter days 1 to 3, after the harvest; VB-809's custom adds others).
 // Going there (VB-295): a household's goers are its holder, its unmarried of marrying age and, by wish, others of youth (sim/ages) or more, each
 // at `wish` times (0.5 + sociability); at least one of age (sim/ages) stays. A goer beyond homeHours lodges at a farm of the
 // host village, `house` in its house and `barn` in its barn (their sum is `lodge`); the barn is dry and its cold `barnCold` of the open
@@ -628,7 +628,7 @@ const SHARES = {
 // sites a played leader chooses among (sim/settle sites). A small village (VB-147) has 1..smallFarms farms, its green within `join`
 // hours of home's by the villages' table.
 // Spacing (stability review, VB-154): `apart` was 3, and a new village's house lies at least centreApart hex steps from every village
-// centre, the only near bound. Provisions were 36 days, which left no margin before the first threshing; 42 agreed by Kim, 2 Nov.
+// centre, the only near bound. Provisions were 36 days, which left no margin before the first harvest; 42 agreed by Kim, 2 Nov.
 const SETTLE = {
   ages: [18, 45],
   chance: [0.3, 0.6, 0.8],

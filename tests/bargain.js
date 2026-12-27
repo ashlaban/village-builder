@@ -209,4 +209,56 @@ const gapFor = (points) => {
   assert.strictEqual(g0 - VB['sim/stores'].grainOf(hh), 30, 'and thirty rations laid');
   assert.strictEqual(st.pawns[2].advance.n, t.dowry, 'all of it an advance on her share');
 }
+// 6. Where the couple lives is part of the proposal (Kim, 27 Dec 2026): either farm one of them holds or is first in line for; another than
+//    custom's begins from custom's goods for it, and costs the head whose child leaves what it gains the other
+{
+  const st = world();
+  VB.sim.inhabit(st, 6);
+  assert.strictEqual(ask(st), true);
+  assert.deepStrictEqual(B.homesOf(st, st.offers[0]), [1], 'a full cottage is no home for one more');
+  st.farmsteads[0].rung = 'timber';
+  const o = st.offers[0],
+    T = VB.sim.bargainTable(st, 6, o.id);
+  assert.deepStrictEqual([T.home, T.homes, T.heir], [1, [1, 0], null], "custom's home, and hers beside it");
+  const at = (home) => VB.sim.bargainTable(st, 6, o.id, { home });
+  const H = at(0);
+  assert.ok(H.home === 0 && H.heir === 8, 'at her farm his heir is gone');
+  assert.ok(Math.abs(H.lean - T.lean - B.BARGAIN.home) < 1e-9, 'which her head likes, the goods as custom has them');
+  assert.ok(H.terms.dowry === 0 && !Object.keys(H.spare.dowry).length, 'no dowry is led from the farm they live at');
+  assert.deepStrictEqual(at(1).terms, T.terms, "custom's own home named changes nothing");
+  const bid = (terms) => issue(st, { actor: 6, verb: 'bargain', target: o.id, args: { terms }, source: 'player' });
+  assert.match(String(bid({ home: 77 })), /cannot live there/);
+  assert.strictEqual(bid({ home: 0 }), true);
+  assert.strictEqual(Terms.homeAt(o), 0);
+  const his = { ...o, terms: { ...o.terms, home: undefined } };
+  assert.ok(B.leaning(st, o, 'man') < B.leaning(st, his, 'man'), 'his own head would think the less of it');
+  sound(st, 'a home named');
+  comeDue(st);
+  if (st.offers.includes(o)) comeDue(st);
+  assert.ok(betrothed(st), 'agreed');
+  const b = (st.betrothals || []).find((x) => x.man === 8);
+  assert.strictEqual(b ? b.home : st.pawns[8].household, 0, 'to live at her farm');
+  sound(st, 'betrothed to live there');
+}
+// 6b. Named in the asking itself; and an unplayed head who loses its heir by it counts it against the match
+{
+  const st = world();
+  st.farmsteads[0].rung = 'timber';
+  VB.sim.inhabit(st, 0);
+  const args = { for: 2, partner: 8 },
+    T = VB.sim.askTable(st, 0, args);
+  if (T) {
+    const own = VB.sim.askTable(st, 0, args, { home: 0 });
+    assert.ok(own.home === 0 && Math.abs(own.lean - T.lean + B.BARGAIN.home) < 1e-9, 'his head would lose him');
+    const r = issue(st, {
+      actor: 0,
+      verb: 'choose',
+      args: { key: 'ask', args: { ...args, terms: { home: 0 } } },
+      source: 'player',
+    });
+    assert.strictEqual(r, true, String(r));
+    assert.ok(st.offers[0].terms.home === 0, 'asked to live at hers');
+    sound(st, 'asked');
+  } else assert.fail('the ask has a table');
+}
 console.log('bargain: terms weighed, countered, named by the player, and paid in the goods named');
