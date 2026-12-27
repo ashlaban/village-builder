@@ -396,7 +396,7 @@ check(
   JSON.stringify(back.villages[0].millstones) === JSON.stringify(v.millstones) && Mill.ownMill(back, back.villages[0]),
   'saved and loaded',
 );
-// the mill walled in stone (VB-2331; Kim, 27 Dec 2026): voted by the holders well provided with grain, its stone carried there, then laid
+// the mill walled in stone (VB-2340; Kim, 27 Dec 2026): voted by the holders well provided with grain, its stone carried there, then laid
 {
   const st7 = Sim.load(make().w, JSON.parse(JSON.stringify(Sim.save(st)))),
     v7 = st7.villages[v.id],

@@ -40,7 +40,7 @@ const ROWS: Readonly<Record<string, WallRow>> = Object.freeze({
   smithy: Object.freeze({ stone: 12, hours: 40, gain: 0.03 }),
   pottery: Object.freeze({ stone: 12, hours: 40, gain: 0.03 }),
 });
-// @tunable MILLWALLS (VB-2331; Proposed): the stone walls of a village's mill: stone, its loads; hours, the laying; gain, the standing of each holder
+// @tunable MILLWALLS (VB-2340; Proposed): the stone walls of a village's mill: stone, its loads; hours, the laying; gain, the standing of each holder
 //   of the village's farms and of the spouse while it is whole
 const MILLWALLS = Object.freeze({ stone: 16, hours: 60, gain: 0.02 });
 // The buildings of a farm that may have stone walls: its house, whatever its size, and these beside it

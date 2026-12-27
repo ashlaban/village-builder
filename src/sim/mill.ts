@@ -322,7 +322,7 @@ function voteMill(st: State, v: Village, hhs: Household[]) {
   });
   return yes;
 }
-// ---- the mill in stone (VB-2331; Kim, 27 Dec 2026: "All buildings should be available in stone and be more prestigious") ----
+// ---- the mill in stone (VB-2340; Kim, 27 Dec 2026: "All buildings should be available in stone and be more prestigious") ----
 // Whether village v's standing mill still has timber walls
 const inTimber = (fac: Facility | null) => fac !== null && fac.built !== null && fac.walls !== 'stone';
 // The question of stone walls for the standing mill, put each year till they are agreed: a holder is for them who is well provided with
