@@ -109,6 +109,34 @@ const worth = L.worthOf(1);
   assert.match(st.record.filter((e) => e && e.pawn === 2).at(-1).text, /with a hanging with a border of knots/);
   sound(st, 'after a dowry');
 }
+// 1b. By custom it comes on top of the usual dowry, however little that is worth (VB-2291); one gone since the yes is not owed in grain
+{
+  const fresh = (...grades) => {
+    const st = world();
+    hang(st, 0, ...grades);
+    return [st, Terms.defaults(st, 8, 2, 1)];
+  };
+  const [, one] = fresh(1);
+  assert.strictEqual(one.piece, undefined, 'the only one stays');
+  const [st, t] = fresh(1, 3);
+  assert.strictEqual(t.piece, 1, 'the least of two');
+  const none = world();
+  for (const x of [st, none]) for (const s of x.cenv.settlements) s.practice[VB['sim/customs'].IDX.lotPaid] = 0;
+  const usual = Terms.defaults(st, 8, 2, 1);
+  assert.strictEqual(Terms.defaults(none, 8, 2, 1).dowry, 0);
+  assert.deepStrictEqual([usual.dowry, usual.piece], [worth, 1], 'even where the custom gives no dowry');
+  assert.deepStrictEqual(Terms.withSet(t, { gift: 5 }).piece, 1, 'a word on the gift leaves it');
+  assert.strictEqual(Terms.withSet(t, { dowry: 5 }).piece, undefined, 'one on the dowry sets it anew');
+  const small = { dowry: worth + 7, gift: 0, piece: 1 };
+  marry(st, 8, 2, 1, small, 0, 1);
+  assert.deepStrictEqual(own(st, 2), [0, 1, 0, 0, 0]);
+  assert.strictEqual(st.pawns[2].advance.n, worth + 7, 'the usual dowry beside it');
+  sound(st, 'after a hanging on top of the dowry');
+  const [gone] = fresh(3);
+  marry(gone, 8, 2, 1, small, 0, 1);
+  assert.strictEqual(own(gone, 2), undefined);
+  assert.strictEqual(gone.pawns[2].advance.n, 7, 'no grain for the hanging that is gone');
+}
 // 2. Named in the terms: the last one too, by its grade; hers where she lives, shown there, and neither given nor paid with
 {
   const st = world(),
