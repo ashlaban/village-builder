@@ -151,6 +151,8 @@ const STANDS = {
   timberroof: atHouse,
   hallroof: atHouse,
   halldecor: atHouse,
+  laytiles: atHouse,
+  newroof: atHouse,
   rebuildroof: atHouse,
   foundation: atHouse,
   raise: atHouse,
@@ -162,6 +164,7 @@ const STANDS = {
   smelt: atFire('furnace/bloomery', -7),
   smeltcopper: atFire('furnace/copper', -7),
   kilnfire: atFire('pottery', -4),
+  tilefire: atFire('tilekiln', -5),
 };
 // The foot, from its tile's middle, of the facility being raised by job j (page/facilityart).
 function plotAt(j) {

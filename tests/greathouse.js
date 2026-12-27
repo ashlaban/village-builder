@@ -57,7 +57,7 @@ assert.deepStrictEqual(checkState(st), []);
 
 // ---- 3. what it gives, and how long it stands ----
 newHouse(st, f);
-assert(Math.abs(houseTerm(st, f) - before - HOUSE.termHall) < 1e-9, 'standing');
+assert(Math.abs(houseTerm(st, f) - before - HOUSE.gain.hall) < 1e-9, 'standing');
 assert.strictEqual(roomOf(f), ROOM.hall);
 assert.match(hallWhy(st, hh), /has a great house/);
 const t0 = st.t;

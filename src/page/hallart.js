@@ -188,7 +188,7 @@ function ridgeHead(K, x, y, dir) {
   );
   K.ink(HP.red, 0.6);
 }
-function hallCanvas(decor) {
+function hallCanvas(decor, tiled = false) {
   const K = artKit(HALL.w, HALL.h, 301),
     { g, ink } = K,
     x0 = 20,
@@ -212,7 +212,7 @@ function hallCanvas(decor) {
     ink(K.jit(MP.stone, 0.03), 0.5);
   }
   hallGallery(K, x0 - 8, x1 + 8, yG, yL, decor);
-  shingleRoof(K, x0 - 17, x1 + 17, x1 - 14, x0 + 14, yG + 4, yR);
+  (tiled ? tileRoof : shingleRoof)(K, x0 - 17, x1 + 17, x1 - 14, x0 + 14, yG + 4, yR);
   // the smoke hole, under its raised boards
   const [hx, hy] = HALL.hole;
   K.poly([

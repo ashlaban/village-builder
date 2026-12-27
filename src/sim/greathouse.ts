@@ -71,7 +71,7 @@ const KINDS = stageKinds(
 // ---- its decoration (Kim, 26 Dec 2026: skilled work, and much of it) ----
 // Once a great house stands it is carved and painted, a round at a time, at most BUILD.greatHouse.decor.rounds: each a small project of
 // many hours that only a hand skilled at building may work (`least`; sim/eligibility), one of the household or one hired from the villages
-// it deals with. Each adds to its holder's standing (HOUSE.termDecor). A head looks once a winter, with the grain for half its pay to spare.
+// it deals with. Each adds to its holder's standing (HOUSE.gain.decor). A head looks once a winter, with the grain for half its pay to spare.
 const D = BUILD.greatHouse.decor;
 function decorWhy(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];

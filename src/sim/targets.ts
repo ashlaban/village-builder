@@ -252,6 +252,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
     ]),
   }),
   drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale', 'kettle', 'metal/copper', 'ore/copper']) }),
+  standing: Object.freeze({ tier: 2, stores: Object.freeze(['rooftile']) }), // what a house shows (VB-369)
 });
 let BY_STORE: Map<string, string> | null = null;
 // The need the target of `store` orders, or null (a means: fields, the cow).

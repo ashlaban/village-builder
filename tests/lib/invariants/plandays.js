@@ -529,6 +529,7 @@ module.exports = function check(st, bad, $) {
                   'furnace/copper',
                   'smithy',
                   'pottery',
+                  'tilekiln',
                   'upkeep',
                   'decoration',
                 ].includes(p.what)
