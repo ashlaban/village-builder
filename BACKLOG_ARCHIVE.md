@@ -1183,3 +1183,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2370](backlog/VB-2370.md) | A great house on a second hex beside the farm | - | 2 | L | A great house stands on a hex of its own, one open yard with the farm; a farm with no land beside its yard buys it of a neighbour |
 | [VB-2332](backlog/VB-2332.md) | A church a village raises together | - | 2 | M | A village's meeting votes to raise a church, its farms owe days of work on it, and all who worked on it share its standing (Kim, 27 Dec 2026) |
 | [VB-2340](backlog/VB-2340.md) | The village's mills in stone | - | 2 | S | A village's meeting votes for stone walls on its mill, the village lays them and its holders share the standing (Kim, 27 Dec) |
+| [VB-2380](backlog/VB-2380.md) | A farmhouse keeps its stone walls beside a great house | - | 3 | S | The farmhouse left standing beside a great house keeps the walls of stone it had |

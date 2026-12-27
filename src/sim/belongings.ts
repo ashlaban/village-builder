@@ -50,6 +50,7 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
       'farmstead.grade',
       'farmstead.roof',
       'farmstead.walls',
+      'farmstead.oldWalls',
       'farmstead.rung',
     ],
     years: { ground: 10, tarred: 15, stone: 12.5 },
