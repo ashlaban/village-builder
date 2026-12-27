@@ -92,16 +92,38 @@ function handsFor(st: State, hh: Household, work: Map<Job, number>) {
   }
   return { rate, hands: out.sort((x, y) => y.gain - x.gain || y.hours - x.hours || x.id - y.id) };
 }
-// The head of household hh, at the morning's allotment, hires neighbours for its everyday work while it has grain to spare for it (sim/spare
-// `ease`), for no more hours than there are to do. A head planned by its controller does so while it has said to (the verb hireDaywork).
+// What household hh would hire for today: its open everyday work, the hands it still takes and the rations it has for their wages (sim/spare
+// `ease`, less the wages promised already), or null when it hires nobody. A head planned by its controller hires while it has said to (the verb
+// hireDaywork). Read by its own morning's hire and by one who looks for work (sim/notices).
+function offer(st: State, hh: Household) {
+  if (hh.holder === null || hh.farmstead === null || (unplanned(st, hh.holder) && !hh.daywork)) return null;
+  const had = Hands.promised(st, hh, 'daily'),
+    most = DAYWORK.most - had.taken,
+    spare = Spare.spare(st, hh, 'ease') - had.wage;
+  if (most <= 0 || spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return null;
+  let work = openWork(st, hh);
+  for (const [id, hours] of had.left) work = lessened(work, doable(st, id, work), hours);
+  return hoursOf(work) < Hands.HANDS.least ? null : { work, most, spare };
+}
+// `work` as a hand who does `hours` of it leaves it, its own tasks `mine` taken in their order
+function lessened(work: Map<Job, number>, mine: [Job, number][], hours: number) {
+  const out = new Map(work);
+  let rest = hours;
+  for (const [j, left] of mine) {
+    const took = Math.min(rest, left);
+    out.set(j, left - took);
+    rest -= took;
+  }
+  return out;
+}
+// The head of household hh, at the morning's allotment, hires neighbours for its everyday work while it has grain to spare for it, for no
+// more hours than there are to do.
 function hire(st: State, hh: Household) {
-  if (hh.holder === null || hh.farmstead === null || (unplanned(st, hh.holder) && !hh.daywork)) return;
-  let spare = Spare.spare(st, hh, 'ease');
-  if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
-  const work = openWork(st, hh);
-  if (hoursOf(work) < Hands.HANDS.least) return;
-  const { rate, hands } = handsFor(st, hh, work);
-  let n = 0;
+  const O = offer(st, hh);
+  if (!O) return;
+  const { rate, hands } = handsFor(st, hh, O.work);
+  let { work, spare } = O,
+    n = 0;
   for (const h of hands) {
     const mine = doable(st, h.id, work),
       hours = Math.min(h.hours, Math.floor(hoursOf(mine))),
@@ -110,13 +132,8 @@ function hire(st: State, hh: Household) {
     if (wage > spare) return;
     Hands.hireFor(st, hh, 'daily', h.id, hours, rate);
     spare -= wage;
-    let rest = hours;
-    for (const [j, left] of mine) {
-      const took = Math.min(rest, left);
-      work.set(j, left - took);
-      rest -= took;
-    }
-    if (++n >= DAYWORK.most) return;
+    work = lessened(work, mine, hours);
+    if (++n >= O.most) return;
   }
 }
 // ---- the verb: a head says whether neighbours are hired for the household's everyday work ----
@@ -146,4 +163,4 @@ register('hireDaywork', {
     st.households[c.target].daywork = c.args.on || undefined;
   },
 });
-export { DAYWORK, hire, handsFor, heldBack, openWork };
+export { DAYWORK, hire, handsFor, heldBack, openWork, offer, doable, hoursOf };

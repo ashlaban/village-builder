@@ -1172,3 +1172,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2280](backlog/VB-2280.md) | Embroidered hangings, a house's treasures | - | 2 | M | An embroidered hanging, dear and slow to make, by grade, gives a house standing beyond the finer goods' cap |
 | [VB-2288](backlog/VB-2288.md) | Hangings are seen at feasts | - | 2 | S | A house's hangings are up at its weddings, ales and harvest homes, and each guest thinks better of the host for them |
 | [VB-2285](backlog/VB-2285.md) | A chest of iron and copper, laid by after tools are served | - | 2 | M | A farm with grain beyond its need lays by iron and copper; dowries and shares count it; tools come first |
+| [VB-2289](backlog/VB-2289.md) | The notice board: a settler takes paid work | - | 2 | M | A pawn sees on its village's green the paid work it could take today and takes a job |
