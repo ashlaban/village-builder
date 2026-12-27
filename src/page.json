@@ -40,6 +40,7 @@
   "page/beastart.js",
   "page/talk.js",
   "page/fieldart.js",
+  "page/fieldpart.js",
   "page/portraits.js",
   "page/settlement.js",
   "page/facilityart.js",

@@ -34,7 +34,7 @@ function hoe(hands) {
       q.stage = 'sown';
       q.sown = 0;
     }
-    // hands of middling skill (VB-2248): what is measured is their number, and a weak hoer alone outlasts the four days
+    // hands of middling skill (VB-2248): what is measured is their number, and a weak hoer alone outlasts the five days
     const { SKILL } = VB['sim/skills'];
     for (const p of hh.members.map((id) => st.pawns[id])) {
       p.skill = SKILL.types.map(() => 0.5);
@@ -48,7 +48,7 @@ function hoe(hands) {
     let most = 0,
       rows = 0,
       worked = 0; // working hours gone by: a hoeing of more than a day (40 h, Kim 8 Dec) is not charged its nights
-    while (fd.stage === 'stubble' && st.t < t0 + 4 * Sim.DAY) {
+    while (fd.stage === 'stubble' && st.t < t0 + 5 * Sim.DAY) {
       const hr = Sim.cal(st.t).hour;
       if (hr >= Sim.WORK[0] && hr < Sim.WORK[1]) worked += 0.5;
       Sim.advance(st, 0.5);
@@ -66,7 +66,7 @@ function hoe(hands) {
 }
 const one = hoe(1),
   all = hoe(Infinity);
-check(one.done && all.done, `the field was not hoed within 4 days (one hoer: ${one.done}, all hands: ${all.done})`);
+check(one.done && all.done, `the field was not hoed within 5 days (one hoer: ${one.done}, all hands: ${all.done})`);
 check(one.most === 1, `with one hand the job had ${one.most} workers`);
 check(all.most > 1, `with all hands only ${all.most} pawn hoed the field`);
 check(

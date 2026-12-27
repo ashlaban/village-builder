@@ -187,7 +187,7 @@ const refused = (s, verb, args, re, actor) => {
   // short of seed it is still chosen: its sowing waits for the seed (Kim, 15 Dec)
   s.hh.grain.rye = CROPS.rye.seed - 1;
   assert.strictEqual(s.cmd('sowOutOfTurn', { tile: c.tile, crop: 'rye' }), true, 'rye chosen short of seed');
-  c.stage = 'plowed';
+  c.stage = 'stubble';
   assert.strictEqual(s.cmd('sowOutOfTurn', { tile: c.tile, crop: 'fallow' }), true, "a year's rest");
   assert(c.crop === 'fallow' && c.turn === true && c.stage === 'stubble', JSON.stringify(c));
   ok(s.st, 'rye and a rest');

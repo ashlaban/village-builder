@@ -32,6 +32,7 @@ import { freeFor } from './territory.ts';
 import { stake, realiseStake, contestable, contest } from './stakes.ts';
 import { scrubHours, clearScrub } from './spread.ts';
 import { winterNeed } from './herds.ts';
+import { cowWinter, laysInMore, wantsMore } from './cowgoal.ts';
 import { lossOver, keepToday } from './lying.ts';
 import { dayLoss } from './goods.ts';
 import * as Stores from './stores.ts';
@@ -64,12 +65,14 @@ const { onProject, landProject } = Projects;
 // A meadow tile yields HAY × its site value a year in an ordinary year, mown with its grass full grown (VB-132; Kim, 2 Dec: the grass
 // of sim/grazing, grassCap): open meadow 1, marsh 0.8, heath 0.6, HERD.herding.wet times that on wet ground by a river or open water, and
 // HERD.herding.cleared times that, being cleared. A household with animals wants meadows for WANT × its winter's need, at most MAX; it looks for them
-// within REACH walking steps. Clearing takes CLEAR_HOURS and up to STONE_HOURS for the stones, down to KEEP_STONES of 255.
+// within REACH walking steps, and with nothing free there within FAR (Kim, 27 Dec 2026: up to twice as far).
+// Clearing takes CLEAR_HOURS and up to STONE_HOURS for the stones, down to KEEP_STONES of 255.
 const HAY = HERD.herding.grassFull,
   WANT = 1.2,
   MAX = 6,
   START_MAX = 4,
   REACH = 6,
+  FAR = 12,
   CLEAR_HOURS = 4,
   STONE_HOURS = 10,
   KEEP_STONES = 80,
@@ -112,7 +115,8 @@ const makingHours = (st: State, t: number) =>
 const meadowScore = (st: State, t: number, d: number, perRation: number) =>
   (perRation * HAY * meadowFert(st.w, t) * MEADOW_SITE.food) /
   (KINDS.mow.hours + makingHours(st, t) / MEADOW_SITE.years + (2 * MEADOW_SITE.trips * d) / SPEED);
-// The best free tile for a hay meadow within REACH of the house's gate, or -1: open meadow, marsh or heath, not a river or water tile,
+// The best free tile for a hay meadow within REACH of the house's gate, else the best within FAR, or -1: open meadow, marsh or heath, not
+// a river or water tile,
 // its village's outland or wilderness (sim/territory) and unused, where farmed land may lie (sim/layout, farmedLand), that its makers
 // reach by land all year (sim/land byLand); by meadowScore. `free`: whether the household may take a tile in (as for chooseTile,
 // sim/fieldplans). The search of a head's land step and of the generator's first meadows alike (Kim: one logic).
@@ -130,15 +134,19 @@ function chooseMeadow(
   const hh = f.household === null || f.household === undefined ? null : st.households[f.household],
     one = HAY * MEADOW_SITE.food,
     perRation = (hh && Value.foodDays(st, hh, one) / one) || 1; // with nobody to feed yet, a ration a ration: the order is the same
-  const scored: [number, number][] = [];
-  for (const [t, d] of gateSteps(w, f.house, REACH)) {
-    if (d < 1 || mown.has(t) || Land.bar(st, t, 'meadow', free, built, may) !== null) continue;
-    const k = (nextTo(w, t, own) ? MEADOW_SITE.together : 1) * (nextTo(w, t, fields) ? MEADOW_SITE.byFields : 1);
-    scored.push([t, meadowScore(st, t, d, perRation) * k]);
-  }
-  scored.sort((a, b) => b[1] - a[1]); // stable: of equal scores the first found
-  for (const [t] of scored) if (Land.byLand(st, f.village, t)) return t;
-  return -1;
+  const search = (from: number, to: number) => {
+    const scored: [number, number][] = [];
+    for (const [t, d] of gateSteps(w, f.house, to)) {
+      if (d < 1 || d <= from || mown.has(t) || Land.bar(st, t, 'meadow', free, built, may) !== null) continue;
+      const k = (nextTo(w, t, own) ? MEADOW_SITE.together : 1) * (nextTo(w, t, fields) ? MEADOW_SITE.byFields : 1);
+      scored.push([t, meadowScore(st, t, d, perRation) * k]);
+    }
+    scored.sort((a, b) => b[1] - a[1]); // stable: of equal scores the first found
+    for (const [t] of scored) if (Land.byLand(st, f.village, t)) return t;
+    return -1;
+  };
+  const near = search(0, REACH);
+  return near >= 0 ? near : search(REACH, FAR);
 }
 // The hay meadows farm f has and could make (sim/carry; Kim, 14 Dec 2026: what a place carries): its own, and the free tiles chooseMeadow
 // would take, up to MAX in all, each {tile, own, rations, hours}: the food a year its hay brings (HAY x meadowFert x MEADOW_SITE.food)
@@ -156,7 +164,7 @@ function meadowOptions(
     own = new Set(f ? f.meadows.map((m) => m.tile) : []),
     out: { tile: number; own: boolean; rations: number; hours: number }[] = [];
   const may = f ? farmedLand(w, st.villages, st.villages[f.village], house, st) : () => true;
-  for (const [t, d] of gateSteps(w, house, REACH)) {
+  for (const [t, d] of gateSteps(w, house, FAR)) {
     if (d < 1) continue;
     const mine = own.has(t);
     if (!mine && Land.bar(st, t, 'meadow', free, built, may) !== null) continue;
@@ -176,13 +184,13 @@ function meadowOptions(
 }
 const mayTake = (st: State, f: Farmstead, hh: Household) => (t: number) =>
   freeFor(st, t, f.village) || contestable(st, t, f.village, hh.id) !== null;
-// Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within REACH steps' walk of
+// Why tile t cannot be the next hay meadow of household hh, whose farm is f, or null: chooseMeadow's checks, within FAR steps' walk of
 // the house, and fewer than MAX meadows. The check of the head's verb (sim/commands, VB-253).
 function meadowWhy(st: State, f: Farmstead, hh: Household, t: number, built = builtTiles(st)) {
   if (!(Number.isInteger(t) && t >= 0 && t < st.w.N)) return `there is no tile ${t}`;
   if (f.meadows.length >= MAX) return `the farm has ${MAX} meadows, the most it keeps`;
-  const d = gateSteps(st.w, f.house, REACH).get(t); // out by the house's gate (VB-1951), as a field's
-  if (d === undefined) return `the tile is not within ${REACH} steps' walk of the house`;
+  const d = gateSteps(st.w, f.house, FAR).get(t); // out by the house's gate (VB-1951), as a field's
+  if (d === undefined) return `the tile is not within ${FAR} steps' walk of the house`;
   if (d < 1) return 'the house stands there';
   if (mownByOthers(st, f).has(t)) return 'another farm mows the grass there this year';
   return (
@@ -203,18 +211,13 @@ function pickMeadow(st: State, f: Farmstead, hh: Household, built = builtTiles(s
 }
 const wantsMeadow = (st: State, f: Farmstead, hh: Household) =>
   hh.herds.length > 0 && f.meadows.length < MAX && expectedHay(f) < WANT * winterNeed(st, hh);
-// A first meadow (VB-428): a household with no herd and no meadow yet, with the hands for a cow (HERD.want.hands working hands, as
-// sim/exchange's cowWanted counts them), makes one at its land step, so that the want of a cow (VB-390) can come true. Not at generation.
-function wantsFirstMeadow(st: State, f: Farmstead, hh: Household) {
-  if (hh.herds.length > 0 || f.meadows.length > 0) return false;
-  let hands = 0;
-  for (const id of hh.members) {
-    const p = st.pawns[id],
-      a = age(st, p);
-    if (p.died === null && a >= 14 && a < 60 && !p.retired && ++hands >= HERD.want.hands) return true;
-  }
-  return false;
-}
+// A meadow for the next cow (VB-428; Kim, 27 Dec 2026): a household with fewer cows than it aims for (sim/cowgoal) makes one at its land step
+// while its meadows would not feed its animals and one cow more: the first cow's before it has any. Not at generation.
+const wantsCowMeadow = (st: State, f: Farmstead, hh: Household) =>
+  f.meadows.length < MAX && !feedsOneMore(st, f, hh) && wantsMore(st, hh);
+// Whether the hay of f's meadows in an ordinary year feeds the household's animals through the winter and one cow more
+const feedsOneMore = (st: State, f: Farmstead, hh: Household) =>
+  expectedHay(f) >= WANT * (winterNeed(st, hh) + cowWinter());
 // The tile becomes the household's meadow: owned, in use, developed (no path wears on it, the settlement layer draws it).
 function addMeadow(st: State, f: Farmstead, hh: Household, tile: number) {
   setOwner(st, tile, { type: 'household', id: hh.id });
@@ -348,7 +351,11 @@ function hayWanted(st: State, f: Farmstead, hh: Household, scythe = 0) {
 function hayShort(st: State, f: Farmstead, hh: Household, scythe = 0) {
   const need = winterNeed(st, hh);
   if (!(need > 0)) return 0;
-  const target = targetOf(st.plans.households.get(hh.id), 'hay').level * need;
+  let target = targetOf(st.plans.households.get(hh.id), 'hay').level * need;
+  // a farm that means to have another cow lays in the hay for it too, from meadows that bear it (sim/cowgoal), unless its head has set
+  // the hay itself
+  const next = HERD.margins.hay * (need + cowWinter());
+  if (target < next && feedsOneMore(st, f, hh) && laysInMore(st, hh)) target = next;
   return (
     target +
     hayLostToWinter(st, f, target, need) -
@@ -899,6 +906,7 @@ export {
   meadowWork,
   HAY,
   hayWanted,
+  hayShort,
   hayLostToWinter,
   hayLoad,
   hayLaid,
@@ -909,11 +917,13 @@ export {
   chooseMeadow,
   meadowOptions,
   MAX as MEADOW_MAX,
+  FAR as MEADOW_FAR,
   meadowWhy,
   pickMeadow,
   beginMeadow,
   wantsMeadow,
-  wantsFirstMeadow,
+  wantsCowMeadow,
+  feedsOneMore,
   addMeadow,
   meadowProject,
   placeMeadows,

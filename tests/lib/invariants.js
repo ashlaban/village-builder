@@ -547,7 +547,7 @@ function checkState(st) {
   // the catch by the drying rack and the fish hung on it (VB-300), fresh food (VB-119)
   FISHES.push('flour');
   // VB-100: a village's common fields: each on its own tile, the village's, in use, with a stage a field has, its ids in order; and no farm's
-  const STAGES = ['stubble', 'plowed', 'sown', 'growing', 'ripe', 'stooks', 'fallow', 'scrub'],
+  const STAGES = ['stubble', 'sown', 'growing', 'ripe', 'stooks', 'fallow', 'scrub'],
     farmFields = new Set();
   for (const f of st.farmsteads) for (const fd of f.fields) farmFields.add(fd.tile);
   // the village's wood (VB-326): every tile wooded (forest, or scrub the forest has grown on open land, VB-091), in no other village's wood
@@ -785,8 +785,12 @@ function checkHerds(st, bad) {
       const C = CROPS[fd.crop] || {},
         at = `farmsteads[${f.id}].fields[${fd.id}]`,
         standing = ['sown', 'growing', 'ripe'].includes(fd.stage);
-      if (C.fallow && (fd.sown !== null || fd.stage === 'plowed' || standing || fd.stage === 'stooks'))
+      if (C.fallow && (fd.sown !== null || fd.patches || standing || fd.stage === 'stooks'))
         bad.push(`${at}: fallow but ${fd.stage}, sown ${fd.sown}`);
+      if (fd.patches !== undefined && !(fd.stage === 'stubble' && fd.patches > 0 && fd.patches <= 49))
+        bad.push(`${at}: ${fd.patches} patches sown, ${fd.stage}`);
+      if (fd.cut !== undefined && !(fd.stage === 'ripe' && fd.cut > 0 && fd.cut <= 49 && fd.held >= 0))
+        bad.push(`${at}: ${fd.cut} patches reaped, ${fd.stage}, ${fd.held} held`);
       if (fd.sown !== null && !(C.seed > 0)) bad.push(`${at}: sown with ${fd.crop}, which has no seed`);
       if (
         standing &&

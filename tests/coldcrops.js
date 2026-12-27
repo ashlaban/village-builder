@@ -67,13 +67,13 @@ assert(rk.got < rk.need, `the reckoning: needs ${rk.need}, gets ${rk.got}`);
     g = f2.fields[0];
   const late = Math.ceil(s2.t / DAY / YEAR_DAYS) * YEAR_DAYS + SEASON_DAYS + 9; // summer day 10 of the coming year
   setClock(s2, late * DAY + 8);
-  Object.assign(g, { crop: 'barley', stage: 'plowed', sown: null, turn: undefined });
+  Object.assign(g, { crop: 'barley', stage: 'stubble', sown: null, turn: undefined });
   h2.grain = { ...(h2.grain || {}), barley: 500 };
   const c2 = cal(s2.t);
-  assert(/not sown in this season/.test(sowWhy(s2, h2, g, c2) || ''), 'a head by rule keeps to the window');
+  assert(/not sown in this season/.test(sowWhy(s2, h2, g, c2, f2) || ''), 'a head by rule keeps to the window');
   Sim.inhabit(s2, h2.holder);
   setAutoOff(s2, s2.player.pawn);
-  assert.strictEqual(sowWhy(s2, h2, g, c2), null, 'the played head may sow in summer');
+  assert.strictEqual(sowWhy(s2, h2, g, c2, f2), null, 'the played head may sow in summer');
   assert(
     W.sownLate(s2.w, g.tile, 'barley', late),
     'barley sown on summer day 10 would not ripen before the frost: warned',

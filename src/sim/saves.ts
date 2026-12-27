@@ -394,8 +394,10 @@ const WORLD_DERIVED: Partial<Record<keyof World, string>> = {
 // side as gateSide; a save of format 16 is another build's, and refused.
 // Format 18 (VB-2286): a lent hand names its work (st.handsToday.by: `work`, 'field', 'project' or 'daily'), not `project`; a save of before
 // is another build's, and refused.
-const FORMAT = 18,
-  READS = [18];
+// Format 19: a field is ploughed and sown as one task (field.patches), with no stage between and no windowed sowing in st.plans.due; a
+// save of format 18 is another build's, and refused.
+const FORMAT = 19,
+  READS = [19];
 function packRel(rel: Map<number, { mem: Record<string, { v: number; t: number }> }>) {
   const a: (number | string)[] = [];
   for (const [j, r] of rel) {

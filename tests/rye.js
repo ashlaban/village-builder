@@ -84,7 +84,7 @@ const at = (s) => log.find((e) => e.now === s);
 const rested = log.find((e) => !e.now.endsWith('undefined')),
   tilled = at('fallow stubble rest 1');
 assert(
-  rested.year === 1 && rested.season === 1 && tilled.year === 1 && tilled.season === 1, // (begun one day, done that day or the next)
+  rested.season === 1 && tilled && tilled.year === 1 && tilled.season === 1,
   `fallow marked and tilled in summer: ${JSON.stringify(tilled)}`,
 );
 assert.equal(hours['fallow.plow'], CROPS.fallow.hours.plow, 'fallow is tilled in 10 hours');
@@ -126,31 +126,26 @@ const st2 = tinyState(w, [{ at: [8, 8], farms: 1, sizes: [6] }], { seed: 7 });
 const f2 = st2.farmsteads[0],
   hh2 = st2.households[f2.household],
   g = f2.fields[0],
-  j = { farm: f2, field: g };
-// sowing: the course, the window, the hoeing and the seed, each with its reason; sown from the rye in store
+  j = { farm: f2, field: g, owner: { type: 'household', id: hh2.id } };
+// sowing: the course, the window and the seed, each with its reason; sown from the rye in store
 g.crop = 'rye';
 const autumn = when(2 * SEASON_DAYS + 2),
   spring = when(2);
-assert.match(sowWhy(st2, hh2, g, spring), /not sown in this season/);
-assert.match(sowWhy(st2, hh2, g, autumn), /not hoed/);
-KINDS.plow.done(st2, j);
-assert.equal(g.stage, 'plowed');
-hh2.grain = { barley: 500, rye: CROPS.rye.seed - 1 };
-assert.match(
-  sowWhy(st2, hh2, g, autumn),
-  new RegExp(`holds ${CROPS.rye.seed - 1} of the ${CROPS.rye.seed} rations of rye`),
-);
-KINDS.sow.done(st2, j, hh2, autumn);
-assert.equal(g.stage, 'plowed', 'not sown without a field of rye seed, whatever the barley');
+assert.match(sowWhy(st2, hh2, g, spring, f2), /not sown in this season/);
+hh2.grain = { barley: 500, rye: 9 };
+assert.match(sowWhy(st2, hh2, g, autumn, f2), /no seed for the field: it takes at least 10 rations of rye/);
+hh2.grain = { barley: 500, rye: 0 };
+KINDS.plow.done(st2, j, hh2, autumn);
+assert.equal(g.stage, 'stubble', 'not sown without rye seed, whatever the barley');
 hh2.grain = { barley: 500, rye: CROPS.rye.seed };
-assert.equal(sowWhy(st2, hh2, g, autumn), null);
-KINDS.sow.done(st2, j, hh2, autumn);
+assert.equal(sowWhy(st2, hh2, g, autumn, f2), null);
+KINDS.plow.done(st2, j, hh2, autumn);
 assert(
-  g.stage === 'sown' && Stores.grainOf(hh2, 'rye') === 0 && Stores.grainOf(hh2, 'barley') === 500,
+  g.stage === 'sown' && near(Stores.grainOf(hh2, 'rye'), 0) && Stores.grainOf(hh2, 'barley') === 500,
   'rye is sown from the rye',
 );
-Object.assign(g, { crop: 'fallow', stage: 'plowed', sown: null });
-assert.match(sowWhy(st2, hh2, g, when(SEASON_DAYS)), /fallow is not sown/);
+Object.assign(g, { crop: 'fallow', stage: 'stubble', sown: null });
+assert.match(sowWhy(st2, hh2, g, when(SEASON_DAYS), f2), /fallow is not sown/);
 // the frost takes a growing barley field and spares a growing rye field
 const g2 = { ...g, id: f2.fields.length, crop: 'barley', stage: 'growing', sown: 0 };
 f2.fields.push(g2);
@@ -193,7 +188,7 @@ for (const [soil, tillIt, after] of [
 }
 // a fallow field holds back the seed of the crop its rotation sows on it next (VB-350): in three courses rye, and no barley; fallow is no grain
 Object.assign(g, { rotation: 'three', step: 0, crop: 'fallow', stage: 'stubble', sown: null });
-const others = f2.fields.filter((q) => q !== g && (q.stage === 'stubble' || q.stage === 'plowed')).length;
+const others = f2.fields.filter((q) => q !== g && q.stage === 'stubble').length;
 assert.equal(
   seedNeed(st2, hh2, 'barley'),
   others * VB['sim/hunger'].seedPer(st2, hh2),
