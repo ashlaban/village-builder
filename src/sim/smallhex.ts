@@ -31,64 +31,66 @@ VB.counter('smallMissed', 'Routes over the small hexes not found: the walk goes 
 // 12 to 15% longer over the same walks, 25 Dec). Within a bucket the last put in is the first out, so a way found may be dearer than the
 // best by a bucket's width a step at the most. A bucket is a chain: `head` of each, -1 for an empty one, and `next` from entry to entry.
 const BUCKETS = 32; // buckets to a unit of cost: a step over open ground (a seventh of a tile's width at cost 1) spans four or five
-class Buckets {
-  head = new Int32Array(1024).fill(-1);
-  next = new Int32Array(1024);
-  node = new Int32Array(1024);
-  n = 0; // entries given out since it was cleared
-  size = 0; // entries waiting
-  at = 0; // no bucket below this one holds any
-  low = 0; // the buckets used since it was cleared lie from `low` to `top`
-  top = -1;
-  clear() {
-    if (this.top >= this.low) this.head.fill(-1, this.low, this.top + 1);
-    this.n = this.size = this.at = 0;
-    this.low = this.head.length;
-    this.top = -1;
+const Q = {
+  head: new Int32Array(1024).fill(-1),
+  next: new Int32Array(1024),
+  node: new Int32Array(1024),
+  n: 0, // entries given out since it was cleared
+  size: 0, // entries waiting
+  at: 0, // no bucket below this one holds any
+  low: 0, // the buckets used since it was cleared lie from `low` to `top`
+  top: -1,
+};
+function qClear() {
+  if (Q.top >= Q.low) Q.head.fill(-1, Q.low, Q.top + 1);
+  Q.n = Q.size = Q.at = 0;
+  Q.low = Q.head.length;
+  Q.top = -1;
+}
+// room for bucket k, and for one entry more
+function qGrow(k: number) {
+  if (k >= Q.head.length) {
+    const head = new Int32Array(Math.max(k + 1, Q.head.length * 2)).fill(-1);
+    head.set(Q.head);
+    Q.head = head;
   }
-  // room for bucket k, and for one entry more
-  grow(k: number) {
-    if (k >= this.head.length) {
-      const head = new Int32Array(Math.max(k + 1, this.head.length * 2)).fill(-1);
-      head.set(this.head);
-      this.head = head;
-    }
-    if (this.n === this.node.length) {
-      const next = new Int32Array(this.n * 2),
-        node = new Int32Array(this.n * 2);
-      next.set(this.next);
-      node.set(this.node);
-      this.next = next;
-      this.node = node;
-    }
-  }
-  push(key: number, e: number) {
-    const k = (key * BUCKETS) | 0;
-    if (k >= this.head.length || this.n === this.node.length) this.grow(k);
-    const i = this.n++;
-    this.node[i] = e;
-    this.next[i] = this.head[k];
-    this.head[k] = i;
-    if (this.size++ === 0 || k < this.at) this.at = k;
-    if (k < this.low) this.low = k;
-    if (k > this.top) this.top = k;
-  }
-  // The least key waiting, to a bucket's width (its lower edge); only while some wait.
-  least() {
-    const { head } = this;
-    let a = this.at;
-    while (head[a] < 0) a++;
-    this.at = a;
-    return a / BUCKETS;
-  }
-  pop() {
-    this.least();
-    const i = this.head[this.at];
-    this.head[this.at] = this.next[i];
-    this.size--;
-    return this.node[i];
+  if (Q.n === Q.node.length) {
+    const next = new Int32Array(Q.n * 2),
+      node = new Int32Array(Q.n * 2);
+    next.set(Q.next);
+    node.set(Q.node);
+    Q.next = next;
+    Q.node = node;
   }
 }
+function qPush(key: number, e: number) {
+  const k = (key * BUCKETS) | 0;
+  if (k >= Q.head.length || Q.n === Q.node.length) qGrow(k);
+  const i = Q.n++;
+  Q.node[i] = e;
+  Q.next[i] = Q.head[k];
+  Q.head[k] = i;
+  if (Q.size++ === 0 || k < Q.at) Q.at = k;
+  if (k < Q.low) Q.low = k;
+  if (k > Q.top) Q.top = k;
+}
+// The least key waiting, to a bucket's width (its lower edge); only while some wait.
+function qLeast() {
+  const { head } = Q;
+  let a = Q.at;
+  while (head[a] < 0) a++;
+  Q.at = a;
+  return a / BUCKETS;
+}
+function qPop() {
+  qLeast();
+  const i = Q.head[Q.at];
+  Q.head[Q.at] = Q.next[i];
+  Q.size--;
+  return Q.node[i];
+}
+// The queue as one thing, for the tests.
+const Buckets = { clear: qClear, push: qPush, least: qLeast, pop: qPop, size: () => Q.size };
 // Scratch, by slot: the tiles a search may use are numbered as it opens them, so it grows with the route and not the map. Of each slot: its
 // tile, its middle (in tile widths), the slots beside it (-1 none, or barred), and whether a side is a house's gate. `loaded` and `sound`:
 // whether a search has come to it, and whether the kept ways through it still hold (joinWays). `left`, of its 49: what is left from there
@@ -108,7 +110,6 @@ const S = {
   left: new Float64Array(0),
   prev: new Int32Array(0),
   shut: new Uint8Array(0),
-  heap: new Buckets(),
 };
 function grow() {
   const n = Math.max(64, S.room * 2),
@@ -199,7 +200,7 @@ function barred(w: World, t: number, k: number, x?: number, y?: number) {
 // A* over one level's hexes in the tiles of S (and, where `within`, only in the sevens marked open), from node a to b; nodes are slot x n + seat.
 function search(w: World, L: Level, a: number, b: number, within: boolean): number[] | null {
   const { n, side, seat, step, x: LX, y: LY } = L,
-    { g, prev, shut, x: X, y: Y, to: beyond, gate, open, heap } = S,
+    { g, prev, shut, x: X, y: Y, to: beyond, gate, open } = S,
     size = S.n * n,
     small = n === 49,
     { slot, fine, mid } = costsOf(w), // every tile of S was priced as it was opened
@@ -211,14 +212,14 @@ function search(w: World, L: Level, a: number, b: number, within: boolean): numb
     g.fill(Infinity, 0, size);
     shut.fill(0, 0, size);
   } // within: openMids has made ready the tiles it opened
-  heap.clear();
+  qClear();
   g[a] = 0;
   prev[a] = -1;
-  heap.push(0, a);
+  qPush(0, a);
   let taken = 0,
     found = false;
-  while (heap.size) {
-    const c = heap.pop();
+  while (Q.size) {
+    const c = qPop();
     if (shut[c]) continue;
     shut[c] = 1;
     taken++;
@@ -251,7 +252,7 @@ function search(w: World, L: Level, a: number, b: number, within: boolean): numb
       prev[e] = c;
       const dx = x - bx,
         dy = y - by;
-      heap.push(to + PULL * Math.sqrt(dx * dx + dy * dy), e);
+      qPush(to + PULL * Math.sqrt(dx * dx + dy * dy), e);
     }
   }
   VB.count.smallExpand += taken;
@@ -343,7 +344,7 @@ function startJoin(w: World, p: number[], end: number, kept: Footways) {
     y: w.hy[t] / w.HW + FINE.y[end - t * 49],
   });
   S.n = 0;
-  S.heap.clear();
+  qClear();
   for (const t of p) {
     may[t] = run;
     for (let k = 0; k < 6; k++) {
@@ -419,7 +420,7 @@ function leftFrom(w: World, c: number) {
 // Node c's neighbours reached from it, each kept with its cost so far and put in the queue, but not one the search would stop at (`stop`).
 function spreadJoin(w: World, c: number, stop: number) {
   const { side, seat, step, x: LX, y: LY } = FINE,
-    { g, prev, shut, x: X, y: Y, to: beyond, gate, tile, heap } = S,
+    { g, prev, shut, x: X, y: Y, to: beyond, gate, tile } = S,
     i = (c / 49) | 0,
     s = c - i * 49,
     { slot, fine } = costsOf(w),
@@ -446,7 +447,7 @@ function spreadJoin(w: World, c: number, stop: number) {
     const dx = x - J.x,
       dy = y - J.y,
       key = to + PULL * Math.sqrt(dx * dx + dy * dy);
-    if (key * (1 + FOOTWAYS.join) < stop) heap.push(key, e);
+    if (key * (1 + FOOTWAYS.join) < stop) qPush(key, e);
   }
 }
 // The small hexes from `from` to `end` in the tiles a walk along route p may use: a search until it has met the ways kept to `end` where
@@ -454,17 +455,16 @@ function spreadJoin(w: World, c: number, stop: number) {
 function joinWays(w: World, p: number[], from: number, end: number, kept: Footways): number[] | null {
   VB.count.smallSearch++;
   startJoin(w, p, end, kept);
-  const { heap } = S,
-    ft = Math.floor(from / 49),
+  const ft = Math.floor(from / 49),
     first = openJoin(w, ft) * 49 + from - ft * 49;
   S.g[first] = 0;
   S.prev[first] = -1;
-  heap.push(0, first);
+  qPush(0, first);
   let best = Infinity,
     met = -1;
-  while (heap.size) {
-    const near = heap.least(),
-      c = heap.pop();
+  while (Q.size) {
+    const near = qLeast(),
+      c = qPop();
     if (near * (1 + FOOTWAYS.join) >= best) break;
     if (S.shut[c]) continue;
     S.shut[c] = 1;

@@ -56,12 +56,13 @@ assert.strictEqual(w.footways.size, 0, 'then let go');
 
 // ---- the searches' queue ----
 {
-  const q = new S.Buckets(),
+  const q = S.Buckets,
     keys = Array.from({ length: 5000 }, (_, k) => ((k * 7919) % 4001) / 13 + (k % 3) * 60); // past its first room, in no order
+  q.clear();
   keys.forEach((key, e) => q.push(key, e));
   let last = -1;
   for (let n = keys.length; n > 0; n--) {
-    assert.strictEqual(q.size, n);
+    assert.strictEqual(q.size(), n);
     const least = q.least(),
       key = keys[q.pop()];
     assert.ok(
@@ -72,11 +73,11 @@ assert.strictEqual(w.footways.size, 0, 'then let go');
   }
   q.push(3, 1);
   q.push(1, 2); // a key below the last taken is taken next
-  assert.deepStrictEqual([q.pop(), q.pop(), q.size], [2, 1, 0]);
+  assert.deepStrictEqual([q.pop(), q.pop(), q.size()], [2, 1, 0]);
   q.push(9, 5);
   q.clear();
   q.push(2, 7);
-  assert.deepStrictEqual([q.size, q.pop()], [1, 7], 'cleared, nothing of before is left');
+  assert.deepStrictEqual([q.size(), q.pop()], [1, 7], 'cleared, nothing of before is left');
 }
 
 // ---- a long walk, in stretches ----
