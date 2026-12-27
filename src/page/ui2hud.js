@@ -239,9 +239,7 @@ function yearGo(chain, hh, f) {
   if (chain === 'harvest') return null;
   // a meadow still standing in grass, not one mown already (the playtest of 2 Dec: Make hay flew to a mown meadow)
   const own =
-    chain === 'plant'
-      ? f.fields.find((x) => x.stage === 'stubble' || x.stage === 'plowed')
-      : f.meadows.find((m) => m.stage === 'grass');
+    chain === 'plant' ? f.fields.find((x) => x.stage === 'stubble') : f.meadows.find((m) => m.stage === 'grass');
   if (own) return { chain, tile: own.tile };
   const V = Sim.headView(st, hh.id),
     marked = chain === 'plant' ? V.tiles.field : V.tiles.meadow;
@@ -549,10 +547,16 @@ const UI_CLICKS = {
   // a share may be paid in an animal (data-a, its kind); a loan of goods is repaid in its good, or (data-g, the grain it costs) in grain at
   // the good's worth and the premium
   repay: (d, b, id) => {
-    const args = { n: +d.n, ...(d.g ? { grain: true } : {}), ...(d.a ? { animals: [d.a] } : {}) },
+    const args = {
+        n: +d.n,
+        ...(d.g ? { grain: true } : {}),
+        ...(d.a ? { animals: [d.a] } : {}),
+        ...(d.w ? { goods: true } : {}),
+      },
       r = Sim.queue(st, st.player.pawn, { actor: id, verb: 'repay', target: +d.k, args });
     ui.repay = null;
     if (d.a) return sayResult(r, `Paid with a ${d.a}: it waits here to be led home.`);
+    if (d.w) return sayResult(r, `Paid in ${d.good}: it waits here to be fetched.`);
     const what = d.g
       ? `${plural(+d.g, 'ration')} of grain`
       : d.good

@@ -186,7 +186,7 @@ type Reckon = {
 function fieldSowing(c: Ctx, fd: Field, R: Reckon, on: Record<string, unknown>) {
   if (!(c.f.fields || []).includes(fd)) {
     // fresh ground: break, hoe and sow (Kim, 2 Dec: one job)
-    for (const kind of ['break', 'plow', 'sow']) R.sow.hours += c.est(fd.tile, { kind, n: 1 }, null);
+    for (const kind of ['break', 'plow']) R.sow.hours += c.est(fd.tile, { kind, n: 1 }, null);
     const opens = hoursOf(c.st, sowSpan('barley', c.st.w, fd.tile)!).opens;
     R.sow.from = Math.min(R.sow.from, opens);
     return opens;

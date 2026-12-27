@@ -15,15 +15,15 @@ const f = st.farmsteads[0],
   hh = st.households[f.household],
   fd = f.fields[0];
 assert(fd, 'test farm needs a field');
-const j = { farm: f, field: fd };
-KINDS.plow.done(st, j);
-hh.grain = { barley: CROPS.barley.seed - 1 };
+const j = { farm: f, field: fd, owner: { type: 'household', id: hh.id } };
+hh.grain = {};
 const before = structuredClone(fd);
-KINDS.sow.done(st, j, hh, cal(0));
-assert.deepStrictEqual(fd, before, 'insufficient seed must leave the hoed field untouched');
+KINDS.plow.done(st, j, hh, cal(0));
+assert.deepStrictEqual(fd, before, 'a field with no seed is not sown');
 hh.grain = { barley: CROPS.barley.seed };
-KINDS.sow.done(st, j, hh, cal(0));
-assert.equal(Sim.grainOf(hh), 0, 'sowing consumes the seed');
+KINDS.plow.done(st, j, hh, cal(0));
+assert(fd.stage === 'sown' && fd.part === undefined, 'with a field of seed it is sown whole');
+assert(Sim.grainOf(hh) < 1e-9, 'sowing consumes the seed');
 
 // Growth: a sown field is growing from day 3.
 setClock(st, 3 * DAY);
@@ -131,13 +131,12 @@ for (const crop of ['wheat', 'oats']) {
   const farm = run.farmsteads[0],
     field = farm.fields[0],
     owner = run.households[farm.household];
-  const job = { farm, field, crop },
+  const job = { farm, field, crop, owner: { type: 'household', id: owner.id } },
     hand = { id: -1, hand: null };
   Object.assign(field, { crop, rotation: crop, step: 1 });
   owner.grain = { [crop]: CROPS[crop].seed };
-  KINDS.plow.done(run, job);
-  KINDS.sow.done(run, job, owner, cal(0));
-  assert.equal(Sim.grainOf(owner), 0);
+  KINDS.plow.done(run, job, owner, cal(0));
+  assert(Sim.grainOf(owner) < 1e-9);
   for (let day = 1; day < 40 && field.stage !== 'ripe'; day++) {
     setClock(run, day * DAY);
     fieldsDay(run, cal(run.t));

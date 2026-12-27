@@ -176,7 +176,7 @@ const ROTATIONS: Record<string, Rotation> = {
   peasRye: { courses: ['peas', 'rye', 'barley'], label: 'peas, rye, barley' },
 };
 // @tunable SOIL: soil (VB-137): a field's soil multiplies its yield; each reaped crop wears it by `wear` to `floor`; a load of manure, carted to a field in
-// stubble or hoed in spring days 1 to 6 (sday window), raises it by perLoad to `cap`. Fodder collects loads a stall day: a head of cattle, a sheep.
+// stubble in spring days 1 to 6 (sday window), raises it by perLoad to `cap`. Fodder collects loads a stall day: a head of cattle, a sheep.
 // The heap loses `rot` of what lies on it in a year (balance review). perLoad 0.02 would make about 3 head of cattle, not 1.5, hold 3 fields, but
 // cost a quarter more hungry days over 8 seeds, so it stays at 0.04 until Kim chooses (QUESTIONS.md). A field broken on ground never farmed
 // (w.dev 0) starts at `fresh`, above the cap: virgin and burnt-over land gave far more its first crops (VB-149, docs/review-expansion.md) ----
@@ -276,6 +276,12 @@ function soilFactor(crop: string, soil: number) {
   return soil ** (C && !C.fallow ? C.dung : 1);
 }
 
+// The share of the ploughing and sowing of crop k that is the ploughing, done with the ploughshare and, where there is one, the ox team;
+// the rest is sown by hand. All of it for a fallow.
+const tillShare = (k = 'barley') => {
+  const H = CROPS[k].hours;
+  return H.plow / (H.plow + (H.sow ?? 0));
+};
 // The fields a working hand can till, by hours (Kim, 8 Dec: what a household's hands can work is the work hours they have in the sowing
 // window over a field's hours there): FIELDS.sowDays working days of WORK hours, FIELDS.share of them in the fields, over barley's
 // ploughing and sowing; a team of oxen FIELDS.oxen hands more. Written into FIELDS.perHand and oxenHands, which their readers read.
@@ -295,6 +301,7 @@ const LAND_RATE =
   Object.values(CROPS.barley.hours as Record<string, number>).reduce((a, b) => a + b, 0);
 const landRate = () => LAND_RATE;
 export {
+  tillShare,
   landRate,
   X_PAGE as PAGE,
   CROPS,

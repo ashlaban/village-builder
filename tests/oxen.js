@@ -17,7 +17,7 @@ const check = (ok, m) => {
 };
 // the small island of tests/lib/probe.js (VB-862: a 120 by 85 and a 180 by 130 map took 1.5 s)
 const world = (seed) => require('./lib/probe.js').island(seed);
-const T = Sim.HERD.team;
+const T = { ...Sim.HERD.team, rate: VB['sim/work'].teamRate({ kind: 'plow', field: { crop: 'barley' } }) }; // the sowing by hand
 
 // --- populous tiny at seed 7: a household with a team and one without, each hoeing a field by hand
 const st = Sim.seed(world(2), 2, 'populous'); // seed 2 (7 before VB-1951's gates moved the farms: no farm there with two fields and a team)
@@ -60,7 +60,8 @@ check(
 const want = rate(ags[0]) * T.rate + rate(ags[1]);
 check(Math.abs(j.rate - want) < 1e-9, `with oxen: ${j.rate.toFixed(4)} hours an hour, wanted ${want.toFixed(4)}`);
 check(
-  Sim.describe(st, ags[0].id) === 'Ploughing with the oxen' && Sim.describe(st, ags[1].id) === 'Hoeing a field',
+  Sim.describe(st, ags[0].id) === 'Ploughing with the oxen' &&
+    Sim.describe(st, ags[1].id) === 'Hoeing and sowing a field',
   'the pawn panel lines',
 );
 // a second field: the team stays in the first

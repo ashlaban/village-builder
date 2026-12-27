@@ -582,7 +582,7 @@ export type PawnRecord = Omit<
 >;
 
 /** A field's stage in its year (sim/fields; sim/landyear TASKS). */
-export type FieldStage = 'stubble' | 'plowed' | 'sown' | 'growing' | 'ripe' | 'stooks' | 'fallow' | 'scrub';
+export type FieldStage = 'stubble' | 'sown' | 'growing' | 'ripe' | 'stooks' | 'fallow' | 'scrub';
 
 /** A field of a farm, or of a village's commons (@state farmstead.fields[], sim/fields; village.commonFields, sim/commons). */
 export interface Field {
@@ -626,6 +626,8 @@ export interface Field {
   trampled?: number;
   browsed?: number;
   part?: number; // the share of the field hoed and sown, absent for the whole (partial sowing, Kim, 7 Dec)
+  patches?: number; // while it is being sown, how many of its 49 patches are (sim/fields PATCHES); absent: none
+  cut?: number; // while it is being reaped, how many of its patches are (sim/fields patchesReaped); absent: none
 }
 
 /** A meadow of a farm (@state farmstead.meadows[], sim/meadows). */
@@ -873,6 +875,9 @@ export interface Job {
   plot?: any;
   /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
   party?: number[];
+  // of a field's ploughing and sowing, how many of its patches are sown once it is done (sim/fieldwork plowJob); of its reaping, how many were
+  // still to reap when it was posted (reapJob)
+  patches?: number;
   part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec); a mowing of part of its meadow (sim/meadows mowPart)
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };
@@ -991,7 +996,7 @@ export interface GiftStop {
     parts: Record<string, number>;
     lots?: { good: string; n: number; grade?: number }[];
     days?: number;
-    ware?: { good: string; n: number }[]; // the metal a client brings its smith, for that much less (sim/asks, VB-2244)
+    ware?: { good: string; n: number }[]; // goods paid with (sim/tender), and the metal a client brings its smith, for that much less (sim/asks, VB-2244)
   };
   party?: number; // the trading party it is fetched for, shared out by stake on its return (sim/tradeparty)
   hold?: boolean; // still in its seller's store, held for the buyer until taken up there (bought; sim/targets holds)
@@ -1043,6 +1048,7 @@ export interface SaleDone {
   household: number;
   lots: SaleLot[];
   grain: number;
+  ware?: { good: string; n: number }[]; // the goods paid beside the grain (sim/tender)
   debt: number;
   gift: number;
 }
@@ -1069,6 +1075,7 @@ export interface SmithTrip {
   to: number | null;
   grain: number;
   parts: Record<string, number>;
+  ware?: { good: string; n: number }[]; // the goods paid beside the grain (sim/tender)
 }
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
 // A cooking pot packed for the road (sim/journeys, sim/pottery): its good (a clay cooking pot or an iron one) and its grade

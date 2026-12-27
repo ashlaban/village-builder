@@ -80,7 +80,7 @@ const inWindow = (st: State, k: string, c: Cal, tile: number) => {
 function shortOf(st: State, f: Farmstead, hh: Household, c: Cal) {
   for (const fd of f.fields) {
     const C = CROPS[fd.crop];
-    if (!((C.seed ?? 0) > 0) || fd.turn || !isOpen(fd)) continue; // a field out of turn waits (VB-355)
+    if (!((C.seed ?? 0) > 0) || fd.turn || !free(fd)) continue; // a field out of turn waits (VB-355)
     if (Stores.grainOf(hh, fd.crop) < (C.seed ?? 0) && inWindow(st, fd.crop, c, fd.tile)) return fd.crop;
   }
   return null;
@@ -235,7 +235,7 @@ function bestRotation(st: State, f: Farmstead, hh: Household, head: Head, from: 
   }
   return best;
 }
-const free = (fd: Field) => isOpen(fd) && !fd.turn;
+const free = (fd: Field) => isOpen(fd) && !underCrop(fd) && !fd.turn;
 const resting = (k: string) => !!CROPS[k].fallow || !!CROPS[k].gain; // fallow, or peas, which mend the soil
 // Of fields x and y, the one on poorer soil and the other, [poorer, better], where the poorer rests and the better one is cropped; else null.
 function worseRests(x: Field, y: Field) {
@@ -305,7 +305,7 @@ function failedChoice(st: State, f: Farmstead, hh: Household, c: Cal) {
   return { verb: 'sowOutOfTurn' as const, args: { tile: fd.tile, crop: k } };
 }
 // Why the fields of farm f on tiles a and b cannot exchange their courses (the verb courses), or null: two of its fields, both free (in
-// stubble or hoed, none out of turn), at different steps, neither a fallow field tilled this year.
+// stubble, none begun or out of turn), at different steps, neither a fallow field tilled this year.
 function swapWhy(f: Farmstead, a: number, b: number) {
   const x = fieldAt(f, a),
     y = fieldAt(f, b);
@@ -342,14 +342,14 @@ function rotationWhy(st: State, f: Farmstead, hh: Household, key: string) {
 }
 const fieldAt = (f: Farmstead, tile: number) => f.fields.find((fd: Field) => fd.tile === tile);
 // Why the field of farm f on `tile` cannot bear `crop` (a crop of the table, or fallow: a year's rest) out of turn, or null: the field
-// is free (in stubble or hoed). Its own course is a choice too, while it stands out of turn: back to its turn. The crop is chosen at
+// is free (in stubble, its sowing not begun). Its own course is a choice too, while it stands out of turn: back to its turn. The crop is chosen at
 // any time and sown at its next sowing, with the seed held then (Kim, 15 Dec): a head's rule that wants it sown now asks the window and
 // the seed itself (fieldsChoice, failedChoice, sim/projectmenu's trial).
 function turnWhy(st: State, f: Farmstead, hh: Household, tile: number, crop: string, c: Cal) {
   const fd = fieldAt(f, tile);
   if (!fd) return `${f.name} has no field on tile ${tile}`;
   if (typeof crop !== 'string' || !Object.prototype.hasOwnProperty.call(CROPS, crop)) return `there is no crop ${crop}`;
-  if (!isOpen(fd))
+  if (!isOpen(fd) || underCrop(fd))
     return underCrop(fd)
       ? `the field is under ${fd.crop}: it is free when its crop is in`
       : 'the field is untended: it is reclaimed first';

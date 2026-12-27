@@ -3,6 +3,9 @@ import type { State, Household, Job } from '../types.ts';
 import * as VB from '../vb.ts';
 import { KINDS, isOpen } from './kinds.ts';
 import { doneOf } from './work.ts';
+import { windowEnd } from './windows.ts';
+import type { Cal } from './rules.ts';
+import { cal } from './rules.ts';
 import * as Stores from './stores.ts';
 import * as Spare from './spare.ts';
 import * as Hands from './hands.ts';
@@ -23,7 +26,9 @@ VB.counter(
 );
 // @tunable DAYWORK (Proposed, 27 Dec 2026): `most`, the hands a household hires a morning; `need`, what each year of its need a neighbour
 //   lacks to SPARE.easeYears counts for it, against the share of its day the walk takes: the poorer is asked before the nearer.
-const DAYWORK = Object.freeze({ most: 2, need: 0.1 });
+//   `own`, the share of its hands' working hours a household is reckoned to give its own dated work (heldBack), the rest going to its walks,
+//   meals and chores.
+const DAYWORK = Object.freeze({ most: 2, need: 0.1, own: 0.5 });
 // The everyday work household hh has open today beyond the task each member is called to first (sim/day startDay): the hours left of each task.
 // One hand's work that a member begins the day with is not there for another.
 function openWork(st: State, hh: Household) {
@@ -48,16 +53,37 @@ const hoursOf = (work: Iterable<[Job, number]>) => {
   for (const [, h] of work) n += h;
   return n;
 };
+// The hands household hh keeps at home for its own work with a last day (sim/windows windowEnd: its sowing, haymaking, reaping, the slaughter
+// before its hay is out), taken in the order those days come: as many as do it in time. Without it both hands of a small farm worked for
+// neighbours day after day while its hay went uncut and its animals starved before the slaughter (27 Dec 2026).
+function heldBack(st: State, hh: Household, c: Cal) {
+  const rows: [number, number][] = [];
+  for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
+    const end = isOpen(st, j) ? windowEnd(st, j, c) : null;
+    if (end !== null) rows.push([end, (j.hours ?? KINDS[j.kind].hours) - doneOf(st, j)]);
+  }
+  rows.sort((x, y) => x[0] - y[0]);
+  let need = 0,
+    hands = 0;
+  for (const [end, left] of rows) {
+    need += left;
+    hands = Math.max(hands, need / (DAYWORK.own * Math.max(1, Hands.hoursTo(st, c, end))));
+  }
+  return Math.ceil(hands);
+}
 // The neighbours who would come today for `work`, best first: grown hands of households that keep no such grain themselves, for whom the
 // wage beats what the hours, the walk among them, are worth at home (sim/levies hourWorth).
 function handsFor(st: State, hh: Household, work: Map<Job, number>) {
-  const rate = Hands.projectRate(st, hh),
+  const c = cal(st.t),
+    rate = Hands.projectRate(st, hh),
     out: { id: number; hours: number; gain: number }[] = [];
   for (const { o, walk, left } of Builders.neighbours(st, hh)) {
     if (Spare.spare(st, o, 'ease') > 0) continue;
     const worth = hourWorth(st, o),
       lacks = Math.max(0, Spare.SPARE.easeYears - Stores.grainOf(o) / Math.max(1, yearlyRations(st, o)));
-    for (const [id, whole] of Hands.spareOf(st, o, true)) {
+    const home = Hands.spareOf(st, o, true),
+      free = home.length && home.length - heldBack(st, o, c);
+    for (const [id, whole] of home.slice(0, Math.max(0, free))) {
       VB.count.dayworkWeighed++;
       const hours = Math.floor(Math.min(whole - walk, left, hoursOf(doable(st, id, work))));
       if (hours < Hands.HANDS.least || rate * hours < worth * (hours + walk)) continue;
@@ -120,4 +146,4 @@ register('hireDaywork', {
     st.households[c.target].daywork = c.args.on || undefined;
   },
 });
-export { DAYWORK, hire, handsFor, openWork };
+export { DAYWORK, hire, handsFor, heldBack, openWork };

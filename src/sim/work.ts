@@ -10,6 +10,7 @@ import * as Due from './due.ts';
 import { age } from './records.ts';
 import * as Skills from './skills.ts';
 import * as M_sim_occupations from './occupations.ts';
+import { tillShare } from './crops.ts';
 import { hasTeam } from './herds.ts';
 import * as Toolset from './toolset.ts';
 import { book as bookHours } from './fields.ts';
@@ -100,7 +101,7 @@ function manning(st: State, j: Job, take = false) {
       rateOf(st, st.pawns[id]) *
       (a.pace ?? 1) *
       tools *
-      (withOxen(st, a) ? HERD.team.rate : 1) *
+      (withOxen(st, a) ? teamRate(j) : 1) *
       (hh ? (take ? Carts.carting : Carts.cartingRate)(st, hh, id, teamFree(st, hh)) : 1);
   }
   return rate;
@@ -174,6 +175,11 @@ function countWork(st: State, id: number, dt: number, t: number) {
     W[1] = dt;
   }
 }
+// How many times faster the ox team does task j: HERD.team's rate over its ploughing, the sowing that goes with it done by hand.
+const teamRate = (j: Task) => {
+  const till = j.kind === 'plow' ? tillShare(j.field?.crop) : 1;
+  return 1 / (till / HERD.team.rate + 1 - till);
+};
 const teamKind = (j: Task) => j.owner && j.owner.type === 'household' && HERD.team.kinds.includes(j.kind);
 // The rate after the hands changed (settle first), and the end queued again; the household's other tasks under the ox team are
 // reckoned again too, as the team goes to its earliest task with hands (withOxen); but not one whose end falls due at this step
@@ -260,6 +266,7 @@ function dueWork(st: State, end: (st: State, a: Agent) => void) {
 // The work of a's task is done (dueWork): its load is taken home, it cuts another, or the task is complete.
 const X_PAGE = ['withOxen'] as const;
 export {
+  teamRate,
   X_PAGE as PAGE,
   manning,
   settle,

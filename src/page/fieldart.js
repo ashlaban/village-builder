@@ -305,6 +305,7 @@ function bloomTex(m, part) {
 function makeArt(R) {
   const T = (c) => texFrom(c, { autoGenerateMipmaps: true, resolution: c.artK || 1 });
   fieldTex = {};
+  workedShapes = {}; // of the old world's tile size (page/fieldpart)
   for (const k of Object.keys(FIELD_P)) fieldTex[k] = T(fieldCanvas(k, R));
   for (const k of ['grass', 'mown', 'aftermath', 'snow']) fieldTex['meadow-' + k] = T(meadowCanvas(k, R));
   art = {

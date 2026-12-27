@@ -47,7 +47,7 @@ import { dailyNeed, seedNeed } from './hunger.ts';
 import { startQuern } from './quern.ts';
 import { yearlyRations, fieldsWanted, fieldProject, pickField } from './fieldplans.ts';
 import { restagger } from './courses.ts';
-import { placeMeadows, meadowAt } from './meadows.ts';
+import { placeMeadows, meadowAt, MEADOW_FAR } from './meadows.ts';
 import * as M_sim_passage from './passage.ts';
 import { initDeer } from './deer.ts';
 import * as M_sim_textile from './textile.ts';
@@ -1111,8 +1111,8 @@ function soloSites(w: World, seedNum: number) {
 const X_PAGE = ['seed', 'soloSites', 'START'] as const;
 // The rules a hand placement bent (the editor's warnings; Kim, 20 Dec 2026: the hard rules only "not on water" and "one thing per tile",
 // the rest warnings): by tile, the keys of what is amiss there. ground: a house on ground no farm takes (sand, bare rock, the tundra);
-// barren: a field where nothing grows; far: a field or a
-// meadow more than ByHand.HAND_REACH steps from its house; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
+// barren: a field where nothing grows; far: a field more than ByHand.HAND_REACH steps from its house, or a
+// meadow more than MEADOW_FAR, the farthest a farm makes one itself; grass: a meadow on ground with little or no hay (a wood, sand, rock); alone: a
 // green with no farm in its village. A house beside a green is no warning: the generator's houses stand there too (the ring kept open
 // round a green is its fields'). Generated villages are warned of nothing (tests/manual).
 // @reads village.green: whether a village has its green, for a green with no farm
@@ -1128,7 +1128,7 @@ function handWarnings(st: State) {
     }
     for (const m of f.meadows) {
       if (!meadowGround(w, m.tile)) add(m.tile, 'grass');
-      if (hexSteps(w, f.house, m.tile) > ByHand.HAND_REACH) add(m.tile, 'far');
+      if (hexSteps(w, f.house, m.tile) > MEADOW_FAR) add(m.tile, 'far');
     }
   }
   for (const v of st.villages) if (v.green && !v.farmsteads.length) add(v.center, 'alone');

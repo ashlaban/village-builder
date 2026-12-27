@@ -1,6 +1,7 @@
 // @sys sim/fieldplans [material]: field demand, site selection, clearing projects and the head's harvest estimate
 import type { Field, Household, State, World, Farmstead, HouseholdPlan } from '../types.ts';
 import type { Cal } from './rules.ts';
+import { shareUncut } from './landyear.ts';
 import * as Own from './ownership.ts';
 import * as VB from '../vb.ts';
 import { ECON, FIELDS, SPEED, cal, YEAR_DAYS } from './rules.ts';
@@ -354,7 +355,7 @@ function harvestEstimate(st: State, hh: Household) {
       const row = CROPS[fd.crop];
       if (row.fallow)
         throw new Error(`ripe field ${fd.id} of farmstead ${hh.farmstead} holds the fallow course, not a crop`);
-      hours += row.hours.reap;
+      hours += row.hours.reap * shareUncut(fd); // the patches reaped are done
     }
   if (!n) return null;
   const hands = handsOf(st, hh),

@@ -379,7 +379,16 @@ const left =
       ? YEAR_DAYS - 1 - doy + HERD.stall[1]
       : HERD.stallDays;
 empty.goods.hay = 1.5 * left * HERD.hay.cow;
+near(
+  needValue(st, empty, 'cattle/cow', 2),
+  100,
+  'hay for one cow and a half, and grain to spare for the rest (sim/fodder)',
+);
+const barn = { ...empty.goods };
+const Stock = VB['sim/stores'];
+Stock.take(st, empty, 'grain', Stock.grainOf(empty), 'meal');
 near(needValue(st, empty, 'cattle/cow', 2), 60, 'hay for one cow only');
+empty.goods = barn;
 empty.herds = saveHerds;
 withCow.goods.hay = 1e6;
 const n0 = cows(withCow);

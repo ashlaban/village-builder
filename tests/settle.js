@@ -234,7 +234,7 @@ for (let d = 0; d < 2 * Sim.YEAR_DAYS && (sown === null || built === null || bor
   if (came === null && Sim.grainOf(hh) > 0) came = d;
   if (borne === null && !bearing().length) borne = d;
   if (built === null && f.rung !== 'shelter') built = d;
-  if (sown === null && f.fields.some((fd) => fd.stage !== 'stubble' && fd.stage !== 'plowed')) sown = d;
+  if (sown === null && f.fields.some((fd) => fd.stage !== 'stubble')) sown = d;
 }
 check(
   came !== null && borne !== null && hh.ledger.some((e) => e.good === 'grain' && e.n > 0 && e.kind === 'provisions'),

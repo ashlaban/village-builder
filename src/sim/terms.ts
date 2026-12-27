@@ -17,7 +17,8 @@ import {
   headedBy,
   played,
 } from './records.ts';
-import { herdsOf, keepBack } from './herds.ts';
+import { herdsOf } from './herds.ts';
+import { keepBack } from './fodder.ts';
 import { payInAnimals, animalsFor, animalWorth } from './droving.ts';
 import { payable } from './spare.ts';
 import { setApart } from './hunger.ts';

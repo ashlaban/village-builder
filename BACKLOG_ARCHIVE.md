@@ -1167,3 +1167,9 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2290](backlog/VB-2290.md) | Hangings in a marriage and at a death | - | 2 | M | Hangings go with a bride as dowry or morning gift, her own, and are shared among the children at a death |
 | [VB-2285](backlog/VB-2285.md) | A chest of iron and copper, laid by after tools are served | - | 2 | M | A farm with grain beyond its need lays by iron and copper; dowries and shares count it; tools come first |
 | [VB-2291](backlog/VB-2291.md) | Any bride from a house with two hangings brings one | - | 2 | S | A bride brings a hanging on top of her usual dowry, however small that is |
+| [VB-2274](backlog/VB-2274.md) | Salted butter keeps longer than grain | - | 1 | S | Butter in store loses a tenth a year, less than grain in a storehouse |
+| [VB-2275](backlog/VB-2275.md) | Rent, wages and purchases may be paid in butter | - | 1 | M | Butter a farm can spare is paid at its customary worth before its grain, where the one paid is not short of food |
+| [VB-2310](backlog/VB-2310.md) | Spare grain feeds the animals where the hay is short | - | 1 | M | Grain beyond the need to the harvest after next stands for up to half a winter's hay, at the count, in the stall and before a slaughter |
+| [VB-2312](backlog/VB-2312.md) | Repair: a settler who marries out mid-day no longer stops the game | - | 1 | S | A site whose plan stayed in the leader's old household sends nobody out until it is given up |
+| [VB-2311](backlog/VB-2311.md) | Farms aim for several cows | - | 1 | M | A farm with the hands and the grain aims for one cow a hand, and makes the meadow, the hay and the byre for the next one first |
+| [VB-2313](backlog/VB-2313.md) | Hay meadows farther from home | - | 1 | S | A farm with nothing free near home makes its hay meadow up to twice as far off |

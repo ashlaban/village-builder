@@ -195,11 +195,13 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the run');
   let a = null;
   for (let k = 0; k < 4 * DAY * TICKS && !a; k++) {
     Sim.advance(s, 1 / TICKS);
+    const dusk = (Math.floor(s.t / DAY) * DAY + WORK[1] - 1) * TICKS;
     const id = s.living.find((x) => {
       const b = s.agents[x];
       const hid = s.pawns[x].household; // not a holder: the test moves the pawn to another household
       if (hid !== null && s.households[hid].holder === x) return false;
-      return b.leg && b.leg.kind === 'work' && b.job && b.job.due > s.tick + 1 && plain(b.job);
+      if (!b.leg || b.leg.kind !== 'work' || !b.job || !plain(b.job)) return false;
+      return b.job.due > s.tick + 1 && b.job.due < dusk; // done today: a longer one (a field's ploughing) sends its pawn home first
     });
     if (id !== undefined) a = s.agents[id];
   }

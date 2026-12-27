@@ -287,8 +287,7 @@ const iv = setInterval(async () => {
         page.match(/const WORK_POSE = \{([\s\S]*?)\n\};/)[1] + page.match(/const BUILD_POSE = \{([\s\S]*?)\n\};/)[1],
       posed = (anim) => page.includes(`case '${anim}':`) || new RegExp(`\\n  ${anim}(\\(|: )`).test(own);
     for (const [kind, K] of Object.entries(win.Sim.KINDS))
-      if (K.anim && !['idle', 'sow'].includes(K.anim) && !posed(K.anim))
-        fail(`the work of ${kind} (${K.anim}) has no pose`);
+      if (K.anim && K.anim !== 'idle' && !posed(K.anim)) fail(`the work of ${kind} (${K.anim}) has no pose`);
     // what a pose holds and stands by is drawn among the parts (page/workart WORK_TOOLS, page/buildart BUILD_TOOLS)
     const parts = ['WORK_TOOLS', 'BUILD_TOOLS']
         .map((n) => page.match(new RegExp(`const ${n} = \\{([\\s\\S]*?)\\n\\};`))[1])

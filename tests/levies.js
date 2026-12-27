@@ -778,9 +778,9 @@ let fitSeen = '';
     F.help.reduce((x, r) => x + r[4], 0) <= F.short + 1e-9,
     `the help planned is at most the shortfall (${JSON.stringify(F.help)}, ${F.short})`,
   );
-  const sow = plan.season.find((x) => x.what.routine === 'sow'),
+  const sow = plan.season.find((x) => x.what.routine === 'plow'),
     sowLeft = sow.left;
-  F.help = [[sow.id, 'sow', c.day, c.day + 3, 40]];
+  F.help = [[sow.id, 'plow', c.day, c.day + 3, 40]];
   sow.left = { lo: 40, mid: 40, hi: 40 };
   assert.ok(
     Math.abs(VB['sim/levies'].plannedHelp(s, h, cal(s.t)) - 10) < 1e-9,
@@ -891,6 +891,16 @@ let fitSeen = '';
     review();
     T2 = sum((x) => !daily(x));
     if (T2 + sum(daily) > plan.budget.total) break;
+  }
+  // a barrel's hours are more than the daily work's: the last barrel past the budget taken off, the rest made up by loads of charcoal
+  if (T2 > plan.budget.total) {
+    plan.placed.goods.tar = n - 1;
+    for (let k = 1; k < 20; k++) {
+      plan.placed.goods.charcoal = k;
+      review();
+      T2 = sum((x) => !daily(x));
+      if (T2 + sum(daily) > plan.budget.total) break;
+    }
   }
   delete plan.fit;
   review();
