@@ -91,6 +91,19 @@ for (const k of ['weave', 'forge', 'timber', 'halldecor', 'decoration'])
   Daywork.hire(st, B);
   assert.deepStrictEqual(lent(st), [], 'nobody is called for an hour of work');
 }
+// a household keeps the hands its own work with a last day needs (its haymaking here), and hires out the rest
+{
+  const { st, A, B } = make(),
+    hands = Hands.spareOf(st, A, true).length,
+    own = Jobs.post(st, 'mow:own', 'mow', { type: 'household', id: A.id }, st.farmsteads[A.farmstead].house, {
+      hours: 4,
+    });
+  assert.strictEqual(Daywork.heldBack(st, A, Sim.cal(st.t)), 1, 'a little hay keeps one hand at home');
+  own.hours = 1e4;
+  assert(Daywork.heldBack(st, A, Sim.cal(st.t)) >= hands, 'much of it keeps them all');
+  Daywork.hire(st, B);
+  assert.deepStrictEqual(lent(st), [], 'and none of them is hired');
+}
 // a task a member begins its day with is not there for a hired hand
 {
   const { st, B, j } = make(),
