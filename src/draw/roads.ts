@@ -333,6 +333,42 @@ function inRiver(w: World, { x, y }: Node) {
   if (t < 0 || !w.river[t] || w.water[t]) return false;
   return riverLines(w, t).some((l) => l.some((p) => Math.hypot(p[0] - x, p[1] - y) < p[2] / 2 + 1));
 }
+// A way along a river keeps to its bank: easing may draw it out into the water, and there, but at a ford, it is set back to the edge on its side.
+function alongBank(N: Net) {
+  const { w } = N,
+    net: Network = { byTile: new Map(), fords: new Map() };
+  for (const n of N.nodes.values())
+    if (n.c >= 0)
+      ford(
+        w,
+        net,
+        n,
+        n.to.map((c) => nodeAt(N, c)),
+      );
+  const fords = [...net.fords.values()].flat();
+  for (const n of N.nodes.values()) {
+    const t = n.held ? -1 : hexAt(w, n.x, n.y);
+    if (t < 0 || !w.river[t] || w.water[t]) continue;
+    if (fords.some((f) => Math.hypot(f.x - n.x, f.y - n.y) < f.wide / 2 + 4)) continue;
+    for (const l of riverLines(w, t)) toEdge(n, l);
+  }
+}
+// Node n moved square out of the river line l, to its edge, if it lies in it.
+function toEdge(n: Node, l: number[][]) {
+  let near = Infinity,
+    [dx, dy, wide] = [0, 0, 0];
+  for (let k = 1; k < l.length; k++) {
+    const [p, q] = [l[k - 1], l[k]],
+      [ux, uy] = [q[0] - p[0], q[1] - p[1]],
+      s = Math.max(0, Math.min(1, ((n.x - p[0]) * ux + (n.y - p[1]) * uy) / (ux * ux + uy * uy || 1))),
+      [ex, ey] = [n.x - p[0] - s * ux, n.y - p[1] - s * uy],
+      d = Math.hypot(ex, ey);
+    if (d < near) [near, dx, dy, wide] = [d, ex, ey, p[2] + s * (q[2] - p[2])];
+  }
+  if (near >= wide / 2 || near < 1e-6) return;
+  n.x += dx * (wide / 2 / near - 1);
+  n.y += dy * (wide / 2 / near - 1);
+}
 // (x, y), where node n is eased to, kept ROADS.off clear of the yards beside its tile, and off water.
 function clear(w: World, n: Node, x: number, y: number): [number, number] {
   const t = Math.floor(n.c / 49);
@@ -437,6 +473,8 @@ function* build(w: World, levels: Levels): Steps<Network> {
   intoYards(N, doors);
   yield* ease(N);
   toBank(N);
+  yield;
+  alongBank(N);
   yield;
   return yield* drawn(N);
 }

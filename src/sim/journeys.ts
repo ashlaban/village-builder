@@ -834,8 +834,10 @@ function carriedOf(j: Stay): CarriedGift {
 }
 // Pawn `pawn`, already fetching (sim/gifts goFetch) or about to, fetches at `stop` too: false when it is on no fetch. A stop over the sea
 // from where its journey goes is let go instead, as sendOut lets one with no way go: on foot it would wait for a boat until it starved.
+// One away on another journey (a way to the smithy) has the stop added to the fetch that waits for it at home.
 function addFetchStop(st: State, pawn: number, stop: GiftStop) {
-  const stay = stayOf(st, pawn) ?? consignedTo(st, pawn);
+  const away = stayOf(st, pawn),
+    stay = away && fetched(away.gift) ? away : consignedTo(st, pawn);
   if (!stay || !fetched(stay.gift)) return false;
   const near = (tile: number) => hasRoute(st, tile, stop.at),
     far = 'dest' in stay ? (stay.sea ? stay.gift.stops[0].at : null) : (stay.boat?.far ?? null);
@@ -1491,6 +1493,11 @@ function fetchStop(st: State, a: Agent, j: Stay) {
     }
     bought(st, g, to);
     if (g.stops[0].pay && !(g.stops[0].left > 1e-9)) payOn(st, g, g.stops[0], to);
+    // a held sale its seller has no more of: nothing to carry home, so on at once to the next lot here, or to the next stop
+    if (!(g.stops[0].left > 1e-9)) {
+      g.stops.shift();
+      return g.stops[0]?.at === j.to ? fetchStop(st, a, j) : dropped(st, a, j, g, to, j.to);
+    }
     const s = loadUp(g);
     if (s.pay) paid(st, s, to, g.held); // the price carried out is handed over as the load is taken up (sim/tradeparty)
     g.from = s.name;

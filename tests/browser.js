@@ -46,7 +46,7 @@ const errors = [],
               'drawn: () => ({ farms: farmDrawn.map((a) => a.slice()), villages: villageDrawn.map((a) => a.slice()), rigs: rigs.slice() }), ' +
               'drawings: () => { const h = app.renderer.graphicsContext._gpuContextHash; let n = 0; for (const k in h) if (h[k]) n++; return n; }, render: () => app.render(), ' +
               'set st(v) { st = v; }, world: () => w, ticker: () => app.ticker, setSpeed: (v) => { speed = v; }, advance: (dt) => advanceSimulation(dt), ' +
-              'place: () => { placePawns(); return { drawX, drawY, stepShare }; }, ' +
+              'rebuilding: () => rebuild.size, standing: (a) => standing(a), place: () => { placePawns(); return { drawX, drawY, stepShare }; }, ' +
               'unplay: () => { Sim.uninhabit(st); followPlayed = false; }, ' +
               'skip: (days) => { for (let d = 0; d < days; d++) Sim.command(st, { actor: null, verb: "skip", args: { hours: Sim.DAY }, source: "debug" }); st.visualDirty = true; } };',
           ),
@@ -118,6 +118,12 @@ const errors = [],
                   if (a.leg && a.leg.kind === 'work' && a.job && Sim.KINDS[a.job.kind].field && !a.inside) {
                     if (!(Math.hypot(x - st.w.hx[a.job.site], y - st.w.hy[a.job.site]) <= 19))
                       faults.push(`frame ${frames}: pawn ${i} off its field's rows`);
+                    continue;
+                  }
+                  // at a craft with a place of its own it stands there, about its site's tile (page/workart standPlace)
+                  if (P.standing(a)) {
+                    if (!(Math.hypot(x - st.w.hx[a.job.site], y - st.w.hy[a.job.site]) <= 2 * st.w.R))
+                      faults.push(`frame ${frames}: pawn ${i} off the place of its work`);
                     continue;
                   }
                   const [ax, ay] = Sim.placeOf(st, a); // a walker's place from its leg (VB-473)
@@ -301,6 +307,8 @@ const errors = [],
   // One farm, one village and one rig redrawn alone (VB-442): what they drew is taken down and drawn anew, and every other farm's, village's
   // and pawn's drawing is the very object it was.
   {
+    // what the rebuilds above asked for is drawn over several frames (page/settlement rebuildRound): all of it first
+    await page.waitForFunction(() => !window.__play.st.visualDirty && !window.__play.rebuilding());
     await page.evaluate(() => {
       const P = window.__play,
         st = P.st;
