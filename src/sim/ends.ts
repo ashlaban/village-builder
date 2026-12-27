@@ -105,6 +105,7 @@ const MORE: Readonly<Record<string, readonly string[]>> = Object.freeze({
   wellstone: ['well'],
   clearsite: ['booth'], // the ground cleared for a booth or a shelter (Kim 15 Dec)
   dressStones: ['millstones'],
+  wallMill: ['facility'],
   millstuff: ['facility'],
   mendfacility: ['facility'],
   enlargechurch: ['facility'],
