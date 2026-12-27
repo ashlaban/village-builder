@@ -17,7 +17,7 @@ import { lossOver, keepToday } from './lying.ts';
 import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
-import { isOpen, TASKS, doneAt, PATCHES, shareSown } from './landyear.ts';
+import { isOpen, TASKS, doneAt, PATCHES, shareSown, patchesUnder } from './landyear.ts';
 import { byHand } from './steps.ts';
 import * as Land from './land.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -98,6 +98,7 @@ function unsown(st: State, c: Cal) {
 //   to the soil at the year's end, whatever the field bears by then (rye is sown on it in autumn)
 //   browsed: absent, or the times roe deer got into it since it was sown (VB-139; each takes DEER.crop.loss of its yield)
 //   patches: absent, or while it lies in stubble the PATCHES of it ploughed and sown so far
+//   cut: absent, or while it stands ripe how many of its patches are reaped so far, their sheaves in `held`
 //   part: absent, or the share of it sown, when hours or seed were short of the whole (partial sowing, Kim, 7 Dec)
 // A fallow field (the course, not the stage) is tilled and stays in stubble.
 const tilled = (fd: Field) => {
@@ -157,13 +158,22 @@ function yieldParts(st: State, fd: Field): [string, number][] {
 // The crop as it stands on field fd, in rations (VB-475): what the field would give at reaping but for the reaping's own draw: its
 // crop's yield by every factor of yieldParts. Read by the reaping's hours (sim/fieldwork), by the reaping and by the Yield overlay.
 const standing = (st: State, fd: Field) => yieldParts(st, fd).reduce((n, [, x]) => n * x, CROPS[fd.crop].yield ?? NaN);
-// The crop on field fd reaped, `share` of it (the rest lost): it lies in stooks, its strays' and deer's marks gone.
-function toStooks(st: State, fd: Field, c: Cal, share = 1) {
-  // reckoned before the stage changes: standing takes the loss of a crop on its own stubble only until it lies in stooks
-  fd.held = Math.round(standing(st, fd) * share * (0.9 + rnd(st.rng.fields) * 0.2));
+// A ripe field is reaped patch by patch (Kim, 27 Dec 2026), as it was sown: `n` more patches of field fd are cut, and what stood on them, as
+// the crop stands now, is bound in sheaves there. Nothing that comes to the standing crop after (cattle, deer, the frost) takes from them.
+function patchesReaped(st: State, fd: Field, n: number) {
+  const all = patchesUnder(fd),
+    more = Math.min(n, all - (fd.cut ?? 0));
+  if (!(more > 0)) return;
+  fd.held = (fd.cut ? fd.held : 0) + (standing(st, fd) * more) / all;
+  fd.cut = (fd.cut ?? 0) + more;
+}
+// The reaping of field fd is over: what is cut lies in stooks (what is not is lost), its strays' and deer's marks gone.
+function toStooks(st: State, fd: Field, c: Cal) {
+  fd.held = Math.round(fd.held * (0.9 + rnd(st.rng.fields) * 0.2));
   fd.stage = TASKS.reap.leaves;
   fd.reaped = c.day;
   fd.used = c.day;
+  delete fd.cut;
   delete fd.trampled;
   delete fd.browsed;
   delete fd.bin;
@@ -175,19 +185,15 @@ function toStooks(st: State, fd: Field, c: Cal, share = 1) {
 // gave a NaN load).
 function reaped(st: State, fd: Field, c: Cal) {
   if (!doneAt('reap', fd)) return;
+  patchesReaped(st, fd, PATCHES);
   toStooks(st, fd, c);
 }
-// Partial reaping (Kim, 8 Dec): a farm field whose crop is lost (the frost, left standing) while its reaping is under way keeps the part
-// reaped: it lies in stooks with that share of the crop standing, the rest lost. True when it did; false when nothing was reaped yet
-// (the crop is lost whole) or for a common field. The reaping's hands finish its hours on a field no longer ripe, as with a crop lost.
+// Partial reaping (Kim, 8 Dec): a field whose crop is lost (the frost, left standing) keeps the patches reaped: they lie in stooks, the rest
+// lost. True when it did; false when nothing was reaped yet (the crop is lost whole). The reaping's hands finish its hours on a field no
+// longer ripe, as with a crop lost.
 function partReaped(st: State, f: FieldHolder, fd: Field, c: Cal) {
-  if (isVillage(f) || fd.stage !== 'ripe') return false;
-  const j = st.jobs.get(`reap:f${f.id}.${fd.id}`),
-    hours = j?.hours ?? 0;
-  if (!j || !(hours > 0)) return false;
-  const share = Math.min(1, j.done / hours); // its hours as last reckoned (sim/work settles them at the end of work)
-  if (!(share > 0)) return false;
-  toStooks(st, fd, c, share);
+  if (fd.stage !== 'ripe' || !fd.cut) return false;
+  toStooks(st, fd, c);
   log(st, `Part of the ${fd.crop} at ${placeName(f)} was reaped before it was lost.`, { kind: 'frost', ...placeOf(f) });
   return true;
 }
@@ -199,6 +205,7 @@ function cropEnds(fd: Field, next = true) {
   fd.stage = 'stubble';
   delete fd.part;
   delete fd.patches;
+  delete fd.cut;
   fd.sown = null;
   fd.held = 0;
   delete fd.trampled;
@@ -456,6 +463,7 @@ export {
   tilled,
   sown,
   trample,
+  patchesReaped,
   reaped,
   yieldParts,
   standing,
