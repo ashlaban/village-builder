@@ -295,14 +295,17 @@ function order(st: State, hh: Household, good: string, a: AskOpen) {
   const own = M.hours && canMake(st, hh, good) ? costOf(st, hh, good) : Infinity;
   a.sought = seasonNo(st);
   if (!f) return;
-  const Q = M.quote?.();
+  const Q = M.quote?.(),
+    saving = Targets.saves(st, hh, good);
   // the units of it each maker has taken on; of a smith's wares, the hours of all of them together, which one of it, its best smith,
   // makes in the hours a hand can give a side craft
   for (const [g, G] of Q ? Targets.MADE : [[good, M] as const]) {
     const each = Q ? G.quote?.().hours : 1;
     if (each && st.asks?.open[g])
       for (const x of st.asks.open[g])
-        if (x !== a && x.maker !== null) booked.set(x.maker, (booked.get(x.maker) || 0) + x.n * each);
+        // (who needs it is served before who saves it, so an order for savings holds no room from one for use)
+        if (x !== a && x.maker !== null && (saving || !Targets.saves(st, st.households[x.household], g)))
+          booked.set(x.maker, (booked.get(x.maker) || 0) + x.n * each);
   }
   const skillOf = (h: Household) => (M.skilled ? M.skilled(st, h) : 1);
   let top = M.seeks && canMake(st, hh, good) ? skillOf(hh) : 0, // (sought for its quality: no maker worse than its own hands)
@@ -440,35 +443,34 @@ function handOver(st: State, d: { dealers: number[] }) {
   if (!st.asks) return;
   const by = new Map<number, number>();
   for (const id of d.dealers) by.set(Fair.loadOf(st, id).household, id);
-  const at = st.agents[d.dealers[0]].occasion,
-    gave = new Set<number>(); // the makers that handed an order over
+  const at = st.agents[d.dealers[0]].occasion;
   for (const good of Object.keys(st.asks.open)) {
     const q = Goods.goodOf(good).quantum,
-      L = listOf(st, good);
-    for (let i = L.length - 1; i >= 0; i--) {
-      const a = L[i],
-        dealer = a.maker === null ? undefined : by.get(a.maker);
-      if (dealer === undefined || stale(st, a, good)) continue;
+      here = listOf(st, good).filter((x) => x.maker !== null && by.has(x.maker) && !stale(st, x, good)),
+      late = new Set(here.filter((x) => Targets.saves(st, st.households[x.household], good)));
+    // those who need it before those who save it (sim/targets saves)
+    for (const ask of [...here.filter((x) => late.has(x)), ...here.filter((x) => !late.has(x))].reverse()) {
+      const dealer = by.get(ask.maker!)!;
       const whole = Math.floor(Fair.held(Fair.loadOf(st, dealer), good) / q + TOLERANCE) * q,
-        n = Math.min(whole, Math.ceil(a.n / q - TOLERANCE) * q);
+        n = Math.min(whole, Math.ceil(ask.n / q - TOLERANCE) * q);
       if (n <= 0) continue;
-      const hh = st.households[a.household],
-        from = st.households[a.maker!];
+      const hh = st.households[ask.household],
+        from = st.households[ask.maker!];
       if (from.dissolved || hh.farmstead === null || from.farmstead === null) continue;
       if (hh.holder === null || from.holder === null || unplanned(st, hh.holder) || unplanned(st, from.holder))
         continue;
       const there = hh.members.filter((id) => st.pawns[id].alive && st.agents[id] && st.agents[id].occasion === at),
         // the one who holds the metal it brings, if any does (packed for it: fairPacks)
-        taker = there.find((id) => a.metal && Fair.inHand(st, id, a.metal.good) > TOLERANCE) ?? there[0];
+        taker = there.find((id) => ask.metal && Fair.inHand(st, id, ask.metal.good) > TOLERANCE) ?? there[0];
       if (taker === undefined) continue;
       const M = Targets.madeOf(good);
       let got = 0,
         due = 0;
       for (const x of Fair.handTo(st, dealer, taker, good, n)) {
         got += x.n;
-        due += (x.n / q) * agreed(good, a) * (M.gradeWorth && x.grade !== undefined ? M.gradeWorth(x.grade) : 1);
+        due += (x.n / q) * agreed(good, ask) * (M.gradeWorth && x.grade !== undefined ? M.gradeWorth(x.grade) : 1);
       }
-      const M2 = metalFor(st, hh, [[a, got / q]], (x) => Fair.inHand(st, taker, x));
+      const M2 = metalFor(st, hh, [[ask, got / q]], (x) => Fair.inHand(st, taker, x));
       for (const x of M2.ware) {
         Fair.handTo(st, taker, dealer, x.good, x.n);
         passed(st, hh, from, x.good, x.n);
@@ -477,12 +479,9 @@ function handOver(st: State, d: { dealers: number[] }) {
       passed(st, from, hh, good, got);
       settle(st, from, hh, Math.max(0, due - M2.worth));
       VB.count.ordersHanded++;
-      if (got >= a.n - TOLERANCE) close(st, good, i, 'met');
-      else a.n -= got;
-      gave.add(from.id);
+      handed(st, good, ask, got);
     }
   }
-  for (const id of gave) placeAgain(st, st.households[id]);
 }
 on('fairMeets', 'sim/asks', handOver);
 VB.counter('ordersFetched', "Orders fetched by their asker at the maker's door (sim/asks)");

@@ -118,6 +118,9 @@ function renderMsets() {
         .join('') +
       '</ul></div>';
   h += '</div>';
+  // a new farm site for a child, the household head's to choose (page/ui2torp)
+  if (role.k === 'household' && !campOf(playedHouse().f))
+    h += sq('torp', goodIcon('torp'), 'New farm site for a child (torp)');
   u2.msets.innerHTML = h;
 }
 // ---- the construction ring: what can be built at tile i (page/ui2place PlaceView) ----
@@ -238,6 +241,7 @@ u2.msets.addEventListener('click', (e) => {
   const s = e.target.closest('[data-bset]'),
     r = e.target.closest('[data-brole]'),
     p = e.target.closest('[data-bwho]');
+  if (s && s.dataset.bset === 'torp') return void torpPick();
   if (s && s.dataset.bset === 'queue') ui.bq = ui.bq === 'front' ? 'back' : 'front';
   else if (s) ui.bfold = ui.bfold === s.dataset.bset ? null : s.dataset.bset;
   else if (r) {

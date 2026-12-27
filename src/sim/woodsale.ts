@@ -200,6 +200,7 @@ function seekGood(st: State, hh: Household, f: Farmstead, good: string) {
   for (const [o, g] of neighbours(st, f, BUY.reach)) {
     VB.count.goodSeek++;
     if (!sells(st, o, good) || !byLand(st, f.village, g.village) || turnedDown(st, hh, o, good)) continue;
+    if (Targets.leftFor(st, hh, o, good, spare(st, o, good)) + TOLERANCE < leastOf(st, good)) continue;
     if (!onFoot(good) || leadable(st, hh, g.house)) return o; // on foot: a way home by land in a day
   }
   return null;
@@ -265,7 +266,11 @@ function reviewBuy(st: State, plan: HouseholdPlan, hh: Household, why: string) {
       hh,
       o,
       g,
-      Math.min(tripOf(st, g), whole(goodShort(st, hh, g), 1 - TOLERANCE), whole(spare(st, o, g), TOLERANCE)),
+      Math.min(
+        tripOf(st, g),
+        whole(goodShort(st, hh, g), 1 - TOLERANCE),
+        whole(Targets.leftFor(st, hh, o, g, spare(st, o, g)), TOLERANCE),
+      ),
     );
     return;
   }
