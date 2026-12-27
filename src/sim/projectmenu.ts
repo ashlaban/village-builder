@@ -9,7 +9,8 @@ import { emit, on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { log, personEvent, fullName, atHousehold, isHolder } from './records.ts';
+import { log, personEvent, fullName, atHousehold, isHolder, childrenOf, headedBy } from './records.ts';
+import { declareDecision } from './decisions.ts';
 import { spokenFor, farmsPromised } from './unwed.ts';
 import * as Traits from './traits.ts';
 import * as Projects from './projects.ts';
@@ -581,16 +582,15 @@ on('projectHanded', 'sim/projectmenu', (st: State, d) => {
 // Why household hh may not begin a barn now, or null (the verb barn): a farm of its own with none, no booth, none under way, a village
 // wood to fell its timber in; beside any other project (VB-1668).
 const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
-// Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
-// plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site (sim/torp torpWhy), or tile
-// `site`, where its head names the torp's place (Kim, 27 Dec 2026: torpAt). The menu offers the
-// heir's farm by this same test.
+// Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): one of the household, of any age (Kim, 27 Dec
+// 2026), with no farm nor plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site
+// (sim/torp torpWhy), or tile `site`, where its head names the torp's place (Kim, 27 Dec 2026: torpAt). The menu offers the heir's farm
+// by this same test.
 function heirWhy(st: State, hh: Household, heir: number, site?: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   const p = st.pawns[heir];
-  if (!p || !p.alive || p.household !== hh.id || !atLeast(st, p, 'youth'))
-    return `pawn ${heir} is no youth or adult of the household`;
+  if (!p || !p.alive || p.household !== hh.id) return `pawn ${heir} is not of the household`;
   if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
   if (site === undefined) return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
   const at = torpAt(st, hh, site); // the place its head names
@@ -640,7 +640,7 @@ declareMaking('barn', {
   made: (st: State, hh: Household, f: Farmstead, plan) => Facilities.foundOn(st, 'barn', f, plan),
 });
 // The farm for the heir (VB-255), a making begun through the verb project with args.heir (VB-678): clearing a plot and building its
-// cottage for pawn `heir`, an adult of the household with no farm, as the household's project (sim/expansion's plot, held by the
+// cottage for pawn `heir`, one of the household with no farm, as the household's project (sim/expansion's plot, held by the
 // household, which sim/torp begins on the event heirFarm), under heirWhy; a large project, offered by the menu.
 declareMaking('heirFarm', {
   why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir, args && args.site),
@@ -684,5 +684,48 @@ register('plotToVillage', {
       : `the household has no plot ${c.args && c.args.plan} under way`),
   run: (st: State, c) =>
     emit(st, 'plotToVillage', { household: c.target, plan: c.args.plan, why: c.args.why || 'given up' }),
+});
+// A farm site for a child of the head at home, of any age, who holds no farm and has none under way (Kim, 27 Dec 2026: the Decisions hold
+// what sets a child up, beside its match and the grant). Ready, so counted and told, once the child is a youth; before that it stands
+// under Any time. Taken with `site`, the tile the head names; without, at the place the household would find itself (heirFarm). A head not
+// played keeps to its menu, so the kind has no `weigh`.
+const sitesFor = (st: State, hh: Household): number[] =>
+  childrenOf(st, hh.holder!).filter((id) => {
+    const p = st.pawns[id];
+    return p.alive && p.household === hh.id && !isHolder(st, id) && !hasPlot(st, id) && !awaitsCottage(st, id);
+  });
+declareDecision('farmSite', {
+  label: 'Choose a farm site',
+  icon: 'torp',
+  standing: (st, id, a: any) => Number.isInteger(a.to) && !atLeast(st, st.pawns[a.to], 'youth'),
+  title: (st, id, a: any) =>
+    Number.isInteger(a.to) ? `Choose a farm site for ${st.pawns[a.to].given}` : 'Choose a farm site',
+  who: (st, id) => {
+    const hh = headedBy(st, id);
+    return !!hh && hh.farmstead !== null && sitesFor(st, hh).length > 0;
+  },
+  options: (st, id) => sitesFor(st, headedBy(st, id)!).map((to) => ({ to })),
+  prereqs: (st, id, a: any) => {
+    const hh = headedBy(st, id),
+      free = !!hh && sitesFor(st, hh).includes(a.to),
+      place = free && heirWhy(st, hh!, a.to, a.site) === null;
+    return [
+      { k: 'free to take it', sort: 'position', have: free ? 1 : 0, need: 1, unit: '', met: free },
+      { k: 'leave and land for it', sort: 'place', have: place ? 1 : 0, need: 1, unit: '', met: place },
+    ];
+  },
+  take: (st, id, a: any) => {
+    const args: any = { what: 'heirFarm', heir: a.to, ...(a.site === undefined ? {} : { site: a.site }) },
+      r = issue(st, {
+        actor: id,
+        verb: 'project',
+        target: headedBy(st, id)!.id,
+        args,
+        source: 'player',
+      });
+    return r === true
+      ? `Began a farm for ${fullName(st.pawns[a.to])}`
+      : `could not begin a farm for ${fullName(st.pawns[a.to])}: ${r}`;
+  },
 });
 export { MENU, KIND, lookNow, idleShare, surplusOf, menu, choose, heirOf, barnWhy, heirWhy, waitingChildren };

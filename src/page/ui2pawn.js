@@ -511,10 +511,17 @@ const DEBT_WORDS = {
 const payWords = (n) => Math.ceil(n * 10 - 1e-9) / 10;
 const debtName = (x) => (x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind);
 // The played pawn's panel opened at its Obligations tab (from an alert, page/ui2conds, or a life event's card, page/ui2life)
+// The panel's pawn is now id; the tab stays, but a child the played head can settle opens at its Summary, where the farm site, the match
+// and the grant are (Kim, 27 Dec 2026)
+function faceShow(id) {
+  const me = played();
+  ui.face = id === me ? null : id;
+  ui.finfo = ui.kidAct = null;
+  if (id !== me && me >= 0 && kidActs(id, me)) ui.ftab = 'sum';
+}
 // A person's portrait panel, opened from outside the panels (a guest in a card, page/ui2life)
 function openFace(id) {
-  ui.face = id === played() ? null : id;
-  ui.finfo = null;
+  faceShow(id);
   u2Fold('face');
   redraw('facep');
   renderHud();

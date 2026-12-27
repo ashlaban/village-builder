@@ -68,13 +68,26 @@ function decEffect(e) {
 // Whom a Decision is about, as faces: an Ask's partner with its age and the traits it is known for as icons, their words once the row is
 // open; a child sent away and the one it goes to, with what it could come home with: the craft's word, the values it grows toward (Kim,
 // 25 Dec 2026)
+// A face in a row: a tap opens that pawn's own panel (Kim, 27 Dec 2026)
+const decFace = (id) =>
+  `<button type="button" class="u2-dface" data-hud="faceof" data-pawn="${id}" aria-label="${esc(Sim.fullName(st.pawns[id]))}">` +
+  `${faceImg(id, 'face') || actIcon('me')}</button>`;
 function decPartner(d, open) {
   const p = d.key === 'ask' ? st.pawns[d.args.partner] : null;
   if (d.key === 'send' || d.key === 'callHome') return decChild(d, open);
+  if (d.key === 'farmSite' || d.key === 'grant')
+    return decWho(
+      d,
+      `${decFace(d.args.to)}<span class="u2-anum">${Math.floor(st.pawns[d.args.to].age)}</span>`,
+      [],
+      open,
+    );
   if (!p) return '';
+  // for a child of the house, the child first and the one asked for after it
+  const child = d.args.for === played() ? '' : `${decFace(d.args.for)}${goodIcon('courting')}`;
   return decWho(
     d,
-    `${faceImg(p.id, 'face')}<span class="u2-anum">${Math.floor(p.age)}</span>`,
+    `${child}${decFace(p.id)}<span class="u2-anum">${Math.floor(p.age)}</span>`,
     Sim.knownFor(st, p.id),
     open,
   );
@@ -96,12 +109,11 @@ function decChild(d, open) {
     e = (d.preview || []).find((x) => x.k === 'taught'),
     raised = (d.preview || []).find((x) => x.k === 'raised'),
     away = Sim.fosterOf(st, k),
-    by = e ? e.by : raised ? raised.by : away ? (away.teacher ?? st.households[away.house].holder) : null,
-    face = (id) => faceImg(id, 'face') || actIcon('me');
+    by = e ? e.by : raised ? raised.by : away ? (away.teacher ?? st.households[away.house].holder) : null;
   return decWho(
     d,
-    `${face(k)}<span class="u2-anum">${Math.floor(st.pawns[k].age)}</span>` +
-      (by === null ? '' : `<span class="u2-dto">${d.key === 'send' ? '→' : '←'}</span>${face(by)}`) +
+    `${decFace(k)}<span class="u2-anum">${Math.floor(st.pawns[k].age)}</span>` +
+      (by === null ? '' : `<span class="u2-dto">${d.key === 'send' ? '→' : '←'}</span>${decFace(by)}`) +
       (e ? `<span class="u2-anum">${esc(e.word)}</span>` : ''),
     raised ? raised.marks : [],
     open,
@@ -203,6 +215,7 @@ function decTaken(id) {
 // A tap in the list: a row opens or shuts, a prerequisite says its words, Later unfolds, Decide takes it.
 function decClick(e) {
   if (st && tableClick(e)) return;
+  if (e.target.closest('[data-hud]')) return; // a face: its pawn's panel (page/ui2hud faceof)
   const b = e.target.closest('[data-dec]');
   if (!b || !st) return;
   const what = b.dataset.dec,
@@ -221,6 +234,10 @@ function decClick(e) {
   } else if (what === 'take') {
     const d = Sim.decisions(st, played()).find((x) => decId(x) === id);
     if (d && d.key === 'ask' && Sim.askTable(st, played(), d.args)) return void openTable({ ask: d });
+    if (d && d.key === 'farmSite') {
+      u2Fold(null);
+      return torpPick(d.args.to); // its place is chosen on the map (page/ui2torp)
+    }
     const r = d
       ? Sim.command(st, { actor: played(), verb: 'choose', args: { key: d.key, args: d.args }, source: 'player' })
       : 'it is no longer open';

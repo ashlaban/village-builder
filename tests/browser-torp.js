@@ -1,6 +1,6 @@
 // @suite extended
 // A farm site for a child chosen in the build mode (Kim, 27 Dec 2026; page/ui2torp): its button turns on the House sites overlay with the line
-// beyond which a farm founds a village, a site there is tapped and begun, and the child's portrait on it opens the child's panel.
+// beyond which a farm founds a village, a site there is tapped and begun, with no portrait on it before the grant.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -40,6 +40,17 @@ assert(html.includes('window.__work'), 'page hook exists');
       buildMode(); stopIntro(); redraw('all'); k; }`);
     assert.ok(Number.isInteger(kid), 'a child at home');
     await dismissLife(page);
+    // a tap on the child's portrait in its parent's panel opens the child's at its Summary, with its choices
+    await at(`openFace(played()); ui.ftab = 'dyn'; redraw('all');`);
+    await tap(`.u2-fbody [data-hud="faceof"][data-pawn="${kid}"]`);
+    assert.strictEqual(await at('JSON.stringify([ui.face, ui.ftab])'), JSON.stringify([kid, 'sum']));
+    await page.locator('.u2-kid [data-k="site"]').first().waitFor();
+    // and the Decisions list the farm site, whose Decide opens the choice of place for that child
+    await at(`u2Fold(null);`);
+    await tap('#u2Dec');
+    await tap('.u2-decp [data-dec="take"][data-id^="farmSite"]');
+    assert.strictEqual(await at('JSON.stringify([ui.place, ui.torpFor])'), JSON.stringify(['torp', kid]));
+    await at(`torpStop(); buildMode(); redraw('all');`);
     await tap('[data-bset="torp"]');
     assert.strictEqual(await at('ui.place'), 'torp', 'a site is being chosen');
     assert.strictEqual(await at('overlayOn.id'), 'sitescore', 'the House sites overlay is on');
@@ -53,8 +64,14 @@ assert(html.includes('window.__work'), 'page hook exists');
     );
     assert.strictEqual(plan, JSON.stringify([[site, kid, true]]), 'begun there, for the child, on new land');
     assert.strictEqual(await at('overlayOn'), null, 'the overlay is put away again');
-    // the torp's own panel has the child's portrait, which opens the child's panel
-    await tap('.u2-torpwho [data-hud="faceof"]');
+    // the torp is nobody's until it is granted: its panel shows no portrait; the child's own panel says that it is being built
+    await page.locator('.u2-torpwho .u2-torpsay').first().waitFor();
+    assert.strictEqual(
+      await page.locator('.u2-torpwho [data-hud="faceof"]').count(),
+      0,
+      'no portrait before the grant',
+    );
+    await at(`openFace(${kid})`);
     assert.strictEqual(await at('ui.face'), kid, "the child's panel");
     await page.locator('.u2-kid [data-hud="torpshow"]').first().waitFor(); // it says that a farm is being built, and shows where
     assert.deepStrictEqual(errors, []);

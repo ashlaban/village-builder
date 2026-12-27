@@ -58,7 +58,8 @@ export type DecisionKind = {
   title?(st: State, pawn: number, args: object): string; // the row's words for one option ("Ask for the hand of Karin"), else the label
   weigh?(st: State, pawn: number, args: object): number;
   preview?(st: State, pawn: number, args: object): Effect[] | null;
-  standing?: true; // open at any time, no occasion of its own (naming the heir): its band is `any`, and it is neither counted nor told
+  /** open at any time, no occasion of its own (naming the heir): its band is `any`, and it is neither counted nor told; or for which options */
+  standing?: true | ((st: State, pawn: number, args: object) => boolean);
   lapses?(st: State, pawn: number, args: object): number | null; // when the offer lapses (st.t's hours), where it does (a portion)
 };
 const KINDS: Record<string, DecisionKind & { key: string }> = {}; // a row a key, declared at load, in the order declared
@@ -105,7 +106,7 @@ function decisionsOf(st: State, pawn: number) {
         icon: K.icon,
         args,
         prereqs,
-        band: bandOf(prereqs, K.standing),
+        band: bandOf(prereqs, typeof K.standing === 'function' ? K.standing(st, pawn, args) : K.standing),
         preview,
         lapses,
       });

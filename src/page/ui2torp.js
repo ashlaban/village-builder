@@ -23,7 +23,6 @@ const torpOfKid = (hh, k) => torpPlans(hh).find((p) => torpChild(p) === k) || nu
 function kidSiteWhy(hh, k) {
   const p = st.pawns[k];
   if (torpOfKid(hh, k)) return 'has a farm on the way';
-  if (p.age < AGES_OF().youth) return `from age ${AGES_OF().youth}`;
   return VB['sim/holding'].landed(st, k) ? 'has a farm' : null;
 }
 // A face as a button that opens the pawn's own panel
@@ -61,9 +60,10 @@ function torpPick(kid) {
 function torpHelp() {
   const { id, hh } = playedHouse(),
     kids = kidsHome(id),
-    can = kids.filter((k) => kidSiteWhy(hh, k) === null),
-    next = kids.find((k) => st.pawns[k].age < AGES_OF().youth);
-  const who = can
+    can = kids.filter((k) => kidSiteWhy(hh, k) === null);
+  // the chosen one first; more than fit are reached by a sideways drag
+  const who = [...can]
+    .sort((a, b) => Number(b === ui.torpFor) - Number(a === ui.torpFor))
     .map(
       (k) =>
         `<button type="button" class="u2-torpfor" data-hud="torpfor" data-pawn="${k}" aria-pressed="${k === ui.torpFor}" ` +
@@ -71,12 +71,8 @@ function torpHelp() {
     )
     .join('');
   return (
-    `${goodIcon('torp')}${who}<span>` +
-    (can.length
-      ? 'Tap a site'
-      : next !== undefined
-        ? `${esc(st.pawns[next].given)}: from age ${AGES_OF().youth}`
-        : 'No child to settle') +
+    `${goodIcon('torp')}${who ? `<div class="u2-torpfors">${who}</div>` : ''}<span class="u2-torptap">` +
+    (can.length ? 'Tap a site' : 'No child to settle') +
     '</span><button type="button" class="u2-chip" data-hud="torpoff">Cancel</button>'
   );
 }
@@ -169,7 +165,7 @@ function torpView(i) {
     name = kid === null ? '' : st.pawns[kid].given;
   return {
     name: 'New farm site',
-    body: kid === null ? '' : `<div class="u2-torpwho">${faceButton(kid)}</div>`,
+    body: '',
     facts: [...torpFacts(i, at), ...buildNeedFacts(needs, 't-')],
     acts:
       kid === null
@@ -197,6 +193,8 @@ function torpWaits(p) {
   if (!VB['sim/unwed'].spokenFor(st, k)) return `Waits until ${q.given} is betrothed`;
   return `Ready for you to grant to ${q.given}`;
 }
+// What the torp's own panel says of a roofed one: nobody's until its head grants it (Kim, 27 Dec 2026)
+const torpStands = (p) => (p.granted !== undefined ? torpWaits(p) : 'Finished and empty: yours to grant');
 // The torp whose house stands or is to stand on tile i, of the played household, as its panel shows it, or null
 function torpPlotView(i, hh) {
   const p = torpPlans(hh).find((x) => torpHouse(x) === i);
@@ -206,22 +204,25 @@ function torpPlotView(i, hh) {
     done = torpDone(p),
     s = p.steps[p.open],
     words = done
-      ? torpWaits(p)
+      ? torpStands(p)
       : p.open < 1
         ? 'The land is being cleared'
         : `Building ${TORP_STAGE[s.kind] || 'the cottage'}, stage ${p.open} of ${stages - 1}`,
-    alive = k !== null && k !== undefined && st.pawns[k] && st.pawns[k].died === null;
+    alive = k !== null && k !== undefined && st.pawns[k] && st.pawns[k].died === null,
+    theirs = alive && p.granted !== undefined; // its portrait only once it is granted (Kim, 27 Dec 2026)
   return {
     title: 'New farm',
     body:
-      `<div class="u2-torpwho">${alive ? faceButton(k) : ''}<span class="u2-torpsay">${actIcon(done ? 'home' : 'build')}` +
+      `<div class="u2-torpwho">${theirs ? faceButton(k) : ''}<span class="u2-torpsay">${actIcon(done ? 'home' : 'build')}` +
       `${esc(words)}</span></div>`,
     facts: [
       {
         k: 'torp',
         chip: false,
         icon: goodIcon('torp'),
-        why: `A farm cleared for ${alive ? st.pawns[k].given : 'a child'} of ${st.farmsteads[hh.farmstead].name}. ${words}.`,
+        why:
+          `A farm cleared by ${st.farmsteads[hh.farmstead].name}` +
+          `${alive && !theirs ? `, with ${st.pawns[k].given} in mind` : ''}. ${words}.`,
       },
       ...(p.newLand !== undefined
         ? [
@@ -277,7 +278,6 @@ function kidActs(id, me) {
   else {
     const why = kidSiteWhy(hh, id);
     if (why === null) chips += chip('site', goodIcon('torp'), 'New farm site', false);
-    else if (p.age < AGES_OF().youth) says += row(goodIcon('torp'), `May have a farm ${why}`);
   }
   if (asks.length) {
     chips += chip('match', goodIcon('courting'), 'Arrange a marriage', !grant && !!plan && torpDone(plan));
