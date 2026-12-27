@@ -16,6 +16,7 @@ const SELL_PAY = {
 const SELL_WORK = {
   cookpot: ['fire', 'kilnfire'],
   'crockery/clay': ['fireware', 'kilnfire'],
+  rooftile: ['tilefire'],
   cloth: ['weave'],
   'cookpot/iron': ['ironpot'],
   kettle: ['kettle'],

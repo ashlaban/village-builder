@@ -64,7 +64,7 @@ const STONE_KINDS: StoneKind[] = ['granite', 'sandstone', 'limestone', 'soapston
 // @tunable MEMORIAL: the memorial stone (VB-745; all Proposed by the plan of VB-702, from general reading, none checked by search).
 // within: the years after taking over a farm in which its heir may raise a stone; most: the stones a farm keeps that have not faded; fade: the years in which
 // a stone's term fades to none (straight, read from when it was raised); cap: the most the well-kept house and the stones give a holder
-// together (the house's term first, HOUSE.termStone and tar's together 0.23); term: the standing a sound stone of each kind gives, by custom's
+// together (the house's term first, 0.25 for the finest, sim/house HOUSE.gain); term: the standing a sound stone of each kind gives, by custom's
 // worth (granite plain, marble the finest), times custom's multiplier for its grade; hours: the carving of each kind (granite coarse and
 // long, soapstone cut with a knife); urgency: a side craft's, below the hewing of a quern.
 const MEMORIAL = {

@@ -1,5 +1,15 @@
 // @sys sim/society [social]: Culture wiring: settlements, ties, standing and interests of pawns (a village's, at its meeting)
-import type { Craft, State, Household, Pawn, Obligation, ObligationSide, Village, VerbArgs } from '../types.ts';
+import type {
+  Craft,
+  State,
+  Household,
+  Pawn,
+  Obligation,
+  ObligationSide,
+  Village,
+  VerbArgs,
+  Farmstead,
+} from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -7,7 +17,7 @@ import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
-import { HOUSE, houseTerm } from './house.ts';
+import { HOUSE, houseTerm, tiled } from './house.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
@@ -325,6 +335,11 @@ const FROM = [
 ] as const;
 type StandingFrom = (typeof FROM)[number];
 type StandingPart = [string, number, StandingFrom];
+// What a well-kept house is called among the parts of its holder's standing: by its size, what it stands on and what it lies under
+const houseName = (f: Farmstead) => {
+  const on = [f.grade === 'stone' ? 'on stone' : '', tiled(f) ? 'under tiles' : ''].filter(Boolean).join(', ');
+  return `A well-kept ${f.rung === 'timber' ? 'farmhouse' : 'house'}${on ? ' ' + on : ''}`;
+};
 // The part of its best craft (Kim, 25 Dec), or of a better name it once had, as that fades; or null for none.
 function craftPart(st: State, p: Pawn): StandingPart | null {
   const b = craftName(st, p),
@@ -355,8 +370,7 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   const hh = (holder || spHolder) && p.household !== null ? st.households[p.household] : null,
     f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   const house = keptHouse(st, f, hh);
-  if (house !== null && f)
-    parts.push([f.grade === 'stone' ? 'A well-kept house on stone' : 'A well-kept house', house, 'house']);
+  if (house !== null && f) parts.push([houseName(f), house, 'house']);
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);
   // the stones raised for its dead (VB-745), by custom's worth, fading over MEMORIAL.fade years, under one cap with the house's term
@@ -440,7 +454,7 @@ function giftAdds(st: State, id: number, worth: number) {
 }
 // The most a source can give, where it has a bound
 const MOST: { readonly [k in StandingFrom]?: number } = {
-  house: HOUSE.termStone + HOUSE.termTarred - HOUSE.term,
+  house: Object.values(HOUSE.gain).reduce((a, b) => a + b, HOUSE.term),
   gifts: DEED.gift,
   office: OFFICE.standing,
   others: CLASS.standing,
