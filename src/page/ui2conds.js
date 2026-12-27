@@ -83,6 +83,25 @@ conditionAlert('torp', {
     go: { tile: E[0].house, chain: null },
   }),
 });
+// info: a torp of the household finished and empty that a child of the head may take, now or once grown and wed (Kim, 27 Dec 2026); its
+// tap goes to the torp, whose panel once open ends the alert (the grant, once it may be made, is told as a Decision)
+conditionAlert('torpdone', {
+  level: 'info',
+  icon: goodIcon('torp'),
+  check: (hh) => {
+    if (!hh) return null;
+    const none = new Set(VB['sim/torpgrant'].emptyTorps(st, hh).map((x) => x.plan)),
+      T = torpPlans(hh).filter(
+        (p) => p.granted === undefined && torpDone(p) && !none.has(p.id) && !ui.torpSeen.has(p.id),
+      );
+    return T.length ? T : null;
+  },
+  look: (T) => ({
+    n: alertCount(T),
+    line: T.length > 1 ? `${T.length} new farms stand finished and empty` : 'A new farm stands finished and empty',
+    go: { tile: torpHouse(T[0]), chain: null },
+  }),
+});
 // (the line's news, the played pawn's death and its successor, is the life events' succession badge: page/ui2life)
 // info: fields ripe for harvest; the fix each ripe field's harvest not yet in the plan
 conditionAlert('ripe', {

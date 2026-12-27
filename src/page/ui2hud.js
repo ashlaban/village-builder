@@ -103,6 +103,7 @@ const ui = {
   alertGone: new Set(),
   /** @type {Set<string>} the Decisions seen ready (the list opened while they were: page/ui2dec), whose alert has left */
   decSeen: new Set(),
+  torpSeen: new Set(), // the finished torps whose panel has been opened, by their plan (page/ui2conds)
   // ---- read off the state and kept between frames ----
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
   // the marks on the land, for a tap (task: a plan pin's task, its index in the plan)

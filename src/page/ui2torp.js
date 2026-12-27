@@ -199,6 +199,7 @@ const torpStands = (p) => (p.granted !== undefined ? torpWaits(p) : 'Finished an
 function torpPlotView(i, hh) {
   const p = torpPlans(hh).find((x) => torpHouse(x) === i);
   if (!p) return null;
+  if (torpDone(p)) ui.torpSeen.add(p.id); // its alert has been answered (page/ui2conds)
   const k = torpChild(p),
     stages = p.steps.length,
     done = torpDone(p),
