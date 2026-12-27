@@ -14,6 +14,9 @@ const YARD = {
   booth: [10, 6],
   cart: [-3, 21],
 };
+// Round a great house (page/hallart), which takes more of the yard, what would stand behind it moves: farm f's place of `key`.
+const HALL_YARD = { byre: [-9, -12], barn: [15, -9], harbre: [18, 5], wood: [18, 13] };
+const yardAt = (f, key) => (f && f.rung === 'hall' && HALL_YARD[key]) || YARD[key];
 const INK = 0x2c201c; // the contour of what is drawn straight onto the map, as MP.line of the farm art
 const place = (tex, x, y, ax, ay, layer = L.objects, sc = ART_S) => {
   const s = new PIXI.Sprite(tex);
@@ -609,14 +612,24 @@ function drawFarm(wd, f) {
     const looks = f.roof === 'tile' ? art.stugaTiled : art.stuga,
       stuga = place(looks[v], hx + YARD.stuga[0], hy + YARD.stuga[1], 0.5, 0.92),
       out = yardOut(f).map((k) =>
-        place(art[k === 'barn' ? 'lada' : 'harbre'], hx + YARD[k][0], hy + YARD[k][1], 0.5, k === 'barn' ? 0.93 : 0.95),
+        place(
+          art[k === 'barn' ? 'lada' : 'harbre'],
+          hx + yardAt(f, k)[0],
+          hy + yardAt(f, k)[1],
+          0.5,
+          k === 'barn' ? 0.93 : 0.95,
+        ),
       ),
       all = [...out, stuga];
     for (const b of all) {
       b.tint = tint;
       if (empty && !ruin) b.alpha = 0.9;
     }
-    if (f.rung === 'timber') {
+    if (f.rung === 'hall') {
+      stuga.texture = (f.roof === 'tile' ? art.hallTiled : art.hall)[f.decor || 0]; // the great house as decorated (page/hallart)
+      stuga.anchor.set(0.5, HALL.foot);
+      stuga.scale.set(HALL.s);
+    } else if (f.rung === 'timber') {
       // the timber house (VB-1664): a larger house of another of the three cottages' looks, standing where the cottage stood
       stuga.texture = looks[(v + 1) % 3];
       stuga.scale.set(ART_S * 1.32);
@@ -624,10 +637,10 @@ function drawFarm(wd, f) {
     for (const b of all) roofSprite(b, f.house);
     if (ruin) {
       for (const b of out) b.visible = false;
-      stuga.scale.y = ART_S * 0.55;
+      stuga.scale.y *= 0.55;
       stuga.alpha = 0.85;
     }
-    if (f.grade === 'stone' && !ruin) {
+    if (f.grade === 'stone' && f.rung !== 'hall' && !ruin) {
       // the stone sill a house raised onto a foundation stands on (VB-332)
       const sx = hx + YARD.stuga[0],
         sy = hy + YARD.stuga[1],
@@ -659,12 +672,12 @@ function drawFarm(wd, f) {
   Sim.memorialsOf(f).forEach((m) => {
     if (m.boulder !== undefined) runeBand(wd, m.boulder);
   });
-  const wood = place(art.wood[0], hx + YARD.wood[0], hy + YARD.wood[1], 0.5, 0.9);
+  const wood = place(art.wood[0], hx + yardAt(f, 'wood')[0], hy + yardAt(f, 'wood')[1], 0.5, 0.9);
   wood.visible = !empty;
   const herds = !empty && st.households[f.household].herds.length > 0;
   // the byre (VB-1665) where one stands (VB-1911: a facility of the farm; an older save's farm reads as it loads, sim/saves)
   const byre = !!Sim.standing(st, f, 'byre');
-  if (byre) roofSprite(place(art.byre, hx + YARD.byre[0], hy + YARD.byre[1], 0.5, 0.92), f.house);
+  if (byre) roofSprite(place(art.byre, hx + yardAt(f, 'byre')[0], hy + yardAt(f, 'byre')[1], 0.5, 0.92), f.house);
   const stack =
     herds || (!empty && VB['sim/stores'].heldOf(st.households[f.household], 'hay') > 0)
       ? place(art.haystack[0], hx + YARD.stack[0], hy + YARD.stack[1], 0.5, 0.93)
@@ -685,7 +698,11 @@ function drawFarm(wd, f) {
     // cottage's openings lit over it, and a warm glow on the ground before the door (before the booth, the glow alone).
     const sx = hx + YARD.stuga[0],
       sy = hy + YARD.stuga[1],
-      at = (q) => [sx + (q[0] - STUGA.w / 2) * ART_S, sy + (q[1] - STUGA.h * 0.92) * ART_S];
+      hall = f.rung === 'hall',
+      at = (q) =>
+        hall
+          ? [sx + (q[0] - HALL.w / 2) * HALL.s, sy + (q[1] - HALL.h * HALL.foot) * HALL.s]
+          : [sx + (q[0] - STUGA.w / 2) * ART_S, sy + (q[1] - STUGA.h * 0.92) * ART_S];
     // a camp's hearth ring; the booth beside the house of a farm landed by hand
     const near = (b) => b.by === f.household && VB['sim/hex'].hexSteps(wd, b.tile, f.house) <= 1,
       booth = f.camp === false ? st.booths.find(near) : null,
@@ -698,9 +715,15 @@ function drawFarm(wd, f) {
       ? [fire[0], fire[1] - (booth ? 14 : 3)]
       : f.rung === 'shelter'
         ? [hx + YARD.booth[0], hy + YARD.booth[1] - 13]
-        : at(STUGA.hole);
-    const [gx, gy] = fire || (f.rung === 'shelter' ? [hx + YARD.booth[0], hy + YARD.booth[1] + 1] : at([48, 62]));
-    const lit = f.rung === 'shelter' ? null : place(art.lit, sx, sy, 0.5, 0.92);
+        : at(hall ? HALL.hole : STUGA.hole);
+    const [gx, gy] =
+      fire || (f.rung === 'shelter' ? [hx + YARD.booth[0], hy + YARD.booth[1] + 1] : at(hall ? HALL.door : [48, 62]));
+    const lit =
+      f.rung === 'shelter'
+        ? null
+        : hall
+          ? place(art.hallLit, sx, sy, 0.5, HALL.foot, L.objects, HALL.s)
+          : place(art.lit, sx, sy, 0.5, 0.92);
     if (lit) {
       lit.zIndex = sy + 0.01;
       lit.visible = false;

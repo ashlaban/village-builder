@@ -494,6 +494,11 @@ const UI_CLICKS = {
   placeoff: () => buildPick(null),
   buildhere: () => buildHere(),
   upgrade: (d) => ladderAdd(d.kind, d.what),
+  hirehands: (d) =>
+    sayResult(
+      Sim.head(st, st.player.pawn, 'hireBuilders', { on: d.on === '1' }),
+      d.on === '1' ? 'Hands are hired each morning while you build.' : 'No hands are hired to build.',
+    ),
   yard: (d) => {
     ui.yard = ui.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)
     ui.yardShow = !!ui.yard;

@@ -17,6 +17,7 @@ import { kind, jobs, goals } from './tasks.ts';
 import { reachTiles } from './walking.ts';
 import { LANDMARK, BONUS, kindAt, nameOf } from '../world/landmarks.ts';
 import { regard } from './regard.ts';
+import { HOUSE } from './house.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -151,8 +152,11 @@ function termOf(st: State, p: Pawn) {
   for (let i = 0; i < ms.length; i++) if (honours(st, ms[i], p, hh)) sum += stoneTerm(st, ms[i]);
   return sum;
 }
-// The standing a stone term and a house term give together under the one cap: what is left to the stones after the house's.
-const capped = (term: number, house: number) => Math.min(term, Math.max(0, MEMORIAL.cap - house));
+// The standing a stone term and a house term give together under the one cap: what is left to the stones after the house's (roomFor). A
+// great house and its decoration (sim/greathouse) count as the finest farmhouse here, so that its stones still say something.
+const FINEST = HOUSE.term + HOUSE.gain.farmhouse + HOUSE.gain.stone + HOUSE.gain.tar + HOUSE.gain.tile;
+const roomFor = (house: number) => MEMORIAL.cap - Math.min(house, FINEST);
+const capped = (term: number, house: number) => Math.min(term, roomFor(house));
 // The rock of the best stone the household's heap holds a free load of, by the kind's term, or null.
 function loadOf(st: State, hh: Household): StoneKind | null {
   let best: StoneKind | null = null;
@@ -387,6 +391,7 @@ export {
   stoneTerm,
   termOf,
   capped,
+  roomFor,
   loadOf,
   heirOf,
   raise,

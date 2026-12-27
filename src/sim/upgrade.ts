@@ -4,7 +4,7 @@ import type { GoalStep } from './kinds.ts';
 import type { FarmSite } from './sites.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
-import { crowded, tiled } from './house.ts';
+import { crowded, decorOf, tiled } from './house.ts';
 import { taskAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { notLivingWhy } from './records.ts';
@@ -24,6 +24,7 @@ import { KINDS, headCmd } from './kinds.ts';
 import { ROOF, GOOD as TILES, roofWhy, askedFor as tilesAsked, key as roofKey } from './roof.ts';
 import { rungWhy, foundationWhy, tileroofWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 import { goals } from './tasks.ts';
+import { roundOf } from './greathouse.ts';
 //   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), declared as goal kinds (sim/tasks goals, VB-1777) at
 //   load; the head's verb that begins the cottage (beginCottage: its plan made as sim/settle and sim/scenarios make it); and the timber
 //   held at home taken into the walls of a cottage so begun before any is fetched; a camp's household left to itself placing its
@@ -115,7 +116,7 @@ function ownRung(st: State) {
     VB.count.campLook++;
     const f = farmOf(st, hid);
     if (f && !Facilities.standing(st, f, 'byre') && f.rung !== 'shelter') ownByre(st, st.households[hid]);
-    if (f && f.rung !== 'shelter' && f.rung !== 'timber') ownTimber(st, st.households[hid]);
+    if (f && f.rung !== 'shelter' && f.rung !== 'timber' && f.rung !== 'hall') ownTimber(st, st.households[hid]);
     if (!f || f.camp === undefined || f.rung !== 'shelter' || Projects.heldOff(st, hid)) continue;
     const hh = st.households[hid];
     if (f.camp === true) Camp.placeOwn(st, hh, f);
@@ -150,6 +151,19 @@ function ownTimber(st: State, hh: Household) {
 // leaves when the roof is on ('roof'), or when the household or its house is gone ('gone'). The timber house (what 'timber', VB-1664):
 // its act begins the making `timberhouse` by the head's verb `project`, as an outbuilding task's does, then its stages as theirs, the
 // timber at home first (sim/building drawHome); it leaves when it is finished.
+// The making a rung is built by, where it is one ('timberhouse', 'greathouse', a round of 'decoration'), or null (the cottage: a site's)
+const MAKING: Record<string, string> = { timber: 'timberhouse', hall: 'greathouse' };
+const makingFor = (what: string | null | undefined) =>
+  roundOf(what) ? 'decoration' : what && Object.hasOwn(MAKING, what) ? MAKING[what] : null;
+// Whether rung `what` stands at farm f
+const stands = (f: Farmstead, what: string | undefined) =>
+  roundOf(what)
+    ? decorOf(f) >= roundOf(what)
+    : what === 'hall'
+      ? f.rung === 'hall'
+      : what === 'timber'
+        ? f.rung === 'timber' || f.rung === 'hall'
+        : f.rung !== 'shelter';
 const trips = (lack: number) => Math.max(1, Math.ceil(lack / ECON.woodPerTrip - 1e-9));
 const upgrade = {
   noun: 'upgrade',
@@ -162,7 +176,21 @@ const upgrade = {
     recipe: { at: ['house'], needs: ['timber'], gives: ['house'] },
   },
   mark: null,
-  kinds: ['fell', 'grub', 'foundation', 'timber', 'walls', 'hearth', 'roof', 'timberframe', 'timberroof'],
+  kinds: [
+    'fell',
+    'grub',
+    'foundation',
+    'timber',
+    'walls',
+    'hearth',
+    'roof',
+    'timberframe',
+    'timberroof',
+    'hallcellar',
+    'hallframe',
+    'hallroof',
+    'halldecor',
+  ],
   which: ['roof', 'gone'],
   // `what`: the rung to build, one that follows the one standing: the cottage or the timber house
   args: (g: WhatArg, st: State, id: number) => {
@@ -181,7 +209,7 @@ const upgrade = {
       tile,
       what,
       cottage: siteOfHome(st, hid),
-      project: what === 'timber' ? openOut(st, hid, 'timberhouse') : null,
+      project: openMaking(st, hid, what),
     };
   },
   none: (tile: number) => `the household's house is not at ${tile}`,
@@ -190,8 +218,8 @@ const upgrade = {
   // the cottage plan's stages left (all of them before it is begun), the timber trips its walls lack before the walls: before it is
   // begun, what the timber at home will not cover
   steps: (st: State, hid: number, { f, hh, what, cottage: p, project }: UpgradeWhere): GoalStep[] => {
-    if (what === 'timber')
-      return f.rung === 'shelter' || f.rung === 'timber' ? [] : makingSteps(st, f, hh, 'timberhouse', project);
+    const making = makingFor(what);
+    if (making) return f.rung === 'shelter' || stands(f, what) ? [] : makingSteps(st, f, hh, making, project);
     if (f.rung !== 'shelter') return [];
     const Sites = M_sim_sites,
       plot = p ? Sites.plotOf(st, p) : null,
@@ -221,13 +249,12 @@ const upgrade = {
     }
     return out;
   },
-  gone: (st: State, { f, what }: UpgradeWhere) =>
-    (what === 'timber' ? f.rung !== 'timber' : f.rung === 'shelter') ? null : 'roof',
+  gone: (st: State, { f, what }: UpgradeWhere) => (stands(f, what) ? 'roof' : null),
   deadline: () => null,
   act: (st: State, id: number, where: UpgradeWhere, tile: number) =>
-    where.what === 'timber'
-      ? !where.project && where.f.rung !== 'shelter' && where.f.rung !== 'timber'
-        ? headCmd(id, where.hh.id, { what: 'timberhouse' })
+    makingFor(where.what)
+      ? !where.project && where.f.rung !== 'shelter' && !stands(where.f, where.what)
+        ? headCmd(id, where.hh.id, { what: makingFor(where.what)! })
         : null
       : !where.cottage && where.f.rung === 'shelter' && where.what === 'cottage'
         ? { actor: id, verb: 'beginCottage', target: tile, args: null, source: 'player' }
@@ -354,6 +381,10 @@ goals('sim/upgrade', { tileroof: [tileroof, 2135] });
 // stages at the house, the timber trips a stage that carries timber lacks before it (their jobs at the wood, found by their keys), the
 // timber held at home first (sim/building drawHome, as the cottage's walls take it, VB-1660). It leaves when the farm has it ('built'), or when the
 // household or its house is gone ('gone'). One task an outbuilding, several at a house side by side (VB-1668): each read for its task.
+const openMaking = (st: State, hid: number, what: string | undefined) => {
+  const making = makingFor(what);
+  return making ? openOut(st, hid, making) : null;
+};
 function openOut(st: State, hid: number, what: string) {
   for (const p of projectsOf(st, 'household', hid)) if (p.what === what) return p;
   return null;

@@ -428,6 +428,10 @@ const KIND_ICON = {
   laytiles: 'rooftile',
   newroof: 'roof',
   timberframe: 'timber',
+  hallcellar: 'stone',
+  hallframe: 'timber',
+  hallroof: 'roof',
+  halldecor: 'chop', // cut in the wood of the house, as a blaze is
   turngate: 'fence',
   firewood: 'wood',
   cutpile: 'wood',
