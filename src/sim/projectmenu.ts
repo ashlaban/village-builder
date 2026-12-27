@@ -101,12 +101,12 @@ type KeepBuild = { loss: number; hours: readonly number[] };
 
 // @state plan.aim (a household's standing plan; VB-255): absent until its first review, then {year (the year of cal of
 //   its last look after an autumn count, or null), season (the season of its last look, year * 4 + season), surplus (what the last look
-//   found), again (true when a
-//   project of the head's ended: it looks again at its next review), project (the id of the head's project plan under way, or null), what
+//   found), again (true when a project of the head's ended: it looks again at its next review), project (the id of the head's project plan under way, or null), what
 //   (its kind of KIND, or null), since (game hours: when it was taken, or null), shortSince (game hours since the food has stood under the
 //   surplus while it is under way, or null), trial (absent, or the crop of a trial taken: VB-351; it has no project plan, and ends when
 //   a field is sown with the crop out of turn, or the seed is gone), fair (absent, or the rations of dried fish beyond its household's year
-//   that the head took for the fair in the year since its last look after an autumn count: VB-644, no project plan; sim/seasonal's goodTargets adds it to the target)}.
+//   that the head took for the fair since its last look after an autumn count: VB-644, no project plan; sim/seasonal's goodTargets adds
+//   it to the target)}.
 //   Written only here.
 // The share of the last season's work hours the household's hands stood idle (1 with none counted; 0 with no hands): read from the
 // count sim/agents keeps as their work is reckoned (household.workHours), not from the record.
@@ -400,8 +400,8 @@ function watch(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan, c
   else if (st.t - A.shortSince >= SEASON_DAYS * DAY) dropMenuProject(st, hh, f, A, p);
 }
 // At each review of a household's plan (sim/plans' event planReviewed): a project of the head's under way is watched for its surplus;
-// at the first review of a season (Kim, 27 Dec 2026; it was one look a year), after the autumn count, or after a project ended, the head looks at its surplus and, with one, no project and no
-// hold on projects (VB-253), takes one.
+// at the first review of a season (Kim, 27 Dec 2026; it was one look a year), after the autumn count, or after a project ended, the head
+// looks at its surplus and, with one, no project and no hold on projects (VB-253), takes one.
 function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
