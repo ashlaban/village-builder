@@ -2,7 +2,7 @@
 import type { World } from '../types.ts';
 import { B } from '../world/biomes.ts';
 import { FINE, EDGE } from '../world/nested.ts';
-import { sideOf, onGround } from '../world/yards.ts';
+import { sideOf, hasYard, onGround } from '../world/yards.ts';
 import { lines as riverLines, noise } from '../world/courses.ts';
 import type { Line } from '../world/courses.ts';
 import { terrainCost, iced } from './walking.ts';
@@ -126,6 +126,7 @@ function wading(w: World, t: number, l: Line, x: number, y: number) {
       p = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
     if (Math.hypot(x - ax - p * dx, y - ay - p * dy) >= wide / 2 + SMALL.bank) continue;
     const mid = l[l.length >> 1];
+    // @reads w.crossing: per small hex, as the way inside a tile is searched
     if (!w.crossing[t] || Math.hypot(x - mid[0], y - mid[1]) >= wide / 2 + 6) return SMALL.water;
     return SMALL.ford;
   }
@@ -152,7 +153,7 @@ function price(w: World, c: Costs, t: number) {
       32 * (w.crossing ? w.crossing[t] : 0) +
       256 * w.biome[t] +
       65536 * ((w.soil ? w.soil[t] : 0) * 16 + (w.veg ? w.veg[t] : 0)) +
-      16777216 * (w.dev[t] === 3 ? sideOf(w, t) + 1 : 0);
+      16777216 * (hasYard(w, t) ? sideOf(w, t) + 1 : 0);
   if (c.key[t] === key) return;
   c.key[t] = key;
   const own = placeIn(c, t),
@@ -161,7 +162,7 @@ function price(w: World, c: Costs, t: number) {
     ground = w.dev[t] || w.water[t] ? 1 : Math.min(6, 1 + (terrainCost(w, t) - 1) * SMALL.wild),
     wood = w.dev[t] === 0 && (w.biome[t] === B.FOREST || w.biome[t] === B.PINE),
     river = w.river && w.river[t] && !w.water[t] && !ice ? riverLines(w, t) : [],
-    walls = w.dev[t] === 3 ? builtOver(w, t) : null,
+    walls = hasYard(w, t) ? builtOver(w, t) : null,
     coast = ice ? null : marks(w, t); // null but in the finer coast's trial (coast/shape): the tile's small hexes under water
   for (let s = 0; s < 49; s++) {
     const x = w.hx[t] + FINE.x[s] * w.HW,

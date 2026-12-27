@@ -87,6 +87,8 @@ const GROUND: Partial<Record<Place, readonly [number, number]>> = {
 // @reads w.yard: per small hex priced and per spot asked for; set with the gate (sim/entrances)
 // The side the yard of the house on tile t was laid by, east where it has none. It stays when the gate is turned: buildings do not move.
 const sideOf = (w: Partial<Pick<World, 'yard'>>, t: number) => (w.yard && w.yard[t] >= 0 ? w.yard[t] : 0);
+// Whether a yard is laid on tile t: a churchyard has a house's gate and no yard (sim/entrances noYard).
+const hasYard = (w: Partial<Pick<World, 'yard'>>, t: number) => !!w.yard && w.yard[t] >= 0;
 // Where `place` stands in the yard of the house on tile t, from the tile's middle.
 const placeIn = (w: Partial<Pick<World, 'yard'>>, t: number, place: Place) => YARDS[sideOf(w, t)][place];
 // The place whose ground the point (x, y), from its tile's middle, lies in, in a yard laid by `side`; null in the open yard.
@@ -101,4 +103,4 @@ function onGround(side: number, x: number, y: number): Place | null {
 }
 
 export type { Place, Yard };
-export { YARDS, GROUND, placeIn, sideOf, onGround };
+export { YARDS, GROUND, placeIn, sideOf, hasYard, onGround };

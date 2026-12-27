@@ -78,6 +78,10 @@ function turnGate(w: World, house: number, side: number) {
   if (!w.gate) initGates(w);
   w.gate[house] = side;
 }
+// The tile `tile` has a gate and a fence, but no farm's yard: a churchyard (sim/works).
+function noYard(w: World, tile: number) {
+  w.yard[tile] = -1;
+}
 // A house moved or gone: its old tile has no gate.
 function clearGate(w: World, tile: number) {
   if (w.gate) w.gate[tile] = w.yard[tile] = -1;
@@ -99,4 +103,4 @@ function gatePoint(w: World, i: number) {
   const n = w.nb[i * 6 + s];
   return [(w.hx[i] + w.hx[n]) / 2, (w.hy[i] + w.hy[n]) / 2];
 }
-export { GATE, initGates, gateSide, faceGate, turnGate, gateSteps, clearGate, sansGate, gatePoint, nearestWay };
+export { GATE, initGates, gateSide, faceGate, turnGate, gateSteps, clearGate, noYard, sansGate, gatePoint, nearestWay };

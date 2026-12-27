@@ -258,6 +258,7 @@ const RING_GROUPS = {
   wild: [() => goodIcon('fish'), 'Wild'],
   work: [() => actIcon('build'), 'Upkeep'],
   look: [() => actIcon('me'), 'See'],
+  gift: [() => actIcon('gift'), 'Give'],
   more: [() => actIcon('queue'), 'More'],
 };
 const GROUP_OF_TYPE = {

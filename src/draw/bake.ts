@@ -803,7 +803,7 @@ function marksOn(w: World, i: number, b: number, look: Looks, full: boolean, ite
   } else if (b === B.HEATH) {
     heathOn(snow, full, rnd, spot, items);
   } else if (b === B.HILLS) {
-    hillsOn(w.R, tint, full, rnd, spot, items);
+    if (!w.dev || w.dev[i] !== 3) hillsOn(w.R, tint, full, rnd, spot, items);
   } else if (b === B.MOUNTAIN) {
     rockOn(w, i, snow, rnd, spot, items);
   } else if (b === B.TUNDRA) {
