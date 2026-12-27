@@ -11,7 +11,7 @@ const { YEAR, DAY, SPEED, TICKS } = VB['sim/rules'],
   { hoursBetween } = VB['sim/villagehours'],
   { MORNING } = VB['sim/plandays'];
 const Ways = VB['sim/farmways'],
-  ForSale = VB['sim/forsale'],
+  ForSale = VB['sim/board'],
   Food = VB['sim/foodbuy'],
   Stores = VB['sim/stores'];
 const plain = () => tinyWorld(Array.from({ length: 14 }, () => '.'.repeat(40)));

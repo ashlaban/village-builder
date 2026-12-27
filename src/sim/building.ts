@@ -1359,6 +1359,7 @@ sharedRule('sim/building', 'farmAfterPlans', 140, stoneWork);
 sharedRule('sim/building', 'island', 30, stakedWork);
 sharedRule('sim/building', 'island', 40, timberWork);
 export {
+  TRIP_HOURS,
   X_PAGE as PAGE,
   UPKEEP,
   KINDS,

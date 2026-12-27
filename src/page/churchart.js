@@ -1,13 +1,17 @@
-// @sys page/churchart: art of the wooden church given to a village and of its churchyard (sim/works; Kim, 27 Dec 2026: a log church, later enlarged)
-// Its measures are those of a small Swedish church of the 1200s (Kalvsvik's: a nave of 10.3 by 6.7 m, a choir of 4.75 by 4.75), drawn to the
+// @sys page/churchart: art of the wooden churches given to a village and of their churchyard (sim/works; Kim, 27 Dec 2026)
+// Three sizes to one scale: a chapel of one room, a small stave church, and the big log church, later enlarged. The big one's measures are those of
+// a small Swedish church of the 1200s (Kalvsvik's: a nave of 10.3 by 6.7 m, a choir of 4.75 by 4.75), drawn to the
 // scale of the farm's houses: 9.75 art units a metre. On the tile it covers about 7 of the 49 small hexes, across the north half; its door is
 // in the south wall, toward the churchyard and its gate. Drawn with the brushes of page/farmart, its shingles white under roofSnow.
 const CHURCH = {
   metre: 9.75,
-  nave: [10.3, 6.7],
-  choir: [4.75, 4.75],
-  door: 0.3, // where along the nave its door is, and its windows
-  windows: [0.62, 0.88],
+  // each size: its nave and choir (metres, long by deep), its walls' height, and where along the nave its door is, and its windows
+  size: {
+    chapel: { nave: [5, 4], choir: [0, 0], high: 2.7, door: 0.35, windows: [0.72], seed: 11 },
+    'church/small': { nave: [6.5, 4.2], choir: [3, 3], high: 3, door: 0.35, windows: [0.8], seed: 13, staves: true },
+    church: { nave: [10.3, 6.7], choir: [4.75, 4.75], high: 3.4, door: 0.3, windows: [0.62, 0.88], seed: 12 },
+  },
+  largeHigh: 3.8, // the walls of the big one enlarged
   line: -3, // the foot of its south wall, and its bell frame's, from the tile's middle, in map units
   bell: [13, 11],
   graves: 9,
@@ -45,22 +49,44 @@ function woodenCross(K, x, y, s) {
   K.pole(x, y, x, y - 14 * s, MP.board, 1.6);
   K.pole(x - 5 * s, y - 9 * s, x + 5 * s, y - 9 * s, MP.board, 1.6);
 }
-// The church from the south, the choir to the east (right): of tarred logs, or as an heir enlarges it, with shingled walls and a porch.
-function churchCanvas(large) {
+// The height of a church's canvas above its foot, in art units, and the share of the canvas that is (CRAFT's foot)
+const churchHigh = (S, large) => (large ? CHURCH.largeHigh : S.high) * CHURCH.metre + S.nave[1] * CHURCH.metre * 0.95;
+function churchFoot(kind, large = false) {
+  const h = churchHigh(CHURCH.size[kind], large);
+  return (h + 27) / (h + 34);
+}
+// A wall of upright tarred planks between a sill and a wall plate, a post at each end (a stave church's)
+function staveWall(K, a, b, foot, h) {
+  const { g, line, pole } = K;
+  slab(K, a, foot - h, b - a, h, CH.tar, 1);
+  for (let x = a + 4.5; x < b - 1; x += 4.5) {
+    g.beginPath();
+    g.moveTo(x, foot - h);
+    g.lineTo(x, foot);
+    line(CH.tarDk, 0.8, 0.7);
+  }
+  for (const y of [foot - 3, foot - h + 3]) pole(a - 1, y, b + 1, y, CH.tarHi, 2.2);
+  for (const x of [a, b]) pole(x, foot, x, foot - h, CH.tarHi, 3);
+}
+// The church of `kind` from the south, its choir, if it has one, to the east (right): of tarred logs, or a small one of staves; or the big one
+// as an heir enlarges it, with shingled walls and a porch.
+function churchCanvas(kind, large = false) {
   const M = CHURCH.metre,
-    nave = { long: CHURCH.nave[0] * M, deep: CHURCH.nave[1] * M },
-    choir = { long: CHURCH.choir[0] * M, deep: CHURCH.choir[1] * M },
-    high = (large ? 3.8 : 3.4) * M,
+    S = CHURCH.size[kind],
+    nave = { long: S.nave[0] * M, deep: S.nave[1] * M },
+    choir = { long: S.choir[0] * M, deep: S.choir[1] * M },
+    high = (large ? CHURCH.largeHigh : S.high) * M,
     low = high * 0.72,
-    K = artKit(nave.long + choir.long + 40, high + nave.deep * 0.95 + 34, 12),
-    { g, ink, line, poly } = K,
-    foot = high + nave.deep * 0.95 + 27,
+    K = artKit(nave.long + choir.long + 40, churchHigh(S, large) + 34, S.seed),
+    { g, ink, line } = K,
+    foot = churchHigh(S, large) + 27,
     x0 = 20,
     x1 = x0 + nave.long,
     x2 = x1 + choir.long;
   K.shadow((x0 + x2) / 2, foot + 1, (x2 - x0) / 2 + 9, 6);
   footStones(K, x0, x2, foot - 0.5);
   const walls = (a, b, h, c3) => {
+    if (S.staves) return staveWall(K, a, b, foot, h);
     if (!large) {
       const rows = Math.max(3, Math.round(h / 7));
       logWall(K, a, b, foot - h, rows, h / rows, c3);
@@ -83,15 +109,19 @@ function churchCanvas(large) {
     shingles(K, a - over, b + over, ridge, eave);
     g.restore();
   };
-  walls(x1 - 6, x2, low, large ? CH.tar : CH.tarHi);
-  roof(x1 - 8, x2, low, choir.deep * 0.95, 7);
+  if (choir.long) {
+    walls(x1 - 6, x2, low, large ? CH.tar : CH.tarHi);
+    roof(x1 - 8, x2, low, choir.deep * 0.95, 7);
+  }
   walls(x0, x1, high, large ? CH.shingle : CH.tar);
   roof(x0, x1, high, nave.deep * 0.95, 9);
   woodenCross(K, x0 + 3, foot - high - nave.deep * 0.95, 1);
-  woodenCross(K, x2 - 2, foot - low - choir.deep * 0.95, 0.8);
-  for (const f of CHURCH.windows) slab(K, x0 + nave.long * f, foot - high * 0.8, 4.6, 7, MP.dark, 0.6);
-  slab(K, (x1 + x2) / 2, foot - low * 0.75, 4.6, 7, MP.dark, 0.6);
-  const door = x0 + nave.long * CHURCH.door;
+  if (choir.long) {
+    woodenCross(K, x2 - 2, foot - low - choir.deep * 0.95, 0.8);
+    slab(K, (x1 + x2) / 2, foot - low * 0.75, 4.6, 7, MP.dark, 0.6);
+  }
+  for (const f of S.windows) slab(K, x0 + nave.long * f, foot - high * 0.8, 4.6, 7, MP.dark, 0.6);
+  const door = x0 + nave.long * S.door;
   if (large) {
     logWall(K, door - 16, door + 16, foot - 28, 4, 7, CH.tarHi);
     gable(K, door, 21, foot - 26, foot - 52, churchRoof(), 0.9);
@@ -152,14 +182,22 @@ function lychgateCanvas() {
   gable(K, 22, 20, 18, 4, churchRoof(), 0.9);
   return K.c;
 }
+// The plot of a church being raised, as large as the church; before the door of the smaller one it is to replace, if one stands there
+function churchStakes(x, y, fac, K) {
+  const S = CHURCH.size[fac.kind],
+    half = ((S.nave[0] + S.choir[0]) / 2) * CHURCH.metre * ART_S + 0.5,
+    old = (st.facilities || []).some((o) => o.tile === fac.tile && o !== fac && o.built !== null);
+  return stakes(x, y + CHURCH.line - (old ? 4 : 7), fac, K, half, S.nave[1] * CHURCH.metre * ART_S);
+}
 // The church fac on its tile: the church, its bell frame if it has one, the fence with its roofed gate, the way to the door and the graves,
 // one more a year to CHURCH.graves (drawn only: nobody is buried there yet).
 function drawChurchyard(wd, fac) {
   const [x, y] = [wd.hx[fac.tile], wd.hy[fac.tile]],
-    left = (-(CHURCH.nave[0] + CHURCH.choir[0]) / 2) * CHURCH.metre * ART_S,
-    door = [x + left + CHURCH.nave[0] * CHURCH.door * CHURCH.metre * ART_S, y + CHURCH.line],
+    S = CHURCH.size[fac.kind],
+    left = (-(S.nave[0] + S.choir[0]) / 2) * CHURCH.metre * ART_S,
+    door = [x + left + S.nave[0] * S.door * CHURCH.metre * ART_S, y + CHURCH.line],
     gate = VB['sim/entrances'].gatePoint(st.w, fac.tile),
-    village = st.villages[st.farmsteads[fac.from].village],
+    village = st.villages[VB['sim/works'].parishOf(st, fac)],
     g = new PIXI.Graphics();
   if (gate) {
     // round by the south, clear of the building
@@ -171,7 +209,7 @@ function drawChurchyard(wd, fac) {
     fenceHex(wd, fac.tile, village.fence || [], 9000 + fac.id, false, 7);
     drawPart('lychgate', fac, gate[0], gate[1] + 1);
   }
-  drawPart(fac.enlarged ? 'church/enlarged' : 'church', fac, x, door[1]);
+  drawPart(fac.enlarged ? 'church/enlarged' : fac.kind, fac, x, door[1]);
   if (fac.enlarged) drawPart('bellframe', fac, x + CHURCH.bell[0], y + CHURCH.bell[1]);
   const r = Noise.mulberry32(fac.id + 3),
     n = Math.min(CHURCH.graves, 1 + Math.floor((st.t - fac.built) / Sim.YEAR));

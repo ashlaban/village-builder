@@ -212,12 +212,20 @@ function torpPlotView(i, hh) {
         ? 'The land is being cleared'
         : `Building ${TORP_STAGE[s.kind] || 'the cottage'}, stage ${p.open} of ${stages - 1}`,
     alive = k !== null && k !== undefined && st.pawns[k] && st.pawns[k].died === null,
+    open =
+      done && p.granted === undefined
+        ? decisionsNow(played()).filter((d) => d.key === 'grant' && d.band === 'ready' && d.args.plan === p.id)
+        : [],
     theirs = alive && p.granted !== undefined; // its portrait only once it is granted (Kim, 27 Dec 2026)
   return {
     title: 'New farm',
     body:
       `<div class="u2-torpwho">${theirs ? faceButton(k) : ''}<span class="u2-torpsay">${actIcon(done ? 'home' : 'build')}` +
-      `${esc(words)}</span></div>`,
+      `${esc(words)}</span></div>` +
+      (open.length
+        ? `<button type="button" class="u2-chip" data-hud="openDec" data-id="${esc(decId(open[0]))}">${ICON.signpost} ` +
+          `${open.some((d) => Sim.childrenOf(st, played()).includes(d.args.to)) ? 'Grant or let it' : 'Let it'}</button>`
+        : ''),
     facts: [
       {
         k: 'torp',
@@ -252,6 +260,7 @@ function kidActs(id, me) {
     plan = torpOfKid(hh, id),
     grants = dec.filter((d) => d.key === 'grant' && d.band === 'ready' && d.args.to === id),
     grant = grants.find((d) => plan && d.args.plan === plan.id) || grants[0],
+    keep = dec.find((d) => d.key === 'keepHome' && d.band === 'ready' && d.args.to === id), // it asks to leave (sim/moving)
     asks = dec.filter((d) => d.key === 'ask' && d.band === 'ready' && d.args.for === id),
     b = VB['sim/unwed'].betrothedOf(st, id),
     row = (icon, words, tile) =>
@@ -266,6 +275,14 @@ function kidActs(id, me) {
   let chips = '',
     more = '',
     says = '';
+  if (keep) {
+    const days = Math.max(1, Math.ceil((keep.lapses - st.t) / Sim.DAY));
+    says += row(
+      actIcon('home'),
+      `${p.given} means to move to ${VB['sim/moving'].leavesFor(st, id)} in ${days} ${days === 1 ? 'day' : 'days'}, unless you say no`,
+    );
+    chips += `<button type="button" class="u2-chip" data-hud="kidgrant" data-id="${esc(decId(keep))}">${actIcon('home')} Keep at home</button>`;
+  }
   if (grant) {
     chips += chip('grant', goodIcon('torp'), 'Grant the farm', true);
     if (ui.kidAct === 'grant')
@@ -355,7 +372,11 @@ Object.assign(UI_CLICKS, {
       x
         ? Sim.command(st, { actor: id, verb: 'choose', args: { key: x.key, args: x.args }, source: 'player' })
         : 'it is no longer open',
-      x ? `The farm is granted to ${st.pawns[x.args.to].given}.` : '',
+      x
+        ? x.key === 'keepHome'
+          ? `${st.pawns[x.args.to].given} stays at home.`
+          : `The farm is granted to ${st.pawns[x.args.to].given}.`
+        : '',
     );
     ui.kidAct = null;
     redraw('facep');

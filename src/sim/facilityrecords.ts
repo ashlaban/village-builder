@@ -53,6 +53,7 @@ export type FacilityKind = {
   fallsAs?: string;
   fell?: (st: State, fac: Facility) => void;
   stood?: (st: State, fac: Facility) => void;
+  worked?: (fac: Facility, dt: number, pawn: number) => void; // each step a pawn works on a stage of it
 };
 const FACILITY: Record<string, FacilityKind> = {};
 afterLoad('sim/facilityrecords', 0, () => byName(FACILITY)); // in the order of the names, never the load order (VB-2123)

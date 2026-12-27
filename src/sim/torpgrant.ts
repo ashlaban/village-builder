@@ -82,6 +82,12 @@ const mateOf = (st: State, id: number) => {
   const b = betrothedOf(st, id);
   return spouseOf(st, id) ?? (b && (b.man === id ? b.woman : b.man));
 };
+// Whether the one torp p was cleared for can take it no more: dead, on land of its own, or gone from the household that cleared it.
+function lostOne(st: State, p: ProjectPlan) {
+  const id = meantOf(p),
+    q = id === undefined || id === null ? null : st.pawns[id];
+  return !!q && (!q.alive || q.household !== p.by || landed(st, q.id));
+}
 // Married (a living spouse), or betrothed: a torp is granted to a couple, not to one alone (Kim, 14 Dec 2026: the grant waits); the
 // betrothed on the promise of a torp marry once it is theirs (sim/betrothal), so their betrothal counts.
 function granteesOf(st: State, hh: Household, p: ProjectPlan, now = true): number[] {
@@ -97,7 +103,10 @@ function granteesOf(st: State, hh: Household, p: ProjectPlan, now = true): numbe
     (id) => id !== meant && st.pawns[id].household === hh.id && (!now || st.pawns[id].role !== 'child') && free(id),
   );
   const kin = first.concat(others);
-  if (kin.length || !now || granteesOf(st, hh, p, false).length) return kin.slice(0, GRANT.choices);
+  if (!now) return kin.slice(0, GRANT.choices);
+  // the one it was cleared for has gone to another home: an unused house, open to a crofter too (Kim, 27 Dec 2026)
+  if (!lostOne(st, p) && (kin.length || granteesOf(st, hh, p, false).length)) return kin.slice(0, GRANT.choices);
+  if (kin.length) return kin.concat(croftersFor(st, hh, p, free)).slice(0, GRANT.choices);
   return croftersFor(st, hh, p, free).slice(0, GRANT.choices);
 }
 // A crofter for torp p of household hh, once no child of its head can take it, now or once grown and wed (Kim, 21 Dec 2026: "a roofed
@@ -141,10 +150,23 @@ function emptyTorps(st: State, hh: Household): { plan: number; house: number }[]
     .map((p) => ({ plan: p.id, house: Projects.stepOf(p, 'walls')!.place as number }));
 }
 
+// The roofed torps of household hh whose one has gone elsewhere, given back to its head: {plan, house, was (whom it was cleared for)}, for
+// the played head's alert and the map (Kim, 27 Dec 2026).
+function unusedTorps(st: State, hh: Household): { plan: number; house: number; was: number }[] {
+  return torpsOf(st, hh)
+    .filter((p) => roofed(p) && lostOne(st, p))
+    .map((p) => ({ plan: p.id, house: Projects.stepOf(p, 'walls')!.place as number, was: meantOf(p) as number }));
+}
+
 declareDecision('grant', {
   label: 'Grant the torp',
   icon: 'land',
-  title: (st, id, a: any) => (Number.isInteger(a.to) ? `Grant the torp to ${st.pawns[a.to].given}` : 'Grant the torp'),
+  title: (st, id, a: any) =>
+    !Number.isInteger(a.to)
+      ? 'Grant the torp'
+      : childrenOf(st, id).includes(a.to)
+        ? `Grant the torp to ${st.pawns[a.to].given}`
+        : `Let the torp to ${fullName(st.pawns[a.to])}`,
   who: (st, id) => {
     const hh = headedBy(st, id);
     return !!hh && torpsOf(st, hh).length > 0;
@@ -181,6 +203,7 @@ declareDecision('grant', {
     const hh = headedBy(st, id),
       p = hh && torpsOf(st, hh).find((q) => q.id === a.plan);
     if (!p || !Number.isInteger(a.to)) return 0;
+    if (!kinOf(st, hh, a.to) && childFor(st, hh, p)) return 0; // own children first (Kim, 21 Dec 2026)
     return Terms.giftWeight(st, id, a.to) + (a.to === meantOf(p) ? GRANT.meant : 0);
   },
   take: (st, id, a: any) => {
@@ -265,4 +288,4 @@ on('torpRoofed', 'sim/torpgrant', (st: State, d) => {
 // At a household's season review (after sim/decisions' review has weighed the grants): a torp nobody can take is handed on.
 on('seasonJudged', 'sim/torpgrant', (st: State, d) => handOnUntaken(st, d.hh, true));
 
-export { GRANT, torpsOf, granteesOf, bookHerd, emptyTorps, isTorp, waiting, roofedOf };
+export { GRANT, torpsOf, granteesOf, bookHerd, emptyTorps, unusedTorps, isTorp, waiting, roofedOf };

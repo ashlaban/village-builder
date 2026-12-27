@@ -8,7 +8,7 @@ import type { Household, Offer, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Deal from './deal.ts';
 import * as Fair from './fair.ts';
-import { count, counts, offered } from './forsale.ts';
+import * as Board from './board.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Norms from './norms.ts';
@@ -89,8 +89,8 @@ function keptBy(st: State, hh: Household) {
   }
   return w;
 }
-counts('grain', (st, hh) => spare(st, hh, 'sell'));
-counts('kept', (st, hh) => (spare(st, hh, 'sell') > 0 ? keptBy(st, hh) : 0)); // read of a seller of grain alone
+Board.sells('grain', (st, hh) => spare(st, hh, 'sell'));
+Board.sells('kept', (st, hh) => (spare(st, hh, 'sell') > 0 ? keptBy(st, hh) : 0)); // read of a seller of grain alone
 // How a side weighs its lots: goods by need (sim/deal); a day of work given at what its hours and its walk are worth to its household, one
 // taken at what its hours are worth to the taker's; `walk` the hours there and back of the way between the two houses
 const DAYS = 'days',
@@ -198,51 +198,70 @@ function priceFor(
 }
 const isLive = (hh: Household | undefined): hh is Household =>
   !!hh && !hh.dissolved && hh.farmstead !== null && hh.holder !== null;
+type FoodDeal = { from: Household; n: number; price: FoodPrice; gain: number };
+// What household hh, `short` rations of grain short, would give seller o for some of it, by what o counted this night (sim/board; its store
+// is looked in before it says yes), and what the deal is worth to hh, its walk counted; null where they make none. `rows`: hh's payRows
+function dealWith(st: State, hh: Household, o: Household, short: number, rows: () => PayRow[]): FoodDeal | null {
+  if (o === hh || !isLive(o)) return null;
+  const v = st.farmsteads[hh.farmstead!].village,
+    a = st.farmsteads[o.farmstead].village,
+    land = byLand(st, a, v);
+  if (land && !withinDay(st, a, v)) return null;
+  VB.count.foodSellers++;
+  const most = Board.offered(o, 'grain');
+  if (most < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) return null;
+  if (Offers.turnedDown(st, { basis: 'food', from: hh.holder!, to: o.holder!, gives: null, wants: { good: 'grain' } }))
+    return null;
+  const walk = fetchWalk(st, hh, o);
+  if (!land && walk === Infinity) return null;
+  const kept = Board.offered(o, 'kept'),
+    price = priceFor(st, hh, o, Math.min(short, most, TRAVEL.load), walk, rows(), kept),
+    n = priceOf(price);
+  if (n < FOODBUY.least - TOLERANCE) return null;
+  const { gain } = buyerWeighs(st, hh, n, price, walk);
+  return gain > 0 && sellerWeighs(st, o, n, price, kept).accept ? { from: o, n, price, gain } : null;
+}
 // The best purchase household hh can propose now: of the households a day's walk by land away, or over the sea by its own boat,
 // that sell grain and hold it in no enmity, the one whose deal is worth most to it, its walk counted; or null
 function bestBuy(st: State, hh: Household, short: number) {
-  const v = st.farmsteads[hh.farmstead].village;
-  let rows: PayRow[] | null = null;
-  let best: { from: Household; n: number; price: FoodPrice } | null = null,
-    top = 0;
+  let rows: PayRow[] | null = null,
+    best: FoodDeal | null = null;
+  const mine = () => (rows ??= payRows(st, hh));
   for (const id of st.liveHouseholds ?? []) {
-    const o = st.households[id];
-    if (o === hh || !isLive(o)) continue;
-    const a = st.farmsteads[o.farmstead].village;
-    const land = byLand(st, a, v);
-    if (land && !withinDay(st, a, v)) continue;
-    VB.count.foodSellers++;
-    const most = offered(o, 'grain'); // its own count of this night (sim/forsale); its store is looked in before it says yes, below
-    if (most < FOODBUY.least || opinionOf(st, o.holder!, hh.holder!) < LOAN.enmity) continue;
-    if (
-      Offers.turnedDown(st, { basis: 'food', from: hh.holder!, to: o.holder!, gives: null, wants: { good: 'grain' } })
-    )
-      continue;
-    const walk = fetchWalk(st, hh, o);
-    if (!land && walk === Infinity) continue;
-    const kept = offered(o, 'kept'),
-      price = priceFor(st, hh, o, Math.min(short, most, TRAVEL.load), walk, (rows ??= payRows(st, hh)), kept),
-      n = priceOf(price);
-    if (n < FOODBUY.least - TOLERANCE) continue;
-    const b = buyerWeighs(st, hh, n, price, walk);
-    if (b.gain <= top || !sellerWeighs(st, o, n, price, kept).accept) continue;
-    top = b.gain;
-    best = { from: o, n, price };
+    const deal = dealWith(st, hh, st.households[id], short, mine);
+    if (deal && (!best || deal.gain > best.gain)) best = deal;
   }
   return best;
 }
+// Whether household hh can go for grain now: nothing asked and not yet answered, and one free to fetch it
+const canBuy = (st: State, hh: Household) =>
+  isLive(hh) &&
+  !st.offers.some((o) => o.basis === 'food' && o.from === hh.holder) &&
+  !outFetching(st, hh) &&
+  fetcherOf(st, hh) >= 0;
+// The grain it would buy now, on the board for whoever has some to sell (sim/board)
+Board.wants('grain', (st, hh) => {
+  const short = shortOf(st, hh);
+  return short >= FOODBUY.least && canBuy(st, hh) ? short : 0;
+});
+// The offer by which household hh buys as `deal` says
+const askFood = (st: State, hh: Household, deal: Pick<FoodDeal, 'from' | 'n' | 'price'>) =>
+  issue(st, {
+    actor: hh.holder!,
+    verb: 'offer',
+    target: deal.from.holder!,
+    args: { basis: 'food', wants: { good: 'grain', n: deal.n }, gives: deal.price },
+    source: 'planner',
+  }) === true;
 // On its planning day a head whose household is a sack or more short of the year ahead asks the best seller for grain; one played, or on
 // its own commands, asks for itself, by the same offer
 function buyFood(st: State, hh: Household) {
   const by = hh.holder;
   if (!isLive(hh) || by === null || unplanned(st, by)) return false;
-  if (st.offers.some((o) => o.basis === 'food' && o.from === by)) return false; // asked already, not yet answered
   const short = shortOf(st, hh);
-  if (short < FOODBUY.least || outFetching(st, hh) || fetcherOf(st, hh) < 0) return false;
+  if (short < FOODBUY.least || !canBuy(st, hh)) return false;
   const buy = bestBuy(st, hh, short);
-  if (!buy) return false;
-  const args = { basis: 'food', wants: { good: 'grain', n: buy.n }, gives: buy.price };
-  return issue(st, { actor: by, verb: 'offer', target: buy.from.holder!, args, source: 'planner' }) === true;
+  return !!buy && askFood(st, hh, buy);
 }
 // ---- the basis `food` (sim/offers): the buyer's holder wants n rations of grain and gives {lots, days}; both sides weigh it by the one
 // check (sim/deal). A no is an honest cannot, remembered by nobody. ----
@@ -321,7 +340,7 @@ function handOver(st: State, hh: Household, from: Household, n: number, p: FoodP
   const by = fetcherOf(st, hh),
     set = setAside(st, from, hh, n, { kind: 'sale' });
   if (set !== true) return set;
-  count(st, from); // what is promised it no longer has to sell
+  Board.count(st, from); // what is promised it no longer has to sell
   const to = st.farmsteads[from.farmstead].name;
   for (const x of p.lots)
     Stores.take(st, hh, x.good, x.n, { kind: 'sale', to, ...(x.grade === undefined ? {} : { grade: x.grade }) });
@@ -378,4 +397,4 @@ VB.reviewStage({
     if (d.due?.week || foodHeld(hh, st) < WEEK_DAYS * dailyNeed(st, hh)) buyFood(st, hh);
   },
 });
-export { FOODBUY, buyFood, bestBuy, shortOf, priceFor, priceOf };
+export { FOODBUY, buyFood, bestBuy, dealWith, payRows, canBuy, askFood, shortOf, priceFor, priceOf };

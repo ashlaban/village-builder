@@ -157,6 +157,20 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     hours: 80,
     from: 'read by sim/facilityrecords (sim/works); 5% a year (Kim, 12 Nov)',
   }),
+  chapel: row({
+    ...facility(),
+    years: 20,
+    lasts: 150,
+    hours: 75,
+    from: 'read by sim/facilityrecords (sim/works); Proposed, as the big church: tarred and shingled anew in 20 years, its frame for 150',
+  }),
+  'church/small': row({
+    ...facility(),
+    years: 20,
+    lasts: 150,
+    hours: 150,
+    from: 'read by sim/facilityrecords (sim/works); Proposed, as the big church: tarred and shingled anew in 20 years, its frame for 150',
+  }),
   church: row({
     ...facility(),
     years: 20,

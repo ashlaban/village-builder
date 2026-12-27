@@ -939,6 +939,7 @@ function anchorGreen(v) {
           ),
         }
       : null,
+    noticeFact(v), // the notice board: paid work today (page/ui2notice)
     Number.isInteger(v.well) && v.well >= 0
       ? { k: 'well', icon: actIcon('water'), n: '', label: 'A well', why: 'The green has its well.' }
       : null,

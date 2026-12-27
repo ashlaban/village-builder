@@ -75,7 +75,7 @@ const decFace = (id) =>
 function decPartner(d, open) {
   const p = d.key === 'ask' ? st.pawns[d.args.partner] : null;
   if (d.key === 'send' || d.key === 'callHome') return decChild(d, open);
-  if (d.key === 'grant')
+  if (d.key === 'grant' || d.key === 'keepHome')
     return decWho(
       d,
       `${decFace(d.args.to)}<span class="u2-anum">${Math.floor(st.pawns[d.args.to].age)}</span>`,

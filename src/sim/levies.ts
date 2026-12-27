@@ -1946,6 +1946,7 @@ VB.counter(
 );
 function hoursLeft(st: State, v: Village, k: string | number, a: number | null) {
   const R = VILLAGE_ROUTINES[k];
+  if (R.left) return R.left(st, v);
   let h = 0;
   for (const j of st.jobsBy.get(`village:${v.id}`) || []) {
     VB.count.routineWeighed++;

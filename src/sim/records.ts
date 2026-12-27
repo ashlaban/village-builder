@@ -932,7 +932,11 @@ const X_PAGE = [
   'membersOf',
   'voiceOf',
 ] as const;
+// The grown who want a farm and have none in prospect, in id order
+// @asks st.demand: written by sim/heirs and the claims, which load after most who ask
+const landless = (st: State): readonly number[] => st.demand ?? [];
 export {
+  landless,
   X_PAGE as PAGE,
   newAgent,
   noSettlementWhy,

@@ -82,6 +82,8 @@ const ACT_PATHS = {
   vok: '<circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.8 2.8L16.5 9"/>',
   vtight: '<circle cx="12" cy="12" r="8.5"/><path fill="currentColor" d="M12 12V6.5A5.5 5.5 0 0 0 7.2 9.3z"/>',
   vlate: '<circle cx="12" cy="12" r="8.5"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  // a board on two posts, a notice pinned to it (page/ui2notice)
+  notice: '<path d="M5 3v18.5M19 3v18.5M3 5.5h18v9.5H3z"/><path d="M8 8.5h8M8 12h5"/>',
   clock: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.8 2M10 2.8h4M12 2.8V6"/>',
   // a game day, the unit of the status line's count (Kim, 29 Nov: units are icons): the sun on the horizon
   day: '<path d="M6.5 16.5a5.5 5.5 0 0 1 11 0M2.5 16.5h19M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2M7 20h10"/>',
@@ -127,6 +129,8 @@ const ACT_PATHS = {
     '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/>' +
     '<path d="M12 4v6M12 14v6M4 12h6M14 12h6M6.3 6.3l4.3 4.3M13.4 13.4l4.3 4.3M17.7 6.3l-4.3 4.3M10.6 13.4l-4.3 4.3"/>',
   bridge: '<path d="M2 11c6-5 14-5 20 0M2 15c6-5 14-5 20 0M5.5 9v4.2M12 7.3v4M18.5 9v4.2M6 14v6M18 14v6"/>',
+  chapel: '<path d="M7 21v-7.5L12 8l5 5.5V21zM5 15.5L12 8l7 7.5M12 8V2.5M10 4.5h4M10.8 21v-3.5h2.4V21"/>',
+  churchsmall: '<path d="M3 21v-7l5-6 5 6v7M8 8V3M6.3 4.8h3.4M8 8h8l5 6v7H3M13 14h8M6.8 21v-3.5h2.4V21"/>',
   church: '<path d="M4 21V9l3-6 3 6v12M10 21h11v-7l-5.5-4.5L10 13M4 9h6M7 14v3M14.5 21v-3.5h2V21"/>',
   manor: '<path d="M2.5 21V11.5h19V21M1.5 11.5L6 6h12l4.5 5.5M6.5 21v-5.5H9V21M12 15h2M17 15h2M12 18.3h2M17 18.3h2"/>',
   townhouses:
@@ -239,6 +243,8 @@ const ACT_STEN = {
   vok: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M7.8 12.5l3 3L16.5 9"/>',
   vtight: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M12 5.5V12L6.4 8.8"/>',
   vlate: '<circle cx="12" cy="12" r="9.2"/><path class="c" d="M8.7 8.7l6.6 6.6M15.3 8.7l-6.6 6.6"/>',
+  notice:
+    '<path d="M4 2.5h2.4v2.5h11.2V2.5H20V5h1.5v10.5H20v6h-2.4v-6H6.4v6H4v-6H2.5V5H4z"/><path class="c" d="M7.5 8.5h9M7.5 12h5.5"/>',
   clock: '<circle cx="12" cy="13.5" r="8"/><path class="c" d="M12 9.5v4l2.8 2"/><path class="l" d="M10 2.5h4"/>',
   day: '<path d="M6.5 16.5a5.5 5.5 0 0 1 11 0z"/><path class="l" d="M2.5 16.5h19M7 20h10"/><path class="c" d="M12 5v3M5.3 8.3l2 2M18.7 8.3l-2 2"/>',
   pin: '<path d="M12 21.8s-7-6.5-7-11.6a7 7 0 0 1 14 0c0 5.1-7 11.6-7 11.6z"/><circle class="c" cx="12" cy="10" r="2.3"/>',
@@ -286,6 +292,11 @@ const ACT_STEN = {
     '<circle class="l" cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.8"/>' +
     '<path class="l" d="M12 4v16M4 12h16M6.3 6.3l11.4 11.4M17.7 6.3L6.3 17.7"/>',
   bridge: '<path d="M1.5 11.5c6-5.5 15-5.5 21 0V16c-6-5.5-15-5.5-21 0z"/><path class="l" d="M6 13v8M18 13v8"/>',
+  chapel:
+    '<path class="l" d="M12 8V2M10 4h4"/><path d="M5 15l7-7.5 7 7.5-1.5 1V21h-11v-5z"/><path class="c" d="M10.8 21v-3.5h2.4V21"/>',
+  churchsmall:
+    '<path class="l" d="M8 8V2.5M6.2 4.5h3.6"/><path d="M8 7.5h8l5.5 6.5v7H14v-7z"/><path d="M2.5 14L8 7.5l5.4 6.5v7H2.5z"/>' +
+    '<path class="c" d="M6.8 21v-3.5h2.4V21"/>',
   church:
     '<path d="M4 21V9l3-6.5L10 9v12z"/><path d="M10.6 21v-7.8l5-4.2 5.4 4.4V21z"/><path class="c" d="M7 14v3M14.5 21v-3.5H17V21"/>',
   manor:
