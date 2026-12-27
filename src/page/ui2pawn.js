@@ -494,7 +494,15 @@ function faceStories(id) {
 // a share or a keep it is owed, each a row of whom, how much is left and its state, its due a tap away; then its tenants and debtors, a
 // household a row (owedList; Kim, 24 Dec 2026); a loan, a rent, a share or a wage it owes carries Pay
 // for its head, played, with what it can pay now above its floor, less in steps of a sack (payments may be partial; Kim, 24 Dec 2026).
-const DEBT_WORDS = { loan: 'Loan', rent: 'Rent', days: 'Days of work', keep: 'Keep', share: 'Share', wage: 'Wage' },
+const DEBT_WORDS = {
+    loan: 'Loan',
+    rent: 'Rent',
+    days: 'Days of work',
+    keep: 'Keep',
+    share: 'Share',
+    wage: 'Wage',
+    placed: 'Animals kept',
+  },
   DEBT_TONE = { open: 'v0', part: 'v0', overdue: 'v1', defaulted: 'v2' },
   DEBT_STATE = { open: 'Due', part: 'Part paid', overdue: 'Overdue', defaulted: 'Unpaid after two harvests' };
 // An amount to pay in words: to a tenth, up, as what is owed is shown rounded up
@@ -527,13 +535,24 @@ function faceDebts(id, p, me) {
       .map((x) => {
         const owe = x.as === 'debtor',
           goods = x.unit !== 'rations' && x.unit !== 'days' && x.unit !== 'hours',
-          unit = x.unit === 'rations' ? goodIcon('grain') : goods ? goodIcon(x.unit) : actIcon('day'),
+          unit =
+            x.unit === 'rations'
+              ? goodIcon('grain')
+              : goods
+                ? goodIcon(x.unit.startsWith('cattle/') ? 'cow' : x.unit)
+                : actIcon('day'),
           step = goods ? 1 : Sim.LOAN.sack,
           n = Math.ceil(x.left - 1e-9),
           what = debtName(x),
           rec = [
             ['', owe ? `Owed to ${esc(x.with)}` : `${esc(x.with)} owes it`, ''],
             ['', DEBT_STATE[x.status] || x.status, x.due === null ? '' : whenWords(x.due)],
+            ...(x.placed // animals kept (sim/placed): the rent, and the debt they become
+              ? [
+                  ['', 'Rent a year', payWords(x.placed.rent) + goodIcon('grain')],
+                  ['', 'Then owed', Math.round(x.placed.worth) + goodIcon('grain')],
+                ]
+              : []),
           ];
         let pay = '';
         // whole units, but the most clears the debt, its last part of a unit too, where the household can pay it all

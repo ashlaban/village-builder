@@ -1159,3 +1159,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2274](backlog/VB-2274.md) | Salted butter keeps longer than grain | - | 1 | S | Butter in store loses a tenth a year, less than grain in a storehouse |
 | [VB-2275](backlog/VB-2275.md) | Rent, wages and purchases may be paid in butter | - | 1 | M | Butter a farm can spare is paid at its customary worth before its grain, where the one paid is not short of food |
 | [VB-2273](backlog/VB-2273.md) | A great house, decorated by skilled hands, paid in grain | - | 2 | L | A rich farm raises a timber hall and has it carved and painted by skilled hands; the player builds and hires |
+| [VB-2276](backlog/VB-2276.md) | Animals placed out, a trade for a term of years | - | 2 | M | A cow, a heifer or ewes given into another farm's keeping for a yearly rent and, at the term's end, a debt of their worth; proposed by either farm, the player's too (Kim, 27 Dec 2026) |

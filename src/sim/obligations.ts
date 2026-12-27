@@ -37,6 +37,8 @@ export interface ObligationBase {
   good?: string;
   /** a loan of goods: the rations of customary worth of a unit of its good (sim/norms), as it was lent */
   each?: number;
+  /** animals placed out: the part of their worth paid as rent a year (sim/placed) */
+  rent?: number;
   due: number;
   every: number | null;
   enforcer: PartyRef | null;
@@ -71,6 +73,7 @@ export interface ObligationDraft {
   lent?: number;
   good?: string;
   each?: number;
+  rent?: number;
   held?: boolean;
   terms?: DaysObligation['terms'];
   window?: [number, number] | null;
@@ -308,7 +311,8 @@ function ofKind(st: State, base: ObligationBase, draft: ObligationDraft): Obliga
       throw new Error('a loan is made with its dues and what is lent');
     return { ...base, kind, missed: base.missed, lent: draft.lent };
   }
-  if (kind === 'share' || kind === 'wage' || kind === 'rent' || kind === 'order') return { ...base, kind };
+  if (kind === 'share' || kind === 'wage' || kind === 'rent' || kind === 'order' || kind === 'placed')
+    return { ...base, kind };
   throw new Error(`obligation kind ${kind} has no record`);
 }
 // An outer levy's terms, window and days named (sim/levies), the step it serves and the loan its days work off.
@@ -359,6 +363,7 @@ function create(st: State, draft: ObligationDraft) {
     ...(K.dues ? { missed: 0 } : {}), // dues missed (a loan, VB-312)
     ...(draft.lent !== undefined ? { lent: draft.lent } : {}), // a loan's grain lent, before what custom adds (VB-312)
     ...(draft.good !== undefined ? { good: draft.good, each: draft.each ?? 1 } : {}), // a loan of goods (sim/loans)
+    ...(draft.rent !== undefined ? { rent: draft.rent } : {}), // animals placed out (sim/placed)
   };
   const o = ofKind(st, base, draft);
   st.obligations[o.id] = o;
