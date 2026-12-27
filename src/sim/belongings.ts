@@ -368,6 +368,17 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     graded: true,
     from: 'sim/copper KETTLE.life (VB-739; Kim, 22 Dec 2026: wears through after about 30 years, handed down): the one in use in closed form, by grade',
   }),
+  hanging: row({
+    group: 'implement',
+    owner: 'body',
+    fixed: false,
+    at: ['household.hangings'],
+    years: 60,
+    uses: null,
+    mend: null,
+    graded: true,
+    from: 'sim/hangings HANGING.life (VB-2280; Proposed): a chance a season, about 60 years for a sound one, by grade',
+  }),
   ironpot: row({
     group: 'implement',
     owner: 'body',

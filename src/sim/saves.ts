@@ -331,7 +331,7 @@ WORLD.push('graze'); // VB-136: grazing pressure (sim/herds); a save without it 
 WORLD.push('grass', 'grassAt'); // the grass standing and its day (sim/grazing); a save without them has the year's growth untouched
 WORLD.push('fresh'); // VB-1582: the wells (sim/water); a save without it has the natural sources its world was generated with
 WORLD.push('shut'); // VB-816: passage (sim/passage); a save without it has its fields closed at the next day's sweep
-WORLD.push('gate'); // VB-1951: the houses' gates (sim/entrances)
+WORLD.push('gate', 'yard'); // VB-1951: the houses' gates and the yards laid by them (sim/entrances)
 WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save without it has its front made anew
 WORLD.push('soil', 'veg'); // the land's layers under its biome (world/terrain); a save without them has the generated ones
 WORLD.push('landmark'); // the natural landmarks (world/landmarks); a save without them has the generated ones
@@ -367,7 +367,7 @@ const WORLD_DERIVED: Partial<Record<keyof World, string>> = {
 // Since VB-240 a record has no band (pawn.bands holds them): its slot is written 0 and not read.
 // Format 4 (VB-342): the same data, on another island: the generator's climate and rivers changed what a seed makes, and a save lies on
 // its seed's island as generated (heights, rivers and moisture are not saved), so older saves are refused.
-// Format 5 (VB-247): st.idlers lists agent ids, not agents, and st.cenv holds no people (it was st.pawns); older saves are refused.
+// Format 5 (VB-247): st.cenv holds no people (it was st.pawns); older saves are refused.
 // Format 6 (VB-1751): a pawn's task has no phase (agent.phase is gone: its state is its leg and its hands), a journey's state is
 // agent.journey and the walk home agent.homeward; a save holding a pawn mid-phase is another build's, and refused.
 // Format 7 (VB-1752): every body's plan is a record of steps (plan.body, year, season, ahead; st.plans.pawns, stepSeq), a project's steps
@@ -425,9 +425,9 @@ function unpackRel(data: unknown) {
 }
 const REVIVE = { rel: unpackRel };
 // ---- derived state (VB-239) ----
-// The fields of st a save leaves out, each with what rebuilds it on load (null: left null, built where it is next used). Two derivable
-// fields stay saved: st.idlers, since who is in it depends on when in the hour it was made (VB-074), and st.pathCache, since a route
-// searched again after a load may differ from the one cached, so a loaded run would leave the saved one.
+// The fields of st a save leaves out, each with what rebuilds it on load (null: left null, built where it is next used). One derivable
+// field stays saved: st.pathCache, since a route searched again after a load may differ from the one cached, so a loaded run would
+// leave the saved one.
 const DERIVED: Record<string, ((st: State) => void) | null> = {
   living: rebuildLiving, // and liveHouseholds with it (sim/records)
   liveHouseholds: null,

@@ -14,9 +14,10 @@ import { SOCIAL, addTie } from './ties.ts';
 import * as Traits from './traits.ts';
 import * as Encounters from './encounters.ts';
 import { opinionOf } from './relations.ts';
+import { seen } from './finery.ts';
 import * as Stores from './stores.ts';
 import { free } from './agents.ts';
-import { pourAle, owing, bookAll, warmth } from './feast.ts';
+import { pourAle, showTreasures, owing, bookAll, warmth } from './feast.ts';
 import { OCCASIONS, call, yard, dayOf, onEnd } from './occasions.ts';
 import { atLeast, ofAge } from './ages.ts';
 import { regard } from './regard.ts';
@@ -91,7 +92,7 @@ function cannotCallAle(st: State, id: number) {
 // what to expect of it (Kim, 26 Dec 2026: costs and gains told before): `asked`
 // (the neighbours who may come), `guests` (how many of them come on the average), `nobody` (the chance that none does), `goodwill`
 // (the rations' worth their households would owe, a barrel's grain shared by all who drink), `status` (what that many guests add to the
-// holder's standing). It draws nothing.
+// holder's standing), `treasures` (what each thinks better of the holder for the hangings it sees, 0 with none). It draws nothing.
 function aleView(st: State, id: number) {
   const hid = st.pawns[id].household,
     why = cannotCallAle(st, id),
@@ -106,7 +107,10 @@ function aleView(st: State, id: number) {
   }
   guests = Math.min(guests, ALE_EVENING.guests);
   const goodwill = guests > 0 ? (BREW.grain * guests) / (guests + own.length) : 0;
-  return { why, expect: { asked: may.length, guests, nobody, goodwill, status: guests * BREW.standing } };
+  return {
+    why,
+    expect: { asked: may.length, guests, nobody, goodwill, status: guests * BREW.standing, treasures: seen(st, hh) },
+  };
 }
 // How many of other households have said they come to the ale evening at farm f today, or null with none called there.
 function aleGuests(st: State, f: number) {
@@ -227,14 +231,15 @@ function aleEnds(st: State, o: Occasion, present: number[], far: number) {
     const g = owing(st, host, st.pawns[id]);
     if (g) owed.set(g, (owed.get(g) || 0) + each);
   }
-  const goodwill = bookAll(st, host, owed);
+  const goodwill = bookAll(st, host, owed),
+    treasures = showTreasures(st, host, present);
   const by = st.pawns[host.holder],
     from = far ? `, ${far} of them from other villages` : '';
   log(st, `${fullName(by)} opened ${f.name} for an ale evening: ${guests.length} came${from}.`, {
     kind: 'aleEvening',
     pawn: by.id,
     n: guests.length,
-    gains: before({ barrels, food: 0, goodwill }),
+    gains: before({ barrels, food: 0, goodwill, treasures }),
     ...atFarm(f),
   });
 }

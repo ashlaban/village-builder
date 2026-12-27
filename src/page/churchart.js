@@ -1,6 +1,6 @@
 // @sys page/churchart: art of the wooden church given to a village and of its churchyard (sim/works; Kim, 27 Dec 2026: a log church, later enlarged)
 // Its measures are those of a small Swedish church of the 1200s (Kalvsvik's: a nave of 10.3 by 6.7 m, a choir of 4.75 by 4.75), drawn to the
-// scale of the farm's houses: 9.75 art units a metre. On the tile it covers 10 of the 49 small hexes, across the north half; its door is
+// scale of the farm's houses: 9.75 art units a metre. On the tile it covers about 7 of the 49 small hexes, across the north half; its door is
 // in the south wall, toward the churchyard and its gate. Drawn with the brushes of page/farmart, its shingles white under roofSnow.
 const CHURCH = {
   metre: 9.75,
@@ -9,7 +9,7 @@ const CHURCH = {
   door: 0.3, // where along the nave its door is, and its windows
   windows: [0.62, 0.88],
   line: -3, // the foot of its south wall, and its bell frame's, from the tile's middle, in map units
-  bell: [15, 12],
+  bell: [13, 11],
   graves: 9,
 };
 const CH = {

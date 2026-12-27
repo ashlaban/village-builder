@@ -84,7 +84,7 @@ const at = (s) => log.find((e) => e.now === s);
 const rested = log.find((e) => !e.now.endsWith('undefined')),
   tilled = at('fallow stubble rest 1');
 assert(
-  rested === tilled && tilled.year === 1 && tilled.season === 1,
+  rested.year === 1 && rested.season === 1 && tilled.year === 1 && tilled.season === 1, // (begun one day, done that day or the next)
   `fallow marked and tilled in summer: ${JSON.stringify(tilled)}`,
 );
 assert.equal(hours['fallow.plow'], CROPS.fallow.hours.plow, 'fallow is tilled in 10 hours');

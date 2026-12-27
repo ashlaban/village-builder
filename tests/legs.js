@@ -197,6 +197,8 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the run');
     Sim.advance(s, 1 / TICKS);
     const id = s.living.find((x) => {
       const b = s.agents[x];
+      const hid = s.pawns[x].household; // not a holder: the test moves the pawn to another household
+      if (hid !== null && s.households[hid].holder === x) return false;
       return b.leg && b.leg.kind === 'work' && b.job && b.job.due > s.tick + 1 && plain(b.job);
     });
     if (id !== undefined) a = s.agents[id];

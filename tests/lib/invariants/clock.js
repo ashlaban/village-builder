@@ -225,6 +225,7 @@ module.exports = function check(st, bad, $) {
             'rooftile',
             'crockery/clay',
             'kettle',
+            'hanging',
             'cookpot/iron',
             ...globalThis.VB['sim/toolset'].KIT.map((t) => 'tool/' + t),
             'poles',

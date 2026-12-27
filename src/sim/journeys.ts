@@ -1527,7 +1527,8 @@ function delivered(st: State, a: Agent, j: Stay) {
   turn(j, true);
   const good = g.good ?? 'grain';
   if (to.dissolved) Stores.put(st, st.villages[f.village], good, g.n, { kind: 'gift', from: f.name }, g.parts);
-  else
+  else if (g.n > 1e-9)
+    // nothing of it left, eaten on the road (eatFromLoad): no gift is given
     receive(
       st,
       from && !from.dissolved && from !== to ? from : null,
@@ -1556,7 +1557,8 @@ function eatFromLoad(
   const held = fetched(g) ? g.held : g.n,
     grain = Math.min(held, need / Road.packRate(st, j));
   if (!(grain > 1e-9)) return;
-  for (const c in g.parts) g.parts[c] -= (g.parts[c] * grain) / held;
+  // a load eaten whole leaves none of a crop, not a rounding's hair below it (populous small, seed 11, year 8: the store refused it)
+  for (const c in g.parts) g.parts[c] = grain < held ? g.parts[c] - (g.parts[c] * grain) / held : 0;
   if (fetched(g)) g.held -= grain;
   else g.n -= grain;
   give(grain * Road.packRate(st, j));

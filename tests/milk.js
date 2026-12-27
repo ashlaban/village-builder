@@ -208,6 +208,7 @@ if (sh) {
   g3.ewes = Math.max(g3.ewes, 4);
   for (const hd of H.herdsOf(s3, h3)) {
     hd.herded = 10;
+    hd.lean = 0; // nor a lean day the run left it
     if (hd.species === 'cattle') hd.head = [];
   }
   h3.goods.salt = 0; // the clone's stores cannot book a salting; the butter's salt is tested above
