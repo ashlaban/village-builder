@@ -11,7 +11,7 @@ import { on } from './events.ts';
 import { YEAR_DAYS } from './rules.ts';
 import { dailyNeed } from './hunger.ts';
 import { daysOfFood } from './foodneed.ts';
-import { unplanned } from './records.ts';
+import { notLivingWhy, unplanned } from './records.ts';
 import * as Asks from './asks.ts';
 import * as Norms from './norms.ts';
 import * as Spare from './spare.ts';
@@ -19,10 +19,15 @@ import * as Stores from './stores.ts';
 import * as Targets from './targets.ts';
 import * as Terms from './terms.ts';
 import { fetcherOf, setAside } from './gifts.ts';
+import { outFetching } from './journeys.ts';
+import { issue, register } from './commands.ts';
 
 declare module '../types.ts' {
   interface Household {
     chest?: Record<string, number>;
+  }
+  interface VerbArgs {
+    layBy: { good: string; n: number };
   }
 }
 declare module './events.ts' {
@@ -66,22 +71,49 @@ function comesBy(st: State, hh: Household, good: string) {
     }
   return false;
 }
+// layBy(target: a household, {good, n}): its head means to keep n pieces of a metal laid by, 0 to let it go (then spare, as any metal is)
+register('layBy', {
+  name: 'Lay metal by',
+  does: 'Say how much iron or copper the household keeps as savings.',
+  check: (st: State, c) => {
+    const why = notLivingWhy(st, c.actor);
+    if (why) return why;
+    const hh = st.households[c.target],
+      { good, n } = c.args ?? {};
+    if (!hh || hh.dissolved || hh.holder !== c.actor) return 'only the head of the household lays by for it';
+    if (!METALS.includes(good)) return 'only iron and copper are laid by';
+    return Number.isInteger(n) && n >= 0 ? null : 'say how many pieces to keep (n)';
+  },
+  run: (st: State, c) => {
+    const hh = st.households[c.target],
+      more = c.args.n - inChest(hh, c.args.good);
+    if (more > 0) {
+      VB.count.chestLaid += more;
+    } else {
+      VB.count.chestOpened += -more;
+    }
+    mean(hh, c.args.good, c.args.n);
+  },
+});
+const layBy = (st: State, hh: Household, good: string, n: number) =>
+  issue(st, { actor: hh.holder!, verb: 'layBy', target: hh.id, args: { good, n }, source: 'planner' });
 // Once a season, the head weighs its grain: more than it needs, it means to lay by some metal, the one it has least of by worth of those
 // it does not still wait for; short of food, it lets go what it has
 function review(st: State, hh: Household) {
   if (hh.dissolved || hh.farmstead === null || hh.holder === null || unplanned(st, hh.holder)) return;
   if (hh.chest && daysOfFood(st, hh) < CHEST.low) {
-    for (const good in hh.chest) {
-      VB.count.chestOpened += hh.chest[good];
-    }
-    hh.chest = undefined;
+    for (const good in hh.chest) layBy(st, hh, good, 0);
     return;
   }
   const surplus = Spare.spare(st, hh, 'lend') - CHEST.years * YEAR_DAYS * dailyNeed(st, hh);
   if (surplus < price('metal/iron')) {
     // used up meanwhile, with no grain to buy it back
-    for (const good in hh.chest)
-      mean(hh, good, Math.min(inChest(hh, good), Math.floor(beyondUse(st, hh, good) + 1e-9)));
+    // (what it was given and has gone to fetch is still its own)
+    if (outFetching(st, hh)) return;
+    for (const good in hh.chest) {
+      const has = Math.floor(beyondUse(st, hh, good) + 1e-9);
+      if (has < inChest(hh, good)) layBy(st, hh, good, has);
+    }
     return;
   }
   const waited = (good: string) => Math.max(0, inChest(hh, good) - beyondUse(st, hh, good)) * price(good),
@@ -93,8 +125,7 @@ function review(st: State, hh: Household) {
       // (what it still waits for is not asked for twice)
       next = Math.floor(Math.min(had, beyondUse(st, hh, good)) + 1e-9) + can;
     if (can < 1 || next <= had || !comesBy(st, hh, good)) continue;
-    VB.count.chestLaid += next - had;
-    mean(hh, good, next);
+    layBy(st, hh, good, next);
     return;
   }
 }
