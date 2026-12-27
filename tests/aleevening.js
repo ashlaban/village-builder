@@ -163,6 +163,9 @@ const at = (st, t) => {
   end(st, ales(st)[0], [...host.members]);
   assert.strictEqual(S.aleOf(st, host), 2, 'only its own household came: nothing poured');
   at(st, evening(st) + DAY);
+  assert.strictEqual(Sim.aleView(st, host.holder).expect.treasures, 0, 'no hanging to be up for them');
+  S.put(st, host, 'hanging', 1, { kind: 'plot', grade: 1 });
+  const before = Sim.aleView(st, host.holder).expect.treasures;
   callAle(st, host);
   const o = ales(st)[0];
   end(st, o, [...host.members, ...guest.members]);
@@ -183,6 +186,7 @@ const at = (st, t) => {
     Math.abs(G.status - guest.members.length * VB['sim/rules'].BREW.standing) < 1e-9,
     'and the status it gave, by the guests',
   );
+  assert.ok(G.treasures > 0 && G.treasures === before, 'its hanging was up for them, as told before (VB-2288)');
   assert.strictEqual(G.who, undefined, 'their names kept for the played household alone');
   assert.ok(
     VB['sim/relations'].balance(st, host.holder, guest.holder) > 0,
