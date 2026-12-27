@@ -108,7 +108,7 @@ To time or count a function in Node, call `loadModules({ wrap })` from `tests/li
   what happens when there is none; a field that is none is tagged `// @notstock FIELD: why` beside its `@state` line, in the same module;
   `tests/review-tools.js` fails for a field of the `@state` lines in neither its lines nor a tag.
 - A new crop is one row of `CROPS` in `src/sim/crops.ts` (VB-346): `yield`, `seed`, `sow` ([season, first day, last day]), `ripe` (days from
-  sowing), `wear` (the soil a harvest takes) and `hours` (plow, sow, weed, reap, thresh). A field holds
+  sowing), `wear` (the soil a harvest takes) and `hours` (plow, sow, reap). A field holds
   the key as `fd.crop`; `sim/fields` and the kinds read the field's row, never a constant. The KINDS hold barley's hours (`CROPS.barley.hours`), and a
   field's job carries its crop's hours where they differ (VB-348). Optional keys (VB-348): `winter` (stands the frost), `lost` ([season, day] a ripe
   field still standing is lost), `weeds` (rounds of weeding, else one every `ECON.weedEvery` days). A row without `seed` is a course, not a crop:

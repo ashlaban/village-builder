@@ -11,10 +11,10 @@
 //               eaten; feasts; brewed; given (to households, to the village store, out of the store), packed for journeys, provisions,
 //               shares and handings on; rotted in households (grain, fresh food, the larder) and in the village store; left with a
 //               household that ended (its stores go with its farm); died holding: a pawn's stake when it dies, which nothing moves
-//   stores      the change over the year in grain, sheaves in the barn, flour, fish by the rack, fresh food, the larder, the village
+//   stores      the change over the year in grain, flour, fish by the rack, fresh food, the larder, the village
 //               stores, pawns' stakes and gift grain on its way
 //   unexplained produced + received - outlets - the change in stores, with its share of the produce: 0 when every movement is counted.
-//   The grain's own account, island-wide, beside it: the same lines for sheaves, grain and flour and their stocks (the harvest's split).
+//   The grain's own account, island-wide, beside it: the same lines for grain and flour and their stocks (the harvest's split).
 // People (island-wide): births, those who came from outside, deaths by cause, marriages, moves between villages (a pawn living at the
 //   year's start and end in two villages), households founded and dissolved; growth, births a woman (the period's total fertility, by
 //   five-year groups 15 to 49), the shares dying before 1 and before 15 (the period's life table, as the balance review's scripts), the
@@ -70,7 +70,6 @@ function load() {
 // ---- the food lines ----
 const FOOD = new Set([
   'grain',
-  'sheaves',
   'flour',
   'fish',
   'gathered',
@@ -83,9 +82,9 @@ const FOOD = new Set([
   'milk',
   'butter',
 ]);
-// The grain's own account (island-wide, beside the food's): its goods (sheaves, grain of every crop, flour ground from it) are also booked
+// The grain's own account (island-wide, beside the food's): its goods (grain of every crop, flour ground from it) are also booked
 // under the key 'g:' + village, with their stocks, so that the harvest's split reads as the balance review's did (docs/balance/findings.md)
-const GRAIN = new Set(['grain', 'sheaves', 'flour']);
+const GRAIN = new Set(['grain', 'flour']);
 const LARDER = new Set(['dried fish', 'salt herring', 'meat', 'salt meat', 'smoked meat', 'milk', 'butter']); // the larder's foods (FOODS held 'larder')
 const G = 'g:';
 // Every good's account: its lines and stocks booked under the key X + good (island-wide), as the grain's are under G + village
@@ -94,14 +93,13 @@ const X = 'x:';
 // nothing (the milk a crowded pasture cost)
 // 'lying' (VB-1910): what lay out and was lost there, never in a store: no movement of one
 const goodLine = (d) => (d.kind === 'milkbite' || d.kind === 'lying' ? null : (d.n > 0 ? 'in.' : 'out.') + d.kind);
-// A ledger entry or a yearly total of a food: the line it books to, or null when it moves food between two of a holder's stores (threshing,
+// A ledger entry or a yearly total of a food: the line it books to, or null when it moves food between two of a holder's stores (
 // grinding, drying) or is no movement (milkbite). holder: 'household' or 'village'; d: the entry (kind, n, crop, to, stake ...).
 function lineOf(holder, d) {
   const k = d.kind,
     n = d.n,
     g = d.good;
-  if (k === 'lying' || k === 'thresh' || k === 'grind' || k === 'drying' || k === 'milkbite' || k === 'salting')
-    return null;
+  if (k === 'lying' || k === 'grind' || k === 'drying' || k === 'milkbite' || k === 'salting') return null;
   if (k === 'harvest')
     return holder === 'village' ? 'produced.grain.commons' : 'produced.grain.' + (d.crop || 'barley');
   if (k === 'catch') return 'produced.fish';
@@ -245,16 +243,11 @@ function report(VB, st, opts = {}) {
     return s;
   }
   function householdGrain(hh) {
-    let n = Stores.grainOf(hh) + (hh.goods.flour || 0);
-    for (const x of hh.unthreshed || []) n += x;
-    return n;
+    return Stores.grainOf(hh) + (hh.goods.flour || 0);
   }
   // What a household holds of each good, as the stores' ledger names it (grain of any crop, a good of kinds whatever its kind): into(good, n).
   function householdGoods(hh, into) {
     into('grain', Stores.grainOf(hh));
-    let sheaves = 0;
-    for (const x of hh.unthreshed || []) sheaves += x;
-    into('sheaves', sheaves);
     for (const [g, n] of Object.entries(hh.goods || {})) into(g, n || 0);
     for (const k in hh.stone || {}) into('stone', hh.stone[k]); // the heap by rock (heldOf refuses a closing household)
     for (const k in hh.whetstones || {}) into('whetstone', hh.whetstones[k]); // the spares by kind (VB-743), beside the heap
@@ -269,7 +262,6 @@ function report(VB, st, opts = {}) {
     let n = Stores.grainOf(hh) + (hh.goods.flour || 0) + (hh.goods.rackFish || 0);
     for (const b of hh.fresh || []) n += b.qty;
     n += Stores.larderFood(hh); // the lots and the counted foods (salted butter, salt meat, the kept fish: Kim, 14 Dec 2026)
-    for (const x of hh.unthreshed || []) n += x;
     return n;
   }
   // the stocks less what the year in progress has already moved: the stocks as they stood at that year's turn (or at the run's start, as
@@ -523,7 +515,7 @@ function people(VB, st) {
 
 // ---- the spread between households, at the year's turn ----
 // produced over need: the food a household produced in the year (its produced lines) over its members' need for a year (sim/hunger
-// dailyNeed, now); days held: its food (grain, sheaves, flour, the rack, fresh food, the larder, meals) over its day's need.
+// dailyNeed, now); days held: its food (grain, flour, the rack, fresh food, the larder, meals) over its day's need.
 function spread(VB, st, hungry0, produce) {
   const Stores = VB['sim/stores'],
     { dailyNeed } = VB['sim/hunger'],
@@ -538,7 +530,6 @@ function spread(VB, st, hungry0, produce) {
     let held = Stores.grainOf(h) + (h.goods.flour || 0) + (h.goods.rackFish || 0) + (h.goods.meals || 0);
     for (const b of h.fresh || []) held += b.qty;
     held += Stores.larderFood(h);
-    for (const x of h.unthreshed || []) held += x;
     days.push(held / need);
   }
   const q = (xs) => ({ p10: r3(quantile(xs, 0.1)), p50: r3(quantile(xs, 0.5)), p90: r3(quantile(xs, 0.9)) });
@@ -837,7 +828,7 @@ function print(out) {
   console.table(last.labour);
   console.log(`\nyear ${last.year}, all villages:`);
   console.table(foodTable(last.food.all));
-  console.log(`year ${last.year}, the grain (sheaves, grain and flour, households and the village stores):`);
+  console.log(`year ${last.year}, the grain (grain and flour, households and the village stores):`);
   console.table(foodTable(last.grain));
   console.log('by village: produced, received, outlets, change in stores, unexplained');
   console.table(

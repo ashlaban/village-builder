@@ -1,6 +1,6 @@
 // @suite fast
 // Time taken from causes (VB-475): a pawn's skill at each type of work (sim/skills, from the stream `traits`), the mishap drawn at a work
-// leg's start (the stream `mishap`), and reaping's and threshing's hours by the crop's size (sim/fieldwork). On a tiny farm at seed 7.
+// leg's start (the stream `mishap`), and reaping's hours by the crop's size (sim/fieldwork). On a tiny farm at seed 7.
 const assert = require('assert'),
   VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -160,12 +160,11 @@ for (const k of Object.keys(was))
   if (k !== 'mishap') assert.deepStrictEqual(after[k], was[k], `stream ${k} untouched by a mishap`);
 assert.notDeepStrictEqual(after.mishap, was.mishap, 'the mishap stream advances');
 
-// ---- the crop's size: reaping and threshing by the crop over a normal crop, within a half and one and a half ----
+// ---- the crop's size: reaping by the crop over a normal crop, within a half and one and a half ----
 const f = st.farmsteads[0],
   hh = st.households[f.household],
   fd = f.fields[0];
-const reapRule = KINDS.reap.available,
-  threshRule = KINDS.thresh.available;
+const reapRule = KINDS.reap.available;
 const posted = (rule, at) => {
   const out = [];
   rule(st, hh, at, VB['sim/rules'].cal(st.t), (key, site, extra) => out.push(extra), f);
@@ -191,15 +190,6 @@ assert.strictEqual(
   'a great crop: at most one and a half',
 );
 fd.inherent = 1;
-// threshing: the sheaves first in the barn, one field's crop
-hh.unthreshed = [CROPS.barley.yield * 1.2];
-assert.strictEqual(
-  posted(threshRule, f).hours,
-  Math.round(CROPS.barley.hours.thresh * 1.2),
-  'threshing a crop a fifth over normal',
-);
-hh.unthreshed = [];
-assert.strictEqual(posted(threshRule, f), undefined, 'nothing to thresh: no task');
 
 // ---- run: hands at work carry their pace, within its bounds; the invariants hold ----
 Sim.advance(st, 24 * 30);

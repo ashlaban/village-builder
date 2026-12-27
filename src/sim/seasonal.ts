@@ -46,14 +46,13 @@ const { targetOf } = Steps;
 // ctx: {culture (an index of st.cenv.cultures; -1 for a household of none), season, routine (a kind of sim/kinds)}.
 const HAY_WINTERS = 1.5;
 const ROUTINES = [
-  ['manure', 'plow', 'reclaim', 'clear', 'break', 'meadow', 'thresh', 'wood', 'mend', 'fodder', 'fish'],
+  ['manure', 'plow', 'reclaim', 'clear', 'break', 'meadow', 'wood', 'mend', 'fodder', 'fish'],
   ['mow', 'hay', 'reclaim', 'clear', 'break', 'meadow', 'wood', 'mend', 'fodder', 'fish', 'gather'],
   [
     'reap',
     'haul',
     'mow',
     'hay',
-    'thresh',
     'slaughter',
     'salt',
     'wood',
@@ -67,7 +66,7 @@ const ROUTINES = [
     'gather',
     'brew',
   ], // fishing last, gathering after it (VB-118), as a household checks it (VB-117); not in winter, under the ice
-  ['thresh', 'wood', 'slaughter', 'salt', 'mend', 'fodder', 'brew'],
+  ['wood', 'slaughter', 'salt', 'mend', 'fodder', 'brew'],
 ];
 const ROUTINE_KINDS = [...new Set(ROUTINES.flat())];
 Rules.afterLoad('sim/seasonal', 40, () => {

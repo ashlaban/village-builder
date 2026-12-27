@@ -17,7 +17,6 @@ import { stepEstimate } from './estimate.ts';
 import { isHand } from './ages.ts';
 import { taskPlan, headOf } from './steps.ts';
 import { agenda } from './strip.ts';
-import { sheafLots } from './stores.ts';
 
 // min: the hand-hours from which the plan's other work is a project (Kim, 18 Dec: about a day's work for one hand; work for one hand a
 // day or two hands half a day is the same); days: the year shown, in game days
@@ -44,8 +43,8 @@ const FAMILY: Record<string, string> = {
 const CHORE = new Set(['fodder', 'herd', 'spin']);
 type Win = { open: number; close: number; what: string };
 type Step = {
-  kind: string; // its work's kind (sim/kinds): plow, sow, reap, thresh, mow, ...
-  label: string; // 'sow', 'harvest', 'thresh', 'hay', or the plan task's kind
+  kind: string; // its work's kind (sim/kinds): plow, sow, reap, mow, ...
+  label: string; // 'sow', 'harvest', 'hay', or the plan task's kind
   hours: number; // hand-hours
   start: number; // game hours
   end: number;
@@ -159,7 +158,7 @@ const step = (o: Partial<Step> & Pick<Step, 'kind' | 'label' | 'hours' | 'start'
   ...o,
 });
 
-// ---- one project per crop: its fields' sowing, harvest and threshing ----
+// ---- one project per crop: its fields' sowing and harvest ----
 // The farm's fields by crop, and a field planned on fresh ground (a plant task where no field lies yet) as barley, as the plant act sows it
 function fieldsByCrop(c: Ctx) {
   const byCrop = new Map<string, Field[]>(),
@@ -180,7 +179,6 @@ type Reckon = {
   sow: { hours: number; from: number; fields: number };
   harvest: { hours: number; from: number; last: number; close: number };
   standing: { from: number; last: number };
-  thresh: number;
 };
 // One field's sowing still to do this year: its hours and the hour it may begin; -Infinity when it is sown
 function fieldSowing(c: Ctx, fd: Field, R: Reckon, on: Record<string, unknown>) {
@@ -200,16 +198,14 @@ function fieldSowing(c: Ctx, fd: Field, R: Reckon, on: Record<string, unknown>) 
   return Math.max(c.st.t, ...plant.steps.map((x) => x.from));
 }
 // The crop's fields reckoned: the sowing still to do, the harvest (from the first field ripe to the last, closing at the first field's
-// last day), the fields already sown among them, the threshing
+// last day), the fields already sown among them
 function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
   const C = CROPS[crop] as (typeof CROPS)['barley'],
     R: Reckon = {
       sow: { hours: 0, from: Infinity, fields: 0 },
       harvest: { hours: 0, from: Infinity, last: -Infinity, close: Infinity },
       standing: { from: Infinity, last: -Infinity },
-      thresh: 0,
     },
-    threshH = C.hours.thresh ?? KINDS.thresh.hours,
     H = R.harvest;
   for (const fd of fds) {
     const on = { field: fd, farm: c.f },
@@ -217,7 +213,7 @@ function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
     let ripe = -Infinity;
     if (sown > -Infinity) {
       R.sow.fields++;
-      // sown this year: ripe by its tile's degree-days after (sim/weather ripeAfter), reaped in its hours, carried in, threshed
+      // sown this year: ripe by its tile's degree-days after (sim/weather ripeAfter), reaped in its hours, carried in
       ripe = sown + (ripeAfter(c.st.w, fd.tile, crop, Math.floor(sown / DAY)) ?? YEAR_DAYS) * DAY;
       H.hours += c.est(fd.tile, { kind: 'reap', hours: C.hours.reap ?? KINDS.reap.hours, n: 1 }, on);
     } else {
@@ -232,7 +228,6 @@ function reckonCrop(c: Ctx, crop: string, fds: Field[]): Reckon {
     if (ripe > -Infinity) {
       H.from = Math.min(H.from, ripe);
       H.last = Math.max(H.last, ripe);
-      R.thresh += threshH;
     }
     const L = lastDay(c.st, { kind: 'reap', field: fd } as never);
     if (L !== null && L !== undefined) H.close = Math.min(H.close, hoursOf(c.st, [L, L]).close);
@@ -304,13 +299,6 @@ function cropSteps(c: Ctx, crop: string, fds: Field[]): Step[] {
     steps.push(s);
     t = end;
   }
-  // the threshing: this year's crop and the sheaves already in the barn, by one hand
-  const hours = R.thresh + sheafLots(c.hh, crop) * (C.hours.thresh ?? KINDS.thresh.hours);
-  if (hours > 0) {
-    const crew = [c.crew0[c.crew0.length - 1]],
-      start = Math.max(t, c.st.t);
-    steps.push(step({ kind: 'thresh', label: 'thresh', hours, start, end: spanEnd(start, hours, 1, c.free), crew }));
-  }
   return steps;
 }
 function cropProjects(c: Ctx): Project[] {
@@ -376,7 +364,7 @@ function otherProjects(c: Ctx): Project[] {
   const other = new Map<string, Project>();
   for (const pl of c.planned) {
     const e = pl.e;
-    if (['plant', 'harvest', 'hay', 'thresh'].includes(pl.kind) || CHORE.has(pl.kind)) continue;
+    if (['plant', 'harvest', 'hay'].includes(pl.kind) || CHORE.has(pl.kind)) continue;
     if (!e || e.starts === null || e.ends === null || !e.hours) continue;
     const crew = pl.who.length ? pl.who : [c.crew0[0]],
       hours = e.hours.mid * crew.length,

@@ -336,7 +336,7 @@ const STORE_COUNTED = new Set([
     'tool/axe': 'Axes',
   };
 // A good's amount a button (Kim): a tap unfolds what it is now and what it is to become. Now: what is in store, food kind by kind
-// as the outlook counts it (sim/outlook food: the grain above the seed, flour, meals, sheaves, the larder; the rest of its count fresh
+// as the outlook counts it (sim/outlook food: the grain above the seed, flour, meals, the larder; the rest of its count fresh
 // food in the pot). To come: what the tasks of the plan bring in, season by season, then what is not counted for want of a task of the
 // plan (parts.left, VB-1661: a household planning by hand), dashed, not in the sum.
 const FOOD_LARDER = [
@@ -361,7 +361,6 @@ function foodKinds(hh, store) {
     ['grain', 'Grain', Math.max(0, Sim.grainOf(hh) - Sim.seedReserve(st, hh))],
     ['flour', 'Flour', VB['sim/stores'].heldOf(hh, 'flour')],
     ['meals', 'Meals', VB['sim/stores'].heldOf(hh, 'meals')],
-    ['sheaves', 'Sheaves', (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0)],
     ...FOOD_LARDER.map(([kind, label, icon]) => [icon, label, Sim.larderFood(hh, kind)]),
   ].filter((r) => Math.round(r[2] || 0) >= 1);
   const fresh = store - rows.reduce((t, r) => t + (r[2] || 0), 0);

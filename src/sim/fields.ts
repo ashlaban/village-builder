@@ -176,7 +176,7 @@ function toStooks(st: State, fd: Field, c: Cal) {
   delete fd.cut;
   delete fd.trampled;
   delete fd.browsed;
-  delete fd.bin;
+  delete fd.home;
   wearSoil(fd); // the crop takes from the soil (VB-137)
   fd.bore = fd.crop;
 }
@@ -212,8 +212,7 @@ function cropEnds(fd: Field, next = true) {
   delete fd.browsed;
   if (next) nextStep(fd);
 }
-// A load of at most `cap` rations is taken from the stooks (VB-335); the field is hauled when the last is gone. `bin` is the barn entry
-// (sim/stores sheaf) holding the field's loads so far.
+// A load of at most `cap` rations is taken from the stooks (VB-335); the field is hauled when the last is gone.
 function carried(fd: Field, cap: number) {
   const n = Math.min(cap, fd.held);
   fd.held -= n;
@@ -224,9 +223,13 @@ function carried(fd: Field, cap: number) {
 function laidDown(fd: Field, n: number) {
   fd.held += n;
 }
-const binned = (fd: Field, seq: number | undefined) => {
-  fd.bin = seq;
-};
+// A load of field fd's harvest is home (`home`), of the harvest reaped on day `reapedOn` (its last without one). True for the first of its
+// latest harvest, whose seed is taken off the year's yield (sim/yields); a pile of an earlier harvest leaves the field as it is.
+function cameHome(fd: Field, reapedOn: number | null | undefined = fd.reaped) {
+  if (reapedOn !== fd.reaped || fd.home) return false;
+  fd.home = true;
+  return true;
+}
 function reclaimed(st: State, fd: Field) {
   clearScrub(st, fd.tile); // the forest's scrub on it is cleared with the grass (VB-091)
   fd.used = Math.floor(st.t / DAY);
@@ -260,8 +263,8 @@ function letGo(st: State, f: Farmstead, fd: Field, c: Cal) {
   log(st, `${f.name} lets a field go: its household no longer needs its grain.`, { kind: 'fieldLeft', ...atFarm(f) });
 }
 // Field fd of farm `from` becomes farm f's (VB-034: an heir's field, as its house stands; sim/heirland settle): it leaves the list of the
-// farm it was split from, whose ids it does not give again (`left`, as a field let go), and is f's last, its id the next of f's; its
-// sheaves' barn entry was the old household's. Work on it was stopped by the caller.
+// farm it was split from, whose ids it does not give again (`left`, as a field let go), and is f's last, its id the next of f's; the
+// loads of its harvest brought home were the old household's. Work on it was stopped by the caller.
 function passField(st: State, fromId: number, fd: Field, toId: number, c: Cal) {
   const f = st.farmsteads[fromId],
     g = st.farmsteads[toId],
@@ -271,7 +274,7 @@ function passField(st: State, fromId: number, fd: Field, toId: number, c: Cal) {
   M_sim_courses.fieldsGone(f);
   const L = f.left || (f.left = { gone: 0, year: c.year, inYear: 0 });
   L.gone++;
-  delete fd.bin;
+  delete fd.home;
   fd.id = g.fields.length + ((g.left && g.left.gone) || 0);
   g.fields.push(fd);
   M_sim_courses.joinField(g, fd); // it takes the rotation of the farm it joins (VB-350)
@@ -446,7 +449,7 @@ function stooksDecay(st: State, days = 1) {
     }
     if (!gone.has(f)) gone.set(f, new Set());
     gone.get(f).add(fd.crop);
-    if (fd.bin === undefined) fd.bin = -1; // none of it came home
+    if (!fd.home) fd.home = false; // none of it came home
     failed(st, f, fd);
     cropEnds(fd);
   });
@@ -469,7 +472,7 @@ export {
   standing,
   carried,
   laidDown,
-  binned,
+  cameHome,
   reclaimed,
   abandoned,
   letGo,

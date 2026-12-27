@@ -351,7 +351,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     metal: {}, // the metal by kind (Kim, 21 Dec 2026; sim/stores)
     ledger: [],
     totals: [],
-    unthreshed: [],
     hungryDays: 0,
     seedSeason: -1,
     hunger: 0,

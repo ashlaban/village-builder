@@ -101,7 +101,7 @@ const ROOFING = Object.freeze({
 // raises it (raiseOn), and the farm reads it standing (sim/facilityrecords standing): sim/upgrade's chain `outbuilding` builds any of them so
 // (VB-1663).
 const ROWS = {
-  // the storehouse (VB-1898): the threshed grain and the food keep in it
+  // the storehouse (VB-1898): the grain and the food keep in it
   storehouse: {
     from: 'cottage',
     name: 'storehouse',

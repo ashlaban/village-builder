@@ -35,7 +35,7 @@ const hh = live[0],
   other = live[1];
 const f = st.farmsteads[hh.farmstead],
   fd = f.fields[0];
-const sheaves = () => hh.unthreshed.reduce((x, n) => x + n, 0);
+const sheaves = () => VB['sim/stores'].grainOf(hh);
 const hand = () => st.agents[hh.members.find((id) => st.pawns[id].alive && st.pawns[id].age >= 14)];
 let n_ = 0;
 while (Math.floor(st.t + 1e-9) % 24 !== 8) Sim.advance(st, 0.1); // within the working day
@@ -316,7 +316,7 @@ const fetchJob = () => {
 }
 // 7. a load of sheaves fetched after its field was sown anew keeps its crop
 {
-  const of = { field: { crop: 'rye', stage: 'growing' }, crop: 'barley', bin: 5, src: fd.tile };
+  const of = { field: { crop: 'rye', stage: 'growing' }, crop: 'barley', reaped: 5, src: fd.tile };
   let seen = null;
   // set down by sim/doing's unload, which reads the pile's record the load was taken up from (VB-1814: no fetch kind's reading)
   const b = hand(),
@@ -325,7 +325,8 @@ const fetchJob = () => {
   A.release(st, b);
   b.job = jj;
   VB['sim/hand'].take(b, 'haul', 30, 'sheaf', of);
-  VB['sim/doing'].said('haul').deliver = (st_, j) => (seen = [j.crop ?? j.field.crop, j.bin ?? j.field.bin, j.site]); // as haul's delivery reads them
+  VB['sim/doing'].said('haul').deliver = (st_, j) =>
+    (seen = [j.crop ?? j.field.crop, j.reaped ?? j.field.reaped, j.site]); // as haul's delivery reads them
   try {
     VB['sim/doing'].unload(st, b, {}, 0, 0);
   } finally {
@@ -333,11 +334,11 @@ const fetchJob = () => {
   }
   assert.deepStrictEqual(seen, ['barley', 5, fd.tile], 'a fetched load takes the crop the field has now');
   assert(!b.hand, 'the load is set down');
-  // and in the barn: in its harvest's entry, the field's own entry untouched (VB-1814: the field is on its next course)
-  const fb = fd.bin;
+  // and at home: a load of its own harvest, no load of the field's latest one (VB-1814: the field is on its next course)
+  delete fd.home;
   b.job = jj;
-  VB['sim/hand'].take(b, 'haul', 30, 'sheaf', { ...of, field: fd, bin: -7 });
+  VB['sim/hand'].take(b, 'haul', 30, 'sheaf', { ...of, field: fd, reaped: -7 });
   VB['sim/doing'].unload(st, b, {}, 0, 0);
-  assert.strictEqual(fd.bin, fb, "a load of an earlier harvest leaves the field's barn entry as it is");
+  assert.strictEqual(fd.home, undefined, "a load of an earlier harvest is not the first of the field's latest");
 }
 console.log('setdown ok');

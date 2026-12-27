@@ -41,8 +41,7 @@ const make = (hours = 6) => {
 const lent = (st) => Object.entries((st.handsToday || { by: {} }).by).map(([id, e]) => ({ id: +id, ...e }));
 
 // ---- which work it is ----
-for (const k of ['spin', 'grind', 'plow', 'reap', 'thresh', 'herd', 'wood'])
-  assert(everyday(k), `${k} is everyday work`);
+for (const k of ['spin', 'grind', 'plow', 'reap', 'herd', 'wood']) assert(everyday(k), `${k} is everyday work`);
 for (const k of ['weave', 'forge', 'timber', 'halldecor', 'decoration'])
   if (VB['sim/kinds'].KINDS[k]) assert(!everyday(k), `${k} is a trade's work`);
 

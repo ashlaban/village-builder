@@ -409,7 +409,7 @@ function harbreCanvas() {
   shingleRoof(K, 0.8, 55.2, 46, 10, 25, 4.5);
   return K.c;
 }
-// The barn (lada): gapped logs to let the hay and the unthreshed sheaves breathe, a wide double door, and straw thatch.
+// The barn (lada): gapped logs to let the hay breathe, a wide double door, and straw thatch.
 function ladaCanvas() {
   const K = artKit(110, 72, 11),
     { g, ink, line } = K;

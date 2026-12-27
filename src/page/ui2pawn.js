@@ -25,7 +25,6 @@ const FACE_WORK = {
   tilling: 'plow',
   tending: 'weed',
   harvest: 'reap',
-  threshing: 'thresh',
   wood: 'fell',
   upkeep: 'mend',
   household: 'pot',

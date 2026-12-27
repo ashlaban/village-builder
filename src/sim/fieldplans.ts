@@ -59,7 +59,7 @@ function handsOf(st: State, hh: Household) {
 const HIRE = Object.freeze({ wage: 3, day: 8, most: 2 });
 function hiredFields(st: State, hh: Household) {
   const H = CROPS.barley.hours,
-    perField = ((H.plow + H.sow + H.reap + H.thresh) / HIRE.day) * HIRE.wage,
+    perField = ((H.plow + H.sow + H.reap) / HIRE.day) * HIRE.wage,
     rotting = Stores.grainOf(hh) - yearlyRations(st, hh);
   return rotting > 0 ? Math.min(HIRE.most, Math.floor(rotting / perField)) : 0;
 }

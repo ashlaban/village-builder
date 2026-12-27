@@ -769,7 +769,7 @@ function makeState(
   //   ties, tieT, homeHours (sim/ties); rel (sim/relations)
   // @state st.unions[]: {id, a, b, start, end, kind}; pawn ids a and b, game hours (end null while it lasts), kind 'marriage'
   // @state st.households[]: {id, farmstead, members[], holder, grain ({crop: rations}),
-  //   unthreshed[] (rations still in sheaf, one per field's crop), guardian (pawn id or null; set while a minor heir has not come of age;
+  //   guardian (pawn id or null; set while a minor heir has not come of age;
   //   sim/heirs) and ward (the minor's id),
   //   (its counted goods, meals, wood and hay among them: household.goods, and its stone by rock: household.stone, both sim/stores)
   //   boat (null or the household's fishing boat; sim/drying; VB-300),

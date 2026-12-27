@@ -263,7 +263,7 @@ function cropDays(w: World, fd: Field, c: Cal, end: number, fn: (day: number, cr
     from = day;
   }
 }
-// Food: grain above the seed (it spoils), and the meals, flour, sheaves, larder and fresh food (kept), over the household's daily need.
+// Food: grain above the seed (it spoils), and the meals, flour, larder and fresh food (kept), over the household's daily need.
 // Its intakes: each field's crop, FIELDS.expect of its full yield less the seed it takes back (stooks: what lies in them, less the seed).
 function food(st: State, hh: Household, f: FarmOf, c: Cal, F: number, end: number, dz: Doubt) {
   const D = dailyNeed(st, hh),

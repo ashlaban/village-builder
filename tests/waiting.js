@@ -42,7 +42,6 @@ const starve = (st, h) => {
   const hh = st.households[h];
   hh.grain = { barley: 0 };
   hh.goods.meals = 0;
-  hh.unthreshed = [];
   hh.larder = [];
 };
 // a pair of the pool (man, woman) on a village of seeds 1..40 for which `make(st, m, f)` holds after it changed the state as it needs;

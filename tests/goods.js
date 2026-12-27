@@ -239,8 +239,7 @@ const need = dailyNeed(st, hh),
 const reach = Stores.reserved(st, hh, 'grain') + (days + buffer) * need,
   ample = Math.max(reach, 2 * YEAR_DAYS * need);
 hh.larder = [{ kind: 'meat', n: 1e-9, until: st.t + DAY }]; // no butter, salt meat or dried fish: those sources the pot lacks
-hh.goods.meals = 0; // and nothing cooked or in the barn: the grain is the whole store
-hh.unthreshed = [];
+hh.goods.meals = 0; // and nothing cooked: the grain is the whole store
 const stock = (g) => {
   hh.grain = { barley: g };
 };
@@ -253,20 +252,17 @@ near(needValue(st, hh, 'grain', 1), 5, 'a sack beyond two years');
 stock(0);
 near(needValue(st, hh, 'grain', 1), NEED.lacking * (30 - (2 * 100) / (2 * reach)), 'a sack at empty stores');
 assert(reach / 2 > NEED.lackingShare * days * need + 10, 'halfway, the pot has grain');
-// sheaves in the barn are grain the pot has; peas are not
+// grain in the store is grain the pot has; peas are not
 {
   const bare = NEED.lacking * needValue(st, hh, 'grain', 1),
-    sheaves = hh.unthreshed,
     ofPot = () => {
       const { need, held, reach: r, ample: a } = VB['sim/foodneed'].foodReach(st, hh),
         W = VB['sim/foodneed'].stockWorth;
       return need > 0 && needValue(st, hh, 'grain', 1) / (W(held + 10, r, a) - W(held, r, a));
     };
   assert(bare > 0);
-  stock(0);
-  hh.unthreshed = [reach / 2];
-  near(ofPot(), 1, 'a barn of sheaves: grain is not lacking');
-  hh.unthreshed = sheaves;
+  stock(reach / 2);
+  near(ofPot(), 1, 'a store of barley: grain is not lacking');
   hh.grain = { peas: reach / 2 };
   near(ofPot(), NEED.lacking, 'peas alone: grain is lacking');
 }

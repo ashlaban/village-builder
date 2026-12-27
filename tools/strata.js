@@ -21,7 +21,7 @@
 // It reads the run and writes nothing to it. Also used by tests/lib/bands.js: `Strata.collector(VB, st)`.
 require('./help.js')(__filename);
 const KINDS_OF = {
-  farm: 'plow sow reap haul thresh clear break ditch meadow reclaim mow hay fodder manure milk shear slaughter salt fell grub fish gather herd lead hunt boat cart leftCart restore workclear fetchHaul fetchHay fetchLeftCart leftHay drove fetchFish fetchGather fetchHunt',
+  farm: 'plow sow reap haul clear break ditch meadow reclaim mow hay fodder manure milk shear slaughter salt fell grub fish gather herd lead hunt boat cart leftCart restore workclear fetchHaul fetchHay fetchLeftCart leftHay drove fetchFish fetchGather fetchHunt',
   craft:
     'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar burncharcoal tarhouse tarboat dig boilsalt boilaway smelt mendtools forge smeltcopper kettle ironpot fire fireware kilnfire tilefire carve cobble harness spin weave loom stitch fetchRackfish fetchDig fetchBoilsalt hewMillstones dressStones raiseStone',
   household:
