@@ -33,12 +33,19 @@ const offerGoods = (x) =>
       ? x.lots.map((l) => [l.good, l.n]).concat(x.days ? [['work', x.days]] : [])
       : x.good
         ? [[x.good, x.n]]
-        : [];
+        : x.field !== undefined
+          ? [['field', 1]]
+          : [];
 const offerChips = (x) =>
   offerGoods(x)
     .map(([good, n]) => {
       const icon = good === 'work' ? unitIcon('day', 'days') : goodIcon(good),
-        word = good === 'work' ? plural(n, 'day') + ' of work' : `${Math.round(n)} ${VB['sim/goods'].wordOf(good)}`;
+        word =
+          good === 'work'
+            ? plural(n, 'day') + ' of work'
+            : good === 'field'
+              ? 'a field'
+              : `${Math.round(n)} ${VB['sim/goods'].wordOf(good)}`;
       return `<span class="u2-ochip" title="${esc(word)}" aria-label="${esc(word)}">${icon}<b>${Math.round(n)}</b></span>`;
     })
     .join('');
@@ -61,8 +68,31 @@ const OFFER_KINDS = {
   tenancy: { icon: () => goodIcon('lease'), words: () => 'would let you a field' },
   farmTenancy: { icon: () => goodIcon('lease'), words: (o) => `would let you ${st.farmsteads[o.gives.farm].name}` },
   fieldForDebt: { icon: () => actIcon('scales'), words: () => 'asks a field for a debt' },
+  fieldSale: {
+    icon: () => goodIcon('field'),
+    words: (o) => (o.gives.last ? `would sell you ${st.farmsteads[o.gives.farm].name}` : 'would sell you a field'),
+    facts: (o) => [`They farm it on as your tenant, for ${Math.round(o.gives.rent)} grain a year.`],
+  },
+  placing: {
+    icon: (o) => goodIcon((o.gives.good || o.wants.good) === 'sheep' ? 'sheep' : 'cow'),
+    words: (o) =>
+      keeperBuys(o) ? 'would buy of you' : o.gives.good ? 'offers animals to keep' : 'asks to keep animals',
+    facts: (o) => [keeperBuys(o) ? '' : `${cap(o.text)}.`],
+    trade: (o) => {
+      const lot = o.gives.good ? o.gives : o.wants,
+        worth = VB['sim/norms'].norm('worth', lot.good) * lot.n,
+        chip = (icon, n) => `<span class="u2-ochip">${icon}<b>${n}</b></span>`,
+        beasts = chip(keeperIcon(lot.good), lot.n),
+        T = o.gives.good ? o.wants : o.gives;
+      if (keeperBuys(o)) return chip(goodIcon('grain'), Math.round(worth)) + OFFER_SWAP + beasts;
+      const rent = chip(goodIcon('grain'), keeperN(worth * T.rent)) + chip(actIcon('wait'), `${T.years} y`);
+      return o.gives.good ? beasts + OFFER_SWAP + rent : rent + OFFER_SWAP + beasts;
+    },
+  },
   foster: { icon: () => goodIcon('child'), words: (o) => `asks you to take in ${st.pawns[o.gives.child].given}` },
 };
+// A third farm's placing in which the played one sells the animals (sim/placed)
+const keeperBuys = (o) => o.gives.seller !== undefined && st.households[o.gives.seller].holder === played();
 const offerKind = (o) => OFFER_KINDS[o.basis] || { icon: () => actIcon('offer'), words: () => `: ${o.text}` };
 const offerName = (o) => (offerPawn(o) >= 0 ? st.pawns[offerPawn(o)].given : 'A household');
 const offerLine = (o) => `${offerName(o)} ${offerKind(o).words(o)}`.replace(' : ', ': ');
@@ -74,6 +104,7 @@ const offerLeft = (o) => (o.said ? 1 : Math.max(0, Math.min(1, (o.due - st.t) / 
 const offerLast = (o) => o.due - st.t <= Math.min(Sim.DAY, (o.due - o.made) / 3);
 // What is given and asked, as icons with their numbers: theirs, then yours
 const offerTrade = (o) => {
+  if (offerKind(o).trade) return `<span class="u2-otrade">${offerKind(o).trade(o)}</span>`;
   const a = offerChips(o.gives),
     b = offerChips(o.wants);
   return a || b ? `<span class="u2-otrade">${a}${a && b ? OFFER_SWAP : ''}${b}</span>` : '';
@@ -146,6 +177,7 @@ function offerPanel(a) {
     match ? `To live at ${o.farm}.` : '',
     match && o.terms && o.terms.dowry > 0 ? `Dowry worth ${Math.round(o.terms.dowry)} grain.` : '',
     match && o.terms && o.terms.gift > 0 ? `Morning gift worth ${Math.round(o.terms.gift)} grain.` : '',
+    ...(offerKind(o).facts?.(o) || []),
     o.warning || '',
     o.advice === null ? '' : `${me.given} would say ${o.advice ? 'yes' : 'no'}.`,
   ].filter(Boolean);

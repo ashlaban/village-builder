@@ -286,6 +286,12 @@ const onOrder = (st: State, hh: Household, good: string) => {
     if (o.basis === 'sale' && o.from === hh.holder && o.wants && o.wants.good === good) n += o.wants.n;
   return n;
 };
+// The units of `good` household `from` has sold and its buyers have still to fetch
+function promised(st: State, from: Household, good: string) {
+  let n = 0;
+  for (const { buy: b } of st.plans.households.values()) if (b && b.from === from.id && b.good === good) n += b.n;
+  return n;
+}
 // Household hh orders n of `good` from household `from`, an offer from holder to holder
 function order(st: State, hh: Household, from: Household, good: string, n: number) {
   if (hh.holder === null || from.holder === null) return;
@@ -480,6 +486,7 @@ export {
   order,
   asking,
   onOrder,
+  promised,
   spare,
   takes,
   seek,

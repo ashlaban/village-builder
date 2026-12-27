@@ -60,7 +60,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     assert.strictEqual(rows.length, 1, `a row for what it owes: ${JSON.stringify(rows)}`);
     assert(/Loan/.test(rows[0]) && /60/.test(rows[0]), `what it owes first: ${rows[0]}`);
     // then who owes it, a household a row (Kim, 24 Dec 2026), unfolded by a tap
-    const owing = page.locator('.u2-owerow');
+    const owing = page.locator('.u2-owerow:not([data-k^="sell-"])');
     assert.strictEqual(await owing.count(), 1, 'one household owes it');
     assert.match(await owing.innerText(), /25$/, 'what it owes in all');
     await owing.click();

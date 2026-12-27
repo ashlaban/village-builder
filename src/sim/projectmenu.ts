@@ -70,10 +70,10 @@ M_sim_eventkinds.eventKinds('sim/projectmenu', {
 // for an heir past the first, who would be left without the home farm); each times the head's lean (choose). An outbuilding that keeps a
 // store (VB-1898: the storehouse the grain, the barn the hay) weighs `base` times what it would save a year (rations, or units of hay)
 // over `keep` times its hours of work, at most `outbuilding` (a cap of its own, so that no store's saving outweighs the rest of the menu
-// by more); none while it would save nothing (Proposed, VB-1898: a ration or a unit of hay saved a year for each hour of building weighs
-// as any other option).
+// by more); none while it would save nothing (Proposed; Kim, 27 Dec 2026, a barn worth more: a building whose savings of five years
+// come to a ration or a unit of hay for each hour of its work weighs as any other option; it stands about 22 years. It was one year's).
 const MENU = Object.freeze({
-  keep: 1,
+  keep: 0.2,
   outbuilding: 2,
   idle: 1 / 3,
   base: 1,
