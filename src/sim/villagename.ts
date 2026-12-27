@@ -45,6 +45,7 @@ const NAME = {
 //   villages', the hour of the last], read with its half-life.
 //   village.hosted: absent, or the last gathering it hosted: guests, the other villages whose people were there as it ended, ale, the barrels poured,
 //   and t, the hour it ended. Written here only; the first two read through sim/regard villageRegard.
+// @notstock village.standing: a name among the villages, no store of anything
 declare module '../types.ts' {
   interface Village {
     standing?: number;
