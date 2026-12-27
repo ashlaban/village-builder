@@ -447,12 +447,11 @@ function handOver(st: State, d: { dealers: number[] }) {
     gave = new Set<number>(); // the makers that handed an order over
   for (const good of Object.keys(st.asks.open)) {
     const q = Goods.goodOf(good).quantum,
-      L = listOf(st, good);
+      here = listOf(st, good).filter((x) => x.maker !== null && by.has(x.maker) && !stale(st, x)),
+      late = new Set(here.filter((x) => Targets.saves(st, st.households[x.household], good)));
     // those who need it before those who save it (sim/targets saves)
-    const late = new Set(L.filter((a) => live(st, a.household) && Targets.saves(st, st.households[a.household], good)));
-    for (const ask of [...L.filter((x) => late.has(x)), ...L.filter((x) => !late.has(x))].reverse()) {
-      const dealer = ask.maker === null ? undefined : by.get(ask.maker);
-      if (dealer === undefined || stale(st, ask)) continue;
+    for (const ask of [...here.filter((x) => late.has(x)), ...here.filter((x) => !late.has(x))].reverse()) {
+      const dealer = by.get(ask.maker!)!;
       const whole = Math.floor(Fair.held(Fair.loadOf(st, dealer), good) / q + TOLERANCE) * q,
         n = Math.min(whole, Math.ceil(ask.n / q - TOLERANCE) * q);
       if (n <= 0) continue;
@@ -481,7 +480,7 @@ function handOver(st: State, d: { dealers: number[] }) {
       passed(st, from, hh, good, got);
       settle(st, from, hh, Math.max(0, due - M2.worth));
       VB.count.ordersHanded++;
-      if (got >= ask.n - TOLERANCE) close(st, good, L.indexOf(ask), 'met');
+      if (got >= ask.n - TOLERANCE) close(st, good, listOf(st, good).indexOf(ask), 'met');
       else ask.n -= got;
       gave.add(from.id);
     }
