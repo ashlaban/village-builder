@@ -35,6 +35,22 @@ function ownSpeed(st: State, hh: Household, craft: string | undefined) {
   return best || speedAt(st, hh.holder!, craft);
 }
 type Hand = { id: number; hours: number; rate: number; gain: number };
+// The households whose hands household hh could hire today, in the villages it deals with (sim/asks), each with the hours of the walk there
+// and back and `left`, the hours of the working day the walk leaves
+function* neighbours(st: State, hh: Household) {
+  const home = st.farmsteads[hh.farmstead!].village,
+    day = Math.max(0, WORK[1] - Math.max(WORK[0], st.t % DAY));
+  for (const v of dealsWith(st, hh)) {
+    const walk = 2 * hoursBetween(st, home, v, 'land'),
+      left = day - walk;
+    if (left < Hands.HANDS.least) continue;
+    for (const fid of st.villages[v].farmsteads) {
+      const hid = st.farmsteads[fid].household,
+        o = hid === null ? null : st.households[hid];
+      if (o && o !== hh && !o.dissolved) yield { o, walk, left };
+    }
+  }
+}
 // The hands household hh could hire today for a step of craft `craft`, best first: by what an hour of the day hired brings it, the work
 // done (in hours of its own best hand, each worth an hour of land work) less the wage, over the hours worked and walked. The hand must gain
 // too: its wage beats its other work over the same hours, the walk among them. Those who work for grain as such (the landless, the
@@ -44,37 +60,26 @@ type Hand = { id: number; hours: number; rate: number; gain: number };
 // `work`: the hours there are to do, which no hand is hired beyond, but for the least a hand is hired for (else the last hours of a work
 // only a hired hand can do would never be done); `least`: the level at the craft the step asks for.
 function handsFor(st: State, hh: Household, craft: string | undefined, work = Infinity, least = 0) {
-  const home = st.farmsteads[hh.farmstead!].village,
-    own = ownSpeed(st, hh, craft),
-    left = Math.max(0, WORK[1] - Math.max(WORK[0], st.t % DAY)),
+  const own = ownSpeed(st, hh, craft),
     demand = new Set(st.demand || []),
     out: Hand[] = [];
-  for (const v of dealsWith(st, hh)) {
-    const walk = 2 * hoursBetween(st, home, v, 'land');
-    if (left - walk < Hands.HANDS.least) continue;
-    for (const fid of st.villages[v].farmsteads) {
-      const hid = st.farmsteads[fid].household,
-        o = hid === null ? null : st.households[hid];
-      if (!o || o === hh || o.dissolved) continue;
-      const poor = o.farmstead !== null && Stores.grainOf(o) < yearlyRations(st, o);
-      const spare = new Map(Hands.spareOf(st, o));
-      for (const [id, whole] of Hands.spareOf(st, o, true)) {
-        if (least && craft && Skills.level(st, id, craft) < least) continue;
-        const done = speedAt(st, id, craft) / own,
-          free = spare.get(id) ?? 0,
-          leaves = done > 1 && whole > free; // its day's work at home left to the others there
-        if (!leaves && !free) continue;
-        VB.count.buildersWeighed++;
-        const hours = Math.floor(
-            Math.min((leaves ? whole : free) - walk, left - walk, Math.max(work, Hands.HANDS.least)),
-          ),
-          forGrain = poor || (demand.has(id) && o.holder !== id) || Hands.saver(st, id);
-        if (hours < Hands.HANDS.least || (!forGrain && done <= 1)) continue;
-        const other = forGrain && !leaves ? Hands.CUSTOM : hourWorth(st, o),
-          rate = Hands.projectRate(st, hh, done, other);
-        if (rate * hours < other * (hours + walk) || ((!forGrain || leaves) && rate <= other)) continue;
-        out.push({ id, hours, rate, gain: ((landRate() * done - rate) * hours) / (hours + walk) });
-      }
+  for (const { o, walk, left } of neighbours(st, hh)) {
+    const poor = o.farmstead !== null && Stores.grainOf(o) < yearlyRations(st, o);
+    const spare = new Map(Hands.spareOf(st, o));
+    for (const [id, whole] of Hands.spareOf(st, o, true)) {
+      if (least && craft && Skills.level(st, id, craft) < least) continue;
+      const done = speedAt(st, id, craft) / own,
+        free = spare.get(id) ?? 0,
+        leaves = done > 1 && whole > free; // its day's work at home left to the others there
+      if (!leaves && !free) continue;
+      VB.count.buildersWeighed++;
+      const hours = Math.floor(Math.min((leaves ? whole : free) - walk, left, Math.max(work, Hands.HANDS.least))),
+        forGrain = poor || (demand.has(id) && o.holder !== id) || Hands.saver(st, id);
+      if (hours < Hands.HANDS.least || (!forGrain && done <= 1)) continue;
+      const other = forGrain && !leaves ? Hands.CUSTOM : hourWorth(st, o),
+        rate = Hands.projectRate(st, hh, done, other);
+      if (rate * hours < other * (hours + walk) || ((!forGrain || leaves) && rate <= other)) continue;
+      out.push({ id, hours, rate, gain: ((landRate() * done - rate) * hours) / (hours + walk) });
     }
   }
   return out.sort((x, y) => y.gain - x.gain || y.hours - x.hours || x.id - y.id);
@@ -112,7 +117,7 @@ function hire(st: State, hh: Household) {
     );
     if (!hand) return;
     const { id, hours, rate } = hand;
-    Hands.hireForProject(st, hh, id, hours, rate);
+    Hands.hireFor(st, hh, 'project', id, hours, rate);
     if (
       st.farmsteads[st.households[st.pawns[id].household!].farmstead!].village !== st.farmsteads[hh.farmstead].village
     )
@@ -149,4 +154,4 @@ register('hireBuilders', {
     st.households[c.target].hiring = c.args.on || undefined;
   },
 });
-export { hire, handsFor, speedAt };
+export { hire, handsFor, neighbours, speedAt };
