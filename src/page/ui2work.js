@@ -21,6 +21,9 @@ const GIFTS = {
   },
 };
 const giftOf = (what) => GIFTS[what === 'bridge/wide' ? 'bridge' : what] || null;
+// A gift's task in the plan by what it gives: its name, and as the subject of a sentence; null for any other task
+const giftName = (t) => (t.kind === 'publicwork' && giftOf(t.what) ? giftOf(t.what).name : null);
+const giftNoun = (t) => (giftName(t) ? `The ${giftName(t).toLowerCase()}` : null);
 // Which of them would stand at tile i for household hh ('bridge', 'church', 'enlarge'), and why it may not, or null
 function giftAt(i, id, hh) {
   const what = VB['sim/works'].workAt(st, hh, i),
@@ -61,7 +64,7 @@ function giftFacts(what, i, f) {
       k: 'gsave',
       icon: actIcon('walk'),
       n: h ? `−${fmtWork(h, 'short')}` : '0',
-      cls: h ? 'v0' : 'v2',
+      cls: h ? 'v0' : 'v1',
       label: h ? `Saves the village ${fmtWork(h)} of walking a year` : 'Saves the village no walking',
       why: h
         ? `Your village would walk about ${fmtWork(h)} less in a year.`

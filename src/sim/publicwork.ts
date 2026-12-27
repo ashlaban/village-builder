@@ -55,7 +55,7 @@ const publicwork = {
   },
   none: () => 'nothing can be given there',
   why: (st: State, { hh, tile, what, project }: Where, _t: number, id: number) =>
-    project ? 'it is being built' : VERBS.project.check(st, headCmd(id, hh.id, argsOf(what, tile))),
+    project ? null : VERBS.project.check(st, headCmd(id, hh.id, argsOf(what, tile))),
   steps: (st: State, hid: number, where: Where): GoalStep[] => {
     const { f, hh, tile, what, project: p } = where;
     return done(st, where) ? [] : withTrips(f, hh, p ? p.steps.slice(p.open) : Works.workSteps(st, tile, what), p);
