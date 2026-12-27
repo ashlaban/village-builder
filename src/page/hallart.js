@@ -4,7 +4,8 @@
 // plain. Its decoration (farmstead.decor) shows a round at a time: 1 the carved portal and window frames, 2 the gallery's carved arches
 // and railing, 3 the paint on them, the gable's rose and the carved beasts' heads at the ridge's ends.
 // HALL names its size and where its smoke hole and its door are, in art units, as STUGA does the cottage's (page/farmart).
-const HALL = { w: 236, h: 196, hole: [166, 22], door: [118, 190], foot: 0.95, s: 0.14 }; // s: world units per art unit; foot: the ground's line, as a share of h
+// s: world units per art unit; foot: the ground's line, as a share of h.
+const HALL = { w: 236, h: 196, hole: [166, 22], door: [118, 190], foot: 0.95, s: 0.14 };
 const HP = {
   plain: [196, 148, 84], // bare timber, posts and boards alike
   red: [168, 62, 44],

@@ -80,6 +80,13 @@ function decorWhy(st: State, hh: Household) {
   if (decorOf(f) >= D.rounds) return `the great house at ${f.name} is carved and painted throughout`;
   return Projects.underWay(st, hh.id, 'decoration') ? `the great house is being decorated` : null;
 }
+// A round of it as a thing to build in the head's plan (sim/ladder, sim/upgrade): 'decor1' the first, and so on; the round `what` names, or 0.
+const roundOf = (what: string | null | undefined) => {
+  const m = /^decor(\d+)$/.exec(what ?? '');
+  return m && +m[1] >= 1 && +m[1] <= D.rounds ? +m[1] : 0;
+};
+// The next round of farm f's great house, or null: it has none, or is decorated throughout
+const nextRound = (f: Farmstead) => (f.rung === 'hall' && decorOf(f) < D.rounds ? `decor${decorOf(f) + 1}` : null);
 declareMaking('decoration', {
   name: 'decoration of the great house',
   small: true,
@@ -114,4 +121,4 @@ KINDS.halldecor.least = D.level;
 KINDS.hallcellar.needs = []; // its stones are gathered in its own hours
 KINDS.hallframe.needs = ['timber'];
 jobs('sim/greathouse', KINDS, { hallcellar: 961, hallframe: 962, hallroof: 963, halldecor: 964 });
-export { KINDS, STAGES, hallSteps, hallWhy, decorWhy };
+export { KINDS, STAGES, hallSteps, hallWhy, decorWhy, roundOf, nextRound };

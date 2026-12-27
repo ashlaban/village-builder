@@ -303,6 +303,7 @@ const household: Record<keyof Household, 0> = {
   harvestIn: 0,
   haySpoilt: 0,
   herds: 0,
+  hiring: 0,
   holder: 0,
   hunger: 0,
   hungryDays: 0,

@@ -19,11 +19,16 @@ const helps = (st: State, t: Asked, p: Pawn) =>
   (Hands.forProject(st, p.id)
     ? Projects.onProject(st, t as Job) !== null || Projects.servesOwn(st, t as Job)
     : HELP.kinds.includes(t.kind));
+// Whether pawn p is hired today for the project of task t's household
+const hiredFor = (st: State, t: Asked, p: Pawn) =>
+  t.owner.type === 'household' && Hands.on(st, p.id) === t.owner.id && Hands.forProject(st, p.id);
 // The task a basis is asked of: a job, or the owner alone of a work opportunity not yet posted (sim/opportunities).
 type Asked = Partial<Job> & Pick<Job, 'owner'>;
 // The basis on which the pawn may take the task, or null. One on duty or lent has that basis only; else it goes by the task's owner.
 function eligible(st: State, task: Asked, pawn: Pawn) {
-  if (task.named !== undefined && !task.named.includes(pawn.id)) return null; // a task its household's plan names members for (VB-2090)
+  // a task its household's plan names members for (VB-2090): theirs, and the hands' hired for its project beside them
+  if (task.named !== undefined && !task.named.includes(pawn.id) && !(task.named.length && hiredFor(st, task, pawn)))
+    return null;
   const K = task.kind === undefined ? undefined : KINDS[task.kind];
   if (K?.least !== undefined && level(st, pawn.id, K.craft!) < K.least) return null; // work for a skilled hand alone
   const who = task.kind === undefined ? undefined : KINDS[task.kind].who?.(st, task);

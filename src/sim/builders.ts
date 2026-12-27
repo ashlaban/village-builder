@@ -10,7 +10,8 @@ import * as Stores from './stores.ts';
 import * as Spare from './spare.ts';
 import * as Projects from './projects.ts';
 import * as Hands from './hands.ts';
-import { unplanned } from './records.ts';
+import { unplanned, notLivingWhy } from './records.ts';
+import { register } from './commands.ts';
 import { atLeast } from './ages.ts';
 import { yearlyRations } from './fieldplans.ts';
 import { hoursBetween } from './villagehours.ts';
@@ -75,7 +76,7 @@ function handsFor(st: State, hh: Household, craft: string | undefined, work = In
   }
   return out.sort((x, y) => y.gain - x.gain || y.hours - x.hours || x.id - y.id);
 }
-// What there is to do on household hh's own project today (Projects.ownOf): the first job a hand could take up now, its open step's or a trip for
+// What there is to do on household hh's own project today (Projects.hiresFor): the first job a hand could take up now, its open step's or a trip for
 // its timber, and the hours left in all of them; null while the step waits for what no hand can bring (dry weather, thatch)
 function workOn(st: State, hh: Household) {
   let kind: string | null = null,
@@ -86,16 +87,15 @@ function workOn(st: State, hh: Household) {
     const all = j.hours ?? KINDS[j.kind].hours;
     hours += all - doneOf(st, j);
   }
-  const own = Projects.openOf(st, hh.id);
-  if (kind === 'timber' && own) hours += Projects.workStep(own).hours; // the step itself, once its timber is there
+  const own = Projects.hiresFor(st, hh.id);
+  if (kind === 'timber' && own) hours += Projects.workStep(own.steps[own.open]).hours; // the step itself, once its timber is there
   return kind === null ? null : { craft: KINDS[kind].craft, least: KINDS[kind].least, hours };
 }
-// The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.ownOf) while it has
+// The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.hiresFor) while it has
 // grain to spare for their wages (Kim, 13 Dec 2026: grain buys hours), at most HIRE.most (a
-// great house's: BUILD.greatHouse.hands). Not the played head's: it hires by its own act
-// (none yet).
+// great house's: BUILD.greatHouse.hands). A head planned by its controller hires so while it has said to (the verb hireBuilders).
 function hire(st: State, hh: Household) {
-  if (hh.holder === null || unplanned(st, hh.holder) || hh.farmstead === null) return;
+  if (hh.holder === null || hh.farmstead === null || (unplanned(st, hh.holder) && !hh.hiring)) return;
   const great = ['greathouse', 'decoration'].includes(Projects.hiresFor(st, hh.id)?.what ?? ''), // more hands, and more grain kept back (sim/greathouse)
     most = great ? BUILD.greatHouse.hands : Hands.HIRE.most;
   let spare = Spare.spare(st, hh, great ? 'show' : 'hire');
@@ -118,4 +118,31 @@ function hire(st: State, hh: Household) {
     rest -= hours;
   }
 }
+// ---- the verb: a head says whether hands are hired for its buildings ----
+declare module '../types.ts' {
+  interface Household {
+    hiring?: boolean;
+  }
+  interface VerbArgs {
+    hireBuilders: { on: boolean };
+  }
+}
+// @state household.hiring: true while its head has said that hands are hired each morning for what the household builds (the verb
+//   hireBuilders; Proposed, Kim 27 Dec 2026 asked that a player can hire); absent otherwise. Read only for a head planned by its
+//   controller: any other hires by its own rule (hire). Written only here.
+// @notstock household.hiring: a choice
+register('hireBuilders', {
+  name: 'Hire hands to build',
+  does: 'Say whether neighbours are hired each morning for the building under way.',
+  check: (st: State, c) => {
+    const why = notLivingWhy(st, c.actor);
+    if (why) return why;
+    const hh = st.households[c.target];
+    if (!hh || hh.dissolved || hh.holder !== c.actor) return 'only the head of the household hires for it';
+    return typeof c.args?.on === 'boolean' ? null : 'say whether to hire (on)';
+  },
+  run: (st: State, c) => {
+    st.households[c.target].hiring = c.args.on || undefined;
+  },
+});
 export { hire, handsFor, speedAt };
