@@ -4110,6 +4110,70 @@ p.u2-pinfo {
   height: 48px;
   border-radius: 10px;
 }
+/* a new farm site for a child (page/ui2torp): the child in the line of help, its face on the site and the torp, the head's acts on it */
+.u2 .u2-torpfors {
+  display: flex;
+  gap: 6px;
+  max-width: 62px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.u2-torptap {
+  white-space: nowrap;
+}
+.u2-torpfor {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  padding: 2px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.u2 .u2-torpfor[aria-pressed='true'] {
+  border-color: var(--gold2);
+}
+.u2-torpfor img,
+.u2-torpfor svg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.u2-torpwho {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.u2-torpsay,
+.u2-kidsay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+.u2-torpsay svg,
+.u2-kidsay > svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.u2-kidsay .u2-chip {
+  margin-left: auto;
+  flex: none;
+  white-space: nowrap;
+}
+.u2-kid {
+  margin-top: 8px;
+}
+.u2-kidask {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.u2-kidask .u2-dgo {
+  margin-left: auto;
+}
 .u2 .u2-mset[aria-pressed='true'],
 .u2 .u2-mset[aria-expanded='true'] {
   background: var(--ink2);
@@ -4121,7 +4185,7 @@ p.u2-pinfo {
     display: none;
   }
   .u2 .u2-mset {
-    width: clamp(36px, calc((100vw - 212px) / 3), 48px);
+    width: clamp(34px, calc((100vw - 236px) / 4), 48px);
   }
 }
 .u2-mset .u2-badge.n {
@@ -6790,6 +6854,14 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   text-overflow: ellipsis;
 }
 .u2-likewho img,
+.u2-dface {
+  display: flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
 .u2-dwho img {
   flex: none;
   width: 30px;

@@ -114,6 +114,14 @@ const stepOfGoal = (st: State, hid: number, key: string): RecordStep | null =>
   });
 // Whether a task of goal kind g carries a job of kind k (any goal kind: the farmstead's booth, a rung's building, a gift's carrying).
 const carriesAny = (g: string, k: string) => !!GOALS[g] && GOALS[g].kinds.includes(k);
+// Whether job `key` is of a farm household hid clears for a child (a project plan `plot` of its own: sim/torp, sim/expansion plotJobs and
+// plotTimber): its head's project, whose felling, grubbing and clearing are no field's, and whose cottage's timber no separate task's.
+const plotOf = (st: State, hid: number, key: string) =>
+  projectsOf(st, 'household', hid).some(
+    (p) =>
+      p.what === 'plot' &&
+      (key.startsWith(`plot:v${p.village}.${p.plot}.`) || key === `timber:v${p.village}.${p.plot}`),
+  );
 function byHandStep(
   st: State,
   hid: number,
@@ -121,6 +129,7 @@ function byHandStep(
   k: string,
   site: number,
 ): true | RecordStep | typeof SUGGEST | null {
+  if (plotOf(st, hid, key)) return true;
   if (carried(k)) return taskStep(st, hid, key, k, site, carries, false);
   const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k) || stepOfGoal(st, hid, key);
   if (s) return s;

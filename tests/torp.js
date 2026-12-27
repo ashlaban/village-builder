@@ -264,6 +264,74 @@ function newLandTorp() {
   check(s3.pawns[p.to].household !== h0.id, 'a household of its own');
   check(!checkState(s3).length, 'invariants: ' + checkState(s3).slice(0, 3).join('; '));
 }
+// a head who plans by hand (automatic planning off): the torp's work is its project's, so it is posted for its people as any head's is
+{
+  const s4 = tinyState(tinyWorld(rows, { seed: 7 }), [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }], { seed: 7 }),
+    h0 = s4.households[0],
+    a = s4.villages[0];
+  a.alderman = s4.households[1].holder;
+  VB['sim/graph'].single(s4, 'alderman', a.id, a.alderman);
+  VB.sim.inhabit(s4, h0.holder);
+  require('./lib/byhand.js')(VB).setAutoOff(s4, h0.holder);
+  const kid = h0.members.find((id) => id !== h0.holder && s4.pawns[id].age >= 18 && s4.pawns[id].alive);
+  const begun = issue(s4, {
+    actor: h0.holder,
+    verb: 'project',
+    target: h0.id,
+    args: { what: 'heirFarm', heir: kid },
+    source: 'player',
+  });
+  check(begun === true, `begun by a head who plans by hand (${begun})`);
+  VB.sim.advance(s4, VB['sim/rules'].DAY);
+  const work = [...s4.jobs.values()].filter((j) => j.key.startsWith('plot:'));
+  check(work.length > 0, "its first work is posted within a day, with no task of the head's plan for it");
+  check(
+    work.every((j) => !j.named),
+    'open to the household, not a suggestion',
+  );
+}
+// the head names the torp's place (Kim, 27 Dec 2026): the village's outland, or new land that founds a village though the home village has
+// room; refused with a reason elsewhere
+for (const far of [false, true]) {
+  const s5 = tinyState(
+      tinyWorld(Array(16).fill('.'.repeat(30) + 'F'.repeat(6) + '.'.repeat(24)), { seed: 7 }),
+      [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }],
+      { seed: 7 },
+    ),
+    h0 = s5.households[0],
+    a = s5.villages[0],
+    home = s5.farmsteads[h0.farmstead].house;
+  a.alderman = s5.households[1].holder;
+  VB['sim/graph'].single(s5, 'alderman', a.id, a.alderman);
+  const read = T.torpReader(s5, h0),
+    places = Array.from({ length: s5.w.N }, (_, h) => read(h)).filter((x) => typeof x !== 'string'),
+    at = places.find((x) => x.found === far);
+  check(at, `a place ${far ? 'on new land' : 'in the village'}`);
+  check(typeof read(home) === 'string', 'none on the home farm itself');
+  check(
+    places.every(
+      (x) =>
+        x.found ===
+        s5.villages.every((u) => VB['sim/hex'].hexSteps(s5.w, x.house, u.center) >= VB['sim/rules'].SETTLE.centreApart),
+    ),
+    'new land from the distance that makes a village',
+  );
+  const kid = VB['sim/records'].childrenOf(s5, h0.holder).find((id) => s5.pawns[id].household === h0.id);
+  s5.pawns[kid].born -= 20 * 48 * 24; // grown
+  s5.pawns[kid].age += 20;
+  const ask = (site) =>
+    issue(s5, {
+      actor: h0.holder,
+      verb: 'project',
+      target: h0.id,
+      args: { what: 'heirFarm', heir: kid, site },
+      source: 'player',
+    });
+  check(typeof ask(home) === 'string', 'refused on the home farm');
+  check(ask(at.house) === true, 'begun at the place named');
+  const p = Projects.ownOf(s5, h0.id);
+  check(p.steps[0].places[0].tile === at.house && (p.newLand === a.id) === far, 'at that place, on new land or not');
+}
 if (failed) process.exit(1);
 console.log(
   `torp ok: site ${site.hours.toFixed(1)} hours out, by the brook; leave refused without an alderman, given with one; ${TORP.days} days owed a year`,
