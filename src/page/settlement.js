@@ -511,36 +511,42 @@ function drawBooths(wd) {
 // hex but the gate's, where no village or farm fence runs already and no water lies; open on every side, a house has none. Drawn only:
 // the hard rule of the gate (sim/walking gateMiss) is what keeps walks to it.
 function drawYard(wd, f, empty) {
-  const house = f.house,
-    side = st.w.gate ? st.w.gate[house] : -1;
-  if (side < 0) return;
+  const v = st.villages[f.village];
+  if (!st.w.gate || st.w.gate[f.house] < 0) return;
+  fenceHex(wd, f.house, [...((v && v.fence) || []), ...(f.fence || [])], 7000 + f.id, empty);
+  drawGate(wd, f.house, empty);
+}
+// A roundpole fence on each side of tile `tile` but its gate's, water's, and those the fences `there` run along; `id` seeds its
+// poles; with a `gap`, it runs along the gate's side too, but for that width in its middle
+function fenceHex(wd, tile, there, id, faded, gap = 0) {
   const NA = [0, -60, -120, 180, 120, 60],
     R = st.w.R,
     near = (a, b) => Math.abs(a - b) < 0.5,
     taken = [];
-  for (const s of [...(st.villages[f.village] ? st.villages[f.village].fence || [] : []), ...(f.fence || [])])
-    for (const e of s.edges) taken.push([(e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2]);
+  for (const s of there) for (const e of s.edges) taken.push([(e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2]);
   const edges = [];
   for (let d = 0; d < 6; d++) {
-    const j = st.w.nb[house * 6 + d];
-    if (d === side || j < 0 || st.w.water[j]) continue;
+    const j = st.w.nb[tile * 6 + d];
+    if ((d === st.w.gate[tile] && !gap) || j < 0 || st.w.water[j]) continue;
     const a0 = ((NA[d] - 30) * Math.PI) / 180,
       a1 = ((NA[d] + 30) * Math.PI) / 180,
       e = {
-        x1: wd.hx[house] + Math.cos(a0) * R,
-        y1: wd.hy[house] + Math.sin(a0) * R,
-        x2: wd.hx[house] + Math.cos(a1) * R,
-        y2: wd.hy[house] + Math.sin(a1) * R,
-        tile: house,
+        x1: wd.hx[tile] + Math.cos(a0) * R,
+        y1: wd.hy[tile] + Math.sin(a0) * R,
+        x2: wd.hx[tile] + Math.cos(a1) * R,
+        y2: wd.hy[tile] + Math.sin(a1) * R,
+        tile,
       };
-    if (!taken.some(([x, y]) => near(x, (e.x1 + e.x2) / 2) && near(y, (e.y1 + e.y2) / 2))) edges.push(e);
+    if (d === st.w.gate[tile]) {
+      const k = (1 - gap / R) / 2, // the share of the side on either hand of the gate
+        [ux, uy] = [(e.x2 - e.x1) * k, (e.y2 - e.y1) * k];
+      edges.push({ ...e, x2: e.x1 + ux, y2: e.y1 + uy }, { ...e, x1: e.x2 - ux, y1: e.y2 - uy });
+    } else if (!taken.some(([x, y]) => near(x, (e.x1 + e.x2) / 2) && near(y, (e.y1 + e.y2) / 2))) edges.push(e);
   }
-  if (edges.length) {
-    const g = new PIXI.Graphics();
-    drawFence(g, { id: 7000 + f.id, edges }, empty);
-    L.fences.addChild(g);
-  }
-  drawGate(wd, house, empty);
+  if (!edges.length) return;
+  const g = new PIXI.Graphics();
+  drawFence(g, { id, edges }, faded);
+  L.fences.addChild(g);
 }
 // The gate of the house on tile `house` (VB-1951; sim/entrances): two posts and a rail on the edge its walks cross, along that edge, the
 // gate swung half open; none where the house has no gate (open on every side).

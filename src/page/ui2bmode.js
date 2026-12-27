@@ -159,6 +159,13 @@ function buildView(i, hh, f) {
         }),
       );
     }
+  // a bridge or a church for the village (page/ui2work): chosen at the farm and placed on the land, or here if this tile would take one
+  if (FV) acts.push(...giftPicks(f));
+  const gift = head && i !== f.house && !campOf(f) ? giftAt(i, pawn, hh) : null;
+  if (gift && gift.what && gift.why === null) {
+    acts.push(giftAct(gift.what, i, hh, !acts.length));
+    facts.push(...giftFacts(gift.what, i, f));
+  }
   // the village's green, as its head (Kim, 2 Dec): on a tile where it may lie, in a village of two or more households with none yet
   if (bRole() === 'village' && Sim.greenWhy(st, pawn, i) === null)
     acts.push(
@@ -178,7 +185,14 @@ function buildView(i, hh, f) {
       }),
     );
   if (!acts.length)
-    facts.push({ k: 'none', icon: actIcon('no'), n: '', cls: 'v2', label: 'Nothing to build here', why: '' });
+    facts.push({
+      k: 'none',
+      icon: actIcon('no'),
+      n: '',
+      cls: 'v2',
+      label: 'Nothing to build here',
+      why: gift && gift.what ? `No ${giftOf(gift.what).name.toLowerCase()} here: ${plainWords(gift.why)}.` : '',
+    });
   return { name: title, body: '', facts, acts };
 }
 // What the build mode's settings add to a plan's task: its place in the queue, and the hands the head names: every pawn ticked, who work
