@@ -22,6 +22,7 @@ assert(html.includes('window.__e'), 'page hook exists');
         isMobile: true,
         hasTouch: true,
         reducedMotion: 'reduce',
+        deviceScaleFactor: process.env.SHOTS ? 2 : 1,
       }),
       errors = [];
     page.setDefaultTimeout(90000);
@@ -90,6 +91,30 @@ assert(html.includes('window.__e'), 'page hook exists');
     await page.locator('.u2-tcols .r .add').click();
     await page.locator('.u2-tcols .r [data-table="new"]').first().click();
     assert((await page.locator('.u2-tcols .r [data-table="lot"]').count()) >= 2, 'a good added');
+    // a hanging of each house's (sim/heirlooms): named by its picture, with what it shows, and told to be hers
+    await ev(`(() => {
+      const T = tableRead(), give = (id, grade) =>
+        VB['sim/stores'].put(st, st.households[st.pawns[id].household], 'hanging', 1, { kind: 'plot', grade });
+      for (const [id, grade] of [[T.them, 1], [T.them, 3], [played(), 2]]) give(id, grade);
+      drawTable();
+    })()`);
+    await page.locator('.u2-tcols > div:not(.r) .add').click();
+    await page.locator('.u2-tcols [data-table="new"][data-good="hanging/3"]').click();
+    assert.strictEqual(
+      await page.locator('.u2-lot[data-good="hanging/3"]').getAttribute('title'),
+      '1 hanging with riders and ships',
+    );
+    assert.strictEqual(await page.locator('.u2-textra [data-say*="goes to her daughters"]').count(), 1);
+    if (process.env.SHOTS) {
+      await page.locator('.u2-textra [data-say*="goes to her daughters"]').click();
+      await page.screenshot({ path: path.join(process.env.SHOTS, 'table-hanging.png'), scale: 'device' });
+    }
+    await ev(`(() => {
+      for (const id of [tableRead().them, played()]) {
+        const hh = st.households[st.pawns[id].household];
+        VB['sim/stores'].take(st, hh, 'hanging', VB['sim/stores'].heldOf(hh, 'hanging'), 'away');
+      }
+    })()`);
     // close and open again: custom's terms; then the match a little short, asked with them
     await page.click('[data-table="close"]');
     await page.waitForSelector('.u2-drow');

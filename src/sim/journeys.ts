@@ -32,6 +32,7 @@ import { personEvent, age, isLiving, notLivingWhy, fullName } from './records.ts
 import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
+import { dealtIn } from './credit.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import * as Targets from './targets.ts';
@@ -845,8 +846,15 @@ function addFetchStop(st: State, pawn: number, stop: GiftStop) {
 // Pawn `pawn`, setting out to its new home in another village (a move's journey, not yet turned back), bears `stops` there (VB-675: a
 // start in life lies where it was taken, and is carried): its journey becomes a fetch for household `to`, first to the place the
 // first stop lies, a load at a time. False when it is not on such a journey.
-function bear(st: State, pawn: number, to: number, stops: GiftStop[]) {
+// `farm`: only on the way from that farm; one more piece then goes beside what it is already to take up there (sim/heirlooms).
+function bear(st: State, pawn: number, to: number, stops: GiftStop[], farm?: number) {
   const j = stayOf(st, pawn);
+  if (j && farm !== undefined) {
+    if (j.from !== farm) return false;
+    const g = j.gift;
+    if (j.why === 'fetch' && fetched(g) && g.to === to && g.stops[0]?.at === stops[0].at)
+      return stops.every((s) => addFetchStop(st, pawn, s));
+  }
   if (!j || j.why !== 'move' || j.back || j.to !== st.farmsteads[st.households[to].farmstead].house) return false;
   j.why = 'fetch';
   j.gift = { to, held: 0, parts: {}, stops };
@@ -1285,6 +1293,7 @@ function payLeft(st: State, s: GiftStop, buyer: Household) {
   // (and the metal a client brought its smith is its own still)
   for (const x of [...(pay?.lots ?? []), ...(pay?.ware ?? [])] as { good: string; n: number; grade?: number }[])
     putBack(st, at, x, x.n, f.house, why);
+  if (pay?.ware) dealtIn(st.households[pay.to], buyer, pay.ware, -1);
   // the price in grain is a held sale's: its goods never left the seller's store (unfetched), and the food dealt is unbooked (sim/credit)
   if (!pay || !(pay.n > 1e-9)) return;
   Stores.put(st, at, 'grain', pay.n, why, pay.parts);
@@ -1346,7 +1355,11 @@ function unfetched(st: State, g: FetchedGift) {
     }
     // a loan's grain or goods, lent or repaid, are no longer the one's they lie at (VB-312): they lie there for the fetcher's household's hands
     // so is a start in life's over the sea, which its household fetches another day by its boat (sim/gifts fetchLeft)
-    if ((s.loan || (s.start && startOver(st, g, s))) && !st.households[g.to].dissolved) {
+    // and a piece given with a match or as a share is its owner's already (sim/heirlooms)
+    if (
+      (s.loan || (s.as === 'share' && s.good !== undefined) || (s.start && startOver(st, g, s))) &&
+      !st.households[g.to].dissolved
+    ) {
       Lying.leaveGoods(st, s, s.left, s.at, { type: 'household', id: g.to });
       continue;
     }
@@ -1731,6 +1744,7 @@ const JOURNEYS: Record<string, JourneyKind> = {
       const s = j.smith;
       if (!s) return;
       if (s.grain > 1e-9 && s.to !== null) layGift(st, a, s.grain, s.parts, s.to);
+      if (s.to !== null) for (const x of s.ware ?? []) layGift(st, a, x.n, {}, s.to, undefined, x);
       emit(st, 'smithFell', { stay: j });
     },
     rehome: (st, a, j) => !!j.smith,

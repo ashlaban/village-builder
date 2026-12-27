@@ -547,10 +547,16 @@ const UI_CLICKS = {
   // a share may be paid in an animal (data-a, its kind); a loan of goods is repaid in its good, or (data-g, the grain it costs) in grain at
   // the good's worth and the premium
   repay: (d, b, id) => {
-    const args = { n: +d.n, ...(d.g ? { grain: true } : {}), ...(d.a ? { animals: [d.a] } : {}) },
+    const args = {
+        n: +d.n,
+        ...(d.g ? { grain: true } : {}),
+        ...(d.a ? { animals: [d.a] } : {}),
+        ...(d.w ? { goods: true } : {}),
+      },
       r = Sim.queue(st, st.player.pawn, { actor: id, verb: 'repay', target: +d.k, args });
     ui.repay = null;
     if (d.a) return sayResult(r, `Paid with a ${d.a}: it waits here to be led home.`);
+    if (d.w) return sayResult(r, `Paid in ${d.good}: it waits here to be fetched.`);
     const what = d.g
       ? `${plural(+d.g, 'ration')} of grain`
       : d.good

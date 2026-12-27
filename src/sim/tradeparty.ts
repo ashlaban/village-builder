@@ -606,9 +606,17 @@ type Share = { hh: Household; n: number };
 function payOut(st: State, x: TradeParty, o: Household, share: Share[], by: number, carrier: Household, house: number) {
   const price = unitPrice(st, x.good),
     parts: Record<string, number> = {};
-  let paid = 0;
-  for (const j of share) paid += payInHand(st, o, j.hh, j.n * price, TRAVEL.load - paid, parts).paid;
-  if (paid > 1e-9) carryOut(st, by, carrier.id, house, { to: o.id, n: paid, parts });
+  const ware: { good: string; n: number }[] = [];
+  let paid = 0,
+    room = TRAVEL.load;
+  for (const j of share) {
+    const got = payInHand(st, o, j.hh, j.n * price, room, parts);
+    paid += got.grain;
+    room -= got.grain + got.ware.reduce((w, x) => w + x.n * Goods.weightOf(x.good), 0);
+    ware.push(...got.ware);
+  }
+  if (paid > 1e-9 || ware.length)
+    carryOut(st, by, carrier.id, house, { to: o.id, n: paid, parts, ...(ware.length ? { ware } : {}) });
 }
 // A carrier's food for the way, `food` rations of grain, paid it by the households joined that carry nothing, by their stakes
 function feedCarrier(st: State, share: Share[], carriers: Share[], to: Household, food: number, total: number) {

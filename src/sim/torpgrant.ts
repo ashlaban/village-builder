@@ -47,7 +47,7 @@ M_sim_eventkinds.eventKinds('sim/torpgrant', {
 
 // @tunable GRANT (Kim, 8 Dec 2026): house, what the torp's house and ground count for against the child's share, in rations of customary
 // worth: two fields' worth (SHARES.perField each). Beside it the animals the child leads away at their customary worth (sim/terms
-// movableWorth, the dowry's measure); the plot's wood has no customary worth and counts nothing.
+// herdWorth, the dowry's measure); the plot's wood has no customary worth and counts nothing.
 // `meant`, what a head not played adds to its weighing of the child the torp was cleared for (sim/decisions; Terms.giftWeight); `choices`,
 // the most children offered for one torp
 const GRANT = { house: 2 * SHARES.perField, meant: 0.1, choices: 4 };
@@ -218,7 +218,7 @@ function bookHerd(st: State, to: number, from: number) {
   const h = st.pawns[to].household,
     nh = h === null ? null : st.households[h];
   if (!nh || nh.id === from || !kinOf(st, st.households[from], to)) return; // a crofter leads no animals away
-  const herd = Math.round(Terms.movableWorth(st, nh) - Stores.grainOf(nh));
+  const herd = Math.round(Terms.herdWorth(st, nh));
   if (herd > 0) Terms.addAdvance(st, to, from, herd);
 }
 VB.counter('torpsGranted', 'Torps granted by their heads to a child through the Decision grant (sim/torpgrant)');

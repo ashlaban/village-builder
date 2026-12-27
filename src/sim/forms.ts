@@ -170,6 +170,7 @@ const pawn: Record<keyof Pawn, 0> = {
   health: 0,
   homeHours: 0,
   heir: 0,
+  heirlooms: 0,
   hours: 0,
   household: 0,
   hunger: 0,
