@@ -6,7 +6,7 @@
 const OUTBUILDING = new Set(['barn', 'byre', 'storehouse']); // the kinds with a place of their own in the yard (world/yards)
 const HALF_ROOFED = { barn: 'lada', byre: 'byre', storehouse: 'harbre' }; // the art of each when it stands, for its width
 const WORN_TINT = 0xb8aca0; // a building due for mending
-// `half`: half its front, and `deep` its depth: a church's plot is as large as the church
+// `half`: half its front, and `deep` its depth: a church's plot is as large as the church (page/churchart)
 function stakes(x, y, fac, K, half = 9, deep = 9) {
   const g = new PIXI.Graphics(),
     n = Math.max(4, K.stages.length);
@@ -92,11 +92,12 @@ function drawFacilities(wd) {
     const K = VB['sim/facilityrecords'].FACILITY[fac.kind];
     if (!K || K.unseen || fac.farm !== undefined) continue;
     const [x, y] = standsAt(wd, fac);
-    if (fac.kind === 'church' && fac.built !== null) drawChurchyard(wd, fac);
+    if (fac.replaced !== undefined) continue; // a larger church stands in its place
+    const church = VB['sim/works'].isChurch(fac.kind);
+    if (church && fac.built !== null) drawChurchyard(wd, fac);
     else if (fac.built !== null) drawCraft(fac, x, fac.kind.startsWith('bridge') ? y + 5 : y + 13);
     else {
-      const church = fac.kind === 'church',
-        g = church ? stakes(x, y + CHURCH.line - 7, fac, K, 13, 11) : stakes(x, y, fac, K);
+      const g = church ? churchStakes(x, y, fac, K) : stakes(x, y, fac, K);
       g.zIndex = church ? y + CHURCH.line : y + 6;
       L.objects.addChild(g);
     }
