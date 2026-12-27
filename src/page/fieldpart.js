@@ -117,3 +117,21 @@ function showField(o) {
     o.sp.once('destroyed', () => o.part && !o.part.destroyed && o.part.destroy());
   }
 }
+// How far across its tile, from the middle and in the field's own frame, the edge of the part done lies on the field of job j, a sowing or
+// a reaping: the mean of the small hexes on either side of it. null for other work, a fallow's tilling and a common field. Asked each
+// frame for every hand at work, and reckoned as often as the field's picture is.
+const edges = new WeakMap(); // a job -> [the quarter hour it was reckoned at, the edge]
+function edgeRow(j) {
+  if ((j.kind !== 'plow' && j.kind !== 'reap') || !j.farm || j.common || VB['sim/crops'].CROPS[j.field.crop].fallow)
+    return null;
+  const now = Math.floor(st.t * 4),
+    kept = edges.get(j);
+  if (kept && kept[0] === now) return kept[1];
+  workedOrder ??= orderOfWork();
+  const F = VB['sim/fieldwork'],
+    n = (j.kind === 'reap' ? F.reapedPatches : F.workedPatches)(st, j.farm, j.field),
+    by = workedOrder.slice(Math.max(0, n - 4), n + 4),
+    edge = (by.reduce((sum, cells) => sum + cells[0][1], 0) / by.length) * w.HW;
+  edges.set(j, [now, edge]);
+  return edge;
+}
