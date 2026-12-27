@@ -789,6 +789,8 @@ function checkHerds(st, bad) {
         bad.push(`${at}: fallow but ${fd.stage}, sown ${fd.sown}`);
       if (fd.patches !== undefined && !(fd.stage === 'stubble' && fd.patches > 0 && fd.patches <= 49))
         bad.push(`${at}: ${fd.patches} patches sown, ${fd.stage}`);
+      if (fd.cut !== undefined && !(fd.stage === 'ripe' && fd.cut > 0 && fd.cut <= 49 && fd.held >= 0))
+        bad.push(`${at}: ${fd.cut} patches reaped, ${fd.stage}, ${fd.held} held`);
       if (fd.sown !== null && !(C.seed > 0)) bad.push(`${at}: sown with ${fd.crop}, which has no seed`);
       if (
         standing &&
