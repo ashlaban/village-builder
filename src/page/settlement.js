@@ -266,6 +266,10 @@ function clearedGround(g, bx, by) {
   ])
     g.circle(bx + dx, by + dy, r).fill({ color: 0x5d6b33, alpha: 0.9 });
 }
+// The look of farm f's outbuilding `kind`, by its walls (sim/facilityrecords, facility.walls)
+const OUT_ART = { barn: 'lada', storehouse: 'harbre', byre: 'byre' };
+const outArt = (f, kind) =>
+  Sim.standing(st, f, kind)?.walls === 'stone' ? stoneArt(OUT_ART[kind]) : art[OUT_ART[kind]];
 // Farm f's barn and storehouse drawn only where the sim has them standing (VB-1898; VB-1911: facilities of the farm).
 const yardOut = (f) => ['barn', 'storehouse'].filter((k) => Sim.standing(st, f, k));
 function drawBooth(wd, f, empty) {
@@ -660,11 +664,10 @@ function drawFarm(wd, f) {
   } else if (f.rung === 'shelter') drawBooth(wd, f, empty);
   else {
     // the barn and the storehouse only where the farm has them (VB-1898; farmstead.barn, farmstead.storehouse), the cottage always
-    const looks = f.roof === 'tile' ? art.stugaTiled : art.stuga,
-      stuga = place(looks[v], ...inYard(f, 'house'), 0.5, 0.92),
-      out = yardOut(f).map((k) =>
-        place(art[k === 'barn' ? 'lada' : 'harbre'], ...inYard(f, k), 0.5, k === 'barn' ? 0.93 : 0.95),
-      ),
+    const house = f.walls === 'stone' ? stoneArt : (k, i) => art[k][i],
+      looks = f.roof === 'tile' ? 'stugaTiled' : 'stuga',
+      stuga = place(house(looks, v), ...inYard(f, 'house'), 0.5, 0.92),
+      out = yardOut(f).map((k) => place(outArt(f, k), ...inYard(f, k), 0.5, k === 'barn' ? 0.93 : 0.95)),
       all = [...out, stuga];
     for (const b of all) {
       b.tint = tint;
@@ -674,7 +677,7 @@ function drawFarm(wd, f) {
     if (f.rung === 'hall') {
       const h = hallAt(f),
         hall = courted ? place(art.hall[0], h.x, h.y, 0.5, HALL.foot) : stuga;
-      hall.texture = (f.roof === 'tile' ? art.hallTiled : art.hall)[f.decor || 0]; // the great house as decorated (page/hallart)
+      hall.texture = house(f.roof === 'tile' ? 'hallTiled' : 'hall', f.decor || 0); // the great house as decorated (page/hallart)
       hall.anchor.set(0.5, HALL.foot);
       hall.scale.set(h.s * (ruin ? 0.9 : 1));
       if (courted) all.push(hall);
@@ -682,7 +685,7 @@ function drawFarm(wd, f) {
     } else if (f.court !== undefined && !empty) drawSill(hallAt(f), 9, 3.6); // its cellar's stones, laid out while it is raised
     if (f.rung === 'timber' || courted) {
       // the timber house (VB-1664): a larger house of another of the three cottages' looks, standing where the cottage stood
-      stuga.texture = looks[(v + 1) % 3];
+      stuga.texture = courted ? art[looks][(v + 1) % 3] : house(looks, (v + 1) % 3); // beside a great house, whose the stone walls are
       stuga.scale.set(ART_S * 1.32);
     }
     for (const b of all) roofSprite(b, f.house);
@@ -724,7 +727,7 @@ function drawFarm(wd, f) {
   const herds = !empty && st.households[f.household].herds.length > 0;
   // the byre (VB-1665) where one stands (VB-1911: a facility of the farm; an older save's farm reads as it loads, sim/saves)
   const byre = !!Sim.standing(st, f, 'byre');
-  if (byre) roofSprite(place(art.byre, ...inYard(f, 'byre'), 0.5, 0.92), f.house);
+  if (byre) roofSprite(place(outArt(f, 'byre'), ...inYard(f, 'byre'), 0.5, 0.92), f.house);
   const stack =
     herds || (!empty && VB['sim/stores'].heldOf(st.households[f.household], 'hay') > 0)
       ? place(art.haystack[0], ...inYard(f, 'stack'), 0.5, 0.93)

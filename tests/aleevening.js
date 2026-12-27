@@ -379,3 +379,71 @@ console.log('ale evening and rite ok');
     );
   }
 }
+
+// 9. The evening on the green (Kim, 27 Dec 2026): on the last day of every game week each green holds one after work; with every draw
+// won each adult is asked to its own village's, with every draw lost none is called (the most reserved come at half of EVENING.come); it is led as the rite is and told on the record.
+{
+  const V = VB['sim/venues'],
+    { EVENING, WEEK_DAYS, SEASON_DAYS } = VB['sim/rules'],
+    evenings = (st) => st.occasions.filter((o) => o.kind === 'evening');
+  for (let d = 0; d < SEASON_DAYS; d++)
+    assert.strictEqual(
+      V.eveningDay(Sim.cal(d * DAY)),
+      d % WEEK_DAYS === WEEK_DAYS - 1,
+      `the last day of a game week: day ${d}`,
+    );
+  {
+    const st = state(),
+      SOC = TRAITS.names.indexOf('sociability');
+    for (const p of st.pawns) p.traits[SOC] = 0; // lint-allow: owner a constructed state's trait
+    st.rng.occasions.fix = EVENING.come * 0.5; // the chance of the most reserved, so its draw is lost
+    V.callEvenings(st);
+    assert.strictEqual(evenings(st).length, 0, 'nobody comes, no evening');
+  }
+  const st = state();
+  st.rng.occasions.fix = 0;
+  V.callEvenings(st);
+  const ev = evenings(st);
+  assert.strictEqual(ev.length, 2, 'an evening on each green');
+  for (const o of ev) {
+    assert.ok(o.start % DAY === EVENING.hour && o.end - o.start === EVENING.hours, 'after work, for its hours');
+    assert.ok(o.farm === null && !o.overrides && !o.for.length, 'on the green, for nobody, and work is not stopped');
+    const adults = st.pawns.filter(
+      (p) =>
+        p.alive &&
+        VB['sim/ages'].ofAge(st, p) &&
+        p.household !== null &&
+        st.farmsteads[st.households[p.household].farmstead].village === o.village,
+    );
+    assert.deepStrictEqual(
+      o.asked.map((g) => g.id).sort((a, b) => a - b),
+      adults.map((p) => p.id),
+      "its own village's adults, and no others",
+    );
+    assert.ok(
+      o.asked.every((g) => g.hours === 0),
+      'each at home',
+    );
+  }
+  checkState(st);
+  const [o] = ev,
+    come = o.asked.map((g) => g.id),
+    holders = live(st)
+      .map((h) => h.holder)
+      .filter((id) => come.includes(id));
+  for (const id of come) {
+    st.pawns[id].traits[PIETY] = 0.5; // lint-allow: owner a constructed state's trait
+    st.pawns[id].standing = 1; // lint-allow: owner a constructed state's standing
+  }
+  st.pawns[holders[1]].traits[PIETY] = 0.9; // lint-allow: owner a constructed state's trait
+  const before = come.map((id) => stored(st, id, holders[1]));
+  end(st, o, come);
+  const told = st.record.filter((e) => e && e.kind === 'greenEvening');
+  assert.strictEqual(told.length, 1, 'the evening told');
+  assert.strictEqual(told[0].pawn, holders[1], 'led by the most devout respected holder there');
+  assert.strictEqual(told[0].n, come.length);
+  come.forEach((id, i) => {
+    if (id !== holders[1]) assert.ok(stored(st, id, holders[1]) > before[i], `${id} gained a tie to the leader`);
+  });
+}
+console.log('evening on the green ok');

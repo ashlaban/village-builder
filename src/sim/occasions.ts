@@ -4,7 +4,7 @@ import * as VB from '../vb.ts';
 import * as Hand from './hand.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as M_sim_rules from './rules.ts';
-import { DAY, SPEED, WORK, TICKS, cal, ALE_EVENING, RITE, GATHERING, WORK as WORK_HOURS } from './rules.ts';
+import { DAY, SPEED, WORK, TICKS, cal, ALE_EVENING, RITE, EVENING, GATHERING, WORK as WORK_HOURS } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
@@ -41,14 +41,14 @@ declare module '../types.ts' {
   }
 }
 //   on the green (at its village's turn), the wedding feast and the funeral ale at a farm, a call at a farm (VB-1119: the verb `call`, a
-//   pawn's evening at another household's), and the kinds sim/venues calls (the ale evening, the season's rite); who is asked, who sets
-//   out, and the due-queue that sends and ends them; the villages' turns of the meetings and the moving round. What the host lays out is
-//   sim/feast's.
+//   pawn's evening at another household's), and the kinds sim/venues calls (the ale evening, the season's rite, the evening on the
+//   green); who is asked, who sets out, and the due-queue that sends and ends them; the villages' turns of the meetings and the moving
+//   round. What the host lays out is sim/feast's.
 // @state pawn.called: written here (see st.occasions)
 // @state st.occasions[]: the occasions called and not yet over, sorted by `due` (after those due at the same time), each {id, kind
-//   ('meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'rite' | 'call' | 'gathering': a day of it, VB-295),
+//   ('meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'rite' | 'evening' | 'call' | 'gathering': a day of it, VB-295),
 //   for[] (pawn ids it is held for: the couple, the dead, an ale evening's host;
-//   empty for a meeting and a rite), village, farm (farmstead id, or null on a green), tile, x, y (the spot, map units), start, end
+//   empty for a meeting, a rite and an evening on the green), village, farm (farmstead id, or null on a green), tile, x, y (the spot, map units), start, end
 //   (game hours), overrides (work stops for it), asked[] ({id, leave (the game hour it sets out), hours (its walk there)}, in order of
 //   leave, each taken off once it sets out or cannot come), come[] (the ids that set out), due (game hours: the next time the step
 //   looks at it), fresh (a day of the gathering: {pawn id: new contacts made that day}, VB-296)}. Plain data, saved; ended ones are dropped.
@@ -124,6 +124,14 @@ const OCCASIONS: Record<OccasionKind, { from: number; to: number; overrides: boo
     overrides: false,
     at: 'At the rite',
     go: 'Walking to the rite',
+  },
+  // the evening on the green (Kim, 27 Dec 2026; sim/venues calls it): on the last day of a game week, after work
+  evening: {
+    from: EVENING.hour,
+    to: EVENING.hour + EVENING.hours,
+    overrides: false,
+    at: 'At the evening on the green',
+    go: 'Walking to the evening on the green',
   },
   // a day of the gathering on its host's green (VB-295; sim/gathering calls its days): from GATHERING.from to the end of work
   gathering: {

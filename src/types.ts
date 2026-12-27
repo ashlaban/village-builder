@@ -820,6 +820,7 @@ export interface Facility {
   condAt?: number;
   structure?: number; // its long life at condAt (sim/facilityrecords structureOf, VB-2137)
   built?: number | null;
+  walls?: 'stone'; // its walls laid in stone (sim/facilityrecords wallIn), absent for timber
 }
 
 /** A site's step at one of its tiles (sim/sites plot.places): its kind, its steps, the step it is at, the hours kept on its open step. */
@@ -1595,7 +1596,8 @@ export type Obligation = DaysObligation | KeepObligation | LoanObligation | Plai
 export type ObligationSide = 'debtor' | 'creditor';
 
 /** The kinds of occasion (sim/occasions OCCASIONS). */
-export type OccasionKind = 'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'gathering';
+export type OccasionKind =
+  'meeting' | 'wedding' | 'funeral' | 'harvest' | 'ale' | 'call' | 'rite' | 'evening' | 'gathering';
 /** An occasion called and not yet over (sim/occasions, @state st.occasions[]). */
 export interface Occasion extends OccasionPlace {
   id: number;

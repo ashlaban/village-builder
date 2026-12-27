@@ -5,7 +5,7 @@ import { BUILD, SEASON_DAYS } from './rules.ts';
 import { log, fullName, atFarm } from './records.ts';
 import * as Projects from './projects.ts';
 import { declareMaking } from './makings.ts';
-import { newHouse, onStone, decorOf, decorate } from './house.ts';
+import { newHouse, timberWalls, onStone, decorOf, decorate } from './house.ts';
 import { jobs } from './tasks.ts';
 import { spare } from './spare.ts';
 import { hallStands } from './entrances.ts';
@@ -65,6 +65,7 @@ function built(st: State, j: Job) {
   if (j.kind !== 'hallroof') return;
   const f = j.farm,
     hh = st.households[f.household];
+  timberWalls(f);
   f.rung = 'hall'; // lint-allow: owner the rung above the timber house, of the same ladder
   newHouse(st, f);
   const court = courtOf(f);

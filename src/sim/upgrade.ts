@@ -23,7 +23,8 @@ import * as Camp from './camp.ts';
 import * as M_sim_sites from './sites.ts';
 import { KINDS, headCmd } from './kinds.ts';
 import { ROOF, GOOD as TILES, roofWhy, askedFor as tilesAsked, key as roofKey } from './roof.ts';
-import { rungWhy, foundationWhy, tileroofWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
+import * as Stonewalls from './stonewalls.ts';
+import { rungWhy, foundationWhy, tileroofWhy, stonewallsWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 import { goals } from './tasks.ts';
 import { roundOf, hallWhy } from './greathouse.ts';
 //   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), declared as goal kinds (sim/tasks goals, VB-1777) at
@@ -402,6 +403,89 @@ const tileroof = {
   },
 };
 goals('sim/upgrade', { tileroof: [tileroof, 2135] });
+// ---- the goal: stonewalls, the walls of a building laid in stone (VB-370) ----
+// A building that stands at the farm (`what`, the task's: the house or one beside it, sim/stonewalls BUILDINGS) given walls of stone as a
+// task of the plan, one building at a time. While the head's plan holds it the building step brings its stone home (sim/building
+// buildStep), as the foundation's; the laying is posted once all of it is, outside the slack of the year. It leaves when the walls are laid
+// ('laid') or the building or its household is gone ('gone').
+type WallsWhere = {
+  f: Farmstead;
+  hh: Household;
+  tile: number;
+  what: string;
+  step: { kind: string | null; tile: number } | null;
+};
+const wallsShort = (hh: Household, f: Farmstead, what: string) =>
+  Math.max(0, Stonewalls.rowOf(f, what).stone - Stores.heldOf(hh, 'stone'));
+const stonewalls = {
+  noun: 'stone walls',
+  // its act on the tile ring and in the plan (page/ui2land, page/ui2plan; sim/kinds TileAct)
+  tileAct: {
+    name: 'Lay stone walls',
+    icon: 'good:stone',
+    offer: 'Build',
+    done: 'stone gathered and the building walled in it',
+    recipe: { at: ['house'], needs: ['stone'], gives: ['house'] },
+  },
+  mark: null,
+  kinds: ['pick', 'quarry', 'wallstone'],
+  which: ['laid', 'gone'],
+  args: (g: WhatArg, st: State, id: number) => {
+    if (g.what === undefined || g.what === null) return 'name the building to wall in stone (what)';
+    const f = farmOf(st, st.pawns[id].household);
+    if (!f) return 'the household has no farm';
+    const why = stonewallsWhy(st, id, f, g.what);
+    return why === null ? { what: g.what } : why;
+  },
+  at: (st: State, hid: number, tile: number, task?: PawnTask): WallsWhere | null => {
+    const f = farmOf(st, hid);
+    if (!f || f.house !== tile || f.household !== hid) return null;
+    const t = task && task.kind === 'stonewalls' ? task : taskAt(st, hid, 'stonewalls', tile),
+      what = t?.what ?? 'house';
+    if (t && what !== 'house' && !Facilities.standing(st, f, what)) return null; // fallen in meanwhile
+    return { f, hh: st.households[hid], tile, what, step: st.plans.households.get(hid)?.build || null };
+  },
+  none: (tile: number) => `the household's house is not at ${tile}`,
+  why: () => null,
+  // the loads the heap lacks (of the step's kind; picked before the step opens), then the laying
+  steps: (st: State, hid: number, { f, hh, what, step }: WallsWhere): GoalStep[] => {
+    if (Stonewalls.wallsWhy(st, hh, f, what) !== null) return [];
+    const lack = wallsShort(hh, f, what),
+      out: GoalStep[] = [];
+    if (lack > 0) {
+      const kind = step?.kind || 'pick';
+      out.push({
+        kind,
+        hours: KINDS[kind].hours,
+        n: lack,
+        from: -Infinity,
+        keys: [`${kind}:h${hid}`, `${kind}:h${hid}b`],
+      });
+    }
+    out.push({
+      kind: 'wallstone',
+      hours: Stonewalls.rowOf(f, what).hours,
+      n: 1,
+      from: -Infinity,
+      keys: [Stonewalls.key(f, what)],
+    });
+    return out;
+  },
+  gone: (st: State, { f, what }: WallsWhere) => (Stonewalls.inStone(st, f, what) ? 'laid' : null),
+  deadline: () => null,
+  // the household's rule that holds the stone back: no source in reach of the house
+  hold: (st: State, hid: number, { step }: WallsWhere, y: GoalStep) =>
+    y.kind !== 'wallstone' && step && step.tile < 0 ? ['stone'] : null,
+  // no building step open yet: the plan asks its head for a review (at most one a day, sim/stores)
+  ask: (st: State, hid: number) => {
+    const f = farmOf(st, hid),
+      hh = st.households[hid],
+      plan = st.plans.households.get(hid),
+      what = f ? Stonewalls.askedOf(st, hh, f) : null;
+    return !!f && !!what && !!plan && !plan.build && !plan.dirty && Stonewalls.stoneShort(st, hh, f) > 0;
+  },
+};
+goals('sim/upgrade', { stonewalls: [stonewalls, 2137] });
 // ---- the goal: outbuilding (VB-1663) ----
 // Any outbuilding of sim/ladder's OUTBUILDINGS (`what`, the task's: a storehouse, a barn, a byre) built as a task of the plan: its act begins it by the
 // head's verb `project` and the making of its name (sim/makings; a barn: sim/projectmenu, under barnWhy), as the head's own rule would; then its
