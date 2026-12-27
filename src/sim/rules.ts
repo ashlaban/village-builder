@@ -535,6 +535,13 @@ const RITE = {
     [3, 6],
   ],
 };
+// The evening on the green (Kim, 27 Dec 2026; design.md, Where pawns meet: The evening on the green): on the last day of every game week
+// each village with a green gathers on it after work, from `hour` for `hours`. It is where the people of different households meet, now
+// that no pastime is a stroll (sim/pastimes), and the root of the village's common worship: held on the green until a church stands,
+// and in it from then on (sim/venues commonPlace). An adult of the village, and of a lone farm within `reach` walking hours of a green,
+// comes at chance `come` × (0.5 + sociability), so most come; work is not stopped for it. It is led as the rite is, and each who came
+// gains SOCIAL.ties.rite to the leader. `mix`: the floor for strangers there (sim/encounters).
+const EVENING = { hour: 18, hours: 3, reach: 2, come: 0.9, mix: 0.2 };
 // The gathering (VB-294; design.md, The gathering; Kim, 10 Nov): a village's effective hours to a host are the walk between the greens,
 // less `kin` hours for each household of kin in the villages that went there last winter (at most `kinMax`), less or plus up to
 // `disposition` hours by the pull between the two villages' holders, less `held` if it was held last winter, less `ale` an hour for each
@@ -910,6 +917,7 @@ export {
   BREW,
   ALE_EVENING,
   RITE,
+  EVENING,
   GATHERING,
   SHARES,
   SETTLE,

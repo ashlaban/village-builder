@@ -156,6 +156,7 @@ const FAIR_PATH = ACT_PATHS.booth;
 const OCCASION_PATHS = {
   meeting: TRAIT_PATHS.sociability,
   rite: TRAIT_PATHS.piety,
+  evening: TRAIT_PATHS.sociability, // the evening on the green: people who talk, as a meeting
   wedding: GOOD_PATHS.married,
   funeral: GOOD_PATHS.grieving,
   ale: GOOD_PATHS.ale,
@@ -166,6 +167,7 @@ const OCCASION_PATHS = {
 const OCCASION_STEN = {
   meeting: TRAIT_STEN.sociability,
   rite: TRAIT_STEN.piety,
+  evening: TRAIT_STEN.sociability,
   wedding: RINGS_STEN,
   funeral: GOOD_STEN.grieving,
   ale: ACT_STEN.ale,

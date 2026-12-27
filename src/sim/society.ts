@@ -17,7 +17,8 @@ import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, BUILD, HERD, DAY, GATHERING } from './rules.ts';
-import { HOUSE, houseTerm, tiled } from './house.ts';
+import { HOUSE, houseTerm, tiled, walled } from './house.ts';
+import * as Stonewalls from './stonewalls.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
 import { on, emit } from './events.ts';
@@ -341,7 +342,8 @@ type StandingPart = [string, number, StandingFrom];
 // What a well-kept house is called among the parts of its holder's standing: by its size, what it stands on and what it lies under
 const houseName = (f: Farmstead) => {
   const on = [f.grade === 'stone' ? 'on stone' : '', tiled(f) ? 'under tiles' : ''].filter(Boolean).join(', ');
-  return `A well-kept ${f.rung === 'timber' ? 'farmhouse' : 'house'}${on ? ' ' + on : ''}`;
+  const size = f.rung === 'timber' ? 'farmhouse' : 'house';
+  return `A well-kept ${walled(f) ? 'stone ' : ''}${size}${on ? ' ' + on : ''}`;
 };
 // The part of its best craft (Kim, 25 Dec), or of a better name it once had, as that fades; or null for none.
 function craftPart(st: State, p: Pawn): StandingPart | null {
@@ -374,6 +376,8 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
     f = hh && !hh.dissolved && hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null;
   const house = keptHouse(st, f, hh);
   if (house !== null && f) parts.push([houseName(f), house, 'house']);
+  const yard = house !== null && f ? Stonewalls.yardTerm(st, f) : 0; // its outbuildings with walls of stone (VB-370)
+  if (yard > 0) parts.push(['Outbuildings of stone', yard, 'house']);
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);
   // the embroidered hangings of the house (VB-2280)
@@ -465,7 +469,9 @@ const MOST: { readonly [k in StandingFrom]?: number } = {
   // (a great house's decoration a round at a time)
   house:
     Object.values(HOUSE.gain).reduce((a, b) => a + b, HOUSE.term) +
-    HOUSE.gain.decor * (BUILD.greatHouse.decor.rounds - 1),
+    HOUSE.gain.decor * (BUILD.greatHouse.decor.rounds - 1) -
+    HOUSE.gain.walls + // a great house's walls instead
+    Stonewalls.OUTER.reduce((a, k) => a + Stonewalls.ROWS[k].gain, 0),
   gifts: DEED.gift,
   office: OFFICE.standing,
   others: CLASS.standing,

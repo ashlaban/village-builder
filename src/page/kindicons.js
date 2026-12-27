@@ -358,6 +358,7 @@ const KIND_ICON = {
   pick: 'stone',
   quarry: 'pick',
   raise: 'build',
+  wallstone: 'build',
   raisestage: 'build',
   mendfacility: 'build',
   enlargechurch: 'build',

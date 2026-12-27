@@ -54,6 +54,7 @@ import { keptDone } from './progress.ts';
 import { farmTimber, wallsOf } from './cottageplan.ts';
 import { plotTimber } from './expansion.ts';
 import { stoneLacking, stoneIn } from './wells.ts';
+import * as Stonewalls from './stonewalls.ts';
 import { heldFarms } from './ownership.ts';
 import { fenceCondition, keepFence } from './belongings.ts';
 import { setStones } from './ground.ts';
@@ -603,14 +604,17 @@ function stoneSource(st: State, f: Farmstead, hew: ((rock: string) => boolean) |
 // played head with automatic behaviour off, VB-1661; Kim, 24 Nov 2026: nothing the head would plan by itself while the player plans):
 // the step is the head's own rule, as a project begun by it is, and one open when the hold began is closed; but for the foundation
 // alone while the player's plan holds its task (VB-1663, sim/upgrade's chain foundation: the plan's task asks the head's rule for it).
+// And while it means to lay the walls of a building in stone and its heap lacks the loads (sim/stonewalls, VB-370), the player's task as
+// the foundation's.
 function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
   const f = hh.farmstead !== null ? st.farmsteads[hh.farmstead] : null,
     held = Projects.heldOff(st, hh.id);
-  if (held && !foundationAsked(st, hh, f)) return null;
+  if (held && !foundationAsked(st, hh, f) && !(f && Stonewalls.askedOf(st, hh, f))) return null;
   const old = plan.build || null,
     quern = !held && !!f && wantsStone(st, hh),
     well = !held && !!f && (f.rung !== 'shelter' || !!f.wellMeant) && stoneLacking(st, hh, f) > 0,
-    other = quern || well;
+    walls = !!f && Stonewalls.stoneShort(st, hh, f) > 0,
+    other = quern || well || walls;
   if (
     !f ||
     f.household !== hh.id ||
@@ -619,7 +623,7 @@ function buildStep(st: State, plan: HouseholdPlan, hh: Household) {
     (!old && !other && !foundationAsked(st, hh, f) && Projects.ownOf(st, hh.id))
   )
     return null;
-  const tests = quern ? stoneTests(st, hh, well || f.grade === 'ground') : [null],
+  const tests = quern ? stoneTests(st, hh, well || walls || f.grade === 'ground') : [null],
     first = tests[0];
   // kept while a load can still be got there and is of a rock the first thing wanted can be had of; one with no source is searched again
   if (
@@ -653,9 +657,13 @@ function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
     if (well && step.tile >= 0) post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
     return;
   }
-  if (f.grade !== 'ground') {
-    // a house on stone: the step is open for a quern's load (VB-009), one trip, while the heap holds none of a rock it is hewn of
-    if (step.tile >= 0 && (well || wantsStone(st, hh))) post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
+  if (f.grade !== 'ground' || (Projects.heldOff(st, hh.id) && !foundationAsked(st, hh, f))) {
+    // no foundation to lay: the step is open for a quern's load (VB-009), one trip, while the heap holds none of a rock it is hewn of, or
+    // for the walls of a building (VB-370)
+    if (step.tile < 0) return;
+    const short = Stonewalls.stoneShort(st, hh, f);
+    if (short > 0) bringStone(st, hh, f, step, short, post);
+    else if (well || wantsStone(st, hh)) post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
     return;
   }
   if (Stores.heldOf(hh, 'stone') >= BUILD.foundationStone) {
@@ -664,7 +672,18 @@ function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
     return;
   }
   if (step.tile < 0) return;
-  const lacks = BUILD.foundationStone - Stores.heldOf(hh, 'stone'),
+  bringStone(st, hh, f, step, BUILD.foundationStone - Stores.heldOf(hh, 'stone'), post);
+}
+// The trips for `lacks` loads of stone from the building step's place, two at a time
+function bringStone(
+  st: State,
+  hh: Household,
+  f: Farmstead,
+  step: { tile: number; kind: string | null },
+  lacks: number,
+  post: Post,
+) {
+  const kind = step.kind ?? undefined,
     // a picked tile gives what it holds over what a meadow keeps, the last load begun
     lies = kind === 'pick' ? Math.ceil((st.w.stones[step.tile] - BUILD.keepStones) / STONES_PER_LOAD) : Infinity,
     each = KINDS[step.kind as 'pick' | 'quarry'].hours,

@@ -3,7 +3,7 @@ import type { State, Household, Job, Pawn, OwnerRef, Farmstead, Offer } from '..
 import type { Cal } from './rules.ts';
 import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
-import { cal, DAY, YEAR, GATHERING, ALE_EVENING, RITE } from './rules.ts';
+import { cal, DAY, YEAR, GATHERING, ALE_EVENING, RITE, EVENING } from './rules.ts';
 import { MATCH } from './roles.ts';
 import { VERBS } from './commands.ts';
 import { walkable } from './walking.ts';
@@ -257,8 +257,8 @@ function occasions(view: View, p: Pawn, out: Opportunity[]) {
     );
   if (hh.holder === p.id) handOn(view, p, hh, out);
   for (const o of view.occasions) {
-    if (o.kind !== 'ale' && o.kind !== 'rite') continue;
-    const reach = o.kind === 'ale' ? ALE_EVENING.reach : RITE.reach;
+    if (o.kind !== 'ale' && o.kind !== 'rite' && o.kind !== 'evening') continue;
+    const reach = o.kind === 'ale' ? ALE_EVENING.reach : o.kind === 'rite' ? RITE.reach : EVENING.reach;
     if (o.village !== v && !(view.villageHours && hoursBetween(view, v, o.village) <= reach)) continue;
     const place = o.farm === null ? view.villages[o.village].name : view.farmsteads[o.farm].name;
     out.push(

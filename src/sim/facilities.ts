@@ -16,7 +16,7 @@ import { wordOf } from './goods.ts';
 import * as R from './facilityrecords.ts';
 import { makeProject } from './projectplans.ts';
 import { trustOf } from './ownership.ts';
-import { lastsOf, upkeepArea, structureWorn, belongingOf } from './belongings.ts';
+import { upkeepArea, structureWorn, belongingOf } from './belongings.ts';
 import { jobs, sharedRule } from './tasks.ts';
 import { toRef } from './party.ts';
 import type { PartyRef } from './party.ts';
@@ -45,19 +45,15 @@ const { FACILITY, at, ofOwner, make } = R;
 const FACILITIES = { mend: 0.6, held: 0.3 };
 const ownerKey = (ref: { type: string; id: number }) => `${ref.type}:${ref.id}`;
 const all = (st: State) => st.facilities || [];
-// A facility's condition now: as it was at condAt, less its kind's wear for the years since once it stands. Allocates nothing.
-function conditionOf(st: State, fac: Facility) {
-  if (fac.built === null) return fac.condition ?? 1;
-  const F = FACILITY[fac.kind];
-  return Math.max(0, (fac.condition ?? 1) - ((F ? (F.wear ?? 0) : 0) * (st.t - (fac.condAt ?? 0))) / YEAR);
-}
+// A facility's condition now (sim/facilityrecords soundness)
+const conditionOf = R.soundness;
 // fac's structure now (VB-2137 part 2): fac.structure at fac.condAt, worn since at its kind's `lasts` times 1 + STRUCTURE.neglect (1 -
 // upkeep), over its upkeep's line (sim/belongings); whole as it stood while it is being raised.
 function structureOf(st: State, fac: Facility) {
   if (fac.built === null) return fac.structure ?? 1;
   const hours = Math.max(0, st.t - (fac.condAt ?? 0)),
-    area = upkeepArea(fac.condition ?? 1, (FACILITY[fac.kind]?.wear ?? 0) / YEAR, hours);
-  return structureWorn(fac.structure ?? 1, hours, area, lastsOf(fac.kind));
+    area = upkeepArea(fac.condition ?? 1, R.wearing(fac) / YEAR, hours);
+  return structureWorn(fac.structure ?? 1, hours, area, R.ageing(fac));
 }
 // The plan building facility fac, or null.
 function buildPlan(st: State, fac: Facility) {

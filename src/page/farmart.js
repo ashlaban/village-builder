@@ -37,6 +37,14 @@ const MP = {
   tileHi: [226, 130, 88],
   thatch: [236, 196, 100],
   thatchDk: [180, 128, 58],
+  clayJoint: [136, 118, 94],
+  wallStone: [
+    [168, 162, 152],
+    [150, 146, 140],
+    [182, 172, 156],
+    [160, 148, 138],
+  ],
+  quoin: [200, 192, 176],
   stone: [218, 210, 194],
   dark: [48, 36, 32],
   water: [70, 104, 134],
@@ -127,7 +135,9 @@ function footStones(K, x0, x1, y) {
   }
 }
 // A wall of n log courses, each h tall (less `gap`, for a barn that breathes), with the log ends of the corner joints.
+// Under `stoneWalls` the same wall laid in stone.
 function logWall(K, x0, x1, y0, n, h, base, gap = 0) {
+  if (stoneWalls) return stoneWall(K, x0 - 2, x1 + 2, y0, y0 + n * h);
   const { g, jit, ink, line } = K,
     lh = h - gap;
   for (let k = 0; k < n; k++) {
@@ -147,6 +157,38 @@ function logWall(K, x0, x1, y0, n, h, base, gap = 0) {
       g.arc(x, y, rad * 0.45, 0, 7);
       line(MP.eave, 0.7, 0.6);
     }
+}
+// Walls of stone (VB-370): set while a building's look in stone is drawn (page/fieldart stoneArt), each wall of logs then laid in stone. The
+// drawing is the building's own, so its roof, its door and its place in the yard do not move.
+let stoneWalls = false;
+// Fieldstones in rough courses, their joints of clay, with larger squared stones up the corners.
+function stoneWall(K, x0, x1, y0, y1) {
+  const { g, r, jit, ink } = K;
+  g.beginPath();
+  g.rect(x0, y0, x1 - x0, y1 - y0);
+  ink(MP.clayJoint, 1);
+  g.save();
+  g.beginPath();
+  g.rect(x0, y0, x1 - x0, y1 - y0);
+  g.clip();
+  const rows = Math.max(3, Math.round((y1 - y0) / 4.6)),
+    h = (y1 - y0) / rows;
+  for (let k = 0; k < rows; k++)
+    for (let x = x0 - r() * 5; x < x1;) {
+      const w = 4.6 + r() * 5;
+      rr(g, x + 0.35, y0 + k * h + 0.35, w - 0.7, h - 0.7, 1.7);
+      ink(jit(MP.wallStone[Math.floor(r() * MP.wallStone.length)], 0.03), 0.35);
+      x += w;
+    }
+  for (let k = 0; k < rows; k++)
+    for (const right of [false, true]) {
+      const w = k % 2 ? 5.2 : 8;
+      rr(g, right ? x1 - w : x0, y0 + k * h + 0.2, w, h - 0.4, 0.8);
+      ink(jit(MP.quoin, 0.02), 0.45);
+    }
+  g.restore();
+  g.fillStyle = 'rgba(50,24,30,0.22)';
+  g.fillRect(x0, y0, x1 - x0, 3.2); // the shadow under the eaves
 }
 const roofPath = (g, e0, e1, r1, r0, yE, yR, sag) => {
   g.beginPath();
@@ -376,6 +418,19 @@ function harbreCanvas() {
   const K = artKit(56, 86, 7),
     { g, ink, line, pole } = K;
   K.shadow(30, 81, 24, 4.5);
+  if (stoneWalls) {
+    // in stone it stands on the ground, two storeys of it, a slit to each side of the upper door
+    stoneWall(K, 6, 50, 23, 79);
+    for (const y of [28, 60]) plankDoor(K, 21.5, y, 13, y > 50 ? 19 : 16);
+    for (const x of [12.5, 40.5]) {
+      g.beginPath();
+      g.rect(x, 34, 2.6, 8);
+      ink(MP.dark, 0.5);
+    }
+    pole(38, 79, 35.5, 44, MP.post, 2.4);
+    shingleRoof(K, 0.8, 55.2, 46, 10, 25, 4.5);
+    return K.c;
+  }
   for (const x of [12.2, 43.8]) {
     g.beginPath();
     g.rect(x - 2.3, 63, 4.6, 16);
