@@ -21,14 +21,16 @@ const same = (a, b) => Buffer.compare(Buffer.from(a.buffer), Buffer.from(b.buffe
 const amount = new Map(VEINS.filter((v) => v.deposit).map((v) => [v.deposit, v.amount]));
 const kinds = ROCKS.length - 1 + DEPOSITS.length - 1,
   differ = [];
-let deposits = 0;
+let deposits = 0,
+  highIslands = 0;
 for (const seed of [7, 42, 3]) {
   const w = island(seed, SIZE),
     again = generate(seed, SIZE);
   for (const k of ['rock', 'deposit', 'depositLeft'])
     check(same(w[k], again[k]), `seed ${seed}: ${k} differs between generations`);
   const comp = landComponents(w),
-    has = new Map();
+    has = new Map(),
+    high = new Set(); // the islands with high ground that no rarer ore took
   for (let i = 0; i < w.N; i++) {
     const r = w.rock[i],
       d = w.deposit[i],
@@ -43,6 +45,7 @@ for (const seed of [7, 42, 3]) {
     let set = has.get(comp.id[i]);
     if (!set) has.set(comp.id[i], (set = new Set()));
     set.add('r' + r);
+    if (w.hp[i] > 0.76 && b !== B.TUNDRA && (!d || d === DEPOSIT.IRON)) high.add(comp.id[i]);
     if (!d) {
       check(left === 0, `seed ${seed}: tile ${i} has no deposit but ${left} loads`);
       continue;
@@ -68,11 +71,16 @@ for (const seed of [7, 42, 3]) {
     if (d >= DEPOSIT.IRON && d <= DEPOSIT.GOLD)
       check(w.hp[i] > 0.76, `seed ${seed}: ${DEPOSITS[d].key} on low tile ${i}`);
   }
+  for (const c of high) {
+    highIslands++;
+    check(has.get(c).has('d' + DEPOSIT.IRON), `seed ${seed}: an island with high ground has no iron vein`);
+  }
   for (const [c, set] of has) {
     check(set.size < kinds, `seed ${seed}: an island of ${comp.size[c]} tiles has every kind`);
     if (comp.size[c] >= 60) differ.push([...set].sort().join());
   }
 }
+check(highIslands > 2, `only ${highIslands} islands with high ground on three maps`);
 check(deposits > 20, `only ${deposits} deposit tiles on three maps`);
 check(
   new Set(differ).size > differ.length / 2,
