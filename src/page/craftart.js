@@ -111,8 +111,8 @@ function louver(K, x, y) {
   slab(K, x, y, 16, 9, MP.board);
   slab(K, x + 3, y + 2, 10, 5, MP.dark, 0);
 }
-// The water mill: the small mill of a brook, a log hut on stone feet over the water (or of stone, over an arch), its chute from upstream and the lying wheel (skvalta)
-// on its upright shaft beneath the floor. The water is the map's own river.
+// The water mill: the small mill of a brook, a log hut on stone feet over the water (or of stone, over an arch), its chute from upstream and
+// the lying wheel (skvalta) on its upright shaft beneath the floor. The water is the map's own river.
 function millCanvas() {
   const K = artKit(124, 92, 1);
   if (stoneWalls) {
