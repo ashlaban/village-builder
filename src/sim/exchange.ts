@@ -340,7 +340,7 @@ Offers.basis('gift', {
     const to = o.parties?.to;
     if (!to) throw new Error(`gift ${o.id} has no parties`);
     return issue(st, {
-      actor: Offers.pawnSide(o.from, 'gift'), // a household gives through its head (VB-2130)
+      actor: o.from, // a household gives through its head (VB-2130)
       verb: 'deliver',
       target: to.type === 'household' ? to.id : to,
       args: o.gives,
@@ -413,7 +413,7 @@ Offers.basis('ask', {
   books: 'goodwill',
   wait: () => HELP.answerDays,
   check: (st: State, o: Offer) => {
-    const p = typeof o.from === 'number' && Number.isInteger(o.from) && st.pawns[o.from],
+    const p = st.pawns[o.from],
       want = o.wants,
       vid = want && want.store;
     if (!p || p.died !== null) return 'the ask is made by a living pawn';
@@ -444,7 +444,7 @@ Offers.basis('ask', {
     const { asked: from, asker } = Offers.sidesOf(st, o);
     if (o.from === no.by || margin(st, from, 'pay') < HELP.askLeast) return; // nothing to give: an honest cannot
     if (debt(st, o, no.by)) Offers.breakFaith(st, o, no.by, o.wants.n * WORTH.grain);
-    const by = Offers.pawnSide(o.from, 'ask');
+    const by = o.from;
     remember(st, by, no.by, 'refusedUs');
     remember(st, no.by, by, 'refusedThem');
     // could give and would not: a lord who does fails his follower (sim/followers); not the village's store, which is not his to give

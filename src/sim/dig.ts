@@ -369,8 +369,7 @@ const diggingGoal: GoalKind = {
 };
 goals('sim/dig', { digging: [diggingGoal, 2095] });
 // Whether household hh has no pot to cook in and no clay to fire one (VB-2227)
-const bare = (st: State, hh: Household) =>
-  Stores.heldOf(hh, 'clay') < 1 && Targets.MADE.get('cookpot').held(st, hh) < 1;
+const bare = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') < 1 && Targets.madeOf('cookpot').held(st, hh) < 1;
 // A trip to tile t, as it is posted: the loads it is for (on the back one, sim/carts loadsFor), and their hours.
 function trip(st: State, hh: Household, t: number, good: string, want: number) {
   const { hours } = cost(st, t),

@@ -88,8 +88,7 @@ function staleWhy(st: State, o: Offer) {
     if (o.basis === 'match' && spouseOf(st, id) !== null) return `${fullName(p)} has married`;
   }
   if (o.courted && st.pawns[o.gives.man].courting !== o.wants.woman) return 'they court no more';
-  if (o.basis === 'land' && typeof o.from === 'number' && Number.isInteger(o.from) && landed(st, o.from))
-    return `${fullName(st.pawns[o.from])} has taken a place`;
+  if (o.basis === 'land' && landed(st, o.from)) return `${fullName(st.pawns[o.from])} has taken a place`;
   if (o.basis === 'place' && o.home !== undefined && st.pawns[servantOf(o)].household !== o.home)
     return `${fullName(st.pawns[servantOf(o)])} has moved`;
   return null;
@@ -652,7 +651,7 @@ function kinPush(st: State, id: number) {
   };
   if (others.some((o) => can(o, cu.kinLimit)) || !others.some((o) => can(o, kinOpts[k + 1]))) return;
   p.kinPush = { to: kinOpts[k + 1], w: MARRIAGE.scarcePush };
-  log(st, `${fullName(p)} of ${st.cenv.settlements[v].name} found no spouse only because of kin.`, {
+  log(st, `${fullName(p)} of ${Customs.cultureEnv(st).settlements[v].name} found no spouse only because of kin.`, {
     kind: 'kinBarred',
     pawn: id,
     village: v,

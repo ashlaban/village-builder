@@ -307,7 +307,7 @@ function tileLabels(layer) {
 }
 // ---- a tile's climate, as these overlays and the tile's panel read it (page/ui2place placeClimate; Kim, 17 Dec 2026) ----
 // What w.he 1 stands for in metres (w.metres, the height model's).
-const worldMetres = (wd) => wd.metres || VB['gen/climate'].CLIMATE.metres;
+const worldMetres = (wd) => wd.metres || VB['gen/climate'].SCALE.metres;
 // The water's depth at tile i in metres: from its surface (w.level: 0 on the sea, a lake's own level) down to its bed (w.he), 0 on land.
 const tileDepth = (wd, i) => (wd.water[i] ? Math.max(0, (wd.level ? wd.level[i] : 0) - wd.he[i]) * worldMetres(wd) : 0);
 // Its height in metres above the sea: the ground's, or a lake's surface.
@@ -315,13 +315,13 @@ const tileMetres = (wd, i) => (wd.water[i] ? (wd.level ? wd.level[i] : 0) : Math
 // The climate's normal at tile i: [January mean, July mean] in °C, as the generator keeps them (w.tJan, w.tJul: world/climate tiles, by
 // the row's latitude, the height and the open sea's hold; Kim, 16 and 19 Dec 2026).
 const tileTemps = (wd, i) => [wd.tJan[i], wd.tJul[i]];
-// The prevailing wind near the ground at tile i, in m/s (gen/climate winds): the open wind (CLIMATE.windSpeed) times the flow's speed over
+// The prevailing wind near the ground at tile i, in m/s (gen/climate winds): the open wind (AIRFLOW.windSpeed) times the flow's speed over
 // the relief (w.flow, quicker over a crest or through a gap, slower before a hill) times what the lee of a rise and the woods leave. The lee is
 // not kept apart: w.shelter is 1 - min(1, speed) (1 - lee), so on land the wind is the open wind (1 - shelter) max(1, speed); on water,
 // where there is no lee, the open wind times the speed. null for a world raised before there was a flow.
 function tileWind(wd, i) {
   if (!wd.flow) return null;
-  const U = VB['gen/climate'].CLIMATE.windSpeed,
+  const U = VB['gen/climate'].AIRFLOW.windSpeed,
     sp = Math.hypot(wd.flow[2 * i], wd.flow[2 * i + 1]);
   return wd.water[i] || !wd.shelter ? U * sp : U * (1 - wd.shelter[i]) * Math.max(1, sp);
 }
@@ -669,7 +669,7 @@ function rampFill(g, v, lo, hi, ramp, alpha) {
 // slowed in front of a hill, lower (blue) where it speeds over a crest or through a gap; each tile's label in pascal (100 Pa = 1 hPa).
 // The Rain overlay: the rain the wind leaves on the land (w.rain, mm a year), on one fixed linear scale (RAIN_SCALE; Kim, 20 Dec 2026), so
 // worlds compare. Air takes up water over the sea and drifts along the wind as
-// the land bends it in rainy weather (gen/climate rainFlow), dropping it as the ground rises and less where it falls (CLIMATE.lee), so
+// the land bends it in rainy weather (gen/climate rainFlow), dropping it as the ground rises and less where it falls (RAIN.lee), so
 // the lee of the hills is dry: the rain shadow. Each land tile's label is its rain in mm, to the nearest 10.
 const RAIN_SCALE = { lo: 400, hi: 1000, unit: 'mm', step: 10 };
 const RAIN_RAMP = [

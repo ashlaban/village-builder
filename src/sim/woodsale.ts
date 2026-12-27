@@ -120,8 +120,8 @@ function spare(st: State, hh: Household, good: string) {
   if (!farmOf(st, hh)) return 0;
   if (onFoot(good))
     // never a member's own (sim/herds kept)
-    return Targets.MADE.get(good).held(st, hh) - Math.max(Targets.need(st, hh, good), kept(st, hh, 'ewe'));
-  if (isGood(good)) return Targets.MADE.get(good).held(st, hh) - Targets.need(st, hh, good);
+    return Targets.madeOf(good).held(st, hh) - Math.max(Targets.need(st, hh, good), kept(st, hh, 'ewe'));
+  if (isGood(good)) return Targets.madeOf(good).held(st, hh) - Targets.need(st, hh, good);
   if (good === 'wood') return fuelFree(st, hh) - seasonGoal(st, hh);
   return timberSpare(st, hh) - Math.max(0, seasonGoal(st, hh) - fuelFree(st, hh)) - BUY.margin; // none a plan holds back
 }
@@ -133,7 +133,7 @@ function takes(st: State, hh: Household, good: string) {
   if (!f) return false;
   const least = leastOf(st, good);
   // one that holds less than that spares none, whatever its need (never under 0, and dearer to reckon): most neighbours asked
-  if (isGood(good) && Targets.MADE.get(good).held(st, hh) + TOLERANCE < least) return false;
+  if (isGood(good) && Targets.madeOf(good).held(st, hh) + TOLERANCE < least) return false;
   if (good === 'timber' || isGood(good)) return spare(st, hh, good) + TOLERANCE >= least;
   return st.villages[f.village].wood.length > 0 && soldOf(st, hh) + load(st) <= BUY.orders + TOLERANCE;
 }
@@ -142,7 +142,7 @@ const COUNTED = ['timber', ...BUY.goods];
 for (const good of COUNTED)
   counts(good, (st, hh) => {
     if (!farmOf(st, hh)) return 0;
-    if (isGood(good) && !(Targets.MADE.get(good).held(st, hh) > 0)) return 0; // nothing held: its need is not reckoned
+    if (isGood(good) && !(Targets.madeOf(good).held(st, hh) > 0)) return 0; // nothing held: its need is not reckoned
     const n = spare(st, hh, good);
     return n + TOLERANCE >= leastOf(st, good) ? n : 0;
   });
@@ -314,7 +314,7 @@ Offers.basis('sale', {
   proposal: true,
   wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
-    const buyer = typeof o.from === 'number' ? headedBy(st, o.from) : null,
+    const buyer = headedBy(st, o.from),
       sellerHh = typeof o.to === 'number' ? headedBy(st, o.to) : null;
     if (!buyer) return "a sale is ordered by a household's holder";
     if (!sellerHh) return "a sale is made with a household's holder";
@@ -341,7 +341,7 @@ Offers.basis('sale', {
   memory: false,
   what: (st: State, o: Offer) => `an order of ${Math.round(o.wants.n)} ${o.wants.good}`,
   settle: (st: State, o: Offer) => {
-    const buyer = headedBy(st, o.from as number),
+    const buyer = headedBy(st, o.from),
       from = headedBy(st, o.to as number);
     if (!buyer || !from) return 'the buyer or the seller is gone';
     const plan = st.plans.households.get(buyer.id);

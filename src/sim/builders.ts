@@ -85,7 +85,8 @@ function workOn(st: State, hh: Household) {
     const all = j.hours ?? KINDS[j.kind].hours;
     hours += all - doneOf(st, j);
   }
-  if (kind === 'timber') hours += Projects.openOf(st, hh.id)!.hours; // the step itself, once its timber is there
+  const own = Projects.openOf(st, hh.id);
+  if (kind === 'timber' && own) hours += Projects.workStep(own).hours; // the step itself, once its timber is there
   return kind === null ? null : { craft: KINDS[kind].craft, hours };
 }
 // The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.ownOf) while it has

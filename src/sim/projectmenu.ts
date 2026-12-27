@@ -235,7 +235,7 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
 // a back load (sim/asks' carried); 0 where its village does not fish; from the sea, herring, what its salt salts (Kim, 6 Dec).
 function fairDried(st: State, hh: Household, f: Farmstead) {
   if (!M_sim_drying.villageFishes(st, st.villages[f.village])) return 0;
-  const M = Targets.MADE.get('dried fish'),
+  const M = Targets.madeOf('dried fish'),
     most = M.most(st, hh, f, Targets.hands(st, hh) * Targets.TARGET.spareHours),
     g = M_sim_drying.fishingPlace(st, hh, f),
     salted = g && st.w.ocean[g.water] === 1 ? M_sim_drying.herringSalt(hh) : Infinity;

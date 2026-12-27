@@ -8,7 +8,7 @@ import { register } from './commands.ts';
 import { trustOfHolder } from './ownership.ts';
 import {
   holdingOf,
-  living,
+  notLivingWhy,
   trackRoles,
   spouseOf,
   leaveHousehold,
@@ -215,7 +215,7 @@ register('kill', {
   name: 'Kill',
   does: "A pawn dies (the debug drawer's hand).",
   sources: ['debug'],
-  check: (st: State, c) => living(st, c.actor),
+  check: (st: State, c) => notLivingWhy(st, c.actor),
   run: (st: State, c) => killPawn(st, c.actor, 'killed'),
 });
 // retire: a holder hands the farm to the first heir
@@ -224,7 +224,7 @@ register('retire', {
   does: 'A holder hands the farm to the first heir.',
   sources: ['debug'],
   check: (st: State, c) => {
-    const dead = living(st, c.actor);
+    const dead = notLivingWhy(st, c.actor);
     if (dead) return dead;
     const hh = holdingOf(st, c.actor);
     return !hh || hh.dissolved

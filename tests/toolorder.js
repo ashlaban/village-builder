@@ -84,7 +84,7 @@ const work = I.forgeHoursOf('axe') * I.smithRate(),
   assert.deepStrictEqual(posted(st, smith), [], 'and the order waits');
   // iron held for a buyer is not used
   Stores.put(st, smith, IRON, 1, 'plot');
-  VB['sim/gifts'].setAside(st, smith, other, 1, 'sale', IRON, undefined, true);
+  VB['sim/gifts'].setAside(st, smith, other, 1, { kind: 'sale', good: IRON, hold: true });
   assert(near(Targets.heldFor(st, smith, IRON), 1), 'a bloom sold and not yet fetched');
   assert.deepStrictEqual(posted(st, smith), [], 'is no iron for the axe');
   Stores.put(st, smith, IRON, 1, 'plot');
@@ -262,7 +262,7 @@ for (const [good, bar, n, hours, kind] of [
   const bare = worth();
   assert(bare > 0, 'a smith with a worn axe and no iron wants a bloom');
   Stores.put(st, smith, IRON, 1, 'plot');
-  VB['sim/gifts'].setAside(st, smith, other, 1, 'sale', IRON, undefined, true);
+  VB['sim/gifts'].setAside(st, smith, other, 1, { kind: 'sale', good: IRON, hold: true });
   assert(near(Targets.heldFor(st, smith, IRON), 1), 'its one bloom is sold and not yet fetched');
   assert(near(worth(), bare), `the next is worth as much to it: ${worth()} of ${bare}`);
 }

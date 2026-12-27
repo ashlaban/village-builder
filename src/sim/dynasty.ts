@@ -49,9 +49,7 @@ const legacyOf = (st: State, p: Pawn) => dynastyOf(st, p)?.legacy ?? 0;
 // ---- the line ----
 // The parent whose line pawn p is of, by the practice its village's culture holds (sim/customs, descent).
 function lineParent(st: State, p: Pawn) {
-  const v = settlementIdOf(st, p),
-    s = v === null ? null : st.cenv.settlements[v];
-  return Customs.practiceOf(s && st.cenv.cultures[s.culture], 'descent') === 'mother' ? p.mother : p.father;
+  return Customs.practiceOf(Customs.cultureAt(st, settlementIdOf(st, p)), 'descent') === 'mother' ? p.mother : p.father;
 }
 // The dynasty a child is born to: its line's; or its founder's own, whose children all begin the line with it.
 function bornTo(st: State, p: Pawn) {

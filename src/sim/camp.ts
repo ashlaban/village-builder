@@ -14,7 +14,7 @@ import * as Water from './water.ts';
 import { findRoute, routeCost } from './routes.ts';
 import { sansGate } from './entrances.ts';
 import { setOwner } from './ownership.ts';
-import { living } from './records.ts';
+import { notLivingWhy } from './records.ts';
 import { lacks } from './projects.ts';
 import { freeFor } from './territory.ts';
 import { homeTile } from './herds.ts';
@@ -187,18 +187,18 @@ type Carrier = 'ox' | 'hand' | 'back';
 const carrierOf = (hh: Household): Carrier =>
   hh.carts.some((c) => c.kind === 'ox') ? 'ox' : hh.carts.length ? 'hand' : 'back';
 const capOfCarrier = (k: Carrier) => TRAVEL[k === 'ox' ? 'cart' : k === 'hand' ? 'hand' : 'load'];
-// One trip of the move over `walk` hours of way: {go (the walk there, at `out`), lift (its hours at the landing), back (the walk home at
-// `pace`)}. A herd is haltered (HERD_LIFT, sim/droving's kind's hours) and led home at the pawn's own pace; a cart fetched comes home
+// One trip of the move over `walk` hours of way: {go (the walk there, at pace `out`), lift (its hours at the landing), back (the walk
+// home, at pace `home`)}. A herd is haltered (HERD_LIFT, sim/droving's kind's hours) and led home at the pawn's own pace; a cart fetched comes home
 // unladen (VB-1667 brings no load on it), on the back's pace (it is led as a load is carried, sim/carts leftCart); a load is taken up at
 // once (the stray method's `load`, VB-1814), on the cart that walks out at its pace, laden or not (sim/carts pace).
 const HERD_LIFT = 0.5;
 type Trip = { go: number; lift: number; back: number };
 type Move = { kind: string; trips: Trip[] };
 type MoveLoad = { kind: string; n: number; hay: boolean };
-const tripOf = (walk: number, lift: number, pace: number, out = 1): Trip => ({
+const tripOf = (walk: number, lift: number, out: number, home: number): Trip => ({
   go: walk / out,
   lift,
-  back: walk / pace,
+  back: walk / home,
 });
 const hoursOf = (steps: Move[]) =>
   steps.reduce((s, x) => s + x.trips.reduce((u, t) => u + t.go + t.lift + t.back, 0), 0);
@@ -212,63 +212,64 @@ const bedOf = (st: State, id: number | null): [number, number] => {
   const s = id === null ? null : planOf(st, id)?.sleep;
   return s ? [s.from, s.until] : [21, 6];
 };
+// Hour `t` on the move's clock, or the end of the sleeping hours `bed` it falls in.
+function afterSleep(t: number, [from, until]: [number, number]) {
+  const h = t % DAY,
+    asleep = from > until ? h >= from || h < until : h >= from && h < until;
+  return asleep ? t + ((until - h + DAY) % DAY) : t;
+}
+// The trips, of `each` hours and at most `per` units, that take a pile of `left` units begun on at hour `t`, and the hour they are done:
+// what is taken goes, and what lies keeps `keeps` of itself at each day's turn, gone under LYING.quantum (sim/lying lossOver).
+function tripsWhileSpoiling(left: number, per: number, keeps: number, t: number, each: number) {
+  let n = 0,
+    day = Math.floor(t / DAY);
+  left *= keeps ** day;
+  for (;;) {
+    const d = Math.floor(t / DAY);
+    if (d > day) left *= keeps ** (d - day);
+    day = d;
+    if (left < LYING.quantum || left <= 1e-9) return { n, t };
+    left -= Math.min(per, left);
+    t += each;
+    n++;
+  }
+}
 // The trips of a move: herds (driven, sim/droving), carts (fetched, sim/carts), and the loads [{n, hay}] on `carrier`, in the order the
 // farmstead chain takes them: [{kind, trips: [{go, lift, back}]}], the kinds its steps (moveSteps).
-// `rot`: the share of the grain and hay lying at the landing that spoils a game day (rotShare; sim/lying lossOver, gone under
-// LYING.quantum), 0 for none; with it the loads are reckoned trip by trip on the move's clock from `hour`
-// (today's): a step (one kind's trips) goes on through the night once begun, the next waits for the end of the pawn's sleeping hours `bed`
-// (sim/controller WHOLE), and each trip takes from the pile as spoiling has left it (Kim, 12 Dec: with no ox cart the lone settler's
-// move takes days, and its hay wears meanwhile; measured: tests/move.js).
-function moveTrips(
-  walk: number,
-  herds: number,
-  carts: number,
-  loads: MoveLoad[],
-  carrier: Carrier,
-  rot = 0,
-  hour = 0,
-  bed: [number, number] = [21, 6],
-): Move[] {
-  const cap = capOfCarrier(carrier),
+// `rot`: the share of the grain and hay lying at the landing that spoils a game day (rotShare), 0 for none; with it the loads are
+// reckoned trip by trip on the move's clock from `hour` (today's): a step (one kind's trips) goes on through the night once begun, the
+// next waits for the end of the pawn's sleeping hours `bed` (sim/controller WHOLE), and each trip takes from the pile as spoiling has
+// left it (Kim, 12 Dec: with no ox cart the lone settler's move takes days, and its hay wears meanwhile; measured: tests/move.js).
+function moveTrips(o: {
+  walk: number;
+  herds: number;
+  carts: number;
+  loads: MoveLoad[];
+  carrier: Carrier;
+  rot: number;
+  hour: number;
+  bed: [number, number];
+}): Move[] {
+  const cap = capOfCarrier(o.carrier),
     // a load on the back is at most TRAVEL.load, which goes at a walker's own pace (sim/carts pace: the back's only above it)
-    pace = carrier === 'back' ? 1 : TRAVEL.pace[carrier],
+    pace = o.carrier === 'back' ? 1 : TRAVEL.pace[o.carrier],
+    load = tripOf(o.walk, 0, pace, pace),
     out: Move[] = [],
-    add = (kind: string, n: number, lift: number, p: number, o?: number) => {
-      if (n > 0) out.push({ kind, trips: Array.from({ length: n }, () => tripOf(walk, lift, p, o)) });
+    add = (kind: string, n: number, trip: Trip) => {
+      if (n > 0) out.push({ kind, trips: Array.from({ length: n }, () => ({ ...trip })) });
     };
-  add('drove', herds, HERD_LIFT, 1);
-  add('leftCart', carts, 0, TRAVEL.pace.back);
-  const back = carrier === 'back' ? 1 : pace;
-  if (!(rot > 0) || !loads.some((l) => SPOILING.includes(l.kind))) {
-    for (const l of loads) add(l.kind, tripsOf(l.n, cap, l.hay), 0, pace, back);
+  add('drove', o.herds, tripOf(o.walk, HERD_LIFT, 1, 1));
+  add('leftCart', o.carts, tripOf(o.walk, 0, 1, TRAVEL.pace.back));
+  if (!(o.rot > 0) || !o.loads.some((l) => SPOILING.includes(l.kind))) {
+    for (const l of o.loads) add(l.kind, tripsOf(l.n, cap, l.hay), load);
     return out;
   }
-  const trip = tripOf(walk, 0, pace, back),
-    each = trip.go + trip.lift + trip.back;
-  let t = hour + hoursOf(out);
-  const begin = () => {
-    const h = t % DAY,
-      [from, until] = bed;
-    if (from > until ? h >= from || h < until : h >= from && h < until) t += (until - h + DAY) % DAY;
-  };
-  for (const l of loads) {
-    const per = capOf(cap, l.hay);
-    let n = 0;
-    begin();
-    // the pile at the landing: what is taken goes, what is left of grain and hay spoils at each day's turn (sim/lying lossOver)
-    const q = SPOILING.includes(l.kind) ? 1 - rot : 1;
-    let day = Math.floor(t / DAY),
-      left = l.n * q ** day;
-    for (;;) {
-      const d = Math.floor(t / DAY);
-      if (d > day) left *= q ** (d - day);
-      day = d;
-      if (left < LYING.quantum || left <= 1e-9) break;
-      left -= Math.min(per, left);
-      t += each;
-      n++;
-    }
-    add(l.kind, n, 0, pace, back);
+  let t = o.hour + hoursOf(out);
+  for (const l of o.loads) {
+    const keeps = SPOILING.includes(l.kind) ? 1 - o.rot : 1,
+      done = tripsWhileSpoiling(l.n, capOf(cap, l.hay), keeps, afterSleep(t, o.bed), load.go + load.lift + load.back);
+    t = done.t;
+    add(l.kind, done.n, load);
   }
   return out;
 }
@@ -294,16 +295,16 @@ function moveCost(st: State, id: number, tile: number) {
     ].filter((l) => l.n > 1e-9),
     carrier = carrierOf(hh),
     count = (k: Carrier) => loads.reduce((s, l) => s + tripsOf(l.n, capOfCarrier(k), l.hay), 0),
-    m = moveTrips(
-      wayHours(st, f.house, tile),
-      hh.herds.length,
-      hh.carts.length,
+    m = moveTrips({
+      walk: wayHours(st, f.house, tile),
+      herds: hh.herds.length,
+      carts: hh.carts.length,
       loads,
       carrier,
-      rotShare(st, f.house),
-      st.t % DAY,
-      bedOf(st, id),
-    );
+      rot: rotShare(st, f.house),
+      hour: st.t % DAY,
+      bed: bedOf(st, id),
+    });
   if (m.length) m[0].trips[0].go = 0; // the head stands at the landing
   const hours = hoursOf(m),
     days = hours / (WORK[1] - WORK[0]),
@@ -327,7 +328,7 @@ declare module '../types.ts' {
 register('placeFarmstead', {
   name: 'Place the farmstead',
   does: 'A household in camp places its farmstead and begins its shelter there.',
-  check: (st: State, c) => living(st, c.actor) || campWhy(st, c.actor) || tileWhy(st, c.actor, c.target),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || campWhy(st, c.actor) || tileWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     const h = homeOf(st, c.actor);
     if (typeof h === 'string') throw new Error(h);
@@ -410,7 +411,7 @@ const BUILDS: Record<string, Build> = {
 // `work`, sim/ahead). Reads only.
 function buildMenu(st: State, id: number) {
   if (!Number.isInteger(id) || !st.pawns[id]) return [];
-  const dead = living(st, id);
+  const dead = notLivingWhy(st, id);
   return Object.keys(BUILDS).map((what) => {
     const B = BUILDS[what],
       why = dead || B.why(st, id);
@@ -423,7 +424,7 @@ function placeWhy(st: State, id: number, what: string, tile: number) {
   const B = BUILDS[what];
   if (!B) return `there is nothing called ${what} to build`;
   if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;
-  return living(st, id) || B.why(st, id) || B.tile(st, id, tile);
+  return notLivingWhy(st, id) || B.why(st, id) || B.tile(st, id, tile);
 }
 // ---- the goal (VB-1777): the first shelter, placed from the camp and raised (VB-1655), a task at a tile carried by its kinds' methods
 // (sim/kinds GOALS joins it) ----
@@ -453,16 +454,16 @@ function moveSteps(st: State, hid: number) {
     },
     ls = MOVE_KINDS.slice(2).map((k) => ({ kind: k, of: loads.filter((l) => Lying.BRING[l.kind] === k) }));
   for (const x of ls) keys[x.kind] = x.of.length ? [`${x.kind}:h${hid}`] : [];
-  const m = moveTrips(
+  const m = moveTrips({
     walk,
-    herds.length,
-    carts.length,
-    ls.map((x) => ({ kind: x.kind, n: x.of.reduce((s, l) => s + l.n, 0), hay: x.kind === 'leftHay' })),
-    carrierOf(hh),
-    rotShare(st, any ? any.tile : hh.farmstead === null ? 0 : st.farmsteads[hh.farmstead].house),
-    st.t % DAY,
-    bedOf(st, hh.holder),
-  );
+    herds: herds.length,
+    carts: carts.length,
+    loads: ls.map((x) => ({ kind: x.kind, n: x.of.reduce((s, l) => s + l.n, 0), hay: x.kind === 'leftHay' })),
+    carrier: carrierOf(hh),
+    rot: rotShare(st, any ? any.tile : hh.farmstead === null ? 0 : st.farmsteads[hh.farmstead].house),
+    hour: st.t % DAY,
+    bed: bedOf(st, hh.holder),
+  });
   for (const x of m) {
     const t = x.trips[0];
     out.push({

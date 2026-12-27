@@ -28,7 +28,7 @@ import { CHILD } from './roles.ts';
 import { on, emit } from './events.ts';
 import { issue, register } from './commands.ts';
 import { hexSteps } from './hex.ts';
-import { personEvent, age, living, fullName } from './records.ts';
+import { personEvent, age, isLiving, notLivingWhy, fullName } from './records.ts';
 import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
@@ -778,7 +778,7 @@ register('lodge', {
 register('comeHome', {
   name: 'Come home',
   does: 'A person lodging away turns for home.',
-  check: (st: State, c) => living(st, c.actor) || comeHomeWhy(st, c.actor),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || comeHomeWhy(st, c.actor),
   run: (st: State, c) => {
     const a = st.agents[c.actor],
       h = cal(st.t).hour,
@@ -1563,7 +1563,7 @@ function eatFromLoad(
   if (fetched(g) && !(g.held > 1e-9)) eatenUp(st, j, g);
   const gave = j.from === null ? null : st.farmsteads[j.from].household,
     head = gave === null ? null : st.households[gave].holder;
-  if (head !== null && head !== j.pawn && !living(st, head))
+  if (head !== null && head !== j.pawn && isLiving(st, head))
     personEvent(
       st,
       head,
@@ -1777,7 +1777,7 @@ function fetcherFor(st: State, k: Agent, hh: Household) {
     d = Infinity;
   for (const m of hh.members) {
     const b = st.agents[m];
-    if (m === k.id || !b || living(st, m) || young(st, b) || b.away !== undefined || b.occasion !== null) continue;
+    if (m === k.id || !b || !isLiving(st, m) || young(st, b) || b.away !== undefined || b.occasion !== null) continue;
     if (b.fetching && (b.fetching.led || b.fetching.at !== at)) continue;
     const e = hexSteps(st.w, tileOf(st, b), at);
     if (e < d) [best, d] = [m, e];
@@ -1818,7 +1818,7 @@ register('fetchChild', {
   name: 'Fetch a child',
   does: 'Go for a young child of the household and bring it home.',
   check: (st: State, c) => {
-    const no = living(st, c.actor) || living(st, c.target);
+    const no = notLivingWhy(st, c.actor) || notLivingWhy(st, c.target);
     if (no) return no;
     const a = st.agents[c.actor],
       k = st.agents[c.target],

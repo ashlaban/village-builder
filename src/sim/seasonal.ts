@@ -346,7 +346,7 @@ function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
         Math.max(
           0,
           Targets.levelOf(st, hh, good) -
-            (plan.bought && plan.bought.goods.includes(good) ? Targets.MADE.get(good).waits || 0 : 0),
+            (plan.bought && plan.bought.goods.includes(good) ? Targets.madeOf(good).waits || 0 : 0),
         ),
       level =
         own +

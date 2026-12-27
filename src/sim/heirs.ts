@@ -11,7 +11,7 @@ import { farmTo, heldFarms, trustOf, kinHolding, holdingsOf, transfer as passOwn
 import {
   home,
   setServant,
-  living,
+  notLivingWhy,
   noteRoles,
   joinHousehold,
   leaveHousehold,
@@ -959,7 +959,7 @@ register('handOn', {
       ? `there is no household ${c.args && c.args.household}`
       : st.households[c.args.household].holder !== c.actor
         ? `pawn ${c.actor} does not hold household ${c.args.household}`
-        : living(st, c.target),
+        : notLivingWhy(st, c.target),
   // the roles follow the holder at once (VB-1703): a heir who held a place of its own hands it on first (heirsPlace), so all of them
   run: (st: State, c) => {
     transfer(st, st.households[c.args.household], c.target, c.args.reason);
@@ -980,7 +980,7 @@ register('move', {
   does: 'Move into another household, with those who follow.',
   check: (st: State, c) => {
     const a = c.args || {},
-      dead = living(st, c.actor);
+      dead = notLivingWhy(st, c.actor);
     if (dead) return dead;
     if (!home(st, c.target)) return `there is no household ${c.target}`;
     if (st.pawns[c.actor].household === c.target) return `pawn ${c.actor} lives there already`;
@@ -998,7 +998,8 @@ register('move', {
     const whose = moveWhy(st, c.actor, c.target, a.reason);
     if (typeof whose === 'string') return whose;
     for (const m of a.with || []) {
-      const why = living(st, m) || (keeps(st, c.actor, m) ? null : `pawn ${m} is not a minor whom ${c.actor} keeps`);
+      const why =
+        notLivingWhy(st, m) || (keeps(st, c.actor, m) ? null : `pawn ${m} is not a minor whom ${c.actor} keeps`);
       if (why) return why;
     }
     return null;
