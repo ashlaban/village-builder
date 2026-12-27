@@ -69,7 +69,11 @@ check(VB['sim/fair'].FAIR.goods.includes('metal/iron'), 'iron is a good of the f
 const st = Sim.seed(island(SEED), SEED, 'populous');
 const hh = st.liveHouseholds.map((id) => st.households[id]).find((h) => h.farmstead !== null);
 const f = st.farmsteads[hh.farmstead];
-const job = (kind, owner = { type: 'household', id: hh.id }) => ({ kind, owner });
+const job = (kind, owner = { type: 'household', id: hh.id }) => ({
+  kind,
+  owner,
+  ...(kind === 'plow' && { field: { crop: 'fallow' } }), // all of it ploughing: a crop's sowing wears no ploughshare
+});
 
 // --- the condition and the rate: sound at the start, a tooled kind slowed by wear, never barred, other kinds untouched
 check(

@@ -68,7 +68,7 @@ Stores.put(st, hh, 'metal/iron', 1, 'smelt');
   st.t = t;
 }
 // the grade scales the wear and the edge
-const job = { kind: 'plow', owner: { type: 'household', id: hh.id } };
+const job = { kind: 'plow', field: { crop: 'fallow' }, owner: { type: 'household', id: hh.id } };
 const worked = (g) => {
   setTools(hh, 1, g);
   Toolset.wear(st, job, 50);

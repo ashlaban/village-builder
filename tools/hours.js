@@ -12,7 +12,7 @@
 // through the whole year sampled; its fields and its ox team are as they were at the end of the spring (the fields it tilled that year).
 // Printed, by group of households (by number of fields, or as --fields and --team keep and split them): for each kind the mean hours of
 // work and of walking and carrying a household-year, the spread of the two together by household (10th, 50th, 90th percentile) and the
-// share of the group's hands' and workers' working hours; then the farming year: for each field, the days it is hoed, sown, ripe, reaped,
+// share of the group's hands' and workers' working hours; then the farming year: for each field, the days it is sown, ripe, reaped,
 // in the barn and threshed, read from its stage changes at every step (and the barn's sheaves for the threshing), as the median and the
 // latest day of the group's fields, with the fields never sown and the crops lost to frost (a sown crop gone to stubble without reaping);
 // and by season (VB-356): the fields' work (sim/fieldwork's job kinds), all jobs, idle and the hands' hours, and the idle share of the hands'.
@@ -32,8 +32,8 @@ module.exports = (VB, st, { from = 1, every = 'step', fields = null, team = fals
     SEASONS = Sim.SEASONS;
   if (!['hour', 'step'].includes(every)) throw new Error('hours: --every is hour or step');
   const STEP = 1 / TICKS,
-    STAGE = { plowed: 'hoed', sown: 'sown', ripe: 'ripe', stooks: 'reaped' },
-    DAYS = ['hoed', 'sown', 'ripe', 'reaped', 'barn', 'threshed'];
+    STAGE = { sown: 'sown', ripe: 'ripe', stooks: 'reaped' },
+    DAYS = ['sown', 'ripe', 'reaped', 'barn', 'threshed'];
   const recs = new Map(); // `${year}:${household}` -> household-year
   const fieldYears = new Map(); // `${year}:${farm}:${field}` -> {household, year, days {...}, frost}
   const lastStage = new Map(),

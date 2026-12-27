@@ -517,6 +517,7 @@ export {
   hired,
   workOf,
   worked,
+  hoursTo,
   release,
   step,
   askFor,

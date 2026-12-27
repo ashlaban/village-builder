@@ -685,7 +685,7 @@ const pressing = (st: State, j: Job) => {
 // whose window closes today (sim/windows windowEnd; VB-2121; the slaughter's with the hay: Kim, 25 Dec 2026), which waits for no morning.
 const dueToday = (st: State, j: Job) => {
   const c = cal(st.t);
-  return (j.kind === 'sow' || j.kind === 'slaughter') && windowEnd(st, j, c) === doyOf(c);
+  return j.kind === 'slaughter' && windowEnd(st, j, c) === doyOf(c);
 };
 // The head calls member p (design.md section 7, The head calls): to `dj`, the task with a deadline today it is the hand for, from work,
 // from the road or from idling; else from its work to `top`, the first of its list, when that is much more urgent (switchRatio,
