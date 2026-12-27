@@ -46,6 +46,7 @@ const OWNERS = [
   'courting',
   'births',
   'fostering',
+  'dynasty',
   'relations',
   'legs',
   'spread',

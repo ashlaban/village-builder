@@ -162,8 +162,8 @@ function handOver(
   Own.transfer(st, fd.tile, 'own', { type: 'household', id: O.id }, basis, why);
   Own.grant(st, fd.tile, 'use', { type: 'household', id: to.id }, rent, why);
 }
-// Field `key` under tenancy t ends (`why`): it leaves its farm for its owner's, worked by the owner's household when its hands allow;
-// else let to the household of its village with the most hands to spare (at the rent it bore); else the owner's, beyond its hands.
+// Field `key` under tenancy t ends (`why`): it leaves its farm for its owner's, worked by the owner's household; where that lacks the hands
+// for it, its head proposes the tenancy to another than the one it leaves (proposeField), who may refuse (Kim, 26 Dec 2026).
 function endField(st: State, key: number, t: Title, why: string) {
   const from = st.farmsteads[t.farm],
     fd = from.fields.find((x) => x.tile === key),
@@ -177,34 +177,24 @@ function endField(st: State, key: number, t: Title, why: string) {
     setEnd(st, key, null);
     return;
   }
-  const by = holderOf(st, O.id);
-  let to = O;
-  // any but the tenant it leaves, one in enmity with the owner too (tenantFor passes that one over)
-  if (spare(st, O) < 1) to = mostSpare(st, from.village, O, (h) => h.id !== was) ?? O;
-  const at = { kind: 'tenancyEnded', pawn: by, ...atHousehold(st, O) };
-  if (to === O) {
-    const g = st.farmsteads[O.farmstead];
-    passOver(st, from, fd, O, why);
-    const owner = Own.ownerOf(st, key);
-    // on a farm O rents itself, the field stays O's own, not its landlord's with the farm
-    if (owner && !(owner.type === 'household' && owner.id === O.id)) {
-      Own.split(st, g, fd, why);
-      Own.transfer(st, key, 'own', { type: 'household', id: O.id }, 'returned', why);
-    }
-    log(st, `A field of ${from.name} goes back to ${hhName(st, O)}: ${why}.`, at);
-    return;
+  const short = spare(st, O) < 1;
+  passOver(st, from, fd, O, why);
+  const owner = Own.ownerOf(st, key);
+  // on a farm O rents itself, the field stays O's own, not its landlord's with the farm
+  if (owner && !(owner.type === 'household' && owner.id === O.id)) {
+    Own.split(st, st.farmsteads[O.farmstead], fd, why);
+    Own.transfer(st, key, 'own', { type: 'household', id: O.id }, 'returned', why);
   }
-  handOver(st, from, fd, O, to, BASIS, t.rent, why);
-  VB.count.tenanciesLet++;
-  log(st, `A field of ${from.name} goes back to ${hhName(st, O)}, ${why}, and is let to ${hhName(st, to)}.`, {
-    ...at,
-    kind: 'tenancyLet',
-    other: holderOf(st, to.id),
+  log(st, `A field of ${from.name} goes back to ${hhName(st, O)}: ${why}.`, {
+    kind: 'tenancyEnded',
+    pawn: holderOf(st, O.id),
+    ...atHousehold(st, O),
   });
+  if (short) proposeField(st, O, key, was);
 }
 // At the moving round, before empty farms are claimed (sim/round): each tenancy refused at a handover ends, and each whose household is
-// gone or lives with the kin who hold its farm in trust (nobody lives on it; Kim, 25 Dec 2026). A field goes back to its owner, or is
-// let (endField); a farm's refused household leaves it (sim/heirs extinct: its people go to their kin), and a farm left vacant is let
+// gone or lives with the kin who hold its farm in trust (nobody lives on it; Kim, 25 Dec 2026). A field goes back to its owner,
+// who may let it again (endField); a farm's refused household leaves it (sim/heirs extinct: its people go to their kin), and a farm left vacant is let
 // by its owner as an empty farm is claimed (sim/farmclaims). A walk over the titles, tens.
 VB.counter('tenanciesWeighedAtRound', 'Titles weighed at the moving round for a tenancy ended (sim/tenancy, VB-317)');
 function endTenancies(st: State) {
@@ -359,15 +349,16 @@ function proposeWhy(st: State, O: Household, tile: number, to: Household | null)
   return null;
 }
 // The household of O's village that would take field fd: the one with the most hands to spare (at least TENANCY.spare), not in enmity
-// with O's holder; or null.
-function tenantFor(st: State, O: Household) {
+// with O's holder, and not household `but`; or null.
+function tenantFor(st: State, O: Household, but: number | null = null) {
   const f = st.farmsteads[O.farmstead],
     by = holderOf(st, O.id);
-  const willing = (_: Household, head: number) =>
-    by === null ||
-    (opinionOf(st, head, by) >= TENANCY.enmity &&
-      // nor a played one that said no lately
-      !Offers.turnedDown(st, { basis: 'tenancy', from: by, to: head, gives: null, wants: null }));
+  const willing = (h: Household, head: number) =>
+    h.id !== but &&
+    (by === null ||
+      (opinionOf(st, head, by) >= TENANCY.enmity &&
+        // nor a played one that said no lately
+        !Offers.turnedDown(st, { basis: 'tenancy', from: by, to: head, gives: null, wants: null })));
   return mostSpare(st, f.village, O, willing);
 }
 // the basis `tenancy` (offer(target: the other household's holder, {basis: 'tenancy', gives: {field: tile}})): the owner's holder proposes
@@ -379,7 +370,7 @@ Offers.basis('tenancy', {
   proposal: true,
   wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
-    const O = typeof o.from === 'number' ? holdingOf(st, o.from) : null,
+    const O = holdingOf(st, o.from),
       to = typeof o.to === 'number' ? holdingOf(st, o.to) : null;
     if (!O || O.holder !== o.from) return 'a tenancy is proposed by the holder of a household';
     if (!to || to.holder !== o.to) return 'a tenancy is proposed to the holder of a household';
@@ -393,8 +384,7 @@ Offers.basis('tenancy', {
     if (!('farmstead' in to) || to.holder === null || O.holder === null) return false;
     return spare(st, to) >= TENANCY.spare && opinionOf(st, to.holder, O.holder) >= TENANCY.enmity;
   },
-  what: (st: State, o: Offer) =>
-    `the tenancy of a field of ${st.farmsteads[holdingOf(st, o.from as number)!.farmstead].name}`,
+  what: (st: State, o: Offer) => `the tenancy of a field of ${st.farmsteads[holdingOf(st, o.from)!.farmstead].name}`,
   settle: (st: State, o: Offer) => {
     const { asked: to, asker: O } = Offers.sidesOf(st, o);
     if (!('farmstead' in to)) return 'a tenancy is let to a household';
@@ -410,21 +400,28 @@ Offers.basis('tenancy', {
     return true;
   },
 });
+// Field `tile` of household O proposed as a tenancy by its head to the household tenantFor finds (not `but`), when there is one; whether it
+// was. A head that plans by hand proposes for itself.
+function proposeField(st: State, O: Household, tile: number, but: number | null = null) {
+  if (O.holder === null || unplanned(st, O.holder)) return false;
+  const to = tenantFor(st, O, but);
+  if (!to || to.holder === null) return false;
+  return (
+    issue(st, {
+      actor: O.holder,
+      verb: 'offer',
+      target: to.holder,
+      args: { basis: 'tenancy', gives: { field: tile } },
+      source: 'pawn',
+    }) === true
+  );
+}
 // A field the head would let go (sim/plans, the spare field after the harvest): proposed as a tenancy to the household with the most
 // hands to spare instead, when there is one (Kim, 14 Dec 2026: spare land is let, not given back to the village for nothing).
 on('fieldSpare', 'sim/tenancy', (st: State, { household, field, proposed }) => {
   if (Offers.stands(st, 'tenancy', (g) => g.field === field.tile)) return proposed(); // a played pawn has still to answer
-  const O = st.households[household],
-    to = O ? tenantFor(st, O) : null;
-  if (!O || !to || O.holder === null || to.holder === null || unplanned(st, O.holder)) return;
-  const r = issue(st, {
-    actor: O.holder,
-    verb: 'offer',
-    target: to.holder,
-    args: { basis: 'tenancy', gives: { field: field.tile } },
-    source: 'pawn',
-  });
-  if (r === true) proposed();
+  const O = st.households[household];
+  if (O && proposeField(st, O, field.tile)) proposed();
 });
 // ---- the lease (Kim, 7 Dec 2026: a tenancy runs 6 years and is renewed as a Decision) ----
 // @tunable LEASE: `years`, the game years a lease runs from its letting or its last renewal; a head not played weighs renewing at base

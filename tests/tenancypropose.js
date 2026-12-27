@@ -105,4 +105,35 @@ const offer = (st, O, to, tile) =>
   assert.match(String(issue(st, go)), /not its own/);
   assert.ok(f.fields.includes(fd) && Own.ownerOf(st, fd.tile).id === X.id, "the field stays its owner's");
 }
+{
+  // a tenancy refused at a handover ends with the owner short of hands: the next tenant is asked, and one in enmity with the owner never
+  // (Kim, 26 Dec 2026: no tenant is ever forced)
+  for (const enemy of [false, true]) {
+    const { st, O, f, fd } = world(),
+      R = VB['sim/relations'],
+      first = T.tenantFor(st, O),
+      next = st.households.find((h) => h !== O && h !== first);
+    assert.strictEqual(offer(st, O, first, fd.tile), true);
+    Sim.advance(st, DAY);
+    assert.strictEqual(st.titles.get(fd.tile)?.user.id, first.id, 'let to the first');
+    // the owner's hands few: it is left alone, with no team and no grain to hire for
+    const { FIELDS } = VB['sim/rules'],
+      oxen = FIELDS.oxenHands;
+    FIELDS.oxenHands = 0;
+    for (const id of [...O.members]) if (id !== O.holder) VB['sim/lifecycle'].killPawn(st, id, 'illness');
+    VB['sim/heirs'].refreshRoles(st);
+    O.grain = { barley: 0 }; // lint-allow: owner a test's empty store
+    if (enemy)
+      for (let i = 0; i < 20 && R.opinionOf(st, next.holder, O.holder) >= T.TENANCY.enmity; i++)
+        R.remember(st, next.holder, O.holder, 'tookField');
+    st.tenancyEnds = new Map([[fd.tile, 'refused']]); // lint-allow: owner a test ends the tenancy
+    T.endTenancies(st);
+    FIELDS.oxenHands = oxen;
+    Sim.advance(st, 1);
+    const t = st.titles.get(fd.tile);
+    if (enemy) assert.ok(!t && f.fields.includes(fd), `the owner keeps it: ${JSON.stringify(t)}`);
+    else assert.ok(t && t.user.id === next.id && t.basis === 'let', `let to the next: ${JSON.stringify(t)}`);
+    assert.deepStrictEqual(checkState(st), [], 'invariants after the end');
+  }
+}
 console.log('tenancypropose: ok');

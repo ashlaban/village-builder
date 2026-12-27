@@ -47,7 +47,7 @@ for (const id of st.liveHouseholds) {
 if (key) {
   check(!st.jobs.has(key), 'a blocked task is not posted again while the wood is bare');
   for (const t of wood) st.w.trees[t] = 30; // a tree stands again: the fact changed
-  // by its head's next review (each at 5:00, on its diligence's cycle of days, sim/plandays)
+  // by its head's next review (each at 5:00, once a game week, sim/plandays)
   let again = false;
   for (let i = 0; i < 4 * 24 && !again; i++) {
     Sim.advance(st, 1);

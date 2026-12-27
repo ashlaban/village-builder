@@ -3,9 +3,9 @@ import type { State, Offer, Answer, Household, CommandOf } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, MARRIAGE } from './rules.ts';
 import { register } from './commands.ts';
-import { living, wasWidowed, age, played } from './records.ts';
-import { scoreParts } from './matching.ts';
-import { answerOpinion, cannotAnswer, openOffer, reopen, restate } from './offers.ts';
+import { notLivingWhy, wasWidowed, age, played } from './records.ts';
+import { headsThink, scoreParts } from './matching.ts';
+import { cannotAnswer, openOffer, reopen, restate } from './offers.ts';
 import { dailyNeed } from './hunger.ts';
 import * as Terms from './terms.ts';
 import type { Agreed, Lots, SetTerms, TermKey } from './terms.ts';
@@ -53,7 +53,7 @@ function matchParts(st: State, o: Offer, side: Side) {
       asked && o.fancy !== undefined ? o.fancy : 0.5,
       wasWidowed(st, m.id) || wasWidowed(st, f.id),
     ),
-    heads: by === them ? 0 : MARRIAGE.headsLiking * answerOpinion(st, by, them),
+    heads: by === them ? 0 : MARRIAGE.headsLiking * headsThink(st, by, them),
   };
 }
 type Parts = ReturnType<typeof matchParts>;
@@ -106,7 +106,7 @@ function noTo(st: State, o: Offer, a: Answer) {
 // What the side that gives term k could name now
 const spareFor = (st: State, o: Pick<Offer, 'gives' | 'wants'>, k: TermKey) => {
   const H = housesOf(st, o);
-  return Terms.spareOf(st, H[k], k === 'dowry' ? H.home : null);
+  return Terms.spareOf(st, H[k], H[k] && H.home && H[k].id !== H.home.id ? H.home : null); // led to the home, or there already
 };
 // The terms nearest these that `side` would take: more of what it gets, as far as the other can give it, then less of what it gives;
 // null where none will do. Reads only.
@@ -207,7 +207,7 @@ register('bargain', {
   name: 'Name other terms',
   does: 'Answer an offered match with other terms.',
   check: (st: State, c: CommandOf<'bargain'>) => {
-    const bar = living(st, c.actor) || cannotAnswer(st, c.actor, c.target);
+    const bar = notLivingWhy(st, c.actor) || cannotAnswer(st, c.actor, c.target);
     if (bar) return bar;
     const o = openOffer(st, c.target)!;
     if (o.basis !== 'match' || o.courted || !o.terms) return `offer ${c.target} has no terms to bargain over`;

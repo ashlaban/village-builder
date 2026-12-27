@@ -57,6 +57,7 @@ const WANT = {
   memorial: 10,
   'crockery/clay': 12, // a set of clay crockery (VB-2226; Proposed)
   cookpot: 3, // a clay cooking pot (VB-2216; Proposed)
+  rooftile: 10, // a load of roof tiles (VB-368; Proposed)
   timber: 1.5, // a back load, sold at home or where felled (Kim, 11 Dec 2026)
   wood: 2.25, // firewood, likewise
   'tool/ploughshare': 7, // the five tools, finished (VB-2244; Proposed)
@@ -124,8 +125,12 @@ assert(
 assert.throws(() => Goods.goodOf('cheese'), /unknown good/); // cheese is not a good yet
 // wool is dealt by the two fleeces of a length of cloth, bought to be spun and not kept to pass on (VB-1976)
 assert.ok(Goods.goodOf('wool').quantum === 2 && !Goods.goodOf('wool').keeping, 'wool by two fleeces, no keeping good');
-assert.throws(() => Goods.declareGood({ id: 'grain' }), /invalid or duplicate/);
-checks += 3;
+assert.throws(() => Goods.declareGood({ id: 'grain' }), /invalid or duplicate good grain: declared already/);
+assert.throws(
+  () => Goods.declareGood({ id: 'cheese', kind: 'food', class: 'food', unit: 'ration', lump: 'cheese' }),
+  /invalid or duplicate good cheese: .*no worth row/,
+);
+checks += 4;
 
 // ---- materials and kinds (VB-733): a good's material, its kinds (at most 8) and the properties its use reads, compiled at load into one
 // frozen row a good and kind; worth is custom's row a kind; a kind the material has not, or a property it lacks, is refused ----

@@ -676,7 +676,7 @@ function farmedLand(w: World, villages: Village[], v: Village | null, house: num
       st && st.plans && st.plans.projects
         ? (st.plans.projects.village.get(u.id) || []).find((p: ProjectPlan) => p.what === 'green')
         : null;
-    const c = u.green ? u.center : planned ? planned.steps[0].place : -1;
+    const c = u.green ? u.center : (planned?.steps[0].place ?? -1);
     if (c >= 0) for (let k = 0; k < 6; k++) ring.add(w.nb[c * 6 + k]);
   }
   const c = v && v.green ? v.center : -1,

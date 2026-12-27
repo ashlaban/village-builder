@@ -147,6 +147,15 @@ function dailyNeed(st: State, hh: Household) {
 }
 // The floor (VB-182): the seed reserve and HELP.floorDays of the household's need; no deal takes a household below it.
 const floorOf = (st: State, hh: Household) => reserved(st, hh, 'grain') + HELP.floorDays * dailyNeed(st, hh);
+// Grain in the household's store that is one member's own (a wife's morning gift: sim/terms): the household may eat it, and is no poorer
+// for it, but gives, sells and pays nothing with it. Code, never saved.
+const OWN: Array<(st: State, hh: Household) => number> = [];
+function setApart(count: (typeof OWN)[number]) {
+  OWN.push(count);
+}
+const apart = (st: State, hh: Household) => OWN.reduce((n, count) => n + count(st, hh), 0);
+// The grain household hh parts with to nobody: its floor, and what is a member's own
+const keptOf = (st: State, hh: Household) => floorOf(st, hh) + apart(st, hh);
 // death.hazard's hunger and frailty terms (the rule is declared in sim/deaths, which loads later)
 Rules.contribute({
   rule: 'death.hazard',
@@ -178,7 +187,7 @@ Rules.contribute({
   tunables: ['HELP.floorDays'],
   value: (st: State, c: DealCtx) => {
     if (c.from === null) throw new Error('allowance without a giving household');
-    return Math.max(0, grainOf(c.from) - floorOf(st, c.from));
+    return Math.max(0, grainOf(c.from) - keptOf(st, c.from));
   },
 });
 // The groups a short meal is served in, one after the other, by the household's feedOrder: its children or its workers first and then
@@ -505,6 +514,9 @@ export {
   seedPer,
   seedReserve,
   floorOf,
+  setApart,
+  apart,
+  keptOf,
   updateHealth,
   spoilGrain,
   soak,

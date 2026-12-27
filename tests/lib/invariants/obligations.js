@@ -153,15 +153,15 @@ module.exports = function check(st, bad, $) {
         bad.push(`handsToday: ${JSON.stringify(d).slice(0, 80)}`);
       for (const [id, e] of Object.entries(d.by || {})) {
         const p = st.pawns[id],
-          hh = st.households[e[0]];
+          hh = st.households[e.household];
         if (
           !p ||
           !hh ||
-          p.household === e[0] ||
-          !(e[1] > 0) ||
-          !(e[2] >= 0) ||
-          (e[3] !== 0 && e[3] !== 1) ||
-          (!e[3] && e[2] > e[1] + 1)
+          p.household === e.household ||
+          !(e.given > 0) ||
+          !(e.worked >= 0) ||
+          typeof e.ended !== 'boolean' ||
+          (!e.ended && e.worked > e.given + 1)
         )
           bad.push(`handsToday: pawn ${id} lent ${JSON.stringify(e)}`);
       }

@@ -10,7 +10,7 @@ import type {
   CommandOf,
   OwnerRef,
   Party,
-  Village,
+  Settlement,
   Farmstead,
 } from '../types.ts';
 import * as VB from '../vb.ts';
@@ -580,7 +580,7 @@ type CaseWords = {
 };
 function foreclosed(
   st: State,
-  s: Village,
+  s: Settlement,
   o: Obligation,
   field: { f: Farmstead; last: boolean },
   worth: number,
@@ -609,7 +609,7 @@ function foreclosed(
 // Village s's cases, at its meeting (sim/meetings, before its alderman's office is settled): the debts pressed whose debtor lives in it,
 // a debtor's to one creditor as one case (Kim, 22 and 24 Dec 2026), put to its voices (those of `people` with a voice, the parties'
 // households standing aside unless "One's own cause" lets them vote) or to its alderman. The lines for the meeting log.
-function hear(st: State, s: Village, people: Pawn[]) {
+function hear(st: State, s: Settlement, people: Pawn[]) {
   if (!st.cases || !st.cases.length) return [];
   const out: string[] = [];
   for (const c of st.cases.slice()) {
@@ -629,7 +629,7 @@ function hear(st: State, s: Village, people: Pawn[]) {
   return out;
 }
 // The case of debt o and of every other pressed between its debtor and its creditor, one ruling for them all. Its lines.
-function hearDebts(st: State, s: Village, people: Pawn[], o: Obligation) {
+function hearDebts(st: State, s: Settlement, people: Pawn[], o: Obligation) {
   const out: string[] = [],
     hh = st.households[o.debtor.id],
     pressed = cases(st)
@@ -690,7 +690,7 @@ VB.counter(
 // it vote, or the alderman): upheld, the household is ordered to give the keep (its retired served with the first at a short meal for a
 // year, sim/hunger), and, pressed KEEP.reclaim years running, the farm is given back to its old holder (as the provincial laws allowed:
 // the plan's close call). Not upheld, nothing follows. The line for the meeting log, or null when the case is not this village's.
-function hearKeep(st: State, s: Village, people: Pawn[], o: KeepObligation) {
+function hearKeep(st: State, s: Settlement, people: Pawn[], o: KeepObligation) {
   const hh = st.households[o.debtor.id];
   if (!Obligations.isLive(o) || !hh || hh.dissolved || !st.pawns[o.creditor.id].alive) {
     drop(st, o.id);

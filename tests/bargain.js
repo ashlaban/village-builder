@@ -204,7 +204,7 @@ const gapFor = (points) => {
     t = Terms.withSet({ dowry: 0, gift: 0 }, set),
     g0 = VB['sim/stores'].grainOf(hh);
   assert.strictEqual(t.dowry, Terms.worthOf(set.dowry), 'worth the goods named');
-  Terms.settle(st, 8, 2, t, 0);
+  Terms.settle(st, 8, 2, t, 0, 1);
   assert.strictEqual(fl.ewes, 2, 'two ewes led away');
   assert.strictEqual(g0 - VB['sim/stores'].grainOf(hh), 30, 'and thirty rations laid');
   assert.strictEqual(st.pawns[2].advance.n, t.dowry, 'all of it an advance on her share');

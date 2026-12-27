@@ -4,7 +4,7 @@ import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
 import { WORK, DAY, TICKS } from './rules.ts';
 import { register, issue } from './commands.ts';
-import { living } from './records.ts';
+import { isLiving } from './records.ts';
 import { SLEEP, AWAKE, tiredMood, tiredHealth } from './sleep.ts';
 import { unbound, tileHere, bed } from './pose.ts';
 import { release, free, goHome, idle, noWay } from './agents.ts';
@@ -45,7 +45,7 @@ VB.counter(
 // The time since pawn id was last reckoned, taken as it is now: an hour awake owes AWAKE, an hour asleep pays one, within 0 and
 // SLEEP.cap. Once a step at most; not for the dead.
 function reckon(st: State, id: number) {
-  if (living(st, id)) return;
+  if (!isLiving(st, id)) return;
   const p = st.pawns[id];
   if (!p.sleep) p.sleep = fresh(st);
   const s = p.sleep;

@@ -66,7 +66,7 @@ assert.deepStrictEqual(
   'every village is in one group',
 );
 // what is lent stands among the debts until it is paid, not among the goods: the nearer household owes the far one 40, which owes 10 back
-Gifts.setAside(st, b, near, 30, 'loan');
+Gifts.setAside(st, b, near, 30);
 assert.strictEqual(trafficOf(st).length, 2, 'a loan is no goods passed');
 const lend = (from, to, rations) =>
   Obligations.create(st, {

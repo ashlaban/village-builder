@@ -22,7 +22,7 @@ const STAGES = ['rebuildwalls', 'rebuildroof'];
 const REBUILD_HOURS = Object.freeze([BUILD.house.cottage.walls, BUILD.house.cottage.hearth + BUILD.house.cottage.roof]);
 // The timber and hours of farm f's house built anew: a farmhouse's as its rung (sim/timberhouse), else a cottage's walls and roof.
 const plan = (f: Farmstead) =>
-  f.rung === 'timber'
+  f.rung === 'timber' || f.rung === 'hall'
     ? { timber: BUILD.timberHouse.timber, hours: BUILD.timberHouse.hours }
     : { timber: BUILD.timber, hours: REBUILD_HOURS };
 // The steps of the rebuilding's project plan on farm f: the walls with the timber they wait for, then the roof.

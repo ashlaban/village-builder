@@ -29,6 +29,12 @@ const wallsOf = (p: ProjectPlan): PlanStep => {
   if (!s) throw new Error(`plan ${p.id} has no walls step`);
   return s;
 };
+// Plan step s as a cottage's stage, with its tile, its hours and the hours done; a step of another kind is an error here
+const isStage = (s: PlanStep): s is SiteStage => s.place !== undefined && s.hours !== undefined && s.done !== undefined;
+function stageOf(s: PlanStep): SiteStage {
+  if (!isStage(s)) throw new Error(`a step of ${s.kind} is no cottage's stage`);
+  return s;
+}
 // The loads of timber a cottage's site needs at its stage i (as COTTAGE's index): its walls' BUILD.timber until they stand, then none.
 const timberNeed = (i: number) => (i <= COTTAGE.indexOf('walls') ? BUILD.timber : 0);
 // A site's walls wait until BUILD.timber loads of wood lie there (VB-328; site: a plot's walls step, or a site's, sim/sites).
@@ -85,7 +91,7 @@ function finishCottageStage(st: State, plan: ProjectPlan) {
 // ---- a farm's own cottage under way, its site (sim/sites farmSite, VB-1937), read where sim/sites is above the reader ----
 // The site of farm fid's own cottage, or null: st.sites, a few under way.
 const homeSite = (st: State, fid: number): FarmSite | null =>
-  st.sites && st.sites.length ? st.sites.find((s) => s.farm === fid) || null : null;
+  st.sites && st.sites.length ? st.sites.find((s): s is FarmSite => s.farm === fid) || null : null;
 // The plan of site `siteNo` (sim/sites: a settlers' plot among the households' plots; a farm's own cottage among its household's plans,
 // `hid` looked at first), or null: the households' plots, then every holder's plans (a farm's own whose household ended keeps its plan).
 function sitePlan(st: State, siteNo: number, hid: number | null = null): ProjectPlan | null {
@@ -128,6 +134,7 @@ export {
   COTTAGE_HOURS,
   villageOf,
   wallsOf,
+  stageOf,
   timberNeed,
   waitsForTimber,
   cottageSteps,
