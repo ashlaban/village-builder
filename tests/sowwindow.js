@@ -91,7 +91,7 @@ assert.strictEqual(workedPatches(st, f, begun), n, 'the page still reads them');
 assert.strictEqual(stubble.stage, 'stubble', 'a field not begun is not sown');
 {
   // reaped again, half of what was sown is off the ground at half the hours, and none of a field not being reaped
-  const reap = { kind: 'reap', key: `reap:f${f.id}.${begun.id}`, claims: [], done: 6, hours: 12 };
+  const reap = { kind: 'reap', key: `reap:f${f.id}.${begun.id}`, field: begun, claims: [], done: 6, hours: 12 };
   assert.strictEqual(reapedPatches(st, f, begun), 0);
   begun.stage = 'ripe';
   st.jobs.set(reap.key, reap);
