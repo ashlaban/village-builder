@@ -39,14 +39,13 @@ check(
   'dig: upkeep, 1 hand, 3 hours, carried home',
 );
 check(
-  K.urgency(null, { good: 'ore/bog' }, null, MATCH.urgency) === MATCH.urgency.repair,
-  "dig weighs as the house's upkeep: done in the slack",
-);
-check(
   ASK.farmAfterPlans.some((e) => e[0] === 'dig'),
   'dig is asked at the farm',
 );
-check(DIG.reach === 12 && DIG.stock === 4 && DIG.regrow === 1, 'reach 12, stock 4, regrowth 1 a year');
+check(
+  DIG.reach === 12 && DIG.ore === 20 && DIG.stock === 4 && DIG.regrow === 1,
+  'reach 12, ore 20, stock 4, regrowth 1 a year',
+);
 
 const w = world(SEED),
   st = Sim.seed(w, SEED, 'populous');
@@ -270,6 +269,7 @@ if (hc && bog >= 0) {
     if (!f) continue;
     hh.goods.clay = 1;
     hh.goods.wood = 50;
+    hh.ore.bog = 12; // bog ore enough
     const first = D.digSite(s, hh, f);
     if (!first || first.good !== 'clay') continue;
     seen = true;
@@ -285,6 +285,32 @@ if (hc && bog >= 0) {
       D.digSite(s, hh, f)?.good === 'ore/iron',
       `the ore it holds least of: ${JSON.stringify(D.digSite(s, hh, f))}`,
     );
+    // with bog ore in reach too, the ore whose bloom takes fewer hours, never half a bloom of each
+    const bog = Array.from({ length: s.w.N }, (_, i) => i).find(
+      (i) => i !== t && !s.w.deposit[i] && D.mayDig(s, hh, f, i),
+    );
+    [s.w.deposit[bog], s.w.depositLeft[bog]] = [DEPOSIT.BOG_IRON, 100];
+    hh.goods.clay = 4;
+    hh.ore.bog = 3;
+    [hh.digAt['ore/bog'], hh.digAt['ore/iron']] = [bog, t];
+    check(D.digSite(s, hh, f)?.good === 'ore/bog', 'the bloom one load short is finished');
+    hh.ore.bog = 0;
+    const hours = (g, i) => D.stockOf(g) * (3 + (2 * VB['sim/hex'].hexSteps(s.w, f.house, i)) / VB['sim/rules'].SPEED);
+    check(
+      D.digSite(s, hh, f)?.good === (hours('ore/iron', t) <= hours('ore/bog', bog) ? 'ore/iron' : 'ore/bog'),
+      'then the ore of fewer hours a bloom',
+    );
+    // it weighs as the house's upkeep, done in the slack, but for a furnace that stands without it
+    const weighs = () => K.urgency(s, { good: 'ore/iron', farm: f });
+    check(weighs() === DIG.urgency && DIG.urgency === MATCH.urgency.repair, 'ore no furnace waits for: upkeep');
+    VB['sim/facilityrecords'].standsWhole(s, 'furnace/bloomery', f.house, f);
+    check(weighs() === DIG.waited, 'ore the bloomery waits for goes first');
+    hh.ore.iron = 3;
+    check(weighs() === DIG.urgency, 'and no longer once it holds a bloom of it');
+    hh.ore.iron = 0;
+    hh.goods.clay = 1;
+    s.w.deposit[bog] = 0;
+    hh.digAt['ore/bog'] = -1;
     hh.goods.wood = 0;
     check(D.digSite(s, hh, f)?.good === 'clay', `no firewood: clay meanwhile ${JSON.stringify(D.digSite(s, hh, f))}`);
     hh.goods.peat = 0;
