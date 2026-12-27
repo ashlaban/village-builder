@@ -627,6 +627,7 @@ export interface Field {
   browsed?: number;
   part?: number; // the share of the field hoed and sown, absent for the whole (partial sowing, Kim, 7 Dec)
   patches?: number; // while it is being sown, how many of its 49 patches are (sim/fields PATCHES); absent: none
+  cut?: number; // while it is being reaped, how many of its patches are (sim/fields patchesReaped); absent: none
 }
 
 /** A meadow of a farm (@state farmstead.meadows[], sim/meadows). */
@@ -874,7 +875,9 @@ export interface Job {
   plot?: any;
   /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
   party?: number[];
-  patches?: number; // of a field's ploughing and sowing: how many of its patches are sown once it is done (sim/fieldwork plowJob)
+  // of a field's ploughing and sowing, how many of its patches are sown once it is done (sim/fieldwork plowJob); of its reaping, how many were
+  // still to reap when it was posted (reapJob)
+  patches?: number;
   part?: number; // a hoeing of part of its field (partial sowing, Kim, 7 Dec); a mowing of part of its meadow (sim/meadows mowPart)
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };

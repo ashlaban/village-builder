@@ -36,5 +36,21 @@ const doneAt = (kind: keyof typeof TASKS, fd: { stage: string }) => TASKS[kind].
 // A field being sown is sown patch by patch, a patch one of the small hexes of its tile (world/nested): the share of open field fd sown so far.
 const PATCHES = 49;
 const shareSown = (fd: { patches?: number }) => (fd.patches ?? 0) / PATCHES;
+// And it is reaped so (Kim, 27 Dec 2026): the patches under crop on a field sown, and the share of them still to reap.
+const patchesUnder = (fd: { part?: number }) => Math.max(1, Math.round(PATCHES * (fd.part ?? 1)));
+const shareUncut = (fd: { part?: number; cut?: number }) => 1 - (fd.cut ?? 0) / patchesUnder(fd);
 
-export { PATCHES, shareSown, PHASE, phaseOf, isOpen, isStanding, underCrop, isResting, TASKS, doneAt };
+export {
+  PATCHES,
+  shareSown,
+  patchesUnder,
+  shareUncut,
+  PHASE,
+  phaseOf,
+  isOpen,
+  isStanding,
+  underCrop,
+  isResting,
+  TASKS,
+  doneAt,
+};
