@@ -264,6 +264,32 @@ function newLandTorp() {
   check(s3.pawns[p.to].household !== h0.id, 'a household of its own');
   check(!checkState(s3).length, 'invariants: ' + checkState(s3).slice(0, 3).join('; '));
 }
+// a head who plans by hand (automatic planning off): the torp's work is its project's, so it is posted for its people as any head's is
+{
+  const s4 = tinyState(tinyWorld(rows, { seed: 7 }), [{ at: [8, 8], farms: 3, sizes: [6, 5, 5] }], { seed: 7 }),
+    h0 = s4.households[0],
+    a = s4.villages[0];
+  a.alderman = s4.households[1].holder;
+  VB['sim/graph'].single(s4, 'alderman', a.id, a.alderman);
+  VB.sim.inhabit(s4, h0.holder);
+  require('./lib/byhand.js')(VB).setAutoOff(s4, h0.holder);
+  const kid = h0.members.find((id) => id !== h0.holder && s4.pawns[id].age >= 18 && s4.pawns[id].alive);
+  const begun = issue(s4, {
+    actor: h0.holder,
+    verb: 'project',
+    target: h0.id,
+    args: { what: 'heirFarm', heir: kid },
+    source: 'player',
+  });
+  check(begun === true, `begun by a head who plans by hand (${begun})`);
+  VB.sim.advance(s4, VB['sim/rules'].DAY);
+  const work = [...s4.jobs.values()].filter((j) => j.key.startsWith('plot:'));
+  check(work.length > 0, "its first work is posted within a day, with no task of the head's plan for it");
+  check(
+    work.every((j) => !j.named),
+    'open to the household, not a suggestion',
+  );
+}
 if (failed) process.exit(1);
 console.log(
   `torp ok: site ${site.hours.toFixed(1)} hours out, by the brook; leave refused without an alderman, given with one; ${TORP.days} days owed a year`,
