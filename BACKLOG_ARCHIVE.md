@@ -1179,3 +1179,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2315](backlog/VB-2315.md) | Churches that start small and can grow: a chapel and a small church | - | 2 | M | A chapel and a small wooden church beside the big one, each cheaper; a larger one takes the place of a smaller in its churchyard, whose giver keeps the name (Kim, 27 Dec 2026) |
 | [VB-2289](backlog/VB-2289.md) | The notice board: a settler takes paid work | - | 2 | M | A pawn sees on its village's green the paid work it could take today and takes a job |
 | [VB-2331](backlog/VB-2331.md) | The notice board as the hub for paid work and trade | - | 2 | L | One board for every household's paid work, goods for sale and goods wanted |
+| [VB-2332](backlog/VB-2332.md) | A church a village raises together | - | 2 | M | A village's meeting votes to raise a church, its farms owe days of work on it, and all who worked on it share its standing (Kim, 27 Dec 2026) |
