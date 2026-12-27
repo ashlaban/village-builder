@@ -7,7 +7,7 @@
 // more (PROJECT.min), the wood and the building each one project. The work is counted in hand-hours, not days on the calendar: a step's
 // days are its hand-hours over its crew's free hours a day. The view flags clashes and closing windows first (Kim: primarily flag
 // conflicts, concerns and problems; pointers second). The household level only for now; a village's projects later, at its own level.
-import type { State, Field, Job } from '../types.ts';
+import type { State, Field, Job, SitePlace } from '../types.ts';
 import { DAY, YEAR, YEAR_DAYS, WORK, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
 import { ripeAfter } from './weather.ts';
@@ -18,6 +18,9 @@ import { isHand } from './ages.ts';
 import { taskPlan, headOf } from './steps.ts';
 import { agenda } from './strip.ts';
 import { sheafLots } from './stores.ts';
+import { projectsOf } from './projects.ts';
+import { cottageAt, clearingLeft } from './expansion.ts';
+import { COTTAGE } from './cottageplan.ts';
 
 // min: the hand-hours from which the plan's other work is a project (Kim, 18 Dec: about a day's work for one hand; work for one hand a
 // day or two hands half a day is the same); days: the year shown, in game days
@@ -32,6 +35,7 @@ const FAMILY: Record<string, string> = {
   farmstead: 'build',
   upgrade: 'build',
   stonebase: 'build',
+  stonewalls: 'build',
   tileroof: 'build',
   outbuilding: 'build',
   publicwork: 'build',
@@ -58,7 +62,7 @@ type Step = {
 };
 type Project = {
   key: string;
-  kind: 'crop' | 'hay' | 'wood' | 'build' | 'work';
+  kind: 'crop' | 'hay' | 'wood' | 'build' | 'torp' | 'work';
   name: string;
   crop: string | null;
   icon: string; // a page icon name hint: the crop, or the step's kind
@@ -399,6 +403,45 @@ function otherProjects(c: Ctx): Project[] {
   }
   return [...other.values()].filter((P) => P.steps.reduce((n, s) => n + s.hours, 0) >= PROJECT.min);
 }
+// ---- the farms the household clears on new ground (sim/torp; Kim, 27 Dec 2026): one project each, a step a stage ----
+// Its people build one in the hours the rest leaves, so its end is a forecast at the pace so far, at least TORP_PACE hand-hours a day;
+// its load is on no hand, and nobody's face is on it: it is no one's until it is granted.
+// @tunable TORP_PACE (Proposed): the hand-hours a day the forecast reckons with at least
+const TORP_PACE = 4;
+function torpProjects(c: Ctx): Project[] {
+  const out: Project[] = [];
+  for (const p of projectsOf(c.st, 'household', c.hid)) {
+    if (p.what !== 'plot' || p.split || cottageAt(p) >= COTTAGE.length) continue;
+    const left = p.steps.map((s) => {
+      const tiles = (s.places || []) as SitePlace[];
+      return s.kind === 'clear'
+        ? { kind: 'clear', all: clearingLeft(c.st, tiles, true), left: clearingLeft(c.st, tiles, false) }
+        : { kind: s.kind, all: s.hours ?? 0, left: Math.max(0, (s.hours ?? 0) - (s.done ?? 0)) };
+    });
+    const worked = left.reduce((n, x) => n + x.all - x.left, 0),
+      pace = Math.max(TORP_PACE, worked / Math.max(1, (c.st.t - (p.started ?? c.st.t)) / DAY));
+    let at = c.st.t;
+    const steps = left
+      .filter((x) => x.left > 0)
+      .map((x) => {
+        const start = at;
+        at += (x.left / pace) * DAY;
+        return step({ kind: x.kind, label: x.kind, hours: x.left, start, end: at, crew: [] });
+      });
+    if (steps.length)
+      out.push({
+        key: `torp:${p.id}`,
+        kind: 'torp',
+        name: 'new farm',
+        crop: null,
+        icon: 'torp',
+        fields: [],
+        steps,
+        spare: null,
+      });
+  }
+  return out;
+}
 // ---- each hand's load a day, and where it runs over its free hours ----
 // The days of the year shown that a step runs on
 function daysOf(c: Ctx, s: Step) {
@@ -452,7 +495,7 @@ function projectsView(st: State, id: number) {
   const c = context(st, id);
   if (!c) return null;
   const hay = hayProject(c),
-    projects = [...cropProjects(c), ...(hay ? [hay] : []), ...otherProjects(c)],
+    projects = [...cropProjects(c), ...(hay ? [hay] : []), ...otherProjects(c), ...torpProjects(c)],
     load = loads(c, projects);
   flag(c, projects, load);
   const { y0, yEnd, free, crew0 } = c;

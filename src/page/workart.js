@@ -159,6 +159,7 @@ const STANDS = {
   rebuildroof: atHouse,
   foundation: atHouse,
   raise: atHouse,
+  wallstone: atHouse,
   barnbase: atYard('barn', 11),
   barnroof: atYard('barn', 12),
   byreroof: atYard('byre', 11),

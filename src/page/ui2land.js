@@ -710,6 +710,9 @@ function landMarks(id, hh, f) {
       site,
       JSON.stringify(V.projects || 0),
       V.tiles.field,
+      torpPlans(hh)
+        .map((p) => `${p.id}${torpDone(p)}${p.granted}`)
+        .join(),
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
       JSON.stringify(ui.cull || 0),
@@ -759,8 +762,23 @@ function landMarks(id, hh, f) {
           : null,
       });
   });
+  // a torp finished and empty: a house of the household's no one lives in, gold where the one it was built for has gone elsewhere
+  const unused = new Set(VB['sim/torpgrant'].unusedTorps(st, hh).map((x) => x.plan));
+  for (const p of torpPlans(hh))
+    if (torpDone(p) && p.granted === undefined && torpHouse(p) !== ui.at) {
+      const press = unused.has(p.id) ? 1 : 0,
+        why = press ? 'An unused house: let it or give it away' : 'A new farm, finished and empty';
+      marks.push({
+        id: `torp${p.id}`,
+        tile: torpHouse(p),
+        cls: `u2-round ${toneCls(press)}`,
+        html: roundIcon(goodIcon('torp'), press ? '!' : ''),
+        why,
+        note: press && { icon: goodIcon('torp'), name: 'Unused house', n: '!', press },
+      });
+    }
   for (const p of V.projects || [])
-    if (p.tile >= 0 && p.tile !== ui.at)
+    if (p.tile >= 0 && p.tile !== ui.at && !marks.some((m) => m.id === `torp${p.id}`))
       marks.push({
         id: `site${p.id}`,
         tile: p.tile,

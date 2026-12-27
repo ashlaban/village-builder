@@ -65,7 +65,7 @@ import { fetchGoesOn, feedAway, dayAway, siteLodgers, strayConsignments } from '
 import * as M_sim_sleepers from './sleepers.ts';
 import { playerStep } from './player.ts';
 import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
-import { riteDay, callRites } from './venues.ts';
+import { riteDay, callRites, eveningDay, callEvenings } from './venues.ts';
 import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
 import { markWorth } from './wealth.ts';
@@ -681,6 +681,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/venues',
     note: "the season's rite called on each village green (VB-522)",
     run: (st: State) => callRites(st),
+  },
+  {
+    every: 'day',
+    when: (st: State, c: Cal) => eveningDay(c),
+    owner: 'sim/venues',
+    note: 'the evening on the green called in each village, on the last day of a game week (Kim, 27 Dec 2026)',
+    run: (st: State) => callEvenings(st),
   },
   {
     every: 'day',

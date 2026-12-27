@@ -331,6 +331,17 @@ for (const far of [false, true]) {
   check(ask(at.house) === true, 'begun at the place named');
   const p = Projects.ownOf(s5, h0.id);
   check(p.steps[0].places[0].tile === at.house && (p.newLand === a.id) === far, 'at that place, on new land or not');
+  // among the household's projects, a step a stage one after another, on no hand's load (Kim, 27 Dec 2026)
+  const v = VB['sim/projectview'].projectsView(s5, h0.holder),
+    row = v.projects.find((x) => x.kind === 'torp');
+  check(
+    row && row.steps.map((x) => x.label).join() === 'clear,foundation,walls,hearth,roof',
+    `its stages in Projects (${row && row.steps.map((x) => x.label)})`,
+  );
+  check(
+    row.steps.every((x, i) => x.end > x.start && !x.crew.length && (!i || x.start === row.steps[i - 1].end)),
+    'one after another, no face on them',
+  );
 }
 if (failed) process.exit(1);
 console.log(

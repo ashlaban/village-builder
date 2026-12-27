@@ -6,7 +6,7 @@
 const OUTBUILDING = new Set(['barn', 'byre', 'storehouse']); // the kinds with a place of their own in the yard (world/yards)
 const HALF_ROOFED = { barn: 'lada', byre: 'byre', storehouse: 'harbre' }; // the art of each when it stands, for its width
 const WORN_TINT = 0xb8aca0; // a building due for mending
-// `half`: half its front, and `deep` its depth: a church's plot is as large as the church
+// `half`: half its front, and `deep` its depth: a church's plot is as large as the church (page/churchart)
 function stakes(x, y, fac, K, half = 9, deep = 9) {
   const g = new PIXI.Graphics(),
     n = Math.max(4, K.stages.length);
@@ -23,17 +23,19 @@ function stakes(x, y, fac, K, half = 9, deep = 9) {
   }
   return g;
 }
+// The art `name` of CRAFT, its fire out and its fire lit, by facility fac's walls
+const craftLook = (name, fac) => (fac.walls === 'stone' ? [stoneArt(name, 0), stoneArt(name, 1)] : art.craft[name]);
 // The art `name` of CRAFT for facility fac with its foot at (x, y), greyed as fac is worn, its roof under the snow of its tile
 function drawPart(name, fac, x, y) {
   const C = CRAFT[name],
-    sp = place(art.craft[name][0], x, y, 0.5, C.foot, L.objects, C.sc);
+    sp = place(craftLook(name, fac)[0], x, y, 0.5, C.foot, L.objects, C.sc);
   if (VB['sim/facilities'].conditionOf(st, fac) < 0.5) sp.tint = WORN_TINT;
   return roofSprite(sp, fac.tile);
 }
 // A craft building with its foot at (x, y); one with a fire smokes and shows it while someone works there (page/animate).
 function drawCraft(fac, x, y) {
   const C = CRAFT[fac.kind],
-    [dark, lit] = art.craft[fac.kind],
+    [dark, lit] = craftLook(fac.kind, fac),
     roof = drawPart(fac.kind, fac, x, y);
   if (!C.jobs) return;
   const px = x + (C.hole[0] - dark.width / 2) * C.sc,
@@ -92,11 +94,12 @@ function drawFacilities(wd) {
     const K = VB['sim/facilityrecords'].FACILITY[fac.kind];
     if (!K || K.unseen || fac.farm !== undefined) continue;
     const [x, y] = standsAt(wd, fac);
-    if (fac.kind === 'church' && fac.built !== null) drawChurchyard(wd, fac);
+    if (fac.replaced !== undefined) continue; // a larger church stands in its place
+    const church = VB['sim/works'].isChurch(fac.kind);
+    if (church && fac.built !== null) drawChurchyard(wd, fac);
     else if (fac.built !== null) drawCraft(fac, x, fac.kind.startsWith('bridge') ? y + 5 : y + 13);
     else {
-      const church = fac.kind === 'church',
-        g = church ? stakes(x, y + CHURCH.line - 7, fac, K, 13, 11) : stakes(x, y, fac, K);
+      const g = church ? churchStakes(x, y, fac, K) : stakes(x, y, fac, K);
       g.zIndex = church ? y + CHURCH.line : y + 6;
       L.objects.addChild(g);
     }

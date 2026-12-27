@@ -192,15 +192,17 @@ function farmIcon(f) {
     });
   const v = f.id % 3,
     ruin = f.state === 'ruin',
-    tiled = f.roof === 'tile';
+    tiled = f.roof === 'tile',
+    stone = f.walls === 'stone',
+    look = (draw) => (stone ? inStoneWalls(draw) : draw());
   if (f.rung === 'hall' && !ruin)
-    return icon(`hall${f.decor || 0}${tiled ? 't' : ''}`, (g) => {
-      const b = hallCanvas(f.decor || 0, tiled),
+    return icon(`hall${f.decor || 0}${tiled ? 't' : ''}${stone ? 's' : ''}`, (g) => {
+      const b = look(() => hallCanvas(f.decor || 0, tiled)),
         bh = (100 * b.height) / b.width;
       g.drawImage(b, 0, 98 - bh, 100, bh); // the great house (page/hallart)
     });
-  return icon(`stuga${v}${ruin ? 'r' : ''}${tiled ? 't' : ''}`, (g) => {
-    const b = stugaCanvas(v, tiled);
+  return icon(`stuga${v}${ruin ? 'r' : ''}${tiled ? 't' : ''}${stone ? 's' : ''}`, (g) => {
+    const b = look(() => stugaCanvas(v, tiled));
     const bw = b.width / ARTK,
       bh = b.height / ARTK;
     if (ruin) g.drawImage(b, 8, 100 - bh * 0.55, bw, bh * 0.55);
