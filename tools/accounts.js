@@ -129,7 +129,8 @@ function lineOf(holder, d) {
   // a door sale's price (sim/woodsale): paid out at the buyer's door, laid there and brought in by the seller as grain that lay (a gift)
   if (k === 'sale') return n > 0 ? 'in.sales' : 'out.sales';
   if (k === 'away') return n > 0 ? 'in.packsHome' : 'out.packed';
-  if (k === 'share' || k === 'wage' || k === 'handingOn' || k === 'provisions' || k === 'start')
+  // (a rent paid in grain is a due as a share and a wage are: sim/paying payDue)
+  if (k === 'share' || k === 'wage' || k === 'rent' || k === 'handingOn' || k === 'provisions' || k === 'start')
     return n > 0 ? 'in.handedOn' : 'out.handedOn';
   return 'other.' + k; // a kind this report does not know yet: it shows, so that it is placed
 }

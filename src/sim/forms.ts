@@ -107,7 +107,6 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   fair: 0,
   handsToday: 0,
   herdsAway: 0,
-  idlers: 0,
   fosters: 0,
   dynasties: 0,
   lastMeeting: 0,

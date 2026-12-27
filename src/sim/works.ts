@@ -14,7 +14,7 @@ import { freeFor } from './territory.ts';
 import { declareMaking } from './makings.ts';
 import { onTile } from '../world/grid.ts';
 import * as Land from './land.ts';
-import { turnGate } from './entrances.ts';
+import { turnGate, noYard } from './entrances.ts';
 import { opens } from './walking.ts';
 import { jobs } from './tasks.ts';
 import { log, fullName, atHousehold, ancestorsOf, personEvent } from './records.ts';
@@ -148,6 +148,7 @@ const NORTH = [1, 2], // the sides of a hex over its upper edges, as w.nb number
 function hallow(st: State, t: number, green: number) {
   Land.take(st, t);
   Land.raise(st, t, green);
+  noYard(st.w, t);
   // @reads w.gate: the gate just made, turned or not
   const side = st.w.gate[t],
     to = NORTH.includes(side) ? SOUTHERLY[side].find((d) => opens(st.w, t, d)) : undefined;

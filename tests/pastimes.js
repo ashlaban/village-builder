@@ -19,8 +19,8 @@ const { cal, WORK, YEAR } = VB['sim/rules'];
 
 assert.deepStrictEqual(
   Object.keys(PASTIMES).sort(),
-  ['company', 'fire', 'green', 'play', 'practise', 'visit'],
-  'the six pastimes of the row',
+  ['fire', 'play', 'practise', 'visit'],
+  'the four pastimes of the row: none is a stroll (Kim, 27 Dec 2026)',
 );
 const st = probe.state(1); // seed 1: a child of 7 to 13 (7 before VB-1951 gave the layout its own draws)
 st.naturalDeaths = false;
@@ -42,32 +42,30 @@ const atHome = (q) => {
 };
 const endOf = (g) => g.path[g.path.length - 1];
 const nearTile = (g, tile, r = 40) => Math.hypot(endOf(g)[0] - st.w.hx[tile], endOf(g)[1] - st.w.hy[tile]) <= r;
-// the draw is among a visit, the green, the fire and play: a test leaves one of them its weight
-const W0 = { ...PASTIME.weights },
-  seek0 = SOCIAL.seek;
+// the draw is among a visit, the fire and play: a test leaves one of them its weight
+const W0 = { ...PASTIME.weights };
 const only = (...kinds) => {
   for (const k of Object.keys(W0)) PASTIME.weights[k] = kinds.includes(k) ? W0[k] : 0;
 };
-SOCIAL.seek = 0; // no company, but where the test asks for it
 
 const alive = st.pawns.filter((p) => p.alive);
 const adults = alive.filter((p) => age(st, p) >= 18),
   kids = alive.filter((p) => age(st, p) >= 7 && age(st, p) < 14);
 assert.ok(adults.length >= 4 && kids.length >= 1, 'adults and a child of 7 to 13');
 
-// play: a child of 7 to 13 plays, on the green; an adult does not, and a child neither visits nor idles on the green as its elders do
+// play: a child of 7 to 13 plays, on the green; an adult does not, and a child does not visit as its elders do; the green is no pastime
 const kid = kids[0],
   kg = free(kid),
   v = st.villages[farmOf(kid).village];
 assert.ok(v.green, 'the probe village has a green');
-only('play', 'green', 'visit');
+only('play', 'visit');
 P.ownTime(st, kg);
 assert.strictEqual(kg.pastime.kind, 'play');
 assert.ok(nearTile(kg, v.center), 'it walks to the green');
 assert.strictEqual(Sim.describe(st, kid.id), 'Running off to play');
 assert.match(P.why(st, adults[0].id, 'play', null), /not of an age/);
 assert.match(P.why(st, kid.id, 'visit', { with: adults[0].id }), /too young/);
-assert.match(P.why(st, kid.id, 'green', null), /children play/);
+for (const gone of ['green', 'company']) assert.match(P.why(st, adults[0].id, gone, null), /there is no pastime/);
 
 // a visit: one with a close friend at home on another farm of its village may visit, and walks there
 const x = adults[0],
@@ -110,18 +108,17 @@ assert.strictEqual(P.of(st, x.id), null, 'called: the pastime is over');
 assert.ok(A.wantsWork(st, xg, cal(st.t)), 'and it wants work');
 assert.strictEqual(Sim.describe(st, x.id), 'Resting');
 
-// the green; and a task that opens cuts the pastime: the pawn takes it as an idle pawn did
-only('green');
+// a task that opens cuts the pastime: the pawn takes it as an idle pawn did
+only('fire');
 xg.idleUntil = 0;
 P.ownTime(st, xg);
-assert.strictEqual(xg.pastime.kind, 'green');
-assert.ok(nearTile(xg, st.villages[farmOf(x).village].center));
-assert.strictEqual(Sim.describe(st, x.id), 'Strolling to the green');
+assert.strictEqual(xg.pastime.kind, 'fire');
+assert.ok(P.of(st, x.id), 'at home, at its pastime');
 const job = Sim.opportunities(st, x.id).find((o) => o.verb === 'work' && o.why === null);
 assert.ok(job, 'work it may take');
 assert.strictEqual(issue(st, { actor: x.id, verb: 'work', target: job.target, source: 'planner' }), true);
 assert.ok(xg.job && P.of(st, x.id) === null, 'at work, the pastime is over');
-assert.ok(!/green/.test(Sim.describe(st, x.id)));
+assert.ok(!/yard|fire|home/i.test(Sim.describe(st, x.id)), Sim.describe(st, x.id));
 
 // the fire: at home with its housemates; it weighs more in winter, and for the old and the weak
 only('fire');
@@ -146,7 +143,7 @@ const wg = free(w),
 P.ownTime(st, wg);
 assert.deepStrictEqual([wg.pastime.kind, wg.pastime.farm, !!wg.homeward], ['fire', farmOf(w).id, false]);
 assert.ok(nearTile(wg, farmOf(w).house, 20), 'in the light seasons it sits in its yard');
-assert.strictEqual(Sim.describe(st, w.id), 'Strolling home');
+assert.strictEqual(Sim.describe(st, w.id), 'Walking home');
 w.born = st.t - 70 * YEAR;
 free(w);
 P.ownTime(st, wg);
@@ -183,28 +180,6 @@ if (P.of(st, w.id)) assert.strictEqual(Sim.describe(st, w.id), 'Practising milli
   assert.strictEqual(level(), l1, 'begun again and again, no more');
 }
 
-// company, as built: it joins one it likes who is free out of doors
-SOCIAL.seek = 4;
-only();
-const m = adults.find(
-  (q) =>
-    q !== x &&
-    q !== w &&
-    farmOf(q).village === farmOf(w).village &&
-    VB['sim/relations'].opinionOf(st, w.id, q.id) > -0.04,
-);
-assert.ok(m, 'one of its village it likes');
-for (const g of st.agents) if (g.id !== m.id && g.id !== w.id) g.inside = true;
-const mg = free(m);
-free(w);
-st.idlers = null;
-wg.x = mg.x + 60;
-P.ownTime(st, wg);
-assert.deepStrictEqual([wg.pastime.kind, wg.pastime.with], ['company', m.id]);
-assert.strictEqual(Sim.describe(st, w.id), `Walking over to ${m.given}`);
-assert.match(P.why(st, w.id, 'company', { with: x.id }), /not free out of doors/);
-SOCIAL.seek = 0;
-
 // the verb: refusals change nothing; the planner's choice and the played pawn's pass the same check
 const snap = () => JSON.stringify(st.agents.map((g) => [g.x, g.y, g.path, g.homeward, g.idleUntil, g.pastime]));
 const before = snap(),
@@ -212,9 +187,9 @@ const before = snap(),
 for (const [cmd, why] of [
   [{ actor: x.id, verb: 'pastime', target: 'chess' }, /there is no pastime/],
   [{ actor: x.id, verb: 'pastime', target: 'play' }, /not of an age/],
-  [{ actor: x.id, verb: 'pastime', target: 'green', args: { until: st.t - 1 } }, /past/],
-  [{ actor: x.id, verb: 'pastime', target: 'company' }, /spent with someone/],
-  [{ actor: 9999, verb: 'pastime', target: 'green' }, /not a living pawn/],
+  [{ actor: x.id, verb: 'pastime', target: 'fire', args: { until: st.t - 1 } }, /past/],
+  [{ actor: x.id, verb: 'pastime', target: 'visit' }, /spent with someone/],
+  [{ actor: 9999, verb: 'pastime', target: 'fire' }, /not a living pawn/],
   ...(dead ? [[{ actor: dead.id, verb: 'pastime', target: 'fire' }, /not a living pawn/]] : []),
 ]) {
   const res = issue(st, { source: 'player', ...cmd });
@@ -227,7 +202,7 @@ atHome(y);
 const mine = Sim.opportunities(st, x.id).filter((o) => o.verb === 'pastime');
 const names = mine.map((o) => o.pastime.name);
 assert.ok(
-  names.includes('Go to the green') && names.includes('Sit at home') && !names.includes('Go and play'),
+  !names.includes('Go to the green') && names.includes('Sit at home') && !names.includes('Go and play'),
   `an adult's pastimes: ${names}`,
 );
 assert.ok(names.includes(`Visit ${y.given} at ${farmOf(y).name}`), `a visit to its friend at home: ${names}`);
@@ -249,7 +224,6 @@ assert.deepStrictEqual(checkState(st), [], 'invariants at the end');
 const saved = Sim.load(probe.world(), JSON.parse(JSON.stringify(Sim.save(st))));
 assert.deepStrictEqual(saved.agents[x.id].pastime, st.agents[x.id].pastime, 'a save keeps the pastime');
 Object.assign(PASTIME.weights, W0);
-SOCIAL.seek = seek0;
 console.log(
   `pastimes ok: ${Object.keys(PASTIMES).join(', ')} each reached; the verb refuses with a reason; the call and a task cut a pastime; ${fullName(x)} had ${names.length} to choose from`,
 );

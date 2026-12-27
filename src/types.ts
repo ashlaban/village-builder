@@ -258,8 +258,6 @@ export interface State {
   lyingBy?: Map<string, LyingLoad[]>;
   /** @state src/sim/lying.ts */
   lying?: LyingLoad[];
-  /** @state src/sim/relations.ts */
-  idlers?: any;
   /** @state src/sim/stories.ts */
   stories?: Map<number, Story>;
   /** @state src/sim/stories.ts */
@@ -447,6 +445,7 @@ export interface World {
   waterDepth: Float32Array;
   /** @state src/sim/entrances.ts */
   gate: Int8Array;
+  yard: Int8Array;
   /** @state src/sim/land.ts */
   dev: Uint8Array;
   /** @state src/sim/walking.ts */

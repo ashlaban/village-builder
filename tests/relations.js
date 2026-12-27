@@ -246,62 +246,10 @@ const talking = st.agents.filter((ag) => ag.talk).length;
 check(st.talks > t1 && talking === 2 * (st.talks - t1), `${st.talks - t1} talks, ${talking} pawns talking`);
 check(checkState(st).length === 0, 'invariants after talk: ' + checkState(st).slice(0, 3).join('; '));
 
-// company: an idle pawn joins someone it likes who idles in its village, never someone it dislikes
-const A = VB['sim/agents'],
-  seek0 = SOCIAL.seek,
-  vill = (p) => Sim.settlementIdOf(st, p);
-SOCIAL.seek = 4; // past the sociability trait's 0.25 to 0.75 (VB-520): it always seeks, whatever the run before drew
-const [x, fr, foe] = (() => {
-  const home = (q) => q.alive && st.agents[q.id].away === undefined; // not away on a road (sim/journeys)
-  for (const p of adults) {
-    if (!home(p)) continue;
-    const same = adults.filter((q) => home(q) && q !== p && vill(q) === vill(p) && R.bond(st, p.id, q.id) === null);
-    const liked = same.find((q) => R.compat(st, p.id, q.id) > 0.2),
-      other = same.find((q) => q !== liked);
-    if (liked && other) return [p, liked, other];
-  }
-  return [];
-})();
-check(x && fr && foe, 'three unrelated adults of one village');
-Ties.addTie(st, x.id, fr.id, AF.known);
-for (let k = 0; k < 5; k++) {
-  R.remember(st, x.id, foe.id, 'claim');
-  R.remember(st, x.id, foe.id, 'refusedMatch');
-}
-const home = st.farmsteads[st.households[x.household].farmstead].house,
-  hx = st.w.hx[home],
-  hy = st.w.hy[home];
-for (const ag of st.agents) {
-  ag.inside = true;
-  ag.talk = null;
-}
-const idleAt = (p, dx) => {
-  const g = st.agents[p.id];
-  VB['sim/agents'].release(st, g);
-  VB['sim/agents'].standStill(st, g);
-  g.inside = false;
-  g.x = hx + dx;
-  g.y = hy;
-};
-idleAt(fr, 40);
-st.idlers = null; // the hour's idlers are a cache (sim/relations): the test placed them by hand
-const ax = st.agents[x.id];
-VB['sim/pastimes'].ownTime(st, ax); // the planner's idle choice (VB-168; company, VB-1552)
-const end = ax.path[ax.path.length - 1];
-check(
-  Math.abs(end[0] - (hx + 40)) <= 8 && Math.abs(end[1] - hy) <= 4,
-  `walks to the friend: ends at ${end.slice(0, 2).map(Math.round)}, friend at ${hx + 40},${hy}`,
-);
-st.agents[fr.id].inside = true;
-idleAt(foe, 40);
-st.idlers = null;
-check(R.companyFor(st, ax) === null, 'never joins someone it dislikes');
-SOCIAL.seek = seek0;
-
 // familiarity (VB-127): stored on the pawn's own decay scale, read as halving every year; put back on today's scale without change
 const TS = SOCIAL.ties,
   YEAR = YEAR_DAYS * DAY,
-  [f0, f1] = adults.filter((p) => p.alive && p.id !== x.id).map((p) => p.id);
+  [f0, f1] = adults.filter((p) => p.alive).map((p) => p.id);
 const fp = st.pawns[f0],
   tieT0 = fp.tieT;
 fp.ties.delete(f1);
