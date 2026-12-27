@@ -125,9 +125,9 @@ eventKinds('sim/tradeparty', { partyOut: { keep: 'generation' } }); // the alder
 
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead as number].house;
 // What household hh lacks of a good: its need (iron the mending's, where iron pays it: sim/ironwork; copper its kettles', sim/copper)
-// beyond what it holds.
+// beyond what it holds; none where only its savings lack it (sim/targets saves), which are worth no journey.
 const lack = (st: State, hh: Household, good: string) =>
-  Math.max(0, Targets.need(st, hh, good) - Stores.heldOf(hh, good));
+  Targets.saves(st, hh, good) ? 0 : Math.max(0, Targets.need(st, hh, good) - Stores.heldOf(hh, good));
 // What a back carries of a good, in its units, by its weight (sim/goods)
 const backOf = (good: string) => Goods.bears(good);
 // The units of a good a party of household hh buys from household o: its lack, or PARTY.years of its wear where that is more, whole, at

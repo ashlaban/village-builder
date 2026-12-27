@@ -815,7 +815,8 @@ const TRAITS = Object.freeze({
   // STORY.lie, the chance a pawn with an enemy makes up a story about it (2 × (1 − honour), 1 at 0.5 as every act; 0.5 + ambition);
   // judge: times the counter-story
   // a lie it knew better than gives of the liar (0.5 + honour; sim/stories). talk: times the chance to start a talk at
-  // its turn (SOCIAL.talk.chance), at most 1; seek: times SOCIAL.seek. idleWait: times IDLE.wait (the design's 4 to 2 hours about its 3).
+  // its turn (SOCIAL.talk.chance), at most 1; seek: times a visit's weight in the draw of a pastime (sim/pastimes). idleWait: times
+  // IDLE.wait (the design's 4 to 2 hours about its 3).
   // ahead: times AHEAD, the chance a member through its day's list early gets ahead (the next task the head would give it, else
   // practice at its craft; Kim, 14 Dec; sim/day getAhead).
   // malleability: times a custom's malleability in its attitudes' drift; cause: times the chance to take up a cause. recover: times

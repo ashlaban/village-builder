@@ -567,7 +567,14 @@ function placeTiles(f, what = ui.place) {
     if (w.hx[j] >= x0 && w.hx[j] <= x1 && w.hy[j] >= y0 && w.hy[j] <= y1 && !w.water[j]) seen.push(j);
   if (seen.length <= PLACE_MAX)
     for (const j of seen)
-      if (GIFTS[what] ? giftTakes(what, j) : Sim.placeWhy(st, st.player.pawn, what, j) === null) set.add(j);
+      if (
+        what === 'torp'
+          ? torpPlaces(playedHouse().hh).places.has(j)
+          : GIFTS[what]
+            ? giftTakes(what, j)
+            : Sim.placeWhy(st, st.player.pawn, what, j) === null
+      )
+        set.add(j);
   ui.placeTiles = { key, set };
   return set;
 }
@@ -585,18 +592,30 @@ function moveWords(i) {
 }
 // Each frame in play (renderHud): the line of help while placing, and the tiles that take it marked on the map.
 function renderBuild(f) {
-  if (ui.place && !GIFTS[ui.place] && !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok))
+  if (
+    ui.place &&
+    ui.place !== 'torp' &&
+    !GIFTS[ui.place] &&
+    !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)
+  )
     ui.place = null; // it can no longer be placed
-  const B = ui.place ? BUILD_WHAT[ui.place] || GIFTS[ui.place] : null,
+  const torp = ui.place === 'torp',
+    B = ui.place && !torp ? BUILD_WHAT[ui.place] || GIFTS[ui.place] : null,
     // the build mode marks the tiles the farmstead can stand on while there is a camp (page/ui2bmode)
     mark =
       ui.place ||
       (ui.bmode && Sim.buildMenu(st, st.player.pawn).some((e) => e.what === 'farmstead' && e.ok) ? 'farmstead' : null);
-  u2.help.hidden = !B;
+  u2.help.hidden = !B && !torp;
   const key = mark
     ? `${mark}|${Math.floor(st.t)}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}`
     : '';
-  if (B && u2.help.dataset.what !== ui.place) {
+  if (torp) {
+    const k = torpHelpKey();
+    if (u2.help.dataset.what !== k) {
+      u2.help.dataset.what = k;
+      u2.help.innerHTML = torpHelp();
+    }
+  } else if (B && u2.help.dataset.what !== ui.place) {
     u2.help.dataset.what = ui.place;
     u2.help.innerHTML =
       `${B.icon()}<span>Tap a marked tile</span>` +
@@ -606,6 +625,7 @@ function renderBuild(f) {
   if (!needsDraw('placing', key)) return;
   placeG.clear();
   if (!mark) return;
+  if (torp) return torpOutline();
   for (const j of placeTiles(f, mark)) if (j !== ui.at) placeG.poly(hexPoly(j, 0.86));
   placeG.fill({ color: 0xfff7ec, alpha: 0.28 }).stroke({ width: 2.5 / cam.z, color: 0xfff7ec, alpha: 0.9 });
 }
@@ -700,7 +720,8 @@ window.addEventListener(
   (e) => {
     if (e.key !== 'Escape' || !ui.place || !$('landing').hidden) return;
     e.stopImmediatePropagation();
-    buildPick(null);
+    if (ui.place === 'torp') torpStop();
+    else buildPick(null);
   },
   true,
 );

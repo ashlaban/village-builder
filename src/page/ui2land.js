@@ -392,7 +392,10 @@ function cropActs(i, facts) {
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
+  if (ui.place === 'torp') return torpView(i);
   if (ui.place) return GIFTS[ui.place] ? giftView(i) : placingView(i);
+  const torp = torpPlotView(i, hh);
+  if (ui.bmode && torp) return { name: torp.title, body: torp.body, facts: torp.facts, acts: [] };
   if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
   const P0move = (planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
@@ -480,6 +483,11 @@ function placeView(i, id, hh, f) {
     body += x.body;
     facts.push(...x.facts);
     acts.push(...x.acts);
+  } else if (torp) {
+    // a farm cleared for a child (page/ui2torp)
+    title = torp.title;
+    body += torp.body;
+    facts.push(...torp.facts);
   } else if (otherFarm(i, f)) {
     // another farm's house: its name, its people, and Give (page/ui2give)
     const g = otherFarm(i, f);
@@ -574,8 +582,8 @@ function placeView(i, id, hh, f) {
   }
   if (i === f.house) acts.push(...stones); // a stone for the dead (page/ui2stone)
   if (i === f.house && hh.holder === id) {
-    const torp = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
-    if (torp) acts.push(torp);
+    const clear = torpAct(hh); // a torp for a grown child of the head (sim/projectmenu heirWhy), the head's project
+    if (clear) acts.push(clear);
     if (!campOf(f)) acts.push(...aleAct(id, f, facts), ...workshopActs(hh)); // an ale evening tonight; the workshops (page/ui2smith)
   }
   if (i !== f.house) {
@@ -1125,21 +1133,27 @@ function aleExpect(X) {
       label: 'Standing to expect',
       why: `Your standing rises by 1 for every ${each} guests who come, for ${BREW.years} years.`,
     },
+    ...(X.treasures > 0
+      ? [
+          {
+            k: 'alehang',
+            icon: goodIcon('hanging'),
+            n: `+${Math.max(1, Math.round(100 * X.treasures))}`,
+            label: 'Your hangings',
+            why: `Your hangings are up for the guests: each thinks about ${Math.max(1, Math.round(100 * X.treasures))} better of you for them.`,
+          },
+        ]
+      : []),
   ];
 }
-// The act Torp at the house of the played head (tenant playtest, Kim 21 Dec 2026): clearing a torp for the first child of the head after
-// the heir, by the custom's ranking, that may have one now (sim/projectmenu heirWhy: grown, holding no farm nor plot, the alderman's
-// leave and a site); the head's project, as the automatic head's menu begins it. None while no child may.
+// The act New farm at the house of the played head (tenant playtest, Kim 21 Dec 2026), while a child at home may have a farm cleared: the
+// choosing of its place on the map, as the build mode's button (page/ui2torp; Kim, 27 Dec 2026).
 function torpAct(hh) {
-  const PM = VB['sim/projectmenu'],
-    rank = VB['sim/heirranking'].heirRanking(st, hh),
-    heir = rank
-      .slice(1)
-      .find((k) => st.pawns[k].alive && st.pawns[k].household === hh.id && PM.heirWhy(st, hh, k) === null);
-  if (heir === undefined) return null;
-  const name = st.pawns[heir].given;
-  return act({ hud: 'torp', heir }, actIcon('home'), 'Torp', {
-    group: 'home',
-    say: `Clear a torp for ${name}: a cottage on the outland, theirs to be granted when it is roofed`,
-  });
+  const kid = kidsHome(hh.holder).find((k) => kidSiteWhy(hh, k) === null);
+  return kid === undefined
+    ? null
+    : act({ hud: 'torpsite', pawn: kid }, goodIcon('torp'), 'New farm', {
+        group: 'home',
+        say: `Choose a farm site for ${st.pawns[kid].given}`,
+      });
 }

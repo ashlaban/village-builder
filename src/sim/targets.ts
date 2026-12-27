@@ -74,6 +74,8 @@ type MadeSpec = {
   // what it goes without for making one more now: each good, what one takes and what of it is free for it; empty when it can be begun (the
   // orders' list, sim/selling tradeView); absent: not told
   lacks?: (st: State, hh: Household) => Lack[];
+  // the units a maker of it keeps beyond its own use for whoever needs it, not for one who saves (leftFor); absent: none
+  reserve?: (st: State, hh: Household) => number;
   // whether it is ordered from a better maker even where the household could make it (cloth for good clothes, VB-2221); absent: it makes
   // its own, or weighs that by the hours
   seeks?: boolean;
@@ -131,8 +133,44 @@ const heldFor = (st: State, hh: Household, good: string, grade?: number) => {
   for (const fn of HOLDS) n += fn(st, hh, good, grade);
   return n;
 };
-const need = (st: State, hh: Household, good: string) =>
+// ---- savings: what a head means to lay by of a good beyond its household's use of it (sim/chest; Kim, 27 Dec 2026: those who need the
+// good are served before those who save it). They are part of its need and its target, so they are made, ordered and bought as the good
+// is, once its use is served; a household that lacks only its savings is served last (saves): it takes nothing a maker keeps for
+// whoever needs it (leftFor), and a maker lays by only what it holds beyond that. Declared at load by the module that saves.
+type Saving = (hh: Household, good: string) => number;
+const SAVINGS: Saving[] = [];
+const savings = (fn: Saving) => {
+  Rules.atLoad();
+  SAVINGS.push(fn);
+};
+const savedOf = (hh: Household, good: string) => {
+  let n = 0;
+  for (const fn of SAVINGS) n += fn(hh, good);
+  return n;
+};
+// What household hh keeps of a good for its use and for its buyers, its savings not counted
+const useOf = (st: State, hh: Household, good: string) =>
   madeOf(good).need(st, hh, farmOf(st, hh)) + heldFor(st, hh, good);
+// What a maker of the good keeps beyond its own use for whoever needs it
+const reserveOf = (st: State, hh: Household, good: string) => madeOf(good).reserve?.(st, hh) ?? 0;
+// What household hh saves of a good now: nothing while its own use lacks it, so what it orders or buys then is for use alone
+function savingsNow(st: State, hh: Household, good: string, use = useOf(st, hh, good)) {
+  const saved = savedOf(hh, good);
+  return saved > 0 && madeOf(good).held(st, hh) >= use - 1e-9 ? saved : 0;
+}
+function need(st: State, hh: Household, good: string) {
+  const use = useOf(st, hh, good),
+    saved = savingsNow(st, hh, good, use);
+  if (!saved) return use;
+  const kept = reserveOf(st, hh, good);
+  return use + (kept > 0 ? Math.min(saved, Math.max(0, madeOf(good).held(st, hh) - use - kept)) : saved);
+}
+// Whether household hh lacks of a good only what it means to save
+const saves = (st: State, hh: Household, good: string) =>
+  savedOf(hh, good) > 0 && !hh.dissolved && savingsNow(st, hh, good) > 0;
+// Of the `n` units maker o spares of a good, those buyer hh may have
+const leftFor = (st: State, hh: Household, o: Household, good: string, n: number) =>
+  saves(st, hh, good) ? Math.max(0, n - reserveOf(st, o, good)) : n;
 // The target household hh holds for a good: the one its plan compiled at its head's last review (sim/plans), else, before a first
 // review or with no plan, its need now. One read; allocates nothing.
 function target(st: State, hh: Household, good: string) {
@@ -145,7 +183,7 @@ function target(st: State, hh: Household, good: string) {
 // The level a good is made to with no choice of the head's: the maker's own level where it declares one (butter), else the need.
 function levelOf(st: State, hh: Household, good: string) {
   const M = MADE.get(good);
-  return M && M.level ? M.level(st, hh) : need(st, hh, good);
+  return M && M.level ? M.level(st, hh) + (savedOf(hh, good) > 0 ? savingsNow(st, hh, good) : 0) : need(st, hh, good);
 }
 // The bounds of a good's target for household hh, [least, most]: 0 to its need (where finite) and what the place and the hands allow
 // beyond it; null for a good no household makes. Read by the head's verb and the page's view, never in a step.
@@ -153,7 +191,7 @@ function bounds(st: State, hh: Household, good: string) {
   const M = MADE.get(good);
   if (!M) return null;
   const f = farmOf(st, hh),
-    n = M.need(st, hh, f),
+    n = M.need(st, hh, f) + savedOf(hh, good),
     most = M.most(st, hh, f, hands(st, hh) * TARGET.spareHours);
   return [0, Number.isFinite(n) ? n + most : most];
 }
@@ -219,7 +257,8 @@ function lackWorth(
       due = target(st, c.hh, good) - (keptFor ? keptFor(st, c.hh) : 0) - held,
       n = Math.max(0, heldOf(c.hh) - held);
     ctx.good = c.good;
-    const worth = worthOf ? worthOf(st, c.hh) : Rules.value(st, 'worth', ctx);
+    // savings are worth custom's worth, whatever the good's use is worth
+    const worth = worthOf && !saves(st, c.hh, good) ? worthOf(st, c.hh) : Rules.value(st, 'worth', ctx);
     return (worth / c.good.quantum) * (lack(due, n) - lack(due, Math.max(0, n + c.n)));
   };
 }
@@ -314,6 +353,10 @@ export {
   TARGET,
   holds,
   heldFor,
+  savings,
+  useOf,
+  saves,
+  leftFor,
   MADE,
   made,
   madeOf,

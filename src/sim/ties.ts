@@ -30,7 +30,6 @@ declare module '../types.ts' {
 // for kin and housemates): its kind is the bubble's, and leaves no memory. Two unmarried pawns aged within `young` count `youngBonus`
 // times in both the choice and the good talk. A talk adds ties.talk to the tie of both and shows a bubble for `bubbleHours`. closeFriend
 // and enemy: an opinion reaching them is a life event; leaving needs `back` past the line. friend and dislike are the page's words only.
-// seek: chance that an idle pawn walks to someone it likes who idles in its village (of seekSample drawn), rather than to the green or its yard.
 const SOCIAL = {
   situational: { spouse: 0.3, parent: 0.3, child: 0.3, sibling: 0.2, housemate: 0.1 },
   memories: {
@@ -39,6 +38,8 @@ const SOCIAL = {
     claim: { label: 'Took our claim', v: -0.15, cap: -0.45, days: 3 * YEAR_DAYS }, // sim/stakes: their household took a stake of ours (VB-158)
     // sim/lifecycle: the pawn refused a match its spokesman made (consent's cost; design.md, Marriage as a negotiation; VB-293)
     ale: { label: 'Poured us ale', v: 0.05, cap: 0.2, days: 3 * YEAR_DAYS }, // sim/occasions: a barrel poured at a wedding or a funeral ale (VB-305)
+    // sim/feast: the treasures seen at an occasion at their farm; v is a sound hanging's, more by what they are worth (sim/finery seen)
+    treasures: { label: 'Showed us their hangings', v: 0.025, cap: 0.2, days: 3 * YEAR_DAYS },
     refusedMatch: { label: 'Refused the match I made', v: -0.2, cap: -0.4, days: 3 * YEAR_DAYS },
     // sim/courting: a head refused the match of a courting pair; each of the two remembers that head (VB-036; plan VB-682, 4.1)
     refusedCourting: { label: 'Refused our match', v: -0.2, cap: -0.4, days: 3 * YEAR_DAYS },
@@ -110,8 +111,6 @@ const SOCIAL = {
   back: 0.2,
   closeFriend: 0.45,
   enemy: -0.5,
-  seek: 0.5,
-  seekSample: 4,
   // Standing as an opinion where there is no tie (VB-706): in an answer to an offer, a stranger is read by its standing above the
   // member's base (`base`, sim/society DEED.base), times `weight` (standing 1 is a member; a holder of a farm is about 1.6), and from another
   // village times `far` (until stories carry it, VB-523, and a tie of villages exists); within -1..1.

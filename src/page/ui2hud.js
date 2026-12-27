@@ -103,6 +103,7 @@ const ui = {
   alertGone: new Set(),
   /** @type {Set<string>} the Decisions seen ready (the list opened while they were: page/ui2dec), whose alert has left */
   decSeen: new Set(),
+  torpSeen: new Set(), // the torps' alerts answered (page/ui2conds): a finished one's plan, `kid` and the child for one of 14
   // ---- read off the state and kept between frames ----
   buildCall: false, // something can be built that is called for: the mode button's mark (page/ui2modes)
   // the marks on the land, for a tap (task: a plan pin's task, its index in the plan)
@@ -461,8 +462,7 @@ const UI_CLICKS = {
   wholetree: (d) => openWholeTree(+d.pawn), // the family records' tree, full screen (page/ui2dynasty)
   faceof: (d) => {
     // a person's row in a list: the portrait becomes theirs, its panel open (Kim: one panel, reused for every pawn)
-    ui.face = +d.pawn === played() ? null : +d.pawn;
-    ui.finfo = null;
+    faceShow(+d.pawn);
     u2Fold('face');
   },
   // openPc, openDec, jumpToAlert, jumpToOcc: the alerts' button targets, each a row of page/ui2alerts ALERT_GO
@@ -580,18 +580,6 @@ const UI_CLICKS = {
   cutwood: () =>
     sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
-  // the house's Torp (page/ui2land torpAct): the head's project of a torp for the child (the verb project, heirFarm)
-  torp: (d, b, id) =>
-    sayResult(
-      Sim.command(st, {
-        actor: id,
-        verb: 'project',
-        target: st.pawns[id].household,
-        args: { what: 'heirFarm', heir: +d.heir },
-        source: 'player',
-      }),
-      `A torp is begun for ${st.pawns[+d.heir].given}.`,
-    ),
   // the house's Ale evening (page/ui2land aleAct): called for tonight; nobody may wish to come, and then none is held
   aleevening: (d, b, id) => {
     const V = Sim.aleView(st, id);

@@ -23,7 +23,8 @@ let hsSiteG = null,
   hsSiteUsed = -1,
   hsSiteRun = null, // the run the sites were scored on: the game's, or the editor's (edit.sim), or the bare world's
   hsBare = null, // the world with nobody on it (sim/scenarios bareState), for the editor before anything is laid (Kim, 20 Dec 2026)
-  hsSiteLabels = null;
+  hsSiteLabels = null,
+  hsNewG = null; // the line beyond which a new farm founds a village
 // The run the sites are read from: the game's or the editor's laid run, else the bare world's, made once a world.
 function hsRunNow() {
   if (st) return st;
@@ -99,7 +100,44 @@ function hsDrawSites() {
     for (const i of ts) g.poly(hexPoly(i));
     g.fill({ color: HSSITE_RAMP[k], alpha: 0.6 });
   });
+  hsLayNewLine(run);
   hsSiteKey();
+}
+// The line beyond which a new farm founds a village of its own (Kim, 27 Dec 2026): round the land nearer than that to a village's centre
+// (sim/torp newLand), over land alone; dark under gold, so that it reads on every shade.
+const HS_GOLD = 0xffc93c,
+  HS_LINE = 0x3a2a12;
+let hsNewLine = [], // its edges, [tile, direction]
+  hsNewZ = 0; // the zoom it is drawn for: it is never thinner on the screen than a few pixels
+function hsLayNewLine(run) {
+  const { newLand } = VB['sim/torp'],
+    far = new Uint8Array(w.N);
+  hsNewLine = [];
+  hsNewZ = 0;
+  if (!run.villages.some((v) => !v.dissolved)) return;
+  for (let i = 0; i < w.N; i++) far[i] = newLand(run, i) ? 1 : 0;
+  for (let i = 0; i < w.N; i++)
+    if (!far[i])
+      for (let d = 0; d < 6; d++) {
+        const j = w.nb[i * 6 + d];
+        if (j >= 0 && far[j] && !(w.water[i] && w.water[j])) hsNewLine.push([i, d]);
+      }
+}
+function hsDrawNewLine() {
+  if (hsNewZ && Math.abs(Math.log(cam.z / hsNewZ)) < 0.15) return;
+  hsNewZ = cam.z;
+  if (!hsNewG) {
+    hsNewG = new PIXI.Graphics();
+    L.sitescore.addChild(hsNewG);
+  }
+  hsNewG.clear();
+  for (const [width, color] of [
+    [Math.max(w.R * 0.3, 6 / cam.z), HS_LINE],
+    [Math.max(w.R * 0.17, 3.5 / cam.z), HS_GOLD],
+  ]) {
+    for (const [i, d] of hsNewLine) edge(hsNewG, i, d);
+    if (hsNewLine.length) hsNewG.stroke({ width, color, cap: 'round' });
+  }
 }
 // Why a site carries nobody, in a word.
 const HSSITE_SHORT = { land: 'no land', fields: 'few hands', hands: 'few hands' };
@@ -123,6 +161,10 @@ function hsSiteKey() {
               : `up to ${upTo(k)}h`) +
           '</li>',
       );
+  if (hsRunNow().villages.length)
+    rows.push(
+      `<li data-mark="new village"><i class="line" style="border-color:${hex6(HS_GOLD)}"></i> beyond it a new farm founds a village</li>`,
+    );
   $('siteKey').innerHTML =
     '<h2 class="menu-label">House sites</h2><ul>' +
     (rows.join('') || '<li>No site on this map</li>') +
@@ -139,6 +181,7 @@ function hsSetSites(on) {
 function hsRefreshSites() {
   if (!hsSiteOn) return;
   if (time - hsSiteAt >= HSSITE_EVERY || (u2Editing && hsRunNow() !== hsSiteRun)) hsDrawSites();
+  hsDrawNewLine();
   // the editor has no played farm to label round: every tile in view is labelled when zoomed in, as the terrain overlays are; zoomed
   // out, there as in the game, each group of tiles by the best site in it
   if (hsSiteWorths && !u2Editing && !groupLevel()) {
