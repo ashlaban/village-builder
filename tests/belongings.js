@@ -89,6 +89,7 @@ for (const [kind, B] of Object.entries(BELONGINGS))
 const NOT_BELONGINGS = {
   'farmstead.left': 'the record of a household leaving its farm',
   'household.clientIn': 'a memo of a deed (the year a household became a client)',
+  'household.hangingsDue': 'which of its hangings wait for a buyer (the pieces are household.hangings)',
   'household.gathering': "a household's plan for the gathering",
   'village.gathering': "a village's gathering",
   'pawn.goodwill': 'a relation',

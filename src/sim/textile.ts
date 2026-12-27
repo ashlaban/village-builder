@@ -327,9 +327,11 @@ function weaverOf(st: State, hh: Household) {
       top = Math.max(top, Workmanship.expectedWorth(st, id, 'weaving'));
   return top;
 }
-// Whether household hh's yarn covers `hanks` beside the clothes its people want for now and have no cloth for: what embroidery may take
+// Whether household hh has `hanks` hanks spun, and beside them the yarn and wool of the clothes its people want for now and have no cloth for:
+// what embroidery may take
 const canSpareYarn = (st: State, hh: Household, hanks: number) =>
-  yarnOf(hh) - TEXTILE.perLength * Math.max(0, dressDue(st, hh, 0) - clothOf(hh)) >= hanks;
+  yarnOf(hh) >= hanks &&
+  yarnOf(hh) + woolOf(hh) * TEXTILE.hanks - TEXTILE.perLength * Math.max(0, dressDue(st, hh, 0) - clothOf(hh)) >= hanks;
 // Whether household hh can weave, and holds `hanks` hanks, spun or as wool, beyond its people's dress within a year and the cloth and
 // fleeces ordered of it: for a work beside its cloth (sim/hangings)
 const hasYarnFor = (st: State, hh: Household, hanks: number) =>
