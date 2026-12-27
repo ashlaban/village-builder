@@ -16,7 +16,7 @@ const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
     ' window.__fieldTest = { get st() { return st; }, open(i) { ui.at = sel = i; ui.cinfo = ui.ring = null; redraw("marks"); }, ' +
-    'look: (fd) => fieldLook(fd), hasTex: (k) => !!fieldTex[k], season: () => { refreshSeason(); return { shown: [...seasonShown], ' +
+    'look: (fd) => fieldLook(fd), hasTex: (k) => !!fieldTex[k], summer: () => { seasonShown = seasonKey = null; for (const c of chunks.values()) c.stale = false; }, season: () => { refreshSeason(); return { shown: [...seasonShown], ' +
     'stale: [...chunks.values()].filter((c) => c.stale).length}; } };',
 );
 const html = browserHTML(rawHTML);
@@ -195,16 +195,23 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
             ['lakeBears', 'soundShut', 'soundBears'].includes(C.tileState(st, i)),
           );
       for (let k = 0; k < 48 * 4 && !iced(); k++) Sim.advance(st, 6);
+      // a tile of the land where the winter has come so far (the first tile of the map may be open sea, bare of snow)
+      const tile = Array.from({ length: st.w.N }, (_, i) => i).find(
+        (i) => !st.w.water[i] && ['lakeBears', 'soundShut', 'soundBears'].includes(C.tileState(st, i)),
+      );
       const seen = [];
+      T.summer(); // the map as last shown before the winter, whatever the days before showed
       for (let k = 0; k < 4; k++) seen.push(T.season());
       const sown = Math.floor(st.t / Sim.DAY) - 60;
       return {
-        snow: T.look({ crop: 'rye', stage: 'growing', sown, tile: 0 }),
-        bare: T.look({ crop: 'barley', stage: 'stubble', sown, tile: 0 }),
+        tile,
+        snow: T.look({ crop: 'rye', stage: 'growing', sown, tile }),
+        bare: T.look({ crop: 'barley', stage: 'stubble', sown, tile }),
         tex: T.hasTex('rye-snow') && T.hasTex('snow') && T.hasTex('meadow-snow'),
         seen,
       };
     });
+    assert(look.tile !== undefined, 'the winter has come to a tile of the land');
     assert.strictEqual(look.snow, 'rye-snow');
     assert.strictEqual(look.bare, 'snow');
     assert(look.tex, 'the snow textures exist');

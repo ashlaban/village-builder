@@ -4184,8 +4184,13 @@ p.u2-pinfo {
   .u2-bottom:has(#u2Msets:not([hidden])) > .u2-cornerwrap:has(#u2ProjBtn) {
     display: none;
   }
+  /* four settings of 44 px beside the three corners, down to a screen of 360 px: the gaps take the squeeze first */
   .u2 .u2-mset {
-    width: clamp(34px, calc((100vw - 236px) / 4), 48px);
+    width: clamp(34px, calc((100vw - 184px) / 4), 44px);
+  }
+  .u2-bottom:has(#u2Msets:not([hidden])),
+  .u2-msets {
+    gap: clamp(2px, calc((100vw - 344px) / 6), 8px);
   }
 }
 .u2-mset .u2-badge.n {

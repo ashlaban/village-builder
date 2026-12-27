@@ -3,7 +3,7 @@
 // Design: design.md, Goods, production and animals (The houses: size and parts). Kim, 27 Dec 2026: "All buildings should be available in
 // stone and be more prestigious". The stone comes home by the household's building step, as a foundation's does (sim/building stoneWork).
 import type { JobKind } from './kinds.ts';
-import type { Household, State, Job, Farmstead } from '../types.ts';
+import type { Household, State, Job, Farmstead, Village } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { SEASON_DAYS } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -40,6 +40,9 @@ const ROWS: Readonly<Record<string, WallRow>> = Object.freeze({
   smithy: Object.freeze({ stone: 12, hours: 40, gain: 0.03 }),
   pottery: Object.freeze({ stone: 12, hours: 40, gain: 0.03 }),
 });
+// @tunable MILLWALLS (VB-2340; Proposed): the stone walls of a village's mill: stone, its loads; hours, the laying; gain, the standing of each holder
+//   of the village's farms and of the spouse while it is whole
+const MILLWALLS = Object.freeze({ stone: 16, hours: 60, gain: 0.02 });
 // The buildings of a farm that may have stone walls: its house, whatever its size, and these beside it
 const OUTER = Object.keys(ROWS).filter((k) => k !== 'house' && k !== 'hall');
 const BUILDINGS = ['house', ...OUTER];
@@ -125,6 +128,12 @@ function yardTerm(st: State, f: Farmstead) {
     if (inStone(st, f, what)) sum += ROWS[what].gain * Records.soundness(st, Records.standing(st, f, what)!);
   return sum;
 }
+// The standing each holder of a farm of village v and the spouse have of the village's mill of stone (sim/mill), as it is kept
+const MILL_KINDS = ['mill', 'windmill'];
+function millTerm(st: State, v: Village) {
+  const fac = Records.stoneOf(st, { type: 'village', id: v.id }, MILL_KINDS);
+  return fac === null ? 0 : MILLWALLS.gain * Records.soundness(st, fac);
+}
 const KINDS: Record<string, JobKind> = {
   wallstone: kind({
     words: {
@@ -167,6 +176,7 @@ const KINDS: Record<string, JobKind> = {
 jobs('sim/stonewalls', KINDS, { wallstone: [787, ['farmAfterPlans', 397]] });
 export {
   STONEWALLS,
+  MILLWALLS,
   ROWS,
   BUILDINGS,
   OUTER,
@@ -181,5 +191,6 @@ export {
   stoneShort,
   laid,
   yardTerm,
+  millTerm,
   key,
 };

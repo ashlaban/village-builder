@@ -436,7 +436,7 @@ function placeAgain(st: State, m: Household) {
 }
 // The orders are handed over at the gathering (Kim, 21 Dec: crafted goods change hands there, so the buyer's walk is shared): each hour of
 // the fair, a maker's dealer gives the asker's household, if a member of it stands there, what it ordered, in whole quanta, as far as the
-// load goes. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at the price agreed (priceOf),
+// load goes and the taker's has room. It is paid as at the door (sim/credit settle): the buyer's grain above its floor at the price agreed (priceOf),
 // times what the piece's grade is worth (the made good's `gradeWorth`), less the metal it brings (metalFor), the rest on credit or
 // goodwill. A household whose holder is played deals for itself (the swap's dialog).
 function handOver(st: State, d: { dealers: number[] }) {
@@ -452,8 +452,8 @@ function handOver(st: State, d: { dealers: number[] }) {
     for (const ask of [...here.filter((x) => late.has(x)), ...here.filter((x) => !late.has(x))].reverse()) {
       const dealer = by.get(ask.maker!)!;
       const whole = Math.floor(Fair.held(Fair.loadOf(st, dealer), good) / q + TOLERANCE) * q,
-        n = Math.min(whole, Math.ceil(ask.n / q - TOLERANCE) * q);
-      if (n <= 0) continue;
+        most = Math.min(whole, Math.ceil(ask.n / q - TOLERANCE) * q);
+      if (most <= 0) continue;
       const hh = st.households[ask.household],
         from = st.households[ask.maker!];
       if (from.dissolved || hh.farmstead === null || from.farmstead === null) continue;
@@ -463,6 +463,9 @@ function handOver(st: State, d: { dealers: number[] }) {
         // the one who holds the metal it brings, if any does (packed for it: fairPacks)
         taker = there.find((id) => ask.metal && Fair.inHand(st, id, ask.metal.good) > TOLERANCE) ?? there[0];
       if (taker === undefined) continue;
+      // no more than the taker can carry home: the rest stays ordered, to be fetched on any day (founders seed 42, year 26: a load of 248)
+      const n = Math.min(most, Fair.roomFor(st, taker, good));
+      if (n <= 0) continue;
       const M = Targets.madeOf(good);
       let got = 0,
         due = 0;
@@ -470,7 +473,9 @@ function handOver(st: State, d: { dealers: number[] }) {
         got += x.n;
         due += (x.n / q) * agreed(good, ask) * (M.gradeWorth && x.grade !== undefined ? M.gradeWorth(x.grade) : 1);
       }
-      const M2 = metalFor(st, hh, [[ask, got / q]], (x) => Fair.inHand(st, taker, x));
+      const M2 = metalFor(st, hh, [[ask, got / q]], (x) =>
+        Math.min(Fair.inHand(st, taker, x), Fair.roomFor(st, dealer, x)),
+      );
       for (const x of M2.ware) {
         Fair.handTo(st, taker, dealer, x.good, x.n);
         passed(st, hh, from, x.good, x.n);

@@ -1079,6 +1079,7 @@ export interface SmithTrip {
   grain: number;
   parts: Record<string, number>;
   ware?: { good: string; n: number }[]; // the goods paid beside the grain (sim/tender)
+  laid?: true; // the worn tools are laid down at the smithy: its bearer walks home without them
 }
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
 // A cooking pot packed for the road (sim/journeys, sim/pottery): its good (a clay cooking pot or an iron one) and its grade

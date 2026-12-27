@@ -171,6 +171,26 @@ const work = I.forgeHoursOf('axe') * I.smithRate(),
   steady(st);
 }
 
+// at the gathering, the client's load full: the axe stays with the smith, and ordered (founders seed 42, year 26: a load of 248)
+{
+  const { st, smith, client } = setting();
+  Asks.review(st, client);
+  const full = VB['sim/goods'].weightOf(AXE) / 2;
+  for (const [h, good, cap] of [
+    [smith, AXE, 40],
+    [client, 'grain', full],
+  ]) {
+    const lots = good === AXE ? [{ good, n: 1, grade: 3 }] : [];
+    st.pawns[h.holder].load = { household: h.id, until: st.t + DAY, cap, lots }; // lint-allow: owner a test packs a load
+    (st.fair ??= { loads: [], round: 0 }).loads.push(h.holder); // lint-allow: owner a test packs a load
+    st.agents[h.holder].occasion = 99; // lint-allow: owner a test stands them at a gathering
+  }
+  VB['sim/events'].emit(st, 'fairMeets', { dealers: [smith.holder] });
+  assert.strictEqual(Fair.inHand(st, client.holder, AXE), 0, 'no room for the axe');
+  assert.strictEqual(Fair.inHand(st, smith.holder, AXE), 1, 'the smith keeps it');
+  assert.strictEqual(Asks.openOf(st, AXE).length, 1, 'and it is ordered still');
+}
+
 // at the gathering: out of the smith's load into the client's hands, the iron the other way, and paid in full by grain, debt and goodwill
 for (const poor of [false, true]) {
   const { st, smith, client } = setting(1);

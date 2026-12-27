@@ -98,6 +98,21 @@ for (const h of [17, 2]) {
   const j = st.away.find((x) => x.gift === c.gift);
   assert(j && st.pawns[j.pawn].household === rec.id, 'one of the household goes for it');
 }
+// ---- 3c. the one named is off to the smithy when 6:00 comes: more grain given meanwhile joins the fetch that waits for it at home, and its
+// way to the smithy goes on (a crash of heirs, seed 42: the fetch took the smith's trip over, and the plough never came home) ----
+{
+  const { st, give, rec } = given(20);
+  give();
+  const c = st.consignments[0],
+    a = st.agents[c.pawn],
+    trip = { household: rec.id, forge: 0, fetch: false, iron: 0, to: null, grain: 0, parts: {} };
+  VB['sim/journeys'].smithTrip(st, a, trip, st.farmsteads[0].house, 4);
+  const { addFetchStop } = VB['sim/journeys'],
+    away = st.away.find((x) => x.pawn === c.pawn);
+  assert(addFetchStop(st, c.pawn, { ...c.gift.stops[0] }), 'the stop is taken');
+  assert(c.gift.stops.length === 2 && st.consignments[0] === c, 'by the fetch that waits');
+  assert(away.why === 'smith' && away.smith === trip && !away.gift, 'and the way to the smithy is as it was');
+}
 // ---- 4. taken out of the plan: the gift goes back to its giver's store ----
 {
   const { st, give, giver, rec, n } = given(20);

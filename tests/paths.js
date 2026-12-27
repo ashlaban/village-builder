@@ -203,16 +203,22 @@ for (const [i, curves] of net.byTile)
 const rules = (w, name, gently = true) => {
   const { byTile, fords } = Roads.network(w),
     curves = [...byTile.values()].flat(),
+    every = [...fords.values()].flat(), // a way by the edge of a tile may be at the next one's ford
     loc = VB['world/grid'].hexLocator(w);
   let sharp = 0,
     sunk = 0;
   for (const c of curves) {
     const a = [c[2] - c[0], c[3] - c[1]],
       b = [c[4] - c[2], c[5] - c[3]];
-    if (Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > (75 / 180) * Math.PI) sharp++;
+    // (a piece whose arms are shorter than half the way is wide shows no turn)
+    if (
+      Math.max(Math.hypot(...a), Math.hypot(...b)) > c[6] / 2 &&
+      Math.abs(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > (75 / 180) * Math.PI
+    )
+      sharp++;
     const i = loc(c[2], c[3], [0, 0]);
     if (i < 0 || !w.river[i]) continue;
-    const forded = (fords.get(i) || []).some((f) => Math.hypot(c[2] - f.x, c[3] - f.y) < f.wide / 2 + 4),
+    const forded = every.some((f) => Math.hypot(c[2] - f.x, c[3] - f.y) < f.wide / 2 + 4),
       wet = VB['draw/rivers']
         .lines(w, i)
         .some((line) => line.some(([x, y, wide]) => Math.hypot(x - c[2], y - c[3]) < wide / 2 - 2)); // a way along the bank may graze the water by 2 map units

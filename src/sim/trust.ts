@@ -7,7 +7,7 @@ import { FACILITIES, conditionOf, mendBelow, offerUpkeep } from './facilities.ts
 import { onFarm } from './facilityrecords.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
-import { trustOf, heldFarms } from './ownership.ts';
+import { trustOf, trustOfHolder, heldFarms } from './ownership.ts';
 import {
   notLivingWhy,
   home,
@@ -160,16 +160,19 @@ function closeTrust(st: State, t: Trust, why: string) {
   });
 }
 // The holder goes back to the farm held in trust (the goBack command): with a spouse and minor children living with the trustee, and those
-// of its people who went with it and still live there unmarried; with them, their part of the trustee's grain (its store by mouths).
+// of its people who went with it and still live there unmarried; with them, their part of the trustee's grain (its store by mouths). A
+// spouse who holds a farm too, one held in trust there or the trustee's own, hands it on as a holder who marries onto another farm does
+// (handOn): a populous game, seed 7, years 31 and 34, where it was taken along and its farm kept a holder who lived elsewhere.
 function endTrust(st: State, t: Trust, why: string) {
   const hh = st.households[t.household],
     k = st.households[t.trustee],
     holder = hh.holder,
-    sp = spouseOf(st, holder);
+    sp = spouseOf(st, holder),
+    spT = sp !== null && st.pawns[sp].household === k.id ? trustOfHolder(st, sp) : null;
   const minor = (id: number) => !ofAge(st, st.pawns[id]) && !isHolder(st, id);
   const going = [
     holder,
-    ...(sp !== null ? [sp] : []),
+    ...(sp !== null && k.holder !== sp ? [sp] : []),
     ...childrenOf(st, holder).filter(minor),
     ...t.people.filter((id: number) => id !== holder && spouseOf(st, id) === null && !isHolder(st, id)),
   ].filter((id, i, a) => a.indexOf(id) === i && st.pawns[id].alive && st.pawns[id].household === k.id);
@@ -185,6 +188,10 @@ function endTrust(st: State, t: Trust, why: string) {
     pawn: holder,
     ...atHousehold(st, hh),
   });
+  if (sp !== null && spT) {
+    closeTrust(st, spT, 'married');
+    handOn(st, st.households[spT.household], sp, hh.id);
+  } else if (sp !== null && k.holder === sp) handOn(st, k, sp, hh.id);
   refreshRoles(st);
   st.visualDirty = true;
 }

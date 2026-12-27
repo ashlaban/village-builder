@@ -299,7 +299,8 @@ function boatShore(st: State, house: number) {
     size = lakeSizes(w);
   VB.count.fishReach += dist.size;
   for (const t of dist.keys()) {
-    if (w.river[t]) continue;
+    // a bank is land, as for a fishing ground (sim/fish): the walk may cross a frozen lake (a populous game, seed 7, year 30: a boat on the ice)
+    if (w.river[t] || w.water[t]) continue;
     for (let k = 0; k < 6; k++) {
       const j = w.nb[t * 6 + k];
       if (j >= 0 && w.water[j] === 1 && (w.ocean[j] || size[j] >= FISH.bigLake)) return { shore: t, water: j };

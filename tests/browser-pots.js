@@ -54,7 +54,12 @@ assert(html.includes('window.__potTest'), 'page hook exists');
       put('stone/granite', 4);
       hh.digAt = { house: f.house, year: 0, clay: f.house, 'ore/bog': -1, 'ore/iron': -1, peat: -1, far: false };
       const plan = st.plans.households.get(hh.id);
-      plan.placed = { year: 0, goods: { cookpot: 10, 'crockery/clay': 6 }, heard: 1 };
+      plan.placed = {
+        year: 0,
+        goods: { cookpot: 10, 'crockery/clay': 6 },
+        pay: { cookpot: 1000, 'crockery/clay': 600 },
+        heard: 1,
+      };
       VB['sim/seasonal'].goodTargets(st, plan, hh);
       T.stale();
       T.open(f.house);
