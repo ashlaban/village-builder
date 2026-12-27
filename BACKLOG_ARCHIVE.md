@@ -1169,3 +1169,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2290](backlog/VB-2290.md) | Hangings in a marriage and at a death | - | 2 | M | Hangings go with a bride as dowry or morning gift, her own, and are shared among the children at a death |
 | [VB-2285](backlog/VB-2285.md) | A chest of iron and copper, laid by after tools are served | - | 2 | M | A farm with grain beyond its need lays by iron and copper; dowries and shares count it; tools come first |
 | [VB-2292](backlog/VB-2292.md) | A planned great house is begun while the head plans for itself | - | 2 | S | With automatic planning on, a great house the player adds to the plan is never begun |
+| [VB-2291](backlog/VB-2291.md) | A great house on a second hex beside the farm | - | 2 | L | A great house stands on a hex of its own, one open yard with the farm; a farm with no land beside its yard buys it of a neighbour |
