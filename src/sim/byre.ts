@@ -541,7 +541,7 @@ function spoilHay(st: State, hh: Household) {
   let lost = hayLoss(st, hh);
   if (!(lost > 0)) return;
   if (hh.farmstead !== null && M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'barn'))
-    lost *= BUILD.barn.loss; // a barn halves it (VB-255)
+    lost *= BUILD.barn.loss; // under a roof (VB-255)
   hh.haySpoilt = (hh.haySpoilt || 0) + Stores.take(st, hh, 'hay', lost, 'spoilage');
 }
 // At the start of each game day: food past its day spoils; in the byre the herds eat their hay (a herd unfed starveDays running loses its
