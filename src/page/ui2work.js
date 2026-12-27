@@ -284,7 +284,7 @@ function workView(i, id, hh, f) {
     working = mine ? fac.built === null || under('enlarge') : VB['sim/mill'].isMill(fac) && under('millwalls');
   if (working) facts.push(...hireFact({ what: 'gift' }, 'g'));
   return {
-    title: fac.walls === 'stone' && fac.kind === 'mill' ? 'Stone water mill' : G.name,
+    title: fac.walls === 'stone' && VB['sim/mill'].isMill(fac) ? `Stone ${G.name.toLowerCase()}` : G.name,
     facts,
     acts,
     body: working ? `<div class="u2-facts">${hireSwitch()}</div>` : '',

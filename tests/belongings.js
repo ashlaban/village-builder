@@ -46,6 +46,7 @@ assert.strictEqual(belongingOf('grain'), null);
 
 // 2. Registries: facility kinds, makings, cart kinds
 const MAKING_ROW = {
+  millwalls: 'mill',
   timberhouse: 'house',
   greathouse: 'house',
   decoration: 'house',

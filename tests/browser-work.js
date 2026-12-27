@@ -73,6 +73,22 @@ assert(html.includes('window.__work'), 'page hook exists');
       `${mill}/given`,
       'the mill is in the plan',
     );
+    // a mill standing in stone is drawn, of either kind, and its panel names its giver
+    for (const kind of ['mill', 'windmill']) {
+      await at(`{ const { hh, f } = playedHouse(), v = st.villages[f.village], R = VB['sim/facilityrecords'], M = VB['sim/mill'];
+        const fac = R.at(st, ${site}) || R.make(st, '${kind}/given', ${site}, { type: 'household', id: hh.id });
+        Object.assign(fac, { giver: hh.holder, from: f.id, built: st.t });
+        M.receive(st, v, fac, '${kind}'); M.wallUp(st, fac); st.visualDirty = true; ui.place = null; ui.bmode = false; ui.at = ${site}; redraw('all'); }`);
+      await page.waitForTimeout(500);
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-${kind}.png` });
+      assert.ok(
+        await at(
+          `L.objects.children.some((x) => [stoneArt('${kind}', 0), art.snowOf.get(stoneArt('${kind}', 0))].includes(x.texture))`,
+        ),
+        `a stone ${kind} is drawn`,
+      );
+    }
+    assert.ok(await page.locator('[data-k="giver"], :text("Given by")').count(), 'its panel names its giver');
     assert.deepStrictEqual(errors, []);
     console.log('browser-work ok');
   } finally {
