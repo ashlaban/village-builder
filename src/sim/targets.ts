@@ -66,11 +66,17 @@ type MadeSpec = {
   // whether a household that lacks it has something else that does its work (a wooden set for a clay one, a clay pot for an iron one):
   // its lack is then a wish, not a want (sim/market wantLevel); absent: never. Every food is a wish, as another feeds as well
   wish?: (st: State, hh: Household) => boolean;
+  // what it goes without for making one more now: each good, what one takes and what of it is free for it; empty when it can be begun (the
+  // orders' list, sim/selling tradeView); absent: not told
+  lacks?: (st: State, hh: Household) => Lack[];
   // whether it is ordered from a better maker even where the household could make it (cloth for good clothes, VB-2221); absent: it makes
   // its own, or weighs that by the hours
   seeks?: boolean;
 };
-const MADE = new Map();
+type Lack = { good: string; need: number; have: number };
+// Of the stuffs a piece takes, those the household is short of
+const short = (stuffs: Lack[]): Lack[] => stuffs.filter((x) => x.have < x.need - 1e-9);
+const MADE = new Map<string, Readonly<MadeSpec>>();
 Rules.afterLoad('sim/targets', 0, () => Rules.byName(MADE)); // in the order of the names, never the load order (VB-2123)
 function made(spec: MadeSpec) {
   Rules.atLoad();
@@ -87,6 +93,12 @@ function made(spec: MadeSpec) {
   MADE.set(spec.good, Object.freeze({ ...spec }));
 }
 const isMade = (good: string) => MADE.has(good);
+// The spec of a good some household makes, for a caller that knows it is one
+function madeOf(good: string) {
+  const M = MADE.get(good);
+  if (!M) throw new Error('sim/targets: no made good ' + good);
+  return M;
+}
 const madeGoods = () => [...MADE.keys()];
 const farmOf = (st: State, hh: Household) => (hh.farmstead === null ? null : st.farmsteads[hh.farmstead]);
 // The working hands of household hh: its living members from 14 to 59 who are not retired.
@@ -114,11 +126,8 @@ const heldFor = (st: State, hh: Household, good: string, grade?: number) => {
   for (const fn of HOLDS) n += fn(st, hh, good, grade);
   return n;
 };
-const need = (st: State, hh: Household, good: string) => {
-  const M = MADE.get(good);
-  if (!M) throw new Error('sim/targets: no made good ' + good);
-  return M.need(st, hh, farmOf(st, hh)) + heldFor(st, hh, good);
-};
+const need = (st: State, hh: Household, good: string) =>
+  madeOf(good).need(st, hh, farmOf(st, hh)) + heldFor(st, hh, good);
 // The target household hh holds for a good: the one its plan compiled at its head's last review (sim/plans), else, before a first
 // review or with no plan, its need now. One read; allocates nothing.
 function target(st: State, hh: Household, good: string) {
@@ -301,10 +310,12 @@ export {
   heldFor,
   MADE,
   made,
+  madeOf,
   isMade,
   madeGoods,
   hands,
   need,
+  short,
   target,
   levelOf,
   lackWorth,

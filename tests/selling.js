@@ -68,6 +68,34 @@ const { st, maker, buyers } = setting([1, 2, 1], 4),
 Stores.put(st, near, 'grain', 400, { kind: 'plot' }, { barley: 400 });
 Stores.put(st, far, 'grain', 400, { kind: 'plot' }, { barley: 400 });
 assert.deepStrictEqual([...S.buyersOf(st, maker)].sort(), [near.id, mid.id, far.id].sort(), 'its buyers');
+{
+  // the orders as the page shows them (VB-2267): what is ready of what is asked, its price, and what the making of more lacks
+  const [g] = S.tradeView(st, maker);
+  assert.deepStrictEqual([g.good, g.n, g.ready, g.lacks], ['cookpot', 4, 4, null], 'all ready');
+  assert(
+    g.pay > 0 && Math.abs(g.pay - g.orders.reduce((n, o) => n + o.pay, 0)) < 1e-9,
+    'the price: the sum of the orders',
+  );
+  const ask = st.asks.open.cookpot[0];
+  ask.price = 200;
+  ask.made -= 10;
+  const o = S.tradeView(st, maker)[0].orders.find((x) => x.household === near.id);
+  assert.deepStrictEqual(
+    [o.pay, o.waited, o.waited + o.left],
+    [200, 10, YEAR],
+    'at the price agreed, and how long it waited',
+  );
+  ask.n += 3;
+  const more = S.tradeView(st, maker)[0];
+  assert.deepStrictEqual([more.n, more.ready], [7, 4], 'three to make');
+  assert(
+    more.lacks.some((x) => x.good === 'clay' && x.have < x.need),
+    'no clay at home: ' + JSON.stringify(more.lacks),
+  );
+  ask.n -= 3;
+  ask.made += 10;
+  delete ask.price;
+}
 const stops = [
   { household: near.id, pay: 'grain' },
   { household: mid.id, pay: 'debt' },
@@ -97,7 +125,7 @@ delete agreed.price;
   ask.metal = { good: 'metal/iron', n: 4, each: 1, brings: true };
   Stores.put(st, near, 'metal/iron', 4, 'plot');
   const [s] = S.saleTrip(st, maker, maker.holder, stops.slice(0, 1)).stops;
-  assert.strictEqual(s.grain, TRAVEL.load - 4 * VB['sim/fair'].FAIR.weight.bar, 'grain beside the four blooms');
+  assert.strictEqual(s.grain, TRAVEL.load - 4 * VB['sim/goods'].weightOf('metal/iron'), 'grain beside the four blooms');
   Stores.take(st, near, 'metal/iron', 4, 'plot');
   delete ask.price;
   delete ask.metal;

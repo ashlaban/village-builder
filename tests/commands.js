@@ -1296,6 +1296,7 @@ console.log(
   // still called on the state below, a second guard
   const READS = [
     'save',
+    'dynastyView', // a pawn's dynasty, its legacy and its place among the others (sim/dynasty, VB-2271)
     'fosterOf', // a child living in another house (sim/fosterlings, VB-2259)
     ...['saleTrip', 'buyersOf', 'sellersOf', 'sellWhy', 'salePlanOf', 'saleOutOf'], // a round with ordered goods (sim/selling, VB-2224)
     'smithView', // the way to the smithy with the worn tools (sim/mending, VB-2247)
@@ -1305,7 +1306,9 @@ console.log(
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     ...['aleView', 'aleGuests', 'wishView'], // the ale evening's act and its guests (sim/venues), a wish for a match (sim/matching)
-    ...['statusOf', 'giftAdds', 'stoneAdds', 'stoneView', 'stoneTerm'], // a pawn's standing in its parts and its place, and what a gift or a memorial stone (sim/memorial) adds to it (sim/society, VB-2252)
+    ...['wealthOf', 'wealthPlace'], // what a head's household is worth and its place among the farms (sim/wealth, VB-2267)
+    'tradeView', // what is ordered of a maker, what it pays and what the making lacks (sim/selling, VB-2267)
+    ...['statusOf', 'giftAdds', 'stoneAdds', 'stoneRenown', 'stoneView', 'stoneTerm'], // a pawn's standing in its parts and its place, and what a gift or a memorial stone (sim/memorial) adds to it (sim/society, VB-2252)
     'debtsOf', // what a household owes and is owed, for the Obligations tab (sim/paying; Kim, 14 Dec 2026)
     'landlordsOf', // whom a household rents land of, for the Obligations tab (sim/debtors; Kim, 25 Dec 2026)
     'debtorsOf', // who rents of a household and who owes it, for the Obligations tab (sim/debtors; Kim, 24 Dec 2026)

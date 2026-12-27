@@ -4,7 +4,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { HEALTH } from './rules.ts';
 import { on } from './events.ts';
 import { issue, active, VERBS, register } from './commands.ts';
-import { holdingOf, spouseOf, personEvent, living, villageOf, fullName, spokesmanOf } from './records.ts';
+import { holdingOf, spouseOf, personEvent, notLivingWhy, villageOf, fullName, spokesmanOf } from './records.ts';
 import { SOCIAL } from './ties.ts';
 import { setWish, resetWish, endPartner, refusedPartner, askingAfter, WISH } from './wishes.ts';
 import { relationsOf, opinionWord } from './relations.ts';
@@ -47,7 +47,7 @@ M_sim_eventkinds.eventKinds('sim/player', {
 const TIES_MAX = 12,
   DAYS_KEPT = 5;
 function inhabit(st: State, id: number) {
-  const dead = living(st, id);
+  const dead = notLivingWhy(st, id);
   if (dead) return dead;
   if (st.player) uninhabit(st);
   st.player = {
@@ -103,7 +103,7 @@ function goOnAs(st: State, id: number | null, text: string) {
     personEvent(st, pl.pawn, 'player', text);
     return 'the line has ended';
   }
-  const dead = living(st, id);
+  const dead = notLivingWhy(st, id);
   if (dead) return dead;
   personEvent(st, pl.pawn, 'player', text);
   st.player = null;

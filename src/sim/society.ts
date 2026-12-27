@@ -6,7 +6,7 @@ import * as Customs from './customs.ts';
 import { inForceAt } from './customs.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
-import { YEAR, YEAR_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
+import { YEAR, YEAR_DAYS, SEASON_DAYS, SPEED, OFFICE, cal, TRAITS, HERD, DAY, GATHERING } from './rules.ts';
 import { HOUSE, houseTerm } from './house.ts';
 import * as Skills from './skills.ts';
 import * as Rules from './registry.ts';
@@ -17,12 +17,13 @@ import { next as rnd, drawer } from './rng.ts';
 import { hexSteps } from './hex.ts';
 import * as M_sim_graph from './graph.ts';
 import {
-  living,
-  settlement,
+  notLivingWhy,
+  noSettlementWhy,
   personEvent,
   log,
   age,
   spouseOf,
+  spousesOf,
   childrenOf,
   siblingsOf,
   kinNear,
@@ -49,10 +50,13 @@ import { helpLean } from './commons.ts';
 import { heirRanking } from './heirranking.ts';
 import { atLeast, rationOf, ofAge } from './ages.ts';
 import { toRef } from './party.ts';
+import { RENOWN, regard } from './regard.ts';
+import { LEGACY, legacyOf } from './dynasty.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
     deeds?: any;
+    renown?: number;
   }
 }
 
@@ -68,13 +72,12 @@ M_sim_eventkinds.eventKinds('sim/society', {
 const TIE = { hours: 8, sea: 1.6 };
 // The lookups Culture's functions take (VB-073): built from st on each call, so nothing in st.cenv is a function.
 function hooks(st: State): Culture.Hooks {
-  const env = st.cenv;
   return {
     living: st.living,
     byId: (id: number) => st.pawns[id],
     settlementOf: (p: Pawn) => {
       const s = settlementIdOf(st, p);
-      return s === null ? null : env.settlements[s];
+      return s === null ? null : Customs.cultureEnv(st).settlements[s];
     },
     voiceOf: (p: Pawn, s) => voiceOf(st, p, s),
     // a follower leans to its lord's side (VB-708; PATRON.lean): the lord's record and the share, or null
@@ -90,6 +93,7 @@ function hooks(st: State): Culture.Hooks {
     act: (p: Pawn, name: string, rule: string) => act(st, p.id, name, rule), // what a trait does to the drift (sim/traits, VB-520)
     nameCulture: (s) => `${s.name.replace(/(by|sta|vik|nes|inge|berga|tuna|säter)$/, '') || s.name}folk`,
     onSplit: (nc, from) => {
+      const env = Customs.cultureEnv(st);
       for (const s of env.settlements) if (s.culture === nc.id) M_sim_graph.cultureOf(st, s.id, nc.id); // VB-043
       log(
         st,
@@ -144,7 +148,8 @@ function addSettlement(st: State, v: Village, culture: number, practice: ArrayLi
     fissionYears: 0,
     divergence: 0,
   };
-  st.cenv.settlements.push(s);
+  const env = Customs.cultureEnv(st);
+  env.settlements.push(s);
   M_sim_graph.cultureOf(st, v.id, culture);
   return s;
 }
@@ -152,11 +157,12 @@ function addSettlement(st: State, v: Village, culture: number, practice: ArrayLi
 // hours (VB-290: it was unweighted steps), from the table of walking hours (sim/routes), or TIE.sea times the hex steps over SPEED over
 // the sea or beyond walking reach (a sea crossing costs more). `updateTies(st)` sets every settlement's; `updateTie(st, sid, people)` one
 // settlement's (by id), from its living people (a village's meeting, VB-278), counting the near kin of each who live in the centre.
-function updateTie(st: State, sid: string | number, people: Pawn[]) {
-  const env = st.cenv,
+function updateTie(st: State, sid: number, people: Pawn[]) {
+  const env = Customs.cultureEnv(st),
     s = env.settlements[sid],
-    c = env.cultures[s.culture],
-    centre = c.centres[0];
+    c = Customs.cultureAt(st, sid);
+  if (!c) throw new Error(`village ${sid} is of no culture`);
+  const centre = c.centres[0];
   if (s.id === centre) {
     s.tie = 1;
     return;
@@ -193,7 +199,7 @@ function updateTies(st: State) {
     if (l) l.push(p);
     else by.set(v, [p]);
   }
-  for (const s of st.cenv.settlements) updateTie(st, s.id, by.get(s.id) || []);
+  for (const s of Customs.cultureEnv(st).settlements) updateTie(st, s.id, by.get(s.id) || []);
 }
 // @tunable DEED: standing as the sum of a pawn's public deeds (VB-705), each a term that fades, read in closed form (rule 3)
 // Every adult starts at `base` 1, the one weight a voice has at the meeting with no deeds behind it (no base by status: it was 1.6 a holder,
@@ -236,6 +242,15 @@ const CRAFT_STANDING: Readonly<Record<CraftWord, number>> = Object.freeze({
 });
 const CRAFT_WEIGHT: Readonly<Partial<Record<Craft, number>>> = Object.freeze({ spinning: 0.25, milling: 0.25 });
 const CRAFT_KEPT = 0.1;
+// @tunable RISE: renown, the long term of what standing is the short term of (Kim, 26 Dec 2026: two values a person, a little of standing turned into renown
+// each season; status that builds up, "Both, person and family"; the numbers Proposed). As a season begins each adult's renown first fades, by half
+// in `half` years, then gains `gain` of the standing it has earned (all but what is every member's: the base, a farm held, age; and the office's
+// own, which gives him who sits no start in the vote), less where that is shame: it levels off by itself, with no cap. Standing is not spent.
+// A child begins, at its first season as an adult, with `child` of the renown of its better known parent; a memorial stone raised to a parent
+// or a spouse passes on `stone` of the dead's more.
+const RISE = { gain: 0.0125, half: 25, child: 0.5, stone: 0.5 };
+// @state pawn.renown: absent until its first season as an adult (or a stone it raised for its dead), then its renown, 0 or more, reckoned as
+//   each season begins (reckonRenown); a dead pawn's stands as at its death and is read faded since (renownOf). Read by sim/regard.
 // @state pawn.deeds: absent until a deed, then {[kind]: [v, t]} for kind held, craft (v the standing of its best
 //   craft's level when last seen), office (v the term when the position was last seen held,
 //   t that hour), gift (v the rations given) and breach (v the rations refused); read with its half-life by `deedNow`, never decayed by a pass.
@@ -310,6 +325,19 @@ const FROM = [
 ] as const;
 type StandingFrom = (typeof FROM)[number];
 type StandingPart = [string, number, StandingFrom];
+// The part of its best craft (Kim, 25 Dec), or of a better name it once had, as that fades; or null for none.
+function craftPart(st: State, p: Pawn): StandingPart | null {
+  const b = craftName(st, p),
+    skill = b ? b.v : 0,
+    once = position(st, p, 'craft', false, 0);
+  if (b && skill >= once)
+    return [
+      `${/^[aeiou]/.test(b.word) ? 'An' : 'A'} ${b.word}${/master|expert/.test(b.word) ? '' : ' hand'} at ${b.craft}`,
+      skill,
+      'craft',
+    ];
+  return once > 0 ? ['Once better known for its craft', once, 'craft'] : null;
+}
 // The parts of a pawn's standing, [label, value, what it comes from]: the base, a farm held (or held before), age from 55, an office, for a
 // holder and a holder's spouse the term of the house's condition (VB-306), read from the farm's closed form (nothing is stored beside the
 // condition), ale poured, the gifts given and the work days. It only reads (the page's Standing line calls it).
@@ -340,17 +368,8 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
     const ale = aleStanding(st, farm);
     if (ale > 0) parts.push(['Ale poured', ale, 'ale']);
   }
-  // its best craft (Kim, 25 Dec), or a better name it once had, as that fades
-  const b = craftName(st, p),
-    skill = b ? b.v : 0,
-    name = position(st, p, 'craft', false, 0);
-  if (b && skill >= name)
-    parts.push([
-      `${/^[aeiou]/.test(b.word) ? 'An' : 'A'} ${b.word}${/master|expert/.test(b.word) ? '' : ' hand'} at ${b.craft}`,
-      skill,
-      'craft',
-    ]);
-  else if (name > 0) parts.push(['Once better known for its craft', name, 'craft']);
+  const craft = craftPart(st, p);
+  if (craft) parts.push(craft);
   if (Dress.rags(st, p)) parts.push(['In rags', -Dress.DRESS.shame, 'shame']); // VB-363
   const broke = deedNow(st, p, 'breach'); // faith broken (VB-707): a debt refused that it could have met, fading in breachHalf years
   if (broke >= DEED.forget)
@@ -371,6 +390,28 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   }
   return parts;
 }
+// ---- renown (RISE) ----
+// Pawn p's renown now: a living one's as last reckoned, a dead one's faded since it died; 0 for a child.
+const renownOf = (st: State, p: Pawn) =>
+  (p.renown ?? 0) * (p.died === null ? 1 : Math.pow(0.5, (st.t - p.died) / (RISE.half * YEAR)));
+// The renown a child begins with: a share of its better known parent's, living or dead, and of its dynasty's legacy (sim/dynasty).
+const renownOfBirth = (st: State, p: Pawn) =>
+  RISE.child * Math.max(0, ...[p.father, p.mother].map((k) => (k === null ? 0 : renownOf(st, st.pawns[k])))) +
+  LEGACY.start * legacyOf(st, p);
+const UNEARNED: ReadonlySet<StandingFrom> = new Set(['farm', 'office']); // the standing renown does not grow from
+const earned = (parts: StandingPart[]) => sumOf(parts.filter((x) => !UNEARNED.has(x[2])));
+VB.counter('renownWalk', 'Adults whose renown is reckoned, once a season each (sim/society reckonRenown)');
+// A season's turn of standing into renown, for every adult, as the season begins (sim/clock). One walk of the living.
+function reckonRenown(st: State) {
+  const kept = Math.pow(0.5, 1 / ((RISE.half * YEAR_DAYS) / SEASON_DAYS));
+  for (const id of livingIds(st)) {
+    const p = st.pawns[id];
+    if (!ofAge(st, p)) continue;
+    VB.count.renownWalk++;
+    const had = p.renown === undefined ? renownOfBirth(st, p) : p.renown * kept;
+    p.renown = Math.max(0, had + RISE.gain * earned(standingParts(st, p)));
+  }
+}
 // The standing the condition of household hh's house on farm f gives (VB-306), or null with no house of its own.
 const keptHouse = (st: State, f: State['farmsteads'][number] | null, hh: Household | null) =>
   f && hh && f.household === hh.id && f.rung !== 'shelter' ? houseTerm(st, f) : null;
@@ -382,6 +423,13 @@ function stoneAdds(st: State, id: number, term: number) {
     house = (isHolder(st, id) && keptHouse(st, f, hh)) || 0,
     now = Memorial.termOf(st, p);
   return Memorial.capped(now + term, house) - Memorial.capped(now, house);
+}
+// What a stone raised to the dead `dead` by pawn id passes on of the dead's renown now: a parent's or a spouse's, else none.
+function stoneRenown(st: State, id: number, dead: number) {
+  const p = st.pawns[id];
+  return p.father === dead || p.mother === dead || spousesOf(st, id).includes(dead)
+    ? RISE.stone * renownOf(st, st.pawns[dead])
+    : 0;
 }
 const sumOf = (parts: StandingPart[]) => parts.reduce((s, x) => s + x[1], 0);
 // The standing a sum of gifts gives, and what a gift of `worth` rations more would add to pawn id's (the page's Give).
@@ -400,12 +448,14 @@ const MOST: { readonly [k in StandingFrom]?: number } = {
   craft: CRAFT_STANDING['grand master'],
 };
 // Pawn id's status as the player reads it: its standing now, by what it comes from, each with the most it can give (null: no bound), and
-// for a holder its place among the holders of its village and of the whole map (their standing as last reckoned): [place, of how many].
+// for a holder its place among the holders of its village and of the whole map (by standing as last reckoned and
+// renown): [place, of how many]. renown: its renown now, and what a season adds to it.
 // It only reads.
 function statusOf(st: State, id: number) {
   const p = st.pawns[id],
     parts = standingParts(st, p),
     total = sumOf(parts),
+    mine = total + RENOWN.place * renownOf(st, p),
     of = (k: StandingFrom) => sumOf(parts.filter((x) => x[2] === k)),
     // the stones have what the house leaves of the cap they share (sim/memorial)
     from = FROM.map((k) => ({
@@ -423,7 +473,7 @@ function statusOf(st: State, id: number) {
       VB.count.statusWalk++;
       const hh = st.households[h];
       if (hh.dissolved || hh.farmstead === null || hh.holder === null) continue;
-      const above = hh.holder !== id && st.pawns[hh.holder].standing > total + 1e-9 ? 1 : 0;
+      const above = hh.holder !== id && regard(st.pawns[hh.holder], 'place') > mine + 1e-9 ? 1 : 0;
       all[0] += above;
       all[1]++;
       if (st.farmsteads[hh.farmstead].village !== home) continue;
@@ -431,7 +481,7 @@ function statusOf(st: State, id: number) {
       village[1]++;
     }
   }
-  return { total, from, village, all };
+  return { total, from, village, all, renown: { now: renownOf(st, p), gain: RISE.gain * earned(parts) } };
 }
 VB.counter(
   'statusWalk',
@@ -460,7 +510,11 @@ on('alePoured', 'sim/society', (st: State, e) => {
 });
 // A stone raised for the dead (sim/memorial, VB-745): its heir's standing, at once.
 on('memorial', 'sim/society', (st: State, e) => {
-  const p = st.pawns[e.heir];
+  const p = st.pawns[e.heir],
+    stone = Memorial.memorialsOf(st.farmsteads[e.farm]).findLast((m) => m.heir === e.heir);
+  if (!stone) throw new Error(`memorial: pawn ${e.heir} raised no stone on farm ${e.farm}`);
+  const more = stoneRenown(st, p.id, stone.dead);
+  if (p.alive && more > 0) p.renown = (p.renown ?? renownOfBirth(st, p)) + more;
   if (p.alive) p.standing = sumOf(standingParts(st, p));
 });
 // A tie of a follower begun or ended (sim/followers, VB-708): its lord's standing, at once.
@@ -680,7 +734,7 @@ const option = (c: { args?: VerbArgs['rally'] }) =>
       : null;
 const causeWait = (st: State, p: Pawn) => {
   // why the pawn may not take up a new cause yet, or null
-  const left = Culture.causeFree(p) - st.cenv.t;
+  const left = Culture.causeFree(p) - Customs.cultureEnv(st).t;
   return left > 0
     ? `took up a cause ${(Culture.P.causeEvery - left).toFixed(1)} years ago: ${left.toFixed(1)} more before a new one`
     : null;
@@ -706,7 +760,7 @@ register('decide', {
   name: 'Decide a custom',
   does: "The village meeting sets the village's practice of a custom.",
   check: (st: State, c) =>
-    (st.cenv.settlements[c.args.village]
+    (Customs.cultureEnv(st).settlements[c.args.village]
       ? agentWhy(st, c.args.village, c.actor)
       : `there is no settlement ${c.args.village}`) ||
     option(c) ||
@@ -714,7 +768,7 @@ register('decide', {
   run: (st: State, c) => {
     const { village, dim, option: to, waited } = c.args,
       from = inForceAt(st, dim, village),
-      s = st.cenv.settlements[village],
+      s = Customs.cultureEnv(st).settlements[village],
       voices = waited ? membersOf(st, village).filter((p) => voiceOf(st, p, s) > 0) : []; // before a change of who speaks
     Culture.setPractice(s, dim, to);
     // one that waited for the alderman is told now (sim/meetings); one carried out at once, by the meeting that decided it
@@ -727,10 +781,11 @@ register('argue', {
   name: 'Argue a cause',
   does: 'Take up a cause: argue for a custom at talk and at meetings for some years.',
   check: (st: State, c) =>
-    living(st, c.actor) || option(c) || (c.source === 'debug' ? null : causeWait(st, st.pawns[c.actor])),
+    notLivingWhy(st, c.actor) || option(c) || (c.source === 'debug' ? null : causeWait(st, st.pawns[c.actor])),
   run: (st: State, c) => {
-    const d = Customs.DIMS[c.args.dim];
-    Culture.advocate(st.pawns[c.actor], c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
+    const d = Customs.DIMS[c.args.dim],
+      { t } = Customs.cultureEnv(st);
+    Culture.advocate(st.pawns[c.actor], c.args.dim, c.args.option, t + Culture.P.causeEvery, t);
     personEvent(
       st,
       c.actor,
@@ -743,13 +798,14 @@ register('argue', {
 register('dropCause', {
   name: 'Drop the cause',
   does: 'Lay down the cause one argues.',
-  check: (st: State, c) => living(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
+  check: (st: State, c) =>
+    notLivingWhy(st, c.actor) || (st.pawns[c.actor].advocate ? null : 'the pawn argues no cause'),
   run: (st: State, c) => {
     const p = st.pawns[c.actor],
       a = p.advocate;
     if (!a) throw new Error(`dropCause: pawn ${p.id} argues no cause`); // its check
     const d = Customs.DIMS[a.dim];
-    Culture.advocate(p, null, undefined, undefined, st.cenv.t);
+    Culture.advocate(p, null, undefined, undefined, Customs.cultureEnv(st).t);
     personEvent(st, c.actor, 'cause', `Dropped the cause: ${d.label.toLowerCase()}`);
   },
 });
@@ -757,15 +813,15 @@ register('dropCause', {
 register('rally', {
   name: 'Rally',
   does: "A fifth of the village's voices, the most esteemed first, take up a cause.",
-  check: (st: State, c) => settlement(st, c) || option(c),
+  check: (st: State, c) => noSettlementWhy(st, c) || option(c),
   run: (st: State, c) => {
-    const s = st.cenv.settlements[c.actor.settlement];
+    const { t, settlements } = Customs.cultureEnv(st),
+      s = settlements[c.actor.settlement];
     const voiced = membersOf(st, s.id)
       .filter((q) => voiceOf(st, q, s) > 0)
-      .sort((x, y) => y.standing - x.standing);
+      .sort((x, y) => regard(y, 'rally') - regard(x, 'rally'));
     const want = Math.max(1, Math.ceil(voiced.length * 0.2));
-    for (const q of voiced.slice(0, want))
-      Culture.advocate(q, c.args.dim, c.args.option, st.cenv.t + Culture.P.causeEvery, st.cenv.t);
+    for (const q of voiced.slice(0, want)) Culture.advocate(q, c.args.dim, c.args.option, t + Culture.P.causeEvery, t);
   },
 });
 const X_PAGE = [
@@ -773,6 +829,7 @@ const X_PAGE = [
   'statusOf',
   'giftAdds',
   'stoneAdds',
+  'stoneRenown',
   'hooks',
   'refreshInterests',
   'updateTies',
@@ -787,6 +844,7 @@ export {
   statusOf,
   giftAdds,
   stoneAdds,
+  stoneRenown,
   DEED,
   hooks,
   initCulture,
@@ -794,5 +852,8 @@ export {
   updateTies,
   updateTie,
   refreshStanding,
+  reckonRenown,
+  renownOf,
+  RISE,
   refreshInterests,
 };

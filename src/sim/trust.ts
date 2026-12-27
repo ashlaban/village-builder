@@ -9,7 +9,7 @@ import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import {
-  living,
+  notLivingWhy,
   home,
   personEvent,
   log,
@@ -244,7 +244,7 @@ register('goBack', {
   name: 'Go back',
   does: 'Go back to a farm held in trust by kin.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!trustOf(st, c.target)
       ? `household ${c.target} is not held in trust`
       : st.households[c.target].holder !== c.actor
@@ -285,7 +285,7 @@ register('goToKin', {
   name: 'Go to kin',
   does: 'Ask kin to take one in, with what one brings.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!home(st, c.target)
       ? `there is no household ${c.target}`
       : st.households[c.target].holder !== c.actor

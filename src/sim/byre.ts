@@ -28,7 +28,7 @@ import { emit } from './events.ts';
 import { register, issue } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { hexSteps } from './hex.ts';
-import { log, atFarm, atHousehold, living } from './records.ts';
+import { log, atFarm, atHousehold, notLivingWhy } from './records.ts';
 import { unherded, milkFactor, unshorn } from './grazing.ts';
 import { herdsOf, dailyHay, winterNeed, hayHeld, stalled, years, bullsNear, inMilk } from './herds.ts';
 import * as M_sim_droving from './droving.ts';
@@ -762,7 +762,7 @@ function cullWhy(st: State, actor: number, id: number, args: { animals?: any } |
   const hh = Number.isInteger(id) ? st.households[id] : null;
   if (!hh || hh.dissolved || hh.farmstead === null) return `there is no household ${id}`;
   if (!Number.isInteger(actor)) return `only the head of the household chooses the cull`;
-  const why = living(st, actor);
+  const why = notLivingWhy(st, actor);
   if (why) return why;
   if (hh.holder !== actor) return `pawn ${actor} is not the head of the household: only its head chooses the cull`;
   if (!hh.herds.length) return `the household has no animals`;

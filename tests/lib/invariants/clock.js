@@ -309,6 +309,9 @@ module.exports = function check(st, bad, $) {
       )
     )
       bad.push(`pawns[${p.id}]: work days ${JSON.stringify(wd)}`);
+    // renown (VB-2270): none, or 0 and more
+    if (p.renown !== undefined && !(p.renown >= 0 && Number.isFinite(p.renown)))
+      bad.push(`pawns[${p.id}]: renown ${p.renown}`);
     // a pawn's deeds (VB-705): held, office, gift, (VB-707) breach and (VB-2261) craft, each [v > 0, t not after now]
     if (p.deeds)
       for (const [k, d] of Object.entries(p.deeds))

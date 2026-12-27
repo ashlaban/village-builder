@@ -17,9 +17,10 @@ import {
   headedBy,
   played,
 } from './records.ts';
-import { herdsOf } from './herds.ts';
+import { herdsOf, keepBack } from './herds.ts';
 import { payInAnimals, animalsFor, animalWorth } from './droving.ts';
 import { payable } from './spare.ts';
+import { setApart } from './hunger.ts';
 import * as Stores from './stores.ts';
 import { declareDecision, type Prereq, type Effect } from './decisions.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
@@ -34,6 +35,7 @@ declare module '../types.ts' {
     advance?: any;
     portion?: { household: number; t: number };
     dower?: any;
+    giftGoods?: Lots;
   }
 }
 //   the couple's home, an advance on her share of its estate, and the morning gift (morgongåva) the groom's side books to her, hers if she
@@ -46,6 +48,9 @@ declare module '../types.ts' {
 // @state pawn.portion: absent, or {household, t}: a grown child of household `household` who left it for new land at t (sim/settle) and
 //   may still be given a portion by its head (the Decision endow, until PORTION.days have passed)
 // @state pawn.morningGift: absent, or the rations of customary worth booked to a wife at her marriage (from the groom's side)
+// @state pawn.giftGoods: absent, or the goods of her morning gift or dower set aside as hers in the household she lives in, by kind (grain in
+//   rations, animals in head; Kim, 26 Dec 2026): the household may eat the grain and has the use of the beasts, but neither
+//   gives, sells nor pays with them; they go with her where she moves, and are free again when the gift or dower ends
 // @state pawn.dower: absent, or {household, n}: a widow's morning gift, hers, owed by the household `household` she was widowed in:
 //   counted out of the division at her husband's death (sim/heirs transfer, dowerOf), paid to the household she moves to from that one
 //   (what it cannot pay above its reserve lapses), paid to her in grain if it dissolves first (dissolving), and ended by her death
@@ -94,13 +99,13 @@ function movableWorth(st: State, hh: Household) {
   if (!hh || hh.dissolved) return 0;
   return Stores.grainOf(hh) + herdWorth(st, hh);
 }
-// Household hh's livestock at its customary worth, by kind (a calf counts nothing); an estate counts it (Kim, 8 Dec 2026) as a dowry
-// is paid in it. Reads only.
+// Household hh's livestock at its customary worth, by kind (a calf or a bull counts nothing); an estate counts it (Kim, 8 Dec 2026) as a
+// dowry is paid in it. Reads only.
 function herdWorth(st: State, hh: Household) {
   if (!hh || hh.dissolved) return 0;
   let n = 0;
   for (const hd of herdsOf(st, hh))
-    if (hd.species === 'cattle') for (const h of hd.head) n += Norms.norm('worth', 'cattle/' + h.kind) || 0;
+    if (hd.species === 'cattle') for (const h of hd.head) n += Norms.customWorth('cattle/' + h.kind) ?? 0;
     else if (hd.species === 'sheep') n += (hd.ewes + hd.rams + hd.lambs) * Norms.norm('worth', 'sheep');
   return n;
 }
@@ -212,7 +217,7 @@ const dowryHouse = (st: State, woman: number, home: number) => {
 const giftHouse = (st: State, man: number, home: number) =>
   houseOf(st, man) || holdingOf(st, man) || (live(st, home) ? st.households[home] : null);
 // What household `from` could name in the terms now: its grain above its floor and its animals, one cow kept (sim/droving's rule for what a
-// household may give). A dowry's animals must be such as `to` can lead home; a gift's stay where they are (`to` null).
+// household may give), less what is a wife's there. Animals must be such as `to` can lead home; `to` null: they stay where they are.
 function spareOf(st: State, from: Household | null, to: Household | null): Lots {
   const out: Lots = {};
   if (!from || from.dissolved) return out;
@@ -221,7 +226,7 @@ function spareOf(st: State, from: Household | null, to: Household | null): Lots 
   for (const hd of herdsOf(st, from))
     if (hd.species === 'cattle') for (const h of hd.head) held[h.kind] = (held[h.kind] || 0) + 1;
     else if (hd.species === 'sheep') held.ewe = (held.ewe || 0) + hd.ewes;
-  if (held.cow) held.cow--;
+  for (const k of Object.keys(held)) held[k] -= Math.max(k === 'cow' ? 1 : 0, setAside(st, from, k));
   for (const k of NAMED) if (k !== 'grain' && held[k] > 0 && (can === null || can.has(k))) out[k] = held[k];
   const g = payable(st, from);
   if (g > 0) out.grain = g;
@@ -284,16 +289,26 @@ function namedIn(t: Agreed, k: TermKey, spare: Lots): Lots {
 // 13.5): an ox, a cow, a heifer, a steer, each left at `from`'s farm until one of `to` leads it home (sim/droving, VB-674: it keeps a
 // cow and its winter's hay); then grain above its floor (its seed and some days' food), laid at `from`'s house and
 // borne or fetched (sim/gifts layStart, VB-675) unless the two share a farmstead; then ewes. Returns the rations given. id: the woman
-// it is hers by (the stores' reason, a share). `named`: the goods the terms named, their animals led first
-function pay(st: State, from: Household, to: Household, n: number, id: number, named: Lots = {}) {
+// it is hers by (the stores' reason, a share). `named`: the goods the terms named, their animals led first; `gone`: filled with what was given
+function pay(st: State, from: Household, to: Household, n: number, id: number, named: Lots = {}, gone: Lots = {}) {
   let paid = 0;
+  const lead = (kind: string, most: number) => {
+      const got = payInAnimals(st, from, to, most, [kind]);
+      if (got > 0) gone[kind] = (gone[kind] || 0) + Math.round(got / animalWorth(kind));
+      paid += got;
+    },
+    bear = (most: number) => {
+      const got = payGrain(st, from, to, most, id);
+      if (got > 0) gone.grain = (gone.grain || 0) + got;
+      paid += got;
+    };
   for (const kind of NAMED)
-    if (kind !== 'grain' && named[kind] > 0)
-      paid += payInAnimals(st, from, to, Math.min(n - paid, named[kind] * animalWorth(kind)), [kind]);
-  if (named.grain > 0) paid += payGrain(st, from, to, Math.min(n - paid, named.grain), id);
-  for (const kind of ['ox', 'cow', 'heifer', 'steer']) paid += payInAnimals(st, from, to, n - paid, [kind]);
-  paid += payGrain(st, from, to, n - paid, id);
-  return paid + payInAnimals(st, from, to, n - paid, ['ewe']);
+    if (kind !== 'grain' && named[kind] > 0) lead(kind, Math.min(n - paid, named[kind] * animalWorth(kind)));
+  if (named.grain > 0) bear(Math.min(n - paid, named.grain));
+  for (const kind of ['ox', 'cow', 'heifer', 'steer']) lead(kind, n - paid);
+  bear(n - paid);
+  lead('ewe', n - paid);
+  return paid;
 }
 // Up to n rations of the grain `from` can pay with (sim/spare), laid at its house to be borne to `to`'s; returns the rations given
 function payGrain(st: State, from: Household, to: Household, n: number, id: number) {
@@ -303,23 +318,75 @@ function payGrain(st: State, from: Household, to: Household, n: number, id: numb
   if (from.farmstead !== to.farmstead) emit(st, 'startLaid', { hh: to, piles: [[from.id, g]] });
   return g;
 }
+// ---- a wife's morning gift, set aside as hers (Kim, 26 Dec 2026: a promise costs what it names) ----
+// What is hers of `good` in household hh: her gift's, a wife's or a widow's (few: a household has one or two)
+function setAside(st: State, hh: Household, good: string) {
+  let n = 0;
+  for (const id of hh.members) {
+    const g = st.pawns[id].giftGoods;
+    if (g) n += g[good] || 0;
+  }
+  return n;
+}
+// Held back from all the household gives and pays (sim/hunger keptOf, sim/herds), but eaten as its own grain is: no more than it has left
+setApart((st, hh) => {
+  const n = setAside(st, hh, 'grain');
+  return n > 0 ? Math.min(n, Stores.grainOf(hh)) : 0;
+});
+keepBack(setAside);
+const plus = (a: Lots | undefined, b: Lots) => {
+  const out: Lots = { ...a };
+  for (const g of Object.keys(b)) out[g] = (out[g] || 0) + b[g];
+  return out;
+};
+const none = (lots: Lots) => !Object.values(lots).some((n) => n > 0);
+const BEASTS: Record<string, [string, string]> = {
+  ox: ['an ox', 'oxen'],
+  cow: ['a cow', 'cows'],
+  heifer: ['a heifer', 'heifers'],
+  steer: ['a steer', 'steers'],
+  ewe: ['a ewe', 'ewes'],
+};
+const lotWord = (g: string, n: number) =>
+  g === 'grain' ? `${n} rations of grain` : n === 1 ? BEASTS[g][0] : `${n} ${BEASTS[g][1]}`;
+const lotWords = (lots: Lots) =>
+  NAMED.filter((g) => lots[g] > 0)
+    .map((g) => lotWord(g, lots[g]))
+    .join(', ');
+// The gift of terms t set aside at the couple's home `to`: led and borne there by land from the groom's house `hisId` (giftHouse, before the
+// wedding), or out of the home's own where that is it. What it cannot spare is not set aside, and stays a sum owed her as a widow. Returns
+// the goods.
+function giftAside(st: State, woman: number, t: Agreed, to: Household, hisId: number | null) {
+  const out: Lots = {};
+  if (!live(st, hisId)) return out;
+  const his = st.households[hisId],
+    here = his === to;
+  if (!here && !byLandTo(st, his, to)) return out;
+  const spare = spareOf(st, his, here ? null : to),
+    named = namedIn(t, 'gift', spare);
+  if (!here) pay(st, his, to, t.gift, woman, named, out);
+  else for (const g of NAMED) if (named[g] > 0 && spare[g] > 0) out[g] = Math.min(named[g], spare[g]);
+  return out;
+}
+const byLandTo = (st: State, a: Household, b: Household) =>
+  byLand(st, st.farmsteads[a.farmstead].village, st.farmsteads[b.farmstead].village);
 // ---- the close of a match (sim/marriage settleMatch): the terms `t` of the married match of man and woman, her house before the
-// marriage `fromId` ----
-function settle(st: State, man: number, woman: number, t: Agreed, fromId: number | null) {
+// marriage `fromId`, and the one that gives the morning gift, `hisId` (giftHouse, read before it) ----
+function settle(st: State, man: number, woman: number, t: Agreed, fromId: number | null, hisId: number | null = null) {
   const w = st.pawns[woman],
     to = live(st, w.household) ? st.households[w.household] : null;
   if (t.gift > 0) {
+    const aside = to ? giftAside(st, woman, t, to, hisId) : {};
     w.morningGift = (w.morningGift || 0) + t.gift;
-    personEvent(st, woman, 'share', `Was given a morning gift worth ${t.gift} by ${fullName(st.pawns[man])}`, {
-      n: t.gift,
-      other: man,
-      ...(to ? atHousehold(st, to) : {}),
-    });
+    if (!none(aside)) w.giftGoods = plus(w.giftGoods, aside); // a widow wed again keeps what was hers
+    const hers = none(aside) ? '' : `, set aside as hers: ${lotWords(aside)}`,
+      text = `Was given a morning gift worth ${t.gift} by ${fullName(st.pawns[man])}${hers}`;
+    personEvent(st, woman, 'share', text, { n: t.gift, other: man, ...(to ? atHousehold(st, to) : {}) });
   }
   if (!(t.dowry > 0) || !to || !live(st, fromId) || fromId === to.id) return;
   const from = st.households[fromId];
   // nothing is led or borne over the sea with her yet: she marries without one
-  if (!byLand(st, st.farmsteads[from.farmstead].village, st.farmsteads[to.farmstead].village)) return;
+  if (!byLandTo(st, from, to)) return;
   const paid = pay(st, from, to, t.dowry, woman, t.goods && t.goods.dowry);
   if (!(paid > 0)) return;
   addAdvance(st, woman, fromId, paid);
@@ -373,9 +440,10 @@ on('died', 'sim/terms', (st: State, e) => {
   const p = st.pawns[e.pawn];
   p.dower = undefined;
   p.morningGift = undefined;
+  p.giftGoods = undefined;
   const sp = spouseOf(st, e.pawn),
     w = sp === null ? null : st.pawns[sp];
-  if (!w || !w.alive || !((w.morningGift ?? 0) > 0) || !live(st, w.household)) return;
+  if (!w || !w.alive || !((w.morningGift ?? 0) > 0) || !live(st, w.household)) return; // the goods set aside stay hers
   const hh = st.households[w.household];
   w.dower = { household: hh.id, n: dowerOf(st, sp, hh) + w.morningGift };
   w.morningGift = undefined;
@@ -386,6 +454,7 @@ function dissolving(st: State, hh: Household) {
   for (const id of hh.members) {
     const p = st.pawns[id],
       n = dowerOf(st, id, hh);
+    p.giftGoods = undefined; // the house has nothing more to hold back
     if (!p.dower) continue;
     p.dower = undefined;
     const g = Math.min(n, Math.floor(Stores.grainOf(hh)));
@@ -403,15 +472,22 @@ function dissolving(st: State, hh: Household) {
     );
   }
 }
-// A widow who moves to another household takes her dower with her, paid by the one she leaves (after its journey is set out, so that
-// she bears what is laid: sim/journeys subscribes first)
+// One who moves to another household takes her gift's goods with her, a widow her whole dower, paid by the one she leaves (after its
+// journey is set out, so that she bears what is laid: sim/journeys subscribes first)
 on('rehoused', 'sim/terms', (st: State, e) => {
   const p = st.pawns[e.a.id],
-    n = e.old ? dowerOf(st, p.id, e.old) : 0;
-  if (!(n > 0) || e.old.dissolved || e.old === e.hh || e.hh.dissolved) return;
+    n = e.old ? dowerOf(st, p.id, e.old) : 0,
+    hers = p.giftGoods;
+  if (e.old === e.hh) return;
+  p.giftGoods = undefined;
+  if (!e.old || e.old.dissolved || e.hh.dissolved) return;
+  // a wife moving with her husband takes what was set aside for her, by land
+  if (!(n > 0) && !(hers && p.morningGift && byLandTo(st, e.old, e.hh))) return;
   p.dower = undefined;
-  const paid = pay(st, e.old, e.hh, n, p.id);
-  if (paid > 0)
+  const gone: Lots = {},
+    paid = pay(st, e.old, e.hh, Math.max(n, hers ? worthOf(hers) : 0), p.id, hers, gone);
+  if (p.morningGift && !none(gone)) p.giftGoods = gone;
+  if (paid > 0 && n > 0)
     personEvent(
       st,
       p.id,
@@ -564,6 +640,7 @@ export {
   dowryHouse,
   giftHouse,
   spareOf,
+  setAside,
   moreOf,
   lessOf,
   namedIn,

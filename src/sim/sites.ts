@@ -44,6 +44,7 @@ import {
   stageBuilt,
   wallsOf as planWalls,
   sitePlan,
+  stageOf,
 } from './cottageplan.ts';
 import { stepsFor, stepHours, workTile, plotNumber, cottageAt } from './expansion.ts';
 import { on, emit } from './events.ts';
@@ -106,7 +107,7 @@ export interface FarmSite extends SiteBase {
   field: null;
   farm: number;
 }
-type Site = StakedSite | FarmSite;
+export type Site = StakedSite | FarmSite;
 // A save's cottage plan as a farm's own site (sitesLoaded): the house tile's steps, the stages and the open one, the hours done on it.
 interface FarmAt {
   steps: string[];
@@ -142,14 +143,15 @@ M_sim_eventkinds.eventKinds('sim/sites', {
 //   its party empty, field null, booth null, no stake (the farm's own tiles), stage 'building' until the roof ends it (roofOn).
 // The live index, pawn id -> its site, of the parties' members, and farmstead id -> its farm's own site: kept beside st.sites and made
 // again when st.sites is another array (a load, a new state). Not saved.
-const IX = new WeakMap();
+type SiteIndex = { of: Site[]; by: Map<number, StakedSite>; farms: Map<number, FarmSite> };
+const IX = new WeakMap<State, SiteIndex>();
 function index(st: State) {
   let x = IX.get(st);
   if (!x || x.of !== st.sites) {
     x = { of: st.sites, by: new Map(), farms: new Map() };
     for (const s of st.sites || []) {
-      for (const id of s.party.all) x.by.set(id, s);
-      if (s.farm !== undefined) x.farms.set(s.farm, s);
+      if (staked(s)) for (const id of s.party.all) x.by.set(id, s);
+      else x.farms.set(s.farm, s);
     }
     IX.set(st, x);
   }
@@ -272,8 +274,8 @@ const findPlan = (st: State, s: Site) =>
 function plotOf(st: State, s: Site): SitePlot {
   const plan = planOf(st, s);
   return {
-    places: plan.steps[0].places as SitePlace[],
-    steps: plan.steps.slice(1) as SiteStage[],
+    places: M_sim_projects.tilesOf(plan),
+    steps: plan.steps.slice(1).map(stageOf),
     open: Math.max(0, cottageAt(plan)),
   };
 }
@@ -446,7 +448,7 @@ function siteWork(st: State, holder: unknown, at: number, c: Cal, post: Post) {
     renewStake(st, s, plan);
     const base = { party: s.party.all, plot: plan };
     if (plan.open < 1) {
-      for (const tr of plan.steps[0].places as SitePlace[])
+      for (const tr of M_sim_projects.tilesOf(plan))
         if (tr.i < tr.steps.length)
           post(`site:s${s.id}.${tr.tile}`, tr.tile, { ...base, tr, hours: stepHours(st, tr) }, tr.steps[tr.i], owner);
       continue;
@@ -488,8 +490,8 @@ on('stepDone', 'sim/sites', (st: State, d) => {
 // The roof on site plan.siteNo's cottage (sim/cottageplan finishCottageStage): told, and the move tried.
 on('settlersRoofed', 'sim/sites', (st: State, d) => {
   const s = d.plan.siteNo === undefined ? null : byId(st, d.plan.siteNo);
-  if (s && !staked(s)) return roofOn(st, s); // a farm's own: its household leaves its shelter
   if (!s) return;
+  if (!staked(s)) return roofOn(st, s); // a farm's own: its household leaves its shelter
   s.stage = 'roofed';
   log(st, `The cottage at the site of ${fullName(st.pawns[s.leader])}'s new farm has its roof.`, {
     kind: 'siteRoofed',
@@ -526,7 +528,7 @@ VB.reviewStage({
   run: (st: State, d) => {
     if (d.plan.holder.type !== 'household' || !st.sites || !st.sites.length) return;
     for (const s of st.sites)
-      if (s.stage === 'roofed' && st.pawns[s.leader].household === d.plan.holder.id) {
+      if (staked(s) && s.stage === 'roofed' && st.pawns[s.leader].household === d.plan.holder.id) {
         tryMove(st, s);
         return;
       }
@@ -675,7 +677,7 @@ function sitesLoaded(st: State) {
     M_sim_stores.releaseAll(plan); // its walls' timber goes with the site (the stages copied)
     remove(st, plan);
     const first = plan.steps.findIndex((k: PlanStep) => COTTAGE.includes(k.kind)),
-      stages = plan.steps.slice(first).map((k: SiteStage) => ({ ...k })),
+      stages = plan.steps.slice(first).map((k) => ({ ...stageOf(k) })),
       open = Math.max(0, plan.open - first),
       steps = plan.steps.slice(0, first).map((k: PlanStep) => k.kind),
       done = plan.open < first ? plan.steps[plan.open].done || 0 : 0;
@@ -714,6 +716,7 @@ export {
   farmSite,
   houseSteps,
   byId,
+  staked,
   passageOver,
   movers,
   crossingWhy,

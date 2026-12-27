@@ -32,7 +32,7 @@ import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
 import { islandOf } from './sea.ts';
 import { findRoute } from './routes.ts';
-import { log, atFarm, living } from './records.ts';
+import { log, atFarm, notLivingWhy } from './records.ts';
 import * as Projects from './projects.ts';
 import { freeFor } from './territory.ts';
 import { addClaim, dropClaim } from './claims.ts';
@@ -40,7 +40,8 @@ import { fellTree } from './forest.ts';
 import { pickWood, resite } from './woodpick.ts';
 import { level } from './skills.ts';
 import * as Lying from './lying.ts';
-import { goodOf } from './goods.ts';
+import { goodOf, bears } from './goods.ts';
+import * as Carts from './carts.ts';
 import * as Stores from './stores.ts';
 import * as Fac from './facilityrecords.ts';
 import * as Targets from './targets.ts';
@@ -137,11 +138,15 @@ function fetchTimber(v: Village, n: TimberSite | null, post: Post, home = false)
 // barn's walls, VB-255; several at once, VB-1414).
 function timberWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post) {
   for (const v of st.villages) {
+    // the timber at home first, however it came: felled, bought or given, in a village with no wood too (Kim, 26 Dec 2026)
+    for (const id of v.farmsteads) {
+      const h = st.farmsteads[id].household;
+      if (h !== null) drawHome(st, st.households[h]);
+    }
     if (!v.wood.length) continue;
     for (const n of plotTimber(st, v)) fetchTimber(v, n, post);
     for (const id of v.farmsteads) {
       const f = st.farmsteads[id];
-      if (f.household !== null) drawHome(st, st.households[f.household]);
       fetchTimber(v, shelterTimber(st, f) || cottageTimber(st, f, c), post, true); // the shelter's, then its cottage's (VB-1666, VB-1937)
       for (const n of Projects.timberOf(st, f)) fetchTimber(v, n, post, atFarm_(st, f, n));
     }
@@ -168,18 +173,17 @@ function homeSites(st: State, hh: Household): TimberSite[] {
 }
 // The timber household hh holds at home taken into a building site while it lacks some of its need (through sim/stores, the reason 'build',
 // what a project's step spends); the loads taken.
-function fillFromHome(st: State, hh: Household, { site, need }: Pick<TimberSite, 'site' | 'need'>, crumb = 0) {
+function fillFromHome(st: State, hh: Household, { site, need }: Pick<TimberSite, 'site' | 'need'>) {
   const n = Math.min(Stores.heldOf(hh, 'timber'), Projects.lacks(site, need));
-  if (!(n > crumb)) return 0;
+  if (!(n > 0)) return 0;
   const took = Stores.take(st, hh, 'timber', n, 'build');
   site.wood = (site.wood || 0) + took;
   return took;
 }
-// The timber at home taken into the sites at household hh's farm while they lack it, in the order of homeSites, a rounding's crumb
-// left (`crumb`: the head's own tasks, sim/upgrade, take that too); the loads taken.
+// The timber at home taken into the sites at household hh's farm while they lack it, in the order of homeSites; the loads taken.
 function drawHome(st: State, hh: Household) {
   let got = 0;
-  for (const n of homeSites(st, hh)) got += fillFromHome(st, hh, n, 1e-9);
+  for (const n of homeSites(st, hh)) got += fillFromHome(st, hh, n);
   return got;
 }
 on('timberHome', 'sim/building', (st: State, { household }) => drawHome(st, st.households[household]));
@@ -453,7 +457,7 @@ register('letIn', {
 register('raiseBooth', {
   name: 'Raise a booth',
   does: 'Stake a booth on free ground for the household and its guests, and build it.',
-  check: (st: State, c) => living(st, c.actor) || raiseBoothWhy(st, c.actor, c.target),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || raiseBoothWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     raiseBooth(st, c.actor, c.target, (c.args && c.args.guests) || []);
   },
@@ -469,7 +473,7 @@ function dropBoothWhy(st: State, actor: number, bid: number | undefined) {
 register('dropBooth', {
   name: 'Drop a booth',
   does: 'Give up a booth staked and not yet raised.',
-  check: (st: State, c) => living(st, c.actor) || dropBoothWhy(st, c.actor, c.target),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || dropBoothWhy(st, c.actor, c.target),
   run: (st: State, c) => {
     emit(st, 'projectGivenUp', { plan: stakedId(st, c.target) });
     st.visualDirty = true;
@@ -660,20 +664,29 @@ function stoneWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
     return;
   }
   if (step.tile < 0) return;
-  post(`${step.kind}:h${hh.id}`, step.tile, { farm: f }, kind);
-  if (Stores.heldOf(hh, 'stone') + 1 < BUILD.foundationStone)
-    post(`${step.kind}:h${hh.id}b`, step.tile, { farm: f }, kind);
+  const lacks = BUILD.foundationStone - Stores.heldOf(hh, 'stone'),
+    // a picked tile gives what it holds over what a meadow keeps, the last load begun
+    lies = kind === 'pick' ? Math.ceil((st.w.stones[step.tile] - BUILD.keepStones) / STONES_PER_LOAD) : Infinity,
+    each = KINDS[step.kind as 'pick' | 'quarry'].hours,
+    trip = (want: number) => {
+      const loads = Carts.loadsFor(hh, 'stone', each, Math.min(want, lies));
+      return { farm: f, loads, hours: loads * each };
+    },
+    first = trip(lacks);
+  post(`${step.kind}:h${hh.id}`, step.tile, first, kind);
+  if (lacks > first.loads) post(`${step.kind}:h${hh.id}b`, step.tile, trip(lacks - first.loads), kind);
 }
 // A load carried home onto the heap; a picked load off its tile, as clearing takes them. A quarried load is of its tile's bedrock; a
 // picked one is granite, the field stone the ice left (Decided, 11 Nov; VB-733), as is a quarry's on a world made without the ground layers.
 // A basket of stone picked or broken (VB-1748: made where the work is done): the picked tile's stones fall as the work ends; the load,
 // one heap's unit, is the pawn's.
 function stoneTaken(st: State, a: Agent, j: Job) {
+  const loads = Carts.loadsOf(j);
   if (j.kind === 'pick') {
-    setStones(st.w, j.site, Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD));
+    setStones(st.w, j.site, Math.max(0, st.w.stones[j.site] - STONES_PER_LOAD * loads));
     st.biomeDirty.add(j.site);
   }
-  return 1;
+  return loads * bears('stone');
 }
 // Home with the basket: the stone onto the heap (a lying basket fetched: `j.site` is where it was taken, sim/lying).
 function stoneHome(st: State, j: Job, hh: Household, f: Farmstead, a: Agent) {
@@ -1234,11 +1247,13 @@ KINDS.timber.places = { dest: (st: State, g: Goal) => g.job.dest };
 Methods.trip(KINDS.pick, 'stone', {
   look: 'basket',
   words: 'Carrying stones home',
+  setOut: Carts.cartOut,
   deliver: stoneHome,
 });
 Methods.trip(KINDS.quarry, 'stone', {
   look: 'basket',
   words: 'Carrying stone home',
+  setOut: Carts.cartOut,
   deliver: stoneHome,
 });
 // the timber and the grain left lying, brought home on a cart where one is free and the pile is more than a back load (VB-1814)

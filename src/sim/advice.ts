@@ -22,6 +22,7 @@ import * as Offers from './offers.ts';
 import { headView } from './plans.ts';
 import { kinOk } from './matching.ts';
 import { askMatch, dueAnswer } from './asking.ts';
+import { regard } from './regard.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -88,14 +89,14 @@ function matchWhy(st: State, head: number, hh: Household, args: AdviceArgs) {
 const commandOf = (st: State, o: AdviceOffer): Command => ({
   actor: Offers.pawnSide(o.to, 'advice'),
   verb: o.gives.verb,
-  target: st.pawns[Offers.pawnSide(o.from, 'advice')].household,
+  target: st.pawns[o.from].household,
   args: o.gives.args,
   source: 'pawn',
 });
 // Why advice o may not be offered, or null: the adviser is retired and lives in the household its target holds; the verb is one of
 // ADVISED and its check holds for the head (VB-1316).
 function adviceWhy(st: State, o: AdviceOffer) {
-  const p = st.pawns[Offers.pawnSide(o.from, 'advice')],
+  const p = st.pawns[o.from],
     hh = p.household === null ? null : st.households[p.household];
   if (!p.retired) return `${fullName(p)} is not retired`;
   if (!hh || hh.dissolved || hh.holder !== o.to || o.to === o.from)
@@ -109,15 +110,15 @@ VB.counter(
   'adviceStanding',
   'Members of a village read for its mean standing, an advice weighed (sim/advice weightOf, VB-1316)',
 );
-// The weight the head gives the adviser's word: its opinion of it times its standing over the mean standing of its village (one walk
+// The weight the head gives the adviser's word: its opinion of it times its regard (standing and renown, sim/regard) over the mean of its village (one walk
 // of the village's members, `adviceStanding`)
 function weightOf(st: State, head: number, adviser: number) {
   const p = st.pawns[adviser],
     v = settlementIdOf(st, p),
     people = v === null ? [] : membersOf(st, v);
   VB.count.adviceStanding += people.length;
-  const mean = people.length ? people.reduce((s, q) => s + q.standing, 0) / people.length : 0;
-  return opinionOf(st, head, adviser) * (mean > 0 ? p.standing / mean : 1);
+  const mean = people.length ? people.reduce((s, q) => s + regard(q, 'adviser'), 0) / people.length : 0;
+  return opinionOf(st, head, adviser) * (mean > 0 ? regard(p, 'adviser') / mean : 1);
 }
 // In words: "a hay target of 1.2 winters", "the rotation two-field", "a match of A and B"
 function words(st: State, g: Gives) {
@@ -138,7 +139,7 @@ VB.counter('adviceTaken', 'Advice taken by a head and carried out (sim/advice, V
 // the asked side's days (sim/asking dueAnswer)
 function carry(st: State, o: AdviceOffer) {
   const g = o.gives,
-    from = Offers.pawnSide(o.from, 'advice'),
+    from = o.from,
     to = Offers.pawnSide(o.to, 'advice');
   let r;
   if (g.verb === 'match') {
@@ -168,11 +169,9 @@ Offers.basis('advice', {
   wait: () => ADVICE.wait,
   check: (st: State, o) => adviceWhy(st, o) || {},
   answers: (st: State, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'advice'), yes: null }],
-  weigh: (st: State, o) =>
-    weightOf(st, Offers.pawnSide(o.to, 'advice'), Offers.pawnSide(o.from, 'advice')) >= ADVICE.heed,
+  weigh: (st: State, o) => weightOf(st, Offers.pawnSide(o.to, 'advice'), o.from) >= ADVICE.heed,
   settle: carry,
-  what: (st: State, o) =>
-    `the advice of ${fullName(st.pawns[Offers.pawnSide(o.from, 'advice')])}, ${words(st, o.gives)}`,
+  what: (st: State, o) => `the advice of ${fullName(st.pawns[o.from])}, ${words(st, o.gives)}`,
 });
 
 // ---- the unplayed retired's own advice (plan VB-1122, section 3) ----

@@ -21,6 +21,8 @@ import { SOCIAL } from './ties.ts';
 import { outdoors } from './encounters.ts';
 import * as M_sim_projects from './projects.ts';
 import { talkHour, fadeRelations } from './relations.ts';
+import { reckonRenown } from './society.ts';
+import { reckonLegacy } from './dynasty.ts';
 import { lapseClaims } from './claims.ts';
 import { lapsedStakes } from './stakes.ts';
 import { growTrees } from './forest.ts';
@@ -64,6 +66,7 @@ import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
 import { riteDay, callRites } from './venues.ts';
 import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
+import { markWorth } from './wealth.ts';
 import * as M_sim_levies from './levies.ts';
 import * as M_sim_voice from './voice.ts';
 import { takeDay, startDay, abed, dutyRound, eveningCall, getAhead } from './day.ts';
@@ -134,6 +137,20 @@ const CALENDAR: Entry[] = [
     owner: 'sim/weather',
     note: "a season begins: its warmth and wetness drawn (on spring's, the year's thaw and frost first)",
     run: (st: State, c: Cal) => seasonBegins(st, c),
+  },
+  {
+    every: 'season',
+    when: cenv,
+    owner: 'sim/society',
+    note: "a little of each adult's standing turns into renown",
+    run: (st: State) => reckonRenown(st),
+  },
+  {
+    every: 'year',
+    when: cenv,
+    owner: 'sim/dynasty',
+    note: "a little of its living kin's renown turns into each dynasty's legacy",
+    run: (st: State) => reckonLegacy(st),
   },
   // ---- the winter's dates (VB-807): reckoned on autumn's first step, after its weather; each falls at 4:00 of its day (VB-808) ----
   {
@@ -642,6 +659,12 @@ const CALENDAR: Entry[] = [
     owner: 'sim/venues',
     note: "the season's rite called on each village green (VB-522)",
     run: (st: State) => callRites(st),
+  },
+  {
+    every: 'day',
+    owner: 'sim/wealth',
+    note: "what each household is worth, marked as the year begins or at a new one's first midnight (VB-2267)",
+    run: (st: State) => markWorth(st),
   },
   // ---- the year ----
   { every: 'year', owner: 'sim/clock', note: 'the year begins', run: (st: State, c: Cal) => newYear(st, c) },
