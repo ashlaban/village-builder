@@ -38,7 +38,9 @@ M_sim_eventkinds.eventKinds('sim/works', {
 // head reckons with (to a field or meadow of the village, for each of its farms to its wood and to a neighbouring green); `day`, how far a
 // neighbouring green may lie, in hours; `parish`, the hours within which one church serves (Kim, 7 Dec); `flock`, the people without a church within
 // that reach that make one worth raising (a parish of the time held some 300; a village here is a fifth of one); `beside`, the steps from the
-// giver's house it stands within (Kim, 27 Nov: beside his own farm).
+// giver's house it stands within (Kim, 27 Dec: up to 8, for higher ground and off the roads); `site`, how its places are weighed: `metre`,
+// the hours of its people's walk that a metre above the land within `round` steps is worth, at most `most` metres counted, and `way`, the
+// stage of wear (w.worn) it is not raised on (Proposed).
 const WORKS = {
   on: { bridge: true, church: true } as Record<'bridge' | 'church', boolean>,
   term: { bridge: 0.04, 'bridge/wide': 0.08, church: 0.4 } as Record<string, number>,
@@ -51,7 +53,8 @@ const WORKS = {
   day: 4,
   parish: 2,
   flock: 60,
-  beside: 4,
+  beside: 8,
+  site: { metre: 0.03, most: 10, round: 3, way: 2 },
 };
 const BRIDGES = ['bridge', 'bridge/wide'],
   KINDS = [...BRIDGES, 'church'];
@@ -237,38 +240,59 @@ const served = (st: State, v: number) =>
   Records.ofKind(st, 'church').some(
     (fac) => hoursBetween(st, v, st.farmsteads[fac.from as number].village, 'land') <= WORKS.parish,
   );
+// The people of village u's farms
+const peopleOf = (st: State, u: Village) =>
+  u.farmsteads.reduce((n, id) => {
+    const hh = st.farmsteads[id].household;
+    return hh === null ? n : n + st.households[hh].members.length;
+  }, 0);
 // The people within WORKS.parish hours of village v whom no church serves
 function unserved(st: State, v: number) {
   let n = 0;
   for (const u of st.villages)
-    if (hoursBetween(st, v, u.id, 'land') <= WORKS.parish && !served(st, u.id))
-      for (const id of u.farmsteads) {
-        const hh = st.farmsteads[id].household;
-        if (hh !== null) n += st.households[hh].members.length;
-      }
+    if (hoursBetween(st, v, u.id, 'land') <= WORKS.parish && !served(st, u.id)) n += peopleOf(st, u);
   return n;
 }
-// Where a church would stand by farm f: free ground beside it, the nearest first; -1 for none, or where a church serves its village or
-// too few people would be served (WORKS.flock).
+// The metres tile t stands above the mean of the land round it, WORKS.site.round steps about, among `land`
+function riseOf(st: State, t: number, land: number[]) {
+  const { he, metres } = st.w,
+    round = land.filter((i) => i !== t && hexSteps(st.w, i, t) <= WORKS.site.round);
+  return round.length ? (he[t] - round.reduce((a, i) => a + he[i], 0) / round.length) * metres : 0;
+}
+// Where a church given from farm f would stand (Kim, 27 Dec 2026): free ground within WORKS.beside steps of its house and off the trodden
+// ways, by the walk of the people it would serve from their greens, less what its height above the land round it is worth; -1 for none, or
+// where a church serves its village or too few people would be served (WORKS.flock).
+VB.counter('churchSites', "Tiles weighed for a church, by a rich head's yearly look (sim/works churchFor)");
 function churchFor(st: State, f: Farmstead) {
   if (served(st, f.village) || unserved(st, f.village) < WORKS.flock) return -1;
-  let best = -1,
-    d = WORKS.beside + 1;
-  for (let t = 0; t < st.w.N; t++) {
-    const n = hexSteps(st.w, t, f.house);
-    if (
-      n > 1 &&
-      n < d &&
-      !st.w.water[t] &&
-      !st.w.river[t] &&
-      freeFor(st, t, f.village) &&
-      !st.used.has(t) &&
-      !Records.at(st, t)
-    ) {
-      best = t;
-      d = n;
-    }
+  const w = st.w,
+    land: number[] = [],
+    sites: number[] = [];
+  for (let t = 0; t < w.N; t++) {
+    const n = hexSteps(w, t, f.house);
+    if (n > WORKS.beside + WORKS.site.round || w.water[t]) continue;
+    land.push(t);
+    if (n < 2 || n > WORKS.beside || w.river[t] || w.worn[t] >= WORKS.site.way) continue;
+    if (freeFor(st, t, f.village) && !st.used.has(t) && !Records.at(st, t)) sites.push(t);
   }
+  if (!sites.length) return -1;
+  const walk = sites.map(() => 0),
+    far = 2 * WORKS.parish * SPEED;
+  let people = 0;
+  for (const u of st.villages) {
+    if (hoursBetween(st, f.village, u.id, 'land') > WORKS.parish) continue;
+    const n = peopleOf(st, u);
+    people += n;
+    reachCosts(w, u.center, far, sites).forEach((c, i) => (walk[i] += (n * (c ?? far)) / SPEED));
+  }
+  let best = -1,
+    least = Infinity;
+  sites.forEach((t, i) => {
+    VB.count.churchSites++;
+    const { most, metre } = WORKS.site,
+      cost = walk[i] / people - metre * Math.max(-most, Math.min(most, riseOf(st, t, land)));
+    if (cost < least) [best, least] = [t, cost];
+  });
   return best;
 }
 // A work household hh has begun and left half built, or null
