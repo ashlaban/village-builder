@@ -245,6 +245,7 @@ assert.strictEqual(R.tierOf(GOOD), 'good');
   // taken, it waits for the peas' window, and sows one field with them out of turn
   s.plan.aim = {
     year: 1,
+    season: 4,
     surplus: true,
     again: false,
     project: null,
