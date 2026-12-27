@@ -40,6 +40,7 @@ import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 import { margin, spare } from './spare.ts';
 import * as Works from './works.ts';
+import { WHAT as STONE } from './churchstone.ts';
 import { dailyNeed } from './hunger.ts';
 import { hallWhy } from './greathouse.ts';
 import { courtDeal, askFor } from './courtsale.ts';
@@ -93,6 +94,7 @@ const KIND = Object.freeze([
   'trial',
   'work',
   'enlarge',
+  STONE,
 ]);
 // plan.aim as it is held (see the @state above; written only here): the fields of an aim, its trial and fair optional.
 type Aim = {
@@ -347,6 +349,7 @@ const ARGS: Record<string, (o: Option) => object> = {
   barn: () => ({ what: 'barn' }),
   work: (o) => ({ what: 'work', kind: o.work, tile: o.tile }),
   enlarge: () => ({ what: 'enlarge' }),
+  [STONE]: (o) => ({ what: STONE, tile: o.tile }),
   hall: () => ({ what: 'greathouse' }),
 };
 function begin(st: State, hh: Household, o: Option) {
@@ -371,6 +374,7 @@ const TAKEN: Record<string, (st: State, p: ProjectPlan | null, o: Option) => str
   barn: () => 'build a barn',
   work: (st, p, o) => `give ${Works.NAMES[o.work ?? '']} to the village`,
   enlarge: () => 'enlarge the church',
+  [STONE]: (st, p, o) => `give ${Works.NAMES[o.work ?? '']} walls of stone`,
   hall: () => 'build a great house',
   trial: (st, p, o) => `try ${o.crop} on a field`,
 };
@@ -382,6 +386,7 @@ const DONE: Record<string, string> = {
   barn: 'a new barn',
   work: 'given its gift to the village',
   enlarge: 'a larger church',
+  [STONE]: 'given the church walls of stone',
   hall: 'a great house',
 };
 // A notable event of the head and its household: a project taken (told on as headTookProject) or finished.
