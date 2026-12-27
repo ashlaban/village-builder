@@ -75,6 +75,17 @@ while (st.t < start + 3 * YEAR && v.parish) Sim.advance(st, DAY / 4);
 assert.strictEqual(Records.at(st, fac.tile).kind, 'church', 'raised in the same churchyard');
 assert.ok(fac.built, 'while the chapel stands');
 Parish.PARISH.years = years;
+
+// no churchyard on the one way between two lands: nobody crosses it, as a house
+{
+  const land = Array.from({ length: 12 }, (_, y) => (y === 5 ? '~~~~~~.~~~~~~~~~' : '.'.repeat(16))),
+    s2 = tinyState(tinyWorld(land, { seed: 3 }), [{ at: [6, 9], farms: 3, sizes: [4, 4, 4] }], { seed: 5 }),
+    f = s2.farmsteads[s2.villages[0].farmsteads[0]];
+  s2.w.metres ??= 300;
+  Works.WORKS.beside = 40;
+  assert.match(String(Works.placeWhy(s2, f, 'chapel', 5 * 16 + 6)), /close a way/);
+  Works.WORKS.beside = 8;
+}
 console.log(
   `parish ok: a vote, ${owed.size} farms owed days, ${hands.length} people raised a chapel in ${((fac.built - start) / DAY).toFixed(0)} days`,
 );

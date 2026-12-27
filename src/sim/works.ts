@@ -8,14 +8,14 @@ import * as Records from './facilityrecords.ts';
 import { upkeepArea, structureWorn, lastsOf } from './belongings.ts';
 import { costChanged, reachCosts } from './routes.ts';
 import { SPEED, SEASON_DAYS } from './rules.ts';
-import { hexSteps } from './hex.ts';
+import { hexSteps, cutsOff, rimFull } from './hex.ts';
 import { hoursBetween } from './villagehours.ts';
 import { freeFor } from './territory.ts';
 import { declareMaking } from './makings.ts';
 import { onTile } from '../world/grid.ts';
 import * as Land from './land.ts';
 import { turnGate, noYard } from './entrances.ts';
-import { opens } from './walking.ts';
+import { opens, cutTests } from './walking.ts';
 import { jobs } from './tasks.ts';
 import { log, fullName, atHousehold, ancestorsOf, personEvent } from './records.ts';
 import * as Projects from './projects.ts';
@@ -383,27 +383,33 @@ type From = { at: number; name: string; village: number };
 const fromFarm = (f: Farmstead): From => ({ at: f.house, name: `the house of ${f.name}`, village: f.village });
 const fromVillage = (v: Village): From => ({ at: v.center, name: 'the green', village: v.id });
 // Why a church given from there may not stand on tile t, or null: one rule for a head's search, a player's choice and a village's.
-// @reads w.worn, w.soil: the tiles near one house, in one head's yearly look or the page's marks
-function siteWhy(st: State, f: From, t: number) {
+// @reads village.green, w.worn, w.soil: the tiles near one house, in one head's yearly look or the page's marks
+function siteWhy(st: State, from: From, t: number) {
   const w = st.w,
-    n = hexSteps(w, t, f.at);
+    n = hexSteps(w, t, from.at);
   if (w.water[t] || w.river[t]) return 'a church stands on dry land';
-  if (n < 2) return `it is too near ${f.name}`;
-  if (n > WORKS.beside) return `it is more than ${WORKS.beside} tiles from ${f.name}`;
+  if (n < 2) return `it is too near ${from.name}`;
+  if (n > WORKS.beside) return `it is more than ${WORKS.beside} tiles from ${from.name}`;
   if (Records.at(st, t) || st.used.has(t)) return 'the land there is in use';
-  if (!freeFor(st, t, f.village)) return 'the land there is claimed';
+  if (!freeFor(st, t, from.village)) return 'the land there is claimed';
   if (w.trees[t]) return 'trees stand there';
   if (w.soil[t] === SOIL.ROCK || w.soil[t] === SOIL.PEAT) return 'there is no earth for graves';
-  return w.worn[t] >= WORKS.site.way ? 'a road runs there' : null;
+  if (w.worn[t] >= WORKS.site.way) return 'a road runs there';
+  // no route crosses a churchyard: it closes neither a way nor the green in, as a house (sim/hex)
+  const { shut, end: house } = cutTests(w),
+    v = st.villages[from.village];
+  return cutsOff(w, t, shut, house) || (v.green && rimFull(w, v.center, t, house))
+    ? 'a churchyard there would close a way'
+    : null;
 }
 // Why no church of `kind` may be given from there, or null: one within reach in another village; its own village's as large already, or
 // still being raised.
-function churchWhy(st: State, f: From, kind: string) {
-  const own = churchOf(st, f.village);
-  if (churches(st).some((x) => x.built === null && parishOf(st, x) === f.village))
+function churchWhy(st: State, from: From, kind: string) {
+  const own = churchOf(st, from.village);
+  if (churches(st).some((x) => x.built === null && parishOf(st, x) === from.village))
     return 'a church is being raised already';
   if (own && rank(own.kind) >= rank(kind)) return `${NAMES[own.kind]} stands in the village already`;
-  if (!served(st, f.village, kind, f.village)) return null;
+  if (!served(st, from.village, kind, from.village)) return null;
   return `a church stands within ${WORKS.parish[kind] < 1 ? "half an hour's" : `${WORKS.parish[kind]} hours'`} walk`;
 }
 // Why one of `kind` may not be given at tile t, or anywhere with no tile, or null: a larger church takes the place of the village's
@@ -423,25 +429,25 @@ function placeWhy(st: State, farm: Farmstead, kind: string, t?: number) {
 // A larger one stands where the village's smaller does.
 VB.counter('churchSites', "Tiles weighed for a church, by a rich head's yearly look (sim/works churchFor)");
 const churchFor = (st: State, f: Farmstead, kind = 'church') => churchSite(st, fromFarm(f), kind);
-function churchSite(st: State, f: From, kind: string) {
-  if (churchWhy(st, f, kind) || unserved(st, f.village, kind) < WORKS.flock[kind]) return -1;
-  const own = churchOf(st, f.village);
+function churchSite(st: State, from: From, kind: string) {
+  if (churchWhy(st, from, kind) || unserved(st, from.village, kind) < WORKS.flock[kind]) return -1;
+  const own = churchOf(st, from.village);
   if (own) return own.tile;
   const w = st.w,
     land: number[] = [],
     sites: number[] = [];
   for (let t = 0; t < w.N; t++) {
-    const n = hexSteps(w, t, f.at);
+    const n = hexSteps(w, t, from.at);
     if (n > WORKS.beside + WORKS.site.round || w.water[t]) continue;
     land.push(t);
-    if (siteWhy(st, f, t) === null) sites.push(t);
+    if (siteWhy(st, from, t) === null) sites.push(t);
   }
   if (!sites.length) return -1;
   const walk = sites.map(() => 0),
     far = 4 * SPEED;
   let people = 0;
   for (const u of st.villages) {
-    if (hoursBetween(st, f.village, u.id, 'land') > WORKS.parish[kind]) continue;
+    if (hoursBetween(st, from.village, u.id, 'land') > WORKS.parish[kind]) continue;
     const n = peopleOf(st, u);
     people += n;
     reachCosts(w, u.center, far, sites).forEach((c, i) => (walk[i] += (n * (c ?? far)) / SPEED));

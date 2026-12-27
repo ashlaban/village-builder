@@ -1,4 +1,4 @@
-// @sys sim/parish [social]: a church a village raises together (Kim, 27 Dec 2026: "Village together, or a rich farm"): the question at its yearly
+// @sys sim/parish [agency]: a church a village raises together (Kim, 27 Dec 2026: "Village together, or a rich farm"): the question at its yearly
 import type { State, Village, PlanStep, ProjectPlan, Facility } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
@@ -33,6 +33,7 @@ const PARISH = { farms: 3, years: 2, piety: 0.4 };
 const SEASONS = 4;
 // @state village.parish: the church its meeting has agreed to raise: {kind (a size of sim/works CHURCHES), year (of cal, the vote's)}, absent
 //   when none is agreed or it stands. Written only here.
+// @notstock village.parish: a decision, no quantity
 
 // ---- the meeting's question ----
 defineKind('church', {
