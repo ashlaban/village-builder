@@ -31,12 +31,12 @@ function run(kind, carts, what, hours = 72) {
   const [site, extra] = what(st, hh, f);
   A.release(st, a);
   A.placeAtHome(st, a);
-  const miss0 = hh.cartMiss;
   const j = J.post(st, `${kind}:out` + st.t, kind, { type: 'household', id: hh.id }, site, extra);
   A.start(st, a, j);
   let pace = null,
     by = null,
     back = 0,
+    missed = 0,
     was = 0;
   for (let k = 0; k < hours * 10 && st.jobs.get(j.key) === j; k++) {
     if (a.job === j && a.path && a.leg && a.leg.kind === 'walk' && !a.hand && pace === null) {
@@ -44,7 +44,10 @@ function run(kind, carts, what, hours = 72) {
       by = hh.carts.length ? hh.carts[0].by : null;
     }
     for (const id of hh.members) if (id !== a.id && st.agents[id] && st.agents[id].job) A.release(st, st.agents[id]); // the others idle: their loads are not this hand's misses
+    const before = hh.cartMiss;
     Sim.advance(st, 0.1);
+    // (the task's own misses: it may stand until the head's next planning day, the hand gone to other work meanwhile)
+    if (a.job === j) missed += hh.cartMiss - before;
     if (a.job === j && a.hand && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;
     was = a.job === j ? a.hand?.n : 0;
   }
@@ -53,7 +56,7 @@ function run(kind, carts, what, hours = 72) {
     [],
     `${kind}: invariants of the carts`,
   );
-  return { a, pace, by, back, missed: hh.cartMiss - miss0 };
+  return { a, pace, by, back, missed };
 }
 const hand = () => ({ kind: 'hand', cond: 1, built: 0, by: null });
 const stooks = (held) => (st, hh, f) => {
