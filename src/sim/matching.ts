@@ -4,7 +4,7 @@ import * as VB from '../vb.ts';
 import { MARRIAGE, DAY, YEAR, SEASON_DAYS, YEAR_DAYS, HUNGER, ASK, TRAVEL, cal } from './rules.ts';
 import * as Rules from './registry.ts';
 import { trustOfHolder } from './ownership.ts';
-import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, age } from './records.ts';
+import { settlementIdOf, kinDegree, spousesOf, wasWidowed, practice, fullName, age, landless } from './records.ts';
 import { betrothedOf, freeToWed, notFreeWhy } from './unwed.ts';
 import { hoursBetween, byLand } from './villagehours.ts';
 import { seaLink } from './boating.ts';
@@ -276,7 +276,7 @@ function matchRules(st: State) {
         (ofAge(st, st.pawns[heir]) || hh.members.some((id) => id !== hh.holder && ofAge(st, st.pawns[id])));
       handed.set(
         h,
-        grown ? 2 : st.demand.some((id) => st.pawns[id].alive && settlementIdOf(st, st.pawns[id]) === v) ? 1 : 0,
+        grown ? 2 : landless(st).some((id) => st.pawns[id].alive && settlementIdOf(st, st.pawns[id]) === v) ? 1 : 0,
       );
     }
     return handed.get(h);

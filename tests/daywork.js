@@ -11,6 +11,7 @@ const { eligible, everyday } = VB['sim/eligibility'],
   Jobs = VB['sim/jobs'],
   Hands = VB['sim/hands'],
   Daywork = VB['sim/daywork'],
+  Hiring = VB['sim/hiring'],
   Stores = VB['sim/stores'],
   { SPARE, spare } = VB['sim/spare'],
   { yearlyRations, fieldsWanted, fieldsSown } = VB['sim/fieldplans'];
@@ -49,7 +50,7 @@ for (const k of ['weave', 'forge', 'timber', 'halldecor', 'decoration'])
 // ---- the hire, the work, the wage to the household ----
 {
   const { st, A, B, j } = make();
-  Daywork.hire(st, B);
+  Hiring.hireAll(st, [B.id]);
   const [h, ...more] = lent(st);
   assert(h && A.members.includes(h.id), 'a hand of the poor farm is hired');
   assert.deepStrictEqual([h.work, h.household, h.hired], ['daily', B.id, true]);
@@ -72,23 +73,23 @@ for (const k of ['weave', 'forge', 'timber', 'halldecor', 'decoration'])
   assert(e.worked > 0, 'it worked');
   assert(VB.count.wagesPaidHired - paid0 >= Hands.projectWage(e.worked, e.rate), 'and was paid');
   assert.strictEqual(st.pawns[h.id].goods?.grain ?? 0, own0, 'into the store of its household, not its own');
-  Daywork.hire(st, A);
+  Hiring.hireAll(st, [A.id]);
   assert(!lent(st).some((x) => x.household === A.id), 'the poor farm hires nobody');
 }
 // ---- who does not hire, and who is not hired ----
 {
   const { st, A, B } = make();
   Stores.take(st, B, barley, spare(st, B, 'ease') + 0.5, 'harvest');
-  Daywork.hire(st, B);
+  Hiring.hireAll(st, [B.id]);
   assert.deepStrictEqual(lent(st), [], `nobody is hired from less than ${SPARE.easeYears} years of grain`);
   Stores.put(st, B, barley, 2000, 'harvest');
   Stores.put(st, A, barley, 5 * yearlyRations(st, A), 'harvest');
-  Daywork.hire(st, B);
+  Hiring.hireAll(st, [B.id]);
   assert.deepStrictEqual(lent(st), [], 'a neighbour as well off does not hire out');
 }
 {
   const { st, B } = make(1);
-  Daywork.hire(st, B);
+  Hiring.hireAll(st, [B.id]);
   assert.deepStrictEqual(lent(st), [], 'nobody is called for an hour of work');
 }
 // a household keeps the hands its own work with a last day needs (its haymaking here), and hires out the rest
@@ -101,7 +102,7 @@ for (const k of ['weave', 'forge', 'timber', 'halldecor', 'decoration'])
   assert.strictEqual(Daywork.heldBack(st, A, Sim.cal(st.t)), 1, 'a little hay keeps one hand at home');
   own.hours = 1e4;
   assert(Daywork.heldBack(st, A, Sim.cal(st.t)) >= hands, 'much of it keeps them all');
-  Daywork.hire(st, B);
+  Hiring.hireAll(st, [B.id]);
   assert.deepStrictEqual(lent(st), [], 'and none of them is hired');
 }
 // a task a member begins its day with is not there for a hired hand
@@ -119,7 +120,7 @@ for (const k of ['weave', 'forge', 'timber', 'halldecor', 'decoration'])
     me = B.holder;
   Sim.inhabit(st, me);
   setAutoOff(st, me);
-  Daywork.hire(st, B);
+  Hiring.hireAll(st, [B.id]);
   assert.deepStrictEqual(lent(st), [], 'nobody is hired unasked');
   assert.match(String(Sim.head(st, me, 'hireDaywork', {})), /say whether/);
   const other = B.members.find((id) => id !== me);
@@ -129,7 +130,7 @@ for (const k of ['weave', 'forge', 'timber', 'halldecor', 'decoration'])
   );
   assert.strictEqual(Sim.head(st, me, 'hireDaywork', { on: true }), true);
   assert.strictEqual(B.daywork, true);
-  Daywork.hire(st, B);
+  Hiring.hireAll(st, [B.id]);
   assert(lent(st).length > 0, 'hired once it has said so');
   assert.strictEqual(Sim.head(st, me, 'hireDaywork', { on: false }), true);
   assert(!('daywork' in JSON.parse(JSON.stringify(B))), 'and the choice leaves no trace');
