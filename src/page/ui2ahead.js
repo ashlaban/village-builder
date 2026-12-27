@@ -117,9 +117,11 @@ function laneTicks(S) {
   if (S.n === 1) night.push({ a: at(0, h0), b: at(0, Sim.WORK[0]) }, { a: at(0, Sim.WORK[1]), b: at(0, h1) });
   return { major, minor, hours, night };
 }
-// A lane's row: the person's portrait at its left, in the gutter, and its bars (a household's lane: its head's, named by its farm).
+// A lane's row: the person's portrait at its left, in the gutter (a tap opens their panel), and its bars (a household's lane: its head's, named by its farm).
 const laneOf = (id, bars, name = '') =>
-  `<div class="u2-lrow u2-lane" data-m="${id}"><i class="u2-lwho" title="${esc(name || st.pawns[id].given)}">${faceImg(id, 'face')}</i>${bars}</div>`;
+  `<div class="u2-lrow u2-lane" data-m="${id}"><i class="u2-lwho" role="button" data-hud="faceof" data-pawn="${id}" ` +
+  `title="${esc(name || st.pawns[id].given)}">` +
+  `${faceImg(id, 'face')}</i>${bars}</div>`;
 // The other lanes the role shows: the household's head, its other members; the alderman, the head of each other household of the
 // village. [{id, name, hid}]
 function laneOthers() {

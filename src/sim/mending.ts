@@ -2,7 +2,7 @@
 //   sends one of the household there with all that are worn, and the iron it has for them; they lie at the forge while the smith mends
 //   them, their work at home going at a wooden tool's pace; and when they are done one of the household fetches them, with the grain
 //   that pays (in full: the rest on credit or with goodwill). Both ways are journeys in the household's plan (sim/journeyplan).
-import type { Household, State, Stay } from '../types.ts';
+import type { Household, State, SmithTrip, Stay } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, SEASON_DAYS, TRAVEL } from './rules.ts';
 import { on } from './events.ts';
@@ -13,6 +13,7 @@ import { journey, journeyOf, planJourney } from './journeyplan.ts';
 import { smithTrip } from './journeys.ts';
 import { fetcherOf } from './gifts.ts';
 import { payInHand } from './credit.ts';
+import * as Lying from './lying.ts';
 import { hourWorth } from './levies.ts';
 import { landRate } from './crops.ts';
 import { hasRoute } from './routes.ts';
@@ -147,12 +148,15 @@ function setOut(st: State, hh: Household, who: number) {
   const m = lotOf(hh)!,
     g = st.farmsteads[m.forge],
     to = g.household === null || st.households[g.household].dissolved ? null : g.household,
-    trip = { household: hh.id, forge: g.id, fetch, iron: 0, to, grain: 0, parts: {} };
+    trip: SmithTrip = { household: hh.id, forge: g.id, fetch, iron: 0, to, grain: 0, parts: {} };
   if (fetch) {
     // the blooms brought and not used stay the smith's, for that much less
     const due = Math.max(0, m.due - m.iron * Norms.norm('worth', 'metal/iron'));
-    if (to !== null && due > TOLERANCE)
-      trip.grain = payInHand(st, st.households[to], hh, due, TRAVEL.load, trip.parts).paid;
+    if (to !== null && due > TOLERANCE) {
+      const got = payInHand(st, st.households[to], hh, due, TRAVEL.load, trip.parts);
+      trip.grain = got.grain;
+      if (got.ware.length) trip.ware = got.ware;
+    }
     callForLot(hh, true);
   } else {
     const need = tools.reduce((n, t) => n + mendIronOf(hh, t, true), 0),
@@ -178,8 +182,12 @@ on('smithReached', 'sim/mending', (st: State, { stay: j }) => {
     m = lotFor(st, j),
     smith = g.household === null || st.households[g.household].dissolved ? null : st.households[g.household];
   if (s.fetch) {
+    const payee = s.to === null || st.households[s.to].dissolved ? st.villages[g.village] : st.households[s.to];
+    for (const x of s.ware ?? [])
+      if ('farmstead' in payee) Stores.put(st, payee, x.good, x.n, { kind: 'sale', from: st.farmsteads[j.from!].name });
+      else Lying.leaveGoods(st, x, x.n, g.house, { type: 'village', id: payee.id });
+    delete s.ware;
     if (s.grain > TOLERANCE) {
-      const payee = s.to === null || st.households[s.to].dissolved ? st.villages[g.village] : st.households[s.to];
       Stores.put(st, payee, 'grain', s.grain, { kind: 'sale', from: st.farmsteads[j.from!].name }, s.parts);
       s.grain = 0;
       s.parts = {};

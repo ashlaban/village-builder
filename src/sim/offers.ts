@@ -38,6 +38,7 @@ import * as Ties from './ties.ts';
 import * as M_sim_traits from './traits.ts';
 import * as Relations from './relations.ts';
 import { grainOf, heldOf } from './stores.ts';
+import { freePieces } from './heirlooms.ts';
 import * as GoodsReg from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
@@ -334,7 +335,12 @@ function giftOf(st: State, actor: Giver, target: Receiver, args: GoodsArgs | und
 function delivery(st: State, c: CommandOf<'deliver'>) {
   const g = giftOf(st, c.actor, c.target, c.args, c.source);
   if (typeof g === 'string') return g;
-  const held = g.good === 'grain' ? grainOf(g.from) : heldOf(g.from, g.good);
+  const held =
+    g.good === 'grain'
+      ? grainOf(g.from)
+      : g.good === 'hanging' && 'farmstead' in g.from
+        ? freePieces(st, g.from) // a wife's own is not the household's to give
+        : heldOf(g.from, g.good);
   return held < g.n - 1e-9 ? `${nameOf(st, g.from)} has no longer ${Math.round(g.n)} ${g.good}` : g;
 }
 

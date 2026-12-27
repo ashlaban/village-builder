@@ -127,6 +127,20 @@ delete agreed.price;
   const [s] = S.saleTrip(st, maker, maker.holder, stops.slice(0, 1)).stops;
   assert.strictEqual(s.grain, TRAVEL.load - 4 * VB['sim/goods'].weightOf('metal/iron'), 'grain beside the four blooms');
   Stores.take(st, near, 'metal/iron', 4, 'plot');
+  // and butter it pays with is in the forecast, that much less grain (sim/tender)
+  const fed = maker.grain;
+  maker.grain = { barley: 5000 };
+  Stores.put(st, near, 'butter', 4, 'plot');
+  delete ask.metal;
+  ask.price = 20; // 40 for the fine pot
+  const [p] = S.saleTrip(st, maker, maker.holder, stops.slice(0, 1)).stops;
+  assert.deepStrictEqual(
+    [p.ware, p.grain, p.debt, p.gift],
+    [[{ good: 'butter', n: 4, worth: 6 }], 34, 0, 0],
+    'butter, then grain',
+  );
+  Stores.take(st, near, 'butter', 4, 'plot');
+  maker.grain = fed;
   delete ask.price;
   delete ask.metal;
 }

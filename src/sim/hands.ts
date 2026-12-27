@@ -19,6 +19,7 @@ import { keptOf } from './hunger.ts';
 import { spare } from './spare.ts';
 import { yearlyRations } from './fieldplans.ts';
 import * as Offers from './offers.ts';
+import { payInGoods, worthOf } from './credit.ts';
 import { isOpen } from './kinds.ts';
 import * as Days from './days.ts';
 import { goingHome, onJourney, waiting } from './standing.ts';
@@ -437,20 +438,13 @@ function pay(st: State, id: number, hh: Household, { worked, work, rate }: Lent)
     });
   VB.count.wagesHired += n;
   const home = p.household !== null && !st.households[p.household].dissolved ? st.households[p.household] : null,
-    give = Math.min(n, Math.max(0, Math.floor(Stores.grainOf(hh))));
+    toHome = home && home.farmstead !== null && !(work === 'project' && ownWage(st, id)) ? home : null,
+    inGoods = toHome ? worthOf(payInGoods(st, hh, toHome, n, 'wage')) : 0; // butter that suits both first (sim/tender)
+  if (inGoods > 0) Obligations.fulfil(st, oid, inGoods, { kind: 'wage', pawn: id });
+  const give = Math.min(n - inGoods, Math.max(0, Math.floor(Stores.grainOf(hh))));
   if (give > 0)
-    Obligations.fulfil(
-      st,
-      oid,
-      give,
-      { kind: 'wage', pawn: id },
-      {
-        from: hh,
-        to: home && home.farmstead !== null && !(work === 'project' && ownWage(st, id)) ? home : p,
-        good: 'grain',
-      },
-    );
-  VB.count.wagesPaidHired += give;
+    Obligations.fulfil(st, oid, give, { kind: 'wage', pawn: id }, { from: hh, to: toHome ?? p, good: 'grain' });
+  VB.count.wagesPaidHired += give + inGoods;
 }
 // A project wage goes into the worker's own store (Kim, 13 Dec 2026) unless it is its household's holder or the holder's spouse
 const ownWage = (st: State, id: number) => {
@@ -523,6 +517,7 @@ export {
   hired,
   workOf,
   worked,
+  hoursTo,
   release,
   step,
   askFor,
