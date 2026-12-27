@@ -104,7 +104,7 @@ const roundIcon = (icon, badge = '', square = '') =>
  * An act with a `recipe` unfolds on its first tap (what it takes, an arrow with its work above, what it gives) and is done on the
  * second; `slider` adds the amount's slider to the unfold (Fell, Give, Borrow: up to `max`, by its `stops`).
  * @typedef {{data: Record<string, string | number>, icon: string, label: string, say?: string, go?: boolean, plan?: boolean,
- *   walk?: boolean, keep?: boolean, dim?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null,
+ *   walk?: boolean, days?: string, keep?: boolean, dim?: boolean, group?: string, aria?: Record<string, string>, recipe?: Recipe | null,
  *   slider?: {tile: number, max: number, stops?: number[], of?: 'fell' | 'give' | 'borrow' | 'lend' | 'fish' | 'hunt' | 'brew'}}} Act
  */
 /**

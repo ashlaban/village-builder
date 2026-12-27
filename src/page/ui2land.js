@@ -391,7 +391,7 @@ function cropActs(i, facts) {
 const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
-  if (ui.place) return placingView(i);
+  if (ui.place) return GIFTS[ui.place] ? giftView(i) : placingView(i);
   if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
   const P0move = (planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
@@ -472,6 +472,13 @@ function placeView(i, id, hh, f) {
   } else if (mi >= 0) {
     title = 'Hay meadow';
     say('meadow', actIcon('hay'), 'Mown in summer for the winter’s hay.', { label: 'Mown in summer' });
+  } else if (workView(i, id, hh, f)) {
+    // a bridge or a church given (page/ui2work)
+    const x = workView(i, id, hh, f);
+    title = x.title;
+    body += x.body;
+    facts.push(...x.facts);
+    acts.push(...x.acts);
   } else if (otherFarm(i, f)) {
     // another farm's house: its name, its people, and Give (page/ui2give)
     const g = otherFarm(i, f);
