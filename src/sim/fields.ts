@@ -1,4 +1,4 @@
-// @sys sim/fields [material]: a field's crop year: hoed, sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
+// @sys sim/fields [material]: a field's crop year: sown, growing, ripe, reaped, carried, lost to the frost or left standing; fallow's rest
 import type { Field, FieldStage, State, Farmstead, Village, World } from '../types.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -17,7 +17,7 @@ import { lossOver, keepToday } from './lying.ts';
 import { wearSoil, rested, tilthOf, wetNow } from './soil.ts';
 import * as M_sim_courses from './courses.ts';
 import { nextStep, failed } from './courses.ts';
-import { isOpen, TASKS, doneAt } from './landyear.ts';
+import { isOpen, TASKS, doneAt, PATCHES, shareSown } from './landyear.ts';
 import { byHand } from './steps.ts';
 import * as Land from './land.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -62,17 +62,29 @@ function unsown(st: State, c: Cal) {
     const usual = closed(k);
     if (c.doy < usual || c.doy > (CROPS[k].sow[0] + 1) * SEASON_DAYS) continue;
     for (const f of st.farmsteads)
-      if (f.household !== null && !byHand(st, f.household))
+      if (f.household !== null)
         for (const fd of f.fields) {
           if (fd.crop !== k || !isOpen(fd)) continue;
+          if (byHand(st, f.household)) {
+            if (fd.patches && c.doy === (CROPS[k].sow[0] + 1) * SEASON_DAYS) sown(fd, c); // what the player has sown grows, the season out
+            continue;
+          }
           const day = closed(k, st.w, fd.tile);
           if (day !== c.doy && !(moved.has(fd) && day < c.doy)) continue;
-          missed(st, f, fd, fd.stage === 'stubble' ? 'plow' : 'sow', `the window for sowing ${k} closed`);
+          if (fd.patches) {
+            sown(fd, c); // the patches sown by the window's end are the crop (Kim, 27 Dec 2026)
+            continue;
+          }
+          missed(st, f, fd, 'plow', `the window for sowing ${k} closed`);
           nextStep(fd);
           moved.add(fd);
           // its hoeing or sowing is taken down at a review today; on the usual day every holder has one (sim/plandays closing)
           if (c.doy !== usual) emit(st, 'planAsks', { household: f.household });
         }
+    // a village's common field, sown in part: what is sown is its crop too
+    if (c.doy === usual)
+      for (const v of st.villages)
+        for (const fd of v.commonFields || []) if (fd.crop === k && isOpen(fd) && fd.patches) sown(fd, c);
   }
 }
 // @state farmstead.fields[]: crop (a key of CROPS, sim/crops: a crop, or the course fallow, VB-348), stage, sown/reaped days, held sheaves;
@@ -84,18 +96,23 @@ function unsown(st: State, c: Cal) {
 //   after it the field goes back to the land (lapseFields)
 //   rest: absent, or a fallow field's rest this year (VB-348): 0.5 once it stood fallow at the summer's start, 1 once tilled; credited
 //   to the soil at the year's end, whatever the field bears by then (rye is sown on it in autumn)
-// A stubble field hoed for its crop; a fallow field (the course, not the stage) is tilled and stays in stubble.
 //   browsed: absent, or the times roe deer got into it since it was sown (VB-139; each takes DEER.crop.loss of its yield)
-// `part`: the share of the field hoed, when its seed covers only part of it (partial sowing, Kim, 7 Dec): the part sown is the part hoed.
-const hoed = (fd: Field, part = 1) => {
-  if (CROPS[fd.crop].fallow) fd.rest = 1;
-  else {
-    fd.stage = TASKS.plow.leaves;
-    if (part < 1) fd.part = part;
-  }
+//   patches: absent, or while it lies in stubble the PATCHES of it ploughed and sown so far
+//   part: absent, or the share of it sown, when hours or seed were short of the whole (partial sowing, Kim, 7 Dec)
+// A fallow field (the course, not the stage) is tilled and stays in stubble.
+const tilled = (fd: Field) => {
+  fd.rest = 1;
 };
+// A field is ploughed and sown patch by patch (Kim, 27 Dec 2026), a patch one of the PATCHES small hexes of its tile (world/nested): each is
+// ploughed and sown together and stays so, whoever goes on with the rest and whenever. `n` more patches of field fd are sown.
+const patchesSown = (fd: Field, n: number) => {
+  fd.patches = Math.min(PATCHES, (fd.patches ?? 0) + n);
+};
+// Field fd's sowing is over, all of it or as many patches as there were hours and seed for: it bears in that part.
 function sown(fd: Field, c: Cal) {
-  fd.stage = TASKS.sow.leaves;
+  if (fd.patches !== undefined && fd.patches < PATCHES) fd.part = shareSown(fd);
+  delete fd.patches;
+  fd.stage = TASKS.plow.leaves;
   fd.sown = c.day;
   fd.used = c.day;
   delete fd.trampled;
@@ -181,6 +198,7 @@ function partReaped(st: State, f: FieldHolder, fd: Field, c: Cal) {
 function cropEnds(fd: Field, next = true) {
   fd.stage = 'stubble';
   delete fd.part;
+  delete fd.patches;
   fd.sown = null;
   fd.held = 0;
   delete fd.trampled;
@@ -432,9 +450,10 @@ function stooksDecay(st: State, days = 1) {
     });
 }
 export {
+  patchesSown,
   passField,
   book,
-  hoed,
+  tilled,
   sown,
   trample,
   reaped,

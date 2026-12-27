@@ -289,8 +289,8 @@ function drawBooth(wd, f, empty) {
   g.zIndex = y + 8;
   L.objects.addChild(g);
 }
-// A field's sprite and its stooks, its rows at angle th: a farm's, or a village's common field (VB-100).
-function addField(wd, fd, th) {
+// A field's sprite and its stooks, its rows at angle th: of `holder`, a farm, or a village its common field (VB-100).
+function addField(wd, holder, fd, th) {
   const sp = new PIXI.Sprite(fieldTex[fieldLook(fd)] || fieldTex.stubble);
   sp.anchor.set(0.5);
   sp.scale.set(0.5);
@@ -310,7 +310,8 @@ function addField(wd, fd, th) {
     sk.visible = false;
     stooks.push(sk);
   }
-  fieldSprites.push({ sp, fd, stage: fieldLook(fd), stooks, ditch });
+  // what is sown or reaped of it in part is laid over it by the frame (page/fieldpart showField)
+  fieldSprites.push({ sp, holder, fd, stage: fieldLook(fd), stooks, ditch, part: null, partKey: '', partAt: '' });
 }
 // Farms and pawns. A load or a new game draws the whole settlement layer (buildFarms); st.visualDirty draws it again part by part over
 // frames (rebuildRound); a change to one farm or village (st.farmDirty, st.villageDirty) redraws that one alone, and a birth, a death or a
@@ -601,7 +602,7 @@ function drawFarm(wd, f) {
     hy = wd.hy[f.house],
     empty = f.household === null,
     ruin = f.state === 'ruin';
-  for (const fd of f.fields) addField(wd, fd, f.rowAngle);
+  for (const fd of f.fields) addField(wd, f, fd, f.rowAngle);
   for (const m of f.meadows) {
     const sp = new PIXI.Sprite(fieldTex[meadowLook(m)]);
     sp.anchor.set(0.5);
@@ -831,7 +832,7 @@ function drawStack(wd, t) {
 }
 // One village: its common fields, its well sweep, its fence and the plots under way.
 function drawVillage(wd, v) {
-  for (const fd of v.commonFields || []) addField(wd, fd, 0); // the village's common fields (VB-100)
+  for (const fd of v.commonFields || []) addField(wd, v, fd, 0); // the village's common fields (VB-100)
   if (v.well !== null) place(art.sweep, wd.hx[v.well] + 1, wd.hy[v.well] + 10, 0.44, 0.95);
   for (const s2 of v.fence) addFence(s2);
   const X = VB['sim/expansion'];
@@ -879,22 +880,22 @@ function addFence(s) {
   fences.push({ g, s, broken });
 }
 
-function cropStage(fd) {
-  if (fd.stage === 'stooks') return 'stubble';
-  if (fd.stage === 'fallow' || fd.stage === 'scrub') return fd.stage;
-  if (fd.stage !== 'growing') return fd.stage;
+function cropStage(fd, stage) {
+  if (stage === 'stooks') return 'stubble';
+  if (stage !== 'growing') return stage;
   return Math.floor(st.t / Sim.DAY) - fd.sown < 12 ? 'young' : 'growing';
 }
 // A field's picture (VB-355; a key of page/fieldart's FIELD_P): its crop at its stage, read from the field alone. Barley's are the
 // stages; rye, sown in autumn, stands green and lies under snow all winter; a fallow course lies in weedy stubble, then tilled.
 // A meadow's look: its stage, or snow where snow lies on its tile (page/chunks snowShown).
 const meadowLook = (m) => 'meadow-' + (snowShown(m.tile) ? 'snow' : m.stage);
-function fieldLook(fd) {
-  const s = cropStage(fd);
+// `stage`: as it would look at that stage instead of its own (a part of it worked, page/fieldpart).
+function fieldLook(fd, stage = fd.stage) {
+  const s = cropStage(fd, stage);
   // under snow where snow lies on its tile (page/chunks snowShown, VB-083): rye green through it where it is sown, any other field white
   if (snowShown(fd.tile))
     return fd.crop === 'rye' && (s === 'sown' || s === 'young' || s === 'growing') ? 'rye-snow' : 'snow';
-  if (fd.stage === 'stubble' && VB['sim/crops'].CROPS[fd.crop].fallow) return fd.rest === 1 ? 'tilled' : 'lea';
+  if (stage === 'stubble' && VB['sim/crops'].CROPS[fd.crop].fallow) return fd.rest === 1 ? 'tilled' : 'lea';
   if (fd.crop === 'rye' && (s === 'sown' || s === 'young' || s === 'growing')) {
     if (s === 'growing' && Sim.cal(fd.sown * Sim.DAY).season === 2 && Sim.cal(st.t).season === 2) return 'rye-young';
   }

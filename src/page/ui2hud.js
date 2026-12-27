@@ -239,9 +239,7 @@ function yearGo(chain, hh, f) {
   if (chain === 'harvest') return null;
   // a meadow still standing in grass, not one mown already (the playtest of 2 Dec: Make hay flew to a mown meadow)
   const own =
-    chain === 'plant'
-      ? f.fields.find((x) => x.stage === 'stubble' || x.stage === 'plowed')
-      : f.meadows.find((m) => m.stage === 'grass');
+    chain === 'plant' ? f.fields.find((x) => x.stage === 'stubble') : f.meadows.find((m) => m.stage === 'grass');
   if (own) return { chain, tile: own.tile };
   const V = Sim.headView(st, hh.id),
     marked = chain === 'plant' ? V.tiles.field : V.tiles.meadow;

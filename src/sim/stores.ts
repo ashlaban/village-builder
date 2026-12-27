@@ -124,7 +124,7 @@ const MOVEMENTS: Record<string, 'entry' | 'total'> = {
   // herds and hay
   milkbite: 'total', // the milk a crowded pasture cost (sim/byre, VB-709), never a movement of goods
   mow: 'total', // hay mown and carried home (sim/meadows, VB-1706)
-  fodder: 'total', // hay fed to the herds in the stall (sim/byre, VB-1706)
+  fodder: 'total', // hay, and grain to spare, fed to the herds in the stall (sim/fodder, VB-1706)
   droving: 'entry', // hay left with a herd that goes to another household (sim/droving, VB-1706)
   slaughter: 'entry', // the hide of a slaughtered beast of the cattle (sim/byre, VB-911)
   shear: 'entry', // fleeces shorn at the fold (sim/byre, VB-362)

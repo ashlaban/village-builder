@@ -648,7 +648,7 @@ const WAITS = {
   refused: (text: string) => ({ why: 'refused', text }),
 };
 // ---- the household's own rule that holds an open step's job back (VB-1652): the one closed list, HOLDS, each {rule, text} ----
-// sowing: its sowing refused (sim/fieldwork sowWhy: the seed, the thaw), or its hoeing for want of seed; window: hoeing and sowing no
+// sowing: its hoeing and sowing refused (sim/fieldwork sowWhy: the seed, the thaw); window: they no
 // longer fit the sowing window's work hours left (sim/fieldwork
 // plantFits, VB-2121); hay: no hay wanted (sim/meadows hayWanted); timber: no timber home to cut; firewood: too little of it
 // free for a rock ore's fire-setting (sim/dig MINE); woodpile: the

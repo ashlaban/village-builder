@@ -84,6 +84,12 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
       c.parent = this;
       return c;
     }
+    getChildIndex(c) {
+      return this.children.indexOf(c);
+    }
+    once(event, f) {
+      if (event === 'destroyed') this.onDestroyed = f;
+    }
     removeChildren() {
       const c = this.children;
       this.children = [];
@@ -91,6 +97,7 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
     }
     destroy() {
       this._dead = this.destroyed = true;
+      if (this.onDestroyed) this.onDestroyed();
       if (this.parent) this.parent.children = this.parent.children.filter((x) => x !== this);
     }
   }
@@ -156,6 +163,8 @@ function openPage({ patch = (h) => h, url = 'https://x.test/', label = 'PAGE', p
     Container: Obj,
     Sprite: Obj,
     TilingSprite: Obj,
+    Mesh: Obj,
+    MeshGeometry: class {},
     Graphics,
     Texture: class {
       constructor(o) {

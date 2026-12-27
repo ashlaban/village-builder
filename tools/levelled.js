@@ -41,7 +41,7 @@ const { DAY, YEAR, WORK, cal } = VB['sim/rules'],
   { KINDS } = VB['sim/kinds'],
   { eligible } = VB['sim/eligibility'],
   { deadlineOf } = VB['sim/ahead'];
-const WINDOWED = new Set(['plow', 'sow', 'reap', 'haul', 'mow']),
+const WINDOWED = new Set(['plow', 'reap', 'haul', 'mow']),
   SPAN = WORK[1] - WORK[0];
 
 function run(levelled) {

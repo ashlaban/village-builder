@@ -11,7 +11,8 @@ const Sim = VB.sim,
   { issue } = VB['sim/commands'];
 const Obligations = VB['sim/obligations'],
   Stores = VB['sim/stores'],
-  Herds = VB['sim/herds'];
+  Herds = VB['sim/herds'],
+  Fodder = VB['sim/fodder'];
 
 const at = (st, t) => {
   st.t = t;
@@ -48,7 +49,7 @@ const play = (st, hh) => assert.equal(Sim.inhabit(st, hh.holder), true);
   const [o] = of(st, keeper, 'debtor', 'placed');
   assert(o && o.creditor.id === owner.id && o.each === 40, 'the keeper owes the owner a cow of 40 rations');
   assert(!herd.head.length && away(st, keeper)[0].head[0] === cow, 'the cow is the keeper’s, still to be led home');
-  assert.equal(Herds.kept(st, keeper, 'cow'), 1, 'the keeper does not sell or give her');
+  assert.equal(Fodder.kept(st, keeper, 'cow'), 1, 'the keeper does not sell or give her');
   layPlacedRents(st);
   assert.equal(of(st, keeper, 'debtor', 'rent').length, 0, 'no rent the autumn she comes');
   for (let y = 1; y <= 10; y++) {
@@ -199,7 +200,7 @@ for (const day of [8, 10.5, 26, 33.9, 34.4, 40]) {
   assert(Math.abs(wealthOf(st, owner.holder).total - before) < 1e-6, 'the owner is no poorer');
   const home = Herds.herdOf(st, keeper, 'cattle') || Herds.makeHerd(st, keeper, 'cattle');
   home.head.push(...away(st, keeper)[0].head.splice(0));
-  assert.equal(Herds.canSpare(st, keeper, 'heifer'), false);
+  assert.equal(Fodder.canSpare(st, keeper, 'heifer'), false);
 }
 // the keeper asks an owner who is on its own commands
 {

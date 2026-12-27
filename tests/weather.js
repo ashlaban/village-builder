@@ -317,8 +317,7 @@ while (cal(st.t).doy < SEASON_DAYS) {
   Sim.advance(st, DAY / 4);
   const c = cal(st.t);
   if (c.season === 0 && c.sday < 3)
-    for (const f of st.farmsteads)
-      for (const fd of f.fields) if (fd.stage === 'plowed' || fd.sown !== null) sownEarly++;
+    for (const f of st.farmsteads) for (const fd of f.fields) if (fd.patches || fd.sown !== null) sownEarly++;
 }
 assert.strictEqual(sownEarly, 0, 'no field hoed or sown before the thaw');
 const lines = st.record.filter((e) => e && e.kind === 'weather');

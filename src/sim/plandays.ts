@@ -94,7 +94,7 @@ function fieldsDue(st: State, plan: PlanBase, c: Cal) {
   const due = (g: Farmstead) =>
     g.fields.some((fd: Field) => {
       const sow = sowOpen(st, fd.crop, c, fd.tile);
-      const idle = fd.stage === 'plowed' || (fd.stage === 'stubble' && !(CROPS[fd.crop].fallow && fd.rest === 1)); // fallow: tilled once
+      const idle = fd.stage === 'stubble' && !(CROPS[fd.crop].fallow && fd.rest === 1); // fallow: tilled once
       return fd.stage === 'ripe' || (sow && idle);
     });
   return farmsWorked(st, plan.holder.id).some(due);
@@ -134,7 +134,6 @@ function reviewWhy(st: State, plan: HouseholdPlan | VillagePlan, hour: number, c
 const WINDOWED: string[] = [];
 afterLoad('sim/plandays', 30, () => {
   WINDOWED.push(...Object.keys(KINDS).filter((k) => KINDS[k].window)); // once sim/kinds has joined the kinds
-  SOW = WINDOWED.indexOf('sow');
 });
 // Its order (sim/due): by hour, then household id, then index (an index is below WINDOWED.length, so the two make one tie).
 const entryHour = (e: DueEntry) => e[0],
@@ -172,20 +171,6 @@ function again(st: State, entries: DueEntry[], gave: boolean[], hour: number) {
     insert(q, e);
   }
 }
-// A field of household `household` hoed (sim/fieldwork's fieldHoed): the plant job's next step, its sowing, is asked the next hour, not
-// at the window's next opening, which on the window's last day comes after it (VB-2121; Kim, 2 Dec).
-let SOW = -1; // WINDOWED's index of the sowing, set once the kinds are joined
-VB.counter('hoedScan', "A hoeing done: the due-queue scanned for its household's sowing entry (sim/plandays, VB-2121)");
-on('fieldHoed', 'sim/plandays', (st: State, d: { household: number }) => {
-  VB.count.hoedScan++;
-  const q = st.plans.due,
-    hour = Math.floor(st.tick / TICKS) + 1,
-    i = q.findIndex((x) => x[1] === d.household && x[2] === SOW);
-  if (i < 0 || q[i][0] <= hour) return;
-  const [e] = q.splice(i, 1);
-  e[0] = hour;
-  insert(q, e);
-});
 // A household's entries, one per time-bound kind, at their next openings.
 function enqueue(st: State, id: number) {
   const hour = Math.floor(st.tick / TICKS);
