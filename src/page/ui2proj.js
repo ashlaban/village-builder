@@ -36,7 +36,9 @@ const projIcon = (P) =>
     ? goodIcon(P.crop === 'barley' ? 'grain' : P.crop)
     : P.kind === 'hay'
       ? actIcon('hay')
-      : actIcon(P.icon === 'chop' || P.icon === 'build' ? P.icon : KIND_ICON[P.icon] || 'hoe');
+      : P.kind === 'torp'
+        ? goodIcon('torp')
+        : actIcon(P.icon === 'chop' || P.icon === 'build' ? P.icon : KIND_ICON[P.icon] || 'hoe');
 const projStepIcon = (s) => actIcon(s.label === 'harvest' ? 'sickle' : KIND_ICON[s.kind] || 'hoe');
 const projDays = (x) => String(Math.round(x * 10) / 10);
 // The window's close as an icon: the frost, the sowing's end, the haymaking's end, a crop lost standing.
@@ -141,7 +143,12 @@ function projCard(v, P) {
     P.spare === null
       ? ''
       : `<div class="u2-jfacts"><span>${projWinIcon(projTight(P).win)}${projSpare(P)} ${esc(projTight(P).win.what)}</span></div>`;
-  return `<div class="u2-jcard"><header>${projIcon(P)}<b>${esc(P.name)}</b></header>${fields}<div class="u2-jchain">${steps}</div>${spare}</div>`;
+  // a new farm: when it should stand finished, at the pace so far (sim/projectview torpProjects)
+  const ready =
+    P.kind === 'torp'
+      ? `<div class="u2-jfacts"><span>${actIcon('home')}ready about ${esc(laneDate(P.steps.at(-1).end))}</span></div>`
+      : '';
+  return `<div class="u2-jcard"><header>${projIcon(P)}<b>${esc(P.name)}</b></header>${fields}<div class="u2-jchain">${steps}</div>${spare}${ready}</div>`;
 }
 function projHTML(v) {
   const pct = (t) => ((t - v.y0) / (v.yEnd - v.y0)) * 100;
