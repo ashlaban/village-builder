@@ -12,7 +12,7 @@ import { bfs } from './hex.ts';
 import { otherHalf } from '../world/yards.ts';
 import { walkable } from './walking.ts';
 import { gateSteps } from './entrances.ts';
-import { groundKey } from './fieldrec.ts';
+import { groundKey, wasBroken } from './fieldrec.ts';
 import { nextTo, farmedLand, useFieldScore } from './layout.ts';
 import { age, unplanned } from './records.ts';
 import * as M_sim_weather from './weather.ts';
@@ -238,7 +238,7 @@ function siteScore(st: Pick<State, 'w'>, t: number, d: number, k = siteTerms(), 
   for (const c of crops) land += landFactor(c, fert, loss);
   land *= warmthOf(st.w, t) / crops.length; // and the warmth of its summers (Kim, 19 Dec 2026)
   return (
-    (k.grain * land * (st.w.dev && st.w.dev[t] ? k.start : k.fresh) - flowerHay(st.w, t)) /
+    (k.grain * land * (wasBroken(st.w, t) ? k.start : k.fresh) - flowerHay(st.w, t)) /
     (k.work + makingHours(st, t) / SITE.years + (2 * SITE.trips * d) / SPEED)
   );
 }

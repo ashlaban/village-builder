@@ -72,12 +72,12 @@ if (two) {
   check(pick(a, b) === b && sb > sa, 'meadow beats hills at equal distance and stones');
   // fresh ground (never farmed, SOIL.fresh) beats ground farmed before at SOIL.start, all else equal
   set(a, B.MEADOW, 40);
-  w.dev[a] = 1;
+  w.broken[a] = 1;
   check(
     pick(a, b) === b && FieldPlans.siteScore(st, a, d) < FieldPlans.siteScore(st, b, d),
     'fresh ground beats ground farmed before',
   );
-  w.dev[a] = 0;
+  w.broken[a] = 0;
 }
 // the reach is the automatic head's choice, not the verb's rule (Kim, 14 Dec): the head's check takes a tile further than its search
 {
