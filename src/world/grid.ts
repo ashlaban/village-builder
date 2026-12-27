@@ -1,6 +1,7 @@
 // @sys world/grid [kernel]: the hex grid's geometry: the pointy-top odd-r neighbour directions, axial coordinates and distance, the tile under a map
 // point, and the sample of a coarse-cell array at one
 import type { World, Job, Agent } from '../types.ts';
+import { placeIn, type Place } from './yards.ts';
 
 const SQ3 = Math.sqrt(3);
 
@@ -73,44 +74,69 @@ const WORK_SPOTS = Object.freeze({
   felling: [-8, 6, 0.4, 0],
   // at a farmstead's house
   house: [0, 0, 0.3, 0.3],
-  door: [-12, 14, 0.3, 0.15], // indoor work, by the door of its house (as sim/agents' doorSpot)
-  byreDoor: [-20, 5, 0.3, 0.2],
-  foundation: [-4, 14, 0.4, 0],
-  tarring: [-6, 2, 0.2, 0.2],
-  chopping: [10, 8, 0.3, 0],
+  door: [-4, 2.5, 0.3, 0.15], // indoor work, by the door of its house (as sim/agents' doorSpot)
+  byreDoor: [2, 2.5, 0.3, 0.2],
+  foundation: [0, 2.5, 0.4, 0],
+  tarring: [3, 2.5, 0.2, 0.2],
+  chopping: [0, -1, 0.3, 0],
+  well: [0, -1, 0.3, 0.2], // digging the farm's own
   // a building being raised
-  farmhouse: [12, 2, 0.4, 0.3],
-  storehouse: [14, 7, 0.4, 0.3],
-  byre: [-16, 4, 0.4, 0.3],
-  barn: [16, 2, 0.4, 0.3],
+  farmhouse: [0, 2.5, 0.4, 0.3],
+  storehouse: [0, 2, 0.3, 0.2],
+  byre: [1, 2.5, 0.4, 0.3],
+  barn: [0, 2.5, 0.4, 0.3],
   // crafts round the house, each at its own place so two at once do not stand together
   spinning: [-3, 3, 0.3, 0.3],
   loom: [3, 3, 0.3, 0.3],
   cobbling: [4, 2, 0.3, 0.3],
   harness: [-4, 2, 0.3, 0.3],
   quern: [-2, 4, 0.2, 0.2],
-  quernHewing: [-6, 12, 0.2, 0.2],
-  whetstones: [-6, 14, 0.2, 0.2],
-  grindstone: [-8, 14, 0.2, 0.2],
-  smelter: [-12, 8, 0.3, 0.3],
-  kiln: [12, 8, 0.3, 0.3],
+  quernHewing: [5, 2.5, 0.2, 0.2],
+  whetstones: [1, 2.5, 0.2, 0.2],
+  grindstone: [2, 2.5, 0.2, 0.2],
+  smelter: [0, -3, 0.3, 0.3],
+  kiln: [0, -3, 0.3, 0.3],
   tarKiln: [4, 2, 0.4, 0.3],
-  memorial: [8, 10, 0.2, 0.2],
+  memorial: [0, 1, 0.2, 0.2],
   // at a mill
   mill: [0, 4, 0.3, 0.3],
   millstones: [6, 4, 0.4, 0.3],
 } as const);
+// The spots by something standing in a farm's yard are measured from its foot (world/yards), which moves with the side of the yard's gate.
+const BY: Partial<Record<keyof typeof WORK_SPOTS, Place>> = {
+  door: 'house',
+  foundation: 'house',
+  tarring: 'house',
+  farmhouse: 'house',
+  quernHewing: 'house',
+  whetstones: 'house',
+  grindstone: 'house',
+  memorial: 'stones',
+  byreDoor: 'byre',
+  byre: 'byre',
+  barn: 'barn',
+  storehouse: 'storehouse',
+  chopping: 'wood',
+  smelter: 'forge',
+  kiln: 'forge',
+  well: 'curb',
+};
 type Spot = keyof typeof WORK_SPOTS;
+type Yarded = Pick<World, 'hx' | 'hy'> & Partial<Pick<World, 'yard'>>;
 // Where pawn a stands at spot `name` on tile t: [x, y], on tile t (the rule above).
-function spotOn(name: Spot, w: Pick<World, 'hx' | 'hy'>, a: Agent, t: number) {
-  const [dx, dy, spreadX, spreadY] = WORK_SPOTS[name];
+function spotOn(name: Spot, w: Yarded, a: Agent, t: number) {
+  const [sx, sy, spreadX, spreadY] = WORK_SPOTS[name],
+    by = BY[name],
+    [px, py] = by ? placeIn(w, t, by) : [0, 0],
+    dx = sx + px,
+    dy = sy + py;
   return [w.hx[t] + dx + a.ox * spreadX, w.hy[t] + dy + a.oy * spreadY];
 }
 // The spot function of a kind (st, a, j) => [x, y]: where pawn a stands at job j, on the job's tile j.site; the name is read once, when
 // the kind is made.
 function onTile(name: Spot) {
   if (!Object.hasOwn(WORK_SPOTS, name)) throw new Error(`no work spot ${name}`);
-  return (st: { w: Pick<World, 'hx' | 'hy'> }, a: Agent, j: Job) => spotOn(name, st.w, a, j.site);
+  return (st: { w: Yarded }, a: Agent, j: Job) => spotOn(name, st.w, a, j.site);
 }
 // Whether any of tile t's six neighbours on the map (w.nb, -1 off its edge) passes test(j).
 function anyNeighbour(w: Pick<World, 'nb'>, t: number, test: (j: number) => boolean) {

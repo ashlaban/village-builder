@@ -336,7 +336,7 @@ function ownRound(st: State, m: Household) {
     const b = st.households[ask.household],
       due = b.farmstead === null || b.farmstead === m.farmstead ? 0 : price(give(good, ask));
     if (!due) continue;
-    share.set(b.id, Math.max(share.get(b.id) || 0, sooner(st, village, ask)));
+    share.set(b.id, Math.max(share.get(b.id) || 0, sooner(st, village, good, ask)));
     most += due * share.get(b.id)!;
   }
   const near = Math.min(

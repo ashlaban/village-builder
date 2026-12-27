@@ -36,7 +36,8 @@ const next = () => Sim.farmView(st, f.id, me).next[0],
       if (until()) return d;
       feed();
       Sim.advance(st, DAY);
-      for (const e of Object.values((st.handsToday || { by: {} }).by)) if (e.household === hh.id && e.project) mine.n++;
+      for (const e of Object.values((st.handsToday || { by: {} }).by))
+        if (e.household === hh.id && e.work === 'project') mine.n++;
     }
     return n;
   };

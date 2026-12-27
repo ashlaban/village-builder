@@ -16,7 +16,7 @@ import { SOCIAL } from './ties.ts';
 import { unbound, stayOf, tileAt, travelling } from './pose.ts';
 import { seaBetween } from './sea.ts';
 import { release, walkTo, idle, free } from './agents.ts';
-import { pourAle, feast, surplus, warmth, FEAST } from './feast.ts';
+import { pourAle, showTreasures, feast, surplus, warmth, FEAST } from './feast.ts';
 import type { Gains } from './feast.ts';
 import { goingHome } from './standing.ts';
 import { cultureEnv } from './customs.ts';
@@ -568,7 +568,8 @@ const farmEnd = (tell: Tell): End => ({
       after = hh && !hh.dissolved ? warmth(st, hh, present) : null,
       barrels = pourAle(st, f, present),
       laid = feast(st, f, present, barrels),
-      gains = after && after({ barrels, food: laid ? laid.rations : 0, goodwill: laid ? laid.booked : 0 });
+      treasures = after && hh ? showTreasures(st, hh, present) : 0,
+      gains = after && after({ barrels, food: laid ? laid.rations : 0, goodwill: laid ? laid.booked : 0, treasures });
     const ale = barrels ? `; ${barrels === 1 ? 'a barrel' : barrels + ' barrels'} of ale poured` : '';
     tell(st, o, f, n, `${n} came${far ? `, ${far} of them from other villages` : ''}${ale}`, {
       ...atFarm(f),

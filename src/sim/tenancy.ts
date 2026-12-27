@@ -8,7 +8,7 @@ import { on } from './events.ts';
 import * as Own from './ownership.ts';
 import { log, fullName, atFarm, atHousehold, settlementIdOf, holdingOf, unplanned, headedBy } from './records.ts';
 import { opinionOf } from './relations.ts';
-import { fieldsWorkable, letGoWhy } from './fieldplans.ts';
+import { fieldsWorkable, fieldsWanted, letGoWhy } from './fieldplans.ts';
 import * as Offers from './offers.ts';
 import { toRef } from './party.ts';
 import { issue } from './commands.ts';
@@ -112,10 +112,11 @@ on('newHead', 'sim/tenancy', (st: State, { household }) => {
 });
 // ---- the end, at the moving round ----
 // The fields household hh's hands can till beyond those of its farms (its own and those it holds in trust), FIELDS.perHand a hand.
-function spare(st: State, hh: Household) {
+const spare = (st: State, hh: Household) => fieldsWorkable(st, hh) - fieldsOf(st, hh);
+function fieldsOf(st: State, hh: Household) {
   let n = 0;
   for (const g of [st.farmsteads[hh.farmstead], ...Own.heldFarms(st, hh.id)]) n += g.fields.length;
-  return fieldsWorkable(st, hh) - n;
+  return n;
 }
 VB.counter(
   'tenanciesEnded',
@@ -124,7 +125,8 @@ VB.counter(
 VB.counter('tenanciesLet', 'Holdings let again to a new tenant after a tenancy ended (sim/tenancy, VB-317)');
 VB.counter('tenancyLetWeighed', 'Households weighed as a field tenant at the end of a tenancy (sim/tenancy, VB-317)');
 // The household of village `vid`, other than owner O's, with the most hands to spare, at least TENANCY.spare, among those `accepts` lets
-// through (a household and its live holder); or null.
+// through (a household and its live holder) whose head wants another field (sim/fieldplans fieldsWanted; a head planned by its controller is
+// asked, and says so itself); or null.
 function mostSpare(st: State, vid: number, O: Household, accepts: (h: Household, head: number) => boolean) {
   let best: Household | null = null,
     most = 0;
@@ -135,6 +137,7 @@ function mostSpare(st: State, vid: number, O: Household, accepts: (h: Household,
     const head = holderOf(st, h.id);
     if (head === null || !accepts(h, head)) continue;
     VB.count.tenancyLetWeighed++;
+    if (!unplanned(st, head) && fieldsWanted(st, h) <= fieldsOf(st, h)) continue;
     const n = spare(st, h);
     if (n >= TENANCY.spare && n > most) [best, most] = [h, n];
   }

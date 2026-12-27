@@ -221,6 +221,23 @@ const MATCH = {
     tie: 0.2,
     tieHours: 4,
   },
+  // Everyday work a neighbour may be hired for by the day (sim/daywork; Proposed, 27 Dec 2026): any task of these types, but for the crafts
+  // whose work is known by its maker (`trades`): those are ordered from who does them best (sim/asks).
+  daywork: {
+    types: [
+      'wood',
+      'husbandry',
+      'harvest',
+      'tilling',
+      'tending',
+      'threshing',
+      'household',
+      'upkeep',
+      'foraging',
+      'herding',
+    ],
+    trades: ['weaving', 'pottery', 'smithing', 'casting', 'stonework', 'building'],
+  },
   urgency: {
     field: 1,
     fieldPerDay: 8, // plow: a worth rises through the window by 1 + sday / 8, the whole urgency where there is no worth

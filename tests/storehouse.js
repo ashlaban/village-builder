@@ -194,8 +194,8 @@ const close = (a, b, what) => assert(Math.abs(a - b) < 1e-9 * Math.max(1, Math.a
     { standing: (st, f, k) => f[k] || null },
     null,
   );
-  assert.deepStrictEqual(yardOut({ barn: { built: 0 }, storehouse: { built: 0 } }), ['barn', 'harbre']);
-  assert.deepStrictEqual(yardOut({ barn: null, storehouse: { built: 0 } }), ['harbre']);
+  assert.deepStrictEqual(yardOut({ barn: { built: 0 }, storehouse: { built: 0 } }), ['barn', 'storehouse']);
+  assert.deepStrictEqual(yardOut({ barn: null, storehouse: { built: 0 } }), ['storehouse']);
   assert.deepStrictEqual(yardOut({}), [], 'a farm with neither draws neither');
   assert(!/\blada: \[/.test(src), 'no always-drawn lada');
 }

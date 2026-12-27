@@ -168,4 +168,31 @@ for (const surplus of [10000, null]) {
     'its ale too',
   );
 }
+// The house's treasures at an occasion at its farm (VB-2288): up at a wedding with no ale and no feast; each guest remembers the holder for
+// them, more for finer ones, and the household's own people and those with none to see do not; the gain is on the event.
+{
+  const R = VB['sim/relations'],
+    F = VB['sim/finery'];
+  const shownAt = (grade) => {
+    const st = state(),
+      [host, guest, other] = live(st);
+    host.grain = { barley: threshold(st, host) - 1 }; // no feast
+    if (grade !== null) S.put(st, host, 'hanging', 1, { kind: 'plot', grade });
+    const id = guest.members[0],
+      was = R.opinionOf(st, id, host.holder),
+      stayed = R.opinionOf(st, other.members[0], host.holder);
+    hold(st, host, [...host.members, ...guest.members]);
+    const ev = st.record.filter((e) => e.kind === 'wedding').at(-1);
+    assert.strictEqual(R.opinionOf(st, other.members[0], host.holder), stayed, 'who stayed at home saw none');
+    assert.strictEqual(st.pawns[host.members[1]].rel.get(host.holder)?.mem.treasures, undefined, 'nor its own people');
+    return { gain: R.opinionOf(st, id, host.holder) - was, told: ev.gains?.treasures ?? 0, seen: F.seen(st, host) };
+  };
+  assert.strictEqual(shownAt(null).told, 0, 'none held, none shown');
+  const sound = shownAt(1),
+    fine = shownAt(4);
+  assert.ok(Math.abs(sound.gain - 0.025) < 1e-3, `a sound one: half a barrel's (${sound.gain})`);
+  assert.ok(Math.abs(sound.told - sound.gain) < 1e-9 && sound.told === sound.seen, 'and told on the event');
+  assert.ok(fine.gain > 2 * sound.gain, 'a masterwork more');
+}
+
 console.log('feast: ok');

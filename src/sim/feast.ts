@@ -10,6 +10,7 @@ import * as Traits from './traits.ts';
 import { remember, book, opinionOf } from './relations.ts';
 import * as Stores from './stores.ts';
 import { dailyNeed } from './hunger.ts';
+import { seen } from './finery.ts';
 import { atLeast, rationOf } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -58,15 +59,32 @@ function pourAle(st: State, f: Farmstead, present: number[], most = Infinity, dr
   emit(st, 'alePoured', { host: hh.holder, household: hh.id, barrels, present });
   return barrels;
 }
+// The host household's treasures (sim/finery: its hangings) are up at an occasion at its farm (VB-2288): each guest of another household
+// remembers its holder for them (SOCIAL.memories.treasures), more the more they are worth. It costs nothing. Returns what each guest was
+// shown (the opinion gained where nothing of it was remembered), 0 with none to show or none to see.
+function showTreasures(st: State, hh: Household, present: number[]) {
+  const by = hh.holder,
+    gain = seen(st, hh);
+  if (by === null || !st.pawns[by].alive || !(gain > 0)) return 0;
+  let n = 0;
+  for (const id of present)
+    if (st.pawns[id].alive && st.pawns[id].household !== hh.id) {
+      remember(st, id, by, 'treasures', gain);
+      n++;
+    }
+  return n ? gain : 0;
+}
 // What came of an act for the household that did it, kept on the act's event as `gains` and told by the page when it is over (Kim, 26 Dec
 // 2026; page/ui2life lifeOutcomeRow), each part absent when nothing: what it cost (`barrels`, `food` in rations) and what it gave
-// (`guests`, `goodwill` owed in rations' worth, `liked`: how many think better of its holder, `status`); `who`: the guests' ids, kept for
-// the played household alone, as only its card lists them. Any act may write one.
+// (`guests`, `goodwill` owed in rations' worth, `treasures`: what each guest thinks better of its holder for the hangings seen,
+// `liked`: how many think better of the holder, `status`); `who`: the guests' ids, kept for the played household alone, as only its card
+// lists them. Any act may write one.
 export type Gains = {
   guests?: number;
   barrels?: number;
   food?: number;
   goodwill?: number;
+  treasures?: number;
   liked?: number;
   status?: number;
   who?: number[];
@@ -77,7 +95,7 @@ function warmth(st: State, hh: Household, present: number[]) {
     guests = present.filter((id) => st.pawns[id].alive && st.pawns[id].household !== hh.id),
     was = by === null ? [] : guests.map((id) => opinionOf(st, id, by)),
     ale = Stores.aleStanding(st, hh);
-  return (laid: { barrels: number; food: number; goodwill: number }): Gains => {
+  return (laid: { barrels: number; food: number; goodwill: number; treasures: number }): Gains => {
     const liked = by === null ? 0 : guests.filter((id, i) => opinionOf(st, id, by) > was[i] + 1e-9).length,
       all = { guests: guests.length, ...laid, liked, status: Stores.aleStanding(st, hh) - ale },
       out: Gains = {};
@@ -187,4 +205,4 @@ function feast(st: State, f: Farmstead, present: number[], barrels: number) {
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
 const X_PAGE = ['explainFeast'] as const;
-export { FEAST, pourAle, warmth, surplus, explainFeast, owing, bookAll, feast, X_PAGE as PAGE };
+export { FEAST, pourAle, showTreasures, warmth, surplus, explainFeast, owing, bookAll, feast, X_PAGE as PAGE };
