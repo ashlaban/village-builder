@@ -188,7 +188,7 @@ async function shootSeed(browser, seed) {
       st.farmsteads.forEach((f, k) => {
         if (k < 4) R.seedOn(st, f, k < 2 ? 'smithy' : 'pottery');
         if (k % 2) return;
-        Object.assign(f, { grade: 'stone', walls: 'stone' });
+        Object.assign(f, { grade: 'stone', walls: 'stone' }, f.court === undefined ? {} : { oldWalls: 'stone' });
         for (const id of R.onFarm(st, f)) st.facilities[id].walls = 'stone';
       });
       st.visualDirty = true;
