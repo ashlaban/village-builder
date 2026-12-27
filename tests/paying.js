@@ -87,10 +87,15 @@ const member = (st, hh) => st.pawns[hh.members.find((id) => id !== hh.holder)];
     a = st.households.find((h) => !h.dissolved && herdOf(st, h, 'cattle')?.head.length > 1),
     b = st.households.find((h) => !h.dissolved && h !== a),
     owe = owing(st, a),
-    herd = herdOf(st, a, 'cattle');
+    // every animal it holds: the one offered first may be a ewe
+    held = () =>
+      a.herds.reduce(
+        (n, id) => n + (st.herds[id].species === 'cattle' ? st.herds[id].head.length : st.herds[id].ewes),
+        0,
+      );
   a.grain = { barley: floorOf(st, a) };
   a.goods.hay = winterNeed(st, a) + 500;
-  const n = herd.head.length,
+  const n = held(),
     share = owe('share', P(b.holder), 200),
     rent = owe('rent', H(b.id), 200),
     wage = owe('wage', P(b.holder), 200);
@@ -105,7 +110,7 @@ const member = (st, hh) => st.pawns[hh.members.find((id) => id !== hh.holder)];
     issue(st, { actor: a.holder, verb: 'repay', target: o.id, args: { n: 200, animals: [kind] }, source: 'player' });
   assert.notStrictEqual(pay(rent), true, 'a rent is not paid in animals');
   assert.strictEqual(pay(share), true);
-  assert(herd.head.length < n && O.left(share) < 200, 'led off, the share less');
+  assert(held() < n && O.left(share) < 200, 'led off, the share less');
   payDues(st);
   assert.deepStrictEqual([O.left(rent), O.left(wage)], [200, 200], 'with no grain to spare they stay owed');
 }
