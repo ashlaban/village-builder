@@ -70,8 +70,9 @@ const TERMS = Object.freeze({
 export type Lots = Record<string, number>;
 export type TermKey = 'dowry' | 'gift';
 // A marriage's terms: the dowry and the morning gift, each a whole number of rations of customary worth, and, where they were bargained
-// over, the goods either was named in (sim/bargain); the worth is then those goods'
-export type Agreed = { dowry: number; gift: number; goods?: Partial<Record<TermKey, Lots>> };
+// over, the goods either was named in (sim/bargain); the worth is then those goods'. `piece`: the grade of the hanging she brings by custom,
+// its worth counted in the dowry
+export type Agreed = { dowry: number; gift: number; goods?: Partial<Record<TermKey, Lots>>; piece?: number };
 // Terms as a side may set them: either or both, as a worth in rations or as goods; what is left out stays as it was
 export type SetTerms = Partial<Record<TermKey, number | Lots>>;
 const KEYS: readonly TermKey[] = ['dowry', 'gift'];
@@ -184,14 +185,16 @@ const leaving = (st: State, hh: Household) => {
 // Whether a child given by household hh as it leaves is paid out by that, its lot settled (the custom lotPaid 'full')
 const paysOut = (st: State, hh: Household) => farmPractice(st, st.farmsteads[hh.farmstead]).lotPaid === 'full';
 // The default terms of a match of man and woman to live in household `home`: {dowry, gift}, whole rations of customary worth. The
-// dowry is given by her house, none where she has none or it is the home itself; the gift is booked by his (his house, the household he
-// holds, else the home).
-function defaults(st: State, man: number, woman: number, home: number) {
+// dowry is given by her house, none where she has none or it is the home itself, and a hanging comes on top of it by custom
+// (sim/heirlooms customary; Kim, 27 Dec 2026); the gift is booked by his (his house, the household he holds, else the home).
+function defaults(st: State, man: number, woman: number, home: number): Agreed {
   const from = dowryHouse(st, woman, home),
+    piece = from ? Heirlooms.customary(Heirlooms.freeOf(st, from), Infinity).indexOf(1) : -1,
     dowry = from ? shareOf(st, from, woman) * leaving(st, from) : 0,
     his = giftHouse(st, man, home),
     gift = his ? Math.min(TERMS.giftCap, movableWorth(st, his) * TERMS.giftShare) : 0;
-  return { dowry: Math.round(dowry), gift: Math.round(gift) };
+  const t = { dowry: Math.round(dowry), gift: Math.round(gift) };
+  return piece < 0 ? t : { ...t, dowry: t.dowry + Heirlooms.worthOf(piece), piece };
 }
 // The goods terms are named in, the most worth first, and one's customary worth
 const ANIMALS = ['ox', 'cow', 'heifer', 'steer', 'ewe'];
@@ -218,6 +221,7 @@ function withSet(t: Agreed, set: SetTerms): Agreed {
     }
   }
   if (Object.keys(goods).length) out.goods = goods;
+  if (t.piece !== undefined && set.dowry === undefined) out.piece = t.piece;
   return out;
 }
 // The terms of match offer o (its man, woman and home read), `set` the asking side's own terms, if any: {terms, norms (the defaults,
@@ -458,10 +462,12 @@ function settle(st: State, man: number, woman: number, t: Agreed, fromId: number
   const from = st.households[fromId];
   // nothing is led or borne over the sea with her yet: she marries without one
   if (!byLandTo(st, from, to)) return;
-  const named = (t.goods && t.goods.dowry) || broughtOf(pieceLots(Heirlooms.freeOf(st, from)), t.dowry),
-    free = Heirlooms.freeOf(st, from),
+  const free = Heirlooms.freeOf(st, from),
+    named = (t.goods && t.goods.dowry) || broughtOf(pieceLots(free), t.dowry),
     has = piecesIn(named).map((n, g) => Math.min(n, free[g])),
-    rest = pay(st, from, to, t.dowry - Heirlooms.total(has), woman, named),
+    // the hanging of custom is owed as itself alone: one gone since the yes is not made good in grain
+    due = t.dowry - (t.piece === undefined ? 0 : Heirlooms.worthOf(t.piece) - Heirlooms.total(has)),
+    rest = pay(st, from, to, due - Heirlooms.total(has), woman, named),
     pieces = Heirlooms.giveNamed(st, from, woman, has), // after the grain, which another fetches: she bears these herself
     paid = rest + Heirlooms.total(pieces);
   if (!(paid > 0)) return;

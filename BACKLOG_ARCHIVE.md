@@ -1174,3 +1174,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2312](backlog/VB-2312.md) | Repair: a settler who marries out mid-day no longer stops the game | - | 1 | S | A site whose plan stayed in the leader's old household sends nobody out until it is given up |
 | [VB-2311](backlog/VB-2311.md) | Farms aim for several cows | - | 1 | M | A farm with the hands and the grain aims for one cow a hand, and makes the meadow, the hay and the byre for the next one first |
 | [VB-2313](backlog/VB-2313.md) | Hay meadows farther from home | - | 1 | S | A farm with nothing free near home makes its hay meadow up to twice as far off |
+| [VB-2291](backlog/VB-2291.md) | Any bride from a house with two hangings brings one | - | 2 | S | A bride brings a hanging on top of her usual dowry, however small that is |
