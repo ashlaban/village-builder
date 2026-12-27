@@ -77,9 +77,10 @@ function worthTo(st: State, hh: Household, p: Pawn, id: string) {
 // ---- the house's treasures (VB-2280): what is made to be shown and handed on, in a line of its own beside the cap ----
 // @tunable TREASURE (VB-2280; Proposed; Kim, 27 Dec 2026: fairly dear, but worth it as standing): of and worth, the standing treasures worth W
 //   rations give the couple, of × ln(1 + W / worth): the first ration counts as one of work on the house does (sim/house, 0.05 for 120), each
-//   further one a little less, with no cap; keeps, the part of its price a head reckons a treasure still worth later (it can go with a
-//   daughter or be sold).
-const TREASURE = Object.freeze({ of: 0.25, worth: 600, keeps: 0.5 });
+//   further one a little less, with no cap; seen, what a guest who sees them thinks better of the holder for each of standing they give
+//   (0.025 for one sound hanging, half what a barrel of ale does; VB-2288); keeps, the part of its price a head reckons a
+//   treasure still worth later (it can go with a daughter or be sold).
+const TREASURE = Object.freeze({ of: 0.25, worth: 600, seen: 0.27, keeps: 0.5 });
 // A treasure: its id, and what household hh's own pieces are worth, in rations by custom, each by its grade; a read with no change
 type Treasure = { id: string; worth: (st: State, hh: Household) => number };
 const TREASURES = new Map<string, Treasure>();
@@ -97,9 +98,11 @@ function treasured(st: State, hh: Household) {
 }
 // The standing the holder of hh and the spouse have of the house's treasures now
 const treasures = (st: State, hh: Household) => shown(treasured(st, hh));
+// What a guest who sees the house's treasures thinks better of its holder for them (sim/feast)
+const seen = (st: State, hh: Household) => TREASURE.seen * treasures(st, hh);
 // What one more treasure worth `worth` rations is worth to hh's head: the pride of the standing it adds, and what it keeps
 function treasureWorth(st: State, hh: Household, worth: number) {
   const has = treasured(st, hh);
   return (prideOf(st, hh) * (shown(has + worth) - shown(has))) / FINERY.standing + TREASURE.keeps * worth;
 }
-export { FINERY, FINE, fine, parts, prideOf, wellOff, worthTo, TREASURE, treasure, treasures, treasureWorth };
+export { FINERY, FINE, fine, parts, prideOf, wellOff, worthTo, TREASURE, treasure, treasures, seen, treasureWorth };

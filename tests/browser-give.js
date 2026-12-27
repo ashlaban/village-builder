@@ -16,7 +16,12 @@ assert(html.includes('window.__give'), 'page hook exists');
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
   try {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }),
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        isMobile: true,
+        hasTouch: true,
+        deviceScaleFactor: process.env.SHOTS ? 2 : 1,
+      }),
       errors = [];
     page.setDefaultTimeout(90000);
     page.on('pageerror', (e) => errors.push(e.message));
@@ -108,6 +113,7 @@ assert(html.includes('window.__give'), 'page hook exists');
       window.__give(`{
         const hh = st.households[st.pawns[played()].household], f = st.farmsteads[hh.farmstead];
         VB['sim/stores'].put(st, hh, 'ale', 3, 'brew');
+        VB['sim/stores'].put(st, hh, 'hanging', 1, { kind: 'plot', grade: 2 });
         st.occasions = st.occasions.filter((o) => o.kind !== 'ale');
         st.rng.occasions.fix = 0; // every chance comes up
         u2.facep.hidden = true; ui.at = f.house; centreOn(f.house); u2Epoch++; redraw('all'); }`),
@@ -117,8 +123,30 @@ assert(html.includes('window.__give'), 'page hook exists');
     if (!(await ale.isVisible())) await page.locator('[data-hud="ringgrp"][aria-label^="Home"]').click();
     await ale.click();
     await page.waitForTimeout(500);
+    // its hangings are up for the guests: told before, and on the card of what came of it (VB-2288)
+    const up = page.locator('[data-k="alehang"]');
+    assert.match(await up.innerText(), /\+\d/, 'what the hangings are worth to the guests');
     await ale.click();
     await page.waitForSelector('[data-k="aletonight"]');
+    await page.evaluate(() =>
+      window.__give(`{
+        const hh = st.households[st.pawns[played()].household], f = st.farmsteads[hh.farmstead];
+        st.record.push({ t: st.t, kind: 'aleEvening', pawn: hh.holder, n: 6, farm: f.id, village: f.village, text: '',
+          gains: { barrels: 1, guests: 6, liked: 6, goodwill: 7, status: 0.03, treasures: VB['sim/finery'].seen(st, hh) } });
+        u2Epoch++; redraw('all'); }`),
+    );
+    const BOOK = '#u2Acol [data-k="alert-life"]';
+    await page.waitForSelector(BOOK);
+    if ((await page.getAttribute(BOOK, 'aria-pressed')) === 'false') await page.click(BOOK);
+    await page.locator('#u2Acol [data-life-badge]').last().click();
+    const done = page.locator('#u2Life .u2-lifecard').first();
+    await done.locator('details summary').first().click();
+    assert.match(
+      await done.innerText(),
+      /The ale evening is over[^]*hangings were up: each guest thinks about \d+ better/,
+    );
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'ale-over.png') });
+    await dismissLife(page);
     // the wish to marry, on the portrait of one the played pawn may marry: set by a tap, taken back by the next
     const mate = await page.evaluate(() =>
       window.__give(`{

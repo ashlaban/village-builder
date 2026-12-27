@@ -114,6 +114,7 @@ const STORY = {
     quarrel: 'kin',
     bull: 'dealings',
     ale: 'dealings',
+    treasures: 'dealings',
     refusedUs: 'dealings',
     refusedThem: 'dealings',
     refusedPlace: 'dealings',

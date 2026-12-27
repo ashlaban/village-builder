@@ -517,63 +517,6 @@ function quarrelMaybe(st: State, i: number, j: number) {
   });
 }
 
-// ---- company: an idle pawn may join someone it likes who idles outdoors in its village ----
-// The idle pawns outdoors of each village as of the first ask in this game hour; companyFor checks that a pawn drawn from it still idles
-// outdoors. It is kept in the state, not a cache aside, because who is in it depends on when in the hour it was built: a run loaded
-// mid-hour must draw from the same list as the run that was saved (VB-074).
-// @state st.idlers: {hour, by: Map(village id -> agent ids[])} or absent; the idle pawns outdoors by village, as of the first ask in that hour
-const idles = (st: State, b: Agent) => !b.inside && !b.job && !b.homeward && !b.journey && st.pawns[b.id].alive;
-function idlersBy(st: State) {
-  let c = st.idlers;
-  const hour = Math.floor(st.tick / TICKS);
-  if (!c || c.hour !== hour) {
-    c = { hour, by: new Map() };
-    if (!st.living) throw new Error('idlersBy: st.living is not built');
-    for (const liveId of st.living) {
-      const b = st.agents[liveId];
-      if (!idles(st, b)) continue;
-      const v = settlementIdOf(st, st.pawns[b.id]);
-      if (v === null) continue;
-      const l = c.by.get(v);
-      if (l) l.push(b.id);
-      else c.by.set(v, [b.id]);
-    }
-    st.idlers = c;
-  }
-  return c.by;
-}
-VB.counter('companyWeighed', 'Idle pawns drawn and weighed as company in companyFor (VB-205)');
-// Whom idle pawn a joins, at chance SOCIAL.seek: one of up to SOCIAL.seekSample idle pawns of its village, by liking (opinion + 0.05, so
-// never one it dislikes) and familiarity; null if none, and it strolls to the green or its yard as before.
-function companyFor(st: State, a: Agent) {
-  if (rnd(st.rng.talk) >= SOCIAL.seek * Traits.act(st, a.id, 'sociability', 'seek')) return null; // 0.25 to 0.75 (VB-520)
-  const v = settlementIdOf(st, st.pawns[a.id]),
-    list = v === null ? null : idlersBy(st).get(v);
-  if (!list || !list.length) return null;
-  const p = st.pawns[a.id],
-    sa = scaleOf(st, p);
-  let tot = 0;
-  cand.length = 0;
-  wts.length = 0;
-  VB.count.companyWeighed += SOCIAL.seekSample;
-  for (let k = 0; k < SOCIAL.seekSample; k++) {
-    const b = st.agents[list[Math.floor(rnd(st.rng.talk) * list.length)]];
-    if (b === a || cand.includes(b) || !idles(st, b)) continue;
-    const tie = (p.ties.get(b.id) || 0) * sa,
-      w = Math.max(0, 0.05 + opinionAt(st, a.id, b.id, tie)) * (1 + Math.min(tie, 1));
-    if (w > 0) {
-      cand.push(b);
-      wts.push(w);
-      tot += w;
-    }
-  }
-  if (!cand.length) return null;
-  let x = rnd(st.rng.talk) * tot,
-    i = 0;
-  while (i < cand.length - 1 && (x -= wts[i]) > 0) i++;
-  return cand[i];
-}
-
 // ---- goodwill (VB-217; design.md, The gift): one signed balance per pair of pawns that have dealt, in customary rations ----
 // @state pawn.goodwill: Map of the other pawn's id to {v, t}, made at the pawn's first booking and written only here: v > 0 means the
 //   other owes this pawn v rations as of game hour t, read as v halved every GOODWILL.halfLife years since t (decay when read; Kim,
@@ -776,7 +719,6 @@ export {
   talkHour,
   talkWeight,
   quarrelMaybe,
-  companyFor,
   opinionWord,
   relationsOf,
   friendsOf,
