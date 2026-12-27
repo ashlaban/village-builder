@@ -71,9 +71,11 @@ const taskEntry = (A, t) =>
 const taskIcon = (t) =>
   (t.kind === 'outbuilding' || t.kind === 'upgrade') && t.what && LADDER[t.what] // the building's own icon (page/ui2build)
     ? LADDER[t.what].icon()
-    : TILE_CHAINS[t.kind]
-      ? TILE_CHAINS[t.kind].icon()
-      : actIcon(KIND_ICON[t.kind] || 'hoe');
+    : giftName(t) // a bridge or a church (page/ui2work)
+      ? giftOf(t.what).icon()
+      : TILE_CHAINS[t.kind]
+        ? TILE_CHAINS[t.kind].icon()
+        : actIcon(KIND_ICON[t.kind] || 'hoe');
 const agendaEntry = (A, key) =>
   A
     ? (A.plan || []).find((x) => x.key === key) ||

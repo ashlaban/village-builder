@@ -269,12 +269,37 @@ function copperCanvas(lit) {
   for (const x of [88, 98]) blob(K, x, 82, 5.4, 2.6, CP.copper);
   return K.c;
 }
+// A bridge given (sim/works): split logs laid on two long beams over the water, a post at each end; the wide one longer, on a trestle.
+function bridgeCanvas(wide) {
+  const K = artKit(wide ? 150 : 110, 50, 5),
+    x1 = wide ? 142 : 102;
+  for (const x of wide ? [50, 100] : [55]) K.pole(x, 30, x, 45, MP.post, 4);
+  K.pole(8, 32, x1, 32, MP.logs[1], 5);
+  for (let x = 10; x < x1; x += 6.4) {
+    K.poly([
+      [x, 30],
+      [x + 5.4, 30],
+      [x + 9, 18],
+      [x + 3.6, 18],
+    ]);
+    K.ink(K.jit(MP.board, 0.08), 0.6);
+  }
+  for (const x of [10, x1 - 4]) K.pole(x, 34, x, 12, MP.post, 3);
+  K.pole(10, 15, x1 - 4, 15, MP.board, 2);
+  return K.c;
+}
 // Each craft building by its facility's kind: its canvas; `at`, the foot of a farm's in its yard, from the centre of the house tile
 // (page/settlement YARD), or none for one with a tile of its own; `sc`, its scale; `foot`, the share of the canvas above its foot;
 // `hole`, where its smoke leaves, in art units; `jobs`, the job kinds that burn its fire.
 const CRAFT = {
   mill: { canvas: millCanvas, sc: 0.27, foot: 0.72 },
   windmill: { canvas: windmillCanvas, sc: 0.29, foot: 0.93 },
+  bridge: { canvas: () => bridgeCanvas(false), sc: 0.3, foot: 0.95 },
+  'bridge/wide': { canvas: () => bridgeCanvas(true), sc: 0.32, foot: 0.95 },
+  church: { canvas: () => churchCanvas(false), sc: 0.2, foot: 0.957 },
+  'church/enlarged': { canvas: () => churchCanvas(true), sc: 0.2, foot: 0.957 }, // and its bell frame and gate (page/churchart)
+  bellframe: { canvas: bellFrameCanvas, sc: 0.124, foot: 0.97 },
+  lychgate: { canvas: lychgateCanvas, sc: 0.17, foot: 0.94 },
   smithy: {
     canvas: smithyCanvas,
     at: [-3, -14],
