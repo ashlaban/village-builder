@@ -2,7 +2,7 @@
 import type { State, Household, Agent, Occasion, OccasionKind } from '../types.ts';
 import * as VB from '../vb.ts';
 import { spotOn } from '../world/grid.ts';
-import { ALE_EVENING, RITE, GATHERING } from './rules.ts';
+import { ALE_EVENING, RITE, EVENING, GATHERING } from './rules.ts';
 import { next as rnd } from './rng.ts';
 import { SOCIAL } from './ties.ts';
 //   who is present, whom a pawn may draw as a partner, how strangers mix and what is said to all; the talk round (sim/relations) asks it for
@@ -119,6 +119,7 @@ const occasionOf = (st: State, id: number | null) => {
 const OCCASION_MIX: Partial<Record<OccasionKind, { mix?: number }>> = {
   ale: ALE_EVENING,
   rite: RITE,
+  evening: EVENING,
   gathering: GATHERING,
 };
 const ENCOUNTERS = {
