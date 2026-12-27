@@ -1,5 +1,5 @@
 // @suite integration
-// Children of 7 to 13 take water, hauling and reaping at a reduced rate; under 7 they take nothing.
+// Children of 7 to 13 take hauling and reaping at a reduced rate; under 7 they take nothing.
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
@@ -29,8 +29,7 @@ check(
   'a child fetches a load left lying at another rank than it carries one',
 );
 check(
-  P.water === 6 &&
-    P.haul === 4 &&
+  P.haul === 4 &&
     P.reap === 3 &&
     P.hay === 4 &&
     P.fish === 5 &&
@@ -38,8 +37,8 @@ check(
     !P.mow &&
     P.herd === 8 &&
     P.rackfish === 5 &&
-    Object.keys(P).filter((k) => P[k] && !fetching(k)).length === 8,
-  'child priorities are not water 6, haul 4, hay 4, reap 3, fish 5, herd 8, rackfish 5',
+    Object.keys(P).filter((k) => P[k] && !fetching(k)).length === 7,
+  'child priorities are not haul 4, hay 4, reap 3, fish 5, herd 8, rackfish 5',
 );
 for (const [a, r] of [
   [7, 0.3],
@@ -69,9 +68,8 @@ const at = (years, kind) => {
   p.born = st.t - years * Sim.YEAR - 1;
   return bid(st, a, job(kind), c);
 };
-check(at(9, 'water') > 0, 'a child of 9 does not bid for water');
 check(at(9, 'haul') > 0, 'a child of 9 does not bid for hauling sheaves');
 check(at(9, 'plow') < 0, 'a child of 9 bids for hoeing');
-check(at(6, 'water') < 0 && at(6, 'haul') < 0, 'a child of 6 bids for a job');
+check(at(6, 'haul') < 0, 'a child of 6 bids for a job');
 console.log('children ok');
 if (failed) process.exit(1);

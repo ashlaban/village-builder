@@ -57,12 +57,11 @@ function windowLeft(st: State, j: Job, c: Cal) {
   const end = windowEnd(st, j, c);
   return end === null ? null : end - doyOf(c);
 }
-// What presses at task j, in a few words, or null: a deadline today (`late`), a field window closing, a store under the head's target,
+// What presses at task j, in a few words, or null: a field window closing, a store under the head's target,
 // a kind that falls due each day (its rhythm's `every`; the herding, each grazing day). Read from the kind's record and the head's own figures.
 function cause(st: State, j: Job, c: Cal) {
-  const K = KINDS[j.kind];
-  if (K.rhythm?.late) return 'to be done before the day is out';
-  const left = windowLeft(st, j, c);
+  const K = KINDS[j.kind],
+    left = windowLeft(st, j, c);
   if (left !== null && left <= REASONS.closing) {
     const W = WINDOWS[j.kind],
       crop = j.field && j.field.crop,
@@ -171,8 +170,7 @@ function reasonOf(st: State, id: number): Reason | null {
     };
   }
   if (j) {
-    const K = KINDS[j.kind],
-      why = cause(st, j, c),
+    const why = cause(st, j, c),
       owner = j.owner || {};
     const owed = Days.on(st, id),
       lent = Hands.on(st, id);
@@ -187,8 +185,6 @@ function reasonOf(st: State, id: number): Reason | null {
     if (owner.type === 'village')
       return { by: 'village', ...(head !== null && place ? { head, place } : {}), why: why || null };
     if (!place) return { by: played && unplanned(st, id) ? 'player' : 'self', why: why || 'taken without the plan' };
-    // a task with a deadline today put first in its hand's list is the head's call (sim/jobs allot)
-    if (K.rhythm?.late && i === 0) return { by: 'call', head, place, why: why || 'due today' };
     return { by: 'day', head, place, why: why || planned(st, j) };
   }
   if (a.occasion !== null && a.occasion !== undefined) {

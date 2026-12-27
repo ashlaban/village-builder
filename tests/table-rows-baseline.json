@@ -2,7 +2,7 @@
   "aleevening.js": 1,
   "carts.js": 2,
   "children.js": 1,
-  "cold.js": 2,
+  "cold.js": 1,
   "crop-discomfort.js": 1,
   "daylight.js": 1,
   "deer.js": 1,
@@ -17,7 +17,5 @@
   "peat.js": 1,
   "pot.js": 4,
   "quern.js": 7,
-  "textile.js": 1,
-  "thirst.js": 1,
-  "trips.js": 1
+  "textile.js": 1
 }

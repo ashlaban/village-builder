@@ -223,7 +223,7 @@ function work(st: State, v: Village, c: Cal, post: Post, fieldAt: Record<string,
   const own = VILLAGE(v),
     plan = underWay(st, v);
   if (plan) {
-    const s = plan.steps[plan.open];
+    const s = Projects.workStep(plan.steps[plan.open]);
     post(`${s.kind}:v${v.id}`, s.place, { village: v.id, common: true, hours: s.hours }, s.kind, own);
   }
   for (const fd of fieldsOf(v)) {

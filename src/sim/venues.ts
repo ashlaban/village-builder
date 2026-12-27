@@ -19,6 +19,7 @@ import { free } from './agents.ts';
 import { pourAle, owing, bookAll, warmth } from './feast.ts';
 import { OCCASIONS, call, yard, dayOf, onEnd } from './occasions.ts';
 import { atLeast, ofAge } from './ages.ts';
+import { regard } from './regard.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -249,8 +250,7 @@ function riteDaysOf(st: State, v: Village) {
 }
 // Does the culture of village v keep its own rite days (PRACTICES.riteDays), or the same days everywhere (VB-522 as built)?
 function keepsOwnDays(st: State, v: Village) {
-  const s = st.cenv && st.cenv.settlements && st.cenv.settlements[v.id];
-  return Customs.practiceOf(s && st.cenv.cultures[s.culture], 'riteDays') === 'own';
+  return Customs.practiceOf(Customs.cultureAt(st, v.id), 'riteDays') === 'own';
 }
 // Does village v hold its rite today (c = the calendar day)?
 function heldToday(st: State, v: Village, c: Cal) {
@@ -315,7 +315,7 @@ function callRites(st: State) {
     call(st, 'rite', day, place, a.ids, a.hours, []);
   }
 }
-// The rite's leader: of those standing at it, the holder highest in piety × standing (read now, stored nowhere but in its event); with
+// The rite's leader: of those standing at it, the holder highest in piety × regard (sim/regard; read now, stored nowhere but in its event); with
 // no holder there, whoever stands highest. Null when nobody stands there; else {id, heard (Encounters.said: all present but it)}.
 function lead(st: State, o: Occasion) {
   let best = null,
@@ -323,7 +323,7 @@ function lead(st: State, o: Occasion) {
   for (const id of Encounters.present(st, o.id)) {
     const p = st.pawns[id],
       holder = p.household !== null && st.households[p.household].holder === id,
-      v = (holder ? 1e6 : 0) + Traits.of(st, id, 'piety') * (p.standing ?? 1);
+      v = (holder ? 1e6 : 0) + Traits.of(st, id, 'piety') * regard(p, 'rite');
     if (v > bv) {
       bv = v;
       best = id;

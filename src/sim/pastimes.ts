@@ -7,7 +7,7 @@ import * as Skills from './skills.ts';
 import { CHILD } from './roles.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { living, age, settlementIdOf, siblingsOf, childrenOf, fullName } from './records.ts';
+import { notLivingWhy, age, settlementIdOf, siblingsOf, childrenOf, fullName } from './records.ts';
 import { tieOf } from './ties.ts';
 import { act } from './traits.ts';
 import { atHome, callerRule } from './encounters.ts';
@@ -343,7 +343,7 @@ function line(st: State, id: number) {
 // Why pawn id may not spend its time at pastime `kind` now (args {with, until}), or null: what holds for any pawn, the planner's
 // choice and the played pawn's alike. Free: living, on no road, away at no bed and at no occasion.
 function why(st: State, id: number, kind: string, args?: VerbArgs['pastime'] | null) {
-  const no = living(st, id);
+  const no = notLivingWhy(st, id);
   if (no) return no;
   const a = st.agents[id],
     p = st.pawns[id],

@@ -14,6 +14,8 @@ import type { CourtDue } from './sim/asking.ts';
 export type { CourtDue } from './sim/asking.ts';
 import type { AskOpen } from './sim/asks.ts';
 export type { AskOpen } from './sim/asks.ts';
+import type { BorderCase } from './sim/territory.ts';
+import type { Site } from './sim/sites.ts';
 import type { Cart } from './sim/carts.ts';
 export type { Cart } from './sim/carts.ts';
 import type { Livelihood } from './sim/class.ts';
@@ -24,8 +26,6 @@ import type { Actor } from './sim/questions.ts';
 export type { Actor } from './sim/questions.ts';
 import type { DigAt } from './sim/dig.ts';
 export type { DigAt } from './sim/dig.ts';
-import type { ThirstDue } from './sim/drinking.ts';
-export type { ThirstDue } from './sim/drinking.ts';
 import type { RecordEvent } from './sim/eventline.ts';
 export type { RecordEvent } from './sim/eventline.ts';
 import type { MemberEdge, MemberGraph } from './sim/graph.ts';
@@ -197,7 +197,7 @@ export interface State {
   /** @state src/sim/building.ts */
   boothSeq: number;
   /** @state src/sim/scenarios.ts */
-  sites: any[];
+  sites: Site[];
   /** @state src/sim/scenarios.ts */
   siteSeq: number;
   /** @state src/sim/scenarios.ts */
@@ -233,7 +233,7 @@ export interface State {
   /** @state src/sim/facilityrecords.ts */
   facilityIdx?: any;
   /** @state src/sim/scenarios.ts */
-  cenv?: any;
+  cenv?: CultureEnv;
   /** @state src/sim/followers.ts */
   followers?: Map<number, Set<number>>;
   /** @state src/sim/climate.ts */
@@ -277,8 +277,6 @@ export interface State {
   /** @state src/sim/questions.ts */
   decisionLog?: any[];
   lastMeeting?: number;
-  /** @state src/sim/drinking.ts */
-  thirstDue?: ThirstDue[];
   /** @state src/sim/hands.ts */
   handsToday?: HandsToday;
   /** @state src/sim/villagehours.ts */
@@ -305,7 +303,7 @@ export interface State {
   /** @state src/sim/tenancy.ts */
   tenancyEnds?: any;
   /** @state src/sim/territory.ts */
-  borderCases?: any;
+  borderCases?: BorderCase[];
   /** @state src/sim/controller.ts */
   queued?: number[];
   /** @state src/sim/controller.ts */
@@ -871,7 +869,6 @@ export interface Job {
   meadow?: any;
   stretch?: any;
   field?: any;
-  cover?: number;
   plot?: any;
   /** a site's job: the pawns of its party (sim/sites, its `party.all`) */
   party?: number[];
@@ -879,7 +876,6 @@ export interface Job {
   /** a restoration job: its claimant and when the claim was made (sim/farmclaims) */
   claim?: { by: number; since: number };
   cottage?: boolean;
-  poor?: boolean;
   /** a booth's job: the pawn whose staked booth it raises, and the booth's id (sim/building) */
   boothOf?: number;
   boothId?: number;
@@ -902,15 +898,12 @@ export interface Job {
   use?: string;
   n?: number;
   pawn?: number;
-  cls?: number;
   spare?: boolean;
   crop?: string;
   herd?: any;
   entry?: any;
   common?: boolean;
   cart?: CartKind;
-  /** the day a cook's meal is for (sim/chores, the cook job's own `day`) */
-  day?: number;
   // documented by an @state line, not seen in the probe runs
   /** @state src/sim/lying.ts */
   left?: any;
@@ -952,6 +945,7 @@ export interface PlanStep {
   // given by sim/steps link (VB-1752): a project plan's steps have none until linked into their holder's plan
   id?: number;
   kind: string;
+  /** its tile and hours; none for the ground of a plot, worked at its `places` */
   place?: number;
   hours?: number;
   stake?: string;
@@ -1099,7 +1093,6 @@ export interface Stay {
   host?: number;
   jobs?: string[];
   walk?: number;
-  noWater?: number;
   until?: number;
   carry?: Record<string, number>;
   boat?: { hh: number; home: number; far: number }; // the boat it goes by to another island (sim/boating)
@@ -1222,7 +1215,6 @@ export interface HouseholdDay {
   off?: number[];
   risk?: [string, number][];
   noway?: string[];
-  held?: Record<string, [string, number, number]>;
 }
 // A household's standing plan: each field below is described where it is written (@state plan.<field>); null until first written,
 // but the head, undefined until it is first drawn (sim/seasonal newHead: null while the household has no holder).
@@ -1341,7 +1333,7 @@ export interface Plans {
   pawns: Map<number, PawnPlanRecord>;
   due: [number, number, number][];
   short: [number, number][];
-  projects: any;
+  projects: ProjectLists;
   projectSeq: number;
   stepSeq: number;
 }
@@ -1367,9 +1359,10 @@ export interface Booth {
   wood?: number; // its timber step's loads
   cond: number;
   condAt: number;
-  water?: { tile: number; cls: number; walk: number };
-  waterDay?: number;
-  marshDay?: number;
+}
+/** The project plans under way (sim/projects, @state st.plans.projects): each holder's, by its kind and id, and the plots for heirs among them. */
+export interface ProjectLists extends Record<HolderRef['type'], Map<number, ProjectPlan[]>> {
+  heirPlots: ProjectPlan[];
 }
 /** A project plan (sim/projects, VB-123): what a holder is making, and its steps. */
 export interface ProjectPlan {
@@ -1399,6 +1392,8 @@ export interface ProjectPlan {
   newLand?: number;
   /** a settlers' plot: the id of its site, whose party builds it and moves in (sim/sites, VB-787) */
   siteNo?: number;
+  /** a cleared plot nobody has: the game hour it was first found unclaimed (sim/allotment) */
+  vacant?: number;
   /** a plot for a head's heir paused while the household's surplus is gone: the game hour it was paused at (sim/projectmenu) */
   paused?: number;
   granted?: number;
@@ -1411,9 +1406,13 @@ export interface ProjectPlan {
   tile?: number;
   /** a restoring pawn's project: the farm it restores (sim/farmclaims, sim/projects onFarm) */
   farm?: number | null;
+  /** a restoring pawn's project: the game hour it was begun (sim/farmclaims) */
+  since?: number;
   guests?: number[];
-  /** true when begun beside a plan (sim/projectplans); a gate's plan: the side of the house it turns to (sim/gateturn) */
-  side?: boolean | number;
+  /** true when begun beside a plan (sim/projectplans) */
+  side?: boolean;
+  /** a gate's plan: the side of the house it turns to, 0 to 5 (sim/gateturn) */
+  gateSide?: number;
 }
 /** A culture (culture.ts makeCulture; @state st.cenv). */
 export interface Culture {
@@ -1469,6 +1468,9 @@ export interface Settlement {
   divergence: number;
   lastSupport?: Float32Array;
   lastVoices?: number;
+  /** the walking hours to its culture's centre, and the living near kin its people have there (sim/society updateTie) */
+  distance?: number;
+  kinLinks?: number;
 }
 /** The Culture environment (@state st.cenv): plain data; its lookups are hooks (sim/society hooks). */
 export interface CultureEnv {
@@ -1612,9 +1614,9 @@ export interface AsksState {
   tally: Record<string, AskTally>;
 }
 export interface Offer {
-  /** a pawn id, or the giving household itself for a gift given where no pawn acts (sim/keep, sim/help); a village gives through its alderman */
-  from: number | OfferSide;
-  /** a pawn id, or the receiving household or village itself for a gift received where no pawn acts */
+  /** the pawn who makes it; a village gives through its alderman */
+  from: number;
+  /** a pawn id, or the village whose store a gift goes to */
   to: number | OfferSide;
   basis: string;
   gives: any;

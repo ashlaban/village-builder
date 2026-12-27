@@ -13,6 +13,8 @@
     "st.pawns[].raised[][]": "pawn history",
     "st.pawns[].raisedIn[].house": "household history",
     "st.pawns[].raisedIn[].by[]": "pawn history",
+    "st.dynasties[].founder": "pawn history",
+    "st.dynasties[].head": "pawn live",
     "st.fosters[].child": "pawn live unique",
     "st.fosters[].by": "pawn history",
     "st.fosters[].teacher": "pawn history",

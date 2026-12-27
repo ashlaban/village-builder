@@ -17,7 +17,6 @@ import {
   onStanding,
   villageProposed,
   goalTaskOf,
-  recursKind,
 } from './steps.ts';
 import { trustOf, heldFarms } from './ownership.ts';
 import { onProject, projectsOf } from './projects.ts';
@@ -30,7 +29,7 @@ import { freeHands, dropJob, release } from './agents.ts';
 import { routineAsks } from './routines.ts';
 import { reviewWhy, WINDOWED, dueNow, again, MORNING, morningStep } from './plandays.ts';
 import { planOf, reviewed, landStep, edited } from './plans.ts';
-import { slotArrived, slotOut, slotIn, recurHolds, morningAsks } from './day.ts';
+import { slotArrived, slotOut, slotIn, morningAsks } from './day.ts';
 // (sim/kinds), and the asks of a member without a task; a task posted is slotted into its holder's days as they stand, which are allotted
 // anew at the morning and where a slot finds nobody (sim/day; VB-1758; Kim, 3 Dec: not at 14:00)
 
@@ -73,7 +72,6 @@ function planned(
   k: string,
   site: number,
 ): true | RecordStep | typeof SUGGEST | null {
-  if (owner && owner.type === 'household' && !recurHolds(st, owner.id, k)) return null; // a chore dropped from a plan by hand
   if (owner && owner.type === 'village') return adoptVillage(st, owner.id, key, k, site);
   if (!owner || owner.type !== 'household') return true;
   if (byHand(st, owner.id)) return byHandStep(st, owner.id, key, k, site);
@@ -94,9 +92,9 @@ function planned(
   return s;
 }
 // A household planned by hand does only what its plan holds (Kim, 10 Dec: "only what you plan"): a job its rule posts is the work of a
-// task of its members' plans (a goal kind's at its tile, any other by the job's key), of a recurring chore of its plan (sim/day
-// recurHolds), or of a project of its under way; any other is posted as a suggestion (SUGGEST): shown, open to nobody (job.named [])
-// until a task of the plan takes it up (the verb plan's op add by its key). A goal kind's work not planned is held back, as before.
+// task of its members' plans (a goal kind's at its tile, any other by the job's key), or of a project of its under way; any other is posted as a suggestion
+// (SUGGEST): shown, open to nobody (job.named []) until a task of the plan takes it up (the verb plan's op add by its key). A goal kind's
+// work not planned is held back, as before.
 const SUGGEST = 'suggest';
 // A task of household hid's members' or own plans whose goal kind is no field's (the farmstead, a rung, a foundation, an outbuilding,
 // a gift) and carries kind k wherever its job stands (the timber at the wood for the booth at the house), or null.
@@ -126,8 +124,6 @@ function byHandStep(
   if (carried(k)) return taskStep(st, hid, key, k, site, carries, false);
   const s = taskStep(st, hid, key, k, site, carriesAny, false) || wholeGoal(st, hid, k) || stepOfGoal(st, hid, key);
   if (s) return s;
-  const plan = planOf(st, 'household', hid);
-  if (plan && recursKind(plan, k)) return true;
   for (const p of projectsOf(st, 'household', hid)) {
     const y = p.steps[p.open];
     if (y && y.kind === k) return true;
@@ -266,8 +262,7 @@ function post(st: State, key: string, kind: string, owner: OwnerRef | null, site
 // A plot's steps and an empty farm's restoration are asked for the whole island, every review hour, whoever owns them.
 // a staked booth's raising (VB-1172), a booth's water (VB-1601), a site's steps (VB-787, a plot's; but a farm's own site's, j.home,
 // asked at its farm: sim/sites farmWork, VB-1937)
-const islandJob = (j: Job) =>
-  (!!j.plot && !j.home) || j.kind === 'restore' || j.kind === 'booth' || j.kind === 'boothwater';
+const islandJob = (j: Job) => (!!j.plot && !j.home) || j.kind === 'restore' || j.kind === 'booth';
 // The due-queue's ask of each time-bound kind: its own rule (a shared rule, as the byre's, posts only that kind there).
 const DUE_RULES: AskRule[][] = [];
 afterLoad('sim/jobs', 35, () => DUE_RULES.push(...WINDOWED.map((k) => [ruleOf(k)]))); // once sim/plandays has its WINDOWED
@@ -400,10 +395,6 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
       for (const j of fresh)
         if (whole || !j.live || j.owner.type !== 'household' || j.owner.id !== id || !slotIn(st, hh, j, c, true))
           changedFor(j.owner);
-      // a task with a deadline today that waits unmanned, opened before: slotted anew, so that its hand is called (slotIn)
-      if (gave && KINDS[K].rhythm?.late && now && !whole)
-        for (const j of [...now])
-          if (j.kind === K && !j.claims.length && !fresh.includes(j) && !slotIn(st, hh, j, c)) changedFor(j.owner);
     }
     gaveAt.push(gave);
   }

@@ -94,7 +94,6 @@ const working = (k: number) => {
   return h >= WORK[0] && h < WORK[1];
 };
 // The pace of a walking pawn in map units of meadow a game hour.
-// (one on its way out with a cart taken at the house, the water's barrel, goes at the cart's pace too: VB-1586)
 const paceOf = (st: State, a: Agent) => SPEED * st.w.HW * Carts.pace(st, a);
 // st.legDue's order (sim/due): by the pawn's leg's due, then its id.
 const legAt = (id: number, st: State) => st.agents[id].leg.due,

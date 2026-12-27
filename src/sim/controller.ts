@@ -13,7 +13,7 @@ import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { issue, perform, active, VERBS, register } from './commands.ts';
-import { living, fullName } from './records.ts';
+import { isLiving, notLivingWhy, fullName } from './records.ts';
 import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } from './kinds.ts';
 import { eligible } from './eligibility.ts';
 import { unbound } from './pose.ts';
@@ -110,7 +110,7 @@ function homeAtDark(st: State, id: number) {
 }
 // ---- the verbs: any pawn, for itself (design.md section 15, A controller for any pawn) ----
 const alive = (st: State, c: { actor: number }) =>
-  st.pawns[c.actor] ? living(st, c.actor) : `${c.actor} is not a pawn`;
+  st.pawns[c.actor] ? notLivingWhy(st, c.actor) : `${c.actor} is not a pawn`;
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
@@ -178,7 +178,7 @@ register('unqueue', {
     const q = C.queue;
     q.splice(c.args.i, 1);
     indexed(st, c.actor);
-    if (!q.length && !living(st, c.actor)) homeAtDark(st, c.actor);
+    if (!q.length && isLiving(st, c.actor)) homeAtDark(st, c.actor);
   },
 });
 // ---- the queue step ----
@@ -194,7 +194,7 @@ function run(st: State, id: number, begun: (st: State, cmd: QueuedCommand) => vo
     q = c.queue;
   if (q[0].begun !== null) {
     const ref = q[0].ref === undefined ? null : q[0].ref; // a command begun before VB-1405 kept none
-    if ((ref !== null || q[0].ref === undefined) && !living(st, id) && active(st, q[0], ref)) return;
+    if ((ref !== null || q[0].ref === undefined) && isLiving(st, id) && active(st, q[0], ref)) return;
     q.shift();
   }
   while (q.length) {
@@ -215,7 +215,7 @@ function run(st: State, id: number, begun: (st: State, cmd: QueuedCommand) => vo
     q.shift();
     c.refused = { verb: cmd.verb, why: out.why, t: st.t };
   }
-  if (!living(st, id)) homeAtDark(st, id);
+  if (isLiving(st, id)) homeAtDark(st, id);
 }
 // The controllers' step, each six-minute step (sim/clock, through sim/player's playerStep, before the agents move): each living pawn
 // that plans for itself (sim/steps planners: none in a run where no pawn has planned) has its plan's finished tasks leave it (tidyOwn)
@@ -236,7 +236,7 @@ function queueStep(st: State) {
   if (st.tick % TICKS === 0) tidyHouseholds(st);
   for (const id of planners(st)) {
     VB.count.planFeed++;
-    if (living(st, id)) continue;
+    if (!isLiving(st, id)) continue;
     tidyOwn(st, id);
     const hid = Steps.headOf(st, id),
       hp = hid === null ? null : Steps.householdTasks(st, hid);
@@ -762,7 +762,7 @@ VB.counter(
   'vitalAsk',
   'Open tasks of its household passed by a pawn on its own plan, for a daily one the day leaves unmanned (sim/controller, VB-1755)',
 );
-// A task of a kind its household lives by each day (sim/kinds `daily`: the water, the meal, the fire, milking, fodder) that stands
+// A task of a kind its household lives by each day (sim/kinds rhythm: fodder, the firewood) that stands
 // open, unmanned and not the next task of another member by the household's day (givenTo), and that pawn id
 // may take now, unless its routine is to take that kind today; or null. Due and vital kinds are slotted in before anything authored
 // (VB-1755; design.md section 7, Authors). A pass
@@ -799,7 +799,7 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
 // queued, null. Reads only; writes nothing.
 function nextOf(st: State, id: number) {
   const pp = planOf(st, id) || (Steps.householdTasks(st, st.pawns[id].household, false) ? NO_PLAN : null);
-  if (!pp || living(st, id) || handOf(st, id)) return null;
+  if (!pp || !isLiving(st, id) || handOf(st, id)) return null;
   const S = pp.sleep;
   if (S && asleepAt(S, cal(st.t).hour)) {
     const cmd = { actor: id, verb: 'sleep', target: null, args: { until: S.until }, source: 'player' };
@@ -841,7 +841,7 @@ function waitsOf(st: State, id: number) {
   if (!Steps.taskPlan(st, id) && !Steps.householdTasks(st, st.pawns[id].household))
     return { tasks: [], household: [], idle: null };
   const pp = planOf(st, id) || NO_PLAN; // a head with no plan of its own plans its household's tasks
-  const dead = living(st, id),
+  const dead = notLivingWhy(st, id),
     hand = handOf(st, id),
     head = controlOf(st, id).queue[0],
     inHand = head && head.plan && head.begun !== null ? head.plan : null,

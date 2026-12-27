@@ -91,7 +91,7 @@ To time or count a function in Node, call `loadModules({ wrap })` from `tests/li
 - A new job kind, or a new good one gives or uses, is placed on the map of goods to needs, `src/sim/ends.ts` (Kim, 6 Dec): a good that fills a need when used up in `FILLS`, a means (protects, speeds, bears) in `MEANS`, a thing built that is no good but serves a need by standing (the green: community) in `STANDS`, one not yet settled in `OPEN` with its question, and what a kind gives beyond its record's `gives` (a building's stage, a need served directly) in `MORE`, and a good a kind takes in the act without its record's `needs` listing it in `USES`. A good some kind uses is an input and needs no line. `tests/ends.js` names what is not placed; `node tools/ends.js [--goods]` prints the map.
 - A new job kind is one record in the `KINDS` of the module whose state its work changes (VB-418): numbers, type of work, labels, where to
   stand, urgency, and what finishing does, beside the rules its `done` and `available` call (the field's kinds in
-  `sim/fieldwork`, the byre's in `sim/byre`, the household's daily work at the house in `sim/chores`). How its task goes on is its
+  `sim/fieldwork`, the byre's in `sim/byre`, the brewing and the gathering in `sim/chores`). How its task goes on is its
   `methods` (`sim/methods`; a helper's `trip`, `carry`, `bring`, `labour`): what a load is drawn as (`look`), the haul leg's words
   (`words`), its delivery (`deliver`) and work done indoors (`inside`) are said by the method's steps, never by fields of the kind
   (VB-1820); the field stages a field kind is asked at are `sim/fieldwork`'s `STAGES` (ASK.stages). A kind that takes from one module and

@@ -1,14 +1,12 @@
 // @sys sim/ahead [derived]: a pawn's work laid ahead in time, the strip's engine for a pawn's today and days ahead (sim/strip; VB-1644's
-import type { State, Job, ProjectPlan, Farmstead, HolderRef, HouseholdPlan, PawnTask } from '../types.ts';
+import type { State, Job, ProjectPlan, Farmstead, HolderRef, PawnTask } from '../types.ts';
 import type { Cal } from './rules.ts';
 import { DAY, WORK, cal } from './rules.ts';
-import { says } from './methods.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import { taskPlan as planOf } from './steps.ts';
-import * as Water from './water.ts';
 import { frostExpected } from './weather.ts';
 import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan, lostOf } from './windows.ts';
-import { projectsOf } from './projects.ts';
+import { projectsOf, workStep } from './projects.ts';
 import { AWAKE, SLEEP, owedBy } from './sleep.ts';
 import { courseFor } from './rotations.ts';
 import * as Camp from './camp.ts';
@@ -122,7 +120,7 @@ const verdict = (d: Deadline | null, mid: number, hi: number): Verdict | null =>
   !d ? null : mid > d.t ? 'late' : hi > d.t ? 'tight' : 'in time';
 // ---- what a step leads to ----
 // A pseudo task of kind k and `hours`, for the pawn's estimate of a step whose job is not posted (nothing of it is done).
-// The pseudo task's shape: a posted job's fields the estimate reads, and the farm and site of a kind drawn at the water (routineJob).
+// The pseudo task's shape: a posted job's fields the estimate reads, and its site.
 type Pseudo = Pick<Job, 'key' | 'kind' | 'done' | 'claims'> & {
   hours: number;
   owner: { type: 'household'; id: number | null }; // none for a pawn of no household
@@ -164,7 +162,7 @@ function thenOf(
     lay = (s: { hours: Range }, mid: number, hi: number) => [after(mid, s.hours.mid), after(hi, s.hours.hi)];
   let [mid, hi] = [from, fromHi];
   for (const s of plan.steps.slice(plan.open + 1)) {
-    const e = estimate(st, who, step(s.kind, s.hours, hid), [id]);
+    const e = estimate(st, who, step(s.kind, workStep(s).hours, hid), [id]);
     steps.push({ kind: s.kind, hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: false });
     [mid, hi] = lay(steps[steps.length - 1], mid, hi);
   }
@@ -238,15 +236,13 @@ function past(t: number, h: number, s: Sleep) {
   return t + h;
 }
 // A piece of work at job j begun at tile `at` (null: under way, already there), for a pawn of home `home`: its walk there, its work at
-// the pawn's own estimate (e), the walk home of a kind that carries home (a water trip's both ways, as sim/day counts it), and the tile
+// the pawn's own estimate (e), the walk home of a kind that carries home, and the tile
 // it ends on.
 function piece(st: State, id: number, j: Job | Pseudo, at: number | null, home: number, who: number | null = id) {
-  const T = says(KINDS[j.kind], 'trip'), // its method's go step's (VB-1821)
-    e = estimate(st, who, j, handsFor(st, j, id)),
-    trip = at !== null && T && j.farm ? T(st, j) : 0,
-    w = at === null || trip > 0 ? 0 : (walk(st, at, j.site) ?? 0),
+  const e = estimate(st, who, j, handsFor(st, j, id)),
+    w = at === null ? 0 : (walk(st, at, j.site) ?? 0),
     carries = carriesTo(j.kind) !== null, // a kind whose method sets a load down (VB-1820: not a field `back`)
-    back = trip > 0 ? trip : carries ? (walk(st, j.site, home) ?? 0) : 0;
+    back = carries ? (walk(st, j.site, home) ?? 0) : 0;
   return { e, w, back, hours: w + e.mid + back, ends: carries && home >= 0 ? home : (j.site ?? at) };
 }
 // The job of kind k posted for household hid (a household's jobs, a few tens), or null.
@@ -255,21 +251,9 @@ function postedJob(st: State, hid: number | null, k: string) {
   if (js) for (const j of js) if (j.kind === k) return j;
   return null;
 }
-// The job of routine kind k, or where none is posted a step of the kind's hours, at the household's water for a kind drawn there.
-function routineJob(st: State, hid: number | null, k: string) {
-  const j = postedJob(st, hid, k),
-    f = hid === null || st.households[hid].farmstead === null ? null : st.farmsteads[st.households[hid].farmstead],
-    // VB-1670: a house just moved has its water found on its first morning (sim/water find): the agenda reads where it will be, and a
-    // job posted at the water of the house before it moved is not the days' to come
-    water =
-      f && (KINDS[k].at || []).includes('water')
-        ? f.water || Water.source(st.w, f.house, st.villages[f.village])
-        : null;
-  if (j && !(water && j.site !== water.tile)) return j;
-  const s = step(k, KINDS[k].hours ?? 0, hid);
-  if (water && f) Object.assign(s, { farm: f.water ? f : { ...f, water }, site: water.tile });
-  return s;
-}
+// The job of routine kind k, or where none is posted a step of the kind's hours.
+const routineJob = (st: State, hid: number | null, k: string) =>
+  postedJob(st, hid, k) ?? step(k, KINDS[k].hours ?? 0, hid);
 // A segment of a day's agenda: its hours, what fills it (sleep, routine, task, queue, free), its kind, its job's key and its tile.
 type Segment = {
   from: number;
@@ -383,29 +367,19 @@ function givenTo(pp: ReturnType<typeof planOf>, id: number) {
   const named = (i: number) => (pp && pp.steps[i] ? pp.steps[i].who : []);
   return { named, away: (i: number) => named(i).length > 0 && !named(i).includes(id) };
 }
-// How a layout counts time: `listed` the game hour of h hours from now in a member's list, `opens` the hour a part opening at `from` is
-// begun on, `work` the end of h hours of work begun at t. The two layouts below differ in it.
-type LayClock = {
-  listed: (h: number) => number;
-  opens: (from: number) => number;
-  work: (t: number, h: number) => number;
-};
 type DayList = ReturnType<typeof listOf>;
-// The rows of a household's members in one layout, as `who` reckons them, tasks laid on each after its list of the household's day (that
-// of the plan hpOf gives for the member): the list (null for none, or for null, the row of the work no member is given), the hour the
-// row is free from, and its being taken until `until`.
-function memberRows(
-  st: State,
-  who: number | null,
-  hpOf: (m: number) => HouseholdPlan | null | undefined,
-  listed: LayClock['listed'],
-) {
+// The rows of members in one layout, as `who` reckons them, tasks laid on each after its list of its own household's day: the list (null
+// for none, or for null, the row of the work no member is given), the hour the row is free from, and its being taken until `until` (not
+// by a task that never ends, a crop that will not ripen: it holds up no other). One rule for the tasks given to others and an automatic
+// household's (Kim, 26 Dec 2026).
+function memberRows(st: State, who: number | null) {
   const lists = new Map<number, DayList | null>(),
     turn = new Map<number | null, number>();
   const list = (m: number | null) => {
     if (m === null) return null;
     if (!lists.has(m)) {
-      const hp = st.pawns[m] ? hpOf(m) : null,
+      const hid = st.pawns[m] ? st.pawns[m].household : null,
+        hp = hid === null ? null : st.plans.households.get(hid),
         day = hp ? hp.day : null;
       lists.set(m, hp && day && day.lists[m] ? listOf(st, day, hp.head ? hp.head.pawn : null, who, m) : null);
     }
@@ -413,29 +387,32 @@ function memberRows(
   };
   const freeAfterList = (m: number | null) => {
     const last = list(m)?.entries.at(-1);
-    return last ? listed(last.end.mid) : st.t;
+    return last ? st.t + last.end.mid : st.t;
   };
   const free = (m: number | null) => turn.get(m) ?? freeAfterList(m);
-  return { list, free, take: (m: number | null, until: number) => turn.set(m, Math.max(until, free(m))) };
+  const take = (m: number | null, until: number) => {
+    if (Number.isFinite(until)) turn.set(m, Math.max(until, free(m)));
+  };
+  return { list, free, take };
 }
 // A task's starts and ends on a member's row, free from `free`. Laid today by the member's list L: from its first part there to its last (a
 // task broken off for a chore's hours held goes on after it: sim/daylist layAround), its parts not in the list (a sowing not posted yet)
-// after them; else after the list. Each part waits for its own opening. `beyond`: whether any part was laid beyond the list.
-function layOnRow(parts: Part[], L: DayList | null, free: number, clock: LayClock) {
+// after them; else after the list, in working hours (sim/rules WORK). Each part waits for its own opening; one that never opens never
+// starts. `beyond`: whether any part was laid beyond the list.
+function layOnRow(st: State, parts: Part[], L: DayList | null, free: number) {
   const keys = new Set(parts.flatMap((x) => (x.key ? [x.key] : []))),
     laid = L ? L.entries.filter((x) => keys.has(x.key)) : [],
     inList = new Set(laid.map((x) => x.key)),
     beyond = parts.filter((P) => !inList.has(P.key ?? ''));
-  let u = laid.length ? clock.listed(laid[laid.length - 1].end.mid) : Math.max(free, clock.opens(parts[0].from));
-  const starts = laid.length ? clock.listed(laid[0].start.mid) : u;
-  for (const P of beyond) u = clock.work(Math.max(u, P.from), P.e.mid);
+  let u = laid.length ? st.t + laid[laid.length - 1].end.mid : after(Math.max(free, parts[0].from), 0);
+  const starts = laid.length ? st.t + laid[0].start.mid : u;
+  for (const P of beyond) u = after(Math.max(u, P.from), P.e.mid);
   return { starts, ends: u, beyond: beyond.length > 0 };
 }
 // The tasks given to others only (layout's `away`), as `who` reckons them: where the household's day gives the first named member a task,
 // it is laid where that member's list puts it (sim/daylist; Kim, 3 Dec: one timetable, so that the plan and the day never disagree);
 // the rest are laid end to end for each after its list, by the order of the plan; their starts and ends written on the plan's entries.
-// Time is counted past the planning pawn's sleeping hours, and every member named is taken until the task ends, also by one that never
-// does.
+// Every member named is taken until the task ends.
 function layAway(
   st: State,
   entries: PlanEntry[],
@@ -443,25 +420,14 @@ function layAway(
   named: (i: number) => number[],
   away: (i: number) => boolean,
   barred: boolean[],
-  sl: Sleep,
   who: number | null,
 ) {
-  const clock: LayClock = {
-    listed: (h) => past(st.t, h, sl),
-    opens: (from) => from,
-    work: (t, h) => past(t, h, sl),
-  };
-  // a member's list is that of its own household today, though the task was given to it in another
-  const hpOf = (m: number) => {
-    const hid = st.pawns[m].household;
-    return hid === null ? null : st.plans.households.get(hid);
-  };
-  const rows = memberRows(st, who, hpOf, clock.listed);
+  const rows = memberRows(st, who);
   for (let i = 0; i < entries.length; i++) {
     const E = entries[i];
     if (!away(i) || barred[i] || E.hours === null || !parts[i].length) continue;
     const m = named(i)[0],
-      { starts, ends, beyond } = layOnRow(parts[i], rows.list(m), rows.free(m), clock);
+      { starts, ends, beyond } = layOnRow(st, parts[i], rows.list(m), rows.free(m));
     E.starts = starts;
     E.ends = ends;
     if (beyond) for (const n of named(i)) rows.take(n, ends); // else all in today's list: the member's time is its list's
@@ -472,8 +438,8 @@ function layAway(
 // whose list of the household's day is given hours of it (as page/ui2ahead laneFor reads it); laid where that list puts it today (one
 // timetable with the day, as layAway), else end to end after the member's list in the plan's order, in working hours (sim/rules WORK:
 // the household's members keep no sleeping hours of a plan of their own). A task no member is given yet is laid end to end from now on
-// a row of its own, in the plan's order: when it would be done if one pair of hands took the unassigned work in turn. Only the row's
-// member is taken until the task ends. A task with no hours reckoned (its job not posted) is left unlaid.
+// a row of its own, in the plan's order: when it would be done if one pair of hands took the unassigned work in turn. Every member
+// named, or the row's, is taken until the task ends. A task with no hours reckoned (its job not posted) is left unlaid.
 function layHousehold(
   st: State,
   id: number,
@@ -485,12 +451,7 @@ function layHousehold(
   const hid = st.pawns[id].household,
     hp = hid === null ? null : st.plans.households.get(hid),
     day = hp ? hp.day : null;
-  const clock: LayClock = {
-    listed: (h) => st.t + h,
-    opens: (from) => (Number.isFinite(from) ? after(from, 0) : st.t), // one that never begins still starts on its row's free hour
-    work: after,
-  };
-  const rows = memberRows(st, who, () => hp, clock.listed);
+  const rows = memberRows(st, who);
   // the member given hours of key in the day's lists (a key kept for later, or its fit below nothing, is not given)
   const memberGiven = (key: string | null | undefined) => {
     if (!day || !day.lists || !day.hours || key === null || key === undefined) return null;
@@ -506,12 +467,12 @@ function layHousehold(
     const E = entries[i];
     if (E.hours === null || !parts[i].length || E.starts !== null) continue;
     const by = named(i)[0] ?? parts[i].map((x) => memberGiven(x.key)).find((m) => m !== null) ?? null,
-      { starts, ends, beyond } = layOnRow(parts[i], rows.list(by), rows.free(by), clock);
+      { starts, ends, beyond } = layOnRow(st, parts[i], rows.list(by), rows.free(by));
     E.starts = starts;
     E.ends = ends;
     E.verdict = verdict(E.deadline, ends, after(ends, E.hours.hi - E.hours.mid));
-    // all in today's list: the member's time is its list's; one that never ends (a crop that will not ripen) holds up no other
-    if (beyond && Number.isFinite(ends)) rows.take(by, ends);
+    // all in today's list: the member's time is its list's
+    if (beyond) for (const m of named(i).length ? named(i) : [by]) rows.take(m, ends);
   }
 }
 // The plan laid from now: {days (NDAYS lists of segments {from, to, what, kind, key, site}; a task at a tile's by the kind and key of
@@ -791,7 +752,7 @@ function layout(st: State, id: number, entries: Entry[], who: number | null = id
     t = to;
   }
   if (t < end) put(t, end, 'free', null, null, -1);
-  if (followed && pp) layAway(st, plan, parts, named, away, barred, sl, who);
+  if (followed && pp) layAway(st, plan, parts, named, away, barred, who);
   if (!followed && pp) layHousehold(st, id, plan, parts, named, who);
   // the tasks' ends and verdicts; one not ended within the days searched is reckoned on past them, the routine aside
   for (let i = 0; pp && i < plan.length; i++) {

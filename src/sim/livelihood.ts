@@ -5,7 +5,6 @@
 import type { Household, State } from '../types.ts';
 import { BUILD, WORK, YEAR_DAYS } from './rules.ts';
 import { clearable } from './crops.ts';
-import { siteFetch } from './water.ts';
 import { workRate } from './roles.ts';
 import { AGES } from './ages.ts';
 import { age } from './records.ts';
@@ -20,19 +19,17 @@ import { meadowOptions, MEADOW_MAX } from './meadows.ts';
 import { fieldOptions, fishOptions, fill, siteCarry, type Carry, type CarryOption } from './carry.ts';
 
 // The most a household's people can work a year (Kim, 14 Dec 2026): the working day (sim/rules WORK) every day of the year for each
-// member of AGES.child and over, not retired, at its rate (sim/roles workRate: a hand 1, a child less), less the day's water for them
-// all (sim/water siteFetch, the land's walk to fresh water from the house). Other chores (firewood, cooking) are not taken off yet.
-function labourOf(st: State, hh: Household, house: number) {
-  let hours = 0,
-    n = 0;
+// member of AGES.child and over, not retired, at its rate (sim/roles workRate: a hand 1, a child less). The chores (firewood, the byre)
+// are not taken off yet.
+function labourOf(st: State, hh: Household) {
+  let hours = 0;
   for (const id of hh.members) {
     const p = st.pawns[id];
     if (p.died !== null) continue;
-    n++;
     const y = age(st, p);
     if (y >= AGES.child && !p.retired) hours += workRate(p.role, y) * (WORK[1] - WORK[0]) * YEAR_DAYS;
   }
-  return Math.max(0, hours - YEAR_DAYS * siteFetch(st.w, house, n));
+  return hours;
 }
 // The houses standing, as a test of a tile (what a water's fish are shared by).
 function housesOf(st: State) {
@@ -81,26 +78,26 @@ function carryOf(st: State, hh: Household): Carry | null {
     ),
   );
   const people = hh.members.filter((id) => st.pawns[id].died === null).length;
-  return fill(options, yearlyRations(st, hh), people, fieldsWorkable(st, hh), labourOf(st, hh, f.house), {
+  return fill(options, yearlyRations(st, hh), people, fieldsWorkable(st, hh), labourOf(st, hh), {
     meadow: MEADOW_MAX,
   });
 }
 // What a free site h carries in play (a plot's site, the House sites overlay): sim/carry siteCarry over the land `free` allows (by
 // default: not in use), the fishing at its stocks now, shared with the `houses` standing (housesOf; it and `built`, sim/fieldplans
-// builtTiles, are made once by a caller that asks of many tiles), and the meadows it could make; its water `fetch` hours a day.
+// builtTiles, are made once by a caller that asks of many tiles), and the meadows it could make; its water's `lack` (sim/water; by default its own).
 // A wood is read as the ground it is once felled and grubbed (sim/crops clearable), as the generator's sites read it (sim/layout
 // siteRank; Kim, 20 Dec).
 function siteCarried(
   st: State,
   h: number,
   free = (t: number) => !st.used.has(t),
-  fetch?: number,
+  lack?: number,
   houses = housesOf(st),
   built?: Set<number>,
 ) {
   if (!clearable(st.w, h) || !free(h)) return null; // as siteCarry says, before the meadows are searched: most of a map is no site
   const most = { meadow: MEADOW_MAX };
-  return siteCarry(st.w, h, FIELD_REACH, free, fetch, meadowsOf(st, null, h, built), (j) => stock(st, j), most, houses);
+  return siteCarry(st.w, h, FIELD_REACH, free, lack, meadowsOf(st, null, h, built), (j) => stock(st, j), most, houses);
 }
 
 // The start-up cost of founding a farm on free site h whose reckoning is c (siteCarried; Kim, 20 Dec 2026): the hours of work before its

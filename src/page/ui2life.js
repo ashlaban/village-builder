@@ -180,7 +180,7 @@ const LIFE_GAIN = [
     short: (n) => `+${n}`,
     long: (n) => `their households owe you ${plural(n, 'ration')} of goodwill`,
   },
-  { k: 'status', icon: () => goodIcon('standing'), short: (n) => `+${n}`, long: (n) => `your status rose by ${n}` },
+  { k: 'status', icon: () => goodIcon('standing'), short: (n) => `+${n}`, long: (n) => `your standing rose by ${n}` },
 ];
 function lifeOutcomeRow(ev) {
   const got = LIFE_GAIN.map(({ k, icon, short, long }) => {

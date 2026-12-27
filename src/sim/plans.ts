@@ -21,7 +21,7 @@ import { ROTATIONS } from './crops.ts';
 import * as Steps from './steps.ts';
 import { issue, register, VERBS } from './commands.ts';
 import { emit } from './events.ts';
-import { living, home } from './records.ts';
+import { notLivingWhy, home } from './records.ts';
 import * as Projects from './projects.ts';
 import { makingOf } from './makings.ts';
 import type { Making } from './makings.ts';
@@ -359,7 +359,7 @@ function targetWhy(st: State, id: number, store: string, n: number | null) {
   if (!b) return `there is no target ${store}`;
   if (n === null) return null;
   if (!Number.isFinite(n) || n < b[0] || n > b[1]) return `${store} must be from ${b[0]} to ${b[1]}`;
-  const whole = store === 'fields' || store === 'cow' || (Targets.isMade(store) && Targets.MADE.get(store).whole);
+  const whole = store === 'fields' || store === 'cow' || (Targets.isMade(store) && Targets.madeOf(store).whole);
   return whole && !Number.isInteger(n) ? `${store} must be a whole number` : null;
 }
 const choices = (plan: HouseholdPlan) =>
@@ -495,7 +495,7 @@ function heads(st: State, c: Command | OpCmd) {
   const hh = st.households[id];
   if (!Number.isInteger(c.actor)) return `only the head of the household changes its plan`;
   return (
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (hh.holder !== c.actor ? `pawn ${c.actor} is not the head of the household: only its head changes its plan` : null)
   );
 }
@@ -553,7 +553,7 @@ function bodyWhy(st: State, c: CommandOf<'plan'>) {
   if (b.type === 'household') return heads(st, opCmd(c));
   if (b.type === 'village') return null; // its op's check asks for the alderman (sim/routines editWhy)
   if (!st.pawns[b.id]) return `there is no pawn ${b.id}`;
-  return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : living(st, b.id);
+  return c.actor !== b.id ? `pawn ${c.actor} plans its own plan only, not pawn ${b.id}'s` : notLivingWhy(st, b.id);
 }
 const planVerb = (household: Record<string, PlanOp>) => {
   Object.assign(OPS.household, household);
@@ -569,8 +569,8 @@ const planVerb = (household: Record<string, PlanOp>) => {
 };
 // The player edited a plan (Kim, 11 Dec: no member looks for work outside the plan): the plan of the actor's household is reviewed at the
 // next review hour and its day allotted anew (sim/jobs), so that what the edit asks is posted and given to its hands within the hour.
-// The ops that edit the work a plan holds (its tasks, routine and chores; not its sleeping hours).
-const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'routine', 'recur', 'unrecur'];
+// The ops that edit the work a plan holds (its tasks and routine; not its sleeping hours).
+const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'routine'];
 // Whether the player edited plan's work since its last review (replan): it is reviewed at the next review hour (sim/jobs).
 const edited = (plan: HouseholdPlan | VillagePlan) => plan.replan;
 // A village's plan edited by its alderman by hand: reviewed at the next review hour, its routines' work posted or taken down then.
@@ -738,7 +738,8 @@ register('dropProject', {
         : `the household has no project ${id} under way`;
   },
   run: (st: State, c) => {
-    giveUp(st, st.households[c.target], droppable(st, c.target, c.args ? c.args.id : undefined));
+    const plan = droppable(st, c.target, c.args ? c.args.id : undefined);
+    if (plan) giveUp(st, st.households[c.target], plan);
     if (c.args && c.args.hold) holdProject(st, c.target, true);
   },
 });

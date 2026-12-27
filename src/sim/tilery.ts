@@ -47,7 +47,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'load',
   rations: 0,
-  weight: 1,
+  weight: 30, // two loads to a back, with room left (TILERY.lot, FAIR.room)
   perish: null,
   keeping: false,
 }); // nobody takes tiles it does not mean to lay

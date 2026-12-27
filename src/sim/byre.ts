@@ -16,7 +16,6 @@ import type {
   SheepCull,
 } from '../types.ts';
 import type { Cal } from './rules.ts';
-import { MATCH } from './roles.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -29,7 +28,7 @@ import { emit } from './events.ts';
 import { register, issue } from './commands.ts';
 import { next as rnd } from './rng.ts';
 import { hexSteps } from './hex.ts';
-import { log, atFarm, atHousehold, living } from './records.ts';
+import { log, atFarm, atHousehold, notLivingWhy } from './records.ts';
 import { unherded, milkFactor, unshorn } from './grazing.ts';
 import { herdsOf, dailyHay, winterNeed, hayHeld, stalled, years, bullsNear, inMilk } from './herds.ts';
 import * as M_sim_droving from './droving.ts';
@@ -54,7 +53,6 @@ declare module '../types.ts' {
   interface Household {
     haySpoilt: number;
     fodderDay: number;
-    milkDay: number;
   }
 }
 // is, shearing at the fold, and hunger in the byre
@@ -395,22 +393,16 @@ function slaughterDone(st: State, herd: Herd, entry: CattleCull | SheepCull, hh:
 }
 // Milked (VB-135): each cow in milk gives HERD.milk rations, less for the lean days of the winter, and half after a grazing day by the
 // farm with no herder (VB-136: milked in the morning, the cows give what yesterday's grazing made); part is churned to butter that keeps,
-// the rest is drunk fresh within the day; no more is churned than brings the butter held to its head's chosen level (VB-698; by default
+// the rest is drunk fresh within the day; the milking is no task (Kim, 26 Dec 2026): it comes with the day, before its meal
+// (sim/clock), wherever the herd is; no more is churned than brings the butter held to its head's chosen level (VB-698; by default
 // all). Butter keeps only salted (Kim, 6 Dec): it is churned as far as the household's salt goes, HERD.saltPerButter a ration; without
 // salt the milk is drunk fresh (Kim, 14 Dec 2026: unsalted butter is not stored).
-function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
+function milkDone(st: State, hh: Household, c: Cal) {
   let cows = 0,
-    lost = 0,
-    elsewhere = false;
+    lost = 0;
   const f = milkFactor(st, hh); // a crowded pasture lowers the milk (VB-709, sim/grazing)
   for (const herd of herdsOf(st, hh)) {
-    // a herd is milked where it is (VB-679), once a day: one that went out to pasture, or came home, since the job was posted waits for
-    // the next
     if (!toMilk(st, herd, c)) continue;
-    if (j && !milkedAt(herd, j)) {
-      elsewhere = true;
-      continue;
-    }
     herd.milked = c.day;
     const un = unherded(st, herd, c),
       n =
@@ -420,7 +412,6 @@ function milkDone(st: State, hh: Household, c: Cal, j: Job | null = null) {
     cows += n * (un ? 1 : f);
     if (!un) lost += n * (1 - f);
   }
-  if (!elsewhere) hh.milkDay = c.day;
   if (lost > 0) Stores.record(st, hh, 'milk', lost * HERD.milk, 'milkbite');
   const r = cows * HERD.milk,
     level = Targets.target(st, hh, 'butter'),
@@ -729,23 +720,9 @@ function fodderAhead(st: State, hh: Household, c: Cal) {
 }
 const hasAnimals = (st: State, hh: Household) =>
   herdsOf(st, hh).some((hd) => (hd.species === 'cattle' ? hd.head.length : hd.ewes + hd.rams + hd.lambs) > 0);
-// The hours of a milking of the animals in milk of `herds` on the day of c (0 with none in milk, or the herds in the byre): the job's.
-function milkHours(st: State, herds: Herd[], c: Cal) {
-  if (stalled(c)) return 0;
-  const cows = herds.reduce((s, hd) => s + inMilk(st, hd, c).length, 0),
-    ewes = herds.reduce((s, hd) => s + inMilkEwes(st, hd, c), 0);
-  return cows || ewes ? HERD.milkHours[0] + HERD.milkHours[1] * cows + HERD.eweHours * ewes : 0;
-}
-// The hours of household hh's daily byre work of `kind` (fodder, milk) on the day of c, as its job would be posted then; 0 where none
-// would be (VB-1906: read by the head's estimate of the season's daily routines, sim/estimate setLeft).
-const dayHours = (st: State, hh: Household, kind: string, c: Cal) =>
-  kind === 'fodder'
-    ? stalled(c) && hasAnimals(st, hh)
-      ? fodderHours(st, hh)
-      : 0
-    : kind === 'milk' && (hh.herds.length || hh.larder.length)
-      ? milkHours(st, herdsOf(st, hh), c)
-      : 0;
+// The hours of household hh's daily foddering on the day of c, as its job would be posted then; 0 where none would be (VB-1906: read by
+// the head's estimate of the season's daily routines, sim/estimate setLeft).
+const dayHours = (st: State, hh: Household, c: Cal) => (stalled(c) && hasAnimals(st, hh) ? fodderHours(st, hh) : 0);
 // The byre's jobs for a household now: [key, kind, extra]; refreshJobs posts them.
 function byreJobs(st: State, hh: Household, c: Cal) {
   const out: [string, string, Record<string, unknown>, (number | null)?][] = [];
@@ -761,25 +738,11 @@ function byreJobs(st: State, hh: Household, c: Cal) {
   const meat = hh.larder.length ? larderOf(hh, 'meat') : 0;
   if (meat > 0 && Stores.heldOf(hh, 'salt meat') < Targets.target(st, hh, 'salt meat'))
     out.push([`salt:h${hh.id}`, 'salt', { hours: Math.max(1, meat / HERD.saltPerHour) }]);
-  // milking from 6:00 while the herds are out (VB-135); the cows in milk are counted only then (no cow is in milk in the byre, VB-227)
-  const due = hh.milkDay !== c.day && c.hour >= WORK[0] ? herdsOf(st, hh).filter((hd) => toMilk(st, hd, c)) : [],
-    milk = milkHours(st, due, c);
-  if (milk > 0) out.push([`milk:h${hh.id}:${c.day}`, 'milk', { hours: milk }, milkSite(hh, due)]);
   // shearing at the fold (VB-679), while the flock waits there with its fleeces
   const fleeces = atFold(st, hh, c);
   if (fleeces > 0) out.push([`shear:h${hh.id}`, 'shear', { hours: HERD.shearHours * fleeces }]);
   return out;
 }
-// Where the household's herds still to be milked (`due`) are milked (VB-679): at the byre while they are by the farm, at the day's
-// pasture while a herder has them out (the milker walks to them; a flock waiting at the fold to be shorn is milked next); null for the
-// house.
-function milkSite(hh: Household, due: Herd[]) {
-  if (!hh.pasture) return null;
-  for (const herd of due) if (herd.herder != null) return hh.pasture.tile;
-  return null;
-}
-// Whether the herd is where the milking job j is (VB-679): out with its herder for a job at the pasture, by the farm for one at the byre.
-const milkedAt = (herd: Herd, j: Job) => (j && j.site !== j.farm.house ? herd.herder != null : herd.herder == null);
 // The autumn count of every household with herds (sim/clock, CALENDAR, on HERD.countDay): its head's act, the verb `cull` (VB-679) with
 // no list, so that the count's rule chooses (autumnCount), as every head's default; a played head may then choose otherwise by the verb.
 function autumnCounts(st: State) {
@@ -799,7 +762,7 @@ function cullWhy(st: State, actor: number, id: number, args: { animals?: any } |
   const hh = Number.isInteger(id) ? st.households[id] : null;
   if (!hh || hh.dissolved || hh.farmstead === null) return `there is no household ${id}`;
   if (!Number.isInteger(actor)) return `only the head of the household chooses the cull`;
-  const why = living(st, actor);
+  const why = notLivingWhy(st, actor);
   if (why) return why;
   if (hh.holder !== actor) return `pawn ${actor} is not the head of the household: only its head chooses the cull`;
   if (!hh.herds.length) return `the household has no animals`;
@@ -984,42 +947,6 @@ const KINDS: Record<string, JobKind> = {
       done: (st: State, j: Job, hh: Household, c) => fodderDone(st, hh, c),
     },
   }),
-  milk: kind({
-    words: {
-      verb: 'Milking the cows',
-      go: 'Going to milk the cows',
-      name: 'Milk the cows',
-      label: 'Milking',
-    },
-    where: {
-      at: ['byre'],
-      needs: ['cattle'],
-      gives: ['milk', 'butter'],
-      anim: 'milk',
-      spot: byreSpot,
-    },
-    work: {
-      hours: 0.5,
-      hands: 1,
-      type: 'husbandry',
-    },
-    find: {
-      window: { from: WORK[0] },
-      available: byreWork,
-    },
-    value: {
-      urgency: (st: State, j: Job, c, U) => (c.hour < U.milkLateHour ? U.milk : U.milkLate),
-    },
-    rhythm: {
-      every: 1, // its hours reserved before anything authored (VB-1755)
-      // a recurring task from the start of work to MATCH.urgency.milkLateHour, while the household has animals in milk
-      recur: { from: WORK[0], to: MATCH.urgency.milkLateHour },
-      while: (st: State, hh: Household, c: Cal) => dayHours(st, hh, 'milk', c) > 0,
-    },
-    ends: {
-      done: (st: State, j: Job, hh: Household, c) => milkDone(st, hh, c, j),
-    },
-  }),
   shear: kind({
     words: {
       verb: 'Shearing the sheep',
@@ -1115,7 +1042,7 @@ function cullLoaded(st: State) {
   for (const herd of st.herds) if (herd.cull) for (const e of herd.cull) if ('sheep' in e && e.sheep) e.lot ??= 1;
 }
 VB.migration(100, cullLoaded);
-jobs('sim/byre', KINDS, { fodder: 170, milk: 190, slaughter: 200, shear: 210, salt: 220 });
+jobs('sim/byre', KINDS, { fodder: 170, slaughter: 200, shear: 210, salt: 220 });
 sharedRule('sim/byre', 'farm', 30, byreWork);
 export {
   butterNeedOf,

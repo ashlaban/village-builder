@@ -30,7 +30,7 @@ const side = (rain, x0, x1) => {
   for (let y = 6; y < CH - 6; y++) for (let x = x0; x < x1; x++) v.push(rain[y * CW + x]);
   return mean(v);
 };
-// Rain reads the relief smoothed over CLIMATE.rainReach (1.5 km), so its rainHill is broader: an island from x = 40 to 200 coarse cells
+// Rain reads the relief smoothed over RAIN.rainReach (1.5 km), so its rainHill is broader: an island from x = 40 to 200 coarse cells
 // (8 km), its crest at 120, 210 m high on a world of 350 m a unit, sea around it.
 const RW = 241,
   RH = 101,
@@ -54,7 +54,7 @@ check(
   Math.abs(slope(east, 50, 115) - slope(west, 126, 191)) < 1e-3,
   `the two winds mirror each other: ${slope(east, 50, 115)} ${slope(west, 126, 191)}`,
 );
-// in mm a year (CLIMATE.coastMm on flat land fed by the sea): the windward slope of a 210 m rainHill within what Swedish rainHills get
+// in mm a year (RAIN.coastMm on flat land fed by the sea): the windward slope of a 210 m rainHill within what Swedish rainHills get
 check(
   slope(east, 50, 115) > 700 && slope(east, 50, 115) < 1200 && slope(east, 126, 191) > 350,
   `rain in mm a year: windward ${slope(east, 50, 115).toFixed(0)}, lee ${slope(east, 126, 191).toFixed(0)}`,
@@ -147,9 +147,9 @@ const bowl = (base, r) => {
       mid = 30 * 60 + 30,
       cells = p.lake.filter((l) => l === 0).length,
       rim = base + 0.02 + 0.001 * 18,
-      clay = rim * metres < C.CLIMATE.clayLine,
+      clay = rim * metres < C.LAKE.clayLine,
       d = (p.fill[mid] - was[mid]) * metres,
-      want = clay ? d / (1 + d / C.CLIMATE.clayDepth) : d;
+      want = clay ? d / (1 + d / C.LAKE.clayDepth) : d;
     check(
       p.lakes === 1 && cells > 100 && p.lake[mid] === 0 && p.lake[30 * 60 + 45] < 0,
       `a bowl at ${base} is one lake (${p.lakes} lakes, ${cells} cells), its rim land`,
@@ -234,7 +234,7 @@ check(
   `wind to the east: shelter ${side(shE, 42, 50).toFixed(2)} behind the crest, ${side(shE, 30, 39).toFixed(2)} on its face`,
 );
 check(side(shW, 30, 38) > 0.2 && side(shW, 41, 50) === 0, 'wind to the west: the west slope is the lee');
-check(C.CLIMATE.metres === VB['gen/water'].WATERTABLE.metres, 'shelter and the water table read heights alike');
+check(C.SCALE.metres === VB['gen/water'].WATERTABLE.metres, 'shelter and the water table read heights alike');
 check(
   shE.every((v, k) => v >= 0 && v <= 1 && (ridge[k] > 0 || v === 0)),
   'shelter is out of 0..1, or on water',
@@ -256,7 +256,7 @@ check(
   base[5] = 0.5;
   const land = [...Array(n).keys()],
     sh = C.woodShelter({ N: n, nb, hx, hy, HW, land }, base, (k) => k === 3, [1, 0]),
-    want = [0, 0, 0, C.CLIMATE.woodIn, 0.66, 1 - 0.5 * (1 - 0.26), 0.07, 0, 0, 0];
+    want = [0, 0, 0, C.SHELTER.woodIn, 0.66, 1 - 0.5 * (1 - 0.26), 0.07, 0, 0, 0];
   check(
     want.every((v, k) => Math.abs(sh[k] - v) < 0.01),
     `woods: shelter ${[...sh].map((v) => v.toFixed(2)).join(' ')}, wanted ${want.map((v) => v.toFixed(2)).join(' ')}`,
@@ -295,15 +295,15 @@ const turn = (a, x, y) => {
   const k = Math.round(y / a.F) * a.AW + Math.round(x / a.F);
   return { s: Math.hypot(a.u[k], a.v[k]), deg: Math.abs((Math.atan2(a.v[k], a.u[k]) * 180) / Math.PI) };
 };
-const neutral = C.airflow(hill, FW, FH, [1, 0], 300, C.CLIMATE.metres, 1),
-  stable = C.airflow(hill, FW, FH, [1, 0], 300, C.CLIMATE.metres, 3),
+const neutral = C.airflow(hill, FW, FH, [1, 0], 300, C.SCALE.metres, 1),
+  stable = C.airflow(hill, FW, FH, [1, 0], 300, C.SCALE.metres, 3),
   flat = C.airflow(
     hill.map((h) => (h > 0 ? 0.5 : h)),
     FW,
     FH,
     [1, 0],
     300,
-    C.CLIMATE.metres,
+    C.SCALE.metres,
     3,
   );
 check(turn(stable, 60, 45).s < turn(neutral, 60, 45).s, 'stable air is no slower on the crest than neutral air');

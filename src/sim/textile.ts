@@ -71,8 +71,8 @@ const clothOf = (hh: Household) => Stores.heldOf(hh, 'cloth');
 // The practice of household hh's village: 'women' (the default) or 'everyone'.
 function practice(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
-    s = f && st.cenv ? st.cenv.settlements[f.village] : null;
-  return Customs.practiceOf(s && st.cenv.cultures[s.culture], 'spinning');
+    c = f && Customs.cultureAt(st, f.village);
+  return Customs.practiceOf(c, 'spinning');
 }
 // Pawn p's rank of spinning and weaving (sim/fit prioOf reads a kind's `rank`): by its role, its sex and the practice; a holder standing
 // in for an absent mistress (`stand`, sim/roles STAND) takes her rank (VB-1545).
@@ -319,6 +319,7 @@ Targets.made({
   held: clothHeld,
   skilled: weaverOf,
   gradeWorth: (g: number) => Norms.norm('workmanship', g),
+  lacks: (st: State, hh: Household) => Targets.short([{ good: 'yarn', need: TEXTILE.perLength, have: yarnOf(hh) }]),
   seeks: true,
   wish: () => true, // it is dressed without
   spare: {

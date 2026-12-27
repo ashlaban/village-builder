@@ -689,7 +689,6 @@ function moveBefore(R: Kit, farmsteads: Farmstead[], by: number) {
     p.born += by;
     if (p.died !== null) p.died += by;
     if (p.servedSince !== null) p.servedSince += by;
-    p.drank += by;
     p.dress.at += by;
   }
   for (const u of R.unions) {
@@ -766,20 +765,18 @@ function makeState(
   //   hungryDays, seedSeason (the season the seed was last eaten in and told; sim/hunger), hunger (mean of members'),
   //   cold (0..1, the mean of coldLog over HUNGER.days) and coldLog[] (the last days' cold, each the wood the fire lacked over winter's use;
   //   empty when warm that long; sim/hunger, VB-327),
-  //   dry (0..1, the mean of dryLog over HUNGER.days) and dryLog[] (the last days, 1 a day its water was not fetched; empty when
-  //   none was dry that long; sim/hunger, VB-331), waterDay, cookDay, marshDay (the last day its water was a marsh's; sim/chores, VB-1582),
   //   dissolved,
   //   herds[] (ids into st.herds), haySpoilt (hay lost in store since the start; sim/byre),
   //   larder[] ({kind 'meat'|'salt meat'|'smoked meat'|'milk'|'butter'|'dried fish'|'salt herring' (sim/goods FOODS), n (rations), until}: stored food lots;
   //   sim/hunger), fresh[] ({food 'fish'|'gathered' (sim/goods FOODS held 'fresh'), day, qty (units)}: fresh food in batches by day; sim/pot, VB-119),
-  //   fodderDay (the last day the animals were fed in the byre; sim/byre), milkDay (the last day the cows were milked; VB-135),
+  //   fodderDay (the last day the animals were fed in the byre; sim/byre),
   //   manure (loads on the heap by the byre; VB-137),
   //   spoilt (rations of grain lost in store since the start; sim/hunger)}
   // @notstock household.id, household.farmstead, household.members, household.holder, household.guardian, household.ward: identity, links and membership
   // @notstock household.herds, household.dissolved: identity, links and membership
   // @notstock household.ledger, household.totals, household.spoilt, household.hungryDays: ledgers and statistics of what moved (sim/stores, sim/hunger)
-  // @notstock household.hunger, household.cold, household.coldLog, household.dry: ledgers and statistics of what moved (sim/stores, sim/hunger)
-  // @notstock household.marshDay, household.dryLog, household.seedSeason, household.milkDay: ledgers and statistics of what moved (sim/stores, sim/hunger)
+  // @notstock household.hunger, household.cold, household.coldLog: ledgers and statistics of what moved (sim/stores, sim/hunger)
+  // @notstock household.seedSeason: ledgers and statistics of what moved (sim/stores, sim/hunger)
   // @notstock household.boat: land, buildings and their records (fields, meadows, a site's timber)
   // @state st.farmsteads[]: {id, house, fields[], village, household, name, rowAngle, fence, line, state, condition, condAt, grade,
   //   tarredUntil, emptySince}
@@ -1083,7 +1080,7 @@ function startStores(st: State) {
 }
 // The sites a played solo settler is offered (VB-1613; design.md, Settling in steps, The played pawn): the first is the one a settler not
 // played takes (the search's, as `seed(w, n, 'solo')` lands it), then the best SETTLE.shown of sim/settle's search from it, each with its
-// water (siteWater: the walk, the daily fetch, the well's band). [{house, field, hours, score, water}]; the player's choice is
+// water (siteWater: the walk, how good it is, the well's band). [{house, field, hours, score, water}]; the player's choice is
 // `seed(w, n, 'solo', null, { site: house })`, the verb the start screen issues for the played settler; the village's own
 // placing sets its house within a few steps of the tile chosen.
 function soloSites(w: World, seedNum: number) {
@@ -1092,8 +1089,8 @@ function soloSites(w: World, seedNum: number) {
     v = st.villages[0],
     use = S.landInUse(st),
     first = st.farmsteads[0].house;
-  const rest = S.sites(st, v, use, S.candidates(st, v, use, S.reachOf(st, v), 1), 1);
-  const own = { house: first, field: -1, hours: 0, score: 0, water: M_sim_water.siteWater(st, first, 1, null) };
+  const rest = S.sites(st, v, use, S.candidates(st, v, use, S.reachOf(st, v)));
+  const own = { house: first, field: -1, hours: 0, score: 0, water: M_sim_water.siteWater(st, first, null) };
   return [own, ...rest.filter((s) => s.house !== first)];
 }
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)

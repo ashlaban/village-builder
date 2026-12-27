@@ -23,7 +23,7 @@ import { register } from './commands.ts';
 import { agentWhy } from './questions.ts';
 import * as Due from './due.ts';
 import {
-  living,
+  notLivingWhy,
   played,
   unplanned,
   log,
@@ -42,6 +42,8 @@ import * as GoodsReg from './goods.ts';
 import * as Obligations from './obligations.ts';
 import { afterLoad, byName } from './registry.ts';
 import { isHand } from './ages.ts';
+import { regard, LEGACY } from './regard.ts';
+import { legacyOf } from './dynasty.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -56,13 +58,13 @@ declare module '../types.ts' {
 }
 //   makes and another answers, yes or no, once, when it falls due, by its basis's rule (the played pawn as it likes, its pawn's judgement
 //   shown as advice); a yes settles by the basis's verbs (the right at once, goods carried by the one who gives), a no is a memory
-// @state st.offers[]: the open offers, sorted by due (after those due at the same time), each {id, from, to (pawn ids; for a gift given
-//   where no pawn acts yet, the giving or taking party itself, {household} or {village}), basis (a key of BASES), gives, wants (the
-//   basis's terms, plain data, or null: a want with nothing given is an ask, a gift wants nothing), made, due (game hours), answers[]
-//   ({key, by (a pawn id), yes: null | true | false}: who must say yes, the asked first), and the basis's own fields (the parties of
-//   goods, {from, to} refs; a match's village, its `asker` where the woman's side asks, the asking spokesman's `fancy`, and its
-//   `terms` {dowry, gift} in rations of customary worth and, where bargained over, `goods`, the lots of each; with `norms`, the defaults,
-//   once other terms stand, `before`, the terms the last ones changed, and `rounds`, how often unplayed heads named new ones: sim/bargain)}.
+// @state st.offers[]: the open offers, sorted by due (after those due at the same time), each {id, from (a pawn id), to (a pawn id, or the
+//   village whose store a gift goes to), basis (a key of BASES), gives, wants (the basis's terms, plain data, or null: a want with nothing
+//   given is an ask, a gift wants nothing), made, due (game hours), answers[] ({key, by (a pawn id), yes: null | true | false}: who must
+//   say yes, the asked first), and the basis's own fields (the parties of goods, {from, to} refs; a match's village, its `asker` where the
+//   woman's side asks, the asking spokesman's `fancy`, and its `terms` {dowry, gift} in rations of customary worth and, where bargained
+//   over, `goods`, the lots of each; with `norms`, the defaults, once other terms stand, `before`, the terms the last ones changed, and
+//   `rounds`, how often unplayed heads named new ones: sim/bargain)}.
 //   An offer is kept only while an answer is owed past the moment it was made: one answered
 //   at once never enters and takes no id, so with no player and nothing due later the queue stays empty. Plain data, saved; an answered
 //   or lapsed offer leaves it.
@@ -79,9 +81,9 @@ M_sim_eventkinds.eventKinds('sim/offers', {
   offerRefused: { keep: 'generation' }, // goods offered or asked for, refused (VB-690)
   faithBroken: {}, // a debt it could meet refused (VB-707); kept for good
 });
-// The command `offer` describes an offer by (offerOf): a pawn or, for a gift given where no pawn acts, the party itself, as actor and target.
+// The command `offer` describes an offer by (offerOf): its actor a pawn, its target a pawn or, for a gift, a village's store.
 export type OfferCommand = {
-  actor: number | OfferSide;
+  actor: number;
   target?: Command['target']; // untyped in Command: a pawn or a party, or none
   args?: VerbArgs['offer'] | null;
   source: Source;
@@ -112,7 +114,7 @@ type GoodsArgs = {
   carrier?: number;
   fromKeep?: boolean;
 } | null;
-// Who gives (a pawn, or a household with no holder: giftOf), and to whom (a household, or {village} for the yearly filling).
+// Whom a command names as the giver (giftOf refuses any but a pawn), and to whom (a household, or a village's store).
 type Giver = number | OfferSide | { settlement: number } | null;
 type Receiver = number | OfferSide | null;
 // @tunable PROPOSAL (Proposed, 26 Dec 2026): the game days a proposal stands for a played pawn: `days` for goods, land and work, `marriage`
@@ -127,7 +129,7 @@ const { remember } = Relations,
 const home = (st: State, id: number) => Number.isInteger(id) && !!st.households[id] && !st.households[id].dissolved;
 const alive = (st: State, id: number | OfferSide): id is number =>
   typeof id === 'number' && Number.isInteger(id) && !!st.pawns[id] && st.pawns[id].died === null;
-// The pawn an offer's side is, or an error: a household or village that gives with no pawn acting is no pawn (sim/offers pawnSide)
+// The pawn asked by an offer (its `to`), or an error: a gift may go to a village's store, which is no pawn
 const pawnSide = (side: number | OfferSide, why: string): number => {
   if (typeof side !== 'number') throw new Error(`${why}: ${JSON.stringify(side)} is no pawn`);
   return side;
@@ -216,7 +218,7 @@ function refused(st: State, o: Offer, no: Answer) {
   log(st, `${fullName(st.pawns[no.by])} refused ${what(st, o)}.`, {
     kind: 'offerRefused',
     pawn: no.by,
-    other: Number.isInteger(o.from) ? o.from : null,
+    other: o.from,
     ...(at && 'farmstead' in at ? atHousehold(st, at) : {}),
   });
 }
@@ -225,7 +227,7 @@ function lapsed(st: State, o: Offer, why: string) {
     w = what(st, o);
   log(st, `${w.charAt(0).toUpperCase() + w.slice(1)} lapsed: ${why}.`, {
     kind: 'offerLapsed',
-    pawn: Number.isInteger(o.from) ? o.from : null,
+    pawn: o.from,
     other: Number.isInteger(o.to) ? o.to : null,
     ...(at && 'farmstead' in at ? atHousehold(st, at) : {}),
   });
@@ -238,7 +240,7 @@ function storeOf(st: State, actor: number, vid: number) {
   return agentWhy(st, vid, actor) || st.villages[vid];
 }
 // The gift a giver's actor, target and terms describe, {from, to (households or villages), good, n, source, carrier?}, or why there is
-// none: the actor is the giving household's holder, {household} for a household without one, or a village's alderman, at home, for its
+// none: the actor is the giving household's holder, or a village's alderman, at home, for its
 // store (args.store, the village's id; VB-673: a village never acts but through him); the target a
 // household, or {village} for the yearly filling; with a carrier (VB-291), an adult of the giving household free to set out, to another
 // farmstead (a farmstead is one place: nothing is carried within it), with at most a back-load (TRAVEL.load; VB-1111: a physical bound,
@@ -405,9 +407,9 @@ function judge(st: State, o: Offer, a: Answer) {
   }
   return yes;
 }
-// What a thinks of b for an answer to an offer (VB-706; sim/offers): opinion where there is a tie (a tie, a bond or a memory), else b's standing as a
-// knows it, above the base of a member, times SOCIAL.standing.weight (times .far from another village), -1..1. Read as the offer is
-// answered: no pass, no state. VB.count.answerOpinion(Standing) count the two.
+// What a thinks of b for an answer to an offer (VB-706; sim/offers): opinion where there is a tie (a tie, a bond or a memory), else b's regard
+// (its standing and renown, sim/regard), above the base of a member, times SOCIAL.standing.weight (times .far from another village), -1..1.
+// Read as the offer is answered: no pass, no state. VB.count.answerOpinion(Standing) count the two.
 const seen = new Set<string>(); // the bases the answers since it was cleared read (sim/offers judge, answerOpinion.basis)
 VB.counter('answerOpinionTie', 'Answers whose opinion of the asker rests on a tie (sim/offers answerOpinion, VB-706)');
 VB.counter(
@@ -425,8 +427,10 @@ const answerOpinion = Object.assign(
     seen.add('standing');
     const pb = st.pawns[b],
       S = SOCIAL.standing,
-      far = settlementIdOf(st, pa) === settlementIdOf(st, pb) ? 1 : S.far,
-      o = Relations.opinionOf(st, a, b) + far * S.weight * (pb.standing - S.base);
+      near = settlementIdOf(st, pa) === settlementIdOf(st, pb),
+      task = near ? 'stranger' : 'afar',
+      known = regard(pb, task) + LEGACY[task] * legacyOf(st, pb), // its own, and its dynasty's
+      o = Relations.opinionOf(st, a, b) + (near ? 1 : S.far) * S.weight * (known - S.base);
     return Math.max(-1, Math.min(1, o));
   },
   { basis: seen },
@@ -452,7 +456,7 @@ VB.counter(
 // The deed: standing (sim/society), the creditor's memory, the record
 function breakFaith(st: State, o: Offer, by: number, worth: number) {
   VB.count.faithBroken++;
-  const from = pawnSide(o.from, 'breakFaith');
+  const from = o.from;
   remember(st, from, by, 'brokeFaith');
   M_sim_events.emit(st, 'faithBroken', { by, creditor: from, worth });
   log(st, `${fullName(st.pawns[by])} broke faith with ${fullName(st.pawns[from])}, refusing ${what(st, o)} it owed.`, {
@@ -465,7 +469,7 @@ function breakFaith(st: State, o: Offer, by: number, worth: number) {
 function warning(st: State, o: Offer, id: number) {
   const B = BASES[o.basis];
   return B.breach && o.answers.some((a) => a.by === id && a.yes === null) && B.breach(st, o, id)
-    ? `${fullName(st.pawns[id])} owes ${fullName(st.pawns[pawnSide(o.from, 'warning')])} this and could give it: a no breaks faith.`
+    ? `${fullName(st.pawns[id])} owes ${fullName(st.pawns[o.from])} this and could give it: a no breaks faith.`
     : null;
 }
 // Does pawn id answer an offer of basis row B itself, as its controller chooses: a proposal always (Kim, 26 Dec 2026), any other offer
@@ -698,7 +702,7 @@ register('offer', {
   name: 'Offer',
   does: 'Offer another person terms between households.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (c.args && c.args.given && c.args.given.length && c.source !== 'round'
       ? 'only the round makes an offer with answers given'
       : c.args && BASES[c.args.basis] && BASES[c.args.basis].asked
@@ -719,7 +723,7 @@ register('ask', {
   name: 'Ask',
   does: 'Ask another household for something.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!c.args || typeof c.args.basis !== 'string' || askedOf(c.args.basis) === null
       ? `one asks for ${Object.values(BASES)
           .filter((B) => B.asked)
@@ -734,7 +738,7 @@ register('answer', {
   name: 'Answer',
   does: 'Answer an open offer, yes or no.',
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!(c.args && typeof c.args.yes === 'boolean')
       ? `cannot answer ${JSON.stringify(c.args && c.args.yes)}`
       : cannotAnswer(st, c.actor, c.target)),

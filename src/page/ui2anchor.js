@@ -528,22 +528,19 @@ function roomLines(name, room, n, needs = null) {
   return lines;
 }
 // The work and food reckonings, as sim/livelihood reckons them (carryOf, labourOf): each member's working hours a year (the working day
-// at its rate, every day of the year, from AGES.child on and not retired) less the year's fetching of water; each member's rations a
+// at its rate, every day of the year, from AGES.child on and not retired); each member's rations a
 // year; and the hours a year each way of feeding them takes, over the people.
-function workLines(hh, f) {
+function workLines(hh) {
   const WORK = VB['sim/rules'].WORK,
     A = VB['sim/ages'],
     age = VB['sim/records'].age,
     rate = VB['sim/roles'].workRate,
-    alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
-    lines = alive.map((p) => {
-      const y = age(st, p),
-        h = y >= A.AGES.child && !p.retired ? rate(p.role, y) * (WORK[1] - WORK[0]) * Sim.YEAR_DAYS : 0;
-      return [...rkWho(p), h ? hrs(h) : '–'];
-    }),
-    fetch = Sim.YEAR_DAYS * VB['sim/water'].siteFetch(w, f.house, alive.length);
-  if (fetch > 0.5) lines.push([actIcon('water'), 'Fetching water', `−${hrs(fetch)}`]);
-  return lines;
+    alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null);
+  return alive.map((p) => {
+    const y = age(st, p),
+      h = y >= A.AGES.child && !p.retired ? rate(p.role, y) * (WORK[1] - WORK[0]) * Sim.YEAR_DAYS : 0;
+    return [...rkWho(p), h ? hrs(h) : '–'];
+  });
 }
 function eatLines(hh) {
   const A = VB['sim/ages'],
@@ -667,7 +664,7 @@ function houseTabs(hh, f, FV, camp, i) {
   const c = camp ? null : carryNow(hh);
   let workRows = '';
   if (c) {
-    const work = workLines(hh, f),
+    const work = workLines(hh),
       eat = eatLines(hh),
       u = `<i class="u2-unit">${goodIcon('meals')}</i>`;
     workRows +=

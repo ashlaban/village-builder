@@ -11,7 +11,7 @@ import { islandOf, canCross, overHours } from './sea.ts';
 import type { Over } from './sea.ts';
 import * as M_sim_routes from './routes.ts';
 import { soak } from './hunger.ts';
-import { living, commanded, fullName } from './records.ts';
+import { notLivingWhy, commanded, fullName } from './records.ts';
 import * as Skills from './skills.ts';
 import { workedTogether } from './relations.ts';
 import { driveHome, driven } from './grazing.ts';
@@ -56,7 +56,7 @@ import {
   dueLegs,
   restamp,
 } from './legs.ts';
-import { settle, rerate, retune, dequeue, teamKind, ownerKey, withOxen, teamFree, dueWork } from './work.ts';
+import { settle, rerate, retune, dequeue, teamKind, ownerKey, withOxen, dueWork } from './work.ts';
 import * as Doing from './doing.ts';
 import { assign, inHand, holds } from './assignments.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -204,7 +204,7 @@ function start(st: State, a: Agent, j: Job) {
   assign(a);
   rerate(st, j);
   const setOut = Methods.says(KINDS[j.kind], 'setOut'); // its method's (VB-1821)
-  if (setOut) setOut(st, a, j, teamFree); // what it sets out with (the water's barrel, VB-1586), not a load in hand
+  if (setOut) setOut(st, a, j); // what it sets out with (a fence pole, the herd), not a load in hand
   onward(st, a); // its first leg read from the world (VB-1775; VB-1750: every kind a goal with methods)
 }
 function dropJob(st: State, j: Job) {
@@ -237,7 +237,7 @@ function release(st: State, a: Agent, homeward = false) {
   // waits for the delivery, and the planner, the occasions, the orders and the working day's end find it on its way home and leave it).
   // One released here puts the load down where it stands: in its own field or meadow it goes back with the stooks or the mown hay;
   // elsewhere (its death on the road, its household dissolving) it lies there for the task's owner to fetch (VB-611, sim/lying). A task
-  // that has no more loads to give is done with. A load no kind fetches (a barrel's water, VB-1604) is spilt: nothing lies.
+  // that has no more loads to give is done with.
   let laid = null;
   if (Hand.held(a) > 0 && a.job) {
     const [x, y] = placeOf(st, a),
@@ -608,7 +608,7 @@ function onward(st: State, a: Agent, depth = 0) {
   rerate(st, j);
   walkTo(st, a, to, x, y);
   // no route to the step's place (walkTo refused the walk, VB-329): it lets the task go, as one with no place does, and never holds it
-  // standing (VB-2088: founders seed 42, year 26, a household's water and a pawn's drink across water from where they stood)
+  // standing (VB-2088)
   if (!a.path) release(st, a);
 }
 // The pawn stops where it is: a walk in hand is cut there, and, with nothing in hand, it waits.
@@ -882,7 +882,7 @@ function leave(st: State, a: Agent, to: number | null) {
 }
 // A living pawn not on a journey (VB-287): on the road it takes no work, walks nowhere else and goes to no occasion.
 const free = (st: State, id: number) =>
-  living(st, id) || (travelling(st.agents[id]) ? `pawn ${id} is on the road` : null);
+  notLivingWhy(st, id) || (travelling(st.agents[id]) ? `pawn ${id} is on the road` : null);
 // work(job): leave the job in hand, if any (it keeps its progress), and set out for the job with key `target`, which it takes in
 // hand. Pending while the pawn holds that assignment ({slot, key, n}, sim/assignments): it ends when the pawn lets it go,
 // whoever else works on, even if the same key is posted again or the pawn takes the job afresh. A command begun before VB-1405 kept no
@@ -1022,7 +1022,7 @@ register('haltForTalk', {
   name: 'Stop to talk',
   does: 'An idle person outdoors stops until a talk ends.',
   check: (st, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (!(c.args && c.args.until >= st.t) ? `talk until ${c.args && c.args.until}, which is past` : null),
   run: (st, c) => haltForTalk(st, st.agents[c.actor], c.args.until),
 });

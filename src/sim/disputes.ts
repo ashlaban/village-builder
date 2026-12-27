@@ -3,7 +3,9 @@ import type { Claim, HolderRef, Pawn, State } from '../types.ts';
 import { YEAR, CLAIMS } from './rules.ts';
 import { kinship, membersOf, voiceOf } from './records.ts';
 import { tieOf } from './ties.ts';
+import { cultureEnv } from './customs.ts';
 import { strength } from './claims.ts';
+import { regard } from './regard.ts';
 // scores under each rule, the winner, and the grievance of the losers (split from sim/claims, VB-1176)
 
 // @state household.grievance @open: written by aggrieve, below (the rules that would have let its losing claim win, until a game hour)
@@ -14,11 +16,10 @@ const speaker = (st: State, by: HolderRef): number | null =>
 // Voice-weighted support for each claim at the meeting of village vid: a village's claim has its own voices (meetings of two villages);
 // a pawn's or household's has the voices of vid, each weighted by its tie to the speaker (the speaker's own voice counts in full).
 function support(st: State, claims: Pick<Claim, 'by'>[], vid: number | null | undefined): number[] {
-  const env = st.cenv,
-    voiced = (sid: number) =>
-      membersOf(st, sid)
-        .map((p): [Pawn, number] => [p, voiceOf(st, p, env.settlements[sid]) * p.standing])
-        .filter(([, v]) => v > 0);
+  const voiced = (sid: number) =>
+    membersOf(st, sid)
+      .map((p): [Pawn, number] => [p, voiceOf(st, p, cultureEnv(st).settlements[sid]) * regard(p, 'dispute')])
+      .filter(([, v]) => v > 0);
   const here = vid === null || vid === undefined ? [] : voiced(vid);
   return claims.map((c) => {
     if (c.by.type === 'village') return voiced(c.by.id).reduce((s, [, v]) => s + v, 0);

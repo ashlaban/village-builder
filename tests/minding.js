@@ -13,7 +13,7 @@ const { issue } = VB['sim/commands'],
 const { DAY, YEAR } = VB['sim/rules'],
   { carrierOf } = VB['sim/exchange'],
   { killPawn } = VB['sim/lifecycle'],
-  { age, leaveCost, leaves, thirstLoss } = VB['sim/records'];
+  { age, leaveCost, leaves, untendedLoss } = VB['sim/records'];
 const hourOf = (st) => st.t - Math.floor(st.t / DAY) * DAY;
 const to = (st, h) => Sim.advance(st, (((h - hourOf(st)) % DAY) + DAY) % DAY || DAY); // to the next h:00
 const st = tinyState(tinyWorld(Array(9).fill('.'.repeat(60)), { seed: 3 }), [{ at: [6, 4], farms: 2, sizes: [3, 4] }], {
@@ -72,11 +72,7 @@ assert.ok(carrierOf(st, hh) >= 0, 'one of them may carry a gift');
 assert.strictEqual(lodge(x), true, 'the first adult lodges away');
 assert.ok(st.agents[x].away !== undefined, 'its stay is open');
 const cost = leaveCost(st, y);
-assert.strictEqual(
-  cost,
-  thirstLoss(st, st.pawns[kid]),
-  "the second's going would cost the child its day's water: " + cost,
-);
+assert.strictEqual(cost, untendedLoss(st, st.pawns[kid]), "the second's going would leave the child untended: " + cost);
 assert.ok(
   !leaves(st, y) && leaves(st, y, cost),
   'it weighs that: it stays for a going that brings the child nothing, goes for more',

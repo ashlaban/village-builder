@@ -99,15 +99,21 @@ const NORMS = Object.freeze({ hardBelowDays: 60 }); // an animal given for food 
 // Custom's worth of a made piece by its grade of workmanship (VB-761; Proposed, the plan of VB-702, 13.1), times the worth of its good and
 // kind, in the order of sim/workmanship's grades (shoddy, sound, good, fine, masterwork): one table for every culture until norms learn.
 const WORKMANSHIP = Object.freeze([0.6, 1, 1.25, 2, 4]);
-// norm('worth', good): rations a quantum (undefined for a good with no customary worth). norm('workmanship', grade): custom's
-// multiplier for a grade. norm('proper', fromClass, toClass, days): a word of
+// Rations a quantum of a good, or undefined where custom sets it no worth (milk, hay, a calf)
+const customWorth = (good: string): number | undefined => WORTH[good];
+// norm('worth', good): rations a quantum of a good that has a customary worth; one that has none is an error (customWorth asks).
+// norm('workmanship', grade): custom's multiplier for a grade. norm('proper', fromClass, toClass, days): a word of
 // PROPER; days is the food the giving side's household holds, in days of its need. Pure: no state, no allocation.
 type Proper = 'none' | 'hard' | 'ordinary' | 'admired';
 function norm(key: 'worth', a: string): number;
 function norm(key: 'workmanship', a: number): number;
 function norm(key: 'proper', a: string, b: string, days: number): Proper;
 function norm(key: string, a: string | number, b?: string, days?: number): number | Proper | undefined {
-  if (key === 'worth') return typeof a === 'string' ? WORTH[a] : undefined;
+  if (key === 'worth') {
+    const w = customWorth(String(a));
+    if (w === undefined) throw new Error('No customary worth: ' + a);
+    return w;
+  }
   if (key === 'workmanship') return typeof a === 'number' ? WORKMANSHIP[a] : undefined;
   if (key !== 'proper') throw new Error('Unknown norm: ' + key);
   if (typeof a !== 'string' || typeof b !== 'string' || !CLASSES.includes(a) || !CLASSES.includes(b))
@@ -117,4 +123,4 @@ function norm(key: string, a: string | number, b?: string, days?: number): numbe
   return a === 'wares' && b === 'food' && days !== undefined && days < NORMS.hardBelowDays ? 'hard' : 'admired';
 }
 
-export { WORTH, CLASSES, PROPER, NORMS, norm };
+export { WORTH, CLASSES, PROPER, NORMS, customWorth, norm };

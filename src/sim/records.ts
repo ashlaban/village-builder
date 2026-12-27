@@ -265,7 +265,6 @@ function person(R: Maker, o: PersonIn) {
     hunger: 0,
     hungerLog: [],
     health: 100,
-    drank: R.t || 0, // the hour it last drank (sim/thirst, VB-1585): at its making
     kinPush: null,
     visited: null,
     gathered: null,
@@ -358,10 +357,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     hunger: 0,
     cold: 0,
     coldLog: [],
-    dry: 0,
-    dryLog: [],
-    waterDay: Math.floor((R.t || 0) / DAY), // the first day counts as fetched (VB-331; a scenario's record kit has no clock: day 0)
-    cookDay: -1,
     dissolved: false,
     herds: [],
     goods: startGoods(),
@@ -376,7 +371,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     aleSour: 0, // the souring ale's tally (sim/stores spoilAle)
     aleTried: null, // the day an ale evening was last tried in vain (sim/venues)
     poured: [],
-    milkDay: -1,
     manure: 0,
     spoilt: 0,
   });
@@ -665,16 +659,16 @@ VB.counter(
   'Living pawns read to name or pass the charge of a dependant: a minder died, fell ill or left its household, or one with no ' +
     'keeper at home was named one beyond it (sim/records passCharges, minderFor; VB-1693)',
 );
-// The health pawn p loses a day: to its hunger now, and to a day without water (one reckoning, read by sim/hunger updateHealth and by leaveCost,
-// VB-1693: what a minder's going costs its charge and what a fetch brings them).
+// The health pawn p loses a day: to its hunger now, and to a day a dependant is left with no keeper at home, nobody to give it its drink
+// and its food (one reckoning, read by sim/hunger updateHealth and by leaveCost, VB-1693: what a minder's going costs its charge).
 const frailOf = (st: State, p: Pawn) => {
   const a = age(st, p);
   return a < 5 || a >= 60 ? HEALTH.frail : 1;
 };
 const hungerLoss = (st: State, p: Pawn) => (p.hunger > 0 ? HEALTH.drain * p.hunger * p.hunger * frailOf(st, p) : 0);
-const thirstLoss = (st: State, p: Pawn) => HEALTH.dry * frailOf(st, p);
+const untendedLoss = (st: State, p: Pawn) => HEALTH.untended * frailOf(st, p);
 // ---- a dependant's charge (VB-1693; design.md, Principles: Whoever cannot keep itself is someone's charge) ----
-// A dependant: a living child under AGES.child (7, sim/ages), who cannot draw its water, cook nor go for its own drink, or a pawn ill in bed
+// A dependant: a living child under AGES.child (7, sim/ages), who cannot see to its own food and drink, or a pawn ill in bed
 // (pawn.ill, sim/deaths). A keeper: living, of 7 or over, not ill. Every dependant has a named minder, a keeper: by custom its mother,
 // else its father, if they keep and live in its household; else its household's eldest keeper; with none, its nearest kin that keeps
 // (a parent elsewhere, a grandparent, then a sibling), else the eldest keeper of its village, else of the island.
@@ -741,7 +735,7 @@ M_sim_events.on('fellIll', 'sim/records', (st: State, d) => {
   passCharges(st, d.pawn);
 });
 // The health a day that pawn id's going away from home costs the dependants of its household it would leave at home with no keeper
-// there (a day without water each, sim/hunger thirstLoss), 0 when another keeper stays or it is away already. A minder may leave: the
+// there (untendedLoss), 0 when another keeper stays or it is away already. A minder may leave: the
 // one who goes weighs this against what its going brings them (leaves), never a verb's check (VB-1693, replacing VB-1602's ban).
 function leaveCost(st: State, id: number) {
   const p = st.pawns[id],
@@ -752,7 +746,7 @@ function leaveCost(st: State, id: number) {
     const q = st.pawns[m];
     if (m === id || !q.alive || !st.agents[m] || st.agents[m].away !== undefined) continue;
     if (keeps(st, q)) return 0;
-    cost += thirstLoss(st, q);
+    cost += untendedLoss(st, q);
   }
   return cost;
 }
@@ -895,9 +889,10 @@ function voiceOf(st: State, p: Pawn, s: { id: number }) {
   }
   return 0;
 }
-// Guards of the commands' checks (VB-228), lookups on the register: why id is not a living pawn, or null; whether id is a live household.
-const living = (st: State, id: number) =>
-  st.pawns[id] && st.pawns[id].died === null && st.agents[id] ? null : `pawn ${id} is not a living pawn`;
+// Lookups on the register, for the commands' checks (VB-228): whether id is a living pawn, and why it is not, or null; whether id is a live
+// household.
+const isLiving = (st: State, id: number) => !!st.pawns[id] && st.pawns[id].died === null && !!st.agents[id];
+const notLivingWhy = (st: State, id: number) => (isLiving(st, id) ? null : `pawn ${id} is not a living pawn`);
 const home = (st: State, id: number) => Number.isInteger(id) && st.households[id] && !st.households[id].dissolved;
 // Lookups on a pawn against its controller (pawn.control; sim/controller writes it, VB-1745): the planner's sites ask these two
 // (docs/review-life.md, section 2). commanded: a command of its controller's is queued or under way for the pawn, so nothing else moves
@@ -913,7 +908,8 @@ const unplanned = (st: State, id: number) => {
 // played: it has a controller at all, automatic or not: its Decisions, and its own wedding and move among them, wait for that
 // controller (Kim, 25 Dec 2026), whatever its automatic behaviour does with its days.
 const played = (st: State, id: number | null) => id !== null && !!st.pawns[id].control;
-const settlement = (st: State, c: { actor?: { settlement: number } | null }) =>
+// Why a command's actor names no settlement, or null
+const noSettlementWhy = (st: State, c: { actor?: { settlement: number } | null }) =>
   c.actor && st.cenv && st.cenv.settlements[c.actor.settlement]
     ? null
     : `there is no settlement ${c.actor && c.actor.settlement}`;
@@ -940,11 +936,12 @@ const X_PAGE = [
 export {
   X_PAGE as PAGE,
   newAgent,
-  settlement,
+  noSettlementWhy,
   commanded,
   unplanned,
   played,
-  living,
+  isLiving,
+  notLivingWhy,
   home,
   rebuildLiving,
   notePeopleCheck,
@@ -974,7 +971,8 @@ export {
   dependant,
   frailOf,
   hungerLoss,
-  thirstLoss,
+  untendedLoss,
+  keeps,
   birthYear,
   fullName,
   spouseOf,

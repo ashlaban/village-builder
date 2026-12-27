@@ -5,7 +5,7 @@
 // --every hour), walking and carrying included, by the kind of the job. A kind falls in one of: farming (fields, hay, herds, fishing,
 // hunting, gathering and their carrying); not farming (every craft hour, whoever the product is for: brewing, drying fish, tar, quern
 // making, digging; carrying to deal, dealing and service, which no kind of today's jobs is); elite (the hours of an elite household's
-// members: 0 until VB-318's view exists); household work, printed apart and outside the three figures (cooking, water, firewood,
+// members: 0 until VB-318's view exists); household work, printed apart and outside the three figures (firewood,
 // grinding, building and upkeep). A kind this tool does not know is printed as unclassified, apart, and the tool says so.
 // The work line: per 1,000 of the three classes' hours, for the island and each village, by decade, with the target 600 / 325 / 75, the
 // residual (measure less target) and the band the plan proposes (550 to 700 / 250 to 400 / 50 to 100: proposed, not applied). The
@@ -25,7 +25,7 @@ const KINDS_OF = {
   craft:
     'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar burncharcoal tarhouse tarboat dig boilsalt boilaway smelt mendtools forge smeltcopper kettle ironpot fire fireware kilnfire tilefire carve cobble harness spin weave loom fetchRackfish fetchDig fetchBoilsalt hewMillstones dressStones raiseStone',
   household:
-    'wood firewood cutpile buy cook water boothwater drink grind grindAtMill fetchGrindAtMill millgrain millstuff foundation walls hearth roof barnbase barnwalls barnroof byrewalls byreroof turngate storewalls storeroof timberframe timberroof rebuildwalls rebuildroof timber poles booth shelter clearsite leftTimber leftGrain leftGoods pick quarry raise laytiles newroof green wellstone well sweep workfence mend repair mendcart housewell raisestage mendfacility fetchWood fetchLeftTimber fetchLeftGrain fetchWellstone blaze fetchPick fetchQuarry',
+    'wood firewood cutpile buy grind grindAtMill fetchGrindAtMill millgrain millstuff foundation walls hearth roof barnbase barnwalls barnroof byrewalls byreroof turngate storewalls storeroof timberframe timberroof rebuildwalls rebuildroof timber poles booth shelter clearsite leftTimber leftGrain leftGoods pick quarry raise laytiles newroof green wellstone well sweep workfence mend repair mendcart housewell raisestage mendfacility fetchWood fetchLeftTimber fetchLeftGrain fetchWellstone blaze fetchPick fetchQuarry',
 };
 const CLASS = {};
 for (const [c, ks] of Object.entries(KINDS_OF)) for (const k of ks.split(' ')) CLASS[k] = c;

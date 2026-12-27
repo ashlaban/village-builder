@@ -1,5 +1,5 @@
 // @sys sim/doing [agency]: the game's view for sim/methods (VB-1775): the readers `next` asks of the world (where a pawn stands, what it carries,
-import type { State, Household, Job, Agent, LyingOf } from '../types.ts';
+import type { State, Household, Job, Agent, LyingOf, LyingLoad } from '../types.ts';
 import * as VB from '../vb.ts';
 import { TRAVEL } from './rules.ts';
 import type { Goal, Leg } from './methods.ts';
@@ -8,6 +8,7 @@ import { emit } from './events.ts';
 import * as Hand from './hand.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
+import * as Goods from './goods.ts';
 import * as Carts from './carts.ts';
 import { KINDS } from './kinds.ts';
 import { afterLoad } from './registry.ts';
@@ -29,9 +30,9 @@ declare module './events.ts' {
 // in hand (sim/hand) is its task's owner's, in TRAVEL's units; what it is drawn as, the haul leg's words and its delivery
 // are said by the method that carries it (sim/methods: its haul and unload steps, VB-1820). A good not named here is a trip's (sim/methods
 // trip, VB-1749): named for its kind, it lies as that kind, is carried in the kind's units (sim/hand, as its `make` gives it), taken up
-// whole, and set down in the store by the kind's delivery (its method's `deliver`), reading the task, or the pile's record it was taken
-// from. A good with a `kind` is set down by that kind's delivery, not into a store: the building's timber (VB-1812), carried to its site
-// and lying as `timber` when its carrier is cut.
+// whole as far as its weight goes, and set down in the store by the kind's delivery (its method's `deliver`), reading the task, or
+// the pile's record it was taken from. A good with a `kind` is set down by that kind's delivery, not into a store:
+// the building's timber (VB-1812), carried to its site and lying as `timber` when its carrier is cut.
 // The goods left lying with no goal of their own (sim/lying BRING, VB-1814) and the hay are taken up a load at a time (`loads`: the
 // cart's or the back's, hay by the rule of every load of hay), not whole as a trip's pile.
 // A good's record: the kind its piles lie as; a store's key and its units per load (timber); the kind that sets it down, or a trip's.
@@ -56,6 +57,8 @@ const GOODS: Record<string, GoodSpec> = {
 // A good named by what it is is a trip's pile by default (VB-1813: stone, fish, game, not the kind that made it): `trip`, set down and
 // delivered by the kind of the task that carries it
 const goodOf = (good: string): GoodSpec => GOODS[good] || { lying: good, trip: true };
+// The good in the stores (sim/goods) of a trip's good that its methods name otherwise
+const REAL: Record<string, string> = { wild: 'gathered', game: 'meat', wellstone: 'stone' };
 const byKind = (good: string) => !!goodOf(good).trip || !!goodOf(good).kind;
 const plans: ReturnType<typeof Methods.compile> = {};
 afterLoad('sim/doing', 20, () => Object.assign(plans, Methods.compile(KINDS))); // once sim/kinds has joined the kinds
@@ -112,11 +115,15 @@ const cartHeld = (st: State, a: Agent) => {
   return hh ? Carts.holds(st, hh, a.id) : 0;
 };
 // The loads (TRAVEL's units) the pawn takes up at once: its cart's, no more than its task still wants; else a back load.
-function cap(st: State, a: Agent, good: string) {
+function cap(st: State, a: Agent, good: string, l: LyingLoad | null = null) {
   const c = cartHeld(st, a),
     G = good ? goodOf(good) : null;
   if (G && G.loads) return G.hay ? Math.min(c || TRAVEL.load, TRAVEL.hayCart / TRAVEL.hay) : c || TRAVEL.load;
-  if (G && (G.kind || G.trip)) return Infinity; // a trip's pile, taken up whole
+  if (G && (G.kind || G.trip)) {
+    // a trip's pile, in the good's own units: whole, or as much of it as its weight lets the carrier bear (VB-684), a unit at least
+    const id = (l && l.of.good) ?? REAL[good] ?? good;
+    return Goods.GOODS.has(id) ? Math.max(1, Goods.bears(id, c || TRAVEL.load)) : Infinity;
+  }
   if (!c || !a.job) return TRAVEL.load;
   const K = KINDS[a.job.kind];
   if (!K.need) return TRAVEL.load;
@@ -214,7 +221,7 @@ function load(st: State, a: Agent, s: Leg, g: Goal = goalOf(st, a)) {
     title = titleOf(g.job, g.owner),
     l = Lying.pileAt(st, VIEW.at(st, a), G.lying, title),
     of = l ? l.of : null,
-    n = l ? Lying.takeAt(st, l.tile, G.lying, title, cap(st, a, s.good)) : 0;
+    n = l ? Lying.takeAt(st, l.tile, G.lying, title, cap(st, a, s.good, l)) : 0;
   if (n > 0) {
     Hand.take(a, s.good, n, lookOf(a.job.kind, s.good), byKind(s.good) ? of : null);
     if (more) backLoad(st, a, g);
@@ -239,8 +246,6 @@ function unload(st: State, a: Agent, s: Leg, x: number, y: number) {
     S = said(a.job.kind, good);
   if (drop && S && S.setDown && at === a.job.site && S.setDown(st, a.job, a) !== false) {
     // set down at its site: back with the stooks or the cocks there (VB-1812; its load step's, VB-1821), unless they are no more
-  } else if (drop && K.spills) {
-    // a load no pile keeps (the water in its buckets or barrel, VB-1604) is spilt: nothing lies
   } else if (drop && K.led) {
     // animals led, let go on the road (VB-1750 review, F1): they were never taken from the giver's herd (sim/exchange and sim/droving
     // move them at the door), so nothing lies, and the goal is unmet again: its next hand halters them anew
@@ -292,7 +297,7 @@ function work(st: State, a: Agent, s: Leg) {
 }
 // A load that goes home on a cart (its cart's step says `miss`: sheaves, hay, timber), made or taken up on the back by a hand of its
 // owner with no cart in hand while more waited (the kind's cartPays, read before): a miss the head counts (sim/carts missed; VB-1810).
-// The water's barrel counts its own (sim/chores setOut). Whether a cart was wanted: the hand of the owner holds none and one pays.
+// Whether a cart was wanted: the hand of the owner holds none and one pays.
 function wanted(st: State, a: Agent, g: Goal) {
   const K = KINDS[a.job.kind];
   if (!Methods.says(K, 'miss') || !K.can || !K.can.cartPays || Hand.held(a) > 0) return false;

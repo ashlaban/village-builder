@@ -10,7 +10,7 @@ const st = Sim.seed(island(7), 7, 'solo', null, {});
 const id = st.households[0].holder;
 Sim.inhabit(st, id);
 Sim.setAuto(st, id, false);
-Sim.plan(st, id, 'routine', { kinds: ['water', 'cook', 'fodder', 'milk', 'grind', 'thresh'] });
+Sim.plan(st, id, 'routine', { kinds: ['fodder', 'grind', 'thresh'] });
 const hh = st.households[st.pawns[id].household];
 const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
 const g = sum(hh.grain);

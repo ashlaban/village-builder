@@ -11,7 +11,7 @@ const f = st.farmsteads[st.villages[0].farmsteads[0]],
   hh = st.households[f.household],
   plan = st.plans.households.get(hh.id);
 assert(inMind(0.35) === 4 && inMind(0) === MIND.least && inMind(0.8) > inMind(0.5) && inMind(0.5) > inMind(0.35));
-// twelve optional tasks on tiles ever farther off, the farthest first, and among them the day's water
+// twelve optional tasks on tiles ever farther off, the farthest first, and among them the day's fodder
 const tiles = [...st.w.hx.keys()].sort((a, b) => crow(st, f.house, a) - crow(st, f.house, b));
 const task = (id, kind, site, more = {}) => ({
   id,
@@ -24,10 +24,10 @@ const task = (id, kind, site, more = {}) => ({
 });
 const jobs = [...Array(12).keys()].map((i) => task(i + 1, 'clear', tiles[(12 - i) * 40])),
   far = tiles[tiles.length - 1],
-  water = task(20, 'water', far),
+  fodder = task(20, 'fodder', far),
   begun = task(21, 'clear', far, { claims: [hh.holder] }),
   must = task(22, 'clear', far);
-const all = [...jobs, water, begun, must],
+const all = [...jobs, fodder, begun, must],
   isMust = (_, j) => j === must;
 // a head of skill s: its wits and husbandry, new as head
 const { wits, husbandry } = Traits.IDX,

@@ -46,39 +46,8 @@ const { targetOf } = Steps;
 // ctx: {culture (an index of st.cenv.cultures; -1 for a household of none), season, routine (a kind of sim/kinds)}.
 const HAY_WINTERS = 1.5;
 const ROUTINES = [
-  [
-    'manure',
-    'plow',
-    'sow',
-    'reclaim',
-    'clear',
-    'break',
-    'meadow',
-    'thresh',
-    'wood',
-    'mend',
-    'water',
-    'cook',
-    'fodder',
-    'milk',
-    'fish',
-  ],
-  [
-    'mow',
-    'hay',
-    'reclaim',
-    'clear',
-    'break',
-    'meadow',
-    'wood',
-    'mend',
-    'water',
-    'cook',
-    'fodder',
-    'milk',
-    'fish',
-    'gather',
-  ],
+  ['manure', 'plow', 'sow', 'reclaim', 'clear', 'break', 'meadow', 'thresh', 'wood', 'mend', 'fodder', 'fish'],
+  ['mow', 'hay', 'reclaim', 'clear', 'break', 'meadow', 'wood', 'mend', 'fodder', 'fish', 'gather'],
   [
     'reap',
     'haul',
@@ -93,15 +62,12 @@ const ROUTINES = [
     'break',
     'meadow',
     'mend',
-    'water',
-    'cook',
     'fodder',
-    'milk',
     'fish',
     'gather',
     'brew',
   ], // fishing last, gathering after it (VB-118), as a household checks it (VB-117); not in winter, under the ice
-  ['thresh', 'wood', 'slaughter', 'salt', 'mend', 'water', 'cook', 'fodder', 'milk', 'brew'],
+  ['thresh', 'wood', 'slaughter', 'salt', 'mend', 'fodder', 'brew'],
 ];
 const ROUTINE_KINDS = [...new Set(ROUTINES.flat())];
 Rules.afterLoad('sim/seasonal', 40, () => {
@@ -380,7 +346,7 @@ function goodTargets(st: State, plan: HouseholdPlan, hh: Household) {
         Math.max(
           0,
           Targets.levelOf(st, hh, good) -
-            (plan.bought && plan.bought.goods.includes(good) ? Targets.MADE.get(good).waits || 0 : 0),
+            (plan.bought && plan.bought.goods.includes(good) ? Targets.madeOf(good).waits || 0 : 0),
         ),
       level =
         own +

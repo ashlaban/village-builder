@@ -49,8 +49,8 @@ const QUANTITIES = [
     fields: ['household.goods.meals'],
     good: 'meals',
     holder: 'household',
-    kinds: ['cook'],
-    covers: ['household.cookDay', 'household.goods'], // the goods' one record, its rows by good below
+    kinds: [],
+    covers: ['household.goods'], // the goods' one record, its rows by good below
     none: 'the household eats its gathered food as it is, then its grain uncooked, a ration of it feeding ECON.uncooked (0.75; sim/hunger, VB-119, VB-327)',
   },
   {
@@ -440,15 +440,6 @@ const QUANTITIES = [
     fields: ['household.loom'],
     kinds: ['loom'],
     none: 'no weaving: the yarn waits at its target, TEXTILE.yarnStock hanks by default (sim/textile, VB-362)',
-  },
-  {
-    id: 'water',
-    of: 'household',
-    name: "the day's water",
-    unit: "the people a day's loads cover (it does not keep)",
-    fields: ['household.waterDay', 'household.waterFor'],
-    kinds: ['water'],
-    none: 'no cooking that day (the meal is eaten uncooked) and each member loses a little health (VB-331)',
   },
   {
     id: 'house',

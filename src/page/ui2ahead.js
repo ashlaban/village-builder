@@ -192,30 +192,30 @@ function laneDayBars(S, pins, iv, segs) {
     bar = laneBarOf({ id }, S, pins, iv, 'other ext'),
     late = laneBarOf({ id }, S, pins, iv, 'other ext late'),
     // laid past its window's end (sim/obliged): red, it will cost opinion and goodwill (Kim, 4 Dec)
-    win = (key) => due.find((x) => x[1] > 0 && x[0] === key),
-    past = (g) => !!win(g.key) && g.to > win(g.key)[2] + 1e-6,
+    win = (key) => due.find((x) => !x.judged && x.key === key),
+    past = (g) => !!win(g.key) && g.to > win(g.key).end + 1e-6,
     head = laneHeadName(id),
     // what a household task's panel says (Kim, 4 Dec: the problems unfolded on a tap): who set it, by when, and what is wrong
     says = (key, laidEnd) => {
       const x = win(key);
       if (!x) return `Set by ${head}.`;
-      const by = laneClock(x[2]),
-        done = `${laneH(x[3])} of ${laneH(x[1])} done`;
+      const by = laneClock(x.end),
+        done = `${laneH(x.worked)} of ${laneH(x.given)} done`;
       const set = `Set by ${head}, due by ${by}; ${done}.`,
         cost = `${head} will think less of you, and you will owe the hours.`;
       if (laidEnd === null) return `${set} Not planned in time: if it is not done by ${by}, ${cost}`;
-      if (laidEnd > x[2] + 1e-6) return `${set} Planned to end at ${laneClock(laidEnd)}, after it is due: ${cost}`;
+      if (laidEnd > x.end + 1e-6) return `${set} Planned to end at ${laneClock(laidEnd)}, after it is due: ${cost}`;
       return set;
     },
     laid = (segs || []).filter((g) => g.what === 'day'),
     // a window its plan no longer lays (the household gave the work to another while it went its own way) and that it has
     // spent time away from: red to the window's end, still owed
     owed = due.filter(
-      (x) => x[1] > 0 && x[6] > 0.15 && x[2] > st.t && !laid.some((g) => g.key === x[0]) && st.jobs.has(x[0]),
+      (x) => !x.judged && x.away > 0.15 && x.end > st.t && !laid.some((g) => g.key === x.key) && st.jobs.has(x.key),
     );
   return (
     laid.map((g) => (past(g) ? late : bar)(g.kind, g.from, g.to, 'd', says(g.key, g.to))).join('') +
-    owed.map((x) => late(st.jobs.get(x[0]).kind, Math.max(st.t, x[4]), x[2], 'w', says(x[0], null))).join('')
+    owed.map((x) => late(st.jobs.get(x.key).kind, Math.max(st.t, x.from), x.end, 'w', says(x.key, null))).join('')
   );
 }
 // Another person's bars: a member who plans for itself, its concrete plan (its household's tasks and its own between them, laneLaid);
@@ -276,59 +276,6 @@ function laneKept(L, S, pins, iv, mine) {
   iv.push(...K.iv);
   for (const id of K.pins) pins.drawn.add(id);
   return K.bars;
-}
-// The chores of household H's plan laid on the strip's days (laneHTML): [{lane (a member, or 'u'), html}]. day: the household's day
-// (its lists and hours: who does each today, and for how long); own: the plan is the played pawn's own (its lane takes them all).
-function laneChores(S, H, day, P, own) {
-  const hp = H ? st.plans.households.get(H.id) : null;
-  if (!hp) return [];
-  const D = Sim.DAY,
-    d0 = Math.floor(st.t / D),
-    out = [];
-  for (const s of VB['sim/steps'].recurringOf(hp)) {
-    const k = s.what.recur,
-      K = Sim.KINDS[k];
-    if (!K) continue;
-    // who does it today, and its hours: the member whose list of the day holds a key of its kind with hours
-    let by = null,
-      hours = K.hours || 0.5;
-    if (day && day.lists && day.hours)
-      for (const m of Object.keys(day.lists)) {
-        const i = day.lists[m].findIndex((key) => key.startsWith(`${k}:`));
-        if (i >= 0 && day.hours[m][i] > 0) {
-          by = Number(m);
-          hours = day.hours[m][i];
-          break;
-        }
-      }
-    const lanes = s.who && s.who.length ? s.who : own ? [played()] : by !== null ? [by] : ['u'],
-      every = Math.max(1, s.what.every || 1),
-      from = s.what.window ? s.what.window.from : Sim.WORK[0],
-      planned = P.tasks.some((t) => t.kind === k);
-    for (let i = 0; i < S.n; i++) {
-      const d = S.day0 + i;
-      if ((d - (s.begun ?? d0)) % every !== 0 || (d === d0 && (planned || s.begun === d0))) continue;
-      const t0 = Math.max(st.t, d * D + from),
-        t1 = d * D + from + hours;
-      if (t1 <= st.t || t0 >= S.end) continue;
-      const a = S.x(t0),
-        b = Math.max(a + 0.3, S.x(t1)),
-        key = `c:${k}:${d}`;
-      LANE_POPS[key] = {
-        icon: actIcon(KIND_ICON[k] || 'hoe'),
-        name: kindName(k),
-        t0,
-        t1,
-        hours,
-      };
-      const html =
-        `<button type="button" class="u2-lbar other side chore${ui.lpop === key ? ' sel' : ''}" data-lp="${key}" ` +
-        `style="left:min(${lanePct(a)}, 100% - 6px);width:${lanePct(b - a)}" aria-expanded="${ui.lpop === key}" ` +
-        `aria-label="${esc(`${kindName(k)}: ${laneDate(t0)}`)}" title="${esc(kindName(k))}">${actIcon(KIND_ICON[k] || 'hoe')}</button>`;
-      for (const lane of lanes) out.push({ lane, html });
-    }
-  }
-  return out;
 }
 // The lane's HTML: the days' heads, a lane a person, a row a window with nothing planned.
 function laneHTML(A, P) {
@@ -491,12 +438,6 @@ function laneHTML(A, P) {
       lanes.set(m, (lanes.get(m) || '') + html.replaceAll('%LP%', key).replaceAll('%SEL%', on));
     });
   });
-  // the household's chores (Kim, 3 Dec: recurring plan tasks, an interval and a window; 14 Dec: every task laid at its planned start for
-  // its expected hours): each day of the strip it falls due on, from its window's opening, for the hours today's day gives it, on the
-  // lane of whoever does it today (its step's named, else the member the day gives it to; else unassigned). Drawn thin below the lane,
-  // out of the overlaps: the day lays the other work round the chores' hours (sim/daylist layAround). Today's is left
-  // to the plan's task of it, when it has one, and to the day's own bar.
-  laneChores(S, H, day, P, own).forEach((c) => lanes.set(c.lane, (lanes.get(c.lane) || '') + c.html));
   // a round with ordered goods under way (page/ui2sell)
   const sale = sellBar(S);
   if (sale) lanes.set(sale.who, (lanes.get(sale.who) || '') + sale.html);

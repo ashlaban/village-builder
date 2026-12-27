@@ -4,7 +4,7 @@ import * as M_sim_eventkinds from './eventkinds.ts';
 import { HEALTH } from './rules.ts';
 import { on } from './events.ts';
 import { issue, active, VERBS, register } from './commands.ts';
-import { holdingOf, spouseOf, personEvent, living, villageOf, fullName, spokesmanOf } from './records.ts';
+import { holdingOf, spouseOf, personEvent, notLivingWhy, villageOf, fullName, spokesmanOf } from './records.ts';
 import { SOCIAL } from './ties.ts';
 import { setWish, resetWish, endPartner, refusedPartner, askingAfter, WISH } from './wishes.ts';
 import { relationsOf, opinionWord } from './relations.ts';
@@ -47,7 +47,7 @@ M_sim_eventkinds.eventKinds('sim/player', {
 const TIES_MAX = 12,
   DAYS_KEPT = 5;
 function inhabit(st: State, id: number) {
-  const dead = living(st, id);
+  const dead = notLivingWhy(st, id);
   if (dead) return dead;
   if (st.player) uninhabit(st);
   st.player = {
@@ -103,7 +103,7 @@ function goOnAs(st: State, id: number | null, text: string) {
     personEvent(st, pl.pawn, 'player', text);
     return 'the line has ended';
   }
-  const dead = living(st, id);
+  const dead = notLivingWhy(st, id);
   if (dead) return dead;
   personEvent(st, pl.pawn, 'player', text);
   st.player = null;
@@ -283,7 +283,15 @@ on('health', 'sim/player', (st, d) => {
     before: d.before,
     hunger: d.hungerLevel,
     food: Number.isFinite(food) ? food : null,
-    why: { hunger: d.hunger, cold: d.cold, dry: d.dry, damp: d.damp, ill: d.ill, tired: d.tired, rest: d.rest },
+    why: {
+      hunger: d.hunger,
+      cold: d.cold,
+      untended: d.untended,
+      damp: d.damp,
+      ill: d.ill,
+      tired: d.tired,
+      rest: d.rest,
+    },
   });
   if (pl.days.length > DAYS_KEPT) pl.days.shift();
 });
@@ -303,12 +311,12 @@ function yieldWords(st: State) {
 // What moved the played pawn's levels over its last days, in words for its sheet: health, hunger and the household's food, each with
 // its change and, for health, the causes that moved it most (hunger, cold, no water, marsh water, illness; a full meal on a warm day restores). [] with
 // fewer than two days kept, or nothing moved.
-const CAUSES = ['hunger', 'cold', 'dry', 'damp', 'ill', 'tired', 'rest'] as const;
+const CAUSES = ['hunger', 'cold', 'untended', 'damp', 'ill', 'tired', 'rest'] as const;
 type Cause = (typeof CAUSES)[number];
 const CAUSE_WORDS: Record<Cause, string> = {
   hunger: 'hunger',
   cold: 'a cold house',
-  dry: 'no water fetched',
+  untended: 'nobody at home to tend it',
   damp: 'marsh water',
   ill: 'illness',
   tired: 'lack of sleep',
@@ -325,7 +333,7 @@ function movedWords(st: State) {
     days = n === 1 ? 'today' : `over ${n} days`;
   const dh = last.health - first.before;
   if (Math.abs(dh) >= 0.5) {
-    const sum: Record<Cause, number> = { hunger: 0, cold: 0, dry: 0, damp: 0, ill: 0, tired: 0, rest: 0 };
+    const sum: Record<Cause, number> = { hunger: 0, cold: 0, untended: 0, damp: 0, ill: 0, tired: 0, rest: 0 };
     for (const d of D) for (const k of CAUSES) sum[k] += d.why[k] || 0; // tired absent in a day kept before VB-1643
     const causes = CAUSES.filter((k) => sum[k] >= 0.5 && (dh < 0 ? k !== 'rest' : k === 'rest'))
       .sort((x, y) => sum[y] - sum[x])
