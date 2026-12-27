@@ -207,27 +207,24 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   assert(!st.plans.due.some((e) => e[1] === id0), 'no entry of a dropped plan');
 }
 {
-  // planning days: the head's diligence sets the cadence, the id the day and the hour; a store crossing a target wakes one review a day
+  // planning days: a head plans once a game week whatever its diligence, the id sets the day and the hour; a store crossing a target
+  // wakes one review a day
   const st = fresh('populous'),
     hh = st.households[0],
     plan = Plans.planOf(st, 'household', hh.id),
     head = st.pawns[hh.holder];
-  for (const [d, cad] of [
-    [0.1, 3],
-    [0.5, 2],
-    [0.9, 1],
-  ]) {
+  const WEEK = VB['sim/rules'].WEEK_DAYS;
+  for (const d of [0.1, 0.5, 0.9]) {
     head.traits[VB['sim/traits'].IDX.diligence] = d;
-    assert.strictEqual(VB['sim/plandays'].cadence(st, plan), cad, `diligence ${d}`);
+    assert.strictEqual(VB['sim/plandays'].cadence(st, plan), WEEK, `diligence ${d}`);
   }
-  head.traits[VB['sim/traits'].IDX.diligence] = 0.1;
   setClock(st, 3 * DAY + WORK[0]);
   Plans.reviewed(st, plan, cal(st.t));
   const next = plan.nextReview,
     nd = Math.floor(next / DAY),
     nh = next - nd * DAY;
   assert(
-    next > st.t && (nd + hh.id) % 3 === 0 && nh >= WORK[0] - 1 && nh <= WORK[1],
+    next > st.t && (nd + hh.id) % WEEK === 0 && nh >= WORK[0] - 1 && nh <= WORK[1],
     `the next planning day (${next})`,
   );
   const c = cal(st.t);
@@ -268,22 +265,21 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   assert(closing(st, day, plan), "the rye of the farm it holds in trust: the window's close is its own");
 }
 {
-  // VB-322: fields due. A household of cadence 3 reviewed on its planning day is reviewed out of turn, at the first review hour, the day a
+  // VB-322: fields due. A household reviewed on its planning day, once a game week, is reviewed out of turn, at the first review hour, the day a
   // field ripens (and reaps it), and on a day of the sowing window while a field is hoed and not sown (and sows it); once that day
-  const { SEASON_DAYS } = VB['sim/rules'],
+  const { SEASON_DAYS, WEEK_DAYS } = VB['sim/rules'],
     FIRST = WORK[0] - 1;
   const setup = (season, sday, stage) => {
     const st = fresh('populous'),
       hh = st.households.find((h) => h.farmstead !== null && h.holder !== null);
     const f = st.farmsteads[hh.farmstead],
       plan = Plans.planOf(st, 'household', hh.id);
-    st.pawns[hh.holder].traits[VB['sim/traits'].IDX.diligence] = 0.1;
-    assert.strictEqual(VB['sim/plandays'].cadence(st, plan), 3, 'every third day');
+    assert.strictEqual(VB['sim/plandays'].cadence(st, plan), WEEK_DAYS, 'once a game week');
     let D = season * SEASON_DAYS + sday;
-    while ((D + hh.id) % 3) D++; // its planning day
+    while ((D + hh.id) % WEEK_DAYS) D++; // its planning day
     setClock(st, D * DAY + WORK[1]);
     Plans.reviewed(st, plan, cal(st.t));
-    assert.strictEqual(Math.floor(plan.nextReview / DAY), D + 3, 'next planning day three days on');
+    assert.strictEqual(Math.floor(plan.nextReview / DAY), D + WEEK_DAYS, 'next planning day a game week on');
     for (const fd of f.fields) {
       fd.stage = 'growing';
       fd.sown = D - 5;
@@ -318,7 +314,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     );
     refreshJobs(st, cal(st.t));
     assert(VB.count.planReview > reviews && plan.last === D + 1, 'reviewed at the first review hour');
-    assert.strictEqual(Math.floor(plan.nextReview / DAY), D + 3, 'the planning day kept');
+    assert.strictEqual(Math.floor(plan.nextReview / DAY), D + WEEK_DAYS, 'the planning day kept');
     assert(st.jobs.has(key), `${kind} posted the same day`);
     assert.strictEqual(VB['sim/plandays'].reviewWhy(st, plan, Math.floor(st.t), cal(st.t)), null, 'once a day');
     const job = st.jobs.get(key);

@@ -149,21 +149,21 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   );
   check(/has a well/.test(project(st, hh)), `a standing well is not dug again (${project(st, hh)})`);
   check(Fa.upkeepWhy(st, well.id) === null, `it may be maintained, the one upkeep act (${Fa.upkeepWhy(st, well.id)})`);
-  const stone0 = Stores.heldOf(hh, 'stone');
   Object.assign(well, { condition: 0.48, condAt: st.t });
   let kept = null;
   for (let h = 0; h < 60 * 24 && Wells.siltOf(st, well) > 0.1; h++) {
     Sim.advance(st, DAY / 24);
     const p = Projects.projectsOf(st, 'household', hh.id).find((x) => x.what === 'upkeep' && x.facility === well.id);
-    if (p && !kept) kept = { ...p.steps[0], src: w.fresh[f.house] === FRESH.WELL };
+    // (its stone counted from the upkeep's start: the wait for the planning day may see the household build something else)
+    if (p && !kept) kept = { ...p.steps[0], src: w.fresh[f.house] === FRESH.WELL, stone: Stores.heldOf(hh, 'stone') };
   }
   check(
     kept && kept.kind === 'mendfacility' && !kept.spends && kept.src,
     `half silted, the head has it maintained by the upkeep act, no stone, water drawn meanwhile (${JSON.stringify(kept)})`,
   );
   check(
-    well.built !== null && Wells.siltOf(st, well) < 0.05 && Stores.heldOf(hh, 'stone') >= stone0,
-    `maintained, the heap's stone untouched (${Wells.siltOf(st, well)}, ${stone0} -> ${Stores.heldOf(hh, 'stone')})`,
+    well.built !== null && Wells.siltOf(st, well) < 0.05 && kept && Stores.heldOf(hh, 'stone') >= kept.stone,
+    `maintained, the heap's stone untouched (${Wells.siltOf(st, well)}, ${kept && kept.stone} -> ${Stores.heldOf(hh, 'stone')})`,
   );
   const bad3 = checkState(st);
   check(!bad3.length, `invariants after the maintaining: ${bad3.slice(0, 3).join('; ')}`);
