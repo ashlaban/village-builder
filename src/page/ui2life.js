@@ -286,7 +286,8 @@ function lifeGroupRow(ev, me, hhs) {
       fieldGiven: `${farm || 'A farm'} becomes a tenant for its debt`,
       landSold: /last field/.test(ev.text || '') ? `${farm || 'A farm'} is sold` : `${farm || 'A farm'} sells a field`,
     };
-    return row(t[k], own);
+    // a sale of the played head's own needs no pause: it has just said yes to it
+    return row(t[k], own && !(k === 'landSold' && (ev.pawn === me || ev.other === me)));
   }
   if (g === 'match') {
     if (!mine(ev.pawn) && !mine(ev.other)) return null;
