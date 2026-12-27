@@ -29,7 +29,7 @@ import { pickMeadow } from './meadows.ts';
 import { hayLoss } from './byre.ts';
 import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
-import { torpWhy, torpPlace } from './torp.ts';
+import { torpWhy, torpPlace, torpAt } from './torp.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
 import { barnSteps } from './building.ts';
 import * as M_sim_drying from './drying.ts';
@@ -47,7 +47,7 @@ import { atLeast } from './ages.ts';
 declare module './events.ts' {
   interface EventData {
     headTookProject: { hh: Household };
-    heirFarm: { village: number; found: boolean; heir: number; by: number };
+    heirFarm: { village: number; found: boolean; heir: number; by: number; site?: number };
     plotToVillage: { household: any; plan: any; why: any };
   }
 }
@@ -582,16 +582,19 @@ on('projectHanded', 'sim/projectmenu', (st: State, d) => {
 // wood to fell its timber in; beside any other project (VB-1668).
 const barnWhy = (st: State, hh: Household) => outbuildingWhy(st, hh, 'barn');
 // Why household hh may not begin a farm for pawn `heir` now, or null (the verb heirFarm): an adult of the household with no farm nor
-// plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site (sim/torp torpWhy). The menu offers the
+// plot (one under way counts: hasPlot); beside any other project (VB-1668); the alderman's leave and a torp's site (sim/torp torpWhy), or tile
+// `site`, where its head names the torp's place (Kim, 27 Dec 2026: torpAt). The menu offers the
 // heir's farm by this same test.
-function heirWhy(st: State, hh: Household, heir: number) {
+function heirWhy(st: State, hh: Household, heir: number, site?: number) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   if (!f || f.household !== hh.id) return `the household has no farm of its own`;
   const p = st.pawns[heir];
   if (!p || !p.alive || p.household !== hh.id || !atLeast(st, p, 'youth'))
     return `pawn ${heir} is no youth or adult of the household`;
   if (isHolder(st, heir) || hasPlot(st, heir) || awaitsCottage(st, heir)) return `pawn ${heir} has a farm or a plot`;
-  return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
+  if (site === undefined) return torpWhy(st, hh); // the village's leave, and a torp's site (sim/torp)
+  const at = torpAt(st, hh, site); // the place its head names
+  return typeof at === 'string' ? at : null;
 }
 // The head's fair project taken: n rations of fish dried for the fair, its targets laid again
 function takeFair(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, B: Aim, n: number) {
@@ -640,14 +643,17 @@ declareMaking('barn', {
 // cottage for pawn `heir`, an adult of the household with no farm, as the household's project (sim/expansion's plot, held by the
 // household, which sim/torp begins on the event heirFarm), under heirWhy; a large project, offered by the menu.
 declareMaking('heirFarm', {
-  why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir),
+  why: (st: State, hh: Household, f: Farmstead, args) => heirWhy(st, hh, args && args.heir, args && args.site),
   begin: (st: State, hh: Household, f: Farmstead, args) => {
-    const at = torpPlace(st, hh); // its own village, one some way off whose wood has room, or new land (Kim, 13 Dec 2026)
+    // the place its head names; else its own village, one some way off whose wood has room, or new land (Kim, 13 Dec 2026)
+    const named = args.site === undefined ? null : torpAt(st, hh, args.site),
+      at = named && typeof named !== 'string' ? named : torpPlace(st, hh);
     emit(st, 'heirFarm', {
       village: at ? at.village.id : f.village,
       found: !!at && at.found,
       heir: args.heir,
       by: hh.id,
+      ...(args.site === undefined ? {} : { site: args.site }),
     });
     return null;
   },

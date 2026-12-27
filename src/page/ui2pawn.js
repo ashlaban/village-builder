@@ -255,7 +255,7 @@ function faceSummary(id, p, me) {
     `<div class="u2-facts">${factChips([...facts, crown, known, purse], 'finfo')}</div>${factWords([...facts, known], 'finfo')}` +
     (S && ui.finfo === 'status' ? faceStatus(id, S) : '') +
     (W && ui.finfo === 'wealth' ? faceWealth(id, W) : '') +
-    (id !== me && me >= 0 ? faceWish(id, me) : '') +
+    (id !== me && me >= 0 ? kidActs(id, me) + faceWish(id, me) : '') +
     (id === me
       ? `<div class="u2-row2"><button type="button" class="u2-chip" data-hud="follow" aria-pressed="${followPlayed}">` +
         `${actIcon('target')} Follow</button>${faceStay(me)}</div>`
@@ -1001,7 +1001,7 @@ function faceRender(me) {
     repay = ui.repay ? `${ui.repay.id}:${ui.repay.n}` : '',
     owes = `${ui.letAll}|${ui.oweEach}|${ui.oweActs}|${ui.oweAsk ? Object.values(ui.oweAsk).join() : ''}`, // the tenants' and debtors' list
     wish = me >= 0 ? Sim.wishesOf(st, me).match : '',
-    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}|${wish}`;
+    key = `${id}|${Math.floor(st.t)}|${tab}|${ui.finfo}|${followPlayed}|${repay}|${ui.loanList || ''}|${(st.cases || []).length}|${owes}|${wish}|${ui.kidAct}`;
   if (!needsDraw('facep', key)) return;
   const occ = VB['sim/occupations'].occupationName(st, p),
     kin = id !== me && me >= 0 ? Sim.bond(st, me, id) : null;
