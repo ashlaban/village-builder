@@ -131,10 +131,17 @@ for (const v of st.villages) {
 }
 // the share over four small islands (one has 3 to 15 households: by chance alone all of one may keep cattle)
 const pooled = [st, ...[3, 4, 5].map((seed) => scenario('populous', seed))],
-  share =
-    pooled.reduce((n, s) => n + s.households.filter((h) => H.herdOf(s, h, 'cattle')).length, 0) /
+  share = (species) =>
+    pooled.reduce((n, s) => n + s.households.filter((h) => H.herdOf(s, h, species)).length, 0) /
     pooled.reduce((n, s) => n + s.households.length, 0);
-check(share > 0.55 && share < 0.95, `populous: ${Math.round(share * 100)}% of farms keep cattle`);
+for (const [species, least, most] of [
+  ['cattle', 0.55, 0.95],
+  ['sheep', 0.7, 0.99], // 17 in 20 (Kim, 26 Dec 2026)
+])
+  check(
+    share(species) > least && share(species) < most,
+    `populous: ${Math.round(share(species) * 100)}% of farms keep ${species}`,
+  );
 check(!checkState(st).length, 'populous at the start: ' + checkState(st).slice(0, 3).join('; '));
 Sim.advance(st, (Sim.HERD.stall[0] + 2) * Sim.DAY); // into the byre season, past the autumn count (the spring's births are founders')
 check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0, 3).join('; '));
@@ -272,7 +279,7 @@ check(!checkState(st).length, 'populous in the byre: ' + checkState(st).slice(0,
       { at: [8, 3], farms: 2 },
       { at: [160, 3], farms: 1 },
     ],
-    { seed: 3, herds: true },
+    { seed: 12, herds: true }, // a seed whose three farms all keep cattle
   );
   const hh = (v) =>
     s.households.find((h) => !h.dissolved && h.farmstead !== null && s.farmsteads[h.farmstead].village === v);

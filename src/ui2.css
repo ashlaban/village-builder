@@ -7215,6 +7215,22 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   min-width: 44px;
   color: var(--soft);
 }
+/* the fields the played head may sell (page/ui2pawn landToSell): one number a row, the buyer and its price unfolded */
+.u2-lotbuyer {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+.u2-lotbuyer b {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.u2-lotbuyer b svg {
+  width: 20px;
+  height: 20px;
+}
 /* whose land a tapped tile is (page/ui2land ownerFact; Kim, 14 Dec): a small tag beside the panel's title, gold where it is not yours */
 .u2-abody header .u2-owner {
   font: 700 11px/1.2 var(--body);
