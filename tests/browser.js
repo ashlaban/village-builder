@@ -99,7 +99,12 @@ const errors = [],
               tick0 = st.tick,
               faults = [],
               last = [];
-            const far = ((R.SPEED * w.HW) / R.TICKS / VB['sim/routes'].ROUTE.minStep) * 1.01 + 1e-6;
+            // the furthest pawn a walks in a step: over the cheapest ground there is, or the cheapest point of its way, which over the small
+            // hexes is longer than from tile to tile and yet takes the same hours (sim/smallhex smallWay)
+            const least = VB['sim/routes'].ROUTE.minStep,
+              farOf = (a) =>
+                ((R.SPEED * w.HW) / R.TICKS / (a.path || []).reduce((m, p) => Math.min(m, p[2] ?? 1), least)) * 1.01 +
+                1e-6;
             P.st = st;
             P.setSpeed(speed);
             let frames = 0,
@@ -128,12 +133,14 @@ const errors = [],
                   }
                   const [ax, ay] = Sim.placeOf(st, a); // a walker's place from its leg (VB-473)
                   // drawn where it is, or ahead along its leg by less than a step, and from one frame to the next never further than a step
-                  const dev = Math.hypot(x - ax, y - ay),
+                  const own = farOf(a),
+                    far = Math.max(own, last[i] ? last[i][3] : 0), // of the way it ended since the last frame, too
+                    dev = Math.hypot(x - ax, y - ay),
                     jump = last[i] ? Math.hypot(x - last[i][0], y - last[i][1]) - far * (st.tick - last[i][2]) : 0;
-                  if (dev > far) faults.push(`frame ${frames}: pawn ${i} more than a step from where it is`);
+                  if (dev > own) faults.push(`frame ${frames}: pawn ${i} more than a step from where it is`);
                   else if (jump > far) faults.push(`frame ${frames}: pawn ${i} jumped`);
                   else if (dev > 0 && d.stepShare > 0) between++;
-                  last[i] = [x, y, st.tick];
+                  last[i] = [x, y, st.tick, own];
                 }
               }
             } finally {
@@ -307,6 +314,12 @@ const errors = [],
   // One farm, one village and one rig redrawn alone (VB-442): what they drew is taken down and drawn anew, and every other farm's, village's
   // and pawn's drawing is the very object it was.
   {
+    // the game stands still meanwhile: a step of it may change another farm
+    await page.evaluate(() => {
+      const P = window.__play;
+      P.was = P.speed;
+      P.setSpeed(0);
+    });
     // what the rebuilds above asked for is drawn over several frames (page/settlement rebuildRound): all of it first
     await page.waitForFunction(() => !window.__play.st.visualDirty && !window.__play.rebuilding());
     await page.evaluate(() => {
@@ -344,6 +357,8 @@ const errors = [],
         if (id !== 2 && id < was.rigs.length && r !== was.rigs[id])
           out.push(`the rig of pawn ${id} was remade with pawn 2's`);
       });
+      P.setSpeed(P.was);
+      delete P.was;
       delete P.kept;
       return out.slice(0, 5);
     });
