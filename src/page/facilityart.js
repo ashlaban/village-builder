@@ -6,25 +6,35 @@
 const OUTBUILDING = { barn: 'barn', byre: 'byre', storehouse: 'harbre' }; // an outbuilding's kind to its key in YARD
 const HALF_ROOFED = { barn: 'lada', byre: 'byre', storehouse: 'harbre' }; // the art of each when it stands, for its width
 const WORN_TINT = 0xb8aca0; // a building due for mending
-function stakes(x, y, fac, K) {
+// `half`: half its front, and `deep` its depth: a church's plot is as large as the church
+function stakes(x, y, fac, K, half = 9, deep = 9) {
   const g = new PIXI.Graphics(),
     n = Math.max(4, K.stages.length);
-  g.poly([x - 9, y - 2, x + 9, y - 2, x + 9, y + 7, x - 9, y + 7]).stroke({ width: 0.5, color: INK, alpha: 0.5 });
+  g.poly([x - half, y + 7 - deep, x + half, y + 7 - deep, x + half, y + 7, x - half, y + 7]).stroke({
+    width: 0.5,
+    color: INK,
+    alpha: 0.5,
+  });
   for (let k = 0; k < n; k++) {
-    const sx = x - 9 + (18 * k) / (n - 1),
+    const sx = x - half + (2 * half * k) / (n - 1),
       raised = k < fac.stage;
-    g.rect(sx - 0.6, y - 5, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
+    g.rect(sx - 0.6, y + 4 - deep, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
     g.rect(sx - 0.6, y + 4, 1.2, 6).fill({ color: raised ? 0x7a5636 : 0xb89a72 });
   }
   return g;
+}
+// The art `name` of CRAFT for facility fac with its foot at (x, y), greyed as fac is worn, its roof under the snow of its tile
+function drawPart(name, fac, x, y) {
+  const C = CRAFT[name],
+    sp = place(art.craft[name][0], x, y, 0.5, C.foot, L.objects, C.sc);
+  if (VB['sim/facilities'].conditionOf(st, fac) < 0.5) sp.tint = WORN_TINT;
+  return roofSprite(sp, fac.tile);
 }
 // A craft building with its foot at (x, y); one with a fire smokes and shows it while someone works there (page/animate).
 function drawCraft(fac, x, y) {
   const C = CRAFT[fac.kind],
     [dark, lit] = art.craft[fac.kind],
-    sp = place(dark, x, y, 0.5, C.foot, L.objects, C.sc);
-  if (VB['sim/facilities'].conditionOf(st, fac) < 0.5) sp.tint = WORN_TINT;
-  const roof = roofSprite(sp, fac.tile);
+    roof = drawPart(fac.kind, fac, x, y);
   if (!C.jobs) return;
   const px = x + (C.hole[0] - dark.width / 2) * C.sc,
     py = y + (C.hole[1] - dark.height * C.foot) * C.sc;
@@ -68,10 +78,12 @@ function drawFacilities(wd) {
     const K = VB['sim/facilityrecords'].FACILITY[fac.kind];
     if (!K || K.unseen || fac.farm !== undefined) continue;
     const [x, y] = standsAt(wd, fac);
-    if (fac.built !== null) drawCraft(fac, x, fac.kind.startsWith('bridge') ? y + 5 : y + 13);
+    if (fac.kind === 'church' && fac.built !== null) drawChurchyard(wd, fac);
+    else if (fac.built !== null) drawCraft(fac, x, fac.kind.startsWith('bridge') ? y + 5 : y + 13);
     else {
-      const g = stakes(x, y, fac, K);
-      g.zIndex = y + 6;
+      const church = fac.kind === 'church',
+        g = church ? stakes(x, y + CHURCH.line - 7, fac, K, 15, 13) : stakes(x, y, fac, K);
+      g.zIndex = church ? y + CHURCH.line : y + 6;
       L.objects.addChild(g);
     }
   }

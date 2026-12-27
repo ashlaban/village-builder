@@ -79,6 +79,61 @@ check(w.crossing[river] === 0 && fac.built !== null, 'under a fifth nobody cross
 fac.condAt -= 25 * YEAR;
 Works.season(st);
 check(fac.built === null && works(giver) === 0, 'at the end of its structure it falls in, and the name with it');
+// a church (Kim, 27 Dec 2026): off the roads and up to eight steps from its giver, its yard closed, enlarged by an heir
+w.metres ??= 300;
+Works.WORKS.flock = 1;
+const { hexSteps } = VB['sim/hex'],
+  yard = Works.churchFor(st, f);
+check(
+  yard >= 0 && hexSteps(w, yard, f.house) <= 8 && hexSteps(w, yard, f.house) >= 2,
+  'a church has a place near its giver',
+);
+check(w.worn[yard] < 2 && !w.trees[yard] && !w.water[yard] && !w.river[yard], 'on open ground off the roads');
+check(give('church', yard) === true, 'a head gives a church');
+const church = Rec.at(st, yard);
+check(w.dev[yard] === 3 && st.used.has(yard), 'its yard is closed to other uses and to passers-by');
+check(![-1, 1, 2].includes(w.gate[yard]), `its gate is not behind the church (${w.gate[yard]})`);
+check(!!VB['sim/routes'].findRoute(w, f.house, yard, Infinity), 'it is reached by its gate');
+Object.assign(church, { stage: 5, built: st.t, condAt: st.t, condition: 1 });
+const { makingOf } = VB['sim/makings'],
+  why = () => makingOf('enlarge').why(st, hh, f);
+check(/an heir/.test(why()), 'its giver does not enlarge it');
+const plans = VB['sim/projects'].projectsOf(st, 'household', hh.id);
+plans.splice(0, plans.length);
+hh.holder = child.id;
+child.father = giver;
+const before = works(child.id);
+check(Math.abs(before - Works.WORKS.term.church) < 1e-9, "its giver's heir has the name of it");
+check(why() === null, 'an heir may enlarge it');
+const { steps } = makingOf('enlarge').begin(st, hh, f);
+check(steps[0].place === yard && steps[0].hours === 500 && steps[0].timber === 12, 'at its cost');
+const said = issue(st, {
+  actor: child.id,
+  verb: 'project',
+  target: hh.id,
+  args: { what: 'enlarge' },
+  source: 'pawn',
+});
+check(said === true, `the heir begins it (${said})`);
+const larger = VB['sim/projects'].projectsOf(st, 'household', hh.id).find((p) => p.what === 'enlarge');
+VB['sim/kinds'].KINDS.enlargechurch.done(st, {
+  kind: 'enlargechurch',
+  site: yard,
+  owner: { type: 'household', id: hh.id },
+  project: larger.id,
+});
+check(church.enlarged && church.enlarged.by === child.id, 'enlarged, it names the heir too');
+check(Math.abs(works(child.id) - before - Works.WORKS.enlarge.term) < 1e-9, 'and gives standing of its own');
+check(/no church/.test(why()), 'it is enlarged once');
+const again = Sim.load(state().w, JSON.parse(JSON.stringify(Sim.save(st))));
+check(
+  again.w.dev[yard] === 3 && again.w.gate[yard] === w.gate[yard] && again.used.has(yard),
+  'saved and loaded: still closed',
+);
+check(Rec.at(again, yard).enlarged.by === child.id, 'and still enlarged');
+church.condAt -= 400 * YEAR;
+Works.season(st);
+check(church.built === null && !church.enlarged && w.dev[yard] === 3, 'fallen in, its yard is still a churchyard');
 void me;
 void checkState;
 console.log(failed ? `works: ${failed} failed` : 'works ok');

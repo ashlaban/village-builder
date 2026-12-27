@@ -33,6 +33,7 @@
   "page/rigs.js",
   "page/farmart.js",
   "page/hallart.js",
+  "page/churchart.js",
   "page/craftart.js",
   "page/stillart.js",
   "page/stookart.js",

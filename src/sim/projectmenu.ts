@@ -81,7 +81,7 @@ const MENU = Object.freeze({
   base: 1,
   heirs: 2,
 });
-const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'hall', 'trial', 'work']);
+const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'hall', 'trial', 'work', 'enlarge']);
 // plan.aim as it is held (see the @state above; written only here): the fields of an aim, its trial and fair optional.
 type Aim = {
   year: number | null;
@@ -259,7 +259,7 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
 }
 // The gifts to its village a rich head may choose (sim/works; Kim, 26 Dec 2026: gifts that keep a name): one it left half built; else a
 // bridge, by the walking it saves over WORKS.payback years against its hours, and a church by a head who has grain beyond two years' need
-// (sim/spare, to sell), by its piety. Each by the head's ambition, for the name it leaves; the bridge by its generosity too.
+// (sim/spare, to sell), by its piety, or the church a forebear gave enlarged. Each by the head's ambition, for the name it leaves; the bridge by its generosity too.
 function gifts(st: State, hh: Household, f: Farmstead, ambition: number, generosity: number): Option[] {
   const half = Works.begun(st, hh);
   if (half) return [{ what: 'work', weight: MENU.heirs * ambition, tile: half.tile, work: half.kind }];
@@ -278,14 +278,10 @@ function gifts(st: State, hh: Household, f: Farmstead, ambition: number, generos
     }
   }
   if (Works.WORKS.on.church && spare(st, hh, 'sell') > 0) {
+    const weight = MENU.base * ambition * (1 + Traits.of(st, hh.holder, 'piety'));
+    if (Works.churchToEnlarge(st, hh)) out.push({ what: 'enlarge', weight });
     const tile = Works.churchFor(st, f);
-    if (tile >= 0)
-      out.push({
-        what: 'work',
-        weight: MENU.base * ambition * (1 + Traits.of(st, hh.holder, 'piety')),
-        tile,
-        work: 'church',
-      });
+    if (tile >= 0) out.push({ what: 'work', weight, tile, work: 'church' });
   }
   return out;
 }
@@ -349,6 +345,7 @@ const ARGS: Record<string, (o: Option) => object> = {
   storehouse: () => ({ what: 'storehouse' }),
   barn: () => ({ what: 'barn' }),
   work: (o) => ({ what: 'work', kind: o.work, tile: o.tile }),
+  enlarge: () => ({ what: 'enlarge' }),
   hall: () => ({ what: 'greathouse' }),
 };
 function begin(st: State, hh: Household, o: Option) {
@@ -367,6 +364,7 @@ const TAKEN: Record<string, (st: State, p: ProjectPlan | null, o: Option) => str
   storehouse: () => 'build a storehouse',
   barn: () => 'build a barn',
   work: (st, p, o) => `give ${Works.NAMES[o.work ?? '']} to the village`,
+  enlarge: () => 'enlarge the church',
   hall: () => 'build a great house',
   trial: (st, p, o) => `try ${o.crop} on a field`,
 };
@@ -377,6 +375,7 @@ const DONE: Record<string, string> = {
   storehouse: 'a new storehouse',
   barn: 'a new barn',
   work: 'given its gift to the village',
+  enlarge: 'a larger church',
   hall: 'a great house',
 };
 // A notable event of the head and its household: a project taken (told on as headTookProject) or finished.

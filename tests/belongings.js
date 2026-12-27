@@ -51,6 +51,7 @@ const MAKING_ROW = {
   decoration: 'house',
   rebuild: 'house',
   maintainwell: 'well',
+  enlarge: 'church',
 }; // the farmhouse is a rung of the house; a rebuilding, the house anew; maintaining, the well kept
 const NOT_THINGS = {
   heirFarm: 'a farm for the heir: land, not a belonging',
