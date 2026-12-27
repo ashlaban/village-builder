@@ -268,6 +268,46 @@ function betrothKids(st, hh) {
   assert.deepStrictEqual(checkState(st), [], 'invariants after the drop');
 }
 
+// a look each season (Kim, 27 Dec 2026): a head that found no surplus in autumn looks again in winter, once
+{
+  const { st, hh, f, plan, c } = surplusState(),
+    hay = hh.goods.hay,
+    winter = { ...c, doy: 36, season: 3, sday: 0, day: c.day + 36 - c.doy };
+  hh.goods.hay = 0; // short of hay: no surplus
+  P.reviewed(st, plan, c);
+  assert.ok(!plan.aim.surplus && Projects.ownOf(st, hh.id) === null, 'none in autumn');
+  hh.goods.hay = hay;
+  P.reviewed(st, plan, c);
+  assert.strictEqual(Projects.ownOf(st, hh.id), null, 'no second look in the season');
+  st.rng.plans.fix = 0; // the first option: a field
+  P.reviewed(st, plan, winter);
+  delete st.rng.plans.fix;
+  assert.ok(plan.aim.surplus && Projects.ownOf(st, hh.id), 'a project taken in winter');
+}
+// ... its food and hay judged by what should be left of autumn's by then
+{
+  const { st, hh, f, plan, c } = surplusState(),
+    need = VB['sim/hunger'].dailyNeed(st, hh),
+    asks = (x) => A.surplusOf(st, plan, hh, f, x),
+    at = (doy) => ({ ...c, doy, season: Math.floor(doy / SEASON_DAYS), sday: doy % SEASON_DAYS });
+  // food to a half day over what autumn asks
+  const over = VB['sim/spare'].margin(st, hh, 'build') - need / 2;
+  Stores.take(st, hh, Stores.grainGood('barley'), over / VB['sim/foodneed'].grainWorth(st, hh), 'harvest');
+  assert.ok(asks(c).food, 'enough in autumn');
+  Stores.take(st, hh, Stores.grainGood('barley'), (10 * need) / VB['sim/foodneed'].grainWorth(st, hh), 'harvest');
+  assert.ok(!asks(c).food, 'ten days short in autumn');
+  assert.ok(!asks(at(37)).food, 'and six days on, ten days eaten');
+  assert.ok(asks(at(42)).food, 'as much as is left of it eleven days on');
+  assert.ok(asks(at(6)).food, 'and in spring');
+  // hay: the whole target in autumn, less the stall days fed in winter, none asked before the mowing
+  assert.ok(asks(c).met);
+  hh.goods.hay *= 0.7;
+  assert.ok(!asks(c).met, 'short of hay in autumn');
+  assert.ok(asks(at(47)).met, 'fed out by the end of winter');
+  hh.goods.hay = 0;
+  assert.ok(!asks(at(47)).met && asks(at(14)).met, 'none asked in summer');
+}
+
 // no surplus, no project: a household whose hands were busy takes none
 {
   const { st, hh, f, plan, c } = surplusState();
@@ -414,6 +454,7 @@ function heirPlot(pick = null) {
   const p = Projects.ownOf(st, hh.id);
   o.plan.aim = {
     year: o.c.year,
+    season: o.c.year * 4 + o.c.season,
     surplus: true,
     again: false,
     project: p.id,
@@ -552,7 +593,16 @@ const roofOn = (st, hh, p) => {
   );
   const p = Projects.ownOf(st, hh.id),
     plan = st.plans.households.get(hh.id);
-  plan.aim = { year: 0, surplus: true, again: false, project: p.id, what: 'barn', since: st.t, shortSince: null }; // lint-allow: owner the head's project
+  plan.aim = {
+    year: 0,
+    season: 0,
+    surplus: true,
+    again: false,
+    project: p.id,
+    what: 'barn',
+    since: st.t,
+    shortSince: null,
+  }; // lint-allow: owner the head's project
   VB['sim/projectplans'].drop(st, p);
   assert.ok(
     plan.aim.project === null && plan.aim.what === null && plan.aim.again,
