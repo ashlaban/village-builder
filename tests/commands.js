@@ -1295,6 +1295,7 @@ console.log(
   // the reads, listed too (review F2): a function of the facade in no list fails, so that a new one is placed by hand, and a read is
   // still called on the state below, a second guard
   const READS = [
+    'courtLots', // the land a household could buy for its great house (sim/courtsale; page/ui2court)
     'save',
     'dynastyView', // a pawn's dynasty, its legacy and its place among the others (sim/dynasty, VB-2271)
     'fosterOf', // a child living in another house (sim/fosterlings, VB-2259)
