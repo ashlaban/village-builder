@@ -83,10 +83,10 @@ const VEINS: Vein[] = [
     rich: 0.15,
   },
   {
-    deposit: DEPOSIT.IRON,
+    deposit: DEPOSIT.IRON, // sure on every island with high ground, however little of it (Kim, 27 Dec 2026)
     host: 'upland',
-    chance: 0.45,
-    full: 40,
+    chance: 1,
+    full: 1,
     per: 250,
     most: 5,
     size: [2, 5],
