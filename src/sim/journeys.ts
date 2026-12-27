@@ -1477,7 +1477,7 @@ function takeUp(g: FetchedGift, n: number) {
 }
 // The fetcher at the end of a walk: at a stop, he takes up a load (TRAVEL.load at most) and walks home; at home with a load, it is his
 // household's, and he goes for the next while any lies and he is still its member; else the journey ends at his home.
-function fetchStop(st: State, a: Agent, j: Stay) {
+function fetchStop(st: State, a: Agent, j: Stay): void {
   const g = fetchedOf(j),
     to = st.households[g.to],
     house = st.farmsteads[to.farmstead].house;

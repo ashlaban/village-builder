@@ -19,7 +19,7 @@ import * as Traits from './traits.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SKILLS, level, craftTrait, taughtBy, wordOf } from './skills.ts';
 import { payable } from './spare.ts';
-import { trustOf } from './ownership.ts';
+import { trustOf, trustOfHolder } from './ownership.ts';
 import { toRef } from './party.ts';
 import { AGES, ageOf, ofAge, stage } from './ages.ts';
 import { SERVICE, hands, meanHunger, reachHours, wagesOwed } from './service.ts';
@@ -70,11 +70,12 @@ function bestAt(st: State, hh: Household, craft: string) {
   }
   return { id, level: top };
 }
-// The children head id could send: its own, of its house, from 7 to 13.
+// The children head id could send: its own, of its house, from 7 to 13; not one whose own farm the house holds in trust, who lives with
+// its trustee until it goes back (sim/trust).
 const sendable = (st: State, id: number, hh: Household) =>
   childrenOf(st, id).filter((c) => {
     const p = st.pawns[c];
-    return p.alive && p.household === hh.id && stage(st, p) === 'child';
+    return p.alive && p.household === hh.id && stage(st, p) === 'child' && !trustOfHolder(st, c);
   });
 // How much more house b has than house a of the values head id holds dear: the values' difference, each weighed by the head's own (0 to 1).
 function dearer(st: State, id: number, a: Household, b: Household, child: number) {
