@@ -2,8 +2,8 @@
 // VB-1587: a new site's well is dug by its settlers with the booth and the clearing. On drawn maps (tests/lib/tiny.js): a party that
 // settles a site with no water in reach, chosen for the well in its ground, has the farm marked (farmstead.wellMeant); from its booth
 // it gathers the lining's stone and digs beside its first field's breaking, whatever the season; until water is struck no source is
-// in reach and none is drawn at (nothing is drawn at the booth from nowhere), and from then on the fetch is the drawing alone, 0.1
-// hours a trip; a site beside a brook is not marked, and its booth household has no building step and digs nothing.
+// in reach and none is drawn at (nothing is drawn at the booth from nowhere), and from then on its water is as good
+// as can be; a site beside a brook is not marked, and its booth household has no building step and digs nothing.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   Water = VB['sim/water'],
@@ -13,7 +13,6 @@ const { checkState } = require('./lib/invariants.js');
 const { FRESH, wellHours } = VB['world/water'];
 const { DAY } = VB['sim/rules'];
 const { issue } = VB['sim/commands'];
-const { WATER } = Water;
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -98,8 +97,8 @@ const wellPlan = (st, hh) => Projects.projectsOf(st, 'household', hh.id).find((p
   );
   check(drawn === 0, `until then no source lay in reach, and none was drawn at (${drawn} days with one)`);
   check(
-    f.water && f.water.tile === house && f.water.walk === 0 && near(Sim.waterOf(st, f).hours, WATER.draw),
-    `the fetch is the drawing alone (${JSON.stringify(f.water)})`,
+    f.water && f.water.tile === house && f.water.walk === 0 && near(Sim.waterOf(st, f).good, 1),
+    `its water is good (${JSON.stringify(f.water)})`,
   );
   Sim.advance(st, 2 * DAY);
   const bad = checkState(st);

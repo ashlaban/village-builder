@@ -1,7 +1,7 @@
 // @suite integration
 // Duties of the days ahead (VB-1771; design.md section 7, Plans at four scales: The days ahead; Standing duties): a duty is a step of the
 // household's days ahead, {what: {duty: type}, who: [one member]}, for a type of recurring work without a window only (the wood, the
-// water and the meal, the beasts), given by the head's default author at its review to the member the day put first for it, or through
+// wood and the fire, the beasts), given by the head's default author at its review to the member the day put first for it, or through
 // the verb assign with a duty; the allotment gives its holder the first place for that type's recurring kinds and changes nothing else; a
 // duty lapses with its holder's absence and is given again at the next review. On a small constructed state: three farms on open
 // ground, the first days of spring.
@@ -50,7 +50,7 @@ review();
       );
   for (const k of ['plow', 'sow', 'reap', 'haul', 'mow', 'hay', 'thresh'])
     assert.ok(!(T.get(KINDS[k].type) || new Set()).has(k), `${k} is never a duty's`);
-  assert.ok(T.has(KINDS.wood.type) && T.has(KINDS.water.type), 'the wood and the water are');
+  assert.ok(T.has(KINDS.wood.type) && T.has(KINDS.fodder.type), 'the wood and the fodder are');
 }
 
 // 1. The review gave the duties: steps of the days ahead, by the default author, one member each, the one the day put first for them.

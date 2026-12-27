@@ -10,6 +10,7 @@ const { KINDS } = VB['sim/kinds'],
   Stores = VB['sim/stores'],
   T = VB['sim/targets'];
 const { checkState } = require('./lib/invariants.js');
+const near = (a, b) => Math.abs(a - b) < 1e-9;
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -60,12 +61,13 @@ check(VB['sim/deal'].needValue(st, hh, GOOD, 1) === 0, 'a third set is worth not
     part = () => VB['sim/society'].standingParts(st, holder).find((x) => x[0] === 'Clay on the table'),
     sick = () => VB['sim/registry'].value(st, 'illness.incidence', holder);
   check(part() && part()[1] === CROCKERY.standing, 'clay gives standing');
-  check(sick() === CROCKERY.sick, 'and less illness');
+  const well = sick() / CROCKERY.sick; // what the farm's water alone leaves of it
+  check(near(sick(), CROCKERY.sick * VB['sim/water'].illness(st, holder)), 'and less illness');
   // the set broken, its spare takes its place; the spare broken, the household eats from wood
   hh.crockery.clay.end = st.t - 1;
   check(C.eatsFrom(st, hh) === 'clay' && C.inUse(st, hh) === 'clay' && C.setsHeld(st, hh) === 1, 'the spare set out');
   hh.crockery.clay.end = st.t - 1;
-  check(C.inUse(st, hh) === 'wood' && !part() && sick() === 1, 'back to wood: no bonus');
+  check(C.inUse(st, hh) === 'wood' && !part() && near(sick(), well), 'back to wood: no bonus');
 }
 // a made good: no clay in reach, it is ordered; its best grade is put to use
 {

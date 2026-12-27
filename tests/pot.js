@@ -2,17 +2,17 @@
 // The pot and fresh food (VB-119; design.md, Meals and Mixed meals): fish and gathered food are fresh, held in batches by day and lost past
 // their 3 days, read when the store is next touched; the cook makes the next day's meals from fresh food, oldest first, then grain; a pot
 // of 2 sources (each at least a fifth) goes 10% further, of 3 or more 20%; with no meals a household eats gathered food as it is and then
-// grain uncooked, a ration of grain feeding 0.75 of a ration of need (VB-327); a cook at work at the end of work finishes the pot; the cook
+// grain uncooked, a ration of grain feeding 0.75 of a ration of need (VB-327); the meal
 // cooks the seed a short household would eat (VB-388). Grain is cooked unground here, at ECON.unground grain a ration (VB-009; flour from
 // the quern, 1 to 1, is tests/quern.js's).
 const VB = require('./lib/load.js').loadModules({ patchable: true }),
   G = VB.gen,
   Sim = VB.sim,
+  Stores = VB['sim/stores'],
   Pot = VB['sim/pot'];
-const { ECON, DAY, WORK } = VB['sim/rules'],
+const { ECON, DAY } = VB['sim/rules'],
   { FOODS } = VB['sim/goods'],
-  { dailyNeed, feedHousehold } = VB['sim/hunger'],
-  { KINDS } = VB['sim/kinds'];
+  { dailyNeed, feedHousehold } = VB['sim/hunger'];
 const { moveClock } = require('./lib/clock.js'),
   { checkState } = require('./lib/invariants.js');
 let failed = 0;
@@ -219,7 +219,7 @@ check(ECON.uncooked === 0.75, 'uncooked grain: a ration feeds 0.75');
   check(hh.hungryDays === 1 && grain(hh) === 0 && near(Pot.freshHeld(st, hh), 0), 'short: all eaten, a hungry day');
 }
 
-// --- the seed a short household eats is cooked (VB-388): a cook is posted for it, and the meal eats it cooked, not at the raw rate
+// --- the seed a short household eats is cooked (VB-388): the day's meal cooks it, not at the raw rate
 {
   const { st, hh } = home(0),
     f = st.farmsteads[hh.farmstead],
@@ -228,93 +228,47 @@ check(ECON.uncooked === 0.75, 'uncooked grain: a ration feeds 0.75');
   const seed = VB['sim/hunger'].seedReserve(st, hh);
   hh.grain = { barley: seed };
   hh.fresh = [];
-  hh.cookDay = -1;
   st.pawns[hh.members[0]].health = VB['sim/rules'].HEALTH.seedBelow - 1; // Kim 8 Dec: seed is eaten only when someone is starving
-
-  hh.waterDay = 15;
-  const c = { season: 1, sday: 3, day: 15, hour: 15 },
-    asked = [];
-  KINDS.cook.available(st, hh, f, c, (key) => asked.push(key));
-  check(seed > need && asked.length === 1, `a household with only its seed posts a cook (${asked.length})`);
-  KINDS.cook.done(st, { day: c.day }, hh, c);
+  Stores.put(st, hh, 'wood', 8, 'plot');
+  const told = () => st.record.filter((e) => e.kind === 'seedEaten').length;
+  check(seed > need, 'the seed kept back is more than a day eats');
+  feedHousehold(st, hh, 1);
   check(
-    near(hh.goods.meals, need) && near(grain(hh), seed - need * U),
-    `the cook cooks the day's seed: ${hh.goods.meals} meals, ${seed - grain(hh)} seed`,
+    hh.hungryDays === 0 && near(hh.goods.meals, 0) && near(grain(hh), seed - need * U),
+    `the day's seed is eaten cooked, none at the raw rate: ${seed - grain(hh)} seed`,
   );
-  const told = st.record.filter((e) => e.kind === 'seedEaten').length;
-  feedHousehold(st, hh);
-  check(
-    hh.hungryDays === 0 && near(grain(hh), seed - need * U) && told >= 1,
-    'eaten cooked: no seed at the raw rate, the unsown fields told',
-  );
-  hh.cookDay = -1;
-  hh.goods.meals = 0;
+  check(told() === 1, 'the unsown fields told');
+  // no wood: the same day eats its seed raw; a larder that covers the day: no seed
+  Stores.take(st, hh, 'wood', Stores.heldOf(hh, 'wood'), 'plot');
+  st.pawns[hh.members[0]].health = VB['sim/rules'].HEALTH.seedBelow - 1;
+  hh.grain = { barley: seed };
+  feedHousehold(st, hh, 1);
+  check(near(grain(hh), seed - need / 0.75), `with no wood it is eaten uncooked: ${seed - grain(hh)} seed`);
+  Stores.put(st, hh, 'wood', 8, 'plot');
+  hh.grain = { barley: seed };
   hh.larder = [{ kind: 'salt meat', n: 2 * need, until: st.t + 40 * DAY }];
-  asked.length = 0;
-  KINDS.cook.available(st, hh, f, c, (key) => asked.push(key));
-  check(asked.length === 0, 'a larder that covers the day: no seed to cook');
+  feedHousehold(st, hh, 1);
+  check(near(grain(hh), seed), 'a larder that covers the day: no seed cooked');
 }
 
-// --- a run: fish and gathered food go into pots, a cook at work at the end of work finishes, the state keeps its invariants
-check(KINDS.cook.rhythm?.late === true, "the cook's job is finished after the end of work");
+// --- a run: fish and gathered food go into pots, the state keeps its invariants
 {
-  const st = Sim.seed(world7, 7, 'heirs', null, { spring: true }); // heirs: larger households, where a cook is still at the pot at the end of work (at 12 tiles an hour
-  // the founders' cooks are done by then)
+  const st = Sim.seed(world7, 7, 'heirs', null, { spring: true });
   const pots = [0, 0, 0, 0],
     pot = Pot.cookMeal;
-  let late = 0,
-    finished = 0;
   Pot.cookMeal = (...a) => {
     const k = pot(...a);
     pots[Math.min(k, 3)]++;
     return k;
   };
   try {
-    const Jobs = VB['sim/jobs'],
-      { issue } = VB['sim/commands'];
-    for (let d = 0; d < 36; d++) {
-      // Since the head's day (VB-466) the meal's hand is called at 14:00, and no pot is left so late by itself: every sixth day one
-      // household's pot is found empty an hour before the end of work, its cook is asked for and its mistress sent to it.
-      if (d % 6 === 3) {
-        Sim.advance(st, d * DAY + WORK[1] - 1 - st.t);
-        const c = Sim.cal(st.t);
-        for (const id of st.liveHouseholds) {
-          const hh = st.households[id],
-            f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
-          const cook =
-            f &&
-            f.household === id &&
-            hh.members.find((m) => st.pawns[m].alive && st.pawns[m].role === 'wife' && !st.agents[m].job);
-          if (cook === undefined || cook === false || cook === null || st.jobs.has(`cook:h${id}:${c.day}`)) continue;
-          hh.cookDay = -1;
-          hh.goods.meals = 0;
-          let key = null;
-          KINDS.cook.available(st, hh, f, c, (k, site, extra) => {
-            key = k;
-            Jobs.post(st, k, 'cook', { type: 'household', id }, site, extra);
-          });
-          if (key && issue(st, { actor: cook, verb: 'work', target: key, source: 'planner' }) === true) break;
-        }
-      }
-      Sim.advance(st, d * DAY + WORK[1] - 0.1 - st.t);
-      const busy = [];
-      for (const id of st.living) {
-        const a = st.agents[id];
-        if (a.job && a.job.kind === 'cook' && a.leg && a.leg.kind === 'work')
-          busy.push({ a, hh: st.households[st.pawns[id].household] });
-      }
-      Sim.advance(st, 0.2);
-      for (const b of busy) if (b.a.job && b.a.job.kind === 'cook') late++;
-      Sim.advance(st, 2.5);
-      for (const b of busy) if (b.hh.cookDay === d) finished++;
-    }
+    Sim.advance(st, 36 * DAY);
   } finally {
     Pot.cookMeal = pot;
   }
   const bad = checkState(st);
   check(!bad.length, 'invariants: ' + bad.slice(0, 3).join('; '));
   check(pots[2] + pots[3] > 0, `mixed pots by the autumn: ${pots.join(', ')}`);
-  check(late > 0 && finished >= late, `cooks at work at the end of work go on (${late}) and finish (${finished})`);
 }
 if (failed) {
   console.error(`pot: ${failed} failed`);

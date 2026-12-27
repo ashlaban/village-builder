@@ -35,12 +35,11 @@ text and the code disagree, the code is right.
   Fresh water (VB-1581; design.md, Water by the site) is laid by `src/gen/water.ts` after the ground: a tile's source (`w.fresh`) and the
   depth to the ground's water (`w.waterDepth`, `WATERTABLE`), shown only as a band. The walk to it (`w.freshWalk`) needs the walking
   costs, which are the simulation's, so `src/sim/water.ts` lays it where a world enters a state (`makeState`, and `load` before the
-  saved fields are put back): from the land as generated, never saved, never recomputed. The fetch reads them through a farm's
-  source (VB-1582); the site search weighs a site's daily fetch by them (`siteFetch`, array reads) and a leader's estimate of a site's
-  water is `siteWater` (VB-1583: the source, the well of the village joined, a well of its own by its band); the tile card and the
-  Fresh water overlay (`src/page/water.js`) show them. The day's fetch has one reckoning, `dayFetch(walk, people, cart)` (VB-1604: the
-  trips by hand and with a cart and their hours), read by the household's panel and the well's test (`waterOf`: its people at home,
-  `atHome`, and its cart), by the site's estimate (by hand alone) and by `sim/chores`, which keeps the choice a trip makes.
+  saved fields are put back): from the land as generated, never saved, never recomputed. A farm's
+  source is found through them (VB-1582). Water is no task (Kim, 26 Dec 2026): how good a farm's water is (`goodness`: the walk to its
+  source, less a silting well's silt) lowers its household's chance to fall ill and to die (`illness`, read by `sim/deaths`), and what it
+  lacks (`lack`, hours a year) is weighed by the site search (`plotLack`, `siteLack`, array reads), a leader's estimate of a site
+  (`siteWater`) and the well's test (`waterOf`); the tile card and the Fresh water overlay (`src/page/water.js`) show them.
   Wells (VB-1584): a well's hours and stone are `world/water`'s one rule by the depth (`wellHours`, `wellStone`); a household's well is
   `src/sim/wells.ts` (the making `well` and its kind `housewell`, the head's test `pays` on its planning day, `stoneLacking`, which
   `sim/building`'s stone step reads), a village's `src/sim/green.ts`; `village.well` is the well's tile, and a finished well is a source

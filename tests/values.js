@@ -1,5 +1,5 @@
 // @suite fast
-// Task values (sim/value; Kim, 4 Dec: design.md, Task values): the worth of cooking, wood and fishing is finite and not below 0, read
+// Task values (sim/value; Kim, 4 Dec: design.md, Task values): the worth of wood and fishing is finite and not below 0, read
 // only, and their urgency is VALUE.scale times its days an hour; a day of food counts more the shorter the stores.
 const assert = require('assert');
 const VB = require('../src/load.js'),
@@ -20,16 +20,13 @@ for (let d = 0; d < 30; d++) {
     if (hh.dissolved) continue;
     const f = st.farmsteads[hh.farmstead],
       c = Sim.cal(st.t);
-    for (const k of ['cook', 'wood']) {
+    for (const k of ['wood']) {
       const j = { kind: k, farm: f },
         w = KINDS[k].worth(st, j, c);
       assert.ok(Number.isFinite(w.days) && w.days >= 0 && w.perHour >= 0, `${k}: ${JSON.stringify(w)}`);
       // one value: the kind declares its worth alone, and sim/fit reads its urgency from it (VALUE.scale × perHour)
       assert.strictEqual(KINDS[k].urgency, undefined, `${k}: no urgency of its own`);
     }
-    // with no cooking pot the cook takes longer, and an hour of it is worth less
-    const per = (hours) => KINDS.cook.worth(st, { kind: 'cook', farm: f, hours }, c).perHour;
-    assert.ok(Math.abs(per(3) * 3 - per(undefined) * KINDS.cook.hours) < 1e-9, "the cook's worth by its own hours");
     read++;
   }
   assert.strictEqual(sha(canon(kept(st))), before, 'read only');

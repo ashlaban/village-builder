@@ -21,7 +21,7 @@ const FRESHES = [
 // which no well is dug (w.waterDepth holds NO_WELL there); a well's hours are `flat` (the curb and the sweep) and `perMetre` down to
 // the water, from `least` metres, the shallowest a well is; startWalk: a farm that has stood for years further than this, in hours one way, from
 // any source starts with a well of its own (sim/water, VB-1582). Proposed, design.md, Water by the site, Wells (Kim, 23 November: starting
-// values). payYears: the years of fetching a well's hours are spread over where a site's water is weighed (sim/water siteWater, VB-1583), and
+// values). payYears: the years a well's hours are spread over where a site's water is weighed (sim/water siteWater, VB-1583), and
 // within which a household's well must pay (sim/wells, VB-1584).
 const WELL = { shallow: 4, middling: 10, deepest: 20, flat: 16, perMetre: 4, least: 1, startWalk: 0.5, payYears: 2 };
 // w.waterDepth where no well can be dug: mountain, tundra, water, and ground whose water lies deeper than WELL.deepest.

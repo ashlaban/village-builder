@@ -1,5 +1,5 @@
 // @sys sim/value [material]: what an hour of a task is worth, in days of survival (Kim, 4 Dec: design.md, Task values), and the urgency
-// a kind takes from it. Each kind that is valued says its own worth beside its rules (its record's `worth`): cooking (sim/chores),
+// a kind takes from it. Each kind that is valued says its own worth beside its rules (its record's `worth`):
 // hoeing and sowing (sim/fieldwork), the wood trip and the cutting (sim/wood), fishing (sim/drying); its urgency is VALUE.scale times
 // its days an hour. A day is the household's: a ration over its daily need, a unit of firewood over its hearth's day. A day counts more
 // the shorter its store is (sim/foodneed stockWorth, the need rule's curve, read for firewood too); a day of warmth counts VALUE.warmth

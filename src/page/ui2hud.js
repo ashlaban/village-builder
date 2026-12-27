@@ -61,6 +61,9 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
+  /** @type {{tile: number, side: string, pick: string | null, n: number, rent: number, years: number} | null}
+   *  the trade in animals placed out, open at another farm (page/ui2keeper) */
+  keeper: null,
   /** the Trade tab and its round (page/ui2sell)
    * @type {{view: string, good: string | null, buyer: number | null, first: number | null, pay: Record<string, string>,
    *   who: number | null, said: boolean, fit: number}} */
@@ -123,7 +126,7 @@ const ui = {
 };
 // done every day whatever the season's order; grinding (at the quern, or the trip to the mill) and threshing while there is grain to grind
 // or sheaves to thresh (Kim, 11 Dec 2026: standing chores, switched on once)
-const DAILY_KINDS = ['water', 'cook', 'fodder', 'milk', 'grind', 'thresh'];
+const DAILY_KINDS = ['fodder', 'grind', 'thresh'];
 const playedHouse = () => {
   const id = played(),
     hh = id >= 0 && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null,
@@ -474,7 +477,7 @@ const UI_CLICKS = {
     ui.panel = null;
     ui.at = t;
     ui.band = null;
-    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
+    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
     ui.up = false;
     ui.msg = null;
     ui.tapAt = performance.now();
@@ -494,6 +497,11 @@ const UI_CLICKS = {
   placeoff: () => buildPick(null),
   buildhere: () => buildHere(),
   upgrade: (d) => ladderAdd(d.kind, d.what),
+  hirehands: (d) =>
+    sayResult(
+      Sim.head(st, st.player.pawn, 'hireBuilders', { on: d.on === '1' }),
+      d.on === '1' ? 'Hands are hired each morning while you build.' : 'No hands are hired to build.',
+    ),
   yard: (d) => {
     ui.yard = ui.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)
     ui.yardShow = !!ui.yard;
@@ -650,6 +658,24 @@ const UI_CLICKS = {
           : met
             ? `${name} agrees, and is your tenant.`
             : `${name} refuses. The debts stand.`,
+    };
+  },
+  sellfield: (d, b, id) => {
+    const n = +d.n,
+      args = { basis: 'fieldSale', gives: { field: +d.tile }, wants: { good: 'grain', n } },
+      r = Sim.command(st, { actor: id, verb: 'offer', target: +d.to, args, source: 'player' }),
+      name = st.pawns[+d.to].given,
+      sold = !Sim.landLots(st, playedHouse().hh).some((x) => x.tile === +d.tile);
+    ui.oweAsk = null;
+    ui.oweActs++;
+    ui.oweSaid = {
+      r: 'land',
+      text:
+        r !== true
+          ? cap(plainWords(String(r)))
+          : sold
+            ? `Sold to ${name} for ${fmtRations(n)}. What you owed ${name} is taken off; the rest is grain to fetch.`
+            : `${name} refuses.`,
     };
   },
   offerfarm: (d, b, id) => {

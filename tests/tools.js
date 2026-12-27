@@ -81,9 +81,7 @@ check(
   'idle report: waits missing, negative or out of order',
 );
 check(
-  typeof idle.switchesPerPawnYear.other === 'number' &&
-    idle.switchesPerPawnYear.other >= 0 &&
-    idle.switchesPerPawnYear.cookCall >= 0,
+  typeof idle.switchesPerPawnYear.other === 'number' && idle.switchesPerPawnYear.other >= 0,
   'idle report: no switches counted',
 );
 // VB-128: the hunger report prints its summary, with grain quartiles in order

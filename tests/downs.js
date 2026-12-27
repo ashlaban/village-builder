@@ -9,7 +9,7 @@ const { BIOMES, B } = VB['world/biomes'];
 const { ROCK } = VB['world/geology'];
 const { mulberry32 } = VB['gen/noise'];
 const { DOWNS } = VB['gen/downs'];
-const { CLIMATE } = VB['gen/climate'];
+const { LAKE } = VB['gen/climate'];
 const raise = (seed, downs) => {
   const it = VB.gen.generate(seed, { cols: 180, rows: 130, relief: { downs } });
   let r;
@@ -43,14 +43,11 @@ for (const seed of [2, 5]) {
   const deepest = (x) => {
     let most = 0;
     for (let i = 0; i < x.N; i++) {
-      if (x.water[i] && !x.ocean[i] && x.level[i] * x.metres < CLIMATE.clayLine)
+      if (x.water[i] && !x.ocean[i] && x.level[i] * x.metres < LAKE.clayLine)
         most = Math.max(most, (x.level[i] - x.he[i]) * x.metres);
     }
     return most;
   };
-  assert(
-    deepest(w) <= CLIMATE.clayDepth,
-    `seed ${seed}: the lakes lie on their clay (${deepest(w).toFixed(1)} m deep)`,
-  );
+  assert(deepest(w) <= LAKE.clayDepth, `seed ${seed}: the lakes lie on their clay (${deepest(w).toFixed(1)} m deep)`);
 }
 console.log('downs ok');

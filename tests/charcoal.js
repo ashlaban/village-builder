@@ -61,9 +61,9 @@ const pile = (st) => st.households.map((h) => h.goods.wood);
   const trees = st.w.trees[site],
     piles = pile(st),
     a = {};
-  KINDS.burncharcoal.make(st, a, { site }, 1, smith);
+  VB['sim/hand'].take(a, 'charcoal', KINDS.burncharcoal.make(st, a, { site }, 1, smith));
   near(st.w.trees[site], trees - CHARCOAL.trees, 'its trees felled');
-  near(a.load, CHARCOAL.sacks, 'its sacks in the hand');
+  near(a.hand?.n, CHARCOAL.sacks, 'its sacks in the hand');
   assert.strictEqual(Stores.heldOf(smith, 'charcoal'), 0, 'none in the store before it is carried home');
   const home = KINDS.burncharcoal.methods[0].steps.find((x) => x.prim === 'unload');
   home.deliver(st, null, smith, st.farmsteads[smith.farmstead], a);
@@ -72,11 +72,11 @@ const pile = (st) => st.households.map((h) => h.goods.wood);
   assert.deepStrictEqual(pile(st), piles, 'no firewood burnt to charcoal');
   // a last tree gives its part, and so does the part of one
   st.w.trees[site] = 1;
-  KINDS.burncharcoal.make(st, a, { site }, 1, smith);
-  near(a.load, CHARCOAL.sacks / CHARCOAL.trees, 'one tree, its part');
+  VB['sim/hand'].take(a, 'charcoal', KINDS.burncharcoal.make(st, a, { site }, 1, smith));
+  near(a.hand?.n, CHARCOAL.sacks / CHARCOAL.trees, 'one tree, its part');
   st.w.trees[site] = 1.25;
-  KINDS.burncharcoal.make(st, a, { site }, 1, smith);
-  near(a.load, (1.25 * CHARCOAL.sacks) / CHARCOAL.trees, 'a tree and a quarter, theirs');
+  VB['sim/hand'].take(a, 'charcoal', KINDS.burncharcoal.make(st, a, { site }, 1, smith));
+  near(a.hand?.n, (1.25 * CHARCOAL.sacks) / CHARCOAL.trees, 'a tree and a quarter, theirs');
   near(st.w.trees[site], 0, 'and the tile is bare');
   assert.deepStrictEqual(checkState(st).slice(0, 3), [], 'invariants');
 }

@@ -83,8 +83,8 @@ check(
   KIT.every((t) => t === 'ploughshare' || T.condition(hh, t) === 1) && T.rate(st, job('reap')) === 1,
   'and no other tool: reaping goes at the full rate',
 );
-T.wear(st, job('cook'), 100);
-check(near(share(), 1 - 100 * WEAR.hour), 'cooking does not wear the tools');
+T.wear(st, job('grind'), 100);
+check(near(share(), 1 - 100 * WEAR.hour), 'grinding does not wear the tools');
 check(
   near(
     KIT.reduce((n, t) => n + TOOLSET[t].part, 0),
@@ -109,7 +109,7 @@ for (const t of KIT)
       if (o !== t) check(T.rate(st, job(TOOLSET[o].kinds[0])) === 1, `a worn ${t} does not slow the ${o}'s work`);
   }
 check(
-  T.rate(st, job('cook')) === 1 && T.rate(st, job('plow', { type: 'village', id: 0 })) === 1,
+  T.rate(st, job('grind')) === 1 && T.rate(st, job('plow', { type: 'village', id: 0 })) === 1,
   "other work and a village's work are not slowed",
 );
 setTools(hh, 0.5);

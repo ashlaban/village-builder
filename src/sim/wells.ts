@@ -3,10 +3,10 @@ import type { Cal } from './rules.ts';
 import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan, PlanStep, Facility } from '../types.ts';
 import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
-import { YEAR_DAYS, SEASON_DAYS } from './rules.ts';
+import { SEASON_DAYS } from './rules.ts';
 import { targetOf } from './steps.ts';
 import { issue } from './commands.ts';
-import { WATER, dayFetch, waterOf, wellDug, siteWater, slowsDrawing } from './water.ts';
+import { waterOf, wellDug, siteWater, siltsBy } from './water.ts';
 import { conditionOf } from './facilities.ts';
 import * as Records from './facilityrecords.ts';
 import * as VB from '../vb.ts';
@@ -36,11 +36,10 @@ M_sim_eventkinds.eventKinds('sim/wells', {
 // @tunable WELL_KEEP: a well kept (VB-2137 part 5; Kim, 2 Dec; gradual wear, Kim 14 Dec). A well wears and is kept as every building
 //   is (sim/belongings, sim/facilities): its condition is how far it has silted (its silt, 1 - condition), mended by the one upkeep act
 //   (for a well: maintaining, cleaning it out and laying its lining again), offered below its row's `mend` (half silted); its structure
-//   is its long life, at whose end it silts up altogether and is rebuilt where it stood. What is its own: its water seeps in the slower
-//   as it silts, a trip's drawing taking 1 + `slow` times its silt as long (six minutes whole, about an hour nearly silted); and
-//   `rebuild`, the share of the digging's hours that rebuilding a well silted up takes (its shaft stands; the lining's own stone laid
-//   again, no new stone). Starting values.
-const WELL_KEEP = { rebuild: 0.5, slow: 9 };
+//   is its long life, at whose end it silts up altogether and is rebuilt where it stood. What is its own: its water is the less good
+//   by its silt (sim/water goodness), none once it is silted up; and `rebuild`, the share of the
+//   digging's hours that rebuilding a well silted up takes (its shaft stands; the lining's own stone laid again, no new stone). Starting values.
+const WELL_KEEP = { rebuild: 0.5 };
 // The silt of well facility fac (a farm's or the village's): 1 less its condition while it stands, 1 once it has silted up.
 const siltOf = (st: State, fac: Facility) => (fac.built === null ? 1 : 1 - conditionOf(st, fac));
 // The well a household of farm f draws at on `tile`: its own, on its house's tile, or its village's; null where `tile` holds none.
@@ -49,10 +48,10 @@ function wellAt(st: State, tile: number, f: Farmstead | null) {
   const fac = Records.at(st, tile);
   return fac && fac.kind === 'villagewell' ? fac : null;
 }
-// How much longer the drawing takes at `tile` for farm f's household: 1 + WELL_KEEP.slow times the silt of a well there, else 1.
-slowsDrawing((st: State, tile: number, f: Farmstead | null) => {
+// The silt of a well at `tile` as farm f's household draws there; 0 at another source.
+siltsBy((st: State, tile: number, f: Farmstead) => {
   const fac = wellAt(st, tile, f);
-  return fac && fac.built !== null ? 1 + WELL_KEEP.slow * siltOf(st, fac) : 1;
+  return fac ? siltOf(st, fac) : 0;
 });
 // A farm's well, once dug, is a facility of its farm (sim/facilityrecords): it silts as its condition wears and is maintained as its
 // upkeep (sim/facilities offerUpkeep, the household's planning day), and at the end of its structure silts up (fallIn): no source until
@@ -102,17 +101,13 @@ function why(st: State, hh: Household, f: Farmstead) {
     ? null
     : `a ${BANDS[band(st.w.waterDepth[f.house])].name} well may take ${need} loads of stone for its lining, and the heap holds ${have} free`;
 }
-// Whether a well of its own pays farm f's household (design.md, A household's well): the hours of fetching it saves in WELL.payYears,
-// the household's day's fetch as it is made (VB-1604; sim/water waterOf: the trips its people at home make at its source as found,
-// farmstead.water, with its cart where that is the cheaper) against the drawing at the door for each trip, are more than the well's
-// hours at the head's estimate, the middle of the ground's band. A farm with no water in reach reckons the farthest fetch a farm
-// makes. Numbers the farm's source already holds, and the household's members counted: nothing is searched.
+// Whether a well of its own pays farm f's household (design.md, A household's well): what water at the door is worth to it over the water
+// it has (sim/water waterOf's lack, hours a year), over WELL.payYears, is more than the well's hours at the head's estimate, the middle
+// of the ground's band. Numbers the farm's source already holds: nothing is searched.
 function pays(st: State, f: Farmstead) {
   const d = st.w.waterDepth[f.house];
   if (!f.water || !(d < NO_WELL) || hasWell(st, f)) return false;
-  const W = waterOf(st, f),
-    fetch = W.none ? dayFetch(WATER.search, W.people, W.kind).hours : W.hours;
-  return (fetch - dayFetch(0, W.people, W.kind).hours) * WELL.payYears * YEAR_DAYS > digHours(st, f, bandMid(band(d)));
+  return waterOf(st, f).lack * WELL.payYears > digHours(st, f, bandMid(band(d)));
 }
 // A household makes its land first (as its building step does, sim/building): while it has fewer fields than its plan wants, or
 // keeps animals with no meadow to mow for them, its head's rule begins no well (tests/meadows.js: a founder's first meadow is late
@@ -135,15 +130,15 @@ const means = (st: State, hh: Household, f: Farmstead) =>
   ground(st, hh, f) === null &&
   (f.wellMeant || (!Projects.ownOf(st, hh.id) && pays(st, f) && !landFirst(st, hh, f)));
 // ---- the well a new site was chosen for (VB-1587; design.md, Water by the site, Wells, At a new site) ----
-// The farm f just founded on its site in village v by `people` settlers: where the site's water, as its leader reckoned it before
+// The farm f just founded on its site in village v: where the site's water, as its leader reckoned it before
 // placing the house (sim/water siteWater: the site search's least), is the well it means to dig, the farm is marked so. Array reads,
 // and one bounded search from the site where the village it joins has a well.
-function siteWell(st: State, f: Farmstead, v: Village, people: number | undefined) {
+function siteWell(st: State, f: Farmstead, v: Village) {
   // @state farmstead.wellMeant: true while the farm's site, chosen for the well its settlers mean to dig (sim/settle settleFarm), has
   //   no well yet: its household gathers the lining's stone and digs with the booth and the clearing, whatever the season and its
   //   land; absent otherwise, and once water is struck (VB-1587)
   // @notstock farmstead.wellMeant: land, buildings and their records (fields, meadows, a site's timber)
-  if (siteWater(st, f.house, people, v).by === 'well') f.wellMeant = true;
+  if (siteWater(st, f.house, v).by === 'well') f.wellMeant = true;
 }
 // A load of stone has come onto household hh's heap (sim/building stoneHome): at a site chosen for its well the digging is begun with
 // the last load of its lining, by the head, through the verb every head has. A comparison a load.

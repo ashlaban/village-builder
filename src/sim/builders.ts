@@ -1,7 +1,7 @@
 // @sys sim/builders [agency]: who a head hires for the open step of its own project (VB-2225; design.md section 7, Grain buys hours): the
 import type { State, Household } from '../types.ts';
 import * as VB from '../vb.ts';
-import { DAY, WORK } from './rules.ts';
+import { BUILD, DAY, WORK } from './rules.ts';
 import { landRate } from './crops.ts';
 import { KINDS, isOpen } from './kinds.ts';
 import { doneOf } from './work.ts';
@@ -10,7 +10,8 @@ import * as Stores from './stores.ts';
 import * as Spare from './spare.ts';
 import * as Projects from './projects.ts';
 import * as Hands from './hands.ts';
-import { unplanned } from './records.ts';
+import { unplanned, notLivingWhy } from './records.ts';
+import { register } from './commands.ts';
 import { atLeast } from './ages.ts';
 import { yearlyRations } from './fieldplans.ts';
 import { hoursBetween } from './villagehours.ts';
@@ -40,8 +41,9 @@ type Hand = { id: number; hours: number; rate: number; gain: number };
 // poor, the savers) reckon the customary wage as their other work; anyone else is asked only where it works faster than the hirer's own.
 // One who works faster than the hirer's own may leave the work of its day at home for it (Kim, 22 Dec 2026): it then reckons its other work
 // at what an hour is worth to its household (sim/levies hourWorth), the land's in a season short of hands.
-// `work`: the hours there are to do, which no hand is hired beyond.
-function handsFor(st: State, hh: Household, craft: string | undefined, work = Infinity) {
+// `work`: the hours there are to do, which no hand is hired beyond, but for the least a hand is hired for (else the last hours of a work
+// only a hired hand can do would never be done); `least`: the level at the craft the step asks for.
+function handsFor(st: State, hh: Household, craft: string | undefined, work = Infinity, least = 0) {
   const home = st.farmsteads[hh.farmstead!].village,
     own = ownSpeed(st, hh, craft),
     left = Math.max(0, WORK[1] - Math.max(WORK[0], st.t % DAY)),
@@ -57,12 +59,15 @@ function handsFor(st: State, hh: Household, craft: string | undefined, work = In
       const poor = o.farmstead !== null && Stores.grainOf(o) < yearlyRations(st, o);
       const spare = new Map(Hands.spareOf(st, o));
       for (const [id, whole] of Hands.spareOf(st, o, true)) {
+        if (least && craft && Skills.level(st, id, craft) < least) continue;
         const done = speedAt(st, id, craft) / own,
           free = spare.get(id) ?? 0,
           leaves = done > 1 && whole > free; // its day's work at home left to the others there
         if (!leaves && !free) continue;
         VB.count.buildersWeighed++;
-        const hours = Math.floor(Math.min((leaves ? whole : free) - walk, left - walk, work)),
+        const hours = Math.floor(
+            Math.min((leaves ? whole : free) - walk, left - walk, Math.max(work, Hands.HANDS.least)),
+          ),
           forGrain = poor || (demand.has(id) && o.holder !== id) || Hands.saver(st, id);
         if (hours < Hands.HANDS.least || (!forGrain && done <= 1)) continue;
         const other = forGrain && !leaves ? Hands.CUSTOM : hourWorth(st, o),
@@ -74,7 +79,7 @@ function handsFor(st: State, hh: Household, craft: string | undefined, work = In
   }
   return out.sort((x, y) => y.gain - x.gain || y.hours - x.hours || x.id - y.id);
 }
-// What there is to do on household hh's own project today (Projects.ownOf): the first job a hand could take up now, its open step's or a trip for
+// What there is to do on household hh's own project today (Projects.hiresFor): the first job a hand could take up now, its open step's or a trip for
 // its timber, and the hours left in all of them; null while the step waits for what no hand can bring (dry weather, thatch)
 function workOn(st: State, hh: Household) {
   let kind: string | null = null,
@@ -85,21 +90,26 @@ function workOn(st: State, hh: Household) {
     const all = j.hours ?? KINDS[j.kind].hours;
     hours += all - doneOf(st, j);
   }
-  if (kind === 'timber') hours += Projects.openOf(st, hh.id)!.hours; // the step itself, once its timber is there
-  return kind === null ? null : { craft: KINDS[kind].craft, hours };
+  const own = Projects.hiresFor(st, hh.id);
+  if (kind === 'timber' && own) hours += Projects.workStep(own.steps[own.open]).hours; // the step itself, once its timber is there
+  return kind === null ? null : { craft: KINDS[kind].craft, least: KINDS[kind].least, hours };
 }
-// The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.ownOf) while it has
-// grain to spare for their wages (Kim, 13 Dec 2026: grain buys hours), at most HIRE.most. Not the played head's: it hires by its own act
-// (none yet).
+// The head of household hh, at the morning's allotment, hires hands for the open step of its own project (Projects.hiresFor) while it has
+// grain to spare for their wages (Kim, 13 Dec 2026: grain buys hours), at most HIRE.most (a
+// great house's: BUILD.greatHouse.hands). A head planned by its controller hires so while it has said to (the verb hireBuilders).
 function hire(st: State, hh: Household) {
-  if (hh.holder === null || unplanned(st, hh.holder) || hh.farmstead === null) return;
-  let spare = Spare.spare(st, hh, 'hire');
+  if (hh.holder === null || hh.farmstead === null || (unplanned(st, hh.holder) && !hh.hiring)) return;
+  const great = ['greathouse', 'decoration'].includes(Projects.hiresFor(st, hh.id)?.what ?? ''), // more hands, and more grain kept back (sim/greathouse)
+    most = great ? BUILD.greatHouse.hands : Hands.HIRE.most;
+  let spare = Spare.spare(st, hh, great ? 'show' : 'hire');
   if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
   const todo = workOn(st, hh);
   if (!todo) return;
   let rest = todo.hours; // what the hands hired so far leave to do: the next is sought for that
-  for (let n = 0; n < Hands.HIRE.most; n++) {
-    const hand = handsFor(st, hh, todo.craft, rest).find((h) => Hands.projectWage(h.hours, h.rate) <= spare);
+  for (let n = 0; n < most; n++) {
+    const hand = handsFor(st, hh, todo.craft, rest, todo.least).find(
+      (h) => Hands.projectWage(h.hours, h.rate) <= spare,
+    );
     if (!hand) return;
     const { id, hours, rate } = hand;
     Hands.hireForProject(st, hh, id, hours, rate);
@@ -109,6 +119,34 @@ function hire(st: State, hh: Household) {
       VB.count.handsHiredAfar++;
     spare -= Hands.projectWage(hours, rate);
     rest -= hours;
+    if (rest <= 0) return;
   }
 }
+// ---- the verb: a head says whether hands are hired for its buildings ----
+declare module '../types.ts' {
+  interface Household {
+    hiring?: boolean;
+  }
+  interface VerbArgs {
+    hireBuilders: { on: boolean };
+  }
+}
+// @state household.hiring: true while its head has said that hands are hired each morning for what the household builds (the verb
+//   hireBuilders; Proposed, Kim 27 Dec 2026 asked that a player can hire); absent otherwise. Read only for a head planned by its
+//   controller: any other hires by its own rule (hire). Written only here.
+// @notstock household.hiring: a choice
+register('hireBuilders', {
+  name: 'Hire hands to build',
+  does: 'Say whether neighbours are hired each morning for the building under way.',
+  check: (st: State, c) => {
+    const why = notLivingWhy(st, c.actor);
+    if (why) return why;
+    const hh = st.households[c.target];
+    if (!hh || hh.dissolved || hh.holder !== c.actor) return 'only the head of the household hires for it';
+    return typeof c.args?.on === 'boolean' ? null : 'say whether to hire (on)';
+  },
+  run: (st: State, c) => {
+    st.households[c.target].hiring = c.args.on || undefined;
+  },
+});
 export { hire, handsFor, speedAt };

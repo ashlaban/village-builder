@@ -100,7 +100,7 @@ if (lone) {
     const j = post(st3, key, 'haul', own, fd.tile, { field: fd, farm: f });
     j.claims.push(a.id);
     a.job = j;
-    a.load = 2;
+    VB['sim/hand'].take(a, 'haul', 2);
     a.basis = a === member ? 'member' : 'helper';
     a.path = null;
   };
@@ -119,13 +119,13 @@ if (lone) {
   let threw = null;
   try {
     extinct(st3, h);
-    for (const a of [helper, member]) if (a.load > 0) A.arrived(st3, a); // home with the load, as the step would bring it
+    for (const a of [helper, member]) if (a.hand) A.arrived(st3, a); // home with the load, as the step would bring it
     if (thresher && thresher.job) A.complete(st3, thresher);
   } catch (e) {
     threw = e.message;
   }
   check(threw === null, `a dissolved household's work threw: ${threw}`);
-  check(!helper.job && !helper.load && !member.job && !member.load, 'the carriers still carry for a household gone');
+  check(!helper.job && !helper.hand && !member.job && !member.hand, 'the carriers still carry for a household gone');
   check(
     h.unthreshed.reduce((x, n) => x + n, 0) === sheaves0,
     'the loads on the road were booked at its barn from the road',

@@ -8,7 +8,7 @@ import { register } from './commands.ts';
 import { trustOfHolder } from './ownership.ts';
 import {
   holdingOf,
-  living,
+  notLivingWhy,
   trackRoles,
   spouseOf,
   leaveHousehold,
@@ -28,7 +28,7 @@ import { forget, dailyTies, endGoodwill } from './relations.ts';
 import * as Stores from './stores.ts';
 import { dayOfDeath, CAUSES, COLD } from './deaths.ts';
 import { tileAt, placeOf, travelling } from './pose.ts';
-import { stillAtDeath, dropJob } from './agents.ts';
+import { stillAtDeath } from './agents.ts';
 import { playerDied, clearMatchWish } from './player.ts';
 import { funeral } from './occasions.ts';
 import { heirRanking, successorOf } from './heirranking.ts';
@@ -102,8 +102,6 @@ function killNow(st: State, id: number, cause: string) {
   const a = st.agents[id],
     road = travelling(a) ? tileAt(st, ...placeOf(st, a)) : null; // it dies where it fell on the road (VB-287)
   stillAtDeath(st, a);
-  const drink = st.jobs.get(`drink:p${id}`); // the drink it was going for dies with it
-  if (drink) dropJob(st, drink);
   clearMatchWish(st, id, id);
   playerDied(st, id, successorOf); // the player's pawn: its farm, spouse and friends are noted before the death erases them (VB-213)
   const u = unionOf(st, id);
@@ -217,7 +215,7 @@ register('kill', {
   name: 'Kill',
   does: "A pawn dies (the debug drawer's hand).",
   sources: ['debug'],
-  check: (st: State, c) => living(st, c.actor),
+  check: (st: State, c) => notLivingWhy(st, c.actor),
   run: (st: State, c) => killPawn(st, c.actor, 'killed'),
 });
 // retire: a holder hands the farm to the first heir
@@ -226,7 +224,7 @@ register('retire', {
   does: 'A holder hands the farm to the first heir.',
   sources: ['debug'],
   check: (st: State, c) => {
-    const dead = living(st, c.actor);
+    const dead = notLivingWhy(st, c.actor);
     if (dead) return dead;
     const hh = holdingOf(st, c.actor);
     return !hh || hh.dissolved

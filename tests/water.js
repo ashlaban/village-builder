@@ -1,21 +1,19 @@
 // @suite fast
-// VB-1582: the fetch is walked. On drawn maps (tests/lib/tiny.js): a farm's source is the first its household may draw at, by the walk
-// (running water on its own tile, a lake from its bank, its village's well, a well of its own; marsh only when no good water lies within
-// WATER.marshShy further); a house beside a brook fetches in about 0.36 hours and one 7 steps of meadow off in about 1.95; a farm with no
-// water in reach posts no fetch; the water's fit loses nothing for its walk and the fetch heads the list of the member it is given to;
-// marsh water costs HEALTH.marsh and the meal restores; the wells a run starts with are sources on the map.
+// A farm's water (design.md, Water by the site). On drawn maps (tests/lib/tiny.js): a farm's source is the first its household may draw at,
+// by the walk (VB-1582: running water on its own tile, a lake from its bank, its village's well, a well of its own; marsh only when no
+// good water lies within WATER.marshShy further). Water is no task (Kim, 26 Dec 2026): good water, the better the nearer, spares part of
+// the illnesses and the deaths they bring; marsh water, or none in reach, costs HEALTH.marsh a day, and the meal restores. The wells a run
+// starts with are sources on the map.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
-  Jobs = VB['sim/jobs'],
-  Plans = VB['sim/plans'],
   Water = VB['sim/water'];
 const { tinyWorld, tinyState, tileAt } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
 const { FRESH, WELL } = VB['world/water'];
-const { TICKS, DAY, WORK, HEALTH, cal } = VB['sim/rules'];
+const { DAY, HEALTH } = VB['sim/rules'];
+const Rules = VB['sim/registry'];
 const { KINDS } = VB['sim/kinds'];
 const { WATER, source } = Water;
-const tripHours = (walk) => Water.dayFetch(walk, 1).hours; // one trip by hand
 let failed = 0;
 const check = (ok, m) => {
   if (!ok) {
@@ -43,14 +41,14 @@ const brook = (w, i) => {
     far.tile === at(11, 4) && far.cls === FRESH.BROOK && near(far.walk, 0.875),
     `a brook 7 steps of meadow off is the source, 0.875 hours away (${JSON.stringify(far)})`,
   );
-  check(near(tripHours(far.walk), 1.95), `its fetch is about 1.95 hours (${tripHours(far.walk)})`);
+  check(near(Water.near(far.walk), 0.125), `so far off it is worth little: ${Water.near(far.walk)}`);
   brook(w, at(5, 4));
   const by = source(w, house, null);
   check(
     by.tile === at(5, 4) && near(by.walk, 0.125),
     `a brook beside the house is the source, a step off (${JSON.stringify(by)})`,
   );
-  check(near(tripHours(by.walk), 0.36), `its fetch is about 0.36 hours (${tripHours(by.walk)})`);
+  check(near(Water.near(by.walk), 0.875), `and nearly as good as at the door: ${Water.near(by.walk)}`);
   // a well: its village's on the green, not another's; its own on the house's tile
   const w2 = tinyWorld(meadow(24, 9));
   brook(w2, at(11, 4));
@@ -101,81 +99,50 @@ const brook = (w, i) => {
     `a lake, from its bank (${JSON.stringify(lake)})`,
   );
 }
-// ---- 3. the fetch as it is walked: a lone farm, its brook beside the house or 7 steps of meadow off ----
-// The hours a member of the household has the water in hand on the second day (the first begins at the hour of work, with the day's
-// water counted as in): the walk out, the drawing, the walk home laden.
-const fetchOf = (steps) => {
-  const c0 = 8,
-    r0 = 6;
-  // the brook in the house's row, `steps` tiles east of it: laid before the state is made, on a map drawn again once the house is known
+// ---- 3. good water spares illness and its deaths: the more the nearer (a lone farm, its brook 1 or 7 steps of meadow off) ----
+const farmBy = (steps) => {
   const w = tinyWorld(meadow(30, 13));
-  brook(w, tileAt(w, c0, r0) + steps);
-  const st = tinyState(w, [{ house: [c0, r0], sizes: [3] }], { seed: 7, gates: false }),
+  if (steps) brook(w, tileAt(w, 8, 6) + steps); // the house's row
+  const st = tinyState(w, [{ house: [8, 6], sizes: [3] }], { seed: 7, gates: false }),
     hh = st.households[0],
     f = st.farmsteads[hh.farmstead];
   w.fresh[f.house] = FRESH.NONE; // a test's write: without the well a farm that has stood 7 steps off starts with (case 4)
-  let ticks = 0,
-    list = null,
-    scores = null,
-    took = null; // the hour the water was taken in hand
-  const worked = new Set(); // the kinds of full work begun at the house's fields before it
-  while (Math.floor(st.t / DAY) === 0) Sim.advance(st, 1 / TICKS);
-  const d0 = 1,
-    key = `water:h${hh.id}:${d0}`;
-  while (Math.floor(st.t / DAY) === d0) {
-    Sim.advance(st, 1 / TICKS);
-    const j = st.jobs.get(key),
-      plan = Plans.planOf(st, 'household', hh.id);
-    if (j && plan.day && !list && Object.values(plan.day.lists).some((l) => l.includes(key))) {
-      list = Object.values(plan.day.lists).find((l) => l.includes(key));
-      // the water's fit as it is, and as it would be by the house: the walk takes nothing off it
-      const p = st.pawns[hh.holder],
-        c = cal(st.t);
-      scores = [
-        VB['sim/fit'].score(st, p, j, c),
-        VB['sim/fit'].score(st, p, { ...j, site: f.house }, c),
-        VB['sim/fit'].score(st, p, { ...j, kind: 'brew' }, c),
-      ];
-      scores.push(VB['sim/fit'].score(st, p, { ...j, kind: 'brew', site: f.house }, c));
-    }
-    for (const id of hh.members) {
-      const job = st.agents[id].job;
-      if (job && job.kind === 'water') {
-        ticks++;
-        if (took === null) took = cal(st.t).hour + (st.t % 1);
-      } else if (job && took === null && cal(st.t).hour >= WORK[0]) worked.add(job.kind);
-    }
-  }
-  return { st, hh, f, hours: ticks / TICKS, list, key, scores, d0, took, worked: [...worked] };
+  Water.find(st, f);
+  return { st, hh, f, p: st.pawns[hh.holder] };
 };
 {
-  const by = fetchOf(1);
-  check(
-    by.f.water && by.f.water.cls === FRESH.BROOK && near(by.f.water.walk, 0.125),
-    `the farm's source is the brook (${JSON.stringify(by.f.water)})`,
-  );
-  check(by.hh.waterDay === by.d0, 'beside the brook the water is in that day');
-  check(by.hours >= 0.25 && by.hours <= 0.6, `a house beside a brook fetches in about 0.36 hours (${by.hours})`);
-  const far = fetchOf(7);
-  check(near(far.f.water.walk, 0.875), `7 steps of meadow: 0.875 hours one way (${JSON.stringify(far.f.water)})`);
-  check(far.hh.waterDay === far.d0, '7 steps off the water is in that day');
-  check(
-    far.hours >= 1.7 && far.hours <= 2.3,
-    `a house 7 steps of meadow off fetches in about 1.95 hours (${far.hours})`,
-  );
-  check(
-    far.list && far.list.length > 1 && far.took !== null && far.took < WORK[0] + 0.5,
-    `the fetch, 7 steps off, is taken as the work day begins, before the nearer work (taken at ${far.took}; the day: ${far.list}; begun before it: ${far.worked})`,
-  );
-  const s = far.scores;
-  check(
-    s && s[0] === s[1] && s[2] < s[3],
-    `the water's fit loses nothing for its 7 steps (${s && s[0]} there, ${s && s[1]} by the house); a brewing's would (${s && s[2]}, ${s && s[3]})`,
-  );
-  const bad = checkState(far.st);
+  const by = farmBy(1),
+    far = farmBy(7),
+    none = farmBy(0);
+  check(by.f.water.cls === FRESH.BROOK && near(by.f.water.walk, 0.125), `the brook (${JSON.stringify(by.f.water)})`);
+  for (const [o, good] of [
+    [by, 0.875],
+    [far, 0.125],
+    [none, 0],
+  ]) {
+    const { st, f, p } = o,
+      left = 1 - WATER.ill * good;
+    check(near(Water.goodness(st, f), good), `goodness ${good} (${Water.goodness(st, f)})`);
+    check(near(Water.illness(st, p), left), `of its people's illness ${left} is left (${Water.illness(st, p)})`);
+    o.rate = [Rules.value(st, 'illness.incidence', p), Rules.value(st, 'death.hazard', p)];
+  }
+  for (const k of [0, 1])
+    check(
+      by.rate[k] < far.rate[k] && far.rate[k] < none.rate[k] && near(by.rate[k] / none.rate[k], 1 - WATER.ill * 0.875),
+      `${k ? 'death' : 'illness'} the rarer the better the water (${by.rate[k]}, ${far.rate[k]}, ${none.rate[k]})`,
+    );
+  // nobody walks for it: a day's tasks hold no water
+  const { st } = far,
+    kinds = new Set();
+  for (let k = 0; k < 48; k++) {
+    Sim.advance(st, 0.5);
+    for (const j of st.jobs.values()) kinds.add(j.kind);
+  }
+  check(!kinds.has('water') && !kinds.has('drink') && !kinds.has('cook'), `the day's tasks: ${[...kinds]}`);
+  const bad = checkState(st);
   check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 }
-// ---- 4. no water in reach: no fetch is posted, and the page is told why ----
+// ---- 4. no water in reach: the page is told so ----
 {
   const w = tinyWorld(meadow(20, 9)),
     st = tinyState(w, [{ at: [8, 4], farms: 1, sizes: [2] }], { seed: 7, gates: false }),
@@ -183,21 +150,16 @@ const fetchOf = (steps) => {
     f = st.farmsteads[hh.farmstead];
   // the farm has stood for years, so it starts with a well of its own where its ground has one (At the start)
   check(w.fresh[f.house] === FRESH.WELL, 'a farm that has stood far from water starts with a well on its house tile');
+  const W = Sim.waterOf(st, f);
   check(
-    Water.sourceOf(st, f).tile === f.house &&
-      near(Sim.waterOf(st, f).hours, WATER.draw * Water.drawSlow(st, f.house, f)),
-    'and draws there, in the drawing alone (the slower as a well of its age has silted: sim/wells WELL_KEEP.slow)',
+    Water.sourceOf(st, f).tile === f.house && W.walk === 0 && near(W.good, 1 - W.silt, 1e-9),
+    `and draws there, its water as good as its silt leaves it ( ${JSON.stringify(W)})`,
   );
   // without it: none in reach
   w.fresh[f.house] = FRESH.NONE; // a test's write
   Water.find(st, f);
-  const posted = [];
-  hh.waterDay = -1;
-  KINDS.water.available(st, hh, f, { hour: WORK[0], day: 0 }, (key) => posted.push(key));
-  check(
-    f.water.tile === -1 && !posted.length && Sim.waterOf(st, f).none,
-    `no source in reach: no fetch posted (${posted})`,
-  );
+  const N = Sim.waterOf(st, f);
+  check(f.water.tile === -1 && N.none && N.good === 0, `no source in reach (${JSON.stringify(N)})`);
   const bad = checkState(st).filter((m) => m.includes('water'));
   check(!bad.length, `invariants with no source: ${bad.slice(0, 2).join('; ')}`);
   f.water.tile = f.house; // a test's write: a tile that is no source
@@ -230,30 +192,28 @@ const fetchOf = (steps) => {
   const again = Sim.load(tinyWorld(meadow(24, 12)), JSON.parse(JSON.stringify(Sim.save(st))));
   check(again.w.fresh[v.center] === FRESH.WELL, 'a loaded run has its wells on the map');
 }
-// ---- 6. marsh water: the day's water in, the meal cooked, HEALTH.marsh off those it covers ----
+// ---- 6. poor water: a marsh, or none in reach, costs each at home HEALTH.marsh a day, and the meal restores ----
 {
-  const w = tinyWorld(meadow(20, 9)),
-    st = tinyState(w, [{ at: [8, 4], farms: 1, sizes: [2] }], { seed: 7, gates: false }),
-    hh = st.households[0],
-    p = st.pawns[hh.holder],
-    { ate } = VB['sim/hunger'];
-  VB['sim/doing'].said('water').deliver(st, { poor: true }, hh);
+  const day = (cls) => {
+    const { st, hh, f, p } = farmBy(1);
+    f.water = cls === null ? { ...f.water, tile: -1, cls: FRESH.NONE } : { ...f.water, cls }; // a test's write
+    p.health = 50;
+    p.hunger = 0;
+    p.hungerLog.length = 0;
+    hh.goods.wood = 50;
+    st.t += DAY; // a test's clock: the next midnight
+    VB['sim/hunger'].feedHousehold(st, hh, 1);
+    return p.health - 50;
+  };
+  const clean = day(FRESH.BROOK),
+    marsh = day(FRESH.MARSH),
+    none = day(null);
   check(
-    hh.waterDay === cal(st.t).day && hh.marshDay === hh.waterDay,
-    'a fetch at a marsh brings the day in, marked as marsh water',
-  );
-  p.health = 50;
-  ate(st, p, 1, 1, 0, 0, false);
-  const clean = p.health - 50;
-  p.health = 50;
-  ate(st, p, 1, 1, 0, 0, true);
-  const poor = p.health - 50;
-  check(
-    near(clean - poor, HEALTH.marsh, 1e-9) && poor > 0,
-    `marsh water costs ${HEALTH.marsh}, and the meal restores (${clean}, ${poor})`,
+    near(clean - marsh, HEALTH.marsh, 1e-9) && marsh > 0 && none === marsh,
+    `poor water costs ${HEALTH.marsh}, and the meal restores (${clean}, ${marsh}, ${none})`,
   );
 }
 if (failed) process.exit(1);
 console.log(
-  'water ok: sources by the walk, marsh a last resort, the fetch walked (0.36 h beside a brook, 1.95 h at 7 steps), water first',
+  'water ok: sources by the walk, marsh a last resort; good water spares illness, the more the nearer; poor water costs health',
 );

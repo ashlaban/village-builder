@@ -6,7 +6,7 @@ import { onTile } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Norms from './norms.ts';
-import { YEAR } from './rules.ts';
+import { YEAR, TRAVEL } from './rules.ts';
 import { emit, on } from './events.ts';
 import { log, personEvent, fullName, atHousehold, villageOf, ancestorsOf } from './records.ts';
 import { atLeast, ofAge } from './ages.ts';
@@ -16,6 +16,8 @@ import * as Stores from './stores.ts';
 import { kind, jobs, goals } from './tasks.ts';
 import { reachTiles } from './walking.ts';
 import { LANDMARK, BONUS, kindAt, nameOf } from '../world/landmarks.ts';
+import { regard } from './regard.ts';
+import { HOUSE } from './house.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -63,7 +65,7 @@ const STONE_KINDS: StoneKind[] = ['granite', 'sandstone', 'limestone', 'soapston
 // @tunable MEMORIAL: the memorial stone (VB-745; all Proposed by the plan of VB-702, from general reading, none checked by search).
 // within: the years after taking over a farm in which its heir may raise a stone; most: the stones a farm keeps that have not faded; fade: the years in which
 // a stone's term fades to none (straight, read from when it was raised); cap: the most the well-kept house and the stones give a holder
-// together (the house's term first, HOUSE.termStone and tar's together 0.23); term: the standing a sound stone of each kind gives, by custom's
+// together (the house's term first, 0.25 for the finest, sim/house HOUSE.gain); term: the standing a sound stone of each kind gives, by custom's
 // worth (granite plain, marble the finest), times custom's multiplier for its grade; hours: the carving of each kind (granite coarse and
 // long, soapstone cut with a knife); urgency: a side craft's, below the hewing of a quern.
 const MEMORIAL = {
@@ -83,8 +85,7 @@ const MEMORIAL = {
 const NONE = Object.freeze([]);
 const memorialsOf = (f: Farmstead) => f.memorials || NONE;
 // Whether dead pawn p was notable (Kim, 12 Dec 2026: stones for notable deaths): its household's head (`head`: it held the farm handed
-// on), or old (sim/ages), and of a standing at least the middle of its village's living adults' (its last standing, as it died).
-// @reads pawn.standing: the last standing of the dead and of its village's adults, once a death (sim/society, which owns it, loads after)
+// on), or old (sim/ages), and of a regard (sim/regard) at least the middle of its village's living adults' (its last, as it died).
 function notable(st: State, p: Pawn, head = false) {
   if (p.household === null) return false;
   const hh = st.households[p.household];
@@ -94,11 +95,11 @@ function notable(st: State, p: Pawn, head = false) {
   for (const q of st.pawns)
     if (q && q.alive && q.household !== null && ofAge(st, q) && !st.households[q.household].dissolved) {
       const h = st.households[q.household];
-      if (h.farmstead !== null && st.farmsteads[h.farmstead].village === v) S.push(q.standing);
+      if (h.farmstead !== null && st.farmsteads[h.farmstead].village === v) S.push(regard(q, 'stone'));
     }
   if (!S.length) return true;
   S.sort((a, b) => a - b);
-  return p.standing >= S[Math.floor((S.length - 1) / 2)];
+  return regard(p, 'stone') >= S[Math.floor((S.length - 1) / 2)];
 }
 // A claim to raise a stone: pawn heir's, for the dead pawn dead, on farm f, where it holds none already.
 function claim(st: State, heir: number, f: Farmstead, dead: number) {
@@ -151,8 +152,11 @@ function termOf(st: State, p: Pawn) {
   for (let i = 0; i < ms.length; i++) if (honours(st, ms[i], p, hh)) sum += stoneTerm(st, ms[i]);
   return sum;
 }
-// The standing a stone term and a house term give together under the one cap: what is left to the stones after the house's.
-const capped = (term: number, house: number) => Math.min(term, Math.max(0, MEMORIAL.cap - house));
+// The standing a stone term and a house term give together under the one cap: what is left to the stones after the house's (roomFor). A
+// great house and its decoration (sim/greathouse) count as the finest farmhouse here, so that its stones still say something.
+const FINEST = HOUSE.term + HOUSE.gain.farmhouse + HOUSE.gain.stone + HOUSE.gain.tar + HOUSE.gain.tile;
+const roomFor = (house: number) => MEMORIAL.cap - Math.min(house, FINEST);
+const capped = (term: number, house: number) => Math.min(term, roomFor(house));
 // The rock of the best stone the household's heap holds a free load of, by the kind's term, or null.
 function loadOf(st: State, hh: Household): StoneKind | null {
   let best: StoneKind | null = null;
@@ -326,6 +330,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'memorial',
   rations: 0,
+  weight: TRAVEL.load,
   perish: null,
   keeping: false,
   material: 'stone',
@@ -386,6 +391,7 @@ export {
   stoneTerm,
   termOf,
   capped,
+  roomFor,
   loadOf,
   heirOf,
   raise,

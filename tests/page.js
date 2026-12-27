@@ -339,19 +339,19 @@ async function main() {
   else if (qa('#guideBody [data-kind]').length !== names.size)
     fail(`the guide lists ${qa('#guideBody [data-kind]').length} kinds of work, not the ${names.size} sim/kinds names`);
   else {
-    const cook = q('#guideBody [data-kind="cook"]');
-    if (!cook || !/Cook/.test(cook.textContent) || !cook.querySelector('[data-guide-thing="firewood"]'))
-      fail("the guide's Cook row does not name the firewood it needs");
-    click(cook.querySelector('[data-guide-thing="firewood"]'), 'firewood, in the Cook row');
+    const brew = q('#guideBody [data-kind="brew"]');
+    if (!brew || !brew.querySelector('[data-guide-thing="firewood"]'))
+      fail("the guide's Brew row does not name the firewood it needs");
+    click(brew.querySelector('[data-guide-thing="firewood"]'), 'firewood, in the Brew row');
     const fw = q('#guideBody [data-thing="firewood"]');
     if (
       !fw ||
       !fw.open ||
       !fw.querySelector('[data-guide-kind="firewood"]') ||
-      !fw.querySelector('[data-guide-kind="cook"]')
+      !fw.querySelector('[data-guide-kind="brew"]')
     )
       fail(
-        'firewood in the guide does not say it is made by cutting firewood (VB-1653: at the house, from timber) and used by cooking',
+        'firewood in the guide does not say it is made by cutting firewood (VB-1653: at the house, from timber) and used by brewing',
       );
     // the Deeds chapter (VB-1537): a row for each verb of sim/commands, by the name and line it registers with
     click(q('#guideTabs [data-guide-tab="deeds"]'), 'the Deeds chapter');

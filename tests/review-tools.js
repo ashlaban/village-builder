@@ -25,17 +25,16 @@ assert.deepStrictEqual(
 );
 for (const q of Stocks.QUANTITIES)
   assert(q.none && q.none.length > 10 && q.fields.length && q.name, `${q.id}: a line says what happens at none`);
-// what the reviews of 10 and 11 November found is mended: the day's water is read since VB-331 (the cook, the dry day), the woodpile
-// since VB-327 (the cold house, the cook), the stone heap since VB-332 (the foundation)
+// what the reviews of 10 and 11 November found is mended: the woodpile is read
+// since VB-327 (the cold house, the meal), the stone heap since VB-332 (the foundation)
 const rows = new Map(Stocks.build().map((r) => [r.id, r]));
-assert.strictEqual(rows.get('wood').mark, 'used', 'the woodpile is used by the hearth and the cook (VB-327)');
-assert.strictEqual(rows.get('water').mark, 'used', "the day's water is used by the cook and the dry day (VB-331)");
+assert.strictEqual(rows.get('wood').mark, 'used', 'the woodpile is used by the hearth and its meal (VB-327)');
 assert.strictEqual(rows.get('stone').mark, 'used', 'the stone heap is used by the foundation (VB-332)');
 for (const id of ['grain', 'meals', 'hay', 'villageGrain'])
   assert.strictEqual(rows.get(id).mark, 'used', `${id} is used`);
 assert(
-  rows.get('wood').reads.some((r) => r.fn === 'cookWanted') && rows.get('wood').adds.some((a) => a.fn === 'cut.run'),
-  "the woodpile: the cook reads it (VB-327), and its own kind fills it (the firewood's work leg, cut: VB-1775)",
+  rows.get('wood').reads.some((r) => r.fn === 'feedHousehold') && rows.get('wood').adds.some((a) => a.fn === 'cut.run'),
+  "the woodpile: the meal's fire reads it (VB-327), and its own kind fills it (the firewood's work leg, cut: VB-1775)",
 );
 
 // 2. The hours report reads the run and writes nothing: tests/review-hours.js (VB-856: apart, since the scan above takes 4 seconds)

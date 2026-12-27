@@ -161,8 +161,7 @@ VB.counter(
 //   called to and did not work, still owed (fractional, shrinking to TORP.keep a year), or absent. Both written only here.
 // What village v's culture holds a torp or a village's plot owes (sim/customs PRACTICES torpOwes, plotOwes).
 function owes(st: State, v: Village, k: 'torpOwes' | 'plotOwes') {
-  const s = st.cenv && st.cenv.settlements[v.id];
-  return Customs.practiceOf(s ? st.cenv.cultures[s.culture] : null, k);
+  return Customs.practiceOf(Customs.cultureAt(st, v.id), k);
 }
 // Each torp of the villages with its household and its home farm's (both living, two households): [its index in its village's
 // plots, own, home, village].

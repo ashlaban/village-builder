@@ -214,7 +214,7 @@ Object.assign(UI_CLICKS, {
   },
   bup: (d) => {
     const { f } = playedHouse(),
-      args = d.kind === 'stonebase' ? { stonebase: f.house } : { [d.kind]: f.house, what: d.what },
+      args = buildArgs(d.kind, d.what, f.house),
       r = Sim.plan(st, st.player.pawn, 'add', { ...args, ...bAt() });
     sayResult(r, `Added to the plan: the ${ladderOf(d.what).name.toLowerCase()}.`);
     if (r === true) ui.at = -1;

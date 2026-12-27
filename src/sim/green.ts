@@ -502,9 +502,7 @@ M_sim_methods.carry(KINDS.wellstone, 'wellstone', {
   source: true,
   why: 'no stone free on the heap',
   to: 'well',
-  run: (st: State, j: Job, g, at: number, a: Agent) => {
-    a.load = stoneTaken(st, j);
-  },
+  run: (st: State, j: Job) => stoneTaken(st, j),
   met: (st: State, g: Goal) => (g.job.made || 0) > 0,
 });
 Object.assign(KINDS.wellstone, {

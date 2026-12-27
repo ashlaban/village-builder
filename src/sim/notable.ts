@@ -91,7 +91,7 @@ const NOTABLE = {
   gathering: 'Gatherings that concern the played person, as they begin',
   heard: 'What the played person hears said of its household (VB-554)',
 };
-const HUNGER = new Set(['hunger', 'starvation', 'thirst', 'cold']);
+const HUNGER = new Set(['hunger', 'starvation', 'cold']);
 // Did the dead pawn of a `died` event hold the household it died in. Read from the kin index, which keeps a household under every holder
 // it has had since the run was seeded or loaded: right for a death of this session, false for one a loaded save had already passed on.
 function heldAtDeath(st: State, ev: RecordEvent) {

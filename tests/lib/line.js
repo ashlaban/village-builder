@@ -32,8 +32,8 @@ const hashes = (st) => {
 let tally = null,
   trail = null,
   takers = null;
-// the verbs that take a job: work, and a pawn's going for its own drink (sim/drinking: the job `drink` posted for it alone)
-const TAKES = new Set(['work', 'drink']);
+// the verb that takes a job
+const TAKES = new Set(['work']);
 for (const [name, V] of Object.entries(VERBS)) {
   const run = V.run;
   V.run = (st, c) => {

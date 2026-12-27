@@ -3,11 +3,11 @@
 // What took of the settler's health at its last reckoning (st.player.days, VB-1118), each an icon at the house and a sentence in its
 // callout: the warning stands on the land, its words a tap away.
 // The day kept is the last one reckoned (its `t`, at the day's end): its cold is of the roof that stood then, so a shelter raised since is
-// said to have come after it. `dry` is a day without water (sim/hunger's dry day, VB-331), not the roof's.
+// said to have come after it.
 const AILS = [
   ['cold', 'chill', ''],
-  ['dry', 'water', 'A day without water: none was fetched for the house. Fetching water is in the daily routine.'],
-  ['damp', 'foul', 'Marsh water is wearing down its health.'],
+  ['untended', 'ill', 'Nobody at home was well enough to cook and fetch for it.'],
+  ['damp', 'foul', 'Poor water is wearing down its health: a well or a stream would be better.'],
   ['hunger', 'hunger', 'Hunger is wearing down its health.'],
   ['tired', 'tired', 'Lack of sleep is wearing down its health.'],
   ['ill', 'ill', 'It is ill.'],
@@ -485,6 +485,8 @@ function placeView(i, id, hh, f) {
     if (borrow) acts.push(borrow);
     const lend = lendView(i, g.name, id, hh, facts, other); // Lend (Kim, 14 Dec 2026), beside Borrow
     if (lend) acts.push(lend);
+    const animals = keeperAct(i, g, id, hh); // animals placed there, or kept for them (page/ui2keeper)
+    if (animals) acts.push(animals);
   } else {
     title = VB['world/biomes'].BIOMES[w.biome[i]].name + (w.river && w.river[i] > 0 ? ' (river)' : ''); // a river runs through it (Kim, 15 Dec)
     if (!w.water[i]) {
@@ -654,6 +656,9 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
+  const farm = otherFarm(i, f),
+    pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
+  if (pv) return { ...pv, acts };
   // the farmstead's tile under its hex tab (page/ui2anchor houseTabs), every other tile's in tabs of its own, first in the bar
   return { name: title, aside, body, facts: i === f.house ? facts : [...placeTabs(i, fi < 0), ...facts], acts };
 }
@@ -694,6 +699,7 @@ function landMarks(id, hh, f) {
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
       JSON.stringify(ui.cull || 0),
+      JSON.stringify(ui.keeper || 0),
       ui.ainfo,
       ui.dinfo,
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
@@ -966,7 +972,7 @@ function closePlace() {
   ui.at = -1;
   ui.badge = null;
   ui.panel = ui.band = null;
-  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
+  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
   ui.up = false;
   ui.tapAt = performance.now();
   ui.msg = null;
@@ -1024,7 +1030,7 @@ function mapTap(sx, sy) {
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
-  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.rk = null;
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
   ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;
@@ -1036,7 +1042,7 @@ function mapTap(sx, sy) {
 }
 // The act Ale evening at the house of the played head (Kim, 25 Dec 2026): the house opened tonight on a spare barrel, for those of the
 // villages near who wish to come. Its first tap shows the barrel it takes and what to expect of it (Kim, 26 Dec 2026): the guests, the
-// goodwill they would owe and the status, each a chip of the house with its words behind a tap; its second calls it. While it may
+// goodwill they would owe and the standing, each a chip of the house with its words behind a tap; its second calls it. While it may
 // not be called the act is dimmed and a tap says why (sim/venues aleView). Once called, a chip of the house says how many said yes.
 function aleAct(id, f, facts) {
   const guests = Sim.aleGuests(st, f.id);
@@ -1071,7 +1077,7 @@ function aleAct(id, f, facts) {
 // What to expect of an ale evening, a chip each with its words: X is sim/venues aleView's `expect`.
 function aleExpect(X) {
   const { BREW, YEAR_DAYS } = VB['sim/rules'],
-    each = Math.round(1 / (100 * BREW.standing)), // the guests it takes for one of status
+    each = Math.round(1 / (100 * BREW.standing)), // the guests it takes for one of standing
     M = VB['sim/ties'].SOCIAL.memories.ale,
     n = Math.max(1, Math.round(X.guests));
   if (!X.asked)
@@ -1109,8 +1115,8 @@ function aleExpect(X) {
       k: 'alestand',
       icon: goodIcon('standing'),
       n: `~${Math.max(1, Math.round(100 * X.status))}`,
-      label: 'Status to expect',
-      why: `Your status rises by 1 for every ${each} guests who come, for ${BREW.years} years.`,
+      label: 'Standing to expect',
+      why: `Your standing rises by 1 for every ${each} guests who come, for ${BREW.years} years.`,
     },
   ];
 }

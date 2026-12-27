@@ -31,4 +31,16 @@ const from = d;
 (day(), day(), (d += 2));
 // in the slack's days left, two trips of three loads; the rest waits for the next slack, as the cottage does
 assert(walls().wood >= 6, `the walls' timber begun by day ${d} (foundation on day ${from}; ${walls().wood} loads)`);
+// in a village whose wood is gone, timber come by otherwise (bought, given) goes into the walls within the hour (Kim, 26 Dec 2026)
+{
+  const hh = st.households[0],
+    s = walls();
+  hh.goods.timber = 0; // lint-allow: owner a test's empty pile
+  s.wood = 10; // lint-allow: owner a test's walls half supplied
+  s.done = 0; // lint-allow: owner a test's walls not begun
+  for (const v of st.villages) v.wood = []; // lint-allow: owner a test's wood is gone
+  VB['sim/stores'].put(st, hh, 'timber', 1, 'felling');
+  Sim.advance(st, 1 + 1 / TICKS);
+  assert(Math.abs(s.wood - 11) < 1e-9, `the load is in the walls: 10 to ${s.wood}`);
+}
 console.log(`cottagetimber: foundation by day ${from}, ${walls().wood} loads of the walls' timber by day ${d}`);

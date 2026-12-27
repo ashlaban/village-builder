@@ -1,6 +1,6 @@
 // @suite fast
 // Mood (VB-062; design.md, Traits, talk and stories: Mood): 50 plus the modifiers in force, within 0 to 100. A modifier for a state is read
-// from the state (hungry, cold, without water, weak), one for an event is written at it into pawn.mods (newly married, a child born, both
+// from the state (hungry, cold, weak), one for an event is written at it into pawn.mods (newly married, a child born, both
 // parents, grieving at the death of a spouse, child or parent) and is gone on time without a pass, and "talked with a friend" is read from
 // the latest talk. A save keeps the event modifiers. One rule reads mood (VB-875): the allowance of a gift, by the giver's mood
 // (sim/exchange's term `mood`), and no other module of the simulation. On the probe's small village.
@@ -48,7 +48,6 @@ function calm(st) {
   }
   for (const hh of st.households) {
     hh.cold = 0;
-    hh.dry = 0;
   }
 }
 const st = probe.state();
@@ -82,13 +81,11 @@ check(
   check(valueOf(st, couple, 'hungry') === -10, `hungry at 0.5: ${valueOf(st, couple, 'hungry')}`);
   hh.cold = 0.5;
   check(valueOf(st, couple, 'cold') === -10, `cold at 0.5: ${valueOf(st, couple, 'cold')}`);
-  hh.dry = 0.2;
-  check(valueOf(st, couple, 'dry') === -10, 'without water');
   p.health = 49;
   check(valueOf(st, couple, 'weak') === -10, 'weak under 50');
-  check(Mood.of(st, couple).mood === 50 - 40, `all four: ${Mood.of(st, couple).mood}`);
+  check(Mood.of(st, couple).mood === 50 - 30, `all three: ${Mood.of(st, couple).mood}`);
   p.hunger = 1;
-  hh.cold = 1; // -20, -20, -10, -10: 50 - 60, held at 0
+  hh.cold = 1; // -20, -20, -10: 50 - 50, 0
   check(Mood.of(st, couple).mood === 0, `held at 0: ${Mood.of(st, couple).mood}`);
   calm(st);
   check(keys(st, couple) === '', 'the states gone, their modifiers too');

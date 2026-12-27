@@ -9,7 +9,7 @@ const st = Sim.seed(island(3), 3, 'solo', null, {}); // seed 3 (7 until lakes st
 const id = st.households[0].holder;
 Sim.inhabit(st, id);
 Sim.setAuto(st, id, false);
-Sim.plan(st, id, 'routine', { kinds: ['water', 'cook', 'fodder', 'milk', 'grind', 'thresh'] });
+Sim.plan(st, id, 'routine', { kinds: ['fodder', 'grind', 'thresh'] });
 Sim.plan(st, id, 'sleep', { from: 21, until: 6 });
 const hh = st.households[st.pawns[id].household];
 const threshHours = () =>

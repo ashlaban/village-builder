@@ -168,7 +168,7 @@ console.log(
   assert.ok(Stores.grainOf(v) - v0 > n - 1e-6, 'all of it came in');
   assert.strictEqual(VB.count.giftUncarried, 0, 'none moved at once');
   // no member who can go: the quarter stays at home
-  for (const id of giver.members) st.agents[id].load = 1; // each carrying a load home (a test's write)
+  for (const id of giver.members) VB['sim/hand'].take(st.agents[id], 'haul', 1); // each carrying a load home (a test's write)
   assert.notStrictEqual(
     issue(st, {
       actor: giver.holder,

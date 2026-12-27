@@ -44,11 +44,10 @@ function lose(season, nights, setup) {
 }
 const WINTER = 3,
   SUMMER = 1;
-const night = (cold, dry) => HEALTH.cold * cold + HEALTH.dry * dry; // a night's cost for an adult
+const night = (cold) => HEALTH.cold * cold; // a night's cost for an adult
 const st0 = make(),
   use = [0, 1, 2, 3].map((s) => VB['sim/climate'].fireSeason(st0, -1, s)),
   day = (s) => Math.min(1, use[s] / VB['sim/climate'].fireUse(st0.w, -1)[3]); // over a normal winter day's (sim/hunger chill)
-// (its water in each day, a test's write: the booth's fetch is tests/boothwater's, VB-1601)
 const booth = (wood) => (st, s, site) => {
   st.booths.push({
     id: 0,
@@ -60,24 +59,20 @@ const booth = (wood) => (st, s, site) => {
     wood,
     cond: 1,
     condAt: st.t,
-    waterDay: 1e9,
   });
   s.roof = 'booth';
 };
 const w2 = lose(WINTER, 2),
   s2 = lose(SUMMER, 2);
-assert.ok(Math.abs(w2 - 2 * night(day(WINTER), 1)) < 1e-6, `two winter nights in the open cost a cold house's: ${w2}`);
+assert.ok(Math.abs(w2 - 2 * night(day(WINTER))) < 1e-6, `two winter nights in the open cost a cold house's: ${w2}`);
 assert.ok(
-  Math.abs(s2 - 2 * night(day(SUMMER), 1)) < 1e-6 && s2 < w2 / 2,
+  Math.abs(s2 - 2 * night(day(SUMMER))) < 1e-6 && s2 < w2 / 2,
   `in summer, less than half: ${s2} against ${w2}`,
 );
 const warm = lose(WINTER, 2, booth(10));
 assert.ok(warm <= 0, `in a booth with wood, nothing lost (it recovers): ${warm}`);
 const cold = lose(WINTER, 2, booth(0));
-assert.ok(
-  Math.abs(cold - 2 * night(1, 0)) < 1e-6,
-  `a booth without wood is an unheated house, under its roof: ${cold}`,
-);
+assert.ok(Math.abs(cold - 2 * night(1)) < 1e-6, `a booth without wood is an unheated house, under its roof: ${cold}`);
 console.log(
   `night: two winter nights in the open cost ${w2.toFixed(2)} health, summer ${s2.toFixed(2)}, a booth with wood none lost`,
 );

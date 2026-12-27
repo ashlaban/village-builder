@@ -1,5 +1,6 @@
 // @sys sim/tar [material]: tar (VB-301), the second good of place: a village's pine (its reach test), the tar pit one household builds and owns, the
 import type { JobKind } from './kinds.ts';
+import * as Hand from './hand.ts';
 import type { NeedCtx } from './foodneed.ts';
 import type { WorthCtx } from './goods.ts';
 import type {
@@ -57,7 +58,7 @@ declare module '../types.ts' {
 // Design: design.md, Goods of place and side crafts (Goods of place, First goods, A well-kept house, The fishing boat; What each good is
 // for: Agreed, 10 Nov). Tar is burnt from resinous pine wood in a funnel-shaped pit (tjärdal) dug on a slope of the pine forest, in the
 // weeks between sowing and haymaking; a barrel is the farm's, held for its house and its boat (a keeping good, sim/stores). Tar gives no
-// standing by itself, only through the well-kept house (HOUSE.termTarred, sim/house). Without the fair (VB-302) a barrel never leaves the
+// standing by itself, only through the well-kept house (HOUSE.gain.tar, sim/house). Without the fair (VB-302) a barrel never leaves the
 // household that burnt it: only the pit's own household tars its house and its boat.
 
 /** Who issues a verb: a settlement for a meeting's verb, else a pawn id. */
@@ -366,7 +367,7 @@ const KINDS: Record<string, JobKind> = {
     ends: {
       // the barrel burnt, in the hand, carried home
       make: (st: State, a: Agent, j: Job, n: number, hh: Household) => {
-        a.load = hh && burnt(st, hh) ? 1 : 0;
+        return hh && burnt(st, hh) ? 1 : 0;
       },
     },
   }),
@@ -443,8 +444,7 @@ M_sim_methods.trip(KINDS.burntar, 'tar', {
   look: 'logs',
   words: 'Carrying the barrel of tar home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    if (a.load === undefined) throw new Error('tar: the barrel carried home has no amount');
-    Stores.put(st, hh, 'tar', a.load, 'tarburn');
+    Stores.put(st, hh, 'tar', Hand.held(a), 'tarburn');
   },
 });
 jobs('sim/tar', KINDS, {

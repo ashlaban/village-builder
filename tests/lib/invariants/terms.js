@@ -18,6 +18,17 @@ module.exports = function check(st, bad, $) {
       !(d && p.alive && p.sex === 'f' && d.n > 0 && st.households[d.household] && !st.households[d.household].dissolved)
     )
       bad.push(`pawn ${p.id}: dower ${JSON.stringify(d)}`);
+    const g = p.giftGoods; // the goods set aside of one or the other, whole and more than none
+    if (
+      g !== undefined &&
+      !(
+        (p.morningGift || p.dower) &&
+        p.alive &&
+        Object.values(g).length &&
+        Object.values(g).every((n) => Number.isInteger(n) && n > 0)
+      )
+    )
+      bad.push(`pawn ${p.id}: giftGoods ${JSON.stringify(g)}`);
     const pr = p.proposal; // a spokesman's match for a member (sim/player, VB-276)
     if (pr !== undefined && !(pr && st.pawns[pr.for] && st.pawns[pr.partner] && pr.for !== p.id))
       bad.push(`pawn ${p.id}: proposal ${JSON.stringify(pr)}`);

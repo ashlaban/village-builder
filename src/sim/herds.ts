@@ -109,18 +109,24 @@ function hayWinters(st: State, hh: Household) {
 }
 // The ewes of household hh's flock at its farm (0 with none)
 const ewesOf = (st: State, hh: Household) => herdOf(st, hh, 'sheep')?.ewes || 0;
+// Beasts a household keeps back for one of its own (a wife's morning gift: sim/terms), by kind. Code, never saved.
+const KEPT: Array<(st: State, hh: Household, kind: string) => number> = [];
+function keepBack(count: (typeof KEPT)[number]) {
+  KEPT.push(count);
+}
+const kept = (st: State, hh: Household, kind: string) => KEPT.reduce((n, count) => n + count(st, hh, kind), 0);
 // Whether household hh may part with a beast of `kind` (given, sold, led away): a cow is never its last, and the hay held still feeds
 // the beasts that stay through the winter (one rule for sim/droving's gift and sim/exchange's offer); a household with no cow may still
 // part with a ewe or a young beast (Kim, 8 Dec 2026).
 function canSpare(st: State, hh: Household, kind: string) {
-  if (
-    kind === 'cow' &&
-    herdsOf(st, hh).reduce(
-      (n, hd) => n + (hd.species === 'cattle' ? hd.head.filter((h) => h.kind === 'cow').length : 0),
-      0,
-    ) < 2
-  )
-    return false;
+  const own = kept(st, hh, kind);
+  if (kind === 'cow' || own > 0) {
+    let n = 0;
+    for (const hd of herdsOf(st, hh))
+      if (hd.species === 'sheep') n += kind === 'ewe' ? hd.ewes : 0;
+      else for (const h of hd.head) if (h.kind === kind) n++;
+    if (n < Math.max(kind === 'cow' ? 2 : 1, own + 1)) return false;
+  }
   return hayHeld(st, hh) >= winterNeed(st, hh) - HERD.hay[kind] * HERD.stallDays;
 }
 // Room the cattle take in the byre: a calf half a place.
@@ -381,8 +387,9 @@ function foundersHerds(st: State, alone = false) {
   // a lone hand mows little; its herd is the village's first without the oxen (Kim, 12 Dec)
   startHay(st, HERD.stall[1] + HERD.stallDays * (alone ? 2 : 1));
 }
-// Populous: 3 in 4 farms keep cattle (2 to 4 cows by household size, a heifer at half of them), half keep 4 to 8 ewes; in each village the
-// farm with most cows keeps the bull and the one with most ewes the ram; a farm of 3 or more cows keeps a pair of oxen if the byre has room.
+// Populous: 3 in 4 farms keep cattle (2 to 4 cows by household size, a heifer at half of them), 17 in 20 keep 4 to 8 ewes (Kim, 26 Dec 2026:
+// with half, most people went in rags from year 3, before the flocks had grown); in each village the farm with most cows keeps the bull and
+// the one with most ewes the ram; a farm of 3 or more cows keeps a pair of oxen if the byre has room.
 function populousHerds(st: State) {
   for (const v of st.villages) {
     const hhs = v.farmsteads
@@ -397,7 +404,7 @@ function populousHerds(st: State) {
         for (let c = 0; c < cows; c++) addHead(st, cattle, 'f', bornAgo(3 + ((rnd(st.rng.herds) * 8) | 0)), 'cow');
         if (rnd(st.rng.herds) < 0.5) addHead(st, cattle, 'f', bornAgo(1 + ((rnd(st.rng.herds) * 2) | 0)), 'heifer');
       }
-      if (rnd(st.rng.herds) < 0.5) {
+      if (rnd(st.rng.herds) < 0.85) {
         const sheep = makeHerd(st, hh, 'sheep');
         sheep.ewes = 4 + ((rnd(st.rng.herds) * 5) | 0);
       }
@@ -583,6 +590,8 @@ export {
   hayHeld,
   hayWinters,
   canSpare,
+  keepBack,
+  kept,
   ewesOf,
   stalled,
   byreRoom,

@@ -3,8 +3,8 @@
 // The day's work), not the whole day weighed anew. On the small constructed state of tests/lib/probe.js (two villages, cattle kept):
 // 1. a task slotted lands where the allotment would have put it when nothing else changed: the same lists and fits, and its members
 //    alone weighed;
-// 2. the milking, opened at 6:00 by the due-queue, reaches a member's list, and every list otherwise stands as the morning made it;
-// 3. a meal (a deadline today) slotted goes first in its hand's list and calls the hand from its work;
+// 2. the herding, opened at 6:00 by the due-queue, reaches a member's list, and every list otherwise stands as the morning made it;
+// 3. a slaughter with its deadline today slotted goes first in its hand's list and calls the hand from its work;
 // 4. a task slotted for the member best fit for it, with no hours left, goes to the next fit, and to the first as a further task;
 // 5. a task slotted takes the hours of a member's lesser task, as the allotment would: that task goes on among the rest.
 const assert = require('assert');
@@ -39,6 +39,11 @@ const thin = (st, hh) => {
   const f = st.farmsteads[hh.farmstead];
   Jobs.post(st, 'grind:test:base', 'grind', owner(hh), f.house, { farm: f });
 };
+// a slaughter at farm f's house whose window closes today: the hay's end is said to be today (a test's declaration, sim/windows onHayEnd)
+const { onHayEnd, doyOf } = VB['sim/windows'];
+onHayEnd((st, j, c) => doyOf(c));
+const dueToday = (st, hh, f) =>
+  Jobs.post(st, `slaughter:test:${hh.id}`, 'slaughter', owner(hh), f.house, { entry: {}, farm: f, hours: 2 });
 const without = (lists, key) =>
   Object.fromEntries(Object.entries(lists).map(([id, l]) => [id, l.filter((k) => k !== key)]));
 
@@ -78,7 +83,7 @@ const without = (lists, key) =>
   assert.deepStrictEqual(checkState(st), [], 'invariants');
 }
 
-// 2. the milking at its hour: slotted by the due-queue, the morning's lists otherwise unchanged and the day not made anew
+// 2. the herding at its hour: slotted by the due-queue, the morning's lists otherwise unchanged and the day not made anew
 {
   const st = state();
   till(st, DAY + WORK[0] - 0.5); // the second day, after the morning's allotment
@@ -86,7 +91,7 @@ const without = (lists, key) =>
   const before = new Map(st.liveHouseholds.map((id) => [id, structuredClone(dayOf(st, id))])),
     looked = new Map(st.liveHouseholds.map((id) => [id, st.plans.households.get(id).looked]));
   VB.resetCounts();
-  till(st, DAY + WORK[0] + 0.5); // past 6:00, when the milking opens
+  till(st, DAY + WORK[0] + 0.5); // past 6:00, when the herding opens
   let slotted = 0;
   for (const id of st.liveHouseholds) {
     const day = dayOf(st, id),
@@ -95,28 +100,26 @@ const without = (lists, key) =>
     // or a member with nothing in hand looked for work this hour and slotted what it found (sim/jobs lookForWork; VB-2121: its fields
     // were hoed and sown on the first day, so nothing of them waits in the morning's lists)
     if (st.plans.households.get(id).looked !== looked.get(id)) continue;
-    const milk = [...(st.jobsBy.get(`household:${id}`) || [])].filter((j) => j.kind === 'milk').map((j) => j.key);
     let lists = day.lists;
-    for (const k of milk) {
-      if (Object.values(lists).some((l) => l.includes(k))) slotted++;
-      lists = without(lists, k);
+    for (const j of st.jobsBy.get(`household:${id}`) || []) {
+      if (j.kind !== 'herd') continue;
+      if (Object.values(lists).some((l) => l.includes(j.key))) slotted++;
+      lists = without(lists, j.key);
     }
-    // the herding opens at 6:00 as well, and is slotted alike
-    for (const j of st.jobsBy.get(`household:${id}`) || []) if (j.kind === 'herd') lists = without(lists, j.key);
     assert.strictEqual(canon(lists), canon(was.lists), `household ${id}: the lists stand as the morning made them`);
   }
-  assert.ok(holders.length === 0 || slotted > 0, `the milking reaches a list (${slotted} slotted)`);
+  assert.ok(holders.length === 0 || slotted > 0, `the herding reaches a list (${slotted} slotted)`);
   assert.deepStrictEqual(checkState(st), [], 'invariants');
 }
 
-// 3. the meal slotted: first in its hand's list, after the fetches alone, and the hand called to it from its work
+// 3. a slaughter whose window closes today slotted: first in its hand's list, and the hand called to it from its work
 {
   const st = state();
   till(st, DAY + 9);
   const hh = pick(st),
     fm = st.farmsteads[hh.farmstead];
   thin(st, hh);
-  // a grinding for every member, so that each who may work is at work when the meal is posted
+  // a grinding for every member, so that each who may work is at work when the slaughter is posted
   for (const m of hh.members) Jobs.post(st, `grind:test:${m}`, 'grind', owner(hh), fm.house, { farm: fm });
   Day.allot(st, hh, Sim.cal(st.t));
   // until every member given a grinding is at it (the walk to the house is longer for some: where the house stands is the generator's)
@@ -129,21 +132,16 @@ const without = (lists, key) =>
     c = Sim.cal(st.t),
     day = dayOf(st, hh.id);
   for (const m of Object.keys(day.free)) day.free[m] = Day.dayHours(); // hours left to each (a test's write: the grindings are short)
-  const key = `cook:test:${hh.id}`,
-    j = Jobs.post(st, key, 'cook', owner(hh), f.house, { farm: f });
-  assert.strictEqual(Day.slotIn(st, hh, j, c), true, 'the meal is slotted');
+  const j = dueToday(st, hh, f),
+    key = j.key;
+  assert.strictEqual(Day.slotIn(st, hh, j, c), true, 'the slaughter is slotted');
   const hand = Object.keys(day.lists).find(
     (id) => day.lists[id].includes(key) && day.fits[id][day.lists[id].indexOf(key)] === null,
   );
-  assert.ok(hand !== undefined, 'the meal heads a list');
-  const list = day.lists[hand],
-    i = list.indexOf(key);
-  assert.ok(
-    list.slice(0, i).every((k) => st.jobs.get(k) && VB['sim/kinds'].KINDS[st.jobs.get(k).kind].rhythm?.first),
-    'after the fetches alone',
-  );
+  assert.ok(hand !== undefined, 'the slaughter heads a list');
+  assert.strictEqual(day.lists[hand][0], key, 'first of all');
   const a = st.agents[hand];
-  assert.ok(working.includes(Number(hand)), `the meal's hand was at work (${hand}; at work ${working})`);
+  assert.ok(working.includes(Number(hand)), `its hand was at work (${hand}; at work ${working})`);
   assert.strictEqual(
     a.job,
     j,
@@ -181,7 +179,7 @@ const without = (lists, key) =>
   const next = Object.keys(day.lists).find((id) => id !== best && at(id) >= 0 && day.fits[id][at(id)] > 0);
   assert.ok(next !== undefined, 'another member is given it');
 }
-// 5. a member with no hours free takes the meal into its day from the hours of its lesser task, which goes on among the rest
+// 5. a member with no hours free takes a slaughter due today into its day from the hours of its lesser task, which goes on among the rest
 {
   const st = state();
   till(st, DAY + 9);
@@ -195,19 +193,19 @@ const without = (lists, key) =>
     worker = Object.keys(day.lists).find((id) => day.fits[id][day.lists[id].indexOf(base)] > 0);
   assert.ok(worker !== undefined, 'the grinding is given a hand');
   for (const id of Object.keys(day.free)) day.free[id] = 0; // nobody has hours free (a test's write)
-  day.fits[worker][day.lists[worker].indexOf(base)] = 1e-6; // and the grinding a lesser fit than any meal's (a test's write)
+  day.fits[worker][day.lists[worker].indexOf(base)] = 1e-6; // and the grinding a lesser fit than any (a test's write)
   const total = (id) => day.hours[id].reduce((a, b) => a + b, 0),
     had = total(worker);
-  const key = `cook:test:${hh.id}`,
-    j = Jobs.post(st, key, 'cook', owner(hh), f.house, { farm: f });
-  assert.strictEqual(Day.slotIn(st, hh, j, c), true, 'the meal is slotted');
+  const j = dueToday(st, hh, f),
+    key = j.key;
+  assert.strictEqual(Day.slotIn(st, hh, j, c), true, 'the slaughter is slotted');
   const hand = Object.keys(day.lists).find(
     (id) => day.lists[id].includes(key) && day.fits[id][day.lists[id].indexOf(key)] === null,
   );
   assert.strictEqual(hand, worker, 'its hand is the member the grinding was given');
   const at = day.lists[hand].indexOf(base),
-    cook = day.hours[hand][day.lists[hand].indexOf(key)];
-  assert.ok(cook > 0, `the meal is given hours (${cook})`);
+    given = day.hours[hand][day.lists[hand].indexOf(key)];
+  assert.ok(given > 0, `the slaughter is given hours (${given})`);
   assert.ok(Math.abs(total(hand) - had) < 1e-9, `the hours of its day are those it had (${total(hand)}, ${had})`);
   assert.ok(
     day.hours[hand][at] < had || day.fits[hand][at] < 0,
@@ -216,5 +214,5 @@ const without = (lists, key) =>
   assert.deepStrictEqual(checkState(st), [], 'invariants');
 }
 console.log(
-  "slot ok: a task slotted lands as the allotment puts it; the milking slotted at 6:00, the lists otherwise standing; the meal heads its hand's list and calls it; no hours left, the next fit; a lesser task's hours taken",
+  "slot ok: a task slotted lands as the allotment puts it; the herding slotted at 6:00, the lists otherwise standing; a slaughter due today heads its hand's list and calls it; no hours left, the next fit; a lesser task's hours taken",
 );

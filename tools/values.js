@@ -28,7 +28,6 @@ function report(VB, st, { village = 0 } = {}) {
       const fd = f.fields.find((x) => !VB['sim/crops'].CROPS[x.crop].fallow);
       const place = fishingPlace(st, hh, f);
       const jobs = {
-        cook: { kind: 'cook', farm: f },
         sow: fd ? { kind: 'plow', farm: f, field: fd, owner: { type: 'household', id: hh.id } } : null,
         wood: { kind: 'wood', farm: f },
         fish: place ? { kind: 'fish', farm: f, water: place.water, boat: place.boat, leaky: place.leaky } : null,

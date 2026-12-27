@@ -4,6 +4,7 @@ import * as VB from './vb.ts';
 import { DIMS, OFF, NOPT, TOTAL, PRACTICES } from './sim/customs.ts';
 import * as A from './sim/attitudes.ts';
 import { AGES } from './sim/ages.ts';
+import { regard } from './sim/regard.ts';
 // ===== Customs: one culture-wide set, local practice per settlement =====
 // A settlement's practice changes only at its yearly meeting; the culture's customs change only at the yearly reckoning after all
 // meetings. What each person holds, and its daily drift, is sim/attitudes' (VB-417); the causes argued here move it through pull and hold.
@@ -252,7 +253,7 @@ function support(
   for (const p of members) {
     const v = voiceOf(p);
     if (v <= 0 || !p.alive) continue;
-    const w = v * p.standing,
+    const w = v * regard(p, 'meeting'),
       q = leanOf && lean > 0 ? leanOf(p) : null;
     if (q && q.att) for (let k = 0; k < TOTAL; k++) S[k] += w * ((1 - lean) * p.att[k] + lean * q.att[k]);
     else for (let k = 0; k < TOTAL; k++) S[k] += w * p.att[k];

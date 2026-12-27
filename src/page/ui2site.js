@@ -29,26 +29,26 @@ const sitePips = (b) =>
 // A reading in words: one row for each of water, soil and wood, [title, line].
 function siteWords(r) {
   const wt = r.water,
-    dur = (h) => (h < 0.75 ? 'about half an hour' : h < 1.25 ? 'about an hour' : `${h.toFixed(1)} hours`),
     src = wt.name ? cap(wt.name.replace(/^an? /, '')) : '',
-    days = wt.dig ? Math.max(1, Math.round(wt.dig / 10)) : 0;
+    days = wt.dig ? Math.max(1, Math.round(wt.dig / 10)) : 0,
+    near = VB['sim/water'].near;
   const water =
-    wt.hours === Infinity || (wt.name === null && wt.well === null)
+    wt.name === null && wt.well === null
       ? ['No water', 'No fresh water in reach, and no well can be dug here.']
       : !wt.byWell
         ? [
             `${src} ${wt.walk < 0.13 ? 'at the door' : walkWords(wt.walk) + ' away'}`,
-            `${cap(dur(wt.hours))} a day fetching water.`,
+            `${cap(healthWords(near(wt.walk)))}.`,
           ]
-        : wt.srcHours < 3
+        : wt.walk < 1
           ? [
               `${src} ${walkWords(wt.walk)} away`,
-              `${cap(dur(wt.srcHours))} a day fetching water. A ${wt.well} well by the house, about ${plural(days, 'day')} of digging, ` +
-                (dur(wt.srcHours) === dur(wt.hours) ? 'saves a little of it.' : `cuts it to ${dur(wt.hours)}.`),
+              `${cap(healthWords(near(wt.walk)))}. A ${wt.well} well by the house, about ${plural(days, 'day')} of digging, ` +
+                `makes it ${healthWords(1).split(' ')[0]}.`,
             ]
           : [
               'Water only by a well',
-              `No stream or lake near. A ${wt.well} well by the house takes about ${days} days of digging; then ${dur(wt.hours)} a day.`,
+              `No stream or lake near. A ${wt.well} well by the house takes about ${days} days of digging; then ${healthWords(1)}.`,
             ];
   const so = r.soil,
     soil = [
@@ -78,7 +78,7 @@ function scoutedSites(seed) {
   const offered = [];
   for (const o of Sim.soloSites(w, seed)) {
     const r = Sim.landing.read(w, o.house);
-    if (r && r.ok && offered.length < 3) offered.push({ ...r, fetch: o.water }); // fetch: siteWater's reading, shown on the card
+    if (r && r.ok && offered.length < 3) offered.push(r);
   }
   Sim.landing.lay(w);
   return offered.length ? offered : Sim.landing.best(w, 3);
@@ -169,11 +169,6 @@ function renderSite() {
       for (const key of ['water', 'soil', 'wood'])
         body += `<div class="u2-row">${SITE_ICON[key]}<b>${esc(wd[key][0])}</b>${sitePips(r[key].band)}</div>`;
       body += `</div><p class="sub">${esc(wd[weak][1])}</p>`;
-      const fe = (site.best.find((b) => b.tile === r.tile) || {}).fetch; // the walk, the daily fetch and the well, as siteWater has them
-      if (fe) {
-        const well = fe.well ? `, a ${fe.well.name} well to dig (${fe.well.hours.toFixed(1)} hours)` : '';
-        body += `<p class="sub">${esc(`Water: ${fe.hours.toFixed(1)} hours a day for ${fe.people === 1 ? 'one' : fe.people}${well}.`)}</p>`;
-      }
     }
     marks.push({
       id: 'read',

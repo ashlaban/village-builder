@@ -48,7 +48,7 @@ function crowd(st, to, n) {
   assert.strictEqual(RUNGS.timber.from, 'cottage');
   assert.deepStrictEqual(
     Object.keys(RUNGS).map((k) => RUNGS[k].gives.sleeps),
-    [0, BOOTH.sleeps, ROOM.cottage, ROOM.timber],
+    [0, BOOTH.sleeps, ROOM.cottage, ROOM.timber, ROOM.hall],
   );
   assert(ROOM.timber > ROOM.cottage && RUNGS.timber.gives.fire === ROOM.timberFire);
   const st = fresh(),
@@ -157,7 +157,11 @@ function crowd(st, to, n) {
   assert.match(VB['sim/rebuild'].rebuildWhy(st, hh), /still stands sound/, 'nor is it to be rebuilt');
   const w = Sim.farmView(st, f.id, st.player && st.player.pawn);
   assert.strictEqual(w.rung, 'timber');
-  assert.deepStrictEqual(w.next, [], 'nothing above the timber house yet');
+  assert.deepStrictEqual(
+    w.next.map((n) => [n.what, n.ok]),
+    [['hall', false]],
+    'above the timber house the great house, on stone only (sim/greathouse)',
+  );
   assert.match(
     String(Sim.plan(st, st.player.pawn, 'add', { upgrade: f.house, what: 'timber' })),
     /built from a cottage/,

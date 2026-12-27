@@ -150,7 +150,7 @@ function tableExtra(T) {
   if (T.terms.gift > 0)
     fact(
       `${faceImg(T.woman, 'mini')}${goodIcon('grieving')}${T.terms.gift}`,
-      `The morning gift stays at the farm, and is ${she.given}'s own if ${he.given} dies first`,
+      `The morning gift is set aside as ${she.given}'s: the farm may not give, sell or pay with it, and it goes with her if ${he.given} dies first`,
     );
   fact(`${goodIcon('wedmove')}${esc(farm)}`, `They will live at ${farm}`);
   for (const k of T.no)

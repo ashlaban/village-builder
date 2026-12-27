@@ -51,7 +51,8 @@ for (const id of dealers) {
   const l = st.pawns[id].load,
     hh = st.households[l.household];
   assert.strictEqual(st.pawns[id].household, hh.id, "a dealer carries its own household's goods");
-  assert.ok(hh.gathering.go[0] === id, 'the first goer deals');
+  // the first of its goers to take its pack (the head most often; another of age when the head sets out later)
+  assert.ok(hh.gathering.go.includes(id) && VB['sim/ages'].ofAge(st, st.pawns[id]), 'a goer of age deals');
   assert.ok(F.weight(l) <= TRAVEL.load - F.FAIR.room + 1e-9, `load ${F.weight(l)}`);
   const v = st.farmsteads[hh.farmstead].village;
   if (v % 2 === 0) assert.ok(F.held(l, 'grain') > 0 && !F.held(l, 'tar'), 'a grain village brings grain');

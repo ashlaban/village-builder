@@ -29,7 +29,7 @@ assert(
 hh.quern = q;
 // the routine with grinding in it: planned work
 Stores.take(st, hh, 'flour', Stores.heldOf(hh, 'flour'), 'grind');
-assert.strictEqual(Sim.plan(st, id, 'routine', { kinds: ['water', 'cook', 'grind'] }), true);
+assert.strictEqual(Sim.plan(st, id, 'routine', { kinds: ['grind'] }), true);
 const flour0 = Stores.heldOf(hh, 'flour');
 let suggested = false;
 for (let h = 0; h < 24 * 2; h++) {

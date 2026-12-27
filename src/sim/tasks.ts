@@ -118,7 +118,7 @@ function joinJobs() {
 //   words   what is said of it: name, label, verb, go, back; `of` (st, j): words read from the state (the flat record's `words`)
 //   where   where it is done, with what: at, needs, gives (the guide's recipe), per (their amounts a task), spot, anim, places, stages, field
 //   work    how it is worked: hours, hands, type, craft, who, pace, minAge, methods, met, ops, can, rate, together, led,
-//           accrues, stock, spills, strayCart, project
+//           accrues, stock, strayCart, project
 //   find    when and where the household finds it: when, available, window
 //   value   what it is worth: worth (days of survival an hour), urgency (a rule of its own), orders (the goods it makes to order), norm, rank, need
 //   rhythm  how it is timed in the day (sim/kinds Rhythm), as it stands
@@ -143,7 +143,6 @@ const FACETS = {
     'led',
     'accrues',
     'stock',
-    'spills',
     'strayCart',
     'project',
   ],

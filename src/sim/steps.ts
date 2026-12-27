@@ -90,18 +90,25 @@ function planFor(st: State, kind: string, id: number): PlanRecord | null {
 }
 // Pawn id's plan record, or null (planFor of a pawn).
 const pawnRecord = (st: State, id: number): PawnPlanRecord | null => (st.plans && st.plans.pawns.get(id)) || null;
-// The first task of household hid's own plan or its members' plans whose goal passes `test`, or null.
-function goalTaskOf(st: State, hid: number, test: (g: PawnTask) => boolean): RecordStep | null {
+// Two walks of a household's tasks, each in its own order, which tells where the same task stands twice: by its steps (findTask,
+// taskStep), the household's own first, then its planners' by id; by its plans' lists (plansIn, taskAt), its planners' first, the
+// household's own last.
+// The first task of household hid whose goal passes `test`: its step and the pawn whose plan it is on (null: the household's), or null.
+function findTask(
+  st: State,
+  hid: number,
+  test: (g: PawnTask) => boolean,
+): { s: RecordStep; pawn: number | null } | null {
   const hp = planFor(st, 'household', hid);
-  for (const s of hp ? hp.ahead : NONE) if (s.what.goal && test(s.what.goal)) return s;
+  for (const s of hp ? hp.ahead : NONE) if (s.what.goal && test(s.what.goal)) return { s, pawn: null };
   for (const id of plannersIn(st, hid))
-    for (const s of pawnRecord(st, id)?.ahead ?? NONE) if (s.what.goal && test(s.what.goal)) return s;
+    for (const s of pawnRecord(st, id)?.ahead ?? NONE) if (s.what.goal && test(s.what.goal)) return { s, pawn: id };
   return null;
 }
+const goalTaskOf = (st: State, hid: number, test: (g: PawnTask) => boolean): RecordStep | null =>
+  findTask(st, hid, test)?.s ?? null;
 // The task steps of household hid's own plan, in their order: a walk of its few days-ahead steps.
 const taskSteps = (st: State, hid: number) => householdPlan(st, hid).ahead.filter((s) => s.what.goal);
-// Whether plan holds a recurring chore of kind k.
-const recursKind = (plan: { ahead: RecordStep[] }, k: string) => plan.ahead.some((s) => s.what.recur === k);
 // The plan a key names ('household:3'), or null.
 function planByKey(st: State, key: string) {
   const i = key.indexOf(':');
@@ -453,38 +460,6 @@ function setRoutine(st: State, id: number, kinds: string[]) {
     ...plan.ahead.filter((s) => s.what.routine === undefined),
   ];
 }
-// ---- recurring tasks (Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window) ----
-// @state a household plan's recurring steps, in its `ahead`: what {recur (a job kind), every (days: 1 a day), window ({from, to}: the
-//   hours of the day its work falls in) or null}; who as any step's (empty: whoever the day allots); begun: absent, or the game day its
-//   work was last held for in the morning's day (sim/day). Written by setRecurring only, by the household's default author ('custom')
-//   or its played head ('pawn'); read by the morning's allotment, which holds their hours in their windows (sim/day held).
-export type Recur = { recur: string; every: number; window: { from: number; to: number } | null };
-// The recurring steps of household plan `plan`, in their order.
-const recurringOf = (plan: { ahead: RecordStep[] }) => plan.ahead.filter((s) => s.what.recur !== undefined);
-// The recurring steps of household hid's plan, none without a plan (sim/projectview: the hours the chores take from a hand's day).
-const householdRecurring = (st: State, hid: number) => {
-  const plan = planFor(st, 'household', hid);
-  return plan ? recurringOf(plan) : [];
-};
-// The plan's recurring tasks become `whats`, in order, by `author`: a kind kept keeps its step (its id, who and begun), its what set anew.
-function setRecurring(st: State, plan: HouseholdPlan, whats: Recur[], author: string) {
-  const old = new Map(recurringOf(plan).map((s) => [s.what.recur, s]));
-  plan.ahead = [
-    ...whats.map((what) => {
-      const s = old.get(what.recur);
-      if (s) return Object.assign(s, { what: { ...what }, author });
-      return { ...make(st, { ...what }, null, { state: 'open' }), author };
-    }),
-    ...plan.ahead.filter((s) => s.what.recur === undefined),
-  ];
-}
-// Whether recurring step s falls due on game day d: never held, held that day (the day's plan weighed again), or `every` days or more before.
-const recurDue = (s: RecordStep, d: number) =>
-  s.begun === undefined || s.begun === d || d - s.begun >= (s.what.every || 1);
-// Recurring step s was held for on game day d (the morning's allotment, sim/day).
-function recurHeld(s: RecordStep, d: number) {
-  s.begun = d;
-}
 // The sleeping hours become s ({from, until}), or none (null).
 function setSleep(st: State, id: number, s: { from: number; until: number } | null) {
   const plan = own(st, id),
@@ -764,16 +739,8 @@ function plannersIn(st: State, hid: number) {
 }
 // The step whose goal is the task of `key` among household hid's: one of the household's own ({s, pawn: null}), else one of a
 // member's own plan ({s, pawn}); null for none. A card's read (sim/reasons).
-function stepOfKey(st: State, hid: number | null, key: string) {
-  if (hid === null) return null;
-  const hp = planFor(st, 'household', hid);
-  if (!hp) return null;
-  for (const s of hp.ahead) if (s.what.goal && s.what.goal.key === key) return { s, pawn: null };
-  for (const id of plannersIn(st, hid))
-    for (const s of pawnRecord(st, id)?.ahead ?? NONE)
-      if (s.what.goal && s.what.goal.key === key) return { s, pawn: id };
-  return null;
-}
+const stepOfKey = (st: State, hid: number | null, key: string) =>
+  hid === null ? null : findTask(st, hid, (g) => g.key === key);
 // The routine's kind was begun today by its command.
 function routineBegun(st: State, id: number, kind: string) {
   const plan = pawnRecord(st, id),
@@ -800,15 +767,12 @@ function goalGot(st: State, hid: number, name: string, tile: number, by = 1) {
 // A trip of timber is home from `tile` with its `loads` (sim/wood' wood, the event timberHome): a fell task there of a plan of the
 // household's members counts its loads, not its trips (VB-1662: a cart's trip brings several); the first by its pawn's id.
 on('timberHome', 'sim/steps', (st: State, { household, tile, loads }) => {
-  for (const pp of plansIn(st, household)) {
-    const t = pp.tasks.find((x) => x.key === undefined && x.kind === 'wood' && x.site === tile);
-    if (!t) continue;
-    const { n, got } = t; // a fell task's (sim/wood)
-    // counted to the part of a load, so a fell task ends with none of its timber left lying (playtest round 5: the rounding ended it
-    // with a remnant at the woods); within a hair of n is n
-    if (n !== undefined && got !== undefined && got < n) t.got = n - (got + loads) < 1e-6 ? n : got + loads;
-    return;
-  }
+  const t = taskAt(st, household, 'wood', tile);
+  if (!t) return;
+  const { n, got } = t; // a fell task's (sim/wood)
+  // counted to the part of a load, so a fell task ends with none of its timber left lying (playtest round 5: the rounding ended it
+  // with a remnant at the woods); within a hair of n is n
+  if (n !== undefined && got !== undefined && got < n) t.got = n - (got + loads) < 1e-6 ? n : got + loads;
 });
 // At a death the pawn's own steps leave its record, with its last task; the record goes if it holds nothing more. Before that the
 // default author (sim/authored, VB-1894) takes back the open tasks, through onGone.
@@ -847,14 +811,8 @@ export {
   plansIn,
   taskAt,
   setRoutine,
-  recurringOf,
-  householdRecurring,
   goalTaskOf,
   taskSteps,
-  recursKind,
-  setRecurring,
-  recurDue,
-  recurHeld,
   setSleep,
   addTask,
   byHand,

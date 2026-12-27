@@ -178,7 +178,7 @@ check(C.brewing(st, hh, BREW.grain).barrels === 1, "with a barrel's grain only, 
     Stores.put(st, hh, 'metal/copper', KETTLE.copper, 'plot');
     Stores.put(st, hh, 'charcoal', KETTLE.hours, 'charburn');
     check(posted(KINDS.kettle, hh, f, 3).length === 1, 'a kettle wanted again, its copper at hand');
-    VB['sim/gifts'].setAside(st, hh, o, 1, 'sale', 'metal/copper', undefined, true);
+    VB['sim/gifts'].setAside(st, hh, o, 1, { kind: 'sale', good: 'metal/copper', hold: true });
     check(near(VB['sim/targets'].heldFor(st, hh, 'metal/copper'), 1), 'a bar sold and not yet fetched');
     check(posted(KINDS.kettle, hh, f, 3).length === 0, 'is no copper for the kettle');
     check(C.beaten(st, hh, hh.holder) === 0 && hh.metal.copper === KETTLE.copper, 'nor is it beaten');

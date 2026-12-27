@@ -3,7 +3,6 @@ import type { Cal } from './rules.ts';
 import type { Household, HouseholdPlan, Job, PawnTask, RecordStep, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
-import { says } from './methods.ts';
 import { CHILD } from './roles.ts';
 import { on } from './events.ts';
 import * as Steps from './steps.ts';
@@ -38,23 +37,13 @@ const onOwn = (st: State, id: number) => {
   const c = st.pawns[id].control;
   return !!c && !c.auto && !!Steps.pawnPlan(st, id);
 };
-let every: string[] | null = null;
-const EVERY = () =>
-  every || (every = Object.keys(KINDS).filter((k) => KINDS[k].rhythm?.every === 1 && KINDS[k].rhythm?.vital === true));
-// The expected hours a day of household hh's daily kinds by its head's judgement H: of each such task open now, its work left and its
-// trip; of a daily kind the household lives by every day (`vital` true: the water, the meal) with none open, the kind's hours. A pass
+// The expected hours a day of household hh's daily kinds by its head's judgement H: of each such task open now, its work left. A pass
 // over the household's open tasks.
 function reserveOf(st: State, hh: Household, H = Estimate.headOf(st, hh)) {
   let h = 0;
-  const seen = new Set();
   for (const j of st.jobsBy.get(`household:${hh.id}`) || none) {
-    const K = KINDS[j.kind];
-    if (!dailyNow(st, j)) continue;
-    seen.add(j.kind);
-    const trip = says(K, 'trip');
-    h += Estimate.workFor(st, H, j) + (trip ? trip(st, j) : 0);
+    if (dailyNow(st, j)) h += Estimate.workFor(st, H, j);
   }
-  for (const k of EVERY()) if (!seen.has(k)) h += KINDS[k].hours || 0;
   return h;
 }
 // The working hours a day pawn id of household hh has for its own steps: a day's, less its share of the daily work the household's

@@ -87,7 +87,7 @@ function poseOf(st: State, a: Agent, at = workTick(st)) {
 // keeps its route (a.path, a.seg).
 const travelling = (a: Agent) => a.journey === 'walk' || a.journey === 'rest';
 // A pawn's state for its task is read from its leg and its hands, never kept (VB-1751; design.md section 7, The task as a plan): at
-// its work, in a work leg; a load in hand, a.load > 0, which only a task's hand holds; else out for it, walking. Bound for nothing: no
+// its work, in a work leg; a load in hand (sim/hand), which only a task's hand holds; else out for it, walking. Bound for nothing: no
 // task in hand, not walking home to its bed, on no journey (the pawn's own time, and the planner's to offer).
 const atWork = (a: Agent) => !!a.job && !!a.leg && a.leg.kind === 'work';
 const unbound = (a: Agent) => !a.job && !a.homeward && !travelling(a);

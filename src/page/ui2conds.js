@@ -32,7 +32,7 @@ function agendaFor(P) {
   return agendaSeen.A;
 }
 // The ails of the house (page/ui2land AILS, by their icon) that are alerts too: hunger and lack of sleep (Kim, 10 Dec); the cold is the
-// fire's alert, water the routine's.
+// fire's alert.
 const ALERT_AILS = ['hunger', 'tired'];
 // A crop out on a field of the farm: sown, growing, ripe or in stooks.
 const ALERT_OUT = ['sown', 'growing', 'ripe', 'stooks'];

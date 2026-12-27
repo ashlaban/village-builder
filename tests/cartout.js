@@ -9,7 +9,7 @@ const VB = require('../src/load.js'),
   A = VB['sim/agents'],
   J = VB['sim/jobs'];
 const { generated } = require('./lib/worlds.js');
-const { TRAVEL, SPEED, cal } = VB['sim/rules'],
+const { TRAVEL, SPEED } = VB['sim/rules'],
   { checkState } = require('./lib/invariants.js');
 // a world of its own each run: seeding and play write to the world (its soil, its wells), and the generator reads it
 const world = () => {
@@ -31,31 +31,32 @@ function run(kind, carts, what, hours = 72) {
   const [site, extra] = what(st, hh, f);
   A.release(st, a);
   A.placeAtHome(st, a);
-  const miss0 = hh.cartMiss;
   const j = J.post(st, `${kind}:out` + st.t, kind, { type: 'household', id: hh.id }, site, extra);
   A.start(st, a, j);
   let pace = null,
     by = null,
     back = 0,
+    missed = 0,
     was = 0;
   for (let k = 0; k < hours * 10 && st.jobs.get(j.key) === j; k++) {
-    if (a.job === j && a.path && a.leg && a.leg.kind === 'walk' && !(a.load > 0) && pace === null) {
+    if (a.job === j && a.path && a.leg && a.leg.kind === 'walk' && !a.hand && pace === null) {
       pace = a.leg.pace / (SPEED * st.w.HW);
       by = hh.carts.length ? hh.carts[0].by : null;
     }
-    hh.waterDay = cal(st.t).day; // a test's write: the day's water is in, so no other hand goes for it (its barrel's misses are not this hand's)
-    hh.waterFor = Infinity;
     for (const id of hh.members) if (id !== a.id && st.agents[id] && st.agents[id].job) A.release(st, st.agents[id]); // the others idle: their loads are not this hand's misses
+    const before = hh.cartMiss;
     Sim.advance(st, 0.1);
-    if (a.job === j && a.load > 0 && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;
-    was = a.job === j ? a.load : 0;
+    // (the task's own misses: it may stand until the head's next planning day, the hand gone to other work meanwhile)
+    if (a.job === j) missed += hh.cartMiss - before;
+    if (a.job === j && a.hand && !(was > 0) && !hh.carts.some((c) => c.by === a.id)) back++;
+    was = a.job === j ? a.hand?.n : 0;
   }
   assert.deepStrictEqual(
     checkState(st).filter((m) => /cart/i.test(m)),
     [],
     `${kind}: invariants of the carts`,
   );
-  return { a, pace, by, back, missed: hh.cartMiss - miss0 };
+  return { a, pace, by, back, missed };
 }
 const hand = () => ({ kind: 'hand', cond: 1, built: 0, by: null });
 const stooks = (held) => (st, hh, f) => {

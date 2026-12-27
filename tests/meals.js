@@ -1,15 +1,14 @@
 // @suite integration
-// Meals: meals are eaten first, grain covers a missed cook (uncooked, at a penalty: tests/pot.js), the cook makes the next meal (of the seed a short
-// household would eat too, VB-388) and may leave other work after 14:00. On the small islands (VB-854).
+// Meals: meals are eaten first; the day's meal is cooked by itself (Kim, 26 Dec 2026: cooking is no task) on the day's fire by whoever keeps
+// at home (of the seed a short household would eat too, VB-388); with no wood, or nobody at home who keeps, grain is eaten uncooked, at a
+// penalty (tests/pot.js). On the small islands (VB-854).
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { scenario } = require('./lib/probe.js');
-const { setClock } = require('./lib/clock.js');
-const { feedHousehold, dailyNeed, seedReserve } = VB['sim/hunger'],
-  { refreshJobs } = VB['sim/jobs'],
-  { complete, start } = VB['sim/agents'];
-const { DAY, cal } = VB['sim/rules'];
+const { feedHousehold, dailyNeed, seedReserve } = VB['sim/hunger'];
+const { DAY, HEALTH } = VB['sim/rules'];
+const SUMMER = 1;
 const fresh = () => scenario('founders');
 const setup = (st, hh) => {
   for (const fd of st.farmsteads[hh.farmstead].fields) fd.stage = 'growing';
@@ -23,7 +22,7 @@ for (const sc of ['founders', 'heirs', 'populous']) {
     assert(Math.abs(hh.goods.meals - 2 * dailyNeed(st, hh)) < 1e-9 && hh.goods.meals > 0, `${sc}: two days of meals`);
 }
 {
-  // meals are eaten before grain; a household whose cook was busy all day still eats from grain; with nothing it is short
+  // meals are eaten before grain; with no fire asked for, grain is eaten uncooked; with nothing it is short
   const st = fresh(),
     hh = st.households[0];
   setup(st, hh);
@@ -33,7 +32,6 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   feedHousehold(st, hh);
   assert(Math.abs(hh.goods.meals) < 1e-9 && Sim.grainOf(hh) === 50 && hh.hungryDays === 0, 'meals first');
   hh.goods.meals = 0;
-  hh.cookDay = -1;
   feedHousehold(st, hh);
   assert(
     Math.abs(Sim.grainOf(hh) - (50 - need / st.ECON.uncooked)) < 1e-9 && hh.hungryDays === 0,
@@ -44,92 +42,52 @@ for (const sc of ['founders', 'heirs', 'populous']) {
   assert.strictEqual(hh.hungryDays, 1, 'no grain and no meals: short');
 }
 {
-  // the cook turns grain into the meals still missing, keeping the seed reserve
+  // the meal cooks itself: grain into what is missing, keeping the seed reserve
   const st = fresh(),
     hh = st.households[0],
     f = st.farmsteads[hh.farmstead];
   setup(st, hh);
-  const need = dailyNeed(st, hh),
-    cook = st.agents[hh.members.find((m) => st.pawns[m].role === 'wife')];
-  hh.goods.meals = need / 2;
-  hh.grain = { barley: 100 };
-  hh.cookDay = -1;
-  const c = cal(st.t),
-    j = { kind: 'cook', farm: f, key: 'k', done: 0, claims: [cook.id] };
-  st.jobs.set('k', j);
-  cook.job = j;
-  complete(st, cook);
-  assert(
-    Math.abs(hh.goods.meals - need) < 1e-9 &&
-      Math.abs(Sim.grainOf(hh) - (100 - (need / 2) * st.ECON.unground)) < 1e-9 &&
-      hh.cookDay === c.day,
-    'cooked up to the next meal, from grain unground (VB-009)',
-  );
-  hh.goods.meals = 0;
-  hh.grain = { barley: 0.2 };
-  hh.cookDay = -1;
-  st.jobs.set('k', j);
-  complete(st, cook);
-  assert(Math.abs(hh.goods.meals - 0.2 / st.ECON.unground) < 1e-9 && Sim.grainOf(hh) === 0, 'only the grain there is');
-  VB['sim/projectplans'].makeProject(st, 'household', hh.id, VB['sim/fieldplans'].fieldProject(st, hh, f.house));
-  hh.goods.meals = 0;
-  hh.grain = { barley: seedReserve(st, hh) };
-  st.pawns[hh.members[0]].health = VB['sim/rules'].HEALTH.seedBelow - 1; // Kim 8 Dec: seed is eaten only when someone is starving
-  st.jobs.set('k', j);
-  complete(st, cook);
-  // VB-388: the seed a short household would eat is cooked (the larder and fresh food first), the rest of the reserve kept
-  const seed = seedReserve(st, hh),
-    other = hh.larder.reduce((s, l) => s + l.n, 0) + VB['sim/pot'].freshHeld(st, hh),
-    want = Math.max(0, need - other);
-  assert(
-    seed > need &&
-      Math.abs(hh.goods.meals - want) < 1e-9 &&
-      Math.abs(Sim.grainOf(hh) - (seed - want * st.ECON.unground)) < 1e-9,
-    `the seed the meal would eat is cooked: ${hh.goods.meals} of ${want}`,
-  );
-  hh.goods.meals = 0;
-  hh.grain = { barley: seed };
-  hh.larder.push({ kind: 'salt meat', n: need, until: st.t + 40 * DAY });
-  st.jobs.set('k', j);
-  complete(st, cook);
-  assert.strictEqual(hh.goods.meals, 0, 'seed is not cooked while the larder covers the day');
-}
-{
-  // from 14:00 a household short of meals calls its best cook off other work; the job it leaves keeps its progress
-  // VB-2093: a household with no herd, whose fodder would come before the cook
-  const st = fresh(),
-    hh = st.households.find((h) => !h.herds.length && h.members.some((m) => st.pawns[m].role === 'wife')),
-    f = st.farmsteads[hh.farmstead];
-  setup(st, hh);
-  setClock(st, Math.floor(st.t / DAY) * DAY + 14);
-  st.jobs.clear();
-  const c = cal(st.t),
-    mate = hh.members.filter((m) => st.pawns[m].role === 'wife')[0],
-    a = st.agents[mate];
-  hh.goods.meals = 0;
-  hh.grain = { barley: 100 };
-  hh.cookDay = -1;
-  const wood = {
-    id: 99,
-    key: 'wood:x',
-    kind: 'wood',
-    owner: { type: 'household', id: hh.id },
-    site: st.villages[f.village].wood[0],
-    done: 1.5,
-    claims: [],
-    posted: st.t,
-    farm: f,
-    live: true,
+  const need = dailyNeed(st, hh);
+  hh.larder = [];
+  hh.fresh.length = 0;
+  const day = (meals, barley, wood = 50) => {
+    hh.goods.meals = meals;
+    hh.goods.flour = 0;
+    hh.grain = { barley };
+    hh.goods.wood = wood;
+    hh.hungryDays = 0;
+    feedHousehold(st, hh, SUMMER);
+    return barley - Sim.grainOf(hh);
   };
-  st.jobs.set(wood.key, wood);
-  start(st, a, wood);
-  a.path = null;
-  a.leg = { kind: 'work', t: 0, x: a.x, y: a.y, seg: 0 };
-  refreshJobs(st, c, true); // every holder reviewed: the cook's task is asked for, and the head calls its hand (VB-466)
-  assert.strictEqual(a.job.kind, 'cook', 'the cook goes home to cook');
-  assert.strictEqual(wood.claims.length, 0);
-  assert.strictEqual(wood.done, 1.5);
-  assert(st.jobs.has('wood:x'), 'the other job stays on the board');
+  const missing = need / 2,
+    waste = VB['sim/pottery'].cooking(st, hh) ? 0 : null; // a founders' household starts with a pot
+  assert.strictEqual(waste, 0, 'setup: a pot');
+  assert(
+    Math.abs(day(need / 2, 100) - missing * st.ECON.unground) < 1e-9 && hh.goods.meals < 1e-9 && !hh.hungryDays,
+    'cooked what the meals lacked, from grain unground (VB-009), and eaten',
+  );
+  // no wood in the pile, or nobody at home who keeps: uncooked, dearer
+  const raw = need / st.ECON.uncooked;
+  assert(Math.abs(day(0, 100, 0) - raw) < 1e-9 && raw > need * st.ECON.unground, 'no wood: eaten uncooked');
+  const grown = hh.members.filter((id) => VB['sim/records'].keeps(st, st.pawns[id]));
+  for (const id of grown) st.agents[id].away = {}; // a test's write
+  const left = hh.members.length - grown.length,
+    ate = day(0, 100);
+  if (left) assert(ate > 0 && Math.abs(ate - dailyNeed(st, hh) / st.ECON.uncooked) < raw, 'nobody who keeps: uncooked');
+  for (const id of grown) delete st.agents[id].away;
+  // Kim 8 Dec: seed is eaten only when someone is starving; VB-388: then cooked, the rest of the reserve kept
+  VB['sim/projectplans'].makeProject(st, 'household', hh.id, VB['sim/fieldplans'].fieldProject(st, hh, f.house));
+  const seed = seedReserve(st, hh);
+  assert.strictEqual(day(0, seed), 0, 'the seed is kept while nobody starves');
+  assert.strictEqual(hh.hungryDays, 1, 'and the day is hungry');
+  st.pawns[hh.members[0]].health = HEALTH.seedBelow - 1;
+  assert(
+    seed > need * st.ECON.unground && Math.abs(day(0, seed) - need * st.ECON.unground) < 1e-9 && !hh.hungryDays,
+    'the seed the meal would eat is cooked',
+  );
+  st.pawns[hh.members[0]].health = HEALTH.seedBelow - 1;
+  hh.larder = [{ kind: 'salt meat', n: 10 * need, until: st.t + 40 * DAY }];
+  assert.strictEqual(day(0, seed), 0, 'seed is not cooked while the larder covers the day');
 }
 {
   // a larder that covers the day in pieces: their sum may pass the want by a rounding error, and the meal must not take a negative amount

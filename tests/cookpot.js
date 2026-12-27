@@ -1,7 +1,7 @@
 // @suite integration
 // The cooking pot (VB-2216, sim/pottery; design.md, The cooking pot, A pot's grade and worth): a household cooks in one pot at a time,
 // which breaks at an age drawn when it is put to use (a gamma about its grade's life); a spare takes its place; with none the household
-// cooks improvised, 1.5 times the hours and the meals 0.9 as far, its variety counting for nothing; a firing makes the cooking pots the
+// cooks improvised, the meals 0.9 as far, its variety counting for nothing; a firing makes the cooking pots the
 // household lacks before crocks. Populous at seed 8 on the small island.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -63,17 +63,11 @@ Stores.put(st, hh, 'cookpot', 1, 'plot');
 check(!P.improvised(st, hh) && P.potInUse(st, hh) && Stores.heldOf(hh, 'cookpot') === 0, 'a bought pot is put to use');
 hh.cookpot.end = st.t - 1;
 check(P.potInUse(st, hh) === null, 'and broken again');
-// improvised cooking: the longer, and the meals 0.9 as far with no variety
-const K = KINDS.cook;
-let job = null;
-hh.cookDay = -1;
-hh.waterDay = 3;
+// improvised cooking: the meals 0.9 as far with no variety
 for (const k of Object.keys(hh.grain)) hh.grain[k] = 0;
 hh.grain.barley = 400;
 Stores.put(st, hh, 'wood', 4, 'plot');
 hh.goods.meals = 0;
-K.available(st, hh, f, { season: 1, hour: 15, day: 3 }, (key, site, extra) => (job = extra));
-check(job && job.hours === 2 * COOKPOT.hours, `improvised cooking posted at ${job && job.hours} hours`);
 const need = VB['sim/hunger'].dailyNeed(st, hh);
 VB['sim/pot'].cookMeal(st, hh, need, COOKPOT.waste);
 const improvisedMeals = hh.goods.meals;

@@ -39,7 +39,11 @@ export type Effect =
   | { k: 'frowned'; pawn: number; n: number }
   | { k: 'raised'; pawn: number; by: number; until: number; marks: { trait: string; high: boolean; word: string }[] }
   | { k: 'taught'; pawn: number; by: number; craft: string; until: number; word: string }
-  | { k: 'pays'; pawn: number; n: number; good: string; once?: true };
+  /** pawn founds a junior branch with n of its living kin, which begins with this legacy (sim/dynasty) */
+  | { k: 'branches'; pawn: number; n: number; legacy: number }
+  | { k: 'pays'; pawn: number; n: number; good: string; once?: true }
+  /** a journey there and back: its walking hours, the rations its walker eats, and the grain it carries out to pay */
+  | { k: 'trip'; pawn: number; hours: number; food: number; pay: number };
 // A kind (decisions.md section 2): `who`, the pawn's position only (a head, the one to marry, a grown member); `options`, what it may be
 // taken for now (which son, which farm), each plain data; `prereqs` for one of them; `take` carries it out once the verb's check holds,
 // and gives the record's words. `weigh` (the judgement of a pawn not played, 0 to 1: taken at its season review from DECIDE.take;

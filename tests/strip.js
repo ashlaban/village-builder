@@ -616,7 +616,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   const { SKILL } = VB['sim/skills'];
   P.pawns[0].skill = SKILL.types.map(() => 0.5);
   for (const k of SKILL.trait) P.pawns[0].traits[VB['sim/traits'].IDX[k]] = 0.5;
-  assert.strictEqual(Sim.plan(P, P.player.pawn, 'routine', { kinds: ['water', 'wood'] }), true);
+  assert.strictEqual(Sim.plan(P, P.player.pawn, 'routine', { kinds: ['grind', 'wood'] }), true);
   assert.strictEqual(Sim.plan(P, P.player.pawn, 'sleep', { from: 22, until: 6 }), true);
   for (const key of ['clear:f0', 'plow:f0.1']) assert.strictEqual(Sim.plan(P, P.player.pawn, 'add', { key }), true);
   const L = laid(P),
@@ -641,7 +641,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     assert.deepStrictEqual([list[0].what, list[0].to - list[0].from], ['sleep', 6], `day ${d}: asleep until 6`);
     assert.deepStrictEqual(
       list.filter((g) => g.what === 'routine').map((g) => g.kind),
-      ['water', 'wood'],
+      ['grind', 'wood'],
       `day ${d}: the routine`,
     );
     assert.strictEqual(list[list.length - 1].what, 'sleep');
@@ -663,9 +663,12 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   // the routine's hours a day, each kind from home; the hours owed at each day's end, by VB-1643's rule
   assert.deepStrictEqual(
     L.routine.map((r) => r.kind),
-    ['water', 'wood'],
+    ['grind', 'wood'],
   );
-  assert(L.routine.every((r) => r.hours > 0) && L.routine[1].hours > L.routine[0].hours, JSON.stringify(L.routine));
+  assert(
+    L.routine.every((r) => r.hours > 0),
+    JSON.stringify(L.routine),
+  );
   assert.strictEqual(L.owed.length, 3);
   const awake0 = L.days[0].filter((g) => g.what !== 'sleep').reduce((n, g) => n + g.to - g.from, 0),
     slept0 = L.days[0].filter((g) => g.what === 'sleep').reduce((n, g) => n + g.to - g.from, 0);
@@ -865,7 +868,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       Sim.advance(s, 0.1);
       if (play) Sim.inhabit(s, 0);
       assert.strictEqual(setAutoOff(s, 0), true);
-      assert.strictEqual(Sim.plan(s, 0, 'routine', { kinds: ['water', 'wood'] }), true);
+      assert.strictEqual(Sim.plan(s, 0, 'routine', { kinds: ['grind', 'wood'] }), true);
       assert.strictEqual(Sim.plan(s, 0, 'sleep', { from: 22, until: 6 }), true);
       for (const key of ['clear:f0', 'plow:f0.1']) assert.strictEqual(Sim.plan(s, 0, 'add', { key }), true);
       return s;

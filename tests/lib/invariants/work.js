@@ -12,19 +12,7 @@ module.exports = function check(st, bad, $) {
     const q = st.workDue,
       inQ = new Set(q || []);
     if (q !== undefined && !Array.isArray(q)) bad.push(`workDue: ${typeof q}`);
-    // VB-1585: the thirsty pawns held due (sim/drinking): in the order of their hour, each a pawn, one thirst entry a pawn at most
-    if (st.thirstDue !== undefined) {
-      const T = st.thirstDue,
-        seen = new Set();
-      if (!Array.isArray(T)) bad.push(`thirstDue: ${typeof T}`);
-      else
-        T.forEach((e, i) => {
-          if (!st.pawns[e.pawn] || typeof e.at !== 'number' || (i > 0 && T[i - 1].at > e.at))
-            bad.push(`thirstDue[${i}]: ${JSON.stringify(e)} out of place`);
-          if (!e.home && seen.has(e.pawn)) bad.push(`thirstDue[${i}]: pawn ${e.pawn} held twice`);
-          if (!e.home) seen.add(e.pawn);
-        });
-    } else if (q) {
+    if (q) {
       if (inQ.size !== q.length) bad.push('workDue: a task twice');
       q.forEach((j, n) => {
         const at = `workDue[${n}] (${j.key})`;

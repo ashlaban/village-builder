@@ -1,5 +1,5 @@
 // @sys sim/expansion [material]: clearing a new plot for those who want to move out, and posting its cottage's stages: site, jobs, progress, release;
-import type { State, World, Household, Job, Village, ProjectPlan, PlanStep, SitePlace } from '../types.ts';
+import type { State, World, Household, Job, Village, ProjectPlan, SitePlace } from '../types.ts';
 import type { JobKind, Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
@@ -11,7 +11,7 @@ import { openGround as farmable, clearable } from './crops.ts';
 import { emit, on } from './events.ts';
 import { bfs, hexSteps, cutsOff, rimFull } from './hex.ts';
 import { walkable, cutTests } from './walking.ts';
-import { plotFetch } from './water.ts';
+import { plotLack, lack } from './water.ts';
 import { gateSide, gateSteps } from './entrances.ts';
 import { FIELD_REACH, farmedLand } from './layout.ts';
 import { carryFrom, carryRank, fieldOption, type CarryOption } from './carry.ts';
@@ -21,6 +21,7 @@ import { stock } from './fish.ts';
 import { setOwner } from './ownership.ts';
 import { log, fullName } from './records.ts';
 import * as Projects from './projects.ts';
+import type { PartyKind } from './party.ts';
 import { workStake } from './claims.ts';
 import { freeFor, woodTaken, hearthWhy } from './territory.ts';
 import { clearTile, fellAll, FELL_HOURS, GRUB_HOURS } from './forest.ts';
@@ -50,7 +51,7 @@ declare module './events.ts' {
     plotCleared: { plot: any };
     plotPassed: { plot: any };
     plotReleased: { plan: ProjectPlan };
-    projectHanded: { plan: any; type: string; id: number };
+    projectHanded: { plan: ProjectPlan; type: PartyKind; id: number };
   }
 }
 // a plot under way is a project plan of its village (sim/plans, VB-123), a plot built a record in village.plots; who gets a plot, and the
@@ -67,8 +68,7 @@ const homeSite = (st: State, hh: Household) => (hh.farmstead === null ? null : h
 
 const MAX_PLOTS = 2,
   REACH = 6,
-  CROWDED = 2, // the most houses a plot's house may touch: open ground on most sides (as the generator's crowd; Kim, 14 Dec 2026)
-  PLOT_PEOPLE = 2; // whom a plot's water is weighed for: the couple a plot is cleared for (one trip a day at any size until VB-1586)
+  CROWDED = 2; // the most houses a plot's house may touch: open ground on most sides (as the generator's crowd; Kim, 14 Dec 2026)
 VB.counter(
   'plotWalk',
   "Holders with a project plan under way walked for the households' plots for their heirs, as a village's plots are asked for " +
@@ -101,13 +101,7 @@ function livePlots(st: State, v: Village) {
     }
   return out;
 }
-// A plot's tiles: its project plan's first step's places, or a plot built's (village.plots, its tiles).
-type PlotTiles = { steps?: PlanStep[]; tiles?: SitePlace[] };
-const tilesOf = (p: PlotTiles): SitePlace[] => {
-  const tiles = p.steps ? p.steps[0].places : p.tiles;
-  if (!tiles) throw new Error('sim/expansion: a plot has no tiles');
-  return tiles;
-};
+const { tilesOf } = Projects;
 // Why village v has no wood for one more hearth, or null (sim/territory hearthWhy): its households and the plots under way in it.
 const newHearthWhy = (st: State, v: Village) => hearthWhy(st, v, livePlots(st, v).length);
 const activePlots = (st: State, v: Village) => livePlots(st, v).filter((p: ProjectPlan) => p.open < 1);
@@ -157,8 +151,8 @@ function nearRegion(w: World, t: number, reg: number) {
 // hearth (newHearthWhy; Kim, 11 Dec 2026).
 // The site is scored as the generator scores a house's (sim/carry: the hours a person a year feeding a household takes there; Kim, 14 Dec
 // 2026): its fields within reach by the walk out of the gate, the fishing and the meadows it could make, and the day's water, the
-// hours a house there would fetch it (VB-1596; sim/water plotFetch: the least of fresh water, the village's well and a well of its own)
-// for the couple it is cleared for (PLOT_PEOPLE). A house touches at most
+// hours a year a house there would lack by it (VB-1596; sim/water plotLack: the least of fresh water, the village's well and a well of its own)
+// A house touches at most
 // CROWDED others. No site is refused for its water. Cost: the walks to the village's well are one search outward from the green within
 // the reach, shared by all the sites and made when the first is scored; none for a caller that asks only whether the village has room
 // (water false: the walk to the green stands in, and no site is refused for its water, so the answer is the same).
@@ -202,7 +196,7 @@ function findSite(st: State, v: Village, water = true) {
     for (const p of [...(u.plots || []), ...livePlots(st, u)])
       for (const tr of tilesOf(p)) if (tr.kind === 'field') fields.add(tr.tile);
   const reach = bfs(w, v.center, REACH, walkable(w)).dist;
-  let fetch = null;
+  let lacks = null;
   for (const [t, d] of reach) {
     if (d < 1 || !freeFor(st, t, v.id) || st.used.has(t) || v.wood.includes(t) || w.river[t] || kindAt(w, t)) continue;
     if (w.biome[t] === B.MOUNTAIN || w.biome[t] === B.TUNDRA || !nearRegion(w, t, vreg)) continue;
@@ -230,9 +224,9 @@ function findSite(st: State, v: Village, water = true) {
     for (let k = 0; k < 6; k++) if (built.has(w.nb[h * 6 + k])) touch++;
     if (touch > CROWDED || !near.length) continue; // crowding a rule, not a score (Kim, 14 Dec 2026); and a field found
     // what the site carries (sim/carry: hours a person a year to feed a household; Kim, 14 Dec 2026), its fields by the walk out of the
-    // gate; the water plotFetch's when weighed, else the walk to the green's well, as the generator's
-    const fetchHours = water ? (fetch ||= plotFetch(w, v, reach, PLOT_PEOPLE)).get(h) : (2 * d) / SPEED,
-      c = carryFrom(w, h, fieldsAt(w, near), fetchHours, siteMeadows(st, h), (j) => stock(st, j), MOST, houses),
+    // gate; the water plotLack's when weighed, else the walk to the green's well, as the generator's
+    const lacking = water ? (lacks ||= plotLack(w, v, reach)).get(h) : lack(d / SPEED),
+      c = carryFrom(w, h, fieldsAt(w, near), lacking, siteMeadows(st, h), (j) => stock(st, j), MOST, houses),
       s = carryRank(c),
       f = (c.options.find((o) => o.kind === 'field') ?? { tile: -1 }).tile;
     if (f < 0 || roomAt(st, h, (t) => t === f || t === h || fields.has(t) || built.has(t), v.id) < FIELDS.room)
@@ -346,7 +340,7 @@ function startPlot(
 function plotNumber(st: State, v: Village) {
   let n = -1;
   for (const p of v.plots) n = Math.max(n, p.id);
-  for (const p of livePlots(st, v)) n = Math.max(n, p.plot);
+  for (const p of livePlots(st, v)) if (p.plot !== undefined) n = Math.max(n, p.plot);
   return n + 1;
 }
 // A household's plot passes to its village (VB-255): the village holds it as a plot of its own from now (sim/plans moves the record);
@@ -391,8 +385,9 @@ function releasePlot(st: State, v: Village, plot: ProjectPlan) {
   log(st, `${v.name} gives up a cleared plot that nobody came for.`, { kind: 'plot', village: v.id });
 }
 // The open jobs of all active plots: one per tile, for the tile's current step. [key, kind, site, extra]
+type PlotWork = { plot: ProjectPlan; tr?: SitePlace; cottage?: boolean; done?: number; hours: number };
 function plotJobs(st: State) {
-  const out = [];
+  const out: [string, string, number, PlotWork][] = [];
   for (const v of st.villages)
     for (const plot of activePlots(st, v)) {
       if (plot.paused !== undefined) continue; // a torp paused while its household's surplus is gone (sim/projectmenu)
@@ -411,11 +406,12 @@ function plotJobs(st: State) {
     for (const plot of livePlots(st, v).filter(building)) {
       if (plot.paused !== undefined || plot.siteNo !== undefined) continue;
       const k = plot.steps[plot.open],
+        { kind, place, hours, done } = M_sim_cottageplan.stageOf(k),
         key = `plot:v${v.id}.${plot.plot}.cottage`;
       if (cottageAt(plot) >= COTTAGE.length) continue; // the roof is on
-      k.done = keptDone(st, key, k.hours, k.done); // hours worked on the open stage persist while the job is dropped and posted again
+      k.done = keptDone(st, key, hours, done); // hours worked on the open stage persist while the job is dropped and posted again
       if (waitsForTimber(wallsOf(plot), plot.open - 1)) continue; // the walls wait for their timber (sim/building)
-      out.push([key, k.kind, k.place, { plot, cottage: true, done: k.done, hours: k.hours }]);
+      out.push([key, kind, place, { plot, cottage: true, done: k.done, hours }]);
     }
   return out;
 }
@@ -502,7 +498,7 @@ function finishOwnClearing(st: State, j: Job, hh: Household) {
   const plan = Projects.onProject(st, j);
   if (!plan || !hh) return;
   const w = st.w,
-    s = plan.steps[plan.open],
+    s = Projects.workStep(plan.steps[plan.open]),
     tile = s.place;
   if (s.kind === 'fell') {
     const loads = Math.floor(w.trees[tile]) * ECON.woodPerTrip,
@@ -607,10 +603,10 @@ export {
   plotted,
   building,
   livePlots,
+  tilesOf,
   startPlot,
   handToVillage,
   releasePlot,
-  tilesOf,
   cottageAt,
   roomAt,
   findSite,

@@ -132,7 +132,7 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     g0 = Stores.grainOf(st.households[0]),
     g1 = Stores.grainOf(st.households[1]);
   assert.strictEqual(issue(st, { actor: 8, verb: 'marry', target: 2, args: { home: 1 }, source: 'debug' }), true);
-  Terms.settle(st, 8, 2, t, 0);
+  Terms.settle(st, 8, 2, t, 0, 1);
   const paid = g0 - Stores.grainOf(st.households[0]);
   assert.ok(paid > 0 && paid <= 300, `the dowry left her house: ${paid}`);
   assert.deepStrictEqual(st.pawns[2].advance, { household: 0, n: paid }, 'an advance on her share');
@@ -160,6 +160,7 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
     'the widow holds her gift, owed by the house she was widowed in',
   );
   assert.strictEqual(st.pawns[2].morningGift, undefined, 'no longer a gift booked');
+  assert.deepStrictEqual(st.pawns[2].giftGoods, { grain: 40 }, 'what was set aside for her stays so');
   const h1 = Stores.grainOf(st.households[1]);
   assert.strictEqual(
     issue(st, { actor: 2, verb: 'move', target: 0, args: { reason: 'home' }, source: 'succession' }),
@@ -167,8 +168,113 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
   );
   assert.strictEqual(st.pawns[2].household, 0, 'she moved home');
   assert.strictEqual(st.pawns[2].dower, undefined, 'she took it with her');
+  assert.strictEqual(st.pawns[2].giftGoods, undefined, 'and nothing is held back for her any more');
   assert.ok(Stores.grainOf(st.households[1]) < h1, 'from the house she left');
   sound(st, 'after the widow moved');
+}
+
+// 3b. The morning gift is set aside as hers (Kim, 26 Dec 2026): the household neither gives, sells nor pays with it, and it goes with her
+{
+  const st = world(),
+    { payable } = VB['sim/spare'],
+    Herds = VB['sim/herds'],
+    hh = st.households[1],
+    herd = Herds.herdOf(st, hh, 'cattle') || Herds.makeHerd(st, hh, 'cattle');
+  for (const kind of ['cow', 'cow', 'heifer'])
+    herd.head.push({ id: 9000 + herd.head.length, kind, sex: 'f', born: st.t - 3000 });
+  Stores.put(st, hh, 'hay', 5000, { kind: 'share' });
+  assert.ok(Herds.canSpare(st, hh, 'heifer') && Herds.canSpare(st, hh, 'cow'), 'hay enough to spare a beast');
+  const cows = herd.head.filter((h) => h.kind === 'cow').length,
+    heifers = herd.head.filter((h) => h.kind === 'heifer').length;
+  const pays = payable(st, hh),
+    named = { grain: 30, heifer: heifers },
+    t = { dowry: 0, gift: 30 + 20 * heifers, goods: { gift: named } };
+  assert.strictEqual(Terms.spareOf(st, hh, null).heifer, heifers, 'the heifers could be named before');
+  assert.strictEqual(issue(st, { actor: 8, verb: 'marry', target: 2, args: { home: 1 }, source: 'debug' }), true);
+  const eats = payable(st, hh); // one more at the table
+  assert.ok(eats <= pays);
+  Terms.settle(st, 8, 2, t, 0, 1);
+  assert.deepStrictEqual(st.pawns[2].giftGoods, { heifer: heifers, grain: 30 }, 'the goods named are set aside');
+  assert.strictEqual(payable(st, hh), eats - 30, 'her grain pays nothing');
+  assert.strictEqual(Herds.canSpare(st, hh, 'heifer'), false, 'nor is her heifer given away');
+  const spare = Terms.spareOf(st, hh, null);
+  assert.ok(!spare.heifer, 'nor promised to another');
+  assert.strictEqual(spare.cow, cows - 1, 'the cows are as they were');
+  assert.match(
+    st.pawns[2].events?.at(-1)?.text ?? st.record.filter((e) => e && e.pawn === 2).at(-1).text,
+    /set aside as hers/,
+  );
+  sound(st, 'with a gift set aside');
+  // eaten in want: no more is held back than there is
+  const had = Stores.grainOf(hh);
+  Stores.take(st, hh, 'grain', had - 10, { kind: 'gift' });
+  const { apart, floorOf, keptOf } = VB['sim/hunger'];
+  assert.strictEqual(apart(st, hh), 10);
+  assert.strictEqual(keptOf(st, hh) - floorOf(st, hh), 10, 'the household counts itself no poorer for it');
+  assert.strictEqual(payable(st, hh), 0);
+  // it may be eaten as its own grain is: the household does not starve beside it
+  const seed = Stores.reserved(st, hh, 'grain');
+  Stores.put(st, hh, 'grain', seed + 30, { kind: 'gift' }, { barley: seed + 30 });
+  assert.ok(Math.abs(Stores.aboveSeed(st, hh) - 40) < 1e-6, 'hers is food like the rest');
+  // her death frees it
+  VB['sim/lifecycle'].killPawn(st, 2, 'killed');
+  assert.strictEqual(st.pawns[2].giftGoods, undefined, 'her death frees it');
+  assert.strictEqual(Terms.setAside(st, hh, 'heifer'), 0);
+}
+// 3c. The son who lives elsewhere: the gift comes from his father's house, led and borne to the couple's home
+{
+  const st = world(),
+    [his, home] = [st.households[1], st.households[0]],
+    g = Stores.grainOf(his);
+  assert.strictEqual(issue(st, { actor: 8, verb: 'marry', target: 2, args: { home: 0 }, source: 'debug' }), true);
+  Terms.settle(st, 8, 2, { dowry: 0, gift: 40, goods: { gift: { grain: 40 } } }, 0, 1);
+  assert.strictEqual(g - Stores.grainOf(his), 40, "out of his father's store");
+  assert.deepStrictEqual(st.pawns[2].giftGoods, { grain: 40 });
+  assert.strictEqual(Terms.setAside(st, home, 'grain'), 40, 'set aside where she lives');
+  sound(st, 'after a gift from another house');
+  // the wife moves on: what is hers goes with her
+  assert.strictEqual(
+    issue(st, { actor: 2, verb: 'move', target: 1, args: { reason: 'home' }, source: 'succession' }),
+    true,
+  );
+  assert.strictEqual(st.pawns[2].morningGift, 40, 'still a gift booked');
+  assert.deepStrictEqual(st.pawns[2].giftGoods, { grain: 40 }, 'taken along');
+  assert.strictEqual(Terms.setAside(st, home, 'grain'), 0, 'and free of the house she left');
+  sound(st, 'after the wife moved');
+}
+
+// 3d. A widow wed again keeps what was hers beside the new gift; her ewes are not sold at the door
+{
+  const st = world(),
+    hh = st.households[1],
+    Herds = VB['sim/herds'];
+  assert.strictEqual(issue(st, { actor: 8, verb: 'marry', target: 2, args: { home: 1 }, source: 'debug' }), true);
+  Terms.settle(st, 8, 2, { dowry: 0, gift: 40, goods: { gift: { grain: 40 } } }, 0, 1);
+  VB['sim/lifecycle'].killPawn(st, 8, 'killed');
+  assert.strictEqual(issue(st, { actor: 10, verb: 'marry', target: 2, args: { home: 1 }, source: 'debug' }), true);
+  Terms.settle(st, 10, 2, { dowry: 0, gift: 20, goods: { gift: { grain: 20 } } }, 1, 1);
+  assert.deepStrictEqual(st.pawns[2].giftGoods, { grain: 60 }, 'both gifts are hers');
+  assert.strictEqual(st.pawns[2].dower.n, 40);
+  sound(st, 'a widow wed again');
+  const flock = Herds.herdOf(st, hh, 'sheep') || Herds.makeHerd(st, hh, 'sheep');
+  flock.ewes += 40;
+  st.t = Math.ceil(st.t / YEAR) * YEAR + VB['sim/rules'].HERD.eweEnd * DAY + 12; // the hay is in, too little for them
+  const { spare } = VB['sim/woodsale'],
+    sells = spare(st, hh, 'sheep');
+  assert.ok(sells > 0, `ewes to sell: ${sells}`);
+  st.pawns[2].giftGoods = { ewe: flock.ewes };
+  assert.ok(spare(st, hh, 'sheep') <= 0, 'none of hers is sold');
+}
+// 3e. A groom with a farm of his own who moves to his bride's father's gives out of his own store, not her father's
+{
+  const st = world(),
+    [hers, his] = [st.households[0], st.households[1]];
+  assert.strictEqual(Terms.giftHouse(st, 6, 0).id, 1, 'his own farm gives');
+  const [g0, g1] = [Stores.grainOf(hers), Stores.grainOf(his)];
+  Terms.settle(st, 6, 2, { dowry: 0, gift: 40, goods: { gift: { grain: 40 } } }, 0, 1);
+  assert.strictEqual(g1 - Stores.grainOf(his), 40);
+  assert.ok(g0 - Stores.grainOf(hers) < 5, "nothing out of her father's but the fetcher's food");
+  assert.deepStrictEqual(st.pawns[2].giftGoods, { grain: 40 });
 }
 
 // 4. The head's match for a member: a wish as the pawn's own, with its terms, offered at the round by the head
@@ -272,7 +378,7 @@ const offer = (st, due, terms, actor = 6, target = 0) =>
 {
   const st = world();
   assert.strictEqual(issue(st, { actor: 8, verb: 'marry', target: 2, args: { home: 1 }, source: 'debug' }), true);
-  Terms.settle(st, 8, 2, { dowry: 0, gift: 40 }, 0);
+  Terms.settle(st, 8, 2, { dowry: 0, gift: 40 }, 0, 1);
   VB['sim/lifecycle'].killPawn(st, 8, 'killed');
   assert.deepStrictEqual(st.pawns[2].dower, { household: 1, n: 40 });
   const hh = st.households[1],

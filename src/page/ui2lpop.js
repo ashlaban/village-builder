@@ -41,7 +41,7 @@ function laneLegNow(j) {
   for (const a of st.agents)
     if (a && a.job === j)
       return a.leg && a.leg.kind === 'walk'
-        ? a.carry
+        ? a.hand
           ? 'carry'
           : 'walk'
         : a.leg && a.leg.kind === 'work'

@@ -1,7 +1,7 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
 import { reckonIsland, reckonVillage } from './reckoning.ts';
 import { villagePlan, holdsRoutine, routinesOf } from './steps.ts';
-import type { Pawn, State, Village, VillagePlan, Settlement, Occasion, Proposal, CultureEnv } from '../types.ts';
+import type { Pawn, State, Village, VillagePlan, Settlement, Occasion, Proposal } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
@@ -21,7 +21,7 @@ import {
   settlementIdOf,
   fullName,
   isHolder,
-  living,
+  notLivingWhy,
   villageOf,
   meets,
 } from './records.ts';
@@ -41,6 +41,8 @@ import { setAlderman } from './membership.ts';
 import { officeStanding, updateTie, refreshStanding, refreshInterests, hooks } from './society.ts';
 import * as M_sim_class from './class.ts';
 import { ofAge } from './ages.ts';
+import { regard, LEGACY } from './regard.ts';
+import { legacyOf } from './dynasty.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -96,11 +98,12 @@ VB.counter(
   'aldermanBallots',
   "Voices times candidates weighed when a village's meeting elects its alderman: once a vacancy, never daily (sim/meetings, VB-314)",
 );
-// The office is filled by a question of its own: each voice for the holder it thinks most of, by its opinion of him and his standing, and
-// a follower's term for its lord (PATRON.ballot, VB-708); the standing the office itself gives its holder, now or before, is not weighed,
+// The office is filled by a question of its own: each voice for the holder it thinks most of, by its opinion of him and his standing and
+// renown, and a follower's term for its lord (PATRON.ballot, VB-708); the standing the office itself gives its holder, now or before, is not weighed,
 // so that he who sits has no start on the others (Kim, 25 Dec 2026)
 // (elected), or the farm next in the order of founding (by turns, each farm a year in its turn). A tie at the top, with no alderman to
 // decide it, goes to the holder of most standing.
+const fame = (st: State, id: number) => regard(st.pawns[id], 'alderman') + LEGACY.alderman * legacyOf(st, st.pawns[id]);
 defineKind('alderman', {
   procedure: 'vote',
   evaluate: (st: State, q) => {
@@ -111,7 +114,7 @@ defineKind('alderman', {
       S[next < 0 ? 0 : next] = 1;
     } else if (heir >= 0) S[heir] = 1;
     else {
-      const own = q.cands.map((c: number) => st.pawns[c].standing - officeStanding(st, st.pawns[c]));
+      const own = q.cands.map((c: number) => fame(st, c) - officeStanding(st, st.pawns[c]));
       for (const voice of q.voices) {
         let best = 0,
           top = -Infinity;
@@ -133,8 +136,7 @@ defineKind('alderman', {
   },
   fallback: (st: State, q) => {
     let best = 0;
-    for (let j = 1; j < q.cands.length; j++)
-      if (st.pawns[q.cands[j]].standing > st.pawns[q.cands[best]].standing) best = j;
+    for (let j = 1; j < q.cands.length; j++) if (fame(st, q.cands[j]) > fame(st, q.cands[best])) best = j;
     return best;
   },
 });
@@ -153,7 +155,7 @@ register('grantHunt', {
     const v = st.villages[c.target];
     return !v || v.alderman !== c.actor
       ? 'only the alderman gives leave to hunt'
-      : Customs.practiceOf(st.cenv.cultures[st.cenv.settlements[v.id].culture], 'hunting') !== 'leave'
+      : Customs.practiceOf(Customs.cultureAt(st, v.id), 'hunting') !== 'leave'
         ? 'the village’s custom is not to ask leave'
         : null;
   },
@@ -174,7 +176,7 @@ register('grantHunt', {
 function giveLeave(st: State, s: Settlement) {
   const v = st.villages[s.id];
   if (v.alderman === undefined || v.alderman === null) return;
-  if (Customs.practiceOf(st.cenv.cultures[s.culture], 'hunting') !== 'leave') return;
+  if (Customs.practiceOf(Customs.cultureAt(st, s.id), 'hunting') !== 'leave') return;
   const hh = [];
   for (const fid of v.farmsteads) {
     const id = st.farmsteads[fid].household;
@@ -186,7 +188,7 @@ function giveLeave(st: State, s: Settlement) {
 // when vacant, filled from the village's holders, in the order of their farms' founding (village.farmsteads). One question, a vacancy.
 function aldermanMeeting(st: State, s: Settlement, people: Pawn[]) {
   const v = st.villages[s.id],
-    by = Customs.practiceOf(st.cenv.cultures[s.culture], 'alderman'),
+    by = Customs.practiceOf(Customs.cultureAt(st, s.id), 'alderman'),
     a = v.alderman === undefined ? null : v.alderman;
   if (a !== null) {
     const p = st.pawns[a],
@@ -218,7 +220,7 @@ function aldermanMeeting(st: State, s: Settlement, people: Pawn[]) {
 // meeting's first business when it opens with none (VB-2130; Kim, 4 Dec 2026), so that its alderman carries out what it decides.
 function fillOffice(st: State, s: Settlement, people: Pawn[], told = true) {
   const v = st.villages[s.id],
-    by = Customs.practiceOf(st.cenv.cultures[s.culture], 'alderman');
+    by = Customs.practiceOf(Customs.cultureAt(st, s.id), 'alderman');
   if (v.alderman !== undefined && v.alderman !== null) return;
   const cands = [],
     farms = [];
@@ -293,7 +295,8 @@ function villagesOfStep(st: State, n: number, f: (v: number) => void) {
     f(at(j));
 }
 function meetingStage(st: State, n: number) {
-  st.cenv.t = st.t / YEAR;
+  const env = Customs.cultureEnv(st);
+  env.t = st.t / YEAR;
   if (n === 0) {
     // before any village meets: the year's reckoning, the island's part (sim/reckoning), and the island's roles and standing, which
     // every meeting reads
@@ -324,7 +327,11 @@ function homeless(st: State) {
 // go to the head of st.meetingLog. The living of no settlement have their interests and causes with village 0's.
 // The causes taken up and let lapse among the pawns `all` at a village's meeting (sim/culture entrepreneurs).
 function causesTaken(st: State, hk: ReturnType<typeof hooks>, all: Pawn[]) {
-  const starters = Culture.entrepreneurs(st.cenv, { ...hk, living: all.map((p) => p.id) }, drawer(st.rng.culture));
+  const starters = Culture.entrepreneurs(
+    Customs.cultureEnv(st),
+    { ...hk, living: all.map((p) => p.id) },
+    drawer(st.rng.culture),
+  );
   for (const p of starters) causeTaken(st, p);
   for (const p of starters.lapsed) causeEnded(st, p);
 }
@@ -334,14 +341,14 @@ function causesWon(st: State, hk: ReturnType<typeof hooks>, people: Pawn[], dim:
     const a = p.advocate;
     if (!a || a.won || a.dim !== dim || a.opt !== opt) continue;
     a.won = true;
-    Culture.endCause(st.cenv, hk, p, a, 'won');
+    Culture.endCause(Customs.cultureEnv(st), hk, p, a, 'won');
     causeEnded(st, p);
   }
 }
 // A custom decided while the village's alderman was away, now carried out (sim/society's decide): told, held to and its causes won, as
 // at the meeting when he is at home.
 on('customWaited', 'sim/meetings', (st: State, { village, dim, from, to, voices }) => {
-  const s = st.cenv.settlements[village],
+  const s = Customs.cultureEnv(st).settlements[village],
     hk = hooks(st),
     d = Customs.DIMS[dim],
     text = `${s.name} carries out what was decided while its alderman was away: ${d.label.toLowerCase()} is now “${d.opts[to][1]}” (was “${d.opts[from][1]}”).`;
@@ -351,7 +358,7 @@ on('customWaited', 'sim/meetings', (st: State, { village, dim, from, to, voices 
   causesWon(st, hk, membersOf(st, village), dim, to);
 });
 function villageMeeting(st: State, v: number) {
-  const env = st.cenv,
+  const env = Customs.cultureEnv(st),
     s = env.settlements[v],
     c = cal(st.t);
   const people = membersOf(st, v); // its living, in id order (the order of st.living)
@@ -468,9 +475,9 @@ function toMeetingLog(st: State, lines: MeetingLine[]) {
 // Reads only; the split itself is the fission's.
 function splitCandidates(st: State) {
   const out: { culture: number; hosts: number[] }[] = [];
-  st.cenv.cultures.forEach((cu: CultureEnv['cultures'][number], ci: number) => {
+  Customs.culturesOf(st).forEach((cu, ci) => {
     const hosts = new Set<number>();
-    for (const s of st.cenv.settlements) {
+    for (const s of Customs.cultureEnv(st).settlements) {
       const g = s.culture === ci ? st.villages[s.id].gathering : null;
       if (g && g.host !== null && g.host !== undefined) hosts.add(g.host);
     }
@@ -481,11 +488,11 @@ function splitCandidates(st: State) {
 VB.counter('splitCandidate', 'Cultures reported at the year as filling more than one gathering (sim/meetings, VB-296)');
 // At 18:00, once all the villages have met: each culture's year, and a line when no meeting of this year changed anything.
 function culturesYear(st: State) {
-  const env = st.cenv,
+  const env = Customs.cultureEnv(st),
     hk = hooks(st),
     c = cal(st.t),
     out = [];
-  for (const cu of env.cultures) {
+  for (const cu of Customs.culturesOf(st)) {
     const r = Culture.cultureYear(env, hk, cu);
     for (const x of r.changes) {
       // VB-1104: the line says which villages took the new custom up and which kept the old, not that it holds across the culture
@@ -499,7 +506,7 @@ function culturesYear(st: State) {
     }
   }
   for (const x of splitCandidates(st)) {
-    const cu = env.cultures[x.culture],
+    const cu = Customs.culturesOf(st)[x.culture],
       names = x.hosts.map((h) => st.villages[h].name).join(' and ');
     VB.count.splitCandidate++;
     log(st, `The ${cu.name} culture fills the gatherings of ${names}: a candidate to split.`, {
@@ -581,7 +588,7 @@ register('propose', {
       plan = Number.isInteger(vid) ? st.plans.villages.get(vid) : undefined,
       a = c.args || {};
     if (!plan) return `village ${vid} has no plan`;
-    if (living(st, c.actor)) return living(st, c.actor);
+    if (notLivingWhy(st, c.actor)) return notLivingWhy(st, c.actor);
     const p = st.pawns[c.actor];
     if (!isHolder(st, c.actor) || p.household === null || villageOf(st, p) !== vid)
       return `pawn ${c.actor} is not a holder of village ${vid}`;
@@ -729,7 +736,7 @@ function routinesMeeting(st: State, s: Settlement, o: Occasion | undefined, peop
     actFor(st, s.id, { verb: 'routines', args: { routines: list, by: 'meeting' } }); // through its alderman (VB-2130)
     return null;
   }
-  const by = Customs.practiceOf(st.cenv.cultures[s.culture], 'noDecision'),
+  const by = Customs.practiceOf(Customs.cultureAt(st, s.id), 'noDecision'),
     plan = villagePlan(st, s.id);
   const kept = by === 'asLastYear' ? routinesOf(plan) : [];
   actFor(st, s.id, { verb: 'routines', args: { routines: kept, by } });
@@ -762,7 +769,7 @@ const DRIFT_DAYS = 4;
 // Called on steps 1 to NIGHT_STEPS of the day only (sim/clock, CALENDAR: nightCulture).
 function nightCulture(st: State, step: number) {
   if (Math.floor(st.t / DAY) % DRIFT_DAYS !== 0) return;
-  const env = st.cenv,
+  const env = Customs.cultureEnv(st),
     hk = hooks(st),
     rand = drawer(st.rng.culture),
     dt = DRIFT_DAYS / YEAR_DAYS;

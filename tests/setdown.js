@@ -56,7 +56,6 @@ function carrier(a) {
   a.job = j;
   a.inside = false;
   KINDS.haul.ops.pitch.run(st, j, null, j.site, a, 10);
-  a.carry = 'sheaf'; // VB-1812: the stooks pitched (the work leg of its goal)
   return j;
 }
 // 1. told to move to another household, on the road with the load: the load is not in the barn until the hand arrives with it
@@ -70,15 +69,15 @@ const summerOf = (st) => {
     id = a.id,
     b0 = sheaves();
   carrier(a);
-  const n = a.load,
+  const n = a.hand?.n,
     held = fd.held;
   st.pawns[id].household = other.id; // as moveTo has it
   VB['sim/journeys'].moved(st, a, hh, other);
   assert.strictEqual(sheaves(), b0, 'the load was booked at the barn from the road');
-  assert(a.moving && a.load > 0 && a.load === n && fd.held === held, 'the hand is not still carrying its load');
+  assert(a.moving && a.hand && a.hand?.n === n && fd.held === held, 'the hand is not still carrying its load');
   A.arrived(st, a); // home with the load
   assert.strictEqual(sheaves(), b0 + n, 'the load did not arrive with the hand');
-  assert(!a.moving && a.load === 0 && a.job === null, 'the hand is not free after the delivery');
+  assert(!a.moving && !a.hand && a.job === null, 'the hand is not free after the delivery');
   assert(
     !!a.homeward || (!a.job && !a.homeward && !a.journey) || a.journey === 'walk',
     'the hand does not go to its new home',
@@ -97,14 +96,14 @@ const summerOf = (st) => {
   assert.strictEqual(sheaves(), b0, 'a load set down in the field is in the barn');
   assert.strictEqual(fd.held, 30);
   assert.strictEqual(fd.stage, 'stooks');
-  assert(a.load === 0 && a.carry === null && !a.job && !a.homeward && !a.journey);
+  assert(!a.hand && !a.job && !a.homeward && !a.journey);
 }
 // 2b. the field's last load set down there: the field has gone on to its next course, so the sheaves lie as a pile of their own crop
 {
   const a = hand();
   carrier(a);
   KINDS.haul.ops.pitch.run(st, a.job, null, a.job.site, a, 1000); // the last of the stooks
-  const n = a.load,
+  const n = a.hand?.n,
     was = { crop: fd.crop, step: fd.step, stage: fd.stage };
   a.job.crop = crop0.crop;
   a.x = st.w.hx[fd.tile];
@@ -127,7 +126,7 @@ const summerOf = (st) => {
   VB['sim/journeys'].moved(st, a, hh, other);
   assert(a.moving, 'setup: told to move once its load is in');
   VB['sim/events'].emit(st, 'fieldPassing', { field: fd });
-  assert(!a.moving && !a.load && !a.job, 'the load put down, the move is no longer pending');
+  assert(!a.moving && !a.hand && !a.job, 'the load put down, the move is no longer pending');
   st.pawns[a.id].household = hh.id;
   A.release(st, a);
   for (const l of ours()) Lying.takeFrom(st, l, l.n);
@@ -150,7 +149,7 @@ const fetchJob = () => {
   const a = st.agents[grown.find((id) => id !== hh.holder) ?? grown[1]],
     b0 = sheaves();
   carrier(a);
-  const n = a.load;
+  const n = a.hand?.n;
   onRoad(a);
   const at = VB['sim/pose'].tileAt(st, a.x, a.y);
   VB['sim/lifecycle'].killPawn(st, a.id, 'illness'); // it dies on the road (stillAtDeath)
@@ -181,7 +180,9 @@ const fetchJob = () => {
   let carried = false;
   for (let k = 0; k < 400 && sheaves() === b0; k++) {
     // b, or another hand of the household on the field's haul goal posted again above (a household of three hands or more)
-    const by = hh.members.map((id) => st.agents[id]).find((x) => x && x.job && x.job.kind === 'haul' && x.load === n);
+    const by = hh.members
+      .map((id) => st.agents[id])
+      .find((x) => x && x.job && x.job.kind === 'haul' && x.hand?.n === n);
     if (by && !ours().some((x) => x.id === l.id)) carried = true;
     Sim.advance(st, 0.1);
   }
@@ -203,8 +204,8 @@ const fetchJob = () => {
   // counts the sheaves only; another hand still carrying sheaves home leaves its own where it is)
   const sheafPiles = ours().filter((x) => x.kind === 'haul' && x.tile === at);
   assert(
-    sheafPiles.length === 1 && sheafPiles[0].n > 0 && a.load === 0 && a.job === null,
-    JSON.stringify([sheafPiles.length, a.load, a.job && a.job.key]),
+    sheafPiles.length === 1 && sheafPiles[0].n > 0 && !a.hand && a.job === null,
+    JSON.stringify([sheafPiles.length, a.hand?.n, a.job && a.job.key]),
   );
   // saved and loaded: the load lies on, with its field
   const w2 = (() => {
@@ -263,9 +264,8 @@ const fetchJob = () => {
   a.job = j;
   a.inside = false;
   KINDS.wellstone.ops.take.run(st, j, null, j.site, a, 1); // VB-1812: the stone taken up (the work leg of its goal)
-  assert.strictEqual(a.load, 1);
-  assert(a.load === 1 && Stores.heldOf(hh, 'stone') === stone0 - 1, 'the stone taken up is not in hand');
-  a.carry = 'basket';
+  assert.strictEqual(a.hand?.n, 1);
+  assert(a.hand?.n === 1 && Stores.heldOf(hh, 'stone') === stone0 - 1, 'the stone taken up is not in hand');
   a.x = st.w.hx[f.house] + 300;
   a.y = st.w.hy[f.house];
   const at = VB['sim/pose'].tileAt(st, a.x, a.y);
@@ -323,7 +323,8 @@ const fetchJob = () => {
     jj = J.post(st, 'haul:t7', 'haul', { type: 'household', id: hh.id }, fd.tile, { field: fd, farm: f }),
     deliver = VB['sim/doing'].said('haul').deliver;
   A.release(st, b);
-  Object.assign(b, { job: jj, load: 30, loadOf: of, carry: 'sheaf' });
+  b.job = jj;
+  VB['sim/hand'].take(b, 'haul', 30, 'sheaf', of);
   VB['sim/doing'].said('haul').deliver = (st_, j) => (seen = [j.crop ?? j.field.crop, j.bin ?? j.field.bin, j.site]); // as haul's delivery reads them
   try {
     VB['sim/doing'].unload(st, b, {}, 0, 0);
@@ -331,10 +332,11 @@ const fetchJob = () => {
     VB['sim/doing'].said('haul').deliver = deliver;
   }
   assert.deepStrictEqual(seen, ['barley', 5, fd.tile], 'a fetched load takes the crop the field has now');
-  assert(b.load === 0 && b.loadOf === null, 'the load is set down');
+  assert(!b.hand, 'the load is set down');
   // and in the barn: in its harvest's entry, the field's own entry untouched (VB-1814: the field is on its next course)
   const fb = fd.bin;
-  Object.assign(b, { job: jj, load: 30, loadOf: { ...of, field: fd, bin: -7 }, carry: 'sheaf' });
+  b.job = jj;
+  VB['sim/hand'].take(b, 'haul', 30, 'sheaf', { ...of, field: fd, bin: -7 });
   VB['sim/doing'].unload(st, b, {}, 0, 0);
   assert.strictEqual(fd.bin, fb, "a load of an earlier harvest leaves the field's barn entry as it is");
 }

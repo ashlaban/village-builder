@@ -2,7 +2,7 @@
 // ===== The customs in force, read (VB-231; target-v2, principle 12 and 3.1): the catalogue (DIMS, ARCHETYPES, PRACTICES) and the door =====
 // A kernel module: it imports nothing, and culture (loaded after it) is the only writer of customs, attitudes and drift. Outside culture
 // and this module no module under src/sim indexes a settlement's practice or a culture's customs (tests/lint.js holds it).
-import type { Culture, State } from '../types.ts';
+import type { Culture, CultureEnv, State } from '../types.ts';
 
 // m: the malleability, 1 changes most easily. A row's place is its index in saves and in the attitudes' arrays, so a new custom goes
 // last, never between (sim/attitudes grownCustoms).
@@ -354,6 +354,17 @@ const PRACTICES = Object.freeze({
     base: 'term',
     malleability: 0.3,
   }),
+  // Whose line a child is of (Kim, 26 Dec 2026: patrilineal the father's, matrilineal the mother's): the dynasty it is born to (sim/dynasty).
+  // It moves neither the farm (heirSex) nor the home (residence), which are customs of their own.
+  descent: Object.freeze({
+    label: 'The family line follows',
+    opts: Object.freeze([
+      ['father', 'The father'],
+      ['mother', 'The mother'],
+    ]),
+    base: 'father',
+    malleability: 0.2,
+  }),
   // On which days a village keeps its rites (VB-775; design.md, The season's rite): its own, drawn at its founding, as a parish kept its
   // feast day, or the same everywhere (VB-522 as built). A custom cultures may come to differ in, not a dimension: nothing yet gives
   // a pawn a stake in it.
@@ -426,12 +437,25 @@ const PRACTICES = Object.freeze({
 // The culture's practice of key k: its own, or the one every culture starts with (a save made before VB-257).
 const practiceOf = (c: Culture | null | undefined, k: keyof typeof PRACTICES) =>
   c && c.practices && c.practices[k] !== undefined ? c.practices[k] : PRACTICES[k].base;
+// The Culture environment (st.cenv), for what runs only once the cultures are seeded; before that it is an error
+function cultureEnv(st: State): CultureEnv {
+  if (!st.cenv) throw new Error('no culture is seeded (st.cenv)');
+  return st.cenv;
+}
+// @asks cenv.cultures, settlement.culture: the cultures are written by culture and sim/society, which load after most who ask
+// The cultures there are; none before they are seeded
+const NO_CULTURES: Culture[] = [];
+const culturesOf = (st: State) => (st.cenv ? st.cenv.cultures : NO_CULTURES);
+// The culture of village vid, or null: before the cultures are seeded, or for no village, or one that is no settlement of them
+function cultureAt(st: State, vid: number | null): Culture | null {
+  const s = vid !== null && st.cenv ? st.cenv.settlements[vid] : null;
+  return s ? culturesOf(st)[s.culture] : null;
+}
 
 // A village's custom of lots (VB-1770): the option its meeting chose (plan.lotsRule), else its culture's practice.
 function lotsRule(st: State, vid: number) {
-  const plan = st.plans && st.plans.villages.get(vid),
-    s = st.cenv && st.cenv.settlements[vid];
-  return plan && plan.lotsRule ? plan.lotsRule : practiceOf(s && st.cenv.cultures[s.culture], 'lots');
+  const plan = st.plans && st.plans.villages.get(vid);
+  return plan && plan.lotsRule ? plan.lotsRule : practiceOf(cultureAt(st, vid), 'lots');
 }
 
 // ---- the door: the option of a custom in force ----
@@ -452,7 +476,7 @@ const inForce = (st: State, key: string, at: number | null) => {
 // in their practice fall back on (sim/territory, borderRule).
 const customOf = (st: State, key: string, culture: number) => {
   const k = IDX[key];
-  return DIMS[k].opts[st.cenv.cultures[culture].customs[k]][0];
+  return DIMS[k].opts[cultureEnv(st).cultures[culture].customs[k]][0];
 };
 
 // ---- a custom's norm: the household's levy on a member (VB-1760; design.md section 7, The levy and own hours) ----
@@ -491,6 +515,9 @@ export {
   ARCHETYPES,
   PRACTICES,
   practiceOf,
+  cultureEnv,
+  culturesOf,
+  cultureAt,
   lotsRule,
   fromArchetype,
   inForce,

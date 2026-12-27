@@ -39,7 +39,7 @@ const wantUnserved = (x) => x.maker === null && !x.own;
 function wantGood(goods) {
   if (ui.want) return ui.want;
   const { hh } = playedHouse(),
-    mine = hh ? sellOrders(hh).sort((a, b) => b.n - a.n)[0] : null;
+    mine = hh ? Sim.tradeView(st, hh)[0] : null;
   if (mine) return mine.good;
   if (hh && goods.includes('mending') && VB['sim/ironwork'].ownSmithy(st, hh)) return 'mending';
   return goods.includes('cookpot') ? 'cookpot' : goods[0] || 'cookpot';

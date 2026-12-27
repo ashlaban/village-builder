@@ -1,5 +1,6 @@
 // @sys sim/ironwork [material]: iron tools, a first version (VB-701): a household's tools and their condition, worn by field work and felling and
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import type { JobKind } from './kinds.ts';
 import type { Household, State, Job, Agent, Farmstead } from '../types.ts';
 import type { Cal } from './rules.ts';
@@ -419,6 +420,12 @@ Rules.contribute({
 // ---- the forge's fire (VB-2246) ----
 // Whether the smith's household hh has the charcoal for `hours` of work at its forge
 const fired = (hh: Household, hours: number) => Charcoal.held(hh) >= hours * SMITHY.fuel - 1e-9;
+// That charcoal, as one of the stuffs of a thing made there (sim/targets lacks)
+const fuelFor = (hh: Household, hours: number) => ({
+  good: 'charcoal',
+  need: hours * SMITHY.fuel,
+  have: Charcoal.held(hh),
+});
 // `hours` of work at the forge of household hh done: their charcoal burnt
 function fire(st: State, hh: Household, hours: number, why: string) {
   Stores.take(st, hh, 'charcoal', Math.min(Charcoal.held(hh), hours * SMITHY.fuel), why);
@@ -630,6 +637,11 @@ for (const t of KIT) {
     gradeWorth: lifeWorth,
     near: forgeOf,
     quote: () => quote(forgeHoursOf(t), 'metal/iron', takesOf(t)),
+    lacks: (st: State, hh: Household) =>
+      Targets.short([
+        { good: 'metal/iron', need: takesOf(t), have: freeIron(st, hh) },
+        fuelFor(hh, forgeHoursOf('ploughshare')), // (as the forging asks: the most any one tool burns)
+      ]),
     frees: (st: State, hh: Household) => mendIronOf(hh, t, forgeOf(st, hh) !== null),
     anyDay: true,
     stands: true,
@@ -977,8 +989,9 @@ const KINDS: Record<string, JobKind> = {
       // the poles cut as the work ends: a tree of the tile felled, POLES.n poles in the hand; none where the tile has no tree left
       make: (st: State, a: Agent, j: Job) => {
         const t = j.site;
-        a.load = t >= 0 && st.w.trees[t] > 0 ? POLES.n : 0;
-        if (a.load) M_sim_forest.fellTree(st, t);
+        if (!(t >= 0 && st.w.trees[t] > 0)) return 0;
+        M_sim_forest.fellTree(st, t);
+        return POLES.n;
       },
     },
   }),
@@ -988,7 +1001,7 @@ M_sim_methods.trip(KINDS.poles, 'poles', {
   look: 'logs',
   words: 'Carrying fence poles home',
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
-    const load = a.load || 0;
+    const load = Hand.held(a);
     if (load > 0) Stores.put(st, hh, 'poles', load, 'poles');
   },
 });
@@ -1038,6 +1051,7 @@ export {
   smithIron,
   quote,
   fired,
+  fuelFor,
   fire,
   layDown,
   wants,

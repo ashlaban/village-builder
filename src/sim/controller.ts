@@ -8,11 +8,12 @@
 // records each command with its game time for a replay (VB-1757: st.commanded)
 import type { State, Source, Control, QueuedCommand, PlanMark, Command, PawnTask, Job, RecordStep } from '../types.ts';
 import * as VB from '../vb.ts';
+import * as Hand from './hand.ts';
 import { cal, WORK, DAY, TICKS, reviewAfter } from './rules.ts';
 import { on, emit } from './events.ts';
 import * as Steps from './steps.ts';
 import { issue, perform, active, VERBS, register } from './commands.ts';
-import { living, fullName } from './records.ts';
+import { isLiving, notLivingWhy, fullName } from './records.ts';
 import { KINDS, dailyNow, GOALS, goalOf, goalWhy, goalGone, goalSteps, headCmd } from './kinds.ts';
 import { eligible } from './eligibility.ts';
 import { unbound } from './pose.ts';
@@ -109,7 +110,7 @@ function homeAtDark(st: State, id: number) {
 }
 // ---- the verbs: any pawn, for itself (design.md section 15, A controller for any pawn) ----
 const alive = (st: State, c: { actor: number }) =>
-  st.pawns[c.actor] ? living(st, c.actor) : `${c.actor} is not a pawn`;
+  st.pawns[c.actor] ? notLivingWhy(st, c.actor) : `${c.actor} is not a pawn`;
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
@@ -177,7 +178,7 @@ register('unqueue', {
     const q = C.queue;
     q.splice(c.args.i, 1);
     indexed(st, c.actor);
-    if (!q.length && !living(st, c.actor)) homeAtDark(st, c.actor);
+    if (!q.length && isLiving(st, c.actor)) homeAtDark(st, c.actor);
   },
 });
 // ---- the queue step ----
@@ -193,11 +194,11 @@ function run(st: State, id: number, begun: (st: State, cmd: QueuedCommand) => vo
     q = c.queue;
   if (q[0].begun !== null) {
     const ref = q[0].ref === undefined ? null : q[0].ref; // a command begun before VB-1405 kept none
-    if ((ref !== null || q[0].ref === undefined) && !living(st, id) && active(st, q[0], ref)) return;
+    if ((ref !== null || q[0].ref === undefined) && isLiving(st, id) && active(st, q[0], ref)) return;
     q.shift();
   }
   while (q.length) {
-    if ((a.load ?? 0) > 0) return;
+    if (Hand.held(a) > 0) return;
     // told to walk, go home or idle, the pawn leaves the job in hand, which keeps its progress (work leaves it itself): only if it may
     const cmd = q[0],
       V = VERBS[cmd.verb],
@@ -214,7 +215,7 @@ function run(st: State, id: number, begun: (st: State, cmd: QueuedCommand) => vo
     q.shift();
     c.refused = { verb: cmd.verb, why: out.why, t: st.t };
   }
-  if (!living(st, id)) homeAtDark(st, id);
+  if (isLiving(st, id)) homeAtDark(st, id);
 }
 // The controllers' step, each six-minute step (sim/clock, through sim/player's playerStep, before the agents move): each living pawn
 // that plans for itself (sim/steps planners: none in a run where no pawn has planned) has its plan's finished tasks leave it (tidyOwn)
@@ -235,7 +236,7 @@ function queueStep(st: State) {
   if (st.tick % TICKS === 0) tidyHouseholds(st);
   for (const id of planners(st)) {
     VB.count.planFeed++;
-    if (living(st, id)) continue;
+    if (!isLiving(st, id)) continue;
     tidyOwn(st, id);
     const hid = Steps.headOf(st, id),
       hp = hid === null ? null : Steps.householdTasks(st, hid);
@@ -344,15 +345,19 @@ const hourOf = (h: number) => typeof h === 'number' && h >= 0 && h < 24;
 const index = (i: number, n: number) => Number.isInteger(i) && i >= 0 && i < n;
 const given = (v: unknown): boolean => v !== undefined && v !== null;
 const goalName = (g: Record<string, unknown>) => Object.keys(GOALS).find((k) => g[k] !== undefined);
-function placeWhy(g: TaskArgs, n: number) {
-  if (n >= PLAN_MAX) return `the plan is full (${PLAN_MAX} tasks)`;
-  const at = given(g.at) ? g.at : n;
-  if (!(Number.isInteger(at) && at >= 0 && at <= n)) return `there is no place ${g.at} in the plan`;
+// Why a task may not be dated by g's `from` and `by`, or null.
+function datesWhy(g: TaskArgs) {
   if ((given(g.from) && !Number.isInteger(g.from)) || (given(g.by) && !Number.isInteger(g.by)))
     return 'a task is dated by game days';
   return given(g.from) && given(g.by) && g.by < g.from
     ? `a task cannot be done by day ${g.by}, before day ${g.from}`
     : null;
+}
+function placeWhy(g: TaskArgs, n: number) {
+  if (n >= PLAN_MAX) return `the plan is full (${PLAN_MAX} tasks)`;
+  const at = given(g.at) ? g.at : n;
+  if (!(Number.isInteger(at) && at >= 0 && at <= n)) return `there is no place ${g.at} in the plan`;
+  return datesWhy(g);
 }
 const dated = (g: TaskArgs) => ({ ...(given(g.from) ? { from: g.from } : {}), ...(given(g.by) ? { by: g.by } : {}) });
 // Whose judgement and whose list an op of the verb `plan` works on (k): on a pawn's own plan ('pawn') the pawn and its own tasks (c.target);
@@ -526,15 +531,8 @@ const taskOps = (k: Side): Record<string, PlanOp> => ({
     run: (st: State, c) => Steps.startTask(st, holderOf(k, c), c.args.i, c.args.start),
   },
   date: {
-    check: (st: State, c) => {
-      if (!index(c.args.i, listOf(st, k, c).tasks.length)) return `the plan has no task ${c.args.i}`;
-      const g = c.args;
-      if ((given(g.from) && !Number.isInteger(g.from)) || (given(g.by) && !Number.isInteger(g.by)))
-        return 'a task is dated by game days';
-      return given(g.from) && given(g.by) && g.by < g.from
-        ? `a task cannot be done by day ${g.by}, before day ${g.from}`
-        : null;
-    },
+    check: (st: State, c) =>
+      index(c.args.i, listOf(st, k, c).tasks.length) ? datesWhy(c.args) : `the plan has no task ${c.args.i}`,
     run: (st: State, c) => Steps.dateTask(st, holderOf(k, c), c.args.i, dated(c.args)),
   },
 });
@@ -551,34 +549,6 @@ const PLAN_OPS: Record<string, PlanOp> = {
       return new Set(ks).size !== ks.length ? 'a kind is in the routine twice' : null;
     },
     run: (st: State, c) => Steps.setRoutine(st, c.target, c.args.kinds),
-  },
-  // keep {i, on}: task i is kept ("keep my order": the default author never takes it back, the card warns while it is at risk), or
-  // not (on false); date {i, from, by}: task i dated anew (either absent: undated that way). VB-1755.
-  keep: {
-    check: (st: State, c) =>
-      index(c.args.i, ownPlan(st, c.target).tasks.length) ? null : `the plan has no task ${c.args.i}`,
-    run: (st: State, c) => Steps.keepTask(st, c.target, c.args.i, c.args.on !== false),
-  },
-  // hand {i, hand}: task i given to member `hand`, or to the members of a list (null: to none, whoever the day allots); the household's
-  // head names another (VB-2090)
-  hand: {
-    check: (st: State, c) =>
-      index(c.args.i, ownPlan(st, c.target).tasks.length)
-        ? handWhy(st, c.target, c.args)
-        : `the plan has no task ${c.args.i}`,
-    run: (st: State, c) => Steps.handTask(st, c.target, c.args.i, handsOf(c.args)),
-  },
-  date: {
-    check: (st: State, c) => {
-      if (!index(c.args.i, ownPlan(st, c.target).tasks.length)) return `the plan has no task ${c.args.i}`;
-      const g = c.args;
-      if ((given(g.from) && !Number.isInteger(g.from)) || (given(g.by) && !Number.isInteger(g.by)))
-        return 'a task is dated by game days';
-      return given(g.from) && given(g.by) && g.by < g.from
-        ? `a task cannot be done by day ${g.by}, before day ${g.from}`
-        : null;
-    },
-    run: (st: State, c) => Steps.dateTask(st, c.target, c.args.i, dated(c.args)),
   },
   sleep: {
     check: (st: State, c) => {
@@ -694,6 +664,7 @@ const HOLDS: Record<string, (...a: any[]) => string> = {
   booth: () => "the shelter's timber is not all fetched",
   wood: (what = 'booth') => `there is no wood to fetch the ${what}'s timber from`,
   stone: () => 'there is no stone to pick or quarry within reach of the house', // VB-1663: the foundation's
+  tiles: () => 'the roof tiles are not all home: they are ordered of a potter with a tile kiln', // VB-369
   season: (what: string) => `out of the ${what} season`,
   brewgrain: (n: number) => `the grain above the household's need is short of the ${n} a barrel takes`,
   carving: () => 'no load of stone is home to carve yet',
@@ -791,7 +762,7 @@ VB.counter(
   'vitalAsk',
   'Open tasks of its household passed by a pawn on its own plan, for a daily one the day leaves unmanned (sim/controller, VB-1755)',
 );
-// A task of a kind its household lives by each day (sim/kinds `daily`: the water, the meal, the fire, milking, fodder) that stands
+// A task of a kind its household lives by each day (sim/kinds rhythm: fodder, the firewood) that stands
 // open, unmanned and not the next task of another member by the household's day (givenTo), and that pawn id
 // may take now, unless its routine is to take that kind today; or null. Due and vital kinds are slotted in before anything authored
 // (VB-1755; design.md section 7, Authors). A pass
@@ -828,7 +799,7 @@ function givenTo(st: State, day: { lists: Record<string, string[]> } | null | un
 // queued, null. Reads only; writes nothing.
 function nextOf(st: State, id: number) {
   const pp = planOf(st, id) || (Steps.householdTasks(st, st.pawns[id].household, false) ? NO_PLAN : null);
-  if (!pp || living(st, id) || handOf(st, id)) return null;
+  if (!pp || !isLiving(st, id) || handOf(st, id)) return null;
   const S = pp.sleep;
   if (S && asleepAt(S, cal(st.t).hour)) {
     const cmd = { actor: id, verb: 'sleep', target: null, args: { until: S.until }, source: 'player' };
@@ -870,7 +841,7 @@ function waitsOf(st: State, id: number) {
   if (!Steps.taskPlan(st, id) && !Steps.householdTasks(st, st.pawns[id].household))
     return { tasks: [], household: [], idle: null };
   const pp = planOf(st, id) || NO_PLAN; // a head with no plan of its own plans its household's tasks
-  const dead = living(st, id),
+  const dead = notLivingWhy(st, id),
     hand = handOf(st, id),
     head = controlOf(st, id).queue[0],
     inHand = head && head.plan && head.begun !== null ? head.plan : null,

@@ -169,7 +169,7 @@ for (const q of [j, second.j]) {
   lead.claims.push(q.id);
   q.job = lead;
   D.load(st, q, { good: 'leftCart' });
-  check(q.load > 0 && out().at, 'the scene: the cart is not led');
+  check(q.hand && out().at, 'the scene: the cart is not led');
   teamed(false, 'the cart led home');
   D.unload(st, q, {}, q.x, q.y);
   check(!out().at, 'the scene: the cart is not home');

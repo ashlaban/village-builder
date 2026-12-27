@@ -43,27 +43,28 @@ function waterLines(i) {
   out.push(
     hours ? `A well here: ${BANDS[k].name}, ${hours[0]} to ${hours[1]} hours of digging` : 'No well can be dug here',
   );
-  // what a farm placed here would spend on its water each day (VB-1583): the leader's estimate, as its choice of site shows it
-  if (st && st.w === w && w.freshWalk) out.push(`A farm here: ${siteWaterWords(Sim.siteWater(st, i)).fetch}`);
+  // how good a farm's water would be here (VB-1583): the leader's estimate, as its choice of site shows it
+  if (st && st.w === w && w.freshWalk) out.push(`A farm here: ${siteWaterWords(Sim.siteWater(st, i)).good}`);
   return out;
 }
+// What water of `good` (0 to 1, sim/water goodness) does for a household, in words: the illnesses it spares
+const healthWords = (good) => {
+  const n = Math.round(100 * VB['sim/water'].WATER.ill * good);
+  return n ? `${n}% fewer illnesses by its water` : 'no health from its water';
+};
 // A site's water in words, from the leader's estimate e (Sim.siteWater; design.md, Water by the site, In the leader's choice):
-// {source: the nearest good water and the walk there and back, or that none is in reach; fetch: the day's fetch in hours, as a share of
-// one hand's day, for how many people it is reckoned, by hand alone (VB-1604: who settles brings no hand cart), and where it is drawn;
-// well: the band of a well there with its range of hours, or that none can be dug}. The site choice (VB-788, VB-1544) shows the
-// three; the tile card has the first and the last in its own lines, and adds the fetch, for one trip's people.
+// {source: the nearest good water and the walk to it, or that none is in reach; good: how good the best of its water is, the illnesses it
+// spares and where it is drawn; well: the band of a well there with its range of hours, or that none can be dug}.
 function siteWaterWords(e) {
   const from = {
     source: () => `from ${e.source.name}`,
-    village: () => `from ${e.village.name}'s well, ${walkWords(2 * e.village.walk)} there and back`,
+    village: () => `from ${e.village.name}'s well, ${walkWords(e.village.walk)} away`,
     well: () => `with a well dug by the house, about ${Math.round(e.well.dig)} hours of work`,
     none: () => 'no fresh water in reach, and no well to dig',
   }[e.by]();
   return {
-    source: e.source ? `${e.source.name}, ${walkWords(2 * e.source.walk)} there and back` : 'no fresh water in reach',
-    fetch:
-      `water ${e.hours.toFixed(1)} hours a day for ${e.people} ${e.people === 1 ? 'person' : 'people'} by hand, ` +
-      `${Math.round(e.share * 100)}% of one hand's day (${from})`,
+    source: e.source ? `${e.source.name}, ${walkWords(e.source.walk)} away` : 'no fresh water in reach',
+    good: `${healthWords(e.good)} (${from})`,
     well: e.well
       ? `a well here: ${e.well.name}, ${e.well.range[0]} to ${e.well.range[1]} hours`
       : 'no well can be dug here',

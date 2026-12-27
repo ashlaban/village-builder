@@ -14,6 +14,9 @@ const YARD = {
   booth: [10, 6],
   cart: [-3, 21],
 };
+// Round a great house (page/hallart), which takes more of the yard, what would stand behind it moves: farm f's place of `key`.
+const HALL_YARD = { byre: [-9, -12], barn: [15, -9], harbre: [18, 5], wood: [18, 13] };
+const yardAt = (f, key) => (f && f.rung === 'hall' && HALL_YARD[key]) || YARD[key];
 const INK = 0x2c201c; // the contour of what is drawn straight onto the map, as MP.line of the farm art
 const place = (tex, x, y, ax, ay, layer = L.objects, sc = ART_S) => {
   const s = new PIXI.Sprite(tex);
@@ -316,13 +319,14 @@ function addField(wd, fd, th) {
   }
   fieldSprites.push({ sp, fd, stage: fieldLook(fd), stooks, ditch });
 }
-// Farms and pawns. A whole rebuild (st.visualDirty, a load, a new game) takes the settlement layer down and draws it again; a change to
-// one farm or village (st.farmDirty, st.villageDirty) redraws that one alone, and a birth, a death or a wedding remakes the rigs it names
-// (st.rigDirty; VB-442). What is taken down is destroyed with its context (VB-441): PixiJS frees a Graphics' own geometry only when asked
-// to, and the renderer otherwise keeps every fence ever drawn.
+// Farms and pawns. A load or a new game draws the whole settlement layer (buildFarms); st.visualDirty draws it again part by part over
+// frames (rebuildRound); a change to one farm or village (st.farmDirty, st.villageDirty) redraws that one alone, and a birth, a death or a
+// wedding remakes the rigs it names (st.rigDirty; VB-442). What is taken down is destroyed with its context (VB-441): PixiJS frees a
+// Graphics' own geometry only when asked to, and the renderer otherwise keeps every fence ever drawn.
 let farmDrawn = [], // by farm id: the display objects its drawing added to the layers, taken down when it alone is redrawn
   villageDrawn = [], // by village id, the same
-  pitsDrawn = new Map(); // by household id: its tar pit, and the display objects that draw it
+  pitsDrawn = new Map(), // by household id: its tar pit, and the display objects that draw it
+  looseDrawn = []; // what stands by itself, of no farm or village: under one key, the same
 const settlementLayers = () => [L.fields, L.fences, L.objects];
 // The display objects draw() adds to the three layers: each is appended, and no frame sorts a layer while draw() runs.
 function drawnBy(draw) {
@@ -332,7 +336,7 @@ function drawnBy(draw) {
 }
 // Of what the farms and villages have drawn, only what lies near the view is given to PixiJS (its `renderable`; `visible` says whether a
 // thing shows at all, and stays the frame's): with every field and fence of the map in hand it gathered them all again each time a pawn
-// stepped. Looked over anew when the view leaves the ground last looked over, or is far smaller than it, or something was redrawn.
+// stepped. Looked over anew when the view leaves the ground last looked over, or is far smaller than it; what is redrawn, by itself.
 const NEAR = { past: 0.35, room: 60 }; // how far past the view, of its size; how far past a thing's drawing its smoke and its next look may reach
 const boxes = new WeakMap(); // a display object -> [x0, y0, x1, y1] on the map, or null for one with nothing drawn yet, always given
 let nearFor = null; // the ground last looked over
@@ -358,19 +362,13 @@ function cullFarms() {
     wide = v[2] - v[0],
     high = v[3] - v[1];
   if (n && v[0] >= n[0] && v[1] >= n[1] && v[2] <= n[2] && v[3] <= n[3] && n[2] - n[0] < 3 * wide) return;
-  const [x0, y0, x1, y1] = (nearFor = [
-    v[0] - NEAR.past * wide,
-    v[1] - NEAR.past * high,
-    v[2] + NEAR.past * wide,
-    v[3] + NEAR.past * high,
-  ]);
-  for (const drawn of [farmDrawn, villageDrawn])
-    for (const list of drawn)
-      for (const o of list || []) {
-        if (o.destroyed) continue;
-        const b = boxOf(o);
-        o.renderable = !b || (b[2] > x0 && b[0] < x1 && b[3] > y0 && b[1] < y1);
-      }
+  nearFor = [v[0] - NEAR.past * wide, v[1] - NEAR.past * high, v[2] + NEAR.past * wide, v[3] + NEAR.past * high];
+  for (const drawn of [farmDrawn, villageDrawn]) for (const list of drawn) for (const o of list || []) cullOne(o);
+}
+function cullOne(o) {
+  if (o.destroyed) return;
+  const b = boxOf(o);
+  o.renderable = !b || (b[2] > nearFor[0] && b[0] < nearFor[2] && b[3] > nearFor[1] && b[1] < nearFor[3]);
 }
 function buildFarms(wd) {
   nearFor = null;
@@ -392,11 +390,10 @@ function buildFarms(wd) {
   villageDrawn = [];
   pitsDrawn = new Map();
   L.objects.sortableChildren = true;
-  drawBooths(wd);
+  rebuild.clear();
+  looseDrawn = [drawnBy(() => drawLoose(wd))];
   for (const f of st.farmsteads) farmDrawn[f.id] = drawnBy(() => drawFarm(wd, f));
   drawTarPits(wd);
-  drawSaltPans(wd);
-  drawFacilities(wd);
   for (const v of st.villages) villageDrawn[v.id] = drawnBy(() => drawVillage(wd, v));
   if (labelsReady && labelSigOf() !== labelSig) buildLabels(wd);
   for (const p of st.pawns) rigs.push(pawnRig(p));
@@ -408,34 +405,72 @@ function buildFarms(wd) {
   st.farmDirty.clear();
   st.villageDirty.clear();
 }
+function drawLoose(wd) {
+  drawBooths(wd);
+  drawSaltPans(wd);
+  drawFacilities(wd);
+}
+// Part `id` of `drawn` (farmDrawn, villageDrawn, looseDrawn) drawn anew by draw(), what it drew before destroyed.
+function redrawPart(drawn, id, draw) {
+  for (const o of drawn[id] || []) o.destroy({ children: true, context: true }); // and so out of its layer
+  drawn[id] = drawnBy(draw);
+  if (nearFor) for (const o of drawn[id]) cullOne(o); // the rest is as it was looked over
+}
+// The frame's lists keep only what still stands.
+function keepStanding() {
+  fieldSprites = fieldSprites.filter((o) => !o.sp.destroyed);
+  meadowSprites = meadowSprites.filter((o) => !o.sp.destroyed);
+  roofSprites = roofSprites.filter((o) => !o.sp.destroyed);
+  fences = fences.filter((o) => !o.g.destroyed);
+  houseInfo = houseInfo.filter((o) => !o.wood.destroyed);
+  fireInfo = fireInfo.filter((o) => !o.puffs[0].destroyed);
+}
+function redrawRig(id) {
+  if (!rigs[id]) return;
+  rigs[id].root.destroy({ children: true });
+  rigs[id] = pawnRig(st.pawns[id]);
+}
+// The whole layer asked for while the game is shown (st.visualDirty: a death, a village founded, a booth raised): every part drawn anew
+// where it stands, REBUILD_SLICE ms a frame, the farms and villages nearest the middle of the view first. All in one frame it held a
+// phone for 284 ms. A part asked for again before its turn is drawn once; one already drawn waits at the end, so every part has its turn.
+// The people's rigs are not among them: what changes one names it (st.rigDirty).
+const REBUILD_SLICE = 4;
+const rebuild = new Map(); // what is still to be drawn: its key -> how
+function askRebuild(wd) {
+  const far = (tile) => (wd.hx[tile] - cam.x) ** 2 + (wd.hy[tile] - cam.y) ** 2,
+    ask = (key, draw) => rebuild.has(key) || rebuild.set(key, draw);
+  ask('loose', () => redrawPart(looseDrawn, 0, () => drawLoose(wd)));
+  const parts = [
+    ...st.farmsteads.map((f) => [far(f.house), `f${f.id}`, () => redrawFarm(wd, f.id)]),
+    ...st.villages.map((v) => [far(v.center), `v${v.id}`, () => redrawVillage(wd, v.id)]),
+  ].sort((a, b) => a[0] - b[0]);
+  for (const [, key, draw] of parts) ask(key, draw);
+}
+const redrawFarm = (wd, id) => redrawPart(farmDrawn, id, () => drawFarm(wd, st.farmsteads[id]));
+const redrawVillage = (wd, id) => redrawPart(villageDrawn, id, () => drawVillage(wd, st.villages[id]));
+function rebuildRound() {
+  const until = performance.now() + REBUILD_SLICE;
+  for (const [key, draw] of rebuild) {
+    rebuild.delete(key);
+    draw();
+    if (performance.now() >= until) return;
+  }
+}
 // What the simulation asked to be redrawn since the last frame: the whole layer, or the farms, villages and rigs it names.
 function redrawSettlement(wd) {
-  if (st.visualDirty) return buildFarms(wd);
-  if (st.farmDirty.size || st.villageDirty.size) {
-    nearFor = null;
-    const redraw = (drawn, id, draw) => {
-      for (const o of drawn[id] || []) o.destroy({ children: true, context: true }); // and so out of its layer
-      drawn[id] = drawnBy(draw);
-    };
-    for (const id of st.farmDirty) redraw(farmDrawn, id, () => drawFarm(wd, st.farmsteads[id]));
-    for (const id of st.villageDirty) redraw(villageDrawn, id, () => drawVillage(wd, st.villages[id]));
+  if (st.visualDirty) askRebuild(wd);
+  st.visualDirty = false;
+  if (st.farmDirty.size || st.villageDirty.size || rebuild.size) {
+    for (const id of st.farmDirty) (rebuild.delete(`f${id}`), redrawFarm(wd, id));
+    for (const id of st.villageDirty) (rebuild.delete(`v${id}`), redrawVillage(wd, id));
+    rebuildRound();
     drawTarPits(wd);
-    // the frame's lists keep only what still stands
-    fieldSprites = fieldSprites.filter((o) => !o.sp.destroyed);
-    meadowSprites = meadowSprites.filter((o) => !o.sp.destroyed);
-    roofSprites = roofSprites.filter((o) => !o.sp.destroyed);
-    fences = fences.filter((o) => !o.g.destroyed);
-    houseInfo = houseInfo.filter((o) => !o.wood.destroyed);
-    fireInfo = fireInfo.filter((o) => !o.puffs[0].destroyed);
+    keepStanding();
     if (labelsReady && labelSigOf() !== labelSig) buildLabels(wd);
     st.farmDirty.clear();
     st.villageDirty.clear();
   }
-  for (const id of st.rigDirty)
-    if (rigs[id]) {
-      rigs[id].root.destroy({ children: true });
-      rigs[id] = pawnRig(st.pawns[id]);
-    }
+  for (const id of st.rigDirty) redrawRig(id);
   while (rigs.length < st.pawns.length) rigs.push(pawnRig(st.pawns[rigs.length])); // the newborn and the newcome
   st.rigDirty.clear();
 }
@@ -606,27 +641,38 @@ function drawFarm(wd, f) {
   } else if (f.rung === 'shelter') drawBooth(wd, f, empty);
   else {
     // the barn and the storehouse only where the farm has them (VB-1898; farmstead.barn, farmstead.storehouse), the cottage always
-    const stuga = place(art.stuga[v], hx + YARD.stuga[0], hy + YARD.stuga[1], 0.5, 0.92),
+    const looks = f.roof === 'tile' ? art.stugaTiled : art.stuga,
+      stuga = place(looks[v], hx + YARD.stuga[0], hy + YARD.stuga[1], 0.5, 0.92),
       out = yardOut(f).map((k) =>
-        place(art[k === 'barn' ? 'lada' : 'harbre'], hx + YARD[k][0], hy + YARD[k][1], 0.5, k === 'barn' ? 0.93 : 0.95),
+        place(
+          art[k === 'barn' ? 'lada' : 'harbre'],
+          hx + yardAt(f, k)[0],
+          hy + yardAt(f, k)[1],
+          0.5,
+          k === 'barn' ? 0.93 : 0.95,
+        ),
       ),
       all = [...out, stuga];
     for (const b of all) {
       b.tint = tint;
       if (empty && !ruin) b.alpha = 0.9;
     }
-    if (f.rung === 'timber') {
+    if (f.rung === 'hall') {
+      stuga.texture = (f.roof === 'tile' ? art.hallTiled : art.hall)[f.decor || 0]; // the great house as decorated (page/hallart)
+      stuga.anchor.set(0.5, HALL.foot);
+      stuga.scale.set(HALL.s);
+    } else if (f.rung === 'timber') {
       // the timber house (VB-1664): a larger house of another of the three cottages' looks, standing where the cottage stood
-      stuga.texture = art.stuga[(v + 1) % 3];
+      stuga.texture = looks[(v + 1) % 3];
       stuga.scale.set(ART_S * 1.32);
     }
     for (const b of all) roofSprite(b, f.house);
     if (ruin) {
       for (const b of out) b.visible = false;
-      stuga.scale.y = ART_S * 0.55;
+      stuga.scale.y *= 0.55;
       stuga.alpha = 0.85;
     }
-    if (f.grade === 'stone' && !ruin) {
+    if (f.grade === 'stone' && f.rung !== 'hall' && !ruin) {
       // the stone sill a house raised onto a foundation stands on (VB-332)
       const sx = hx + YARD.stuga[0],
         sy = hy + YARD.stuga[1],
@@ -658,12 +704,12 @@ function drawFarm(wd, f) {
   Sim.memorialsOf(f).forEach((m) => {
     if (m.boulder !== undefined) runeBand(wd, m.boulder);
   });
-  const wood = place(art.wood[0], hx + YARD.wood[0], hy + YARD.wood[1], 0.5, 0.9);
+  const wood = place(art.wood[0], hx + yardAt(f, 'wood')[0], hy + yardAt(f, 'wood')[1], 0.5, 0.9);
   wood.visible = !empty;
   const herds = !empty && st.households[f.household].herds.length > 0;
   // the byre (VB-1665) where one stands (VB-1911: a facility of the farm; an older save's farm reads as it loads, sim/saves)
   const byre = !!Sim.standing(st, f, 'byre');
-  if (byre) roofSprite(place(art.byre, hx + YARD.byre[0], hy + YARD.byre[1], 0.5, 0.92), f.house);
+  if (byre) roofSprite(place(art.byre, hx + yardAt(f, 'byre')[0], hy + yardAt(f, 'byre')[1], 0.5, 0.92), f.house);
   const stack =
     herds || (!empty && VB['sim/stores'].heldOf(st.households[f.household], 'hay') > 0)
       ? place(art.haystack[0], hx + YARD.stack[0], hy + YARD.stack[1], 0.5, 0.93)
@@ -684,7 +730,11 @@ function drawFarm(wd, f) {
     // cottage's openings lit over it, and a warm glow on the ground before the door (before the booth, the glow alone).
     const sx = hx + YARD.stuga[0],
       sy = hy + YARD.stuga[1],
-      at = (q) => [sx + (q[0] - STUGA.w / 2) * ART_S, sy + (q[1] - STUGA.h * 0.92) * ART_S];
+      hall = f.rung === 'hall',
+      at = (q) =>
+        hall
+          ? [sx + (q[0] - HALL.w / 2) * HALL.s, sy + (q[1] - HALL.h * HALL.foot) * HALL.s]
+          : [sx + (q[0] - STUGA.w / 2) * ART_S, sy + (q[1] - STUGA.h * 0.92) * ART_S];
     // a camp's hearth ring; the booth beside the house of a farm landed by hand
     const near = (b) => b.by === f.household && VB['sim/hex'].hexSteps(wd, b.tile, f.house) <= 1,
       booth = f.camp === false ? st.booths.find(near) : null,
@@ -697,9 +747,15 @@ function drawFarm(wd, f) {
       ? [fire[0], fire[1] - (booth ? 14 : 3)]
       : f.rung === 'shelter'
         ? [hx + YARD.booth[0], hy + YARD.booth[1] - 13]
-        : at(STUGA.hole);
-    const [gx, gy] = fire || (f.rung === 'shelter' ? [hx + YARD.booth[0], hy + YARD.booth[1] + 1] : at([48, 62]));
-    const lit = f.rung === 'shelter' ? null : place(art.lit, sx, sy, 0.5, 0.92);
+        : at(hall ? HALL.hole : STUGA.hole);
+    const [gx, gy] =
+      fire || (f.rung === 'shelter' ? [hx + YARD.booth[0], hy + YARD.booth[1] + 1] : at(hall ? HALL.door : [48, 62]));
+    const lit =
+      f.rung === 'shelter'
+        ? null
+        : hall
+          ? place(art.hallLit, sx, sy, 0.5, HALL.foot, L.objects, HALL.s)
+          : place(art.lit, sx, sy, 0.5, 0.92);
     if (lit) {
       lit.zIndex = sy + 0.01;
       lit.visible = false;
@@ -738,9 +794,10 @@ function drawTarPits(wd) {
   for (const hh of st.households) {
     const pit = hh.dissolved ? null : hh.tarPit,
       was = pitsDrawn.get(hh.id);
-    if (!pit || (was && was.pit === pit)) continue;
+    if (was ? was.pit === pit : !pit) continue;
     for (const o of was ? was.drawn : []) o.destroy({ children: true, context: true }); // its old pit, by the farm it left
-    pitsDrawn.set(hh.id, { pit, drawn: drawnBy(() => drawTarPit(wd, pit)) });
+    if (!pit) pitsDrawn.delete(hh.id);
+    else pitsDrawn.set(hh.id, { pit, drawn: drawnBy(() => drawTarPit(wd, pit)) });
   }
 }
 function drawTarPit(wd, pit) {

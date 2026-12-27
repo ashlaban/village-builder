@@ -66,10 +66,11 @@ check(asked(autumn).length === 0, 'no stone is wanted without a building step');
 plan.build = step;
 // a trip: 25 stones off the tile where the work is done, the basket the pawn's load (VB-1748), and the load on the heap, through the stores
 const j = { kind: 'pick', site: stony, farm: f },
-  carrier = { load: 0 };
-K.pick.make(st, carrier, j);
+  carrier = {},
+  Hand = VB['sim/hand'];
+Hand.take(carrier, 'stone', K.pick.make(st, carrier, j));
 check(
-  carrier.load === 1 && w.stones[stony] === 175 && !hh.stone.granite,
+  carrier.hand?.n === 1 && w.stones[stony] === 175 && !hh.stone.granite,
   `the stones leave the tile as the work ends (${w.stones[stony]}), the basket in hand`,
 );
 VB['sim/doing'].said('pick').deliver(st, j, hh, f, carrier);
@@ -81,7 +82,7 @@ check(
 if (!w.rock) w.rock = new Uint8Array(w.N);
 w.rock[tileAt(w, 23, 7)] = ROCK.SANDSTONE;
 const jq = { kind: 'quarry', site: tileAt(w, 23, 7), farm: f };
-K.quarry.make(st, carrier, jq);
+Hand.take(carrier, 'stone', K.quarry.make(st, carrier, jq));
 VB['sim/doing'].said('quarry').deliver(st, jq, hh, f, carrier);
 check(
   heldOf(hh, 'stone') === 2 &&
@@ -127,8 +128,9 @@ try {
 check(refused, 'stone is put by its rock');
 hh.stone = {}; // lint-allow: owner a test's heap
 check(
-  Math.abs(before - HOUSE.term) < 1e-9 && Math.abs(houseTerm(st, f) / houseCondition(st, f) - HOUSE.termStone) < 1e-9,
-  'the term is 0.20 on stone, 0.15 on the ground',
+  Math.abs(before - HOUSE.term) < 1e-9 &&
+    Math.abs(houseTerm(st, f) / houseCondition(st, f) - (HOUSE.term + HOUSE.gain.stone)) < 1e-9,
+  'a stone foundation adds its gain',
 );
 const c0 = houseCondition(st, f);
 st.t += YEAR;
@@ -202,6 +204,6 @@ check(!bad.length, `invariants: ${bad.slice(0, 3).join('; ')}`);
 }
 if (failed) process.exit(1);
 console.log(
-  `stone ok: ${BUILD.foundationStone} loads and ${BUILD.foundationHours} hours raise a house onto stone; term ${HOUSE.termStone}, wear ${HOUSE.wearStone}; ` +
+  `stone ok: ${BUILD.foundationStone} loads and ${BUILD.foundationHours} hours raise a house onto stone; term +${HOUSE.gain.stone}, wear ${HOUSE.wearStone}; ` +
     'picked and quarried only for a building step',
 );

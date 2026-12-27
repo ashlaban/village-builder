@@ -93,7 +93,7 @@ function sample(s, seen, stuck) {
     const mark = `${j.done}|${j.made}|${j.left}`,
       laden = j.claims.some((id) => {
         const a = s.agents[id];
-        return a && a.job && a.job.key === j.key && a.carry && a.path;
+        return a && a.job && a.job.key === j.key && a.hand && a.path;
       });
     let e = seen.get(j);
     if (!e || e.mark !== mark) seen.set(j, (e = { mark, since: s.t, laden: null }));

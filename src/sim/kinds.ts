@@ -41,21 +41,12 @@ function commonWork(st: State, v: Village, at: number, c: Cal, post: Post) {
 export type Post = (key: string, site: number, extra?: Record<string, any>, kind?: string, owner?: OwnerRef) => void;
 // A kind's rhythm: how its work is timed in the day, in one record (thread "Review how game systems are registered and called", step 3):
 //   every    1: daily work, its hours reserved before anything authored (VB-1755)
-//   recur    {from, to}: the hours of the household's recurring task of the kind, as its default author sets it at a review (sim/day
-//            recurFor; Kim, 3 Dec 2026: the chores are plan tasks themselves, recurring at a fixed interval, with an optional window)
-//   while    (st, hh, c): whether the household keeps that recurring task now (absent: always)
 //   vital    carried on: a task begun is finished after the end of work; true, or a rule (while the house is cold)
 //   evening  begun after work too, until MATCH.day.evening (sim/day eveningCall); true, or a rule
-//   first    it heads the list of the member best fit for it at the allotment (VB-1582)
-//   late     its deadline is today: unmanned, it calls its hand (sim/day)
 export type Rhythm = {
   every?: number;
-  recur?: { from: number; to: number };
-  while?: (st: State, hh: Household, c: Cal) => boolean;
   vital?: boolean | ((st: State, j: Job) => boolean);
   evening?: boolean | ((st: State, j: Job) => boolean);
-  first?: boolean;
-  late?: boolean;
 };
 export type Amount = number | ((st: State) => number);
 // A kind's record (one row of KINDS). Its hooks take the state first. What it carries home and where are its methods' (sim/methods).
@@ -122,14 +113,15 @@ export type JobKind = {
   words?: (st: State, j: Job) => any; // any of the panel's words, read from the state
   // what dt hours of work by pawn a do besides the progress, as the task is reckoned (from: its hours done before)
   worked?: (st: State, j: Job, dt: number, a: Agent | null, from: number) => any;
-  // the good made where the work is done, as its work leg ends, set on the pawn as its load; frac: the share of its hours done
-  make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => any;
+  // the good made where the work is done, as its work leg ends: returns how much, its load to carry (sim/hand); frac: the share of its
+  // hours done
+  make?: (st: State, a: Agent, j: Job, frac: number, hh: any) => number;
   rank?: (st: State, p: Pawn, j: Job, stand?: any) => number; // its own rank for pawn p, in place of its role's (sim/fit prioOf)
-  spills?: boolean; // a load cut on the way is spilt: nothing lies
   project?: boolean; // a stage of a land project: its job ends with the project (sim/jobs)
   strayCart?: boolean;
   together?: boolean; // worked by all together: a bid does not fall for the hands already at it (MATCH.join, sim/fit)
   minAge?: number; // years
+  least?: number; // the level of its `craft` (sim/skills) under which a pawn may not take it (sim/eligibility)
   who?: (st: State, j: Partial<Job>) => number | null; // the one pawn that does the task, or null for any who may (sim/eligibility)
   accrues?: boolean; // its yield accrues with its hours (fishing, hunting, gathering): cut at its work, it makes the share done
   // its job's hours are a whole stock's work (threshing the barn's first entry), worked a share a day as a routine kind (sim/ahead)
@@ -179,7 +171,6 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   ale: { name: 'ale', good: 'ale' },
   hay: { name: 'hay' },
   manure: { name: 'manure' },
-  water: { name: 'water' },
   firewood: { name: 'firewood' },
   timber: { name: 'timber' },
   stone: { name: 'stone' },
@@ -187,6 +178,7 @@ const THINGS: Record<string, { name: string; good?: string; food?: string }> = {
   pots: { name: 'pots', good: 'pot' },
   cookpot: { name: 'cooking pots', good: 'cookpot' },
   'crockery/clay': { name: 'clay crockery', good: 'crockery/clay' },
+  rooftile: { name: 'roof tiles', good: 'rooftile' },
   'crockery/wood': { name: 'wooden crockery' },
   peat: { name: 'peat' },
   ore: { name: 'bog iron ore' },

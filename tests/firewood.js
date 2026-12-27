@@ -319,7 +319,7 @@ assert.deepStrictEqual(
     if (a && a.job && a.job.kind === 'cutpile' && a.job.site === nobody && a.leg && a.leg.kind === 'work')
       atPile = true;
   }
-  for (let i = 0; i < 240 && st.agents[st.player.pawn].load > 0; i++) Sim.advance(st, 0.1); // the last load carried home
+  for (let i = 0; i < 240 && st.agents[st.player.pawn].hand; i++) Sim.advance(st, 0.1); // the last load carried home
   const pp = VB['sim/steps'].taskPlan(st, st.player.pawn);
   assert.deepStrictEqual(pp.tasks, [], 'the cutting done');
   assert.strictEqual(pp.last.which, 'cut', `the task left with the timber cut: ${pp.last.which}`);
@@ -345,7 +345,7 @@ assert.deepStrictEqual(
   Stores.take(st, hh, 'wood', hh.goods.wood, 'burn');
   Sim.setAuto(st, st.player.pawn, true); // the household's own rule takes it up: by hand only the plan posts (VB-2090), and no task names a set-down load yet
   for (let i = 0; i < 2 * 240 && Lying.pilesAt(st, f.house + 4).length; i++) Sim.advance(st, 0.1);
-  for (let i = 0; i < 240 && st.agents.some((a) => a.job && a.job.kind === 'cutpile' && a.load > 0); i++)
+  for (let i = 0; i < 240 && st.agents.some((a) => a.job && a.job.kind === 'cutpile' && a.hand); i++)
     Sim.advance(st, 0.1);
   assert(!Lying.pilesAt(st, f.house + 4).length, 'the firewood set down on the road is taken up');
   assert(hh.goods.wood > 0 && cutSum() > before, `and brought home to the woodpile (${hh.goods.wood})`);

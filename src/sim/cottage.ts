@@ -1,5 +1,5 @@
 // @sys sim/cottage [social]: a finished cottage becomes a farmstead and a household (start in life from shares); owed shares are paid down
-import type { State, Household, Farmstead, Village, ProjectPlan, Obligation, Pawn } from '../types.ts';
+import type { State, Household, Farmstead, Village, ProjectPlan, Obligation, Pawn, CommandOf } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SHARES, ECON } from './rules.ts';
 import { SOIL } from './crops.ts';
@@ -157,7 +157,7 @@ function finishCottage(st: State, plot: ProjectPlan, start: Start = {}) {
   if (!houseTr) throw new Error(`The cottage plan in ${v.name} has no house tile`); // the old code crashed on it here
   const f = newFarm(st, plot, v, holder, houseTr.tile);
   const members = start.members || goesWith(st, holder.id); // the start in life every way to a farm shares (sim/holding)
-  siteWell(st, f, v, members.length); // a site chosen for the well it means to dig (VB-1587)
+  siteWell(st, f, v); // a site chosen for the well it means to dig (VB-1587)
   woodTaken(st, f.house);
   if (plot.split) settle(st, plot, f); // its fields leave the farm they were split from (sim/heirland)
   v.farmsteads.push(f.id);
@@ -190,19 +190,22 @@ declare module '../types.ts' {
     finishCottage: { village?: any; grain?: any; piles?: any; members?: number[]; followers?: number[] };
   }
 }
+// The plot a command `finishCottage` names, or undefined
+const plotNamed = (st: State, c: CommandOf<'finishCottage'>) => {
+  const v = st.villages[c.args && c.args.village];
+  return v && livePlots(st, v).find((p) => p.plot === c.target);
+};
 register('finishCottage', {
   name: 'Finish the cottage',
   does: 'A cottage under way is done and the household moves in.',
   check: (st: State, c) => {
-    const v = st.villages[c.args && c.args.village],
-      plot = v && livePlots(st, v).find((p: ProjectPlan) => p.plot === c.target);
+    const plot = plotNamed(st, c);
     return plot && cottageAt(plot) >= COTTAGE.length ? null : 'there is no finished cottage';
   },
-  run: (st: State, c) =>
-    finishCottage(
-      st,
-      livePlots(st, st.villages[c.args.village]).find((p: ProjectPlan) => p.plot === c.target),
-      { grain: c.args.grain, piles: c.args.piles, members: c.args.members, followers: c.args.followers },
-    ),
+  run: (st: State, c) => {
+    const plot = plotNamed(st, c),
+      { grain, piles, members, followers } = c.args;
+    if (plot) finishCottage(st, plot, { grain, piles, members, followers });
+  },
 });
 export { farmName, finishCottage };

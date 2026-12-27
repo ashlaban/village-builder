@@ -310,7 +310,7 @@ const BOUGHT_LOOK = {
 };
 // What agent a's household is buying, while a brings it home (the job `buy`), else null.
 function buying(a) {
-  if (!a.carry || !a.job || a.job.kind !== 'buy') return null;
+  if (!a.hand || !a.job || a.job.kind !== 'buy') return null;
   const plan = st.plans.households.get(st.pawns[a.id].household);
   return (plan && plan.buy) || null;
 }
@@ -320,12 +320,12 @@ function bearsTools(a) {
     m = j && j.smith && st.households[j.smith.household].mending;
   return !!m && m.lies === null;
 }
-// The look of agent a's load: its own (agent.carry), or the bought good's; none for a cart led home empty (the job `leftCart`).
+// The look of agent a's load: its own (sim/hand), or the bought good's; none for a cart led home empty (the job `leftCart`).
 function carryLook(a) {
-  if (a.carry && a.job && a.job.kind === 'leftCart') return null;
-  if (!a.carry && bearsTools(a)) return 'tools';
+  if (a.hand && a.job && a.job.kind === 'leftCart') return null;
+  if (!a.hand && bearsTools(a)) return 'tools';
   const b = buying(a);
-  return b && b.good in BOUGHT_LOOK ? BOUGHT_LOOK[b.good] : a.carry;
+  return b && b.good in BOUGHT_LOOK ? BOUGHT_LOOK[b.good] : a.hand ? a.hand.look : null;
 }
 // The loads' canvases by look, k texels a part unit (page/rigs buildAtlas).
 function loadCanvases(k) {

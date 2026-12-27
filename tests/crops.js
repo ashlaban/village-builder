@@ -37,7 +37,7 @@ fd.stage = 'ripe'; // the crop ripened (VB-356: only a ripe field is reaped)
 KINDS.reap.done(st, j, hh, c);
 const held = fd.held;
 assert(held > 0);
-const hand = { id: -1, load: 0 };
+const hand = { id: -1, hand: null };
 KINDS.haul.ops.pitch.run(st, j, null, fd.tile, hand, 1e9); // the whole field in one load (VB-1812: the stooks pitched)
 VB['sim/doing'].said('haul').deliver(st, j, hh, f, hand);
 // the harvest's task ends with its sheaves in, though the frost has come before the last load (stooks stand through it)
@@ -132,7 +132,7 @@ for (const crop of ['wheat', 'oats']) {
     field = farm.fields[0],
     owner = run.households[farm.household];
   const job = { farm, field, crop },
-    hand = { id: -1, load: 0 };
+    hand = { id: -1, hand: null };
   Object.assign(field, { crop, rotation: crop, step: 1 });
   owner.grain = { [crop]: CROPS[crop].seed };
   KINDS.plow.done(run, job);
