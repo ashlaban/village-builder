@@ -383,18 +383,23 @@ function linkJoin(w: World, i: number) {
 const PASSED: number[] = []; // the nodes passed, and what the step to each cost
 const STEPS: number[] = [];
 function leftFrom(w: World, c: number) {
-  const { may } = slotsOf(w);
-  let n = 0,
+  const { may } = slotsOf(w),
+    costs = costsOf(w);
+  let at = -1, // the tile the way is in, and its slot
+    i = -1,
+    n = 0,
     was = 0,
     last = -1,
     left = Infinity;
   for (;;) {
     const t = Math.floor(c / 49);
     if (may[t] !== J.run || (last >= 0 && !gated(w, last, c))) break;
-    const i = openJoin(w, t),
-      s = c - t * 49,
-      { slot, fine } = costsOf(w),
-      cost = fine[slot[t] * 49 + s];
+    if (t !== at) {
+      i = openJoin(w, t);
+      at = t;
+    }
+    const s = c - t * 49,
+      cost = costs.fine[costs.slot[t] * 49 + s]; // read off the tables now: opening a tile may have replaced them
     PASSED[n] = i * 49 + s;
     STEPS[n++] = last >= 0 ? (FINE.step * (was + cost)) / 2 : 0;
     if (S.left[i * 49 + s] >= 0) {
@@ -450,11 +455,39 @@ function spreadJoin(w: World, c: number, stop: number) {
     if (key * (1 + FOOTWAYS.join) < stop) qPush(key, e);
   }
 }
+// The ways kept from small hex `from` all the way to `end`, where they hold and stay in the walk's tiles, with no search: most walks
+// start on a way kept (64% of them on a populous island, 26 Dec 2026), and for those the search had only this to find. Null otherwise.
+function followed(w: World, from: number, end: number, kept: Footways): number[] | null {
+  const { may } = slotsOf(w),
+    costs = costsOf(w),
+    cells = [from];
+  for (let c = from, last = -1, at = -1; ;) {
+    const t = Math.floor(c / 49);
+    if (t !== at) {
+      if (may[t] !== J.run || (last >= 0 && !gated(w, last, c))) return null;
+      price(w, costs, t); // its key is as the ground now stands
+      if (kept.ground.get(t) !== costs.key[t]) return null;
+      at = t;
+    }
+    if (c === end) return cells;
+    const next = kept.next.get(c);
+    if (next === undefined) return null;
+    cells.push(next);
+    last = c;
+    c = next;
+  }
+}
 // The small hexes from `from` to `end` in the tiles a walk along route p may use: a search until it has met the ways kept to `end` where
 // that is cheapest (nearly: FOOTWAYS), then those ways. Its part is kept with them. Null: no way.
 function joinWays(w: World, p: number[], from: number, end: number, kept: Footways): number[] | null {
   VB.count.smallSearch++;
   startJoin(w, p, end, kept);
+  const all = followed(w, from, end, kept);
+  if (all) {
+    VB.count.smallExpand++;
+    VB.count.smallJoined++;
+    return all;
+  }
   const ft = Math.floor(from / 49),
     first = openJoin(w, ft) * 49 + from - ft * 49;
   S.g[first] = 0;
