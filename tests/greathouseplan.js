@@ -50,7 +50,7 @@ const site = VB['sim/court'].courtSites(st, f).at(-1).tile, // the hex its head 
   on = (tile) => Sim.plan(st, me, 'add', { upgrade: f.house, what: 'hall', hand: me, site: tile });
 assert.match(String(on(f.house)), /cannot stand on/);
 {
-  // with automatic behaviour on, the head begins it too (VB-2292)
+  // with automatic behaviour on, the head begins it too (VB-2331)
   const s2 = Sim.load(tinyWorld(rows, { stones: 200 }), JSON.parse(JSON.stringify(Sim.save(st))));
   Sim.setAuto(s2, me, true);
   assert.strictEqual(Sim.plan(s2, me, 'add', { upgrade: f.house, what: 'hall', site }), true);
