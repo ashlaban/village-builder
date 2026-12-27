@@ -203,7 +203,13 @@ declareDecision('grant', {
     const hh = headedBy(st, id),
       p = hh && torpsOf(st, hh).find((q) => q.id === a.plan);
     if (!p || !Number.isInteger(a.to)) return 0;
-    if (!kinOf(st, hh, a.to) && childFor(st, hh, p)) return 0; // own children first (Kim, 21 Dec 2026)
+    // own children first (Kim, 21 Dec 2026): it is held for any who may take it yet, but, once the one it was cleared for has gone, only
+    // for one who can take it now, so that the house is lived in (Kim, 27 Dec 2026)
+    if (
+      !kinOf(st, hh, a.to) &&
+      (lostOne(st, p) ? granteesOf(st, hh, p).some((k) => kinOf(st, hh, k)) : childFor(st, hh, p))
+    )
+      return 0;
     return Terms.giftWeight(st, id, a.to) + (a.to === meantOf(p) ? GRANT.meant : 0);
   },
   take: (st, id, a: any) => {

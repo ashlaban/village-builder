@@ -345,12 +345,18 @@ function betrothKids(st, hh) {
   assert.strictEqual(Projects.ownOf(st, hh.id), null, 'no project without idle hands or grain to hire');
 }
 
-// a grown child neither married nor betrothed waits: no torp begun for it yet (Kim, 14 Dec 2026)
+// a child's farm is begun a year before it is of age, promised in marriage or not; before that only for one betrothed (Kim, 27 Dec 2026)
 {
-  const { st, hh } = surplusState();
+  const { st, hh } = surplusState(),
+    kids = VB['sim/records'].childrenOf(st, hh.holder).filter((id) => st.pawns[id].household === hh.id),
+    all = (years) => kids.forEach((id) => aged(st, st.pawns[id], years)),
+    ready = VB['sim/ages'].AGES.adult - A.MENU.ahead;
+  all(ready - 0.5);
   assert.ok(A.heirOf(st, hh) !== null, 'betrothed: an heir for a torp');
   st.betrothals = [];
-  assert.strictEqual(A.heirOf(st, hh), null, 'unpromised: none yet');
+  assert.strictEqual(A.heirOf(st, hh), null, 'unpromised and too young: none yet');
+  all(ready + 0.1);
+  assert.ok(A.heirOf(st, hh) !== null, 'shortly before it is of age: its farm may begin');
 }
 
 // a member betrothed on the promise of a torp (Kim, 8 Dec 2026): its farm is the one project offered
