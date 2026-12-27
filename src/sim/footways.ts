@@ -6,8 +6,9 @@ import * as VB from '../vb.ts';
 
 // @tunable FOOTWAYS: days: how many game days the ways to a place are kept before they are found afresh, over the wear and the ground as
 // they then are; join: how much cheaper than the best way met so far another may still turn out, as a share, for the search to stop, so
-// that it stops early; share: what following a kept way counts for less than its cost, so that people join it soon
-const FOOTWAYS = { days: 12, join: 0.3, share: 0.25 };
+// that it stops early; share: what following a kept way counts for less than its cost, so that people join it soon; stretch: how many
+// tiles of a long walk are searched at once at most, and rest: the fewest (sim/smallhex inStretches)
+const FOOTWAYS = { days: 12, join: 0.3, share: 0.25, stretch: 9, rest: 3 };
 // The ways to one place (a small hex): `days` since the first was found; `next`, from each small hex on them to the one after; `ground`,
 // what each of their tiles was like (its key in sim/foot's costs): where it has changed, the ways through it are given up.
 type Footways = { days: number; next: Map<number, number>; ground: Map<number, number> };
