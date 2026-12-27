@@ -35,13 +35,14 @@ function readyWhy(st: State, hh: Household) {
   return Projects.underWay(st, hh.id, 'greathouse') ? `the household has a great house under way` : null;
 }
 // Why household hh may not begin a great house now, or null: ready for one, and with a hex for it beside its yard (sim/court; Kim, 27 Dec
-// 2026), its court already, or one it can take: `site`, where its head names it. With none it must buy one (sim/courtsale).
-function hallWhy(st: State, hh: Household, site?: number) {
+// 2026), its court already, or one it can take: `site`, where its head names it. With none it must buy one (sim/courtsale). `planned`: why
+// it may not be planned, where the crop or the hay on its own land is still to come in (sim/court Asked).
+function hallWhy(st: State, hh: Household, site?: number, planned = false) {
   const why = readyWhy(st, hh);
   if (why) return why;
   const f = st.farmsteads[hh.farmstead];
   if (courtOf(f) !== null) return null;
-  const sites = courtSites(st, f);
+  const sites = courtSites(st, f, planned ? 'planned' : 'own');
   if (!sites.length) return `${f.name} has no land beside its yard for a great house: it must buy some`;
   return site === undefined || sites.some((s) => s.tile === site)
     ? null
@@ -65,10 +66,10 @@ function built(st: State, j: Job) {
   if (j.kind !== 'hallroof') return;
   const f = j.farm,
     hh = st.households[f.household];
-  timberWalls(f);
+  const court = courtOf(f);
+  timberWalls(f, court !== null);
   f.rung = 'hall'; // lint-allow: owner the rung above the timber house, of the same ladder
   newHouse(st, f);
-  const court = courtOf(f);
   if (court !== null) hallStands(st.w, court);
   st.biomeDirty.add(f.house);
   st.farmDirty.add(f.id);

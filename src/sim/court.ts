@@ -7,10 +7,10 @@ import { clearable } from './crops.ts';
 import { cutTests } from './walking.ts';
 import { cutsOff, hexSteps } from './hex.ts';
 import { freeFor } from './territory.ts';
-import { builtTiles, letGoWhy } from './fieldplans.ts';
+import { builtTiles, letGoWhy, notOwnWhy } from './fieldplans.ts';
 import { leaveField } from './fields.ts';
 import { meadowIdleWhy, leaveMeadow } from './meadows.ts';
-import { setOwner } from './ownership.ts';
+import { ownerOf, setOwner } from './ownership.ts';
 import { log, atFarm } from './records.ts';
 import { wayAt } from './paths.ts';
 import * as Land from './land.ts';
@@ -41,6 +41,10 @@ export type CourtSite = { tile: number; side: number } & (
   | { from: 'meadow'; farm: Farmstead; holding: Meadow }
   | { from: 'field'; farm: Farmstead; holding: Field }
 );
+// Whose tiles are asked for: 'own' what the farm has itself and free land, that it could take now; 'planned' the same whatever stands on
+// its meadow or field, the last field too, where its head names the place and the great house waits for the crop or the hay to be in
+// (Kim, 27 Dec 2026: every tile beside the farmstead that is unowned or its own, with no other building); 'bought' its neighbours'.
+type Asked = 'own' | 'planned' | 'bought';
 // Whether a house on the tile over side k of the house on tile h would stand in nobody's way: not before a gate, over no cliff, not on
 // a green's rim, and closing no way off (sim/hex cutsOff)
 function opensOnto(st: State, h: number, k: number, tests: ReturnType<typeof cutTests>) {
@@ -63,13 +67,25 @@ function parting(st: State, g: Farmstead, t: number) {
   const fd = g.fields.length > 1 && g.fields.find((x) => x.tile === t);
   return !fd || letGoWhy(st, g, fd) ? null : ({ from: 'field', farm: g, holding: fd } as const);
 }
+// The same of its own land with what stands there left out: a meadow or a field that is its own (sim/court Asked 'planned')
+function itsOwn(st: State, f: Farmstead, t: number) {
+  const m = f.meadows.find((x) => x.tile === t),
+    o = m && ownerOf(st, t);
+  if (m)
+    return o && o.type === 'household' && o.id === f.household
+      ? ({ from: 'meadow', farm: f, holding: m } as const)
+      : null;
+  const fd = f.fields.find((x) => x.tile === t);
+  return !fd || notOwnWhy(st, f, fd) ? null : ({ from: 'field', farm: f, holding: fd } as const);
+}
 const RANK = { free: 0, meadow: 1, field: 2 };
-// The tiles that could be the court of farm f, the best first: of what it has itself and free land, or (`bought`) of its neighbours' farms.
+// The tiles that could be the court of farm f, the best first, of those `asked` for.
 // Free land before a meadow, a meadow before a field; of two alike the one less walked over, then open ground before wood.
-function courtSites(st: State, f: Farmstead, bought = false): CourtSite[] {
+function courtSites(st: State, f: Farmstead, asked: Asked = 'own'): CourtSite[] {
   const w = st.w,
     tests = cutTests(w),
     built = builtTiles(st),
+    bought = asked === 'bought',
     out: CourtSite[] = [];
   if (f.court !== undefined) return out;
   for (let side = 0; side < 6; side++) {
@@ -81,7 +97,8 @@ function courtSites(st: State, f: Farmstead, bought = false): CourtSite[] {
       continue;
     }
     for (const g of bought ? st.farmsteads : [f]) {
-      const p = (g === f) === bought || g.household === null ? null : parting(st, g, tile);
+      if ((g === f) === bought || g.household === null) continue;
+      const p = asked === 'planned' ? itsOwn(st, g, tile) : parting(st, g, tile);
       if (p) out.push({ tile, side, ...p });
     }
   }

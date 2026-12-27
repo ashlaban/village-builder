@@ -102,6 +102,11 @@ const idle = (st, fd) => Object.assign(fd, { stage: 'stubble', held: 0 });
   );
   fd.stage = 'growing';
   assert.deepStrictEqual(kinds(st, f), [], 'not a field in crop');
+  assert(
+    courtSites(st, f, 'planned').some((s) => s.tile === a && s.from === 'field'),
+    'but one may be planned on',
+  );
+  assert.deepStrictEqual([hallWhy(st, hh, a) === null, hallWhy(st, hh, a, true)], [false, null]);
   fd.stage = 'stubble';
   put(b);
   const m = { id: 90, tile: b, stage: 'grass', inherent: 1, mown: null, held: 0 };
@@ -116,6 +121,7 @@ const idle = (st, fd) => Object.assign(fd, { stage: 'stubble', held: 0 });
     ['meadow'],
     'not its last field',
   );
+  assert.strictEqual(courtSites(st, f, 'planned').length, 2, 'unless its head chooses it');
   f.fields.unshift(...kept);
   const n = f.fields.length;
   m.held = 5;
@@ -144,6 +150,7 @@ const idle = (st, fd) => Object.assign(fd, { stage: 'stubble', held: 0 });
   assert.strictEqual(Math.floor(back[0] / 49), f.court, 'and back');
   const line = smallWay(w, way, [middle, [end[0], end[1] + 3, 1]]);
   assert(line && Math.hypot(line.at(-1)[0] - end[0], line.at(-1)[1] - end[1] - 3) < 1e-6);
+  f.walls = 'stone'; // a test's write: a farmhouse walled in stone (sim/stonewalls)
   let days = 0,
     there = 0;
   while (f.rung !== 'hall' && days < 400) {
@@ -159,6 +166,11 @@ const idle = (st, fd) => Object.assign(fd, { stage: 'stubble', held: 0 });
     Stores.put(st, hh, Stores.grainGood('barley'), 40, 'harvest');
   }
   assert.strictEqual(f.rung, 'hall', `finished within ${days} days`);
+  assert.deepStrictEqual(
+    [f.walls, f.oldWalls],
+    [undefined, 'stone'],
+    'the great house in timber, the farmhouse in stone as it was',
+  );
   assert(there > 0, 'built by people standing in the court');
   assert.deepStrictEqual([w.yard[f.court], w.court[f.house]], [COURT.hall, side]);
   const door = spotOn('door', w, { ox: 0, oy: 0 }, f.house);

@@ -1,7 +1,7 @@
 // @sys page/ui2anchor: info panels anchored in the world (Kim), unfolded from the stores, the farmstead or a green
 // ======== panels anchored in the world ========
 // The first step towards panels that live on the map rather than in sheets (Kim: sheets are not the main way to convey info).
-// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'crop' | 'note',
+// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'hall' | 'crop' | 'note',
 // tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
 // (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
 // tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
@@ -26,6 +26,8 @@ function anchorTarget(pin, i, f) {
   if (pin) return null; // another mark: its tile's callout, as before
   // the farmstead's hex: its place panel and act ring (page/ui2land placeView), with the farm's chips (Kim, 2 Dec: one panel, not two)
   if (i === f.house) return null;
+  // the hex its great house is being raised on: how far it is (a construction of its own; Kim, 27 Dec 2026)
+  if (i === f.court && !ui.place && anchorHall(f)) return { kind: 'hall', tile: i, over: null };
   const v = st.villages.find((x) => x.green && x.center === i);
   return v ? { kind: 'green', tile: i, over: null, id: v.id } : null;
 }
@@ -40,7 +42,7 @@ function anchorTap(pin, i, f) {
     ui.ainfo = 'want'; // its first tab open
     ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
   }
-  if (ui.panel && ['want', 'isle', 'stores'].includes(ui.panel.kind)) ui.sell.fit = performance.now();
+  if (ui.panel && ['want', 'isle', 'stores', 'hall'].includes(ui.panel.kind)) ui.sell.fit = performance.now();
   ui.at = -1; // one thing open on the map at a time
   ui.band = null;
   ui.tapAt = performance.now();
@@ -94,15 +96,17 @@ function anchorMark(hh, f) {
             ? anchorUp(f)
             : P.kind === 'crop'
               ? anchorCrop(f, P.id)
-              : P.kind === 'market'
-                ? anchorMarket(P.id)
-                : P.kind === 'want'
-                  ? anchorWant(P.over)
-                  : P.kind === 'isle'
-                    ? anchorIsle(P.id)
-                    : P.kind === 'note'
-                      ? anchorNotes(P.over)
-                      : anchorGreen(st.villages[P.id]);
+              : P.kind === 'hall'
+                ? anchorHall(f)
+                : P.kind === 'market'
+                  ? anchorMarket(P.id)
+                  : P.kind === 'want'
+                    ? anchorWant(P.over)
+                    : P.kind === 'isle'
+                      ? anchorIsle(P.id)
+                      : P.kind === 'note'
+                        ? anchorNotes(P.over)
+                        : anchorGreen(st.villages[P.id]);
   if (!body) {
     ui.panel = null;
     return null;
@@ -132,6 +136,28 @@ function anchorMark(hh, f) {
 function anchorUp(f) {
   const h = ladderHTML(f, 'ainfo', true);
   return h ? { title: 'Build up', html: `<div class="u2-ladder">${h}</div>` } : null;
+}
+// The great house while it is being raised, on its own hex: its stages, the work left and the hired hands; null once it stands
+function anchorHall(f) {
+  const V = Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
+    x = V && V.building && V.building.what === 'hall' && yardEntries(V).find((e) => e.what === 'hall');
+  if (!x) return null;
+  const { hh } = playedHouse();
+  return {
+    title: 'Great house',
+    facts: [
+      {
+        k: 'left',
+        icon: actIcon('build'),
+        n: fmtWork(V.building.hoursLeft, 'short'),
+        cls: 'v1',
+        label: 'Work left',
+        why: `Being built: ${kindName(V.building.step).toLowerCase()} now, about ${fmtWork(V.building.hoursLeft)} of work left.`,
+      },
+      ...hireFact(x, 'h-'),
+    ],
+    extra: yardBar(x) + (hh.holder === played() ? `<div class="u2-facts">${hireSwitch()}</div>` : ''),
+  };
 }
 // A field's crop mark's panel: the field's rows (its crop, work, rotation, ripening and yield: page/ui2place placeField) and the crops
 // it may take, one tap each (the ring's own crop acts, page/ui2land cropActs: Plant puts the field's Plant task in the plan, Rest a

@@ -320,6 +320,29 @@ const crofterWorld = {
   );
 }
 {
+  // a head not played with a younger child at home holds the torp for it while its own one is there; once that one has gone, it lets the
+  // house to a landless couple rather than keep it empty for years (Kim, 27 Dec 2026)
+  for (const left of [false, true]) {
+    const { st, hh, p } = world(false),
+      Ch = VB['sim/decisions'],
+      take = Ch.DECIDE.take;
+    const kids = VB['sim/records'].childrenOf(st, hh.holder).filter((id) => st.pawns[id].household === hh.id);
+    for (const id of kids) aged(st, st.pawns[id], 12);
+    finishCottageStage(st, p);
+    const pair = crofterWorld.couple(st, hh);
+    const gone = st.pawns.find((q) => q.alive && q.household !== null && q.household !== hh.id && !pair.includes(q.id));
+    p.to = null;
+    p.intended = left ? gone.id : kids[0];
+    Ch.DECIDE.take = 0.01;
+    Ch.reviewDecisions(st, hh.holder);
+    Ch.DECIDE.take = take;
+    check(
+      (p.granted !== undefined && pair.includes(p.to)) === left,
+      `let to the couple: ${left} (${p.to}, ${p.granted})`,
+    );
+  }
+}
+{
   // a head not played, no child to take the torp and a landless couple in the village: the torp waits for the head's season review, which
   // may put them on it as crofters; held back there, it is handed on as before
   const { emptyTorps } = VB['sim/torpgrant'],
