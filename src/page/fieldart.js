@@ -302,12 +302,45 @@ function bloomTex(m, part) {
   }
   return fieldTex[key];
 }
+// The look `key` (its `i`-th, where it has several) in walls of stone (VB-370): drawn at its first use, as few farms have any, with its
+// look under snow beside it (art.snowOf).
+const STONE_ART = {
+  stuga: (i) => stugaCanvas(i),
+  stugaTiled: (i) => stugaCanvas(i, true),
+  hall: (i) => hallCanvas(i),
+  hallTiled: (i) => hallCanvas(i, true),
+  harbre: () => harbreCanvas(),
+  lada: () => ladaCanvas(),
+  byre: () => byreCanvas(),
+  smithy: (lit) => smithyCanvas(!!lit),
+  pottery: (lit) => potteryCanvas(!!lit),
+};
+const inStoneWalls = (draw, snow = false) => {
+  stoneWalls = true;
+  roofSnow = snow;
+  const c = draw();
+  stoneWalls = roofSnow = false;
+  return c;
+};
+function stoneArt(key, i = 0) {
+  const k = `${key}/${i}`;
+  if (!art.stone[k]) {
+    const T = (snow) => {
+      const c = inStoneWalls(() => STONE_ART[key](i), snow);
+      return texFrom(c, { autoGenerateMipmaps: true, resolution: c.artK || 1 });
+    };
+    art.stone[k] = T(false);
+    art.snowOf.set(art.stone[k], T(true));
+  }
+  return art.stone[k];
+}
 function makeArt(R) {
   const T = (c) => texFrom(c, { autoGenerateMipmaps: true, resolution: c.artK || 1 });
   fieldTex = {};
   for (const k of Object.keys(FIELD_P)) fieldTex[k] = T(fieldCanvas(k, R));
   for (const k of ['grass', 'mown', 'aftermath', 'snow']) fieldTex['meadow-' + k] = T(meadowCanvas(k, R));
   art = {
+    stone: {}, // the looks in walls of stone drawn so far (stoneArt)
     stuga: [0, 1, 2].map((v) => T(stugaCanvas(v))),
     hall: [0, 1, 2, 3].map((decor) => T(hallCanvas(decor))), // page/hallart, by its rounds of decoration
     hallTiled: [0, 1, 2, 3].map((decor) => T(hallCanvas(decor, true))),
