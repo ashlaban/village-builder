@@ -669,6 +669,7 @@ const HOLDS: Record<string, (...a: any[]) => string> = {
   tiles: () => 'the roof tiles are not all home: they are ordered of a potter with a tile kiln', // VB-369
   season: (what: string) => `out of the ${what} season`,
   brewgrain: (n: number) => `the grain above the household's need is short of the ${n} a barrel takes`,
+  court: () => 'the crop or the hay on the land chosen for the great house is not in yet',
   carving: () => 'no load of stone is home to carve yet',
 
   review: () => "waits for the household's next planning day",

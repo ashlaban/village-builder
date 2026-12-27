@@ -69,7 +69,9 @@ function renderMsets() {
     pawns = bPawns(),
     who = bWho(),
     front = ui.bq === 'front',
-    key = `${front}|${role.k}|${roles.length}|${who.join()}|${pawns.map((p) => p.id + (p.ok ? '' : 'x')).join()}|${ui.bfold}`;
+    news = role.k === 'household' && !campOf(playedHouse().f),
+    hall = news && courtNext(),
+    key = `${front}|${role.k}|${roles.length}|${who.join()}|${pawns.map((p) => p.id + (p.ok ? '' : 'x')).join()}|${ui.bfold}|${news}|${hall}`;
   if (u2.msets.dataset.key === key) return;
   u2.msets.dataset.key = key;
   const sq = (k, icon, say, more = '') =>
@@ -118,9 +120,19 @@ function renderMsets() {
         .join('') +
       '</ul></div>';
   h += '</div>';
-  // a new farm site for a child, the household head's to choose (page/ui2torp)
-  if (role.k === 'household' && !campOf(playedHouse().f))
-    h += sq('torp', goodIcon('torp'), 'New farm site for a child (torp)');
+  // what is built on a hex of its own, the household head's to choose: a new farm site for a child (page/ui2torp), and a great house once
+  // a farmhouse stands (page/ui2court); the two under one button, so that the row keeps its size on a phone
+  if (news && !hall) h += sq('torp', goodIcon('torp'), 'New farm site for a child (torp)');
+  else if (news)
+    h +=
+      '<div class="u2-cornerwrap">' +
+      sq('new', actIcon('plus'), 'Build on new land', ` aria-expanded="${ui.bfold === 'new'}"`) +
+      (ui.bfold === 'new'
+        ? '<div class="u2-fold up u2-bfold end" role="group" aria-label="Build on new land">' +
+          `<button type="button" data-bset="hall"><span>${COURT_PICK.name}</span><b>${COURT_PICK.icon()}</b></button>` +
+          `<button type="button" data-bset="torp"><span>Farm for a child</span><b>${goodIcon('torp')}</b></button></div>`
+        : '') +
+      '</div>';
   u2.msets.innerHTML = h;
 }
 // ---- the construction ring: what can be built at tile i (page/ui2place PlaceView) ----
@@ -169,6 +181,12 @@ function buildView(i, hh, f) {
     const may = VB['sim/works'].worksAt(st, hh, i);
     for (const what of may) acts.push(giftAct(what, i, hh, !acts.length));
     if (may.length === 1) facts.push(...giftFacts(gift.what, i, f));
+  }
+  // a great house, on a hex beside the yard (page/ui2court)
+  if (head && courtNext() && courtChoices().has(i)) {
+    const c = courtView(i);
+    acts.push(...c.acts);
+    facts.push(...c.facts);
   }
   // the village's green, as its head (Kim, 2 Dec): on a tile where it may lie, in a village of two or more households with none yet
   if (bRole() === 'village' && Sim.greenWhy(st, pawn, i) === null)
@@ -243,6 +261,11 @@ u2.msets.addEventListener('click', (e) => {
     r = e.target.closest('[data-brole]'),
     p = e.target.closest('[data-bwho]');
   if (s && s.dataset.bset === 'torp') return void torpPick();
+  if (s && s.dataset.bset === 'hall') {
+    ui.bfold = null;
+    buildPick('court');
+    return void redraw('all');
+  }
   if (s && s.dataset.bset === 'queue') ui.bq = ui.bq === 'front' ? 'back' : 'front';
   else if (s) ui.bfold = ui.bfold === s.dataset.bset ? null : s.dataset.bset;
   else if (r) {

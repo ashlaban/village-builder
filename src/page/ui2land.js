@@ -1040,8 +1040,9 @@ function mapTap(sx, sy) {
     return true;
   }
   if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
-  const i = pin ? pin.tile : VB['world/yards'].homeTile(w, loc(...toWorld(sx, sy), [0, 0])); // a court is its farm's yard
-  if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
+  const at = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]),
+    i = pin || ui.place === 'court' ? at : VB['world/yards'].homeTile(w, at); // a court is its farm's yard
+  if (anchorTap(pin, at, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
   ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
