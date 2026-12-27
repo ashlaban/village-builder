@@ -4,7 +4,7 @@ import type { OwnerRef, State, Job, Household, Farmstead, RecordStep } from '../
 import type { PartyKind } from './party.ts';
 import type { Cal } from './rules.ts';
 import * as VB from '../vb.ts';
-import { countAll } from './forsale.ts';
+import { countAll } from './board.ts';
 import { WORK, TICKS, DAY, cal } from './rules.ts';
 import {
   stepFor,
@@ -482,7 +482,7 @@ function endReview(st: State, c: Cal, noted: Set<string>, whole: boolean, step: 
   if (whole && step === null && c.hour === MORNING.hour) morningAsks(st, c);
 }
 // A step of the night (sim/clock): its share of the day's planning, or on the last the asks between households. On the first each household
-// counts what it can spare, for its neighbours to plan by (sim/forsale).
+// counts what it can spare, for its neighbours to plan by (sim/board).
 function morningReview(st: State, now: Cal, step: number) {
   const c = cal(now.day * DAY + MORNING.hour); // planned as of the first review hour
   if (step === 0) countAll(st);

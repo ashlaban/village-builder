@@ -539,7 +539,7 @@ const roofOn = (st, hh, p) => {
   roofOn(st, hh, p);
   assert.notStrictEqual(p.to, heir, 'not to the married heir');
   assert.strictEqual(Projects.ownOf(st, hh.id), null, "the household's project is over");
-  VB['sim/hands'].step(st); // a hand lent this morning to the household it has joined is lent no more from the next step
+  if (st.handsToday) VB['sim/hands'].step(st); // a hand lent this morning to the household it has joined is lent no more from the next step
   assert.deepStrictEqual(checkState(st), [], 'invariants');
 }
 {

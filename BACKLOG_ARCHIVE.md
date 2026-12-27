@@ -1173,3 +1173,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2288](backlog/VB-2288.md) | Hangings are seen at feasts | - | 2 | S | A house's hangings are up at its weddings, ales and harvest homes, and each guest thinks better of the host for them |
 | [VB-2285](backlog/VB-2285.md) | A chest of iron and copper, laid by after tools are served | - | 2 | M | A farm with grain beyond its need lays by iron and copper; dowries and shares count it; tools come first |
 | [VB-2289](backlog/VB-2289.md) | The notice board: a settler takes paid work | - | 2 | M | A pawn sees on its village's green the paid work it could take today and takes a job |
+| [VB-2291](backlog/VB-2291.md) | The notice board as the hub for paid work and trade | - | 2 | L | One board for every household's paid work, goods for sale and goods wanted |

@@ -5,7 +5,7 @@ import type { State, Village, ProjectPlan } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { YEAR } from './rules.ts';
 import { on, emit } from './events.ts';
-import { log, fullName, spouseOf, settlementIdOf, personEvent, practice } from './records.ts';
+import { log, fullName, spouseOf, settlementIdOf, personEvent, practice, landless } from './records.ts';
 import { landed, mayHoldFarm, contribute } from './holding.ts';
 import { ofAge } from './ages.ts';
 import { villageOf, COTTAGE } from './cottageplan.ts';
@@ -77,7 +77,7 @@ const heirOpen = (st: State, plot: ProjectPlan) => {
   return st.pawns[plot.intended].alive && open(st, plot.intended) ? plot.intended : null;
 };
 function allot(st: State, v: Village, plot: ProjectPlan) {
-  const waiting = st.demand.filter((id) => settlementIdOf(st, st.pawns[id]) === v.id);
+  const waiting = landless(st).filter((id) => settlementIdOf(st, st.pawns[id]) === v.id);
   const rule = practice(st, v.id).newLand,
     worked = Object.keys(plot.hours)
       .map(Number)

@@ -1,6 +1,7 @@
 // @suite extended
 // The notice board (sim/notices) in the interface: the green's panel of the played settler's village lists the paid work it could take today;
-// a tap takes a job, the board then shows where it works and lets it leave.
+// a tap takes a job, the board then shows where it works and lets it leave. Its other tabs list the goods for sale, one of which it buys, and
+// those wanted.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -46,6 +47,8 @@ assert(html.includes('window.__keep'), 'page hook exists');
         hh = st.households[f.household];
       window.__hirer = f.name;
       VB['sim/stores'].put(st, hh, VB['sim/stores'].grainGood('barley'), 6000, 'harvest');
+      VB['sim/stores'].put(st, mine, 'tar', 40, 'away'); // the farms round about lack it
+      VB['sim/board'].countAll(st);
       for (let i = 0; i < 3; i++) VB['sim/jobs'].post(st, 'grind:test' + i, 'grind', { type: 'household', id: hh.id }, f.house, { hours: 5, farm: f });
       const i = st.villages[v].center;
       ui.panel = { kind: 'green', tile: i, over: null, id: v }; cam.z = zt = U2_PANEL_Z; centreOn(i); redraw('all'); }`);
@@ -68,6 +71,20 @@ assert(html.includes('window.__keep'), 'page hook exists');
     }
     await shot('2-board');
     assert(box.x >= 0 && box.x + box.width <= 390 && box.height >= 30, 'Take is on the screen, and a finger wide');
+    // the goods: a tab for those for sale, where one is bought, and one for those wanted
+    const tab = (k) => page.locator(`[data-hud="boardtab"][data-k="${k}"]`),
+      ordered = "VB['sim/woodsale'].purchaseOf(st, st.households[st.pawns[played()].household])";
+    await tab('buy').click();
+    await shot('5-for-sale');
+    await page.locator('[data-hud="buygood"]').first().click();
+    await page.waitForFunction((x) => window.__keep(`!!${x}`), ordered);
+    await page.locator('.u2-notices small', { hasText: /ordered of/i }).waitFor();
+    await shot('5b-ordered');
+    await tab('sell').click();
+    await page.locator('[data-hud="sellwanted"]').first().waitFor();
+    await shot('6-wanted');
+    await tab('work').click();
+    await take.waitFor();
     await take.click();
     await page.locator('[data-hud="leavehire"]').waitFor();
     assert(await run('Sim.hireOf(st, played()) !== null'), 'hired');

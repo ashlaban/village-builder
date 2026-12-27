@@ -10,6 +10,8 @@ import * as Stores from './stores.ts';
 import * as Spare from './spare.ts';
 import * as Hands from './hands.ts';
 import * as Builders from './builders.ts';
+import * as Board from './board.ts';
+import type { Hand, Hiring } from './board.ts';
 import { does } from './fit.ts';
 import { unplanned, notLivingWhy } from './records.ts';
 import { register } from './commands.ts';
@@ -71,26 +73,29 @@ function heldBack(st: State, hh: Household, c: Cal) {
   }
   return Math.ceil(hands);
 }
+// The hands household o can let go for the day now, each with the hours it has: those its own dated work does not keep at home
+function letGo(st: State, o: Household) {
+  const home = Hands.spareOf(st, o, true),
+    free = home.length && home.length - heldBack(st, o, cal(st.t));
+  return home.slice(0, Math.max(0, free));
+}
 // The neighbours who would come today for `work`, best first: grown hands of households that keep no such grain themselves, for whom the
 // wage beats what the hours, the walk among them, are worth at home (sim/levies hourWorth).
 function handsFor(st: State, hh: Household, work: Map<Job, number>) {
-  const c = cal(st.t),
-    rate = Hands.projectRate(st, hh),
-    out: { id: number; hours: number; gain: number }[] = [];
+  const rate = Hands.projectRate(st, hh),
+    out: Hand[] = [];
   for (const { o, walk, left } of Builders.neighbours(st, hh)) {
     if (Spare.spare(st, o, 'ease') > 0) continue;
     const worth = hourWorth(st, o),
       lacks = Math.max(0, Spare.SPARE.easeYears - Stores.grainOf(o) / Math.max(1, yearlyRations(st, o)));
-    const home = Hands.spareOf(st, o, true),
-      free = home.length && home.length - heldBack(st, o, c);
-    for (const [id, whole] of home.slice(0, Math.max(0, free))) {
+    for (const [id, whole] of letGo(st, o)) {
       VB.count.dayworkWeighed++;
       const hours = Math.floor(Math.min(whole - walk, left, hoursOf(doable(st, id, work))));
       if (hours < Hands.HANDS.least || rate * hours < worth * (hours + walk)) continue;
-      out.push({ id, hours, gain: hours / (hours + walk) + DAYWORK.need * lacks });
+      out.push({ id, hours, walk, rate, gain: hours / (hours + walk) + DAYWORK.need * lacks });
     }
   }
-  return { rate, hands: out.sort((x, y) => y.gain - x.gain || y.hours - x.hours || x.id - y.id) };
+  return out.sort((x, y) => y.gain - x.gain || y.hours - x.hours || x.id - y.id);
 }
 // What household hh would hire for today: its open everyday work, the hands it still takes and the rations it has for their wages (sim/spare
 // `ease`, less the wages promised already), or null when it hires nobody. A head planned by its controller hires while it has said to (the verb
@@ -116,26 +121,22 @@ function lessened(work: Map<Job, number>, mine: [Job, number][], hours: number) 
   }
   return out;
 }
-// The head of household hh, at the morning's allotment, hires neighbours for its everyday work while it has grain to spare for it, for no
-// more hours than there are to do.
-function hire(st: State, hh: Household) {
-  const O = offer(st, hh);
-  if (!O) return;
-  const { rate, hands } = handsFor(st, hh, O.work);
-  let { work, spare } = O,
-    n = 0;
-  for (const h of hands) {
-    const mine = doable(st, h.id, work),
-      hours = Math.min(h.hours, Math.floor(hoursOf(mine))),
-      wage = Hands.projectWage(hours, rate);
-    if (hours < Hands.HANDS.least) continue; // those hired before it have what it could do
-    if (wage > spare) return;
-    Hands.hireFor(st, hh, 'daily', h.id, hours, rate);
-    spare -= wage;
-    work = lessened(work, mine, hours);
-    if (++n >= O.most) return;
-  }
-}
+const daily: Hiring<NonNullable<ReturnType<typeof offer>>> = {
+  offer,
+  hands: (st, hh, w) => handsFor(st, hh, w.work),
+  still: (st, id) => letGo(st, st.households[st.pawns[id].household!]).some(([x]) => x === id),
+  forPawn(st, hh, w, id, left) {
+    const mine = doable(st, id, w.work),
+      by = new Map<string, number>();
+    for (const [j, h] of mine) if (h > 0) by.set(j.kind, (by.get(j.kind) ?? 0) + h);
+    return {
+      kinds: [...by].sort((x, y) => y[1] - x[1]).map(([k]) => k),
+      hours: Math.floor(Math.min(left, hoursOf(mine))),
+      rate: Hands.projectRate(st, hh),
+    };
+  },
+};
+Board.hires('daily', daily);
 // ---- the verb: a head says whether neighbours are hired for the household's everyday work ----
 declare module '../types.ts' {
   interface Household {
@@ -163,4 +164,4 @@ register('hireDaywork', {
     st.households[c.target].daywork = c.args.on || undefined;
   },
 });
-export { DAYWORK, hire, handsFor, heldBack, openWork, offer, doable, hoursOf };
+export { DAYWORK, handsFor, heldBack, openWork, offer };

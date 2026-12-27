@@ -6994,6 +6994,30 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   gap: 8px;
   padding: 3px 2px;
 }
+.u2-boardtabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.u2 .u2-boardtabs .u2-chip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 4px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.u2 .u2-notices .more button {
+  grid-column: 2 / -1;
+  min-height: 36px;
+  color: var(--soft);
+  text-align: left;
+}
+.u2-notices .none {
+  opacity: 0.55;
+}
 .u2-notices small,
 .u2-notices b {
   display: flex;

@@ -4,25 +4,25 @@ import * as VB from '../vb.ts';
 import { DAY, WORK } from './rules.ts';
 import * as Hand from './hand.ts';
 import { release } from './agents.ts';
-import * as Skills from './skills.ts';
 import { planning } from './steps.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
 import * as Builders from './builders.ts';
-import * as Daywork from './daywork.ts';
+import * as Board from './board.ts';
+import type { WorkKind } from './board.ts';
 import { dealsWith } from './asks.ts';
 import { atLeast } from './ages.ts';
 import { illNow } from './deaths.ts';
 import { notLivingWhy } from './records.ts';
 import { register } from './commands.ts';
-// The heads who hire choose their hands each morning (sim/builders, sim/daywork). A pawn on its own plan is asked by nobody: it looks for
-// itself. What it is offered is what the head would hire for by its own rule, at the same wage and from the same purse; whether the wage is
-// worth its day is for the pawn to say. Nothing is kept: a notice is a reading of the household as it stands.
+// The board is the one every hand reads in the morning (sim/board, sim/hiring); one on its own plan is sent nowhere and reads it here, at any
+// hour. What it is offered is what the head pays anyone for, at the same wage and from the same purse; whether the wage is worth its day is
+// for the pawn to say. Nothing is kept: a notice is a reading of the household as it stands.
 
 // A household's offer of paid work today, as pawn id would take it
 export interface Notice {
   household: number; // who hires
-  work: 'daily' | 'project'; // its everyday work (sim/daywork), or what it builds (sim/builders)
+  work: WorkKind; // its field work short of hands (sim/hiring), what it builds (sim/builders), or its everyday work (sim/daywork)
   kinds: string[]; // the kinds of work there are, most hours first
   hours: number; // the hours it is hired for
   walk: number; // the hours of the walk there and back, unpaid
@@ -49,35 +49,12 @@ function lookWhy(st: State, id: number) {
 }
 // What household o would hire pawn id for today, its walk there and back `walk` hours, `left` hours of the working day after it
 function offersOf(st: State, id: number, o: Household, walk: number, left: number) {
-  const out: Notice[] = [],
-    add = (work: Notice['work'], kinds: string[], hours: number, rate: number, spare: number) => {
-      const wage = Hands.projectWage(hours, rate);
-      if (hours >= Hands.HANDS.least && wage <= spare)
-        out.push({ household: o.id, work, kinds, hours, walk, rate, wage });
-    };
-  const built = Builders.offer(st, o);
-  if (built && !(built.least && built.craft && Skills.level(st, id, built.craft) < built.least)) {
-    const done = Builders.speedAt(st, id, built.craft) / Builders.ownSpeed(st, o, built.craft);
-    add(
-      'project',
-      [built.kind],
-      Builders.hoursFor(left, built.hours),
-      Hands.projectRate(st, o, done, Hands.CUSTOM),
-      built.spare,
-    );
-  }
-  const daily = Daywork.offer(st, o);
-  if (daily) {
-    const mine = Daywork.doable(st, id, daily.work),
-      by = new Map<string, number>();
-    for (const [j, h] of mine) if (h > 0) by.set(j.kind, (by.get(j.kind) ?? 0) + h);
-    add(
-      'daily',
-      [...by].sort((x, y) => y[1] - x[1]).map(([k]) => k),
-      Math.floor(Math.min(left, Daywork.hoursOf(mine))),
-      Hands.projectRate(st, o),
-      daily.spare,
-    );
+  const out: Notice[] = [];
+  for (const { kind: work, w, H } of Board.work(st, o)) {
+    const does = H.forPawn(st, o, w, id, left);
+    if (!does || does.hours < Hands.HANDS.least) continue;
+    const wage = Hands.projectWage(does.hours, does.rate);
+    if (wage <= w.spare) out.push({ household: o.id, work, ...does, walk, wage });
   }
   return out;
 }
@@ -101,7 +78,7 @@ function notices(st: State, id: number): Notice[] {
 // ---- the verbs: a pawn takes the work, or goes home from it ----
 declare module '../types.ts' {
   interface VerbArgs {
-    takeHire: { work: 'daily' | 'project' };
+    takeHire: { work: WorkKind };
     leaveHire: Record<string, never>;
   }
 }
