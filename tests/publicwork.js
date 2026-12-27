@@ -13,7 +13,7 @@ const VB = require('../src/load.js'),
   { goalWhy } = VB['sim/kinds'],
   { setAutoOff } = require('./lib/byhand.js')(VB),
   { checkState } = require('./lib/invariants.js');
-Works.WORKS.flock = 0; // the island's few people are enough for a church
+for (const k of Works.CHURCHES) Works.WORKS.flock[k] = 0; // the island's few people are enough for a church
 const st = Sim.seed(island(8), 8, 'populous'),
   { w } = st;
 Sim.advance(st, 30);

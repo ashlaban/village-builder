@@ -166,8 +166,9 @@ function buildView(i, hh, f) {
   if (FV) acts.push(...giftPicks(f));
   const gift = head && i !== f.house && !campOf(f) ? giftAt(i, pawn, hh) : null;
   if (gift && gift.what && gift.why === null) {
-    acts.push(giftAct(gift.what, i, hh, !acts.length));
-    facts.push(...giftFacts(gift.what, i, f));
+    const may = VB['sim/works'].worksAt(st, hh, i);
+    for (const what of may) acts.push(giftAct(what, i, hh, !acts.length));
+    if (may.length === 1) facts.push(...giftFacts(gift.what, i, f));
   }
   // the village's green, as its head (Kim, 2 Dec): on a tile where it may lie, in a village of two or more households with none yet
   if (bRole() === 'village' && Sim.greenWhy(st, pawn, i) === null)
