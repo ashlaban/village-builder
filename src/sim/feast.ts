@@ -60,8 +60,9 @@ function pourAle(st: State, f: Farmstead, present: number[], most = Infinity, dr
   return barrels;
 }
 // The host household's treasures (sim/finery: its hangings) are up at an occasion at its farm (VB-2288): each guest of another household
-// remembers its holder for them (SOCIAL.memories.treasures), more the more they are worth;
-// not that holder, who may live elsewhere. It costs nothing. Returns what each guest was shown (the opinion gained where nothing of it was remembered), 0 with none to show or none to see.
+// remembers its holder for them (SOCIAL.memories.treasures), more the more they are worth; not that
+// holder, who may live elsewhere. It costs nothing. Returns what each guest was shown (the opinion gained where nothing of it was
+// remembered), 0 with none to show or none to see.
 function showTreasures(st: State, hh: Household, present: number[]) {
   const by = hh.holder,
     gain = seen(st, hh);
