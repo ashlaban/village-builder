@@ -32,6 +32,7 @@ import { personEvent, age, isLiving, notLivingWhy, fullName } from './records.ts
 import { hoursBetween } from './villagehours.ts';
 import { driveHome } from './grazing.ts';
 import * as Lying from './lying.ts';
+import { dealtIn } from './credit.ts';
 import * as Stores from './stores.ts';
 import * as Yields from './yields.ts';
 import * as Targets from './targets.ts';
@@ -1285,6 +1286,7 @@ function payLeft(st: State, s: GiftStop, buyer: Household) {
   // (and the metal a client brought its smith is its own still)
   for (const x of [...(pay?.lots ?? []), ...(pay?.ware ?? [])] as { good: string; n: number; grade?: number }[])
     putBack(st, at, x, x.n, f.house, why);
+  if (pay?.ware) dealtIn(st.households[pay.to], buyer, pay.ware, -1);
   // the price in grain is a held sale's: its goods never left the seller's store (unfetched), and the food dealt is unbooked (sim/credit)
   if (!pay || !(pay.n > 1e-9)) return;
   Stores.put(st, at, 'grain', pay.n, why, pay.parts);
@@ -1729,6 +1731,7 @@ const JOURNEYS: Record<string, JourneyKind> = {
       const s = j.smith;
       if (!s) return;
       if (s.grain > 1e-9 && s.to !== null) layGift(st, a, s.grain, s.parts, s.to);
+      if (s.to !== null) for (const x of s.ware ?? []) layGift(st, a, x.n, {}, s.to, undefined, x);
       emit(st, 'smithFell', { stay: j });
     },
     rehome: (st, a, j) => !!j.smith,

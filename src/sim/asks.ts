@@ -611,8 +611,9 @@ function payOut(st: State, m: Household, hh: Household, due: number, ware: { goo
     return;
   }
   const parts: Record<string, number> = {},
-    { paid } = payInHand(st, m, hh, due, Math.max(0, room), parts);
-  if (paid > TOLERANCE || ware.length) payFor(st, hh.id, to.house, { to: m.id, n: paid, parts, ware });
+    got = payInHand(st, m, hh, due, Math.max(0, room), parts),
+    all = [...ware, ...got.ware];
+  if (got.grain > TOLERANCE || all.length) payFor(st, hh.id, to.house, { to: m.id, n: got.grain, parts, ware: all });
 }
 VB.counter('metalBrought', 'Metals brought by a client to a smith for the ware it ordered (sim/asks, VB-2244)');
 // n units of an ask handed over: it is met, or lacks that much less; and its maker reads its orders again (placeAgain)

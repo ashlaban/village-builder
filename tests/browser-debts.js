@@ -213,6 +213,8 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
           kin = me.members.find((m) => m !== me.holder), pawn = (id) => ({ type: 'pawn', id }),
           owe = (kind, creditor, n) => O.create(st, { kind, debtor: { type: 'household', id: me.id }, creditor, owes: { rations: n } });
         me.grain = { barley: VB['sim/hunger'].floorOf(st, me) + 25 };
+        me.goods.butter = 4; // and butter for the rent, whose taker has food to the harvest (Kim, 27 Dec 2026)
+        other.grain = { barley: 3000 };
         const ids = [owe('wage', pawn(kin), 12), owe('share', pawn(other.holder), 80), owe('rent', { type: 'household', id: other.id }, 30)];
         redraw('all');
         return { ids, kin, stake: st.pawns[kin].stake || 0 };
@@ -225,6 +227,12 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
       beasts.every((k) => k === dues.ids[1]),
       `animals for the share only: ${beasts}`,
     );
+    const inButter = page.locator('[data-hud="repay"][data-w]');
+    assert.strictEqual(await inButter.count(), 1, 'the rent in butter too, not the share, nor a wage put to savings');
+    assert.strictEqual(+(await inButter.getAttribute('data-k')), dues.ids[2]);
+    assert.match((await inButter.innerText()).replace(/\s+/g, ' ').trim(), /^4 for 6$/);
+    if (shot) await inButter.scrollIntoViewIfNeeded();
+    if (shot) await page.screenshot({ path: path.join(shot, 'obligations-butter.png') });
     await page.locator(`[data-hud="repay"][data-k="${dues.ids[0]}"]`).scrollIntoViewIfNeeded();
     if (shot) await page.screenshot({ path: path.join(shot, 'obligations-dues.png') });
     await page.click(`[data-hud="repay"][data-k="${dues.ids[0]}"]`);

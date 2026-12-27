@@ -125,7 +125,7 @@ const sellSum = (x) =>
       (k) =>
         `<span title="${SELL_PAY[k].name}">${k === 'grain' ? '+' : ''}${Math.round(x[k])}${SELL_PAY[k].icon}</span>`,
     )
-    .join('');
+    .join('') + (x.ware || []).map((w) => `<span title="Paid">+${sellN(w.n)}${goodIcon(w.good)}</span>`).join('');
 const sellHead = (icon, name) => `<h3>${icon}<span>${name}</span></h3>`;
 const sellAct = (data, icon, label, cls = '') =>
   `<button type="button" class="u2-chip${cls}" ${data}>${icon}<span>${label}</span></button>`;

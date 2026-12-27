@@ -471,15 +471,27 @@ function sellAt(st: State, S: SaleRound, m: Household, b: Household, s: SaleStop
       weigh(S.unsold) -
       S.stops.reduce((w, x) => w + weigh(x.lots), 0);
   let paid = 0,
-    lent = 0;
+    lent = 0,
+    grain = 0,
+    ware: { good: string; n: number }[] = [];
   if (s.pay === 'grain') {
     const got = payInHand(st, m, b, due, Math.max(0, room), S.parts);
     paid = got.paid;
     lent = got.promised;
-    S.grain += paid;
+    grain = got.grain;
+    ware = got.ware;
+    S.grain += grain;
+    if (ware.length) (S.got ??= []).push(...ware);
   } else if (s.pay === 'debt') lent = owing(st, m, b, due);
   else if (m.holder !== null && b.holder !== null) book(st, m.holder, b.holder, due);
-  S.done.push({ household: b.id, lots: took, grain: paid, debt: lent, gift: Math.max(0, due - paid - lent) });
+  S.done.push({
+    household: b.id,
+    lots: took,
+    grain,
+    ...(ware.length ? { ware } : {}),
+    debt: lent,
+    gift: Math.max(0, due - paid - lent),
+  });
   VB.count.saleStops++;
 }
 // The seller is home: the grain paid and what nobody took go into its household's store (left at the house for the village, if the

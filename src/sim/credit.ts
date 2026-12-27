@@ -21,6 +21,8 @@ import { spare } from './spare.ts';
 import * as Lying from './lying.ts';
 import { passed } from './traffic.ts';
 import { on } from './events.ts';
+import * as Goods from './goods.ts';
+import { tender, type Tendered } from './tender.ts';
 
 // @tunable LOAN: the terms of every loan, of grain (sim/loans) or for goods (design.md, Grain loans; Interest and due; Overdue and
 // default). Grain is lent in whole sacks; a lender refuses one whose holder it holds below `enmity` in opinion; what custom adds to
@@ -93,12 +95,48 @@ function owing(st: State, seller: Household, buyer: Household, n: number) {
   if (rest > TOLERANCE && by !== null && buyer.holder !== null && by !== buyer.holder) book(st, by, buyer.holder, rest);
   return promised;
 }
-// Household `buyer` pays household `seller` n rations for goods: in its grain above its floor at once, set down at its own house as the
-// seller's (put straight in on one farmstead), which the seller's household brings home as grain of its own left lying (sim/lying, the
-// job leftGrain): nothing teleports; the rest owing. Returns {paid, promised} in rations; the rest was goodwill.
+// ---- paid in goods (Kim, 27 Dec 2026: butter, as grain; sim/tender says how much suits both) ----
+// What `ware` is worth, in rations
+const worthOf = (ware: Tendered[]) => ware.reduce((s, x) => s + x.worth, 0);
+// The food in `ware`, in rations: a deal's food on both sides' yields, given back with `sign` -1 (sim/journeys payLeft)
+function dealtIn(seller: Household, buyer: Household, ware: readonly { good: string; n: number }[], sign = 1) {
+  for (const x of ware) {
+    const food = sign * x.n * (Goods.goodOf(x.good).rations || 0);
+    if (!food) continue;
+    Yields.dealt(seller, food);
+    Yields.dealt(buyer, -food);
+  }
+}
+// The goods household `from` pays household `to` toward `due` rations, out of its store and into the hands of who carries them
+function takeTender(st: State, from: Household, to: Household, due: number, room: number, kind: string) {
+  const ware = tender(st, from, to, due, room);
+  for (const x of ware) {
+    Stores.take(st, from, x.good, x.n, { kind, to: st.farmsteads[to.farmstead].name });
+    passed(st, from, to, x.good, x.n);
+    VB.count.tenderPaid += x.worth;
+  }
+  return ware;
+}
+// Household `from` pays household `to` toward `due` rations in goods: put straight in on one farmstead, else set down at its own house as
+// the other's, which its household brings home (sim/lying, the job leftGoods). Returns the goods.
+function payInGoods(st: State, from: Household, to: Household, due: number, kind: string) {
+  const f = st.farmsteads[from.farmstead],
+    ware = takeTender(st, from, to, due, Infinity, kind);
+  for (const x of ware)
+    if (from.farmstead === to.farmstead) Stores.put(st, to, x.good, x.n, { kind, from: f.name });
+    else Lying.leaveGoods(st, { good: x.good }, x.n, f.house, { type: 'household', id: to.id });
+  return ware;
+}
+// Household `buyer` pays household `seller` n rations for goods: in goods that suit both (above), then in its grain above its floor at
+// once, set down at its own house as the seller's (put straight in on one farmstead), which the seller's household brings home as grain
+// of its own left lying (sim/lying, the job leftGrain): nothing teleports; the rest owing. Returns {paid, promised} in rations; the rest
+// was goodwill.
 function settle(st: State, seller: Household, buyer: Household, n: number) {
   const f = st.farmsteads[buyer.farmstead],
-    grain = Math.min(n, spare(st, buyer, 'pay'));
+    ware = payInGoods(st, buyer, seller, n, 'sale'),
+    inGoods = worthOf(ware),
+    grain = Math.min(n - inGoods, spare(st, buyer, 'pay'));
+  dealtIn(seller, buyer, ware);
   let paid = 0;
   if (grain > TOLERANCE) {
     const parts: Record<string, number> = {};
@@ -110,10 +148,11 @@ function settle(st: State, seller: Household, buyer: Household, n: number) {
   Yields.dealt(seller, paid);
   Yields.dealt(buyer, -paid);
   passed(st, buyer, seller, 'grain', paid);
-  return { paid, promised: owing(st, seller, buyer, n - paid) };
+  return { paid: paid + inGoods, promised: owing(st, seller, buyer, n - inGoods - paid) };
 }
-// As settle, but the grain is put in the seller's own hands, who stands at the buyer's door (sim/selling): at most `room` rations of it, by
-// crop into `parts`, which the seller carries home; the rest owing.
+// As settle, but what is paid is put in a bearer's hands (the seller's, at the buyer's door: sim/selling; or the buyer's own, on its way
+// out): at most `room` rations' weight of it, the grain by crop into `parts` and the goods as `ware`; the rest owing. Returns {paid (all
+// of it, in rations of worth), grain, ware, promised}.
 function payInHand(
   st: State,
   seller: Household,
@@ -122,15 +161,24 @@ function payInHand(
   room: number,
   parts: Record<string, number>,
 ) {
-  const grain = Math.min(n, room, payable(st, buyer)),
+  const ware = takeTender(st, buyer, seller, n, room, 'sale'),
+    inGoods = worthOf(ware),
+    load = ware.reduce((w, x) => w + x.n * Goods.weightOf(x.good), 0),
+    grain = Math.min(n - inGoods, room - load, payable(st, buyer)),
     paid =
       grain > TOLERANCE
         ? Stores.takeSpare(st, buyer, grain, { kind: 'sale', to: st.farmsteads[seller.farmstead].name }, parts)
         : 0;
+  dealtIn(seller, buyer, ware);
   Yields.dealt(seller, paid);
   Yields.dealt(buyer, -paid);
   passed(st, buyer, seller, 'grain', paid);
-  return { paid, promised: owing(st, seller, buyer, n - paid) };
+  return {
+    paid: paid + inGoods,
+    grain: paid,
+    ware: ware.map(({ good, n: units }) => ({ good, n: units })),
+    promised: owing(st, seller, buyer, n - inGoods - paid),
+  };
 }
 // Work done for a client at the maker's workshop (a smith's: sim/ironwork paySmith) is paid as goods are, in full (Kim, 24 Dec 2026;
 // VB-2240): the client's grain above its floor lies at its house for the maker's household to fetch, and the rest is owing.
@@ -139,4 +187,4 @@ on('workDone', 'sim/credit', (st, { maker, client, price }) => {
 });
 // The grain buyer can pay at the door now (settle's grain: what it holds above its floor).
 const payable = (st: State, buyer: Household) => spare(st, buyer, 'pay');
-export { LOAN, CREDIT, settle, payInHand, payable, owing, creditOf, trusts, ownedFields };
+export { LOAN, CREDIT, settle, payInHand, payInGoods, worthOf, dealtIn, payable, owing, creditOf, trusts, ownedFields };
