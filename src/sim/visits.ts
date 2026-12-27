@@ -13,7 +13,7 @@ import { callOff, journey, journeyOf, planJourney } from './journeyplan.ts';
 import { byHand, startsAt } from './steps.ts';
 import { hasRoute } from './routes.ts';
 import {
-  living,
+  notLivingWhy,
   leaves,
   log,
   personEvent,
@@ -376,7 +376,7 @@ register('visit', {
   name: 'Go visiting',
   does: "An unmarried person plans a visit to a village beyond a day's walk.",
   check: (st: State, c) =>
-    living(st, c.actor) ||
+    notLivingWhy(st, c.actor) ||
     (c.target !== null
       ? visitWhy(st, c.actor, c.target)
       : planned(st, c.actor)
@@ -390,7 +390,7 @@ register('visit', {
 register('sendVisit', {
   name: 'Send on a visit',
   does: 'A head sends an unmarried child of the house on a visit.',
-  check: (st: State, c) => living(st, c.actor) || sendWhy(st, c.actor, c.target, c.args.village),
+  check: (st: State, c) => notLivingWhy(st, c.actor) || sendWhy(st, c.actor, c.target, c.args.village),
   run: (st: State, c) => (c.args.village === null ? dropVisit(st, c.target) : planVisit(st, c.target, c.args.village)),
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)

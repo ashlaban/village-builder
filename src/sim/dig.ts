@@ -14,6 +14,7 @@ import { walkable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
 import * as Goods from './goods.ts';
+import * as Carts from './carts.ts';
 import * as Targets from './targets.ts';
 import * as Rules from './registry.ts';
 import { jobs, goals } from './tasks.ts';
@@ -167,7 +168,7 @@ function peatTrips(st: State, hh: Household) {
     plan = st.plans.households.get(hh.id);
   if (c.season !== 1 || !plan) return 0;
   const short = targetOf(plan, 'wood').seasons[1] - Stores.fuelFree(st, hh);
-  return short > 1e-9 ? Math.ceil(short / (PEAT.worth * st.ECON.woodPerTrip)) : 0;
+  return short > 1e-9 ? Math.ceil(short / (PEAT.worth * Goods.bears('peat'))) : 0;
 }
 // The goods the household still wants, below its head's target for each (VB-698): clay and bog iron while it holds fewer loads (by
 // default DIG.stock); peat while it holds less than the target and is short of fuel, or, in summer, while the head chose a target (by
@@ -178,6 +179,11 @@ function wants(st: State, hh: Household, good: Good) {
   if (good !== 'peat' || held >= T) return held < T;
   return peatTrips(st, hh) > 0 || (T < Infinity && cal(st.t).season === 1);
 }
+// The back loads of `good` the household still wants: up to its head's target, peat's by its fuel too.
+const lacks = (st: State, hh: Household, good: Good) => {
+  const short = (Targets.target(st, hh, good) - Stores.heldOf(hh, good)) / Goods.bears(good);
+  return good === 'peat' && peatTrips(st, hh) > 0 ? Math.min(short, peatTrips(st, hh)) : short;
+};
 // The dug goods as made goods: clay and bog iron by DIG.stock loads, peat by the fuel pile; beyond that, what the household's spare
 // hours dig (a trip of peat brings ECON.woodPerTrip units), where its digging ground has the good (as last searched: the view reads
 // no new search; a ground not yet searched is taken to have it).
@@ -202,9 +208,7 @@ for (const good of DUG)
     need: (st: State, hh: Household) =>
       good === 'peat' ? Infinity : !rockWanted(st, hh, good) ? 0 : stockOf(good) * bloomsShort(st, hh, good),
     most: (st: State, hh: Household, f: Farmstead, spare: number) =>
-      inReach(hh, f, good)
-        ? Math.floor(spare / (isRock(good) ? MINE.hours : DIG.hours)) * (good === 'peat' ? st.ECON.woodPerTrip : 1)
-        : 0,
+      inReach(hh, f, good) ? Math.floor(spare / (isRock(good) ? MINE.hours : DIG.hours)) * Goods.bears(good) : 0,
     held: (st: State, hh: Household) => Stores.heldOf(hh, good),
   });
 VB.counter(
@@ -365,8 +369,13 @@ const diggingGoal: GoalKind = {
 };
 goals('sim/dig', { digging: [diggingGoal, 2095] });
 // Whether household hh has no pot to cook in and no clay to fire one (VB-2227)
-const bare = (st: State, hh: Household) =>
-  Stores.heldOf(hh, 'clay') < 1 && Targets.MADE.get('cookpot').held(st, hh) < 1;
+const bare = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') < 1 && Targets.madeOf('cookpot').held(st, hh) < 1;
+// A trip to tile t, as it is posted: the loads it is for (on the back one, sim/carts loadsFor), and their hours.
+function trip(st: State, hh: Household, t: number, good: string, want: number) {
+  const { hours } = cost(st, t),
+    n = Carts.loadsFor(hh, good, hours, Math.min(want, left(st, t)));
+  return { loads: n, hours: n * hours };
+}
 // The job kind (sim/kinds registers it as KINDS.dig; its fields are described there): a load a trip, carried home, in the slack.
 const KIND = {
   verb: 'Digging',
@@ -375,7 +384,7 @@ const KIND = {
   at: ['bog'],
   needs: [],
   gives: ['clay', 'ore', 'peat'],
-  per: { gives: { peat: (st: State) => st.ECON.woodPerTrip } }, // a trip of peat (wants); clay and bog iron a load, not yet read
+  per: { gives: { peat: () => Goods.bears('peat') } }, // a trip of peat (wants); clay and bog iron a load, not yet read
   label: 'Digging',
   anim: 'hoe',
   hours: DIG.hours,
@@ -393,16 +402,20 @@ const KIND = {
   },
   orders: (j: Job) => (j.good ? [j.good] : []),
   // the load, dug as the work ends (VB-1748): the tile falls by one, and the basket holds what it gave (none if the tile was spent
-  // meanwhile, or the stock is full); a trip of peat brings ECON.woodPerTrip units, as a firewood trip does
+  // meanwhile, or the stock is full); a trip brings what the back bears of the good (sim/goods weight): a load of clay or ore, three units of peat
   make: (st: State, a: Agent, j: Job, frac: number, hh: Household) => {
     if (!dugGood(j.good)) throw new Error('sim/dig: a digging job names no dug good');
     const planned = !!taskAt(st, hh.id, 'digging', j.site), // a task of the plan digs whatever the stock (Kim: the want is the head's)
       want = planned || (wanted(j.good) && (wants(st, hh, j.good) || (j.good === 'clay' && distantWanted(st, hh))));
     // a rock ore's fire-setting burns its firewood from the pile (MINE): without the wood the rock does not crack and nothing is got
-    const { wood } = cost(st, j.site),
-      fire = want && wood > 0 && left(st, j.site) > 0 && fireHome(st, hh, j.site);
-    if (fire) Stores.take(st, hh, 'wood', wood, 'dig');
-    return want && (wood === 0 || fire) && digLoad(st, j.site) ? (j.good === 'peat' ? st.ECON.woodPerTrip : 1) : 0;
+    let loads = 0;
+    for (; want && loads < Carts.loadsOf(j); loads++) {
+      const { wood } = cost(st, j.site);
+      if (wood > 0 && !(left(st, j.site) > 0 && fireHome(st, hh, j.site))) break;
+      if (wood > 0) Stores.take(st, hh, 'wood', wood, 'dig');
+      if (!digLoad(st, j.site)) break;
+    }
+    return loads * Goods.bears(j.good);
   },
   // the household's digging ground: the nearest tile within reach of the good it holds fewest loads of, while it wants one
   available: (st: State, hh: Household, f: Farmstead, c: Cal, post: Post) => {
@@ -410,10 +423,17 @@ const KIND = {
     for (const x of diggingTasks(st, hh.id)) {
       const good = goodOf(st.w, x.site);
       if (good && digWhy(st, hh, f, x.site) === null && fireHome(st, hh, x.site))
-        post(digKey(hh.id, x.site), x.site, { farm: f, good, hours: cost(st, x.site).hours });
+        post(digKey(hh.id, x.site), x.site, {
+          farm: f,
+          good,
+          ...trip(st, hh, x.site, good, (x.n ?? 1) - (x.got ?? 0)),
+        });
     }
     const at = digSite(st, hh, f);
-    if (at) post(`dig:h${hh.id}:${at.tile}`, at.tile, { farm: f, good: at.good, hours: cost(st, at.tile).hours });
+    if (at) {
+      const { tile, good } = at;
+      post(digKey(hh.id, tile), tile, { farm: f, good, ...trip(st, hh, tile, good, lacks(st, hh, good)) });
+    }
     if (distantWanted(st, hh)) {
       const t = distantTile(st, hh, f);
       if (t >= 0) post(`dig:h${hh.id}:${t}`, t, { farm: f, good: 'clay', hours: DIG.hours });
@@ -424,13 +444,15 @@ const KIND = {
 M_sim_methods.trip(KIND, 'earth', {
   look: 'basket',
   words: 'Carrying the load home',
+  setOut: Carts.cartOut,
   // home with the basket: its load into the store
   deliver: (st: State, j: Job, hh: Household, f: Farmstead, a: Agent) => {
     if (Hand.held(a) > 0) {
       if (!dugGood(j.good)) throw new Error('sim/dig: a digging job names no dug good');
       Stores.dug(st, hh, j.good, Hand.held(a));
     }
-    if (j.key === digKey(hh.id, j.site)) goalGot(st, hh.id, 'digging', j.site); // a load of a digging task counted on it
+    if (j.key === digKey(hh.id, j.site))
+      goalGot(st, hh.id, 'digging', j.site, Hand.held(a) / Goods.bears(j.good as Good)); // the loads of a digging task counted on it
   },
 });
 // A save from before VB-736 (or before copper ore was dug, 22 Dec 2026) kept its digging ground under old goods' names: it is searched

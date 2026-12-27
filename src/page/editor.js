@@ -8,8 +8,8 @@ const ED = {
   size: 's',
   land: 36,
   region: 7,
-  air: VB['gen/climate'].CLIMATE.layer,
-  stab: VB['gen/climate'].CLIMATE.stability,
+  air: VB['gen/climate'].AIRFLOW.layer,
+  stab: VB['gen/climate'].AIRFLOW.stability,
   height: 'provinces',
   // the provinces' shares in percent (gen/relief RELIEF.share) and where the mountains form (gen/relief LAYOUT)
   mount: Math.round(100 * VB['gen/relief'].RELIEF.share[2]),

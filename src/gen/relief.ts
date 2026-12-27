@@ -8,7 +8,7 @@ import { mulberry32, makeSimplex, fbm, ridged, smooth } from './noise.ts';
 // Höga kusten, the Swedish archipelago with mountains: Skuleberget 295 m, Skuleskogen 280 m (Kim: 350 m at most). Land may not rise
 // more steeply from the sea than `slope` of its class (metres a metre), so plains meet the sea in flat shores and mountains in cliffs,
 // and a small island cannot hold a whole mountain. `metres`: what w.he 1 stands for in this model. `scale`: the patches' size (cycles
-// over the map's height); `rounds`, `k`: the stronger erosion the steep relief takes (gen/climate erode, CLIMATE's are for the noise's).
+// over the map's height); `rounds`, `k`: the stronger erosion the steep relief takes (gen/climate erode, EROSION's are for the noise's).
 const RELIEF = {
   share: [0.5, 0.4, 0.1],
   blend: 0.12,

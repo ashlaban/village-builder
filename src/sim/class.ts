@@ -71,6 +71,8 @@ function step(n: number, m: number) {
 }
 const isElite = (hh: Household) => !!hh.livelihood && hh.livelihood.elite >= CLASS.years;
 const isLanded = (hh: Household) => !!hh.livelihood && hh.livelihood.landed >= CLASS.years;
+// The year ends household hh has run toward landed, CLASS.years once it is.
+const landedYears = (hh: Household) => (isLanded(hh) ? CLASS.years : Math.min(CLASS.years, hh.livelihood?.landed ?? 0));
 const partsOf = (L: Livelihood) => ({
   others: L.rent + L.keep + L.interest + L.hours - L.wages,
   land: L.rent + L.hours - L.wages,
@@ -195,4 +197,4 @@ Rules.contribute({
   tunables: ['CLASS.eliteIn', 'CLASS.standing'],
   value: (st: State, c: LivelihoodCtx) => CLASS.standing * Math.min(1, measureOf(c.hh) / CLASS.eliteIn),
 });
-export { CLASS, classOf, incomeOf, measureOf, isElite, isLanded, meeting, reckon };
+export { CLASS, classOf, incomeOf, measureOf, isElite, isLanded, landedYears, meeting, reckon };

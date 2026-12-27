@@ -1203,14 +1203,15 @@ console.log(
     const bringing = () =>
       (back.lying || []).some((x) => x.kind === 'leftGrain') ||
       [...back.jobs.values()].some((j) => j.kind === 'leftGrain');
-    for (let d = 0; d < 6 * 24 && bringing(); d++) Sim.advance(back, 1);
+    // (the bringing is posted on the head's planning day, once a game week: sim/plandays)
+    for (let d = 0; d < 2 * VB['sim/rules'].WEEK_DAYS * 24 && bringing(); d++) Sim.advance(back, 1);
   } finally {
     Stores.put = put;
   }
   assert(!(back.lying || []).some((x) => x.kind === 'leftGrain'), 'the grain left lying is brought home');
   assert(
-    // the piles lay a day or so and spoiled their share by the weather (Kim, 20 Dec 2026)
-    home.barley <= 20 + 1e-6 && home.barley > 19 && home.rye <= 10 + 1e-6 && home.rye > 9.5,
+    // the piles lay some days, until the planning day, and spoiled their share by the weather (Kim, 20 Dec 2026)
+    home.barley <= 20 + 1e-6 && home.barley > 18 && home.rye <= 10 + 1e-6 && home.rye > 9,
     `home by its crops: ${JSON.stringify(home)}`,
   );
   Sim.advance(back, DAY);
