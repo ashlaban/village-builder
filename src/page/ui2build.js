@@ -87,7 +87,20 @@ const LADDER = {
   },
 };
 LADDER.stone = LADDER.foundation;
-const ladderOf = (k) => LADDER[k] || { name: cap(k), icon: () => actIcon('build'), line: '' };
+LADDER.walls = {
+  name: 'Stone walls',
+  icon: () => actIcon('wall'),
+  line: 'The timber walls taken down and laid anew in stone and clay: the house wears slower, stands twice as long and gives its holder much standing.',
+};
+LADDER.smithy = { name: 'Smithy', icon: () => actIcon('anvil'), line: 'A forge and an anvil, to make and mend tools.' };
+LADDER.pottery = {
+  name: 'Pottery',
+  icon: () => goodIcon('crockery'),
+  line: 'A wheel and a kiln, for more and better pots.',
+};
+// (the walls of one building being laid are 'walls:' and its name: sim/ladder)
+const ladderOf = (k) =>
+  LADDER[String(k).startsWith('walls:') ? 'walls' : k] || { name: cap(k), icon: () => actIcon('build'), line: '' };
 // What is being built at farm f now, in words, or ''.
 function ladderBuilding(V) {
   const b = V && V.building;
@@ -148,9 +161,19 @@ const isDecor = (what) => /^decor\d$/.test(what);
 const yardShare = (x) => ({ 0.25: '¼', 0.5: '½', 0.75: '¾' })[x] || `${Math.round(x * 100)}%`;
 // A term of standing as the page shows standing: in hundredths
 const standPoints = (term) => Math.round(term * 100);
+// What the stone walls of a building give (Sim.farmView's walls row), as one fact's {icon, n, label, why}
+const wallsGive = (e) => {
+  const up = standPoints(e.gain);
+  return {
+    icon: goodIcon('standing'),
+    n: `+${up}`,
+    label: `${up} more standing`,
+    why: `With walls of stone and well kept, it wears slower, stands far longer and gives its holder ${up} more standing.`,
+  };
+};
 // What a building gives, as one fact's {icon, n, label, why}: the good it keeps (its spoilage times `loss`), the animals or the people
-// it houses, the standing of a house on stone or under tiles; null for none.
-function yardGives(what) {
+// it houses, the standing of a house on stone, under tiles or with stone walls (`walls`: their row); null for none.
+function yardGives(what, walls) {
   const { RUNGS, FOUNDATION, OUTBUILDINGS } = VB['sim/ladder'],
     { HOUSE } = VB['sim/house'],
     o = OUTBUILDINGS[what];
@@ -202,6 +225,7 @@ function yardGives(what) {
       why: `Well kept, it gives its holder ${up} more standing.`,
     };
   }
+  if (what === 'walls') return wallsGive(walls);
   const r = RUNGS[what];
   return r && r.gives.sleeps
     ? {
@@ -237,6 +261,8 @@ function yardWhyIcon(why) {
   if (/head of the household/.test(y)) return actIcon('me');
   return actIcon('lock');
 }
+// The rows of the farm's buildings that stand, in stone or not (Sim.farmView's walls), whose building `test` takes
+const wallsOf = (V, test) => (V.walls || []).filter((e) => test(e.what));
 // Every building of the yard: the next rungs of the house and its foundation (its parts), then the outbuildings.
 function yardEntries(V) {
   return [
@@ -251,7 +277,30 @@ function yardEntries(V) {
       ? [{ what: 'foundation', e: V.foundation, built: V.foundation.grade === 'stone', kind: 'stonebase', part: true }]
       : []),
     ...(V.roof ? [{ what: 'roof', e: V.roof, built: V.roof.kind === 'tile', kind: 'tileroof', part: true }] : []),
-    ...V.outbuildings.map((o) => ({ what: o.what, e: o, built: o.built, kind: 'outbuilding', part: false })),
+    ...wallsOf(V, (k) => k === 'house').map((e) => ({
+      what: 'walls',
+      e,
+      built: e.stone,
+      kind: 'stonewalls',
+      part: true,
+    })),
+    ...V.outbuildings.map((o) => ({
+      what: o.what,
+      e: o,
+      built: o.built,
+      kind: 'outbuilding',
+      part: false,
+      walls: wallsOf(V, (k) => k === o.what)[0],
+    })),
+    // its workshops that stand: begun on the house's ring (page/ui2smith), here for their walls
+    ...wallsOf(V, (k) => k !== 'house' && !V.outbuildings.some((o) => o.what === k)).map((e) => ({
+      what: e.what,
+      e: {},
+      built: true,
+      kind: null,
+      part: false,
+      walls: e,
+    })),
   ];
 }
 // How a building stands: 'has' (it stands), 'build' (being built), 'plan' (in the plan), 'can' (can be built now), 'no' (not yet).
@@ -267,7 +316,7 @@ function yardMark(x, s) {
 function yardTile(x) {
   const L = ladderOf(x.what),
     s = yardState(x),
-    g = yardGives(x.what),
+    g = yardGives(x.what, x.e),
     num =
       s === 'build'
         ? `<span class="u2-fact v1">${actIcon('clock')}<b>${fmtWork(x.e.building.hoursLeft, 'short')}</b></span>`
@@ -300,6 +349,48 @@ function roofLeft(e, pre) {
         : `The ${name} is worn out and is to be laid anew. `) + 'Under a worn-out roof the house cannot be mended.',
   };
 }
+// ---- walls of stone for a building that stands beside the house (VB-370; the house's own are a part of it) ----
+// How it is with them, then what they give and take while they are not laid.
+function wallsFacts(x, pre) {
+  const e = x.walls;
+  if (!e) return [];
+  const s = yardState({ e, built: e.stone }),
+    say = {
+      has: 'Its walls are of stone',
+      build: 'Stone walls being laid',
+      plan: 'Stone walls in the plan',
+      can: 'It can have walls of stone',
+      no: 'No stone walls yet',
+    }[s],
+    why = {
+      build: () => `${say}: about ${fmtWork(e.building.hoursLeft)} of work left.`,
+      no: () => `Not yet: ${plainWords(e.why)}.`,
+    }[s];
+  return [
+    {
+      k: `${pre}sw`,
+      icon: actIcon('wall'),
+      n: '',
+      cls: s === 'has' ? 'v0' : s === 'no' ? 'v2' : '',
+      label: say,
+      why: why ? why() : `${say}.`,
+    },
+    { k: `${pre}swg`, ...wallsGive(e), cls: 'v0' },
+    ...(e.stone ? [] : buildNeedFacts(e.needs, `${pre}sw`)),
+  ];
+}
+function wallsRow(x, slot, pre, withAct) {
+  if (!x.walls) return '';
+  const name = ladderOf(x.what).name.toLowerCase();
+  return (
+    `<div class="u2-facts">${factChips(wallsFacts(x, pre), slot)}` +
+    (withAct && x.walls.ok
+      ? `<button type="button" class="u2-chip go" data-hud="upgrade" data-kind="stonewalls" data-what="${esc(x.what)}" ` +
+        `aria-label="${esc(`Lay the ${name}’s walls in stone`)}">${actIcon('plus')} In stone</button>`
+      : '') +
+    '</div>'
+  );
+}
 // A building's card: its name and "i", what it gives, what it takes, its stages, how it stands and Build; the words behind the "i".
 // Tapping its tile again folds it. Without `withAct`, no Build here: on a tile's panel it is the ring's (yardAct).
 function yardCard(x, slot, withAct = true) {
@@ -307,7 +398,7 @@ function yardCard(x, slot, withAct = true) {
     pre = `y-${x.what}-`,
     s = yardState(x),
     b = s === 'build' ? x.e.building : null,
-    g = yardGives(x.what),
+    g = yardGives(x.what, x.e),
     stages = yardStages(x.what),
     give = g ? { k: `${pre}g`, icon: g.icon, n: g.n, cls: 'v0', label: g.label, why: g.why } : null,
     life = x.what === 'roof' ? roofLeft(x.e, pre) : null,
@@ -340,7 +431,7 @@ function yardCard(x, slot, withAct = true) {
         }
       : null,
     head = playedHouse().hh && playedHouse().hh.holder === played(),
-    hires = head && (s === 'can' || s === 'plan' || s === 'build') ? hireFact(x, pre) : [],
+    hires = head && x.kind !== 'stonewalls' && (s === 'can' || s === 'plan' || s === 'build') ? hireFact(x, pre) : [],
     facts = [
       { k: `${pre}line`, chip: false, icon: L.icon(), why: L.line },
       give,
@@ -349,6 +440,7 @@ function yardCard(x, slot, withAct = true) {
       stageWords,
       now,
       ...hires,
+      ...wallsFacts(x, pre),
     ].filter(Boolean);
   const at = b ? stages.findIndex((t) => t.kind === b.step) : x.built ? stages.length : -1,
     bar = stages.length
@@ -371,6 +463,7 @@ function yardCard(x, slot, withAct = true) {
     `<div class="u2-facts">${factChips([give, life, ...takes].filter(Boolean), slot)}</div>${bar}` +
     `<div class="u2-facts">${factChips([now], slot)}${build}</div>` +
     (hires.length ? `<div class="u2-facts">${factChips(hires, slot)}${hireSwitch()}</div>` : '') +
+    wallsRow(x, slot, pre, withAct) +
     `${factWords(facts, slot, pre)}</div>`
   );
 }
@@ -438,6 +531,13 @@ const buildRecipe = (n, icon) => ({
 // The ring's Build for the yard's open card, when that building can be built now (page/ui2place Act), or null.
 function yardAct(V) {
   const x = yardEntries(V).find((e) => e.what === ui.yard);
+  if (x && x.built && x.walls && x.walls.ok)
+    return act({ hud: 'upgrade', kind: 'stonewalls', what: x.what }, actIcon('wall'), 'In stone', {
+      say: `Lay the ${ladderOf(x.what).name.toLowerCase()}’s walls in stone`,
+      go: true,
+      plan: true,
+      recipe: buildRecipe(x.walls.needs, ladderOf(x.what).icon()),
+    });
   if (!x || yardState(x) !== 'can') return null;
   const L = ladderOf(x.what);
   return act({ hud: 'upgrade', kind: x.kind, what: x.what }, L.icon(), 'Build', {
@@ -497,12 +597,19 @@ function hireSwitch(daily = false) {
 }
 // The plan's words for building `kind` at house tile `house`: the parts of the house name no rung or outbuilding (`what`).
 const buildArgs = (kind, what, house) =>
-  kind === 'stonebase' || kind === 'tileroof' ? { [kind]: house } : { [kind]: house, what };
+  kind === 'stonebase' || kind === 'tileroof'
+    ? { [kind]: house }
+    : { [kind]: house, what: what === 'walls' ? 'house' : what };
 // Build: the next rung (upgrade), the foundation, the tile roof, or an outbuilding, as one task of the plan at the house.
 function ladderAdd(kind, what) {
   const { f } = playedHouse(),
     args = buildArgs(kind, what, f.house);
-  sayResult(Sim.plan(st, st.player.pawn, 'add', args), `Added to the plan: the ${ladderOf(what).name.toLowerCase()}.`);
+  sayResult(
+    Sim.plan(st, st.player.pawn, 'add', args),
+    kind === 'stonewalls' && what !== 'walls'
+      ? `Added to the plan: stone walls for the ${ladderOf(what).name.toLowerCase()}.`
+      : `Added to the plan: the ${ladderOf(what).name.toLowerCase()}.`,
+  );
 }
 function buildHTML() {
   const M = Sim.buildMenu(st, st.player.pawn),

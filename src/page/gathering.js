@@ -4,6 +4,7 @@
 const OCC_WORDS = {
   meeting: 'The village meeting',
   rite: 'The rite',
+  evening: 'The evening on the green',
   wedding: 'A wedding',
   funeral: 'A funeral ale',
   harvest: 'A harvest home',

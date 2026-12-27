@@ -13,6 +13,7 @@
 //   --land        with the Land overlay on
 //   --walks       the Walks map mode switched on after the --years, then one game year more advanced: the walks of that year (VB-2042)
 //   --halls       the first four farms stand with a great house, plain and after each round of its decoration (page/hallart)
+//   --stone       every other farm with its buildings walled in stone (sim/stonewalls), the first four with a smithy or a pottery too
 //   --cart-out    put a pawn of each of the first farms out with its cart, hay on it (VB-410)
 //   --cow-led     put a pawn of each of the first farms out leading a cow home (VB-429)
 //   --scale S     device pixel ratio (default 2: 2880 by 1800 pixels; 1 for a quick look)
@@ -172,6 +173,18 @@ async function shootSeed(browser, seed) {
     await page.evaluate(() => {
       const st = window.__vb.st;
       st.farmsteads.slice(0, 4).forEach((f, k) => Object.assign(f, { rung: 'hall', grade: 'stone', decor: k }));
+      st.visualDirty = true;
+    });
+  if (has('stone'))
+    await page.evaluate(() => {
+      const st = window.__vb.st,
+        R = window.VB['sim/facilityrecords'];
+      st.farmsteads.forEach((f, k) => {
+        if (k < 4) R.seedOn(st, f, k < 2 ? 'smithy' : 'pottery');
+        if (k % 2) return;
+        Object.assign(f, { grade: 'stone', walls: 'stone' });
+        for (const id of R.onFarm(st, f)) st.facilities[id].walls = 'stone';
+      });
       st.visualDirty = true;
     });
   if (has('cart-out'))
