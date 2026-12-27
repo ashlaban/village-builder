@@ -652,6 +652,24 @@ const UI_CLICKS = {
             : `${name} refuses. The debts stand.`,
     };
   },
+  sellfield: (d, b, id) => {
+    const n = +d.n,
+      args = { basis: 'fieldSale', gives: { field: +d.tile }, wants: { good: 'grain', n } },
+      r = Sim.command(st, { actor: id, verb: 'offer', target: +d.to, args, source: 'player' }),
+      name = st.pawns[+d.to].given,
+      sold = !Sim.landLots(st, playedHouse().hh).some((x) => x.tile === +d.tile);
+    ui.oweAsk = null;
+    ui.oweActs++;
+    ui.oweSaid = {
+      r: 'land',
+      text:
+        r !== true
+          ? cap(plainWords(String(r)))
+          : sold
+            ? `Sold to ${name} for ${fmtRations(n)}. What you owed ${name} is taken off; the rest is grain to fetch.`
+            : `${name} refuses.`,
+    };
+  },
   offerfarm: (d, b, id) => {
     const farm = st.farmsteads[+d.farm],
       args = { basis: 'farmTenancy', gives: { farm: farm.id } },

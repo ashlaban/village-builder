@@ -2,7 +2,8 @@
 //   read that is no move, held with each village's meeting on autumn day 10 (sim/meetings MEETING): at the meetings' first step,
 //   island-wide, the year's wages (sim/service oweWages) and the rent day's avrads (sim/heirland layRents) are laid, and each household
 //   pays what it can of the wages, shares and rents it owes (sim/paying payDues); then at
-//   each village's own step, after its meeting has filled the alderman's office, the alderman's keep (sim/keep round) and the call
+//   each village's own step, after its meeting has filled the alderman's office, the alderman's keep (sim/keep round), the land sold by
+//   households in debt (sim/landsale sales) and the call
 //   to fill the store (sim/help callFilling). Standing is read after the payments by the first village's meeting (sim/meetings
 //   islandFirst).
 import type { State } from '../types.ts';
@@ -28,7 +29,7 @@ function reckonIsland(st: State) {
 // Village v's part, at its meeting once the office is filled.
 function reckonVillage(st: State, v: number) {
   M_sim_keep.round(st, v); // the alderman's keep, beside the store's quarter (VB-463)
-  Landsale.sales(st, v); // fields offered for sale by households in debt (a trial, off)
+  Landsale.sales(st, v); // fields offered for sale by households in debt (sim/landsale; Kim, 26 Dec 2026)
   callFilling(st, v); // the alderman calls the store's quarters (VB-673)
   M_sim_mill.meeting(st, v); // and then the meeting's question of a mill, and its founding once gathered (VB-093; Kim, 5 Dec 2026)
 }

@@ -33,12 +33,19 @@ const offerGoods = (x) =>
       ? x.lots.map((l) => [l.good, l.n]).concat(x.days ? [['work', x.days]] : [])
       : x.good
         ? [[x.good, x.n]]
-        : [];
+        : x.field !== undefined
+          ? [['field', 1]]
+          : [];
 const offerChips = (x) =>
   offerGoods(x)
     .map(([good, n]) => {
       const icon = good === 'work' ? unitIcon('day', 'days') : goodIcon(good),
-        word = good === 'work' ? plural(n, 'day') + ' of work' : `${Math.round(n)} ${VB['sim/goods'].wordOf(good)}`;
+        word =
+          good === 'work'
+            ? plural(n, 'day') + ' of work'
+            : good === 'field'
+              ? 'a field'
+              : `${Math.round(n)} ${VB['sim/goods'].wordOf(good)}`;
       return `<span class="u2-ochip" title="${esc(word)}" aria-label="${esc(word)}">${icon}<b>${Math.round(n)}</b></span>`;
     })
     .join('');
@@ -61,6 +68,10 @@ const OFFER_KINDS = {
   tenancy: { icon: () => goodIcon('lease'), words: () => 'would let you a field' },
   farmTenancy: { icon: () => goodIcon('lease'), words: (o) => `would let you ${st.farmsteads[o.gives.farm].name}` },
   fieldForDebt: { icon: () => actIcon('scales'), words: () => 'asks a field for a debt' },
+  fieldSale: {
+    icon: () => goodIcon('field'),
+    words: (o) => (o.gives.last ? `would sell you ${st.farmsteads[o.gives.farm].name}` : 'would sell you a field'),
+  },
   foster: { icon: () => goodIcon('child'), words: (o) => `asks you to take in ${st.pawns[o.gives.child].given}` },
 };
 const offerKind = (o) => OFFER_KINDS[o.basis] || { icon: () => actIcon('offer'), words: () => `: ${o.text}` };
@@ -146,6 +157,7 @@ function offerPanel(a) {
     match ? `To live at ${o.farm}.` : '',
     match && o.terms && o.terms.dowry > 0 ? `Dowry worth ${Math.round(o.terms.dowry)} grain.` : '',
     match && o.terms && o.terms.gift > 0 ? `Morning gift worth ${Math.round(o.terms.gift)} grain.` : '',
+    o.basis === 'fieldSale' ? `They farm it on as your tenant, for ${Math.round(o.gives.rent)} grain a year.` : '',
     o.warning || '',
     o.advice === null ? '' : `${me.given} would say ${o.advice ? 'yes' : 'no'}.`,
   ].filter(Boolean);
