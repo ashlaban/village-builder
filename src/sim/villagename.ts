@@ -13,9 +13,9 @@ import { hostedBy } from './gathering.ts';
 import { RISE, craftOf, renownOf, standingParts } from './society.ts';
 import { villageRegard } from './regard.ts';
 
-// @tunable NAME (VB-2375): what a village's standing is made of (Kim, 27 Dec 2026: "sounds about right"; the numbers Proposed, no source), on a person's scale, where
+// @tunable NAME (VB-2375): what a village's standing is made of (Kim, 27 Dec 2026; the numbers Proposed), on a person's scale, where
 // a point the page shows is 0.01. A church counts as WORKS.term by its size, the largest alone; `mill`, one standing; `bridges`, the most all
-// its bridges give (each WORKS.term.bridge, wide or not); each of them `stone` times as much with walls of stone, and by how it is kept. The homes: the
+// its bridges give (each WORKS.term.bridge, wide or not); each by how it is kept, a church or a mill `stone` times as much in stone. The homes: the
 // mean over its farms of what the house and its treasures give the holder, so that many farms alone give nothing. `known`, the share of the
 // renown of its best-known adult; `craft`, of its best craftsman's standing. A gathering hosted: `guest` a village that came, `ale` a barrel
 // poured, at most `host`, while it is the latest. Food given to farms of other villages: a sum in rations that halves in `aidHalf` years, `aid` x (1 -
