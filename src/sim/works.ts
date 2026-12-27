@@ -1,5 +1,5 @@
 // @sys sim/works [material]: the great gifts of a rich farm (Kim, 26 Dec 2026, "try out"): a bridge over a river, and a small wooden church, given
-import type { Job, Household, Pawn, State, Village, Farmstead, Facility } from '../types.ts';
+import type { Job, Household, Pawn, State, Village, Farmstead, Facility, PlanStep } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR } from './rules.ts';
 import { SOIL } from '../world/terrain.ts';
@@ -220,6 +220,8 @@ function nameTerm(st: State, p: Pawn) {
     }
   return sum;
 }
+// The standing a work of this kind (or 'enlarge') gives while it is whole, in hundredths, as the page shows standing
+const standingOf = (what: string) => Math.round(100 * (what === 'enlarge' ? WORKS.enlarge.term : WORKS.term[what]));
 // ---- what a head reckons ----
 VB.counter('bridgeSites', "River tiles weighed for a bridge, by a rich head's yearly look (sim/works bridgeFor)");
 // The walks a head of village v reckons its village makes in a year: [tile, walks], from its green
@@ -237,6 +239,27 @@ function walksOf(st: State, v: Village): [number, number][] {
       out.push([u.center, WORKS.trips.green * farms.length]);
   return out;
 }
+// The walking hours a year a bridge at a tile would save village v: a function of the tile, null where the green does not reach it.
+function savingOf(st: State, v: Village) {
+  const w = st.w,
+    walks = walksOf(st, v),
+    to = walks.map((x) => x[0]),
+    far = 4 * WORKS.day * SPEED,
+    now = reachCosts(w, v.center, far, to);
+  return (t: number): number | null => {
+    VB.count.bridgeSites++;
+    const D = reachCosts(w, t, far, [v.center, ...to]),
+      home = D[0];
+    if (home === null) return null;
+    let saves = 0;
+    walks.forEach(([, n], i) => {
+      const d = D[i + 1];
+      // a tile reached in no other way is not counted: nobody walks there today
+      if (d !== null && now[i] !== null) saves += (n * Math.max(0, (now[i] as number) - (home + d))) / SPEED;
+    });
+    return saves;
+  };
+}
 // The best site for a bridge by village v's green, and the walking hours it would save the village a year; null for none worth it.
 function bridgeFor(st: State, v: Village): { tile: number; saves: number } | null {
   // one at a time: a bridge begun near by may be the one wanted
@@ -248,23 +271,11 @@ function bridgeFor(st: State, v: Village): { tile: number; saves: number } | nul
   for (let t = 0; t < w.N; t++)
     if (w.river[t] >= KIND.brook && hexSteps(w, t, v.center) <= WORKS.near && mayBridge(st, t) === null) sites.push(t);
   if (!sites.length) return null;
-  const walks = walksOf(st, v),
-    to = walks.map((x) => x[0]),
-    far = 4 * WORKS.day * SPEED,
-    now = reachCosts(w, v.center, far, to);
+  const at = savingOf(st, v);
   let best: { tile: number; saves: number } | null = null;
   for (const t of sites) {
-    VB.count.bridgeSites++;
-    const D = reachCosts(w, t, far, [v.center, ...to]),
-      home = D[0];
-    if (home === null) continue;
-    let saves = 0;
-    walks.forEach(([, n], i) => {
-      const d = D[i + 1];
-      // a tile reached in no other way is not counted: nobody walks there today
-      if (d !== null && now[i] !== null) saves += (n * Math.max(0, (now[i] as number) - (home + d))) / SPEED;
-    });
-    if (saves >= WORKS.least && (!best || saves > best.saves)) best = { tile: t, saves };
+    const saves = at(t);
+    if (saves !== null && saves >= WORKS.least && (!best || saves > best.saves)) best = { tile: t, saves };
   }
   return best;
 }
@@ -292,31 +303,37 @@ function riseOf(st: State, t: number, land: number[]) {
     round = land.filter((i) => i !== t && hexSteps(st.w, i, t) <= WORKS.site.round);
   return round.length ? (he[t] - round.reduce((a, i) => a + he[i], 0) / round.length) * metres : 0;
 }
+// Why a church given from farm f may not stand on tile t, or null: one rule for a head's search and a player's choice.
+// @reads w.worn, w.soil: the tiles near one house, in one head's yearly look or the page's marks
+function siteWhy(st: State, f: Farmstead, t: number) {
+  const w = st.w,
+    n = hexSteps(w, t, f.house);
+  if (w.water[t] || w.river[t]) return 'a church stands on dry land';
+  if (n < 2) return `it is too near the house of ${f.name}`;
+  if (n > WORKS.beside) return `it is more than ${WORKS.beside} tiles from ${f.name}`;
+  if (Records.at(st, t) || st.used.has(t)) return 'the land there is in use';
+  if (!freeFor(st, t, f.village)) return 'the land there is claimed';
+  if (w.trees[t]) return 'trees stand there';
+  if (w.soil[t] === SOIL.ROCK || w.soil[t] === SOIL.PEAT) return 'there is no earth for graves';
+  return w.worn[t] >= WORKS.site.way ? 'a road runs there' : null;
+}
+// Why the household of farm f may give no church at all, or null
+const churchWhy = (st: State, f: Farmstead) =>
+  served(st, f.village) ? `a church stands within ${WORKS.parish} hours' walk` : null;
 // Where a church given from farm f would stand (Kim, 27 Dec 2026): free, open ground with earth for graves, within WORKS.beside steps of its
 // house and off the trodden ways, by the walk of the people it would serve from their greens, less what its height above the land round it
 // is worth; -1 for none, or where a church serves its village or too few people would be served (WORKS.flock).
 VB.counter('churchSites', "Tiles weighed for a church, by a rich head's yearly look (sim/works churchFor)");
 function churchFor(st: State, f: Farmstead) {
-  if (served(st, f.village) || unserved(st, f.village) < WORKS.flock) return -1;
+  if (churchWhy(st, f) || unserved(st, f.village) < WORKS.flock) return -1;
   const w = st.w,
     land: number[] = [],
     sites: number[] = [];
-  // @reads w.worn, w.soil: the tiles near one house, in one head's yearly look
   for (let t = 0; t < w.N; t++) {
     const n = hexSteps(w, t, f.house);
     if (n > WORKS.beside + WORKS.site.round || w.water[t]) continue;
     land.push(t);
-    if (
-      n < 2 ||
-      n > WORKS.beside ||
-      w.river[t] ||
-      w.trees[t] ||
-      w.soil[t] === SOIL.ROCK ||
-      w.soil[t] === SOIL.PEAT ||
-      w.worn[t] >= WORKS.site.way
-    )
-      continue;
-    if (freeFor(st, t, f.village) && !st.used.has(t) && !Records.at(st, t)) sites.push(t);
+    if (siteWhy(st, f, t) === null) sites.push(t);
   }
   if (!sites.length) return -1;
   const walk = sites.map(() => 0),
@@ -356,7 +373,11 @@ declareMaking('work', {
       return there === begun(st, hh) && !Projects.planAt(st, 'household', hh.id, 'raisestage', there.tile, undefined)
         ? null
         : 'something stands there';
-    return K.may ? K.may(st, args.tile, null) : null;
+    if (args.kind === 'church') return churchWhy(st, f) ?? siteWhy(st, f, args.tile);
+    if (args.kind !== bridgeKind(st, args.tile)) return `the river there takes ${NAMES[bridgeKind(st, args.tile)]}`;
+    return hexSteps(st.w, args.tile, st.villages[f.village].center) > WORKS.near
+      ? `it is more than ${WORKS.near} tiles from the village green`
+      : mayBridge(st, args.tile);
   },
   begin: (st: State, hh: Household, f: Farmstead, args) => {
     const there = Records.at(st, args.tile),
@@ -378,6 +399,10 @@ function enlargeOf(st: State, hh: Household): Facility | string {
   if (conditionOf(st, fac) < WORKS.enlarge.sound) return 'the church is to be mended first';
   return Projects.underWay(st, hh.id, 'enlarge') ? 'the church is being enlarged' : fac;
 }
+const enlargeSteps = (tile: number) => {
+  const { hours, timber } = WORKS.enlarge;
+  return [{ kind: 'enlargechurch', place: tile, hours, wood: 0, timber }];
+};
 const churchToEnlarge = (st: State, hh: Household) => {
   const x = enlargeOf(st, hh);
   return typeof x === 'string' ? null : x;
@@ -390,9 +415,7 @@ declareMaking('enlarge', {
   },
   begin: (st: State, hh: Household) => {
     const fac = churchToEnlarge(st, hh);
-    if (!fac) return null;
-    const { hours, timber } = WORKS.enlarge;
-    return { steps: [{ kind: 'enlargechurch', place: fac.tile, hours, wood: 0, timber }], facility: fac.id };
+    return fac && { steps: enlargeSteps(fac.tile), facility: fac.id };
   },
 });
 function enlarged(st: State, hh: Household, tile: number) {
@@ -451,6 +474,20 @@ function offers(st: State, hh: Household, f: Farmstead, rich: boolean): Gift[] {
   if (tile >= 0) out.push({ what: 'work', lean: 'church', worth: 1, tile, work: 'church' });
   return out;
 }
+// The work household hh may give at tile t: its own half-built one's kind, 'enlarge' at a church it keeps, else by the ground a bridge's or
+// 'church'; and the steps it takes from the first stage left. Reads only.
+function workAt(st: State, hh: Household, t: number): string | null {
+  const there = Records.at(st, t);
+  if (there) {
+    if (!isWork(there.kind) || there.owner?.type !== 'household' || there.owner.id !== hh.id) return null;
+    return there.built === null ? there.kind : there.kind === 'church' ? 'enlarge' : null;
+  }
+  return st.w.river[t] && !st.w.water[t] ? bridgeKind(st, t) : st.w.water[t] ? null : 'church';
+}
+const workSteps = (st: State, t: number, what: string): PlanStep[] =>
+  what === 'enlarge'
+    ? enlargeSteps(t)
+    : Records.stepsOn(st, what, null, (Records.at(st, t) ?? { tile: t, stage: 0, done: 0 }) as Facility).steps;
 // The works as a report reads them (a trial's measure).
 const view = (st: State) =>
   all(st).map((fac) => ({
@@ -467,4 +504,21 @@ const view = (st: State) =>
     wear: Math.round(st.w.wear[fac.tile]),
     open: st.w.crossing[fac.tile] === 2,
   }));
-export { WORKS, isWork, season, nameTerm, bridgeFor, bridgeKind, churchFor, offers, view, NAMES };
+export {
+  WORKS,
+  isWork,
+  isBridge,
+  churchWhy,
+  savingOf,
+  workAt,
+  workSteps,
+  standingOf,
+  season,
+  nameTerm,
+  bridgeFor,
+  bridgeKind,
+  churchFor,
+  offers,
+  view,
+  NAMES,
+};

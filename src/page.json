@@ -86,6 +86,7 @@
   "page/ui2lpop.js",
   "page/ui2proj.js",
   "page/ui2build.js",
+  "page/ui2work.js",
   "page/ui2bmode.js",
   "page/ui2wood.js",
   "page/ui2give.js",

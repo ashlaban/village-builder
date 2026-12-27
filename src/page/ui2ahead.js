@@ -48,6 +48,7 @@ const LANE_NOUN = {
   stonebase: 'The foundation',
   tileroof: 'The tile roof',
   outbuilding: 'The outbuilding',
+  publicwork: 'The gift to the village',
 };
 const laneNoun = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
@@ -571,6 +572,7 @@ const LANE_SHORT = {
   stonebase: 'Foundation',
   tileroof: 'Tile roof',
   outbuilding: 'Outbuilding',
+  publicwork: 'Gift',
 };
 const laneShort = (t) =>
   (t.kind === 'upgrade' || t.kind === 'outbuilding') && t.what && LADDER[t.what]
