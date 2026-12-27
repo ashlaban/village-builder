@@ -1174,3 +1174,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2285](backlog/VB-2285.md) | A chest of iron and copper, laid by after tools are served | - | 2 | M | A farm with grain beyond its need lays by iron and copper; dowries and shares count it; tools come first |
 | [VB-2330](backlog/VB-2330.md) | Every farm building in stone | - | 2 | M | Every building of a farm can be had in stone, wears slower and gives its holder more standing (Kim, 27 Dec); churches, mills and lime are not in it |
 | [VB-2291](backlog/VB-2291.md) | Any bride from a house with two hangings brings one | - | 2 | S | A bride brings a hanging on top of her usual dowry, however small that is |
+| [VB-2314](backlog/VB-2314.md) | A sure vein of rock iron on every island with high ground | - | 2 | S | Rock iron lies on every island with high ground, so more villages can mine it |
