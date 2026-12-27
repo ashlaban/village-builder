@@ -39,6 +39,7 @@ import * as Plans from './plans.ts';
 import * as M_sim_asks from './asks.ts';
 import { heirRanking } from './heirranking.ts';
 import { margin, spare } from './spare.ts';
+import { dailyNeed } from './hunger.ts';
 import { hallWhy } from './greathouse.ts';
 import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -49,7 +50,7 @@ declare module './events.ts' {
     plotToVillage: { household: any; plan: any; why: any };
   }
 }
-// year, at its first review after the autumn count, a head whose plan's targets are met, whose store holds food beyond the year's need
+// season, at its first review and again after the autumn count, a head whose plan's targets are met, whose store holds food beyond the need
 // and the seed and whose hands stood idle over a third of the last season has a surplus, and takes one project from a menu weighed by its
 // values: a field beyond those it needs, a claim on land (a new hay meadow), a farm for its heir, a storehouse, a barn (not while an heir
 // waits for a farm); dropped when the surplus is gone
@@ -83,6 +84,7 @@ const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'hal
 // plan.aim as it is held (see the @state above; written only here): the fields of an aim, its trial and fair optional.
 type Aim = {
   year: number | null;
+  season: number | null;
   surplus: boolean;
   again: boolean;
   project: number | null;
@@ -97,13 +99,14 @@ type Option = { what: string; weight: number; tile?: number; heir?: number; crop
 // An outbuilding as BUILD holds it (sim/rules): the share of its store's loss it saves, and its hours of work.
 type KeepBuild = { loss: number; hours: readonly number[] };
 
-// @state plan.aim (a household's standing plan; VB-255): absent until its first review after an autumn count, then {year (the year of cal
-//   of its last yearly look at the surplus), surplus (what that look, or the last one after a project ended, found), again (true when a
-//   project of the head's ended: it looks again at its next review), project (the id of the head's project plan under way, or null), what
-//   (its kind of KIND, or null), since (game hours: when it was taken, or null), shortSince (game hours since the food has stood under the
-//   surplus while it is under way, or null), trial (absent, or the crop of a trial taken: VB-351; it has no project plan, and ends when
-//   a field is sown with the crop out of turn, or the seed is gone), fair (absent, or the rations of dried fish beyond its household's year
-//   that the head took for the fair at its last yearly look: VB-644, no project plan; sim/seasonal's goodTargets adds it to the target)}.
+// @state plan.aim (a household's standing plan; VB-255): absent until its first review, then {year (the year of cal of its last look
+//   after an autumn count, or null), season (the season of its last look, year * 4 + season), surplus (what the last look found), again
+//   (true when a project of the head's ended: it looks again at its next review), project (the id of the head's project plan under way,
+//   or null), what (its kind of KIND, or null), since (game hours: when it was taken, or null), shortSince (game hours since the food
+//   has stood under the surplus while it is under way, or null), trial (absent, or the crop of a trial taken: VB-351; it has no project
+//   plan, and ends when a field is sown with the crop out of turn, or the seed is gone), fair (absent, or the rations of dried fish
+//   beyond its household's year that the head took for the fair since its last look after an autumn count: VB-644, no project plan;
+//   sim/seasonal's goodTargets adds it to the target)}.
 //   Written only here.
 // The share of the last season's work hours the household's hands stood idle (1 with none counted; 0 with no hands): read from the
 // count sim/agents keeps as their work is reckoned (household.workHours), not from the record.
@@ -137,12 +140,21 @@ function targetsMet(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead,
     Stores.fuelFree(st, hh) < W.seasons[c.season] - (A.season === c.season ? A.wood : 0)
   )
     return false;
-  return !hh.herds.length || hayWinters(st, hh) >= H.level - H.ahead;
+  // the hay it should hold by now: none asked in spring and summer, before the mowing; in winter less what the stall has eaten
+  if (!hh.herds.length || c.season < 2) return true;
+  return hayWinters(st, hh) >= H.level - H.ahead - Math.max(0, c.doy - HERD.stall[0]) / HERD.stallDays;
 }
+// The game days of food eaten since the autumn count: 0 in autumn itself. A household that held enough then has so much less now and is
+// no poorer for it (Kim, 27 Dec 2026: a head looks at its projects each season).
+const daysEaten = (c: Cal) => (c.season === 2 ? 0 : (c.doy - HERD.countDay + YEAR_DAYS) % YEAR_DAYS);
+// Whether household hh holds the food to take up a project, or to go on with one: what is left by now of what it asks in autumn
+// (sim/spare, to build).
+const foodToBuild = (st: State, hh: Household, c: Cal) =>
+  margin(st, hh, 'build') + daysEaten(c) * dailyNeed(st, hh) >= 0;
 // Does the household have a surplus now ({met, food, idle}: each part, and all).
 function surplusOf(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead, c: Cal) {
   const met = targetsMet(st, plan, hh, f, c),
-    food = margin(st, hh, 'build') >= 0,
+    food = foodToBuild(st, hh, c),
     idle = idleShare(st, hh, c) + torpShare(st, hh) > MENU.idle;
   return { met, food, idle, all: met && food && idle };
 }
@@ -179,7 +191,7 @@ const keepWeight = (day: number, B: KeepBuild) =>
 VB.counter(
   'projectMenu',
   "A head's menu of projects computed (its options' tiles and sites), for a holder with a surplus and no project, at most once a " +
-    'year and when a project ends (sim/projectmenu; VB-255)',
+    'season and when a project ends (sim/projectmenu; VB-255)',
 );
 // The menu: the options open to the household now, each {what, weight, tile | heir}, computed for the holder (never stored). Only for a
 // holder with a surplus and no project (VB.count.projectMenu).
@@ -330,7 +342,16 @@ function tell(st: State, hh: Household, kind: string, text: string) {
 }
 function aimOf(plan: HouseholdPlan): Aim {
   if (!plan.aim)
-    plan.aim = { year: null, surplus: false, again: false, project: null, what: null, since: null, shortSince: null };
+    plan.aim = {
+      year: null,
+      season: null,
+      surplus: false,
+      again: false,
+      project: null,
+      what: null,
+      since: null,
+      shortSince: null,
+    };
   return plan.aim;
 }
 // The head's project under way, by its id, or null.
@@ -369,18 +390,21 @@ function pauseTorp(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPla
 }
 // The head's project under way watched for its surplus: given up (a torp paused) once the household's food has been short a whole season;
 // a paused torp taken up again once its food is spare.
-function watch(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan) {
+function watch(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan, c: Cal) {
   if (p.what === 'greathouse') return; // it stands half built until there is grain for its hands again
-  const spare = margin(st, hh, 'build') >= 0;
+  const spare = foodToBuild(st, hh, c);
   if (p.paused !== undefined) {
     if (spare) pauseTorp(st, hh, f, A, p, false);
   } else if (spare) A.shortSince = null;
   else if (A.shortSince === null) A.shortSince = st.t;
   else if (st.t - A.shortSince >= SEASON_DAYS * DAY) dropMenuProject(st, hh, f, A, p);
 }
+// The head of f told to set out to do `what`.
+const setsOut = (st: State, hh: Household, f: Farmstead, what: string) =>
+  tell(st, hh, 'projectTaken', `${fullName(st.pawns[hh.holder!])} of ${f.name} sets out to ${what}.`);
 // At each review of a household's plan (sim/plans' event planReviewed): a project of the head's under way is watched for its surplus;
-// at the first review after the autumn count, or after a project ended, the head looks at its surplus and, with one, no project and no
-// hold on projects (VB-253), takes one.
+// at the first review of a season (Kim, 27 Dec 2026; it was one look a year), after the autumn count, or after a project ended, the head
+// looks at its surplus and, with one, no project and no hold on projects (VB-253), takes one.
 function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   const hh = st.households[plan.holder.id],
     f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
@@ -402,13 +426,15 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
       A.again = true;
       return;
     }
-    watch(st, hh, f, A, p);
+    watch(st, hh, f, A, p, c);
     return;
   }
   const yearly = c.doy >= HERD.countDay && (!A || A.year !== c.year);
-  if (!yearly && !(A && A.again)) return;
+  const turn = c.year * 4 + c.season;
+  if (!yearly && !(A && A.again) && A?.season === turn) return;
   const B = aimOf(plan);
   if (yearly) B.year = c.year;
+  B.season = turn;
   B.again = false;
   const S = surplusOf(st, plan, hh, f, c);
   B.surplus = S.all;
@@ -416,21 +442,18 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
     delete B.fair; // each year's look takes the head's fair project again or lets it go
     Seasonal.goodTargets(st, plan, hh);
   }
-  // the head's prudence, its own choice and not a refusal (VB-1668): its yearly look begins a large project only with none under way
+  // the head's prudence, its own choice and not a refusal (VB-1668): its look begins a large project only with none under way
   const may = openTo(st, hh, S);
   if (!may || Projects.ownOf(st, hh.id) || Projects.heldOff(st, hh.id)) return;
-  const o = choose(st, menu(st, plan, hh, f).filter(may));
+  const o = choose(
+    st,
+    menu(st, plan, hh, f).filter((x) => may(x) && !(x.what === 'fair' && B.fair)),
+  );
   if (o && o.what === 'fair') return takeFair(st, plan, hh, f, B, o.n ?? 0);
   if (!o || !begin(st, hh, o)) return;
   if (o.what === 'trial') {
     Object.assign(B, { trial: o.crop, what: 'trial', since: st.t });
-    tell(
-      st,
-      hh,
-      'projectTaken',
-      `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to ${TAKEN.trial(st, null, o)}.`,
-    );
-    return;
+    return setsOut(st, hh, f, TAKEN.trial(st, null, o));
   }
   const p = Projects.ownOf(st, hh.id);
   if (!p) return;
@@ -438,7 +461,7 @@ function reviewed(st: State, plan: HouseholdPlan, c: Cal) {
   B.what = o.what;
   B.since = st.t;
   B.shortSince = null;
-  tell(st, hh, 'projectTaken', `${fullName(st.pawns[hh.holder])} of ${f.name} sets out to ${TAKEN[o.what](st, p, o)}.`);
+  setsOut(st, hh, f, TAKEN[o.what](st, p, o));
 }
 VB.reviewStage({
   at: 230,

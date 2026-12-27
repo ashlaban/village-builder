@@ -401,7 +401,7 @@ function updateSettlement(dt) {
     if (key !== begunKey) ((begunKey = key), (st.visualDirty = true));
   }
   const built = st.visualDirty || st.farmDirty.size > 0 || st.villageDirty.size > 0; // a field, a house or a gate may be another
-  if (built || st.rigDirty.size) redrawSettlement(w);
+  if (built || st.rigDirty.size || rebuild.size) redrawSettlement(w);
   perfPiece('settlement');
   cullFarms();
   if (st.treeDirty.size || st.biomeDirty.size) refreshTrees();
