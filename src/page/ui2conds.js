@@ -116,7 +116,7 @@ conditionAlert('torpkid', {
       : null,
   key: (k) => String(k),
   look: (k) => ({
-    line: `${st.pawns[k].given} is ${Math.floor(st.pawns[k].age)} and has no farm to come`,
+    line: `${st.pawns[k].given} is ${Math.floor(st.pawns[k].age)} and has no farm waiting`,
     go: { site: k },
   }),
 });
