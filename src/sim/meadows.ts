@@ -897,6 +897,7 @@ export {
   chooseMeadow,
   meadowOptions,
   MAX as MEADOW_MAX,
+  FAR as MEADOW_FAR,
   meadowWhy,
   pickMeadow,
   beginMeadow,
