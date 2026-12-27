@@ -29,6 +29,7 @@ import * as M_sim_paying from './sim/paying.ts';
 import * as M_sim_debtors from './sim/debtors.ts';
 import * as M_sim_wealth from './sim/wealth.ts';
 import * as M_sim_farmoffered from './sim/farmoffered.ts';
+import * as M_sim_landsale from './sim/landsale.ts';
 import * as M_sim_dig from './sim/dig.ts';
 import * as M_sim_facilityrecords from './sim/facilityrecords.ts';
 import * as M_sim_hunger from './sim/hunger.ts';
@@ -168,6 +169,7 @@ const PAGE_MODULES = [
   ['sim/debtors', M_sim_debtors],
   ['sim/wealth', M_sim_wealth],
   ['sim/farmoffered', M_sim_farmoffered],
+  ['sim/landsale', M_sim_landsale],
   ['sim/feast', M_sim_feast],
   ['sim/fair', M_sim_fair],
   ['sim/plans', M_sim_plans],
