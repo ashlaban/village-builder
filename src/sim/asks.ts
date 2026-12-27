@@ -443,8 +443,7 @@ function handOver(st: State, d: { dealers: number[] }) {
   if (!st.asks) return;
   const by = new Map<number, number>();
   for (const id of d.dealers) by.set(Fair.loadOf(st, id).household, id);
-  const at = st.agents[d.dealers[0]].occasion,
-    gave = new Set<number>(); // the makers that handed an order over
+  const at = st.agents[d.dealers[0]].occasion;
   for (const good of Object.keys(st.asks.open)) {
     const q = Goods.goodOf(good).quantum,
       here = listOf(st, good).filter((x) => x.maker !== null && by.has(x.maker) && !stale(st, x)),
@@ -480,12 +479,9 @@ function handOver(st: State, d: { dealers: number[] }) {
       passed(st, from, hh, good, got);
       settle(st, from, hh, Math.max(0, due - M2.worth));
       VB.count.ordersHanded++;
-      if (got >= ask.n - TOLERANCE) close(st, good, listOf(st, good).indexOf(ask), 'met');
-      else ask.n -= got;
-      gave.add(from.id);
+      handed(st, good, ask, got);
     }
   }
-  for (const id of gave) placeAgain(st, st.households[id]);
 }
 on('fairMeets', 'sim/asks', handOver);
 VB.counter('ordersFetched', "Orders fetched by their asker at the maker's door (sim/asks)");
