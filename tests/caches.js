@@ -896,6 +896,16 @@ const inheritance = (st, yes) => {
     ),
     'a head says to hire',
   );
+  assert(
+    first(
+      st,
+      'hireDaywork',
+      held(st)
+        .slice(0, 1)
+        .map((h) => ({ actor: h.holder, target: h.id, args: { on: true }, source: 'player' })),
+    ),
+    'a head says to hire by the day (sim/daywork)',
+  );
 }
 // a head short of hands asks a neighbour's head for them (no head of the runs may be short in their 46 days: the day calls its idle
 // members, Kim 11 Dec): its field ploughed, a test's post of the job

@@ -93,6 +93,7 @@ check(give('church', yard) === true, 'a head gives a church');
 const church = Rec.at(st, yard);
 check(w.dev[yard] === 3 && st.used.has(yard), 'its yard is closed to other uses and to passers-by');
 check(![-1, 1, 2].includes(w.gate[yard]), `its gate is not behind the church (${w.gate[yard]})`);
+check(w.yard[yard] === -1, 'a churchyard is no farm yard: nothing of a farm stands there to walk round');
 check(!!VB['sim/routes'].findRoute(w, f.house, yard, Infinity), 'it is reached by its gate');
 Object.assign(church, { stage: 5, built: st.t, condAt: st.t, condition: 1 });
 const { makingOf } = VB['sim/makings'],

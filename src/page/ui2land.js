@@ -1122,6 +1122,17 @@ function aleExpect(X) {
       label: 'Standing to expect',
       why: `Your standing rises by 1 for every ${each} guests who come, for ${BREW.years} years.`,
     },
+    ...(X.treasures > 0
+      ? [
+          {
+            k: 'alehang',
+            icon: goodIcon('hanging'),
+            n: `+${Math.max(1, Math.round(100 * X.treasures))}`,
+            label: 'Your hangings',
+            why: `Your hangings are up for the guests: each thinks about ${Math.max(1, Math.round(100 * X.treasures))} better of you for them.`,
+          },
+        ]
+      : []),
   ];
 }
 // The act Torp at the house of the played head (tenant playtest, Kim 21 Dec 2026): clearing a torp for the first child of the head after

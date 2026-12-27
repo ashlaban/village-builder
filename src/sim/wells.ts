@@ -1,6 +1,7 @@
 // @sys sim/wells [material]: a household's well (VB-1584): the making `well`, dug at the house on the house's own tile in the hours its ground's depth
 import type { Cal } from './rules.ts';
 import type { Household, State, Job, Agent, Farmstead, Village, ProjectPlan, PlanStep, Facility } from '../types.ts';
+import { onTile } from '../world/grid.ts';
 import { FRESH, WELL, NO_WELL, BANDS, band, bandMid, bandStone, wellHours, wellStone } from '../world/water.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { SEASON_DAYS } from './rules.ts';
@@ -208,10 +209,6 @@ function struck(st: State, j: Job, hh: Household, plan: ProjectPlan, s: PlanStep
     ...(site ? { site: true, hours: s.hours } : {}),
   });
 }
-const byHouse = (st: State, a: Agent, j: Job) => [
-  st.w.hx[j.farm.house] + 1 + a.ox * 0.3,
-  st.w.hy[j.farm.house] + 19 + a.oy * 0.2,
-];
 // The job kind (sim/kinds registers it): the open step of the household's well, posted with its hours by sim/projects' landProject.
 const KINDS = {
   housewell: kind({
@@ -226,7 +223,7 @@ const KINDS = {
       needs: ['stone'],
       gives: ['well'],
       anim: 'hoe',
-      spot: byHouse,
+      spot: onTile('well'),
     },
     work: {
       hours: bandMid(1),

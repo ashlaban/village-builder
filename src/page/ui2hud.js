@@ -497,8 +497,12 @@ const UI_CLICKS = {
   upgrade: (d) => ladderAdd(d.kind, d.what),
   hirehands: (d) =>
     sayResult(
-      Sim.head(st, st.player.pawn, 'hireBuilders', { on: d.on === '1' }),
-      d.on === '1' ? 'Hands are hired each morning while you build.' : 'No hands are hired to build.',
+      Sim.head(st, st.player.pawn, d.daily ? 'hireDaywork' : 'hireBuilders', { on: d.on === '1' }),
+      d.on !== '1'
+        ? `No hands are hired ${d.daily ? 'for the daily work' : 'to build'}.`
+        : d.daily
+          ? 'Neighbours are hired each morning for the daily work.'
+          : 'Hands are hired each morning while you build.',
     ),
   yard: (d) => {
     ui.yard = ui.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)

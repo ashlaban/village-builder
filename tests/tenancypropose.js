@@ -23,6 +23,8 @@ function world() {
     f = st.farmsteads[O.farmstead],
     fd = f.fields.find((x) => VB['sim/fieldplans'].letGoWhy(st, f, x) === null);
   assert.ok(fd, 'an idle field of the owner');
+  // the neighbours hold fewer fields than their heads want
+  for (const h of st.households.slice(1)) st.farmsteads[h.farmstead].fields.length = 1;
   return { st, O, f, fd };
 }
 const offer = (st, O, to, tile) =>
@@ -49,6 +51,19 @@ const offer = (st, O, to, tile) =>
   assert.ok(g.fields.length === n + 1 && !f.fields.includes(fd), "the field passes to the tenant's farm");
   assert.ok(T.isTenancy(st, t), 'a tenancy like a foreclosed one: its lease, notice and rent');
   assert.deepStrictEqual(checkState(st), [], 'invariants after the letting');
+}
+{
+  // a household whose head wants no other field is not asked, whatever hands it has: with none in want the field is let go
+  const { st, O, fd } = world(),
+    { fieldsWanted } = VB['sim/fieldplans'];
+  for (const h of st.households.slice(1)) {
+    const g = st.farmsteads[h.farmstead];
+    while (g.fields.length < fieldsWanted(st, h)) g.fields.push({ ...g.fields[0], id: 90 + g.fields.length });
+  }
+  assert.strictEqual(T.tenantFor(st, O), null, 'nobody wants another field');
+  let proposed = false;
+  VB['sim/events'].emit(st, 'fieldSpare', { household: O.id, field: fd, proposed: () => (proposed = true) });
+  assert.ok(!proposed, 'so it is not kept for one');
 }
 {
   // no tenant is forced: in enmity with the owner it refuses, and the field stays the owner's

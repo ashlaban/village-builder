@@ -557,7 +557,9 @@ check(
     {
       const was = [b.metal.iron, b.stone, b.goods.clay];
       b.metal.iron = SMITHY.iron + I.mendingNeed(st, b);
-      b.stone = { granite: SMITHY.stone };
+      // (beside what the half year played has it hold back for other work: a project's stone, a target's)
+      const kept = VB['sim/stores'].reserved(st, b, 'stone') + VB['sim/targets'].heldFor(st, b, 'stone');
+      b.stone = { granite: SMITHY.stone + kept };
       b.goods.clay = 0;
       const why = VB['sim/makings'].makingOf('smithy').why(st, b, fb);
       check(why === null, `with no clay it may be begun: ${why}`);

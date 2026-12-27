@@ -180,6 +180,12 @@ const LIFE_GAIN = [
   },
   { k: 'guests', icon: () => goodIcon('people'), short: (n) => `${n}`, long: (n) => `${plural(n, 'guest')} came` },
   {
+    k: 'treasures',
+    icon: () => goodIcon('hanging'),
+    short: (n) => `+${n}`,
+    long: (n) => `the hangings were up: each guest thinks about ${n} better of you for them`,
+  },
+  {
     k: 'liked',
     icon: () => goodIcon('friend'),
     short: (n) => `${n}`,
@@ -193,9 +199,10 @@ const LIFE_GAIN = [
   },
   { k: 'status', icon: () => goodIcon('standing'), short: (n) => `+${n}`, long: (n) => `your standing rose by ${n}` },
 ];
+const LIFE_POINTS = ['status', 'treasures']; // kept as shares of one, shown as points
 function lifeOutcomeRow(ev) {
   const got = LIFE_GAIN.map(({ k, icon, short, long }) => {
-    const v = ev.gains[k] === undefined ? 0 : k === 'status' ? 100 * ev.gains[k] : ev.gains[k],
+    const v = ev.gains[k] === undefined ? 0 : LIFE_POINTS.includes(k) ? 100 * ev.gains[k] : ev.gains[k],
       n = v > 0 ? Math.max(1, Math.round(v)) : 0;
     return n ? { chip: `${icon()}<b>${short(n)}</b>`, words: long(n) } : null;
   }).filter(Boolean);
