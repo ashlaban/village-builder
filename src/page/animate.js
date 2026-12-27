@@ -409,11 +409,7 @@ function updateSettlement(dt) {
   perfPiece('roads and woods');
   refreshOverlays();
   for (const o of fieldSprites) {
-    const s = fieldLook(o.fd);
-    if (s !== o.stage) {
-      o.stage = s;
-      o.sp.texture = fieldTex[s];
-    }
+    showField(o);
     if (hourly && o.ditch) ditchFade(o.ditch, o.fd);
     const on = o.fd.stage === 'stooks';
     if (o.stooks[0].visible !== on) for (const sk of o.stooks) sk.visible = on;

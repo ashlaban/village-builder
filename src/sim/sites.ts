@@ -416,10 +416,11 @@ const jobKeys = (s: Site) => [
   `timber:s${s.id}`,
   `timber:s${s.id}b`,
 ];
-// Whether member id of site s works there: of 14 and over, and not a mother who nurses (design.md, Settling in steps, 3).
+// Whether member id of site s works there: of 14 and over, and not a mother who nurses (design.md, Settling in steps, 3); nobody once its
+// plan has gone with the household it was made in, its leader married out of it, until the day's prune gives the site up (VB-2312).
 const worksAt = (st: State, s: Site, id: number) => {
   const p = st.pawns[id];
-  return p.alive && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t);
+  return p.alive && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t) && findPlan(st, s) !== null;
 };
 // The nearest tile with trees within 4 steps of the house, for the walls' timber where the site's own felling gave too little; over the
 // sea, where no village's wood is in reach instead, within a farm's own wood's reach.

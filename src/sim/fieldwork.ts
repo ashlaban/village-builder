@@ -963,4 +963,10 @@ function workedPatches(st: State, f: Farmstead, fd: Field) {
     patchesAt(j, doneOf(st, j, j.hours ?? KINDS.plow.hours) / (j.hours ?? KINDS.plow.hours)),
   );
 }
-export { workedPatches, KINDS, STAGES, sowWhy, rowAngle, onField, fieldKey, farmsOf };
+// And how many of those are reaped again while field fd's reaping is under way, the hands' work since it was last reckoned counted in.
+function reapedPatches(st: State, f: Farmstead, fd: Field) {
+  const j = fd.stage === 'ripe' && st.jobs.get('reap:' + fieldKey(f, fd));
+  if (!j || !j.hours) return 0;
+  return Math.floor(workedPatches(st, f, fd) * Math.min(1, doneOf(st, j, j.hours) / j.hours) + 1e-6);
+}
+export { workedPatches, reapedPatches, KINDS, STAGES, sowWhy, rowAngle, onField, fieldKey, farmsOf };

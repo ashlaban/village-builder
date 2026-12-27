@@ -414,6 +414,8 @@ for (const raise of [false, true]) {
     }
   }
   Sim.inhabit(st, hh.holder);
+  // no other cow is aimed for, whose hay would be laid in beside (sim/cowgoal; Kim, 27 Dec 2026)
+  assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'cow', n: 0 }), true);
   if (raise) assert.strictEqual(Sim.head(st, st.player.pawn, 'target', { store: 'hay', n: 3 }), true);
   let peak = 0,
     need = 0,
