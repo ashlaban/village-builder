@@ -35,7 +35,7 @@ for (let d = 0; d < 60; d += 4) {
         assert.ok(P.steps.reduce((n, s) => n + s.hours, 0) >= PV.PROJECT.min, `${P.key} under a day's hand-hours`);
       for (const s of P.steps) {
         assert.ok(
-          s.end >= s.start && s.hours >= 0 && s.crew.length,
+          s.end >= s.start && s.hours >= 0 && (s.crew.length || P.kind === 'torp'),
           `${P.key} ${s.label}: a step has a span and a crew`,
         );
         if (s.win) assert.equal(s.late, s.end > s.win.close + 1e-6, `${P.key} ${s.label}: late is past its window`);

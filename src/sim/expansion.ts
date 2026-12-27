@@ -135,6 +135,12 @@ const stepHours = (st: State, tr: SitePlace) => {
   const s = tr.steps[tr.i];
   return s === 'fell' ? FELL_HOURS : s === 'grub' ? GRUB_HOURS : s === 'clear' ? clearHours(st, tr.tile) : BREAK_HOURS;
 };
+// The hours of clearing on a plot's tiles: those left, or with `all` every step's
+const clearingLeft = (st: State, tiles: SitePlace[], all: boolean) =>
+  tiles.reduce((n, tr) => {
+    for (let i = all ? 0 : tr.i; i < tr.steps.length; i++) n += stepHours(st, { ...tr, i });
+    return n;
+  }, 0);
 // Tile t lies in region reg of world w, or touches it.
 function nearRegion(w: World, t: number, reg: number) {
   if (w.region[t] === reg) return true;
@@ -621,4 +627,5 @@ export {
   plotNumber,
   stepsFor,
   stepHours,
+  clearingLeft,
 };
