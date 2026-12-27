@@ -1,11 +1,11 @@
 // @sys sim/upgrade [agency]: the main building built up a rung as a task of the player's plan (VB-1660; Kim, 24 Nov 2026: "It should then be
-import type { Household, State, ProjectPlan, Farmstead, PlanStep, PawnTask } from '../types.ts';
+import type { Command, Household, State, ProjectPlan, Farmstead, PlanStep, PawnTask } from '../types.ts';
 import type { GoalStep } from './kinds.ts';
 import type { FarmSite } from './sites.ts';
 import * as VB from '../vb.ts';
 import { BUILD, ECON, cal } from './rules.ts';
 import { crowded, decorOf, tiled } from './house.ts';
-import { taskAt } from './steps.ts';
+import { taskAt, householdTasks, startsAt } from './steps.ts';
 import { register, issue } from './commands.ts';
 import { notLivingWhy } from './records.ts';
 import { fillFromHome } from './building.ts';
@@ -26,7 +26,7 @@ import { ROOF, GOOD as TILES, roofWhy, askedFor as tilesAsked, key as roofKey } 
 import * as Stonewalls from './stonewalls.ts';
 import { rungWhy, foundationWhy, tileroofWhy, stonewallsWhy, outWhy, OUTBUILDINGS } from './ladder.ts';
 import { goals } from './tasks.ts';
-import { roundOf } from './greathouse.ts';
+import { roundOf, hallWhy } from './greathouse.ts';
 //   possible to upgrade the main building"): the goal `upgrade` (the shelter to a cottage today), declared as goal kinds (sim/tasks goals, VB-1777) at
 //   load; the head's verb that begins the cottage (beginCottage: its plan made as sim/settle and sim/scenarios make it); and the timber
 //   held at home taken into the walls of a cottage so begun before any is fetched; a camp's household left to itself placing its
@@ -40,7 +40,7 @@ import { roundOf } from './greathouse.ts';
 const { projectsOf, lacks } = Projects;
 
 // The `g` of an upgrade or an outbuilding goal: the rung or outbuilding to build (`what`).
-type WhatArg = { what?: string | null };
+type WhatArg = { what?: string | null; site?: number };
 // The place of the upgrade goal (its `at`): the farm, its household, the house's tile, the rung the task builds, the cottage's site
 // once begun (or null) and the timber house's project once begun (or null).
 type UpgradeWhere = {
@@ -48,6 +48,7 @@ type UpgradeWhere = {
   hh: Household;
   tile: number;
   what: string | undefined; // a task without one reads as none
+  on?: number; // the hex chosen for its great house
   cottage: FarmSite | null;
   project: ProjectPlan | null;
 };
@@ -117,6 +118,7 @@ function ownRung(st: State) {
   for (const hid of live) {
     VB.count.campLook++;
     const f = farmOf(st, hid);
+    ownPlanned(st, st.households[hid]);
     if (f && !Facilities.standing(st, f, 'byre') && f.rung !== 'shelter') ownByre(st, st.households[hid]);
     if (f && f.rung !== 'shelter' && f.rung !== 'timber' && f.rung !== 'hall') ownTimber(st, st.households[hid]);
     if (!f || f.camp === undefined || f.rung !== 'shelter' || Projects.heldOff(st, hid)) continue;
@@ -125,6 +127,20 @@ function ownRung(st: State) {
     else if (hh.holder !== null && !siteOfHome(st, hid))
       issue(st, { actor: hh.holder, verb: 'beginCottage', target: f.house, source: 'pawn' });
   }
+}
+// The rungs its player planned (VB-2371): a played head with automatic behaviour on begins each upgrade task of its plan from its day
+// on, by the task's own act, as the plan's feeder (sim/controller) does with it off.
+function ownPlanned(st: State, hh: Household) {
+  const id = hh.holder;
+  if (id === null || !st.pawns[id].control?.auto) return;
+  const view = householdTasks(st, hh.id, false);
+  if (!view) return;
+  view.tasks.forEach((t, i) => {
+    if (t.kind !== 'upgrade' || t.site === undefined || startsAt(view.steps[i]) > st.t) return;
+    const where = upgrade.at(st, hh.id, t.site, t),
+      act = where && upgrade.act(st, id, where, t.site);
+    if (act) issue(st, act as Command);
+  });
 }
 // The byre (VB-1665; one rule for every household, Kim): a head not held off projects whose farm has its cottage, no byre, and animals, or
 // a meadow made for the cows it aims for (sim/cowgoal; Kim, 27 Dec 2026),
@@ -200,7 +216,10 @@ const upgrade = {
   args: (g: WhatArg, st: State, id: number) => {
     if (g.what === undefined || g.what === null) return 'name the rung to build (what)';
     const why = rungWhy(st, id, farmOf(st, st.pawns[id].household), g.what);
-    return why === null ? { what: g.what } : why;
+    if (why !== null) return why;
+    if (g.what !== 'hall' || g.site === undefined) return { what: g.what };
+    // the hex its great house is to stand on, where the head names one (sim/court)
+    return hallWhy(st, st.households[st.pawns[id].household!], g.site) ?? { what: g.what, on: g.site };
   },
   at: (st: State, hid: number, tile: number, task?: PawnTask): UpgradeWhere | null => {
     const f = farmOf(st, hid);
@@ -212,6 +231,7 @@ const upgrade = {
       hh: st.households[hid],
       tile,
       what,
+      on: t?.on,
       cottage: siteOfHome(st, hid),
       project: openMaking(st, hid, what),
     };
@@ -258,7 +278,11 @@ const upgrade = {
   act: (st: State, id: number, where: UpgradeWhere, tile: number) =>
     makingFor(where.what)
       ? !where.project && where.f.rung !== 'shelter' && !stands(where.f, where.what)
-        ? headCmd(id, where.hh.id, { what: makingFor(where.what)! })
+        ? headCmd(id, where.hh.id, {
+            what: makingFor(where.what)!,
+            // the hex chosen, while it can still be taken; else the head's own pick
+            ...(where.on !== undefined && hallWhy(st, where.hh, where.on) === null ? { site: where.on } : {}),
+          })
         : null
       : !where.cottage && where.f.rung === 'shelter' && where.what === 'cottage'
         ? { actor: id, verb: 'beginCottage', target: tile, args: null, source: 'player' }

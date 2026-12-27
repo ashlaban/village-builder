@@ -144,6 +144,7 @@ const atFire = (kind, from) => (j) => {
 };
 const atYard = (key, half) => (j) => round(yardAt({ house: j.site }, key), half);
 const atHouse = atYard('house', 12); // the cottage, or the farmhouse in its place
+const atHall = (j) => round(VB['world/yards'].dwellingIn(st.w, j.site, true), 18); // in its court (sim/court)
 // The stands by the kind of work, each a function of the job, so that the places drawn (page/settlement, page/craftart) are known by then.
 const STANDS = {
   burntar: () => AT_PIT,
@@ -152,14 +153,14 @@ const STANDS = {
   boilaway: () => AT_PAN,
   roof: atHouse,
   timberroof: atHouse,
-  hallroof: atHouse,
-  halldecor: atHouse,
+  hallroof: atHall,
+  halldecor: atHall,
   laytiles: atHouse,
   newroof: atHouse,
   rebuildroof: atHouse,
   foundation: atHouse,
   raise: atHouse,
-  wallstone: atHouse,
+  wallstone: (j) => (j.farm.rung === 'hall' ? atHall : atHouse)(j),
   barnbase: atYard('barn', 11),
   barnroof: atYard('barn', 12),
   byreroof: atYard('byre', 11),

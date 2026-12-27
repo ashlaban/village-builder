@@ -3,12 +3,14 @@ import type { State, Household, Agent, Stay, Consignment, Gift, FetchedGift } fr
 import * as VB from '../vb.ts';
 import { TICKS } from './rules.ts';
 import { hexAt } from '../world/grid.ts';
+import { homeTile } from '../world/yards.ts';
 import { workTick } from './progress.ts';
 import type { Walk } from './legs.ts';
 // (sim/legs) at any moment between its start and its end, and its bed; split from sim/agents (VB-422)
 
-// The tile at map point (x, y), or -1 off the map: the grid's one locator (world/grid hexAt, VB-1505).
-const tileAt = (st: State, x: number, y: number) => hexAt(st.w, x, y);
+// The tile at map point (x, y), or -1 off the map: the grid's one locator (world/grid hexAt, VB-1505). A farm's court counts as its house's
+// tile (world/yards homeTile): who stands by the great house stands at the farm.
+const tileAt = (st: State, x: number, y: number) => homeTile(st.w, hexAt(st.w, x, y));
 // The tile the pawn is on now (placeOf: a walker along its leg).
 const tileHere = (st: State, a: Agent) => {
   const [x, y] = placeOf(st, a);

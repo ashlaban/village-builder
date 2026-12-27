@@ -140,4 +140,6 @@ function stageCounts(w: World) {
   for (let i = 0; i < w.N; i++) if (!bars(w, i)) n[w.worn[i]]++;
   return n;
 }
-export { bars, stageOf, initWear, tread, fadeWear, wearIn, stageCounts, layWay, blazeTile };
+// The stage of the way worn on tile t (w.worn): 0 none.
+const wayAt = (w: World, t: number) => (w.worn ? w.worn[t] : 0);
+export { bars, stageOf, initWear, tread, fadeWear, wearIn, stageCounts, layWay, blazeTile, wayAt };

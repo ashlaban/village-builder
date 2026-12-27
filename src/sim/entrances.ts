@@ -1,5 +1,6 @@
 // @sys sim/entrances [kernel]: a building's entrance (VB-1951; Kim, 27 Nov 2026): w.gate, the side of a house's hex that walks enter and leave it
 import type { World } from '../types.ts';
+import { COURT } from '../world/yards.ts';
 import { bfs } from './hex.ts';
 import { opens, through, walkable } from './walking.ts';
 import { findRoute } from './routes.ts';
@@ -18,6 +19,22 @@ function initGates(w: World) {
   //   moves no building; -1 none
   // @notstock w.yard: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
   w.yard = new Int8Array(w.N).fill(-1);
+  // @state w.court: Int8Array per tile; the side open to the other half of a farm's yard, on its house's tile and on its court (world/yards),
+  //   -1 none. The court's own tile has no gate, and in w.yard COURT.open, or COURT.hall once its great house stands
+  // @notstock w.court: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
+  w.court = new Int8Array(w.N).fill(-1);
+}
+// The yard of the house on tile `house` opened onto its side `side`: the tile there is its court from now on.
+function openCourt(w: World, house: number, side: number) {
+  if (!w.court) w.court = new Int8Array(w.N).fill(-1);
+  const t = w.nb[house * 6 + side];
+  w.court[house] = side;
+  w.court[t] = (side + 3) % 6;
+  w.yard[t] = COURT.open;
+}
+// The great house of court `t` stands: walkers go round it.
+function hallStands(w: World, t: number) {
+  w.yard[t] = COURT.hall;
 }
 // The nearest tile within GATE.way steps of `from` worn to a path or more, by a breadth-first search over land a route may cross; -1.
 function nearestWay(w: World, from: number) {
@@ -103,4 +120,18 @@ function gatePoint(w: World, i: number) {
   const n = w.nb[i * 6 + s];
   return [(w.hx[i] + w.hx[n]) / 2, (w.hy[i] + w.hy[n]) / 2];
 }
-export { GATE, initGates, gateSide, faceGate, turnGate, gateSteps, clearGate, noYard, sansGate, gatePoint, nearestWay };
+export {
+  GATE,
+  openCourt,
+  hallStands,
+  initGates,
+  gateSide,
+  faceGate,
+  turnGate,
+  gateSteps,
+  clearGate,
+  noYard,
+  sansGate,
+  gatePoint,
+  nearestWay,
+};

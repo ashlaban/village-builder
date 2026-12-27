@@ -42,6 +42,7 @@ import { margin, spare } from './spare.ts';
 import * as Works from './works.ts';
 import { dailyNeed } from './hunger.ts';
 import { hallWhy } from './greathouse.ts';
+import { courtDeal, askFor } from './courtsale.ts';
 import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -81,7 +82,18 @@ const MENU = Object.freeze({
   base: 1,
   heirs: 2,
 });
-const KIND = Object.freeze(['field', 'claim', 'heir', 'storehouse', 'barn', 'hall', 'trial', 'work', 'enlarge']);
+const KIND = Object.freeze([
+  'field',
+  'claim',
+  'heir',
+  'storehouse',
+  'barn',
+  'hall',
+  'court',
+  'trial',
+  'work',
+  'enlarge',
+]);
 // plan.aim as it is held (see the @state above; written only here): the fields of an aim, its trial and fair optional.
 type Aim = {
   year: number | null;
@@ -247,8 +259,11 @@ function menu(st: State, plan: HouseholdPlan, hh: Household, f: Farmstead) {
   }
   if (!heirWaits) out.push(...gifts(st, hh, f, ambition, generosity));
   // a great house (sim/greathouse), from grain to spare, while no heir waits for a farm
-  if (!heirWaits && hallPaid(st, hh) && hallWhy(st, hh) === null)
-    out.push({ what: 'hall', weight: MENU.base * ambition });
+  if (!heirWaits && hallPaid(st, hh)) {
+    if (hallWhy(st, hh) === null) out.push({ what: 'hall', weight: MENU.base * ambition });
+    // or the land for it bought of a neighbour (sim/courtsale), with the house's wages still to spare
+    else if (courtDeal(st, hh, hallWages)) out.push({ what: 'court', weight: MENU.base * ambition });
+  }
   const crop = trialCrop(st, plan, hh, f);
   if (crop) out.push({ what: 'trial', weight: MENU.base * ambition, crop });
   // dried fish for the fair (VB-644): in a village by fishing water, rations beyond the household's year that its spare hands can fish and
@@ -336,6 +351,11 @@ const ARGS: Record<string, (o: Option) => object> = {
 };
 function begin(st: State, hh: Household, o: Option) {
   if (o.what === 'trial') return true; // no plan: carried out at its window (tryCrop)
+  if (o.what === 'court') {
+    const lot = courtDeal(st, hh, hallWages);
+    if (lot) askFor(st, hh, lot);
+    return false; // no project yet: the great house is one, once the land is its own
+  }
   return (
     issue(st, { actor: hh.holder, verb: 'project', target: hh.id, args: ARGS[o.what](o), source: 'pawn' }) === true
   );
@@ -614,12 +634,14 @@ function openTo(st: State, hh: Household, S: { all: boolean; met: boolean; food:
   if (!S.met || !S.food) return null;
   const heir = Hands.canHire(st, hh),
     hall = hallPaid(st, hh);
-  return heir || hall ? (x: Option) => (x.what === 'heir' && heir) || (x.what === 'hall' && hall) : null;
+  return heir || hall
+    ? (x: Option) => (x.what === 'heir' && heir) || ((x.what === 'hall' || x.what === 'court') && hall)
+    : null;
 }
-// Whether household hh has the grain to begin a great house: BUILD.greatHouse.begin of its wages at the customary pay (sim/spare `show`)
-const hallPaid = (st: State, hh: Household) =>
-  spare(st, hh, 'show') >=
+// Whether household hh has the grain to begin a great house (sim/spare `show`): BUILD.greatHouse.begin of its wages at the customary pay
+const hallWages =
   BUILD.greatHouse.begin * Hands.CUSTOM * BUILD.greatHouse.hours.reduce((a: number, h: number) => a + h, 0);
+const hallPaid = (st: State, hh: Household) => spare(st, hh, 'show') >= hallWages;
 // The children of the household's head who will need a farm of their own: alive, at home, 12 or older, past the first of the custom's
 // ranking (who has the home farm), holding no farm nor plot
 function waitingChildren(st: State, hh: Household) {
