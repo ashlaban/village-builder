@@ -131,7 +131,11 @@ assert(html.includes('window.__mkt'), 'page hook exists');
       'a row for each good wanted, the most worth first',
     );
     const pots = panel.locator('[data-good="cookpot"]');
-    if (!(await pots.count())) await panel.locator('[data-hud="mktmore"]').tap();
+    // round to the page that holds the pots
+    for (let k = 0; k < 6 && !(await pots.count()); k++) {
+      await panel.locator('[data-hud="mktmore"]').tap();
+      await page.waitForTimeout(100);
+    }
     await pots.tap();
     await panel.locator('.u2-mktwho').first().waitFor();
     assert.strictEqual(

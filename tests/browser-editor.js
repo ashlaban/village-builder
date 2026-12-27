@@ -196,7 +196,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       polling: 250,
     })
     .catch(() => null);
-  if (!share.test(await page.locator('#edFactList').innerText())) fail('This world does not report the share of land');
+  const facts = await page.locator('#edFactList').innerText();
+  if (!share.test(facts)) fail(`This world does not report the share of land: ${facts}`);
 
   // A changed form says so; Generate archipelago generates what it asks for
   await page.fill('#edSeed', '42');

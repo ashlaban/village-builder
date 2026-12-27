@@ -16,7 +16,7 @@ const rawHTML = builtPage().replace(
   HOOK,
   HOOK +
     ' window.__fieldTest = { get st() { return st; }, open(i) { ui.at = sel = i; ui.cinfo = ui.ring = null; redraw("marks"); }, ' +
-    'look: (fd) => fieldLook(fd), hasTex: (k) => !!fieldTex[k], season: () => { refreshSeason(); return { shown: [...seasonShown], ' +
+    'look: (fd) => fieldLook(fd), hasTex: (k) => !!fieldTex[k], summer: () => { seasonShown = seasonKey = null; for (const c of chunks.values()) c.stale = false; }, season: () => { refreshSeason(); return { shown: [...seasonShown], ' +
     'stale: [...chunks.values()].filter((c) => c.stale).length}; } };',
 );
 const html = browserHTML(rawHTML);
@@ -200,6 +200,7 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
         (i) => !st.w.water[i] && ['lakeBears', 'soundShut', 'soundBears'].includes(C.tileState(st, i)),
       );
       const seen = [];
+      T.summer(); // the map as last shown before the winter, whatever the days before showed
       for (let k = 0; k < 4; k++) seen.push(T.season());
       const sown = Math.floor(st.t / Sim.DAY) - 60;
       return {
