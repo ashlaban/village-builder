@@ -7,6 +7,7 @@ const assert = require('assert'),
 const { DAY, SEASON_DAYS, cal } = VB['sim/rules'],
   { KINDS } = VB['sim/kinds'],
   { PATCHES } = VB['sim/landyear'],
+  { reapedPatches } = VB['sim/fieldwork'],
   { fieldsFrost, standing } = VB['sim/fields'];
 const { setClock } = require('./lib/clock.js'),
   { tinyWorld, tinyState } = require('./lib/tiny.js'),
@@ -35,7 +36,7 @@ const scene = (part) => {
   return { st, f, hh, fd, post };
 };
 for (const part of [undefined, 20 / PATCHES]) {
-  const { st, fd, post, hh } = scene(part),
+  const { st, f, fd, post, hh } = scene(part),
     all = part ? 20 : PATCHES,
     crop = standing(st, fd),
     j = post();
@@ -45,6 +46,7 @@ for (const part of [undefined, 20 / PATCHES]) {
   KINDS.reap.worked(st, j); // a second hand's call of the same reckoning cuts no more
   const n = Math.floor(all / 2);
   assert.strictEqual(fd.cut, n, 'half the hours, half the patches');
+  assert.strictEqual(reapedPatches(st, f, fd), n, 'and the page reads them');
   assert.ok(near(fd.held, (crop * n) / all), 'with what stood on them');
   assert.strictEqual(fd.stage, 'ripe');
   assert.deepStrictEqual(checkState(st), [], 'invariants of a field half reaped');

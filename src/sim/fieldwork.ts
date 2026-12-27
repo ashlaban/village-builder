@@ -965,8 +965,9 @@ function workedPatches(st: State, f: Farmstead, fd: Field) {
 }
 // And how many of those are reaped again while field fd's reaping is under way, the hands' work since it was last reckoned counted in.
 function reapedPatches(st: State, f: Farmstead, fd: Field) {
-  const j = fd.stage === 'ripe' && st.jobs.get('reap:' + fieldKey(f, fd));
-  if (!j || !j.hours) return 0;
-  return Math.floor(workedPatches(st, f, fd) * Math.min(1, doneOf(st, j, j.hours) / j.hours) + 1e-6);
+  if (fd.stage !== 'ripe') return 0;
+  const j = st.jobs.get('reap:' + fieldKey(f, fd));
+  if (!j?.hours) return fd.cut ?? 0;
+  return Math.max(fd.cut ?? 0, cutAt(j, doneOf(st, j, j.hours) / j.hours));
 }
 export { workedPatches, reapedPatches, KINDS, STAGES, sowWhy, rowAngle, onField, fieldKey, farmsOf };
