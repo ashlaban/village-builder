@@ -378,6 +378,8 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   if (house !== null && f) parts.push([houseName(f), house, 'house']);
   const yard = house !== null && f ? Stonewalls.yardTerm(st, f) : 0; // its outbuildings with walls of stone (VB-370)
   if (yard > 0) parts.push(['Outbuildings of stone', yard, 'house']);
+  const mill = f ? Stonewalls.millTerm(st, st.villages[f.village]) : 0; // its village's mill with walls of stone (VB-2340)
+  if (mill > 0) parts.push([`${st.villages[f!.village].name}'s stone mill`, mill, 'works']);
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);
   // the embroidered hangings of the house (VB-2280)

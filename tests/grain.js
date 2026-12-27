@@ -27,7 +27,7 @@ near(a.grain.rye, 5, 'seed from its own crop');
 near(a.grain.barley, 24, 'the other untouched');
 near(S.take(st, a, S.grainGood('rye'), 9, 'seed'), 5, 'a crop gives what it holds');
 assert.strictEqual(a.grain.rye, 0, 'and none below 0');
-S.put(st, a, S.grainGood('rye'), 5, 'thresh');
+S.put(st, a, S.grainGood('rye'), 5, 'harvest');
 near(S.grainOf(a), 29, 'put into its crop');
 // moves keep the giver's proportion: a share, the village's filling and its gift, a pawn's stake (of no crop: barley)
 S.move(st, a, b, 'grain', 29 / 2, 'gift');

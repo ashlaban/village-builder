@@ -1,5 +1,5 @@
 // @sys sim/facilities [material]: built things on sites (VB-361; target-v2 4.3, Facility, cut to slice 6): a facility's condition, found,
-import type { State, Job, Village, Facility, ProjectPlan, Farmstead, OwnerRef } from '../types.ts';
+import type { State, Job, Agent, Village, Facility, ProjectPlan, Farmstead, OwnerRef } from '../types.ts';
 import type { Post } from './kinds.ts';
 import type { Cal } from './rules.ts';
 import { onTile } from '../world/grid.ts';
@@ -317,20 +317,21 @@ function raised(st: State, fac: Facility, plan: ProjectPlan) {
 const mended = (st: State, fac: Facility) => R.mend(st, fac, structureOf(st, fac));
 // The hours worked on the open stage, kept on the facility as the task is reckoned (sim/work): the stage's hours less the step's,
 // where it was taken up again half-built, and the job's hours done.
-function worked(st: State, j: Job) {
+function worked(st: State, j: Job, dt: number, a: Agent | null) {
   const plan = planOf(st, j);
   if (!plan || plan.facility === undefined) return;
   const fac = st.facilities[plan.facility],
     s = FACILITY[fac.kind].stages[fac.stage];
   if (j.hours === undefined) throw new Error(`Job ${j.key} has no hours for its raisestage step`);
   if (s) R.workedOn(fac, Math.min(s.hours, s.hours - j.hours + j.done));
+  if (a) FACILITY[fac.kind].worked?.(fac, dt, a.id);
 }
 // A village's facility steps (asked at the village, sim/kinds ASK): the open step of each of its plans that names a facility, owned by
 // the village. A household's are posted with its other project steps (sim/projects landProject).
 function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   for (const plan of Projects.projectsOf(st, 'village', v.id)) {
     const s = plan.facility !== undefined ? plan.steps[plan.open] : null;
-    if (!s) continue;
+    if (!s || Projects.lacks(s, s.timber)) continue; // its timber is fetched first (sim/parish)
     const { kind, place, hours } = Projects.workStep(s);
     post(`${kind}:v${v.id}.p${plan.id}`, place, { village: v.id, hours, project: plan.id }, kind, {
       type: 'village',

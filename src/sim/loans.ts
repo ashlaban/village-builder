@@ -52,7 +52,7 @@ type Party = Household | Village;
 const isHousehold = (x: Party): x is Household => 'farmstead' in x;
 const nameOf = (st: State, x: Party) => (isHousehold(x) ? st.farmsteads[x.farmstead].name : x.name + "'s store");
 const villageOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].village;
-// The end of autumn after hour t, when the harvest is threshed: a loan's due, at the working day's start of winter day 1 (a repayment's
+// The end of autumn after hour t, when the harvest is in: a loan's due, at the working day's start of winter day 1 (a repayment's
 // fetch sets out only in a day's walking: sim/rules setsOut)
 const harvestAfter = (t: number) => {
   const end = (Math.floor(t / YEAR) * YEAR_DAYS + (AUTUMN + 1) * SEASON_DAYS) * DAY + WORK[0];

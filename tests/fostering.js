@@ -58,6 +58,17 @@ const sane = (st) =>
     [],
   );
 
+// a child whose own farm the house holds in trust stays with its trustee (a populous run, seed 7, year 17: sent off, the farm's holder no
+// longer lived with those who held it)
+{
+  const { st, hh, plain, head, girl, boy } = world();
+  plain.holder = boy;
+  st.trusts = [{ id: 0, household: plain.id, trustee: hh.id, ward: boy, people: [boy], told: [], start: st.t, end: null, why: null }]; // prettier-ignore
+  st.liveTrusts = [0];
+  const P = placesFor(st, head);
+  assert(P.some((x) => x.to === girl) && P.every((x) => x.to !== boy), 'his sister may go, he may not');
+}
+
 // who may be sent, and where; a pupil sent and paid
 {
   const { st, hh, forge, head, wife, girl, boy, small, smith } = world(),

@@ -1,7 +1,7 @@
 // @suite fast
 // The plant job (hoeing and sowing, patch by patch) and its window (VB-2121; Kim, 2 and 27 Dec 2026). On a tiny farm at seed 7, at the end of
 // barley's spring window: the patches worked are sown, with their seed, and stay sown whoever goes on; a field begun is worked to the
-// window's end, and what is sown then is its crop; threshing waits meanwhile; and a field not begun is offered for hoeing only while the
+// window's end, and what is sown then is its crop; and a field not begun is offered for hoeing only while the
 // household's hands can hoe and sow it before the window closes.
 const assert = require('assert'),
   VB = require('../src/load.js');
@@ -58,27 +58,6 @@ assert.ok(
   rest && near(rest.hours, Math.round((whole * (PATCHES - n) * 10) / PATCHES) / 10),
   `${rest && rest.hours} h left`,
 );
-// threshing beyond the food wanted waits while a field is still to sow
-{
-  const thresh = { kind: 'thresh', owner: { type: 'household', id: hh.id }, hours: 30 };
-  hh.unthreshed = [100];
-  hh.sheafCrops = ['barley'];
-  const worth = () => KINDS.thresh.worth(st, thresh).days,
-    mine =
-      st.jobsBy.get(`household:${hh.id}`) || st.jobsBy.set(`household:${hh.id}`, new Set()).get(`household:${hh.id}`),
-    kept = [...mine];
-  mine.clear();
-  const free = worth();
-  mine.add({ ...rest, live: true });
-  assert.ok(free > 0 && worth() < free, `the threshing waits for the sowing: ${worth()} of ${free} days`);
-  mine.clear();
-  mine.add({ ...rest, field: { crop: 'fallow' }, live: true });
-  assert.strictEqual(worth(), free, "but not for a fallow's tilling");
-  mine.clear();
-  for (const x of kept) mine.add(x);
-  hh.unthreshed = [];
-  hh.sheafCrops = [];
-}
 // the window shuts: the patches sown are the crop, in their part, and the field untouched goes on to its next course
 Object.assign(stubble, { stage: 'stubble', sown: null });
 setClock(st, at(last + 1, 1));

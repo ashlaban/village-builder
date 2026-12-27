@@ -53,6 +53,7 @@ export type FacilityKind = {
   fallsAs?: string;
   fell?: (st: State, fac: Facility) => void;
   stood?: (st: State, fac: Facility) => void;
+  worked?: (fac: Facility, dt: number, pawn: number) => void; // each step a pawn works on a stage of it
 };
 const FACILITY: Record<string, FacilityKind> = {};
 afterLoad('sim/facilityrecords', 0, () => byName(FACILITY)); // in the order of the names, never the load order (VB-2123)
@@ -127,6 +128,14 @@ const ofKind = (st: State, kind: string): Facility[] => idx(st).kind.get(kind) |
 function villageOf(st: State, fac: Facility) {
   if (!fac.owner || fac.owner.type !== 'village') throw new Error(`facility ${fac.id} (${fac.kind}) is no village's`);
   return st.villages[fac.owner.id];
+}
+// The owner's first facility of one of `kinds` with walls of stone, or null
+function stoneOf(st: State, ref: PartyRef, kinds: readonly string[]): Facility | null {
+  for (const id of ofOwner(st, ref)) {
+    const fac = st.facilities[id];
+    if (fac.walls === 'stone' && kinds.includes(fac.kind)) return fac;
+  }
+  return null;
 }
 // The ids of farm f's outbuildings, as ofOwner.
 const onFarm = (st: State, f: Farmstead) => idx(st).owner.get(`farm:${f.id}`) || NONE;
@@ -320,6 +329,7 @@ export {
   ageing,
   livesOf,
   soundness,
+  stoneOf,
   wallIn,
   declareFacility,
   facilityName,

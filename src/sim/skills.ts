@@ -38,7 +38,6 @@ const SKILL = Object.freeze({
     'tilling',
     'tending',
     'harvest',
-    'threshing',
     'wood',
     'upkeep',
     'household',
@@ -53,7 +52,6 @@ const SKILL = Object.freeze({
     'body', // tilling
     'husbandry', // tending
     'body', // harvest
-    'body', // threshing
     'body', // wood
     'hands', // upkeep
     'hands', // household
@@ -128,8 +126,7 @@ const PRACTICE = Object.freeze({
     30, // duty
     300, // tilling
     30, // tending
-    240, // harvest
-    120, // threshing
+    360, // harvest
     190, // wood
     130, // upkeep
     420, // household

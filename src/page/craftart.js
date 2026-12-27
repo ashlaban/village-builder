@@ -111,11 +111,21 @@ function louver(K, x, y) {
   slab(K, x, y, 16, 9, MP.board);
   slab(K, x + 3, y + 2, 10, 5, MP.dark, 0);
 }
-// The water mill: the small mill of a brook, a log hut on stone feet over the water, its chute from upstream and the lying wheel (skvalta)
-// on its upright shaft beneath the floor. The water is the map's own river.
+// The water mill: the small mill of a brook, a log hut on stone feet over the water (or of stone, over an arch), its chute from upstream and
+// the lying wheel (skvalta) on its upright shaft beneath the floor. The water is the map's own river.
 function millCanvas() {
   const K = artKit(124, 92, 1);
-  for (const x of [36, 82]) rubble(K, x - 3, x + 5, 62, 80);
+  if (stoneWalls) {
+    // its walls stand in the brook themselves, the wheel turning under an arch
+    stoneWall(K, 28, 92, 62, 81);
+    K.g.beginPath();
+    K.g.moveTo(40, 81);
+    K.g.lineTo(40, 74);
+    K.g.quadraticCurveTo(60, 58, 80, 74);
+    K.g.lineTo(80, 81);
+    K.g.closePath();
+    K.ink(MP.dark, 1);
+  } else for (const x of [36, 82]) rubble(K, x - 3, x + 5, 62, 80);
   K.pole(4, 44, 40, 66, MP.board, 4);
   dash(K, 4, 43.4, 40, 65.4, CP.flow, 1.8);
   K.pole(60, 60, 60, 76, MP.post, 3);
@@ -125,11 +135,59 @@ function millCanvas() {
   turfRoof(K, 20, 100, 86, 34, 34, 12, 0);
   return K.c;
 }
+// The four cloth sails of a windmill and the hub they turn on.
+function sails(K) {
+  const { g, pole } = K;
+  for (let k = 0; k < 4; k++) {
+    g.save();
+    g.translate(54, 48);
+    g.rotate(0.42 + (k * Math.PI) / 2);
+    slab(K, 1.2, -42, 7, 35, CP.sail);
+    for (let q = 11; q < 42; q += 5) dash(K, 1.2, -q, 8.2, -q, MP.logs[2], 0.7, 0.8);
+    pole(0, 0, 0, -43, MP.post, 2);
+    g.restore();
+  }
+  blob(K, 54, 48, 2.8, 2.8, MP.iron);
+}
+// The tower of a windmill of stone: round, narrowing to a shingled cap that turns to the wind.
+function towerMill(K) {
+  const { g, poly, ink } = K;
+  g.save();
+  poly([
+    [30, 118],
+    [39, 44],
+    [73, 44],
+    [82, 118],
+  ]);
+  g.clip();
+  stoneWall(K, 28, 84, 44, 118);
+  g.restore();
+  poly([
+    [30, 118],
+    [39, 44],
+    [73, 44],
+    [82, 118],
+  ]);
+  K.line(MP.dark, 1);
+  plankDoor(K, 49, 98, 14, 20);
+  slab(K, 60, 78, 6, 8, MP.dark);
+  g.beginPath();
+  g.moveTo(35, 46);
+  g.quadraticCurveTo(38, 24, 56, 20);
+  g.quadraticCurveTo(74, 24, 77, 46);
+  g.closePath();
+  ink(roofSnow ? [236, 240, 244] : MP.shingle, 1);
+}
 // The windmill: a post mill, its boarded house turning on one post stayed by struts, with four cloth sails.
 function windmillCanvas() {
   const K = artKit(112, 126, 3),
     { g, poly, ink, pole } = K;
   K.shadow(56, 118, 34, 5);
+  if (stoneWalls) {
+    towerMill(K);
+    sails(K);
+    return K.c;
+  }
   pole(56, 116, 56, 84, MP.logs[1], 6);
   pole(36, 117, 56, 96, MP.post, 3.4);
   pole(76, 117, 56, 96, MP.post, 3.4);
@@ -148,16 +206,7 @@ function windmillCanvas() {
     [44, 68, 37],
   ])
     dash(K, x0, y, x1, y, MP.shingleDk, 1, roofSnow ? 0.3 : 1);
-  for (let k = 0; k < 4; k++) {
-    g.save();
-    g.translate(54, 48);
-    g.rotate(0.42 + (k * Math.PI) / 2);
-    slab(K, 1.2, -42, 7, 35, CP.sail);
-    for (let q = 11; q < 42; q += 5) dash(K, 1.2, -q, 8.2, -q, MP.logs[2], 0.7, 0.8);
-    pole(0, 0, 0, -43, MP.post, 2);
-    g.restore();
-  }
-  blob(K, 54, 48, 2.8, 2.8, MP.iron);
+  sails(K);
   return K.c;
 }
 // The smithy: half open, so that the stone forge, its bellows and the anvil are seen; turf over it, a louver for the smoke, charcoal by it.

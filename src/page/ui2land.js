@@ -392,6 +392,7 @@ const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 /** @returns {PlaceView} */
 function placeView(i, id, hh, f) {
   if (ui.place === 'torp') return torpView(i);
+  if (ui.place === 'court') return courtView(i);
   if (ui.place) return GIFTS[ui.place] ? giftView(i) : placingView(i);
   const torp = torpPlotView(i, hh);
   if (ui.bmode && torp) return { name: torp.title, body: torp.body, facts: torp.facts, acts: [] };
@@ -561,23 +562,6 @@ function placeView(i, id, hh, f) {
     if (brew) acts.push(brew);
     const cull = cullAct(hh); // the animals that go to slaughter, any time of the year (page/ui2cull)
     if (cull) acts.push(cull);
-    // threshing at the farmstead whenever sheaves lie in the barn (Kim 11 Dec): a hand-planned household's thresh is only suggested
-    // (sim/fieldwork), so it never reaches the opportunities above; the act puts it into the plan.
-    const thresh = st.jobs.get(`thresh:h${hh.id}`),
-      sheaves = (hh.unthreshed || []).reduce((t, x) => t + (+x || 0), 0);
-    if (
-      thresh &&
-      sheaves > 0 &&
-      !(P && P.tasks.some((t) => t.key === thresh.key)) &&
-      !jobActs.some((a) => a.data.target === thresh.key)
-    )
-      acts.push(
-        act({ hud: 'planadd', target: thresh.key }, actIcon(KIND_ICON.thresh || 'hoe'), Sim.KINDS.thresh.name, {
-          group: GROUP_OF_TYPE[Sim.KINDS.thresh.type] || 'land',
-          say: `${Sim.KINDS.thresh.name}: ${Math.round(sheaves)} rations of sheaves, add to the plan`,
-          plan: true,
-        }),
-      );
   }
   if (i === f.house) acts.push(...stones); // a stone for the dead (page/ui2stone)
   if (i === f.house && hh.holder === id) {
@@ -1056,7 +1040,7 @@ function mapTap(sx, sy) {
     return true;
   }
   if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
-  const i = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]);
+  const i = pin ? pin.tile : VB['world/yards'].homeTile(w, loc(...toWorld(sx, sy), [0, 0])); // a court is its farm's yard
   if (anchorTap(pin, i, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;

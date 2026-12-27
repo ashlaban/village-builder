@@ -126,9 +126,9 @@ const ui = {
   /** @type {string | null} */ dayHTML: null, // the day strip as last written
   /** @type {string | null} */ aheadHTML: null, // the lane ahead as last written
 };
-// done every day whatever the season's order; grinding (at the quern, or the trip to the mill) and threshing while there is grain to grind
-// or sheaves to thresh (Kim, 11 Dec 2026: standing chores, switched on once)
-const DAILY_KINDS = ['fodder', 'grind', 'thresh'];
+// done every day whatever the season's order; grinding (at the quern, or the trip to the mill) while there is
+// grain to grind (Kim, 11 Dec 2026: standing chores, switched on once)
+const DAILY_KINDS = ['fodder', 'grind'];
 const playedHouse = () => {
   const id = played(),
     hh = id >= 0 && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null,
@@ -222,7 +222,7 @@ function harvestNews(f) {
   if (!last || last.kind !== 'harvest' || last.t < since || last.which !== 'in') return null;
   const n = Math.round(seen.get(last.site) || 0);
   return {
-    line: n > 0 ? `Harvest in: ${n} rations of sheaves home, to thresh` : 'Harvest in',
+    line: n > 0 ? `Harvest in: ${n} rations of grain home` : 'Harvest in',
     icon: goodIcon('grain'),
     n: n > 0 ? `+${n}` : '✓',
     lost: false,
@@ -498,6 +498,8 @@ const UI_CLICKS = {
   placeoff: () => buildPick(null),
   buildhere: () => buildHere(),
   upgrade: (d) => ladderAdd(d.kind, d.what),
+  courtbuild: (d) => courtBuild(+d.site), // the great house's hex (page/ui2court)
+  courtask: (d) => courtAsk(+d.site),
   hirehands: (d) =>
     sayResult(
       Sim.head(st, st.player.pawn, d.daily ? 'hireDaywork' : 'hireBuilders', { on: d.on === '1' }),

@@ -119,13 +119,23 @@ assert(html.includes('window.__speedTest'), 'page hook exists');
     }
     assert(positionsChecked > 0, 'the picture check covers visible pawns');
     // zoomed out no pawn is drawn, and zoomed in again they are back (page/talk PAWN_Z)
-    const drawnAt = async (z) => {
+    // by day, when people are out: the run above ends at any hour, and at night all of a village are indoors
+    await page.evaluate(() => {
+      const { st } = window.__speedTest;
+      Sim.advance(st, (34 - (st.t % 24)) % 24);
+    });
+    // (a frame that paints new ground may come late on a slow machine, so the picture is waited for, not a set time)
+    const drawnAt = async (z, some) => {
       await page.evaluate((z) => window.__speedTest.village(z), z);
-      await page.waitForTimeout(300);
+      await page
+        .waitForFunction((some) => window.__speedTest.rigs.some((r) => r.root.visible) === some, some, {
+          timeout: 15000,
+        })
+        .catch(() => null);
       return page.evaluate(() => window.__speedTest.rigs.filter((r) => r.root.visible).length);
     };
-    assert.strictEqual(await drawnAt(0.6), 0, 'no pawn is drawn zoomed out');
-    assert((await drawnAt(0.8)) > 0, 'pawns are drawn zoomed in again');
+    assert.strictEqual(await drawnAt(0.6, false), 0, 'no pawn is drawn zoomed out');
+    assert((await drawnAt(0.8, true)) > 0, 'pawns are drawn zoomed in again');
     await page.locator('body').click({ position: { x: 700, y: 650 } });
     await page.keyboard.press('4');
     assert.strictEqual(await page.evaluate(() => window.__speedTest.speed === Infinity), true);

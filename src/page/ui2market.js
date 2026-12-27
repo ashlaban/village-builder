@@ -45,7 +45,7 @@ function marketShorter(over) {
   const P = ui.panel,
     rows = /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.u2-anch.market .u2-mktrow:not(.more)')),
     next = /** @type {HTMLElement | null} */ (document.querySelector('.u2-anch.market .u2-mktrow.more button'));
-  if (over < 1 || !P || P.kind !== 'market' || P.good || rows.length <= MARKET_FEW) return false;
+  if (over < 1 || !P || P.kind !== 'market' || rows.length <= MARKET_FEW) return false;
   P.rows = Math.max(MARKET_FEW, rows.length - Math.ceil(over / rows[0].offsetHeight));
   P.more = Math.floor((next ? +next.dataset.first : 0) / P.rows);
   ui.sell.fit = performance.now();

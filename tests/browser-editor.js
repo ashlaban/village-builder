@@ -129,7 +129,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     a.rows !== 130 ||
     a.rr !== 7 ||
     a.lat !== 59 ||
-    Math.abs(a.land - 0.36) > 0.02
+    Math.abs(a.above - 0.36) > 0.02 // the slider's share: the land and its lakes (as below)
   )
     fail(`the first world: ${JSON.stringify(a)}`);
   // the Water overlay draws the walk to fresh water, which a game lays as it begins: the editor lays it on its own world, with no run
@@ -196,7 +196,8 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       polling: 250,
     })
     .catch(() => null);
-  if (!share.test(await page.locator('#edFactList').innerText())) fail('This world does not report the share of land');
+  const facts = await page.locator('#edFactList').innerText();
+  if (!share.test(facts)) fail(`This world does not report the share of land: ${facts}`);
 
   // A changed form says so; Generate archipelago generates what it asks for
   await page.fill('#edSeed', '42');

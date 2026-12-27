@@ -6,6 +6,12 @@ const inYard = (f, place) => {
   const [dx, dy] = yardAt(f, place);
   return [st.w.hx[f.house] + dx, st.w.hy[f.house] + dy];
 };
+// Where farm f's great house stands and how large it is drawn: in the farm's court, or in its yard where it has none (sim/court).
+const hallAt = (f) => {
+  if (f.court === undefined) return { x: inYard(f, 'house')[0], y: inYard(f, 'house')[1], s: HALL.s };
+  const [dx, dy] = VB['world/yards'].HALL_FOOT;
+  return { x: st.w.hx[f.court] + dx, y: st.w.hy[f.court] + dy, s: HALL.court };
+};
 const INK = 0x2c201c; // the contour of what is drawn straight onto the map, as MP.line of the farm art
 const place = (tex, x, y, ax, ay, layer = L.objects, sc = ART_S) => {
   const s = new PIXI.Sprite(tex);
@@ -507,7 +513,9 @@ function drawBooths(wd) {
 function drawYard(wd, f, empty) {
   const v = st.villages[f.village];
   if (!st.w.gate || st.w.gate[f.house] < 0) return;
-  fenceHex(wd, f.house, [...((v && v.fence) || []), ...(f.fence || [])], 7000 + f.id, empty);
+  const there = [...((v && v.fence) || []), ...(f.fence || [])];
+  fenceHex(wd, f.house, there, 7000 + f.id, empty);
+  if (f.court !== undefined) fenceHex(wd, f.court, there, 9500 + f.id, empty);
   drawGate(wd, f.house, empty);
 }
 // A roundpole fence on each side of tile `tile` but its gate's, water's, and those the fences `there` run along; `id` seeds its
@@ -522,6 +530,7 @@ function fenceHex(wd, tile, there, id, faded, gap = 0) {
   for (let d = 0; d < 6; d++) {
     const j = st.w.nb[tile * 6 + d];
     if ((d === st.w.gate[tile] && !gap) || j < 0 || st.w.water[j]) continue;
+    if (VB['world/yards'].otherHalf(st.w, tile) === j) continue; // the open side between a yard and its court
     const a0 = ((NA[d] - 30) * Math.PI) / 180,
       a1 = ((NA[d] + 30) * Math.PI) / 180,
       e = {
@@ -597,6 +606,14 @@ function runeBand(wd, t) {
   band.zIndex = y + 0.007;
   L.objects.addChild(band);
 }
+// The stones a house is founded on, `n` of them `apart` along its foot at (x, y).
+function drawSill({ x, y }, n, apart, faded = false) {
+  const sill = new PIXI.Graphics();
+  for (let k = 0; k < n; k++) sill.ellipse(x + (k - (n - 1) / 2) * apart, y + 0.6 + (k % 2) * 0.3, 2, 1.25);
+  sill.fill({ color: faded ? 0x77736e : 0x9a958c }).stroke({ width: 0.35, color: 0x4a463f });
+  sill.zIndex = y + 0.005;
+  L.objects.addChild(sill);
+}
 function drawFarm(wd, f) {
   const hx = wd.hx[f.house],
     hy = wd.hy[f.house],
@@ -628,6 +645,12 @@ function drawFarm(wd, f) {
   }
   const yard = place(art.yard, hx, hy + 1, 0.5, 0.5, L.fields, 0.27);
   if (empty) yard.alpha = ruin ? 0.2 : 0.35;
+  if (f.court !== undefined) {
+    // the yard goes on over the open side: the ground of the court, and of the way between the two
+    const [cx, cy] = [wd.hx[f.court], wd.hy[f.court]];
+    for (const k of [1, 0.5])
+      place(art.yard, hx + (cx - hx) * k, hy + (cy - hy) * k + 1, 0.5, 0.5, L.fields, 0.27).alpha = yard.alpha;
+  }
   const v = f.id % 3;
   // an empty farm greys; a ruin keeps only the cottage's lower walls (proper decay art comes with claims); a tarred house's logs
   // are darker (VB-301)
@@ -650,13 +673,19 @@ function drawFarm(wd, f) {
       b.tint = tint;
       if (empty && !ruin) b.alpha = 0.9;
     }
+    const courted = f.rung === 'hall' && f.court !== undefined;
     if (f.rung === 'hall') {
-      stuga.texture = house(f.roof === 'tile' ? 'hallTiled' : 'hall', f.decor || 0); // the great house as decorated (page/hallart)
-      stuga.anchor.set(0.5, HALL.foot);
-      stuga.scale.set(HALL.s);
-    } else if (f.rung === 'timber') {
+      const h = hallAt(f),
+        hall = courted ? place(art.hall[0], h.x, h.y, 0.5, HALL.foot) : stuga;
+      hall.texture = house(f.roof === 'tile' ? 'hallTiled' : 'hall', f.decor || 0); // the great house as decorated (page/hallart)
+      hall.anchor.set(0.5, HALL.foot);
+      hall.scale.set(h.s * (ruin ? 0.9 : 1));
+      if (courted) all.push(hall);
+      if (courted) hall.tint = tint;
+    } else if (f.court !== undefined && !empty) drawSill(hallAt(f), 9, 3.6); // its cellar's stones, laid out while it is raised
+    if (f.rung === 'timber' || courted) {
       // the timber house (VB-1664): a larger house of another of the three cottages' looks, standing where the cottage stood
-      stuga.texture = house(looks, (v + 1) % 3);
+      stuga.texture = courted ? art[looks][(v + 1) % 3] : house(looks, (v + 1) % 3); // beside a great house, whose the stone walls are
       stuga.scale.set(ART_S * 1.32);
     }
     for (const b of all) roofSprite(b, f.house);
@@ -667,12 +696,8 @@ function drawFarm(wd, f) {
     }
     if (f.grade === 'stone' && f.rung !== 'hall' && !ruin) {
       // the stone sill a house raised onto a foundation stands on (VB-332)
-      const [sx, sy] = inYard(f, 'house'),
-        sill = new PIXI.Graphics();
-      for (let k = 0; k < 7; k++) sill.ellipse(sx - 10.5 + k * 3.5, sy + 0.6 + (k % 2) * 0.3, 2, 1.25);
-      sill.fill({ color: empty ? 0x77736e : 0x9a958c }).stroke({ width: 0.35, color: 0x4a463f });
-      sill.zIndex = sy + 0.005;
-      L.objects.addChild(sill);
+      const [x, y] = inYard(f, 'house');
+      drawSill({ x, y }, 7, 3.5, empty);
     }
   }
   if (!ruin) drawYard(wd, f, empty);
@@ -720,12 +745,13 @@ function drawFarm(wd, f) {
     }
     // Smoke from the cottage's smoke hole, or from the booth's fire while the cottage is built; and the firelight after dark: the
     // cottage's openings lit over it, and a warm glow on the ground before the door (before the booth, the glow alone).
-    const [sx, sy] = inYard(f, 'house'),
+    const hall = f.rung === 'hall',
+      H = hallAt(f),
+      [sx, sy] = hall ? [H.x, H.y] : inYard(f, 'house'),
       [bx, by] = inYard(f, 'booth'),
-      hall = f.rung === 'hall',
       at = (q) =>
         hall
-          ? [sx + (q[0] - HALL.w / 2) * HALL.s, sy + (q[1] - HALL.h * HALL.foot) * HALL.s]
+          ? [sx + (q[0] - HALL.w / 2) * H.s, sy + (q[1] - HALL.h * HALL.foot) * H.s]
           : [sx + (q[0] - STUGA.w / 2) * ART_S, sy + (q[1] - STUGA.h * 0.92) * ART_S];
     // a camp's hearth ring; the booth beside the house of a farm landed by hand
     const near = (b) => b.by === f.household && VB['sim/hex'].hexSteps(wd, b.tile, f.house) <= 1,
@@ -746,7 +772,7 @@ function drawFarm(wd, f) {
       f.rung === 'shelter'
         ? null
         : hall
-          ? place(art.hallLit, sx, sy, 0.5, HALL.foot, L.objects, HALL.s)
+          ? place(art.hallLit, sx, sy, 0.5, HALL.foot, L.objects, H.s)
           : place(art.lit, sx, sy, 0.5, 0.92);
     if (lit) {
       lit.zIndex = sy + 0.01;
@@ -872,10 +898,19 @@ function drawVillage(wd, v) {
       L.fences.addChild(g);
     }
 }
+// Fence s without the edges that lie on the open side between a yard and its court (sim/court)
+function sansOpen(s) {
+  const { hx, hy } = st.w,
+    at = st.farmsteads
+      .filter((f) => f.court !== undefined)
+      .map((f) => [(hx[f.house] + hx[f.court]) / 2, (hy[f.house] + hy[f.court]) / 2]),
+    open = (e) => at.some(([x, y]) => Math.hypot((e.x1 + e.x2) / 2 - x, (e.y1 + e.y2) / 2 - y) < 1);
+  return s.edges.some(open) ? { ...s, edges: s.edges.filter((e) => !open(e)) } : s;
+}
 function addFence(s) {
   const g = new PIXI.Graphics();
   const broken = VB['sim/belongings'].fenceCondition(st, s) < 0.45;
-  drawFence(g, s, broken);
+  drawFence(g, sansOpen(s), broken);
   L.fences.addChild(g);
   fences.push({ g, s, broken });
 }

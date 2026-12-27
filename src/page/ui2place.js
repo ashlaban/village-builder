@@ -265,7 +265,6 @@ const GROUP_OF_TYPE = {
   tilling: 'land',
   tending: 'land',
   harvest: 'land',
-  threshing: 'land',
   wood: 'wood',
   household: 'home',
   husbandry: 'beasts',

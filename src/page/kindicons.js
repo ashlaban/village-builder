@@ -31,7 +31,7 @@ const ACT_PATHS = {
     '<ellipse cx="16.2" cy="12.2" rx="2.3" ry="4.5" transform="rotate(-18 16.2 12.2)"/><path d="M7.5 10.2l-1.7 3.8M20 7l1.5-1.7M21.3 11h1.2"/>',
   gift: '<path d="M4 10h16v10H4zM12 10v10M3 7h18v3H3zM12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"/>',
   // the field and farm tools, each its own outline at 20 pixels (Kim, 23 Dec 2026): an axe's flared head; the hoe's blade in the soil;
-  // seed falling on the furrows (the sprout is fertility's and the seed's, SPROUT); the scythe; the sickle; the flail; a haystack on its
+  // seed falling on the furrows (the sprout is fertility's and the seed's, SPROUT); the scythe; the sickle; a haystack on its
   // pole; a mallet; a dung fork and a spade upright; a thistle for ground growing over; a stump for land cleared
   chop: '<path d="M4.5 21.5L14 2.5"/><path d="M12.8 5C16 6.2 19 6.2 21.6 5c.6 3.9-1.1 7.7-4.2 10.2-.6-2.8-3-5-6.5-6.2"/>',
   hoe: '<path d="M21 2.5L6.5 11.5"/><path d="M6.5 11.5l-3 2 1.5 6.5 6.5-1.5-1.8-6.5z"/><path d="M14.5 21h7"/>',
@@ -43,9 +43,6 @@ const ACT_PATHS = {
   mow: '<path d="M8.5 21.5L16 3.8M12.6 13l3.6 1.5"/><path d="M16 3.8C10.5 2 4.8 4 2.5 10.2 6.2 6.9 10.2 6 14.7 7"/>',
   sickle:
     '<path d="M9.5 15.5L5 21.5"/><path d="M9.5 15.5c5.5 1.2 10.3-2 10.3-6.7C19.8 4.5 15.5 2 10.5 3c4.3 1 6 3.2 5.6 6-.4 2.9-3 4.5-6.6 4.5z"/>',
-  flail:
-    '<path d="M4 21.5L11.5 4.5l3 1"/><path d="M13.4 6.6a1.5 1.5 0 0 1 2.7-1.2l4.3 9.4a1.5 1.5 0 0 1-2.7 1.2z"/>' +
-    '<path d="M11.5 20.5h.01M15 19.5h.01M18.5 20.8h.01"/>',
   stump:
     '<ellipse cx="12" cy="8" rx="5.5" ry="2.5"/>' +
     '<path d="M12 8h.01M6.5 8v6.5c0 2.5-1.5 4-4 5M17.5 8v6.5c0 2.5 1.5 4 4 5M10 14c.3 2.5-.3 4.5-2 6M14.5 13.5c-.2 2.7.3 4.7 1.5 6.5"/>',
@@ -204,9 +201,6 @@ const ACT_STEN = {
   sickle:
     '<path class="l" d="M9.5 15.5L5 21.5"/>' +
     '<path d="M9.5 15.5c5.5 1.2 10.3-2 10.3-6.7C19.8 4.5 15.5 2 10.5 3c4.3 1 6 3.2 5.6 6-.4 2.9-3 4.5-6.6 4.5z"/>',
-  flail:
-    '<path class="l" d="M4 21.5L11.5 4.5l3 1"/><path d="M13.2 6.7a1.7 1.7 0 0 1 3.1-1.4l4.3 9.4a1.7 1.7 0 0 1-3.1 1.4z"/>' +
-    '<path class="l" d="M11.5 20.5h.01M15 19.5h.01M18.5 20.8h.01"/>',
   stump:
     '<path d="M6 8c0-1.7 2.7-2.9 6-2.9S18 6.3 18 8v6.5c0 2.5 1.5 4 4 5l-5.5 1.5-1.5-3-1.5 3h-3L9 18l-1.5 3L2 19.5c2.5-1 4-2.5 4-5z"/>' +
     '<ellipse class="c" cx="12" cy="8.2" rx="3.4" ry="1.3"/>',
@@ -380,7 +374,6 @@ const KIND_ICON = {
   mendfacility: 'build',
   enlargechurch: 'build',
   brew: 'ale',
-  thresh: 'flail',
   salt: 'salt',
   slaughter: 'meat',
   restore: 'build',
@@ -479,6 +472,7 @@ const KIND_ICON = {
   hewQuern: 'quern',
   hewMillstones: 'millstones',
   dressStones: 'millstones',
+  wallMill: 'mill',
   millstuff: 'mill',
   millgrain: 'mill',
   grindAtMill: 'mill',

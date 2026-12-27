@@ -9,6 +9,7 @@ import * as Land from './land.ts';
 import { CROPS, ROTATIONS, groundClear, SOIL, farmable, fertility, wetLoss, landFactor, warmthOf } from './crops.ts';
 import { targetOf } from './steps.ts';
 import { bfs } from './hex.ts';
+import { otherHalf } from '../world/yards.ts';
 import { walkable } from './walking.ts';
 import { gateSteps } from './entrances.ts';
 import { groundKey } from './fieldrec.ts';
@@ -59,7 +60,7 @@ function handsOf(st: State, hh: Household) {
 const HIRE = Object.freeze({ wage: 3, day: 8, most: 2 });
 function hiredFields(st: State, hh: Household) {
   const H = CROPS.barley.hours,
-    perField = ((H.plow + H.sow + H.reap + H.thresh) / HIRE.day) * HIRE.wage,
+    perField = ((H.plow + H.sow + H.reap) / HIRE.day) * HIRE.wage,
     rotting = Stores.grainOf(hh) - yearlyRations(st, hh);
   return rotting > 0 ? Math.min(HIRE.most, Math.floor(rotting / perField)) : 0;
 }
@@ -174,7 +175,11 @@ const woodOn = (w: World, tile: number) => (wooded(w, tile) ? Math.floor(w.trees
 // Houses and greens, standing or planned (a plot's house): no field is made next to one (VB-113).
 function builtTiles(st: State) {
   const out = new Set(st.villages.map((v) => v.center));
-  for (const f of st.farmsteads) out.add(f.house);
+  for (const f of st.farmsteads) {
+    out.add(f.house);
+    const court = otherHalf(st.w, f.house); // its yard's second hex (sim/court)
+    if (court >= 0) out.add(court);
+  }
   for (const v of st.villages) {
     // plots built, and under way (their village's project plans, VB-123)
     for (const p of v.plots || []) for (const tr of p.tiles) if (tr.kind === 'house') out.add(tr.tile);

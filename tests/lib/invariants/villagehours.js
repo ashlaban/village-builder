@@ -70,6 +70,9 @@ module.exports = function check(st, bad, $) {
     ])
       if (!(m && m.held && (m.held[g] || 0) >= 0 && (m.held[g] || 0) <= cap + 1e-6))
         bad.push(`mill: village ${v.id} holds ${JSON.stringify(m && m.held)} for its mill`);
+    const W = globalThis.VB['sim/stonewalls'].MILLWALLS.stone;
+    if (m.walls !== undefined && !(m.walls >= 0 && m.walls <= W + 1e-6))
+      bad.push(`mill: village ${v.id} holds ${m.walls} loads for its mill's walls`);
   }
   for (const v of st.villages)
     if (v.tarBy !== undefined && v.tarBy !== null && !(Number.isInteger(v.tarBy) && st.households[v.tarBy]))

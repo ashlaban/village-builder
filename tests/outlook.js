@@ -36,7 +36,6 @@ const empty = (hh) => {
   hh.goods.flour = 0;
   hh.larder = [];
   hh.fresh = [];
-  hh.unthreshed = [];
   hh.goods.wood = 0;
   hh.goods.peat = 0;
   hh.goods.hay = 0;
@@ -199,17 +198,17 @@ check(
 );
 seen.food.own = -1;
 check(p0.outlook.food.own !== -1, 'the read is a copy');
-// a harvest stacked in an empty barn wakes the review, which makes the outlook again
+// a harvest's first load wakes the review, which makes the outlook again
 h0.grain = { barley: Stores.reserved(st, h0, 'grain') };
 P.reviewed(st, p0, cal(st.t));
 const before = p0.outlook.food.parts.store;
 at(st, YEAR + 7 * DAY + 7);
-Stores.sheaf(st, h0, 100);
-check(p0.dirty, 'the sheaves woke the plan');
+Stores.harvest(st, h0, 100, 'barley', true);
+check(p0.dirty, 'the harvest woke the plan');
 Sim.advance(st, 3);
 check(
   p0.outlook.day === 7 + 48 && near(p0.outlook.food.parts.store - before, 100, 2),
-  `made again with the sheaves: ${before} → ${p0.outlook.food.parts.store}`,
+  `made again with the harvest: ${before} → ${p0.outlook.food.parts.store}`,
 );
 // a save keeps it
 const back = Sim.load(probe.world(), JSON.parse(JSON.stringify(Sim.save(st))));

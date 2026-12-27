@@ -104,7 +104,6 @@ for (const residence of ['husband', 'land']) {
   for (const p of st.pawns) if (p.alive && p.id !== m.id && p.id !== f.id) p.hunger = 0.9;
   const hh = st.households[m.household];
   hh.grain = { barley: 5000 };
-  hh.unthreshed = [];
   hh.larder = [];
   hh.goods.meals = 0;
   roll(st, () => askAll(st));

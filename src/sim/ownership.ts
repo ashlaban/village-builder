@@ -2,6 +2,7 @@
 // where another party owns it, the title (st.titles: own and use held apart, VB-311); and which farms are held in trust (read only; VB-309)
 import type { Farmstead, Field, Meadow, Party, State, Title, Trust } from '../types.ts';
 import { emit } from './events.ts';
+import { otherHalf } from '../world/yards.ts';
 
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -26,6 +27,8 @@ const setOwner = (st: State, tile: number, owner: Party | null) => {
   st.owner[tile] = code(owner);
   if (st.landDirty) st.landDirty.add(tile);
 };
+// The tiles farm f's yard lies on: its house's, and its court's where it has one (sim/court).
+const yardOf = (st: State, f: Farmstead) => [f.house, otherHalf(st.w, f.house)].filter((t) => t >= 0);
 // Seeding: house and fields belong to the household, or to the village when the farm stands empty; the centre (unless it is a house)
 // belongs to the village. Its wood is claimed as outland (sim/territory, VB-326).
 function seedOwners(st: State) {
@@ -35,7 +38,7 @@ function seedOwners(st: State) {
   }
   for (const f of st.farmsteads) {
     const o: Party = f.household === null ? { type: 'village', id: f.village } : { type: 'household', id: f.household };
-    setOwner(st, f.house, o);
+    for (const t of yardOf(st, f)) setOwner(st, t, o);
     for (const fd of f.fields) setOwner(st, fd.tile, o);
   }
 }
@@ -47,7 +50,7 @@ function farmTo(st: State, f: Farmstead, o: Party) {
     T = titlesOf(st);
   const ft = T && T.get(f.house);
   if (ft && ft.kind === 'farm') ft.user = { type: o.type, id: o.id }; // the farm's own title follows its user (its tiles are set below)
-  setOwner(st, f.house, o);
+  for (const t of yardOf(st, f)) setOwner(st, t, o);
   for (const x of [...f.fields, ...(f.meadows || [])]) {
     const t = T && T.get(x.tile);
     if (t && t.kind !== 'farm' && !same(t.user, was)) continue;
@@ -109,7 +112,7 @@ const titlesOf = (st: State): Map<number, Title> | null => (st.titles && st.titl
 function tilesOf(st: State, key: number, t: Title): number[] {
   if (t.kind !== 'farm') return [key];
   const f = st.farmsteads[t.farm],
-    out = [f.house];
+    out = yardOf(st, f);
   if (!st.titles) throw new Error(`tilesOf: farm title of ${key} with no st.titles`);
   for (const x of [...f.fields, ...(f.meadows || [])]) if (!st.titles.has(x.tile)) out.push(x.tile);
   return out;

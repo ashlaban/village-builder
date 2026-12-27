@@ -360,5 +360,49 @@ let report = '';
   well.condition = 0.45;
   check(told() === 1, 'at 0.45 it is');
 }
+// 10. The holder goes back wed to one who holds a farm too: the trustee's own, or another held in trust there. The spouse goes along and
+// hands its farm on, which keeps no holder who lives elsewhere (a populous game, seed 7, years 31 and 34).
+for (const own of [true, false]) {
+  const { st, a, c, holder, t } = intoTrust(),
+    G = VB['sim/graph'];
+  const q = c.members
+    .map((id) => st.pawns[id])
+    .find(
+      (p) =>
+        p.alive &&
+        p.age >= 18 &&
+        p.sex !== holder.sex &&
+        p !== holder &&
+        (own || !R.isHolder(st, p.id)) &&
+        (own || p.id !== c.holder),
+    );
+  check(!!q, 'setup: one of the other sex with the trustee');
+  const sp = R.spouseOf(st, q.id);
+  for (const u of st.unions) if (u.end === null && [q.id, sp].includes(u.a)) u.end = st.t; // lint-allow: owner a constructed state
+  if (sp !== null) G.unwed(st, q.id, sp);
+  st.unions.push({ id: st.unions.length, a: holder.id, b: q.id, start: st.t, end: null, kind: 'marriage' }); // lint-allow: owner a constructed state
+  G.wed(st, holder.id, q.id);
+  let d = c;
+  if (own)
+    c.holder = q.id; // lint-allow: owner a constructed state
+  else {
+    d = st.households.find((x) => x !== a && x !== c && !x.dissolved && vOf(st, x) === vOf(st, c));
+    const to = st.households.find((x) => ![a, c, d].includes(x) && !x.dissolved);
+    for (const id of d.members.slice()) moveTo(st, id, to.id);
+    d.holder = q.id; // lint-allow: owner a constructed state
+    st.trusts.push({ ...t, id: st.trusts.length, household: d.id, ward: null, people: [q.id], told: [] }); // lint-allow: owner a constructed state
+    st.liveTrusts.push(st.trusts.length - 1); // lint-allow: owner a constructed state
+  }
+  G.single(st, 'holder', d.id, q.id);
+  st.idx = null;
+  VB['sim/wishes'].seedAsking(st);
+  refreshRoles(st);
+  check(R.spouseOf(st, holder.id) === q.id, 'setup: the two are wed');
+  const r = issue(st, { actor: holder.id, verb: 'goBack', target: a.id, args: { why: 'servant' }, source: 'round' });
+  check(r === true && holder.household === a.id && q.household === a.id, `the couple goes back together (${r})`);
+  check(d.dissolved || d.holder !== q.id, `the spouse's ${own ? 'own' : 'held'} farm is handed on`);
+  check(own || st.trusts.at(-1).end !== null, 'and is held in trust no longer');
+  invariants(st, `back with a spouse who held ${own ? "the trustee's" : 'a held'} farm`);
+}
 if (failed) process.exit(1);
 console.log(`trust ok: ${report}`);

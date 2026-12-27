@@ -21,7 +21,7 @@ import { next as rnd } from './rng.ts';
 import { bfs, hexSteps } from './hex.ts';
 import { walkable } from './walking.ts';
 import { nextTo, farmedLand } from './layout.ts';
-import { setOwner } from './ownership.ts';
+import { setOwner, ownerOf, end as endTitle } from './ownership.ts';
 import { log, atFarm, atHousehold, age, notLivingWhy } from './records.ts';
 import { register, VERBS } from './commands.ts';
 import { factor, frostSeen } from './weather.ts';
@@ -222,7 +222,7 @@ const feedsOneMore = (st: State, f: Farmstead, hh: Household) =>
 function addMeadow(st: State, f: Farmstead, hh: Household, tile: number) {
   setOwner(st, tile, { type: 'household', id: hh.id });
   f.meadows.push({
-    id: f.meadows.length,
+    id: f.meadows.reduce((n, m) => Math.max(n, m.id + 1), 0), // one given up (leaveMeadow) leaves its id unused
     tile,
     stage: 'grass',
     inherent: meadowFert(st.w, tile),
@@ -233,6 +233,24 @@ function addMeadow(st: State, f: Farmstead, hh: Household, tile: number) {
   // developed ground walks as open ground (sim/routes, tileCost), also from a given-up site's house (VB-2088)
   Land.ground(st, tile, Land.GROUND.worked);
   st.biomeDirty.add(tile);
+}
+// Why farm f cannot give up its meadow m now, or null: another owns it, hay lies on it, or a task of the household's stands there.
+function meadowIdleWhy(st: State, f: Farmstead, m: Meadow) {
+  const o = ownerOf(st, m.tile);
+  if (!(o && o.type === 'household' && o.id === f.household)) return 'the meadow is not its own';
+  if (m.stage === 'mown' || m.held > 0) return 'hay lies on the meadow';
+  for (const j of st.jobsBy.get(`household:${f.household}`) ?? [])
+    if (j.site === m.tile) return 'a task stands on the meadow';
+  return null;
+}
+// Farm f gives up its meadow m (meadowIdleWhy null): its tile is its village's, in nobody's use, as it lay.
+function leaveMeadow(st: State, f: Farmstead, m: Meadow, why: string) {
+  f.meadows.splice(f.meadows.indexOf(m), 1);
+  Land.release(st, m.tile);
+  endTitle(st, m.tile, why);
+  setOwner(st, m.tile, { type: 'village', id: f.village });
+  st.farmDirty.add(f.id);
+  st.biomeDirty.add(m.tile);
 }
 // A household with animals and no land project, short of meadow for its herds' winter, stakes a tile and starts clearing it (sim/stakes);
 // with no free tile within reach, it may contest a stake another household of its village left unworked.
@@ -881,6 +899,8 @@ jobs('sim/meadows', KINDS, { meadow: 120, mow: 150, hay: 160, leftHay: 800 });
 goals('sim/meadows', { hay });
 sharedRule('sim/meadows', 'farm', 10, meadowWork);
 export {
+  meadowIdleWhy,
+  leaveMeadow,
   KINDS,
   DRY_DAYS,
   meadowWork,

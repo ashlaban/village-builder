@@ -277,13 +277,16 @@ module.exports = function check(st, bad, $) {
     if (holder.dissolved && (holder.ledger.length || holder.totals.length))
       bad.push(`households[${holder.id}]: dissolved with a ledger`);
   }
-  // the memorial stones (VB-745): at most MEMORIAL.most a farm, each of a kind of the good, a grade 0 to 4, made not after now, for a dead pawn
+  // the memorial stones (VB-745): at most MEMORIAL.most a farm that have not faded yet, each of a kind of the good, a grade 0 to 4, made not after now, for a dead pawn
   // by a pawn of the farm's village; read in closed form, so none is stored beyond the list
   for (const f of st.farmsteads)
     if (f.memorials !== undefined) {
       const M = globalThis.VB['sim/memorial'];
-      if (!Array.isArray(f.memorials) || f.memorials.length > M.MEMORIAL.most)
-        bad.push(`farmsteads[${f.id}]: ${f.memorials && f.memorials.length} memorial stones`);
+      const R = globalThis.VB['sim/rules'],
+        fresh = Array.isArray(f.memorials)
+          ? f.memorials.filter((m) => st.t - m.made < M.MEMORIAL.fade * R.YEAR).length
+          : Infinity;
+      if (fresh > M.MEMORIAL.most) bad.push(`farmsteads[${f.id}]: ${fresh} memorial stones that have not faded`);
       else
         for (const m of f.memorials)
           if (!(

@@ -446,6 +446,8 @@ export interface World {
   /** @state src/sim/entrances.ts */
   gate: Int8Array;
   yard: Int8Array;
+  /** the side open to the other half of a yard, on a farm's house and on its court, -1 none (sim/entrances) */
+  court?: Int8Array;
   /** @state src/sim/land.ts */
   dev: Uint8Array;
   /** @state src/sim/walking.ts */
@@ -620,8 +622,8 @@ export interface Field {
   /** the year's work hours by its own household and by others (VB-462) */
   hoursOwn?: number;
   hoursOther?: number;
-  /** the barn entry of its harvest, or -1 when it rotted in the stooks with none home (sim/fields) */
-  bin?: number;
+  /** whether a load of its latest harvest is home: absent before the first, false when it rotted in the stooks (sim/fields) */
+  home?: boolean;
   /** times cattle or deer got into the standing crop since it was sown (VB-136) */
   trampled?: number;
   browsed?: number;
@@ -897,8 +899,8 @@ export interface Job {
   /** what was left at a landing when a house moved, and the grain's kinds by share (VB-1667) */
   moving?: boolean;
   parts?: Record<string, number>;
-  /** the barn entry of the harvest a lying load came from (sim/lying lay, VB-1814) */
-  bin?: number;
+  /** the day the harvest a lying load came from was reaped (sim/lying lay, VB-1814) */
+  reaped?: number;
   /** @state src/sim/methods.ts */
   made?: number;
   from?: number;
@@ -1077,6 +1079,7 @@ export interface SmithTrip {
   grain: number;
   parts: Record<string, number>;
   ware?: { good: string; n: number }[]; // the goods paid beside the grain (sim/tender)
+  laid?: true; // the worn tools are laid down at the smithy: its bearer walks home without them
 }
 // A pawn's stay away from home (sim/journeys, @state st.away[]): a journey or a lodging; the fields sim/journeys describes.
 // A cooking pot packed for the road (sim/journeys, sim/pottery): its good (a clay cooking pot or an iron one) and its grade
@@ -1149,6 +1152,7 @@ export interface PawnTask {
   from?: number;
   by?: number;
   sowBy?: number; // a plant task planned after its year's sowing shut: the end of the next sowing it waits for (game hours; sim/fieldwork)
+  on?: number; // an upgrade task to a great house: the tile its head chose for it (sim/court)
   mown?: number; // a hay task at a tile of wild grass mown before this year: the mowings done there when it was planned (sim/meadows)
 }
 export interface RecordStep {
@@ -1422,6 +1426,8 @@ export interface ProjectPlan {
   side?: boolean;
   /** a gate's plan: the side of the house it turns to, 0 to 5 (sim/gateturn) */
   gateSide?: number;
+  /** a great house's plan: the tile its head named for it, taken as the plan is made (sim/court) */
+  site?: number;
 }
 /** A culture (culture.ts makeCulture; @state st.cenv). */
 export interface Culture {
@@ -1768,7 +1774,7 @@ export interface LyingLoad {
 export interface LyingOf {
   src?: number;
   cart?: string | { kind: string; built: number };
-  field?: { crop?: string; bin?: number };
+  field?: { crop?: string; reaped?: number | null };
   meadow?: unknown;
   farm?: number;
   village?: number;
@@ -1783,6 +1789,6 @@ export interface LyingOf {
   kept?: boolean;
   walk?: number;
   crop?: string;
-  bin?: number;
+  reaped?: number;
   goods?: EstateGoods;
 }

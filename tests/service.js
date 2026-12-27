@@ -77,7 +77,7 @@ if (lone) {
   );
   check(new Set(dest).size <= 1, 'lone-farm members split up');
 }
-// A farm that dies out with work under way for it: a neighbour helping (VB-106) at its threshing stops, and a load on its way home, a
+// A farm that dies out with work under way for it: a neighbour helping (VB-106) at its reaping stops, and a load on its way home, a
 // helper's or its own people's, is put down where its carrier stands (VB-611), not in the barn from the road; brought in after, it went
 // to a household gone and threw ("stores: missing or dissolved holder", populous medium seed 7).
 {
@@ -91,7 +91,7 @@ if (lone) {
   const f = st3.farmsteads[h.farmstead],
     fd = f.fields[0],
     own = { type: 'household', id: h.id };
-  const [helper, threshing] = other.members
+  const [helper, reaping] = other.members
     .filter((id) => st3.pawns[id].age >= 18)
     .map((id) => st3.agents[id])
     .concat([null, null]);
@@ -106,35 +106,33 @@ if (lone) {
   };
   carry(helper, 'haul:test-helper');
   carry(member, 'haul:test-member');
-  let thresher = null;
-  if (threshing) {
-    const j = post(st3, `thresh:h${h.id}`, 'thresh', own, f.house, { farm: f });
-    j.claims.push(threshing.id);
-    threshing.job = j;
-    threshing.leg = { kind: 'work', t: 0, x: threshing.x, y: threshing.y, seg: 0 };
-    threshing.basis = 'helper';
-    thresher = threshing;
+  let reaper = null;
+  if (reaping) {
+    const j = post(st3, 'reap:test-helper', 'reap', own, fd.tile, { field: fd, farm: f });
+    j.claims.push(reaping.id);
+    reaping.job = j;
+    reaping.leg = { kind: 'work', t: 0, x: reaping.x, y: reaping.y, seg: 0 };
+    reaping.basis = 'helper';
+    reaper = reaping;
   }
-  const sheaves0 = h.unthreshed.reduce((x, n) => x + n, 0);
-  let threw = null;
+  let threw = null,
+    grain0 = null;
   try {
     extinct(st3, h);
+    grain0 = VB['sim/stores'].grainOf(h);
     for (const a of [helper, member]) if (a.hand) A.arrived(st3, a); // home with the load, as the step would bring it
-    if (thresher && thresher.job) A.complete(st3, thresher);
+    if (reaper && reaper.job) A.complete(st3, reaper);
   } catch (e) {
     threw = e.message;
   }
   check(threw === null, `a dissolved household's work threw: ${threw}`);
   check(!helper.job && !helper.hand && !member.job && !member.hand, 'the carriers still carry for a household gone');
-  check(
-    h.unthreshed.reduce((x, n) => x + n, 0) === sheaves0,
-    'the loads on the road were booked at its barn from the road',
-  );
+  check(VB['sim/stores'].grainOf(h) === grain0, 'the loads on the road were booked at its barn from the road');
   check(
     (st3.lying || []).filter((l) => l.owner.id === h.id && l.n === 2).length === 2,
     'the loads on the road do not lie where their carriers stood',
   );
-  check(!thresher || !thresher.job, 'a helper still threshes for a household gone');
+  check(!reaper || !reaper.job, 'a helper still reaps for a household gone');
   check(
     ![...st3.jobs.values()].some((j) => j.owner.type === 'household' && j.owner.id === h.id),
     'a job of the household gone stands',

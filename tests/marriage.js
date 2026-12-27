@@ -49,7 +49,6 @@ function setUp(grain) {
   for (const p of st.pawns) if (p.alive && p.id !== a.holder && p.id !== b.holder) p.hunger = 0.9;
   for (const hh of [a, b]) {
     hh.grain = { barley: grain };
-    hh.unthreshed = [];
     hh.larder = [];
     hh.goods.meals = 0;
   }
@@ -125,7 +124,6 @@ for (const grain of [0, 5000]) {
   for (const p of st.pawns) if (p.alive && p.id !== man.id && p.id !== woman.id) p.hunger = 0.9;
   const hh = st.households[man.household];
   hh.grain = { barley: grain };
-  hh.unthreshed = [];
   hh.larder = [];
   hh.goods.meals = 0;
   roll(st, () => askAll(st));

@@ -1,7 +1,7 @@
 // @sys world/grid [kernel]: the hex grid's geometry: the pointy-top odd-r neighbour directions, axial coordinates and distance, the tile under a map
 // point, and the sample of a coarse-cell array at one
 import type { World, Job, Agent } from '../types.ts';
-import { placeIn, type Place } from './yards.ts';
+import { placeIn, dwellingIn, type Place } from './yards.ts';
 
 const SQ3 = Math.sqrt(3);
 
@@ -82,6 +82,7 @@ const WORK_SPOTS = Object.freeze({
   well: [0, -1, 0.3, 0.2], // digging the farm's own
   // a building being raised
   farmhouse: [0, 2.5, 0.4, 0.3],
+  greathouse: [0, 2.5, 0.4, 0.3], // in its court, where it has one (world/yards)
   storehouse: [0, 2, 0.3, 0.2],
   byre: [1, 2.5, 0.4, 0.3],
   barn: [0, 2.5, 0.4, 0.3],
@@ -108,6 +109,7 @@ const BY: Partial<Record<keyof typeof WORK_SPOTS, Place>> = {
   foundation: 'house',
   tarring: 'house',
   farmhouse: 'house',
+  greathouse: 'house',
   quernHewing: 'house',
   whetstones: 'house',
   grindstone: 'house',
@@ -122,12 +124,13 @@ const BY: Partial<Record<keyof typeof WORK_SPOTS, Place>> = {
   well: 'curb',
 };
 type Spot = keyof typeof WORK_SPOTS;
-type Yarded = Pick<World, 'hx' | 'hy'> & Partial<Pick<World, 'yard'>>;
-// Where pawn a stands at spot `name` on tile t: [x, y], on tile t (the rule above).
+type Yarded = Pick<World, 'hx' | 'hy'> & Partial<Pick<World, 'yard' | 'court' | 'nb'>>;
+// Where pawn a stands at spot `name` on tile t: [x, y], on tile t (the rule above), or by the great house in the court beside it, which
+// counts as the farm's tile (world/yards homeTile).
 function spotOn(name: Spot, w: Yarded, a: Agent, t: number) {
   const [sx, sy, spreadX, spreadY] = WORK_SPOTS[name],
     by = BY[name],
-    [px, py] = by ? placeIn(w, t, by) : [0, 0],
+    [px, py] = by === 'house' ? dwellingIn(w, t, name === 'greathouse') : by ? placeIn(w, t, by) : [0, 0],
     dx = sx + px,
     dy = sy + py;
   return [w.hx[t] + dx + a.ox * spreadX, w.hy[t] + dy + a.oy * spreadY];
