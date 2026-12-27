@@ -33,8 +33,7 @@ import * as Offers from './offers.ts';
 import { KINDS, isOpen, carriedOn, dutyTypes } from './kinds.ts';
 import * as Days from './days.ts';
 import * as Hands from './hands.ts';
-import * as Builders from './builders.ts';
-import * as Daywork from './daywork.ts';
+import * as Hiring from './hiring.ts';
 import { eligible } from './eligibility.ts';
 import { unbound, atWork, tileAt, travelling, tileHere } from './pose.ts';
 import * as Pastimes from './pastimes.ts';
@@ -1072,17 +1071,12 @@ function startDay(st: State, c: Cal) {
 // @state st.plans.short: [[household id, hours]]: the households the morning's allotment has found short of hands so far, and the hours
 //   of help each lacks; emptied as they ask, on the last step of the morning's planning (morningAsks). Empty at any other time.
 // Once every day of the morning is allotted, so that the heads asked answer by their own (VB-470): the households short of hands ask
-// for them, by their ids, then each hires for its project and its everyday work,
-// paid in grain (Kim, 13 Dec 2026: grain buys hours).
+// for them, by their ids; then all the paid work there is is on the notice board, and the hands go to it (sim/hiring).
 function morningAsks(st: State, c: Cal) {
   const ask = st.plans.short.sort((x, y) => x[0] - y[0]);
   st.plans.short = [];
   for (const [id, short] of ask) if (!st.households[id].dissolved) Hands.askFor(st, st.households[id], short, c);
-  for (const id of [...(st.liveHouseholds || [])].sort((x, y) => x - y))
-    if (!st.households[id].dissolved) {
-      Builders.hire(st, st.households[id]);
-      Daywork.hire(st, st.households[id]);
-    }
+  Hiring.hireAll(st);
 }
 VB.counter(
   'eveningAsk',
