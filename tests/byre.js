@@ -21,6 +21,8 @@ const check = (ok, m) => {
 // seed 1 since the seed's wind blows from the south-west to west (20 Dec 2026): seed 7's households then kept other herds, and seeds 3, 6,
 // 8, 10 and 12 failed the same five checks; seeds 2, 4, 5, 9 and 11 pass too
 const fresh = () => scenario('founders', 1);
+// no grain to spare for the animals (sim/fodder, tests/fodder.js): hay is all they eat
+const hayOnly = (hh) => (hh.grain = { barley: 50 });
 const cal = (doy, day = doy) => ({ doy, day, season: Math.floor(doy / 12), sday: doy % 12, hour: 0 });
 const culled = (st, hh) =>
   H.herdsOf(st, hh).flatMap((hd) =>
@@ -30,6 +32,7 @@ const culled = (st, hh) =>
 // --- short hay: hay for the cattle but not the sheep; the 4 ewes go, then the oldest cow; the bull, the ram and the oxen stay
 let st = fresh(),
   hh = st.households[0];
+hayOnly(hh);
 hh.goods.hay = 120;
 Y.autumnCount(st, hh);
 let c = culled(st, hh).sort().join(',');
@@ -91,6 +94,7 @@ check(!checkState(st).length, 'no hay: ' + checkState(st).slice(0, 3).join('; ')
     eats = H.herdsOf(s, h).reduce((n, x) => n + H.dailyHay(x), 0),
     U = VB['sim/roles'].MATCH.urgency,
     urgency = (doy) => VB['sim/kinds'].KINDS.slaughter.urgency(s, j, cal(doy), U);
+  hayOnly(h);
   h.goods.hay = eats * 3.5;
   check(
     W.windowEnd(s, j, cal(31)) === 34,
@@ -253,6 +257,7 @@ check(!checkState(st).length, 'founders after 3 years: ' + checkState(st).slice(
     flock = H.herdOf(s, h0, 'sheep');
   flock.ewes = 200000;
   flock.lambs = 100000;
+  hayOnly(h0);
   h0.goods.hay = 50;
   Y.emergency(s, h0, cal(40));
   const left = Y.animals(s, h0).reduce((n, a) => n + a.hay * a.n, 0) * (47 - 40 + Sim.HERD.stall[1]),

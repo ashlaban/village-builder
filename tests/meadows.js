@@ -22,9 +22,9 @@ const world = (seed) => {
 const B = VB['world/biomes'].B,
   SITES = [B.MEADOW, B.MARSH, B.HEATH];
 function validMeadows(st, f, hh, what) {
-  const reach = bfs(st.w, f.house, 6, walkable(st.w)).dist;
+  const reach = bfs(st.w, f.house, 12, walkable(st.w)).dist;
   for (const m of f.meadows) {
-    check(reach.has(m.tile), `${what}: ${f.name}'s meadow ${m.tile} is beyond 6 steps`);
+    check(reach.has(m.tile), `${what}: ${f.name}'s meadow ${m.tile} is beyond 12 steps`);
     check(
       SITES.includes(st.w.biome[m.tile]) && !st.w.river[m.tile] && !st.w.water[m.tile],
       `${what}: ${f.name}'s meadow ${m.tile} on biome ${st.w.biome[m.tile]}`,
@@ -123,6 +123,27 @@ for (const hh of st.households) {
   }
 }
 check(!checkState(st).length, 'populous: ' + checkState(st).slice(0, 3).join('; '));
+{
+  // near home first; only with nothing free within 6 steps, up to 12 (Kim, 27 Dec 2026)
+  const M = VB['sim/meadows'],
+    { gateSteps } = VB['sim/entrances'],
+    st = Sim.seed(world(3), 3, 'populous');
+  let near = 0,
+    far = 0;
+  for (const f of st.farmsteads) {
+    const steps = gateSteps(st.w, f.house, 12),
+      free = (t) => VB['sim/territory'].freeFor(st, t, f.village),
+      a = M.chooseMeadow(st, f),
+      b = M.chooseMeadow(st, f, (t) => free(t) && steps.get(t) > 6);
+    if (a >= 0 && steps.get(a) <= 6) near++;
+    else check(a === b, `${f.name}: with nothing near, the best of the farther land`);
+    if (b >= 0) {
+      far++;
+      check(steps.get(b) > 6 && steps.get(b) <= 12, `${f.name}: ${steps.get(b)} steps off`);
+    }
+  }
+  check(near > 0 && far > 0, `farms with land near ${near}, and farther ${far}`);
+}
 if (failed) process.exit(1);
 console.log(
   `meadows ok: ${lines.join('; ')}; populous 3 tiny: ${covered} of ${withHerds} farms with animals have meadows; with animals and no site for one in reach: ${noSite.join(', ') || 'none'}`,

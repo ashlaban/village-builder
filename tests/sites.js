@@ -74,6 +74,12 @@ check(
   st.villages.length === villages && m.household === home && sib.household === home,
   'nobody moves, and no village is made',
 );
+// 1b. the leader married out and its old household, ended, took the plan with it: nobody is sent out before the site is given up (VB-2312)
+check(Sites.worksAt(st, s, m.id), 'its leader works there');
+const siteNo = plan.siteNo;
+plan.siteNo = undefined; // a constructed state: no plan is this site's
+check(!Sites.worksAt(st, s, m.id), 'nobody works at a site with no plan');
+plan.siteNo = siteNo;
 check(told(st, 'siteStaked'), 'the stake is told');
 check(
   st.claims.get(s.house).some((c) => c.by.type === 'pawn' && c.by.id === m.id),

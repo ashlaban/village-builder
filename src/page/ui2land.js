@@ -224,7 +224,7 @@ function recipeFact(kind, k = 'recipe') {
 // within the automatic head's reach (its walk, REACH_FIELD or REACH_MEADOW steps; the player may plant further, Kim 14 Dec) that the
 // rule's own check (fieldWhy, meadowWhy) lets through, the same as the verb's. With them, for
 // when there is none, why: the rule's reason that refuses the most tiles within reach (the house's own tile aside), in the rule's words.
-const PLAN_REACH = { field: 4, meadow: 6 };
+const PLAN_REACH = { field: 4, meadow: 12 };
 function planSites(what, hh) {
   const f = st.farmsteads[hh.farmstead],
     why = what === 'field' ? VB['sim/fieldplans'].fieldWhy : VB['sim/meadows'].meadowWhy,
