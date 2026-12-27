@@ -4,7 +4,8 @@
 // tile says what it would be, whose, and how far off, with the one act, Clear a farm. The overlay's gold line parts the land where a new
 // farm joins a village from the land where it founds one. The child it is for is chosen by its portrait in the line of help. A torp's
 // tile has its own panel, with the child's portrait; and the child's own panel gives its parent, the head of its household, the acts that
-// set it up: a farm site, a match, the grant. Page state, never saved: ui.torpFor (the child a site is chosen for), ui.torpLens (the
+// set it up: a match, the grant (a farm site is a construction, begun in the build mode alone; Kim, 27 Dec 2026). Page state, never saved:
+// ui.torpFor (the child a site is chosen for), ui.torpLens (the
 // overlay on before), ui.kidAct (the act unfolded on a child's panel).
 const AGES_OF = () => VB['sim/ages'].AGES;
 // The children of played head `id` who live at home, the eldest first
@@ -49,6 +50,7 @@ function torpPick(kid) {
   const { id, hh } = playedHouse(),
     can = kidsHome(id).filter((k) => kidSiteWhy(hh, k) === null);
   ui.torpFor = kid !== undefined ? kid : can.includes(ui.torpFor) ? ui.torpFor : (can[0] ?? null);
+  for (const k of can) ui.torpSeen.add(`kid${k}`); // the chooser opened: their coming of 14 has been answered (page/ui2conds)
   ui.torpLens = overlayOn ? overlayOn.id : null;
   ui.bfold = null;
   ui.bmode = true;
@@ -241,7 +243,7 @@ function torpPlotView(i, hh) {
   };
 }
 // ---- the head's acts on a child of its household, in the child's own panel (page/ui2pawn faceSummary) ----
-// Its farm: a site to choose, the torp under way, or the grant; its match: the ones to ask for, or why none can be. One unfolds at a time.
+// Its farm: the torp under way, or the grant; its match: the ones to ask for, or why none can be. One unfolds at a time.
 function kidActs(id, me) {
   const hh = st.pawns[me] && st.households[st.pawns[me].household],
     p = st.pawns[id];
@@ -276,10 +278,6 @@ function kidActs(id, me) {
       torpDone(plan) ? torpWaits(plan) : `A farm is being built for ${p.given}`,
       torpHouse(plan),
     );
-  else {
-    const why = kidSiteWhy(hh, id);
-    if (why === null) chips += chip('site', goodIcon('torp'), 'New farm site', false);
-  }
   if (asks.length) {
     chips += chip('match', goodIcon('courting'), 'Arrange a marriage', !grant && !!plan && torpDone(plan));
     if (ui.kidAct === 'match')
@@ -343,11 +341,11 @@ Object.assign(UI_CLICKS, {
     centreOn(ui.at);
     redraw('all');
   },
+  torpsite: (d) => {
+    u2Fold(null);
+    torpPick(+d.pawn);
+  },
   kidact: (d) => {
-    if (d.k === 'site') {
-      u2Fold(null);
-      return torpPick(+d.pawn);
-    }
     ui.kidAct = ui.kidAct === d.k ? null : d.k;
     redraw('facep');
   },

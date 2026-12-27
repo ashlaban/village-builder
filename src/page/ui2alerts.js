@@ -329,6 +329,19 @@ const ALERT_GO = [
       openDebts();
     },
   },
+  // a farm for a child: the build mode's New farm site, for that child (page/ui2torp): go {site}
+  {
+    hud: 'openSite',
+    is: (g) => g.site !== undefined,
+    data: (g) => ({ pawn: g.site }),
+    icon: () => actIcon('build'),
+    label: () => 'Build',
+    say: () => 'Choose a farm site in the build menu',
+    tap: (d) => {
+      ui.yinfo = null;
+      torpPick(+d.pawn);
+    },
+  },
   // the cull (page/ui2cull): the map centred on the house, its card open as the cull's: go {tile, cull}
   {
     hud: 'openCull',

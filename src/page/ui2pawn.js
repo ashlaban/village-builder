@@ -511,7 +511,7 @@ const DEBT_WORDS = {
 const payWords = (n) => Math.ceil(n * 10 - 1e-9) / 10;
 const debtName = (x) => (x.kind === 'loan' && x.source === 'credit' ? 'Credit' : DEBT_WORDS[x.kind] || x.kind);
 // The played pawn's panel opened at its Obligations tab (from an alert, page/ui2conds, or a life event's card, page/ui2life)
-// The panel's pawn is now id; the tab stays, but a child the played head can settle opens at its Summary, where the farm site, the match
+// The panel's pawn is now id; the tab stays, but a child the played head can settle opens at its Summary, where its match
 // and the grant are (Kim, 27 Dec 2026)
 function faceShow(id) {
   const me = played();

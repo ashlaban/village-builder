@@ -102,6 +102,24 @@ conditionAlert('torpdone', {
     go: { tile: torpHouse(T[0]), chain: null },
   }),
 });
+// info: a child at home has turned 14 with no farm of its own nor one under way (Kim, 27 Dec 2026: told, so that one can stand ready when it
+// comes of age); its button opens the build mode's New farm site for that child, which ends the alert
+conditionAlert('torpkid', {
+  level: 'info',
+  icon: actIcon('build'),
+  each: true,
+  check: (hh) =>
+    hh && hh.holder === played()
+      ? kidsHome(hh.holder).filter(
+          (k) => st.pawns[k].age >= AGES_OF().youth && !ui.torpSeen.has(`kid${k}`) && kidSiteWhy(hh, k) === null,
+        )
+      : null,
+  key: (k) => String(k),
+  look: (k) => ({
+    line: `${st.pawns[k].given} is ${Math.floor(st.pawns[k].age)} and has no farm to come`,
+    go: { site: k },
+  }),
+});
 // (the line's news, the played pawn's death and its successor, is the life events' succession badge: page/ui2life)
 // info: fields ripe for harvest; the fix each ripe field's harvest not yet in the plan
 conditionAlert('ripe', {

@@ -75,7 +75,7 @@ const decFace = (id) =>
 function decPartner(d, open) {
   const p = d.key === 'ask' ? st.pawns[d.args.partner] : null;
   if (d.key === 'send' || d.key === 'callHome') return decChild(d, open);
-  if (d.key === 'farmSite' || d.key === 'grant')
+  if (d.key === 'grant')
     return decWho(
       d,
       `${decFace(d.args.to)}<span class="u2-anum">${Math.floor(st.pawns[d.args.to].age)}</span>`,
@@ -234,10 +234,6 @@ function decClick(e) {
   } else if (what === 'take') {
     const d = Sim.decisions(st, played()).find((x) => decId(x) === id);
     if (d && d.key === 'ask' && Sim.askTable(st, played(), d.args)) return void openTable({ ask: d });
-    if (d && d.key === 'farmSite') {
-      u2Fold(null);
-      return torpPick(d.args.to); // its place is chosen on the map (page/ui2torp)
-    }
     const r = d
       ? Sim.command(st, { actor: played(), verb: 'choose', args: { key: d.key, args: d.args }, source: 'player' })
       : 'it is no longer open';

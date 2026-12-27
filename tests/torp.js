@@ -317,9 +317,6 @@ for (const far of [false, true]) {
     'new land from the distance that makes a village',
   );
   const kid = VB['sim/records'].childrenOf(s5, h0.holder).find((id) => s5.pawns[id].household === h0.id);
-  const band = () =>
-    VB['sim/decisions'].decisionsOf(s5, h0.holder).find((d) => d.key === 'farmSite' && d.args.to === kid)?.band;
-  check(s5.pawns[kid].age >= 14 || band() === 'any', `for a small child under Any time (${band()})`);
   s5.pawns[kid].born -= 20 * 48 * 24; // grown
   s5.pawns[kid].age += 20;
   const ask = (site) =>
@@ -331,26 +328,7 @@ for (const far of [false, true]) {
       source: 'player',
     });
   check(typeof ask(home) === 'string', 'refused on the home farm');
-  // the same, as the head's Decision (Kim, 27 Dec 2026)
-  const offered = () =>
-      VB['sim/decisions']
-        .decisionsOf(s5, h0.holder)
-        .filter((d) => d.key === 'farmSite')
-        .map((d) => [d.args.to, d.band]),
-    choose = (site) =>
-      issue(s5, {
-        actor: h0.holder,
-        verb: 'choose',
-        args: { key: 'farmSite', args: { to: kid, site } },
-        source: 'player',
-      });
-  check(
-    offered().some(([k, band]) => k === kid && band === 'ready'),
-    'the Decision is ready for the child',
-  );
-  check(typeof choose(home) === 'string', 'the Decision refused on the home farm');
-  check((far ? ask : choose)(at.house) === true, 'begun at the place named');
-  check(!offered().some(([k]) => k === kid), 'and no longer offered');
+  check(ask(at.house) === true, 'begun at the place named');
   const p = Projects.ownOf(s5, h0.id);
   check(p.steps[0].places[0].tile === at.house && (p.newLand === a.id) === far, 'at that place, on new land or not');
 }

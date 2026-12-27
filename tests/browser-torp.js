@@ -44,12 +44,13 @@ assert(html.includes('window.__work'), 'page hook exists');
     await at(`openFace(played()); ui.ftab = 'dyn'; redraw('all');`);
     await tap(`.u2-fbody [data-hud="faceof"][data-pawn="${kid}"]`);
     assert.strictEqual(await at('JSON.stringify([ui.face, ui.ftab])'), JSON.stringify([kid, 'sum']));
-    await page.locator('.u2-kid [data-k="site"]').first().waitFor();
-    // and the Decisions list the farm site, whose Decide opens the choice of place for that child
-    await at(`u2Fold(null);`);
-    await tap('#u2Dec');
-    await tap('.u2-decp [data-dec="take"][data-id^="farmSite"]');
+    // a farm site is a construction alone (Kim, 27 Dec 2026): neither among the child's acts nor the Decisions, but an alert at 14 opens it
+    assert.strictEqual(await page.locator('.u2-kid [data-k="site"]').count(), 0);
+    assert.strictEqual(await at(`Sim.decisions(st, played()).some((d) => /farm site/i.test(d.title))`), false);
+    assert.ok(await at(`!ui.torpSeen.has('kid${kid}')`));
+    await at(`UI_CLICKS.openSite({ pawn: ${kid} })`);
     assert.strictEqual(await at('JSON.stringify([ui.place, ui.torpFor])'), JSON.stringify(['torp', kid]));
+    assert.ok(await at(`ui.torpSeen.has('kid${kid}')`), 'the alert is answered');
     await at(`torpStop(); buildMode(); redraw('all');`);
     await tap('[data-bset="torp"]');
     assert.strictEqual(await at('ui.place'), 'torp', 'a site is being chosen');

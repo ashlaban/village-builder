@@ -9,8 +9,7 @@ import { emit, on } from './events.ts';
 import { targetOf } from './steps.ts';
 import { issue, register } from './commands.ts';
 import { next as rnd } from './rng.ts';
-import { log, personEvent, fullName, atHousehold, isHolder, childrenOf, headedBy } from './records.ts';
-import { declareDecision } from './decisions.ts';
+import { log, personEvent, fullName, atHousehold, isHolder } from './records.ts';
 import { spokenFor, farmsPromised } from './unwed.ts';
 import * as Traits from './traits.ts';
 import * as Projects from './projects.ts';
@@ -684,48 +683,5 @@ register('plotToVillage', {
       : `the household has no plot ${c.args && c.args.plan} under way`),
   run: (st: State, c) =>
     emit(st, 'plotToVillage', { household: c.target, plan: c.args.plan, why: c.args.why || 'given up' }),
-});
-// A farm site for a child of the head at home, of any age, who holds no farm and has none under way (Kim, 27 Dec 2026: the Decisions hold
-// what sets a child up, beside its match and the grant). Ready, so counted and told, once the child is a youth; before that it stands
-// under Any time. Taken with `site`, the tile the head names; without, at the place the household would find itself (heirFarm). A head not
-// played keeps to its menu, so the kind has no `weigh`.
-const sitesFor = (st: State, hh: Household): number[] =>
-  childrenOf(st, hh.holder!).filter((id) => {
-    const p = st.pawns[id];
-    return p.alive && p.household === hh.id && !isHolder(st, id) && !hasPlot(st, id) && !awaitsCottage(st, id);
-  });
-declareDecision('farmSite', {
-  label: 'Choose a farm site',
-  icon: 'torp',
-  standing: (st, id, a: any) => Number.isInteger(a.to) && !atLeast(st, st.pawns[a.to], 'youth'),
-  title: (st, id, a: any) =>
-    Number.isInteger(a.to) ? `Choose a farm site for ${st.pawns[a.to].given}` : 'Choose a farm site',
-  who: (st, id) => {
-    const hh = headedBy(st, id);
-    return !!hh && hh.farmstead !== null && sitesFor(st, hh).length > 0;
-  },
-  options: (st, id) => sitesFor(st, headedBy(st, id)!).map((to) => ({ to })),
-  prereqs: (st, id, a: any) => {
-    const hh = headedBy(st, id),
-      free = !!hh && sitesFor(st, hh).includes(a.to),
-      place = free && heirWhy(st, hh!, a.to, a.site) === null;
-    return [
-      { k: 'free to take it', sort: 'position', have: free ? 1 : 0, need: 1, unit: '', met: free },
-      { k: 'leave and land for it', sort: 'place', have: place ? 1 : 0, need: 1, unit: '', met: place },
-    ];
-  },
-  take: (st, id, a: any) => {
-    const args: any = { what: 'heirFarm', heir: a.to, ...(a.site === undefined ? {} : { site: a.site }) },
-      r = issue(st, {
-        actor: id,
-        verb: 'project',
-        target: headedBy(st, id)!.id,
-        args,
-        source: 'player',
-      });
-    return r === true
-      ? `Began a farm for ${fullName(st.pawns[a.to])}`
-      : `could not begin a farm for ${fullName(st.pawns[a.to])}: ${r}`;
-  },
 });
 export { MENU, KIND, lookNow, idleShare, surplusOf, menu, choose, heirOf, barnWhy, heirWhy, waitingChildren };

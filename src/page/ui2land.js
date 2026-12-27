@@ -1141,7 +1141,7 @@ function torpAct(hh) {
   const kid = kidsHome(hh.holder).find((k) => kidSiteWhy(hh, k) === null);
   return kid === undefined
     ? null
-    : act({ hud: 'kidact', k: 'site', pawn: kid }, goodIcon('torp'), 'New farm', {
+    : act({ hud: 'torpsite', pawn: kid }, goodIcon('torp'), 'New farm', {
         group: 'home',
         say: `Choose a farm site for ${st.pawns[kid].given}`,
       });
