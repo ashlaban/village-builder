@@ -95,9 +95,12 @@ const worth = L.worthOf(1);
   assert.deepStrictEqual(L.customary([0, 1, 0, 1, 0], 1e4), [0, 1, 0, 0, 0], 'the least of two');
   assert.deepStrictEqual(L.customary([0, 2, 0, 0, 0], worth - 1), [0, 0, 0, 0, 0], 'not beyond the dowry');
   const st = world(),
-    before = Terms.estateWorth(st, st.households[0]);
+    before = Terms.estateWorth(st, st.households[0]),
+    wealth = (x) => Math.round(Sim.wealthOf(x, x.households[0].holder).total),
+    was = wealth(st);
   hang(st, 0, 1, 3);
   assert.strictEqual(Terms.estateWorth(st, st.households[0]) - before, worth + L.worthOf(3), 'counted in the estate');
+  assert.strictEqual(wealth(st) - was, worth + L.worthOf(3), 'and once in what the house is worth');
   marry(st, 8, 2, 1, { dowry: worth + 30, gift: 0 }, 0, 1);
   assert.deepStrictEqual(own(st, 2), [0, 1, 0, 0, 0], 'hers');
   assert.deepStrictEqual(held(st, 0), [0, 0, 0, 1, 0], 'the finer one stays');

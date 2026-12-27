@@ -122,9 +122,9 @@ const boatJourney = (st: State, hh: Household) => st.away.find((s) => s.boat !==
 // What is on its way or about to be: the open stays and the consignments not yet set out, each with its pawn, why and gift
 const underWay = (st: State): (Stay | Consignment)[] =>
   st.consignments.length ? [...st.away, ...st.consignments] : st.away;
-const fetchJourney = (st: State, hh: Household, may: (id: number) => boolean = () => true) =>
+const fetchJourney = (st: State, hh: Household, may: (gift: Gift) => boolean = () => true) =>
   underWay(st).find(
-    (s) => s.why === 'fetch' && s.gift?.to === hh.id && st.pawns[s.pawn].household === hh.id && may(s.pawn),
+    (s) => s.why === 'fetch' && s.gift?.to === hh.id && st.pawns[s.pawn].household === hh.id && may(s.gift),
   );
 // The bed (design: Sleeping away from home, The bed): the tile pawn a's day starts from and ends at. Its household's house; away, its
 // stay's bed; on the road, where it stands; walking home from a stay, the house again.

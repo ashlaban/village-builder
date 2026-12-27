@@ -1,5 +1,5 @@
 // @sys sim/gifts [agency]: how a gift gets from here to there (VB-228): the verbs `give`, the offer of a gift, and `deliver`, what a yes settles: carried,
-import type { State, Household, Village, CommandOf, GiftStop, LyingLoad } from '../types.ts';
+import type { State, Household, Village, CommandOf, Gift, GiftStop, LyingLoad } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Obligations from './obligations.ts';
 import * as M_sim_roles from './roles.ts';
@@ -45,11 +45,15 @@ function carryGift(st: State, o: Goods) {
 // load comes in. One member fetches all of hh's gifts of the day, a stop after the other.
 // j.gift of a fetch: {to (household), held (the grain on his back, 0 on the way out), parts, stops: [{at (tile), from (household id, or
 // null), village (the store's village, or null), name, left (grain still lying there), parts}]}.
-// The member of household hh who fetches its gift: the one already fetching or about to (not a bride with a hanging of hers on her way to
-// her wedding, who takes on nothing more), else its youngest of 14 or more who is not away nor
+// The member of household hh who fetches its gift: the one already fetching or about to (not a bride bearing a hanging of hers to
+// her new home, who takes on nothing more: she may be on her way to her wedding), else its youngest of 14 or more who is not away nor
 // carrying a load home; -1 when none can go.
+const bearsOwn = (g: Gift) =>
+  'stops' in g &&
+  ((g.held > 0 && g.good === 'hanging' && g.as === 'share') ||
+    g.stops.some((s) => s.good === 'hanging' && s.as === 'share'));
 function fetcherOf(st: State, hh: Household) {
-  return fetchJourney(st, hh, (id) => !heldFor(st, id))?.pawn ?? haulerOf(st, hh, worth(st, hh));
+  return fetchJourney(st, hh, (g) => !bearsOwn(g))?.pawn ?? haulerOf(st, hh, worth(st, hh));
 }
 // What a gift fetched home brings household hh's dependants, in health a day (sim/records leaves): the hunger it eases, its members'
 // (sim/hunger hungerLoss), the minder's own with them (VB-1693: the lone parent's hunger is its child's keeping too).

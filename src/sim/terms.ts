@@ -665,6 +665,7 @@ on('seasonJudged', 'sim/terms', (st: State, d) => {
 export {
   TERMS,
   movableWorth,
+  herdWorth,
   estateWorth,
   shareWeight,
   dissolving,
