@@ -30,15 +30,15 @@ declareMaking('gate', {
   small: true,
   why: (st: State, hh: Household, f: Farmstead, args) => gateWhy(st, hh, f, args && args.side),
   begin: (st: State, hh: Household, f: Farmstead, args) => ({
-    side: args.side,
+    gateSide: args.side,
     steps: [{ kind: 'turngate', place: f.house, hours: GATE.turnHours }],
   }),
 });
 // The step done: the gate stands on its new side, and routes are reckoned from it (sim/routes costChanged).
 function turned(st: State, j: Job, hh: Household, plan: ProjectPlan) {
   const f = j.farm;
-  if (!f || typeof plan.side !== 'number' || !Number.isInteger(plan.side)) return;
-  turnGate(st.w, f.house, plan.side);
+  if (!f || plan.gateSide === undefined) return;
+  turnGate(st.w, f.house, plan.gateSide);
   costChanged(st, f.house);
   st.farmDirty.add(f.id);
   log(st, `${f.name} has moved its gate.`, { kind: 'gateTurned', ...atFarm(f) });

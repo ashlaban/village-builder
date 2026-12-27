@@ -7,7 +7,7 @@ import { CHILD, MATCH } from './roles.ts';
 import { emit, on } from './events.ts';
 import * as M_sim_steps from './steps.ts';
 import { issue, register } from './commands.ts';
-import { age, fullName, log, atHousehold, living, unplanned } from './records.ts';
+import { age, fullName, log, atHousehold, isLiving, unplanned } from './records.ts';
 import { of as traitOf } from './traits.ts';
 import * as M_sim_skills from './skills.ts';
 import { opinionOf, remember, book as bookGoodwill } from './relations.ts';
@@ -257,7 +257,7 @@ function termsOf(st: State, o: Offer) {
   return { day, days: w.days === undefined ? 1 : w.days, from, with: Number.isInteger(w.with) ? w.with : null };
 }
 const words = (st: State, o: Offer) =>
-  `an ask of leave by ${fullName(st.pawns[Offers.pawnSide(o.from, 'leave')])}${
+  `an ask of leave by ${fullName(st.pawns[o.from])}${
     o.wants.days > 1
       ? ` for ${o.wants.days} days`
       : o.wants.from > st.t && o.wants.from % DAY
@@ -268,7 +268,7 @@ const words = (st: State, o: Offer) =>
 // home for leave today; within a working day, from now, an hour named or a day ahead's start, of the terms its head could grant
 // (sim/levies grantWhy: of one levied, whole days for several, overlapping no leave of its).
 function check(st: State, o: Offer) {
-  const from = Offers.pawnSide(o.from, 'leave'),
+  const from = o.from,
     hh = homeOf(st, from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${from}'s household`;
   const p = st.pawns[from];
@@ -289,7 +289,7 @@ function check(st: State, o: Offer) {
 VB.counter('leaveGiven', 'Leaves given by a head (sim/voice, VB-1555)');
 // A yes: the head's dated grant (sim/levies grant), begun at once when its hour is now
 function settle(st: State, o: Offer) {
-  const from = Offers.pawnSide(o.from, 'leave'),
+  const from = o.from,
     hh = homeOf(st, from);
   if (!hh || hh.holder !== o.to) return 'the head has changed';
   const r = grant(st, o.to, from, termsOf(st, o));
@@ -302,8 +302,8 @@ VB.counter('leaveRefused', 'Asks of leave refused by a head (sim/voice, VB-1555)
 // A no: the member remembers it (design.md: a no is a memory of the member's); told only where the player is one of the two
 function refused(st: State, o: Offer, no: Answer) {
   VB.count.leaveRefused++;
-  const from = Offers.pawnSide(o.from, 'leave');
-  if (living(st, from) === null && living(st, no.by) === null) remember(st, from, no.by, 'refusedUs');
+  const from = o.from;
+  if (isLiving(st, from) && isLiving(st, no.by)) remember(st, from, no.by, 'refusedUs');
   const me = st.player ? st.player.pawn : null;
   if (me !== null && (me === from || me === no.by)) {
     if (o.household === undefined) throw new Error(`refused: the ask of pawn ${from} names no household`);
@@ -321,18 +321,16 @@ Offers.basis('leave', {
   wait: () => VOICE.wait,
   check,
   answers: (st: State, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'ask'), yes: null }], // its check found the head
-  weigh: (st: State, o) =>
-    willing(st, Offers.pawnSide(o.to, 'leave'), Offers.pawnSide(o.from, 'leave'), cal(st.t), termsOf(st, o).day),
+  weigh: (st: State, o) => willing(st, Offers.pawnSide(o.to, 'leave'), o.from, cal(st.t), termsOf(st, o).day),
   settle,
   refused,
   what: words,
 });
 // ---- the basis `lighter` (VB-1763): a standing grant of wants.hours a day off the member's levy for the rest of this season ----
-const lighterWords = (st: State, o: Offer) =>
-  `an ask of a lighter levy by ${fullName(st.pawns[Offers.pawnSide(o.from, 'lighter')])}`;
+const lighterWords = (st: State, o: Offer) => `an ask of a lighter levy by ${fullName(st.pawns[o.from])}`;
 const BASES_WORDS: Record<string, (st: State, o: Offer) => string> = { leave: words, lighter: lighterWords };
 function lighterCheck(st: State, o: Offer) {
-  const from = Offers.pawnSide(o.from, 'lighter'),
+  const from = o.from,
     hh = homeOf(st, from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${from}'s household`;
   const w = o.wants;
@@ -347,10 +345,9 @@ Offers.basis('lighter', {
   wait: () => VOICE.wait,
   check: lighterCheck,
   answers: (st: State, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'ask'), yes: null }], // its check found the head
-  weigh: (st: State, o) =>
-    lightens(st, Offers.pawnSide(o.to, 'lighter'), Offers.pawnSide(o.from, 'lighter'), o.wants.hours, cal(st.t)),
+  weigh: (st: State, o) => lightens(st, Offers.pawnSide(o.to, 'lighter'), o.from, o.wants.hours, cal(st.t)),
   settle: (st: State, o) => {
-    const from = Offers.pawnSide(o.from, 'lighter'),
+    const from = o.from,
       hh = homeOf(st, from);
     if (!hh || hh.holder !== o.to) return 'the head has changed';
     const r = grant(st, o.to, from, { hours: o.wants.hours });
@@ -497,11 +494,10 @@ function askLighter(st: State, id: number, hours: number) {
 // ---- the basis `duty` (VB-1556): a member asks its head for a type of recurring work without a window as its own ----
 // @state pawn.dutied: absent, or the game day the pawn was last seen holding a duty (the morning's look); pawn.dutyAsked: absent, or the
 //   game day it last asked for a duty of its own accord (once a season, VOICE.dutyDays). Written only here.
-const dutyWords = (st: State, o: Offer) =>
-  `an ask of the ${o.wants.duty} duty by ${fullName(st.pawns[Offers.pawnSide(o.from, 'duty')])}`;
+const dutyWords = (st: State, o: Offer) => `an ask of the ${o.wants.duty} duty by ${fullName(st.pawns[o.from])}`;
 BASES_WORDS.duty = dutyWords;
 function dutyCheck(st: State, o: Offer) {
-  const from = Offers.pawnSide(o.from, 'duty'),
+  const from = o.from,
     hh = homeOf(st, from);
   if (!hh || hh.holder !== o.to) return `pawn ${o.to} is not the head of pawn ${from}'s household`;
   if (!atLeast(st, st.pawns[from], 'child')) return `${fullName(st.pawns[from])} is too young for a duty`;
@@ -529,10 +525,9 @@ Offers.basis('duty', {
   wait: () => VOICE.wait,
   check: dutyCheck,
   answers: (st: State, o) => [{ key: 'head', by: Offers.pawnSide(o.to, 'ask'), yes: null }], // its check found the head
-  weigh: (st: State, o) =>
-    dutyWilling(st, Offers.pawnSide(o.to, 'duty'), Offers.pawnSide(o.from, 'duty'), o.wants.duty),
+  weigh: (st: State, o) => dutyWilling(st, Offers.pawnSide(o.to, 'duty'), o.from, o.wants.duty),
   settle: (st: State, o) => {
-    const from = Offers.pawnSide(o.from, 'duty'),
+    const from = o.from,
       hh = homeOf(st, from);
     if (!hh || hh.holder !== o.to) return 'the head has changed';
     if (!dutyTypes().has(o.wants.duty)) return 'no such duty';
@@ -543,8 +538,8 @@ Offers.basis('duty', {
   // a no is a memory of the member's; no line in the village's log (a duty asked is a small matter, a leave a larger)
   refused: (st: State, o, no) => {
     VB.count.dutyRefused++;
-    const from = Offers.pawnSide(o.from, 'duty');
-    if (living(st, from) === null && living(st, no.by) === null) remember(st, from, no.by, 'refusedUs');
+    const from = o.from;
+    if (isLiving(st, from) && isLiving(st, no.by)) remember(st, from, no.by, 'refusedUs');
   },
   what: dutyWords,
 });

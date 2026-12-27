@@ -1,20 +1,19 @@
-// @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day by its head's
+// @sys sim/plandays [agency]: when a holder's plan is reviewed (design.md section 7, Planning days; VB-249): its planning day, a household's
 import type { Farmstead, Field, HouseholdPlan, PlanBase, Plans, State, VillagePlan } from '../types.ts';
 import type { Cal } from './rules.ts';
-import { WORK, DAY, TICKS, reviewAfter } from './rules.ts';
+import { WORK, DAY, TICKS, WEEK_DAYS, reviewAfter } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
 import * as M_sim_steps from './steps.ts';
 import * as Due from './due.ts';
 import { heldFarms } from './ownership.ts';
 import { sowOpen, frostSeen, frostExpected } from './weather.ts';
-import * as Traits from './traits.ts';
 import * as Workdays from './workdays.ts';
 import { KINDS } from './kinds.ts';
 import { afterLoad } from './registry.ts';
 import { on } from './events.ts';
 import * as VB from '../vb.ts';
-// diligence, staggered over the days and the hours of work, and out of turn when a window closes on it, its fields are due, a village's
-// work day comes or a store crosses a target; and the due-queue that opens the time-bound kinds for a household at their hours
+// once a game week, staggered over the days and the hours of work, and out of turn when a window closes on it, its fields are due, a
+// village's work day comes or a store crosses a target; and the due-queue that opens the time-bound kinds for a household at their hours
 
 // @state st.plans.due: [[hour, household id, index in WINDOWED]], sorted by hour, then id, then index: one entry per live household and
 //   time-bound kind, the hour its kind is next asked for the household (VB-249; Rules for cost, 4). Written only here.
@@ -34,13 +33,14 @@ const MORNING = Object.freeze({ hour: FIRST, from: 1, shares: FIRST * TICKS - 2,
 const morningStep = (id: number) => 1 + (id % MORNING.shares);
 // A due-queue entry: [hour, household id, index in WINDOWED] (st.plans.due).
 type DueEntry = Plans['due'][number];
-// Days between a holder's reviews: by its head's diligence, every third day (the lowest third), every second, or daily; a village's daily.
+// Days between a holder's reviews: a household's head plans once a game week, whatever its diligence (Kim, 26 Dec 2026: it planned
+// every day to every third by its diligence, 0.5 reviews a household-day; planning is the simulation's largest cost, and what cannot
+// wait for the planning day wakes a review of its own: a window closing, fields due, a store crossing a target); a household with no
+// head and a village daily.
 function cadence(st: State, plan: PlanBase) {
   if (plan.holder.type !== 'household') return 1;
   const head = st.households[plan.holder.id].holder;
-  if (head === null || head === undefined) return 1;
-  const d = Traits.of(st, head, 'diligence');
-  return d < 1 / 3 ? 3 : d < 2 / 3 ? 2 : 1;
+  return head === null || head === undefined ? 1 : WEEK_DAYS;
 }
 // The holder's next planning hour after `hour`: the first review hour, before the day is allotted (Kim, 4 Dec: the morning's plan
 // stands, so what a review posts is in it), on a day of its cycle offset by its id, so reviews spread over the days (rule 5); a village

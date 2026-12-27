@@ -6,6 +6,7 @@
 // @merge union
 const DYNASTY_PARTS = [
   ['tree', (id) => treeCompact(id)], // the compact tree, first
+  ['legacy', (id) => dynastyFacts(id)], // the dynasty it belongs to, and its legacy
   ['like', (id) => familyLikeness(id)], // what its children are known for, and whom they take after
   ['chron', (id) => chronicleLadder(id)], // the chronicle of the line (page/ui2chron)
 ];
@@ -53,6 +54,46 @@ function treeCompact(id) {
     `<div class="u2-tree">${h}</div>` +
     `<button type="button" class="u2-chip u2-twhole" data-hud="wholetree" data-pawn="${id}">` +
     `${svgIcon(24, 24, ICON_STEN.family, ICON_STROKE)}Whole tree</button>`
+  );
+}
+// ---- the dynasty (Kim, 26 Dec 2026; sim/dynasty) ----
+// Its name, and as chips its legacy, its place among the dynasties of the map and its living kin, each one's words a tap away; nothing for one of none.
+function dynastyFacts(id) {
+  const D = Sim.dynastyView(st, id);
+  if (!D) return '';
+  const { LEGACY } = VB['sim/dynasty'],
+    facts = [
+      {
+        k: 'legacy',
+        icon: goodIcon('legacy'),
+        n: statusN(D.legacy),
+        label: `Legacy ${statusN(D.legacy)}`,
+        why:
+          `Legacy ${statusN(D.legacy)}, gathered from the renown of its living kin: ${Math.round(1000 * D.gain) / 10} this year. ` +
+          `It halves in ${LEGACY.half} years, and a grown child begins with ${Math.round(100 * LEGACY.start)}% of it as renown.`,
+      },
+      {
+        k: 'dynplace',
+        icon: goodIcon('standing'),
+        n: `${D.place[0]}/${D.place[1]}`,
+        label: `Place ${D.place[0]} of ${D.place[1]}`,
+        why: `Its place by legacy among the ${plural(D.place[1], 'dynasty', 'dynasties')} of the map.`,
+      },
+      {
+        k: 'dynkin',
+        icon: goodIcon('people'),
+        n: String(D.kin.length),
+        label: `${D.kin.length} living`,
+        why:
+          `${D.kin.length} living.` +
+          (D.head !== null ? ` ${Sim.fullName(st.pawns[D.head])} leads it.` : '') +
+          (D.from ? ` A junior branch of the dynasty of ${D.from}.` : '') +
+          (D.branches.length ? ` Its junior branches: ${D.branches.join(', ')}.` : ''),
+      },
+    ];
+  return (
+    `<div class="u2-fcap">Dynasty of ${esc(D.name)}</div><div class="u2-facts">${factChips(facts, 'finfo')}</div>` +
+    factWords(facts, 'finfo')
   );
 }
 // ---- the family likeness (Kim, 25 Dec 2026) ----

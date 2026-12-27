@@ -4,6 +4,7 @@ import { B } from '../world/biomes.ts';
 import { SOIL, VEG } from '../world/terrain.ts';
 import * as M_culture from '../culture.ts';
 import { bfs, hexSteps } from './hex.ts';
+import { cultureAt } from './customs.ts';
 // The village fields this module owns, declared beside their code (the shared record is src/types.ts's Village; TypeScript merges them).
 declare module '../types.ts' {
   interface Village {
@@ -178,9 +179,7 @@ const FARM: Record<string, Gen<FarmCtx>> = { compass, owner, position, landmark,
 // The order of preference every culture starts with (culture.js NAME_PREFS; c.namePrefs on each culture), also used before cultures exist.
 const DEFAULT_PREFS = M_culture.NAME_PREFS;
 const prefsOf = (st: State, villageId: number) => {
-  const env = st && st.cenv,
-    s = env && villageId !== null ? env.settlements[villageId] : null,
-    c = s ? env.cultures[s.culture] : null;
+  const c = st && cultureAt(st, villageId);
   return (c && c.namePrefs) || DEFAULT_PREFS;
 };
 // A random stream of its own for a farm named in play and for a village (mulberry32 seeded by the house or centre tile; `salt` keeps

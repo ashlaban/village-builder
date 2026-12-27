@@ -22,6 +22,7 @@ import { outdoors } from './encounters.ts';
 import * as M_sim_projects from './projects.ts';
 import { talkHour, fadeRelations } from './relations.ts';
 import { reckonRenown } from './society.ts';
+import { reckonLegacy } from './dynasty.ts';
 import { lapseClaims } from './claims.ts';
 import { lapsedStakes } from './stakes.ts';
 import { growTrees } from './forest.ts';
@@ -143,6 +144,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/society',
     note: "a little of each adult's standing turns into renown",
     run: (st: State) => reckonRenown(st),
+  },
+  {
+    every: 'year',
+    when: cenv,
+    owner: 'sim/dynasty',
+    note: "a little of its living kin's renown turns into each dynasty's legacy",
+    run: (st: State) => reckonLegacy(st),
   },
   // ---- the winter's dates (VB-807): reckoned on autumn's first step, after its weather; each falls at 4:00 of its day (VB-808) ----
   {

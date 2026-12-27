@@ -101,7 +101,7 @@ Offers.basis('farmTenancy', {
   proposal: true,
   wait: () => Offers.PROPOSAL.days,
   check: (st: State, o: Offer) => {
-    const O = typeof o.from === 'number' ? holdingOf(st, o.from) : null,
+    const O = holdingOf(st, o.from),
       f = farmOf(st, o);
     if (!O || O.holder !== o.from) return 'a farm is let by the holder of a household';
     if (!f || FC.lettorOf(st, f) !== O) return 'only an empty farm the household owns can be let';
@@ -111,7 +111,7 @@ Offers.basis('farmTenancy', {
   },
   answers: (st: State, o) => [{ key: 'to', by: o.to as number, yes: null }],
   weigh: (st: State, o: Offer) => {
-    const O = holdingOf(st, o.from as number),
+    const O = holdingOf(st, o.from),
       f = farmOf(st, o);
     return !!O && !!f && takes(st, O, f, o.to as number);
   },
@@ -120,7 +120,7 @@ Offers.basis('farmTenancy', {
     return f ? `the tenancy of ${f.name} in ${st.villages[f.village].name}` : 'the tenancy of a farm';
   },
   settle: (st: State, o: Offer) => {
-    const O = holdingOf(st, o.from as number),
+    const O = holdingOf(st, o.from),
       f = farmOf(st, o),
       id = o.to as number;
     if (!O || !f || FC.lettorOf(st, f) !== O) return 'the farm is no longer its to let';

@@ -59,6 +59,7 @@ function green(st, v, ids) {
   assert.deepStrictEqual(Object.keys(Customs.PRACTICES), [
     'noDecision',
     'alderman',
+    'descent',
     'riteDays',
     'spinning',
     'lots',

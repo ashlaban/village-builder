@@ -134,7 +134,7 @@ function payDue(st: State, hh: Household, o: Obligation, { n, animals }: { n?: a
     paid = payInAnimals(st, hh, at as Household, n, animals); // led home by its household (sim/herds)
     Obligations.fulfil(st, o.id, paid, why);
   } else if (at) {
-    const r = setAside(st, hh, at, n, o.kind as 'wage' | 'share' | 'rent');
+    const r = setAside(st, hh, at, n, { kind: o.kind as 'wage' | 'share' | 'rent' });
     if (r !== true) return r;
     Obligations.fulfil(st, o.id, n, why);
   } else Obligations.fulfil(st, o.id, n, why, { from: hh, to: to as Pawn, good: 'grain' });
@@ -156,7 +156,7 @@ function repayLoan(st: State, hh: Household, o: Obligation, n: number, inGrain: 
   const to = creditorOf(st, o) as Household | Village,
     good = goodOfLoan(o),
     rations = inGrain ? Math.ceil(n * grainEach(o) - 1e-9) : n;
-  const r = inGrain ? setAside(st, hh, to, rations) : setAside(st, hh, to, n, 'loan', good);
+  const r = inGrain ? setAside(st, hh, to, rations) : setAside(st, hh, to, n, { good });
   if (r !== true) return r;
   Obligations.fulfil(st, o.id, n, { kind: 'loan', id: o.id });
   if (o.source === 'credit' && isHousehold(to)) {

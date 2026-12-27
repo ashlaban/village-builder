@@ -12,7 +12,7 @@ import { SPEED, TRAVEL, YEAR } from './rules.ts';
 import { on } from './events.ts';
 import { issue, register } from './commands.ts';
 import { atLeast, rationOf } from './ages.ts';
-import { fullName, leaves, living, personEvent, unplanned, farmerOf } from './records.ts';
+import { fullName, leaves, notLivingWhy, personEvent, unplanned, farmerOf } from './records.ts';
 import * as Goods from './goods.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
@@ -74,11 +74,11 @@ VB.counter('saleStops', 'Buyers dealt with on a round with ordered goods (sim/se
 const TOLERANCE = 1e-9;
 const PAYS: readonly SalePay[] = ['grain', 'debt', 'gift'];
 const houseOf = (st: State, hh: Household) => st.farmsteads[hh.farmstead].house;
-const weightOf = (x: SaleLot) => (x.n / Goods.goodOf(x.good).quantum) * FAIR.weight[Goods.goodOf(x.good).lump];
+const weightOf = (x: SaleLot) => x.n * Goods.weightOf(x.good);
 const weigh = (lots: SaleLot[]) => lots.reduce((w, x) => w + weightOf(x), 0);
 // What a lot costs its buyer, in rations: the price agreed, by the grade of its work where the good has grades (as sim/asks at the door)
 function priceOf(x: SaleLot) {
-  const by = Targets.MADE.get(x.good).gradeWorth;
+  const by = Targets.madeOf(x.good).gradeWorth;
   return (x.n / Goods.goodOf(x.good).quantum) * x.price * (by && x.grade !== undefined ? by(x.grade) : 1);
 }
 const price = (lots: SaleLot[]) => lots.reduce((w, x) => w + priceOf(x), 0);
@@ -92,7 +92,7 @@ function stockOf(st: State, m: Household) {
       price = agreed(good, a),
       graded = Object.hasOwn(Stores.GRADED, good);
     if (!spare.has(good)) {
-      spare.set(good, Math.floor((Targets.MADE.get(good).held(st, m) - Targets.need(st, m, good)) / q + TOLERANCE));
+      spare.set(good, Math.floor((Targets.madeOf(good).held(st, m) - Targets.need(st, m, good)) / q + TOLERANCE));
       if (graded) grades.set(good, [...(Stores.gradesOf(m, good) || [])]);
     }
     let left = Math.min(spare.get(good)!, Math.ceil(a.n / q - TOLERANCE));
@@ -205,7 +205,7 @@ function tradeView(st: State, m: Household): OrdersOf[] {
     by.set(good, g);
   }
   for (const g of by.values()) {
-    const M = Targets.MADE.get(g.good),
+    const M = Targets.madeOf(g.good),
       spare = Math.floor((M.held(st, m) - Targets.need(st, m, g.good)) / Goods.goodOf(g.good).quantum + TOLERANCE);
     g.ready = Math.max(0, Math.min(Math.ceil(g.n - TOLERANCE), spare));
     if (g.ready < g.n - TOLERANCE && M.lacks) g.lacks = M.lacks(st, m);
@@ -525,7 +525,8 @@ on(
 register('sell', {
   name: 'Sell ordered goods',
   does: 'A head sends one of the household round to its buyers with the goods they ordered, the next morning.',
-  check: (st: State, c) => living(st, c.actor) || sellWhy(st, c.actor, c.target ?? c.actor, c.args && c.args.stops),
+  check: (st: State, c) =>
+    notLivingWhy(st, c.actor) || sellWhy(st, c.actor, c.target ?? c.actor, c.args && c.args.stops),
   run: (st: State, c) => planRound(st, c.actor, c.target ?? c.actor, c.args.stops!),
 });
 // PAGE: what it gives the page through the Sim facade (src/sim.ts joins the lists, VB-1944)
