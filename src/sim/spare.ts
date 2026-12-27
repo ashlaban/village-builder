@@ -14,6 +14,7 @@ import { bufferOf } from './traits.ts';
 //   pay    its floor, HELP.floorDays of its need: a debt, a price, a wage, a share, a brewing; no deal takes it lower (VB-182)
 //   give   20 to 60 days of its need, by its head's generosity (sim/traits bufferOf): the yearly gift to the village store
 //   hire   its floor and SPARE.hireYears of its need: wages on its own projects (Kim, 22 Dec 2026)
+//   ease   its floor and SPARE.easeYears of its need: wages for everyday work, a neighbour's day in place of its own (sim/daywork)
 //   show   SPARE.buildYears of its need, the grain counted alone: the wages of a great house (sim/greathouse), so that it is raised from
 //          what would mostly rot
 //   lend   its floor and its need to the next harvest
@@ -21,12 +22,13 @@ import { bufferOf } from './traits.ts';
 //   sell   NEED.beyondYears of its need, all its food counted, and never its floor (Kim, 13 Dec 2026: "a rich one sells its grain
 //          beyond two years' need")
 // A village's store holds back the seed of its common fields, whatever it is asked for.
-export type Use = 'eat' | 'pay' | 'give' | 'hire' | 'show' | 'lend' | 'build' | 'sell';
+export type Use = 'eat' | 'pay' | 'give' | 'hire' | 'ease' | 'show' | 'lend' | 'build' | 'sell';
 
 // @tunable SPARE: hireYears, the years of its need a household keeps beyond its floor before it hires hands for a project (a season;
-//   Kim, 22 Dec 2026: it was the means to marry, 1.5 years); buildYears, the years of its need it keeps before it takes up a project
+//   Kim, 22 Dec 2026: it was the means to marry, 1.5 years); easeYears, the years it keeps beyond its floor before it pays for everyday work
+//   (Proposed, 27 Dec 2026: what a rich farm holds beyond two years mostly rots); buildYears, the years of its need it keeps before it takes up a project
 //   (the means to marry's measure is the first value, VB-255).
-const SPARE = Object.freeze({ hireYears: 0.25, buildYears: MARRIAGE.means });
+const SPARE = Object.freeze({ hireYears: 0.25, easeYears: 2, buildYears: MARRIAGE.means });
 
 const aboveFloor = (st: State, hh: Household) => Stores.grainOf(hh) - keptOf(st, hh);
 const RULES: Record<Use, (st: State, hh: Household) => number> = {
@@ -35,6 +37,7 @@ const RULES: Record<Use, (st: State, hh: Household) => number> = {
   give: (st, hh) =>
     Stores.grainOf(hh) - Stores.reserved(st, hh, 'grain') - apart(st, hh) - bufferOf(st, hh.holder) * dailyNeed(st, hh),
   hire: (st, hh) => aboveFloor(st, hh) - SPARE.hireYears * (dailyNeed(st, hh) * YEAR_DAYS),
+  ease: (st, hh) => aboveFloor(st, hh) - SPARE.easeYears * (dailyNeed(st, hh) * YEAR_DAYS),
   show: (st, hh) => aboveFloor(st, hh) - SPARE.buildYears * (dailyNeed(st, hh) * YEAR_DAYS),
   lend: (st, hh) => aboveFloor(st, hh) - askDaysAt(st) * dailyNeed(st, hh),
   build: (st, hh) =>

@@ -12,7 +12,7 @@ import { walkable } from './walking.ts';
 import { gateSteps } from './entrances.ts';
 import { groundKey } from './fieldrec.ts';
 import { nextTo, farmedLand, useFieldScore } from './layout.ts';
-import { age } from './records.ts';
+import { age, unplanned } from './records.ts';
 import * as M_sim_weather from './weather.ts';
 import * as Projects from './projects.ts';
 import { freeFor } from './territory.ts';
@@ -122,6 +122,19 @@ const alone = (st: State, plan: HouseholdPlan, hh: Household) =>
 // alone): its ambition then breaks no field beyond the target (sim/projectmenu), which it would let go again.
 const freesFields = (st: State, plan: HouseholdPlan, hh: Household) =>
   alone(st, plan, hh) > targetOf(plan, 'fields').level;
+// The fields household hh hoes and sows in a year (sim/fieldwork underHands): as many as its hands can till, less those its other sources free,
+// and never fewer than it wants (Proposed, 27 Dec 2026). So a household that comes to live partly by its craft, its animals or its days of
+// work leaves a field in stubble at once, before it lets it go. A head its controller plans sows what it chooses.
+function fieldsSown(st: State, hh: Household) {
+  const plan = st.plans.households.get(hh.id),
+    T = targetOf(plan, 'fields');
+  if (!plan || !T) return Math.max(1, fieldsWorkable(st, hh));
+  if (hh.farmstead === null || (hh.holder !== null && unplanned(st, hh.holder))) return Math.max(1, T.workable);
+  let held = 0;
+  for (const g of [st.farmsteads[hh.farmstead], ...Own.heldFarms(st, hh.id)]) held += g.fields.length;
+  const freed = Math.max(0, alone(st, plan, hh) - T.level);
+  return Math.max(1, Math.min(T.workable, Math.max(T.level, Math.min(T.workable, held) - freed)));
+}
 // The field the head lets go this year, or null (at its planning day after the harvest, sim/plans): only the fields its other sources
 // free, those it would want on its fields alone (fieldsWanted with others false; so a household shrunk by a death or a marriage keeps
 // its fields, as before), over those it wants now; none while its head has chosen its fields (the head's own target governs, VB-253), and
@@ -348,6 +361,7 @@ export {
   yearlyRations,
   fieldsWorkable,
   fieldsWanted,
+  fieldsSown,
   clearHours,
   makingHours,
   SITE,
