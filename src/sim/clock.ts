@@ -937,7 +937,8 @@ function step(st: State) {
   if (idle.length) {
     const onDuty = !!st.daysToday || !!st.handsToday;
     const left = idle.filter((a) => !freeAct(st, a, c, onDuty)); // its own time after all have decided (a pastime may call another)
-    for (const a of left) if (!getAhead(st, a, c)) ownTime(st, a); // one through its list early may get ahead (Kim, 14 Dec)
+    // one another's choice called to work meanwhile has none; one through its list early may get ahead (Kim, 14 Dec)
+    for (const a of left) if (!a.job && !getAhead(st, a, c)) ownTime(st, a);
   }
   rest(st, all); // one left free with nothing in hand looks again at the next step (VB-473)
   obligedStep(st); // the windows of the tasks a household gave its members (sim/obliged)
