@@ -15,7 +15,17 @@ import { trailReach, routeHours, Heap } from './routes.ts';
 import { coastsFrom, rowHours, seaWay } from './sea.ts';
 import { boatShore, boatUse, seaShore } from './drying.ts';
 import { placeFields, siteScore, woodNear, makeFarmstead } from './layout.ts';
-import { living, log, fullName, spouseOf, unionOf, siblingsOf, kinNear, settlementIdOf, atFarm } from './records.ts';
+import {
+  notLivingWhy,
+  log,
+  fullName,
+  spouseOf,
+  unionOf,
+  siblingsOf,
+  kinNear,
+  settlementIdOf,
+  atFarm,
+} from './records.ts';
 import { villageAdded, hoursBetween } from './villagehours.ts';
 import { bufferOf, act } from './traits.ts';
 import { wishOf, moveWhy } from './wishes.ts';
@@ -39,6 +49,7 @@ import { addSettlement } from './society.ts';
 import { rationOf, ofAge } from './ages.ts';
 import * as Land from './land.ts';
 import { formed } from './forms.ts';
+import { cultureAt, cultureEnv } from './customs.ts';
 // The pawn and village fields this module owns, declared beside their code (the shared records are src/types.ts's; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -166,7 +177,11 @@ function landInUse(st: State) {
   for (const f of st.farmsteads) {
     for (const fd of f.fields) marks.add(fd.tile);
     if (f.household !== null)
-      for (const p of projectsOf(st, 'household', f.household)) marks.add(p.steps[p.open].place); // its projects (sim/projects)
+      // its projects (sim/projects): the open step's tile (a plot's ground has none: its tiles are marked below)
+      for (const p of projectsOf(st, 'household', f.household)) {
+        const { place } = p.steps[p.open];
+        if (place !== undefined) marks.add(place);
+      }
   }
   for (const v of st.villages)
     for (const p of [...v.plots, ...livePlots(st, v)]) for (const tr of tilesOf(p)) marks.add(tr.tile);
@@ -418,7 +433,9 @@ function takeProvisions(st: State, all: number[], prov: Provisions) {
 // A new village on tile `center`, founded by pawn p of village `home`, with no farm yet: it keeps the mother village's culture and
 // practice. A settler's (found) and a head's torp on new land (sim/torp) are founded so.
 function newVillage(st: State, home: Village, p: Pawn, center: number): Village {
-  const hs = st.cenv.settlements[home.id];
+  const hs = cultureEnv(st).settlements[home.id],
+    culture = cultureAt(st, home.id);
+  if (!culture) throw new Error(`village ${home.id} is of no culture`);
   const v = formed('village', {
     id: st.villages.length,
     name: foundedName(st, p, home, center),
@@ -438,7 +455,7 @@ function newVillage(st: State, home: Village, p: Pawn, center: number): Village 
   });
   st.villages.push(v);
   makePlan(st, 'village', v.id);
-  addSettlement(st, v, hs.culture, hs.practice, hs.tie);
+  addSettlement(st, v, culture.id, hs.practice, hs.tie);
   return v;
 }
 // ---- the basis `party` of sim/offers (VB-692; plan VB-682, sections 2 and 4.5): {from (the one who would leave), to (the first grown
@@ -447,7 +464,7 @@ function newVillage(st: State, home: Village, p: Pawn, center: number): Village 
 // drew them (partyOf); its minor children are not asked, and the caller leaves without leave (moveWhy). A yes is the leave verb. ----
 function partyWhy(st: State, o: Offer) {
   const g = o.gives || {},
-    p = typeof o.from === 'number' && Number.isInteger(o.from) ? st.pawns[o.from] : null;
+    p = st.pawns[o.from];
   if (!p || !p.alive) return `pawn ${o.from} is not a living pawn`;
   if (!st.villages[g.from] || !Array.isArray(g.all) || g.all[0] !== p.id || !Array.isArray(g.followers))
     return 'a party is called by its first, from its village';
@@ -455,7 +472,7 @@ function partyWhy(st: State, o: Offer) {
   return typeof whose === 'string' ? whose : {};
 }
 const partyAnswers = (st: State, o: Offer) => [
-  ...moveWhy(st, Offers.pawnSide(o.from, 'party'), null, 'settle')
+  ...moveWhy(st, o.from, null, 'settle')
     .filter((a) => a.by !== o.from)
     .map((a) => ({ key: a.key, by: a.by, yes: null })),
   ...o.gives.all
@@ -474,7 +491,7 @@ Offers.basis('party', {
     const g = o.gives,
       { from, all, followers, house, field, village, landing } = g;
     return issue(st, {
-      actor: Offers.pawnSide(o.from, 'party'),
+      actor: o.from,
       verb: 'stakeSite',
       args: {
         from,
@@ -489,7 +506,7 @@ Offers.basis('party', {
   },
   subject: (st: State, o: Offer) => o.from,
   where: (st: State, o: Offer) => o.gives.from,
-  what: (st: State, o: Offer) => `the party of ${fullName(st.pawns[Offers.pawnSide(o.from, 'party')])} for new land`,
+  what: (st: State, o: Offer) => `the party of ${fullName(st.pawns[o.from])} for new land`,
 });
 // The chance to leave after `felt` rounds of waiting: SETTLE.chance[k] at k + 1 rounds, the last from then on, in a line between them
 // and from none at 0. The rounds felt are those waited over the pressure the pawn needs (TRAITS.acts.ambition.settle, 1 at ambition 0.5,
@@ -644,7 +661,7 @@ function stakeWhy(st: State, c: CommandOf<'stakeSite'>) {
   if (!a.party || !Array.isArray(a.party.all) || a.party.all[0] !== c.actor)
     return 'the party must be led by the actor';
   for (const id of a.party.all) {
-    const dead = living(st, id);
+    const dead = notLivingWhy(st, id);
     if (dead) return dead;
     if (Sites.siteOf(st, id)) return `${fullName(st.pawns[id])} is of a party with a site already`;
   }

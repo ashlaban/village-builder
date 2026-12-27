@@ -5,6 +5,7 @@ import * as VB from '../vb.ts';
 import * as M_sim_customs from './customs.ts';
 import { DIMS, OFF, NOPT, TOTAL, optIndex } from './customs.ts';
 import { AGES } from './ages.ts';
+import { regard } from './regard.ts';
 // The pawn fields this module owns, declared beside their code (the shared record is src/types.ts's Pawn; TypeScript merges them).
 declare module '../types.ts' {
   interface Pawn {
@@ -208,7 +209,7 @@ function settlementStep(env: CultureEnv, hooks: Hooks, dt: number, rand: () => n
 // read the same ones. tie: the weight of a tie of stored weight w0 to q; age: the young are moved more; social, cause and interest: the
 // rates of a custom of weight m; mixed: the company's share mixed with the settlement's mean; anchor: the pull back to what was learned young.
 const WEIGH = Object.freeze({
-  tie: (w0: number, q: Pawn) => w0 * q.standing * (q.advocate ? P.advocacyWeight : 1),
+  tie: (w0: number, q: Pawn) => w0 * regard(q, 'talk') * (q.advocate ? P.advocacyWeight : 1),
   age: (age: number) => (age < 25 ? 1.5 : age < 50 ? 1 : 0.6),
   social: (m: number, rate: number, ageF: number) => m * P.social * rate * ageF,
   cause: (m: number, rate: number, ageF: number) => P.persuasion * Math.pow(m, 0.75) * rate * ageF,
@@ -287,8 +288,9 @@ function driftPerson(p: Pawn, hooks: Hooks, dt: number, rand: () => number, { mu
 // arrays grow here with the pawns' (culture.js and sim/society hold them), since how short they are tells how short the pawns' are.
 function grownCustoms(st: State) {
   const C = M_sim_customs;
-  if (!st.cenv || !st.cenv.cultures.length) return;
-  const old = st.cenv.cultures[0].customs.length;
+  const cultures = C.culturesOf(st);
+  if (!st.cenv || !cultures.length) return;
+  const old = cultures[0].customs.length;
   if (old >= C.DIMS.length) return;
   const base = C.fromArchetype('oldNordic'),
     from = C.OFF[old],
@@ -303,10 +305,10 @@ function grownCustoms(st: State) {
     return out;
   };
   const longer = (a: Int8Array) => Int8Array.from([...a, ...base.slice(a.length)]);
-  for (const c of st.cenv.cultures) c.customs = longer(c.customs);
+  for (const c of cultures) c.customs = longer(c.customs);
   for (const v of st.cenv.settlements) {
     if (v.practice) v.practice = longer(v.practice);
-    v.lastSupport = grow(v.lastSupport);
+    if (v.lastSupport) v.lastSupport = grow(v.lastSupport);
   }
   for (const p of st.pawns) {
     p.att = grow(p.att);

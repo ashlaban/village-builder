@@ -114,7 +114,7 @@ const HINTS = {
   'sim/outlook': { left: 'local' }, // what a plan by hand leaves out, made fresh each reckoning
   'sim/surprise': { d: 'local' }, // the review's own data, made fresh each review (sim/plans reviewed)
   culture: { p: 'pawn', s: 'settlement', c: 'culture', nc: 'culture', a: 'local' }, // the culture's people are st.pawns
-  'sim/attitudes': { p: 'pawn', s: 'settlement', a: 'local' }, // the people of the environment are st.pawns
+  'sim/attitudes': { p: 'pawn', s: 'settlement', c: 'culture', a: 'local' }, // the people of the environment are st.pawns
   'sim/saves': { v: 'local', h: 'household|village', e: 'local' },
   'sim/byre': { a: 'candidate' }, // byre: a candidate for slaughter {herd, head | sheep}
   'sim/rng': { r: 'st.rng' },
@@ -168,7 +168,7 @@ const HINTS = {
   'sim/facilities': { fac: 'st.facilities[]' },
   'sim/facilityrecords': { fac: 'st.facilities[]', I: 'st.facilityIdx' },
   'sim/pot': { units: 'local' },
-  'sim/hands': { d: 'st.handsToday' },
+  'sim/hands': { d: 'st.handsToday', e: 'st.handsToday' }, // e: a lent hand, its entry
   'sim/sites': { s: 'st.sites[]', k: 'st.sites[]', walls: 'st.sites[]', tr: 'st.sites[]', x: 'local' }, // a site and its plot's steps (VB-787)
   'sim/fit': { memo: 'local' },
   'sim/occasions': { memo: 'local' }, // scratch maps of one pass (VB-1848)

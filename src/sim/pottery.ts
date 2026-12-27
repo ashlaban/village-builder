@@ -283,7 +283,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'pot',
   rations: 0,
-  weight: 1,
+  weight: 3,
   perish: null,
   keeping: true,
 });
@@ -298,7 +298,7 @@ Goods.declareGood({
   quantum: 1,
   lump: 'pot',
   rations: 0,
-  weight: 1,
+  weight: 3,
   perish: null,
   keeping: false,
 });

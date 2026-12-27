@@ -23,8 +23,8 @@ const D = Sim.DAY,
 const d1 = Math.floor(st.t / D) + 1;
 while (st.t < d1 * D + 6.5) Sim.advance(st, 0.1);
 assert.ok(windows().length > 0, 'her tasks of the day have windows');
-for (const x of windows().filter((x) => x[1] > 0))
-  assert.ok(x[2] >= d1 * D + Sim.WORK[1] - 1e-9, `a window closes no earlier than the day's end: ${x}`);
+for (const x of windows().filter((x) => !x.judged))
+  assert.ok(x.end >= d1 * D + Sim.WORK[1] - 1e-9, `a window closes no earlier than the day's end: ${x.key} ${x.end}`);
 // a day kept: nothing late
 const late0 = VB.count.ranLate || 0;
 while (st.t < d1 * D + 20) Sim.advance(st, 0.1);
@@ -63,11 +63,14 @@ assert.deepStrictEqual(checkState(st), [], 'invariants');
   day.lists[w] = ['plow:done', ...keys];
   day.hours[w] = [3, 8, 1, 2];
   day.fits[w] = [4, 3, 2, 1];
-  const half = [keys[0], 8, now + 4, 7, now - 10, now - 2, 0],
-    old = [keys[1], 0, now - 14, 0, now - 20, now - 17, 0];
+  const half = { key: keys[0], given: 8, end: now + 4, worked: 7, from: now - 10, to: now - 2, away: 0, judged: false },
+    old = { key: keys[1], given: 3, end: now - 14, worked: 0, from: now - 20, to: now - 17, away: 0, judged: true };
   st.agents[w].due = [half, old];
   VB['sim/obliged'].obligedStep(st);
-  const at = (k) => (windows().find((x) => x[0] === k && x[1] > 0) || []).slice(4, 6).map((t) => t - now);
+  const at = (k) => {
+    const x = windows().find((x) => x.key === k && !x.judged);
+    return x && [x.from - now, x.to - now];
+  };
   assert.deepStrictEqual(at(keys[1]), [1, 2], "after the first task's last hour");
   assert.deepStrictEqual(at(keys[2]), [2, 4], 'and the next after it');
 }

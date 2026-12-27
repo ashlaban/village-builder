@@ -7,7 +7,7 @@ import { issue, register } from './commands.ts';
 import { trustOfHolder } from './ownership.ts';
 import * as M_sim_graph from './graph.ts';
 import {
-  living,
+  notLivingWhy,
   home,
   personEvent,
   log,
@@ -257,7 +257,7 @@ function handoverWhy(st: State, o: Offer, c: OfferCall) {
 const heirNo = (st: State, hh: Household, id: number) =>
   (lineOf(st, hh).find((e) => e.id === id) || { no: 'is not in line' }).no;
 function refusedHandover(st: State, o: Offer) {
-  const from = Offers.pawnSide(o.from, 'handover'),
+  const from = o.from,
     to = Offers.pawnSide(o.to, 'handover'),
     hh = st.households[o.gives.household],
     why = hh.dissolved ? null : heirNo(st, hh, to);
@@ -614,6 +614,7 @@ function wedBetrothed(st: State, b: Betrothal) {
       if (Number.isInteger(c) && c !== sp && by !== id) yielded.push({ id, sp, by, courted: c });
     }
   const olds = [st.pawns[b.man].household, st.pawns[b.woman].household]; // the households the wedding touches
+  const his = Terms.giftHouse(st, b.man, home)?.id ?? null; // whose the morning gift is to give, before he moves
   const why = issue(st, { actor: b.man, verb: 'marry', target: b.woman, args: { home }, source: 'round' });
   if (why !== true) return why;
   if (spouseOf(st, b.man) !== b.woman) return 'they have no farm to live on';
@@ -621,7 +622,7 @@ function wedBetrothed(st: State, b: Betrothal) {
   const lives = st.pawns[b.man].household,
     hh = st.households[st.households[home].dissolved && lives !== null ? lives : home];
   unbetroth(st, b);
-  Terms.settle(st, b.man, b.woman, b.terms, olds[1]); // the dowry led and laid, the morning gift booked to her
+  Terms.settle(st, b.man, b.woman, b.terms, olds[1], his); // the dowry led and laid, the morning gift set aside as hers
   for (const y of yielded) {
     const who = fullName(st.pawns[y.courted]),
       sp = fullName(st.pawns[y.sp]);
@@ -670,14 +671,8 @@ function refusedMatch(st: State, o: Offer, no: Answer) {
     }
   }
   const asked = o.asker === 'woman' ? 'man' : 'woman';
-  if (
-    !o.courted &&
-    no.key.startsWith(asked) &&
-    speaks(o, no) &&
-    no.by !== o.from &&
-    st.pawns[Offers.pawnSide(o.from, 'match')].alive
-  )
-    remember(st, Offers.pawnSide(o.from, 'match'), no.by, 'refusedSuit');
+  if (!o.courted && no.key.startsWith(asked) && speaks(o, no) && no.by !== o.from && st.pawns[o.from].alive)
+    remember(st, o.from, no.by, 'refusedSuit');
   const who = fullName(st.pawns[no.by]),
     said = why !== null && WHY_NO[why] ? `: ${WHY_NO[why]}` : '';
   for (const id of [o.gives.man, o.wants.woman])
@@ -747,8 +742,8 @@ register('marry', {
   does: 'Marry another, and set up home.',
   sources: ['round', 'debug'],
   check: (st: State, c) =>
-    living(st, c.actor) ||
-    living(st, c.target) ||
+    notLivingWhy(st, c.actor) ||
+    notLivingWhy(st, c.target) ||
     (c.actor === c.target
       ? 'one cannot marry oneself'
       : spouseOf(st, c.actor) !== null || spouseOf(st, c.target) !== null

@@ -38,7 +38,7 @@ const defaulted = (st: State, C: Household, D: Household): Obligation[] =>
 const askOf = (st: State, C: Household, D: Household) =>
   D.holder === null ? null : Enforcement.fieldFor(st, defaulted(st, C, D));
 const parties = (st: State, o: Offer) => ({
-  C: typeof o.from === 'number' ? holdingOf(st, o.from) : null,
+  C: holdingOf(st, o.from),
   D: typeof o.to === 'number' ? holdingOf(st, o.to) : null,
 });
 // the basis `fieldForDebt` (offer(target: the debtor household's holder, {basis: 'fieldForDebt'}))
@@ -101,7 +101,7 @@ Offers.basis('fieldForDebt', {
 });
 // The debts stay unpaid after a field asked for them was not given: their creditor, not played, decides on each now
 function toldNo(st: State, o: Offer) {
-  if (o.id === undefined || typeof o.from !== 'number' || unplanned(st, o.from)) return; // answered at once: chosen for the same day
+  if (o.id === undefined || unplanned(st, o.from)) return; // answered at once: chosen for the same day
   const { C, D } = parties(st, o);
   if (C && D && C.holder === o.from) for (const x of defaulted(st, C, D)) Enforcement.decide(st, o.from, x);
 }

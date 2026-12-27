@@ -39,6 +39,8 @@ export type Effect =
   | { k: 'frowned'; pawn: number; n: number }
   | { k: 'raised'; pawn: number; by: number; until: number; marks: { trait: string; high: boolean; word: string }[] }
   | { k: 'taught'; pawn: number; by: number; craft: string; until: number; word: string }
+  /** pawn founds a junior branch with n of its living kin, which begins with this legacy (sim/dynasty) */
+  | { k: 'branches'; pawn: number; n: number; legacy: number }
   | { k: 'pays'; pawn: number; n: number; good: string; once?: true }
   /** a journey there and back: its walking hours, the rations its walker eats, and the grain it carries out to pay */
   | { k: 'trip'; pawn: number; hours: number; food: number; pay: number };

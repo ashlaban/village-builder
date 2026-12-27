@@ -133,25 +133,26 @@ function haulToStore(st: State, from: Household, v: Village, n: number) {
   });
   return true;
 }
-// A loan's repayment (VB-312; Kim, 16 Nov: carried back when due), n grain of household `from` owed to household `to` or a village's
-// store: set aside at the debtor's house as the creditor's, the reason `loan`, and fetched by one of the creditor's (fetcherOf; with
-// none, it lies there for the creditor's hands, sim/lying), or carried to the green by one of the debtor's for a store (haulerOf);
-// within one farmstead it changes owner where it lies. Only the verb `repay` (sim/paying) calls it for a debt. True, or why not (no one to carry it
-// to the green: nothing is set aside). `kind` 'rent', 'share' or 'wage' (sim/paying): a rent, a sibling's share or a servant's wage owed to
-// household `to` or one who lives in it, set aside and fetched the same way, booked as what it is;
-// 'sale' (sim/tradeparty), goods bought far off, set aside at the seller's house and fetched by the buyer's trading party, or a
-// household's order fetched from its maker (sim/asks), its pieces of one `grade` a call.
-// A loan of goods (sim/loans) is repaid the same way in its good, to a household only, and only where one of it can fetch it.
+// Goods of household `from` set aside at its house as household `to`'s, and fetched by one of `to`'s (`carrier`, chosen already, else
+// its fetcherOf; with none, they lie there for its hands, sim/lying); within one farmstead they change owner where they lie. Owed to a
+// village's store, grain is carried to the green by one of `from`'s (haulerOf). True, or why not (nothing is set aside).
+// `kind`, what they are booked as: 'loan', a debt repaid (sim/paying, the verb `repay`) or a levied day paid for (sim/levies, the verb
+// `commute`; Kim, 16 Nov: carried back when due); 'rent', 'share' or 'wage', dues (sim/paying); 'sale', goods bought far off
+// (sim/tradeparty, sim/seabuy, sim/foodbuy) or an order fetched from its maker (sim/asks), its pieces of one `grade` a call.
+// `hold`: a sale left in the seller's store, held for the buyer until its fetcher takes it up there (sim/targets holds).
+type SetAside = {
+  kind?: 'loan' | 'rent' | 'share' | 'wage' | 'sale';
+  good?: string;
+  grade?: number;
+  hold?: boolean;
+  carrier?: number;
+};
 function setAside(
   st: State,
   from: Household,
   to: Household | Village,
   n: number,
-  kind: 'loan' | 'rent' | 'share' | 'wage' | 'sale' = 'loan',
-  good = 'grain',
-  grade?: number,
-  hold = false, // a sale left in the seller's store, held for the buyer until its fetcher takes it up there (sim/targets holds)
-  carrier = -1, // the one of household `to` who fetches it, chosen already (sim/tradeparty); -1: its fetcherOf
+  { kind = 'loan', good = 'grain', grade, hold = false, carrier = -1 }: SetAside = {},
 ) {
   const f = st.farmsteads[from.farmstead],
     parts: Record<string, number> = {};
@@ -168,32 +169,19 @@ function setAside(
     Stores.put(st, to, good, n, { kind, from: f.name, ...graded }, parts);
     return true;
   }
-  const stop: GiftStop =
-    kind === 'loan'
-      ? {
-          at: f.house,
-          from: from.id,
-          village: null,
-          name: f.name,
-          keep: false,
-          loan: true,
-          left: n,
-          parts,
-          ...goodOf(good),
-        }
-      : {
-          at: f.house,
-          from: from.id,
-          village: null,
-          name: f.name,
-          keep: false,
-          as: kind,
-          left: n,
-          parts,
-          ...goodOf(good),
-          ...graded,
-          ...(hold ? { hold: true } : {}),
-        };
+  const stop: GiftStop = {
+    at: f.house,
+    from: from.id,
+    village: null,
+    name: f.name,
+    keep: false,
+    ...(kind === 'loan' ? { loan: true } : { as: kind }),
+    left: n,
+    parts,
+    ...goodOf(good),
+    ...graded,
+    ...(hold ? { hold: true } : {}),
+  };
   const by = carrier >= 0 ? carrier : fetcherOf(st, to);
   if (by >= 0) goFetch(st, by, to, stop, f.village);
   else Lying.leave(st, 'leftGrain', n, f.house, { type: 'household', id: to.id }, { of: { parts } });

@@ -82,7 +82,7 @@ hh.digAt = undefined;
 check(D.stockOf('ore/iron') === I.oreLoads('iron'), 'the stock of rock iron ore is a bloom');
 const p = posts().find((q) => q.site === t);
 check(
-  !!p && p.good === 'ore/iron' && p.hours === MINE.hours,
+  !!p && p.good === 'ore/iron' && p.hours / p.loads === MINE.hours, // several loads with a hand cart (VB-684)
   `wanted: a load posted at ${MINE.hours} hours (${JSON.stringify(p)})`,
 );
 {

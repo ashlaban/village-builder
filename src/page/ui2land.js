@@ -1036,7 +1036,7 @@ function mapTap(sx, sy) {
 }
 // The act Ale evening at the house of the played head (Kim, 25 Dec 2026): the house opened tonight on a spare barrel, for those of the
 // villages near who wish to come. Its first tap shows the barrel it takes and what to expect of it (Kim, 26 Dec 2026): the guests, the
-// goodwill they would owe and the status, each a chip of the house with its words behind a tap; its second calls it. While it may
+// goodwill they would owe and the standing, each a chip of the house with its words behind a tap; its second calls it. While it may
 // not be called the act is dimmed and a tap says why (sim/venues aleView). Once called, a chip of the house says how many said yes.
 function aleAct(id, f, facts) {
   const guests = Sim.aleGuests(st, f.id);
@@ -1071,7 +1071,7 @@ function aleAct(id, f, facts) {
 // What to expect of an ale evening, a chip each with its words: X is sim/venues aleView's `expect`.
 function aleExpect(X) {
   const { BREW, YEAR_DAYS } = VB['sim/rules'],
-    each = Math.round(1 / (100 * BREW.standing)), // the guests it takes for one of status
+    each = Math.round(1 / (100 * BREW.standing)), // the guests it takes for one of standing
     M = VB['sim/ties'].SOCIAL.memories.ale,
     n = Math.max(1, Math.round(X.guests));
   if (!X.asked)
@@ -1109,8 +1109,8 @@ function aleExpect(X) {
       k: 'alestand',
       icon: goodIcon('standing'),
       n: `~${Math.max(1, Math.round(100 * X.status))}`,
-      label: 'Status to expect',
-      why: `Your status rises by 1 for every ${each} guests who come, for ${BREW.years} years.`,
+      label: 'Standing to expect',
+      why: `Your standing rises by 1 for every ${each} guests who come, for ${BREW.years} years.`,
     },
   ];
 }

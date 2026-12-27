@@ -125,7 +125,7 @@ delete agreed.price;
   ask.metal = { good: 'metal/iron', n: 4, each: 1, brings: true };
   Stores.put(st, near, 'metal/iron', 4, 'plot');
   const [s] = S.saleTrip(st, maker, maker.holder, stops.slice(0, 1)).stops;
-  assert.strictEqual(s.grain, TRAVEL.load - 4 * VB['sim/fair'].FAIR.weight.bar, 'grain beside the four blooms');
+  assert.strictEqual(s.grain, TRAVEL.load - 4 * VB['sim/goods'].weightOf('metal/iron'), 'grain beside the four blooms');
   Stores.take(st, near, 'metal/iron', 4, 'plot');
   delete ask.price;
   delete ask.metal;

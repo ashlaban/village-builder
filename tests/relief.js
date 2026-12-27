@@ -52,10 +52,7 @@ const mn = metres(noise),
   mp = metres(prov),
   low = mp.filter((m) => m < 25).length / mp.length,
   high = mp.filter((m) => m > 150).length / mp.length;
-check(
-  noise.heightModel === 'noise' && noise.metres === C.CLIMATE.metres,
-  'the noise model is the default, 1.0 = 120 m',
-);
+check(noise.heightModel === 'noise' && noise.metres === C.SCALE.metres, 'the noise model is the default, 1.0 = 120 m');
 check(prov.heightModel === 'provinces' && prov.metres === R.RELIEF.metres, 'the provinces model reads 1.0 as 350 m');
 check(
   mp[mp.length - 1] <= R.RELIEF.mountains[1] + 1,

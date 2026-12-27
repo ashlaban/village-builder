@@ -111,7 +111,7 @@ const adults = (st, hh) =>
   assert.strictEqual(lent.length, 2, `two hands lent (${JSON.stringify(st.handsToday)})`);
   for (const [id, e] of lent) {
     assert.ok(
-      st.pawns[id].household === A.id && e[0] === B.id && e[1] > 0 && e[1] <= 4,
+      st.pawns[id].household === A.id && e.household === B.id && e.given > 0 && e.given <= 4,
       `lent ${id}: ${JSON.stringify(e)}`,
     );
     assert.strictEqual(eligible(st, j, st.pawns[id]), 'helper', 'a hand lent takes the hoeing as a helper');
@@ -129,10 +129,10 @@ const adults = (st, hh) =>
     Sim.advance(st, 0.1);
     dropAll(`household:${A.id}`);
   }
-  const worked = lent.map(([, e]) => e[2]);
+  const worked = lent.map(([, e]) => e.worked);
   assert.ok(
-    worked.every((h, i) => h > 0 && h <= lent[i][1][1] + 0.11),
-    `each hand worked its hours and no more (${worked}, of ${lent.map(([, e]) => e[1])})`,
+    worked.every((h, i) => h > 0 && h <= lent[i][1].given + 0.11),
+    `each hand worked its hours and no more (${worked}, of ${lent.map(([, e]) => e.given)})`,
   );
   assert.ok(
     lent.every(([id]) => !(st.agents[id].job && st.agents[id].job.owner.id === B.id) && !j.claims.includes(id)),
