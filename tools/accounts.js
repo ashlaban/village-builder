@@ -8,7 +8,7 @@
 //               and the hunt), milk (and butter)
 //   received    gifts into households and into the village store, packs brought home, provisions, shares and farms handed on
 //   outlets     seed sown; eaten as meals (into the pot, by food), uncooked (grain and flour), fresh (gathered food as it is), from the larder, seed
-//               eaten; feasts; brewed; given (to households, to the village store, out of the store), packed for journeys, provisions,
+//               eaten; feasts; brewed; fed to the herds; given (to households, to the village store, out of the store), packed for journeys, provisions,
 //               shares and handings on; rotted in households (grain, fresh food, the larder) and in the village store; left with a
 //               household that ended (its stores go with its farm); died holding: a pawn's stake when it dies, which nothing moves
 //   stores      the change over the year in grain, flour, fish by the rack, fresh food, the larder, the village
@@ -93,8 +93,8 @@ const X = 'x:';
 // nothing (the milk a crowded pasture cost)
 // 'lying' (VB-1910): what lay out and was lost there, never in a store: no movement of one
 const goodLine = (d) => (d.kind === 'milkbite' || d.kind === 'lying' ? null : (d.n > 0 ? 'in.' : 'out.') + d.kind);
-// A ledger entry or a yearly total of a food: the line it books to, or null when it moves food between two of a holder's stores (
-// grinding, drying) or is no movement (milkbite). holder: 'household' or 'village'; d: the entry (kind, n, crop, to, stake ...).
+// A ledger entry or a yearly total of a food: the line it books to, or null when it moves food between two of a holder's stores
+// (grinding, drying) or is no movement (milkbite). holder: 'household' or 'village'; d: the entry (kind, n, crop, to, stake ...).
 function lineOf(holder, d) {
   const k = d.kind,
     n = d.n,
@@ -114,6 +114,7 @@ function lineOf(holder, d) {
   if (k === 'seedMeal') return 'out.eaten.seed';
   if (k === 'feast') return 'out.feast';
   if (k === 'brew') return 'out.brewed';
+  if (k === 'fodder') return 'out.fodder'; // grain to spare, fed to the herds (sim/fodder)
   if (k === 'spoilage')
     return holder === 'village'
       ? 'out.rotted.store'
@@ -731,6 +732,7 @@ const LABELS = {
   'eaten.seed': 'eaten: the seed',
   feast: 'feasts',
   brewed: 'brewed',
+  fodder: 'fed to the herds',
   'given.toHouseholds': 'given to households',
   'given.toStore': 'given to the village store',
   'given.fromStore': 'given out of the village store',
