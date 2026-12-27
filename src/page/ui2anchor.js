@@ -259,9 +259,18 @@ function storeTools(hh) {
 // The hangings (VB-2280): a row for each grade held, with its own picture and what it shows, and one for the piece under way, how far it is.
 function storeHangings(hh) {
   const V = Sim.hangingsView(st, hh.id),
-    row = (icon, name, words, n) =>
+    own = Sim.hangingOwners(st, hh), // those a wife or another of the house has as its own (sim/heirlooms)
+    whose = (grade) =>
+      own
+        .filter((x) => x.grade === grade)
+        .map((x) => {
+          const words = `${x.n > 1 ? `${x.n} are` : 'One is'} ${st.pawns[x.pawn].given}'s own`;
+          return `<span title="${esc(words)}" aria-label="${esc(words)}">${faceImg(x.pawn, 'mini')}</span>`;
+        })
+        .join(''),
+    row = (icon, name, words, n, faces = '') =>
       `<li data-hanging><span class="u2-aico">${goodIcon(icon)}</span><span>${esc(name)}</span><span class="u2-adaywrap">` +
-      `<span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${n}</span></span><span class="u2-adaywrap"></span></li>`;
+      `<span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${n}</span></span><span class="u2-adaywrap">${faces}</span></li>`;
   return (
     V.held
       .map((x) =>
@@ -270,6 +279,7 @@ function storeHangings(hh) {
           'Hanging: ' + x.motif,
           `${x.n}, ${x.name} work, worth ${Math.round(x.worth)} rations each`,
           x.n,
+          whose(x.grade),
         ),
       )
       .join('') +
