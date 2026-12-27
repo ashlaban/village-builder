@@ -398,6 +398,7 @@ Targets.made({
   unit: 'bloom',
   whole: false,
   need: (st: State, hh: Household) => ironNeed(st, hh),
+  reserve: (st: State, hh: Household) => reserveOf(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     smelts(st, hh, f) ? Math.floor(spare / IRON.hours) : 0,
   held: (st: State, hh: Household) => ironOf(hh),

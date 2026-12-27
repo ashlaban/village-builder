@@ -1,18 +1,19 @@
 // @suite fast
-// The chest (sim/chest): a house with grain beyond its need means to lay iron by, one short of food lets it go; the chest is counted in the
-// estate and in what a daughter is given, and what is given is fetched as iron and kept by the house that has it.
+// The chest (sim/chest): a house with grain beyond its need means to lay metal by, one short of food lets it go; the chest is counted in the
+// estate, and what is given of it is fetched as metal and kept by the house that has it; who needs iron for tools is served before who saves.
 const assert = require('assert');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { YEAR_DAYS } = VB['sim/rules'];
 const Stores = VB['sim/stores'],
   Terms = VB['sim/terms'],
-  Iron = VB['sim/ironwork'],
   Targets = VB['sim/targets'],
   { CHEST, give } = VB['sim/chest'];
 const { dailyNeed } = VB['sim/hunger'];
 const IRON = 'metal/iron',
-  each = VB['sim/norms'].norm('worth', IRON);
+  COPPER = 'metal/copper',
+  worth = (good) => VB['sim/norms'].norm('worth', good),
+  near = (a, b, why) => assert.ok(Math.abs(a - b) < 1e-9, `${why}: ${a}, not ${b}`);
 const stage = VB.REVIEW_STAGES.find((s) => s.owner === 'sim/chest');
 const map = [
   '..............',
@@ -31,34 +32,48 @@ const [a, b] = st.households,
 
 // plenty of grain: at most a step a season, and the iron is part of what the house needs
 setGrain(a, 10 * year(a));
-const need = Targets.need(st, a, IRON);
+const use = Targets.useOf(st, a, IRON);
 look(a);
-assert.strictEqual(a.chest, CHEST.step, 'a step laid by');
-assert.ok(Math.abs(Targets.need(st, a, IRON) - need - CHEST.step) < 1e-9, 'it is iron the house now lacks');
+assert.deepStrictEqual(a.chest, { [IRON]: CHEST.step }, 'a step laid by, of iron where no copper is to be had');
+near(Targets.need(st, a, IRON), use + CHEST.step, 'it is iron the house now lacks');
+assert.ok(!Targets.saves(st, a, IRON) || use === 0, 'its tools lack iron first');
 look(a);
-assert.strictEqual(a.chest, CHEST.step, 'what it still waits for is not asked for twice');
-Stores.put(st, a, IRON, Iron.mendingKept(st, a) + CHEST.step, 'start');
+assert.deepStrictEqual(a.chest, { [IRON]: CHEST.step }, 'what it still waits for is not asked for twice');
+Stores.put(st, a, IRON, use, 'start');
+assert.ok(Targets.saves(st, a, IRON), 'its tools served, it lacks only its savings');
+Stores.put(st, a, IRON, CHEST.step, 'start');
 look(a);
-assert.strictEqual(a.chest, 2 * CHEST.step, 'the next step once it has the first');
+assert.deepStrictEqual(a.chest, { [IRON]: 2 * CHEST.step }, 'the next step once it has the first');
 
-// counted in the estate, no more than is held
-assert.strictEqual(Terms.chestWorth(a), Math.min(a.chest, Math.floor(Stores.heldOf(a, IRON) + 1e-9)) * each);
-const estate = Terms.estateWorth(st, a);
-Terms.COUNTS.chest = false;
-assert.strictEqual(estate - Terms.estateWorth(st, a), CHEST.step * each, 'the estate counts it');
-Terms.COUNTS.chest = true;
-assert.strictEqual(Terms.inIron(a, each * 1.5), each, 'whole blooms only');
-assert.strictEqual(Terms.inIron(a, each * 9, each * CHEST.step), 0, 'none twice');
+// a maker's reserve is for who needs iron, not for who saves it, and its own savings come after it
+const spec = Targets.madeOf(IRON),
+  reserve = 5;
+Targets.MADE.set(IRON, { ...spec, reserve: () => reserve });
+assert.strictEqual(Targets.leftFor(st, a, b, IRON, 7), 2, 'a saver has what is beyond the reserve');
+assert.strictEqual(Targets.leftFor(st, b, a, IRON, 7), 7, 'one who needs it has all');
+near(Targets.need(st, a, IRON), use, "a maker's savings hold nothing back from its buyers while its reserve is short");
+Targets.MADE.set(IRON, spec);
+
+// counted in the estate, no more than is held; iron and copper together, to the nearest whole pieces
+assert.strictEqual(Terms.chestWorth(a), CHEST.step * worth(IRON));
+const estate = Terms.estateWorth(st, a),
+  chest = a.chest;
+a.chest = undefined;
+assert.strictEqual(estate - Terms.estateWorth(st, a), CHEST.step * worth(IRON), 'the estate counts it');
+a.chest = { ...chest, [COPPER]: 2 };
+Stores.put(st, a, COPPER, 2, 'start');
+assert.deepStrictEqual(Terms.chestLots(a, 75).lots, { [IRON]: 1, [COPPER]: 1 }, 'the pieces nearest from below');
+assert.strictEqual(Terms.fromChest(a, 1000, Terms.chestWorth(a) - 29), 0, 'what is promised is not promised twice');
 
 // given: out of the one store, and the other means to keep it
 const held = Stores.heldOf(a, IRON);
-assert.strictEqual(give(st, a, b, 2), 2);
-assert.ok(Math.abs(Stores.heldOf(a, IRON) - (held - 2)) < 1e-9);
-assert.strictEqual(a.chest, 2 * CHEST.step - 2);
-assert.strictEqual(b.chest, 2);
+assert.strictEqual(give(st, a, b, 75), 70);
+near(Stores.heldOf(a, IRON), held - 1, 'a bloom out of the store');
+assert.deepStrictEqual(a.chest, { [IRON]: 2 * CHEST.step - 1, [COPPER]: 1 });
+assert.deepStrictEqual(b.chest, { [IRON]: 1, [COPPER]: 1 });
 
 // short of food: let go
 setGrain(b, 0);
 look(b);
 assert.strictEqual(b.chest, undefined, 'a hungry house keeps no savings');
-console.log('CHEST OK: laid by, counted, given and let go');
+console.log('CHEST OK: laid by after the tools are served, counted, given and let go');

@@ -78,19 +78,34 @@ VB.counter(
   'termsValued',
   'Households valued for a match offered, its dowry and its morning gift: two an offer (sim/terms, VB-276)',
 );
-// The iron laid by in household hh's chest (sim/chest), at customary worth: savings, counted in an estate and a dowry (a trial, 26 Dec 2026).
-// COUNTS.chest false: it goes to the heir with the house, uncounted, as all goods but grain and animals do
-const COUNTS = { chest: true };
-// @reads household.chest: sim/chest, which gives the iron out, is loaded after this module
-const chestWorth = (hh: Household) =>
-  COUNTS.chest && hh.chest
-    ? Math.min(hh.chest, Math.floor(Stores.heldOf(hh, 'metal/iron') + 1e-9)) * Norms.norm('worth', 'metal/iron')
-    : 0;
-// Of n rations household hh owes, what its chest can pay in whole blooms, `promised` rations of it left for others
-function inIron(hh: Household, n: number, promised = 0) {
-  const each = Norms.norm('worth', 'metal/iron');
-  return Math.max(0, Math.floor((Math.min(n, chestWorth(hh) - promised) + 1e-9) / each)) * each;
+// The metals laid by in household hh's chest (sim/chest): whole pieces, no more than its store holds; [good, pieces, worth of one]
+// @reads household.chest: sim/chest, which gives the metal out, is loaded after this module
+const inChest = (hh: Household) =>
+  Object.entries(hh.chest ?? {}).map(([good, n]): [string, number, number] => [
+    good,
+    Math.min(n, Math.floor(Stores.heldOf(hh, good) + 1e-9)),
+    Norms.norm('worth', good),
+  ]);
+// The chest at customary worth: savings, counted in an estate and a dowry (Kim, 26 Dec 2026)
+const chestWorth = (hh: Household) => inChest(hh).reduce((sum, [, n, each]) => sum + n * each, 0);
+// The pieces of household hh's chest that come nearest n rations from below, by good, and what they are worth
+function chestLots(hh: Household, n: number) {
+  let best: { lots: Lots; worth: number } = { lots: {}, worth: 0 };
+  const pick = ([x, ...rest]: [string, number, number][], lots: Lots, worth: number) => {
+    if (!x) {
+      if (worth > best.worth) best = { lots, worth };
+      return;
+    }
+    const [good, have, each] = x;
+    for (let k = Math.min(have, Math.floor((n - worth + 1e-9) / each)); k >= 0; k--)
+      pick(rest, k ? { ...lots, [good]: k } : lots, worth + k * each);
+  };
+  pick(inChest(hh), {}, 0);
+  return best;
 }
+// Of n rations household hh owes, what its chest can pay, `promised` rations of it left for others
+const fromChest = (hh: Household, n: number, promised = 0) =>
+  hh.chest ? chestLots(hh, Math.min(n, chestWorth(hh) - promised)).worth : 0;
 // ---- the valuation: one a household (VB.count.termsValued) ----
 // Household hh's estate as its inheritance divides it (sim/heirs transfer; one reckoning, VB-276): the fields it owns (sim/ownership,
 // VB-311) and its grain at SHARES' rates, its livestock at customary worth (Kim, 8 Dec 2026), less `less` (a widow's dower), never
@@ -328,15 +343,15 @@ function pay(st: State, from: Household, to: Household, n: number, id: number, n
   lead('ewe', n - paid);
   return paid;
 }
-// Of n rations, the part paid from `from`'s chest: iron's part of what the house has to give from, in whole blooms (sim/chest gives them)
+// Of n rations, the part paid from `from`'s chest: the metal's part of what the house has to give from, to the nearest bloom (sim/chest
+// gives the pieces)
 function payChest(st: State, from: Household, to: Household, n: number) {
-  const held = chestWorth(from),
-    each = Norms.norm('worth', 'metal/iron'),
-    k = held > 0 ? Math.min(Math.round((n * held) / (held + movableWorth(st, from)) / each), Math.floor(n / each)) : 0;
-  if (!(k > 0)) return 0;
-  const gave: number[] = [];
-  emit(st, 'chestGiven', { from, to, n: k, gave });
-  return gave[0] * each;
+  const held = from.chest ? chestWorth(from) : 0;
+  if (!(held > 0)) return 0;
+  const part = (n * held) / (held + movableWorth(st, from)) + Norms.norm('worth', 'metal/iron') / 2,
+    gave: number[] = [];
+  emit(st, 'chestGiven', { from, to, most: Math.min(n, part), gave });
+  return gave[0];
 }
 // Up to n rations of the grain `from` can pay with (sim/spare), laid at its house to be borne to `to`'s; returns the rations given
 function payGrain(st: State, from: Household, to: Household, n: number, id: number) {
@@ -655,9 +670,9 @@ on('seasonJudged', 'sim/terms', (st: State, d) => {
   }
 });
 export {
-  COUNTS,
   chestWorth,
-  inIron,
+  chestLots,
+  fromChest,
   TERMS,
   movableWorth,
   estateWorth,
