@@ -211,8 +211,8 @@ function setApart(st: State, hh: Household, grade: number) {
       !due.some((d) => d.to === a.household && d.made === a.made)
     )
       next = a;
-  if (next) due.push({ grade, to: next.household, made: next.made });
-  hh.hangingsDue = due.length ? due : undefined;
+  const all = next ? [...due, { grade, to: next.household, made: next.made }] : due;
+  hh.hangingsDue = all.length ? all : undefined;
 }
 // A hanging under way at a household that dies out (sim/heirs) comes apart: the yarn in it goes back to the store, and on with the rest
 function unpick(st: State, hh: Household) {
@@ -251,7 +251,7 @@ const KINDS: Record<string, JobKind> = {
       },
     },
     value: {
-      rank: Textile.rank,
+      rank: Textile.KINDS.weave.rank, // whoever weaves
       urgency: () => HANGING.urgency,
       orders: () => [GOOD],
     },
