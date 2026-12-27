@@ -34,6 +34,7 @@ const FAMILY: Record<string, string> = {
   stonebase: 'build',
   tileroof: 'build',
   outbuilding: 'build',
+  publicwork: 'build',
   raise: 'build',
   quarry: 'build',
   housewell: 'build',

@@ -118,6 +118,7 @@ const STATUS_ROWS = {
   followers: ['Followers', () => goodIcon('people')],
   house: ['House', () => actIcon('home')],
   stones: ['Memorial stones', () => goodIcon('memorial')],
+  works: ['Bridges and churches', () => actIcon('build')],
   gifts: ['Gifts', () => actIcon('gift')],
   office: ['Alderman', () => goodIcon('standing')],
   ale: ['Ale poured', () => goodIcon('ale')],
