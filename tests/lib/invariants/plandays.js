@@ -58,14 +58,15 @@ module.exports = function check(st, bad, $) {
         }
         if (type !== 'household') {
           // VB-257: a village's routines this year: at most MAX_ROUTINES, each a known routine, once; set by the founders, the meeting or a
-          // practice of what follows a meeting that did not decide
+          // practice of what follows a meeting that did not decide; when that is no village work, only one its alderman may lay out unchosen
+          // (ownCall: the village's green, the church its meeting voted) has joined since
           const PL = globalThis.VB['sim/plans'],
             R = routinesOf(plan);
           if (
             VB['sim/routines'].routinesWhy(R) ||
             !['founded', 'meeting', 'nothing', 'asLastYear'].includes(plan.routinesBy) ||
             !Number.isInteger(plan.routinesYear) ||
-            (plan.routinesBy === 'nothing' && R.length)
+            (plan.routinesBy === 'nothing' && R.some((k) => !VB['sim/routinekinds'].VILLAGE_ROUTINES[k].ownCall))
           )
             bad.push(`plans: village ${id} has routines ${JSON.stringify(R)} by ${plan.routinesBy}`);
           // VB-1768: its routines' lots: the season last laid, each household's lots a season within OUTER.lotMax, the work left in whole days
