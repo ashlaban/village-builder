@@ -6,7 +6,7 @@ const assert = require('assert');
 const VB = require('../src/load.js');
 const { state } = require('./lib/probe.js');
 const { DAY, YEAR, HERD } = VB['sim/rules'];
-const { PLACED, placeAnimals, askForCows, layPlacedRents, placingLots, placingAsked } = VB['sim/placed'];
+const { PLACED, placeAnimals, layPlacedRents, placingLots, placingAsked } = VB['sim/placed'];
 const Sim = VB.sim,
   { issue } = VB['sim/commands'];
 const Obligations = VB['sim/obligations'],
@@ -134,16 +134,81 @@ const play = (st, hh) => assert.equal(Sim.inhabit(st, hh.holder), true);
   const [x] = placingLots(st, keeper, owner).keep;
   assert.equal(placingAsked(st, keeper.holder, owner.holder, { rent: 0.1, years: 5 }, x.lot)[0].yes, true);
 }
-// in spring a farm with hands, a meadow and a byre, and no cattle, asks a farm with cows to spare
+// a second cow is refused by a keeper with hay for one, the first still to be led home; so are ewes on their day
 {
-  const { st, herd } = world({ hay: 0, day: PLACED.spring });
-  for (let k = 0; k < 3; k++) Herds.addHead(st, herd, 'f', st.t - 4 * YEAR, 'cow');
-  askForCows(st);
-  assert(
-    Object.values(st.obligations || {}).some((o) => o.kind === 'placed'),
-    'one is placed',
-  );
-  assert(herd.head.length >= 1, 'the owner keeps its last');
+  const { st, owner, keeper, herd } = world({ hay: 30 });
+  Herds.addHead(st, herd, 'f', st.t - 4 * YEAR, 'cow');
+  const flock = Herds.herdOf(st, owner, 'sheep') || Herds.makeHerd(st, owner, 'sheep');
+  flock.ewes = 4;
+  const T = { rent: 0.1, years: 10 },
+    lots = placingLots(st, owner, keeper).place;
+  placeAnimals(st);
+  assert.equal(away(st, keeper)[0].head.length, 1);
+  const left = lots.find((x) => x.lot.head === herd.head[0].id);
+  assert.equal(placingAsked(st, owner.holder, keeper.holder, left.lot, T)[0].yes, false, 'no hay for two');
+  at(st, PLACED.ewesDay * DAY);
+  placeAnimals(st, true);
+  assert.equal(flock.ewes, 4, 'nor for the ewes');
+}
+// an owner who can winter its cows lets one go only for what she would bring it; one short of hay gladly
+{
+  const { st, owner, keeper, herd } = world();
+  Herds.addHead(st, herd, 'f', st.t - 4 * YEAR, 'cow');
+  const [x] = placingLots(st, keeper, owner).keep,
+    asked = (rent, years) => placingAsked(st, keeper.holder, owner.holder, { rent, years }, x.lot)[0].yes;
+  assert.equal(asked(0.05, 8), true);
+  Stores.put(st, owner, 'hay', 500, 'mow');
+  assert.equal(asked(0.05, 8), false);
+  assert.equal(asked(0.25, 15), true);
+  Stores.take(st, owner, 'hay', 500, 'fodder');
+  at(st, 8 * DAY);
+  assert.equal(asked(0.05, 8), false, 'an empty barn in spring says nothing of the winter to come');
+}
+// a term of n years is n rents, whatever hour it began
+for (const day of [8, 10.5, 26, 33.9, 34.4, 40]) {
+  const { st, owner, keeper, herd, cow } = world({ day });
+  issue(st, {
+    actor: owner.holder,
+    verb: 'offer',
+    target: keeper.holder,
+    args: {
+      basis: 'placing',
+      gives: { good: 'cattle/cow', n: 1, herd: herd.id, head: cow.id },
+      wants: { rent: 0.1, years: 3 },
+    },
+    source: 'player',
+  });
+  assert.equal(of(st, keeper, 'debtor', 'placed').length, 1, `placed on day ${day}`);
+  for (let y = 0; y < 6; y++) {
+    const t = (y * 48 + 33.5) * DAY;
+    if (t < st.t) continue;
+    at(st, t);
+    layPlacedRents(st);
+  }
+  assert.equal(of(st, keeper, 'debtor', 'rent').length, 3, `three rents from day ${day}`);
+  assert.equal(of(st, keeper, 'debtor', 'loan').length, 1);
+}
+// a claim is its owner's wealth and the keeper's debt; a heifer kept for another is not given away
+{
+  const { st, owner, keeper, cow } = world();
+  cow.kind = 'heifer';
+  cow.born = st.t - 2 * YEAR;
+  const { wealthOf } = VB['sim/wealth'],
+    before = wealthOf(st, owner.holder).total;
+  placeAnimals(st);
+  assert(Math.abs(wealthOf(st, owner.holder).total - before) < 1e-6, 'the owner is no poorer');
+  const home = Herds.herdOf(st, keeper, 'cattle') || Herds.makeHerd(st, keeper, 'cattle');
+  home.head.push(...away(st, keeper)[0].head.splice(0));
+  assert.equal(Herds.canSpare(st, keeper, 'heifer'), false);
+}
+// the keeper asks an owner who is on its own commands
+{
+  const { st, owner, keeper } = world();
+  play(st, owner);
+  Sim.setAuto(st, owner.holder, false);
+  placeAnimals(st);
+  const o = st.offers.find((x) => x.basis === 'placing');
+  assert(o && o.from === keeper.holder && o.to === owner.holder);
 }
 assert(PLACED.ewesDay < HERD.countDay);
 console.log('placed: ok');

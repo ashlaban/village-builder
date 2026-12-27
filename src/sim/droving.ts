@@ -10,7 +10,7 @@ import { HERD, SHARES, TRAVEL, WORK, SPEED } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { route, routeCost, hasRoute } from './routes.ts';
 import { log, atHousehold, atFarm } from './records.ts';
-import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, canSpare } from './herds.ts';
+import { herdsOf, herdOf, winterNeed, makeHerd, homeTile, hasTeam, canSpare, byreRoom } from './herds.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { passed } from './traffic.ts';
@@ -182,14 +182,17 @@ function leadAway(st: State, from: Household, to: Household, herd: Extract<Herd,
   if (dest.at !== undefined) dest.before = true; // to be home before the stall: she has no hay where she stands
   herd.cull = herd.cull.filter((e) => e.head !== id);
 }
-// The female cattle of household hh standing away, still to be led home
-function cowsAway(st: State, hh: Household) {
-  let n = 0;
+// What the animals of household hh standing away, still to be led home, will want there: hay a stall day, and places in the byre
+function awayNeeds(st: State, hh: Household) {
+  const out = { hay: 0, room: 0 };
   for (const id of away(st)) {
     const hd = st.herds[id];
-    if (hd.household === hh.id && hd.species === 'cattle') for (const h of hd.head) if (h.sex === 'f') n++;
+    if (hd.household !== hh.id) continue;
+    out.room += byreRoom(hd);
+    if (hd.species === 'cattle') for (const h of hd.head) out.hay += HERD.hay[h.kind];
+    else out.hay += hd.ewes * HERD.hay.ewe + hd.rams * HERD.hay.ram + hd.lambs * HERD.hay.lamb;
   }
-  return n;
+  return out;
 }
 // n ewes leave flock `src`, those marked for slaughter first
 function takeEwes(src: Extract<Herd, { species: 'sheep' }>, n: number) {
@@ -408,7 +411,7 @@ M_sim_methods.carry(KIND, 'drove', {
 
 jobs('sim/droving', { drove: KIND }, { drove: [540, ['farmAfterPlans', 210]] });
 export {
-  cowsAway,
+  awayNeeds,
   leadAway,
   leadEwes,
   passHerds,

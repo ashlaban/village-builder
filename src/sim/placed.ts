@@ -13,7 +13,7 @@ import { TEXTILE } from './textile.ts';
 import { animals, marginOf, wouldGo } from './byre.ts';
 import { cowWanted } from './exchange.ts';
 import { ewesOf, hayHeld, herdOf, herdsOf, keepBack, kept, winterNeed, years } from './herds.ts';
-import { cowsAway, leadable, leadAway, leadEwes } from './droving.ts';
+import { awayNeeds, leadable, leadAway, leadEwes } from './droving.ts';
 import { LOAN, settle } from './credit.ts';
 import { issue } from './commands.ts';
 import { opinionOf } from './relations.ts';
@@ -41,10 +41,10 @@ export interface PlacedTerms {
 }
 // @tunable PLACED (Proposed but for rent and years): rent, the part of its worth an animal pays a year (Kim: 4 rations for a cow of 40);
 // years, the terms an unplayed head proposes, the first the keeper would take (Kim: 10 years); most, the longest term and the highest rent
-// there is; least, the rent an owner asks for an animal it could keep, or buys to place; care, the part of what an animal yields that its
+// there is; least, the rent for which a farm buys animals to place them; care, the part of what an animal yields that its
 // keeper's work on it is worth; day, the day of the year owners look for keepers (the hay in, the offer's days over before the count);
-// ewesDay, the day they look for the ewes', once the farms that would buy some at the door have each had a planning day; spring, the day
-// farms with no cow ask for one, before the haymaking; tries, the farms weighed for one animal; ewes, the most in a lot.
+// ewesDay, the day they look for the ewes', once the farms that would buy some at the door have each had a planning day; tries, the farms
+// weighed for one animal; ewes, the most in a lot.
 const PLACED = {
   rent: 0.1,
   years: [10, 5],
@@ -53,7 +53,6 @@ const PLACED = {
   care: 0.25,
   day: 26,
   ewesDay: 28,
-  spring: 8,
   tries: 12,
   ewes: 4,
 };
@@ -87,12 +86,14 @@ const females = (st: State, hh: Household) => {
     if (herd.species === 'cattle') for (const head of herd.head) if (head.sex === 'f') out.push({ herd, head });
   return out;
 };
-// The keeper does not give, sell or lead away what it keeps for another
+// The keeper keeps as many as it owes for: beyond those alone it gives, sells or leads any away
+const cattleOwed = (st: State, hh: Household) => claims(st, hh, 'debtor').filter((o) => o.good !== 'sheep').length;
 keepBack((st, hh, kind) => {
-  if (kind !== 'cow' && kind !== 'ewe') return 0;
-  let n = 0;
-  for (const o of claims(st, hh, 'debtor')) if ((o.good === 'sheep') === (kind === 'ewe')) n += o.owes.goods ?? 0;
-  return n;
+  if (kind === 'ewe')
+    return claims(st, hh, 'debtor').reduce((n, o) => n + (o.good === 'sheep' ? (o.owes.goods ?? 0) : 0), 0);
+  if (kind !== 'cow' && kind !== 'heifer') return 0;
+  const owed = cattleOwed(st, hh);
+  return owed ? Math.max(0, owed - females(st, hh).filter((x) => x.head.kind !== kind).length) : 0;
 });
 
 const isLive = (hh: Household | null | undefined): hh is Household =>
@@ -113,14 +114,15 @@ const hayOf = (lot: PlacedLot, head: Beast | null) => lot.n * HERD.hay[head ? he
 // Whether household hh can keep lot: for cattle a standing byre and a place in it; hay for the winter by the margin of its village's
 // custom, or, while the grass still grows, hands and a meadow to mow
 function hasRoom(st: State, hh: Household, lot: PlacedLot, head: Beast | null) {
+  const coming = awayNeeds(st, hh); // those of its own still to be led home
   if (head) {
     if (!M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre')) return false;
-    if (animals(st, hh).reduce((s, a) => s + a.room * a.n, 0) + 1 > HERD.byre) return false;
+    if (animals(st, hh).reduce((s, a) => s + a.room * a.n, 0) + coming.room + 1 > HERD.byre) return false;
   }
-  const need = winterNeed(st, hh) + hayOf(lot, head) * HERD.stallDays;
+  const need = winterNeed(st, hh) + (coming.hay + hayOf(lot, head)) * HERD.stallDays;
   if (hayHeld(st, hh) >= need * HERD.margins[marginOf(st, hh)]) return true;
   const c = cal(st.t);
-  return !stalled(c) && c.doy < HERD.shear && cowWanted(st, hh);
+  return !stalled(c) && c.doy < HERD.shear && !coming.hay && cowWanted(st, hh);
 }
 // What lot yields a year beside its keep, in rations of customary worth: a cow's milk and calves, a ewe's milk, wool and lambs, less the
 // keeper's work
@@ -147,12 +149,14 @@ function gainOf(st: State, lot: PlacedLot, head: Beast | null, T: PlacedTerms) {
 }
 const keeperTakes = (st: State, hh: Household, lot: PlacedLot, head: Beast | null, T: PlacedTerms) =>
   gainOf(st, lot, head, T) > 0 && hasRoom(st, hh, lot, head);
+// Whether the hay is in and the autumn count still to come: only then can a farm tell which animals it cannot winter
+const telling = (st: State) => cal(st.t).doy >= HERD.eweEnd && cal(st.t).doy <= HERD.countDay;
 // The animals of household hh the autumn count would send off, as lots to place: beasts young enough, and ewes its hay will not carry
 function doomed(st: State, hh: Household): { lot: PlacedLot; head: Beast | null }[] {
   const out: { lot: PlacedLot; head: Beast | null }[] = [];
-  if (!hh.herds.length) return out;
+  if (!hh.herds.length || !telling(st)) return out;
   // what it keeps for others it does not place
-  let owes = claims(st, hh, 'debtor').filter((o) => o.good !== 'sheep').length;
+  let owes = cattleOwed(st, hh);
   const go = wouldGo(st, hh).filter((x) => x.head.sex === 'f' && years(st, x.head) < HERD.old.cow - 2);
   owes -= females(st, hh).length - go.length;
   for (const { herd, head } of go)
@@ -166,14 +170,17 @@ const ewesToSpare = (st: State, hh: Household) =>
   ewesOf(st, hh) > 0
     ? Math.max(0, Math.floor(spareAtDoor(st, hh, 'sheep') + TOLERANCE) - promised(st, hh, 'sheep'))
     : 0;
-// Whether household hh would part with lot: one the count would send off gladly, one it can do without where it gets `least` for it
-function partsWith(st: State, hh: Household, lot: PlacedLot, enough: boolean) {
-  if (isEwes(lot)) return ewesToSpare(st, hh) >= lot.n;
-  if (wouldGo(st, hh).some((x) => x.head.id === lot.head)) return true;
-  // never its last, nor one it keeps for another (no hay goes with her, so what the barn holds does not matter: sim/herds canSpare)
-  const cow = lot.good === 'cattle/cow',
-    has = females(st, hh).filter((x) => !cow || x.head.kind === 'cow').length;
-  return enough && has > Math.max(1, kept(st, hh, 'cow'));
+// Whether the count would send lot of household hh off
+const goes = (st: State, hh: Household, lot: PlacedLot) =>
+  telling(st) && (isEwes(lot) ? ewesToSpare(st, hh) >= lot.n : wouldGo(st, hh).some((x) => x.head.id === lot.head));
+// Whether its owner hh lets lot go on these terms: gladly where the count would send it off; else, by the keeper's own reckoning turned
+// about, where the rent and the worth owed come to no less than what it would have of the animals itself. Never its last, nor one it keeps
+function ownerLets(st: State, hh: Household, lot: PlacedLot, head: Beast | null, T: PlacedTerms) {
+  if (goes(st, hh, lot)) return true;
+  const left = isEwes(lot)
+    ? ewesOf(st, hh) - lot.n - kept(st, hh, 'ewe')
+    : females(st, hh).length - 1 - cattleOwed(st, hh);
+  return left > 0 && gainOf(st, lot, head, T) <= 0;
 }
 // Whether household hh would buy lot to place it: its price in grain beyond its own year, and the rent worth it
 const buys = (st: State, hh: Household, lot: PlacedLot, T: PlacedTerms) =>
@@ -233,8 +240,8 @@ function weighs(st: State, P: Placing, key: string) {
     x = isEwes(lot) ? null : beastOf(st, from, lot);
   if (!isEwes(lot) && !x) return false;
   if (key === 'keeper') return !enemies(st, owner, keeper) && keeperTakes(st, keeper, lot, x && x.head, terms);
-  if (key === 'seller') return !enemies(st, owner, seller!) && partsWith(st, seller!, lot, true);
-  return !enemies(st, owner, keeper) && partsWith(st, owner, lot, terms.rent >= PLACED.least - TOLERANCE);
+  if (key === 'seller') return !enemies(st, owner, seller!) && goes(st, seller!, lot);
+  return !enemies(st, owner, keeper) && ownerLets(st, owner, lot, x && x.head, terms);
 }
 const lotWords = (lot: PlacedLot) =>
   isEwes(lot) ? (lot.n === 1 ? 'a ewe' : `${lot.n} ewes`) : lot.good === 'cattle/cow' ? 'a cow' : 'a heifer';
@@ -338,12 +345,12 @@ function toDebt(st: State, o: Obligation) {
 function layPlacedRents(st: State) {
   for (const hh of heads(st))
     for (const o of claims(st, hh, 'debtor')) {
-      if (st.t - o.since < YEAR / 2) continue;
+      if (RENT_DAY(st.t) < RENT_DAY(o.since + YEAR / 2)) continue; // its first rent is another year's
       const n = (o.rent ?? 0) * amountOf(o);
       if (n > TOLERANCE)
         Obligations.create(st, { kind: 'rent', debtor: o.debtor, creditor: o.creditor, owes: { rations: n } });
       VB.count.placedRent += n;
-      if (o.due <= st.t + YEAR / 2) toDebt(st, o);
+      if (o.due <= RENT_DAY(st.t)) toDebt(st, o);
     }
 }
 
@@ -372,7 +379,8 @@ const offer = (st: State, by: Household, to: Household, gives: object, wants: ob
 const declined = (st: State, by: Household, to: Household, wants: object | null) =>
   Offers.turnedDown(st, { basis: 'placing', from: by.holder!, to: to.holder!, gives: null, wants });
 // Lot of household `from` finds a keeper: in its village, then the nearest, one with no such animal before one with, then the one with
-// least grain. The farm with most grain to spare in reach buys it to place it; else its owner places it.
+// least grain. The farm with most grain to spare in reach buys it to place it; else its owner places it, or, where the owner is a head on
+// its own commands, the keeper asks it for them.
 function place(st: State, from: Household, lot: PlacedLot, head: Beast | null, all: Household[], taken: Set<number>) {
   const far = near(st, from),
     has = (hh: Household) => ((head ? females(st, hh).length : ewesOf(st, hh)) ? 1 : 0),
@@ -393,9 +401,12 @@ function place(st: State, from: Household, lot: PlacedLot, head: Beast | null, a
         .map((hh) => ({ hh, n: spare(st, hh, 'sell') }))
         .sort((a, b) => b.n - a.n || a.hh.id - b.hh.id)[0]?.hh,
       owner = buyer ?? from;
-    if ((!buyer && (unplanned(st, from.holder!) || enemies(st, from, keeper))) || declined(st, owner, keeper, null))
-      continue;
-    if (!offer(st, owner, keeper, buyer ? { ...lot, seller: from.id } : lot, T)) continue;
+    const asks = !buyer && unplanned(st, from.holder!);
+    if (enemies(st, owner, keeper) || (asks && unplanned(st, keeper.holder!))) continue;
+    const [by, to, gives, wants] = asks
+      ? [keeper, from, T, lot]
+      : [owner, keeper, buyer ? { ...lot, seller: from.id } : lot, T];
+    if (declined(st, by, to, asks ? lot : null) || !offer(st, by, to, gives, wants)) continue;
     taken.add(keeper.id);
     return;
   }
@@ -410,48 +421,6 @@ function placeAnimals(st: State, ewes = false) {
     taken = new Set<number>(lots.map((x) => x.hh.id)); // short itself: no keeper
   for (const { hh, go } of lots) for (const { lot, head } of go) place(st, hh, lot, head, all, taken);
 }
-// In spring, before the haymaking: each farm that wants a cow and has a byre, the one with least grain first, asks the nearest farm that
-// can do without one for her keeping
-function askForCows(st: State) {
-  const all = heads(st),
-    wanting = all
-      .filter(
-        (hh) =>
-          !unplanned(st, hh.holder!) &&
-          cowWanted(st, hh) &&
-          !cowsAway(st, hh) &&
-          M_sim_facilityrecords.standing(st, st.farmsteads[hh.farmstead], 'byre'),
-      )
-      .sort((a, b) => spare(st, a, 'pay') - spare(st, b, 'pay') || a.id - b.id);
-  for (const keeper of wanting) {
-    const far = near(st, keeper),
-      owners = all
-        .filter((hh) => hh !== keeper && far(hh) <= HERD.reach && females(st, hh).length > 1)
-        .sort((a, b) => far(a) - far(b) || a.id - b.id)
-        .slice(0, PLACED.tries);
-    for (const owner of owners) {
-      VB.count.keepersWeighed++;
-      const lot = lotsFrom(st, owner, keeper).find((x) => x.lot.good !== 'sheep');
-      if (!lot || declined(st, keeper, owner, lot.lot) || !leadable(st, keeper, house(st, owner))) continue;
-      if (offer(st, keeper, owner, lot.terms, lot.lot)) break;
-    }
-  }
-}
-// The lots owner would let keeper have and keeper would take, with the terms, the youngest grown cow first
-function lotsFrom(st: State, owner: Household, keeper: Household) {
-  const out: { lot: PlacedLot; terms: PlacedTerms }[] = [];
-  if (enemies(st, owner, keeper)) return out;
-  const beasts = females(st, owner).sort(
-    (a, b) => +(b.head.kind === 'cow') - +(a.head.kind === 'cow') || b.head.born - a.head.born || a.head.id - b.head.id,
-  );
-  for (const { herd, head } of beasts) {
-    const lot = { good: classOf(head), n: 1, herd: herd.id, head: head.id },
-      terms = termsFor(st, keeper, lot, head);
-    if (terms && partsWith(st, owner, lot, terms.rent >= PLACED.least)) out.push({ lot, terms });
-  }
-  return out;
-}
-
 // ---- the page's panel (page/ui2keeper) ----
 // What household hh may propose to household other: {place: its own animals, and those of farms about that would sell them for it to place
 // ({..lot, name, price}), keep: the other's it could ask to keep}, each with the worth of one
@@ -496,4 +465,4 @@ function placingAsked(st: State, actor: number, target: number, gives: object, w
   return o.answers.map((a) => ({ by: a.by, key: a.key, yes: weighs(st, sidesOf(st, o), a.key) }));
 }
 const PAGE = ['placingLots', 'placingAsked'] as const;
-export { PLACED, PAGE, placeAnimals, askForCows, layPlacedRents, placingLots, placingAsked, gainOf };
+export { PLACED, PAGE, placeAnimals, layPlacedRents, placingLots, placingAsked, gainOf };

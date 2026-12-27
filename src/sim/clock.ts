@@ -42,7 +42,7 @@ import { fieldsDay, fieldsFrost, stooksDecay } from './fields.ts';
 import { meadowsSpring, hayDecay } from './meadows.ts';
 import { passageDay } from './passage.ts';
 import { byreDay, milkDone, autumnCounts, strays, shearing } from './byre.ts';
-import { PLACED, placeAnimals, askForCows } from './placed.ts';
+import { PLACED, placeAnimals } from './placed.ts';
 import { recount, deerGraze, browseCrops } from './deer.ts';
 import { wearDay as leatherWear } from './leather.ts';
 import { lapsedFarmClaims } from './farmclaims.ts';
@@ -487,13 +487,6 @@ const CALENDAR: Entry[] = [
     owner: 'sim/drying',
     note: 'the ice is gone: a boat untarred too long has rotted (VB-301); heads weigh a boat at their look (VB-678)',
     run: (st: State) => boatsRot(st),
-  },
-  {
-    every: 'year',
-    at: { doy: PLACED.spring },
-    owner: 'sim/placed',
-    note: 'a farm that wants a cow asks one with cows to spare to place one with it, before the haymaking (Kim, 27 Dec 2026)',
-    run: (st: State) => askForCows(st),
   },
   {
     every: 'year',
