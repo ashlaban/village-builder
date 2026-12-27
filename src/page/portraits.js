@@ -191,9 +191,10 @@ function farmIcon(f) {
       g.fillRect(13, 2, 4, 6);
     });
   const v = f.id % 3,
-    ruin = f.state === 'ruin';
-  return icon(`stuga${v}${ruin ? 'r' : ''}`, (g) => {
-    const b = stugaCanvas(v);
+    ruin = f.state === 'ruin',
+    tiled = f.roof === 'tile';
+  return icon(`stuga${v}${ruin ? 'r' : ''}${tiled ? 't' : ''}`, (g) => {
+    const b = stugaCanvas(v, tiled);
     const bw = b.width / ARTK,
       bh = b.height / ARTK;
     if (ruin) g.drawImage(b, 8, 100 - bh * 0.55, bw, bh * 0.55);

@@ -2,11 +2,13 @@
 import type { Household, State, Farmstead } from '../types.ts';
 import { YEAR, BOOTH } from './rules.ts';
 import { fireSeason, fireToday, fireUse } from './climate.ts';
-import { wearOf, lastsOf, upkeepArea, structureWorn } from './belongings.ts';
+import { wearOf, lastsOf, upkeepArea, structureWorn, STRUCTURE } from './belongings.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
     condAt?: number;
+    roof?: 'tile';
+    roofLife?: number;
   }
 }
 // and the standing its term gives; the room each rung of the main building has, a household over it crowded, and a timber house's
@@ -17,24 +19,36 @@ declare module '../types.ts' {
 // by closed form from then (rule 3: no daily pass), 0.1 a year, 0.067 while tarred (f.tarredUntil, game hours: a barrel lasts 6 years;
 // nothing tars a house before VB-301). An empty house, or one held in trust, wears at the same rate (Kim, 1 Dec; VB-2137): the clock only
 // turns a derelict farm whose house has fallen below a ruin's mark into a ruin.
-// Upkeep is offered under `mendBelow` (a trustee's under `heldMendBelow`); `hours` of work raise it `raise`; standing gains `term`
-// (tarred `termTarred`) times the condition.
-// A house raised onto a stone foundation (f.grade 'stone', VB-332) wears `wearStone` a year and its term is `termStone`; tar's gain adds on
-// either grade (the term's 0.03, wear a third less), so a house on the ground reads as before.
+// Upkeep is offered under `mendBelow` (a trustee's under `heldMendBelow`); `hours` of work raise it `raise`; the holder and the spouse have standing
+// by the house, `term` for any cottage and `gain` more for each thing that sets it apart, their sum times the condition. The gains (Kim, 26
+// Dec 2026: "calibrate how much standing buildings and parts give"; Proposed) go by the work each takes, at a finer good's price, 0.05 for
+// 120 rations of it (sim/finery): a farmhouse about 185, the stone foundation 62, a roof of tiles 89, a barrel of tar 16. So what nearly
+// every house has, the foundation and the tar, gives little; the outbuildings give nothing beside their use.
+// A stone foundation (f.grade 'stone', VB-332) makes the house wear `wearStone` a year, tar a third less, and a tile roof (f.roof 'tile',
+// VB-369) `wearTile` less. The tiles' gain is what the wealthiest of a village lay them for: at 0.05 up to a quarter of farms had them in ten years.
+// @state farmstead.roof: 'tile' once a roof of tiles is laid (sim/roof), absent for the turf roof; it goes with the farm and its house, kept
+//   when the house is built up or rebuilt, as its foundation is.
+// @notstock farmstead.roof: land, buildings and their records (fields, meadows, a site's timber)
+// @state farmstead.roofLife: the life left of the roof of its house at f.condAt (1 a roof newly laid, 0 worn out), as f.structure is the house's; 1 when
+//   never set. A worn-out roof leaks: the house is not mended till it is laid anew (sim/roof newroof).
+// @notstock farmstead.roofLife: land, buildings and their records (fields, meadows, a site's timber)
 const HOUSE = {
   wear: wearOf('house', 'ground'),
   wearTarred: wearOf('house', 'tarred'),
-  term: 0.15,
-  termTarred: 0.18,
+  term: 0.1,
+  gain: { farmhouse: 0.08, stone: 0.03, tar: 0.01, tile: 0.03 },
   mendBelow: 0.8,
   heldMendBelow: 0.3, // a trustee mends the house of a farm it holds in trust only below this: when it gets really bad (Kim, 1 Dec)
   hours: 4,
   raise: 0.1,
   tarYears: 6,
   wearStone: wearOf('house', 'stone'),
-  termStone: 0.2,
+  wearTile: 0.02,
 };
 const onStone = (f: Farmstead) => f.grade === 'stone';
+const tiled = (f: Farmstead) => f.roof === 'tile';
+// What farm f's house wears a year, untarred: by its grade, less under a roof of tiles
+const wearNow = (f: Farmstead) => (onStone(f) ? HOUSE.wearStone : HOUSE.wear) - (tiled(f) ? HOUSE.wearTile : 0);
 const houseTarred = (st: State, f: Farmstead) => (f.tarredUntil || 0) > st.t;
 function houseCondition(st: State, f: Farmstead) {
   const c = f.condition ?? 1;
@@ -42,40 +56,72 @@ function houseCondition(st: State, f: Farmstead) {
     tar = Math.min(st.t, f.tarredUntil || 0),
     tarred = Math.max(0, tar - t0),
     plain = Math.max(0, st.t - t0) - tarred;
-  const wear = onStone(f) ? HOUSE.wearStone : HOUSE.wear,
+  const wear = wearNow(f),
     wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
   return Math.max(0, c - (plain * wear + tarred * wearTarred) / YEAR);
 }
 // Farm f's house structure now (VB-2137 part 2; Kim, 1 Dec): its long life, f.structure at f.condAt (the upkeep's anchor), worn since at
 // the house's `lasts` (30 years kept whole on the ground, 100 on stone) times 1 + STRUCTURE.neglect (1 - upkeep): a well-kept house wears
 // slower. Closed form over the upkeep's line (its tarred hours first: tar is laid at condAt).
-function houseStructure(st: State, f: Farmstead) {
+const houseStructure = (st: State, f: Farmstead) =>
+  wornWith(st, f, f.structure ?? 1, lastsOf('house', onStone(f) ? 'stone' : 'ground'));
+// The life left of the roof of farm f's house now: worn by the same rule at its own `lasts` (sim/belongings, roof)
+const roofNow = (st: State, f: Farmstead) =>
+  wornWith(st, f, f.roofLife ?? 1, lastsOf('roof', tiled(f) ? 'tile' : 'turf'));
+// The years the roof has left, the house kept as it is now
+const roofYears = (st: State, f: Farmstead) =>
+  roofNow(st, f) / lastsOf('roof', tiled(f) ? 'tile' : 'turf') / (1 + STRUCTURE.neglect * (1 - houseCondition(st, f)));
+// A long life `s` at f.condAt, worn since at `lasts` as the house was kept
+function wornWith(st: State, f: Farmstead, s: number, lasts: number) {
   const c = f.condition ?? 1,
     t0 = f.condAt ?? 0,
     hours = Math.max(0, st.t - t0),
     tarred = Math.max(0, Math.min(st.t, f.tarredUntil || 0) - t0);
-  const wear = (onStone(f) ? HOUSE.wearStone : HOUSE.wear) / YEAR,
+  const wear = wearNow(f) / YEAR,
     wearTarred = wear * (HOUSE.wearTarred / HOUSE.wear);
   const area =
     upkeepArea(c, wearTarred, tarred) + upkeepArea(Math.max(0, c - wearTarred * tarred), wear, hours - tarred);
-  return structureWorn(f.structure ?? 1, hours, area, lastsOf('house', onStone(f) ? 'stone' : 'ground'));
+  return structureWorn(s, hours, area, lasts);
 }
-// Farm f's house carried to now: its structure, and its upkeep condition (or `cond`, a mending's), set at this hour; so a change of its
+// Farm f's house carried to now: its structure, its roof's life, and its upkeep condition (or `cond`, a mending's), set at this hour; so a change of its
 // wear's rate (stone, tar), a mending or its holder's leaving starts from here. The closed forms read the same before and after.
 function keepHouse(st: State, f: Farmstead, cond = houseCondition(st, f)) {
+  const roof = roofNow(st, f);
   f.structure = houseStructure(st, f);
+  f.roofLife = roof;
   f.condition = cond;
   f.condAt = st.t;
 }
-// A house newly built on farm f: whole, both conditions, from now, and not yet tarred.
+// Farm f's house given its roof of tiles: its condition carried over at this hour, so that it wears at the tiles' rate from here
+function layTiles(st: State, f: Farmstead) {
+  keepHouse(st, f);
+  f.roof = 'tile';
+  f.roofLife = 1;
+}
+// The roof of farm f's house laid anew, of what it was: new bark and turf, or its tiles lifted and laid again
+function newRoof(st: State, f: Farmstead) {
+  keepHouse(st, f);
+  f.roofLife = 1;
+}
+// Farm f's house as old as the structure `s` left to it, its turf roof laid when it was built (a new game's farms, sim/scenarios)
+function agedHouse(f: Farmstead, s: number) {
+  f.structure = s;
+  f.roofLife = 1 - ((1 - s) * lastsOf('roof', 'turf')) / lastsOf('house', 'ground');
+}
+// A house newly built on farm f: whole, both conditions, under a roof newly laid, from now, and not yet tarred.
 function newHouse(st: State, f: Farmstead) {
   f.structure = 1;
+  f.roofLife = 1;
   f.condition = 1;
   f.condAt = st.t;
   f.tarredUntil = 0; // lint-allow: owner the old walls' tar goes with them (sim/tar)
 }
 const houseTerm = (st: State, f: Farmstead) =>
-  ((onStone(f) ? HOUSE.termStone : HOUSE.term) + (houseTarred(st, f) ? HOUSE.termTarred - HOUSE.term : 0)) *
+  (HOUSE.term +
+    (f.rung === 'timber' ? HOUSE.gain.farmhouse : 0) +
+    (onStone(f) ? HOUSE.gain.stone : 0) +
+    (houseTarred(st, f) ? HOUSE.gain.tar : 0) +
+    (tiled(f) ? HOUSE.gain.tile : 0)) *
   houseCondition(st, f);
 // @tunable ROOM: the room of the main building (VB-1664; Kim, 24 Nov 2026: "If a household is over housing capacity tenants will
 //   receive a mood malus", and "every one should be affected by crowding": every member of a crowded household, sim/mood), read by
@@ -109,6 +155,12 @@ const burnBySeason = (st: State, hh: Household) => {
 const X_PAGE = ['houseTarred'] as const;
 export {
   HOUSE,
+  tiled,
+  layTiles,
+  newRoof,
+  agedHouse,
+  roofNow,
+  roofYears,
   hearthTile,
   burnToday,
   burnInSeason,
