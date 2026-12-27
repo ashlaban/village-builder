@@ -17,6 +17,7 @@ import { callFilling } from './help.ts';
 import { oweTorpDays, layFarmRents } from './torp.ts';
 import * as Landsale from './landsale.ts';
 import * as M_sim_mill from './mill.ts';
+import * as Parish from './parish.ts';
 
 // The island's part, once a year before the first village meets.
 function reckonIsland(st: State) {
@@ -34,5 +35,6 @@ function reckonVillage(st: State, v: number) {
   Landsale.sales(st, v); // fields offered for sale by households in debt (sim/landsale; Kim, 26 Dec 2026)
   callFilling(st, v); // the alderman calls the store's quarters (VB-673)
   M_sim_mill.meeting(st, v); // and then the meeting's question of a mill, and its founding once gathered (VB-093; Kim, 5 Dec 2026)
+  Parish.meeting(st, st.villages[v]); // and whether to raise a church together (Kim, 27 Dec 2026)
 }
 export { reckonIsland, reckonVillage };

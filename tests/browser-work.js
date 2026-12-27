@@ -33,7 +33,7 @@ assert(html.includes('window.__work'), 'page hook exists');
     const at = (js) => page.evaluate((s) => window.__work(s), js),
       act = (sel) => page.locator(`.u2-ract${sel}`).first();
     // the map near the farm, its house open in the build mode; the island's few people are enough for a church
-    await at(`setSpeed(0); VB['sim/works'].WORKS.flock = 0; buildMode(); stopIntro(); cam.z = zt = 60 / w.HW;
+    await at(`setSpeed(0); for (const k of VB['sim/works'].CHURCHES) VB['sim/works'].WORKS.flock[k] = 0; buildMode(); stopIntro(); cam.z = zt = 60 / w.HW;
       ui.at = playedHouse().f.house; centreOn(ui.at); redraw('all');`);
     await dismissLife(page);
     await act('[data-hud="ringgrp"]:has-text("Give")').click();

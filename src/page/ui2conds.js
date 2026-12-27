@@ -83,6 +83,33 @@ conditionAlert('torp', {
     go: { tile: E[0].house, chain: null },
   }),
 });
+// warning: a torp whose one has moved elsewhere is the head's again, an unused house to let or to give away (Kim, 27 Dec 2026); its tap goes
+// to the torp, whose panel has the act
+conditionAlert('torpback', {
+  level: 'warning',
+  icon: actIcon('home'),
+  check: (hh) => {
+    if (!hh) return null;
+    const { emptyTorps, unusedTorps } = VB['sim/torpgrant'],
+      none = new Set(emptyTorps(st, hh).map((x) => x.plan)),
+      U = unusedTorps(st, hh).filter((x) => !none.has(x.plan));
+    return U.length ? U : null;
+  },
+  look: (U) => {
+    const take = decisionsNow(played()).some(
+        (d) => d.key === 'grant' && d.band === 'ready' && U.some((x) => x.plan === d.args.plan),
+      ),
+      what =
+        U.length > 1
+          ? `${U.length} houses you built stand unused`
+          : `The house built for ${st.pawns[U[0].was].given} stands unused`;
+    return {
+      n: alertCount(U),
+      line: what + (take ? ': let it or give it away' : '. No couple without a farm is here to take it yet'),
+      go: { tile: U[0].house, chain: null },
+    };
+  },
+});
 // info: a torp of the household finished and empty that a child of the head may take, now or once grown and wed (Kim, 27 Dec 2026); its
 // tap goes to the torp, whose panel once open ends the alert (the grant, once it may be made, is told as a Decision)
 conditionAlert('torpdone', {
@@ -90,7 +117,8 @@ conditionAlert('torpdone', {
   icon: goodIcon('torp'),
   check: (hh) => {
     if (!hh) return null;
-    const none = new Set(VB['sim/torpgrant'].emptyTorps(st, hh).map((x) => x.plan)),
+    const { emptyTorps, unusedTorps } = VB['sim/torpgrant'],
+      none = new Set([...emptyTorps(st, hh), ...unusedTorps(st, hh)].map((x) => x.plan)),
       T = torpPlans(hh).filter(
         (p) => p.granted === undefined && torpDone(p) && !none.has(p.id) && !ui.torpSeen.has(p.id),
       );

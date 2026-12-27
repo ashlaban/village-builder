@@ -16,6 +16,7 @@ import {
   kinship,
   kinDegree,
   atHousehold,
+  landless,
 } from './records.ts';
 import { hoursBetween, withinDay, byLand } from './villagehours.ts';
 import { SOCIAL } from './ties.ts';
@@ -75,7 +76,7 @@ const hands = (st: State, hh: Household) =>
     const p = st.pawns[id];
     return isHand(st, p);
   }).length;
-// Why q, an adult who wants land (st.demand, refreshed at each moving round), is not free to move, or null.
+// Why q, an adult who wants land (landless, refreshed at each moving round), is not free to move, or null.
 function boundWhy(st: State, q: Pawn): string | null {
   if (!adult(st, q)) return 'under 18';
   if (q.retired) return 'retired';
@@ -129,7 +130,7 @@ function careForOrphan(st: State, hh: Household, after: number | null = null, he
     // each in turn offers to come as guardian (the basis care, due at once: VB-695), by kinship, then the oldest, among those within
     // walking reach of the farm's village only (VB-290; VB-436: nobody is sent over the sea)
     const kin = [];
-    for (const id of st.demand) {
+    for (const id of landless(st)) {
       const q = st.pawns[id];
       if (q.household === null || q.household === hh.id || !fitToCome(st, q, 'guardian')) continue;
       if (!byLand(st, farmOf(st, st.households[q.household]).village, f.village)) continue;
@@ -150,7 +151,7 @@ function careForOrphan(st: State, hh: Household, after: number | null = null, he
 
 // ---- a servant for the lone (stability review; a slice of VB-090) ----
 // At the moving round, after marriages and moves to new land: a holder of 18 or more who lives alone takes in an unmarried adult who wants
-// land (st.demand) as farmhand or maid, if that adult's household keeps at least SERVICE.keepHands working hands without them: from the
+// land (landless) as farmhand or maid, if that adult's household keeps at least SERVICE.keepHands working hands without them: from the
 // holder's village first, then from the nearest village within SERVICE.hours walking hours; among them, the one whose household
 // keeps the most hands, then the oldest. The servant still wants land, as VB-090 has it, and may marry the holder.
 // A landless adult goes into service with the holder of household hh (VB-171): the move command's terms, its reason and its words.
@@ -433,7 +434,7 @@ function handsLeft(st: State, q: Pawn) {
 // Those who would serve now, in demand order: fit (unfit null), and not declining by the player's wish (VB-212).
 // One who holds an open offer about its future takes part only in that offer's step (VB-692).
 const willServe = (st: State) =>
-  st.demand.filter(
+  landless(st).filter(
     (id) => unfit(st, st.pawns[id]) === null && wishOf(st, id, 'serve') !== false && Offers.askOf(st, id) === null,
   );
 // The placement every service rule shares (village first, then the nearest village within a day's walk; VB-090, VB-308, VB-290): the
@@ -561,16 +562,16 @@ function unpaidLeave(st: State, ids: number[]) {
 
 // ---- taken in before it starves (VB-308; design.md, Households short of people) ----
 // A household of at most one grown member, with fields, whose seasonal ask for food fell short (sim/help's shareFood names it, the same
-// day) is taken in at once. Kin first: the holder's nearest relative in st.demand (kinship over 0, then the oldest, as a guardian is chosen),
+// day) is taken in at once. Kin first: the holder's nearest relative among the landless (kinship over 0, then the oldest, as a guardian is chosen),
 // fit to come (fitToCome, `join`), from the village or within SERVICE.hours walking hours, moves in as a member with the minor children who
 // live with them. Else a servant, as servantFor chooses for this
 // household, through the `serve` command. People come to the farm: its owner, holder and fields are unchanged. With nobody to come, its
 // people go to kin who hold the farm in trust (trusteeFor, sim/trust; VB-309), else nothing happens. Only a household named searches:
-// st.demand once with a kinship memo, then the servants' list, then its kin households.
+// the landless once with a kinship memo, then the servants' list, then its kin households.
 const grown = (st: State, hh: Household) => hh.members.filter((id) => adult(st, st.pawns[id])).length;
 VB.counter(
   'takeInWeighed',
-  'Pawns of st.demand weighed for a household short of people whose ask for food fell short, as kin and then as servants ' +
+  'The landless weighed for a household short of people whose ask for food fell short, as kin and then as servants ' +
     '(sim/service, takeIn; VB-308)',
 );
 function takeIn(st: State, ids: number[]) {
@@ -583,8 +584,8 @@ function takeIn(st: State, ids: number[]) {
     const holder = st.pawns[hh.holder],
       memo = new Map(),
       kin = [];
-    VB.count.takeInWeighed += st.demand.length;
-    for (const qid of st.demand) {
+    for (const qid of landless(st)) {
+      VB.count.takeInWeighed++;
       const q = st.pawns[qid];
       if (q.household === null || q.household === hh.id || !fitToCome(st, q, 'join')) continue;
       const k = kinship(st, holder.id, qid, memo);

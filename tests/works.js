@@ -81,7 +81,7 @@ Works.season(st);
 check(fac.built === null && works(giver) === 0, 'at the end of its structure it falls in, and the name with it');
 // a church (Kim, 27 Dec 2026): off the roads and up to eight steps from its giver, its yard closed, enlarged by an heir
 w.metres ??= 300;
-Works.WORKS.flock = 1;
+for (const k of Works.CHURCHES) Works.WORKS.flock[k] = 1;
 const { hexSteps } = VB['sim/hex'],
   yard = Works.churchFor(st, f);
 check(
@@ -135,6 +135,60 @@ check(Rec.at(again, yard).enlarged.by === child.id, 'and still enlarged');
 church.condAt -= 400 * YEAR;
 Works.season(st);
 check(church.built === null && !church.enlarged && w.dev[yard] === 3, 'fallen in, its yard is still a churchyard');
+// churches start small and can grow (Kim, 27 Dec 2026): on a second state a chapel, then in its yard a larger church given by another farm
+{
+  const st = state(),
+    w = st.w,
+    farms = st.farmsteads.filter((x) => x.household !== null),
+    f = farms[0],
+    g = farms.find((x) => x !== f && x.village === f.village) || f,
+    [hh, other] = [f, g].map((x) => st.households[x.household]),
+    ask = (by, kind, tile) =>
+      issue(st, {
+        actor: by.holder,
+        verb: 'project',
+        target: by.id,
+        args: { what: 'work', kind, tile },
+        source: 'pawn',
+      }),
+    name = (id) => statusOf(st, id).from.find((x) => x.k === 'works').v,
+    clear = (by) => VB['sim/projects'].projectsOf(st, 'household', by.id).splice(0);
+  w.metres ??= 300;
+  const [a, b] = [hh.holder, other.holder],
+    tile = Works.churchFor(st, f, 'chapel');
+  check(ask(hh, 'chapel', tile) === true, 'a head gives a chapel');
+  const chapel = Rec.at(st, tile),
+    hours = (k) => Works.workSteps(st, -1, k).reduce((n, x) => n + x.hours + 100 * (x.timber / 12 || 0), 0);
+  check(hours('chapel') < hours('church/small') && hours('church/small') < hours('church'), 'the smaller the cheaper');
+  check(/something stands/.test(ask(other, 'church', tile)), 'no other while it is being raised');
+  Object.assign(chapel, { stage: 5, built: st.t, condAt: st.t, condition: 1 });
+  clear(hh);
+  check(Math.abs(name(a) - Works.WORKS.term.chapel) < 1e-9, 'the chapel gives standing');
+  check(/already/.test(Works.placeWhy(st, f, 'chapel')), 'one chapel is enough');
+  const free = [...Array(w.N).keys()].find((t) => t !== tile && !w.water[t] && !w.river[t] && !st.used.has(t));
+  check(/takes the place/.test(ask(other, 'church/small', free)), 'a larger one stands where the smaller does');
+  check(Works.churchFor(st, g, 'church/small') === tile, 'and a head knows it');
+  const said = ask(other, 'church/small', tile);
+  check(said === true, `another farm of the village gives a larger one (${said})`);
+  const small = Rec.at(st, tile),
+    plan = VB['sim/projects'].projectsOf(st, 'household', other.id).find((p) => p.facility === small.id);
+  check(small !== chapel && chapel.built !== null && name(a) > 0, 'the chapel stands until it does');
+  const again = Sim.load(state().w, JSON.parse(JSON.stringify(Sim.save(st))));
+  check(Rec.at(again, tile).id === small.id, 'saved and loaded: the one being raised is found there');
+  small.stage = 4;
+  Rec.raiseOn(st, plan);
+  check(chapel.replaced === small.id && chapel.built === null, 'then it is gone');
+  const both = Works.WORKS.term.chapel + Works.WORKS.term['church/small'];
+  check(
+    a === b ? Math.abs(name(a) - both) < 1e-9 : Math.abs(name(a) - Works.WORKS.term.chapel) < 1e-9,
+    'and its giver keeps the name of it',
+  );
+  if (a !== b) check(Math.abs(name(b) - Works.WORKS.term['church/small']) < 1e-9, 'beside the new one');
+  check(Works.churchOf(st, f.village) === small, 'the village has one church');
+  small.condAt -= 400 * YEAR;
+  Works.season(st);
+  check(small.built === null && chapel.built === null && name(a) === 0, 'it falls in, and both names with it');
+}
 void me;
 void checkState;
 console.log(failed ? `works: ${failed} failed` : 'works ok');

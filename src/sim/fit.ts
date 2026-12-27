@@ -5,7 +5,7 @@ import { ROLES, CHILD, MATCH, absentMask } from './roles.ts';
 import * as Rules from './registry.ts';
 import { hexSteps } from './hex.ts';
 import * as Value from './value.ts';
-import { villageOf, age } from './records.ts';
+import { villageOf, age, landless } from './records.ts';
 import { claimPrio } from './farmclaims.ts';
 import { commonPrio } from './commons.ts';
 import { KINDS, isOpen, carriedOn } from './kinds.ts';
@@ -86,7 +86,7 @@ const sitePrio = (st: State, p: Pawn, j: Job) => {
   if (!party) throw new Error(`fit: site job ${j.key} has no party`);
   return party.includes(p.id) && atLeast(st, p, 'youth') && !((p.nursingUntil ?? 0) > st.t) ? PLOT_PRIO.waiting : 0;
 };
-const plotPrio = (st: State, p: Pawn) => (st.demand.includes(p.id) ? PLOT_PRIO.waiting : PLOT_PRIO[p.role] || 0);
+const plotPrio = (st: State, p: Pawn) => (landless(st).includes(p.id) ? PLOT_PRIO.waiting : PLOT_PRIO[p.role] || 0);
 // The holder's rank of job j with the absent roles' ranks (`stand`): the ranks sim/kinds makes at load; none before that.
 const roleRank = (p: Pawn, j: Job, stand: number) => {
   const ranks = ROLES[p.role].ranks;

@@ -68,6 +68,7 @@ const ui = {
    * @type {{view: string, good: string | null, buyer: number | null, first: number | null, pay: Record<string, string>,
    *   who: number | null, said: boolean, fit: number}} */
   sell: { view: 'orders', good: null, buyer: null, first: null, pay: {}, who: null, said: false, fit: 0 },
+  board: 'work', // the notice board's tab open: 'work', 'buy' or 'sell' (page/ui2notice)
   // ---- the plan bar (page/ui2plan, ui2day) ----
   /** @type {string | null} the open card of the plan bar */
   pc: null,
@@ -487,7 +488,9 @@ const UI_CLICKS = {
     ui[k] = ui[k] === d.k ? null : d.k;
     if (k === 'finfo') ui.oweAsk = ui.oweEach = ui.oweSaid = null;
     if (k === 'finfo') ui.letAll = false;
-    if (k !== 'ainfo' || !ui.panel || ui.panel.kind !== 'market') return;
+    if (k !== 'ainfo' || !ui.panel) return;
+    if (ui.panel.kind === 'green') ui.sell.fit = performance.now(); // its lists are tall
+    if (ui.panel.kind !== 'market') return;
     ui.panel.rows = ui.panel.more = 0; // another of its lists, as long as there is room for: page/ui2sell sellFit
     ui.sell.fit = performance.now();
   },
@@ -506,6 +509,18 @@ const UI_CLICKS = {
           ? 'Neighbours are hired each morning for the daily work.'
           : 'Hands are hired each morning while you build.',
     ),
+  takehire: takeHire, // a job off the notice board (page/ui2notice)
+  leavehire: leaveHire,
+  boardtab: (d) => {
+    ui.board = d.k;
+    ui.panel.more = 0;
+    ui.sell.fit = performance.now(); // its lists are of different heights
+  },
+  boardmore: () => {
+    ui.panel.more = (ui.panel.more || 0) + 1; // the next rows of its tab
+  },
+  buygood: buyGood,
+  sellwanted: sellWanted,
   yard: (d) => {
     ui.yard = ui.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)
     ui.yardShow = !!ui.yard;

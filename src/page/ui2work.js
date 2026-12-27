@@ -1,6 +1,7 @@
 // @sys page/ui2work: giving a bridge or a church to the village (Kim, 27 Dec 2026): choosing it at the farm, its place on the land, and its own tile
 // ======== the gifts to the village (sim/works, sim/publicwork) ========
-// In the build mode the head's farm offers a bridge and a church; one chosen (ui.place), the tiles that would take it are marked, and a tap
+// In the build mode the head's farm offers a bridge and the sizes of church its village may take; one chosen (ui.place), the tiles that would take
+// it are marked, and a tap
 // on one says what it takes and gives, with the one act, Give. In the build mode a tile that would take one offers it at once too. A
 // church or a bridge has its own place panel: who gave it, how it stands, and for an heir of its giver the act that enlarges it.
 const GIFTS = {
@@ -9,13 +10,23 @@ const GIFTS = {
     icon: () => actIcon('bridge'),
     line: 'A bridge over a river, for everyone. While it stands it gives its giver standing, and then the heirs who keep the farm.',
   },
+  chapel: {
+    name: 'Chapel',
+    icon: () => actIcon('chapel'),
+    line: 'A chapel of one room, where a larger church can stand later. It gives its giver standing, then the heirs who keep the farm.',
+  },
+  'church/small': {
+    name: 'Small church',
+    icon: () => actIcon('churchsmall'),
+    line: 'A small church of upright planks, where a big one can stand later. It gives its giver standing, then the heirs who keep the farm.',
+  },
   church: {
-    name: 'Church',
+    name: 'Big church',
     icon: () => actIcon('church'),
-    line: 'A small log church and its churchyard. While it stands it gives its giver standing, and then the heirs who keep the farm.',
+    line: 'A log church of 15 metres, for a rich village. It gives its giver standing, then the heirs who keep the farm.',
   },
   enlarge: {
-    name: 'Larger church',
+    name: 'Porch and bells',
     icon: () => actIcon('church'),
     line: 'A porch, shingled walls and a bell frame: a gift of your own to the church of your forebear.',
   },
@@ -24,10 +35,15 @@ const giftOf = (what) => GIFTS[what === 'bridge/wide' ? 'bridge' : what] || null
 // A gift's task in the plan by what it gives: its name, and as the subject of a sentence; null for any other task
 const giftName = (t) => (t.kind === 'publicwork' && giftOf(t.what) ? giftOf(t.what).name : null);
 const giftNoun = (t) => (giftName(t) ? `The ${giftName(t).toLowerCase()}` : null);
-// Which of them would stand at tile i for household hh ('bridge', 'church', 'enlarge'), and why it may not, or null
-function giftAt(i, id, hh) {
-  const what = VB['sim/works'].workAt(st, hh, i),
+// Which of them would stand at tile i for household hh (a kind of sim/works, or 'enlarge'): the one of GIFTS' `want`, else the first that
+// may; and why it may not, or null
+function giftAt(i, id, hh, want = null) {
+  const W = VB['sim/works'],
+    all = W.worksAt(st, hh, i),
+    what = want ? all.find((x) => giftOf(x) === GIFTS[want]) : all[0],
     P = planNow();
+  if (!what && all.length && W.isChurch(want) && !w.river[i])
+    return { what: want, why: W.placeWhy(st, st.farmsteads[hh.farmstead], want, i) || 'nothing can be given there' };
   if (!what) return { what: null, why: 'nothing can be given there' };
   const why = P && P.tasks.some((t) => t.kind === 'publicwork' && t.site === i) ? 'it is in the plan already' : null;
   return { what, why: why || VB['sim/kinds'].goalWhy(st, id, 'publicwork', i) };
@@ -84,7 +100,8 @@ const giftNeeds = (hh, i, what) => {
 function giftAct(what, i, hh, go = true) {
   const G = giftOf(what),
     needs = giftNeeds(hh, i, what),
-    begun = what !== 'enlarge' && VB['sim/facilityrecords'].at(st, i),
+    there = VB['sim/facilityrecords'].at(st, i),
+    begun = !!there && there.kind === what && there.built === null,
     label = begun ? 'Build on' : what === 'enlarge' ? 'Enlarge' : G.name;
   return act({ hud: 'giftput', tile: i, what }, G.icon(), label, {
     say: begun
@@ -106,26 +123,28 @@ function giftPicks(f) {
       group: 'gift',
     }),
   ];
-  if (!VB['sim/works'].churchWhy(st, f))
-    out.push(
-      act({ hud: 'buildpick', what: 'church' }, GIFTS.church.icon(), 'Church', {
-        say: 'Give a church: choose its place',
-        group: 'gift',
-      }),
-    );
+  const W = VB['sim/works'];
+  for (const what of W.CHURCHES)
+    if (!W.placeWhy(st, f, what))
+      out.push(
+        act({ hud: 'buildpick', what }, GIFTS[what].icon(), GIFTS[what].name, {
+          say: `Give a ${GIFTS[what].name.toLowerCase()}: choose its place`,
+          group: 'gift',
+        }),
+      );
   return out;
 }
 // Whether tile j would take the gift being placed
 function giftTakes(what, j) {
   const { hh, id } = playedHouse(),
-    g = giftAt(j, id, hh);
+    g = giftAt(j, id, hh, what);
   return giftOf(g.what) === GIFTS[what] && g.why === null;
 }
 // A tile while a gift is placed (page/ui2place PlaceView)
 function giftView(i) {
   const { hh, f, id } = playedHouse(),
     G = GIFTS[ui.place],
-    g = giftAt(i, id, hh),
+    g = giftAt(i, id, hh, ui.place),
     fits = giftOf(g.what) === G,
     why = fits ? g.why : ui.place === 'bridge' ? 'a bridge stands over a river' : 'a church stands on dry land',
     ok = !why;
@@ -165,6 +184,15 @@ function workView(i, id, hh, f) {
       label: `Given by ${who(fac.giver)}`,
       why: `Given by ${who(fac.giver)}.`,
     });
+  const hands = fac.hands ? Object.keys(fac.hands).length : 0;
+  if (hands)
+    facts.push({
+      k: 'hands',
+      icon: actIcon('gift'),
+      n: st.villages[W.parishOf(st, fac)].name,
+      label: `Raised by ${hands} people of ${st.villages[W.parishOf(st, fac)].name}`,
+      why: `${hands} people of ${st.villages[W.parishOf(st, fac)].name} raised it together, and share the standing it gives.`,
+    });
   if (fac.enlarged)
     facts.push({
       k: 'larger',
@@ -192,7 +220,7 @@ function workView(i, id, hh, f) {
       n: `${c}%`,
       cls: c >= 60 ? 'v0' : c >= 30 ? 'v1' : 'v2',
       label: `${c}% whole`,
-      why: `It is ${c}% whole. The farm it was given from keeps it up.`,
+      why: `It is ${c}% whole. The ${fac.from === undefined ? 'village' : 'farm it was given from'} keeps it up.`,
     });
   }
   const mine = fac.owner && fac.owner.id === hh.id && hh.holder === id;
@@ -204,7 +232,8 @@ function workView(i, id, hh, f) {
       icon: actIcon('no'),
       why: `It cannot be enlarged now: ${plainWords(g.why)}.`,
     });
-  if (g.what && g.why === null) acts.push(giftAct(g.what, i, hh));
+  // the church enlarged, the work gone on with, or a larger church in the place of this one, of each size that may
+  if (g.what && g.why === null) for (const x of W.worksAt(st, hh, i)) acts.push(giftAct(x, i, hh, !acts.length));
   const working = mine && (fac.built === null || VB['sim/projects'].underWay(st, hh.id, 'enlarge'));
   if (working) facts.push(...hireFact({ what: 'gift' }, 'g'));
   return {
@@ -218,12 +247,12 @@ Object.assign(UI_CLICKS, {
   giftput: (d) => {
     const larger = d.what === 'enlarge',
       /** @type {object} */
-      args = { [VB['sim/publicwork'].NAME]: +d.tile, ...(ui.bmode ? bAt() : {}) },
+      args = { [VB['sim/publicwork'].NAME]: +d.tile, what: d.what, ...(ui.bmode ? bAt() : {}) },
       r = Sim.plan(st, st.player.pawn, 'add', args);
     sayResult(
       r,
       larger
-        ? 'Added to the plan: the church enlarged.'
+        ? 'Added to the plan: a porch and bells for the church.'
         : `Added to the plan: the ${giftOf(d.what).name.toLowerCase()}.`,
     );
     if (r !== true) return;

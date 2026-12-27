@@ -281,7 +281,7 @@ function gifts(st: State, hh: Household, f: Farmstead, ambition: number, generos
     bridge: MENU.base * generosity,
     church: MENU.base * (1 + Traits.of(st, hh.holder, 'piety')),
   };
-  return Works.offers(st, hh, f, spare(st, hh, 'sell') > 0).map(({ lean, worth, ...o }) => ({
+  return Works.offers(st, hh, f, spare(st, hh, 'sell')).map(({ lean, worth, ...o }) => ({
     ...o,
     weight: by[lean] * ambition * worth,
   }));
