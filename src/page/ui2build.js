@@ -33,6 +33,7 @@ const buildCost = (e) =>
       'and carrying it from the wood'
     : `About ${fmtWork(e.hours)} of work to raise, and ${woodTimber(e.timber)} felled and carried from the wood`;
 // ---- the ladder: what stands at the farmstead and what can follow (Sim.farmView, VB-1659), built up by an upgrade task (VB-1660) ----
+const DECOR_LINE = 'Only a hand skilled at building can do it, your own or hired.';
 const LADDER = {
   camp: { name: 'Camp', icon: () => actIcon('sack'), line: 'The goods landed, and nothing built.' },
   shelter: {
@@ -50,6 +51,18 @@ const LADDER = {
     name: 'Farmhouse',
     icon: () => actIcon('bighouse'),
     line: 'Room for ten against six, and a smaller fire: it burns less wood than a cottage.',
+  },
+  hall: {
+    name: 'Great house',
+    icon: () => actIcon('bighouse'),
+    line: 'A timber hall on a stone cellar: room for sixteen and much standing. It lasts a century if it is mended.',
+  },
+  decor1: { name: 'Carved door', icon: () => actIcon('chop'), line: `The door and the windows carved. ${DECOR_LINE}` },
+  decor2: { name: 'Carved gallery', icon: () => actIcon('chop'), line: `The gallery carved. ${DECOR_LINE}` },
+  decor3: {
+    name: 'Painted hall',
+    icon: () => actIcon('chop'),
+    line: `The gallery and the gable painted, and beasts’ heads on the ridge. ${DECOR_LINE}`,
   },
   foundation: {
     name: 'Stone foundation',
@@ -130,7 +143,8 @@ function buildNeedFacts(n, pre, workWhy) {
 // and a mark (plus: it can be built; the icon of what is missing: not yet). A tap on a tile or a part opens its card: what it takes,
 // what it gives, its stages and Build, every sentence behind the card's "i". All of it from Sim.farmView and the ladder's own tables
 // (sim/ladder); the page's own state ui.yard, the building whose card is open.
-const YARD_SIZES = ['shelter', 'cottage', 'timber'];
+const YARD_SIZES = ['shelter', 'cottage', 'timber', 'hall'];
+const isDecor = (what) => /^decor\d$/.test(what);
 const yardShare = (x) => ({ 0.25: '¼', 0.5: '½', 0.75: '¾' })[x] || `${Math.round(x * 100)}%`;
 // A term of standing as the page shows standing: in hundredths
 const standPoints = (term) => Math.round(term * 100);
@@ -179,6 +193,15 @@ function yardGives(what) {
         `its holder ${up} more standing.`,
     };
   }
+  if (isDecor(what) || what === 'hall') {
+    const up = standPoints(isDecor(what) ? HOUSE.gain.decor : HOUSE.gain.hall);
+    return {
+      icon: goodIcon('standing'),
+      n: `+${up}`,
+      label: `${up} more standing`,
+      why: `Well kept, it gives its holder ${up} more standing.`,
+    };
+  }
   const r = RUNGS[what];
   return r && r.gives.sleeps
     ? {
@@ -194,8 +217,9 @@ function yardGives(what) {
 // A building's stages, each {kind, hours}, from the tables that build it (an outbuilding's `kinds`, the farmhouse's STAGES); [] for none.
 function yardStages(what) {
   const o = VB['sim/ladder'].OUTBUILDINGS[what],
-    kinds = o ? o.kinds : what === 'timber' ? VB['sim/timberhouse'].STAGES : null,
-    B = VB['sim/rules'].BUILD[what === 'timber' ? 'timberHouse' : what],
+    of = { timber: ['sim/timberhouse', 'timberHouse'], hall: ['sim/greathouse', 'greatHouse'] }[what],
+    kinds = o ? o.kinds : of ? VB[of[0]].STAGES : null,
+    B = VB['sim/rules'].BUILD[of ? of[1] : what],
     hours = B && B.hours;
   return kinds && Array.isArray(hours) && hours.length === kinds.length
     ? kinds.map((kind, i) => ({ kind, hours: hours[i] }))
@@ -315,6 +339,8 @@ function yardCard(x, slot, withAct = true) {
             `${stages.map((t) => `${kindName(t.kind).toLowerCase()}, about ${fmtWork(t.hours)}`).join('; ')}.`,
         }
       : null,
+    head = playedHouse().hh && playedHouse().hh.holder === played(),
+    hires = head && (s === 'can' || s === 'plan' || s === 'build') ? hireFact(x, pre) : [],
     facts = [
       { k: `${pre}line`, chip: false, icon: L.icon(), why: L.line },
       give,
@@ -322,6 +348,7 @@ function yardCard(x, slot, withAct = true) {
       ...takes,
       stageWords,
       now,
+      ...hires,
     ].filter(Boolean);
   const at = b ? stages.findIndex((t) => t.kind === b.step) : x.built ? stages.length : -1,
     bar = stages.length
@@ -342,7 +369,9 @@ function yardCard(x, slot, withAct = true) {
     `<div class="u2-ycard"><div class="u2-yhead">${L.icon()}<b>${esc(L.name)}</b>` +
     `${factI(slot, pre, `${L.name}: what it means`)}</div>` +
     `<div class="u2-facts">${factChips([give, life, ...takes].filter(Boolean), slot)}</div>${bar}` +
-    `<div class="u2-facts">${factChips([now], slot)}${build}</div>${factWords(facts, slot, pre)}</div>`
+    `<div class="u2-facts">${factChips([now], slot)}${build}</div>` +
+    (hires.length ? `<div class="u2-facts">${factChips(hires, slot)}${hireSwitch()}</div>` : '') +
+    `${factWords(facts, slot, pre)}</div>`
   );
 }
 // The yard of farm f: the house (its size and its parts), the outbuildings as tiles, the open card; the key to it behind the slot's "i".
@@ -417,6 +446,51 @@ function yardAct(V) {
     plan: true,
     recipe: buildRecipe(x.e.needs, L.icon()),
   });
+}
+// Hands hired for what is built (sim/builders, the verb hireBuilders): a switch on the card of a building that can be begun or is being
+// built, on while neighbours are hired each morning; what may be paid is the grain to spare over the household's need (sim/spare).
+function hireFact(x, pre) {
+  const { hh } = playedHouse(),
+    { spare } = VB['sim/spare'],
+    show = isDecor(x.what) || x.what === 'hall',
+    n = Math.floor(Math.max(0, spare(st, hh, show ? 'show' : 'hire'))),
+    most = show ? VB['sim/rules'].BUILD.greatHouse.hands : VB['sim/hands'].HIRE.most,
+    { level } = VB['sim/skills'],
+    least = isDecor(x.what) ? VB['sim/rules'].BUILD.greatHouse.decor.level : 0,
+    skilled = least
+      ? hh.members.filter((id) => level(st, id, 'building') >= least).map((id) => st.pawns[id].given)
+      : [];
+  return [
+    {
+      k: `${pre}hi`,
+      icon: goodIcon('grain'),
+      n: String(n),
+      cls: n ? 'v0' : 'v2',
+      label: `${plural(n, 'ration')} to spare for wages`,
+      why:
+        `With hired hands on, up to ${most} neighbours are hired each morning while it is built, and paid in grain. You have ` +
+        `${plural(n, 'ration')} to spare for it beyond what the house keeps back to eat and sow.`,
+    },
+    least
+      ? {
+          k: `${pre}sk`,
+          icon: actIcon('chop'),
+          n: String(skilled.length),
+          cls: skilled.length ? 'v0' : 'v2',
+          label: skilled.length ? `Skilled: ${skilled.join(', ')}` : 'Nobody skilled at home',
+          why: skilled.length
+            ? `Skilled at building in your house: ${skilled.join(', ')}.`
+            : 'Nobody in your house is skilled at building: hire a neighbour who is.',
+        }
+      : null,
+  ].filter(Boolean);
+}
+function hireSwitch() {
+  const on = !!playedHouse().hh.hiring;
+  return (
+    `<button type="button" class="u2-chip${on ? ' go' : ''}" data-hud="hirehands" data-on="${on ? '' : '1'}" aria-pressed="${on}" ` +
+    `aria-label="Hire hands each morning">${goodIcon('people')} Hire hands${on ? ' ✓' : ''}</button>`
+  );
 }
 // The plan's words for building `kind` at house tile `house`: the parts of the house name no rung or outbuilding (`what`).
 const buildArgs = (kind, what, house) =>

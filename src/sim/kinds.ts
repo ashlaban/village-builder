@@ -121,6 +121,7 @@ export type JobKind = {
   strayCart?: boolean;
   together?: boolean; // worked by all together: a bid does not fall for the hands already at it (MATCH.join, sim/fit)
   minAge?: number; // years
+  least?: number; // the level of its `craft` (sim/skills) under which a pawn may not take it (sim/eligibility)
   who?: (st: State, j: Partial<Job>) => number | null; // the one pawn that does the task, or null for any who may (sim/eligibility)
   accrues?: boolean; // its yield accrues with its hours (fishing, hunting, gathering): cut at its work, it makes the share done
   // its job's hours are a whole stock's work (threshing the barn's first entry), worked a share a day as a routine kind (sim/ahead)

@@ -69,7 +69,12 @@ function laid(st: State, f: Farmstead, hh: Household) {
   log(st, `The house at ${f.name} has a roof of tiles.`, { kind: 'cottage', ...atFarm(f) });
 }
 // The work of laying farm f's roof anew: the roof's hours of its own building (a cottage's, a farmhouse's), the bark and turf cut with it
-const newHours = (f: Farmstead) => (f.rung === 'timber' ? BUILD.timberHouse.hours[1] : BUILD.house.cottage.roof);
+const newHours = (f: Farmstead) =>
+  f.rung === 'hall'
+    ? BUILD.greatHouse.hours[2]
+    : f.rung === 'timber'
+      ? BUILD.timberHouse.hours[1]
+      : BUILD.house.cottage.roof;
 // Whether the roof of farm f's house is to be laid anew now: worn out, or nearly so and it is the slack of the year (`early`); not that
 // of a house soon to be rebuilt, roof and all (sim/rebuild)
 const worn = (st: State, f: Farmstead, early: boolean) =>

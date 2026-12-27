@@ -107,8 +107,8 @@ st.t += 15 * YEAR;
 check(Mem.termOf(st, heir) === 0, 'none in 30');
 st.t -= 30 * YEAR;
 check(
-  near(Mem.capped(0.08, 0.23), 0.07) && Mem.capped(0.08, 0.1) === 0.08 && Mem.capped(0.08, 0.4) === 0,
-  'under one cap with the house',
+  near(Mem.capped(0.08, 0.23), 0.07) && Mem.capped(0.08, 0.1) === 0.08 && near(Mem.capped(0.08, 0.4), 0.05),
+  'under one cap with the house, a great house counted as the finest farmhouse',
 );
 const parts = VB['sim/society'].standingParts(st, heir);
 check(
