@@ -6,7 +6,7 @@
 // st; nothing written to st). Years from 3 on are counted (the start settled). Printed, a root at a time:
 //   - idle share by season: of the working pawns' work hours (7 and over, not a child; tools/idle.js countHour), the share idle
 //   - fields sown (sowingWatch, below): sowings a farm-year; on time, the sowings in their crop's window over those and the sowings
-//     missed (a hoed field unsown at its window's end); the outcome of each sowing: reaped, or lost (to the frost, left standing, or
+//     missed (begun, and not all sown on its window's last day); the outcome of each sowing: reaped, or lost (to the frost, left standing, or
 //     given up), as shares of the sowings with an outcome
 //   - crops lost to frost: the record's `frost` events a year that name a farm's crops (its fields or stooks), apart from those of a
 //     load left lying (sim/lying, 'A load ...'), reported as loads lost a year
@@ -32,7 +32,7 @@ const FROM_YEAR = 3;
 // The fields' sowings (VB-108), watched once a game day from outside (reads only): a sowing is a field's `sown` changing to a day, counted
 // in the year it was sown, in its crop's window or not (sim/crops CROPS[crop].sow; before the crops arch, the spring window
 // ECON.sowWindow); its outcome the field's `reaped` set after it, or `sown` cleared without it (lost: to the frost, left standing, or given
-// up). A field hoed ('plowed') and still unsown on its crop's window's last day is a sowing missed. Read by tests/lib/bands.js as here.
+// up). A field begun (its patches) and not all sown on its crop's window's last day is a sowing missed in part. Read by tests/lib/bands.js as here.
 function sowingWatch(VB, st) {
   const Sim = VB.sim,
     DAY = VB['sim/rules'].DAY,
@@ -75,7 +75,7 @@ function sowingWatch(VB, st) {
           };
           seen.set(key, rec);
           sowings.push(rec);
-        } else if (fd.stage === 'plowed' && !on) {
+        } else if (fd.patches && !on) {
           const w = win(fd);
           if (c.season === w.s && c.sday === w.b) missed.push({ hh: id, year, crop: fd.crop || 'grain' });
         }

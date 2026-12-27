@@ -359,11 +359,11 @@ VB['sim/jobs'].waitEdits(true);
   const at = (tile) => begun.filter((b) => b[0] === tile).map((b) => b[1]);
   const order = (ks) => ks.every((k, n) => !n || PLANT.indexOf(ks[n - 1]) <= PLANT.indexOf(k));
   assert(
-    order(at(site)) && at(site)[0] === 'clear' && at(site).includes('break') && at(site).includes('sow'),
+    order(at(site)) && at(site)[0] === 'clear' && at(site).includes('break') && at(site).includes('plow'),
     `the steps at the project's tile in order: ${at(site)}`,
   );
   assert(
-    at(broken).length && order(at(broken)) && at(broken).every((k) => k === 'plow' || k === 'sow'),
+    at(broken).length && order(at(broken)) && at(broken).every((k) => k === 'plow'),
     `the broken field: its hoeing and sowing only, ${at(broken)}`,
   );
   assert(stood, 'between the clearing and the breaking the task stood, its next job not yet posted');
@@ -371,9 +371,6 @@ VB['sim/jobs'].waitEdits(true);
     begun.findIndex((b) => b[0] === broken) < begun.findIndex((b) => b[1] === 'break'),
     'the pawn went on to the next task meanwhile',
   );
-  // the sowing is asked the hour after the hoeing (VB-2121): a breaking of 40 hours (Kim, 8 Dec) may end the plan's tasks just before it
-  for (let k = 0; k < 6 && !['sown', 'growing'].includes((f.fields.find((x) => x.tile === site) || {}).stage); k++)
-    Sim.advance(st, 1);
   const fd = f.fields.find((x) => x.tile === site);
   assert(fd && ['sown', 'growing'].includes(fd.stage), `the new field is sown: ${fd && fd.stage}`);
   Sim.advance(st, 0.1); // the task leaves at the controllers' next step after its goal is met (sim/controller tidy)
@@ -419,10 +416,7 @@ VB['sim/jobs'].waitEdits(true);
     .taskPlan(st, st.player.pawn)
     .tasks.find((t) => t.kind === 'plant' && t.site === fd.tile);
   assert(again, 'its window shut, the field unsown: the task waits in the plan for the seed');
-  assert(
-    fd.crop === 'barley' && ['stubble', 'plowed'].includes(fd.stage),
-    'and the field keeps its crop, not moved on',
-  );
+  assert(fd.crop === 'barley' && fd.stage === 'stubble', 'and the field keeps its crop, not moved on');
   Sim.plan(st, st.player.pawn, 'remove', { i: VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.indexOf(again) });
   fd.crop = 'fallow';
   assert.match(String(Sim.plan(st, st.player.pawn, 'add', { plant: fd.tile })), /lies fallow/);
@@ -572,7 +566,7 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
   const saved = JSON.parse(JSON.stringify(Sim.save(st)));
   const summer = (s) => Sim.cal(s.t).season >= 1;
   const sown = chainRun(st, summer);
-  assert(sown.some((b) => b[0] === 'plant' && b[2] === 'sow') && SOWN(fd), `the field sown on the way: ${fd.stage}`);
+  assert(sown.some((b) => b[0] === 'plant' && b[2] === 'plow') && SOWN(fd), `the field sown on the way: ${fd.stage}`);
   assert(
     VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.some((t) => t.site === m.tile),
     'the hay task stood through the spring',
@@ -851,7 +845,7 @@ function SOWN(fd) {
   assert(apart >= 3, 'several project steps posted at once, keyed apart: ' + apart);
   const on = (k, t) => begun.some((x) => x[1] === t && x[2] === k);
   assert(on('project', a) && on('project', b) && on('project', m), JSON.stringify(begun));
-  assert(on('sow', a) && on('sow', b) && on('hay', m), `both fields sown and the hay home: ${JSON.stringify(begun)}`);
+  assert(on('plow', a) && on('plow', b) && on('hay', m), `both fields sown and the hay home: ${JSON.stringify(begun)}`);
   const at = (t) => f.fields.find((x) => x.tile === t);
   assert(SOWN(at(a)) && SOWN(at(b)), 'both fields sown');
   assert.strictEqual(f.meadows.find((x) => x.tile === m).stage, 'aftermath');

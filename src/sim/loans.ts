@@ -24,7 +24,7 @@ import { askDaysAt } from './foodneed.ts';
 import { seasonOf } from './help.ts';
 import { margin, spare } from './spare.ts';
 import { askedOf, kinHouseholds } from './exchange.ts';
-import { isOpen } from './landyear.ts';
+import { isOpen, shareSown } from './landyear.ts';
 import { toRef, refOf } from './party.ts';
 import * as Targets from './targets.ts';
 import { spare as spareGood, fuelShort, timberShort, unitPrice } from './woodsale.ts';
@@ -158,7 +158,7 @@ function windowOf(t: number, sow: readonly number[]) {
   return { end, from: end - (SEASON_DAYS + last + 1) * DAY };
 }
 // The seed household hh lacks for its sowings to come, those whose asking is open (from the season before the window to its close):
-// each crop's seed its fields to be sown want (in stubble or hoed, sown with it next: sim/hunger sownNext; barley's a field the plan's,
+// each crop's seed its fields to be sown want (in stubble, sown with it next: sim/hunger sownNext; barley's a field the plan's,
 // seedPer, as the reserve's) above what it holds of it, less the grain on its way to it; and the hour the last of those windows
 // closes. The seed a rotation keeps of a crop no field sows next is not asked for, nor that of more fields of a crop than its hands
 // till (the plan's fields.workable, as sim/fieldwork's handsCap). {n, until}
@@ -178,7 +178,8 @@ function seedShort(st: State, hh: Household) {
     let want = 0,
       m = 0;
     for (const fd of fields)
-      if (isOpen(fd) && sownNext(fd) === k && m++ < cap) want += k === 'barley' ? seedPer(st, hh) : seed;
+      if (isOpen(fd) && sownNext(fd) === k && m++ < cap)
+        want += (k === 'barley' ? seedPer(st, hh) : seed) * (1 - shareSown(fd));
     const short = want - Stores.grainOf(hh, k);
     if (short <= 1e-9) continue;
     n += short;

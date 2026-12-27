@@ -174,7 +174,7 @@ st.t = keep.t;
   for (const s of [0, 1, 2])
     for (const j of [
       reap,
-      job('sow', undefined, { field: { crop } }),
+      job('plow', undefined, { field: { crop } }),
       job('haul', undefined, {}),
       job('haul', undefined, { field: {} }),
     ]) {

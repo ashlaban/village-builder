@@ -57,7 +57,7 @@ assert.ok(hay > 0, 'the haymaking seen');
 // the pace (a field ploughed with oxen takes a fifth of the hours one hoed by hand does)
 {
   const job = [...st.jobs.values()].find(
-      (j) => j.owner?.type === 'household' && j.field && ['plow', 'sow', 'reap'].includes(j.kind) && !j.done,
+      (j) => j.owner?.type === 'household' && j.field && ['plow', 'reap'].includes(j.kind) && !j.done,
     ),
     hoursOf = () =>
       PV.projectsView(st, st.households[job.owner.id].members[0])

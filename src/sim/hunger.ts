@@ -22,7 +22,7 @@ import * as Dress from './dress.ts';
 import * as Pottery from './pottery.ts';
 import * as Crockery from './crockery.ts';
 import * as Storehouse from './storehouse.ts';
-import { isOpen } from './landyear.ts';
+import { isOpen, shareSown } from './landyear.ts';
 import { atLeast, rationOf } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -86,8 +86,9 @@ function seedNeed(st: State, hh: Store, crop: string | undefined) {
     if (!isOpen(fd)) continue;
     const k = sownNext(fd);
     if (k === null || (crop !== undefined && k !== crop)) continue;
-    if (k === 'barley') barley++;
-    else other += CROPS[k].seed ?? 0;
+    const left = 1 - shareSown(fd); // of a field being sown, the patches still to sow
+    if (k === 'barley') barley += left;
+    else other += (CROPS[k].seed ?? 0) * left;
   }
   const R = !village && fields.length ? ROTATIONS[fields[0].rotation].courses : null;
   if (R && R.length > 1)

@@ -437,10 +437,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   const plows = (m) =>
     Sim.opportunities(st, m).filter(
       (o) =>
-        o.verb === 'work' &&
-        (o.kind === 'plow' || o.kind === 'sow') &&
-        st.jobs.has(o.target) &&
-        st.agents[m].job !== st.jobs.get(o.target),
+        o.verb === 'work' && o.kind === 'plow' && st.jobs.has(o.target) && st.agents[m].job !== st.jobs.get(o.target),
     );
   const stepOpen = (m) =>
     Sim.opportunities(st, m).some((o) => o.verb === 'work' && /^(clear|break|fell|grub)/.test(o.kind) && !o.why);
@@ -469,7 +466,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   const work = Sim.opportunities(st, id).filter(
     (o) => o.verb === 'work' && st.jobs.has(o.target) && st.agents[id].job !== st.jobs.get(o.target),
   );
-  const hoes = work.filter((o) => o.kind === 'plow' || o.kind === 'sow');
+  const hoes = work.filter((o) => o.kind === 'plow');
   assert(hoes.length >= 2, `two fields to hoe or sow, not ${hoes.length}`);
   Sim.inhabit(st, id);
   for (const o of hoes.slice(0, 2))
@@ -522,19 +519,19 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   assert(step && step.then, 'a field project step carries then');
   const T = step.then,
     kinds = T.steps.map((s) => s.kind);
-  assert.deepStrictEqual(kinds.slice(-2), ['plow', 'sow'], `the chain ends in hoeing and sowing: ${kinds}`);
-  assert(T.steps.slice(-2).every((s) => s.rough) && T.steps.slice(0, -2).every((s) => !s.rough));
+  assert.deepStrictEqual(kinds.slice(-2), ['break', 'plow'], `the chain ends in hoeing and sowing: ${kinds}`);
+  assert(T.steps.slice(-1).every((s) => s.rough) && T.steps.slice(0, -1).every((s) => !s.rough));
   assert(T.deadline && T.verdict === 'in time' && T.ends > step.ends && T.ends <= T.deadline.t, JSON.stringify(T));
 
   // a sowing that cannot end within its window: the field's sowing queued an hour before the end of its window's last day
   const f = st.farmsteads[hh.farmstead],
     fd = f.fields[0],
-    key = `sow:f${f.id}.${fd.id}`;
+    key = `plow:f${f.id}.${fd.id}`;
   const keep = { t: st.t, queue: Sim.controlOf(st, st.player.pawn).queue, had: st.jobs.get(key) };
   // a fresh sowing, none of it done (the field's own may be under way already: sowing takes its worth, sim/value)
   const sow = {
     key,
-    kind: 'sow',
+    kind: 'plow',
     site: fd.tile,
     field: fd,
     farm: f,
@@ -553,7 +550,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     JSON.stringify(late),
   );
   // a tight one: its middle within the hour left, the top of its range past it
-  const per = late.hours.mid / (sow.hours ?? VB['sim/kinds'].KINDS.sow.hours),
+  const per = late.hours.mid / (sow.hours ?? VB['sim/kinds'].KINDS.plow.hours),
     was = sow.hours;
   sow.hours = (0.95 * (1 - late.walk)) / per;
   const tight = view().queue[0];
@@ -715,7 +712,6 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       ['clear', false],
       ['break', true],
       ['plow', true],
-      ['sow', true],
     ],
   );
   assert.deepStrictEqual(
@@ -737,10 +733,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
   );
   assert.deepStrictEqual(
     PB.steps.map((x) => [x.kind, x.rough]),
-    [
-      ['plow', false],
-      ['sow', true],
-    ],
+    [['plow', false]],
     'a broken field: its hoeing and sowing',
   );
   assert(
@@ -753,14 +746,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
     .map((g) => `${g.site}:${g.kind}`);
   assert.deepStrictEqual(
     [...new Set(gseq)],
-    [
-      `${gsite}:clear`,
-      `${gsite}:break`,
-      `${gsite}:plow`,
-      `${gsite}:sow`,
-      `${gfield.tile}:plow`,
-      `${gfield.tile}:sow`,
-    ].slice(0, new Set(gseq).size),
+    [`${gsite}:clear`, `${gsite}:break`, `${gsite}:plow`, `${gfield.tile}:plow`].slice(0, new Set(gseq).size),
     `step by step: ${[...new Set(gseq)]}`,
   );
   assert(
@@ -776,7 +762,7 @@ require('../src/load.js')['sim/jobs'].waitEdits(true);
       PH.kind === 'clear' &&
       !('steps' in PH) &&
       PH.then &&
-      PH.then.steps.map((x) => x.kind).join() === 'break,plow,sow',
+      PH.then.steps.map((x) => x.kind).join() === 'break,plow',
     JSON.stringify(PH),
   );
 

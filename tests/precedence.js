@@ -26,9 +26,7 @@ byHand(head);
 Sim.advance(st, 24);
 byHand(wife);
 const f = st.farmsteads[hh.farmstead],
-  plowed = () => f.fields.filter((fd) => fd.stage === 'plowed').map((fd) => fd.tile);
-for (const fd of f.fields) if (fd.stage === 'stubble' && plowed().length < 2) fd.stage = 'plowed'; // as tests/controller.js
-const [mine, free] = plowed();
+  [mine, free] = f.fields.filter((fd) => fd.stage === 'stubble').map((fd) => fd.tile);
 assert.ok(mine !== undefined && free !== undefined, 'two fields to sow');
 // her own task in her plan; then the head names one for her
 assert.strictEqual(Sim.plan(st, wife, 'add', { plant: free }), true, 'her own sowing');
@@ -39,9 +37,9 @@ assert.ok(posted(free), 'her sowing is posted');
 assert.strictEqual(Sim.plan(st, head, 'add', { plant: mine, hand: wife }), true, "the head's sowing, hers");
 for (let n = 0; n < 480 && !posted(mine); n++) Sim.advance(st, 0.1);
 assert.ok(posted(mine), "the head's sowing is posted");
-// the head's task for her: she works it (her day's list carries it)
+// the head's task for her: she works it (her day's list carries it), once she leaves the field she has begun, by the next morning
 let at = null;
-for (let n = 0; n < 60 && at !== mine; n++) {
+for (let n = 0; n < 300 && at !== mine; n++) {
   Sim.advance(st, 0.1);
   const a = st.agents[wife];
   if (a.job && a.job.owner.type === 'household' && (a.job.site === mine || a.job.site === free)) at = a.job.site;

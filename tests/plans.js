@@ -171,7 +171,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
   // the due-queue opens the time-bound kinds at their hour, with no review: the fodder from 5:00, the shearing from 6:00
   const st = fresh('populous');
   const W = VB['sim/plandays'].WINDOWED;
-  assert.deepStrictEqual([...W].sort(), ['fodder', 'haul', 'herd', 'shear', 'sow', 'thresh'], 'the time-bound kinds');
+  assert.deepStrictEqual([...W].sort(), ['fodder', 'haul', 'herd', 'shear', 'thresh'], 'the time-bound kinds');
   assert.strictEqual(st.plans.due.length, st.liveHouseholds.length * W.length, 'one entry per household and kind');
   for (const plan of st.plans.households.values()) plan.nextReview = 1e9;
   for (const plan of st.plans.villages.values()) plan.nextReview = 1e9;
@@ -320,17 +320,17 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     assert.strictEqual(VB['sim/plandays'].reviewWhy(st, plan, Math.floor(st.t), cal(st.t)), null, 'once a day');
     const job = st.jobs.get(key);
     for (let h = 0; h < 12 && fd.stage === stage; h++) Sim.advance(st, 1);
-    // a field's reaping takes more than a day's hands at its real hours (Kim, 8 Dec): begun that day
+    // a field's reaping or ploughing takes more than a day's hands at its real hours (Kim, 8 Dec): begun that day
     assert(
-      fd.stage !== stage || (kind === 'reap' && VB['sim/work'].doneOf(st, job) > 0),
+      fd.stage !== stage || VB['sim/work'].doneOf(st, job) > 0,
       `the field ${kind === 'reap' ? 'reaped' : 'sown'} that day (${fd.stage})`,
     );
     assert(hh.members.length, 'the household stands');
   };
   dueDay(setup(1, 3, 'ripe'), 'reap'); // summer, no closing day
-  dueDay(setup(0, 2, 'plowed'), 'sow'); // the sowing window
+  dueDay(setup(0, 2, 'stubble'), 'plow'); // the sowing window
   {
-    // outside the sowing window a hoed or stubble field is not due
+    // outside the sowing window a stubble field is not due
     const s = setup(1, 3, 'stubble');
     setClock(s.st, (s.D + 1) * DAY + FIRST);
     s.fd.stage = 'stubble';
@@ -358,7 +358,7 @@ const fresh = (sc = 'founders') => templateHeads(VB, scenario(sc)); // heads tha
     assert.strictEqual(at('hayWinters', culture, 0), 1.5);
     assert.strictEqual(at('seed', culture, 0), CROPS.barley.seed);
     assert.strictEqual(at('perHand', culture, 0), VB['sim/rules'].FIELDS.perHand);
-    assert(at('order', culture, 0, 'plow') < at('order', culture, 0, 'sow'), 'hoeing before sowing');
+    assert(at('order', culture, 0, 'plow') < at('order', culture, 0, 'clear'), 'sowing before new ground');
     assert.strictEqual(at('order', culture, 3, 'plow'), -1, 'no hoeing in winter');
   }
 }

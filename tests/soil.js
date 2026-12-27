@@ -187,7 +187,7 @@ for (const x of fed.filter(carted)) {
   const poorest = x.soils.indexOf(Math.min(...x.soils));
   // the poorest field not yet sown when the carting began: with five or six fields some are sown first (VB-353), so no manured field is
   // richer than an unsown one left bare
-  const bareOpen = x.f.fields.filter((q, k) => up[k] <= 1e-9 && (q.stage === 'stubble' || q.stage === 'plowed'));
+  const bareOpen = x.f.fields.filter((q, k) => up[k] <= 1e-9 && q.stage === 'stubble');
   if (!(
     up[poorest] > 1e-9 || bareOpen.every((q) => x.soils.every((v, k) => up[k] <= 1e-9 || v <= x.soils[q.id] + 1e-9))
   ))

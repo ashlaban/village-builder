@@ -444,7 +444,6 @@ function engineFact(i) {
 // Its rows as the ground's below it; the expected yield a chip whose reckoning unfolds from it (as a store's, page/ui2anchor).
 const FIELD_STAGE = {
   stubble: ['hoe', 'To hoe'],
-  plowed: ['sow', 'Hoed'],
   sown: ['sow', 'Sown'],
   growing: ['seed', 'Growing'],
   ripe: ['sickle', 'Ripe'],

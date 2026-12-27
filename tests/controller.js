@@ -176,7 +176,7 @@ const unctl = (st) => {
     'an empty plan posts none of the field work in a week',
   );
   assert.ok(
-    on.seen.has('sow') && on.seen.has('firewood'),
+    on.seen.has('plow') && on.seen.has('firewood'),
     `with it on the household's rules post them: ${[...on.seen]}`,
   );
   // named and unnamed, on a fresh state: the head's own sowing first, its wife's ploughing, and a sowing for whoever fits best
@@ -190,14 +190,17 @@ const unctl = (st) => {
   Sim.advance(st, 24);
   const f = st.farmsteads[hh.farmstead],
     tile = (stage) => f.fields.filter((fd) => fd.stage === stage).map((fd) => fd.tile);
-  // two fields ploughed: how far the first day's ploughing got is the morning allotment's (the second ploughed by hand, as tests/tillcap)
-  for (const fd of f.fields) if (fd.stage === 'stubble' && tile('plowed').length < 2) fd.stage = 'plowed';
-  const [mine, free] = tile('plowed'),
-    [stub] = tile('stubble');
+  // three fields to sow: how many the first day sowed is the morning allotment's
+  for (const fd of f.fields)
+    if (tile('stubble').length < 3 && fd.stage !== 'stubble') Object.assign(fd, { stage: 'stubble', sown: null });
+  // and none of them begun: the first day's hoeing is taken down
+  for (const j of [...st.jobsBy.get(`household:${hh.id}`)]) if (j.kind === 'plow') VB['sim/agents'].dropJob(st, j);
+  for (const fd of f.fields) delete fd.patches;
+  const [mine, free, stub] = tile('stubble');
   const wife = hh.members.find((id) => id !== head && st.pawns[id].sex === 'f' && st.pawns[id].role !== 'child');
   assert.ok(
     mine !== undefined && free !== undefined && stub !== undefined && wife !== undefined,
-    'two fields to sow, one to plough, a wife',
+    'three fields to sow, a wife',
   );
   assert.match(String(Sim.plan(st, head, 'add', { plant: stub, hand: 99 })), /no living member/);
   assert.match(String(Sim.plan(st, wife, 'add', { plant: stub, hand: head })), /only the household's head/);
@@ -239,7 +242,8 @@ const unctl = (st) => {
     assert.ok(two[1] !== undefined, 'another grown member');
     assert.strictEqual(Sim.plan(c, head, 'hand', { i: 1, hand: two }), true);
     const took = new Set();
-    for (let n = 0; n < 60; n++) {
+    // into the next morning: a hand first ends its day at the field it has begun
+    for (let n = 0; n < 240; n++) {
       Sim.advance(c, 0.1);
       for (const id of hh.members) if (c.agents[id] && c.agents[id].job && c.agents[id].job.site === stub) took.add(id);
     }
@@ -269,8 +273,10 @@ const unctl = (st) => {
         .sort((x, y) => y[0] - x[0] || x[1] - y[1]);
     }
     const day = st.plans.households.get(hh.id).day;
-    if (j && given === null)
-      given = hh.members.find((id) => day.lists[id] && day.lists[id][0] === j.key && day.hours[id][0] > 0) ?? null;
+    if (j && given === null) {
+      const first = hh.members.filter((id) => day.lists[id] && day.lists[id][0] === j.key && day.hours[id][0] > 0);
+      if (first.length) given = first; // a field's hoeing and sowing is work for several
+    }
     for (const id of hh.members) {
       const a = st.agents[id];
       if (a && a.job && a.job.owner.type === 'household' && [mine, free, stub].includes(a.job.site)) {
@@ -293,9 +299,12 @@ const unctl = (st) => {
   // the allotment gives its work first to the free member of the best fit, who takes it (another may join where hours are left)
   // the household's day gives its work first to the free member of the best fit; a member may still keep its levied hours for itself
   // (sim/levies takes, VB-1762), and the next free member takes it
-  assert.strictEqual(given, ranked[0][1], `the day gives it to the best fit: ${JSON.stringify(ranked)}`);
+  assert.ok(
+    given && given.includes(ranked[0][1]),
+    `the day gives it to the best fit: ${given}, ${JSON.stringify(ranked)}`,
+  );
   // the member given it takes it (another, its own task done, may take it before: no member looks for work, the day calls; Kim, 11 Dec)
-  assert.ok(firstAt.has(given), `the member given it takes it: ${JSON.stringify([...firstAt])}`);
+  assert.ok(firstAt.has(ranked[0][1]), `the member given it takes it: ${JSON.stringify([...firstAt])}`);
   assert.match(JSON.stringify(Sim.waits(st, head)), /'s to do/, "the head passes its wife's task");
   sound(st, 'planned by hand');
   // the named hand dies (review F1): her task is taken back by the household's plan, named for nobody, and no job of it names her

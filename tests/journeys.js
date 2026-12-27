@@ -65,8 +65,9 @@ const bride = left.members.find((id) => id !== left.holder && st.pawns[id].sex =
 assert.ok(bride !== undefined, 'a bride in the far village');
 to(st, 15);
 Stores.put(st, left, 'grain', 50, 'harvest', { barley: 50 });
-const a = st.agents[bride],
-  grain0 = Stores.grainOf(left);
+const a = st.agents[bride];
+VB['sim/agents'].release(st, a); // what she has sown so far is reckoned first
+const grain0 = Stores.grainOf(left);
 moveTo(st, bride, home.id);
 const j = st.away[0],
   hours = VB['sim/villagehours'].hoursBetween(st, 1, 0),
@@ -180,6 +181,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   to(s, 10);
   Stores.take(s, from, 'grain', Stores.grainOf(from), 'spoilage');
   Stores.put(s, hh, 'grain', 80, 'harvest', { barley: 80 });
+  VB['sim/work'].reckonAll(s); // the seed its hands have sown so far
   const g0 = Stores.grainOf(hh);
   moveTo(s, id, hh.id);
   assert.strictEqual(s.away[0].food, 0, 'nothing carried: the old store was empty');
