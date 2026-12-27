@@ -27,7 +27,7 @@ import { hoursApart, neighbours, stepsApart } from './farmways.ts';
 import { kind, jobs } from './tasks.ts';
 import { keptDone } from './progress.ts';
 import { landRate } from './crops.ts';
-import { DIG } from './dig.ts';
+import { DIG, waitedBy } from './dig.ts';
 import * as Projects from './projects.ts';
 import { WORKSHOP, declareWorkshop, smelting, keeps, bestAt, spareHours } from './workshops.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
@@ -398,6 +398,7 @@ Targets.made({
   unit: 'bloom',
   whole: false,
   need: (st: State, hh: Household) => ironNeed(st, hh),
+  reserve: (st: State, hh: Household) => reserveOf(st, hh),
   most: (st: State, hh: Household, f: Farmstead, spare: number) =>
     smelts(st, hh, f) ? Math.floor(spare / IRON.hours) : 0,
   held: (st: State, hh: Household) => ironOf(hh),
@@ -457,6 +458,15 @@ Charcoal.burntBy(
   (st: State, hh: Household) =>
     smeltOre(hh) !== null &&
     Charcoal.held(hh) < IRON.charcoal - 1e-9 &&
+    hh.farmstead !== null &&
+    Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/bloomery') !== null &&
+    wants(st, hh),
+);
+// Its digging goes before other work while the furnace stands without ore and iron is wanted (sim/dig DIG.waited)
+waitedBy(
+  (st: State, hh: Household, good: string) =>
+    (good === 'ore/bog' || good === 'ore/iron') &&
+    smeltOre(hh) === null &&
     hh.farmstead !== null &&
     Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/bloomery') !== null &&
     wants(st, hh),
