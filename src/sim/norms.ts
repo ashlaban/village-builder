@@ -57,7 +57,7 @@ const WORTH: Readonly<Record<string, number>> = Object.freeze({
   yarn: 3, // a hank, a quarter of a fleece spun (VB-362; Proposed, slice 6's plan: 12 a fleece's yarn)
   // a length of woollen cloth woven from eight hanks, two fleeces' yarn (VB-362; Proposed), a sound one: custom's multiplier by grade beside
   cloth: 40, // a hand quern's stone, hewn of sandstone or granite (VB-009; Proposed, slice 6's plan): a good of place
-  hanging: 270, // an embroidered hanging (VB-2274; Proposed): four fleeces' wool and some 456 hours at what an hour at the cloth pays, by grade
+  hanging: 270, // an embroidered hanging (VB-2277; Proposed): four fleeces' wool and some 456 hours at what an hour at the cloth pays, by grade
   // VB-733 (Proposed; design.md, "A good, its material and its kind", D14: custom's row for each good and kind, never computed from the properties): a
   // quern by its rock,
   // granite's slower grit worth less; a load of stone by its rock, the common building stones least, those with a use of their own more

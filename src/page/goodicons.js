@@ -476,7 +476,7 @@ const GOOD_STEN = {
   marble: '<path d="M4 18l2-7 5-4 6 1 3 6-2 4z"/><path class="c" d="M7 15c2 0 3-3 5-3s3 2 5 1M11 9c0 2-1 3 1 3"/>',
   soapstone: '<path d="M4 15c0-4 4-7 8-7s8 3 8 7-4 5-8 5-8-1-8-5z"/><path class="c" d="M8.5 13c1.5 2 5.5 2 7 0"/>',
 };
-// The embroidered hangings (VB-2274): a cloth with its fringe on a rod, and what each grade shows (sim/hangings MOTIFS): a crooked border,
+// The embroidered hangings (VB-2277): a cloth with its fringe on a rod, and what each grade shows (sim/hangings MOTIFS): a crooked border,
 // knots, a tree and birds, a ship, a whole saga in three bands
 const HANGING_ART = [
   'M7 15.5l1.5-1.5 1 1.5 2.5-2 1 2.3 2-1.6 2 1',

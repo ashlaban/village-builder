@@ -74,8 +74,8 @@ function worthTo(st: State, hh: Household, p: Pawn, id: string) {
   const room = Math.min(FINERY.standing, FINERY.cap - others);
   return room > 1e-9 ? (prideOf(st, hh) * room) / FINERY.standing : 0;
 }
-// ---- the house's treasures (VB-2274): what is made to be shown and handed on, in a line of its own beside the cap ----
-// @tunable TREASURE (VB-2274; Proposed; Kim, 27 Dec 2026: fairly dear, but worth it as standing): of and worth, the standing treasures worth W
+// ---- the house's treasures (VB-2277): what is made to be shown and handed on, in a line of its own beside the cap ----
+// @tunable TREASURE (VB-2277; Proposed; Kim, 27 Dec 2026: fairly dear, but worth it as standing): of and worth, the standing treasures worth W
 //   rations give the couple, of × ln(1 + W / worth): the first ration counts as one of work on the house does (sim/house, 0.05 for 120), each
 //   further one a little less, with no cap; keeps, the part of its price a head reckons a treasure still worth later (it can go with a
 //   daughter or be sold).

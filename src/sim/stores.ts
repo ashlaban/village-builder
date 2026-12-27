@@ -172,7 +172,7 @@ const MOVEMENTS: Record<string, 'entry' | 'total'> = {
   // cloth and leather
   spin: 'entry', // fleeces spun to yarn (sim/textile, VB-362)
   weave: 'entry', // yarn woven to cloth
-  stitch: 'entry', // yarn stitched into a hanging, and the hanging finished (sim/hangings, VB-2274)
+  stitch: 'entry', // yarn stitched into a hanging, and the hanging finished (sim/hangings, VB-2277)
   dress: 'entry', // a length of cloth taken for a person's dress (sim/dress, VB-363)
   leather: 'entry', // a hide cut into shoes or harness at home (sim/leather, VB-911)
   wear: 'total', // a day's wear of the household's shoes (sim/leather wearDay, VB-1620)
@@ -486,7 +486,7 @@ function takeHay(st: State, hh: Household, why: Why) {
 // @state household.kettles: copper kettles by grade, the one in use among them (VB-739)
 // @state household.spareTools: {[tool]: spare iron tools by grade} (sim/toolset; VB-2243), the ones in use not among them
 // @state household.ironpots: iron cooking pots by grade, the one in use among them (VB-2229)
-// @state household.hangings: embroidered hangings by grade (sim/hangings, VB-2274)
+// @state household.hangings: embroidered hangings by grade (sim/hangings, VB-2277)
 const GRADED = Object.freeze({
   cloth: 'cloth',
   cookpot: 'cookpots',

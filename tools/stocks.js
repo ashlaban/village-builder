@@ -406,7 +406,7 @@ const QUANTITIES = [
     good: 'hanging',
     holder: 'household',
     kinds: ['stitch', 'wornthrough', 'fair'],
-    none: 'no house treasures: none of their standing (sim/hangings, VB-2274)',
+    none: 'no house treasures: none of their standing (sim/hangings, VB-2277)',
   },
   {
     id: 'rooftile',

@@ -1,5 +1,5 @@
 // @suite fast
-// Embroidered hangings (VB-2274, sim/hangings; design.md, Embroidered hangings): who wants one and who makes it, its yarn and its stints, the
+// Embroidered hangings (VB-2277, sim/hangings; design.md, Embroidered hangings): who wants one and who makes it, its yarn and its stints, the
 // grade by the skill of all who stitched it, what each grade is worth and shows, the standing of the house's treasures, with no cap and
 // each further one a little less, one stitched to order and held for its buyer, and their wear. Populous at seed 8 on the small island.
 const assert = require('assert');

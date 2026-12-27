@@ -1,4 +1,4 @@
-// @sys sim/hangings [material]: embroidered coverlets and wall hangings (VB-2274): a ground woven at the loom and stitched in wool over some
+// @sys sim/hangings [material]: embroidered coverlets and wall hangings (VB-2277): a ground woven at the loom and stitched in wool over some
 // winters, by the household's own hands or to order; what each grade of workmanship shows, and how they wear.
 // Design: design.md, Goods, production and animals (Embroidered hangings). Kim, 27 Dec 2026: fairly dear, worth it for the standing; the
 // pieces differ by their quality; shared out among the children when the head dies.
@@ -23,7 +23,7 @@ import { next as rnd } from './rng.ts';
 import { atFarm, log } from './records.ts';
 import { kind, jobs } from './tasks.ts';
 
-// @tunable HANGING (VB-2274; Proposed): a piece of some 3 square metres, of `ground` hanks woven at the loom and `thread` hanks stitched in
+// @tunable HANGING (VB-2277; Proposed): a piece of some 3 square metres, of `ground` hanks woven at the loom and `thread` hanks stitched in
 //   (four fleeces in all); stints, the sittings it takes, of `hours` each, the weaving of the ground (12 hours, as a length of cloth's) in
 //   the first: 360 game hours, some 1,550 real ones (the Great Tapestry of Scotland: about 500 a square metre), and its spinning 96
 //   beside; hands, those who stitch at once; life, game hours a sound one lasts on average, times its grade's
@@ -68,7 +68,7 @@ M_sim_eventkinds.eventKinds('sim/hangings', {
   hangingMade: {}, // a hanging finished
   hangingWorn: {}, // one gone to moths and age
 });
-VB.counter('hangingsMade', 'Hangings finished (sim/hangings, VB-2274)');
+VB.counter('hangingsMade', 'Hangings finished (sim/hangings, VB-2277)');
 VB.counter('hangingsWorn', 'Hangings worn out, drawn once a season a household that holds some (sim/hangings)');
 const heldOf = (hh: Household) => Stores.heldOf(hh, GOOD);
 const price = () => Norms.norm('worth', GOOD);
