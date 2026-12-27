@@ -468,6 +468,7 @@ const KIND_ICON = {
   hewQuern: 'quern',
   hewMillstones: 'millstones',
   dressStones: 'millstones',
+  wallMill: 'mill',
   millstuff: 'mill',
   millgrain: 'mill',
   grindAtMill: 'mill',

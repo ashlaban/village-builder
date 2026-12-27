@@ -396,6 +396,55 @@ check(
   JSON.stringify(back.villages[0].millstones) === JSON.stringify(v.millstones) && Mill.ownMill(back, back.villages[0]),
   'saved and loaded',
 );
+// the mill walled in stone (VB-2331; Kim, 27 Dec 2026): voted by the holders well provided with grain, its stone carried there, then laid
+{
+  const st7 = Sim.load(make().w, JSON.parse(JSON.stringify(Sim.save(st)))),
+    v7 = st7.villages[v.id],
+    fac7 = Mill.ownMill(st7, v7),
+    { MILLWALLS } = VB['sim/stonewalls'],
+    { FINERY } = VB['sim/finery'],
+    homes = hhs.map((x) => st7.households[x.id]),
+    work = () => {
+      const out = [];
+      VB['sim/tasks'].sharedRuleOf('sim/mill', 'villageWork')(st7, v7, v7.center, {}, (...a) => out.push(a));
+      return out;
+    },
+    grain = (years) => {
+      for (const x of homes) {
+        Stores.take(st7, x, 'grain', Stores.grainOf(x), 'grind');
+        const need = years * VB['sim/rules'].YEAR_DAYS * VB['sim/hunger'].dailyNeed(st7, x) * 1.5;
+        if (need > 0) Stores.put(st7, x, 'grain/barley', need, 'start');
+      }
+    };
+  delete v7.mill.grist;
+  grain(0);
+  Mill.meeting(st7, v7.id);
+  check(v7.mill.walls === undefined, 'holders short of grain leave the mill in timber');
+  grain(FINERY.years);
+  Mill.meeting(st7, v7.id);
+  check(v7.mill.walls === 0, `well provided, they agree to walls of stone (${v7.mill.walls})`);
+  for (const x of homes) x.stone = { granite: 10 };
+  let loads = 0;
+  for (; loads < 50; loads++) {
+    const [p] = work();
+    if (!p || p[3] !== 'millstuff') break;
+    check(p[2].good === 'stone' && p[2].dest === fac7.tile, 'the stone carried to the mill');
+    Mill.loadLaid(st7, p[2], Mill.loadTaken(st7, p[2]));
+  }
+  const held = homes.reduce((n, x) => n + Stores.heldOf(x, 'stone'), 0);
+  check(loads === MILLWALLS.stone && held === 30 - loads, `${loads} loads off the heaps, ${held} left`);
+  check(!checkState(st7).some((m) => /mill:/.test(m)), 'the loads at the mill are sound');
+  const [lay] = work(),
+    K = VB['sim/kinds'].KINDS.wallMill,
+    head = st7.pawns[homes[0].holder],
+    part = () => VB['sim/society'].standingParts(st7, head).find((x) => /stone mill$/.test(x[0]));
+  check(lay[3] === 'wallMill' && lay[1] === fac7.tile && !part(), 'then the laying, at the mill');
+  K.done(st7, { village: v7.id }, homes[0]);
+  check(fac7.walls === 'stone' && v7.mill.walls === undefined && !work().length, 'the mill stands in stone');
+  check(Math.abs(part()[1] - MILLWALLS.gain) < 1e-6, 'and each holder of the village has standing of it');
+  Mill.meeting(st7, v7.id);
+  check(v7.mill.walls === undefined, 'asked no more');
+}
 v.mill.held.timber = 99;
 check(
   checkState(st).some((m) => /mill: village 0/.test(m)),
