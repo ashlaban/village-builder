@@ -4213,6 +4213,15 @@ p.u2-pinfo {
 .u2 .u2-bfold.up button {
   flex-direction: row-reverse;
 }
+/* the last button's list unfolds with its names on the left, inside the screen */
+.u2-bfold.up.end {
+  right: 0;
+  left: auto;
+  align-items: flex-end;
+}
+.u2 .u2-bfold.up.end button {
+  flex-direction: row;
+}
 .u2-bfold span {
   white-space: nowrap;
 }
@@ -7492,6 +7501,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   margin-right: 4px;
 }
 /* the build-up sign's own panel (Kim, 15 Dec): the yard ladder, small, over the sign */
+.u2-anch.hall .u2-abody,
 .u2-anch.up .u2-abody {
   width: min(250px, calc(100vw - 24px));
   min-width: 0;

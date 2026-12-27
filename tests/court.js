@@ -102,6 +102,11 @@ const idle = (st, fd) => Object.assign(fd, { stage: 'stubble', held: 0 });
   );
   fd.stage = 'growing';
   assert.deepStrictEqual(kinds(st, f), [], 'not a field in crop');
+  assert(
+    courtSites(st, f, 'planned').some((s) => s.tile === a && s.from === 'field'),
+    'but one may be planned on',
+  );
+  assert.deepStrictEqual([hallWhy(st, hh, a) === null, hallWhy(st, hh, a, true)], [false, null]);
   fd.stage = 'stubble';
   put(b);
   const m = { id: 90, tile: b, stage: 'grass', inherent: 1, mown: null, held: 0 };
@@ -116,6 +121,7 @@ const idle = (st, fd) => Object.assign(fd, { stage: 'stubble', held: 0 });
     ['meadow'],
     'not its last field',
   );
+  assert.strictEqual(courtSites(st, f, 'planned').length, 2, 'unless its head chooses it');
   f.fields.unshift(...kept);
   const n = f.fields.length;
   m.held = 5;
