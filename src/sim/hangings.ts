@@ -42,15 +42,16 @@ const MOTIFS: readonly string[] = Object.freeze([
 declare module '../types.ts' {
   interface Household {
     stitching?: { done: number; skill: number; order: boolean };
-    hangingDue?: number;
+    hangingsDue?: { grade: number; to: number; made: number }[];
   }
 }
 // @state household.stitching: the hanging under way, {done (stints stitched), skill (the summed skill of those who stitched them), order
 //   (begun for one that ordered it)}, absent while none is. Its yarn is in it. Written only here.
 // @notstock household.stitching: work under way; the yarn left the store as it was stitched in
-// @state household.hangingDue: the hangings held when the last one stitched to order was finished: while as many are held, one of them
-//   waits for its buyer; absent before the first. Written only here.
-// @notstock household.hangingDue: a count to tell the piece that waits, no quantity of a good
+// @state household.hangingsDue: the pieces stitched to order, {grade, to (the household that ordered it), made (the hour of its order)}: each
+//   waits for its buyer while that order is open, and is the household's own if it lapses; those no longer waiting are dropped as the next
+//   is finished. Written only here.
+// @notstock household.hangingsDue: which pieces wait, no quantity of a good
 Goods.declareGood({
   id: GOOD,
   kind: GOOD,
@@ -75,13 +76,18 @@ const price = () => Norms.norm('worth', GOOD);
 const gradeWorth = (g: number) => Norms.norm('workmanship', g);
 // @reads plan.placed: as sim/asks placedOf gives it, whose module is loaded after this one
 const placed = (st: State, hh: Household): number => st.plans?.households.get(hh.id)?.placed?.goods[GOOD] || 0;
-// Whether one of those held was stitched to order and waits for its buyer
-const waits = (st: State, hh: Household) =>
-  hh.hangingDue !== undefined && heldOf(hh) >= hh.hangingDue && placed(st, hh) > 0;
+// The pieces stitched to order that wait for their buyers: held, and their orders still open
+// @reads st.asks, agent.maker: the open orders and whom each is ordered from (sim/asks, loaded after this module)
+const waiting = (st: State, hh: Household) =>
+  (hh.hangingsDue || []).filter(
+    (d) =>
+      Stores.gradeHeld(hh, GOOD, d.grade) > 0 &&
+      (st.asks?.open[GOOD] || []).some((a) => a.maker === hh.id && a.household === d.to && a.made === d.made),
+  );
 // The hangings of hh that are its own: not held for a buyer, nor waiting for one
 const ownOf = (st: State, hh: Household) => {
   const n = heldOf(hh);
-  return n && Math.max(0, n - Targets.heldFor(st, hh, GOOD) - (waits(st, hh) ? 1 : 0));
+  return n && Math.max(0, n - Targets.heldFor(st, hh, GOOD) - waiting(st, hh).length);
 };
 // What hh's own hangings are worth, in rations by custom: each by its grade
 function ownWorth(st: State, hh: Household) {
@@ -94,7 +100,7 @@ function ownWorth(st: State, hh: Household) {
 }
 Finery.treasure({ id: GOOD, worth: ownWorth });
 // Whether household hh has a hanging ordered
-// @reads st.asks, agent.maker: the open orders and whom each is ordered from (sim/asks, loaded after this module)
+// @reads st.asks, agent.maker: as `waiting`
 const ordered = (st: State, hh: Household) =>
   (st.asks?.open[GOOD] || []).some((a) => a.household === hh.id && a.maker !== null);
 // Whether hh's head wants one more hanging of its own: with grain for years (sim/finery wellOff), none at home due new clothes, and worth
@@ -118,13 +124,16 @@ function neighboursLack(st: State, hh: Household) {
   return fleeces * Textile.TEXTILE.hanks;
 }
 // ---- who makes one ----
-// Whether household hh can take one on: one under way or waiting, or its loom, a weaver, and wool beyond its own
+// Whether household hh can take one on: one under way or waiting for its buyer, or its loom, a weaver, and wool beyond its own
 // people's dress and what its neighbours lack
 const makes = (st: State, hh: Household) =>
-  !!hh.stitching || waits(st, hh) || Textile.hasYarnFor(st, hh, HANKS + neighboursLack(st, hh));
-// The hangings it holds and means to hold: to begin one, fewer than its target
+  !!hh.stitching || waiting(st, hh).length > 0 || Textile.hasYarnFor(st, hh, HANKS + neighboursLack(st, hh));
+// The hangings it holds and means to hold: to begin one, fewer than its target, and none ordered for itself
 const mayBegin = (st: State, hh: Household) =>
-  !hh.stitching && heldOf(hh) < Targets.target(st, hh, GOOD) && makes(st, hh);
+  !hh.stitching &&
+  heldOf(hh) < Targets.target(st, hh, GOOD) &&
+  (placed(st, hh) > 0 || !ordered(st, hh)) &&
+  makes(st, hh);
 // The hanks stint `done` takes: the ground's in the first, then the thread's, one at a time over the first stints
 const every = Math.floor((HANGING.stints - 1) / HANGING.thread);
 const hanksFor = (done: number) =>
@@ -147,6 +156,7 @@ Targets.made({
   held: (st: State, hh: Household) => heldOf(hh),
   skilled: Textile.weaverOf,
   gradeWorth,
+  madeFor: (st: State, hh: Household, to: Household) => waiting(st, hh).find((d) => d.to === to.id)?.grade ?? null,
   anyDay: true,
   years: 4,
   wish: () => true, // a wall is a wall without
@@ -166,11 +176,11 @@ Rules.contribute({
 });
 // ---- the work ----
 // A stint done by pawn `by` of household hh: its yarn stitched in and, at the last, the hanging in the store, of the grade the mean skill
-// of all who stitched it draws. Nothing where the yarn has gone meanwhile.
+// of all who stitched it draws. Nothing where the yarn has gone meanwhile, or is wanted for its people's clothes.
 function stitched(st: State, hh: Household, by: number | null) {
   const S = hh.stitching,
     takes = hanksFor(S ? S.done : 0);
-  if (Stores.heldOf(hh, 'yarn') < takes || (!S && !mayBegin(st, hh))) return 0;
+  if ((takes && !Textile.canSpareYarn(st, hh, takes)) || (!S && !mayBegin(st, hh))) return 0;
   if (takes) Stores.take(st, hh, 'yarn', takes, 'stitch');
   const W = S || (hh.stitching = { done: 0, skill: 0, order: placed(st, hh) > 0 });
   W.done++;
@@ -182,13 +192,34 @@ function stitched(st: State, hh: Household, by: number | null) {
       : Workmanship.draw(st, by, 'weaving', W.skill / W.done - Workmanship.skillFor(st, by, 'weaving'));
   hh.stitching = undefined;
   Stores.put(st, hh, GOOD, 1, { kind: 'stitch', grade });
-  if (W.order) hh.hangingDue = heldOf(hh);
+  if (W.order) setApart(st, hh, grade);
   VB.count.hangingsMade++;
   if (hh.farmstead !== null) {
     const f = st.farmsteads[hh.farmstead];
     log(st, `A hanging was finished at ${f.name}: ${MOTIFS[grade]}.`, { kind: 'hangingMade', n: grade, ...atFarm(f) });
   }
   return 1;
+}
+// The piece of `grade` just finished is set apart for the oldest order made of hh that none waits for
+function setApart(st: State, hh: Household, grade: number) {
+  const due = waiting(st, hh);
+  let next: { household: number; made: number } | null = null;
+  for (const a of st.asks?.open[GOOD] || [])
+    if (
+      a.maker === hh.id &&
+      (!next || a.made < next.made) &&
+      !due.some((d) => d.to === a.household && d.made === a.made)
+    )
+      next = a;
+  if (next) due.push({ grade, to: next.household, made: next.made });
+  hh.hangingsDue = due.length ? due : undefined;
+}
+// A hanging under way at a household that dies out (sim/heirs) comes apart: the yarn in it goes back to the store, and on with the rest
+function unpick(st: State, hh: Household) {
+  if (!hh.stitching) return;
+  const hanks = HANKS - hanksLeft(hh.stitching.done);
+  hh.stitching = undefined;
+  Stores.put(st, hh, 'yarn', hanks, 'stitch');
 }
 const KINDS: Record<string, JobKind> = {
   stitch: kind({
@@ -212,9 +243,10 @@ const KINDS: Record<string, JobKind> = {
       craft: 'weaving',
     },
     find: {
-      // while one is under way or to be begun, and the yarn of its next stint is held
+      // while one is under way or to be begun, and the yarn of its next stint is held beside what its people's clothes want
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if ((hh.stitching || mayBegin(st, hh)) && Stores.heldOf(hh, 'yarn') >= hanksFor(hh.stitching?.done || 0))
+        const takes = hanksFor(hh.stitching?.done || 0);
+        if ((hh.stitching || mayBegin(st, hh)) && (!takes || Textile.canSpareYarn(st, hh, takes)))
           post(`stitch:h${hh.id}`, f.house, { farm: f });
       },
     },
@@ -290,6 +322,7 @@ export {
   ownOf,
   ownWorth,
   stitched,
+  unpick,
   hanksFor,
   wearsOut,
   hangingsView,

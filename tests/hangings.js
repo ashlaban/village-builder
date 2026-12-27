@@ -122,6 +122,20 @@ dress(hh, Dress.DRESS.mend / 2);
 Stores.take(st, hh, 'cloth', Stores.heldOf(hh, 'cloth'), 'away');
 assert(posts('weave') === 1, 'but not while its people want for clothes');
 dress(hh, 1);
+// under way, it leaves the loom the yarn its people's clothes want
+{
+  const yarn = Textile.yarnOf(hh);
+  H.stitched(st, hh, weaver);
+  const left = Textile.yarnOf(hh) - Textile.TEXTILE.perLength;
+  Stores.take(st, hh, 'yarn', left, 'away');
+  while (H.hanksFor(hh.stitching.done) === 0) H.stitched(st, hh, weaver);
+  dress(hh, Dress.DRESS.mend / 2);
+  assert(posts('stitch') === 0 && H.stitched(st, hh, weaver) === 0, 'no yarn for it while its people want for clothes');
+  assert.strictEqual(posts('weave'), 1);
+  dress(hh, 1);
+  hh.stitching = undefined;
+  Stores.put(st, hh, 'yarn', yarn - Textile.yarnOf(hh), 'shear');
+}
 let takes = 0;
 for (let i = 0; i < HANGING.stints; i++) {
   const was = Textile.yarnOf(hh);
@@ -172,11 +186,48 @@ assert.deepStrictEqual(checkState(st), []);
   for (let i = 0; i < HANGING.stints; i++) H.stitched(st, maker, null);
   assert.strictEqual(Stores.heldOf(maker, GOOD), 1);
   assert(H.ownOf(st, maker) === 0 && H.ownWorth(st, maker) === 0, "the buyer's, not its own");
+  const made = Stores.bestGrade(maker, GOOD);
+  assert(made < 4);
+  Stores.put(st, maker, GOOD, 1, { kind: 'plot', grade: 4 }); // and a finer one of its own
+  assert.strictEqual(H.ownOf(st, maker), 1);
   st.t += 2 * YEAR;
   assert(Asks.openOf(st, GOOD).includes(ask), 'still open after two years');
   st.t -= 2 * YEAR;
   Asks.fetchOrders(st, hh);
   assert(!Asks.openOf(st, GOOD).includes(ask), 'fetched');
-  assert.strictEqual(T.need(st, maker, GOOD), T.heldFor(st, maker, GOOD), 'the maker makes no second');
+  assert.strictEqual(T.need(st, maker, GOOD), T.heldFor(st, maker, GOOD) + 1, 'the maker makes no third');
+  // the piece gone to its buyer, one of the maker's own hangs at home: a new order leaves it there until the new piece is stitched
+  assert(
+    Stores.gradeHeld(maker, GOOD, 4) === 1 && T.heldFor(st, maker, GOOD, 4) === 0,
+    'the buyer has the piece made for it',
+  );
+  Stores.take(st, maker, GOOD, 1, { kind: 'away', grade: made });
+  for (const j of st.away) if (j.gift?.stops) j.gift.stops = [];
+  assert.strictEqual(H.ownOf(st, maker), 1);
+  Asks.review(st, hh);
+  const again = Asks.openOf(st, GOOD).find((a) => a.household === hh.id);
+  assert.strictEqual(again?.maker, maker.id);
+  assert.strictEqual(H.ownOf(st, maker), 1, 'its own is not taken for the piece ordered');
+  // with one ordered, a house that comes by the wool begins none beside it
+  Stores.put(st, hh, 'wool', 8, 'shear');
+  while (Textile.spun(st, hh));
+  review(hh);
+  assert.strictEqual(posts('stitch'), 0, 'one ordered, none begun at home');
+}
+
+// --- a household that dies out: the yarn of the one under way is in what it leaves
+{
+  const h = live.find(
+    (x) => x.stitching === undefined && Textile.hasLoom(st, x) && Textile.weaverOf(st, x) > 0 && !x.dissolved,
+  );
+  h.stitching = { done: 20, skill: 10, order: false };
+  const was = Textile.yarnOf(h);
+  H.unpick(st, h);
+  let used = 0;
+  for (let i = 0; i < 20; i++) used += H.hanksFor(i);
+  assert(h.stitching === undefined && Textile.yarnOf(h) - was === used, 'its yarn is back in the store');
+  h.stitching = { done: 20, skill: 10, order: false };
+  VB['sim/heirs'].extinct(st, h);
+  assert(h.dissolved && h.stitching === undefined, 'and goes on with the rest');
 }
 console.log('hangings ok: made over stints, by grade, for the house or to order, shown as its treasures');

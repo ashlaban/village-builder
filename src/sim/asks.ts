@@ -632,8 +632,11 @@ function ordersOf(st: State, m: Household) {
       for (const ask of st.asks.open[good]) if (ask.maker === m.id && !stale(st, ask, good)) out.push({ good, ask });
   return out;
 }
-// The best grade maker m holds a piece of that is not held for another buyer (sim/targets holds), else the best it holds
-function freeGrade(st: State, m: Household, good: string) {
+// The grade of the piece maker m hands buyer hh: the one it made to that order (sim/targets madeFor), else the best it holds that is not held
+// for another buyer (sim/targets holds), else the best it holds
+function freeGrade(st: State, m: Household, hh: Household, good: string) {
+  const made = Targets.madeOf(good).madeFor?.(st, m, hh) ?? null;
+  if (made !== null) return made;
   for (let g = 4; g >= 0; g--)
     if (Stores.gradeHeld(m, good, g) - Targets.heldFor(st, m, good, g) > 1 - TOLERANCE) return g;
   return Stores.bestGrade(m, good);
@@ -649,7 +652,7 @@ function handAtDoor(st: State, m: Household, hh: Household, good: string, n: num
   }
   let due = 0;
   for (let left = n; left > TOLERANCE; left--) {
-    const grade = freeGrade(st, m, good);
+    const grade = freeGrade(st, m, hh, good);
     setAside(st, m, hh, 1, { kind: 'sale', good, grade, hold: true });
     due += price * M.gradeWorth(grade);
   }

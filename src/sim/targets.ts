@@ -42,6 +42,9 @@ type MadeSpec = {
   skilled?: (st: State, hh: Household) => number;
   // what a piece of a grade is worth against a sound one, where the good is kept by grade (sim/stores GRADED); absent: all alike
   gradeWorth?: (grade: number) => number;
+  // the grade of the piece household hh made to buyer `to`'s order, handed over before any other (sim/asks freeGrade); null or absent: the best
+  // piece no other buyer waits for
+  madeFor?: (st: State, hh: Household, to: Household) => number | null;
   // the hours a unit of the household's own making takes, its stuffs brought home with it: what a head weighs against a better maker's
   // price (sim/asks, VB-2219); absent: made at home wherever it can be
   hours?: (st: State, hh: Household) => number;
