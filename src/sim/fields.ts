@@ -254,7 +254,7 @@ function letGo(st: State, f: Farmstead, fd: Field, c: Cal) {
   Land.release(st, fd.tile);
   M_sim_ownership.end(st, fd.tile, 'let go'); // a title over it (split off, let) ends with the field (VB-2118)
   setOwner(st, fd.tile, { type: 'village', id: f.village });
-  lapse(st, fd.tile, fd.used); // developed ground until LAPSE.years from its last use, then its terrain again (sim/spread, VB-1527)
+  lapse(st, fd.tile, fd.used); // developed ground until LAPSE.grass years from its last use, then its terrain again (sim/spread, VB-1527)
   st.farmDirty.add(f.id);
   st.biomeDirty.add(fd.tile);
   log(st, `${f.name} lets a field go: its household no longer needs its grain.`, { kind: 'fieldLeft', ...atFarm(f) });

@@ -71,12 +71,14 @@ on('razed', 'sim/spread', (st: State, e) => joinFront(st, e.tile));
 function tended(st: State, t: number) {
   st.w.tended[t] = Math.floor(st.t / DAY) + 1;
 }
-// @tunable LAPSE: abandoned fields (VB-1527; Kim, 23 Nov): a field let go is developed ground `years` game years untended, then wild
-// ground of its terrain again. 8 is when scrub would stand on open land beside a wood (SPREAD.scrub of SPREAD.years); an estimate.
-const LAPSE = { years: 8 };
-// @state st.lapsed: Set of tile indexes; the tiles of fields let go (sim/fields' letGo) that are still developed ground (w.dev 1) in
-//   nobody's use, visited once a game day (spreadForest); a tile taken into use again leaves it, and one LAPSE.years untended reverts
-//   (w.dev 0) and leaves it. Made at seed; at the load of an older save, on the first day, from the developed tiles in nobody's use.
+// @tunable LAPSE: abandoned fields (VB-1527; Kim, 23 Nov): a field let go is developed ground `grass` game years untended, then wild
+// ground of its terrain again (Kim, 27 Dec 2026: a field nobody uses goes back to meadow or heath; fields turn to meadow within 1 to 2
+// years, as an empty farm's do). Its soil has rested enough to be ground never farmed only after `years`, when scrub would stand on open land
+// beside a wood (SPREAD.scrub of SPREAD.years), and a field a farm holds unused leaves it then (sim/fields lapseFields); estimates.
+const LAPSE = { grass: 2, years: 8 };
+// @state st.lapsed: Set of tile indexes; the tiles of fields let go (sim/fields' letGo) in nobody's use, visited once a game
+//   day (spreadForest): developed ground (w.dev 1) that reverts (w.dev 0) LAPSE.grass years untended, and leaves it after LAPSE.years; a
+//   tile farmed or built on again leaves it too. Made at seed; at the load of an older save, on the first day, from the developed tiles in nobody's use.
 //   Written here only.
 // Tile t was let go: it lapses from its last use (`day`, the game day of the last work on its field; today when that is not known
 // and no work on the tile is dated); open land a wood seeds joins the forest's front. Lapsing is the ground's, whoever held it.
@@ -99,22 +101,27 @@ VB.counter(
   'lapsedTile',
   'Tiles of fields let go visited by spreadForest, once a game day, until they revert or are used again (sim/spread; VB-1527)',
 );
-// Once a game day: lapsed ground taken into use again is no longer lapsed; LAPSE.years untended, it is wild ground of its terrain,
-// walked and drawn as its biome, and never farmed to whoever breaks it next (its stones do not come back).
+// Once a game day: lapsed ground taken into use again is no longer lapsed; LAPSE.grass years untended, it is wild ground of its terrain,
+// walked and drawn as its biome, and after LAPSE.years never farmed to whoever breaks it next (its stones do not come back). Ground gone
+// wild and claimed for a new field stays lapsed until it is broken, so that its soil is known for what it is (farmed).
 function revert(st: State, day: number) {
   const w = st.w,
     lapsed = lapsedOf(st);
   for (const t of lapsed) {
     VB.count.lapsedTile++;
-    if (st.used.has(t) || w.dev[t] !== 1) {
+    if (w.dev[t] > 1 || (w.dev[t] === 1 && st.used.has(t))) {
       lapsed.delete(t);
       continue;
     }
-    if (day - (w.tended[t] - 1) < LAPSE.years * YEAR_DAYS) continue;
-    lapsed.delete(t);
-    wild(st, t);
+    const idle = day - (w.tended[t] - 1);
+    if (idle >= LAPSE.grass * YEAR_DAYS) wild(st, t);
+    if (idle >= LAPSE.years * YEAR_DAYS) lapsed.delete(t);
   }
 }
+// Whether tile t is farmed land to whoever breaks it: developed ground, or gone wild fewer than LAPSE.years ago. A world being generated
+// has no run, and nothing lapsed.
+const farmed = (st: Pick<State, 'w'> & Partial<Pick<State, 'lapsed'>>, t: number) =>
+  !!st.w.dev?.[t] || !!st.lapsed?.has(t);
 // Tile t, developed ground (a field's) in nobody's use, is wild ground of its terrain again: walked and drawn as its biome.
 function wild(st: State, t: number) {
   const w = st.w;
@@ -232,4 +239,4 @@ function spreadForest(st: State) {
       if (j >= 0 && open(w, j)) front.add(j);
     }
 }
-export { GRAZE, SPREAD, LAPSE, initFront, spreadForest, tended, lapse, wild, scrubHours, clearScrub, thick };
+export { GRAZE, SPREAD, LAPSE, initFront, spreadForest, tended, lapse, farmed, wild, scrubHours, clearScrub, thick };

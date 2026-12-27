@@ -10,7 +10,7 @@ import { log, atFarm } from './records.ts';
 import { woodTaken } from './territory.ts';
 import { realiseStake } from './stakes.ts';
 import { fellAll, clearTile } from './forest.ts';
-import { clearScrub, tended } from './spread.ts';
+import { clearScrub, farmed, tended } from './spread.ts';
 import * as Lying from './lying.ts';
 import * as Stores from './stores.ts';
 import { placeField } from './courses.ts';
@@ -98,7 +98,7 @@ function finishBreak(st: State, f: Farmstead, plan: ProjectPlan) {
 // save has none: the tile's now).
 function broken(st: State, tile: number, id: number, ground: string | undefined) {
   const w = st.w,
-    fd = newField(w, id, tile, w.dev[tile] ? SOIL.start : SOIL.fresh, st.t, ground);
+    fd = newField(w, id, tile, farmed(st, tile) ? SOIL.start : SOIL.fresh, st.t, ground);
   fd.used = Math.floor(st.t / DAY); // broken today: its years unused count from now (sim/fields, VB-1527)
   tended(st, tile); // VB-091
   Land.take(st, tile); // a wood tile broken to a field leaves its village's wood (VB-326)
