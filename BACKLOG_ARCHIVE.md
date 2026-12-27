@@ -1175,3 +1175,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2289](backlog/VB-2289.md) | The notice board: a settler takes paid work | - | 2 | M | A pawn sees on its village's green the paid work it could take today and takes a job |
 | [VB-2315](backlog/VB-2315.md) | The notice board as the hub for paid work and trade | - | 2 | L | One board for every household's paid work, goods for sale and goods wanted |
 | [VB-2291](backlog/VB-2291.md) | Any bride from a house with two hangings brings one | - | 2 | S | A bride brings a hanging on top of her usual dowry, however small that is |
+| [VB-2314](backlog/VB-2314.md) | A sure vein of rock iron on every island with high ground | - | 2 | S | Rock iron lies on every island with high ground, so more villages can mine it |
