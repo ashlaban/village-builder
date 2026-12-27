@@ -32,7 +32,7 @@ while (!(r = it.next()).done);
 const st = Sim.seed(r.value, seed, scenario);
 const { YEAR } = VB['sim/rules'],
   TICKS = VB['sim/rules'].TICKS,
-  FIELD = new Set(['plow', 'sow', 'reap', 'haul', 'thresh']),
+  FIELD = new Set(['plow', 'reap', 'haul', 'thresh']),
   FISH = new Set(['fish', 'rackfish']),
   MEADOW = new Set(['mow', 'hay', 'leftHay', 'fodder', 'milk', 'slaughter']);
 

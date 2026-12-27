@@ -138,6 +138,7 @@ const offer = (st, O, to, tile) =>
     for (const id of [...O.members]) if (id !== O.holder) VB['sim/lifecycle'].killPawn(st, id, 'illness');
     VB['sim/heirs'].refreshRoles(st);
     O.grain = { barley: 0 }; // lint-allow: owner a test's empty store
+    VB['sim/stores'].put(st, next, 'grain/barley', 200, 'start'); // and grain to hire for, so it has hands to spare
     if (enemy)
       for (let i = 0; i < 20 && R.opinionOf(st, next.holder, O.holder) >= T.TENANCY.enmity; i++)
         R.remember(st, next.holder, O.holder, 'tookField');

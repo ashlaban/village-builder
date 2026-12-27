@@ -172,11 +172,9 @@ function thenOf(
   if (span === null) throw new Error(`thenOf: ${crop} sows and has no window`);
   const win = hoursOf(st, span);
   [mid, hi] = [Math.max(mid, win.opens), Math.max(hi, win.opens)];
-  for (const k of ['plow', 'sow'] as const) {
-    const e = estimate(st, who, step(k, C.hours[k], hid), [id]);
-    steps.push({ kind: k, hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: true });
-    [mid, hi] = lay(steps[steps.length - 1], mid, hi);
-  }
+  const e = estimate(st, who, step('plow', C.hours.plow + C.hours.sow, hid), [id]);
+  steps.push({ kind: 'plow', hours: { lo: e.lo, mid: e.mid, hi: e.hi }, rough: true });
+  [mid, hi] = lay(steps[steps.length - 1], mid, hi);
   const deadline = { t: win.close, what: `the end of the ${crop} sowing${win.later ? ' next year' : ''}` };
   return { steps, crop, deadline, ends: mid, verdict: verdict(deadline, mid, hi) };
 }

@@ -105,13 +105,12 @@ function fieldPin(fd) {
   // its window on its own tile (sim/windows sowSpan: moved by the tile's warmth, closed by the frost)
   const span = VB['sim/windows'].sowSpan(fd.crop, st.w, fd.tile) || [Infinity, -Infinity],
     open = c.doy >= span[0] && c.doy <= span[1],
-    left = span[1] - c.doy + 1,
-    plowed = fd.stage === 'plowed';
+    left = span[1] - c.doy + 1;
   return [
-    actIcon(plowed ? 'sow' : 'hoe'),
+    actIcon('hoe'),
     open ? left : '',
     open ? (left <= 3 ? 2 : 1) : 0,
-    `Waits to be ${plowed ? 'sown' : 'hoed, then sown'} with ${fd.crop}` +
+    `${fd.patches ? 'Being' : 'Waits to be'} hoed and sown with ${fd.crop}` +
       (open
         ? `: ${fmtDays(left)} of the sowing ${left === 1 ? 'is' : 'are'} left (the number).`
         : ': the sowing is not open now.'),
@@ -225,7 +224,7 @@ function recipeFact(kind, k = 'recipe') {
 // within the automatic head's reach (its walk, REACH_FIELD or REACH_MEADOW steps; the player may plant further, Kim 14 Dec) that the
 // rule's own check (fieldWhy, meadowWhy) lets through, the same as the verb's. With them, for
 // when there is none, why: the rule's reason that refuses the most tiles within reach (the house's own tile aside), in the rule's words.
-const PLAN_REACH = { field: 4, meadow: 6 };
+const PLAN_REACH = { field: 4, meadow: 12 };
 function planSites(what, hh) {
   const f = st.farmsteads[hh.farmstead],
     why = what === 'field' ? VB['sim/fieldplans'].fieldWhy : VB['sim/meadows'].meadowWhy,
@@ -322,7 +321,7 @@ function cropActs(i, facts) {
   const W = VB['sim/weather'],
     today = Math.floor(st.t / Sim.DAY),
     lateNow = (k) => W.groundOpen(st, i, Sim.cal(st.t)) && W.sownLate(w, i, k, today);
-  if (['stubble', 'plowed'].includes(FV.stage) && lateNow(FV.crop))
+  if (FV.stage === 'stubble' && lateNow(FV.crop))
     facts.push({
       k: `late-${FV.crop}`,
       icon: '<i class="u2-fixbang">!</i>' + u2CropIcon(FV.crop),
@@ -804,9 +803,7 @@ function landMarks(id, hh, f) {
     const days = t.e && Number.isFinite(t.e.ends) ? daysTo(t.e.ends) : '',
       v = (t.e && entryVerdict(t.e)) || '';
     // a field's sowing planned (Kim): the gap's red pin turns gold, its badge still the days left to sow, until it is sown
-    const sowing =
-        t.kind === 'plant' &&
-        f.fields.some((x) => x.tile === t.site && (x.stage === 'stubble' || x.stage === 'plowed')),
+    const sowing = t.kind === 'plant' && f.fields.some((x) => x.tile === t.site && x.stage === 'stubble'),
       d = sowing && laneDeadline(t.e);
     if (d) {
       const left = daysTo(d.t);

@@ -31,8 +31,7 @@ const sowSpan = (k: keyof typeof CROPS, w?: World | null, tile?: number | null) 
 // hay (`onHayEnd`, below; Kim, 25 Dec 2026). Haymaking presses too (land year step 6,
 // Kim 30 Nov: a closing window, as the field tasks' are).
 const WINDOWS: Readonly<Record<string, { by: string; due: string; presses: boolean }>> = Object.freeze({
-  plow: { by: 'sowing', due: 'to be ploughed', presses: true },
-  sow: { by: 'sowing', due: 'to be sown', presses: true },
+  plow: { by: 'sowing', due: 'to be ploughed and sown', presses: true },
   reap: { by: 'frost', due: 'to be reaped', presses: true },
   haul: { by: 'frost', due: 'to be carried in', presses: true },
   mow: { by: 'haymaking', due: 'to be mown', presses: true },

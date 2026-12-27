@@ -26,7 +26,7 @@ import { dayHours } from './byre.ts';
 import { KINDS, goalSteps } from './kinds.ts';
 import { fuelFree } from './stores.ts';
 import { atWork } from './pose.ts';
-import { doneOf, teamKind } from './work.ts';
+import { doneOf, teamKind, teamRate } from './work.ts';
 import { headSkill } from './seasonal.ts';
 import { isHand } from './ages.ts';
 //   the causes the estimating pawn's judgement reckons with, the others at their norm, leaned by the head's lean, with an honest range; read
@@ -204,7 +204,7 @@ function rateBelieved(st: State, r: Record<string, boolean>, id: number, j: Task
 function known(st: State, id: number, j: Task, first: boolean) {
   const K = KINDS[j.kind];
   let k = Skills.learntRate(st, id, K.type, K.craft);
-  if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= HERD.team.rate;
+  if (first && teamKind(j) && hasTeam(st, st.households[j.owner.id])) k *= teamRate(j);
   return k * Toolset.rate(st, j); // the household knows its tools (VB-701)
 }
 // The truth the same way, at the mean mishap: the hand's rate (sim/work rateOf), its skill's mean pace, what is known.
@@ -492,7 +492,7 @@ function workOfTarget(st: State, hh: Household, c: Cal, T: RecordStep) {
   if (k.store === 'seed') {
     const lack = k.level - (hh.grain ? hh.grain.barley || 0 : 0);
     if (!(lack > 0)) return null;
-    return { kind: 'sow', lack, hours: (lack / CROPS.barley.seed) * KINDS.sow.hours };
+    return { kind: 'plow', lack, hours: (lack / CROPS.barley.seed) * KINDS.plow.hours };
   }
   const M = k.good ? Targets.MADE.get(k.good) : null;
   if (k.good && (PER[k.good] || M?.spare)) {

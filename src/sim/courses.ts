@@ -15,21 +15,20 @@ declare module '../types.ts' {
 // two fields' steps swapped, a crop out of turn, and the crop last lost that the next year's choice remembers (VB-350, VB-351, VB-355)
 
 const isVillage = (x: Farmstead | Village): x is Village => 'center' in x; // a village's common field (VB-100) remembers no lost crop
-// The crop year's part in a change of course (sim/fields owns the stage): a hoed field whose course is now fallow lies
-// in stubble.
-function lies(fd: Field) {
-  if (CROPS[fd.crop].fallow && fd.stage === 'plowed') fd.stage = 'stubble'; // lint-allow: owner the stage a change of course leaves (sim/fields' record)
+// Field fd takes the course `crop`: what was sown of a course given up is ploughed under.
+function takes(fd: Field, crop: string) {
+  if (crop !== fd.crop) delete fd.patches; // lint-allow: owner the patches sown of a course given up (sim/fields' record)
+  fd.crop = crop;
 }
-// The field goes on to its next step: its crop is in, or lost, or its window passed with it unsown, or its fallow year is over. A field
-// hoed for a crop it will not bear now lies in stubble (a fallow field is never hoed).
+// The field goes on to its next step: its crop is in, or lost, or its window passed with it unsown, or its fallow year is over.
 function nextStep(fd: Field) {
   const R = ROTATIONS[fd.rotation].courses;
   if (fd.turn)
     delete fd.turn; // its year out of turn is over (VB-355): back to the rotation, at the next step
   else if (R.length === 1) return; // barley every year: as it was
   fd.step = (fd.step + 1) % R.length;
-  fd.crop = R[fd.step];
-  lies(fd);
+  delete fd.patches; // lint-allow: owner as takes: the next course begins unsown
+  takes(fd, R[fd.step]);
 }
 // How well a step's course suits a field when the farm changes rotation: its own crop first, then fallow.
 const suits = (course: string, crop: string) => (course === crop ? 2 : CROPS[course].fallow ? 1 : 0);
@@ -59,8 +58,7 @@ function restagger(f: Farmstead, key: string) {
       if (R[i] === fd.crop) delete fd.turn; // its pick is its course now: in its turn
       continue;
     }
-    fd.crop = R[i];
-    lies(fd);
+    takes(fd, R[i]);
   }
 }
 // A new field takes the farm's rotation (with no field yet, the household's: rotationOf) and the step fewest of the farm's fields are
@@ -96,15 +94,16 @@ function takeRotation(st: State, f: Farmstead, hh: Household, key: string, { hol
   );
 }
 // The fields of farm f on tiles a and b exchange their courses (swapWhy holds; the verb courses, VB-351): each takes the other's step and
-// crop, so the farm's fields stay staggered and the worn one rests first. A hoed field going fallow lies in stubble. Told as a rest where
+// crop, so the farm's fields stay staggered and the worn one rests first. Told as a rest where
 // the poorer field takes the resting course (fallow, or peas) and the better one does not, as the head's own rule has it.
 function swapSteps(st: State, f: Farmstead, a: number, b: number) {
   const x = fieldAt(f, a),
     y = fieldAt(f, b);
   if (!x || !y) throw new Error(`${f.name} has no field on tiles ${a} and ${b}`);
   [x.step, y.step] = [y.step, x.step];
-  [x.crop, y.crop] = [y.crop, x.crop];
-  for (const fd of [x, y]) lies(fd);
+  const crop = x.crop;
+  takes(x, y.crop);
+  takes(y, crop);
   const rests = worseRests(x, y);
   let how = `exchanges the courses of two fields: ${x.crop} and ${y.crop}`;
   if (rests) {
@@ -127,10 +126,9 @@ function failed(st: State, f: Farmstead | Village, fd: Field) {
 function outOfTurn(st: State, f: Farmstead, tile: number, crop: string) {
   const fd = fieldAt(f, tile);
   if (!fd) throw new Error(`${f.name} has no field on tile ${tile}`);
-  fd.crop = crop;
+  takes(fd, crop);
   if (ROTATIONS[fd.rotation].courses[fd.step] === crop) delete fd.turn;
   else fd.turn = true;
-  lies(fd);
   log(
     st,
     fd.turn
@@ -161,8 +159,7 @@ function joinField(f: Farmstead, fd: Field) {
   for (let j = 0; j < R.length; j++)
     if (n[j] === least && (i < 0 || suits(R[j], fd.crop) > suits(R[i], fd.crop))) i = j;
   fd.step = i;
-  fd.crop = R[i];
-  lies(fd);
+  takes(fd, R[i]);
 }
 // Farm f's last field has gone (let go, passed on, gone back to the land: sim/fields): it remembers no lost crop (failed's own rule)
 function fieldsGone(f: Farmstead) {

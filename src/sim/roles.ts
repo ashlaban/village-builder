@@ -215,7 +215,7 @@ const MATCH = {
   // asked lends its adults of `minAge` or more for work of the `kinds` when `factor`, plus `kin` for near kin of the asker, plus its
   // opinion of the asker, is above nothing. The tie of a helper with each adult helped rises by `tie` for each `tieHours` it gave.
   help: {
-    kinds: ['plow', 'sow', 'reap', 'haul', 'thresh', 'clear', 'break', 'mend'],
+    kinds: ['plow', 'reap', 'haul', 'thresh', 'clear', 'break', 'mend'],
     factor: 0.5,
     kin: 1,
     tie: 0.2,
@@ -240,7 +240,7 @@ const MATCH = {
   },
   urgency: {
     field: 1,
-    fieldPerDay: 8, // plow and sow: a worth rises through the window by 1 + sday / 8, the whole urgency where there is no worth
+    fieldPerDay: 8, // plow: a worth rises through the window by 1 + sday / 8, the whole urgency where there is no worth
     reap: 1.3,
     reapFrostPerDay: 5,
     reapFrostWindow: 10, // days before the expected frost when reaping and hauling outrank the foraging of a household short of food (VB-2029)

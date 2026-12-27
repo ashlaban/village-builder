@@ -46,7 +46,7 @@ const { targetOf } = Steps;
 // ctx: {culture (an index of st.cenv.cultures; -1 for a household of none), season, routine (a kind of sim/kinds)}.
 const HAY_WINTERS = 1.5;
 const ROUTINES = [
-  ['manure', 'plow', 'sow', 'reclaim', 'clear', 'break', 'meadow', 'thresh', 'wood', 'mend', 'fodder', 'fish'],
+  ['manure', 'plow', 'reclaim', 'clear', 'break', 'meadow', 'thresh', 'wood', 'mend', 'fodder', 'fish'],
   ['mow', 'hay', 'reclaim', 'clear', 'break', 'meadow', 'wood', 'mend', 'fodder', 'fish', 'gather'],
   [
     'reap',

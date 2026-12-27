@@ -5,6 +5,7 @@ import * as Stores from './stores.ts';
 import * as Whet from './whetstone.ts';
 import * as Workmanship from './workmanship.ts';
 import { YEAR } from './rules.ts';
+import { tillShare } from './crops.ts';
 declare module '../types.ts' {
   interface Household {
     tools?: Partial<Record<Tool, ToolInUse>>;
@@ -136,6 +137,8 @@ const shareOf = (hh: Household, tool: Tool) => WEAR.share * Workmanship.WORKMANS
 // its households bring are not reckoned) and for any kind no tool serves.
 const ownerOf = (st: State, j: Task) =>
   TOOL_OF[j.kind] && j.owner && j.owner.type === 'household' ? st.households[j.owner.id] : null;
+// The share of job j's hours its tool is in hand: a field's sowing, done patch by patch with its ploughing, wears no ploughshare.
+const tilled = (j: Task) => (j.kind === 'plow' ? tillShare(j.field?.crop) : 1);
 // The factor on a hand's rate at job j (sim/work manning, sim/estimate): 1 - share + share × its tool's condition (atWork); 1 where no tool
 // serves. Allocates nothing.
 function rate(st: State, j: Task) {
@@ -143,13 +146,14 @@ function rate(st: State, j: Task) {
   if (!hh) return 1;
   const tool = TOOL_OF[j.kind],
     s = shareOf(hh, tool);
-  return 1 - s + s * atWork(hh, tool);
+  return 1 - s * tilled(j) * (1 - atWork(hh, tool));
 }
 // `hours` of work done at job j (as sim/work reckons it: the hours of progress) wear the tool it is done with, and no other. A
 // spare takes its place at its head's review (sim/ironwork putToUse).
 function wear(st: State, j: Job, hours: number) {
   const hh = ownerOf(st, j);
   if (!hh || !(hours > 0)) return;
+  hours *= tilled(j);
   const tool = TOOL_OF[j.kind],
     y = Math.floor(st.t / YEAR),
     T = hh.toolHours;
