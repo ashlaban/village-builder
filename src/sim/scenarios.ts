@@ -730,6 +730,12 @@ function recordBefore(st: State) {
     .sort((a, b) => a[0] - b[0] || a[2] - b[2])
     .forEach(([t, ev]) => record(st, ev, t));
 }
+// What lies on the land at the start, read from the farms as laid out.
+function seedLand(st: State) {
+  initDeer(st); // roe deer in every region with forest edges, at their capacity (VB-139)
+  seedBroken(st); // the ground of the fields laid out is no fresh land (sim/fieldrec)
+  initFront(st); // the open land beside the forest, where it may spread (VB-091)
+}
 // t0: the start hour, START unless seed() was asked for a spring start (or a test's own state, tests/lib/tiny.js, passes SPRING)
 function makeState(
   w: World,
@@ -937,9 +943,7 @@ function makeState(
     plans: emptyPlans(), // its holders' plans made below (seedPlans)
   });
   rebuildLiving(st);
-  initDeer(st); // roe deer in every region with forest edges, at their capacity (VB-139)
-  seedBroken(st); // the ground of the fields laid out is no fresh land (sim/fieldrec)
-  initFront(st); // the open land beside the forest, where it may spread (VB-091)
+  seedLand(st);
   seedPlans(st);
   seedOwners(st);
   refreshRoles(st);

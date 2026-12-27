@@ -92,7 +92,7 @@ function unsown(st: State, c: Cal) {
 // surplus, surplusYear: sim/soil), each part's owner in src/owners.json (VB-1479); made by sim/newground's broken.
 //   trampled: absent, or the times cattle got into the standing crop since it was sown (VB-136; each takes HERD.stray.loss of its yield)
 //   hoursOwn, hoursOther (VB-462): absent, or the year's work hours given by the user household's own members and by others
-//   used: absent, or the game day of the field's last use (sown, reaped, a fallow course, reclaimed, broken; VB-1527): LAPSE.years years
+//   used: absent, or the game day of the field's last use (sown, reaped, a fallow course, reclaimed, broken; VB-1527): LAPSE.years
 //   after it the field goes back to the land (lapseFields)
 //   rest: absent, or a fallow field's rest this year (VB-348): 0.5 once it stood fallow at the summer's start, 1 once tilled; credited
 //   to the soil at the year's end, whatever the field bears by then (rye is sown on it in autumn)
@@ -292,7 +292,8 @@ VB.counter(
 );
 // A field unused goes back to the land, whatever farm it lies on (Kim, 23 Nov: reverting is a natural property of the ground, not tied
 // to a pawn or a household; VB-1527): on the year's last day, a field of any farm, held or empty, whose last use (fd.used: sown, reaped,
-// a fallow course, reclaimed, broken) is LAPSE.years years back (Kim, 27 Dec 2026: 2 years for all), that bears no crop and no sheaves and has no task on it, leaves the farm's
+// a fallow course, reclaimed, broken) is LAPSE.years back (2 years for all: Kim, 27 Dec 2026), that bears no crop and no sheaves and has
+// no task on it, leaves the farm's
 // list and is wild ground of its terrain at once (sim/spread's wild). A field with no use recorded (laid out, or an older save's) counts
 // from the day its farm emptied, or from today. A farm under restoration keeps its fields (a claimant is reclaiming them).
 function lapseFields(st: State, c: Cal) {

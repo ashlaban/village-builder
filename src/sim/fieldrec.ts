@@ -45,6 +45,7 @@ function newField(
 }
 // @state w.broken: Uint8Array per tile; 1 once its ground was broken for a field, for good (Kim, 27 Dec 2026: a tile is broken new only once),
 //   whatever grows there since. Made at seed from the fields laid out (seedBroken); written here only.
+// @notstock w.broken: whether a tile was ever broken for a field, no amount
 // Whether tile t was ever broken for a field: fresh land (SOIL.fresh) is ground that never was. A world being generated has no field yet.
 const wasBroken = (w: World, t: number) => !!w.broken?.[t];
 // Tile t's ground is broken for a field, for good. Returns the soil it gives: fresh the first time only.
