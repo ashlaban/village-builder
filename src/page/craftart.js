@@ -269,24 +269,24 @@ function copperCanvas(lit) {
   for (const x of [88, 98]) blob(K, x, 82, 5.4, 2.6, CP.copper);
   return K.c;
 }
-// Each craft building by its facility's kind: its canvas; `at`, the foot of a farm's in its yard, from the centre of the house tile
-// (page/settlement YARD), or none for one with a tile of its own; `sc`, its scale; `foot`, the share of the canvas above its foot;
+// Each craft building by its facility's kind: its canvas; `yard`, whether it stands in a farm's yard
+// (page/facilityart craftAt) or on a tile of its own; `sc`, its scale; `foot`, the share of the canvas above its foot;
 // `hole`, where its smoke leaves, in art units; `jobs`, the job kinds that burn its fire.
 const CRAFT = {
   mill: { canvas: millCanvas, sc: 0.27, foot: 0.72 },
   windmill: { canvas: windmillCanvas, sc: 0.29, foot: 0.93 },
   smithy: {
     canvas: smithyCanvas,
-    at: [-3, -14],
-    sc: 0.15,
+    yard: true,
+    sc: 0.13,
     foot: 0.91,
     hole: [58, 3],
     jobs: ['forge', 'mendtools', 'ironpot', 'kettle'],
   },
-  pottery: { canvas: potteryCanvas, at: [11, 18.5], sc: 0.13, foot: 0.93, hole: [106, 40], jobs: ['kilnfire'] },
-  tilekiln: { canvas: tilekilnCanvas, at: [4, 0.5], sc: 0.13, foot: 0.93, hole: [47, 14], jobs: ['tilefire'] },
-  'furnace/bloomery': { canvas: bloomeryCanvas, at: [-15, -15], sc: 0.13, foot: 0.93, hole: [60, 18], jobs: ['smelt'] },
-  'furnace/copper': { canvas: copperCanvas, at: [1, -0.5], sc: 0.12, foot: 0.92, hole: [58, 5], jobs: ['smeltcopper'] },
+  pottery: { canvas: potteryCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [106, 40], jobs: ['kilnfire'] },
+  tilekiln: { canvas: tilekilnCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [47, 14], jobs: ['tilefire'] },
+  'furnace/bloomery': { canvas: bloomeryCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [60, 18], jobs: ['smelt'] },
+  'furnace/copper': { canvas: copperCanvas, yard: true, sc: 0.105, foot: 0.92, hole: [58, 5], jobs: ['smeltcopper'] },
 };
 // The textures of every craft building, dark and lit, into `into` by kind (page/fieldart makeArt; again under roofSnow).
 const craftTextures = (T) =>

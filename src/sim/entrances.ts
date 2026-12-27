@@ -14,6 +14,10 @@ function initGates(w: World) {
   // @state w.gate: Int8Array per tile; the side of a house (0 to 5, its index in w.nb) that walks enter and leave it by, -1 any side
   // @notstock w.gate: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
   w.gate = new Int8Array(w.N).fill(-1);
+  // @state w.yard: Int8Array per tile; the side a house's yard is laid by (world/yards), its gate's when the house was placed: turning the gate
+  //   moves no building; -1 none
+  // @notstock w.yard: ways (the wear of walking, fords and bridges, passage, the ground compiled, a house's gate)
+  w.yard = new Int8Array(w.N).fill(-1);
 }
 // The nearest tile within GATE.way steps of `from` worn to a path or more, by a breadth-first search over land a route may cross; -1.
 function nearestWay(w: World, from: number) {
@@ -53,7 +57,7 @@ function gateSide(w: World, house: number, center = -1) {
 function faceGate(w: World, house: number, center = -1) {
   if (!w.gate) initGates(w);
   w.gate[house] = -1;
-  w.gate[house] = gateSide(w, house, center);
+  w.gate[house] = w.yard[house] = gateSide(w, house, center);
   return w.gate[house];
 }
 // Walking steps from a house (or a site for one) out by its gate on `side` (-1: any side), up to maxSteps: a Map of tile to steps, the
@@ -76,7 +80,7 @@ function turnGate(w: World, house: number, side: number) {
 }
 // A house moved or gone: its old tile has no gate.
 function clearGate(w: World, tile: number) {
-  if (w.gate) w.gate[tile] = -1;
+  if (w.gate) w.gate[tile] = w.yard[tile] = -1;
 }
 // fn() read as if the house on `tile` had no gate (its farm moving off it: the way from the landing once the house is gone).
 function sansGate<T>(w: World, tile: number, fn: () => T) {

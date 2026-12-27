@@ -195,7 +195,7 @@ function drawCarts(show, near) {
         const k = home++;
         e.sp.texture = art.cart[c.kind].none[worn];
         e.sp.scale.set(CART_S);
-        e.sp.position.set(hx + YARD.cart[0] - (k % 3) * 12, hy + YARD.cart[1] + ((k / 3) | 0) * 5);
+        e.sp.position.set(hx + yardAt(h.f, 'cart')[0] - (k % 2) * 2, hy + yardAt(h.f, 'cart')[1] + k * 4);
         e.sp.zIndex = e.sp.y;
         continue;
       }

@@ -410,7 +410,7 @@ const iv = setInterval(async () => {
     tick(3);
     const clean = block();
     if (clean) fail(`${clean} plain blocks are drawn over the yard of a farm with a barn`);
-    const foot = y - 6, // where the barn's foot is drawn (page/settlement YARD)
+    const foot = y + win.VB['world/yards'].placeIn(P.st.w, f.house, 'barn')[1], // where the barn's foot is drawn
       none = shapes(foot).length;
     Object.assign(barn, { built: null, stage: 1 });
     P.st.farmDirty.add(f.id);

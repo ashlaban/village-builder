@@ -3,7 +3,7 @@
 // drawn by its kind (page/craftart CRAFT), greyed as it falls out of repair. A village's stands on a tile of its own (drawFacilities); a
 // farm's stands in the yard, drawn with its farm (drawYardFacilities). The barn, the byre and the storehouse are page/settlement's, the
 // wells the map's own (`unseen`).
-const OUTBUILDING = { barn: 'barn', byre: 'byre', storehouse: 'harbre' }; // an outbuilding's kind to its key in YARD
+const OUTBUILDING = new Set(['barn', 'byre', 'storehouse']); // the kinds with a place of their own in the yard (world/yards)
 const HALF_ROOFED = { barn: 'lada', byre: 'byre', storehouse: 'harbre' }; // the art of each when it stands, for its width
 const WORN_TINT = 0xb8aca0; // a building due for mending
 function stakes(x, y, fac, K) {
@@ -37,13 +37,27 @@ function drawCraft(fac, x, y) {
     show: (on) => roofBase(roof, on ? lit : dark),
   });
 }
+// The foot of farm f's craft building of `kind`, from its tile's middle: the first the farm began at the forge's place, the next at the
+// kiln's (world/yards), any more a step before those; null for a kind with a tile of its own.
+function craftAt(f, kind) {
+  if (!CRAFT[kind].yard) return null;
+  const R = VB['sim/facilityrecords'],
+    had = Object.keys(CRAFT)
+      .map((k) => CRAFT[k].yard && R.ofFarm(st, f, k))
+      .filter(Boolean)
+      .sort((a, b) => a.id - b.id),
+    n = had.findIndex((fac) => fac.kind === kind),
+    k = n < 0 ? had.length : n,
+    [dx, dy] = yardAt(f, k % 2 ? 'kiln' : 'forge');
+  return [dx + 4 * (k >> 1), dy - 5 * (k >> 1)];
+}
 // Farm f's facilities in its yard: the craft buildings standing, and the plot of one half built where it will stand, so gone when it stands.
 function drawYardFacilities(wd, f) {
   const R = VB['sim/facilityrecords'],
     at = (dx, dy) => [wd.hx[f.house] + dx, wd.hy[f.house] + dy];
-  for (const kind of [...Object.keys(OUTBUILDING), ...Object.keys(CRAFT)]) {
+  for (const kind of [...OUTBUILDING, ...Object.keys(CRAFT)]) {
     const fac = R.ofFarm(st, f, kind),
-      foot = OUTBUILDING[kind] ? yardAt(f, OUTBUILDING[kind]) : CRAFT[kind].at;
+      foot = OUTBUILDING.has(kind) ? yardAt(f, kind) : craftAt(f, kind);
     if (!fac || !foot) continue;
     const [x, y] = at(...foot);
     if (fac.built === null && /roof$/.test(R.FACILITY[kind].stages[fac.stage].job || ''))
