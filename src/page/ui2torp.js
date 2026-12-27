@@ -212,12 +212,20 @@ function torpPlotView(i, hh) {
         ? 'The land is being cleared'
         : `Building ${TORP_STAGE[s.kind] || 'the cottage'}, stage ${p.open} of ${stages - 1}`,
     alive = k !== null && k !== undefined && st.pawns[k] && st.pawns[k].died === null,
+    open =
+      done && p.granted === undefined
+        ? decisionsNow(played()).filter((d) => d.key === 'grant' && d.band === 'ready' && d.args.plan === p.id)
+        : [],
     theirs = alive && p.granted !== undefined; // its portrait only once it is granted (Kim, 27 Dec 2026)
   return {
     title: 'New farm',
     body:
       `<div class="u2-torpwho">${theirs ? faceButton(k) : ''}<span class="u2-torpsay">${actIcon(done ? 'home' : 'build')}` +
-      `${esc(words)}</span></div>`,
+      `${esc(words)}</span></div>` +
+      (open.length
+        ? `<button type="button" class="u2-chip" data-hud="openDec" data-id="${esc(decId(open[0]))}">${ICON.signpost} ` +
+          `${open.some((d) => Sim.childrenOf(st, played()).includes(d.args.to)) ? 'Grant or let it' : 'Let it'}</button>`
+        : ''),
     facts: [
       {
         k: 'torp',
