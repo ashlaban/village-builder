@@ -49,8 +49,10 @@ type Lent = {
   worked: number; // the hours worked of them
   ended: boolean; // its hours are given, or it is sent home
   hired: boolean; // for a wage (VB-319), not as a gift
-  project: boolean; // hired for the household's project (paid in grain at the project wage; Kim, 13 Dec 2026)
-  rate: number; // the rations an hour it is paid for a project (VB-2225); 0 for any other hand
+  // what it works at: the household's field work, its project (paid in grain at the project wage; Kim, 13 Dec 2026), or any of its everyday
+  // work (sim/daywork, VB-2286)
+  work: 'field' | 'project' | 'daily';
+  rate: number; // the rations an hour agreed for a project or everyday work (VB-2225); 0 for any other hand
 };
 
 const HELP = MATCH.help;
@@ -80,11 +82,11 @@ function todays(st: State): HandsToday {
   }
   return d;
 }
-// Whether pawn id is hired today for the project of the household it is lent to
-function forProject(st: State, id: number) {
+// What pawn id, lent today, works at for the household it is lent to (Lent.work), or null
+function workOf(st: State, id: number) {
   const d = loans(st),
     e = d && d.by[id];
-  return !!(e && !e.ended && e.project);
+  return e && !e.ended ? e.work : null;
 }
 // The household pawn id is lent to now, or null: one lookup, for the check of every task.
 function on(st: State, id: number) {
@@ -263,14 +265,18 @@ Offers.basis('help', {
   refused,
   what: askWords,
 });
-// A hand lent to household hh today for `given` hours, none yet worked; `hire`: for a wage, on field work or on its project
-const lentHand = (hh: Household, given: number, hire: { hired?: true; project?: true; rate?: number } = {}): Lent => ({
+// A hand lent to household hh today for `given` hours, none yet worked; `hire`: for a wage, and for what work
+const lentHand = (
+  hh: Household,
+  given: number,
+  hire: { hired?: true; work?: Lent['work']; rate?: number } = {},
+): Lent => ({
   household: hh.id,
   given,
   worked: 0,
   ended: false,
   hired: hire.hired === true,
-  project: hire.project === true,
+  work: hire.work ?? 'field',
   rate: hire.rate ?? 0,
 });
 // The hours lent to household id today
@@ -362,10 +368,16 @@ VB.counter(
   'handsHiredProject',
   'Hands hired for a household project, paid in grain, a pawn a day (sim/hands hireForProject)',
 );
-// Pawn id is hired for today for household hh's project (sim/builders chose it), `hours` of work at `rate` rations an hour
-function hireForProject(st: State, hh: Household, id: number, hours: number, rate: number) {
-  todays(st).by[id] = lentHand(hh, hours, { hired: true, project: true, rate });
-  VB.count.handsHiredProject++;
+VB.counter('handsHiredDaily', 'Hands hired for everyday work, paid in grain, a pawn a day (sim/hands hireFor)');
+// Pawn id is hired today by household hh for its project (sim/builders chose it) or its everyday work (sim/daywork, VB-2286), `hours` of it at
+// `rate` rations an hour
+function hireFor(st: State, hh: Household, work: 'project' | 'daily', id: number, hours: number, rate: number) {
+  todays(st).by[id] = lentHand(hh, hours, { hired: true, work, rate });
+  if (work === 'project') {
+    VB.count.handsHiredProject++;
+  } else {
+    VB.count.handsHiredDaily++;
+  }
   emit(st, 'leftDay', { pawn: id });
   const g = st.agents[id];
   if (!g.job && !goingHome(g) && !onJourney(g) && waiting(st, g))
@@ -410,8 +422,8 @@ VB.counter('wagesPaidHired', 'Rations of wage paid hired hands at the end of a d
 // The wage of hired pawn id for the hours it worked for household hh, as its entry says, an obligation of the kind `wage` due at the day's end, paid from
 // the household's grain above nothing it cannot spare (what is short stays owed, overdue like a loan), to the pawn's household if it has
 // a farm, else to the pawn
-function pay(st: State, id: number, hh: Household, { worked, project, rate }: Lent) {
-  const n = project ? projectWage(worked, rate) : wageFor(worked);
+function pay(st: State, id: number, hh: Household, { worked, work, rate }: Lent) {
+  const n = work === 'field' ? wageFor(worked) : projectWage(worked, rate);
   if (!n) return;
   const p = st.pawns[id],
     oid = Obligations.create(st, {
@@ -432,7 +444,11 @@ function pay(st: State, id: number, hh: Household, { worked, project, rate }: Le
       oid,
       give,
       { kind: 'wage', pawn: id },
-      { from: hh, to: home && home.farmstead !== null && !(project && ownWage(st, id)) ? home : p, good: 'grain' },
+      {
+        from: hh,
+        to: home && home.farmstead !== null && !(work === 'project' && ownWage(st, id)) ? home : p,
+        good: 'grain',
+      },
     );
   VB.count.wagesPaidHired += give;
 }
@@ -505,12 +521,12 @@ export {
   canHire,
   on,
   hired,
-  forProject,
+  workOf,
   worked,
   release,
   step,
   askFor,
-  hireForProject,
+  hireFor,
   CUSTOM,
   projectRate,
   projectWage,

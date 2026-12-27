@@ -229,7 +229,10 @@ function anchorStores(hh) {
       `<span class="u2-adaywrap"><span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${Math.round(n)}</span></span>` +
       '<span class="u2-adaywrap"></span></li>';
   }
-  return { title: 'Stores', html: `<ul class="u2-alist u2-astore">${rows}${storeTools(hh)}</ul>${smithWay(hh)}` };
+  return {
+    title: 'Stores',
+    html: `<ul class="u2-alist u2-astore">${rows}${storeHangings(hh)}${storeTools(hh)}</ul>${smithWay(hh)}`,
+  };
 }
 // The farm's five tools (VB-2243): each its icon, its name, the spare ones held and its condition in hundredths, red when it is worn below
 // a wooden tool; the smith's grade and the rest in the row's title.
@@ -253,9 +256,37 @@ function storeTools(hh) {
     })
     .join('');
 }
+// The hangings (VB-2280): a row for each grade held, with its own picture and what it shows, and one for the piece under way, how far it is.
+function storeHangings(hh) {
+  const V = Sim.hangingsView(st, hh.id),
+    row = (icon, name, words, n) =>
+      `<li data-hanging><span class="u2-aico">${goodIcon(icon)}</span><span>${esc(name)}</span><span class="u2-adaywrap">` +
+      `<span class="u2-anum" title="${esc(words)}" aria-label="${esc(words)}">${n}</span></span><span class="u2-adaywrap"></span></li>`;
+  return (
+    V.held
+      .map((x) =>
+        row(
+          'hanging/' + x.grade,
+          'Hanging: ' + x.motif,
+          `${x.n}, ${x.name} work, worth ${Math.round(x.worth)} rations each`,
+          x.n,
+        ),
+      )
+      .join('') +
+    (V.under === null
+      ? ''
+      : row(
+          'hanging',
+          'Hanging under way',
+          `${Math.round(100 * V.under)}% embroidered${V.order ? ', to order' : ''}`,
+          Math.round(100 * V.under) + '%',
+        ))
+  );
+}
 // The goods of the stores the rows above already count (the food's and the fuel's), and the names of the others where the good's own
 // word is not one (page/goodicons draws each it has; the rest the tile's).
 const STORE_COUNTED = new Set([
+    'hanging', // rows of their own (storeHangings)
     'hay',
     'meals',
     'flour',
@@ -284,6 +315,7 @@ const STORE_COUNTED = new Set([
     'crockery/clay': 'Clay crockery',
     rooftile: 'Roof tiles',
     cloth: 'Cloth',
+    hanging: 'Hangings',
     cookpot: 'Clay cooking pots',
     whetstone: 'Whetstones',
     poles: 'Fence poles',
@@ -627,6 +659,31 @@ function farmLandRows(f) {
   }
   return rows;
 }
+// Neighbours hired by the day for the household's everyday work (sim/daywork, the verb hireDaywork), for its head alone: the rations to
+// spare for it, with their reckoning after a tap, and the switch.
+function hireRows(hh) {
+  const { id, hh: mine } = playedHouse() || {};
+  if (!mine || mine.id !== hh.id || hh.holder !== id) return '';
+  const S = VB['sim/spare'],
+    u = `<i class="u2-unit">${goodIcon('grain')}</i>`,
+    held = Math.floor(VB['sim/stores'].grainOf(hh)),
+    n = Math.floor(S.spare(st, hh, 'ease')),
+    years = S.SPARE.easeYears,
+    keep = Math.round(years * VB['sim/hunger'].dailyNeed(st, hh) * Sim.YEAR_DAYS),
+    seed = Math.round(VB['sim/hunger'].keptOf(st, hh));
+  return (
+    placeRow(
+      goodIcon('grain'),
+      'To spare for wages',
+      rkNum('daywork', `<b>${n}</b>${goodIcon('grain')}`, `${plural(n, 'ration')} to spare for neighbours' work`, [
+        [goodIcon('grain'), 'Grain held', `${held}${u}`],
+        [goodIcon('field'), 'Seed and reserve', `−${seed}${u}`],
+        [goodIcon('meals'), `${years} years' food`, `−${keep}${u}`],
+        [SIGMA, 'To spare', `${n}${u}`, 'sum'],
+      ]),
+    ) + placeRow(goodIcon('people'), 'Every morning', hireSwitch(true))
+  );
+}
 function houseTabs(hh, f, FV, camp, i) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
     H = VB['sim/house'],
@@ -695,7 +752,8 @@ function houseTabs(hh, f, FV, camp, i) {
   const people =
     seg('room', actIcon('home'), 'Room', roomRows, ' u2-afield') +
     `<section class="u2-aseg"><h3>${goodIcon('people')}<span>People</span></h3>${anchorPeople(alive)}</section>` +
-    seg('work', actIcon('clock'), 'Work and food', workRows, ' u2-afield');
+    seg('work', actIcon('clock'), 'Work and food', workRows, ' u2-afield') +
+    seg('hire', goodIcon('people'), 'Hired by the day', camp ? '' : hireRows(hh), ' u2-afield');
   // the farm: its farmstead and what is built at it now; its fields and hay, or a grey line when it has none
   const now = FV && FV.building && FV.building.step ? FV.building : null;
   let farmRows = rung ? placeRow(actIcon(camp ? 'shelter' : 'home'), 'Farmstead', esc(rung)) : '';

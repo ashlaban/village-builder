@@ -68,6 +68,27 @@ const hasLoom = (st: State, hh: Household) => !!hh.loom && st.t < hh.loom.built 
 const woolOf = (hh: Household) => Stores.heldOf(hh, 'wool');
 const yarnOf = (hh: Household) => Stores.heldOf(hh, 'yarn');
 const clothOf = (hh: Household) => Stores.heldOf(hh, 'cloth');
+// ---- what else takes the yarn (sim/hangings, VB-2280), registered at load: the hanks household hh's embroidery has still to take, 0 for none
+type Takes = (st: State, hh: Household) => number;
+const TAKES: Takes[] = [];
+function alsoTakes(fn: Takes) {
+  Rules.atLoad();
+  TAKES.push(fn);
+}
+function taken(st: State, hh: Household) {
+  let n = 0;
+  for (const fn of TAKES) n += fn(st, hh);
+  return n;
+}
+// How many of hh's living people will want a new dress within `ahead` game hours
+function dressDue(st: State, hh: Household, ahead: number) {
+  let n = 0;
+  for (const id of hh.members) if (st.pawns[id].alive && Dress.due(st, st.pawns[id], ahead)) n++;
+  return n;
+}
+// The hanks the loom may take for cloth: all, while its people want for dress; else those not kept for other work
+const loomYarn = (st: State, hh: Household) =>
+  yarnOf(hh) - (yarnOf(hh) < TEXTILE.perLength || dressDue(st, hh, 0) > clothOf(hh) ? 0 : taken(st, hh));
 // The practice of household hh's village: 'women' (the default) or 'everyone'.
 function practice(st: State, hh: Household) {
   const f = hh.farmstead === null ? null : st.farmsteads[hh.farmstead],
@@ -206,7 +227,7 @@ const KINDS: Record<string, JobKind> = {
     find: {
       // while the household has its loom and the hanks of a length
       available: (st: State, hh: Household, f: Farmstead, c: Cal, post) => {
-        if (hasLoom(st, hh) && yarnOf(hh) >= TEXTILE.perLength) post(`weave:h${hh.id}`, f.house, { farm: f });
+        if (hasLoom(st, hh) && loomYarn(st, hh) >= TEXTILE.perLength) post(`weave:h${hh.id}`, f.house, { farm: f });
       },
     },
     value: {
@@ -272,11 +293,10 @@ const ordered = (st: State, hh: Household): number => st.plans.households.get(hh
 // (sim/dress: under DRESS.mend), less the yarn and the cloth it holds; none with no hands to spin it. What it holds beyond it is wool to
 // spare, and what it lacks it asks for, buys at a door or swaps for at the fair; a flock's own fleeces are its first source.
 function woolNeed(st: State, hh: Household) {
-  let lengths = 0;
-  for (const id of hh.members) if (st.pawns[id].alive && Dress.due(st, st.pawns[id], YEAR)) lengths++;
-  lengths += ordered(st, hh); // and the lengths ordered of it (VB-2221)
-  if (!lengths || !Targets.hands(st, hh)) return 0;
-  const hanks = (lengths - clothOf(hh)) * TEXTILE.perLength - yarnOf(hh);
+  const lengths = dressDue(st, hh, YEAR) + ordered(st, hh), // and the lengths ordered of it (VB-2221)
+    other = taken(st, hh); // and what its embroidery has still to take (VB-2280)
+  if (!(lengths || other) || !Targets.hands(st, hh)) return 0;
+  const hanks = Math.max(0, lengths - clothOf(hh)) * TEXTILE.perLength + other - yarnOf(hh);
   return Math.max(0, hanks) / TEXTILE.hanks;
 }
 // ---- cloth woven to order (VB-2221) ----
@@ -296,8 +316,8 @@ function clothHeld(st: State, hh: Household) {
 // weaver takes orders for these alone (23 Dec 2026: where it asked for the wool besides, wool lay waiting at a few weavers' and more people
 // went in rags)
 const lengthsSpare = (st: State, hh: Household) =>
-  Math.floor((woolOf(hh) * TEXTILE.hanks + yarnOf(hh)) / TEXTILE.perLength + clothOf(hh) + 1e-9) -
-  hh.members.filter((id) => st.pawns[id].alive && Dress.due(st, st.pawns[id], YEAR)).length;
+  Math.floor((woolOf(hh) * TEXTILE.hanks + yarnOf(hh) - taken(st, hh)) / TEXTILE.perLength + clothOf(hh) + 1e-9) -
+  dressDue(st, hh, YEAR);
 // The worth of a length by hh's best weaver's skill, against a sound one (those who weave there: `practice`)
 function weaverOf(st: State, hh: Household) {
   const all = practice(st, hh) === 'everyone';
@@ -307,6 +327,21 @@ function weaverOf(st: State, hh: Household) {
       top = Math.max(top, Workmanship.expectedWorth(st, id, 'weaving'));
   return top;
 }
+// Whether household hh has `hanks` hanks spun, and beside them the yarn and wool of the clothes its people want for now and have no cloth for:
+// what embroidery may take
+const canSpareYarn = (st: State, hh: Household, hanks: number) =>
+  yarnOf(hh) >= hanks &&
+  yarnOf(hh) + woolOf(hh) * TEXTILE.hanks - TEXTILE.perLength * Math.max(0, dressDue(st, hh, 0) - clothOf(hh)) >= hanks;
+// Whether household hh can weave, and holds `hanks` hanks, spun or as wool, beyond its people's dress within a year and the cloth and
+// fleeces ordered of it: for a work beside its cloth (sim/hangings)
+const hasYarnFor = (st: State, hh: Household, hanks: number) =>
+  hasLoom(st, hh) &&
+  weaverOf(st, hh) > 0 &&
+  woolOf(hh) * TEXTILE.hanks +
+    yarnOf(hh) -
+    (st.plans.households.get(hh.id)?.placed?.goods.wool || 0) * TEXTILE.hanks -
+    TEXTILE.perLength * Math.max(0, dressDue(st, hh, YEAR) + ordered(st, hh) - clothOf(hh)) >=
+    hanks;
 Targets.made({
   good: 'cloth',
   unit: 'length',
@@ -373,6 +408,10 @@ export {
   practice,
   rank,
   hasLoom,
+  weaverOf,
+  hasYarnFor,
+  canSpareYarn,
+  alsoTakes,
   yarnOf,
   clothOf,
   spun,

@@ -16,6 +16,7 @@ import type {
   SheepCull,
 } from '../types.ts';
 import type { Cal } from './rules.ts';
+import { spotOn } from '../world/grid.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import { inForce } from './customs.ts';
@@ -925,10 +926,10 @@ function strays(st: State, c: Cal) {
     }
   }
 }
-// By the byre door, left of the cottage (the page draws the byre there); at the pasture, among the herd (a milking there, VB-679).
+// By the byre door; at the pasture, among the herd (a milking there, VB-679).
 const byreSpot = (st: State, a: Agent, j: Job) =>
   j.site === j.farm.house
-    ? [st.w.hx[j.farm.house] - 20 + a.ox * 0.3, st.w.hy[j.farm.house] + 5 + a.oy * 0.2]
+    ? spotOn('byreDoor', st.w, a, j.site)
     : [st.w.hx[j.site] + a.ox * 0.5, st.w.hy[j.site] + a.oy * 0.4];
 // The byre's work at the cottage, for a household with herds or meat in its larder: fodder, slaughter, salting, milking (sim/byre).
 function byreWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {

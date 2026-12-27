@@ -21,6 +21,7 @@ import { LOAN } from './credit.ts'; // the terms of every loan, of grain or for 
 import { floorOf, dailyNeed, sownNext, seedPer } from './hunger.ts';
 import * as Offers from './offers.ts';
 import { askDaysAt } from './foodneed.ts';
+import { fieldsSown } from './fieldplans.ts';
 import { seasonOf } from './help.ts';
 import { margin, spare } from './spare.ts';
 import { askedOf, kinHouseholds } from './exchange.ts';
@@ -161,11 +162,10 @@ function windowOf(t: number, sow: readonly number[]) {
 // each crop's seed its fields to be sown want (in stubble or hoed, sown with it next: sim/hunger sownNext; barley's a field the plan's,
 // seedPer, as the reserve's) above what it holds of it, less the grain on its way to it; and the hour the last of those windows
 // closes. The seed a rotation keeps of a crop no field sows next is not asked for, nor that of more fields of a crop than its hands
-// till (the plan's fields.workable, as sim/fieldwork's handsCap). {n, until}
+// till or its head sows (sim/fieldplans fieldsSown, as sim/fieldwork's underHands). {n, until}
 function seedShort(st: State, hh: Household) {
   const fields = st.farmsteads[hh.farmstead].fields,
-    F = targetOf(st.plans && st.plans.households.get(hh.id), 'fields'),
-    cap = F ? Math.max(1, F.workable) : Infinity;
+    cap = st.plans && targetOf(st.plans.households.get(hh.id), 'fields') ? fieldsSown(st, hh) : Infinity;
   let n = 0,
     until = 0;
   const by: Record<string, number> = {}; // the short of each crop (VB-2045): a seed loan names them

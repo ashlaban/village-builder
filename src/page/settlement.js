@@ -1,22 +1,11 @@
 // @sys page/settlement: building the settlement layer: farms, pawns, labels, booths, fences and herd sprites
-// World units per art unit, and where a farm's buildings stand from the centre of its house tile: [x, y of the foot]. The yard is one
-// hex, so the byre and the barn stand at the back, the storehouse and the cottage before them, and the piles in the corners left.
-const ART_S = 0.2;
-const YARD = {
-  byre: [-10, -3],
-  barn: [19, -6], // the barn (lada; farmstead.barn), behind the storehouse
-  harbre: [14, 7],
-  stuga: [-4, 14],
-  wood: [10, 15],
-  stack: [-14.5, 10.5],
-  heap: [-17.5, -1],
-  curb: [1, 19],
-  booth: [10, 6],
-  cart: [-3, 21],
+// World units per art unit, and where a thing stands in farm f's yard, its foot from the middle of the house tile (world/yards).
+const ART_S = 0.17;
+const yardAt = (f, place) => VB['world/yards'].placeIn(st.w, f.house, place);
+const inYard = (f, place) => {
+  const [dx, dy] = yardAt(f, place);
+  return [st.w.hx[f.house] + dx, st.w.hy[f.house] + dy];
 };
-// Round a great house (page/hallart), which takes more of the yard, what would stand behind it moves: farm f's place of `key`.
-const HALL_YARD = { byre: [-9, -12], barn: [15, -9], harbre: [18, 5], wood: [18, 13] };
-const yardAt = (f, key) => (f && f.rung === 'hall' && HALL_YARD[key]) || YARD[key];
 const INK = 0x2c201c; // the contour of what is drawn straight onto the map, as MP.line of the farm art
 const place = (tex, x, y, ax, ay, layer = L.objects, sc = ART_S) => {
   const s = new PIXI.Sprite(tex);
@@ -271,15 +260,15 @@ function clearedGround(g, bx, by) {
   ])
     g.circle(bx + dx, by + dy, r).fill({ color: 0x5d6b33, alpha: 0.9 });
 }
-// Farm f's barn and storehouse drawn only where the sim has them standing (VB-1898; VB-1911: facilities of the farm): keys of YARD.
-const yardOut = (f) => ['barn', 'harbre'].filter((k) => Sim.standing(st, f, k === 'barn' ? 'barn' : 'storehouse'));
+// Farm f's barn and storehouse drawn only where the sim has them standing (VB-1898; VB-1911: facilities of the farm).
+const yardOut = (f) => ['barn', 'storehouse'].filter((k) => Sim.standing(st, f, k));
 function drawBooth(wd, f, empty) {
   const x = wd.hx[f.house],
     y = wd.hy[f.house],
     g = new PIXI.Graphics(),
     n = boothCottage(f), // the stages done
-    bx = x + YARD.booth[0],
-    by = y + YARD.booth[1];
+    [bx, by] = inYard(f, 'booth'),
+    [sx, sy] = inYard(f, 'house');
   // the shelter on the house tile (VB-1666): poles while it is raised, the tent once it stands, worn as a booth wears; an older save's
   // farm booth: the tent here as before, or (a farm landed by hand) on its own tile beside the house (drawBooths)
   const sh = f.shelter;
@@ -290,7 +279,7 @@ function drawBooth(wd, f, empty) {
     if (sh) t.alpha = 0.55 + 0.45 * Sim.boothCondition(st, sh);
     g.addChild(t);
   }
-  cottageStage(g, x + YARD.stuga[0], y + YARD.stuga[1] - 5, n);
+  cottageStage(g, sx, sy - 5, n);
   if (!empty && f.camp === undefined) g.ellipse(x, y + 4, 17, 11).stroke({ width: 1.2, color: 0xf6eed8, alpha: 0.7 });
   if (empty) g.alpha = 0.55;
   g.zIndex = y + 8;
@@ -511,36 +500,42 @@ function drawBooths(wd) {
 // hex but the gate's, where no village or farm fence runs already and no water lies; open on every side, a house has none. Drawn only:
 // the hard rule of the gate (sim/walking gateMiss) is what keeps walks to it.
 function drawYard(wd, f, empty) {
-  const house = f.house,
-    side = st.w.gate ? st.w.gate[house] : -1;
-  if (side < 0) return;
+  const v = st.villages[f.village];
+  if (!st.w.gate || st.w.gate[f.house] < 0) return;
+  fenceHex(wd, f.house, [...((v && v.fence) || []), ...(f.fence || [])], 7000 + f.id, empty);
+  drawGate(wd, f.house, empty);
+}
+// A roundpole fence on each side of tile `tile` but its gate's, water's, and those the fences `there` run along; `id` seeds its
+// poles; with a `gap`, it runs along the gate's side too, but for that width in its middle
+function fenceHex(wd, tile, there, id, faded, gap = 0) {
   const NA = [0, -60, -120, 180, 120, 60],
     R = st.w.R,
     near = (a, b) => Math.abs(a - b) < 0.5,
     taken = [];
-  for (const s of [...(st.villages[f.village] ? st.villages[f.village].fence || [] : []), ...(f.fence || [])])
-    for (const e of s.edges) taken.push([(e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2]);
+  for (const s of there) for (const e of s.edges) taken.push([(e.x1 + e.x2) / 2, (e.y1 + e.y2) / 2]);
   const edges = [];
   for (let d = 0; d < 6; d++) {
-    const j = st.w.nb[house * 6 + d];
-    if (d === side || j < 0 || st.w.water[j]) continue;
+    const j = st.w.nb[tile * 6 + d];
+    if ((d === st.w.gate[tile] && !gap) || j < 0 || st.w.water[j]) continue;
     const a0 = ((NA[d] - 30) * Math.PI) / 180,
       a1 = ((NA[d] + 30) * Math.PI) / 180,
       e = {
-        x1: wd.hx[house] + Math.cos(a0) * R,
-        y1: wd.hy[house] + Math.sin(a0) * R,
-        x2: wd.hx[house] + Math.cos(a1) * R,
-        y2: wd.hy[house] + Math.sin(a1) * R,
-        tile: house,
+        x1: wd.hx[tile] + Math.cos(a0) * R,
+        y1: wd.hy[tile] + Math.sin(a0) * R,
+        x2: wd.hx[tile] + Math.cos(a1) * R,
+        y2: wd.hy[tile] + Math.sin(a1) * R,
+        tile,
       };
-    if (!taken.some(([x, y]) => near(x, (e.x1 + e.x2) / 2) && near(y, (e.y1 + e.y2) / 2))) edges.push(e);
+    if (d === st.w.gate[tile]) {
+      const k = (1 - gap / R) / 2, // the share of the side on either hand of the gate
+        [ux, uy] = [(e.x2 - e.x1) * k, (e.y2 - e.y1) * k];
+      edges.push({ ...e, x2: e.x1 + ux, y2: e.y1 + uy }, { ...e, x1: e.x2 - ux, y1: e.y2 - uy });
+    } else if (!taken.some(([x, y]) => near(x, (e.x1 + e.x2) / 2) && near(y, (e.y1 + e.y2) / 2))) edges.push(e);
   }
-  if (edges.length) {
-    const g = new PIXI.Graphics();
-    drawFence(g, { id: 7000 + f.id, edges }, empty);
-    L.fences.addChild(g);
-  }
-  drawGate(wd, house, empty);
+  if (!edges.length) return;
+  const g = new PIXI.Graphics();
+  drawFence(g, { id, edges }, faded);
+  L.fences.addChild(g);
 }
 // The gate of the house on tile `house` (VB-1951; sim/entrances): two posts and a rail on the edge its walks cross, along that edge, the
 // gate swung half open; none where the house has no gate (open on every side).
@@ -642,15 +637,9 @@ function drawFarm(wd, f) {
   else {
     // the barn and the storehouse only where the farm has them (VB-1898; farmstead.barn, farmstead.storehouse), the cottage always
     const looks = f.roof === 'tile' ? art.stugaTiled : art.stuga,
-      stuga = place(looks[v], hx + YARD.stuga[0], hy + YARD.stuga[1], 0.5, 0.92),
+      stuga = place(looks[v], ...inYard(f, 'house'), 0.5, 0.92),
       out = yardOut(f).map((k) =>
-        place(
-          art[k === 'barn' ? 'lada' : 'harbre'],
-          hx + yardAt(f, k)[0],
-          hy + yardAt(f, k)[1],
-          0.5,
-          k === 'barn' ? 0.93 : 0.95,
-        ),
+        place(art[k === 'barn' ? 'lada' : 'harbre'], ...inYard(f, k), 0.5, k === 'barn' ? 0.93 : 0.95),
       ),
       all = [...out, stuga];
     for (const b of all) {
@@ -674,8 +663,7 @@ function drawFarm(wd, f) {
     }
     if (f.grade === 'stone' && f.rung !== 'hall' && !ruin) {
       // the stone sill a house raised onto a foundation stands on (VB-332)
-      const sx = hx + YARD.stuga[0],
-        sy = hy + YARD.stuga[1],
+      const [sx, sy] = inYard(f, 'house'),
         sill = new PIXI.Graphics();
       for (let k = 0; k < 7; k++) sill.ellipse(sx - 10.5 + k * 3.5, sy + 0.6 + (k % 2) * 0.3, 2, 1.25);
       sill.fill({ color: empty ? 0x77736e : 0x9a958c }).stroke({ width: 0.35, color: 0x4a463f });
@@ -690,8 +678,9 @@ function drawFarm(wd, f) {
   Sim.memorialsOf(f)
     .filter((m) => m.boulder === undefined)
     .forEach((m, k) => {
-      const mx = hx + 12 + k * 3.2,
-        my = hy + 9 + (k % 2) * 0.6,
+      const [ox, oy] = inYard(f, 'stones'),
+        mx = ox + k * 3.2,
+        my = oy + (k % 2) * 0.6,
         slab = new PIXI.Graphics();
       slab
         .roundRect(mx - 1.1, my - 3, 2.2, 3, 0.8)
@@ -704,19 +693,18 @@ function drawFarm(wd, f) {
   Sim.memorialsOf(f).forEach((m) => {
     if (m.boulder !== undefined) runeBand(wd, m.boulder);
   });
-  const wood = place(art.wood[0], hx + yardAt(f, 'wood')[0], hy + yardAt(f, 'wood')[1], 0.5, 0.9);
+  const wood = place(art.wood[0], ...inYard(f, 'wood'), 0.5, 0.9);
   wood.visible = !empty;
   const herds = !empty && st.households[f.household].herds.length > 0;
   // the byre (VB-1665) where one stands (VB-1911: a facility of the farm; an older save's farm reads as it loads, sim/saves)
   const byre = !!Sim.standing(st, f, 'byre');
-  if (byre) roofSprite(place(art.byre, hx + yardAt(f, 'byre')[0], hy + yardAt(f, 'byre')[1], 0.5, 0.92), f.house);
+  if (byre) roofSprite(place(art.byre, ...inYard(f, 'byre'), 0.5, 0.92), f.house);
   const stack =
     herds || (!empty && VB['sim/stores'].heldOf(st.households[f.household], 'hay') > 0)
-      ? place(art.haystack[0], hx + YARD.stack[0], hy + YARD.stack[1], 0.5, 0.93)
+      ? place(art.haystack[0], ...inYard(f, 'stack'), 0.5, 0.93)
       : null;
-  const heap = herds && byre ? place(art.manure[0], hx + YARD.heap[0], hy + YARD.heap[1], 0.5, 0.88) : null; // the dung heap by the byre (VB-137)
-  if (st.w.fresh && st.w.fresh[f.house] === Water.FRESH.WELL)
-    place(art.curb, hx + YARD.curb[0], hy + YARD.curb[1], 0.5, 0.85);
+  const heap = herds && byre ? place(art.manure[0], ...inYard(f, 'heap'), 0.5, 0.88) : null; // the dung heap by the byre (VB-137)
+  if (st.w.fresh && st.w.fresh[f.house] === Water.FRESH.WELL) place(art.curb, ...inYard(f, 'curb'), 0.5, 0.85);
   if (!empty) {
     const puffs = [];
     for (let k = 0; k < 6; k++) {
@@ -728,8 +716,8 @@ function drawFarm(wd, f) {
     }
     // Smoke from the cottage's smoke hole, or from the booth's fire while the cottage is built; and the firelight after dark: the
     // cottage's openings lit over it, and a warm glow on the ground before the door (before the booth, the glow alone).
-    const sx = hx + YARD.stuga[0],
-      sy = hy + YARD.stuga[1],
+    const [sx, sy] = inYard(f, 'house'),
+      [bx, by] = inYard(f, 'booth'),
       hall = f.rung === 'hall',
       at = (q) =>
         hall
@@ -743,13 +731,13 @@ function drawFarm(wd, f) {
         : booth
           ? [wd.hx[booth.tile], wd.hy[booth.tile] + 1]
           : null;
+    const shelter = inYard(f, 'booth'); // the settlers' own booth in the yard
     const [cx, cy] = fire
       ? [fire[0], fire[1] - (booth ? 14 : 3)]
       : f.rung === 'shelter'
-        ? [hx + YARD.booth[0], hy + YARD.booth[1] - 13]
+        ? [shelter[0], shelter[1] - 13]
         : at(hall ? HALL.hole : STUGA.hole);
-    const [gx, gy] =
-      fire || (f.rung === 'shelter' ? [hx + YARD.booth[0], hy + YARD.booth[1] + 1] : at(hall ? HALL.door : [48, 62]));
+    const [gx, gy] = fire || (f.rung === 'shelter' ? [shelter[0], shelter[1] + 1] : at(hall ? HALL.door : [48, 62]));
     const lit =
       f.rung === 'shelter'
         ? null
@@ -872,8 +860,10 @@ function drawVillage(wd, v) {
             color: INK,
             alpha: 0.6,
           });
-      if (tr.kind === 'house' && plot.open >= 1)
-        cottageStage(g, x + YARD.stuga[0], y + YARD.stuga[1] - 5, X.cottageAt(plot));
+      if (tr.kind === 'house' && plot.open >= 1) {
+        const [cx, cy] = inYard({ house: tr.tile }, 'house');
+        cottageStage(g, cx, cy - 5, X.cottageAt(plot));
+      }
       g.ellipse(x, y + 4, 17, 11).stroke({ width: 1.2, color: 0xf6eed8, alpha: 0.7 });
       L.fences.addChild(g);
     }

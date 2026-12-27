@@ -331,10 +331,11 @@ WORLD.push('graze'); // VB-136: grazing pressure (sim/herds); a save without it 
 WORLD.push('grass', 'grassAt'); // the grass standing and its day (sim/grazing); a save without them has the year's growth untouched
 WORLD.push('fresh'); // VB-1582: the wells (sim/water); a save without it has the natural sources its world was generated with
 WORLD.push('shut'); // VB-816: passage (sim/passage); a save without it has its fields closed at the next day's sweep
-WORLD.push('gate'); // VB-1951: the houses' gates (sim/entrances)
+WORLD.push('gate', 'yard'); // VB-1951: the houses' gates and the yards laid by them (sim/entrances)
 WORLD.push('tended'); // VB-091: the last work on a tile (sim/spread); a save without it has its front made anew
 WORLD.push('soil', 'veg'); // the land's layers under its biome (world/terrain); a save without them has the generated ones
 WORLD.push('landmark'); // the natural landmarks (world/landmarks); a save without them has the generated ones
+WORLD.push('crossing'); // the bridges built (sim/works); a save without it has the generated fords
 // The WORLD fields a world has as generated (gen), before any run: a save lacking one (an older save) keeps the generated one at load.
 const GENERATED: (keyof World)[] = [
   'trees',
@@ -349,6 +350,7 @@ const GENERATED: (keyof World)[] = [
   'soil',
   'veg',
   'landmark',
+  'crossing',
 ];
 // The world fields the simulation writes that a save does not keep, each made again at load or after it (VB-1691; tests/world-fields.js:
 // a field written in src/sim is in WORLD or here, with how it is made again)
@@ -390,8 +392,10 @@ const WORLD_DERIVED: Partial<Record<keyof World, string>> = {
 // Format 16 (VB-2243): household.tools and toolHours are kept by tool; a save of format 15 is another build's, and refused.
 // Format 17: a lent hand (st.handsToday.by) and a member's window on a task (agent.due) are records by name, and a gate's plan holds its
 // side as gateSide; a save of format 16 is another build's, and refused.
-const FORMAT = 17,
-  READS = [17];
+// Format 18 (VB-2286): a lent hand names its work (st.handsToday.by: `work`, 'field', 'project' or 'daily'), not `project`; a save of before
+// is another build's, and refused.
+const FORMAT = 18,
+  READS = [18];
 function packRel(rel: Map<number, { mem: Record<string, { v: number; t: number }> }>) {
   const a: (number | string)[] = [];
   for (const [j, r] of rel) {

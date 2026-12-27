@@ -54,6 +54,7 @@ import * as Dress from './dress.ts';
 import * as Finery from './finery.ts';
 import * as Followers from './followers.ts';
 import * as Memorial from './memorial.ts';
+import * as Works from './works.ts';
 import { WORKDAY } from './workdays.ts';
 import { CLASS } from './class.ts';
 import { helpLean } from './commons.ts';
@@ -324,11 +325,13 @@ const FROM = [
   'followers',
   'house',
   'stones',
+  'works',
   'gifts',
   'office',
   'ale',
   'others',
   'fine',
+  'treasures',
   'craft',
   'days',
   'shame',
@@ -373,9 +376,14 @@ function standingParts(st: State, p: Pawn): StandingPart[] {
   if (house !== null && f) parts.push([houseName(f), house, 'house']);
   // VB-2221: good clothes and tools, clay on the table, a copper kettle
   if (hh && !hh.dissolved) for (const [label, v] of Finery.parts(st, hh, p)) parts.push([label, v, 'fine']);
+  // the embroidered hangings of the house (VB-2280)
+  const shown = hh && !hh.dissolved ? Finery.treasures(st, hh) : 0;
+  if (shown > 0) parts.push(['House treasures', shown, 'treasures']);
   // the stones raised for its dead (VB-745), by custom's worth, fading over MEMORIAL.fade years, under one cap with the house's term
   const stones = Memorial.capped(Memorial.termOf(st, p), house ?? 0);
   if (stones > 0) parts.push(['Stones raised for the dead', stones, 'stones']);
+  const works = Works.nameTerm(st, p); // a bridge or a church it gave, or its forebears did, by how it is kept (sim/works)
+  if (works > 0) parts.push(['Given to the village', works, 'works']);
   if (holder) {
     const farm = holdingOf(st, p.id);
     if (farm === null) throw new Error(`standingParts: pawn ${p.id} is a holder with no farm`);

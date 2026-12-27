@@ -19,14 +19,18 @@ const w = tinyWorld(Array.from({ length: 9 }, () => '.........')),
   // the four corners of a pawn's own offset (a.ox, a.oy), the widest any pawn has
   corners = [-1, 1].flatMap((sx) => [-1, 1].map((sy) => ({ ox: sx * PAWN_OFFSET.x, oy: sy * PAWN_OFFSET.y })));
 
-// 1. Every named spot, from each corner of the offset, stands on its tile (an odd row's tile and an even row's).
-for (const t of [mid, mid + w.COLS])
+// 1. Every named spot, from each corner of the offset, stands on its tile (an odd row's tile and an even row's), whichever side its yard is
+// laid by (world/yards).
+w.yard = new Int8Array(w.N).fill(-1);
+for (const [t, side] of [mid, mid + w.COLS].flatMap((t) => [0, 1, 2, 3, 4, 5].map((k) => [t, k]))) {
+  w.yard[t] = side;
   for (const name of Object.keys(WORK_SPOTS))
     for (const a of corners) {
       const [x, y] = spotOn(name, w, a, t);
-      assert.strictEqual(tileAt(st, x, y), t, `spot ${name} at offset ${a.ox}, ${a.oy} leaves tile ${t}`);
+      assert.strictEqual(tileAt(st, x, y), t, `spot ${name} at offset ${a.ox}, ${a.oy} leaves tile ${t}, yard ${side}`);
       assert.deepStrictEqual(onTile(name)(st, a, { site: t }), [x, y], `onTile(${name}) is spotOn on the job's tile`);
     }
+}
 assert.throws(() => onTile('nowhere'), /no work spot/, 'an unknown spot is refused when the kind is made');
 
 // 2. Fishing (and fishing for the rack) stands on the bank, at its edge toward the water, whichever neighbour the water is.

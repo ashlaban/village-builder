@@ -1,0 +1,123 @@
+// @sys sim/daywork [agency]: who a head hires by the day for its household's everyday work (design.md section 7, Grain buys hours)
+import type { State, Household, Job } from '../types.ts';
+import * as VB from '../vb.ts';
+import { KINDS, isOpen } from './kinds.ts';
+import { doneOf } from './work.ts';
+import * as Stores from './stores.ts';
+import * as Spare from './spare.ts';
+import * as Hands from './hands.ts';
+import * as Builders from './builders.ts';
+import { does } from './fit.ts';
+import { unplanned, notLivingWhy } from './records.ts';
+import { register } from './commands.ts';
+import { yearlyRations } from './fieldplans.ts';
+import { hourWorth } from './levies.ts';
+import { everyday } from './eligibility.ts';
+// A head with grain beyond what it keeps for years pays a neighbour who has less for a day of its household's work: spinning, grinding,
+// tending the animals, the fields (sim/eligibility everyday). So a rich farm turns grain that would rot into hours, and the neighbour
+// lives by other work than its own fields. The purse, the wage and the day's lending are sim/hands'; who is in reach, sim/builders'.
+
+VB.counter(
+  'dayworkWeighed',
+  'Hands weighed by a head hiring for everyday work, at the morning allotment (sim/daywork)',
+);
+// @tunable DAYWORK (Proposed, 27 Dec 2026): `most`, the hands a household hires a morning; `need`, what each year of its need a neighbour
+//   lacks to SPARE.easeYears counts for it, against the share of its day the walk takes: the poorer is asked before the nearer.
+const DAYWORK = Object.freeze({ most: 2, need: 0.1 });
+// The everyday work household hh has open today beyond the task each member is called to first (sim/day startDay): the hours left of each task.
+// One hand's work that a member begins the day with is not there for another.
+function openWork(st: State, hh: Household) {
+  const day = st.plans.households.get(hh.id)?.day,
+    first = new Set<string>(),
+    by = new Map<Job, number>();
+  for (const id in day?.lists) {
+    const i = (day.hours[id] ?? []).findIndex((h) => h > 0);
+    if (i >= 0) first.add(day.lists[id][i]);
+  }
+  for (const j of st.jobsBy.get(`household:${hh.id}`) || []) {
+    const K = KINDS[j.kind];
+    if (!everyday(j.kind) || !isOpen(st, j) || (K.hands === 1 && first.has(j.key))) continue;
+    by.set(j, (j.hours ?? K.hours) - doneOf(st, j));
+  }
+  return by;
+}
+// The tasks of `work` that are pawn id's to do (sim/fit does: a man spins no wool), with their hours
+const doable = (st: State, id: number, work: Map<Job, number>) => [...work].filter(([j]) => does(st, st.pawns[id], j));
+const hoursOf = (work: Iterable<[Job, number]>) => {
+  let n = 0;
+  for (const [, h] of work) n += h;
+  return n;
+};
+// The neighbours who would come today for `work`, best first: grown hands of households that keep no such grain themselves, for whom the
+// wage beats what the hours, the walk among them, are worth at home (sim/levies hourWorth).
+function handsFor(st: State, hh: Household, work: Map<Job, number>) {
+  const rate = Hands.projectRate(st, hh),
+    out: { id: number; hours: number; gain: number }[] = [];
+  for (const { o, walk, left } of Builders.neighbours(st, hh)) {
+    if (Spare.spare(st, o, 'ease') > 0) continue;
+    const worth = hourWorth(st, o),
+      lacks = Math.max(0, Spare.SPARE.easeYears - Stores.grainOf(o) / Math.max(1, yearlyRations(st, o)));
+    for (const [id, whole] of Hands.spareOf(st, o, true)) {
+      VB.count.dayworkWeighed++;
+      const hours = Math.floor(Math.min(whole - walk, left, hoursOf(doable(st, id, work))));
+      if (hours < Hands.HANDS.least || rate * hours < worth * (hours + walk)) continue;
+      out.push({ id, hours, gain: hours / (hours + walk) + DAYWORK.need * lacks });
+    }
+  }
+  return { rate, hands: out.sort((x, y) => y.gain - x.gain || y.hours - x.hours || x.id - y.id) };
+}
+// The head of household hh, at the morning's allotment, hires neighbours for its everyday work while it has grain to spare for it (sim/spare
+// `ease`), for no more hours than there are to do. A head planned by its controller does so while it has said to (the verb hireDaywork).
+function hire(st: State, hh: Household) {
+  if (hh.holder === null || hh.farmstead === null || (unplanned(st, hh.holder) && !hh.daywork)) return;
+  let spare = Spare.spare(st, hh, 'ease');
+  if (spare < Hands.projectWage(Hands.HANDS.least, Hands.CUSTOM)) return;
+  const work = openWork(st, hh);
+  if (hoursOf(work) < Hands.HANDS.least) return;
+  const { rate, hands } = handsFor(st, hh, work);
+  let n = 0;
+  for (const h of hands) {
+    const mine = doable(st, h.id, work),
+      hours = Math.min(h.hours, Math.floor(hoursOf(mine))),
+      wage = Hands.projectWage(hours, rate);
+    if (hours < Hands.HANDS.least) continue; // those hired before it have what it could do
+    if (wage > spare) return;
+    Hands.hireFor(st, hh, 'daily', h.id, hours, rate);
+    spare -= wage;
+    let rest = hours;
+    for (const [j, left] of mine) {
+      const took = Math.min(rest, left);
+      work.set(j, left - took);
+      rest -= took;
+    }
+    if (++n >= DAYWORK.most) return;
+  }
+}
+// ---- the verb: a head says whether neighbours are hired for the household's everyday work ----
+declare module '../types.ts' {
+  interface Household {
+    daywork?: boolean;
+  }
+  interface VerbArgs {
+    hireDaywork: { on: boolean };
+  }
+}
+// @state household.daywork: true while its head has said that neighbours are hired each morning for the household's everyday work (the verb
+//   hireDaywork; Proposed, 27 Dec 2026); absent otherwise. Read only for a head planned by its controller: any other hires by its own rule
+//   (hire). Written only here.
+// @notstock household.daywork: a choice
+register('hireDaywork', {
+  name: 'Hire hands by the day',
+  does: 'Say whether neighbours are hired each morning for the everyday work of the household.',
+  check: (st: State, c) => {
+    const why = notLivingWhy(st, c.actor);
+    if (why) return why;
+    const hh = st.households[c.target];
+    if (!hh || hh.dissolved || hh.holder !== c.actor) return 'only the head of the household hires for it';
+    return typeof c.args?.on === 'boolean' ? null : 'say whether to hire (on)';
+  },
+  run: (st: State, c) => {
+    st.households[c.target].daywork = c.args.on || undefined;
+  },
+});
+export { DAYWORK, hire, handsFor, openWork };

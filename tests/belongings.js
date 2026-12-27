@@ -51,10 +51,12 @@ const MAKING_ROW = {
   decoration: 'house',
   rebuild: 'house',
   maintainwell: 'well',
+  enlarge: 'church',
 }; // the farmhouse is a rung of the house; a rebuilding, the house anew; maintaining, the well kept
 const NOT_THINGS = {
   heirFarm: 'a farm for the heir: land, not a belonging',
   gate: "turning a farm's gate: a building's entrance (w.gate), not a thing",
+  work: 'a gift to the village: a bridge or a church, each a facility kind with a row of its own (checked above)',
 };
 for (const kind of Object.keys(FACILITY)) assert.ok(belongingOf(kind), `facility kind ${kind} has a belongings row`);
 for (const what of Object.keys(MAKINGS))
@@ -89,6 +91,7 @@ for (const [kind, B] of Object.entries(BELONGINGS))
 const NOT_BELONGINGS = {
   'farmstead.left': 'the record of a household leaving its farm',
   'household.clientIn': 'a memo of a deed (the year a household became a client)',
+  'household.hangingsDue': 'which of its hangings wait for a buyer (the pieces are household.hangings)',
   'household.gathering': "a household's plan for the gathering",
   'village.gathering': "a village's gathering",
   'pawn.goodwill': 'a relation',

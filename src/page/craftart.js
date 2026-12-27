@@ -269,24 +269,49 @@ function copperCanvas(lit) {
   for (const x of [88, 98]) blob(K, x, 82, 5.4, 2.6, CP.copper);
   return K.c;
 }
-// Each craft building by its facility's kind: its canvas; `at`, the foot of a farm's in its yard, from the centre of the house tile
-// (page/settlement YARD), or none for one with a tile of its own; `sc`, its scale; `foot`, the share of the canvas above its foot;
+// A bridge given (sim/works): split logs laid on two long beams over the water, a post at each end; the wide one longer, on a trestle.
+function bridgeCanvas(wide) {
+  const K = artKit(wide ? 150 : 110, 50, 5),
+    x1 = wide ? 142 : 102;
+  for (const x of wide ? [50, 100] : [55]) K.pole(x, 30, x, 45, MP.post, 4);
+  K.pole(8, 32, x1, 32, MP.logs[1], 5);
+  for (let x = 10; x < x1; x += 6.4) {
+    K.poly([
+      [x, 30],
+      [x + 5.4, 30],
+      [x + 9, 18],
+      [x + 3.6, 18],
+    ]);
+    K.ink(K.jit(MP.board, 0.08), 0.6);
+  }
+  for (const x of [10, x1 - 4]) K.pole(x, 34, x, 12, MP.post, 3);
+  K.pole(10, 15, x1 - 4, 15, MP.board, 2);
+  return K.c;
+}
+// Each craft building by its facility's kind: its canvas; `yard`, whether it stands in a farm's yard
+// (page/facilityart craftAt) or on a tile of its own; `sc`, its scale; `foot`, the share of the canvas above its foot;
 // `hole`, where its smoke leaves, in art units; `jobs`, the job kinds that burn its fire.
 const CRAFT = {
   mill: { canvas: millCanvas, sc: 0.27, foot: 0.72 },
   windmill: { canvas: windmillCanvas, sc: 0.29, foot: 0.93 },
+  bridge: { canvas: () => bridgeCanvas(false), sc: 0.3, foot: 0.95 },
+  'bridge/wide': { canvas: () => bridgeCanvas(true), sc: 0.32, foot: 0.95 },
+  church: { canvas: () => churchCanvas(false), sc: 0.17, foot: 0.957 },
+  'church/enlarged': { canvas: () => churchCanvas(true), sc: 0.17, foot: 0.957 }, // and its bell frame and gate (page/churchart)
+  bellframe: { canvas: bellFrameCanvas, sc: 0.105, foot: 0.97 },
+  lychgate: { canvas: lychgateCanvas, sc: 0.145, foot: 0.94 },
   smithy: {
     canvas: smithyCanvas,
-    at: [-3, -14],
-    sc: 0.15,
+    yard: true,
+    sc: 0.13,
     foot: 0.91,
     hole: [58, 3],
     jobs: ['forge', 'mendtools', 'ironpot', 'kettle'],
   },
-  pottery: { canvas: potteryCanvas, at: [11, 18.5], sc: 0.13, foot: 0.93, hole: [106, 40], jobs: ['kilnfire'] },
-  tilekiln: { canvas: tilekilnCanvas, at: [4, 0.5], sc: 0.13, foot: 0.93, hole: [47, 14], jobs: ['tilefire'] },
-  'furnace/bloomery': { canvas: bloomeryCanvas, at: [-15, -15], sc: 0.13, foot: 0.93, hole: [60, 18], jobs: ['smelt'] },
-  'furnace/copper': { canvas: copperCanvas, at: [1, -0.5], sc: 0.12, foot: 0.92, hole: [58, 5], jobs: ['smeltcopper'] },
+  pottery: { canvas: potteryCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [106, 40], jobs: ['kilnfire'] },
+  tilekiln: { canvas: tilekilnCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [47, 14], jobs: ['tilefire'] },
+  'furnace/bloomery': { canvas: bloomeryCanvas, yard: true, sc: 0.11, foot: 0.93, hole: [60, 18], jobs: ['smelt'] },
+  'furnace/copper': { canvas: copperCanvas, yard: true, sc: 0.105, foot: 0.92, hole: [58, 5], jobs: ['smeltcopper'] },
 };
 // The textures of every craft building, dark and lit, into `into` by kind (page/fieldart makeArt; again under roofSnow).
 const craftTextures = (T) =>
