@@ -47,8 +47,9 @@ const trailsOf = (st, id) => Projects.projectsOf(st, 'pawn', id).filter((p) => p
     id = grown[0],
     from = v.center,
     to = tileAt(w, 36, 7);
-  // well stocked, so the household's own food and fuel do not call it away from the trail (sim/value: unvalued work waits on them)
-  Stores.put(st, hh, 'grain', 900, { kind: 'harvest' }, { barley: 900 });
+  // well stocked, so the household's own food and fuel do not call it away from the trail (sim/value: unvalued work waits on
+  // them), but not so rich that it hires neighbours by the day (sim/daywork)
+  Stores.put(st, hh, 'grain', 300, { kind: 'harvest' }, { barley: 300 });
   Stores.put(st, hh, 'wood', 80, 'cutting');
   // refused: a child, no tile, no wood between (open ground wears its own way)
   if (child !== undefined) check(/not grown/.test(say(st, child, { from, to })), 'a child blazes no trail');
