@@ -435,7 +435,8 @@ for (const raise of [false, true]) {
     need,
     wanted,
     winters: peak / need,
-    atWinter: hh.goods.hay / winterNeed(st, hh),
+    // in the need at the peak, which the mowing was for: some of the year's lambs and ewes are gone by winter
+    atWinter: hh.goods.hay / need,
     meadows: f.meadows.length,
     expected: M.expectedHay(f),
   });
