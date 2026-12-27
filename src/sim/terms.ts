@@ -82,8 +82,8 @@ VB.counter(
 );
 // ---- the valuation: one a household (VB.count.termsValued) ----
 // Household hh's estate as its inheritance divides it (sim/heirs transfer; one reckoning, VB-276): the fields it owns (sim/ownership,
-// VB-311) and its grain at SHARES' rates, its livestock and the house's hangings at customary worth (Kim, 8 and 27 Dec 2026), less `less` (a widow's dower), never
-// below nothing
+// VB-311) and its grain at SHARES' rates, its livestock and the house's hangings at customary worth (Kim, 8 and 27 Dec 2026), less
+// `less` (a widow's dower), never below nothing
 function estateWorth(st: State, hh: Household, less = 0) {
   VB.count.termsValued++;
   return Math.max(

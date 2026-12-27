@@ -480,16 +480,7 @@ on('heirloomGiven', 'sim/gifts', (st: State, { from, to, grade, by }) => {
     good,
     grade,
   };
-  const on = stayOf(st, by);
-  if (on?.why === 'move' && on.from === f.id && bear(st, by, to.id, [stop])) return;
-  if (
-    on?.why === 'fetch' &&
-    on.gift &&
-    'stops' in on.gift &&
-    on.gift.stops[0]?.at === f.house &&
-    addFetchStop(st, by, stop)
-  )
-    return; // a second piece
+  if (bear(st, by, to.id, [stop], f.id)) return;
   const c = fetcherOf(st, to);
   if (c >= 0) goFetch(st, c, to, stop, f.village);
   else Lying.leaveGoods(st, stop, 1, f.house, { type: 'household', id: to.id });

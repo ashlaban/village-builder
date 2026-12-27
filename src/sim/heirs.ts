@@ -156,6 +156,27 @@ function bookKeep(st: State, hh: Household, id: number, held = false) {
   });
   VB.count.keepsBooked++;
 }
+// What each sibling is still due in goods of its `share` of the estate: less the advance it had, the fields it takes (`land`) and the hangings
+// dealt it, a piece each in turn, the heir first (Kim, 27 Dec 2026: shared out among the children)
+function lotsOf(
+  st: State,
+  hh: Household,
+  heir: number,
+  sibs: number[],
+  land: Map<number, number>,
+  share: (q: number) => number,
+) {
+  const lots = sibs.map((q) => {
+    const fields = land.get(q) || 0;
+    return {
+      id: q,
+      fields,
+      lot: Math.max(0, Math.round(share(q)) - Terms.advanceOf(st, q, hh) - fields * SHARES.perField),
+    };
+  });
+  const hung = Heirlooms.deal(st, hh, heir, lots);
+  return lots.map(({ id, fields, lot }) => ({ q: id, fields, due: lot - (hung.get(id) ?? 0) }));
+}
 function transfer(st: State, hh: Household, heir: number, reason: string, from = null) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
@@ -236,18 +257,8 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
       own = unplanned(st, heir); // a played heir pays the shares when it chooses (sim/paying)
     // under "split" the siblings who want land take fields as their share, at SHARES.perField each, the rest in goods (VB-034)
     const land = cu.heirCount === 'split' ? divide(st, hh, heir, sibs, wt) : new Map();
-    const lots = sibs.map((q) => ({
-      id: q,
-      due: Math.max(
-        0,
-        Math.round((value * wt(q)) / total) - Terms.advanceOf(st, q, hh) - (land.get(q) || 0) * SHARES.perField,
-      ),
-    }));
-    const hung = Heirlooms.deal(st, hh, heir, lots); // the hangings, a piece each in turn (Kim, 27 Dec 2026)
-    for (const { id: q, due: lot } of lots) {
-      const fields = land.get(q) || 0;
-      const due = lot - (hung.get(q) ?? 0),
-        paid = own ? 0 : Math.min(due, payable(st, hh)); // never the seed or the floor's food
+    for (const { q, fields, due } of lotsOf(st, hh, heir, sibs, land, (q) => (value * wt(q)) / total)) {
+      const paid = own ? 0 : Math.min(due, payable(st, hh)); // never the seed or the floor's food
       Stores.move(st, hh, st.pawns[q], 'grain', paid, { kind: 'share', pawn: q });
       const qh = st.pawns[q].household; // grain short: animals (at their customary worth) go to a sibling's household of their own (VB-140)
       const animals = !own && due > paid && qh !== null ? payInAnimals(st, hh, st.households[qh], due - paid) : 0,
@@ -363,11 +374,12 @@ function kinHomeFor(st: State, id: number, hh: Household) {
 function takeEstate(st: State, hh: Household) {
   layDown(st, hh); // the tools in use, with the spare ones (VB-2243)
   unpick(st, hh); // the yarn of a hanging under way (VB-2280)
-  const parts: Record<string, number> = {},
+  const own = Heirlooms.takeOut(st, hh), // its members' own hangings are no part of the estate
+    parts: Record<string, number> = {},
     grain = Stores.grainOf(hh) > 1e-9 ? Stores.take(st, hh, 'grain', Stores.grainOf(hh), ESTATE, parts) : 0,
     trips = Math.floor(Stores.heldOf(hh, 'wood') / ECON.woodPerTrip);
   if (trips > 0) Stores.take(st, hh, 'wood', trips * ECON.woodPerTrip, ESTATE);
-  return { grain, parts, trips, goods: takeGoods(st, hh) };
+  return { grain, parts, trips, goods: takeGoods(st, hh), own };
 }
 // The goods of a household's stores handed on, by the store's field and the good a take names, as each good declares (sim/goods
 // `store`, `estate`: shoes are not, each walker carrying its own); stone and cloth are by kind and grade, below. `whole`: counted in whole pieces, the frost's
@@ -467,7 +479,7 @@ function layEstate(
   st: State,
   hh: Household,
   f: Farmstead,
-  { grain, parts, trips, goods }: ReturnType<typeof takeEstate>,
+  { grain, parts, trips, goods, own }: ReturnType<typeof takeEstate>,
   to: number | null,
 ) {
   const heir = to === null ? null : st.households[to],
@@ -495,6 +507,12 @@ function layEstate(
     if (here) Stores.put(st, heir, 'wood', trips * ECON.woodPerTrip, ESTATE);
     else Lying.leave(st, 'leftTimber', trips * TRAVEL.load, f.house, { type: 'household', id: heir ? heir.id : hh.id });
   }
+  // each member's own hangings to where it lives now, laid at the house to be fetched
+  Heirlooms.restore(st, hh, own, (at, grade) => {
+    if (at && at.farmstead === hh.farmstead) return void Stores.put(st, at, 'hanging', 1, { ...ESTATE, grade });
+    const owner = at ? { type: 'household', id: at.id } : { type: 'village', id: f.village };
+    Lying.leaveGoods(st, { good: 'hanging', grade }, 1, f.house, owner);
+  });
 }
 // A farm held in trust by a household that died out: its own household's holder takes it back (VB-309, sim/trust).
 function trustGoesBack(st: State, g: Farmstead) {
@@ -557,8 +575,7 @@ function extinct(st: State, hh: Household, why = 'no heir would take it', right 
   // holder refuses (VB-779); then the woodpile and the barn are laid at the house for its heir (takeEstate, layEstate)
   dropPlan(st, 'household', hh.id);
   Terms.dissolving(st, hh); // a widow's dower, paid before the estate is taken (VB-276)
-  const own = Heirlooms.takeOut(st, hh), // its members' own hangings are no part of it
-    estate = takeEstate(st, hh);
+  const estate = takeEstate(st, hh);
   hh.dissolved = true;
   noteDissolved(st, hh);
   Stores.close(st, hh);
@@ -606,17 +623,6 @@ function extinct(st: State, hh: Household, why = 'no heir would take it', right 
   passHerds(st, hh, firstHome);
   M_sim_leather.passShoes(st, hh, firstHome === null ? null : st.households[firstHome]); // what none could carry (VB-1620)
   layEstate(st, hh, f, estate, firstHome);
-  Heirlooms.restore(st, hh, own, (to, grade) => {
-    if (to && to.farmstead === hh.farmstead) Stores.put(st, to, 'hanging', 1, { ...ESTATE, grade });
-    else
-      Lying.leaveGoods(
-        st,
-        { good: 'hanging', grade },
-        1,
-        f.house,
-        to ? { type: 'household', id: to.id } : { type: 'village', id: f.village },
-      );
-  });
   settleObligations(st, hh, firstHome); // its debts and claims pass to its successor, or lapse (design, A dissolved debtor)
   clearMembers(st, hh);
   log(st, `${f.name} stands empty: ${why}.`, { kind: 'empty', ...atHousehold(st, hh) });

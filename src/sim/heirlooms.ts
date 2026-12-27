@@ -45,13 +45,11 @@ function hers(st: State, id: number, hh: Household): Pieces {
 // The hangings of household hh that are the house's, by grade: not held for a buyer, nor a member's own
 function freeOf(st: State, hh: Household): Pieces {
   const n = Hangings.ownGrades(st, hh);
-  if (n.some((k) => k > 0))
-    for (const id of hh.members) {
-      const own = id === hh.holder ? undefined : st.pawns[id].heirlooms;
-      if (own) for (const g of GRADES) n[g] = Math.max(0, n[g] - own[g]);
-    }
-  return n;
+  if (!n.some((k) => k > 0)) return n;
+  const own = hh.members.flatMap((id) => (id === hh.holder ? [] : [st.pawns[id].heirlooms ?? []]));
+  return n.map((k, g) => own.reduce((left, x) => Math.max(0, left - (x[g] ?? 0)), k));
 }
+const freePieces = (st: State, hh: Household) => freeOf(st, hh).reduce((s, k) => s + k, 0);
 const freeWorth = (st: State, hh: Household) => total(freeOf(st, hh));
 // ---- one piece passes ----
 const add = (st: State, id: number, grade: number, n: number) => {
@@ -91,12 +89,12 @@ function customary(free: Pieces, most: number): Pieces {
 // ---- a division (sim/heirs transfer) ----
 // The house's hangings dealt among the heir and those who share with it, the finest first, each in turn, the heir first, then those with
 // most due; one whose lot is worth less than the piece is passed over. What the heir draws stays. Returns the worth each was given.
-function deal(st: State, hh: Household, heir: number, sharers: { id: number; due: number }[]) {
+function deal(st: State, hh: Household, heir: number, sharers: { id: number; lot: number }[]) {
   const got = new Map<number, number>(),
     free = freeOf(st, hh),
     turns = [
-      { id: heir, due: Infinity },
-      ...sharers.filter((s) => !st.pawns[s.id].servant).sort((a, b) => b.due - a.due || a.id - b.id),
+      { id: heir, lot: Infinity },
+      ...sharers.filter((s) => !st.pawns[s.id].servant).sort((a, b) => b.lot - a.lot || a.id - b.id),
     ];
   let turn = 0;
   for (const g of [...GRADES].reverse())
@@ -104,7 +102,7 @@ function deal(st: State, hh: Household, heir: number, sharers: { id: number; due
       for (let tried = 0; tried < turns.length; tried++) {
         const s = turns[turn++ % turns.length],
           had = got.get(s.id) ?? 0;
-        if (s.id !== heir && (had + worthOf(g) > s.due || !pass(st, hh, s.id, g))) continue;
+        if (s.id !== heir && (had + worthOf(g) > s.lot || !pass(st, hh, s.id, g))) continue;
         got.set(s.id, had + worthOf(g));
         if (s.id !== heir)
           personEvent(st, s.id, 'share', `Inherited ${wordOf(g)} from ${st.farmsteads[hh.farmstead].name}`, {
@@ -197,6 +195,7 @@ export {
   total,
   wordOf,
   freeOf,
+  freePieces,
   freeWorth,
   giveNamed,
   customary,

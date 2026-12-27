@@ -125,6 +125,11 @@ const worth = L.worthOf(1);
   assert.strictEqual(Hang.ownOf(st, home), 1, 'it hangs in her new home');
   assert.deepStrictEqual(L.freeOf(st, home), [0, 0, 0, 0, 0], "and is not the house's to give");
   assert(!Terms.spareOf(st, home, null)['hanging/3']);
+  assert.match(
+    issue(st, { actor: 6, verb: 'give', target: 0, args: { good: 'hanging', n: 1 }, source: 'player' }),
+    /0|hold|only/,
+    'nor given away',
+  );
   assert.deepStrictEqual(L.hangingOwners(st, home), [{ pawn: 2, grade: 3, n: 1 }]);
   // she moves on, and takes it along
   assert.strictEqual(
