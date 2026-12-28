@@ -90,7 +90,7 @@ assert.ok(steps(view({ id: crop, start: 0 })).get(crop).start >= st.t, 'never be
   assert.strictEqual(plan(), kept, 'the plan is what it was before both moves');
 }
 // a step with an hour given to one of its tasks alone keeps its place too, and no two bars left where they are come to clash, whichever
-// other bar is moved (review of VB-2408)
+// other bar is moved (review of VB-2412)
 {
   const [a, b] = steps(view()).get(crop).tasks,
     all = () =>
