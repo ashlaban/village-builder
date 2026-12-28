@@ -10,6 +10,7 @@
 // and beside them the hex of the one that stands and can be built up; a tap on one says on the card what it would be like there.
 // With nothing chosen, a tap on any hex narrows the tray to what can be built there, of every part; the same hex, or a part, widens it.
 // Page state only, never saved: ui.tray, ui.tpick, ui.site, ui.thex, ui.tinfo, ui.twho, with ui.bq and ui.bwho (page/ui2bmode) and ui.torpFor.
+// ui.tby, who builds a church, is page/ui2work's.
 /**
  * A hex read as a site: whether the building can stand there or why not, and what it is like there as facts (page/ui2kit); `go`: the
  * card's button in place of Build.
@@ -527,7 +528,7 @@ function trayCard(item, kind = item) {
     aim = goalKey(x);
   return (
     `<div class="u2-tcard" role="group" aria-label="${esc(x.name)}"><header>${x.icon()}<b>${esc(x.name)}</b>${factI('tinfo')}` +
-    `${hours ? `<span>${actIcon('clock')}${fmtWork(hours, 'short')}${x.s === 'build' ? ' left' : ''}</span>` : ''}</header>${traySizeRow(kind)}` +
+    `${hours ? `<span>${actIcon('clock')}${fmtWork(hours, 'short')}${x.s === 'build' ? ' left' : ''}</span>` : ''}</header>${traySizeRow(kind)}${churchBy(x)}` +
     `<div class="u2-facts">${factChips(takes, 'tinfo')}` +
     `${takes.length && x.gives.length ? `<i class="u2-tarrow">${actIcon('next')}</i>` : ''}${factChips(x.gives, 'tinfo')}</div>` +
     (site && site.facts.length ? `<div class="u2-facts u2-tsite">${factChips(site.facts, 'tinfo')}</div>` : '') +

@@ -1030,6 +1030,7 @@ console.log(
   const acts = [
     { verb: 'layOut', target: v.id, args: { what: 'found' } },
     { verb: 'layOut', target: v.id, args: { what: 'commons' } },
+    { verb: 'layOut', target: v.id, args: { what: 'church', kind: 'chapel' } },
     { verb: 'callWorkday', target: v.id },
     { verb: 'chargeTar', target: v.id, args: { household: s2.pawns[holders[0]].household } },
     { verb: 'fillStore', target: v.id },
