@@ -15,8 +15,10 @@ import { buyable } from './trading.ts';
 import { makerFor, makingFor } from './commission.ts';
 import { toMake } from './workshops.ts';
 import { goalWhy } from './goal.ts';
+import { kindsOf } from './goods.ts';
 import { HOMES, LAND, homeNeeds, homeState, homeWhy, landFor } from './homegoals.ts';
 import { childNeeds, childOf, grantWhy, type ChildAct } from './childgoal.ts';
+import { farmWay, millNeeds, yesWays, type MillAct } from './millgoal.ts';
 
 // The search is backward chaining: a goal's needs (sim/makings needs), the acts that would meet one that is not met (WAYS_TO), and each such
 // act's own needs, until an act is met that needs nothing more. Every need is read from the world now by the rule of the act itself, so what
@@ -25,9 +27,11 @@ import { childNeeds, childOf, grantWhy, type ChildAct } from './childgoal.ts';
 // An act: work of a job kind for n of a good at a tile, a making begun (the verb project), a building of the house or yard put in the plan
 // (sim/ladder's `what`), land beside the yard offered for (sim/courtsale: household `from`, at `price` rations), a Decision taken (the
 // verb choose), or n of a good ordered of household `from` for `price` rations (the verb buyGood; -1: ordered already), or made to order
-// by it (the verb orderMade), a bloomery built for it first where it `builds`; or the head's act for a child to be settled (sim/childgoal)
+// by it (the verb orderMade), a bloomery built for it first where it `builds`; or the head's act for a child to be settled (sim/childgoal), or for the
+// village's mill (sim/millgoal)
 export type Act =
   | ChildAct
+  | MillAct
   | { do: 'work'; kind: string; good: string; n: number; tile: number }
   | { do: 'project'; what: string }
   | { do: 'build'; what: string }
@@ -134,8 +138,8 @@ function dug(at: At, good: Dig.Good, n: number, path: Path): Step {
   return stepOf(at, act, wood > 0 ? [holds(at, 'wood', wood * n, 'units')] : [], path, null);
 }
 // Stone picked or broken where the household's own comes from
-function stone({ st, f }: At, n: number): Step {
-  const { tile, kind } = stoneSource(st, f, null),
+function stone({ st, f }: At, n: number, hew: ((rock: string) => boolean) | null = null): Step {
+  const { tile, kind } = stoneSource(st, f, hew),
     act: Act = { do: 'work', kind: kind ?? 'pick', good: 'stone', n, tile };
   return kind ? { act, state: 'now', why: null, needs: [] } : never(act, 'there is no stone in reach');
 }
@@ -211,6 +215,14 @@ const sentFor = ({ st, hh }: At, good: string): Step[] =>
           needs: d.prereqs.map((p) => ({ ...p, ways: [] })),
         }));
 
+// An act that needs nothing but its own check's yes
+const opened = ({ act, why }: { act: Act; why: string | null }): Step => ({
+  act,
+  state: why === null ? 'now' : 'held',
+  why,
+  needs: [],
+});
+
 // What gives each thing, in the order the ways are shown: a good, or a building by its making's key. A thing with no line has no way.
 const WAYS_TO: Record<string, ((at: At, n: number, path: Path) => Step[])[]> = {
   clay: [(at, n, path) => [dug(at, 'clay', n, path)]],
@@ -223,6 +235,10 @@ const WAYS_TO: Record<string, ((at: At, n: number, path: Path) => Step[])[]> = {
   'metal/iron': [(at, n, path) => [smelted(at, n, path)], ironOf, (at) => sentFor(at, 'metal/iron')],
   [BLOOMERY]: [(at, _n, path) => [begun(at, BLOOMERY, path)]],
   [LAND]: [(at) => [land(at)]],
+  // for the village's mill: a pair of stones is hewn of one of their own rocks
+  millstones: [(at, n) => [stone(at, n, (rock) => kindsOf('millstones').includes(rock))]],
+  'mill/farms': [({ st, hh, f }) => [opened(farmWay(st, hh, f))]],
+  'mill/yes': [({ st, hh, f }) => yesWays(st, hh, f).map(opened)],
 };
 for (const key of HOMES.keys()) WAYS_TO[key] = [(at, _n, path) => [raised(at, key, path)]];
 // The ways to n more of thing k. Each is looked at by itself; what the first that is open takes stays taken for what comes after.
@@ -244,7 +260,7 @@ function waysOf(at: At, k: string, n: number, path: Path): Step[] {
 function settled({ st, hh }: At, id: number): Step {
   const needs = childNeeds(st, hh, id).map(({ way, ...p }): Need => ({
       ...p,
-      ways: way ? [{ act: way.act, state: way.why === null ? 'now' : 'held', why: way.why, needs: [] }] : [],
+      ways: way ? [opened(way)] : [],
     })),
     short = needs.filter((p) => !p.met),
     why = short.length ? null : grantWhy(st, hh, id);
@@ -262,7 +278,7 @@ function settled({ st, hh }: At, id: number): Step {
   };
 }
 
-// The way to `what` for household hid, a making, a building of the house or yard (its key in HOMES) or a child settled (its key in
+// The way to `what` for household hid, a making, a building of the house or yard (its key in HOMES), the village's mill or a child settled (its key in
 // sim/childgoal): its beginning as a step, its needs with their ways, and theirs; null with no farm or no such thing
 function goalPath(st: State, hid: number, what: string): Step | null {
   const hh = st.households[hid],
@@ -270,8 +286,16 @@ function goalPath(st: State, hid: number, what: string): Step | null {
   if (!f || f.household !== hid) return null;
   const kid = childOf(what);
   if (kid !== null) return goalWhy(st, hh, f, what) === null ? settled({ st, hh, f }, kid) : null;
+  const at = { st, hh, f },
+    path = { taken: new Map(), seeking: [what] };
+  if (what === 'mill') {
+    if (goalWhy(st, hh, f, what) !== null) return null;
+    const { act, needs, next } = millNeeds(st, f); // the village's own work, so held by what the village does next once all is there
+    const s = stepOf(at, act, needs, path, next);
+    return s.state === 'never' ? { ...s, state: 'held' } : s; // a load the farm has no way to, another farm may bring
+  }
   if (!(HOMES.has(what) || makingOf(what))) return null;
-  return (HOMES.has(what) ? raised : begun)({ st, hh, f }, what, { taken: new Map(), seeking: [what] });
+  return (HOMES.has(what) ? raised : begun)(at, what, path);
 }
 // The way to the iron a neighbour has ordered of household hid (sim/workshops commission): the smelting of what of it is not held yet, as a
 // step; null with no order, or all of it made

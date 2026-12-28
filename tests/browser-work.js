@@ -99,6 +99,13 @@ assert(html.includes('window.__work'), 'page hook exists');
       M.siteFor(st, v) === null ? 'windmill' : 'mill'; }`);
     await part('small');
     await pick(mill);
+    // it may be the goal, for the village to build (page/ui2goal): the way on the card, and who gives it still chosen beside the flag
+    const flag = '.u2-tcard .u2-goalflag';
+    await page.locator(flag).click();
+    await page.locator('.u2-tcard .u2-goalway').waitFor();
+    assert.match(await page.locator('.u2-tcard .u2-goalway').textContent(), /Farms in the village.*The village’s yes/);
+    await page.locator(flag).click();
+    await page.locator('.u2-tcard .u2-goalway').waitFor({ state: 'detached' });
     const site = await choose();
     assert.ok(site >= 0, `a tile is marked for the ${mill}`);
     await build();

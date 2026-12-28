@@ -540,7 +540,7 @@ function trayCard(item, kind = item) {
     (ui.msg && ui.msg.bad ? traySay(actIcon('no'), ui.msg.text, 'bad') : '') +
     (x.place === 'torp' && x.s === 'can' ? torpForRow() : '') +
     (foot
-      ? `<footer>${aim ? goalFlag(hh, aim) : x.free || x.s === 'no' ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
+      ? `<footer>${aim ? goalFlag(hh, aim) : ''}${x.free || x.s === 'no' ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
       : '') +
     `${ui.twho && foot ? trayWhoList() : ''}<i class="u2-tpoint"></i></div>`
   );
