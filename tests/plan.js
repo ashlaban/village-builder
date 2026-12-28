@@ -502,10 +502,10 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
       .plan.slice(0, 2)
       .map((e) => [e.starts, e.ends]);
   };
-  // a head planning by itself leaves slack in its days, the player's plan none (sim/steps slackOf): without it the same
+  // a head planning by itself leaves slack in its days, the player's plan none (sim/inmind slackOf): without it the same
   const D = VB['sim/roles'].MATCH.day,
     slack = D.slack;
-  D.slack = 0;
+  D.slack = { poor: 0, good: 0 };
   const [byHand, byRule] = [laid(false), laid(true)];
   D.slack = slack;
   assert(byHand.flat().every(Number.isFinite), `laid: ${byHand}`);

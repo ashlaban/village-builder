@@ -69,7 +69,7 @@ for (const id of st.liveHouseholds) {
     was = D.slack,
     h = s.households[hh.id];
   const given = (slack) => {
-      D.slack = slack;
+      D.slack = { poor: slack, good: slack };
       VB['sim/day'].allot(s, h, c);
       return structuredClone(s.plans.households.get(h.id).day);
     },
@@ -80,7 +80,7 @@ for (const id of st.liveHouseholds) {
   assert.ok(sum(half.slack) > 0 && sum(half.free) > sum(none.free), `slack leaves hours open: ${sum(half.free)}`);
   for (const m of Object.keys(half.slack))
     assert.ok(half.slack[m] <= half.free[m] + 1e-9, `pawn ${m}: open hours are free`);
-  assert.strictEqual(VB['sim/steps'].slackOf(s, h.id), 0.5, 'a head planning by itself');
+  assert.strictEqual(VB['sim/inmind'].slackOf(s, h.id), 0.5, 'a head planning by itself');
   const lanes = Object.values(VB['sim/ahead'].agenda(s, h.holder, h.holder, false).lanes).flat(),
     // (work of today's list that runs into tomorrow aside)
     listed = new Set(
@@ -96,7 +96,7 @@ for (const id of st.liveHouseholds) {
     );
   Sim.inhabit(s, h.holder);
   Sim.setAuto(s, h.holder, false);
-  assert.strictEqual(VB['sim/steps'].slackOf(s, h.id), 0, 'planned by hand: none');
+  assert.strictEqual(VB['sim/inmind'].slackOf(s, h.id), 0, 'planned by hand: none');
   D.slack = was;
 }
 

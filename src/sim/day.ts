@@ -50,7 +50,7 @@ import { onDayCmd } from './controller.ts';
 import { score, urgency, bid, matchBar, joined, allotted, workCommand, jobsFor } from './fit.ts';
 import { windowEnd, doyOf } from './windows.ts';
 import { callOf } from './standing.ts';
-import { minded } from './inmind.ts';
+import { minded, slackOf } from './inmind.ts';
 import { atLeast } from './ages.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
@@ -123,7 +123,7 @@ function slot(bids: Pair[], from: number, s: number) {
 //   an empty list; fits: {pawn id: [fit or null]} and hours: {pawn id: [hours]}, beside each list, the fit each entry was given at and
 //   the hours of the member's day it was given (given, further: VB-1558); free:
 //   {pawn id: hours}: the working hours of the horizon the head gave each member no task in (VB-470: what it may lend, less slack,
-//   {pawn id: hours}, those its plan left open on purpose: sim/steps slackOf). Written by
+//   {pawn id: hours}, those its plan left open on purpose: sim/inmind slackOf). Written by
 //   allot, whole, and by slotIn, a task put into the lists as they stand; a key whose job is gone is passed over; edited: absent, or
 //   {t (the game hour), by (the actor)} of the head's last change by its verbs dayOrder, assign and call (VB-477), which stands
 //   until the day is next allotted (allot writes the day whole, without it); off: absent, or the ids of the members the head called off
@@ -165,7 +165,7 @@ function allot(st: State, hh: Household, c: Cal, morning = false) {
   const ctx = w.ctx;
   if (morning && ctx.est.size) {
     const tasks: [Job, number, number][] = [],
-      open = 1 - Steps.slackOf(st, hh.id); // the slack is worked too where nothing turns up: no help is asked for its hours
+      open = 1 - slackOf(st, hh.id); // the slack is worked too where nothing turns up: no help is asked for its hours
     for (const [j, left] of ctx.est) tasks.push([j, left, Math.min(left, (ctx.manned.get(j) || [0])[0] / open)]);
     const short = Math.max(Hands.shortOf(st, tasks, c), Levies.plannedHelp(st, hh, c)); // and what its season's fit planned (VB-1778)
     st.plans.short = st.plans.short.filter((e) => e[0] !== hh.id); // allotted a second time this morning
@@ -247,7 +247,7 @@ function weighDay(st: State, hh: Household, c: Cal, view = false) {
       at: new Map(members.map((p: Pawn) => [p.id, tileHere(st, st.agents[p.id])])), // pawn -> where its last task given leaves it
       levied: new Set(members.filter((p: Pawn) => Levies.levied(st, hh, p, view)).map((p: Pawn) => p.id)),
     };
-  const share = Steps.slackOf(st, hh.id);
+  const share = slackOf(st, hh.id);
   for (const [id, h] of ctx.cap) ctx.slack.set(id, h * share);
   man(st, H, pairs, ctx);
   const free: HouseholdDay['free'] = {},
@@ -648,8 +648,12 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     const w = M_sim_routes.crow(st, ctx.at.get(id), j.site),
       // the walks home laden after the work, and out again between its loads (loads carried home), are hours of its
       // hand's day too (VB-1582; Kim, 14 Dec: the plan counts every step), and it ends at home
-      L = Estimate.homeLeg(st, j);
-    if (m[1] >= KINDS[j.kind].hands || roomFor(st, ctx, id, j) - w - (L ? L.back : 0) <= 1e-9 || m[0] >= left) {
+      L = Estimate.homeLeg(st, j),
+      ways = w + (L ? L.back : 0);
+    let room = roomFor(st, ctx, id, j);
+    // one too far off for the hours its plan would fill is given the whole day where it is the member's first: else no day would hold it
+    if (room <= ways + 1e-9 && !ctx.given.has(id)) room = capOf(ctx, id);
+    if (m[1] >= KINDS[j.kind].hands || room - ways <= 1e-9 || m[0] >= left) {
       spare.push(pair);
       continue;
     }
@@ -659,7 +663,7 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
       continue;
     }
     const r = Estimate.rateFor(st, H, id, j, m[1] === 0),
-      [h, walks] = r > 0 && L ? loadsIn(L, roomFor(st, ctx, id, j) - w, (left - m[0]) / r) : [0, 0];
+      [h, walks] = r > 0 && L ? loadsIn(L, room - w, (left - m[0]) / r) : [0, 0];
     const had = capOf(ctx, id);
     cap.set(id, Math.max(0, had - h - w - walks));
     if (j.site !== null && j.site !== undefined && j.site >= 0) ctx.at.set(id, L?.home ?? j.site);

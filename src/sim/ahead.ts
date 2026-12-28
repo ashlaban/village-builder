@@ -3,7 +3,8 @@ import type { State, Job, ProjectPlan, Farmstead, HolderRef, PawnTask } from '..
 import type { Cal } from './rules.ts';
 import { DAY, WORK, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
-import { slackOf, taskPlan as planOf } from './steps.ts';
+import { taskPlan as planOf } from './steps.ts';
+import { slackOf } from './inmind.ts';
 import { frostExpected } from './weather.ts';
 import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan, lostOf } from './windows.ts';
 import { projectsOf, workStep } from './projects.ts';
@@ -477,7 +478,7 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
     if (!row.laid.some((x) => x.key === e.key)) t = layWork(row, null, e.kind, e.key, t, e.walk, hoursOf(e));
   return row;
 }
-// The end of each day on a row left open, the share `slack` of its hours (sim/steps slackOf), as the mornings to come will leave it; not on
+// The end of each day on a row left open, the share `slack` of its hours (sim/inmind slackOf), as the mornings to come will leave it; not on
 // a day in which the player has set a task's start (`set`).
 function leaveOpen(row: Row, slack: number, set: number[]) {
   const d0 = Math.floor(row.now / DAY),

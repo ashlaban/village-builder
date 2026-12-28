@@ -199,8 +199,9 @@ const MATCH = {
   // task it is called to, its load brought in first (design.md, A load in hand): a target its plan aims at, shown on its card; nothing
   // lapses if it is later.
   // `slack` (Kim, 28 Dec 2026): the share of each member's hours a head planning by itself leaves open, for the work that turns up in the
-  // day; where none does, the member goes on with the rest of its list (sim/steps slackOf).
-  day: { horizon: 1, afternoon: 14, evening: 20, within: 1, slack: 0.2 },
+  // day: `poor` for a head of no skill, `good` for one of full skill; where none turns up, the member goes on with the rest of its list
+  // (sim/inmind slackOf).
+  day: { horizon: 1, afternoon: 14, evening: 20, within: 1, slack: { poor: 0.7, good: 0.3 } },
   floor: 0.1, // a good fit (priority above poorFit) always bids at least the floor
   distanceWeight: 0.15,
   join: 0.8,
