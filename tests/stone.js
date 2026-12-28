@@ -3,6 +3,7 @@
 // early summer or winter), which lifts its standing term (0.20 against 0.15 times the condition) and slows its wear (0.08 a year against 0.1);
 // the stone is picked on a stony meadow tile (lowering it as clearing does) or quarried on hills, a load a trip, only while the household's
 // plan holds its building step. On a tiny world, through the rules, not a run.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Bld = VB['sim/building'],
   Plans = VB['sim/plans'],
@@ -75,7 +76,7 @@ check(
 );
 VB['sim/doing'].said('pick').deliver(st, j, hh, f, carrier);
 check(
-  hh.stone.granite === 1 && w.stones[stony] === 175 && hh.ledger.some((e) => e.kind === 'pick' && e.good === 'stone'),
+  hh.stone.granite === 1 && w.stones[stony] === 175 && moved(hh, 'pick', 'stone') === 1,
   `a picked load, granite (${JSON.stringify(hh.stone)}, ${w.stones[stony]} stones left)`,
 );
 // VB-733: a quarried load is of its tile's bedrock; the ledger counts the good whatever its kind
@@ -91,10 +92,7 @@ check(
     w.stones[tileAt(w, 23, 7)] === 0,
   `a quarried load of sandstone; the hills are never exhausted (${JSON.stringify(hh.stone)})`,
 );
-check(
-  hh.ledger.filter((e) => e.kind === 'quarry').every((e) => e.good === 'stone'),
-  'the ledger books stone, not its rock',
-);
+check(moved(hh, 'quarry') === 1 && moved(hh, 'quarry', 'stone') === 1, 'the ledger books stone, not its rock');
 w.stones[stony] = BUILD.keepStones;
 check(Bld.buildStep(st, plan, hh).tile !== stony, 'a tile picked down to what a meadow keeps is left');
 // the raising: only with the stone on the heap and in the slack
@@ -108,7 +106,7 @@ check(
 const before = houseTerm(st, f) / houseCondition(st, f);
 K.raise.done(st, { kind: 'raise', farm: f });
 check(
-  f.grade === 'stone' && heldOf(hh, 'stone') === 0 && hh.ledger.some((e) => e.kind === 'foundation'),
+  f.grade === 'stone' && heldOf(hh, 'stone') === 0 && moved(hh, 'foundation') < 0,
   `raised: grade ${f.grade}, ${JSON.stringify(hh.stone)} left`,
 );
 // a take of any kind spends the kind of least customary worth first: granite before sandstone (VB-733, D13)

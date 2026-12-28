@@ -3,6 +3,7 @@
 // wood, after the wood, from the season after it was cut (it dries); a household cuts when the village's wood lies over PEAT.far steps off,
 // or from day PEAT.late of summer, while its fuel pile (wood and peat) is under the winter's goal, up to the shortfall; peat does not grow back.
 // On a tiny village, with a peat tile placed by hand.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js');
 const { targets: TG } = require('./lib/season.js');
 const trip = require('./lib/trip.js');
@@ -127,11 +128,7 @@ check(PEAT.worth === 0.5 && PEAT.far === 8, 'PEAT.worth 0.5, PEAT.far 8');
       w.depositLeft[t[0]] === 99 && hh.goods.peat === ECON.woodPerTrip,
       `a trip: tile ${w.depositLeft[t[0]]}, peat ${hh.goods.peat}`,
     );
-    const e = hh.ledger[hh.ledger.length - 1];
-    check(
-      e.kind === 'dig' && e.good === 'peat' && e.n === ECON.woodPerTrip,
-      `through the ledger: ${JSON.stringify(e)}`,
-    );
+    check(moved(hh, 'dig', 'peat') === ECON.woodPerTrip, `booked with its reason: ${moved(hh, 'dig', 'peat')}`);
     st.t += 30 * YEAR;
     check(D.left(st, t[0]) === 99, 'peat does not grow back');
     check(K.urgency(st, j) >= D.DIG.urgency, 'peat is at least upkeep in urgency');

@@ -5,6 +5,7 @@
 // head's rule, where it may stand); a mending takes a tool's part of TOOLS.mendIron and restores TOOLS.mend. Iron's target is its
 // mending need; it is a keeping good of the fair. Populous at seed 1 on the small island (8 until frost hollows and south slopes
 // went into the normal, 21 Dec 2026: there the household's own hands raised nothing in the half year) of tests/lib/probe.js.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
@@ -208,11 +209,7 @@ check(
     hh.goods.wood === wood0,
   `a bloom from ${I.oreLoads('bog')} ore and ${IRON.charcoal} sacks of charcoal, no firewood`,
 );
-check(
-  hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'metal' && e.n === 1) &&
-    hh.ledger.some((e) => e.kind === 'smelt' && e.good === 'ore' && e.n === -I.oreLoads('bog')),
-  'through the ledger',
-);
+check(moved(hh, 'smelt', 'metal') === 1 && moved(hh, 'smelt', 'ore') === -I.oreLoads('bog'), 'through the ledger');
 check(I.smelted(st, hh) === 0 && hh.metal.iron === 1, 'no ore left: nothing smelted');
 hh.ore.bog = I.oreLoads('bog');
 check(posted(S, 2).length === 1, 'holding its need, a household that smelts smelts on for its reserve');

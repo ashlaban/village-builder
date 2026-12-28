@@ -4,6 +4,7 @@
 // becomes impossible. The acceptance scenario of Test C (docs/architecture/stress-tests.md, section 5): a test-only project spends 40 loads
 // of timber over three steps beside the household's year; a second project cannot reserve the same timber; with the timber taken mid-way
 // the plan is reviewed and dropped, and nothing stays reserved. Also: a land project's steps, and a save made before project plans.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -67,7 +68,7 @@ function scene() {
   Stores.put(st, hh, 'wood', 100, 'firewood');
   return { st, hh, f };
 }
-const woodTaken = (hh) => hh.ledger.filter((e) => e.kind === 'build' && e.good === 'wood').reduce((s, e) => s - e.n, 0);
+const woodTaken = (hh) => -moved(hh, 'build', 'wood');
 
 {
   // the barn: reserved in full at once, a second project cannot have the same timber, and the steps are done one after another

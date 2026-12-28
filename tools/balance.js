@@ -85,11 +85,10 @@ function run(seed) {
             net = e.n - (e.first ? CROPS[k].seed : 0);
           made.grain += net;
           crops[k] += net;
-        } else if (e.kind in made) made[e.kind] += e.n;
-        else if (e.kind === 'gift') gifts += e.n;
+        } else if (e.kind === 'gift') gifts += e.n;
       }
-      // milk and butter are routine movements, summed per calendar year (VB-204); game year y runs from t0 to t1
-      for (const k of ['milk', 'butter']) made[k] += Stores.yearSum(hh, k, y);
+      // the herd's food is summed per calendar year (sim/stores MOVEMENTS); game year y runs from t0 to t1
+      for (const k of ['milk', 'butter', 'meat']) made[k] += Stores.yearSum(hh, k, y);
       const size = F.dailyNeed(st, hh),
         need = size * Sim.YEAR_DAYS,
         total = SOURCES.reduce((s, k) => s + made[k], 0);

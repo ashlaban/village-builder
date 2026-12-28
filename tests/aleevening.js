@@ -3,6 +3,7 @@
 // of two farms, 1.75 walking hours apart (14 tiles at 8 an hour)): no barrel, no evening; a barrel kept for a wedding at the farm is not poured; a second host of
 // the village the same day waits; a guest 2 hours away is not asked; the barrel leaves the store once, and only if a guest came; the
 // rite's leader is the most devout respected holder present, and only it gains the ties of those who came.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -19,7 +20,7 @@ const live = (st) => st.households.filter((h) => !h.dissolved && h.holder !== nu
 const barrel = (st, hh, n = 1) => VB['sim/stores'].put(st, hh, 'ale', n, 'brew'); // a constructed state's barrel
 const callAle = (st, hh) => issue(st, { actor: hh.holder, verb: 'callAle', source: 'player' });
 const ales = (st) => st.occasions.filter((o) => o.kind === 'ale');
-const pours = (hh) => hh.ledger.filter((e) => e.good === 'ale' && e.kind === 'pour').length;
+const pours = (hh) => -moved(hh, 'pour', 'ale');
 const PIETY = TRAITS.names.indexOf('piety');
 // The occasion o ended now with those of `come` standing at it (arrived: no path left).
 function end(st, o, come) {
