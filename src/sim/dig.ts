@@ -329,7 +329,8 @@ function leaves(st: State, hh: Household, f: Farmstead, want: Good[], at: DigAt)
     ? 'ore/bog'
     : 'ore/iron';
 }
-// The tile the household would dig next, and its good, or null: the ore its furnace waits for (28 Dec 2026: clay, fired to pots as it came
+// The tile the household would dig next, and its good, or null: the clay a workshop it is to build lacks (28 Dec 2026: ore from a day's walk
+// off, for a furnace not built for want of a load of clay by the door), then the ore its furnace waits for (28 Dec 2026: clay, fired to pots as it came
 // home, was always the good held least, and no ore was dug), else the good it holds fewer loads of among those it wants and has in reach (a
 // rock ore only with the firewood it burns at home).
 function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: Good } | null {
@@ -348,7 +349,10 @@ function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: 
     return { tile: at.peat, good: 'peat' };
   const passed = leaves(st, hh, f, want, at),
     can = want.filter((g) => g !== 'peat' && g !== passed && at[g] >= 0 && fireHome(st, hh, at[g])),
-    late = can.filter((g) => waited(st, hh, g));
+    late =
+      can.includes('clay') && Stores.heldOf(hh, 'clay') < clayKept(st, hh)
+        ? (['clay'] as Good[])
+        : can.filter((g) => waited(st, hh, g));
   let best: Good | null = null;
   for (const g of late.length ? late : can) if (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best)) best = g;
   return best ? { tile: at[best], good: best } : null;

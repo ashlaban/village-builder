@@ -383,8 +383,12 @@ const nextWorth = (st: State, hh: Household) =>
     (w, u) => (ironOf(hh) >= toolIron(st, hh) && u.blooms(st, hh) > 0 ? Math.max(w, u.worth(st, hh)) : w),
     bloomWorth(st, hh),
   );
+// What is set beside the head's targets, which it lowers in a season that asks too much of its hands (sim/levies fit): the blooms its goal
+// lacks, or those of an order it has taken and not made (28 Dec 2026: makers with ore at home burnt no charcoal, and the order lapsed)
+const setBeside = (st: State, hh: Household) =>
+  Math.max(goalLacks(st, hh, 'metal/iron'), promised(hh, 'metal/iron') - ironOf(hh));
 const wants = (st: State, hh: Household) =>
-  ironOf(hh) < Targets.target(st, hh, 'metal/iron') || goalLacks(st, hh, 'metal/iron') > 1e-9;
+  ironOf(hh) < Targets.target(st, hh, 'metal/iron') || setBeside(st, hh) > 1e-9;
 // Iron as a made good (VB-698): its need the mending's; beyond it what the household's spare hours smelt, where its digging ground has bog
 // ore (as last searched, sim/dig: the view reads no new search; a ground not yet searched is taken to have it) and its farm a bloomery
 // standing (21 Dec 2026: iron was ordered of households with ore and no bloomery, which never smelted it).
@@ -466,10 +470,10 @@ Charcoal.burntBy(
     Records.standing(st, st.farmsteads[hh.farmstead], 'furnace/bloomery') !== null &&
     wants(st, hh),
 );
-// For a goal that takes iron (sim/workshops goalLacks) the charcoal of the blooms it lacks is burnt whatever the year's target, two blooms' at
+// For a goal or an order that takes iron (setBeside) the charcoal of the blooms it lacks is burnt whatever the year's target, two blooms' at
 // most at a time, also before a bloomery stands to smelt them in
 Charcoal.askedBeyond(
-  (st: State, hh: Household) => IRON.charcoal * Math.min(2, Math.ceil(goalLacks(st, hh, 'metal/iron') - 1e-9)),
+  (st: State, hh: Household) => IRON.charcoal * Math.min(2, Math.max(0, Math.ceil(setBeside(st, hh) - 1e-9))),
 );
 // Its digging goes before other work while the furnace stands without ore and iron is wanted (sim/dig DIG.waited)
 waitedBy(
