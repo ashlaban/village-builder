@@ -6,7 +6,7 @@
 // does not fold another's.
 const ui = {
   // ---- what is open ----
-  /** @type {string | null} the open sheet: only 'build' draws one (Kim: sheets are not the main way to tell) */
+  /** @type {string | null} the tab chosen in the mode list (page/ui2modes) */
   tab: null,
   /** @type {{text: string, bad?: boolean, goal?: string} | null} the answer to the last act, or why it was refused */
   msg: null,
@@ -16,7 +16,7 @@ const ui = {
   rk: null,
   /** a tile's panel shows the engine's data of the tile behind a bug in its bar (the debug menu's tick; page/ui2place engineFact) */
   engine: false,
-  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'isle' | 'note' | 'up' | 'hall' | 'crop', tile: number, over: string | null,
+  /** @type {{kind: 'stores' | 'farm' | 'green' | 'occ' | 'market' | 'want' | 'isle' | 'note' | 'hall' | 'crop', tile: number, over: string | null,
    *   down?: boolean, id?: number, good?: string | null, more?: number, rows?: number} | null}
    * the panel anchored in the world (page/ui2anchor); the market's lists show `rows` goods at a time (0: as many as it may), `more` the taps for the next */
   panel: null,
@@ -46,14 +46,10 @@ const ui = {
   torpFor: null,
   /** @type {string | null} the overlay on before its sites were chosen */
   torpLens: null,
-  /** @type {string | null} the building whose card is open in the yard (page/ui2build) */
-  yard: null,
-  yardShow: false, // a yard card just opened: scrolled into view once
   /** @type {{tile: number, chain: string} | null} the window's act opened this tile's panel (yearGo), its chain shown first */
   goAt: null,
-  /** @type {{mark: string, tile: number} | null} the mark tapped for the open panel (a pin, the gauges, the build-up pin) */
+  /** @type {{mark: string, tile: number} | null} the mark tapped for the open panel (a pin, the gauges) */
   band: null,
-  up: false, // the build-up pin was tapped: the ladder in the panel
   // ---- the ring of acts round the open tile (page/ui2place) ----
   /** @type {string | null} the unfolded group of acts (its key, page/ui2place RING_GROUPS) */
   ring: null,
@@ -134,7 +130,6 @@ const ui = {
   ways: 'faith',
   wtab: { faith: 'beliefs', culture: 'customs' }, // and the open tab of each
   /** @type {string | null} */ pinfo: null, // the plan bar
-  /** @type {string | null} */ binfo: null, // the Build sheet
   /** @type {string | null} */ yinfo: null, // the season's line, or an alert of the column ('alert-' and its key)
   /** @type {Map<string, number>} when each alert now shown first showed, in order (page/ui2alerts alertOrder) */
   alertSeen: new Map(),
@@ -375,7 +370,6 @@ function sayEach(keys, act, done) {
 }
 function sayResult(r, done) {
   ui.msg = r === true ? { text: done } : { text: cap(plainWords(String(r))), bad: true };
-  redraw('sheet');
 }
 const renderHud = () => askingOnce(drawHud); // the game asked once for what several parts show (page/ui2kit)
 function drawHud() {
@@ -408,24 +402,7 @@ function drawHud() {
   perfPiece('marks on the land');
   renderPlan();
   perfPiece('plan strip');
-  const hour = Math.floor(st.t),
-    ctl = Sim.controlOf(st, st.player.pawn),
-    key = `${ui.tab}|${ui.binfo}|${hour}|${ctl.queue.length}|${ctl.auto}|${followPlayed}|${ui.msg ? ui.msg.text : ''}`;
   renderModes();
-  u2.sheet.hidden = ui.tab !== 'build'; // the one sheet left: Build's menu (Kim: sheets are not the main way to tell)
-  if (u2.sheet.hidden || !needsDraw('sheet', key)) return;
-  const top = u2.sheet.scrollTop,
-    body = buildHTML();
-  u2.sheet.innerHTML =
-    '<header><h2>Build</h2>' +
-    factI('binfo') +
-    `<button type="button" class="u2-chip" data-hud="close" aria-label="Close">Close</button></header>` +
-    (ui.msg ? `<p class="u2-msg${ui.msg.bad ? '' : ' ok'}">${esc(ui.msg.text)}</p>` : '') +
-    body;
-  u2.sheet.scrollTop = top;
-  const card = ui.yardShow && u2.sheet.querySelector('.u2-ycard'); // a card just opened in the yard: into view
-  if (card) card.scrollIntoView({ block: 'nearest' });
-  ui.yardShow = false;
 }
 // The pawn and the household are panels, not sheets (Kim): their tab opens the portrait's panel or the stores' under the
 // gauges, and a second tap on the stores' shuts it. True when `tab` was one of them.
@@ -450,11 +427,8 @@ function openTab(tab) {
   if (panelTab(tab)) return;
   if (tab === 'build') return buildMode(); // Build is a mode of the map, with no sheet (Kim, 1 Dec; page/ui2bmode)
   const open = ui.tab === tab ? null : tab;
-  if (tab === 'build') buildPick(null); // the menu again: what was being placed is let go
   ui.tab = open;
-  ui.msg = ui.binfo = ui.yard = null;
-  redraw('sheet');
-  u2.sheet.scrollTop = 0;
+  ui.msg = null;
 }
 // Closes the topmost thing open over the map, and says whether there was one: Esc's rule (page/input), so that it opens the main menu
 // only over a bare map. A new panel, card or mode adds its row here. What is being placed has its own Esc (page/ui2build), before this.
@@ -482,7 +456,6 @@ function closeTop() {
 // (id). The plan's acts answer through sayResult: the refusal, or the words of what was done.
 const playerPlan = (verb, args) => Sim.plan(st, st.player.pawn, verb, args);
 const UI_CLICKS = {
-  close: () => (ui.tab = null),
   rcalc: () => (ui.rcalc = !ui.rcalc), // an unfolded act's reckoning (page/ui2place haulCalc)
   carryto: () => (ui.carryOpen = !ui.carryOpen), // the shortcuts of where a load goes (page/ui2place carryTo)
   carrypick: (d) => {
@@ -526,7 +499,6 @@ const UI_CLICKS = {
     ui.at = t;
     ui.band = null;
     ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
-    ui.up = false;
     ui.msg = null;
     ui.tapAt = performance.now();
     sel = t;
@@ -543,8 +515,6 @@ const UI_CLICKS = {
     ui.panel.rows = ui.panel.more = 0; // another of its lists, as long as there is room for: page/ui2sell sellFit
     ui.sell.fit = performance.now();
   },
-  buildpick: (d) => buildPick(d.what),
-  upgrade: (d) => ladderAdd(d.kind, d.what),
   hirehands: (d) =>
     sayResult(
       Sim.head(st, st.player.pawn, d.daily ? 'hireDaywork' : 'hireBuilders', { on: d.on === '1' }),
@@ -571,11 +541,6 @@ const UI_CLICKS = {
   },
   buygood: buyGood,
   sellwanted: sellWanted,
-  yard: (d) => {
-    ui.yard = ui.yard === d.what ? null : d.what; // a building's card in the yard (page/ui2build)
-    ui.yardShow = !!ui.yard;
-    ui.binfo = ui.cinfo = null;
-  },
   borrow: (d) => {
     const good = d.good || 'grain',
       r = playerPlan('add', { borrow: +d.tile, n: +d.n, ...(good === 'grain' ? {} : { what: good }) });
@@ -843,7 +808,7 @@ function sowTurn(tile, crop, plant) {
 function uiClick(b) {
   const act = UI_CLICKS[b.dataset.hud];
   if (act) act(b.dataset, b, played());
-  redraw('sheet', 'marks', 'plan');
+  redraw('marks', 'plan');
 }
 u2.u2.addEventListener('click', (e) => {
   // the tap that opened a callout presses nothing in it: what appears under the finger is not what was aimed at

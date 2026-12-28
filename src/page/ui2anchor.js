@@ -1,19 +1,17 @@
 // @sys page/ui2anchor: info panels anchored in the world (Kim), unfolded from the stores, the farmstead or a green
 // ======== panels anchored in the world ========
 // The first step towards panels that live on the map rather than in sheets (Kim: sheets are not the main way to convey info).
-// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'up' | 'hall' | 'crop' | 'note',
+// ui.panel = {kind: 'stores' | 'farm' | 'green' | 'occ' | 'hall' | 'crop' | 'note',
 // tile, over (the id of the mark it unfolds from, or null: from the hex itself), id
 // (the village's, for a green)}, or null. Page state only, never saved. Its contents are icons with a number; each chip's words are a
 // tap on it away (slot ui.ainfo, page/ui2land factChips). page/ui2 u2Place puts it above its anchor, unclamped: it moves with the map
 // and leaves the screen with its anchor.
-// What a tap on the map opens here, or null: the stores' gauges (a mark), the build-up sign, a field's crop mark, the farmstead's hex,
+// What a tap on the map opens here, or null: the stores' gauges (a mark), a field's crop mark, the farmstead's hex,
 // a village green's hex.
 /** @returns {typeof ui.panel} */
 function anchorTarget(pin, i, f) {
   if (ui.bmode) return null; // in the build mode a tap on the farmstead opens its construction ring (page/ui2bmode)
   if (pin && pin.mark === 'house') return { kind: 'stores', tile: f.house, over: 'house', down: true }; // under the gauges, off the farmstead (Kim)
-  // the build-up sign beside the house: what can follow, a small panel of its own over the sign (Kim, 15 Dec: its own response)
-  if (pin && pin.mark === 'up') return { kind: 'up', tile: f.house, over: 'up' };
   // a field's crop mark: the crop, where the field is in its rotation, and its crop to set (Kim, 15 Dec)
   if (pin && /^f\d+$/.test(pin.mark)) return { kind: 'crop', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(1) };
   if (pin && pin.mark.startsWith('occ')) return { kind: 'occ', tile: pin.tile, over: pin.mark, id: +pin.mark.slice(3) }; // a gathering's mark (page/ui2occ)
@@ -37,7 +35,7 @@ function anchorTap(pin, i, f) {
     cur = ui.panel;
   if (!t && !cur) return false;
   ui.panel = !t || (cur && cur.kind === t.kind && cur.tile === t.tile) ? null : t; // the same again, or elsewhere: shut
-  ui.ainfo = ui.yard = null;
+  ui.ainfo = null;
   if (ui.panel && ui.panel.kind === 'market') {
     ui.ainfo = 'want'; // its first tab open
     ui.sell.fit = performance.now(); // the map slides to show it whole (page/ui2sell sellFit)
@@ -92,21 +90,19 @@ function anchorMark(hh, f) {
         ? anchorFarm(hh, f)
         : P.kind === 'occ'
           ? anchorOcc(P.id)
-          : P.kind === 'up'
-            ? anchorUp(f)
-            : P.kind === 'crop'
-              ? anchorCrop(f, P.id)
-              : P.kind === 'hall'
-                ? anchorHall(f)
-                : P.kind === 'market'
-                  ? anchorMarket(P.id)
-                  : P.kind === 'want'
-                    ? anchorWant(P.over)
-                    : P.kind === 'isle'
-                      ? anchorIsle(P.id)
-                      : P.kind === 'note'
-                        ? anchorNotes(P.over)
-                        : anchorGreen(st.villages[P.id]);
+          : P.kind === 'crop'
+            ? anchorCrop(f, P.id)
+            : P.kind === 'hall'
+              ? anchorHall(f)
+              : P.kind === 'market'
+                ? anchorMarket(P.id)
+                : P.kind === 'want'
+                  ? anchorWant(P.over)
+                  : P.kind === 'isle'
+                    ? anchorIsle(P.id)
+                    : P.kind === 'note'
+                      ? anchorNotes(P.over)
+                      : anchorGreen(st.villages[P.id]);
   if (!body) {
     ui.panel = null;
     return null;
@@ -130,12 +126,6 @@ function anchorMark(hh, f) {
     anchor: { over: P.over, down: !!P.down },
     html,
   };
-}
-// The build-up sign's panel: the yard ladder (page/ui2build), a building's card with its Build when one is tapped, or null once the
-// farm has no farmstead view (a camp).
-function anchorUp(f) {
-  const h = ladderHTML(f, 'ainfo', true);
-  return h ? { title: 'Build up', html: `<div class="u2-ladder">${h}</div>` } : null;
 }
 // The great house while it is being raised, on its own hex: its stages, the work left and the hired hands; null once it stands
 function anchorHall(f) {
