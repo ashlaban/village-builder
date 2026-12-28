@@ -88,6 +88,7 @@ function newFarm(st: State, plot: ProjectPlan, v: Village, holder: Pawn, house: 
   if (fieldTr && fieldTr.fresh) f.fields[0].nutrients = SOIL.fresh;
   // the first farm of a village founded with it (one with no farm yet) bears the village's name (Erikstorp), as a settler's did
   f.name = !v.farmsteads.length ? v.name : farmName(st, v, f, holder);
+  if (plot.rung) f.rung = plot.rung; // lint-allow: owner a new farm that starts as a farmhouse (sim/cottageplan)
   newHouse(st, f);
   f.emptySince = null;
   f.fence = null;
