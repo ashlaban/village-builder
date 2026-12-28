@@ -87,6 +87,7 @@ function courtSite(i) {
   if (c.last)
     facts.push({ k: 'last', icon: goodIcon('grain'), n: 'Your only field', cls: 'v2', why: 'It is your only field.' });
   if (!l) return { ok: true, facts };
+  if (askedOf() !== null) return { ok: false, why: `Only ${st.pawns[askedOf()].given} can buy land for it`, facts };
   return have >= l.price
     ? {
         ok: true,

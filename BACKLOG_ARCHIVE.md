@@ -1210,3 +1210,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2405](backlog/VB-2405.md) | The faith's panel and the culture's | ship | 2 | M | One button beside the portrait opens a panel for the faith and one for the culture, in the pawn panel's look. |
 | [VB-2408](backlog/VB-2408.md) | The faith claims its holy hours through the plans | ship | 2 | M | The hours of a holy day are claimed from the households of the faith, from the parish down |
 | [VB-2410](backlog/VB-2410.md) | The build menu, third part: main buildings with sizes, a tapped hex, and how well land suits | ship | 1 | S | In build mode a tapped hex narrows the tray to what can be built there; the construction ring is gone |
+| [VB-2411](backlog/VB-2411.md) | A child asks its guardian for work | ship | 1 | M | A played child under a grown head asks for work instead of being refused; the head answers at once |

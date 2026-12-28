@@ -55,7 +55,10 @@ const tasks = (st, id) => Sim.planView(st, id).tasks.map((t) => `${t.kind}@${t.s
   const before = opinionOf(st, kid, A.holder);
   assert.match(String(Sim.plan(st, kid, 'add', { plant: tile })), /says no: the two of you are not close enough$/);
   assert.ok(!tasks(st, A.holder).includes(`plant@${tile}`));
-  assert.ok(opinionOf(st, kid, A.holder) < before, 'the child remembers the no');
+  const after = opinionOf(st, kid, A.holder);
+  assert.ok(after < before, 'the child remembers the no');
+  assert.match(String(Sim.plan(st, kid, 'add', { plant: tile })), /says no/);
+  assert.strictEqual(opinionOf(st, kid, A.holder), after, 'asked again the same day, it is the same no');
   assert.deepStrictEqual(checkState(st), was, 'invariants after a no');
 }
 // ---- what the answer weighs: age, and the wishes that still stand ----
@@ -93,6 +96,7 @@ const tasks = (st, id) => Sim.planView(st, id).tasks.map((t) => `${t.kind}@${t.s
   const { st, A, kid, tile } = make();
   const other = st.farmsteads[st.households[1].farmstead].house;
   assert.match(String(Sim.plan(st, kid, 'add', { give: other, n: 5 })), /to settle$/);
+  assert.match(String(Sim.plan(st, kid, 'add', { publicwork: tile, what: 'chapel' })), /to settle$/, 'nor its gifts');
   aged(st, kid, 18);
   assert.strictEqual(askedHead(st, kid), null);
   assert.notStrictEqual(Sim.plan(st, kid, 'add', { plant: tile }), true, 'one of age plans nothing for its head');

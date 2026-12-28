@@ -525,13 +525,14 @@ function placeView(i, id, hh, f) {
       .map((fx) => fx.target),
   );
   jobs.sort((a, b) => +fixing.has(b.target) - +fixing.has(a.target));
+  const own = planNow(); // a job goes into the played pawn's own plan, a child's too
   jobs.slice(0, 3).forEach((o, n) => {
-    const inPlan = P && P.tasks.some((t) => t.key === o.target),
+    const inPlan = own && own.tasks.some((t) => t.key === o.target),
       name = jobName(o.kind, o.target),
       group = o.kind === 'mendfacility' ? 'work' : GROUP_OF_TYPE[Sim.KINDS[o.kind].type] || 'more', // its group on the ring (page/ui2place)
       icon = actIcon(KIND_ICON[o.kind] || 'hoe'),
       now = `Do it now: ${name.toLowerCase()}`;
-    if (P && !inPlan)
+    if (own && !inPlan)
       jobActs.push(
         act({ hud: 'planadd', target: o.target }, icon, name, {
           group,
@@ -541,13 +542,13 @@ function placeView(i, id, hh, f) {
           recipe: actRecipe(o.kind, {}, Sim.KINDS[o.kind].hours, tripLegs(i, givesLoad(o.kind) ? 1 : 0)),
         }),
       );
-    if (o.when === 'now' || !P)
+    if (o.when === 'now' || !own)
       jobActs.push(
         act(
-          { hud: 'job', target: o.target, site: -1, name: P ? now.toLowerCase() : name },
+          { hud: 'job', target: o.target, site: -1, name: own ? now.toLowerCase() : name },
           icon, // its kind's icon, so a Now says what it does (the smith playtest of 12 Dec: Forge stood as an unnamed walking Now)
-          P ? 'Now' : name,
-          { say: P ? now : name, go: !P && !n, group },
+          own ? 'Now' : name,
+          { say: own ? now : name, go: !own && !n, group },
         ),
       );
   });

@@ -13,13 +13,15 @@ import { fullName, isLiving } from './records.ts';
 import { shortWeeks } from './levies.ts';
 import { askedBy, markAsked } from './steps.ts';
 import * as Offers from './offers.ts';
+import { DAY } from './rules.ts';
 
 // @tunable CHILDASK (Proposed, starting values): the head says yes where the sum of these is above 0: base; opinion times what it thinks of
 //   the child (-1 to 1); age times how far the child's age is above half of 18, in 18ths (-0.5 at birth, 0.5 at 18); less busy times the
 //   weeks' work its season already lacks hands for (at most 1; sim/levies shortWeeks); less large times the work's hours, at most 1 at
 //   `hours` of them; less wishes for each of the child's wishes that still stands in the plan.
 const CHILDASK = { base: 0.2, opinion: 1, age: 0.6, busy: 0.5, large: 0.4, hours: 240, wishes: 0.15 };
-// The goal kinds that are work about the farm; the others are a head's dealings with other households, and its beasts' lives.
+// The goal kinds that are work about the farm; the others are a head's dealings with other households and its
+// gifts to the village, and its beasts' lives.
 const WORK_ASKED = new Set([
   'wood',
   'hay',
@@ -38,7 +40,6 @@ const WORK_ASKED = new Set([
   'tileroof',
   'stonewalls',
   'outbuilding',
-  'publicwork',
 ]);
 type Task = Record<string, any>;
 const kindOf = (g: Task) => Object.keys(GOALS).find((k) => g[k] !== undefined);
@@ -119,7 +120,9 @@ Offers.basis('task', {
     return true;
   },
   refused: (st: State, o, no) => {
-    if (isLiving(st, o.from) && isLiving(st, no.by)) remember(st, o.from, no.by, 'refusedUs');
+    if (!isLiving(st, o.from) || !isLiving(st, no.by)) return;
+    const told = st.pawns[o.from].rel.get(no.by)?.mem.refusedUs;
+    if (!told || st.t - told.t >= DAY) remember(st, o.from, no.by, 'refusedUs'); // a no again the same day is the same no
   },
   what: (st: State, o) => `an ask of work by ${fullName(st.pawns[o.from])}`,
 });

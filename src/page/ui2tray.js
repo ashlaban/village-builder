@@ -48,7 +48,7 @@ const trayGive = (g) => (g ? [{ k: 'gives', cls: 'v0', ...g }] : []);
 /** A building of the farm's yard (page/ui2build yardEntries) as the tray's @returns {TrayItem} */
 function trayYard(x) {
   const L = ladderOf(x.what),
-    head = holdsRole('household') || askedOf() !== null, // a child asks its head for it
+    head = mayPlan(),
     s = yardState(x),
     life = x.what === 'roof' ? roofLeft(x.e, '') : null,
     slow = ['foundation', 'roof', 'walls'].includes(x.what);
@@ -199,7 +199,7 @@ function trayHall(f) {
     x = V.next.find((e) => e.what === 'hall'),
     b = V.building && V.building.what === 'hall' ? V.building : null,
     { needs, gives } = VB['sim/ladder'].RUNGS.hall,
-    why = !holdsRole('household')
+    why = !mayPlan()
       ? 'only the head of the household has it built'
       : f.rung !== 'timber'
         ? 'it takes a farmhouse first'

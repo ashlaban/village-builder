@@ -62,6 +62,27 @@ assert(html.includes('window.__work'), 'page hook exists');
     const go = page.locator('[data-hud="traybuild"]').first();
     await go.waitFor();
     assert.strictEqual((await go.textContent()).trim(), `Ask ${name}`, 'the button asks by name');
+    // the great house is asked for too: refused for what it lacks, never for who asks
+    const whys =
+      await at(`{ const { f } = playedHouse(), S = ['main', 'small', 'out'].flatMap((k) => trayPart(f, k)).flatMap((q) => q.items);
+      JSON.stringify(S.flatMap(traySizes).filter((x) => x.k === 'hall').map((x) => x.why || '')); }`);
+    assert.ok(JSON.parse(whys).length > 0, 'the great house is listed');
+    assert.ok(!/only the head/.test(whys), whys);
+    // a job at a tile goes into the child's own plan, whatever its head's plan holds; once there it is not offered again
+    const jobs =
+      await at(`{ const { id, hh, f } = playedHouse(), adds = (i) => placeView(i, id, hh, f).acts.filter((a) => a.data.hud === 'planadd');
+      ui.bmode = false; let out = 'none';
+      Sim.advance(st, 24 * 20 + ((34 - (st.t % 24)) % 24)); // summer, at ten in the morning, with work on the tiles about
+      for (let i = 0; i < st.w.N && out === 'none'; i++) { if (!Sim.opportunities(st, id).some((o) => o.site === i && o.verb === 'work' && o.why === null)) continue;
+        const a = adds(i)[0]; if (!a) continue; const key = a.data.target;
+        const was = Sim.plan(st, ${head}, 'add', { key }); const still = adds(i).some((x) => x.data.target === key);
+        const r = Sim.plan(st, id, 'add', { key }); out = JSON.stringify({ was, still, r, again: adds(i).some((x) => x.data.target === key) }); }
+      out; }`);
+    assert.strictEqual(
+      jobs,
+      '{"was":true,"still":true,"r":true,"again":false}',
+      'a job is offered until it is in its own plan',
+    );
     assert.deepStrictEqual(errors, []);
     console.log('browser-childask ok');
   } finally {
