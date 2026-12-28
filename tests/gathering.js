@@ -16,11 +16,11 @@ const { hoursBetween } = VB['sim/villagehours'],
 
 // six villages of two farms on open meadow: five in a row about two hours apart, and one far off at the east end
 const XS = [4, 30, 56, 82, 108, 290];
-const make = () =>
+const make = (farms = XS.map(() => 2)) =>
   aldermen(
     tinyState(
       tinyWorld(Array(12).fill('.'.repeat(296)), { seed: 7 }),
-      XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [5, 4] })),
+      XS.map((x, i) => ({ at: [x, 5], farms: farms[i], sizes: [5, 4, 4].slice(0, farms[i]) })),
       { seed: 7 },
     ),
   );
@@ -108,13 +108,29 @@ const gatherIssues = (st) => checkState(st).filter((x) => /gathering/.test(x));
   );
 }
 {
+  // of two gatherings that as many villages choose, the one whose host has the poorer name gives way, whatever its farms; with names alike, the
+  // one with the fewer farms
+  const hostOf = (name) => {
+    const st = make([2, 3, 2, 2, 2, 2]);
+    st.villages[3].standing = name;
+    choice(st, 0, [1, 3]);
+    choice(st, 1, [1, 3]);
+    choice(st, 3, [3, 1]);
+    choice(st, 4, [3, 1]);
+    roomy(() => Gt.settleGatherings(st));
+    return Gt.gatherings(st).map((g) => [g.host, g.villages.length]);
+  };
+  assert.deepStrictEqual(hostOf(0), [[1, 4]], 'names alike: the village of more farms hosts');
+  assert.deepStrictEqual(hostOf(0.5), [[3, 4]], 'the better known hosts, with fewer farms');
+}
+{
   // lodging: a host lodges GATHERING.lodge guests a farm; a village beyond homeHours whose goers it cannot lodge goes to its next host
   const st = make();
-  // host 2 has 2 farms; each village of two farms brings 6 goers, and every other village lies beyond homeHours: with 6 guests a farm the
-  // host lodges two villages, the nearest (1 and 3), and 0 and 4, with no other host, have none
+  // host 2 has 2 farms; each village of two farms is counted at 2 x GATHERING.expect goers, and every other village lies beyond homeHours: with
+  // room for two such villages the host lodges two villages, the nearest (1 and 3), and 0 and 4, with no other host, have none
   assert.ok(hoursBetween(st, 1, 2) > GATHERING.homeHours && hoursBetween(st, 0, 2) > hoursBetween(st, 1, 2));
   const saved = GATHERING.lodge;
-  GATHERING.lodge = 6;
+  GATHERING.lodge = 2 * GATHERING.expect;
   try {
     for (const v of [0, 1, 3, 4]) choice(st, v, [2]);
     choice(st, 2, [2]);
@@ -197,5 +213,21 @@ const gatherIssues = (st) => checkState(st).filter((x) => /gathering/.test(x));
     st.villages.map((v) => v.gathering),
   );
   assert.deepStrictEqual(Gt.gatherings(back), Gt.gatherings(st));
+}
+{
+  // the alderman away on the meeting's evening, or none in office: the villages settle that same evening, so the meeting's word stands and
+  // the village goes all the same
+  const st = make(),
+    M = VB['sim/membership'];
+  st.agents[st.villages[1].alderman].away = { until: st.t + DAY };
+  M.setAlderman(st, st.villages[3], null, null);
+  meet(st);
+  for (const v of [1, 3]) {
+    assert.strictEqual(st.villages[v].gathering.chosen, cal(st.t).year, `village ${v} has chosen`);
+    assert.strictEqual(st.villages[v].gathering.prefs[0], v);
+  }
+  roomy(() => Gt.settleGatherings(st));
+  for (const v of [1, 3])
+    assert.notStrictEqual(st.villages[v].gathering.host, null, `village ${v} goes to a gathering`);
 }
 console.log('gathering: ok');
