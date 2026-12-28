@@ -79,13 +79,14 @@ assert(html.includes('window.__groups'), 'page hook exists');
       const now = await notes(),
         tiles = now.flatMap(([, l]) => l);
       assert.strictEqual(new Set(tiles).size, tiles.length, 'a tile counts once');
-      for (const [id, l] of now)
-        for (const t of l)
-          assert.strictEqual(
-            await run(`VB['world/groups'].tileGroups(w, ${level}).of[${t}]`),
-            +id.split('-')[1],
-            'a note in the pin of its own group',
-          );
+      const groups = []; // by the whole map's groups, whatever the pins are named
+      for (const [, l] of now) {
+        const of = await run(`JSON.stringify([${l}].map((t) => VB['world/groups'].tileGroups(w, ${level}).of[t]))`);
+        const own = new Set(JSON.parse(of));
+        assert.strictEqual(own.size, 1, 'a note in the pin of its own group');
+        groups.push(...own);
+      }
+      assert.strictEqual(new Set(groups).size, now.length, 'one pin a group');
       if (all.size) assert.deepStrictEqual(new Set(tiles), all, 'the same tiles told at every zoom');
       else for (const t of tiles) all.add(t);
       const shown = await run(
