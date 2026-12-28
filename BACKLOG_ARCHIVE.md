@@ -1209,3 +1209,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2402](backlog/VB-2402.md) | Holy days, the faith's second belief | ship | 2 | S | Each parish's teaching says how often work rests: for the rites, for each week's evening too, or for neither. |
 | [VB-2405](backlog/VB-2405.md) | The faith's panel and the culture's | ship | 2 | M | One button beside the portrait opens a panel for the faith and one for the culture, in the pawn panel's look. |
 | [VB-2408](backlog/VB-2408.md) | The faith claims its holy hours through the plans | ship | 2 | M | The hours of a holy day are claimed from the households of the faith, from the parish down |
+| [VB-2411](backlog/VB-2411.md) | A new farm can start as a farmhouse | ship | 1 | S | A head may clear a new farm that starts as a farmhouse, with its timber and hours, instead of a cottage |
