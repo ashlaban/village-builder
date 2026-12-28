@@ -127,7 +127,7 @@ function restoreHours(c: number) {
 }
 // A farm that may be claimed: empty, and derelict rather than a ruin (below 15%; left out until the full rebuild, Kim 1 Nov), with no claim
 // under way.
-const claimable = (st: State, f: Farmstead) => f.household === null && f.state === 'derelict' && !onFarm(st, f.id);
+const claimable = (st: State, f: Farmstead) => f.household === null && !f.ruin && !onFarm(st, f.id);
 // ---- who may claim, and in what order ----
 // A pawn of `ids` (st.demand: landless adults who want out) who may claim a farm at all: every bar of sim/holding's table (grown, a home,
 // no farm, no claim under way, no plot coming, no ward to keep). barred says which of these stands in the way, or null.

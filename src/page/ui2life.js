@@ -382,7 +382,7 @@ function lifeGatheringRow(g, me, hhs) {
         funeral: 'A funeral ale',
         ale: 'An ale evening',
         rite: "The season's rite",
-        evening: 'The evening on the green',
+        evening: 'The village evening',
         harvest: 'A harvest home',
       }[g.kind] || 'A gathering',
     words: [g.text],

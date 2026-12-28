@@ -118,7 +118,7 @@ const parts = (st, v = 0) => N.partsOf(st, st.villages[v]);
   near(parts(st).hungry, -NAME.hungry / 3, 'a hungry farm of three');
   hh.dissolved = true;
   near(parts(st).empty, -NAME.empty / 3, 'an empty farm of three');
-  f.state = 'ruin';
+  f.ruin = true;
   assert.strictEqual(parts(st).empty, -0, 'a ruin is no farm any more');
 }
 // food given to a farm of another village, remembered less as the years go; not that given to a neighbour, nor other goods

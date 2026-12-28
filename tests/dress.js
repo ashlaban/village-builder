@@ -1,6 +1,7 @@
 // @suite fast
 // Dress (VB-363, sim/dress): worn out in DRESS.years in closed form; mended from the household's cloth on its planning day (a child's
 // length lasts twice as long); in rags the cold costs DRESS.cold times and standing DRESS.shame.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert'),
   VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -25,10 +26,7 @@ hh.cloth = [0, 2, 0, 0, 0];
 assert.strictEqual(D.mend(st, p, hh), true);
 assert.strictEqual(Stores.heldOf(hh, 'cloth'), 1);
 assert(D.worth(st, p) === 1 && !D.rags(st, p));
-assert(
-  hh.ledger.some((e) => e.kind === 'dress' && e.good === 'cloth' && e.n === -1),
-  'through the ledger',
-);
+assert(moved(hh, 'dress', 'cloth') === -1, 'through the ledger');
 assert.strictEqual(D.mend(st, p, hh), false, 'sound dress is not mended');
 // a child's length lasts twice as long
 p.role = 'child';

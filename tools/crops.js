@@ -119,9 +119,9 @@ function run({ scenario, map, seed, years }) {
           const k = e.crop || 'barley';
           gross[k] = (gross[k] || 0) + e.n;
           grain[k] = (grain[k] || 0) + e.n - (e.first ? CROPS[k].seed : 0);
-        } else if (e.kind === 'meat') made.meat += e.n;
+        }
       }
-      for (const k of ['milk', 'butter']) made[k] += Stores.yearSum(hh, k, y);
+      for (const k of ['milk', 'butter', 'meat']) made[k] += Stores.yearSum(hh, k, y);
       rows.push({
         id,
         village: f.village,

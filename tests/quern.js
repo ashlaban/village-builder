@@ -5,6 +5,7 @@
 // wears out 20 years after it was made, read from when it was made; a new one is wanted 2 years before and hewn in winter (at once with
 // none) from a load of sandstone or granite on the heap, of that load's rock (VB-733); the start's households have one; the quern is a good
 // of two kinds, its grit the registry's row.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Goods = VB['sim/goods'],
   Stores = VB['sim/stores'],
@@ -213,10 +214,7 @@ function days(quern) {
     hh.quern.made === st.t && hh.quern.kind === 'granite' && Stores.heldOf(hh, 'stone') === 0 && Q.quernOf(st, hh),
     'hewn: a new granite quern, the load off the heap',
   );
-  check(
-    hh.ledger.some((e) => e.kind === 'quern' && e.good === 'stone' && e.n === -1),
-    'the load through the ledger',
-  );
+  check(moved(hh, 'quern', 'stone') === -1, 'the load through the ledger');
   hh.quern = null;
   hh.stone = {};
   check(

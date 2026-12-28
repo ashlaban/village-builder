@@ -894,7 +894,7 @@ function sample(st, year, y) {
   return out;
 }
 // VB-048: the year's own food of the households present MIN_DAYS or more, as tools/balance.js counts it: a harvest's loads net of the seed its
-// field took, the ledger's milk, butter and meat and the year's routine milk and butter; need is the daily need over the days present
+// field took, and the year's milk, butter and meat; need is the daily need over the days present
 function ownFood(st, year, y) {
   const Stores = VB['sim/stores'],
     F = VB['sim/hunger'];
@@ -907,9 +907,8 @@ function ownFood(st, year, y) {
     for (const e of hh.ledger || []) {
       if (e.t < y.t0 || e.t >= st.t) continue;
       if (e.kind === 'harvest') made += e.n - (e.first ? CROPS[e.crop || 'barley'].seed : 0);
-      else if (e.kind === 'milk' || e.kind === 'butter' || e.kind === 'meat') made += e.n;
     }
-    for (const k of ['milk', 'butter']) made += Stores.yearSum(hh, k, year);
+    for (const k of ['milk', 'butter', 'meat']) made += Stores.yearSum(hh, k, year);
   }
   return { made, need };
 }

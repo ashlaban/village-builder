@@ -346,7 +346,7 @@ const tables = {
       name: f.name,
       village: f.village,
       household: f.household,
-      state: f.state,
+      ruin: !!f.ruin,
       fields: f.fields.map((fd) => fd.stage).join(','),
     })),
   // relationships per village (sim/relations): records held, their opinion words in %, and per adult (16+) the friends and the disliked

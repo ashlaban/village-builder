@@ -545,7 +545,6 @@ function trustsEnd(st: State, hh: Household) {
 function standEmpty(st: State, f: Farmstead) {
   keepHouse(st, f);
   f.household = null;
-  f.state = 'derelict';
   f.emptySince = st.t;
   abandoned(f);
 }

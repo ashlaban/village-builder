@@ -519,7 +519,7 @@ const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.005, years
 const ALE_EVENING = { call: 0.1, reach: 2, come: 0.25, guests: 20, mix: 0.5, until: 22 };
 // The season's rite (VB-522; design.md, Where pawns meet): on each village green, on day sday of `days`' seasons (spring day 1, summer
 // day 6, winter day 7), from `hour` for `hours`. An adult of the village, and of a lone farm within `reach` walking hours of a green,
-// comes at chance `come` + `piety` × its piety; work is not stopped for it. Its leader is the holder present highest in piety × standing;
+// comes at chance `come` + `piety` × its piety, and leaves its work for it (Kim, 28 Dec 2026). Its leader is the holder present highest in piety × standing;
 // each who came gains SOCIAL.ties.rite to it. `mix`: the floor for strangers there (sim/encounters).
 const RITE = {
   hour: 12,
@@ -536,9 +536,9 @@ const RITE = {
   ],
 };
 // The evening on the green (Kim, 27 Dec 2026; design.md, Where pawns meet: The evening on the green): on the last day of every game week
-// each village with a green gathers on it after work, from `hour` for `hours`. It is where the people of different households meet, now
-// that no pastime is a stroll (sim/pastimes), and the root of the village's common worship: held on the green until a church stands,
-// and in it from then on (sim/venues commonPlace). An adult of the village, and of a lone farm within `reach` walking hours of a green,
+// each village gathers after work, from `hour` for `hours`: on its green until a church of its own stands, and at the church from then on
+// (sim/venues commonPlace). It is where the people of different households meet, now that no pastime is a stroll (sim/pastimes), and the
+// root of their common worship. An adult of the village, and of a lone farm within `reach` walking hours of such a place,
 // comes at chance `come` × (0.5 + sociability), so most come; work is not stopped for it. It is led as the rite is, and each who came
 // gains SOCIAL.ties.rite to the leader. `mix`: the floor for strangers there (sim/encounters).
 const EVENING = { hour: 18, hours: 3, reach: 2, come: 0.9, mix: 0.2 };

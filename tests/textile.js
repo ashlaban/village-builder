@@ -3,6 +3,7 @@
 // target on yarn (TEXTILE.yarnStock hanks by default; Kim, 18 and 19 Dec 2026); TEXTILE.perLength
 // hanks woven into a length of a drawn grade at the household's loom; the loom a small making; the practice "Spinning and weaving are"
 // sets who spins (women's work, or everyone's indoor work). Populous at seed 8 on the small island of tests/lib/probe.js.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
@@ -72,11 +73,7 @@ check(
   T.spun(st, hh) === 1 && hh.goods.wool === 2 - 1 / TEXTILE.hanks && T.yarnOf(hh) === 1,
   'a quarter of a fleece makes a hank',
 );
-check(
-  hh.ledger.some((e) => e.kind === 'spin' && e.good === 'wool' && e.n === -1 / TEXTILE.hanks) &&
-    hh.ledger.some((e) => e.kind === 'spin' && e.good === 'yarn' && e.n === 1),
-  'both through the ledger',
-);
+check(moved(hh, 'spin', 'wool') === -1 / TEXTILE.hanks && moved(hh, 'spin', 'yarn') === 1, 'both through the ledger');
 hh.goods.yarn = TEXTILE.yarnStock;
 check(posted(S).length === 0, 'at the target of hanks: no more spun');
 check(
@@ -189,7 +186,7 @@ hh.cloth = [0, 0, 0, 0, 0];
 }
 Sim.advance(st, Sim.YEAR);
 const hs = st.liveHouseholds.map((id) => st.households[id]);
-const spunN = hs.reduce((n, h) => n + (h.ledger || []).filter((e) => e.kind === 'spin' && e.good === 'yarn').length, 0);
+const spunN = hs.reduce((n, h) => n + moved(h, 'spin', 'yarn'), 0);
 check(spunN > 0, `a year: ${spunN} hanks spun`);
 {
   const bad = checkState(st);

@@ -42,7 +42,7 @@ module.exports = function check(st, bad, $) {
         if (o.kind === 'rite' && (o.for.length || ((o.start % D) + D) % D !== RITE.hour))
           bad.push(`${at}: a rite for ${o.for.join()} at ${o.start}`);
         if (o.kind === 'evening' && (o.for.length || ((o.start % D) + D) % D !== EVENING.hour))
-          bad.push(`${at}: an evening on the green for ${o.for.join()} at ${o.start}`);
+          bad.push(`${at}: a village evening for ${o.for.join()} at ${o.start}`);
         const asked = new Set(o.asked.map((g) => g.id));
         if (
           asked.size !== o.asked.length ||

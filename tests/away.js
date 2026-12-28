@@ -3,6 +3,7 @@
 // a pack from its household's food above its seed, works there only the tasks its stay names, is left out of its household's meals, eats
 // a ration a day from its pack and walks home when the pack is down to the walk home's ration; a household at its seed sends nobody; a
 // guest sleeps in another household's house with its head's yes; a save in the middle plays as the unbroken run. On a tiny state.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert'),
   VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -74,16 +75,10 @@ assert.ok(
 );
 assert.ok(Math.abs(s.food - 3 * rationOf(st, p)) < 1e-9, `a pack of 3 rations: ${s.food}`);
 // the pack is the 'away' movement of grain (a grind finishing meanwhile also takes grain, as a novice's slower grinding may: VB-360)
-const packed = hh.ledger
-  .filter((e) => e.kind === 'away' && e.good === 'grain' && e.pawn === id)
-  .reduce((n, e) => n - e.n, 0);
+const packed = -moved(hh, 'away', 'grain');
 assert.ok(
   grain0 - Stores.grainOf(hh) >= packed - 1e-9 && Math.abs(packed - 3 * R) < 1e-9,
   'taken from the grain above the seed, cooked on the road',
-);
-assert.ok(
-  hh.ledger.some((e) => e.kind === 'away' && e.pawn === id),
-  "a store movement with the reason 'away'",
 );
 assert.ok(s.walk > 2.5 && s.walk < 3.5, `three hours from home: ${s.walk}`);
 assert.strictEqual(bed(st, a), site, 'its bed is the site');
@@ -135,10 +130,7 @@ to(st, 7);
 assert.ok(!!a.homeward && a.path && bed(st, a) === f.house, 'on the third morning it walks home');
 to(st, 12);
 assert.ok(!st.away.includes(s) && a.away === undefined, 'home on the third day, its stay over');
-assert.ok(
-  !hh.ledger.some((e) => e.kind === 'away' && e.pawn === id && e.good === 'meals'),
-  'nothing left to bring back',
-);
+assert.strictEqual(moved(hh, 'away'), -packed, 'nothing left to bring back');
 assert.deepStrictEqual(checkState(st), [], 'invariants once home');
 
 // ---- a save made in the middle of the stay plays as the unbroken run (each run on a world of its own: the walks wear its paths) ----
@@ -212,6 +204,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants once home');
   });
   assert.strictEqual(r3, true, `a guest: ${r3}`);
   const g = stayOf(s3, id3),
+    packed3 = moved(h1, 'away', 'grain'),
     house = s3.farmsteads[h2.farmstead].house;
   assert.ok(g.bed === house && g.roof === 'house' && g.host === h2.id, "its bed is the host's house");
   assert.ok(Math.abs(g.food - AWAY.pack * rationOf(s3, s3.pawns[id3])) < 1e-9, `at most AWAY.pack rations: ${g.food}`);
@@ -226,7 +219,7 @@ assert.deepStrictEqual(checkState(st), [], 'invariants once home');
   to(s3, 10);
   assert.ok(s3.agents[id3].away === undefined && !s3.away.length, 'home the next morning, its stay over');
   assert.ok(
-    h1.ledger.some((e) => e.kind === 'away' && e.pawn === id3 && e.n > 0 && e.good === 'grain'),
+    moved(h1, 'away', 'grain') > packed3,
     "what was left of its pack is back in its household's grain, not its meals",
   );
   assert.deepStrictEqual(checkState(s3), [], 'invariants after the guest came home');
@@ -252,9 +245,9 @@ assert.deepStrictEqual(checkState(st), [], 'invariants once home');
   issue(s4, { actor: id4, verb: 'comeHome', source: 'player' });
   to(s4, 14);
   assert.ok(s4.agents[id4].away === undefined, 'home');
-  const back4 = h4.ledger.filter((e) => e.kind === 'away' && e.pawn === id4 && e.n > 0);
+  const back4 = moved(h4, 'away', 'grain') + left * R4;
   assert.ok(
-    back4.length === 1 && back4[0].good === 'grain' && back4[0].n <= left * R4 + 1e-9,
+    back4 > 0 && back4 <= left * R4 + 1e-9 && moved(h4, 'away') === moved(h4, 'away', 'grain'),
     'what is left of the pack is back in the grain, none in meals',
   );
   // dies at its bed
