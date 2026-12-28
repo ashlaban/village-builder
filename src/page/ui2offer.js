@@ -64,6 +64,14 @@ const OFFER_KINDS = {
   },
   swap: { icon: () => OFFER_SWAP, words: () => 'offers a swap' },
   sale: { icon: (o) => goodIcon(o.wants.good), words: () => 'asks to buy' },
+  orderMade: {
+    icon: (o) => goodIcon(o.wants.good),
+    words: () => 'orders iron of you',
+    facts: (o) => [
+      o.gives.builds ? 'You would build a bloomery for it first.' : '',
+      `They fetch it, and pay, once it is made. You have ${VB['sim/commission'].COMMISSION.years} years.`,
+    ],
+  },
   food: { icon: () => goodIcon('grain'), words: () => 'asks to buy' },
   tenancy: { icon: () => goodIcon('lease'), words: () => 'would let you a field' },
   farmTenancy: { icon: () => goodIcon('lease'), words: (o) => `would let you ${st.farmsteads[o.gives.farm].name}` },

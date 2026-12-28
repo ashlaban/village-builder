@@ -26,7 +26,7 @@ import { byLand } from './villagehours.ts';
 import { setAside, fetcherOf } from './gifts.ts';
 import { BUY } from './woodsale.ts';
 import { journeyOf } from './journeyplan.ts';
-import { readsAsks } from './workshops.ts';
+import { dueTo, readsAsks } from './workshops.ts';
 //   pawn's"):
 //   a household that lacks a good it needs and
 //   cannot make where it lives asks for it, an ask open until met or a year old, and orders it from the one maker of the villages it
@@ -111,6 +111,17 @@ function close(st: State, good: string, i: number, how: 'met' | 'lapsed') {
 const stale = (st: State, a: AskOpen, good: string) => !live(st, a.household) || lapsesAt(a, good) <= st.t;
 // The game hour an ask of a good lapses at, unmet: a year on, or its `years` (sim/targets)
 const lapsesAt = (a: AskOpen, good: string) => a.made + YEAR * (Targets.MADE.get(good)?.years ?? 1);
+// The maker household hh has its ask of a good ordered from, or null: none asked, or none with room for it
+const madeBy = (st: State, hh: Household, good: string) =>
+  openOf(st, good).find((a) => a.household === hh.id)?.maker ?? null;
+// Household hh asks for a good no longer: a neighbour makes it to order (sim/commission). It is not counted as asked.
+function withdraw(st: State, hh: Household, good: string) {
+  const L = st.asks?.open[good] ?? [],
+    i = L.findIndex((a) => a.household === hh.id);
+  if (i < 0) return;
+  L.splice(i, 1);
+  tally(st, good).asked--;
+}
 // At household hh's review: its asks that are met (it holds its need) or a year old close; then it asks for each traded good it needs,
 // lacks and cannot make, one ask a good, up to ASKS.cap, each for at most a back load (carried: 22 Dec 2026, a smith's copper for all its
 // kettles, 13 to 21 bars, was more than one maker could carry, so none took it); the rest is asked once it is met. A few reads a made good.
@@ -149,7 +160,8 @@ function review(st: State, hh: Household, all = true) {
     if (!all && (heldOf(st, hh, good) > TOLERANCE || canMake(st, hh, good))) continue;
     const need = needOf(st, hh, good);
     if (!Number.isFinite(need) || need <= 0) continue;
-    const lack = need - heldOf(st, hh, good);
+    let lack = need - heldOf(st, hh, good);
+    if (lack > TOLERANCE) lack -= dueTo(st, hh, good); // what a neighbour makes for it is asked of no other
     const makes = canMake(st, hh, good);
     if (lack <= TOLERANCE || (makes && !buys(st, hh, good) && !Targets.madeOf(good).seeks)) continue;
     const a: AskOpen = {
@@ -749,6 +761,8 @@ const unmade = (st: State, hh: Household): [string, number][] =>
       .map((a): [string, number] => [good, a.n]),
   );
 export {
+  madeBy,
+  withdraw,
   unmade,
   ASKS,
   fetchOrders,

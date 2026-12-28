@@ -157,8 +157,8 @@ module.exports = function check(st, bad, $) {
           if (!terms) bad.push(`${at}: ${o.basis}: gives ${JSON.stringify(o.gives)}, wants ${JSON.stringify(o.wants)}`);
           if (!(o.answers || []).length) bad.push(`${at}: ${o.basis} with no answer to give`);
         } else {
-          // (a sale at a door, sim/woodsale, names both sides: the good and what is paid for it)
-          const both = o.basis === 'sale',
+          // (a sale at a door, sim/woodsale, and an order made, sim/commission, name both sides: the good and what is paid for it)
+          const both = o.basis === 'sale' || o.basis === 'orderMade',
             t = o.gives || o.wants,
             party = (r) =>
               r && (r.type === 'household' ? !!st.households[r.id] : r.type === 'village' && !!st.villages[r.id]);
