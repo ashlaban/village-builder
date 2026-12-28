@@ -4206,13 +4206,72 @@ p.u2-pinfo {
   border-radius: 10px;
   background: var(--paper);
   color: var(--ink2);
-  font: 700 13px/1 var(--body);
-  white-space: nowrap;
+  font: 700 12.5px/1.15 var(--body);
+  text-align: center;
 }
-.u2-tpart svg {
-  width: 21px;
-  height: 21px;
-  flex: none;
+.u2-tsizes {
+  display: flex;
+  align-items: stretch;
+  margin: 2px 0 4px;
+  border: 1.5px solid var(--ink2);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fffaf0;
+}
+.u2 .u2-tsizes button {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink2);
+}
+.u2 .u2-tsizes button + button {
+  border-left: 1.5px solid var(--ink2);
+}
+.u2-tsizes svg {
+  width: 22px;
+  height: 22px;
+}
+.u2-tsizes b {
+  font: 700 11.5px/1.1 var(--body);
+}
+.u2-tsizes em {
+  min-height: 11px;
+  font: 400 10.5px/1 var(--body);
+}
+.u2-tsizes .no > svg,
+.u2-tsizes .no b,
+.u2-tsizes .no em {
+  opacity: 0.5;
+}
+.u2 .u2-tsizes .stands {
+  background: #dcebd9;
+}
+.u2 .u2-tsizes button[aria-pressed='true'] {
+  background: var(--pine);
+  color: #fff;
+}
+.u2-tsizes button[aria-pressed='true'] > * {
+  opacity: 1;
+}
+.u2-tsizes s {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  text-decoration: none;
+}
+.u2-tsizes s svg {
+  width: 13px;
+  height: 13px;
 }
 .u2-traybox {
   z-index: 3; /* over the alerts, which a tall card reaches on a small screen */
@@ -4237,6 +4296,10 @@ p.u2-pinfo {
 .u2-tsecs {
   display: flex;
   width: max-content;
+}
+.u2-tsecs > .u2-tsay {
+  margin: 0;
+  padding: 10px 14px;
 }
 .u2-tsecs section {
   border-left: 1.3px solid rgba(31, 42, 38, 0.19);
@@ -4294,6 +4357,9 @@ p.u2-pinfo {
   gap: 3px;
   font: normal 700 11px/1 var(--body);
   color: var(--soft);
+}
+.u2-ttile em:empty {
+  display: none;
 }
 .u2-ttile em svg {
   width: 12px;
@@ -4582,11 +4648,6 @@ p.u2-pinfo {
   }
   /* the overlay's key would lie over the tray: the card says what the overlay reads at the hex tapped */
   .u2-traybox:not([hidden]) ~ .u2-bottom .u2-keystrip {
-    display: none;
-  }
-}
-@media (max-width: 380px) {
-  .u2-tpart svg {
     display: none;
   }
 }
@@ -4993,6 +5054,14 @@ p.u2-pinfo {
 .u2 .u2-mark.u2-ylab svg {
   width: 8px;
   height: 8px;
+}
+.u2 .u2-mark.u2-ylab .suit {
+  padding: 2px 0;
+  font-size: 11px; /* one number a hex, larger than an overlay's three */
+}
+.u2 .u2-mark.u2-ylab .suit svg {
+  width: 11px;
+  height: 11px;
 }
 .u2 .u2-mark.u2-ylab .dull {
   display: flex;

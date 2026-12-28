@@ -1,8 +1,7 @@
-// @sys page/ui2bmode: the build mode (Kim, 1 and 28 Dec 2026): on, the build menu's tray shows (page/ui2tray); a tile tap offers gifts, green and well
+// @sys page/ui2bmode: the build mode (Kim, 1 and 28 Dec 2026): on, the build menu's tray shows (page/ui2tray), and a tap on a hex says what can be built there
 // ======== the build mode ========
-// Build is a mode of the map, not a sheet: while it is on, the build menu's tray lies over the map (page/ui2tray). What the tray does not
-// hold yet is offered on a tapped tile's ring, the act ring's shape (page/ui2place): a gift to the village (page/ui2work), and, to the
-// village's head, its green and the green's well. Page state only, never saved: ui.bmode (the mode on), ui.bq ('back' | 'front': where
+// Build is a mode of the map, not a sheet: while it is on, the build menu's tray lies over the map (page/ui2tray), and a tapped
+// hex narrows it to what can be built there. Page state only, never saved: ui.bmode (the mode on), ui.bq ('back' | 'front': where
 // new work goes in the queue), ui.bwho (pawn ids: who is to do it), ui.brole (the role of the plan strip's lanes, page/ui2ahead).
 function buildMode() {
   buildPick(null);
@@ -12,8 +11,9 @@ function buildMode() {
   ui.at = -1;
   ui.panel = null;
   ui.tpick = null;
+  ui.thex = -1;
   if (buildCalls(playedHouse().f)) {
-    ui.tray = 'site'; // the first thing to do
+    ui.tray = 'main'; // the first thing to do
     trayPick('farmstead');
   }
   redraw('sheet', 'marks', 'modes', 'tray');
@@ -59,50 +59,6 @@ function bWho() {
     who = (ui.bwho || [played()]).filter((m) => ok.has(m));
   return who.length ? who : [played()];
 }
-// ---- a tapped tile's ring in the build mode (page/ui2place PlaceView) ----
-function buildView(i, hh, f) {
-  const pawn = st.player.pawn,
-    acts = [],
-    facts = [];
-  const title = i === f.house ? f.name : VB['world/biomes'].BIOMES[w.biome[i]].name;
-  const settled = holdsRole('household') && !campOf(f),
-    alderman = holdsRole('village');
-  // a bridge or a church for the village (page/ui2work), if this tile would take one
-  const gift = settled && i !== f.house ? giftAt(i, pawn, hh) : null;
-  if (gift && gift.what && gift.why === null) {
-    const may = VB['sim/works'].worksAt(st, hh, i);
-    for (const what of may) acts.push(giftAct(what, i, hh, !acts.length));
-    if (may.length === 1) facts.push(...giftFacts(gift.what, i, f));
-  }
-  // the village's green, as its head (Kim, 2 Dec): on a tile where it may lie, in a village of two or more households with none yet
-  if (alderman && Sim.greenWhy(st, pawn, i) === null)
-    acts.push(
-      act({ hud: 'bgreen', tile: i }, actIcon('green'), 'Village green', {
-        say: 'Clear the village green here',
-        go: !acts.length,
-        days: fmtWork(VB['sim/rules'].BUILD.greenHours, 'short'),
-      }),
-    );
-  // its well, ordered on the green by the village's head once the green is cleared (Kim, 2 Dec: digWell; nothing automatic for a player)
-  const v = alderman ? st.villages[playedHouse().f.village] : null;
-  if (v && v.center === i && Sim.wellWhy(st, pawn) === null)
-    acts.push(
-      act({ hud: 'bwell' }, actIcon('water'), 'Village well', {
-        say: 'Dig the village well on the green',
-        go: !acts.length,
-      }),
-    );
-  if (!acts.length && i !== f.house)
-    facts.push({
-      k: 'none',
-      icon: actIcon('no'),
-      n: '',
-      cls: 'v2',
-      label: 'Nothing to build here',
-      why: gift && gift.what ? `No ${giftOf(gift.what).name.toLowerCase()} here: ${plainWords(gift.why)}.` : '',
-    });
-  return { name: title, body: '', facts, acts };
-}
 // What the card's settings add to a plan's task: its place in the queue, and the hands the head names: every pawn ticked, who work
 // it together (Kim, 2 Dec).
 function bAt() {
@@ -110,23 +66,3 @@ function bAt() {
     hand = holdsRole('household') ? { hand: who.length === 1 ? who[0] : who } : {};
   return { ...(ui.bq === 'front' ? { at: 0 } : {}), ...hand };
 }
-Object.assign(UI_CLICKS, {
-  bwell: () => {
-    const { f } = playedHouse(),
-      r = Sim.command(st, { actor: st.player.pawn, verb: 'digWell', target: f.village, args: {}, source: 'player' });
-    sayResult(r, 'The village well is ordered.');
-    if (r === true) ui.at = -1;
-  },
-  bgreen: (d) => {
-    const { f } = playedHouse(),
-      r = Sim.command(st, {
-        actor: st.player.pawn,
-        verb: 'layOut',
-        target: f.village,
-        args: { what: 'found', tile: +d.tile },
-        source: 'player',
-      });
-    sayResult(r, 'The village green is laid out.');
-    if (r === true) ui.at = -1;
-  },
-});
