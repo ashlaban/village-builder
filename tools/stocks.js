@@ -409,6 +409,18 @@ const QUANTITIES = [
     none: 'the house keeps its turf roof (sim/roof, VB-369)',
   },
   {
+    id: 'ironware',
+    of: 'household',
+    name: 'ironware',
+    unit: 'lots',
+    fields: ['household.goods.ironware'],
+    good: 'ironware',
+    holder: 'household',
+    kinds: ['ironware', 'build', 'fair'],
+    covers: [],
+    none: 'it builds with wooden pegs (sim/ironware, VB-2416)',
+  },
+  {
     id: 'cookpot/iron',
     of: 'household',
     name: 'iron cooking pots',

@@ -452,6 +452,7 @@ function yardCard(x, slot, withAct = true) {
       : null,
     head = playedHouse().hh && playedHouse().hh.holder === played(),
     hires = head && x.kind !== 'stonewalls' && (s === 'can' || s === 'plan' || s === 'build') ? hireFact(x, pre) : [],
+    irons = hires.length ? ironFact(x, pre) : [],
     facts = [
       { k: `${pre}line`, chip: false, icon: L.icon(), why: L.line },
       give,
@@ -460,6 +461,7 @@ function yardCard(x, slot, withAct = true) {
       stageWords,
       now,
       ...hires,
+      ...irons,
       ...wallsFacts(x, pre),
     ].filter(Boolean);
   const bar = yardBar(x);
@@ -474,6 +476,7 @@ function yardCard(x, slot, withAct = true) {
     `<div class="u2-facts">${factChips([give, life, ...takes].filter(Boolean), slot)}</div>${bar}` +
     `<div class="u2-facts">${factChips([now], slot)}${build}</div>` +
     (hires.length ? `<div class="u2-facts">${factChips(hires, slot)}${hireSwitch()}</div>` : '') +
+    (irons.length ? `<div class="u2-facts">${factChips(irons, slot)}${ironSwitch()}</div>` : '') +
     wallsRow(x, slot, pre, withAct) +
     `${factWords(facts, slot, pre)}</div>`
   );
@@ -595,6 +598,37 @@ function hireFact(x, pre) {
         }
       : null,
   ].filter(Boolean);
+}
+// Ironware (sim/ironware), beside the hired hands: the lots at home and those still wanted, and the switch, on while the household builds
+// with it. Only for what it is built into; its numbers are the simulation's own.
+const FITTED_WHAT = (x) =>
+  !isDecor(x.what) && !['stonebase', 'tileroof', 'stonewalls', 'gift'].includes(x.kind || x.what);
+function ironFact(x, pre) {
+  const { hh } = playedHouse(),
+    { IRONWARE, ironwareView } = VB['sim/ironware'],
+    v = ironwareView(st, hh.id),
+    slower = Math.round((1 - VB['sim/belongings'].FITTED) * 100);
+  if (!FITTED_WHAT(x)) return [];
+  return [
+    {
+      k: `${pre}iw`,
+      icon: goodIcon('ironware'),
+      n: v.on && v.wanted ? `${v.held}/${v.wanted}` : v.held,
+      cls: v.on && v.held < v.wanted ? 'v1' : 'v0',
+      label: `${plural(v.held, 'lot')} of ironware at home${v.on && v.wanted ? `, ${v.wanted} wanted` : ''}`,
+      why:
+        `Nails and hinges from a smith. With ironware on, a lot is ordered or forged and built in: the stages not begun take ` +
+        `${Math.round(IRONWARE.quicker * 100)}% less work, and the building wears ${slower}% slower. A great house takes several lots. ` +
+        `Everything can be built without it.`,
+    },
+  ];
+}
+function ironSwitch() {
+  const on = !!playedHouse().hh.fitsIron;
+  return (
+    `<button type="button" class="u2-chip${on ? ' go' : ''}" data-hud="fitiron" data-on="${on ? '' : '1'}" aria-pressed="${on}" ` +
+    `aria-label="Build with ironware">${goodIcon('ironware')} Ironware${on ? ' ✓' : ''}</button>`
+  );
 }
 // `daily`: the switch for the everyday work instead (sim/daywork, page/ui2anchor hireRows)
 function hireSwitch(daily = false) {

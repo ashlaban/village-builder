@@ -540,6 +540,11 @@ const UI_CLICKS = {
           ? 'Neighbours are hired each morning for the daily work.'
           : 'Hands are hired each morning while you build.',
     ),
+  fitiron: (d) =>
+    sayResult(
+      Sim.head(st, st.player.pawn, 'fitIronware', { on: d.on === '1' }),
+      d.on === '1' ? 'Your buildings get ironware as it comes.' : 'You build without ironware.',
+    ),
   takehire: takeHire, // a job off the notice board (page/ui2notice)
   leavehire: leaveHire,
   boardtab: (d) => {

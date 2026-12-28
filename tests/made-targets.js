@@ -45,6 +45,7 @@ assert.deepStrictEqual(
     'dried fish',
     'grindstone',
     'hanging',
+    'ironware',
     'kettle',
     'metal/copper',
     'metal/iron',
