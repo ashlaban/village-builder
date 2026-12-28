@@ -81,6 +81,30 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       await press(at(what)); // its card shut
     }
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-lacks.png` });
+    // the goal (page/ui2goal): the flag on the card sets it and shows the way there; its entry in the alert column opens with the act to do
+    // next and the same way, whose act goes into the plan at a tap, and the same flag there drops it
+    const goal = () => page.evaluate(() => window.__smithTest.hh().goal ?? null),
+      entry = '#u2 [data-k="alert-goal"]';
+    await pick('smithy');
+    assert.strictEqual(await page.locator('.u2-tcard .u2-goalway').count(), 0, 'no way before it is the goal');
+    await press('.u2-tcard .u2-goalflag');
+    assert.strictEqual(await goal(), 'smithy');
+    await page.waitForSelector('.u2-tcard .u2-goalway li.short');
+    if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-goalcard.png` });
+    await press(at('smithy')); // its card shut
+    assert.match(await page.locator(entry).first().getAttribute('aria-label'), /Goal: smithy/);
+    await press(`${entry}`);
+    await page.waitForSelector('.u2-goal .u2-goalway li.short');
+    const way =
+      '.u2-goal .u2-goalway button[data-target^="pick:"], .u2-goal .u2-goalway button[data-target^="quarry:"]';
+    assert.ok(await page.locator(way).count(), 'the stone can be ordered at once');
+    if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-goal.png` });
+    await press(way);
+    await page.waitForFunction((x) => !document.querySelector(x), way, { timeout: 10000 }).catch(() => {});
+    assert.strictEqual(await page.locator(way).count(), 0, 'in the plan, no longer a button');
+    await press('.u2-goal .u2-goalflag');
+    assert.strictEqual(await goal(), null, 'dropped');
+    assert.strictEqual(await page.locator(entry).count(), 0, 'and its entry gone');
     // the makings at home: its card has Build, which begins it, and its tile is marked as being built
     await page.evaluate((house) => {
       const T = window.__smithTest,

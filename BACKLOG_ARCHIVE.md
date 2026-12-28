@@ -1203,3 +1203,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2400](backlog/VB-2400.md) | A shared faith, and alms as its first belief | ship | 2 | M | Faiths kept in a list; each person's beliefs, taught by whoever leads and settled by each parish; alms moves what a household gives |
 | [VB-2404](backlog/VB-2404.md) | The build menu, second part: workshops and the village | ship | 1 | M | Workshops, gifts to the village, green and well are chosen and begun from the tray |
 | [VB-2405](backlog/VB-2405.md) | The build menu, third part: a tapped hex shows what can be built there | ship | 1 | S | In build mode a tapped hex narrows the tray to what can be built there; the construction ring is gone |
+| [VB-2403](backlog/VB-2403.md) | A goal on screen: the next act and the way to it | - | 2 | M | A flag on a workshop that cannot be begun yet makes it the household's goal; the alert column shows the act to do next, and a tap the whole way |

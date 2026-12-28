@@ -9264,3 +9264,91 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   height: 11px;
   margin-left: 5px;
 }
+/* the household's goal (page/ui2goal): the flag at its entry's corner, and the way to it as rows, each a step further in than what it gives */
+.u2-goalmark {
+  position: absolute;
+  right: -6px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink2);
+  color: var(--paper);
+}
+.u2 .u2-acol .u2-yalert .u2-goalmark svg {
+  width: 15px;
+  height: 15px;
+}
+.u2-abody.u2-goal {
+  top: -8px;
+  translate: 0 0;
+  width: 250px;
+  max-width: calc(100vw - 84px);
+}
+.u2-abody.u2-goal::after {
+  top: 30px;
+}
+.u2-abody.u2-goal header h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.u2 .u2-goalflag {
+  gap: 5px;
+}
+.u2-goalnext,
+.u2-goalway {
+  width: 100%;
+}
+.u2-goalway {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.u2-tcard .u2-goalway {
+  max-height: 30dvh;
+}
+.u2 .u2-goalway li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 0 0 calc(var(--deep) * 14px);
+}
+.u2-goalway .u2-goalname {
+  flex: 1;
+}
+.u2-goalway li.met {
+  opacity: 0.6;
+}
+.u2 .u2-goalway li.shut {
+  justify-content: flex-start;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.u2-goalway li.shut svg {
+  width: 18px;
+  height: 18px;
+}
+.u2 .u2-goaldo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--ink2);
+  color: var(--paper);
+  cursor: pointer;
+}
+.u2 .u2-goaldo.off {
+  background: none;
+  color: inherit;
+  cursor: default;
+}
+.u2 .u2-goaldo svg {
+  width: 19px;
+  height: 19px;
+}
