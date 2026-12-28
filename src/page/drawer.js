@@ -70,7 +70,8 @@ function buildDebug() {
   });
   // the played pawn's automatic planning (Kim, 27 Dec 2026: a debugging aid, so here alone); off, its day begins as a first morning's
   $('dbgAuto').addEventListener('change', (e) => {
-    if (/** @type {HTMLInputElement} */ (e.target).checked) Sim.setAuto(st, played(), true);
+    autoRun = /** @type {HTMLInputElement} */ (e.target).checked ? st : null; // kept past the played pawn's death (page/play byHand)
+    if (autoRun) Sim.setAuto(st, played(), true);
     else planBegin();
     redraw('all');
     updateDebug();
