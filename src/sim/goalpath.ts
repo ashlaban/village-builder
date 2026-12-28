@@ -1,4 +1,4 @@
-// @sys sim/goalpath [agency]: the way to a goal (VB-2397; Proposed): from a making a head would begin, back through what it needs and the
+// @sys sim/goalpath [agency]: the way to a goal (VB-2398; Proposed): from a making a head would begin, back through what it needs and the
 // acts that would give each, to the acts that may be done now. A read, made when it is asked; it chooses and changes nothing.
 import type { Farmstead, Household, State } from '../types.ts';
 import { decisionsOf, type Prereq } from './decisions.ts';
