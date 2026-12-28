@@ -78,6 +78,13 @@ assert(html.includes('window.__e'), 'page hook exists');
         .then((x) => x.join()),
       'Close,Ask',
     );
+    // who would move, and where (Kim, 28 Dec 2026): the bride, to the farm the couple live at
+    const mover = page.locator('.u2-textra [data-say*=" would move to "]');
+    assert.strictEqual(await mover.count(), 1, 'the one who would move is told');
+    if (process.env.SHOTS) {
+      await mover.click();
+      await page.screenshot({ path: path.join(process.env.SHOTS, 'table-movers.png'), scale: 'device' });
+    }
     // custom's goods, each a tap from the slider; the bar follows
     const lean = () => ev('tableRead().lean'),
       at = await lean();

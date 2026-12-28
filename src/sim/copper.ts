@@ -369,7 +369,7 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-        beaten(st, hh, by);
+        if (beaten(st, hh, by)) Iron.pieceMade(st, hh, j, 'kettle');
       },
     },
   }),
@@ -405,6 +405,7 @@ export {
   kettlePays,
   standing,
   ownForge,
+  freeCopper,
   beaten,
   smelted,
   kettleView,
