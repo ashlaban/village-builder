@@ -1,0 +1,121 @@
+// @suite integration
+// A project's step laid on the plan (sim/laying; Kim, 28 Dec 2026, thread "Make the plan panel intuitive on mobile"): the player moves a bar
+// of the Projects panel and the plan is what the bars show. The step moved begins at the hour given and its tasks stand in the plan by their
+// hours; work not in the plan is added with the crew shown; every other step stays where it was shown, so that a clash is seen, and is
+// solved by moving a bar to free days; the undoing lays the plan back exactly; what cannot be planned is refused.
+const assert = require('assert');
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
+const { DAY, cal } = VB['sim/rules'];
+const Steps = VB['sim/steps'];
+const { tinyWorld } = require('./lib/tiny.js');
+const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : '................'));
+const st = Sim.seed(tinyWorld(rows), 7, 'founders');
+st.naturalDeaths = false;
+while (cal(st.t).season !== 2) Sim.advance(st, DAY); // autumn: the barley stands ripe
+const hh = st.households.find(
+    (h) =>
+      h && !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].fields.some((f) => f.stage === 'ripe'),
+  ),
+  id = hh.holder;
+Sim.inhabit(st, id);
+Sim.setAuto(st, id, false);
+for (let i = Steps.householdTasks(st, hh.id)?.tasks.length ?? 0; i--;) Sim.plan(st, id, 'remove', { i });
+const view = (move) => Sim.projectsView(st, id, move),
+  steps = (v) => new Map(v.projects.flatMap((P) => P.steps).map((s) => [s.id, s])),
+  plan = () =>
+    JSON.stringify(
+      (Steps.householdTasks(st, hh.id)?.steps ?? []).map((s) => [s.what.goal, s.start ?? null, s.who || []]),
+    ),
+  order = () => (Steps.householdTasks(st, hh.id)?.tasks ?? []).map((t) => t.kind),
+  move = (step, to) => {
+    const L = Sim.layStep(st, id, step, to);
+    assert.ok(L, `${step} can be laid`);
+    assert.strictEqual(Sim.plan(st, id, 'lay', L.lay), true, `${step} is laid`);
+    return L.undo;
+  };
+// the harvest, by hand and not in the plan: open, and laid with the crew shown
+const crop = [...steps(view()).keys()].find((k) => k.endsWith('/harvest')),
+  h0 = steps(view()).get(crop);
+assert.ok(h0.open, 'the harvest is not in the plan yet');
+const empty = plan(),
+  day = Math.floor(st.t / DAY) + 1,
+  undo0 = move(crop, { start: day * DAY });
+{
+  const s = steps(view()).get(crop);
+  assert.ok(!s.open && !s.planned && s.tasks.every((x) => x.i !== null), 'in the plan, at the hour of the player');
+  assert.ok(Math.abs(s.start - day * DAY) < 1e-6, `begins on day ${day}, ${s.start / DAY}`);
+  assert.deepStrictEqual(s.crew, h0.crew, 'the crew shown works it');
+}
+assert.strictEqual(Sim.plan(st, id, 'lay', undo0), true);
+assert.strictEqual(plan(), empty, 'undone, it has left the plan');
+// other work laid by the agenda, then the harvest onto its days: the other stays, the two meet; moved past it, they no longer do
+move(crop, { start: day * DAY });
+const wood = [...Array(st.w.N).keys()].find((i) => Sim.plan(st, id, 'add', { wood: i, n: 20 }) === true);
+assert.ok(wood !== undefined, 'a wood to fell in');
+assert.strictEqual(Sim.plan(st, id, 'hand', { i: order().indexOf('wood'), hand: [id] }), true);
+const other = () => [...steps(view()).values()].find((s) => s.label === 'wood'),
+  o0 = other();
+assert.ok(o0 && o0.planned, 'the felling, laid by the agenda');
+const kept = plan(),
+  undo1 = move(crop, { start: o0.start });
+{
+  const s = steps(view()).get(crop),
+    o = other();
+  assert.ok(Math.abs(o.start - o0.start) < 1e-6 && Math.abs(o.end - o0.end) < 1e-6, 'no bar moves but the one moved');
+  assert.ok(s.clash && o.clash && s.meets[0].who.includes(id), 'the two meet on its head');
+}
+// a bar held shows what it would come to, and the plan stands
+const before = plan(),
+  held = steps(view({ id: crop, start: o0.end })).get(crop);
+assert.ok(!held.clash && Math.abs(held.start - o0.end) < 1e-6, 'held past the felling, it meets nothing');
+assert.strictEqual(plan(), before, 'the plan is not touched by a bar held');
+move(crop, { start: o0.end });
+assert.ok(!steps(view()).get(crop).clash && !other().clash, 'solved');
+assert.deepStrictEqual([order()[0], order().at(-1)], ['wood', 'harvest'], "the plan's order is the bars'");
+// fewer hands take longer; none may stand before the crop is ripe or before now
+const whole = steps(view()).get(crop);
+if (whole.crew.length > 1) {
+  const alone = steps(view({ id: crop, crew: [id] })).get(crop);
+  assert.ok(alone.end - alone.start > (whole.end - whole.start) * 1.5, 'one hand takes longer');
+}
+assert.ok(steps(view({ id: crop, start: 0 })).get(crop).start >= st.t, 'never before now');
+// undone step by step from the clash
+{
+  const L = Sim.layStep(st, id, crop, { start: o0.start });
+  assert.strictEqual(Sim.plan(st, id, 'lay', L.lay), true);
+  assert.strictEqual(Sim.plan(st, id, 'lay', L.undo), true);
+  assert.ok(!steps(view()).get(crop).clash, 'back past the felling');
+  assert.strictEqual(Sim.plan(st, id, 'lay', undo1), true);
+  assert.strictEqual(plan(), kept, 'the plan is what it was before both moves');
+}
+// a step with an hour given to one of its tasks alone keeps its place too, and no two bars left where they are come to clash, whichever
+// other bar is moved (review of VB-2416)
+{
+  const [a, b] = steps(view()).get(crop).tasks,
+    all = () =>
+      [...steps(view()).values()]
+        .filter((s) => s.id !== other().id)
+        .map((s) => [s.id, Math.round(s.start * 100) / 100]);
+  assert.ok(a && b, 'two fields to reap');
+  for (const x of [a, b]) Sim.plan(st, id, 'lay', { tasks: [{ task: x.task, start: null }] });
+  Sim.plan(st, id, 'lay', { tasks: [{ task: b.task, start: o0.end + 3 * DAY }] });
+  const was = all(),
+    met = (v) =>
+      [...steps(v).values()]
+        .filter((s) => s.id !== other().id)
+        .flatMap((s) => s.meets.filter((m) => m.key !== 'wood').map((m) => `${s.id}>${m.key}`));
+  const clashes = met(view());
+  move(other().id, { start: st.t + 20 * DAY });
+  assert.deepStrictEqual(all(), was, 'no other bar moves');
+  assert.deepStrictEqual(met(view()), clashes, 'nor comes to clash');
+  assert.strictEqual(Sim.plan(st, id, 'lay', { tasks: [{ task: a.task, out: true }] }), true);
+}
+const last = plan();
+// refused: nothing named, a stranger's hand, work there is none of
+assert.match(Sim.plan(st, id, 'lay', { tasks: [] }), /no task/);
+assert.match(Sim.plan(st, id, 'lay', { tasks: [{ task: { wood }, hand: [99999] }] }), /no living member/);
+assert.notStrictEqual(Sim.plan(st, id, 'lay', { tasks: [{ task: { harvest: wood } }] }), true);
+assert.strictEqual(plan(), last, 'a refusal changes nothing');
+assert.strictEqual(Sim.layStep(st, id, 'no such step', {}), null);
+console.log('laying: ok');

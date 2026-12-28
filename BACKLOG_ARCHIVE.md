@@ -1217,3 +1217,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2414](backlog/VB-2414.md) | A smith forges what the player likes | ship | 1 | S | At its own smithy a player has any tool, iron pot or kettle made in a chosen number, wanted or not |
 | [VB-2415](backlog/VB-2415.md) | Workshops under way | ship | 1 | S | A begun workshop keeps its materials at its site and shows in Projects with the hours left |
 | [VB-2417](backlog/VB-2417.md) | Ironware for what is built | ship | 2 | M | A smith's nails and hinges, a lot at a time, built into a house or an outbuilding: a fifth less work on the stages not begun and a quarter slower wear; optional |
+| [VB-2416](backlog/VB-2416.md) | Projects are planned by dragging their bars | - | 1 | M | Kim, 28 Dec 2026: the Projects panel's second part: a bar dragged to other days, or its people changed, changes the real plan; what the move solves or causes is shown at once, with Undo |
