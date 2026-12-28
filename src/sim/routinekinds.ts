@@ -15,8 +15,10 @@ import { atLoad, afterLoad } from './registry.ts';
 //   review         its step at the village's review (`chosen`: the village's year holds it; `a`: its alderman acting, or null).
 type Layout = {
   name: string;
-  project: (st: State, v: Village, at?: number) => ProjectSpec | null; // at: a tile the alderman names (the green), else -1
-  made: (st: State, v: Village, plan: ProjectPlan) => void;
+  // at: a tile the alderman names (the green, a church), else -1; kind: the kind he names, where there are several (a church's size)
+  project: (st: State, v: Village, at?: number, kind?: string) => ProjectSpec | null;
+  why?: (st: State, v: Village, at?: number, kind?: string) => string | null; // why there is none, where it is worth saying
+  made: (st: State, v: Village, plan: ProjectPlan, kind?: string) => void;
 };
 type VillageRoutine = {
   label: string;

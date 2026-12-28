@@ -147,14 +147,14 @@ function routineWhy(st: State, c: CommandOf<'layOut'>, what: string) {
 declare module '../types.ts' {
   interface VerbArgs {
     callWorkday: { day?: any; of?: any };
-    layOut: { what?: any; tile?: number };
+    layOut: { what?: any; tile?: number; kind?: string };
     routines: { by?: any; routines?: any; village: number };
   }
 }
 // layOut(village, {what, tile}) (VB-673): the alderman lays out the village's green (`found`: founding the village), or a common field
 // (`commons`), where the routine has one to make. Founding is also the alderman's own call (Kim, 2 Dec): in a village of two or more
 // occupied farms he may lay it out though its meeting has not chosen it (the routine then joins the village's), and name its tile
-// (`tile`, where a green may lie; else the village's choice).
+// (`tile`, where a green may lie; else the village's choice). A church too is his own call, of a size he names (`kind`; sim/parish).
 register('layOut', {
   name: 'Lay out',
   does: "The alderman lays out a village routine's place, such as the green.",
@@ -166,19 +166,20 @@ register('layOut', {
     if (!L) return `there is nothing to lay out called ${what}`;
     return (
       (v && VILLAGE_ROUTINES[what].ownCall?.(st, v) ? agentWhy(st, c.target, c.actor) : routineWhy(st, c, what)) ||
-      (L.project(st, v, at)
+      (L.project(st, v, at, c.args.kind)
         ? null
-        : `there is no ${L.name} to lay out ${at >= 0 ? `at ${at}` : `in village ${c.target}`}`)
+        : L.why?.(st, v, at, c.args.kind) ||
+          `there is no ${L.name} to lay out ${at >= 0 ? `at ${at}` : `in village ${c.target}`}`)
     );
   },
   run: (st, c) => {
     const v = st.villages[c.target],
       L = VILLAGE_ROUTINES[c.args.what].layout!,
-      spec = L.project(st, v, typeof c.args.tile === 'number' ? c.args.tile : -1);
+      spec = L.project(st, v, typeof c.args.tile === 'number' ? c.args.tile : -1, c.args.kind);
     if (!spec) throw new Error(`layOut: ${v.name} has no ${L.name} to lay out`);
     const made = makeProject(st, 'village', v.id, spec);
     if (!made) return;
-    L.made(st, v, made);
+    L.made(st, v, made, c.args.kind);
     const plan = st.plans.villages.get(v.id);
     // its work posted at the village's review: a step of the village's year, by the alderman's own call
     if (plan)
