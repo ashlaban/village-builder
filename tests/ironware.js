@@ -42,7 +42,7 @@ House.newHouse(st, f);
 // --- a head's choice: none wanted till it says so, then one lot for a barn
 const barn = begin('barn');
 Records.foundOn(st, 'barn', f, barn);
-assert.strictEqual(Targets.need(st, hh, 'ironware'), 0, 'a player that has not said so wants none');
+assert.strictEqual(Ironware.wanted(st, hh), 0, 'a player that has not said so wants none');
 lots(1);
 Ironware.buildIn(st, hh);
 assert.strictEqual(held(), 1, 'nor is it built in unasked');
@@ -51,7 +51,7 @@ assert.strictEqual(Sim.head(st, id, 'fitIronware', { on: true }), true);
 assert.strictEqual(held(), 0, 'built in at once');
 assert.strictEqual(barn.ironware, 1);
 plain.forEach((h, i) => near(barn.steps[i].hours, h * 0.8, 'a fifth less work'));
-assert.strictEqual(Targets.need(st, hh, 'ironware'), 0, 'and wants no more');
+assert.strictEqual(Ironware.wanted(st, hh), 0, 'and wants no more');
 
 // --- given up, it goes home
 VB['sim/projectplans'].drop(st, barn);
@@ -104,7 +104,7 @@ Records.foundOn(st, 'byre', f, own);
 Records.seedOn(st, f, 'smithy');
 Stores.put(st, hh, 'charcoal', 5, 'start');
 Stores.put(st, hh, 'metal/iron', 3, 'start');
-assert.strictEqual(Targets.need(st, hh, 'ironware'), 1);
+assert.strictEqual(Ironware.wanted(st, hh), 1);
 const iron = Stores.heldOf(hh, 'metal/iron');
 assert.strictEqual(Ironware.made(st, hh), 1);
 near(iron - Stores.heldOf(hh, 'metal/iron'), Ironware.IRONWARE.iron, 'its iron');
@@ -154,6 +154,7 @@ assert(Iron.quote(2, 'metal/iron', 0.25).work > 0);
         0,
       ) +
       inPlans(s);
+  h.fitsIron = true; // its buildings before a set for the home (tests/homeset.js)
   Stores.put(s, h, 'ironware', 1, 'start');
   const whole = hours(plot);
   Ironware.buildIn(s, h);

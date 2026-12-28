@@ -1142,46 +1142,6 @@ body:not(.ui2) .u2 {
 .u2-welcome p {
   margin: 0;
 }
-.u2-sheet {
-  flex: none;
-  align-self: flex-start;
-  width: min(400px, 100%);
-  max-height: 52vh;
-  overflow: auto;
-  padding: 0 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.u2-sheet header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 0 6px;
-  background: var(--paper);
-}
-.u2-sheet h2 {
-  margin: 0;
-  font: 800 21px/1.1 var(--head);
-}
-.u2-sheet h3 {
-  margin: 6px 0 0;
-  font: 700 12px/1.2 var(--body);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: var(--soft);
-}
-.u2-sheet p {
-  margin: 0;
-}
-.u2-sheet .sub {
-  color: var(--soft);
-  font-size: 15px;
-}
 .u2-doing b {
   display: block;
   font-size: 17px;
@@ -1303,11 +1263,6 @@ body:not(.ui2) .u2 {
 }
 .u2 .u2-targets button[disabled] {
   opacity: 0.3;
-}
-/* A panel that scrolls over the map: with no layer of its own, Chromium's compositor (seen in the headless browser, at phone widths)
-   drops the map's canvas in a box beside it. An opacity just under 1 gives it that layer, and is not seen. */
-.u2-sheet {
-  opacity: 0.999;
 }
 /* in play: what she does, and three round doors to the fuller views */
 .u2-dock {
@@ -2190,9 +2145,6 @@ body:not(.ui2) .u2 {
     max-width: 100%;
   }
 }
-.u2-sheet {
-  background: var(--paper);
-}
 @media (min-width: 721px) {
   .u2-dock {
     align-self: flex-start;
@@ -2203,19 +2155,11 @@ body:not(.ui2) .u2 {
     gap: 5px;
     padding: max(6px, env(safe-area-inset-top, 0px)) 6px max(6px, env(safe-area-inset-bottom, 0px));
   }
-  .u2-sheet {
-    align-self: stretch;
-    width: auto;
-    max-height: 46vh;
-  }
   .u2 .u2-lens button {
     padding: 0 10px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .u2-sheet {
-    animation: u2up 0.2s ease-out;
-  }
 }
 @keyframes u2up {
   from {
@@ -2228,48 +2172,6 @@ body:not(.ui2) .u2 {
   50% {
     box-shadow: 0 0 0 7px rgba(192, 138, 30, 0.45);
   }
-}
-.u2 .u2-build {
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 10px;
-  align-items: start;
-  padding: 10px 12px;
-  text-align: left;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper2);
-  box-shadow: 0 2px 0 rgba(20, 28, 25, 0.5);
-}
-.u2 .u2-build:not([disabled]):hover {
-  background: #f3dfa6;
-}
-.u2 .u2-build[disabled] {
-  cursor: not-allowed;
-  border-style: dashed;
-  box-shadow: none;
-  color: var(--soft);
-}
-.u2-build > svg {
-  width: 34px;
-  height: 34px;
-}
-.u2-build > span {
-  display: grid;
-  gap: 2px;
-}
-.u2-build b {
-  font: 800 19px/1.1 var(--head);
-}
-.u2-build small {
-  color: var(--soft);
-  font-size: 13px;
-}
-.u2-build em {
-  font-style: normal;
-  font-weight: 700;
-  color: var(--red);
-  font-size: 14px;
 }
 .u2-welcome svg {
   display: inline-block;
@@ -2292,25 +2194,6 @@ body:not(.ui2) .u2 {
   color: #fff7ec;
   font: 800 11px/15px var(--body);
   text-align: center;
-}
-.u2-round.up {
-  background: #f3dfa6;
-}
-.u2-ladder {
-  display: grid;
-  gap: 6px;
-  padding-top: 4px;
-}
-.u2 .u2-rung {
-  padding: 8px 10px;
-  box-shadow: none;
-}
-.u2-rung > svg {
-  width: 28px;
-  height: 28px;
-}
-.u2-build em.ok {
-  color: var(--pine);
 }
 .u2 .u2-chip.go {
   background: var(--ink2);
@@ -2372,17 +2255,6 @@ body:not(.ui2) .u2 {
 }
 p.u2-pinfo {
   display: block;
-}
-.u2-sheet .u2-chip svg {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  vertical-align: -4px;
-}
-.u2 .u2-sheet .u2-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 .u2 .u2-yline {
   display: inline-flex;
@@ -2467,26 +2339,6 @@ p.u2-pinfo {
   width: 24px;
   height: 24px;
 }
-.u2-rhead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.u2 .u2-rung .u2-i {
-  width: 30px;
-  height: 30px;
-  font-size: 16px;
-}
-.u2 div.u2-build:hover {
-  background: var(--paper2);
-}
-.u2-build .u2-facts {
-  align-items: center;
-}
-.u2-build > span {
-  min-width: 0;
-}
 
 /* a job's recipe (Kim): the place framed as a tile, the arrow between what it takes and what it gives */
 .u2-fact.recipe {
@@ -2509,26 +2361,7 @@ p.u2-pinfo {
   height: 14px;
   opacity: 0.7;
 }
-/* the yard (VB-1908): the house as its size and its parts, a tile for each outbuilding, the card of the one tapped */
-.u2-house {
-  display: grid;
-  grid-template-columns: 56px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  padding: 8px 10px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper2);
-  --ico-bg: var(--paper2);
-}
-.u2-house > span:nth-child(2) {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.u2-house b {
-  font: italic 700 20px/1.1 var(--head);
-}
+/* a round mark's base, which the ring of acts builds on; then a building's stages (page/ui2build yardBar) */
 .u2-ring {
   display: grid;
   place-items: center;
@@ -2540,187 +2373,6 @@ p.u2-pinfo {
 .u2-ring > svg {
   width: 30px;
   height: 30px;
-}
-.u2-house .u2-ring,
-.u2-tile.has .u2-ring {
-  border-color: var(--pine);
-}
-.u2-tile.build .u2-ring {
-  border: 3.5px dashed var(--ink2);
-}
-.u2-sizes {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-}
-.u2-sizes i {
-  display: grid;
-  opacity: 0.28;
-}
-.u2-sizes i.on {
-  opacity: 1;
-}
-.u2-sizes i:nth-child(1) svg {
-  width: 15px;
-  height: 15px;
-}
-.u2-sizes i:nth-child(2) svg {
-  width: 20px;
-  height: 20px;
-}
-.u2-sizes i:nth-child(3) svg {
-  width: 25px;
-  height: 25px;
-}
-.u2-sizes .u2-fact {
-  margin-left: 8px;
-}
-.u2-parts {
-  display: flex;
-  gap: 6px;
-}
-.u2 .u2-part {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border-radius: 50%;
-  border: var(--line);
-  background: var(--paper);
-  display: grid;
-  place-items: center;
-  --ico-bg: var(--paper);
-}
-.u2-part > svg {
-  width: 24px;
-  height: 24px;
-}
-.u2 .u2-part.has {
-  background: var(--pine);
-  color: #f3fbf4;
-  --ico-bg: var(--pine);
-}
-.u2 .u2-part.build {
-  border: 2.5px dashed var(--ink2);
-}
-.u2 .u2-part.can,
-.u2 .u2-part.plan {
-  border-style: dashed;
-}
-.u2 .u2-part.no {
-  border-style: dashed;
-  color: #8d958f;
-}
-.u2-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
-  margin-top: 8px;
-}
-.u2 .u2-tile {
-  position: relative;
-  padding: 6px 2px 7px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper2);
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  box-shadow: 0 2px 0 rgba(20, 28, 25, 0.5);
-  --ico-bg: var(--paper2);
-}
-.u2-tile b {
-  font: 700 13px/1.05 var(--body);
-  text-align: center;
-}
-.u2-tile .u2-fact {
-  min-height: 24px;
-  min-width: 0;
-  padding: 0 6px;
-  font-size: 13px;
-  gap: 3px;
-  --ico-bg: var(--paper);
-}
-.u2-tile .u2-fact svg {
-  width: 14px;
-  height: 14px;
-}
-.u2-tile .u2-fact.v1 {
-  --ico-bg: var(--gold2);
-}
-.u2 .u2-tile.can,
-.u2 .u2-tile.no,
-.u2 .u2-tile.plan {
-  border-style: dashed;
-  box-shadow: none;
-  background: rgba(239, 229, 205, 0.55);
-}
-.u2 .u2-tile.no {
-  color: #8d958f;
-  --ico-bg: #f1e9d4;
-}
-.u2 .u2-tile[aria-expanded='true'],
-.u2 .u2-part[aria-expanded='true'] {
-  box-shadow: 0 0 0 3px var(--ink2);
-  background: var(--paper2);
-}
-.u2-tile s,
-.u2-part s {
-  position: absolute;
-  right: -5px;
-  top: -5px;
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  border: var(--line);
-  background: var(--paper);
-  color: var(--ink2);
-  display: grid;
-  place-items: center;
-  text-decoration: none;
-  --ico-bg: var(--paper);
-}
-.u2-tile s svg,
-.u2-part s svg {
-  width: 13px;
-  height: 13px;
-}
-.u2-tile s.can,
-.u2-part s.can {
-  background: var(--red);
-  color: #fff7ec;
-  --ico-bg: var(--red);
-}
-.u2-tile s.no,
-.u2-part s.no {
-  color: var(--red);
-}
-.u2-ycard {
-  margin-top: 10px;
-  padding: 10px 12px;
-  border: var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  display: grid;
-  gap: 8px;
-}
-.u2-yhead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.u2-yhead > svg {
-  width: 30px;
-  height: 30px;
-}
-.u2-yhead b {
-  font: italic 700 20px/1.1 var(--head);
-}
-.u2-yhead .u2-i {
-  margin-left: auto;
-}
-.u2-yhead .u2-x {
-  margin-left: 0;
 }
 .u2-stages {
   display: flex;
@@ -7959,94 +7611,11 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   vertical-align: -4px;
   margin-right: 4px;
 }
-/* the build-up sign's own panel (Kim, 15 Dec): the yard ladder, small, over the sign */
-.u2-anch.hall .u2-abody,
-.u2-anch.up .u2-abody {
+/* the panel of a great house being raised (page/ui2anchor anchorHall) */
+.u2-anch.hall .u2-abody {
   width: min(250px, calc(100vw - 24px));
   min-width: 0;
   max-width: none;
-}
-.u2-anch.up .u2-ladder {
-  gap: 4px;
-  padding-top: 0;
-}
-.u2-anch.up .u2-house {
-  grid-template-columns: 34px 1fr auto;
-  gap: 6px;
-  padding: 4px 6px;
-  border-radius: 10px;
-}
-.u2-anch.up .u2-ring {
-  width: 32px;
-  height: 32px;
-  border-width: 2.5px;
-}
-.u2-anch.up .u2-ring > svg {
-  width: 19px;
-  height: 19px;
-}
-.u2-anch.up .u2-house b {
-  font-size: 15px;
-}
-.u2-anch.up .u2-part {
-  width: 28px;
-  height: 28px;
-}
-.u2-anch.up .u2-part > svg {
-  width: 17px;
-  height: 17px;
-}
-.u2-anch.up .u2-tiles {
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  margin-top: 4px;
-}
-.u2-anch.up .u2-tile {
-  padding: 3px 1px 4px;
-  border-radius: 9px;
-  gap: 2px;
-}
-.u2-anch.up .u2-tile b {
-  font-size: 11px;
-}
-.u2-anch.up .u2-tile .u2-fact {
-  min-height: 18px;
-  font-size: 11px;
-  padding: 0 4px;
-}
-.u2-anch.up .u2-tile s,
-.u2-anch.up .u2-part s {
-  width: 16px;
-  height: 16px;
-  right: -4px;
-  top: -4px;
-}
-.u2-anch.up .u2-tile s svg,
-.u2-anch.up .u2-part s svg {
-  width: 10px;
-  height: 10px;
-}
-.u2-anch.up .u2-ycard {
-  margin-top: 4px;
-  padding: 6px 8px;
-  gap: 5px;
-}
-.u2-anch.up .u2-yhead b {
-  font-size: 15px;
-}
-.u2-anch.up .u2-yhead > svg {
-  width: 20px;
-  height: 20px;
-}
-.u2-anch.up .u2-stages {
-  height: 24px;
-}
-.u2-anch.up .u2-stages span {
-  font-size: 11px;
-}
-.u2-anch.up .u2-stages svg {
-  width: 13px;
-  height: 13px;
 }
 /* a field's crop mark's panel (Kim, 15 Dec): the field's rows, then its crop choices */
 .u2-anch.crop .u2-abody {

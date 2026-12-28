@@ -1223,3 +1223,5 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2419](backlog/VB-2419.md) | Firewood, timber and new work in the Projects panel | - | 1 | M | The store as rows on the projects' timeline, the amount of firewood, and a row that adds work |
 | [VB-2420](backlog/VB-2420.md) | An alderman plans a village church | ship | 1 | S | An alderman has his village raise a church of the size and place he chooses, no vote asked |
 | [VB-2424](backlog/VB-2424.md) | A child heir takes the farm at 18 | ship | 1 | S | By the widow's usual custom a surviving parent holds the farm only until the heir is 18; the heir then takes it over |
+| [VB-2423](backlog/VB-2423.md) | The hammer beside the farmstead is gone: the build mode is the one way to build | - | 2 | S | The old Build up button and its yard list removed |
+| [VB-2422](backlog/VB-2422.md) | Ironware at home | ship | 2 | S | A lot of ironware in use at home for ten years: a tenth less firewood and a twentieth fewer illnesses |

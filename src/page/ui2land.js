@@ -446,14 +446,6 @@ function placeView(i, id, hh, f) {
       build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
     const FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
     facts.unshift(...houseTabs(hh, f, FV, camp, i)); // its people, its farm and its tile, first in the bar (page/ui2anchor)
-    if (FV) {
-      // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
-      if (ui.up) {
-        body += `<div class="u2-ladder">${ladderHTML(f, 'cinfo', false)}</div>`;
-        const up = yardAct(FV);
-        if (up) build = up; // the main act, before the jobs (below)
-      }
-    }
     const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
     if (wood.fact) facts.push(wood.fact);
     if (wood.act) acts.push(wood.act);
@@ -708,7 +700,6 @@ function landMarks(id, hh, f) {
       ui.planOff ? 'off' : 'on', // the plan's pins follow the plan strip's button (Kim, 14 Dec)
       ui.lpop || '',
       ui.badge || '',
-      ui.yard || '', // a building's card in the build-up panel
       ui.cinfo || '', // the yield's reckoning in a crop mark's panel
       ui.lanePins ? [...ui.lanePins.map.values()].map((p) => Math.round(p.frac * 100)).join() : '', // the pins' progress rings
       overlayOn ? overlayOn.id : '',
@@ -871,15 +862,6 @@ function landMarks(id, hh, f) {
   marks.push(...planned.values());
   const F = fireWarn(),
     FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
-  if (FV && FV.rung !== 'camp' && f.house !== ui.at)
-    marks.push({
-      id: 'up',
-      tile: f.house,
-      cls: 'u2-round up',
-      off: [24, -4], // beside the gauges, on the farmstead's tile
-      html: roundIcon(actIcon('build')),
-      why: `Build up the farmstead: what can follow the ${ladderOf(FV.rung).name.toLowerCase()}, and what it takes.`,
-    });
   marks.push(...fixPins(alertsNow(hh, f))); // where an alert's fix is: its level's "!" (Kim, 2 Dec)
   const mv = movingFact(hh, f);
   if (mv && mv.tile !== ui.at)
@@ -989,7 +971,6 @@ function closePlace() {
   ui.badge = null;
   ui.panel = ui.band = null;
   ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
-  ui.up = false;
   ui.tapAt = performance.now();
   ui.msg = null;
   redraw('marks');
@@ -1051,7 +1032,6 @@ function mapTap(sx, sy) {
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
   ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
-  ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;
   ui.msg = null;
