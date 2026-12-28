@@ -211,15 +211,12 @@ assert(greenT !== undefined, 'a green finds a tile by the households');
 st = tryPlaces([...base, { farm: a, fill: 'couple' }, { farm: b, fill: 'empty' }, { green: greenT }]);
 const vb = st.villages[farmOn(a).village];
 assert(vb.green && vb.well && vb.center === greenT, "the green is the village's centre, with its well");
-assert(
-  farmOn(b).household === null && farmOn(b).state === 'derelict' && farmOn(b).emptySince < 0,
-  'a farm with no one stands empty',
-);
+assert(farmOn(b).household === null && !farmOn(b).ruin && farmOn(b).emptySince < 0, 'a farm with no one stands empty');
 assert.deepStrictEqual(checkState(st), []);
 Sim.advance(st, 24 * 10);
 assert.deepStrictEqual(checkState(st), []);
 st = tryPlaces([...base, { farm: a, fill: 'ruin' }]);
-assert(farmOn(a).state === 'ruin' && farmOn(a).condition < 0.2 && farmOn(a).household === null, 'a ruin');
+assert(farmOn(a).ruin && farmOn(a).condition < 0.2 && farmOn(a).household === null, 'a ruin');
 assert.deepStrictEqual(checkState(st), []);
 for (const [bad, k] of [
   [[...base, { farm: a, fill: 'empty' }, { pawn: a, sex: 'm', age: 9 }], 2],

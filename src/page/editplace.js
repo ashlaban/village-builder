@@ -60,7 +60,7 @@ function edScenarioPlaces(wd, kept, seed, sim) {
   for (const v of sim.villages) if (v.green) homes.push({ green: v.center });
   for (const f of sim.farmsteads) {
     const n = f.household === null ? 0 : sim.pawns.filter((q) => q.alive && q.household === f.household).length;
-    homes.push({ farm: f.house, fill: n ? (n <= 2 ? 'couple' : 'full') : f.state === 'ruin' ? 'ruin' : 'empty' });
+    homes.push({ farm: f.house, fill: n ? (n <= 2 ? 'couple' : 'full') : f.ruin ? 'ruin' : 'empty' });
     for (const fd of f.fields) rest.push({ field: fd.tile });
     for (const m of f.meadows) rest.push({ meadow: m.tile });
   }

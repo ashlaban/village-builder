@@ -233,9 +233,9 @@ const ask = (st, id, near) => O.forPawn(st, O.actorView(st, id), id, near);
     whys('leave').join('; '),
   );
   // a ruin cannot be claimed, nor a farm being restored
-  empty.state = 'ruin';
+  empty.ruin = true;
   assert.ok(/ruin/.test(ask(st, anyone).find((o) => o.verb === 'claim').why));
-  empty.state = 'derelict';
+  empty.ruin = false;
   const claimant = [...all].find(([, l]) => l.some((o) => o.verb === 'claim' && o.why === null))[0];
   assert.strictEqual(
     issue(st, { actor: claimant, verb: 'claim', target: empty.id, source: 'round' }),

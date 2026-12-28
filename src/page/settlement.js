@@ -618,7 +618,7 @@ function drawFarm(wd, f) {
   const hx = wd.hx[f.house],
     hy = wd.hy[f.house],
     empty = f.household === null,
-    ruin = f.state === 'ruin';
+    ruin = !!f.ruin;
   for (const fd of f.fields) addField(wd, f, fd, f.rowAngle);
   for (const m of f.meadows) {
     const sp = new PIXI.Sprite(fieldTex[meadowLook(m)]);
