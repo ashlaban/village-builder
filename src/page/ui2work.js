@@ -150,8 +150,9 @@ function giftAct(what, i, hh, go = true) {
     recipe: { ...buildRecipe(needs, G.icon()), ...tripLegs(i) },
   });
 }
-// Whether tile j would take the gift being placed
+// Whether tile j would take the gift, or the village's church, being placed
 function giftTakes(what, j) {
+  if (byVillage(what)) return churchCallWhy(what, j) === null;
   const { hh, id } = playedHouse(),
     g = giftAt(j, id, hh, what);
   return giftOf(g.what) === GIFTS[what] && g.why === null;
@@ -238,6 +239,87 @@ function trayGift(key, f, at) {
     hire: true,
   };
 }
+// ---- a church by the village (Kim, 28 Dec 2026: "Alderman plans a church"; sim/parish callWhy) ----
+// A church, and the walls of one in stone, are given by a farm or raised by the village together, by its alderman's order: who does it is a
+// choice on the card, his alone (churchBy). ui.tby: 'farm' or 'village' as he chose, or null: the farm where it can, else the village.
+const CHURCHLY = ['chapel', 'church/small', 'church', 'stonechurch'];
+const heldVillage = () => st.villages[playedHouse().f.village];
+const churchCallWhy = (what, tile) => VB['sim/parish'].callWhy(st, heldVillage(), what, tile);
+const farmGives = (what) => VB['sim/works'].placeWhy(st, playedHouse().f, what) === null;
+const byVillage = (what) =>
+  CHURCHLY.includes(what) &&
+  holdsRole('village') &&
+  (ui.tby ? ui.tby === 'village' : what !== 'stonechurch' && !farmGives(what) && churchCallWhy(what) === null);
+/** Church `key` as the village's own work, on hex `at` where it has but one @returns {TrayItem} */
+function trayChurch(key, v, at) {
+  const G = GIFTS[key],
+    walls = key === 'stonechurch',
+    plan = VB['sim/works'].churchPlan(st, v),
+    mine = plan && (walls ? plan.what === key : plan.what === 'facility' && st.facilities[plan.facility].kind === key),
+    why = !holdsRole('village') ? 'only the alderman has the village raise it' : churchCallWhy(key),
+    up = giftUp(key, at);
+  return {
+    k: key,
+    name: G.name,
+    icon: G.icon,
+    line: walls
+      ? 'The church in stone, laid by the village together. It wears half as fast and stands three times as long.'
+      : 'Raised by the village together: its people fell the timber and build it. All who work on it share the standing.',
+    s: mine ? 'build' : why ? 'no' : 'can',
+    why: why || '',
+    needs: giftNeeds(playedHouse().hh, at ?? -1, key),
+    left: mine ? projectLeft(plan) : 0,
+    gives: [{ ...up, why: `Well kept, it gives ${up.label}, shared by all who worked on it.` }],
+    place: key,
+    at,
+    site: (i) => {
+      const no = churchCallWhy(key, i);
+      return no
+        ? { ok: false, why: plainWords(no), facts: [] }
+        : { ok: true, facts: at === undefined ? [suitFact(key, i)] : [] };
+    },
+    begin: (i) => {
+      const r = Sim.command(st, {
+        actor: st.player.pawn,
+        verb: 'layOut',
+        target: v.id,
+        args: { what: 'church', kind: key, ...(walls ? {} : { tile: i }) },
+        source: 'player',
+      });
+      sayResult(r, walls ? 'The village lays its church in stone.' : `The village raises a ${G.name.toLowerCase()}.`);
+      return r;
+    },
+    free: true,
+    cut: true, // its timber and stone are fetched by the village
+  };
+}
+// Church `key` as the farm's gift or the village's work: what is under way, whoever does it, else as chosen
+function trayChurchBy(key, f, v, at) {
+  const ours = trayChurch(key, v, at);
+  return ours.s === 'build' || byVillage(key) ? ours : trayGift(key, f, at);
+}
+// Who raises the church whose card is open: a row of two, for the alderman, who can have either
+function churchBy(x) {
+  if (!CHURCHLY.includes(x.k) || !holdsRole('village') || !['can', 'no'].includes(x.s)) return '';
+  const now = byVillage(x.k) ? 'village' : 'farm',
+    one = (k, icon, label, say) =>
+      `<button type="button" data-hud="trayby" data-k="${k}" aria-pressed="${k === now}" aria-label="${esc(say)}">${icon}<b>${label}</b></button>`;
+  return (
+    '<div class="u2-tsizes u2-tby" role="group" aria-label="Who builds it">' +
+    one('farm', goodIcon('torp'), 'Your farm', 'Your farm gives it to the village') +
+    one('village', goodIcon('people'), 'The village', 'The village raises it together') +
+    '</div>'
+  );
+}
+UI_CLICKS.trayby = (d) => {
+  const site = ui.site,
+    k = ui.tpick;
+  ui.tby = d.k;
+  ui.placeTiles = null; // the hexes are others: near the farm, or near the green
+  trayPick(null);
+  trayPick(k);
+  if (ui.site < 0 && site >= 0 && ui.place && giftTakes(ui.place, site)) ui.site = site;
+};
 // All the gifts to village v: a church and a mill that stand are what their walls, their porch and a larger church are given to; with none,
 // each takes a hex of its own. Of the two mills the one its land has a place for.
 function trayGifts(f, v) {
@@ -252,7 +334,12 @@ function trayGifts(f, v) {
       return { k: fac.kind, name: G.name, icon: G.icon, line: G.line, s: 'has', on: fac.tile, gives: [] };
     },
     inStone = (fac, walls) =>
-      fac.walls === 'stone' ? null : { ...trayGift(walls, f, fac.tile), name: `${giftOf(fac.kind).name} in stone` },
+      fac.walls === 'stone'
+        ? null
+        : {
+            ...(CHURCHLY.includes(walls) ? trayChurchBy(walls, f, v, fac.tile) : trayGift(walls, f, fac.tile)),
+            name: `${giftOf(fac.kind).name} in stone`,
+          },
     parts = [];
   if (stood) {
     parts.push(inStone(stood, 'stonechurch'));
@@ -266,7 +353,7 @@ function trayGifts(f, v) {
   }
   return {
     churches: W.CHURCHES.map((k) => ({
-      ...(stood && stood.kind === k ? has(stood) : trayGift(k, f, stood ? stood.tile : undefined)),
+      ...(stood && stood.kind === k ? has(stood) : trayChurchBy(k, f, v, stood ? stood.tile : undefined)),
       size: { chapel: 'Chapel', 'church/small': 'Small', church: 'Big' }[k],
     })),
     small: [
