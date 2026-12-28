@@ -11,7 +11,7 @@ const VB = require('../src/load.js'),
   { island } = require('./lib/probe.js'),
   I = VB['sim/ironwork'],
   T = VB['sim/toolset'];
-const { setTools, layTools, setHours, toolsAt } = require('./lib/tools.js');
+const { fitHomes, setTools, layTools, setHours, toolsAt } = require('./lib/tools.js');
 const { KINDS, ASK } = VB['sim/kinds'],
   Targets = VB['sim/targets'],
   Goods = VB['sim/goods'];
@@ -68,6 +68,7 @@ check(
 check(VB['sim/fair'].FAIR.goods.includes('metal/iron'), 'iron is a good of the fair');
 
 const st = Sim.seed(island(SEED), SEED, 'populous');
+fitHomes(st); // no iron wanted for a set at home: the tools' alone
 const hh = st.liveHouseholds.map((id) => st.households[id]).find((h) => h.farmstead !== null);
 const f = st.farmsteads[hh.farmstead];
 const job = (kind, owner = { type: 'household', id: hh.id }) => ({

@@ -112,7 +112,7 @@ const u2LensViews = (l) => (l.views || []).map(u2Lens).filter((v) => u2LensFor(v
 let u2LensGroup = ''; // the group whose lenses are unfolded in the lens corner
 let u2SubsOpen = ''; // the mode whose submodes are unfolded in the mode list
 function u2ModeNow() {
-  if (ui.place || ui.bmode || ui.tab === 'build') return 'build';
+  if (ui.place || ui.bmode) return 'build';
   if (ui.tab === 'culture' || ui.tab === 'population') return 'isles';
   if (ui.tab === 'info') return 'info';
   if (['me', 'stores', 'village'].includes(ui.tab)) return 'social';
@@ -202,9 +202,7 @@ function u2Open(tab) {
   if (tab === 'build') buildMode();
   else {
     ui.tab = tab;
-    ui.msg = ui.binfo = ui.yard = null;
-    redraw('sheet');
-    u2.sheet.scrollTop = 0;
+    ui.msg = null;
   }
   redraw('marks');
 }

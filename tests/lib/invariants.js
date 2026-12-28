@@ -229,6 +229,8 @@ function checkState(st) {
       )
     )
       bad.push(`households[${h.id}]: stitching ${JSON.stringify(w1)}`);
+    if (h.ironset !== undefined && !(h.ironset && Number.isFinite(h.ironset.end)))
+      bad.push(`households[${h.id}]: ironset ${JSON.stringify(h.ironset)}`);
     // the iron pot in use (VB-2229): as the kettle
     if (h.ironpot !== undefined && !(h.ironpot && okWare(h.ironpot)))
       bad.push(`households[${h.id}]: ironpot ${JSON.stringify(h.ironpot)}`);
