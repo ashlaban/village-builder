@@ -243,10 +243,12 @@ function kidActs(id, me) {
     more = '',
     says = '';
   if (keep) {
-    const days = Math.max(1, Math.ceil((keep.lapses - st.t) / Sim.DAY));
+    // a farm it is still mending: no day set yet (sim/moving)
+    const days = keep.lapses === null ? 0 : Math.max(1, Math.ceil((keep.lapses - st.t) / Sim.DAY)),
+      when = days ? `in ${days} ${days === 1 ? 'day' : 'days'}` : 'once it is mended';
     says += row(
       actIcon('home'),
-      `${p.given} means to move to ${VB['sim/moving'].leavesFor(st, id)} in ${days} ${days === 1 ? 'day' : 'days'}, unless you say no`,
+      `${p.given} means to move to ${VB['sim/moving'].leavesFor(st, id)} ${when}, unless you say no`,
     );
     chips += `<button type="button" class="u2-chip" data-hud="kidgrant" data-id="${esc(decId(keep))}">${actIcon('home')} Keep at home</button>`;
   }

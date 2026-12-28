@@ -1207,3 +1207,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2406](backlog/VB-2406.md) | Mend outbuildings when planning by hand | ship | 1 | S | A head who plans by hand is offered the mending of worn outbuildings, warned of them, and each falls in at its own time |
 | [VB-2402](backlog/VB-2402.md) | Holy days, the faith's second belief | ship | 2 | S | Each parish's teaching says how often work rests: for the rites, for each week's evening too, or for neither. |
 | [VB-2405](backlog/VB-2405.md) | The faith's panel and the culture's | ship | 2 | M | One button beside the portrait opens a panel for the faith and one for the culture, in the pawn panel's look. |
+| [VB-2411](backlog/VB-2411.md) | Taking over another farm asks a played head | ship | 1 | S | One of a played head's house who takes over another farm asks the head, whose no holds, but for an inheritance; the marriage table names who would move |
