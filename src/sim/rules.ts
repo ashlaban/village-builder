@@ -102,7 +102,7 @@ const FIELDS = {
   perHand: NaN, // reckoned at load in sim/crops, from sowDays, share, the work hours of a day and barley's hours
   oxenHands: NaN, // reckoned there too: oxen x perHand
   sowDays: 8.5, // the sowing window's working days after the usual thaw (spring days 1 to 10, the thaw on day 1 to 4)
-  share: 0.44, // the share of a hand's work hours in the sowing window the fields take (the rest: chores, wood, fodder)
+  share: 0.44, // the share of a hand's work hours in the sowing window the fields take (the rest: wood, chores)
   oxen: 0.75, // a team of oxen's ploughing, in working hands
   room: 6,
   memory: 8,
@@ -382,7 +382,7 @@ const HERD = {
   openLean: 2,
   startMargin: 1.1,
   // the byre and the autumn count (sim/byre, VB-134): the count on autumn day 8 (doy 31) keeps what hay × margin feeds; old ages; meat a head
-  // (Kim, 31 Oct); fodder hours (base, a head of cattle, a sheep); slaughter hours; fresh meat keeps freshDays; salting makes saltPerHour
+  // (Kim, 31 Oct); slaughter hours; fresh meat keeps freshDays; salting makes saltPerHour
   // rations an hour; emergency meat is lean (half); a herd unfed starveDays running loses an animal a day; salt meat and smoked meat are
   // counts (Kim, 14 Dec 2026): meatNeed, the rations of salt meat a household wants put by for each member for the winter (Proposed:
   // ~15-20 kg of meat a person a year); meatLoss, the share of what is held lost in a year, whatever is held (Kim, 14 Dec 2026: a
@@ -397,7 +397,6 @@ const HERD = {
   old: HERD_OLD,
   oldEwe: 1 / 7,
   meat: HERD_MEAT,
-  fodder: [0.5, 0.15, 0.03],
   slaughter: HERD_SLAUGHTER,
   freshDays: 3,
   meatNeed: 2,

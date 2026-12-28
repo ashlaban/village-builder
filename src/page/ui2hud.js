@@ -166,9 +166,6 @@ const ui = {
   /** @type {string | null} */ dayHTML: null, // the day strip as last written
   /** @type {string | null} */ aheadHTML: null, // the lane ahead as last written
 };
-// done every day whatever the season's order; grinding (at the quern, or the trip to the mill) while there is
-// grain to grind (Kim, 11 Dec 2026: standing chores, switched on once)
-const DAILY_KINDS = ['fodder', 'grind'];
 const playedHouse = () => {
   const id = played(),
     hh = id >= 0 && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null,
@@ -732,11 +729,6 @@ const UI_CLICKS = {
       if (r === true) ui.pc = `t:${d.to}`;
     }
   },
-  pkeep: (d) => {
-    const r = playerPlan('keep', { i: +d.i, on: !!d.on }); // the pressed pin says it: words only on a refusal
-    ui.msg = null;
-    if (r !== true) sayResult(r, '');
-  },
   pmovecancel: () => {
     ui.pmove = ui.pinfo = null;
     sayResult(true, 'The order is kept.');
@@ -746,18 +738,6 @@ const UI_CLICKS = {
       playerPlan('sleep', d.off ? null : { from: ((+d.from % 24) + 24) % 24, until: ((+d.until % 24) + 24) % 24 }),
       d.off ? 'No hours for sleep now.' : 'The sleeping hours are changed.',
     ),
-  pdrop: (d) => {
-    const kinds = planNow()
-      .routine.map((r) => r.kind)
-      .filter((k) => k !== d.kind);
-    sayResult(playerPlan('routine', { kinds }), 'Dropped from the routine.');
-    ui.pc = 'sleep';
-  },
-  padd: (d) => {
-    const now = planNow().routine.map((r) => r.kind),
-      kinds = DAILY_KINDS.filter((k) => now.includes(k) || k === d.kind);
-    sayResult(playerPlan('routine', { kinds }), 'Back in the routine.');
-  },
   walk: (d, b, id) =>
     sayResult(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: ui.at }), 'Queued: walk here.'),
   chain: (d) =>
@@ -780,21 +760,35 @@ const UI_CLICKS = {
       `Queued: ${(d.name || b.textContent.trim()).toLowerCase()}.`,
     ),
   drop: (d) => sayResult(Sim.head(st, st.player.pawn, 'dropProject', { id: +d.id }), 'Given up.'),
-  // a field's crop this year, out of its turn, and its Plant task into the plan in the same tap (page/ui2land cropActs; Kim, 15 Dec)
+  // a field's crop this year, out of its turn, and its Plant task into the plan in the same tap (page/ui2land cropChoices; Kim, 15 Dec)
   sowturn: (d) => sowTurn(+d.tile, d.what, d.plant === '1'),
-  // what the head's own rule would do with the fields, taken by the player (sim/plans plan.idea; page/ui2land cropActs)
+  // what the head's own rule would do with the fields, taken by the player (sim/plans plan.idea; page/ui2land cropChoices)
   idea: () => {
     const hh = st.households[st.pawns[st.player.pawn].household],
       idea = hh && st.plans.households.get(hh.id)?.idea;
     if (!idea) return;
     if (idea.verb === 'sowOutOfTurn') return sowTurn(idea.args.tile, idea.args.crop, true);
     sayResult(Sim.head(st, st.player.pawn, idea.verb, { ...idea.args }), 'Done as suggested.');
+    unplantRested();
   },
 };
+// The Plant tasks of the household's fields set to rest are taken out of the plan, the last first (each by its place in the plan).
+function unplantRested() {
+  const { f } = playedHouse(),
+    rests = new Set(f.fields.filter((q) => VB['sim/crops'].CROPS[q.crop].fallow).map((q) => q.tile)),
+    tasks = planNow().tasks;
+  for (let i = tasks.length - 1; i >= 0; i--)
+    if (tasks[i].kind === 'plant' && rests.has(tasks[i].site)) playerPlan('remove', { i });
+}
 // Field `tile` takes `crop` (out of turn, or back to its turn), and with plant its Plant task goes into the plan: sown at its next sowing.
+// The choices fold, so that the crop's row shows what was set; a field set to rest has its Plant task taken out of the plan.
 function sowTurn(tile, crop, plant) {
   const fallow = VB['sim/crops'].CROPS[crop].fallow,
     r = Sim.head(st, st.player.pawn, 'sowOutOfTurn', { tile, crop });
+  if (r === true) {
+    ui.cinfo = null;
+    unplantRested();
+  }
   if (r !== true || fallow || !plant)
     return sayResult(r, fallow ? 'The field rests a year.' : `The field is to bear ${crop}: sown at its next sowing.`);
   sayResult(playerPlan('add', { plant: tile }), `Added to the plan: ${crop} sown here at its next sowing.`);
@@ -818,7 +812,7 @@ u2.u2.addEventListener('click', (e) => {
     pc = e.target.closest('[data-pc]');
   if (pc && st && played() >= 0) {
     ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
-    if (pc.closest('#u2Lpop')) ui.lpop = null; // the strip's small card gives way to the full one its i opens (playtest round 5)
+    ui.lpop = ui.lhands = ui.lstep = null; // the strip's small panel gives way to the card: never two over the map (playtest round 5; Kim, 28 Dec 2026)
     ui.msg = ui.pmove = ui.pinfo = null;
     redraw('plan');
     return renderHud(); // the map stays where it is: a task's card has "Show" for its place

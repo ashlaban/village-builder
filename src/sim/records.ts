@@ -365,7 +365,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
     cartMiss: 0, // carts, cartMiss: sim/carts; rack, boat: VB-300 (sim/drying)
     larder: [],
     fresh: [],
-    fodderDay: -1,
     aleSour: 0, // the souring ale's tally (sim/stores spoilAle)
     aleTried: null, // the day an ale evening was last tried in vain (sim/venues)
     poured: [],

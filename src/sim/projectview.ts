@@ -54,7 +54,7 @@ const FAMILY: Record<string, string> = {
 // The goals counted in trees, trips or loads, whose number the player sets: the most of one task (sim/wood FELL_MAX; the others' the same)
 const COUNTED = new Set(['wood', 'fishing', 'hunting', 'digging', 'brewing']);
 // The household's daily round, never a project even when the plan holds it as a one-off task
-const CHORE = new Set(['fodder', 'herd', 'spin']);
+const CHORE = new Set(['herd', 'spin']);
 type Win = { open: number; close: number; what: string };
 // A task of the plan a step stands for, or would once it is in the plan: `task` names it as the plan op `add` does; i its place among the
 // plan's tasks, null while it is not in the plan; hours its hand-hours in the step; set: the player gave it its hour
