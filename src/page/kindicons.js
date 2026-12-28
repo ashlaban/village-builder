@@ -373,6 +373,8 @@ const KIND_ICON = {
   raisestage: 'build',
   mendfacility: 'build',
   enlargechurch: 'build',
+  wallchurch: 'wall',
+  churchstone: 'stone',
   brew: 'ale',
   salt: 'salt',
   slaughter: 'meat',

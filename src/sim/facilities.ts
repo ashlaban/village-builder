@@ -331,7 +331,7 @@ function worked(st: State, j: Job, dt: number, a: Agent | null) {
 function villageWork(st: State, v: Village, at: number, c: Cal, post: Post) {
   for (const plan of Projects.projectsOf(st, 'village', v.id)) {
     const s = plan.facility !== undefined ? plan.steps[plan.open] : null;
-    if (!s || Projects.lacks(s, s.timber)) continue; // its timber is fetched first (sim/parish)
+    if (!s || !Projects.supplied(s)) continue; // its timber or its stone is fetched first (sim/parish, sim/churchstone)
     const { kind, place, hours } = Projects.workStep(s);
     post(`${kind}:v${v.id}.p${plan.id}`, place, { village: v.id, hours, project: plan.id }, kind, {
       type: 'village',

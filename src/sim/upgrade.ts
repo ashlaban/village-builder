@@ -10,6 +10,7 @@ import { register, issue } from './commands.ts';
 import { notLivingWhy } from './records.ts';
 import { fillFromHome } from './building.ts';
 import * as Projects from './projects.ts';
+import { stoneKey } from './churchstone.ts';
 import { makingOf } from './makings.ts';
 import * as Stores from './stores.ts';
 import { hands } from './targets.ts';
@@ -37,7 +38,7 @@ import { roundOf, hallWhy } from './greathouse.ts';
 //   task of the plan (the goal `upgrade`, what 'timber': the making `timberhouse`, sim/timberhouse, the timber at home first) and by a
 //   crowded household's head's own rule (ownTimber)
 
-const { projectsOf, lacks } = Projects;
+const { projectsOf, lacks, stoneShort } = Projects;
 
 // The `g` of an upgrade or an outbuilding goal: the rung or outbuilding to build (`what`).
 type WhatArg = { what?: string | null; site?: number };
@@ -539,6 +540,15 @@ function withTrips(f: Farmstead, hh: Household, list: PlanStep[], p: ProjectPlan
           keys: p ? [`timber:b${f.id}.${p.id}`, `timber:b${f.id}.${p.id}b`] : [],
         });
     }
+    const stone = stoneShort(s);
+    if (stone > 0)
+      out.push({
+        kind: 'churchstone',
+        hours: KINDS.churchstone.hours,
+        n: stone,
+        from: -Infinity,
+        keys: p ? [stoneKey(f.id, p), `${stoneKey(f.id, p)}b`] : [],
+      });
     out.push({ kind: s.kind, hours: s.hours, n: 1, from: -Infinity });
   });
   return out;
