@@ -325,7 +325,6 @@ const newAgent = (id: number, rand: () => number) =>
     journey: null,
     job: null,
     inside: true,
-    anim: 'idle',
     hand: null,
     face: 1,
     stride: rand() * 6,
@@ -376,7 +375,6 @@ function makeHousehold(R: State | Kit, id: number, f: Farmstead, members: number
   if (R.liveHouseholds) R.liveHouseholds.push(id);
   f.household = id;
   f.line = holder;
-  f.state = 'occupied';
   noteLine(R, f);
   for (const m of members) R.pawns[m].household = id;
   Graph.made(R, hh, f.village);

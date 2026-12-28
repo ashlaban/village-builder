@@ -91,12 +91,12 @@ function partsOf(st: State, v: Village): Parts {
     shame = 0,
     known = 0,
     craft = 0;
-  // @reads farmstead.state: a ruin told from an empty farm, in the one walk of the village's farms
+  // @reads farmstead.ruin: a ruin told from an empty farm, in the one walk of the village's farms
   for (const id of v.farmsteads) {
     const h = st.farmsteads[id].household,
       hh = h === null ? null : st.households[h];
     if (!hh || hh.dissolved) {
-      if (st.farmsteads[id].state !== 'ruin') empty++; // a ruin is no farm any more
+      if (!st.farmsteads[id].ruin) empty++; // a ruin is no farm any more
       continue;
     }
     farms++;

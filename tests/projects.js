@@ -196,7 +196,7 @@ const woodTaken = (hh) => -moved(hh, 'build', 'wood');
     .filter((p) => p.alive && p.age >= 18 && Sim.settlementIdOf(st, p) === 0 && !VB['sim/holding'].landed(st, p.id))
     .map((p) => p.id)
     .slice(0, 2);
-  for (const f of st.farmsteads) if (f.household === null) f.state = 'ruin';
+  for (const f of st.farmsteads) if (f.household === null) f.ruin = true;
   VB['sim/farmclaims'].askLand(st, st.demand[0], v.id, { plot: v.id }, st.t);
   const plan = X.livePlots(st, v)[0];
   assert(
