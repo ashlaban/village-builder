@@ -284,6 +284,9 @@ async function build(seed, scenario, size, save = null, quick = false, land = {}
   zt = cam.z;
   vel.x = vel.y = 0;
   loader.classList.add('done');
+  // a new game starts with the plan and the projects put away (Kim, 28 Dec 2026); a loaded one with the plan in sight
+  planOver();
+  ui.planOff = !save;
   // a quick start asks nothing: the scenario's suggested pawn is played at once
   if (site && !landFirst) closeSite(); // a solo landing left for another game: its choice of a site ends with it (page/ui2site)
   if (landFirst) openSite(seed);

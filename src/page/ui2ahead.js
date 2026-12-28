@@ -335,7 +335,6 @@ const LANE_SAY = {
   unset: 'Planned work given to nobody by name: whoever is free takes it. Drag it onto a person to give it to them.',
   spare:
     'Clay and stone nobody is waiting for: dug when there is time, on no day. Drag it onto a person to give it to them.',
-  sugg: 'Work your household could do now. It is not in the plan, so nobody does it. Tap one to plan it.',
 };
 // A row's mark in the gutter, a button to its panel: `key` the row's, its icon, name and sentence.
 function laneMark(key, icon, name, say) {
@@ -595,34 +594,6 @@ function laneHTML(A, P) {
         : '') +
       '</div>';
   }
-  // the work the household's ways suggest and its plan does not hold (Kim, 10 Dec: a household planned by hand does only what its plan
-  // holds; the rules' ideas wait for the player's tap): one row, its mark in the gutter, a chip a suggestion from now on
-  const sugg = laneSuggested();
-  if (sugg.length)
-    rows +=
-      `<div class="u2-lrow u2-lane sugg">${laneMark('s', 'plus', 'Suggested', LANE_SAY.sugg)}` +
-      `<span class="u2-lsugg" style="left:${lanePct(now)}">` +
-      sugg
-        .map((j) => {
-          const lp = `s:${j.key}`,
-            on = ui.lpop === lp,
-            icon = actIcon(KIND_ICON[j.kind] || 'hoe'),
-            name = jobName(j.kind, j.key);
-          LANE_POPS[lp] = {
-            icon,
-            name,
-            hours: j.hours ?? Sim.KINDS[j.kind].hours,
-            say: 'Only suggested: nobody does it until you plan it.',
-            add: j.key,
-            site: j.site,
-          };
-          return (
-            `<button type="button" class="u2-lgap sugg${on ? ' sel' : ''}" data-lp="${esc(lp)}" aria-expanded="${on}" ` +
-            `aria-label="${esc(`Suggested: ${name}`)}" title="${esc(name)}">${icon}</button>`
-          );
-        })
-        .join('') +
-      '</span></div>';
   const span = laneSpan();
   // the strip made much larger, or back (Kim, 15 Dec): a button beside the span's
   head +=
@@ -916,13 +887,6 @@ function laneLyingCard(arg) {
         : '') +
       `<button type="button" class="u2-chip" data-hud="fly" data-tile="${x.tile}">${actIcon('target')}Show</button>`,
   };
-}
-// The jobs the played head's household was suggested (sim/jobs: a household planned by hand; job.suggested), in the order posted; none
-// for a pawn that is no head, or a household planned automatically.
-function laneSuggested() {
-  const { hh } = playedHouse();
-  if (!hh || hh.holder !== st.player.pawn) return [];
-  return VB['sim/jobs'].suggestedTo(st, hh.id);
 }
 // The card of a window with nothing planned: its icon, its deadline and the days left, and the act that plans it, the callout's own.
 function laneGapCard(tile) {

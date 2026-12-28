@@ -532,7 +532,7 @@ function placeView(i, id, hh, f) {
   });
   const keep = wellAct(i); // the well's Maintain or Rebuild, on the well's own tile (page/ui2well)
   if (keep) acts.push(keep);
-  acts.push(...mendActs(hh, i));
+  acts.push(...mendActs(hh, i), ...ideaActs(hh, i));
   if (i === f.house) {
     const brew = tripActs('brew', i, facts);
     if (brew) acts.push(brew);

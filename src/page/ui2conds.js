@@ -69,6 +69,25 @@ const mendActs = (hh, i) => {
     ),
   );
 };
+// The other work the played head's household is suggested, on the ring of the tile it is done at (the grinding on the house's), nobody's
+// until a tap plans it: the plan strip has no row of it (Kim, 28 Dec 2026). Left out is what has an act of its own there: mending
+// (mendActs), the trips and the brewing (page/ui2wood TRIPS), the felling, and the slaughter (page/ui2cull).
+const IDEA_OWN = new Set(['mendfacility', 'slaughter', 'wood', 'firewood']);
+const ideaActs = (hh, i) => {
+  if (!planNow() || hh.holder !== played()) return [];
+  const byName = new Map(); // one of a kind
+  for (const j of VB['sim/jobs'].suggestedTo(st, hh.id))
+    if (j.site === i && !IDEA_OWN.has(j.kind) && !TRIPS[j.kind] && !byName.has(jobName(j.kind, j.key)))
+      byName.set(jobName(j.kind, j.key), j);
+  return [...byName].map(([name, j]) =>
+    act({ hud: 'planadd', target: j.key }, actIcon(KIND_ICON[j.kind] || 'hoe'), name, {
+      group: GROUP_OF_TYPE[Sim.KINDS[j.kind].type] || 'more',
+      say: `${name}: add to the plan`,
+      plan: true,
+      recipe: actRecipe(j.kind, {}, j.hours ?? Sim.KINDS[j.kind].hours, tripLegs(i, givesLoad(j.kind) ? 1 : 0)),
+    }),
+  );
+};
 // warning: an outbuilding or a workshop of the farm worn below its mending, which nothing in the plan sees to (Kim, 28 Dec 2026: planning
 // by hand, nothing said so). Its fixes put the mending of each into the plan.
 conditionAlert('worn', {

@@ -1,8 +1,8 @@
 // @suite extended
 // The start planned by hand (Kim, 28 Dec 2026: "Start with an empty plan"), in real Chromium on a phone's screen: a new game holds no planned
-// work, and what the household's ways suggest stands in its own row while the game is still paused; the marks of the rows that are no person's, and each
-// suggestion, tell what they are on a tap, one panel at a time; a suggestion planned is a bar of the plan, dragged at once onto another
-// member. `node tests/browser-emptyplan.js OUTDIR` also leaves screenshots in OUTDIR.
+// work, and the plan strip and the Projects panel are put away ("When starting a new game the plan should not be open"). The strip has no
+// row of suggestions: what the household's ways suggest is planned from the ring of its tile, while the game is still paused. The mark of
+// the row that is no person's tells what it is on a tap; one panel at a time; a task planned is dragged at once onto another member. `node tests/browser-emptyplan.js OUTDIR` also leaves screenshots in OUTDIR.
 const { builtPage, routeAssets } = require('./lib/page');
 const { chromium } = require('playwright'),
   assert = require('node:assert'),
@@ -21,7 +21,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       reducedMotion: 'reduce',
     }),
     errors = [];
-  page.setDefaultTimeout(60000);
+  page.setDefaultTimeout(30000);
   page.on('pageerror', (e) => errors.push(e.stack || e.message));
   await page.route(/^https?:\/\//, (r) =>
     /pixi(\.min)?\.js/.test(r.request().url())
@@ -37,7 +37,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
       body: browserHTML(
         html.replace(
           HOOK,
-          `${HOOK} window.__plan = { get st() { return st; }, Sim: () => Sim, draw: () => redraw('sheet', 'marks', 'plan') };`,
+          `${HOOK} window.__plan = { get st() { return st; }, Sim: () => Sim, draw: () => redraw('sheet', 'marks', 'plan'), open: (i) => { ui.at = i; ui.aheadHTML = null; redraw('sheet', 'marks', 'plan'); } };`,
         ),
       ),
     }),
@@ -50,7 +50,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#genGo');
   await page.waitForSelector('#choose:not([hidden])');
   await page.click('#choosePlay');
-  await page.waitForSelector('.u2-ahead .u2-lgap.sugg');
+  await page.waitForSelector('#u2PlanBtn[aria-pressed]');
   await page.waitForTimeout(2000); // the camera's flight
   const shot = (name) => out && page.screenshot({ path: path.join(out, name) }),
     tap = async (sel) => {
@@ -70,30 +70,40 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
         return { t: st.t, routine: P.routine.length, tasks: P.tasks.map((t) => [t.key, t.who || null]) };
       }),
     bars = () => page.locator('.u2-ahead .u2-lbar').count();
-  // 1. nothing is planned, on anyone's lane; the suggestions stand though no hour has passed
+  // 1. nothing is planned, and the plan is put away until its button is tapped
   const p0 = await plan();
   assert.deepStrictEqual([p0.routine, p0.tasks], [0, []], 'an empty plan');
-  assert.strictEqual(await bars(), 0, 'no bar on any lane');
+  const shown = () =>
+    page.evaluate(() => ['u2Ahead', 'u2Proj'].filter((k) => !document.getElementById(k).hidden).join());
+  assert.strictEqual(await shown(), '', 'neither the plan nor the projects are open');
+  assert.strictEqual(await page.getAttribute('#u2PlanBtn', 'aria-pressed'), 'false', 'its button says so');
   await shot('1-start.png');
-  // 2. what each row is, on a tap of its mark
-  await tap('.u2-lane.sugg .u2-lwho');
-  let up = await panels();
-  assert(up.length === 1 && /nobody does it/.test(up[0]), `the suggestions explained: ${JSON.stringify(up)}`);
-  await shot('2-why.png');
-  await tap('.u2-lane.sugg .u2-lwho');
+  await tap('#u2PlanBtn');
+  assert.strictEqual(await shown(), 'u2Ahead', 'opened by its button');
+  assert.strictEqual(await bars(), 0, 'no bar on any lane');
+  assert.strictEqual(await page.locator('.u2-ahead .u2-lgap').count(), 0, 'nor a suggestion');
+  await shot('2-open.png');
+  // 2. what the row that is no person's is, on a tap of its mark
   await tap('.u2-lane.unset .u2-lwho');
-  up = await panels();
+  const up = await panels();
   assert(up.length === 1 && /whoever is free/.test(up[0]), `the unassigned row explained: ${JSON.stringify(up)}`);
   await tap('.u2-lane.unset .u2-lwho');
-  // 3. a suggestion's panel, and the plan taking it up
-  await tap('.u2-lgap.sugg[data-lp^="s:grind"]');
-  up = await panels();
-  assert(
-    up.length === 1 && /Grind grain/.test(up[0]) && /Plan/.test(up[0]),
-    `a suggestion's panel: ${JSON.stringify(up)}`,
-  );
-  await shot('3-suggestion.png');
-  await tap('.u2-lpop [data-hud="lplan"]');
+  // 3. the grinding is suggested: planned from the ring of the house, a tap or two in
+  const open = (i) =>
+    page.evaluate((at) => {
+      const { st } = window.__plan;
+      window.__plan.open(at ? st.farmsteads[st.households[st.pawns[st.player.pawn].household].farmstead].house : -1);
+    }, i);
+  await open(true);
+  await page.waitForTimeout(500);
+  const grind = '[data-hud="planadd"][data-target^="grind"]';
+  if (!(await page.locator(grind).count())) await tap('[data-hud="ringgrp"][data-slot="home"]');
+  await shot('3-ring.png');
+  await tap(grind); // what it takes
+  assert.strictEqual((await plan()).tasks.length, 0, 'the first tap only tells what it takes');
+  await tap(grind);
+  await open(false);
+  await page.waitForTimeout(500);
   assert.deepStrictEqual((await plan()).tasks.length, 1, 'planned');
   assert.strictEqual(await page.locator('.u2-ahead .u2-lbar:not(.mine)').count(), 0, 'every bar is of the plan');
   await shot('4-planned.png');
