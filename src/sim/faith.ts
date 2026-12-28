@@ -52,6 +52,17 @@ const BELIEFS = [
     about: 'The stricter it is held, the more grain a household gives when another asks for food.',
     words: ['Give of your plenty', 'Help those in need', 'Turn nobody in need away'],
   },
+  {
+    key: 'holydays',
+    label: 'Holy days',
+    bent: 'piety',
+    about: 'The stricter it is held, the more days people leave their work to gather.',
+    words: [
+      'Work goes on, even at the rites',
+      'Work rests for the rites',
+      'Work rests for the rites and each week’s evening',
+    ],
+  },
 ] as const;
 type Belief = (typeof BELIEFS)[number]['key'];
 const N = BELIEFS.length,
@@ -216,4 +227,9 @@ const teachings = (st: State, v: number) =>
     step: stepOf(x),
     word: BELIEFS[k].words[stepOf(x)],
   }));
-export { BELIEFS, FAITH, holds, born, season, teachings };
+// How the parish of village v holds a belief, as the place of its word in BELIEFS: the middle one before it has settled any
+const taughtAt = (st: State, v: number, belief: Belief) => {
+  const x = st.villages[v].teaching?.[AT[belief]];
+  return x === undefined ? 1 : stepOf(x);
+};
+export { taughtAt, BELIEFS, FAITH, holds, born, season, teachings };

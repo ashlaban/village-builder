@@ -71,10 +71,11 @@ function planned(
   key: string,
   k: string,
   site: number,
+  project?: unknown,
 ): true | RecordStep | typeof SUGGEST | null {
   if (owner && owner.type === 'village') return adoptVillage(st, owner.id, key, k, site);
   if (!owner || owner.type !== 'household') return true;
-  if (byHand(st, owner.id)) return byHandStep(st, owner.id, key, k, site);
+  if (byHand(st, owner.id)) return byHandStep(st, owner.id, key, k, site, project);
   if (!carried(k)) return adoptByKey(st, owner.id, key, k, site);
   // an automatic head adopts what its rule proposes as a task of the household's plan (pawn controller step 3; Kim, 3 Dec)
   const hh = st.households[owner.id];
@@ -128,6 +129,7 @@ function byHandStep(
   key: string,
   k: string,
   site: number,
+  project?: unknown,
 ): true | RecordStep | typeof SUGGEST | null {
   if (plotOf(st, hid, key)) return true;
   if (carried(k)) return taskStep(st, hid, key, k, site, carries, false);
@@ -135,7 +137,8 @@ function byHandStep(
   if (s) return s;
   for (const p of projectsOf(st, 'household', hid)) {
     const y = p.steps[p.open];
-    if (y && y.kind === k) return true;
+    // the plan the job names, where it names one: an upkeep only offered stays a suggestion beside one the player ordered
+    if (y && y.kind === k && (project === undefined || p.id === project)) return p.offered ? SUGGEST : true;
   }
   return SUGGEST;
 }
@@ -357,7 +360,7 @@ function refreshJobs(st: State, c: Cal, everyone = false, onlyHh: number | null 
     if (only && k !== only) return;
     gave = true; // held back for the plan, the due-queue asks again the next hour: a task added in the window is posted then
     if (k === null) throw new Error(`a task ${key} posted with no kind (sim/jobs)`);
-    const s = planned(st, owner, key, k, site);
+    const s = planned(st, owner, key, k, site, extra?.project);
     if (!s) return;
     if (opened && !st.jobs.has(key)) opened.push(handed(st, post(st, key, k, owner, site, extra), s));
     else handed(st, post(st, key, k, owner, site, extra), s);
@@ -501,4 +504,7 @@ on('planEdited', 'sim/jobs', (st: State, { household }) => {
   if (editsWait || hourly !== null || !hh || hh.dissolved || hh.farmstead === null) return;
   refreshJobs(st, cal(st.t), false, household);
 });
-export { post, refreshJobs, morningReview, waitEdits };
+// The jobs household hid was suggested and has not planned (job.suggested), in the order posted
+const suggestedTo = (st: State, hid: number) =>
+  [...(st.jobsBy.get(`household:${hid}`) || [])].filter((j) => j.suggested).sort((a, b) => a.id - b.id);
+export { post, refreshJobs, morningReview, waitEdits, suggestedTo };

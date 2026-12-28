@@ -1427,6 +1427,8 @@ export interface ProjectPlan {
   /** a restoring pawn's project: the game hour it was begun (sim/farmclaims) */
   since?: number;
   guests?: number[];
+  /** an upkeep nobody asked for, of a household planned by hand: its job is a suggestion until its plan takes it up (sim/facilities) */
+  offered?: true;
   /** true when begun beside a plan (sim/projectplans) */
   side?: boolean;
   /** a gate's plan: the side of the house it turns to, 0 to 5 (sim/gateturn) */

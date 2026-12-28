@@ -133,12 +133,13 @@ culture's customs.
 | --- | --- | --- |
 | Faiths | Christian-like faiths first, other models later. Everyone shares one faith from the start; that is for now, later there is more variance, so the game keeps a list of faiths, and each person's own | Decided, 27 Dec (Kim); that a child takes the faith of the more devout parent is Proposed |
 | Gathering houses | The green until a church stands, then the chapel for its village's evening and the larger churches for the rite of the villages round it (People, Where pawns meet; Goods, A church raised together) | Decided, 27 Dec (Kim) |
-| The first beliefs | Alms, and holy days (how many days work rests). No fasting for now | Decided, 28 Dec (Kim); holy days not built |
-| How a belief is held | Each person holds a belief more or less strictly, from 0 to 1. It starts by character (alms by generosity), is learned from the parents and in part (0.3) from what the parish teaches, and drifts once a season towards the people one deals with, what one learned young and one's own character | Proposed |
+| The first beliefs | Alms, and holy days (how many days work rests). No fasting for now | Decided, 28 Dec (Kim) |
+| How a belief is held | Each person holds a belief more or less strictly, from 0 to 1. It starts by character (alms by generosity, holy days by piety), is learned from the parents and in part (0.3) from what the parish teaches, and drifts once a season towards the people one deals with, what one learned young and one's own character | Proposed |
 | Whoever leads is heard | At each evening and rite, those present move a little (0.02 of the way, more the more devout) towards what the leader holds. So a parish led by the open-handed grows open-handed | Proposed |
 | What a parish teaches | Settled each season: the mean of what its grown people hold, the devout counting for more. Told in three words, loosely, as from the start, and strictly; a change of the word is news | Proposed |
 | Whose belief acts | A person acts between its own belief and the parish's teaching, the more devout the nearer the teaching | Proposed |
 | Alms | When another household asks for food, the giver's own reserve (0 to 40 days of need, by its generosity) counts for less the stricter it holds alms: held fully it gives all of it, held not at all it keeps as much again. Its floor and its seed are never touched | Proposed |
+| Holy days | How often work rests is the parish's teaching, not each person's choice. As a rule work rests for the season's rite, three days a year. Held strictly, it rests for each week's evening too, which then begins at 15 instead of 18 (3 of a day's 12 working hours, 12 times a year). Held loosely, work goes on even at the rites, and only those with nothing to do come | Proposed |
 | A parish that parts | A parish far from the rest in its beliefs may part and keep a faith of its own | Proposed; not built |
 
 [Design index](../../design.md#sections-2-to-17) · ← [9. Exchange, goodwill and obligations](09-exchange-goodwill-and-obligations.md) · [11. Settlements, towns and regions](11-settlements-towns-and-regions.md) →

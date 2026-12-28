@@ -105,7 +105,7 @@ const OCCASIONS: Record<OccasionKind, { from: number; to: number; overrides: boo
   funeral: { from: 16, to: 21, overrides: true, at: 'At a funeral ale', go: 'Walking to a funeral ale' },
   harvest: { from: 16, to: 21, overrides: false, at: 'At a harvest home', go: 'Walking to a harvest home' },
   // the ale evening (VB-522): from the end of work to ALE_EVENING.until; the season's rite: at RITE.hour for RITE.hours, a holy day: who
-  // goes leaves its work for it (Kim, 28 Dec 2026).
+  // goes leaves its work for it (Kim, 28 Dec 2026). What a parish teaches of holy days can change both (sim/faith; call's `stops`).
   ale: {
     from: WORK_HOURS[1],
     to: ALE_EVENING.until,
@@ -176,6 +176,7 @@ function call(
   hours: number[],
   forIds: number[],
   later = 0,
+  stops = OCCASIONS[kind].overrides,
 ) {
   const K = OCCASIONS[kind],
     start = day + K.from + later,
@@ -194,7 +195,7 @@ function call(
     ...(place.church ? { church: place.church } : {}),
     start,
     end: day + K.to + later,
-    overrides: K.overrides,
+    overrides: stops,
     asked,
     come: [],
     due: asked.length ? asked[0].leave : day + K.to,

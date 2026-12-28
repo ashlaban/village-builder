@@ -127,4 +127,16 @@ assert.ok(
   again.occasions.some((o) => o.church === 'chapel'),
   'a church is one after a load',
 );
+// holy days (VB-2402; sim/faith): by its parish's teaching work rests for the rites (as a rule), for the week's evening too, or for neither
+{
+  const rests = (x) => {
+    for (const v of st.villages) v.teaching = [0.5, x];
+    const o = [rites(1)[0], evenings()[0]];
+    return o.map((o) => [((o.start % DAY) + DAY) % DAY, o.overrides]);
+  };
+  const { EVENING } = VB['sim/rules'];
+  assert.deepStrictEqual(rests(0.5), [[RITE.hour, true], [EVENING.hour, false]]); // prettier-ignore
+  assert.deepStrictEqual(rests(0), [[RITE.hour, false], [EVENING.hour, false]]); // prettier-ignore
+  assert.deepStrictEqual(rests(1), [[RITE.hour, true], [EVENING.hour - EVENING.holy, true]]); // prettier-ignore
+}
 console.log('churchgoing ok');
