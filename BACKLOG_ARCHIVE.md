@@ -1222,3 +1222,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2418](backlog/VB-2418.md) | Other farms order iron of a neighbour too | - | 1 | M | Heads not played order iron made for a smithy; a played head is asked first |
 | [VB-2419](backlog/VB-2419.md) | Firewood, timber and new work in the Projects panel | - | 1 | M | The store as rows on the projects' timeline, the amount of firewood, and a row that adds work |
 | [VB-2422](backlog/VB-2422.md) | The hammer beside the farmstead is gone: the build mode is the one way to build | - | 2 | S | The old Build up button and its yard list removed |
+| [VB-2421](backlog/VB-2421.md) | Every building on the farm can be the goal | - | 2 | M | The goal flag on every building of the farm |
