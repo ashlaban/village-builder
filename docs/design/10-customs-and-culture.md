@@ -123,4 +123,22 @@ are traits and each culture gives their distribution.
 | Values and customs | Values do not vote: a practice changes by attitudes, as before. They move attitudes only through the rules of the traits (openness and piety on how fast and how far a pawn's attitudes move), and they join chemistry, so people of like values befriend each other | Proposed, 15 Nov |
 | Watched | The wrap-up (VB-063) reports each culture's four means over 150 years, and each trait's mean and spread among the living: a trait whose spread collapses or whose mean runs to a tail has been selected for, and the report names the rule that did it. Reported, with no target (the island is not held to a distribution) | Proposed, 15 Nov |
 
+### Religion (Kim, 27 and 28 December 2026)
+
+Separate from culture and alike in its working: a faith's beliefs are held by each person, learned at home, moved by company, and settled
+by a body of people. That body is the parish, those who keep the season's rite together, not the village. A belief is never one of the
+culture's customs.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Faiths | Christian-like faiths first, other models later. Everyone shares one faith from the start; that is for now, later there is more variance, so the game keeps a list of faiths, and each person's own | Decided, 27 Dec (Kim); that a child takes the faith of the more devout parent is Proposed |
+| Gathering houses | The green until a church stands, then the chapel for its village's evening and the larger churches for the rite of the villages round it (People, Where pawns meet; Goods, A church raised together) | Decided, 27 Dec (Kim) |
+| The first beliefs | Alms, and holy days (how many days work rests). No fasting for now | Decided, 28 Dec (Kim); holy days not built |
+| How a belief is held | Each person holds a belief more or less strictly, from 0 to 1. It starts by character (alms by generosity), is learned from the parents and in part (0.3) from what the parish teaches, and drifts once a season towards the people one deals with, what one learned young and one's own character | Proposed |
+| Whoever leads is heard | At each evening and rite, those present move a little (0.02 of the way, more the more devout) towards what the leader holds. So a parish led by the open-handed grows open-handed | Proposed |
+| What a parish teaches | Settled each season: the mean of what its grown people hold, the devout counting for more. Told in three words, loosely, as from the start, and strictly; a change of the word is news | Proposed |
+| Whose belief acts | A person acts between its own belief and the parish's teaching, the more devout the nearer the teaching | Proposed |
+| Alms | When another household asks for food, the giver's own reserve (0 to 40 days of need, by its generosity) counts for less the stricter it holds alms: held fully it gives all of it, held not at all it keeps as much again. Its floor and its seed are never touched | Proposed |
+| A parish that parts | A parish far from the rest in its beliefs may part and keep a faith of its own | Proposed; not built |
+
 [Design index](../../design.md#sections-2-to-17) · ← [9. Exchange, goodwill and obligations](09-exchange-goodwill-and-obligations.md) · [11. Settlements, towns and regions](11-settlements-towns-and-regions.md) →

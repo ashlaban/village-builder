@@ -11,6 +11,7 @@ const { issue } = VB['sim/commands'],
   surplus = (st, hh) => VB['sim/spare'].spare(st, hh, 'give'),
   { floorOf, dailyNeed } = VB['sim/hunger'],
   { HELP } = VB['sim/rules'];
+Object.assign(VB['sim/faith'].FAITH, { inclined: 0, noise: 0 }); // everyone holds alms half way, so it neither adds to a gift nor takes from it
 const fresh = () => {
   const st = scenario('founders', 1); // seed 1 (7 until the natural landmarks, 22 Dec 2026: the two also talked on the way)
   const [a, b] = st.households.filter((h) => !h.dissolved && h.holder !== null);
@@ -180,11 +181,11 @@ let checks = 0;
       e = Rules.explain(st, 'allowance', c);
     assert.deepStrictEqual(
       e.parts.map((p) => p.key),
-      ['slack', 'goodwill', 'opinion', 'reserve', 'patron', 'mood'],
+      ['slack', 'goodwill', 'opinion', 'reserve', 'alms', 'patron', 'mood'],
     ); // VB-708: the tie's term
     assert.strictEqual(e.parts[1].factor, 0, 'a null receiver: no goodwill term');
     assert.strictEqual(e.parts[2].factor, 0, 'nor opinion term');
-    const calm = Math.max(0, e.unclamped - e.parts[5].factor); // the allowance without the mood term
+    const calm = Math.max(0, e.unclamped - e.parts[6].factor); // the allowance without the mood term
     assert(
       Math.abs(calm - surplus(st, hh)) < 1e-9,
       `household ${hh.id}: allowance ${calm} without mood, surplus ${surplus(st, hh)}`,

@@ -11,6 +11,7 @@ import { hoursBetween, withinDay, byLand } from './villagehours.ts';
 import { passage } from './boating.ts';
 import { tieOf } from './ties.ts';
 import { bufferOf } from './traits.ts';
+import { holds } from './faith.ts';
 import { grainOf } from './stores.ts';
 import { askDaysAt } from './foodneed.ts';
 import { spare } from './spare.ts';
@@ -50,6 +51,21 @@ Rules.contribute({
   value: (st: State, c: DealCtx) => {
     if (c.from === null) throw new Error('allowance without a giving household');
     return -(bufferOf(st, c.giver) - HELP.floorDays) * dailyNeed(st, c.from);
+  },
+});
+// alms (Kim, 28 Dec 2026; sim/faith): what the giver believes of giving to those in need moves that reserve: held as strictly as can be it
+// gives all of it, held not at all it keeps as much again, and half way, as all are from the start, it neither adds nor takes
+Rules.contribute({
+  rule: 'allowance',
+  source: 'sim/help',
+  key: 'alms',
+  label: 'Alms',
+  tunables: ['TRAITS.acts.generosity.reserve', 'HELP.floorDays'],
+  value: (st: State, c: DealCtx) => {
+    if (c.from === null) throw new Error('allowance without a giving household');
+    if (c.giver === null) return 0;
+    const alms = holds(st, c.giver, 'alms', st.farmsteads[c.from.farmstead].village);
+    return (2 * alms - 1) * (bufferOf(st, c.giver) - HELP.floorDays) * dailyNeed(st, c.from);
   },
 });
 // A gift of n grain, as the command `give` (source 'help'): its actor is the giver's holder, or the household itself without one, or
