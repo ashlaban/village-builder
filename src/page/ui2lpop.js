@@ -198,6 +198,12 @@ function lanePopHTML(key) {
     f += fact(`<span class="u2-lpicon">${progRing(X.frac)}</span>`, `${Math.round(Math.min(1, X.frac) * 100)}%`);
   if (hours) f += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
   if (W) f += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
+  // field work by the patch, a patch one of the field's 49 small hexes: how many the plan has done on the first day it stands on
+  if (X.patches && X.patches.days.length) {
+    const [d, n] = X.patches.days[0],
+      day = d === Math.floor(st.t / Sim.DAY) ? 'today' : `on ${laneDayN(d * Sim.DAY)}`;
+    f += fact(actIcon(KIND_ICON.plow), `${n} of ${X.patches.all} ${day}`);
+  }
   if (X.spare) f += fact(actIcon('wait'), 'When there is time');
   let h =
     `<header><span class="u2-lpicon">${X.icon}${progRing(X.frac || 0)}</span><b>${esc(X.name)}</b></header>` +

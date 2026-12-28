@@ -459,6 +459,7 @@ function laneHTML(A, P) {
       hands: s && s.who && s.who.length ? [...s.who] : (bars && e && e.who) || [],
       hours: e && e.hours ? e.hours.mid : undefined,
       spare: !!(e && e.spare),
+      patches: A.lanes ? VB['sim/ahead'].patchDays(st, A.lanes, e ? e.key : t.key) : null, // a field's, by the day (page/ui2lpop)
       t0: pin ? pin.t0 : undefined,
       t1: pin ? pin.t1 : e ? e.ends : undefined,
       frac: pin ? pin.frac : 0, // its share done: the green ring round its icon, as its pin's on the map
