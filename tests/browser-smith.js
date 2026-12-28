@@ -102,6 +102,21 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     await press(way);
     await page.waitForFunction((x) => !document.querySelector(x), way, { timeout: 10000 }).catch(() => {});
     assert.strictEqual(await page.locator(way).count(), 0, 'in the plan, no longer a button');
+    // a neighbour's iron on the way too, on a line of its own with its price: bought there, it is on order and no button more
+    await page.evaluate(() => {
+      const T = window.__smithTest,
+        { VB, st } = T,
+        near = VB['sim/farmways'].neighbours(st, T.farm(), 27);
+      for (const [o] of near) if (o.holder !== null) VB['sim/stores'].put(st, o, 'metal/iron', 14, 'plot');
+      VB['sim/board'].countAll(st);
+      T.stale();
+    });
+    const buy = '.u2-goal .u2-goalway li.deal button[data-hud="buygood"]';
+    await page.waitForSelector(buy);
+    assert.match(await page.locator('.u2-goal li.deal .u2-anum').first().textContent(), /[1-9]/, 'its price');
+    await press(buy);
+    await page.waitForFunction((x) => !document.querySelector(x), buy);
+    assert.match(await page.locator('.u2-goal .u2-goalway').textContent(), /ordered, and not home yet/);
     await press('.u2-goal .u2-goalflag');
     assert.strictEqual(await goal(), null, 'dropped');
     assert.strictEqual(await page.locator(entry).count(), 0, 'and its entry gone');
