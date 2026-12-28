@@ -893,6 +893,8 @@ export interface Job {
   boothId?: number;
   /** a roofless household's job, before other work (VB-1544) */
   shelter?: boolean;
+  /** asked for the whole island, whoever owns it (sim/building timberWork; sim/jobs islandJob) */
+  isle?: boolean;
   /** timber fetched to a site of felling (sim/building) */
   onSite?: boolean;
   /** a building's timber at the farm, set down on its household's timber pile (sim/building drawHome) */

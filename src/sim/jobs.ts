@@ -270,8 +270,9 @@ function post(st: State, key: string, kind: string, owner: OwnerRef | null, site
 }
 // A plot's steps and an empty farm's restoration are asked for the whole island, every review hour, whoever owns them.
 // a staked booth's raising (VB-1172), a booth's water (VB-1601), a site's steps (VB-787, a plot's; but a farm's own site's, j.home,
-// asked at its farm: sim/sites farmWork, VB-1937)
-const islandJob = (j: Job) => (!!j.plot && !j.home) || j.kind === 'restore' || j.kind === 'booth';
+// asked at its farm: sim/sites farmWork, VB-1937), a building's timber trips (`isle`: sim/building timberWork), which are their household's: its
+// own review does not take them down, so that a tree half felled is gone on with and the morning's plan holds them (Kim, 28 Dec 2026)
+const islandJob = (j: Job) => (!!j.plot && !j.home) || j.kind === 'restore' || j.kind === 'booth' || !!j.isle;
 // The due-queue's ask of each time-bound kind: its own rule (a shared rule, as the byre's, posts only that kind there).
 const DUE_RULES: AskRule[][] = [];
 afterLoad('sim/jobs', 35, () => DUE_RULES.push(...WINDOWED.map((k) => [ruleOf(k)]))); // once sim/plandays has its WINDOWED

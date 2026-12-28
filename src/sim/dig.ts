@@ -10,6 +10,7 @@ import { YEAR_DAYS, DAY, PEAT, SPEED, cal } from './rules.ts';
 import * as M_sim_methods from './methods.ts';
 import { targetOf, plansIn, taskAt, goalGot } from './steps.ts';
 import { bfs, hexSteps } from './hex.ts';
+import { canWalk } from './routes.ts';
 import { walkable, reachTiles } from './walking.ts';
 import { isOutland } from './territory.ts';
 import * as Stores from './stores.ts';
@@ -342,8 +343,10 @@ function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: 
     want.some((g) => (known[g] >= 0 ? !diggable(st, hh, f, known[g], g) : known.year !== year)) ||
     (want.includes('peat') && known.year !== year); // far is read again a year on
   const at = stale ? search(st, hh, f) : known;
+  // a ground reached over winter's ice is out of reach once it thaws (Kim, 28 Dec 2026)
+  const there = (g: Good) => at[g] >= 0 && canWalk(st, f.house, at[g]);
   // peat first, when the wood is far or summer is ending; else the good it holds fewest loads of
-  if (want.includes('peat') && at.peat >= 0 && (at.far || cal(st.t).sday >= PEAT.late))
+  if (want.includes('peat') && (at.far || cal(st.t).sday >= PEAT.late) && there('peat'))
     return { tile: at.peat, good: 'peat' };
   const passed = leaves(st, hh, f, want, at);
   let best: Good | null = null;
@@ -353,7 +356,8 @@ function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: 
       g !== passed &&
       at[g] >= 0 &&
       fireHome(st, hh, at[g]) &&
-      (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best))
+      (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best)) &&
+      there(g)
     )
       best = g;
   return best ? { tile: at[best], good: best } : null;
@@ -481,7 +485,7 @@ const KIND = {
     }
     if (distantWanted(st, hh)) {
       const t = distantTile(st, hh, f);
-      if (t >= 0) post(`dig:h${hh.id}:${t}`, t, { farm: f, good: 'clay', hours: DIG.hours });
+      if (t >= 0 && canWalk(st, f.house, t)) post(`dig:h${hh.id}:${t}`, t, { farm: f, good: 'clay', hours: DIG.hours });
     }
   },
 };

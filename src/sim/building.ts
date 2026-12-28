@@ -137,7 +137,13 @@ function fetchTimber(v: Village, n: TimberSite | null, post: Post, home = false)
 // Asked once for the island: in each village with wood, its cottages being built on a plot (the village's, or a household's for its heir),
 // then at each farm its booth's cottage and each of its household's open project steps that carries timber (a boat, VB-300; a cart, a
 // barn's walls, VB-255; several at once, VB-1414).
-function timberWork(st: State, holder: unknown, at: unknown, c: Cal, post: Post) {
+function timberWork(st: State, holder: unknown, at: unknown, c: Cal, put: Post) {
+  const post: Post = (key, site, extra, kind, owner) => {
+    // a trip that stands is for the step its project is at now, which may be a later one than when it was posted
+    const j = st.jobs.get(key);
+    if (j && extra) j.timberFor = extra.timberFor;
+    put(key, site, { ...extra, isle: true }, kind, owner);
+  };
   for (const v of st.villages) {
     // the timber at home first, however it came: felled, bought or given, in a village with no wood too (Kim, 26 Dec 2026)
     for (const id of v.farmsteads) {

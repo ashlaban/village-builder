@@ -94,6 +94,8 @@ type Ctx = Lists & {
   due: Map<number, Job>;
   heads: Map<number, number>;
   at: Map<number, number>;
+  house: number | null; // the household's house, where its ways are asked from
+  cut: Map<Job, boolean>; // the tasks asked about, whether no way leads there (cutOff)
   levied: Set<number>; // the levied members: their village's tasks are their own hours' to give, never the levy's
 };
 const capOf = (ctx: Ctx, id: number) => ctx.cap.get(id) ?? 0; // every member weighed has its hours
@@ -245,6 +247,8 @@ function weighDay(st: State, hh: Household, c: Cal, view = false) {
       due: new Map(), // pawn -> the task with a deadline today it is the hand for
       heads: new Map(), // pawn -> the tasks that come first at the head of its list (pressing)
       at: new Map(members.map((p: Pawn) => [p.id, tileHere(st, st.agents[p.id])])), // pawn -> where its last task given leaves it
+      house: hh.farmstead === null ? null : st.farmsteads[hh.farmstead].house,
+      cut: new Map(),
       levied: new Set(members.filter((p: Pawn) => Levies.levied(st, hh, p, view)).map((p: Pawn) => p.id)),
     };
   const share = slackOf(st, hh.id);
@@ -653,7 +657,8 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     let room = roomFor(st, ctx, id, j);
     // one too far off for the hours its plan would fill is given the whole day where it is the member's first: else no day would hold it
     if (room <= ways + 1e-9 && !ctx.given.has(id)) room = capOf(ctx, id);
-    if (m[1] >= KINDS[j.kind].hands || room - ways <= 1e-9 || m[0] >= left) {
+    // no hours for a task no way leads to (cut off by the thaw): its hand would stand idle for them (Kim, 28 Dec 2026)
+    if (m[1] >= KINDS[j.kind].hands || room - ways <= 1e-9 || m[0] >= left || cutOff(st, ctx, j)) {
       spare.push(pair);
       continue;
     }
@@ -671,6 +676,13 @@ function man(st: State, H: Head, pairs: Pair[], ctx: Ctx) {
     place(st, ctx, id, j, s, had - capOf(ctx, id));
   }
   for (const [s, id, j] of spare) further(ctx, id, j.key, s);
+}
+// Whether no way leads from the household's house to task j's site, asked once an allotment for a task about to be given hours.
+function cutOff(st: State, ctx: Ctx, j: Job) {
+  if (ctx.house === null || j.site === null || j.site === undefined || j.site < 0) return false;
+  let no = ctx.cut.get(j);
+  if (no === undefined) ctx.cut.set(j, (no = !M_sim_routes.canWalk(st, ctx.house, j.site)));
+  return no;
 }
 // Task j given member id for h hours, at fit s, placed on its list (man's last step): one that presses (pressing: a cold house's fire)
 // heads the list of the member best fit for it. A task with a deadline today that waits unmanned goes first in its hand's list too, after
@@ -816,10 +828,18 @@ function slotCtx(st: State, day: HouseholdDay, members: Pawn[], cap: (id: number
     due: new Map(),
     heads: new Map(),
     at: new Map(members.map((p) => [p.id, lastSite(st, day.lists[p.id]) ?? tileHere(st, st.agents[p.id])])),
+    house: houseOf(st, members),
+    cut: new Map(),
     levied: new Set(
       members.filter((p) => p.household !== null && Levies.levied(st, st.households[p.household], p)).map((p) => p.id),
     ),
   };
+}
+// The house of the household `members` are of, or null.
+function houseOf(st: State, members: Pawn[]) {
+  const hid = members.length ? members[0].household : null,
+    farm = hid === null ? null : st.households[hid].farmstead;
+  return farm === null ? null : st.farmsteads[farm].house;
 }
 // Where a member's list leaves it: the site of the last task in it with one (as man sets ctx.at), or null.
 function lastSite(st: State, list: string[] | undefined) {

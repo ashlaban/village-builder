@@ -278,8 +278,11 @@ if (hc && bog >= 0) {
     const cartful = { kind: 'dig', good: 'clay', site: first.tile, loads: 2, owner: { type: 'household', id: hh.id } };
     check(VB['sim/kinds'].KINDS.dig.make(s, {}, cartful, 1, hh) === 1, 'a cart is not filled past the stock');
     hh.goods.clay = 1;
+    const walks = (i) => VB['sim/routes'].canWalk(s, f.house, i); // no way there: not dug (Kim, 28 Dec 2026)
     // a test's write: rock iron ore on a tile it may dig, wanted, of which none is held
-    const t = Array.from({ length: s.w.N }, (_, i) => i).find((i) => !s.w.deposit[i] && D.mayDig(s, hh, f, i));
+    const t = Array.from({ length: s.w.N }, (_, i) => i).find(
+      (i) => !s.w.deposit[i] && D.mayDig(s, hh, f, i) && walks(i),
+    );
     [s.w.deposit[t], s.w.depositLeft[t]] = [DEPOSIT.IRON, 100];
     hh.digAt['ore/iron'] = t;
     for (const x of s.plans.households.get(hh.id).season)
@@ -292,7 +295,7 @@ if (hc && bog >= 0) {
     );
     // with bog ore in reach too, the ore whose bloom takes fewer hours, never half a bloom of each
     const bog = Array.from({ length: s.w.N }, (_, i) => i).find(
-      (i) => i !== t && !s.w.deposit[i] && D.mayDig(s, hh, f, i),
+      (i) => i !== t && !s.w.deposit[i] && D.mayDig(s, hh, f, i) && walks(i),
     );
     [s.w.deposit[bog], s.w.depositLeft[bog]] = [DEPOSIT.BOG_IRON, 100];
     hh.goods.clay = 4;
