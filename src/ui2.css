@@ -3410,6 +3410,12 @@ p.u2-pinfo {
 .u2-wnote {
   margin: 0;
 }
+.u2 .u2-wask {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 .u2-wtab th svg {
   width: 18px;
   height: 18px;
