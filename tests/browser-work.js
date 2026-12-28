@@ -62,7 +62,7 @@ assert(html.includes('window.__work'), 'page hook exists');
     assert.strictEqual(await at('ui.site'), small, 'another size keeps the hex');
     await at(`trayTap(${small}); redraw('tray');`);
     assert.strictEqual(await at('ui.place'), 'church', 'its place is being chosen');
-    assert.ok(await page.locator('.u2-tgo').isDisabled(), 'no Build before a hex is chosen');
+    await page.locator('.u2-tgo[disabled]').waitFor(); // no Build before a hex is chosen; drawn on the next frame
     const tile = await choose();
     assert.ok(tile >= 0, 'a tile is marked');
     await build();
