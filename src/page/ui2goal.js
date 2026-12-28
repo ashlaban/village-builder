@@ -1,4 +1,4 @@
-// @sys page/ui2goal: the household's goal (VB-2400): a workshop flagged where it cannot be begun yet, the act to do next in the alert
+// @sys page/ui2goal: the household's goal (VB-2401): a workshop flagged where it cannot be begun yet, the act to do next in the alert
 // column, and the way to it on a tap.
 // The way is the game's (Sim.goalPath, sim/goalpath), drawn here and nowhere reckoned: goalFlag and goalWay may stand on any card.
 // The work of the acts on the way: its name, by its job kind.
