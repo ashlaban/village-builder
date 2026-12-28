@@ -7,6 +7,7 @@ import { DAY, RITE, EVENING, SEASON_DAYS, WORK, cal } from './rules.ts';
 import * as Traits from './traits.ts';
 import { ofAge } from './ages.ts';
 import { unplanned } from './records.ts';
+import { churchRule } from './customs.ts';
 import { faithOf } from './faith.ts';
 import { handsOf, seasonKey } from './grants.ts';
 
@@ -36,11 +37,15 @@ type HolyClaim = {
 // @state st.holyToday: {day, by: {pawn id: the hours claimed of it}} of the last day a gathering that stops work was called; written only
 //   here: laid as it is called (sim/venues), a pawn's cut to the hours it spends there as it joins and leaves (sim/occasions).
 
-// The chance that pawn id comes to a gathering of its faith: to the rite by its piety, to the village evening by its sociability.
-const comes = (st: State, id: number, kind: HolyDay['kind']) =>
-  kind === 'rite'
-    ? RITE.come + RITE.piety * Traits.of(st, id, 'piety')
-    : EVENING.come * (0.5 + Traits.of(st, id, 'sociability'));
+// The chance that pawn id of village vid comes to a gathering of its faith: to the rite by its piety, or whatever its piety where the
+// village has voted it a duty (sim/customs churchRule); to the village evening by its sociability.
+const isBound = (st: State, vid: number) => churchRule(st, vid) === 'bound';
+const comes = (st: State, id: number, kind: HolyDay['kind'], vid: number) =>
+  kind === 'rite' && isBound(st, vid)
+    ? RITE.bound
+    : kind === 'rite'
+      ? RITE.come + RITE.piety * Traits.of(st, id, 'piety')
+      : EVENING.come * (0.5 + Traits.of(st, id, 'sociability'));
 // The hours of the working day of game hour `at` that lie in [from, to].
 function working(from: number, to: number, at = from) {
   const d = Math.floor(at / DAY) * DAY;
@@ -62,8 +67,9 @@ VB.counter('holyReckoned', "Members' hours of a season's holy days reckoned for 
 // The hours the faith is reckoned to claim of household hh on each holy day of season `at` from game day `from` on: [[day, hours]], each
 // of its adults of that faith's hours by the chance it goes, times its hands (`hands`).
 function claims(st: State, hh: Household, at: number, from: number, hands: (p: Pawn) => number) {
-  const H = planFor(st, hh, at);
-  if (!H) return [];
+  const H = planFor(st, hh, at),
+    vid = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
+  if (!H || vid === null) return [];
   return H.days
     .filter((d) => d.day >= from)
     .map((d): [number, number] => {
@@ -72,7 +78,7 @@ function claims(st: State, hh: Household, at: number, from: number, hands: (p: P
         const p = st.pawns[id];
         if (!p.alive || !ofAge(st, p) || faithOf(p) !== H.faith) continue;
         VB.count.holyReckoned++;
-        n += Math.min(1, comes(st, id, d.kind)) * d.hours * hands(p);
+        n += Math.min(1, comes(st, id, d.kind, vid)) * d.hours * hands(p);
       }
       return [d.day, n];
     });
@@ -146,4 +152,19 @@ function today(st: State, id: number, day: number): [number, number] {
 }
 export type { HolyClaim, HolyDay };
 const X_PAGE = ['setAside', 'claimOf', 'around'] as const;
-export { X_PAGE as PAGE, setAside, comes, hoursOf, plan, claims, byWeek, lay, claimOf, around, went, left, today };
+export {
+  X_PAGE as PAGE,
+  setAside,
+  isBound,
+  comes,
+  hoursOf,
+  plan,
+  claims,
+  byWeek,
+  lay,
+  claimOf,
+  around,
+  went,
+  left,
+  today,
+};

@@ -13,7 +13,8 @@ import { hoursBetween } from './villagehours.ts';
 import { SOCIAL, addTie } from './ties.ts';
 import * as Traits from './traits.ts';
 import * as Encounters from './encounters.ts';
-import { opinionOf } from './relations.ts';
+import { opinionOf, remember } from './relations.ts';
+import { seaBetween } from './sea.ts';
 import { seen } from './finery.ts';
 import * as Stores from './stores.ts';
 import { free } from './agents.ts';
@@ -48,6 +49,7 @@ declare module '../types.ts' {
 M_sim_eventkinds.eventKinds('sim/venues', {
   aleEvening: { keep: 'short', group: 'custom' }, // a holder's open house on a barrel of its ale (VB-522)
   rite: { keep: 'generation', group: 'custom' }, // the season's rite on a village green, and who led it (VB-522)
+  missedRite: { keep: 'short', group: 'custom' }, // a household bound to go to the rite that kept everyone home (Kim, 28 Dec 2026)
   greenEvening: { keep: 'short', group: 'custom' }, // a game week's evening on a village green, and who led it (Kim, 27 Dec 2026)
 });
 
@@ -324,7 +326,13 @@ function gatheringsAhead(st: State, vid: number) {
   if (at && (at.riteDays || !keepsOwnDays(st, at)))
     for (let days = 0; days < YEAR / DAY; days++)
       if (heldToday(st, at, cal(st.t + days * DAY))) {
-        out.push({ kind: 'rite', village: at.id, church: commonPlace(st, at, churches).church, days, rest: holy > 0 });
+        out.push({
+          kind: 'rite',
+          village: at.id,
+          church: commonPlace(st, at, churches).church,
+          days,
+          rest: riteRests(st, at.id),
+        });
         break;
       }
   return out;
@@ -339,7 +347,7 @@ function planHolyDays(st: State) {
     const holy = taughtAt(st, v.id, 'holydays'),
       seat = riteSeat(st, v, churches),
       days: Holy.HolyDay[] = [];
-    if (holy > 0 && seat !== null) {
+    if (seat !== null && riteRests(st, seat)) {
       const i = RITE.days.findIndex((d) => d[0] === c.season),
         at = st.villages[seat],
         walk = seat === v.id ? 0 : hoursBetween(st, v.id, seat);
@@ -362,6 +370,44 @@ function planHolyDays(st: State) {
     Holy.plan(st, v.id, seasonKey(c), days);
   }
 }
+// Whether work stops for the rite held in village vid: its parish's teaching (sim/faith), as a rule yes; and wherever its meeting has
+// voted going to it a duty (sim/customs churchRule).
+const riteRests = (st: State, vid: number) => taughtAt(st, vid, 'holydays') > 0 || Holy.isBound(st, vid);
+// The households of those asked (`ids`) to the rite of village v who are bound to send someone: its own parish's, of a village that has
+// voted it a duty, where a grown person is left to keep the house.
+function boundTo(st: State, v: Village, ids: number[], seats: (number | null)[]) {
+  const out = new Set<number>();
+  for (const id of ids) {
+    const hid = st.pawns[id].household,
+      hh = hid === null ? null : st.households[hid],
+      vid = !hh || hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village;
+    if (!hh || vid === null || seats[vid] !== v.id || !Holy.isBound(st, vid)) continue;
+    if (hh.members.filter((m) => st.pawns[m].alive && ofAge(st, st.pawns[m])).length > 1) out.add(hh.id);
+  }
+  return [...out];
+}
+VB.counter('riteMissed', 'Households bound to go to a rite none of whom came (sim/venues missed)');
+// The rite is over: whoever led it thinks a little less of the head of each household bound to send someone (o.bound) that kept everyone
+// home, unless the sea lies between (Kim, 28 Dec 2026).
+function missed(st: State, o: Occasion, leader: number) {
+  for (const hid of o.bound ?? []) {
+    const hh = st.households[hid];
+    if (hh.dissolved || hh.holder === null || hh.farmstead === null || hh.holder === leader) continue;
+    if (hh.members.some((m) => o.come.includes(m))) continue;
+    if (seaBetween(st, st.farmsteads[hh.farmstead].house, o.tile)) continue;
+    VB.count.riteMissed++;
+    remember(st, leader, hh.holder, 'missedRite');
+    log(
+      st,
+      `Nobody came to the rite from the household of ${fullName(st.pawns[hh.holder])}, though it is a duty there.`,
+      {
+        kind: 'missedRite',
+        pawn: hh.holder,
+        other: leader,
+      },
+    );
+  }
+}
 // On a rite's day, at midnight (sim/clock): each village that keeps rites (riteSeat) and whose day it is calls one; the adults whose rite
 // it is come, each at RITE.come + RITE.piety × its piety, however far they walk. Under 'common' days, those of a village with no place of
 // its own (a lone farm) within RITE.reach walking hours of a rite go to the nearest. Under 'own' days, the adults of any other village
@@ -377,11 +423,11 @@ function callRites(st: State) {
   if (!held.length) return;
   const asked = new Map(), // a village to {ids, hours}
     going = new Set();
-  const ask = (g: number, m: number, h: number, scale: number) => {
+  const ask = (g: number, m: number, home: number, h: number, scale: number) => {
     const p = st.pawns[m];
     if (!p.alive || !ofAge(st, p) || going.has(m)) return;
     VB.count.occasionAsked++;
-    if (!(rnd(st.rng.occasions) < Holy.comes(st, m, 'rite') * scale)) return;
+    if (!(rnd(st.rng.occasions) < Holy.comes(st, m, 'rite', home) * scale)) return;
     going.add(m);
     if (!asked.has(g)) asked.set(g, { ids: [], hours: [] });
     asked.get(g).ids.push(m);
@@ -409,7 +455,7 @@ function callRites(st: State) {
     if (!list) continue;
     for (const m of hh.members)
       for (const [g, h, share] of list) {
-        ask(g, m, h, share);
+        ask(g, m, vid as number, h, share);
         if (going.has(m)) break;
       }
   }
@@ -418,9 +464,11 @@ function callRites(st: State) {
     const a = asked.get(v.id);
     if (!a) continue;
     VB.count.riteCalled++;
-    // whether work stops for it is its parish's teaching (sim/faith), as a rule yes
-    const rests = taughtAt(st, v.id, 'holydays') > 0;
-    Holy.lay(st, call(st, 'rite', day, commonPlace(st, v, churches), a.ids, a.hours, [], 0, rests));
+    const rests = riteRests(st, v.id),
+      o = call(st, 'rite', day, commonPlace(st, v, churches), a.ids, a.hours, [], 0, rests),
+      bound = rests ? boundTo(st, v, a.ids, seats) : [];
+    if (bound.length) o.bound = bound;
+    Holy.lay(st, o);
   }
 }
 // The rite's leader: of those standing at it, the holder highest in piety × regard (sim/regard; read now, stored nowhere but in its event); with
@@ -491,7 +539,7 @@ function callEvenings(st: State) {
       const p = st.pawns[m];
       if (!p.alive || !ofAge(st, p)) continue;
       VB.count.occasionAsked++;
-      if (!(rnd(st.rng.occasions) < Holy.comes(st, m, 'evening'))) continue;
+      if (!(rnd(st.rng.occasions) < Holy.comes(st, m, 'evening', at[0]))) continue;
       let a = asked.get(at[0]);
       if (!a) asked.set(at[0], (a = { ids: [], hours: [] }));
       a.ids.push(m);
@@ -510,7 +558,14 @@ function callEvenings(st: State) {
   }
 }
 onEnd('ale', { end: (st: State, o, pre, present, far) => aleEnds(st, o, present, far) });
-onEnd('rite', { before: lead, end: ledEnds('rite', 'The rite') });
+const riteEnds = ledEnds('rite', 'The rite');
+onEnd('rite', {
+  before: lead,
+  end: (st: State, o, led: ReturnType<typeof lead>, present, far) => {
+    riteEnds(st, o, led, present, far);
+    if (led) missed(st, o, led.id);
+  },
+});
 onEnd('evening', { before: lead, end: ledEnds('greenEvening', 'The village evening') });
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {

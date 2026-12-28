@@ -528,6 +528,7 @@ const RITE = {
   come: 0.3,
   piety: 0.6,
   mix: 0.2,
+  bound: 0.85, // the chance an adult comes where its village has voted it a duty: someone keeps the house (Proposed)
   spread: 5, // a village's own rite falls within this many days after the season's day (VB-775)
   days: [
     [0, 0],
@@ -859,6 +860,7 @@ const TRAITS = Object.freeze({
     'brokeFaith',
     'ranLate',
     'keptBack',
+    'missedRite',
   ]),
 });
 const X_PAGE = [

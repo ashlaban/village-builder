@@ -1328,7 +1328,7 @@ export interface Fit {
 export interface Proposal {
   by: number;
   year: number;
-  what: 'routine' | 'lots';
+  what: 'routine' | 'lots' | 'churchgoing';
   value: string;
 }
 export interface VillagePlan extends PlanBase {
@@ -1342,6 +1342,8 @@ export interface VillagePlan extends PlanBase {
   lotsHad: Record<number, Record<string, number>> | null;
   routineLeft: { by: any; days: Record<string, number> } | null;
   lotsRule: string | null;
+  /** whether going to the rite is a duty, once the meeting has voted on it (sim/customs churchRule) */
+  churchRule: string | null;
 }
 // st.plans (sim/plans): the standing plans by holder, the pawns' plan records (sim/steps), the due-queue (sim/plandays), the project
 // plans (sim/projects) and the counters of their ids.
@@ -1618,6 +1620,8 @@ export interface Occasion extends OccasionPlace {
   come: number[];
   due: number;
   fresh?: Record<number, number>;
+  /** the households whose village has made it a duty to come (sim/venues) */
+  bound?: number[];
 }
 /** An answer an offer waits for (sim/offers): its key, the pawn who gives it, and yes, no or not yet (null). */
 export interface Answer {

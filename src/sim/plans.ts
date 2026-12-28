@@ -185,6 +185,7 @@ const VILLAGE_EMPTY = {
   lotsHad: null,
   routineLeft: null,
   lotsRule: null,
+  churchRule: null,
 };
 // A dissolved household's plan goes with it, its reservations with the plan, and its entries leave the due-queue.
 function dropPlan(st: State, type: PartyKind, id: number) {
