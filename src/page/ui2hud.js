@@ -8,7 +8,7 @@ const ui = {
   // ---- what is open ----
   /** @type {string | null} the open sheet: only 'build' draws one (Kim: sheets are not the main way to tell) */
   tab: null,
-  /** @type {{text: string, bad?: boolean} | null} the answer to the last act, or why it was refused */
+  /** @type {{text: string, bad?: boolean, goal?: string} | null} the answer to the last act, or why it was refused */
   msg: null,
   /** the tile whose panel and ring are open, or -1 */
   at: -1,
@@ -623,7 +623,11 @@ const UI_CLICKS = {
   // a workshop (page/ui2smith workshopActs): the head's project of the making `target`
   workshop: (d, b, id) => {
     const V = Sim.workshopsView(st, st.pawns[id].household).find((x) => x.what === d.target);
-    if (V && V.lacks) return sayResult(`${V.lacks}: ${workshopWorth(V)}`);
+    if (V && V.lacks) {
+      sayResult(`${V.lacks}: ${workshopWorth(V)}`);
+      ui.msg.goal = d.target; // its flag beside the words (page/ui2goal)
+      return;
+    }
     sayResult(
       Sim.command(st, {
         actor: id,

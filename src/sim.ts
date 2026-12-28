@@ -96,6 +96,7 @@ import * as M_sim_mending from './sim/mending.ts';
 import * as M_sim_market from './sim/market.ts';
 import * as M_sim_notices from './sim/notices.ts';
 import * as M_sim_trading from './sim/trading.ts';
+import * as M_sim_goalpath from './sim/goalpath.ts';
 import * as M_sim_opportunities from './sim/opportunities.ts';
 import { actorView, forPawn } from './sim/opportunities.ts';
 import * as M_sim_overview from './sim/overview.ts';
@@ -201,6 +202,7 @@ const PAGE_MODULES = [
   ['sim/market', M_sim_market],
   ['sim/notices', M_sim_notices],
   ['sim/trading', M_sim_trading],
+  ['sim/goalpath', M_sim_goalpath],
   ['sim/opportunities', M_sim_opportunities],
   ['sim/overview', M_sim_overview],
   ['sim/society', M_sim_society],

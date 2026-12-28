@@ -49,6 +49,10 @@ module.exports = function check(st, bad, $) {
     )
       bad.push(`household ${hh.id}: toolHours ${JSON.stringify(T)}`);
   }
+  // the household's goal (sim/workshops): absent, or a workshop
+  for (const hh of st.households)
+    if (hh.goal !== undefined && !VB['sim/workshops'].SHOPS.has(hh.goal))
+      bad.push(`household ${hh.id}: goal ${JSON.stringify(hh.goal)}`);
   for (const p of st.pawns) {
     const w = p.wish;
     if (w === undefined || w === null) continue;

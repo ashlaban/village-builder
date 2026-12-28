@@ -3,6 +3,7 @@
 import type { Farmstead, Household, State } from '../types.ts';
 import { decisionsOf, type Prereq } from './decisions.ts';
 import { makingOf } from './makings.ts';
+import { underWay } from './projects.ts';
 import { woodTiles } from './forest.ts';
 import { waysTo } from './ways.ts';
 import { stoneSource } from './building.ts';
@@ -73,10 +74,13 @@ function stepOf(at: At, act: Act, asked: Prereq[], path: Path, why: string | nul
   return { act, state, why, needs };
 }
 
+const UNDER_WAY = 'it is being built';
 // A making begun (sim/makings): held by what its check says where all it needs is there (a building under way), or where it gives no needs
 function begun(at: At, what: string, path: Path): Step {
-  const { st, hh, f } = at,
-    M = makingOf(what)!,
+  const { st, hh, f } = at;
+  // one under way is waited for: its loads are its own work's to use, and none are gathered for a second
+  if (underWay(st, hh.id, what)) return { act: { do: 'project', what }, state: 'held', why: UNDER_WAY, needs: [] };
+  const M = makingOf(what)!,
     loads = Records.FACILITY[what]?.stages.map((s) => s.loads ?? {}) ?? [];
   return stepOf(at, { do: 'project', what }, M.needs?.(st, hh, f) ?? [], path, M.why(st, hh, f, {}), (k) =>
     loads.reduce((n, l) => n + (l[k] ?? 0), 0),
@@ -206,4 +210,5 @@ function nextActs(step: Step): Act[] {
   return out;
 }
 
-export { goalPath, nextActs, WAYS_TO };
+const X_PAGE = ['goalPath', 'nextActs'] as const;
+export { X_PAGE as PAGE, goalPath, nextActs, WAYS_TO };

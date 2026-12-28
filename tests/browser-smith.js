@@ -88,6 +88,27 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
       assert(!(await underWay(what)), `${what}: not begun`);
     }
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-lacks.png` });
+    // the goal (page/ui2goal): the flag beside what is lacking sets it, its entry opens with the act to do next and the way, whose act goes
+    // into the plan at a tap, and the same flag there drops it
+    const goal = () => page.evaluate(() => window.__smithTest.hh().goal ?? null),
+      press = (q) => page.evaluate((x) => document.querySelector(x).click(), q),
+      entry = '#u2 [data-k="alert-goal"]';
+    await show('smithy');
+    await tap('smithy');
+    await press('#u2Pins .u2-goalflag');
+    assert.strictEqual(await goal(), 'smithy');
+    await page.waitForSelector('.u2-goal .u2-goalway li.short');
+    assert.match(await page.locator(entry).first().getAttribute('aria-label'), /Goal: smithy/);
+    const way = '.u2-goalway button[data-target^="pick:"], .u2-goalway button[data-target^="quarry:"]';
+    assert.ok(await page.locator(way).count(), 'the stone can be ordered at once');
+    if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-goal.png` });
+    await press(way);
+    await page.waitForFunction((x) => !document.querySelector(x), way, { timeout: 10000 }).catch(() => {});
+    assert.strictEqual(await page.locator(way).count(), 0, 'in the plan, no longer a button');
+    await press('.u2-goal .u2-goalflag');
+    await page.waitForTimeout(500);
+    assert.strictEqual(await goal(), null, 'dropped');
+    assert.strictEqual(await page.locator(entry).count(), 0, 'and its entry gone');
     // the makings at home: the first tap shows what it takes, the second begins it, and the act is gone from the ring
     await page.evaluate((house) => {
       const T = window.__smithTest,

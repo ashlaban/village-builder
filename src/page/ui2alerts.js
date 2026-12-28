@@ -55,7 +55,7 @@ function frostEarliest() {
   return 2 * Sim.SEASON_DAYS + Math.max(0, Math.min(Sim.SEASON_DAYS - 1, d));
 }
 /** @typedef {{k: string, level: number, icon: string, n: string, line: string, event?: boolean, dismissable?: boolean, go?: any, fix?: any, life?: any,
- *   offer?: any, at?: number}} Alert */
+ *   offer?: any, goal?: string, at?: number}} Alert */
 // ---- 2. condition alerts: one conditionAlert(k, spec) each, declared in page/ui2conds ----
 // A spec has a static part, fixed when it is declared, and a dynamic part, read from the game each time the alerts are worked out:
 //   static   level        'info', 'warning' or 'problem' (a look may give another, for a level that changes: the fire's, the stores')
@@ -68,7 +68,7 @@ function frostEarliest() {
 //                         tile's chain)}
 //            key(x)       what follows k in its key, so that each reading is its own entry ('store-hay'); none: the key is k
 /** @typedef {'info' | 'warning' | 'problem'} AlertLevel */
-/** @typedef {{line: string, n?: string, icon?: string, level?: AlertLevel, go?: any, fix?: any, offer?: any}} AlertLook */
+/** @typedef {{line: string, n?: string, icon?: string, level?: AlertLevel, go?: any, fix?: any, offer?: any, goal?: string}} AlertLook */
 /** @typedef {{level?: AlertLevel, icon?: string, dismissable?: boolean, each?: boolean, check: (hh: any, f: any) => any,
  *   look: (x: any) => AlertLook, key?: (x: any) => string}} ConditionSpec */
 /** @type {Map<string, ConditionSpec>} the conditions in the order declared: the column sorts by level */
@@ -97,6 +97,7 @@ function conditionAlerts(k, spec, hh, f) {
     };
     if (spec.dismissable) a.dismissable = true;
     if (L.offer) a.offer = L.offer;
+    if (L.goal) a.goal = L.goal;
     if ('go' in L) a.go = L.go;
     if ('fix' in L) a.fix = L.fix;
     return a;
@@ -230,6 +231,8 @@ function alertFit(n, room) {
         : ALERT_STEP;
   return { step, shown, rest: n - shown };
 }
+// What an entry unfolds: a life event's, a proposal's and the goal's (page/ui2goal) their own, any other its words and its act
+const alertUnfold = (a) => (a.life ? lifePanel(a) : a.offer ? offerPanel(a) : a.goal || alertPanel(a));
 function alertColumn(list, room) {
   const order = alertOrder(list),
     { step, rest } = alertFit(order.length, room);
@@ -246,7 +249,7 @@ function alertColumn(list, room) {
           `${a.offer ? offerOpens(a.offer) : 'data-hud="pinfo"'} ` + // a match: the table (page/ui2table)
           `data-slot="yinfo" data-k="alert-${a.k}" aria-pressed="${open}" aria-label="${esc(`${cap(ALERT_LEVEL[a.level])}: ${a.line}`)}" ` +
           `title="${esc(a.line)}">${a.icon}${a.n ? `<b>${esc(a.n)}</b>` : ''}</button>` +
-          `${open ? (a.life ? lifePanel(a) : a.offer ? offerPanel(a) : alertPanel(a)) : a.offer && ui.yinfo === null ? offerSlip(a) : ''}</div>`
+          `${open ? alertUnfold(a) : a.offer && ui.yinfo === null ? offerSlip(a) : ''}</div>`
         );
       })
       .join('')
