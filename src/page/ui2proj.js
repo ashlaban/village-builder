@@ -24,7 +24,12 @@ const PROJ_NAME = {
   boilsalt: 'Salt',
   dig: 'Digging',
 };
-const projName = (P) => (P.kind === 'crop' ? cap(P.name) : PROJ_NAME[P.kind] || PROJ_NAME[P.icon] || kindName(P.icon));
+const projName = (P) =>
+  P.kind === 'crop'
+    ? cap(P.name)
+    : P.kind === 'shop'
+      ? WORKSHOPS[P.name].label // a workshop begun (page/ui2smith)
+      : PROJ_NAME[P.kind] || PROJ_NAME[P.icon] || kindName(P.icon);
 const PROJ_STEP = { sow: 'sowing', harvest: 'harvest', clear: 'clearing' };
 const projStepName = (label) => PROJ_STEP[label] || (LANE_SHORT[label] || kindName(label)).toLowerCase();
 // A step in a sentence: "the barley harvest", "haymaking", "wood"
@@ -46,7 +51,9 @@ const projIcon = (P) =>
       ? actIcon('hay')
       : P.kind === 'torp'
         ? goodIcon('torp')
-        : actIcon(P.icon === 'chop' || P.icon === 'build' ? P.icon : KIND_ICON[P.icon] || 'hoe');
+        : P.kind === 'shop'
+          ? WORKSHOPS[P.name].icon()
+          : actIcon(P.icon === 'chop' || P.icon === 'build' ? P.icon : KIND_ICON[P.icon] || 'hoe');
 const projStepIcon = (s) => actIcon(s.label === 'harvest' ? 'sickle' : KIND_ICON[s.kind] || 'hoe');
 const projFaces = (crew) => crew.map((m) => faceImg(m, 'face')).join('');
 
@@ -228,7 +235,8 @@ function projWhy(v, P) {
           `${esc(projEnd(s.win)[1])} before ${P.kind === 'crop' ? esc(projOf(P, s.label)) : 'it'} is done.`,
       );
   }
-  if (P.kind === 'torp') out.push(`Ready about ${esc(laneDate(P.steps.at(-1).end))}.`);
+  if (P.todo) out.push('Nobody works at it yet: it is not in the plan.');
+  else if (P.kind === 'torp' || P.kind === 'shop') out.push(`Ready about ${esc(laneDate(P.steps.at(-1).end))}.`);
   if (out.length) return out;
   const tight = P.steps.filter((s) => s.win).sort((a, b) => a.win.close - a.end - (b.win.close - b.end))[0];
   return [
@@ -251,12 +259,16 @@ function projMore(v, P) {
   const show = P.tiles.length
     ? `<button type="button" class="u2-jshow" data-hud="projshow" data-k="${esc(P.key)}">${ICON.minimap}Show on the map</button>`
     : '';
+  // a workshop nobody is set to: a household planned by hand raises it only once its work is in the plan
+  const plan = P.todo
+    ? `<button type="button" class="u2-jshow" data-hud="planadd" data-target="${esc(P.todo)}">${actIcon('plus')}Put it in the plan</button>`
+    : '';
   return (
     `<div class="u2-jmore"><p>${projWhy(v, P).join('<br>')}</p>` +
     `<ul>${[...P.steps]
       .sort((a, b) => a.start - b.start)
       .map(projStep)
-      .join('')}</ul>${show}</div>`
+      .join('')}</ul>${plan}${show}</div>`
   );
 }
 // A row for each hand wanted for more hours than a day has, and only then: the hours on each such day

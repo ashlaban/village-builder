@@ -1,7 +1,7 @@
 // @suite extended
 // The Projects panel on a phone (page/ui2proj; Kim, 28 Dec 2026), in real Chromium by touch: the most urgent project first, a row unfolds in
 // place and says why, the timeline scrolls sideways under names that stand still, the next deadline waits at the edge, Show folds the
-// panel and rings the tiles, and one of the Plan and Projects buttons is lit. The view shown is the test's own (sim/projectview is tested in
+// panel and rings the tiles, one of the Plan and Projects buttons is lit, and a begun workshop can be put in the plan. The view shown is the test's own (sim/projectview is tested in
 // tests/projectview.js). `node tests/browser-projects.js OUTDIR` also leaves screenshots in OUTDIR.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
@@ -127,6 +127,17 @@ const VIEW = `{
     await tap('.u2-jclose');
     await page.waitForFunction(() => document.getElementById('u2Proj').hidden);
     assert.strictEqual(await lit(), 'true,false');
+    // a workshop begun that is in nobody's plan says so, and its button puts its work there (VB-2415)
+    await at(`{ const v = Sim.projectsView(), dig = v.projects.find((P) => P.key === 'work:dig');
+      v.projects.push({ ...dig, key: 'shop:1', kind: 'shop', name: 'smithy', icon: 'build', todo: 'raisestage:f1' });
+      window.__added = []; Sim.plan = (...a) => (window.__added.push(a), true); redraw('plan', 'proj'); }`);
+    await tap('#u2ProjBtn');
+    await tap('.u2-jname[data-k="shop:1"]');
+    await page.waitForSelector('.u2-jmore [data-hud="planadd"]');
+    assert.match(await page.locator('.u2-jmore').textContent(), /Nobody works at it yet: it is not in the plan/);
+    await page.locator('.u2-jmore [data-hud="planadd"]').scrollIntoViewIfNeeded();
+    await tap('.u2-jmore [data-hud="planadd"]');
+    assert.match(JSON.stringify(await page.evaluate(() => window.__added)), /"add",\{"key":"raisestage:f1"/);
     assert.deepStrictEqual(errors, []);
     console.log('browser-projects ok');
   } finally {
