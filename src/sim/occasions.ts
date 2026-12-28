@@ -22,6 +22,7 @@ import { goingHome } from './standing.ts';
 import { cultureEnv } from './customs.ts';
 import { afterLoad, byName } from './registry.ts';
 import { atLeast } from './ages.ts';
+import * as Holy from './holytime.ts';
 // The agent fields this module owns, declared beside their code (the shared record is src/types.ts's Agent; TypeScript merges them).
 declare module '../types.ts' {
   interface Agent {
@@ -486,12 +487,14 @@ function join(st: State, a: Agent, oid: number) {
     r = 5 + rnd(st.rng.occasions) * 9;
   a.occasion = o.id;
   if (!o.come.includes(a.id)) o.come.push(a.id); // it may have left and come again
+  Holy.went(st, a.id, o);
   return [o.tile, o.x + Math.cos(th) * r, o.y + Math.sin(th) * r * 0.6, o.end];
 }
 // A pawn sent elsewhere by a command (sim/agents' walkTo, goHome, work) is at its occasion no longer: it has no part in its end, no
 // voice at its meeting. A walk on the occasion's own tile does not leave it.
 on('leaves', 'sim/occasions', (st: State, { a, to }) => {
   const o = st.occasions.find((x) => x.id === a.occasion);
+  if (o && o.tile !== to) Holy.left(st, a.id, o.id);
   if (!o || o.tile !== to) a.occasion = null;
 });
 // Whether pawn a can go now: not on the player's hands, not held at another occasion, at home or lodging for it (a gathering's goer at
