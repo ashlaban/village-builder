@@ -1222,6 +1222,6 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2421](backlog/VB-2421.md) | Every building on the farm can be the goal | - | 2 | M | The goal flag on every building of the farm |
 | [VB-2419](backlog/VB-2419.md) | Firewood, timber and new work in the Projects panel | - | 1 | M | The store as rows on the projects' timeline, the amount of firewood, and a row that adds work |
 | [VB-2420](backlog/VB-2420.md) | An alderman plans a village church | ship | 1 | S | An alderman has his village raise a church of the size and place he chooses, no vote asked |
-| [VB-2424](backlog/VB-2424.md) | A child settled on a farm of its own can be the goal | - | 2 | M | The flag on a child's panel makes a farm of its own the household's goal, and the way there names the farm, its age, a match and the grant |
+| [VB-2426](backlog/VB-2426.md) | A child settled on a farm of its own can be the goal | - | 2 | M | The flag on a child's panel makes a farm of its own the household's goal, and the way there names the farm, its age, a match and the grant |
 | [VB-2423](backlog/VB-2423.md) | The hammer beside the farmstead is gone: the build mode is the one way to build | - | 2 | S | The old Build up button and its yard list removed |
 | [VB-2422](backlog/VB-2422.md) | Ironware at home | ship | 2 | S | A lot of ironware in use at home for ten years: a tenth less firewood and a twentieth fewer illnesses |
