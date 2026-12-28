@@ -31,6 +31,11 @@ const kindName = (k) =>
     : TILE_CHAINS[k]
       ? TILE_CHAINS[k].name
       : MOVE_STEPS[k] || (Sim.KINDS[k] && Sim.KINDS[k].name) || k;
+// A job's name, by its key where that says more than its kind: which building is mended ("Mend the barn"; sim/facilities mendingOf)
+const jobName = (kind, key) => {
+  const m = kind === 'mendfacility' && key ? VB['sim/facilities'].mendingOf(st, key) : null;
+  return m ? `Mend the ${m.name}` : kindName(kind);
+};
 // An agenda entry for a job's key, wherever the agenda holds it.
 // A plan task's entry in the agenda: a plant task by its tile, another by its job's key; and its icon.
 // The tasks at a tile that carry a chain of work through (VB-1649, VB-1650): the goals with an act of their own (sim/kinds TileAct: the
