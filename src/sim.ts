@@ -101,6 +101,7 @@ import { actorView, forPawn } from './sim/opportunities.ts';
 import * as M_sim_overview from './sim/overview.ts';
 import { villageSummary } from './sim/overview.ts';
 import * as M_sim_society from './sim/society.ts';
+import * as M_sim_villagename from './sim/villagename.ts';
 import * as M_sim_lifecycle from './sim/lifecycle.ts';
 import * as M_sim_meetings from './sim/meetings.ts';
 import * as M_sim_round from './sim/round.ts';
@@ -203,6 +204,7 @@ const PAGE_MODULES = [
   ['sim/opportunities', M_sim_opportunities],
   ['sim/overview', M_sim_overview],
   ['sim/society', M_sim_society],
+  ['sim/villagename', M_sim_villagename],
   ['sim/lifecycle', M_sim_lifecycle],
   ['sim/meetings', M_sim_meetings],
   ['sim/round', M_sim_round],
