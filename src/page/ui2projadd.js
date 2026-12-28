@@ -20,6 +20,14 @@ const PROJ_ADD = {
     goal: 'plant',
     takes: (i, f) => !f.fields.some((x) => x.tile === i),
   },
+  hay: {
+    name: 'Haymaking',
+    icon: () => goodIcon('hay'),
+    goal: 'hay',
+    // the year turns in spring: until then its haymaking is over, and the next cannot be planned
+    wait: () => (VB['sim/windows'].hayOver(Sim.cal(st.t)) ? 'from spring day 1' : ''),
+    takes: (i) => !!VB['sim/kinds'].GOALS.hay.at(st, playedHouse().hh.id, i) && !alertPlanned('hay', i),
+  },
   build: { name: 'Building', icon: () => actIcon('build'), says: 'the build menu', goal: null },
   fish: projTrips('fish'),
   hunt: projTrips('hunt'),
@@ -30,9 +38,14 @@ for (const k of ['fire', 'timber'])
 
 function projAdder() {
   const on = ui.proj.adding,
-    one = ([k, A]) =>
-      `<button type="button" data-hud="projadd" data-k="${k}">${A.icon()}<span><b>${A.name}</b>` +
-      `${A.says ? `<small>${A.says}</small>` : ''}</span></button>`;
+    one = ([k, A]) => {
+      const wait = A.wait ? A.wait() : '',
+        says = wait || A.says;
+      return (
+        `<button type="button" data-hud="projadd" data-k="${k}"${wait ? ' disabled' : ''}>${A.icon()}<span><b>${A.name}</b>` +
+        `${says ? `<small>${says}</small>` : ''}</span></button>`
+      );
+    };
   return (
     `<button type="button" class="u2-jplus" data-hud="projplus" aria-expanded="${on}">${actIcon('plus')}<b>Add a project</b></button>` +
     (on
@@ -116,6 +129,7 @@ function projPut(k, i) {
 }
 // The task of goal `goal` at tile i, new on the plan, laid on the first free days: of the hand free first (the player's own of two alike); a
 // field's of all who sow it, once its ground can be sown, after the crop's other fields in the plan. Returns what lays the others back
+const SEASONAL = new Set(['plant', 'hay']); // work of a window, by all who do its project
 function projLand(goal, i) {
   const v = Sim.projectsView(st, played()),
     mine = (x) => x.task[goal] === i,
@@ -126,9 +140,9 @@ function projLand(goal, i) {
     long = (n) => (task.hours / (n * v.free)) * Sim.DAY,
     own = [s.id, `firewood:${playedHouse().f.house}`],
     after = beside.some((x) => x.i !== null) ? s.end - long(s.crew.length) : s.start,
-    crews = goal === 'plant' ? [s.crew] : v.hands.map((m) => [m]),
+    crews = SEASONAL.has(goal) ? [s.crew] : v.hands.map((m) => [m]),
     free = crews
-      .map((crew) => ({ crew, t: projFree(v, own, crew, long(crew.length), goal === 'plant' ? after : st.t) }))
+      .map((crew) => ({ crew, t: projFree(v, own, crew, long(crew.length), SEASONAL.has(goal) ? after : st.t) }))
       .sort((a, b) => a.t - b.t || (b.crew[0] === played() ? 1 : 0) - (a.crew[0] === played() ? 1 : 0))[0],
     L = Sim.layStep(st, played(), s.id, { start: free.t, crew: free.crew }),
     named = (x, list) => list.some((y) => JSON.stringify(y.task) === JSON.stringify(x.task)),

@@ -1,90 +1,117 @@
-// @sys page/ui2projrole: what the head has to look after, in the Projects panel, before any of it is planned: a group for each of the
-// head's roles (Kim, 28 Dec 2026), a row for each thing it wants, and how it stands
-// Kim, 28 Dec 2026: "This is the initial view for the project plan. There should be several 'aspects'... The farmer aspect could suggest
-// that fields are missing, plough one and make sure they're in enough hay and firewood for winter." A row says what is missing and when it
-// can be done, never does it: the player chooses the place (page/ui2projadd). Everything said is the head's own reckoning.
-const ROLE_WIN = { fields: ['barley', 'Sow'], hay: [null, 'Mow'] };
-// The days fields are sown, and hay is mown, next: {open, close}
-function roleWindow(k) {
-  const W = VB['sim/windows'],
-    { f } = playedHouse(),
-    [crop] = ROLE_WIN[k],
-    x = W.hoursOf(st, crop ? W.sowSpan(crop, w, f.house) : W.HAYING);
-  return { open: x.opens, close: x.close };
+// @sys page/ui2projrole: the head's roles in the Projects panel (sim/projectroles): under each, a row for what it looks after, how it stands, when it
+// can be done, and why it matters once tapped
+// Kim, 28 Dec 2026 ("Bonde and Timmerman should be the two first roles"): the panel's start view, empty until then, tells a new head what the farm lacks. A row leads to the choice of a place
+// (page/ui2projadd), never past it. The timmerman's row is the timber; the firewood is the bonde's (page/ui2projgoods draws both).
+const roleGap = (F) => F.want - F.have - F.planned;
+// The bonde's fields: {k, name, icon, tone, chip, when, does, why, add (the work of PROJ_ADD it offers, or null)}
+function roleFields(F) {
+  const gap = roleGap(F),
+    people = F.mouths === 1 ? 'You need' : `The ${F.mouths} of you need`,
+    plan = F.planned ? `, ${F.planned} in the plan` : '',
+    has = `You have ${F.have || 'none'}${plan}. `,
+    sown = `Barley is sown from ${esc(laneDate(F.when.open))} to ${esc(laneDate(F.when.close))}`;
+  return {
+    k: 'fields',
+    name: 'Fields',
+    icon: actIcon('hoe'),
+    tone: gap <= 0 ? '' : F.have + F.planned ? ' tight' : ' red',
+    chip: `${F.have + F.planned} of ${F.want}`,
+    when: F.when,
+    does: 'Sow',
+    why:
+      gap > 0
+        ? `${people} <b>${plural(F.want, 'field')}</b> to live on. ${has}${sown}, once the ground is ploughed.`
+        : `${people} ${plural(F.want, 'field')} to live on. ${has}${sown}.`,
+    add: gap > 0 ? 'field' : null,
+  };
 }
-// The farmer's: {k, name, icon, chip [tone, words], why, add (what the row offers to add), show}
-function roleFarmer(v) {
-  const { hh, f } = playedHouse(),
-    want = Sim.fieldsWanted(st, hh),
-    have = f.fields.length,
-    O = Sim.supplyOutlook(st, hh.id),
-    hay = O && O.hay,
-    win = roleWindow('fields'),
-    mow = roleWindow('hay'),
-    out = [
-      {
-        k: 'fields',
-        name: 'Fields',
-        icon: actIcon('hoe'),
-        chip: have >= want ? ['', `${have} of ${want}`] : [have ? 'tight' : 'red', `${have} of ${want}`],
-        win,
-        why:
-          have >= want
-            ? `Your ${plural(have, 'field')} can feed the ${hh.members.length} of you.`
-            : `The ${hh.members.length} of you need <b>${plural(want, 'field')}</b> to live on, and you have ${have || 'none'}. ` +
-              `Barley is sown from ${esc(laneDate(win.open))} to ${esc(laneDate(win.close - 1))}, and the ground must be ploughed first.`,
-        add: have >= want ? null : ['field', 'Choose a place'],
-      },
-    ];
-  if (hay && hay.state !== 'none') {
-    const safe = hay.state === 'safe',
-      need = hay.parts.need.reduce((a, b) => a + b, 0);
-    out.push({
-      k: 'hay',
-      name: 'Hay',
-      icon: goodIcon('hay'),
-      chip: safe ? ['', 'enough'] : [hay.state === 'bad' ? 'red' : 'tight', `${Math.round(100 * hay.parts.share)}%`],
-      win: mow,
-      why:
-        `The animals eat ${Math.round(need)} loads before they are out on grass, and ${Math.round(hay.parts.store)} are at home. ` +
-        `Hay for the next winter is mown from ${esc(laneDate(mow.open))} to ${esc(laneDate(mow.close - 1))}.`,
-      add: null,
-    });
-  }
-  return out;
+function roleHay(H) {
+  const all = `The animals eat ${plural(Math.round(H.need), 'load')} before they are out on spring grass, and ${Math.round(H.store)} ${
+    Math.round(H.store) === 1 ? 'is' : 'are'
+  } at home. `;
+  return {
+    k: 'hay',
+    name: 'Hay',
+    icon: goodIcon('hay'),
+    tone: H.safe ? '' : H.share >= 0.5 ? ' tight' : ' red',
+    chip: H.safe ? 'enough' : `${Math.floor(100 * H.share)}% of need`,
+    when: H.when,
+    does: 'Mow',
+    why:
+      all +
+      (H.safe ? '' : '<b>That is too little.</b> ') +
+      `Hay is mown from ${esc(laneDate(H.when.open))} to ${esc(laneDate(H.when.close))}${H.over ? ', and can be planned from spring day 1' : ''}.`,
+    add: H.safe || H.over ? null : 'hay',
+  };
 }
 function roleRow(v, x) {
   const open = ui.proj.sel === `role:${x.k}`,
     at = `data-hud="projsel" data-k="role:${x.k}"`,
-    a = Math.max(0, projT(v, x.win.open)),
-    b = projT(v, x.win.close);
+    a = Math.max(0, projT(v, x.when.open)),
+    b = projT(v, x.when.close);
   return (
-    `<div class="u2-jrow role${open ? ' open' : ''}"><button type="button" class="u2-jname" ${at} aria-expanded="${open}"><i>${x.icon}</i>` +
-    `<span><b>${x.name}</b><span class="u2-jchip ${x.chip[0]}">${x.chip[1]}</span></span></button><div class="u2-jtrk" ${at}>` +
-    `<i class="u2-jcan" style="left:${projPx(a)};width:${projPx(b - a)}"><b>${ROLE_WIN[x.k][1]}</b></i>${projNow(v)}</div></div>` +
+    `<div class="u2-jrow role${open ? ' open' : ''}" data-role="${x.k}">` +
+    `<button type="button" class="u2-jname" ${at} aria-expanded="${open}"><i>${x.icon}</i>` +
+    `<span><b>${x.name}</b><span class="u2-jchip${x.tone}">${x.chip}</span></span></button><div class="u2-jtrk" ${at}>` +
+    `<i class="u2-jcan" style="left:${projPx(a)};width:${projPx(b - a)}"><b>${x.does}</b></i>${projNow(v)}</div></div>` +
+    (open ? roleMore(x.why, x.add) : '')
+  );
+}
+const roleMore = (why, add) =>
+  `<div class="u2-jmore"><p>${why}</p>` +
+  (add
+    ? `<div class="u2-jacts"><button type="button" class="u2-jshow" data-hud="projadd" data-k="${add}">` +
+      `${ICON.minimap}Choose a place</button></div>`
+    : '') +
+  '</div>';
+// The firewood's row unfolded while no cutting is planned (a cutting's own row says it all, page/ui2projgoods)
+function roleFuel(v) {
+  if (ui.proj.sel !== 'role:fuel') return '';
+  const { out, short } = v.goods.fuel;
+  return roleMore(
+    out === null
+      ? 'The firewood at home lasts all year.'
+      : `The firewood at home lasts to <${short ? 'b' : 'strong'}>${esc(laneDate(out))}</${short ? 'b' : 'strong'}>. ` +
+          (short ? 'That is before the winter is over. ' : '') +
+          'Trees are felled at any time of the year, and each gives 3 firewood once it is cut.',
+    out === null ? null : 'fire',
+  );
+}
+// The timmerman's buildings: what can be built now, by name, as the build menu has it (page/ui2tray); its button opens that menu
+function roleBuild(v) {
+  const open = ui.proj.sel === 'role:build',
+    can = open // read only while it is unfolded: ten times the work of the rest of the panel
+      ? TRAY_PARTS.flatMap((p) => trayPart(playedHouse().f, p.k))
+          .flatMap((S) => S.items)
+          .filter((x) => x.s === 'can')
+      : [],
+    at = 'data-hud="projsel" data-k="role:build"';
+  return (
+    `<div class="u2-jrow role${open ? ' open' : ''}" data-role="build">` +
+    `<button type="button" class="u2-jname" ${at} aria-expanded="${open}"><i>${actIcon('build')}</i>` +
+    `<span><b>Buildings</b><span class="u2-jchip no">see what</span></span></button>` +
+    `<div class="u2-jtrk" ${at}>${projNow(v)}</div></div>` +
     (open
-      ? `<div class="u2-jmore"><p>${x.why}</p>` +
-        (x.add
-          ? `<div class="u2-jacts"><button type="button" class="u2-jshow" data-hud="projadd" data-k="${x.add[0]}">${ICON.minimap}${x.add[1]}</button></div>`
-          : '') +
-        '</div>'
+      ? `<div class="u2-jmore"><p>${can.length ? 'What you can build now:' : 'Nothing can be built yet. The build menu says what each waits for.'}</p>` +
+        `<div class="u2-jcans">${can.map((x) => `<span>${x.icon()}${esc(x.name)}</span>`).join('')}</div>` +
+        `<div class="u2-jacts"><button type="button" class="u2-jshow" data-hud="projadd" data-k="build">${actIcon('build')}Open the build menu</button></div></div>`
       : '')
   );
 }
-const roleHead = (icon, name, chip) => `<div class="u2-jrole"><span>${icon}<b>${name}</b>${chip}</span></div>`;
+const roleHead = (icon, name, n) =>
+  `<div class="u2-jrole">${icon}<b>${name}</b>${n ? `<span class="u2-jchip tight">${n} to see to</span>` : ''}</div>`;
+// The roles' rows, the goods' `fuel` and `timber` under those who look after them; the goods alone where the head plans by itself
 function projRoles(v, fuel, timber) {
   if (!v.byHand) return fuel + timber;
-  const rows = roleFarmer(v),
-    n = rows.filter((x) => x.chip[0]).length + (v.goods.fuel.out === null ? 0 : 1);
+  const rows = [roleFields(v.roles.fields), ...(v.roles.hay ? [roleHay(v.roles.hay)] : [])],
+    n = rows.filter((x) => x.tone).length + (v.goods.fuel.out === null ? 0 : 1);
   return (
-    roleHead(
-      actIcon('hoe'),
-      'Farmer',
-      n ? `<span class="u2-jchip tight">${n} to see to</span>` : '<span class="u2-jchip">all well</span>',
-    ) +
+    roleHead(actIcon('hoe'), 'Bonde', n) +
     rows.map((x) => roleRow(v, x)).join('') +
     fuel +
-    roleHead(actIcon('build'), 'Builder', '') +
+    roleFuel(v) +
+    roleHead(actIcon('build'), 'Timmerman', 0) +
+    roleBuild(v) +
     timber
   );
 }

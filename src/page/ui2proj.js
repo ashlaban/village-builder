@@ -397,7 +397,9 @@ function projScroll(v) {
     over = more.getBoundingClientRect().bottom - r.bottom,
     room = more.previousElementSibling.getBoundingClientRect().top - r.top - 40; // the row itself stays under the days
   const foot = box.querySelectorAll('.u2-jrow.pin').length * (PROJ_LEVEL + 1); // the goods kept in sight over it
-  if (over + foot > 0) box.scrollTop += Math.min(over + foot, room);
+  if (room < 0)
+    box.scrollTop += room; // unfolded above what is in sight
+  else if (over + foot > 0) box.scrollTop += Math.min(over + foot, room);
 }
 // The Projects button beside the plan's, and its panel in place of the plan strip while open; one of the two buttons is lit.
 function renderProjects() {

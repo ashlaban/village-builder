@@ -114,10 +114,14 @@ function projGoods(v) {
   });
   return projRoles(v, rows[0], rows[1]);
 }
-// A goods row tapped: the work that brings it, or what can be added while there is none
+// A goods row tapped: the work that brings it, or what the store lasts to and what can be added while there is none
 UI_CLICKS.projgood = (d) => {
   const v = Sim.projectsView(st, played()),
     P = v && v.projects.find((x) => x.kind === 'wood' && (d.k === 'timber' || projCuts(x)));
+  if (d.k === 'fuel' && !P && v && v.byHand) {
+    Object.assign(ui.proj, { sel: ui.proj.sel === 'role:fuel' ? null : 'role:fuel', adding: false, to: 'row' });
+    return;
+  }
   Object.assign(ui.proj, { sel: P ? P.key : null, adding: !P, to: 'row' });
 };
 
