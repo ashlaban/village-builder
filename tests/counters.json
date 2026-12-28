@@ -402,6 +402,8 @@
   "wealthWalk": 0.006705783738474434,
   "wishWalk": 0.032411288069293095,
   "woodSeek": 0.45711092483934057,
+  "workAsked": 0,
+  "workGiven": 0,
   "workReckon": 1.2226879016485053,
   "workdayHolders": 0,
   "worksRead": 0,

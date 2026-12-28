@@ -44,7 +44,7 @@ assert(html.includes('window.__work'), 'page hook exists');
     assert.ok(Number.isInteger(head) && head !== kid, 'the child asks its head');
     // a free tile offers the sowing with a question mark, and its second tap asks: the head's plan takes it
     const tile = await at(`{ const { hh, f } = playedHouse(), i = VB['sim/fieldplans'].pickField(st, f, hh);
-      centreOn(i, false); ui.at = i; ui.tapAt = performance.now(); redraw('all'); i; }`);
+      centreOn(i, false); ui.at = i; redraw('all'); i; }`);
     const plant = page.locator('.u2-ract[data-hud="chain"][data-chain="plant"]');
     await plant.waitFor();
     assert.strictEqual(await plant.locator('i s').textContent(), '?', 'marked as an ask');

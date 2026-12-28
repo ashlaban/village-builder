@@ -16,8 +16,8 @@ import * as Offers from './offers.ts';
 
 // @tunable CHILDASK (Proposed, starting values): the head says yes where the sum of these is above 0: base; opinion times what it thinks of
 //   the child (-1 to 1); age times how far the child's age is above half of 18, in 18ths (-0.5 at birth, 0.5 at 18); less busy times the
-//   weeks' work its season already lacks hands for (at most 1; sim/levies shortWeeks); less large times the work's hours, at most 1 at `hours` of them; less wishes for each of
-//   the child's wishes that still stands in the plan.
+//   weeks' work its season already lacks hands for (at most 1; sim/levies shortWeeks); less large times the work's hours, at most 1 at
+//   `hours` of them; less wishes for each of the child's wishes that still stands in the plan.
 const CHILDASK = { base: 0.2, opinion: 1, age: 0.6, busy: 0.5, large: 0.4, hours: 240, wishes: 0.15 };
 // The goal kinds that are work about the farm; the others are a head's dealings with other households, and its beasts' lives.
 const WORK_ASKED = new Set([

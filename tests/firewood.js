@@ -474,6 +474,8 @@ assert.deepStrictEqual(
     actRecipe: () => null,
     tripLegs: () => ({}),
     planNow: () => VB['sim/steps'].taskPlan(st, me),
+    workPlan: () => VB['sim/steps'].taskPlan(st, me), // a head's own (page/ui2plan)
+    planner: () => me,
   };
   vm.createContext(page);
   vm.runInContext(
