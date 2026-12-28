@@ -292,7 +292,6 @@ u2.u2.addEventListener('click', (e) => {
   else if (b && b.dataset.site === 'settle') siteSettle();
   else if (b && b.dataset.site === 'begin') {
     u2.welcome.hidden = true;
-    planBegin();
-    setSpeed(1);
+    planBegin(); // and the game waits, paused, until the player starts it (Kim, 28 Dec 2026)
   }
 });

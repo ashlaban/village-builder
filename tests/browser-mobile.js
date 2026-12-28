@@ -163,7 +163,7 @@ assert(html.includes('window.__mobile'), 'page hook exists');
       timeout: 120000,
     });
     // Whom to play on a phone (VB-339): the map's strip first, the household under it, the archetypes last, the bar at the bottom of the
-    // screen; no sideways scroll; paused, the new interface put away. Watch only closes it with no one played and the game at its speed
+    // screen; no sideways scroll; paused, the new interface put away. Watch only closes it with no one played and the game still paused
     await page.waitForSelector('#choose:not([hidden])');
     const tops = await page.evaluate(() =>
       ['chooseMap', 'chooseCard', 'chooseTitle'].map((id) => document.getElementById(id).getBoundingClientRect().top),
@@ -210,8 +210,8 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     assert.strictEqual(await page.evaluate(() => window.__mobile.st.player), null, 'Watch only plays a pawn');
     assert.strictEqual(
       await page.evaluate(() => window.__mobile.speed),
-      1,
-      'Watch only does not give the game its speed back',
+      0,
+      'Watch only starts the game: a new game waits, paused (Kim, 28 Dec 2026)',
     );
     await setPace(page, 0);
     await page.evaluate(() => window.__mobile.village());

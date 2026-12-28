@@ -252,11 +252,14 @@ const errors = [],
   const left = await page.evaluate(() => ({
     pawn: window.__play.st.player && window.__play.st.player.pawn,
     speed: window.__play.speed,
+    auto: window.__play.Sim.controlOf(window.__play.st, window.__play.st.player.pawn).auto,
     open: !document.getElementById('choose').hidden,
   }));
   if (left.pawn !== chosen) fail(`Play as played ${left.pawn}, not the chosen ${chosen}`);
   if (left.open) fail('the mode stays open after Play as');
-  if (left.speed !== 1) fail(`the game goes on at ${left.speed}, not the speed it had before (1)`);
+  // Kim, 28 Dec 2026: a new game starts paused, and the pawn chosen is planned by hand
+  if (left.speed !== 0) fail(`a new game starts at speed ${left.speed}, not paused`);
+  if (left.auto) fail('a new game starts with automatic planning on');
   // VB-1145: a glide lasts 1.1 s of frame time, and a frame counts for at most 50 ms (page/frame), so under 20 frames a second it
   // outlasts any wait by the clock: the camera is read once the glide has ended, not after a time
   const glided = () => page.waitForFunction(() => !window.__play.gliding(), null, { timeout: 60000 });

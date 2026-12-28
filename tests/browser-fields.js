@@ -59,6 +59,7 @@ assert(html.includes('window.__fieldTest'), 'page hook exists');
           st.farmsteads.some(
             (f) => f.household !== null && st.households[f.household].holder === me && f.fields.length,
           );
+      Sim.setAuto(st, me, true); // a game starts planned by hand (Kim, 28 Dec 2026): here its own rules lay the field
       for (let k = 0; k < 4 * 365 && !held(); k++) {
         Sim.advance(st, 24);
         if (k % 20 === 0) await new Promise((r) => setTimeout(r, 0));

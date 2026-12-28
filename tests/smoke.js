@@ -98,6 +98,7 @@ const iv = setInterval(async () => {
   doc.getElementById('chooseWatch').click();
   if (!doc.getElementById('choose').hidden || doc.body.classList.contains('choosing'))
     fail('Watch only leaves whom to play open');
+  win.__speed(1); // a new game starts paused (Kim, 28 Dec 2026): the player starts it
   let t = Date.now();
   tick(300);
   console.log(

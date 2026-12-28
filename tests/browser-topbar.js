@@ -160,6 +160,7 @@ const BAR = () =>
     // field's two is what is checked)
     // (the life events have one of their own, page/ui2life)
     // (a plan's task running late has its own too, alert-late: on a slower machine the plan may fall behind before this is read)
+    // (planned by hand, as a game starts, no firewood is planned yet: alert-fire, page/ui2conds)
     // (the household's ware has its own, page/ui2cookpot: tests/browser-pots.js)
     const FIELD =
       '#u2Acol .u2-yalert' +
@@ -167,6 +168,7 @@ const BAR = () =>
         "^='alert-dec-'",
         "^='alert-store-'",
         "='alert-late'",
+        "='alert-fire'",
         "='alert-cookpot'",
         "='alert-crockery'",
         "='alert-pottery'",

@@ -276,6 +276,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     return {
       scenario: s.scenario,
       played: !!s.player,
+      auto: !!s.player && s.pawns[s.player.pawn].control?.auto !== false, // planned by hand (Kim, 28 Dec 2026)
       asked: s.w.asked,
       choose: !document.getElementById('choose').hidden,
       start: !document.getElementById('genScreen').hidden,
@@ -286,6 +287,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
     quick.scenario !== 'populous' ||
     quick.asked !== 120 * 85 ||
     !quick.played ||
+    quick.auto ||
     quick.choose ||
     quick.start ||
     !quick.bar
