@@ -1306,6 +1306,7 @@ console.log(
     ...['gatheringsAhead', 'holdOf'], // the next evening and rite (sim/venues), what holds a village to its culture (sim/villagemap): VB-2405
     ...['villageWants', 'smithClient', 'wantedGoods'], // who wants a good on the whole map (sim/market)
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
+    'layStep', // a project's step laid at an hour, as the args of the plan op lay (sim/projectview; Kim, 28 Dec 2026)
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     ...['aleView', 'aleGuests', 'wishView'], // the ale evening's act and its guests (sim/venues), a wish for a match (sim/matching)
     ...['wealthOf', 'wealthPlace'], // what a head's household is worth and its place among the farms (sim/wealth, VB-2267)

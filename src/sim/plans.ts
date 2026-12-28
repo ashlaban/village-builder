@@ -541,6 +541,8 @@ const OPS: Record<string, Record<string, PlanOp>> = {
 // Op `op` of the plans of bodies of `kind`: {check(st, c), run(st, c)}, c with the body's id as its target and the op's own args.
 // At load (sim/day's dayOrder).
 const planOp = (kind: string, op: string, spec: PlanOp) => (OPS[kind][op] = spec);
+// The op as it stands, for an op made of others (sim/laying's lay).
+const opOf = (kind: string, op: string) => OPS[kind][op];
 // The command an op is given: the body's id its target, its own args.
 const opCmd = (c: CommandOf<'plan'>) => {
   const { op, ...args } = c.args;
@@ -571,7 +573,7 @@ const planVerb = (household: Record<string, PlanOp>) => {
 // The player edited a plan (Kim, 11 Dec: no member looks for work outside the plan): the plan of the actor's household is reviewed at the
 // next review hour and its day allotted anew (sim/jobs), so that what the edit asks is posted and given to its hands within the hour.
 // The ops that edit the work a plan holds (its tasks and routine; not its sleeping hours).
-const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'routine'];
+const EDITS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'lay', 'routine'];
 // Whether the player edited plan's work since its last review (replan): it is reviewed at the next review hour (sim/jobs).
 const edited = (plan: HouseholdPlan | VillagePlan) => plan.replan;
 // A village's plan edited by its alderman by hand: reviewed at the next review hour, its routines' work posted or taken down then.
@@ -798,6 +800,7 @@ export {
   edited,
   X_PAGE as PAGE,
   planOp,
+  opOf,
   emptyPlans,
   planFacade,
   heads,
