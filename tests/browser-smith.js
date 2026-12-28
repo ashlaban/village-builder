@@ -122,6 +122,25 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     await press('.u2-goal .u2-goalflag');
     assert.strictEqual(await goal(), null, 'dropped');
     assert.strictEqual(await page.locator(entry).count(), 0, 'and its entry gone');
+    // a building of the yard as the goal: the house's walls of stone wait for its foundation, whose card its entry opens
+    await page.evaluate(() => {
+      const T = window.__smithTest;
+      [T.farm().rung, T.farm().grade] = ['cottage', 'ground']; // lint-allow: owner a house set on the ground for the test
+      T.open();
+    });
+    await page.evaluate(() => document.querySelector('.u2-tpart[data-k="out"]').click());
+    assert.match(await pick('walls'), /stand on stone/);
+    await press('.u2-tcard .u2-goalflag');
+    assert.strictEqual(await goal(), 'home/walls');
+    assert.strictEqual(await page.locator('.u2-tcard .u2-goalway li.short').count(), 1);
+    await press(entry);
+    await press('.u2-goalnext [data-hud="goalbuild"]');
+    assert.match(await page.locator('.u2-tcard header').textContent(), /Stone foundation/);
+    assert.ok(await page.locator('[data-hud="traybuild"]').count(), 'which can be built');
+    await press(at('walls'));
+    await press('.u2-tcard .u2-goalflag');
+    assert.strictEqual(await goal(), null);
+    await press(at('walls')); // its card shut
     // the makings at home: its card has Build, which begins it, and its tile is marked as being built
     await page.evaluate((house) => {
       const T = window.__smithTest,
