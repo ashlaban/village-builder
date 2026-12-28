@@ -197,7 +197,7 @@ for (const r of ['farmer', 'farmhand', 'son'])
   );
   check(hh.goods.hide === DEER.hunt.hide, 'a kill brings one hide home');
   check(
-    hh.ledger.some((e) => e.good === 'hide') || hh.totals.some((x) => x.kind === 'hunt' && x.good === 'hide'),
+    hh.totals.some((x) => x.kind === 'hunt' && x.good === 'hide'),
     'the hide is in the ledger',
   );
   const Rules = VB['sim/registry'],

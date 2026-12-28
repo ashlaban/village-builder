@@ -326,7 +326,7 @@ console.log(`  moved on day ${moved}; at most ${lodged} lodged; saves at ${Objec
   Sites.end(t.st, s8, 'the party is gone');
   const f = t.st.farmsteads[farms];
   check(
-    f && f.household === null && f.state === 'derelict' && f.house === s8.house && f.emptySince === t.st.t,
+    f && f.household === null && !f.ruin && f.house === s8.house && f.emptySince === t.st.t,
     'a roofed cottage given up is an empty farm',
   );
   check(VB['sim/farmclaims'].claimable(t.st, f), 'it is claimable');

@@ -683,7 +683,7 @@ export interface Farmstead {
   fence: any;
   /** this year's hay places off its own land (sim/meadows wildHay; Kim, 2 Dec): unclaimed land and its village's outland, mown first come */
   line?: number | null;
-  state?: string;
+  ruin?: boolean; // an empty farm's house worn to nothing (sim/clock); who holds it is `household`
   condition?: number;
   structure?: number; // the house's long life at condAt (sim/house houseStructure, VB-2137)
   emptySince?: number | null;
@@ -823,6 +823,7 @@ export interface Facility {
   structure?: number; // its long life at condAt (sim/facilityrecords structureOf, VB-2137)
   built?: number | null;
   walls?: 'stone'; // its walls laid in stone (sim/facilityrecords wallIn), absent for timber
+  fell?: number; // the game hour it fell in, until work on it begins again (sim/facilityrecords fallIn)
 }
 
 /** A site's step at one of its tiles (sim/sites plot.places): its kind, its steps, the step it is at, the hours kept on its open step. */

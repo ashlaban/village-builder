@@ -46,6 +46,6 @@ a.x = st.w.hx[west];
 a.y = st.w.hy[west];
 const walkTo = VB['sim/agents'].walkTo;
 walkTo(st, a, east, st.w.hx[east], st.w.hy[east]);
-assert(!a.path && a.anim === 'idle');
+assert(!a.path);
 assert.strictEqual(st.routeFallbacks, f + 1);
 console.log('noway ok');

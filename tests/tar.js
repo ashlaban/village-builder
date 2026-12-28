@@ -4,6 +4,7 @@
 // keeps; a barrel laid on the house tars it for HOUSE.tarYears (its wear so far read first), and one on the boat keeps it whole: untarred
 // BOAT.tarYears it fishes at half, BOAT.lostYears it is lost at the yearly round. Tar's need term: its worth for a house or boat due.
 // On tiny villages: one by a pine wood, one by broadleaf only.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js');
 const T = VB['sim/tar'],
   { lookNow } = VB['sim/projectmenu'],
@@ -106,8 +107,7 @@ const summer = (st, day) => {
   const unload = KINDS.burntar.methods[0].steps.find((x) => x.prim === 'unload');
   unload.deliver(st, null, hh, st.farmsteads[hh.farmstead], burner);
   check(hh.goods.tar === 1, `carried home, a barrel in the store (${hh.goods.tar})`);
-  const e = hh.ledger[hh.ledger.length - 1];
-  check(e.kind === 'tarburn' && e.good === 'tar' && e.n === 1, 'through the ledger: ' + JSON.stringify(e));
+  check(moved(hh, 'tarburn', 'tar') === 1, `booked with its reason: ${moved(hh, 'tarburn', 'tar')}`);
   check(posts(st, 'burntar', hh).length === 0, 'one barrel kept for the house, with no boat');
 
   // the house: a barrel tars it for HOUSE.tarYears; wear before is read at the old rate, after at the tarred

@@ -1,6 +1,7 @@
 // @suite integration
 // The alderman's keep (VB-463): under the practice `keep`, days owed at the autumn meeting (source 'keep'), ended by a vacancy; or a share of
 // each other household's surplus set aside and fetched at the moving round, booked with the reason `keep`.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState, setPractice } = require('./lib/tiny.js');
@@ -76,10 +77,7 @@ assert.strictEqual(Customs.fromArchetype('oldNordic')[Customs.IDX.keep], 0, 'day
   const before = VB['sim/stores'].grainOf(other);
   Keep.round(st, 0);
   assert(VB['sim/stores'].grainOf(other) < before, 'a share is set aside');
-  assert(
-    JSON.stringify(other.totals || []).includes('keep') || (other.ledger || []).some((e) => e.kind === 'keep'),
-    'with the reason keep',
-  );
+  assert(moved(other, 'keep') < 0, 'with the reason keep');
   assert(v.keep.grain > 0 && v.keep.payers === v.farmsteads.length - 1);
   checkState(st);
 }

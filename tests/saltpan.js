@@ -5,6 +5,7 @@
 // (sim/byre) takes HERD.saltPerRation a ration of meat; the meat it has no salt for is smoked and keeps worse (HERD.smokeLoss).
 // Populous at seed 6 (5 until the seed's wind blew from the south-west to west, 21 Dec 2026; 7 until rivers laid silt; 3 before the one drainage and the crops' warmth came together, 19 Dec 2026; 9 before crops answered the summers' warmth, 19 Dec 2026; 8 before the grass of sim/grazing shifted the draws: the household by the spring had no herd) on the small island of
 // tests/lib/probe.js, a spring laid by hand beside a household's house.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
@@ -108,8 +109,7 @@ if (p.length) {
   check(got === SALT.yield && hh.goods.salt === SALT.yield, `a boiling gives ${hh.goods.salt} measures`);
   check(w.trees[p[0].fuel] < trees, 'the boiling burnt a tree');
   check(w.depositLeft[spring] === ENDLESS, 'the spring flows on');
-  const e = hh.ledger[hh.ledger.length - 1];
-  check(e.kind === 'saltboil' && e.good === 'salt' && e.n === SALT.yield, `through the ledger: ${JSON.stringify(e)}`);
+  check(moved(hh, 'saltboil', 'salt') === SALT.yield, `booked with its reason: ${moved(hh, 'saltboil', 'salt')}`);
   check(posts().length === 0, 'at its target the household posts no boiling');
   check(
     trip(K, st, j, hh, f) === SALT.yield && hh.goods.salt === 2 * SALT.yield,

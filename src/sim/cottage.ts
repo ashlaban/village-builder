@@ -8,12 +8,12 @@ import { issue, register } from './commands.ts';
 import * as names from './names.ts';
 import { makeFarmstead } from './layout.ts';
 import { personEvent, log, fullName, atHousehold } from './records.ts';
-import { wallsOf, COTTAGE } from './cottageplan.ts';
+import { wallsOf } from './cottageplan.ts';
 import { landed, goesWith } from './holding.ts';
 import { startHerd, payInAnimals } from './droving.ts';
 import * as Stores from './stores.ts';
 import * as Obligations from './obligations.ts';
-import { livePlots, cottageAt } from './expansion.ts';
+import { livePlots, finished } from './expansion.ts';
 import { shareWood } from './building.ts';
 import { heldOf, settle } from './heirland.ts';
 import { foundHousehold } from './membership.ts';
@@ -88,7 +88,6 @@ function newFarm(st: State, plot: ProjectPlan, v: Village, holder: Pawn, house: 
   if (fieldTr && fieldTr.fresh) f.fields[0].nutrients = SOIL.fresh;
   // the first farm of a village founded with it (one with no farm yet) bears the village's name (Erikstorp), as a settler's did
   f.name = !v.farmsteads.length ? v.name : farmName(st, v, f, holder);
-  f.state = 'occupied';
   newHouse(st, f);
   f.emptySince = null;
   f.fence = null;
@@ -200,7 +199,7 @@ register('finishCottage', {
   does: 'A cottage under way is done and the household moves in.',
   check: (st: State, c) => {
     const plot = plotNamed(st, c);
-    return plot && cottageAt(plot) >= COTTAGE.length ? null : 'there is no finished cottage';
+    return plot && finished(plot) ? null : 'there is no finished cottage';
   },
   run: (st: State, c) => {
     const plot = plotNamed(st, c),

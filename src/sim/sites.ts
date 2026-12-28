@@ -46,7 +46,7 @@ import {
   sitePlan,
   stageOf,
 } from './cottageplan.ts';
-import { stepsFor, stepHours, workTile, plotNumber, cottageAt } from './expansion.ts';
+import { stepsFor, stepHours, workTile, plotNumber, cottageAt, finished } from './expansion.ts';
 import { on, emit } from './events.ts';
 import { fetchTimber, cottageWaits, woodBy } from './building.ts';
 import type { TimberSite } from './building.ts';
@@ -353,7 +353,7 @@ function farmWork(st: State, hh: Household, f: Farmstead, c: Cal, post: Post) {
     post(key, tr.tile, { ...base, tr, hours, ...(tr.done ? { done: tr.done } : {}) }, tr.steps[tr.i]);
     return;
   }
-  if (cottageAt(plan) >= COTTAGE.length || waitsForTimber(planWalls(plan), plan.open - 1)) return;
+  if (finished(plan) || waitsForTimber(planWalls(plan), plan.open - 1)) return;
   const k = plan.steps[plan.open],
     key = `site:s${s.id}.cottage`;
   if (k.hours === undefined) throw new Error(`sim/sites: site ${s.id}'s stage ${k.kind} has no hours`);
@@ -634,7 +634,6 @@ function emptyFarm(st: State, s: StakedSite, v: Village, plot: SitePlot) {
   if (broken && ftr.fresh) f.fields[0].nutrients = M_sim_crops.SOIL.fresh; // lint-allow: owner as sim/settle settleFarm: broken on ground never farmed
   newHouse(st, f);
   f.emptySince = st.t;
-  f.state = 'derelict';
   st.farmsteads.push(f);
   v.farmsteads.push(f.id);
   const rand = names.tileRand(f.house),

@@ -267,6 +267,7 @@ function another(st, a, b, owes) {
   assert.strictEqual(press(st, b.holder, q), true);
   hearWith(st, v, 5);
   assert(levyOf(st, q), 'no field left to take: days of work');
+  VB['sim/stores'].prune(st); // the years' turns the leaps passed over
   assert.deepStrictEqual(checkState(st), [], 'invariants farm foreclosed');
 }
 {

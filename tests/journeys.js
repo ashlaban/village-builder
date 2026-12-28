@@ -2,6 +2,7 @@
 // Journeys (VB-287; design.md, Between villages: A journey, Provisions and the season): a pawn whose new home lies in another village walks
 // there, a leg a day from 6:00 to 18:00, sleeping where it stops, on food carried from the household it leaves; a move within a village is
 // a walk to the new door, with no journey. On tiny states, with the page closed (Rules for cost, 7: the walk is the simulation's).
+const { moved } = require('./lib/moved.js');
 const assert = require('assert'),
   VB = require('../src/load.js'),
   Sim = VB.sim;
@@ -83,10 +84,7 @@ assert.ok(
   Math.abs(grain0 - Stores.grainOf(left) - (days + TRAVEL.spare) / Road.packRate(st, j)) < 1e-9,
   'taken from the household she leaves, cooked on the road (a rough meal on the fire with no pot)',
 );
-assert.ok(
-  left.ledger.some((e) => e.kind === 'away' && e.pawn === bride),
-  "a store movement with the reason 'away'",
-);
+assert.ok(moved(left, 'away', 'grain') < 0, "a store movement with the reason 'away'");
 assert.ok(
   st.pawns[bride].events.some((k) => st.record[k].kind === 'setOut'),
   'setOut in her record',
@@ -733,16 +731,19 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
   // list the villages it might visit, nearest first; a head may plan one for a son or daughter it speaks for ----
   const visitsOf = (q, id) => Sim.opportunities(q, id).filter((o) => o.verb === 'visit');
   const walked = (q, id, dueAt) => {
-    // to its morning, and on until it is home again
+    // to its morning, and on until it is home again: its visit as it sets out, and the grain packed for it
     Sim.advance(q, dueAt - 1 - q.t);
     fed(q);
+    const home = q.households[q.pawns[id].household],
+      before = moved(home, 'away', 'grain');
     Sim.advance(q, 1.2);
-    const state = Sim.visitState(q, id);
+    const state = Sim.visitState(q, id),
+      pack = before - moved(home, 'away', 'grain');
     for (let k = 0; k < 12 * 4 && q.away.some((x) => x.pawn === id); k++) {
       Sim.advance(q, DAY / 4);
       assert.deepStrictEqual(checkState(q), [], 'invariants on the played visit, step ' + k);
     }
-    return state;
+    return { ...state, pack };
   };
   {
     // a played man: he chooses C, the farther village, before his village's round would have sent him to B
@@ -790,20 +791,16 @@ assert.deepStrictEqual(checkState(st), [], 'invariants after the journey');
     );
     Sim.advance(q, 10); // his head's own choices: they plan no other
     assert.deepStrictEqual(planOf(q, m2).village, 2, 'his plan is left as it is');
-    const t0 = q.t,
-      out = walked(q, m2, plan.due),
+    const out = walked(q, m2, plan.due),
       days = 2 * Math.ceil(hAC / TRAVEL.dayWalk) + TRAVEL.stay;
     assert.ok(
-      out && out.state === 'away' && out.village === 2 && out.daysLeft === days,
+      out.state === 'away' && out.village === 2 && out.daysLeft === days,
       `under way, ${days} days left by his pack: ` + JSON.stringify(out),
     );
     // his pack, taken from the household's grain as he sets out (VB-1951: the store's level is no measure, a harvest brought in meanwhile)
-    const pack = -hh.ledger
-      .filter((e) => e.kind === 'away' && e.good === 'grain' && e.n < 0 && e.t >= t0)
-      .reduce((x, e) => x + e.n, 0);
     assert.ok(
-      pack >= days / Road.packRate(q, null) - 1e-6,
-      `at the same cost: a ration a day from his household's grain (${pack})`,
+      out.pack >= days / Road.packRate(q, null) - 1e-6,
+      `at the same cost: a ration a day from his household's grain (${out.pack})`,
     );
     assert.deepStrictEqual(
       q.pawns[m2].visited,

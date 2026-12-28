@@ -3,6 +3,7 @@
 // village's wood, trips drawn there and carried to the site, and its walls wait for them; what the walls leave goes to the new household
 // up to its winter goal, then to those who worked the plot, the rest burnt; a new household's first wood comes from its members' old homes,
 // never leaving a pile under woodLow; settlers bring none. On a tiny world, through the rules, not a run.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   X = VB['sim/expansion'],
   Bld = VB['sim/building'],
@@ -127,10 +128,7 @@ check(
   h1.goods.wood === ECON.woodWinter && h0.goods.wood === ECON.woodWinter && burnt === 30 - 5 - 10 && site.wood === 0,
   `shared: ${h1.goods.wood}, ${h0.goods.wood}; burnt ${burnt}`,
 );
-check(
-  h1.ledger.some((e) => e.kind === 'plot' && e.good === 'wood'),
-  'the ledger shows where the pile came from',
-);
+check(moved(h1, 'plot', 'wood') === 5, 'the ledger shows where the pile came from');
 // a new household's first wood: from its members' old homes, never leaving one under woodLow; settlers bring none
 const M = VB['sim/membership'],
   empty = (id) => {

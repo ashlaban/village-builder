@@ -100,7 +100,7 @@ function renderChoose() {
     if (!hh) {
       const yrs =
         f.emptySince !== null && f.emptySince !== undefined ? Math.floor((st.t - f.emptySince) / Sim.YEAR) : null;
-      const how = f.state === 'ruin' ? 'A ruin' : 'An empty farm';
+      const how = f.ruin ? 'A ruin' : 'An empty farm';
       h += `<p class="hint">${how}${yrs ? `, for ${yrs} ${yrs === 1 ? 'year' : 'years'}` : ''}. No one lives here.</p>`;
     } else {
       const heir = Sim.heirRanking(st, hh)[0];

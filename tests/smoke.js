@@ -319,7 +319,6 @@ const iv = setInterval(async () => {
           const job = kind && { kind, site: tile, claims: two.map((q) => q.id), owner: {} };
           Object.assign(a, { ...at, path: null, inside: false, hand: null, job });
           a.leg = kind && { kind: 'work', ...at, t: P.st.tick, due: P.st.tick + 1e6 };
-          a.anim = kind ? win.Sim.KINDS[kind].anim : 'idle';
         }
         tick(1);
       };

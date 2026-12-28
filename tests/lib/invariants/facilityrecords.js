@@ -36,8 +36,7 @@ module.exports = function check(st, bad, $) {
       if (!ok || !Number.isInteger(s.year))
         bad.push(`farmsteads[${f.id}]: water ${JSON.stringify(s)} is no source its household may draw at`);
     }
-    const want = f.household === null ? ['derelict', 'ruin'] : ['occupied'];
-    if (!want.includes(f.state)) bad.push(`farmsteads[${f.id}]: state ${f.state} with household ${f.household}`);
+    if (f.ruin && f.household !== null) bad.push(`farmsteads[${f.id}]: a ruin with household ${f.household}`);
     // VB-1911: the barn, the byre and the storehouse are facilities of the farm, no longer its fields (VB-255, VB-1665, VB-1898); none
     // stands on a camp but a barn
     for (const k of ['barn', 'byre', 'storehouse']) if (k in f) bad.push(`farmsteads[${f.id}]: a field ${k}`);
@@ -146,8 +145,8 @@ module.exports = function check(st, bad, $) {
     if ('claim' in f) bad.push(`farmsteads[${f.id}]: a claim kept on the farm`);
     if (fc) {
       const c = st.claims && VB['sim/claims'].claimOf(st, f.house, { type: 'pawn', id: fc.by });
-      if (f.household !== null || f.state !== 'derelict' || !st.pawns[fc.by])
-        bad.push(`farmsteads[${f.id}]: claim by ${fc.by} on a farm ${f.state}, held by ${f.household}`);
+      if (f.household !== null || f.ruin || !st.pawns[fc.by])
+        bad.push(`farmsteads[${f.id}]: claim by ${fc.by} on a farm (a ruin: ${!!f.ruin}), held by ${f.household}`);
       if (!within(fc.done, 0, fc.hours + 1e-6) || !within(fc.hours, 0, 120))
         bad.push(`farmsteads[${f.id}]: claim hours ${fc.done} of ${fc.hours}`);
       if (st.claims && (!c || c.why !== 'farm' || c.state !== 'unrealised'))
@@ -211,6 +210,9 @@ module.exports = function check(st, bad, $) {
         if (!o || !o[fac.owner.id]) bad.push(`${at}: owner ${JSON.stringify(fac.owner)}`);
       }
       const n2 = K.stages.length;
+      // the hour it fell in, kept until work on it begins again: of none that stands, or on which work is done
+      if (fac.fell !== undefined && !(fac.built === null && fac.fell <= st.t && fac.stage === 0 && fac.done === 0))
+        bad.push(`${at}: fell ${fac.fell}, built ${fac.built}, stage ${fac.stage}, done ${fac.done}`);
       if (
         !Number.isInteger(fac.stage) ||
         fac.stage < 0 ||
