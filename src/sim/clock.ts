@@ -65,8 +65,9 @@ import { saltTrips } from './saltpan.ts';
 import { fetchGoesOn, feedAway, dayAway, siteLodgers, strayConsignments } from './journeys.ts';
 import * as M_sim_sleepers from './sleepers.ts';
 import { playerStep } from './player.ts';
+import * as Faith from './faith.ts';
 import { occasionsDue, callMeetings, VILLAGE_STEPS } from './occasions.ts';
-import { riteDay, callRites, eveningDay, callEvenings } from './venues.ts';
+import { riteDay, callRites, eveningDay, callEvenings, parishes } from './venues.ts';
 import { packStep } from './gathering.ts';
 import { fairHour } from './fair.ts';
 import { markWorth } from './wealth.ts';
@@ -153,6 +154,13 @@ const CALENDAR: Entry[] = [
     owner: 'sim/works',
     note: 'the bridges and churches given are looked at: one too rotten is closed, one past its life falls in',
     run: (st: State) => Works.season(st),
+  },
+  {
+    every: 'season',
+    when: cenv,
+    owner: 'sim/faith',
+    note: 'beliefs drift, and each parish settles what it teaches',
+    run: (st: State) => Faith.season(st, parishes(st)),
   },
   {
     every: 'season',

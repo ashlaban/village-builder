@@ -1,0 +1,125 @@
+// @suite integration
+// The faith and what each parish holds of it (Kim, 27 and 28 Dec 2026; sim/faith): one shared faith from the start, in a list; a belief starts by
+// character, is drawn to the leader who is heard, is taught to a newborn, and is settled by the people who keep their rites together; and
+// alms moves what a household gives to one that asks. On a small constructed state of two villages.
+const assert = require('assert');
+const VB = require('../src/load.js'),
+  Sim = VB.sim;
+const { tinyWorld, tinyState } = require('./lib/tiny.js');
+const { checkState } = require('./lib/invariants.js');
+const { YEAR } = VB['sim/rules'],
+  Faith = VB['sim/faith'],
+  { emit } = VB['sim/events'],
+  T = VB['sim/traits'].IDX;
+const state = () =>
+  tinyState(
+    tinyWorld(
+      Array.from({ length: 16 }, () => '.'.repeat(44)),
+      { seed: 3 },
+    ),
+    [10, 32].map((x) => ({ at: [x, 8], farms: 3, sizes: [5, 5, 5] })),
+    { seed: 5 },
+  );
+const own = [0, 1],
+  grown = (st) => st.living.filter((id) => st.pawns[id].age >= VB['sim/ages'].AGES.youth),
+  near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a}, not ${b}`);
+
+// the list of faiths, everyone in the first; what each holds at first follows its character
+const st = state();
+const quiet = { ...Faith.FAITH };
+Object.assign(Faith.FAITH, { company: 0, upbringing: 0, character: 0, noise: 0 }); // nothing moves but what each check moves
+grown(st).forEach((id, i) => (st.pawns[id].traits[T.generosity] = i % 2 ? 0.8 : 0.2));
+Faith.season(st, own);
+assert.deepStrictEqual(
+  st.faiths.map((f) => [f.id, f.from]),
+  [[0, null]],
+);
+for (const id of grown(st)) {
+  assert.strictEqual(st.pawns[id].faith, 0);
+  near(st.pawns[id].creed[0], st.pawns[id].traits[T.generosity] > 0.5 ? 0.68 : 0.32, `pawn ${id}`);
+}
+
+// one who leads is heard: the devout move further towards what the leader holds, those of another faith not at all
+{
+  const [by, a, b, c] = grown(st);
+  st.pawns[by].creed = [1];
+  for (const id of [a, b, c]) st.pawns[id].creed = [0];
+  st.pawns[a].traits[T.piety] = 1;
+  st.pawns[b].traits[T.piety] = 0;
+  st.pawns[c].faith = 7;
+  emit(st, 'spoke', { by, heard: [a, b, c] });
+  near(st.pawns[a].creed[0], Faith.FAITH.heard * 1.5, 'the devout');
+  near(st.pawns[b].creed[0], Faith.FAITH.heard * 0.5, 'the irreverent');
+  assert.strictEqual(st.pawns[c].creed[0], 0);
+  st.pawns[c].faith = 0;
+}
+
+// each parish settles its own teaching; villages that keep their rites together share one, and a change of its word is told
+const hold = (v, x) => {
+  for (const p of VB['sim/records'].membersOf(st, v)) if (p.creed) p.creed = [x];
+};
+hold(0, 0.5);
+hold(1, 0.5);
+Faith.season(st, own);
+hold(1, 0.9);
+Faith.season(st, own);
+near(st.villages[0].teaching[0], 0.5, 'the first parish');
+near(st.villages[1].teaching[0], 0.9, 'the second');
+const told = st.record.filter((e) => e && e.kind === 'teaching');
+assert.deepStrictEqual(told.map((e) => e.village), [1]); // prettier-ignore
+assert.ok(/turn nobody in need away/.test(told[0].text), told[0].text);
+assert.strictEqual(Faith.teachings(st, 1)[0].word, Faith.BELIEFS[0].words[2]);
+hold(1, Faith.FAITH.strict[1] - Faith.FAITH.margin / 2);
+Faith.season(st, own);
+assert.strictEqual(Faith.teachings(st, 1)[0].step, 2, 'just under the mark it stays as it was');
+hold(1, 0.9);
+Faith.season(st, [1, 1]);
+assert.strictEqual(st.villages[0].seat, 1);
+assert.ok(
+  st.villages[0].teaching[0] > 0.5 && st.villages[0].teaching[0] < 0.9,
+  'one parish, one teaching between the two',
+);
+assert.deepStrictEqual(st.villages[0].teaching, st.villages[1].teaching);
+
+// a child learns from its parents and, in part, its parish
+{
+  const [m, f] = grown(st),
+    kid = st.living.find((id) => !grown(st).includes(id));
+  st.pawns[m].creed = [0.2];
+  st.pawns[f].creed = [0.4];
+  Faith.born(st, kid, m, f, 0);
+  near(st.pawns[kid].creed[0], 0.3 + Faith.FAITH.child * (st.villages[0].teaching[0] - 0.3), 'the child');
+  assert.deepStrictEqual(st.pawns[kid].taught, st.pawns[kid].creed);
+}
+
+// alms: the stricter the giver holds it, the more it would give to one who asks; half way, nothing is added or taken
+{
+  const [a, b] = st.households.filter((h) => !h.dissolved),
+    gives = (x) => {
+      st.pawns[a.holder].creed = [x];
+      st.villages[st.farmsteads[a.farmstead].village].teaching = [x];
+      return VB['sim/exchange'].assessGift(st, { from: a, to: b, n: Infinity, source: 'help' }).allowance;
+    };
+  a.grain.barley += 2000;
+  const mid = gives(0.5),
+    all = gives(1),
+    none = gives(0),
+    reserve =
+      (VB['sim/traits'].bufferOf(st, a.holder) - VB['sim/rules'].HELP.floorDays) * VB['sim/hunger'].dailyNeed(st, a);
+  assert.ok(reserve > 0);
+  near(all - mid, reserve, 'the whole reserve given');
+  near(mid - none, reserve, 'as much again kept');
+}
+
+// two years as the game plays it: within bounds, nobody without a faith, saved and loaded the same
+Object.assign(Faith.FAITH, quiet);
+const live = state();
+Sim.advance(live, 2 * YEAR);
+for (const id of grown(live)) assert.ok(live.pawns[id].creed[0] >= 0 && live.pawns[id].creed[0] <= 1);
+assert.ok(live.villages.every((v) => v.teaching.length === Faith.BELIEFS.length));
+checkState(live);
+const again = Sim.load(live.w, JSON.parse(JSON.stringify(Sim.save(live))));
+Sim.advance(live, YEAR / 4);
+Sim.advance(again, YEAR / 4);
+assert.deepStrictEqual(again.villages.map((v) => v.teaching), live.villages.map((v) => v.teaching)); // prettier-ignore
+console.log('religion ok');

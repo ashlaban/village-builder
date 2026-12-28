@@ -3,6 +3,7 @@
 import type { Household, Pawn, State, Agent } from '../types.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Attitudes from './attitudes.ts';
+import * as Faith from './faith.ts';
 import * as Culture from '../culture.ts';
 import { DAY, YEAR_DAYS, MALE, FEMALE } from './rules.ts';
 import { emit, on } from './events.ts';
@@ -103,6 +104,13 @@ function freeName(st: State, hh: Household, sex: 'm' | 'f') {
     pool = free.length ? free : names;
   return pool[(rnd(st.rng.people) * pool.length) | 0];
 }
+// What a newborn takes up from its parents and the people it is born among: the customs (its village's norm joins its parents', VB-1230)
+// and the beliefs
+function learned(st: State, p: Pawn, m: Pawn, father: Pawn) {
+  const v = settlementIdOf(st, p);
+  Culture.initPerson(p, Attitudes.inherit(m.att, father.att, v === null ? null : membersOf(st, v)));
+  Faith.born(st, p.id, m.id, father.id, v);
+}
 function giveBirth(st: State, m: Pawn) {
   const hh = m.household !== null ? st.households[m.household] : null,
     fatherId = m.pregnantBy,
@@ -130,8 +138,7 @@ function giveBirth(st: State, m: Pawn) {
   Traits.born(st, id); // its traits, from its parents by birth and its culture (VB-519)
   M_sim_skills.born(st, id); // its skill at each type of work (VB-475)
   if (fatherId === null || father === undefined) throw new Error(`giveBirth: pawn ${m.id} has no father`);
-  const v = settlementIdOf(st, p); // its village's norm joins its parents' (VB-1230)
-  Culture.initPerson(p, Attitudes.inherit(m.att, father.att, v === null ? null : membersOf(st, v)));
+  learned(st, p, m, father);
   initRelations(st, p);
   for (const j of hh.members)
     if (j !== id && st.pawns[j].alive) {
