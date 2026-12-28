@@ -405,6 +405,17 @@ const BELONGINGS: Readonly<Record<string, Readonly<Belonging>>> = Object.freeze(
     graded: true,
     from: 'sim/hangings HANGING.life (VB-2280; Proposed): a chance a season, about 60 years for a sound one, by grade',
   }),
+  ironset: row({
+    group: 'implement',
+    owner: 'body',
+    fixed: false,
+    at: ['household.ironset'],
+    years: 10,
+    uses: null,
+    mend: null,
+    graded: false,
+    from: 'sim/homeset HOMESET.years (Kim, 28 Dec 2026; Proposed): the lot in use at home, in closed form',
+  }),
   ironpot: row({
     group: 'implement',
     owner: 'body',

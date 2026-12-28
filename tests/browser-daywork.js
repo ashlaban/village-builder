@@ -47,6 +47,17 @@ assert(html.includes('window.__keep'), 'page hook exists');
     await dismissLife(page);
     const tab = page.locator('[data-k="people"]').first(),
       sw = page.locator('[data-hud="hirehands"][data-daily]');
+    // the farm's tab: a set of ironware in use at home and its years left (sim/homeset)
+    await run(
+      `{ const hh = playedHouse().hh; VB['sim/stores'].put(st, hh, 'ironware', 1, 'start'); VB['sim/homeset'].putToUse(st, hh); redraw('all'); }`,
+    );
+    await page.locator('[data-k="farm"]').first().click();
+    const set = page.locator('[data-k="ironset"]');
+    await set.waitFor();
+    assert.match(await set.innerText(), /10 y/, 'the years the set lasts');
+    await set.click();
+    await page.getByText('Illnesses').waitFor();
+    await shot('0-ironware');
     await tab.click();
     await sw.waitFor();
     await shot('1-people');

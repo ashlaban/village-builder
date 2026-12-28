@@ -191,9 +191,14 @@ const roomOf = (f: Farmstead) =>
 // Whether household hh is crowded: more members than the room of its farm's main building. One comparison; allocates nothing.
 const crowded = (st: State, hh: Household) =>
   !hh.dissolved && hh.farmstead !== null && hh.members.length > roomOf(st.farmsteads[hh.farmstead]);
-// The day's firewood of household hh's hearth over a cottage's: ROOM.timberFire in a timber house, else 1.
+// What makes a hearth burn less, given at load by its module above this one (sim/homeset): fn(st, hh), the share of the fire left
+const SPARERS: ((st: State, hh: Household) => number)[] = [];
+const sparesFire = (fn: (st: State, hh: Household) => number) => void SPARERS.push(fn);
+// The day's firewood of household hh's hearth over a cottage's: ROOM.timberFire in a timber house, else 1; less with ironware at home
+// (sim/homeset).
 const fireOf = (st: State, hh: Household) =>
-  hh.farmstead !== null && ['timber', 'hall'].includes(st.farmsteads[hh.farmstead].rung ?? '') ? ROOM.timberFire : 1;
+  (hh.farmstead !== null && ['timber', 'hall'].includes(st.farmsteads[hh.farmstead].rung ?? '') ? ROOM.timberFire : 1) *
+  SPARERS.reduce((x, fn) => x * fn(st, hh), 1);
 // The tile household hh's hearth stands on: its farm's house, else -1 (the world's middle row at sea level, sim/climate tileCurve).
 const hearthTile = (st: State, hh: Household) => (hh.farmstead !== null ? st.farmsteads[hh.farmstead].house : -1);
 // The firewood household hh's hearth burns today (sim/climate fireToday at its tile, times the house's own fire), and a day of each
@@ -218,6 +223,7 @@ VB.migration(149, (st: State) => {
 });
 export {
   HOUSE,
+  sparesFire,
   fitHouse,
   tiled,
   walled,
