@@ -8722,6 +8722,156 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   gap: 6px;
   font-weight: 700;
 }
+.u2-jmore p strong {
+  font-weight: 700;
+}
+/* a step's amount: one fewer, one more, what it brings */
+.u2-jmore li {
+  flex-wrap: wrap;
+}
+.u2-jamt {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.u2 .u2-jamt button {
+  width: 46px;
+  height: 46px;
+  min-height: 0;
+  padding: 0;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: inherit;
+  font: 700 24px/1 var(--body);
+}
+.u2 .u2-jamt button:disabled {
+  opacity: 0.4;
+}
+.u2-jmore .u2-jamt b {
+  min-width: 68px;
+  text-align: center;
+  color: inherit;
+}
+.u2-jamt span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.u2-jacts {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.u2 .u2-joff {
+  margin-right: auto;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}
+/* the goods at home over the year, at the foot in sight while they matter */
+.u2-jrow.good {
+  height: 44px;
+}
+.u2-jrow.good.pin {
+  position: sticky;
+  z-index: 5;
+  background: var(--paper);
+  border-top: var(--line);
+}
+.u2-jrow.good > * {
+  min-width: 0;
+}
+.u2-jrow.good .u2-jchip {
+  padding: 1px 5px;
+}
+.u2-jlevel {
+  left: 0;
+  top: 0;
+  height: 43px;
+}
+.u2-jlevel path {
+  fill: #8fb59a;
+  stroke: var(--ink);
+  stroke-width: 1.2;
+}
+.u2-jrow.good.bad .u2-jlevel path {
+  fill: #c9a06a;
+}
+.u2-jq {
+  bottom: 2px;
+  transform: translateX(-50%);
+  font: 700 13px/1 var(--body);
+}
+.u2-jout {
+  top: 4px;
+  bottom: 4px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  overflow: clip;
+  display: flex;
+  align-items: center;
+}
+.u2-jout b {
+  position: sticky;
+  left: calc(var(--jname) + 6px);
+  padding: 0 6px;
+  font: 700 13px/1 var(--body);
+}
+/* work added: the row that opens it, and what it offers */
+.u2 .u2-jplus {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-top: 1px solid #0002;
+  border-radius: 0;
+  background: var(--paper);
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.u2-jmore.add {
+  padding-top: 10px;
+}
+.u2-jpick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.u2 .u2-jpick button {
+  min-height: 52px;
+  padding: 4px 10px;
+  border: var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.u2-jpick b,
+.u2-jpick small {
+  display: block;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.u2-jpick small {
+  font-size: 13px;
+}
 /* the panel folded while a project's tiles are ringed on the map */
 .u2 .u2-jback {
   width: 100%;
