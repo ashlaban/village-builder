@@ -169,4 +169,31 @@ for (const what of VB['sim/workshops'].SHOPS.keys())
   assert.strictEqual(Sim.goalOf(st, hh), null, 'reached');
   assert.match(String(set('smithy')), /has a smithy/);
 }
+// --- a neighbour that sells: buying stands beside the household's own work, and opens a way where the land gives none
+{
+  const st = tinyState(tinyWorld(rows, { stones: 200 }), [{ at: [20, 11], farms: 2 }], { seed: 3, still: true }),
+    [me, other] = st.liveHouseholds.map((id) => st.households[id]),
+    Woodsale = VB['sim/woodsale'],
+    path = () => G.goalPath(st, me.id, 'smithy'),
+    iron = () => need(path(), IRON).ways,
+    buys = () => iron().find((s) => s.act.do === 'buy');
+  Stores.put(st, me, 'stone/granite', 40, 'plot');
+  assert.strictEqual(path().state, 'never', 'no ore, and nobody sells iron');
+  assert.strictEqual(buys(), undefined);
+  Stores.put(st, other, IRON, 12, 'plot');
+  VB['sim/board'].countAll(st);
+  assert.strictEqual(iron()[0].state, 'never', 'its own work is shut still');
+  assert.strictEqual(path().state, 'later');
+  const [act] = G.nextActs(path());
+  assert.deepStrictEqual([act.do, act.good, act.from], ['buy', IRON, other.id]);
+  const row = VB.sim.forSale(st, me.holder).find((x) => x.good === IRON);
+  assert.deepStrictEqual([row.n, row.price, row.from], [act.n, act.price, act.from], 'as the notice board has it');
+  // the order made as the player makes it: the way waits for it, and no second errand is begun
+  VB.sim.inhabit(st, me.holder);
+  const order = { actor: me.holder, verb: 'buyGood', target: act.from, args: { good: IRON }, source: 'player' };
+  assert.strictEqual(VB.sim.command(st, order), true);
+  assert.ok(Woodsale.onOrder(st, me, IRON) > 0, 'on order');
+  assert.deepStrictEqual([buys().state, buys().act.from, path().state], ['held', -1, 'held']);
+  assert.deepStrictEqual(G.nextActs(path()), []);
+}
 console.log('goalpath ok');

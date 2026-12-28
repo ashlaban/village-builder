@@ -288,11 +288,11 @@ function distantClay(fn: (st: State, hh: Household) => number) {
   Rules.atLoad();
   DISTANT.push(fn);
 }
-// The loads of clay household hh keeps for them, having none in its digging ground as last searched
-const clayKept = (st: State, hh: Household) =>
-  hh.digAt && hh.digAt.clay < 0 ? DISTANT.reduce((n, fn) => n + fn(st, hh), 0) : 0;
-// Whether household hh is short of the clay it keeps for them (whatever its head's target for clay)
-const distantWanted = (st: State, hh: Household) => Stores.heldOf(hh, 'clay') < clayKept(st, hh);
+// The loads of clay household hh keeps for them, wherever it is dug: none of it is fired to pots
+const clayKept = (st: State, hh: Household) => DISTANT.reduce((n, fn) => n + fn(st, hh), 0);
+// Whether household hh, with no clay in its digging ground as last searched, is short of what it keeps for them (whatever its head's target)
+const distantWanted = (st: State, hh: Household) =>
+  !!hh.digAt && hh.digAt.clay < 0 && Stores.heldOf(hh, 'clay') < clayKept(st, hh);
 // The nearest clay within DIG.distant walking steps household hh may dig, or -1; searched once a digging ground (household.digAt distant)
 function distantTile(st: State, hh: Household, f: Farmstead) {
   const at = hh.digAt!;
@@ -329,8 +329,9 @@ function leaves(st: State, hh: Household, f: Farmstead, want: Good[], at: DigAt)
     ? 'ore/bog'
     : 'ore/iron';
 }
-// The tile the household would dig next, and its good, or null: the good it holds fewer loads of among those it wants and has in reach
-// (a rock ore only with the firewood it burns at home).
+// The tile the household would dig next, and its good, or null: the ore its furnace waits for (28 Dec 2026: clay, fired to pots as it came
+// home, was always the good held least, and no ore was dug), else the good it holds fewer loads of among those it wants and has in reach (a
+// rock ore only with the firewood it burns at home).
 function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: Good } | null {
   const want = DUG.filter((g) => wants(st, hh, g));
   if (!want.length) return null;
@@ -345,17 +346,11 @@ function digSite(st: State, hh: Household, f: Farmstead): { tile: number; good: 
   // peat first, when the wood is far or summer is ending; else the good it holds fewest loads of
   if (want.includes('peat') && at.peat >= 0 && (at.far || cal(st.t).sday >= PEAT.late))
     return { tile: at.peat, good: 'peat' };
-  const passed = leaves(st, hh, f, want, at);
+  const passed = leaves(st, hh, f, want, at),
+    can = want.filter((g) => g !== 'peat' && g !== passed && at[g] >= 0 && fireHome(st, hh, at[g])),
+    late = can.filter((g) => waited(st, hh, g));
   let best: Good | null = null;
-  for (const g of want)
-    if (
-      g !== 'peat' &&
-      g !== passed &&
-      at[g] >= 0 &&
-      fireHome(st, hh, at[g]) &&
-      (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best))
-    )
-      best = g;
+  for (const g of late.length ? late : can) if (!best || Stores.heldOf(hh, g) < Stores.heldOf(hh, best)) best = g;
   return best ? { tile: at[best], good: best } : null;
 }
 // ---- digging as a task of the plan (Kim, 14 Dec 2026: "Fix it!", an act on any tile with clay, bog iron or peat, as Fell is on any

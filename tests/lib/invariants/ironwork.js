@@ -53,6 +53,24 @@ module.exports = function check(st, bad, $) {
   for (const hh of st.households)
     if (hh.goal !== undefined && !VB['sim/workshops'].SHOPS.has(hh.goal))
       bad.push(`household ${hh.id}: goal ${JSON.stringify(hh.goal)}`);
+  // what a neighbour has ordered of it (sim/workshops commission): absent, or whole units of a good for another household, at a price
+  for (const hh of st.households) {
+    const c = hh.commission;
+    if (
+      c !== undefined &&
+      !(
+        c.good === 'metal/iron' &&
+        Number.isInteger(c.n) &&
+        c.n > 0 &&
+        c.to !== hh.id &&
+        st.households[c.to] &&
+        c.price > 0 &&
+        c.made <= st.t &&
+        (c.what === null || VB['sim/workshops'].SHOPS.has(c.what))
+      )
+    )
+      bad.push(`household ${hh.id}: commission ${JSON.stringify(c)}`);
+  }
   for (const p of st.pawns) {
     const w = p.wish;
     if (w === undefined || w === null) continue;

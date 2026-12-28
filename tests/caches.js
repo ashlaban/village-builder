@@ -1033,6 +1033,34 @@ assert(
   ),
   'a goal is set',
 );
+{
+  // clay and bog ore laid by one farm's house, which its neighbours may then order iron of
+  const { makerFor } = VB['sim/commission'],
+    { DEPOSIT } = VB['world/geology'],
+    w = runs[0].w,
+    by = runs[0].farmsteads[held(runs[0])[0].farmstead].house;
+  const free = [...VB['sim/hex'].bfs(w, by, 10, VB['sim/walking'].walkable(w)).dist.keys()].filter(
+    (t) => !runs[0].used.has(t) && !w.water[t],
+  );
+  w.deposit ??= new Uint8Array(w.biome.length);
+  w.depositLeft ??= new Uint16Array(w.biome.length);
+  for (const [i, kind] of ['CLAY', 'BOG_IRON'].entries()) {
+    w.deposit[free[i]] = DEPOSIT[kind];
+    w.depositLeft[free[i]] = 60;
+  }
+  for (const h of held(runs[0])) VB['sim/stores'].put(runs[0], h, 'stone/granite', 8, 'plot');
+  assert(
+    first(
+      runs[0],
+      'orderMade',
+      held(runs[0]).flatMap((h) => {
+        const x = makerFor(runs[0], h, 1);
+        return x ? [{ actor: h.holder, target: x.from, args: { n: x.n }, source: 'player' }] : [];
+      }),
+    ),
+    'iron is ordered made',
+  );
+}
 assert.deepStrictEqual(failures, [], 'a cache differs from its derivation after a verb');
 // Every verb is carried (VB-2051 struck the last eight). The list only shrinks: a new verb is carried here, or added to it with the reason.
 const NOT_YET = [];
