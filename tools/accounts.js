@@ -211,18 +211,15 @@ function report(VB, st, opts = {}) {
       put(v.id, Stores.grainOf(v), Stores.grainOf(v));
       good('grain', Stores.grainOf(v));
     }
-    // the grain lying at a village's mill (sim/mill, VB-093): each household's grist, under its village, and the toll, the mill's village's
+    // the grain lying at a village's mill (sim/mill, VB-093): each household's grist, under its village, and the toll, the mill's village's;
+    // not in the grain's own account as a good, which the carrying to the mill has left already (its line `grind`)
     for (const v of st.villages) {
       const m = v.mill;
       if (!m) continue;
       for (const id in m.grist || {}) {
         put(villageOf(st.households[id]), m.grist[id], m.grist[id]);
-        good('grain', m.grist[id]);
       }
-      if (m.toll > 0) {
-        put(v.id, m.toll, m.toll);
-        good('grain', m.toll);
-      }
+      if (m.toll > 0) put(v.id, m.toll, m.toll);
     }
     for (const p of st.pawns)
       if (p.alive && p.stake > 0) {
