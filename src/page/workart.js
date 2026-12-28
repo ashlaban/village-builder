@@ -168,6 +168,7 @@ const STANDS = {
   raisestage: (j) => round(plotAt(j), 13),
   givewalls: () => round([0, 13], 8),
   enlargechurch: () => round([0, 13], 13),
+  wallchurch: () => round([0, 13], 13),
   smelt: atFire('furnace/bloomery', -7),
   smeltcopper: atFire('furnace/copper', -7),
   kilnfire: atFire('pottery', -4),

@@ -107,7 +107,9 @@ const tilesOf = (p: PlotTiles): SitePlace[] => {
 // once its walls stand). The one read of it: sim/building posts the trips by it, and each site waits by it.
 const lacks = (site: { wood?: number }, need: number | undefined) => Math.max(0, (need || 0) - (site.wood || 0));
 // Whether a step has what it waits for at its site: a step with `timber` (loads it needs, VB-300's boat) once it lacks none.
-const supplied = (s: PlanStep) => lacks(s, s.timber) === 0;
+const supplied = (s: PlanStep) => lacks(s, s.timber) === 0 && stoneShort(s) === 0;
+// The loads of stone a step waits for at its site (the walls of a church: sim/churchstone); 0 for none
+const stoneShort = (s: PlanStep) => Math.max(0, (s.stone ?? 0) - (s.brought ?? 0));
 // The key of the timber trips of a project at farm id (a second one at a time has a `b` after it: sim/building fetchTimber)
 const timberKey = (farm: number, plan: ProjectPlan) => `timber:b${farm}.${plan.id}`;
 // The timber sites of farm f's household's open project steps that carry `timber` (a boat at its shore, VB-300; a cart, a barn's walls at
@@ -213,12 +215,13 @@ function hiresFor(st: State, id: number) {
   }
   return decoration ?? ownOf(st, id);
 }
-// Whether j is work the project it hires for (hiresFor) can use now: its open step's job, or a trip for the timber it waits for (VB-2225)
+// Whether j is work the project it hires for (hiresFor) can use now: its open step's job, or a trip for the timber or stone it waits for (VB-2225)
 function servesOwn(st: State, j: Job) {
   const plan = j.owner.type === 'household' ? hiresFor(st, j.owner.id) : null,
     s = plan && plan.steps[plan.open];
   if (!plan || !s) return false;
   if (j.kind === s.kind && j.site === s.place) return true;
+  if (j.kind === 'churchstone') return j.project === plan.id;
   const farm = st.households[j.owner.id].farmstead;
   if (j.kind !== 'timber' || farm === null) return false;
   const key = timberKey(farm, plan);
@@ -243,6 +246,8 @@ export {
   onProject,
   hiresFor,
   servesOwn,
+  supplied,
+  stoneShort,
   landProject,
   projectsOf,
   ownOf,

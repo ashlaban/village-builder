@@ -18,6 +18,7 @@ import type { ProjectSpec } from './projectplans.ts';
 import * as Projects from './projects.ts';
 import * as Records from './facilityrecords.ts';
 import * as Works from './works.ts';
+import * as Stone from './churchstone.ts';
 // meeting, the routine by which its alderman lays the church out and its farms owe days of work on it, and the timber fetched to it. Where a
 // church may stand, its sizes, its cost and the standing it gives are sim/works'; a farm rich enough may still give one alone.
 declare module '../types.ts' {
@@ -31,7 +32,8 @@ M_sim_eventkinds.eventKinds('sim/parish', { churchVote: {} }); // the meeting's 
 // speaks for it (all Proposed).
 const PARISH = { farms: 3, years: 2, piety: 0.4 };
 const SEASONS = 4;
-// @state village.parish: the church its meeting has agreed to raise: {kind (a size of sim/works CHURCHES), year (of cal, the vote's)}, absent
+// @state village.parish: the church its meeting has agreed to raise: {kind (a size of sim/works CHURCHES, or sim/churchstone's WHAT: its
+// own church's walls in stone), year (of cal, the vote's)}, absent
 //   when none is agreed or it stands. Written only here.
 // @notstock village.parish: a decision, no quantity
 
@@ -46,35 +48,52 @@ const farmsOf = (st: State, v: Village) =>
     const hh = st.farmsteads[id].household;
     return hh === null || st.households[hh].dissolved ? [] : [st.households[hh]];
   });
-// The hours of work of `steps`, the felling and carrying of the timber they still lack with them.
+// The hours of work of `steps`, the felling and carrying of the timber they still lack, and the breaking of the stone, with them.
 const hoursOf = (steps: PlanStep[]) =>
-  steps.reduce((n, s) => n + (s.hours ?? 0) + (Projects.lacks(s, s.timber) / ECON.woodPerTrip) * TRIP_HOURS, 0);
+  steps.reduce(
+    (n, s) =>
+      n +
+      (s.hours ?? 0) +
+      (Projects.lacks(s, s.timber) / ECON.woodPerTrip) * TRIP_HOURS +
+      Projects.stoneShort(s) * Stone.LOAD,
+    0,
+  );
 const stagesOf = (st: State, kind: string, tile: number) =>
   Records.stepsOn(st, kind, null, { tile, stage: 0, done: 0 } as Facility).steps;
 // The largest church village v has the people for, a place for, and the hands to raise in PARISH.years, or null.
 function sizeFor(st: State, v: Village) {
   const hours = PARISH.years * SEASONS * OUTER.lotMax * OUTER.hours * farmsOf(st, v).length;
   for (const kind of [...Works.CHURCHES].reverse())
-    if (hoursOf(stagesOf(st, kind, v.center)) <= hours && Works.churchSite(st, Works.fromVillage(v), kind) >= 0)
-      return kind;
+    if (hoursOf(stagesOf(st, kind, v.center)) <= hours && Works.villageSite(st, v, kind) >= 0) return kind;
   return null;
+}
+// The church village v raised, once it has stood a while in timber, where its farms' days would lay its walls in stone in PARISH.years;
+// null for none, or one no stone is near.
+function stoneFor(st: State, v: Village) {
+  const own = Works.churchOf(st, v.id);
+  if (!own || own.from !== undefined || !Stone.due(st, own) || Stone.wallsWhy(st, own, v.id)) return null;
+  return hoursOf(Stone.steps(own)) <= PARISH.years * SEASONS * OUTER.lotMax * OUTER.hours * farmsOf(st, v).length
+    ? own
+    : null;
 }
 // Village vi's part of its yearly meeting, after its year's reckoning (sim/reckoning): the question of a church, while it could raise one and has
 // agreed to none. A holder speaks for it who is pious enough and whose household has grain beyond its own need, since its people give
-// their days; more for than against decides it.
+// their days; for walls of stone, grain beyond two years' need, as stone is for a village that does well (Proposed); more for than against decides it.
 function meeting(st: State, v: Village) {
   if (!v || v.dissolved || v.parish || Works.churchPlan(st, v)) return;
   const hhs = farmsOf(st, v);
   if (hhs.length < PARISH.farms) return;
-  const kind = sizeFor(st, v);
+  const kind = sizeFor(st, v) ?? (stoneFor(st, v) ? Stone.WHAT : null);
   if (!kind) return;
-  const S = [0, 0];
+  const S = [0, 0],
+    keep = kind === Stone.WHAT ? 'sell' : 'hire';
   for (const hh of hhs) {
     if (hh.holder === null) continue;
-    S[traitOf(st, hh.holder, 'piety') >= PARISH.piety && margin(st, hh, 'hire') > 0 ? 1 : 0]++;
+    S[traitOf(st, hh.holder, 'piety') >= PARISH.piety && margin(st, hh, keep) > 0 ? 1 : 0]++;
   }
   const yes = ask(st, { kind: 'church', body: v.id, current: 0, options: 2, support: S }) === 1,
-    text = `The ${v.name} meeting ${yes ? 'agrees to raise' : 'will not raise'} ${Works.NAMES[kind]} together, ${S[1]} to ${S[0]}.`;
+    what = kind === Stone.WHAT ? 'lay the walls of its church in stone' : `raise ${Works.NAMES[kind]} together`,
+    text = `The ${v.name} meeting ${yes ? 'agrees to' : 'will not'} ${what}, ${S[1]} to ${S[0]}.`;
   log(st, text, { kind: 'churchVote', village: v.id, n: S[1] });
   if (yes) v.parish = { kind, year: cal(st.t).year };
 }
@@ -82,13 +101,18 @@ function meeting(st: State, v: Village) {
 // The church agreed to, as its alderman would lay it out: none while one is under way or it has no place now
 function project(st: State, v: Village): ProjectSpec | null {
   if (!v.parish || Works.churchPlan(st, v)) return null;
-  const tile = Works.churchSite(st, Works.fromVillage(v), v.parish.kind);
+  if (v.parish.kind === Stone.WHAT) {
+    const own = stoneFor(st, v);
+    return own && { what: Stone.WHAT, started: st.t, steps: Stone.steps(own) };
+  }
+  const tile = Works.villageSite(st, v, v.parish.kind);
   return tile < 0 ? null : { what: 'facility', started: st.t, steps: stagesOf(st, v.parish.kind, tile) };
 }
 // Its plan made
 function begun(st: State, v: Village, plan: ProjectPlan) {
   if (!v.parish) throw new Error(`parish: ${v.name} has agreed to no church`);
-  Works.raiseTogether(st, v, plan, v.parish.kind, Projects.workStep(plan.steps[0]).place);
+  if (v.parish.kind === Stone.WHAT) plan.facility = Records.at(st, Projects.workStep(plan.steps[0]).place)?.id;
+  else Works.raiseTogether(st, v, plan, v.parish.kind, Projects.workStep(plan.steps[0]).place);
   v.parish = undefined;
 }
 // The village's routine: the days its farms owe are laid by it (sim/levies). The meeting has agreed to the church by a vote of its own, so the

@@ -7,17 +7,20 @@ import { taskAt } from './steps.ts';
 import { projectsOf } from './projects.ts';
 import * as Records from './facilityrecords.ts';
 import * as Works from './works.ts';
+import { WHAT as STONE } from './churchstone.ts';
 import { withTrips } from './upgrade.ts';
 import { goals } from './tasks.ts';
 //   the goal `publicwork`, a task at the work's tile, `what` it is as the call names it or told from the ground there (sim/works worksAt): a
-//   bridge over a river, a church of one of its sizes on dry land or in the place of a smaller one, a church the household keeps enlarged. Its act
+// bridge over a river, a church of one of its sizes on dry land or in the place of a smaller one, a church the household keeps enlarged,
+// its village's church walled in stone. Its act
 //   begins the work by the head's verb `project`, under the check every
-//   head is held to; then its stages, the timber trips before each that lacks its timber. It leaves when the work stands ('built'), or
+//   head is held to; then its stages, the timber or stone trips before each that lacks them. It leaves when the work stands ('built'), or
 //   when nothing of it is the household's ('gone').
 
 type Where = { f: Farmstead; hh: Household; tile: number; what: string; project: ProjectPlan | null };
 const NAME = 'publicwork';
-const argsOf = (what: string, tile: number) => (Works.onStanding(what) ? { what } : { what: 'work', kind: what, tile });
+const argsOf = (what: string, tile: number) =>
+  what === STONE ? { what, tile } : Works.onStanding(what) ? { what } : { what: 'work', kind: what, tile };
 // Whether the work of task `what` at the tile is done
 const done = (st: State, { tile, what }: Where) => Works.isDone(st, what, tile);
 const publicwork = {
@@ -31,7 +34,7 @@ const publicwork = {
     recipe: { at: ['site'], needs: ['timber'], gives: ['facility'] },
   },
   mark: null,
-  kinds: ['timber', 'raisestage', 'enlargechurch', 'givewalls'],
+  kinds: ['timber', 'raisestage', 'enlargechurch', 'churchstone', 'wallchurch', 'givewalls'],
   which: ['built', 'gone'],
   args: (g: { [NAME]?: number; what?: string }, st: State, id: number) => {
     const hid = st.pawns[id].household,
@@ -51,6 +54,7 @@ const publicwork = {
     if (
       there &&
       !own &&
+      what !== STONE &&
       !Works.isMillGift(what) &&
       !(there.built !== null && there.kind !== what && Works.isChurch(what))
     )

@@ -1,6 +1,6 @@
 // @suite integration
 // A bridge or a church given by a player (Kim, 27 Dec 2026; sim/publicwork): a task of the plan at the tile chosen, held to the rules a head
-// is held to; the plan begins it, fetches its timber and raises it stage by stage until it stands; an heir's task enlarges the church.
+// is held to; the plan begins it, fetches its timber and raises it stage by stage until it stands; an heir's task enlarges the church; its walls are laid in stone.
 // Populous at seed 8 on the small island, a brook laid by hand beside the farm.
 const assert = require('assert');
 const VB = require('../src/load.js'),
@@ -67,7 +67,19 @@ plans.splice(
 );
 Object.assign(fac, { stage: 5, done: 0, built: st.t, condAt: st.t, condition: 1 });
 Sim.advance(st, 2);
-assert.match(String(add(church)), /heir/);
+assert.notStrictEqual(Works.worksAt(st, hh, church)[0], 'enlarge', 'its giver does not enlarge it');
+// its walls in stone, by its giver too
+assert.strictEqual(add(church), true);
+until(() => fac.stones > 0, 12);
+assert.match(String(add(church)), /already planned/);
+fac.stones = 170;
+projectsOf(st, 'household', hh.id).find((p) => p.what === 'stonechurch').steps[0].brought = 170;
+until(() => [...st.jobs.values()].some((j) => j.kind === 'wallchurch' && j.done > 0), 12);
+projectsOf(st, 'household', hh.id).find((p) => p.what === 'stonechurch').steps[0].hours = 1;
+for (const j of st.jobs.values()) if (j.kind === 'wallchurch') j.hours = j.done + 1;
+until(() => fac.walls === 'stone', 6);
+Sim.advance(st, 2);
+assert.strictEqual(last().which, 'built');
 fac.giver = st.living.find((p) => st.pawns[p].household !== hh.id);
 assert.strictEqual(add(church), true);
 until(() => projectsOf(st, 'household', hh.id).some((p) => p.what === 'enlarge'), 6);
