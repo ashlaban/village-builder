@@ -559,6 +559,8 @@ const GATHERING = {
   held: 1,
   ale: 0.25,
   aleMax: 1,
+  name: 1, // hours a host is nearer by for each 100 points of its village's standing and renown (sim/villagename; Kim, 27 Dec 2026), at most nameMax
+  nameMax: 2,
   least: 3,
   lodge: 10,
   goers: 3,
