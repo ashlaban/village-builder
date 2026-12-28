@@ -90,6 +90,8 @@ const clamp = (x: number) => Math.min(1, Math.max(0, x));
 // What pawn id's character alone inclines it to hold of belief k
 const startOf = (st: State, id: number, k: number) =>
   clamp(0.5 + FAITH.inclined * (Traits.of(st, id, BELIEFS[k].bent) - 0.5));
+// The id of pawn p's faith: the shared one until it is told another.
+const faithOf = (p: Pawn) => p.faith ?? 0;
 const creedOf = (st: State, p: Pawn, k: number) => p.creed?.[k] ?? startOf(st, p.id, k);
 // How strictly pawn id acts on a belief: the more devout, the more by its parish's teaching and the less by its own mind
 function holds(st: State, id: number, belief: Belief, village: number | null) {
@@ -110,7 +112,7 @@ function born(st: State, id: number, mother: number, father: number, village: nu
     [m, f] = [st.pawns[mother], st.pawns[father]],
     lead = Traits.of(st, father, 'piety') > Traits.of(st, mother, 'piety') ? f : m,
     teaching = village === null ? undefined : st.villages[village].teaching;
-  p.faith = lead.faith ?? 0;
+  p.faith = faithOf(lead);
   p.creed = BELIEFS.map((_, k) => {
     const home = (creedOf(st, m, k) + creedOf(st, f, k)) / 2;
     return teaching ? home + FAITH.child * (teaching[k] - home) : home;
@@ -123,7 +125,7 @@ on('spoke', 'sim/faith', (st: State, { by, heard }) => {
     creed = believe(st, lead);
   for (const id of heard) {
     const p = st.pawns[id];
-    if (!p.alive || (p.faith ?? 0) !== lead.faith) continue;
+    if (!p.alive || faithOf(p) !== lead.faith) continue;
     const own = believe(st, p),
       pull = FAITH.heard * (0.5 + Traits.of(st, id, 'piety'));
     for (let k = 0; k < N; k++) own[k] += pull * (creed[k] - own[k]);
@@ -232,4 +234,4 @@ const taughtAt = (st: State, v: number, belief: Belief) => {
   const x = st.villages[v].teaching?.[AT[belief]];
   return x === undefined ? 1 : stepOf(x);
 };
-export { taughtAt, BELIEFS, FAITH, holds, born, season, teachings };
+export { taughtAt, faithOf, BELIEFS, FAITH, holds, born, season, teachings };

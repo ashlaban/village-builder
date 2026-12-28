@@ -1302,6 +1302,7 @@ console.log(
     'smithView', // the way to the smithy with the worn tools (sim/mending, VB-2247)
     ...['marketRound', 'marketWhen', 'marketWalk'], // the market round a gathering (sim/market, VB-2224)
     'villageMap', // the map of the villages (sim/villagemap, VB-2238)
+    ...['setAside', 'claimOf', 'around'], // the hours the faith claims of a household and a pawn (sim/holytime)
     ...['gatheringsAhead', 'holdOf'], // the next evening and rite (sim/venues), what holds a village to its culture (sim/villagemap): VB-2405
     ...['villageWants', 'smithClient', 'wantedGoods'], // who wants a good on the whole map (sim/market)
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
