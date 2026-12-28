@@ -27,7 +27,7 @@ import {
   unplanned,
   played,
 } from './records.ts';
-import { freeToWed } from './unwed.ts';
+import { betrothedOf, freeToWed, isPair, spokenFor } from './unwed.ts';
 import { hoursBetween } from './villagehours.ts';
 import { tieOf } from './ties.ts';
 import { chooseWish, wishOf, wishesOf, nextAsking, askingIn, authored } from './wishes.ts';
@@ -75,7 +75,8 @@ function dueRound(st: State) {
 // Under the custom `matchBy` 'heads' (VB-826) a spokesman asks for a member whatever its wish or courtship: the member's no is its own
 const headsOf = (st: State, p: Pawn) => matchByOf(st, p) === 'heads';
 
-// Why open offer o can no longer be answered, or null: one of its people has died; for a match, one of the two has married; for land,
+// Why open offer o can no longer be answered, or null: one of its people has died; for a match, one of the two has married or is
+// betrothed; for land,
 // the asker has taken a place.
 function staleWhy(st: State, o: Offer) {
   const ids =
@@ -86,6 +87,7 @@ function staleWhy(st: State, o: Offer) {
     const p = st.pawns[id];
     if (!p || !p.alive) return `${p ? fullName(p) : 'one of them'} has died`;
     if (o.basis === 'match' && spouseOf(st, id) !== null) return `${fullName(p)} has married`;
+    if (o.basis === 'match' && betrothedOf(st, id) !== null) return `${fullName(p)} is betrothed to another`;
   }
   if (o.courted && st.pawns[o.gives.man].courting !== o.wants.woman) return 'they court no more';
   if (o.basis === 'land' && landed(st, o.from)) return `${fullName(st.pawns[o.from])} has taken a place`;
@@ -425,7 +427,7 @@ on('conceivedCourting', 'sim/asking', (st: State, d) => {
 function offerKnown(st: State, e: CourtDue) {
   const f = st.pawns[e.woman],
     m = st.pawns[e.man];
-  if (!f.alive || !m.alive || f.courting !== m.id || spouseOf(st, f.id) !== null) return 'gone';
+  if (!f.alive || !m.alive || f.courting !== m.id || spokenFor(st, f.id)) return 'gone';
   if (f.servant || m.servant) return 'service';
   if (!(f.hunger < HUNGER.marryBelow && m.hunger < HUNGER.marryBelow)) {
     if (e.t + DAY > e.until) return 'hungry';
@@ -438,7 +440,7 @@ function offerKnown(st: State, e: CourtDue) {
     const o = st.offers.find((x) => x.id === askOf(st, m.id));
     return o && o.basis === 'match' && o.courted ? conclude(st, o, null, true) : 'held';
   }
-  if (askCourted(st, m.id, st.t) === 'wait') return spouseOf(st, m.id) === f.id ? 'yes' : 'wait';
+  if (askCourted(st, m.id, st.t) === 'wait') return isPair(st, m.id, f.id) ? 'yes' : 'wait';
   return 'open';
 }
 // At ASK.hour, before the askings: the couples whose pregnancy is known by now (the head of the queue only; Rules for cost, 4).

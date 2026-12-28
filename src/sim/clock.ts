@@ -82,6 +82,7 @@ import { dailyLife, dailyDeaths } from './lifecycle.ts';
 import { meetingStage, MEETING_STAGES, MEETING, nightCulture, NIGHT_STEPS } from './meetings.ts';
 import { askingDay, lapseStale } from './asking.ts';
 import { betrothalDay } from './betrothal.ts';
+import { wedsToday } from './unwed.ts';
 import { movingDay } from './moving.ts';
 import { fosterDay } from './fostering.ts';
 import { anyAway } from './fosterlings.ts';
@@ -622,7 +623,7 @@ const CALENDAR: Entry[] = [
     at: { hour: ASK.hour },
     when: (st: State) => !!st.betrothals && st.betrothals.length > 0,
     owner: 'sim/betrothal',
-    note: 'the betrothed: a pair not played marries once its home stands and both are fed; one past its years lapses',
+    note: 'the betrothed: a pair whose day has come marries; one not played names its day once its home stands and both are fed; one past its years lapses',
     run: (st: State) => betrothalDay(st),
   },
   {
@@ -978,6 +979,7 @@ onDuty((st: State, id: number) => {
     return true;
   }
   if (a.job || a.path) return owes;
+  if (working && wedsToday(st, id)) return true; // its own wedding: no work today
   if (st.sites.length && !siteLodgers(st, [a], c).length) return true;
   return owes && dutyRound(st, [a], new Set(), c).size > 0;
 });

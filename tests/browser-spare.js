@@ -45,7 +45,7 @@ assert(html.includes('window.__spare'), 'page hook exists');
       i = await chip.getAttribute('data-i');
     assert.strictEqual(await page.locator(`.u2-ahead .u2-lbar[data-i="${i}"]`).count(), 1, 'on no other lane');
     await chip.click();
-    assert.match(await page.locator('#u2Lpop').innerText(), /When there is time/);
+    await page.locator('#u2Lpop', { hasText: 'When there is time' }).waitFor({ timeout: 10000 }); // drawn with the next frame
     await chip.click();
     const drag = async (y) => {
       const c = await chip.boundingBox();

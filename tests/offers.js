@@ -4,6 +4,7 @@
 // judgement at the round, the played pawn whenever it likes before. Yes marries them in the offer's home and the handover follows; no
 // leaves both unmarried, and a young pawn that refuses its head's match costs the head's opinion; the played pawn's silence lets
 // it lapse with no hard feelings (Kim, 26 Dec 2026); a death lets it lapse; a save with an offer open plays on as the unbroken run.
+const holdWeddings = require('./lib/wed.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
@@ -53,6 +54,7 @@ function scene(before = () => {}, round = true) {
   const mark = st.record.length;
   askAll(st);
   if (round) roll(st, () => Sim.askAll(st));
+  if (round) holdWeddings(st);
   return { st, mark };
 }
 // The round with no player: its first marriage of a son of the house (his father speaks for him) and a woman who speaks for herself, and
@@ -162,6 +164,8 @@ const round = (st) => roll(st, () => Sim.askAll(st));
     true,
     'he takes "Marry and move" (Kim, 5 Dec 2026)',
   );
+  assert.strictEqual(R.spouseOf(st, man), null, 'their day is named, some days ahead');
+  holdWeddings(st, man);
   assert.strictEqual(R.spouseOf(st, man), woman);
   assert.strictEqual(st.pawns[woman].household, home);
   assert.strictEqual(st.pawns[man].household, home);
@@ -422,6 +426,7 @@ console.log(
       'one who speaks for both adds nothing',
     );
     const { st: s2 } = matched((s) => hate(s, head, woman));
+    holdWeddings(s2);
     assert.strictEqual(
       R.spouseOf(s2, man),
       woman,
@@ -434,6 +439,7 @@ console.log(
       remember(s, man, woman, 'claim');
       assert.ok(opinionOf(s, man, woman) > SOCIAL.enemy);
     });
+    holdWeddings(st);
     assert.strictEqual(R.spouseOf(st, man), woman, 'dislike above the line still says yes');
   }
 }

@@ -18,6 +18,7 @@ import * as Grants from './grants.ts';
 import * as Levies from './levies.ts';
 import { goingHome } from './standing.ts';
 import { atLeast } from './ages.ts';
+import { wedsToday } from './unwed.ts';
 import { orderHour } from './asks.ts';
 // less the walk, the bars to taking it, the bid; why an idle pawn has no work. Read-only, drawing nothing: read by the head's day and the
 // pawn on duty (sim/day) and by the Actions list (sim/opportunities), which choose by it and take with the one command (workCommand)
@@ -136,6 +137,7 @@ const allotted = (st: State, p: Pawn) =>
   !ownDay(st, p) &&
   Days.on(st, p.id) === null &&
   Hands.on(st, p.id) === null &&
+  !wedsToday(st, p.id) && // its own wedding (Kim, 28 Dec 2026)
   !Grants.on(st, p.id); // on leave (VB-1555; its head's dated grant, VB-1763)
 // The stand mask of pawn p (VB-1545): the roles its household lacks today when p is the holder at work, else 0. A pass over the
 // household's members, for a reader outside an allotment (fit); allot makes it once from its own list.

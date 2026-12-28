@@ -5,6 +5,7 @@
 // another refuses the match made for it, and yields when it holds its spokesman dearer (marriedAgainst); a woman's side asks
 // where nobody asks for her; nobody is asked by more than ASK.held, whichever side asks.
 const assert = require('assert');
+const holdWeddings = require('./lib/wed.js');
 const VB = require('../src/load.js');
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
@@ -85,9 +86,10 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   sound(st, 'two offers to one woman');
   const mark = st.record.length;
   askAll(st);
+  holdWeddings(st);
   assert.strictEqual(R.spouseOf(st, 2), 14, 'she marries the better match, though it was asked second');
   const lapsed = told(st, mark, 'offerLapsed').filter((e) => e.pawn === 8 && e.other === 2);
-  assert.ok(lapsed.length === 1 && /has married/.test(lapsed[0].text), 'the other offer lapses for her marriage');
+  assert.ok(lapsed.length === 1 && /is betrothed/.test(lapsed[0].text), 'the other offer lapses for her betrothal');
   assert.ok(!told(st, mark, 'matchRefused').some((e) => e.pawn === 8 && e.other === 2), 'and is no refusal');
   assert.ok(!remembers(st, 6, 0, 'refusedSuit'), 'a better offer taken is no slight: his spokesman remembers nothing');
   sound(st, 'the better offer taken');
@@ -148,6 +150,7 @@ const fond = (st, a, b, kinds = ['worked', 'ale']) => {
   }
   {
     const { st, mark } = scene(true);
+    holdWeddings(st);
     assert.strictEqual(R.spouseOf(st, 2), 14, 'holding her father dearer, she yields');
     assert.ok(remembers(st, 2, 0, 'marriedAgainst'), 'and remembers him for it');
     const ev = told(st, mark, 'marriedAgainst');

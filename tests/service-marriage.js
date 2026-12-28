@@ -2,6 +2,7 @@
 // VB-634: service is by the year. The master's house is no home for a couple under any residence custom (homeFor gives none, matchBar
 // says why); a servant marries at the round by leaving service; an offer out of the round refuses a servant; servedSince is kept with
 // the servant flag.
+const holdWeddings = require('./lib/wed.js');
 const VB = require('../src/load.js'),
   G = VB.gen,
   Sim = VB.sim,
@@ -107,6 +108,7 @@ for (const residence of ['husband', 'land']) {
   hh.larder = [];
   hh.goods.meals = 0;
   roll(st, () => askAll(st));
+  holdWeddings(st);
   assert.strictEqual(R.spouseOf(st, m.id), f.id, `${residence}: the maid and the heir marry`);
   assert(!f.servant && f.servedSince === null, `${residence}: she leaves service`);
   assert.strictEqual(f.household, m.household, `${residence}: she lives at his place`);

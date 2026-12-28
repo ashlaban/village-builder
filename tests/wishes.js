@@ -4,6 +4,7 @@
 // move out enters it; a wish never passes a rule; a wish for one farm, for none, and against service narrow what the round gives; with no
 // wish made, a played pawn's round is anyone's; the wishes are saved, and what the pawn may do at the round says what they bar.
 const assert = require('assert');
+const holdWeddings = require('./lib/wed.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   H = VB['sim/heirs'],
@@ -327,8 +328,9 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
   const married = (st, id) => R.spouseOf(st, id);
   // a played pawn's wedding waits for its Decision, on automatic too (Kim, 25 Dec 2026): taken here
   const wedIfBetrothed = (st, id) => {
-    if (VB['sim/unwed'].betrothedOf(st, id))
+    if (id !== undefined && VB['sim/unwed'].betrothedOf(st, id))
       Sim.command(st, { actor: id, verb: 'choose', args: { key: 'wed', args: {} }, source: 'player' });
+    holdWeddings(st);
   };
   // everyone asks and is answered (Sim.askAll); a match is the player's to answer, on automatic too (Kim, 26 Dec 2026): here it follows the
   // played pawn's own judgement, and the others then answer theirs
@@ -347,7 +349,7 @@ assert.ok(whole(cast), `the scene's cast: ${JSON.stringify(cast)}`);
       if (wish !== undefined) assert.strictEqual(Sim.wish(st, st.player.pawn, 'match', wish), true);
     }
     askRound(st, who);
-    if (who !== undefined) wedIfBetrothed(st, who);
+    wedIfBetrothed(st, who);
     return st;
   };
   const matchItem = (st, who, partner) =>

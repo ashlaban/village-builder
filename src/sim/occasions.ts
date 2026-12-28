@@ -11,7 +11,7 @@ import { next as rnd } from './rng.ts';
 import * as Due from './due.ts';
 import { findRoute, routeCost, reachCosts } from './routes.ts';
 import { kinNear, membersOf, voiceOf, fullName, log, atFarm, unplanned, played, commanded, meets } from './records.ts';
-import { freeToWed, notFreeWhy } from './unwed.ts';
+import { betrothedOf, freeToWed, notFreeWhy } from './unwed.ts';
 import { SOCIAL } from './ties.ts';
 import { unbound, stayOf, tileAt, travelling } from './pose.ts';
 import { seaBetween } from './sea.ts';
@@ -289,12 +289,16 @@ const yard = (st: State, f: Farmstead) => ({
   x: st.w.hx[f.house] + 2,
   y: st.w.hy[f.house] + 20,
 });
-// A wedding (sim/lifecycle, wed): the day after, at the couple's farm, the couple, their household and the near kin of both.
+// A wedding (sim/marriage wed), at the couple's farm, for the couple, their household and the near kin of both: on the day named for it,
+// where both are there that morning (sim/betrothal), else the day after they marry.
 function wedding(st: State, m: number, f: number, home: number) {
   const hh = st.households[home],
     farm = st.farmsteads[hh.farmstead];
   const g = guests(st, farm, [m, f, ...hh.members, ...kinNear(st, m), ...kinNear(st, f)]);
-  if (g.ids.length) call(st, 'wedding', dayOf(st.t) + DAY, yard(st, farm), g.ids, g.hours, [m, f]);
+  const day = dayOf(st.t),
+    named = betrothedOf(st, m)?.wed === day / DAY && st.t <= day + WORK[0] + 1e-9,
+    there = [m, f].every((id) => st.agents[id].away === undefined);
+  if (g.ids.length) call(st, 'wedding', named && there ? day : day + DAY, yard(st, farm), g.ids, g.hours, [m, f]);
 }
 // A funeral ale (sim/lifecycle, killPawn, before the dead leaves its household): the day after, at the farm of the dead, its household
 // and its near kin. Two deaths of one farm on one day have one ale.
