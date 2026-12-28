@@ -27,7 +27,7 @@ const VIEW = `{
       tiles: [f.house], steps: [s], spare }),
     load = Object.fromEntries(hh.members.map((m) => [m, Array.from({ length: 48 }, (_, d) => (crew.includes(m) && d === 3 ? 17 : 0))]));
   const v = { y0, yEnd: at(48), days: 48, free: 12, hands: hh.members, load, today: st.t, season: 2, byHand: true,
-    goods: Sim.projectsView(st, id).goods, roles: Sim.projectsView(st, id).roles, projects: [
+    goods: Sim.projectsView(st, id).goods, roles: Sim.projectsView(st, id).roles, needs: Sim.projectsView(st, id).needs, projects: [
     project('work:dig', 'work', 'dig', 'dig', step('dig', 'dig', 6, 7, null, '', []), null),
     project('crop:barley', 'crop', 'barley', 'barley', step('harvest', 'reap', 3, 9, 30, 'frost', met('hay', 'hay')), 21),
     project('hay', 'hay', 'haymaking', 'hay', step('hay', 'mow', 3, 5, 4, 'end of haymaking', met('crop:barley', 'harvest')), -1),
@@ -112,6 +112,37 @@ async function dragged(page, { at, tap, box, frames, shot }) {
   await shot('people.png');
 }
 // Firewood added from the panel at a place tapped on the map, its amount changed, taken off again: the plan follows, each undone
+// The alerts are the bonde's rows (Kim, 28 Dec 2026): as urgent as the row, their button opens it, and no mark lies on a wood by the neighbour's
+async function alerted(page, { at, tap, frames }) {
+  const now = async () => {
+    await at('alertsStale(); 1');
+    return JSON.parse(
+      await at(`{ const { hh, f } = playedHouse(), v = Sim.projectsView(st, played());
+        JSON.stringify({ needs: v.needs, has: alertsNow(hh, f).map((a) => [a.k, a.level]), fix: alertsNow(hh, f).flatMap(fixesOf).map((x) => x.hud) }); }`),
+    );
+  };
+  await at(`{ const { hh } = playedHouse(), id = played(); Sim.setAuto(st, id, false);
+    for (let i = VB['sim/steps'].taskPlan(st, id).tasks.length; i--; ) playerPlan('remove', { i });
+    window.__fields = playedHouse().f.fields; playedHouse().f.fields = []; hh.goods.wood = 5; hh.goods.timber = 0; projOpen(false); 1; }`);
+  const { needs, has, fix } = await now(),
+    level = { ok: undefined, tight: 1, red: 2 };
+  assert.strictEqual(needs.fields, 'red', 'no field at all');
+  assert.notStrictEqual(needs.fuel, 'ok', 'firewood runs out');
+  assert.strictEqual(Object.fromEntries(has).fields, level[needs.fields]);
+  assert.strictEqual(Object.fromEntries(has).fire, level[needs.fuel]);
+  assert.ok(!fix.includes('fell'), 'the wood to fell in is the player’s choice');
+  for (const [k, sel] of [
+    ['fields', 'role:fields'],
+    ['fire', 'role:fuel'],
+  ]) {
+    await at(`projOpen(false); ui.yinfo = 'alert-${k}'; redraw('all'); 1`);
+    await tap('.u2-acell.open .u2-ygo');
+    await frames();
+    assert.strictEqual(await at('ui.proj.sel'), sel, `${k}: its row unfolded`);
+    assert.strictEqual(await page.locator('.u2-jfacts').count(), 1);
+  }
+  await at(`playedHouse().f.fields = window.__fields; projOpen(false); alertsStale(); 1`);
+}
 async function added(page, { at, tap, box, frames, shot }) {
   const text = (sel) => page.locator(sel).first().textContent(),
     plan = () =>
@@ -315,6 +346,7 @@ async function added(page, { at, tap, box, frames, shot }) {
     await frames();
     await dragged(page, { at, tap, box, frames, shot });
     await added(page, { at, tap, box, frames, shot });
+    await alerted(page, { at, tap, frames });
     assert.deepStrictEqual(errors, []);
     console.log('browser-projects ok');
   } finally {

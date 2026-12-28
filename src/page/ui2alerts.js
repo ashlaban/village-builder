@@ -141,7 +141,10 @@ function* alertSteps(hh, f) {
         fx = (a.go && all.find((x) => x.tile === a.go.tile)) || all[0];
       // a go at the fix's own tile keeps its own target too (the hay's Cull opens the cull's panel there, page/ui2cull)
       const own = a.go && a.go.tile === fx?.tile ? a.go : {};
-      return fx ? { ...a, go: { ...own, tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } } : a;
+      // the Projects panel's row, where the work is chosen, before the fix's tile
+      return fx && !a.go?.proj
+        ? { ...a, go: { ...own, tile: fx.tile, chain: fx.hud === 'chain' ? fx.chain : null } }
+        : a;
     })
     .sort((a, b) => b.level - a.level);
 }
@@ -359,6 +362,23 @@ const ALERT_GO = [
       redraw('all');
     },
   },
+  // a row of the head's roles in the Projects panel, unfolded (page/ui2projrole): go {proj ('fields', 'hay' or 'fuel')}
+  {
+    hud: 'openRole',
+    is: (g) => !!g.proj,
+    data: (g) => ({ k: g.proj }),
+    icon: () => actIcon('projects'),
+    label: () => 'Projects',
+    say: () => 'Open it in the Projects panel',
+    tap: (d) => {
+      closePlace();
+      ui.yinfo = null;
+      projOpen(true);
+      if (d.k === 'fuel') UI_CLICKS.projgood(d);
+      else Object.assign(ui.proj, { sel: `role:${d.k}`, to: 'row' });
+      redraw('plan', 'proj');
+    },
+  },
   // the cull (page/ui2cull): the map centred on the house, its card open as the cull's: go {tile, cull}
   {
     hud: 'openCull',
@@ -460,17 +480,21 @@ const alertsPlayed = () => {
 };
 // The mark of a fix's level: a small round '!' in the level's colour, on an act, a group or a tile's pin.
 const fixBadge = (L) => (L < 0 ? '' : `<b class="u2-afix a${L}" aria-hidden="true">!</b>`);
-// Pins on the land at each alert's fix (its tile's ring unfolds the act there), but on the tile open now.
-function fixPins(alerts) {
+// Pins on the land at each alert's fix (its tile's ring unfolds the act there), but on the tile open now. Each shows its alert's icon, as
+// in the column, on the middle of its own tile; at the shoulder of the mark that stands there, if any (`taken`: the tiles with one). A bare
+// "!" beside the middle lay on the farm next to it and seemed to be the neighbour's (Kim, 28 Dec 2026).
+function fixPins(alerts, taken) {
   const seen = new Map();
   for (const x of alerts)
     for (const fx of fixesOf(x)) if (fx.tile !== ui.at) seen.set(fx.tile, Math.max(seen.get(fx.tile) ?? -1, x.level));
+  const iconAt = (tile, L) => alerts.find((x) => x.level === L && fixesOf(x).some((fx) => fx.tile === tile)).icon;
   return [...seen].map(([tile, L]) => ({
     id: `fix-${tile}`,
     tile,
-    cls: `u2-round u2-fixpin a${L}`,
-    off: [-24, -4],
-    html: roundIcon('<i class="u2-fixbang">!</i>'),
+    ...(taken.has(tile)
+      ? { cls: `u2-round u2-fixpin a${L}`, off: [-24, -4], html: roundIcon('<i class="u2-fixbang">!</i>') }
+      : { cls: `u2-round u2-fixpin own a${L}`, html: roundIcon(iconAt(tile, L), '!') }),
+    says: true,
     note: {
       icon: '<i class="u2-fixbang">!</i>',
       name: alerts.find((x) => x.level === L && fixesOf(x).some((fx) => fx.tile === tile)).line,
