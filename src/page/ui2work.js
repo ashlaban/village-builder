@@ -306,6 +306,16 @@ function workView(i, id, hh, f) {
       why: `It is ${c}% whole. The ${fac.owner && fac.owner.type === 'village' ? 'village' : 'farm it was given from'} keeps it up.`,
     });
   }
+  // what is taught at a church that stands, by the parish that keeps its rites there or, in a chapel of a larger parish, elsewhere
+  if (fac.built !== null && W.isChurch(fac.kind))
+    for (const b of VB['sim/faith'].teachings(st, W.parishOf(st, fac)))
+      facts.push({
+        k: b.key,
+        icon: traitIcon(b.bent),
+        n: b.label,
+        label: `${b.label}: ${b.word.toLowerCase()}`,
+        why: `Its parish teaches: ${b.word.toLowerCase()}. ${b.about}`,
+      });
   const mine = fac.owner && fac.owner.type === 'household' && fac.owner.id === hh.id && hh.holder === id;
   if (g.what === 'enlarge' && g.why === null) facts.push(...giftFacts('enlarge', i, f));
   else if (g.what === 'enlarge' && g.why && !fac.enlarged)

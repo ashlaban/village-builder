@@ -258,7 +258,7 @@ assert.deepStrictEqual(
 );
 assert.deepStrictEqual(
   row('allowance').contributions.map((c) => c.key),
-  ['slack', 'goodwill', 'opinion', 'mood', 'reserve', 'patron'],
+  ['slack', 'goodwill', 'opinion', 'mood', 'reserve', 'alms', 'patron'],
 ); // VB-216, VB-217, VB-220, VB-875, VB-708 (as registered)
 const text = invoke([]); // VB-856: read once
 assert(text.includes('HEALTH.riskBelow'));
@@ -266,6 +266,7 @@ assert(text.includes('HEALTH.riskBelow'));
 const acts = JSON.parse(invoke(['--json', '--traits']));
 assert.deepStrictEqual(acts.find((a) => a.trait === 'generosity' && a.rule === 'reserve').contributions, [
   'allowance.reserve',
+  'allowance.alms',
   'need.food',
 ]);
 assert(text.includes('openness.malleability: 0.5 to 1.5'));

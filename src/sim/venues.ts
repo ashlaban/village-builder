@@ -295,6 +295,11 @@ function riteSeat(st: State, v: Village, churches: Churches) {
     }
   return best ?? (gathers(v, churches) ? v.id : null);
 }
+// By village id, the village where its people keep their rites (riteSeat): those of one seat are a parish (sim/faith)
+function parishes(st: State) {
+  const churches = churchesStanding(st);
+  return st.villages.map((v) => riteSeat(st, v, churches));
+}
 VB.counter('riteCalled', "Rites called on the villages' greens, three days a year (sim/occasions callRites, VB-522)");
 // On a rite's day, at midnight (sim/clock): each village that keeps rites (riteSeat) and whose day it is calls one; the adults whose rite
 // it is come, each at RITE.come + RITE.piety × its piety, however far they walk. Under 'common' days, those of a village with no place of
@@ -467,4 +472,5 @@ export {
   callRites,
   eveningDay,
   callEvenings,
+  parishes,
 };
