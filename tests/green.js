@@ -4,6 +4,7 @@
 // of the village (VB-123): the green's tile, free and passable between the farms, nearest their mean position, becomes the village's; the
 // green is cleared, six loads of stone are carried to it from the households' heaps, the well is dug and lined, the sweep raised, all as a
 // village duty (farmhand and son 6, farmer 5, the women 3); then v.green and v.well are set, the centre is the green, and the farms draw there.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const routinesOf = (plan) => VB['sim/steps'].routinesOf(plan); // a village's routines, its year's steps
 const VB = require('../src/load.js'),
@@ -207,11 +208,8 @@ assert.strictEqual(w.dev[tile], 2, 'open ground that the ways cross');
 assert.ok(!Green.greenOf(st, v), 'the plan is finished');
 const wellStone = VB['world/water'].wellStone(w.waterDepth[tile]); // VB-1584: by the depth of the green's tile
 assert.strictEqual(before - heaps() >= wellStone, true, 'the well took its stone from the heaps');
-const taken = v.farmsteads
-  .flatMap((id) => st.households[st.farmsteads[id].household].ledger)
-  .filter((x) => x.kind === 'well');
 assert.strictEqual(
-  taken.reduce((n, x) => n - x.n, 0),
+  v.farmsteads.reduce((n, id) => n - moved(st.households[st.farmsteads[id].household], 'well'), 0),
   wellStone,
   'its loads, each through the stores with its own reason',
 );

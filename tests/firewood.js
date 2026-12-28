@@ -2,6 +2,7 @@
 // Wood in two steps (VB-1653): timber felled in the woods and carried home (the kind wood), cut into firewood at the house (the kind
 // firewood), for every household; the player's plan tasks `fell` (a forest tile of its choosing, n trips) and `firewood` (at the house),
 // their refusals, the page's read of the fire (Sim.fireView), and a save and a load going on the same. On the tiny village of tests/plan.js.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const VB = require('./lib/load.js').loadModules({ patchable: true }),
   Sim = VB.sim,
@@ -23,7 +24,6 @@ const make = () => {
 const sound = (st, what) => assert.deepStrictEqual(checkState(st), [], `invariants, ${what}`);
 const hash = (st) => sha(canon(kept(st)));
 const FARMER = 0;
-const yearSum = (hh, why) => (hh.ledger || []).filter((e) => e.kind === why).reduce((s, e) => s + e.n, 0);
 
 // 0. The two steps cost a load's hours: 1.5 (Kim, 9 Dec: half the 3 of before, the wood burnt doubled; design.md, Units and scales).
 assert.strictEqual(WOOD_HOURS.fell + WOOD_HOURS.cut, 1.5);
@@ -200,9 +200,7 @@ assert.deepStrictEqual(
   const T = VB['sim/territory'],
     tile = st.w.trees.findIndex((n, t) => n >= 3 && !v.wood.includes(t) && T.woodWhy(st, v, t) === null),
     trees0 = st.w.trees[tile];
-  const sum = (kind) =>
-    hh.totals.filter((e) => e.good === 'timber' && e.kind === kind).reduce((s, e) => s + e.n, 0) +
-    (hh.ledger || []).filter((e) => e.good === 'timber' && e.kind === kind).reduce((s, e) => s + e.n, 0);
+  const sum = (kind) => moved(hh, kind, 'timber');
   const closes = (what) => {
     const held = Stores.heldOf(hh, 'timber');
     assert(
@@ -306,11 +304,7 @@ assert.deepStrictEqual(
   );
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { firewood: nobody }), true, "nobody's timber may be cut");
   // the firewood cut and not from the timber home (a cutting at the house takes its timber with the same reason)
-  const cutSum = () =>
-    (hh.ledger || [])
-      .concat(hh.totals || [])
-      .filter((e) => e.kind === 'cutting')
-      .reduce((x, e) => x + e.n, 0);
+  const cutSum = () => moved(hh, 'cutting');
   const cut0 = cutSum();
   let atPile = false;
   for (let i = 0; i < 6 * 240 && VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.length; i++) {

@@ -3,6 +3,7 @@
 // LEATHER.pairs pairs of shoes, or into harness that makes good LEATHER.harnessMend of it; in winter, or in any season when nearly worn out.
 // A slaughtered beast of the cattle gives a hide (sim/byre). The hide's need term reads a year of the wear. Populous at seed 8 on the small
 // island of tests/lib/probe.js.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
@@ -91,10 +92,7 @@ check(
   L.cobbled(st, hh) === 1 && near(hh.goods.shoes, LEATHER.pairs) && hh.goods.hide === 1,
   `a hide makes ${LEATHER.pairs} pairs`,
 );
-check(
-  hh.ledger.some((e) => e.kind === 'leather' && e.good === 'hide' && e.n === -1),
-  'the hide taken through the ledger',
-);
+check(moved(hh, 'leather', 'hide') === -1, 'the hide taken through the ledger');
 hh.goods.shoes = L.shoeTarget(st, hh) * (LEATHER.low + 0.1);
 check(
   posted(C, 1).length === 0 && posted(C, 3).length === 1,
@@ -145,10 +143,7 @@ check(L.harnessed(st, hh) === 0, 'no hide: no mending');
     const entry = { head: herd.head[herd.head.length - 1].id };
     herd.cull.push(entry);
     KINDS.slaughter.done(st, { herd, entry }, hh);
-    check(
-      hh.goods.hide === 1 && hh.ledger.some((e) => e.kind === 'slaughter' && e.good === 'hide'),
-      'a slaughtered beast gives its hide',
-    );
+    check(hh.goods.hide === 1 && moved(hh, 'slaughter', 'hide') === 1, 'a slaughtered beast gives its hide');
   } else check(false, 'the household keeps cattle');
 }
 
@@ -160,7 +155,7 @@ check(L.harnessed(st, hh) === 0, 'no hide: no mending');
 Sim.advance(st, Sim.YEAR);
 const shod = st.liveHouseholds.map((id) => st.households[id]).filter((h) => h.goods.shoes !== undefined);
 check(shod.length > 0, `a year: ${shod.length} households' shoes counted`);
-const made = shod.filter((h) => (h.ledger || []).some((e) => e.kind === 'leather'));
+const made = shod.filter((h) => moved(h, 'leather') !== 0);
 {
   const bad = checkState(st);
   check(bad.length === 0, 'a year: ' + bad.slice(0, 3).join('; '));

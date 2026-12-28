@@ -1194,3 +1194,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2383](backlog/VB-2383.md) | An old field taken in again needs only its clearing | - | 2 | S | Ground broken once is never broken again: no breaking step |
 | [VB-2393](backlog/VB-2393.md) | One named state for a building and a torp | - | 2 | S | A building is standing, building, given up, fallen in or replaced, and a torp clearing, building, paused, empty or awaited: one function each, read by the rules and the panels |
 | [VB-2396](backlog/VB-2396.md) | A shared faith, and alms as its first belief | ship | 2 | M | Faiths kept in a list; each person's beliefs, taught by whoever leads and settled by each parish; alms moves what a household gives |
+| [VB-2395](backlog/VB-2395.md) | A store keeps single movements only of the kinds the game reads one by one | - | 2 | S | Store movements the game never reads one by one become yearly sums; about a tenth of the game's memory |
