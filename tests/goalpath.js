@@ -1,0 +1,130 @@
+// @suite fast
+// The way to a goal (sim/goalpath): from a workshop back through what it needs to the acts open now, on one farm by a small wood, with its
+// stores and the ground's clay and ore set by hand.
+const assert = require('assert');
+const VB = require('../src/load.js'),
+  { tinyWorld, tinyState } = require('./lib/tiny.js');
+const G = VB['sim/goalpath'],
+  Stores = VB['sim/stores'],
+  Records = VB['sim/facilityrecords'],
+  Makings = VB['sim/makings'],
+  { DIG } = VB['sim/dig'],
+  { hexSteps } = VB['sim/hex'],
+  { DEPOSIT } = VB['world/geology'];
+const BLOOMERY = 'furnace/bloomery',
+  IRON = 'metal/iron';
+const rows = Array.from(
+  { length: 24 },
+  (_, r) => '.'.repeat(30) + (r > 8 && r < 14 ? 'FFFF' : '....') + '.'.repeat(26),
+);
+const w = tinyWorld(rows, { stones: 200 });
+w.deposit = new Uint8Array(w.biome.length);
+w.depositLeft = new Uint16Array(w.biome.length);
+const st = tinyState(w, [{ at: [20, 11], farms: 1 }], { seed: 3, still: true });
+const hh = st.households[st.liveHouseholds[0]],
+  f = st.farmsteads[hh.farmstead];
+const hold = (good, n) => {
+  Stores.take(st, hh, good, Stores.heldOf(hh, good), 'plot');
+  if (n > 0) Stores.put(st, hh, good === 'stone' ? 'stone/granite' : good, n, 'plot');
+};
+// The ground: no deposit but one of each kind asked for, on a free tile `steps` from the house
+const free = (steps) =>
+  [...w.biome.keys()].find(
+    (t) => hexSteps(w, f.house, t) === steps && !st.used.has(t) && !w.water[t] && !w.treesMax[t],
+  );
+function ground(at) {
+  w.deposit.fill(0);
+  const out = {};
+  for (const [kind, steps] of Object.entries(at)) {
+    const t = free(steps);
+    assert.ok(t !== undefined && DEPOSIT[kind]);
+    w.deposit[t] = DEPOSIT[kind];
+    w.depositLeft[t] = 200;
+    out[kind] = t;
+  }
+  return out;
+}
+const names = (step) => G.nextActs(step).map((a) => (a.do === 'work' ? `${a.kind} ${a.good} ${a.n}` : a.do));
+const need = (step, k) => step.needs.find((p) => p.k === k);
+const goods = ['stone', 'clay', IRON, 'ore/bog', 'ore/iron', 'charcoal', 'wood'];
+const store = (o) => goods.forEach((g) => hold(g, o[g] ?? 0));
+const smithy = () => G.goalPath(st, hh.id, 'smithy');
+
+// all it asks is there: begin it, as the making's own check says
+const wants = Makings.makingOf('smithy').needs(st, hh, f);
+const blooms = wants.find((p) => p.k === IRON).need;
+ground({ CLAY: 8, BOG_IRON: 10 });
+store({ stone: 40, [IRON]: 10 });
+assert.strictEqual(smithy().state, 'now');
+assert.deepStrictEqual(G.nextActs(smithy()), [{ do: 'project', what: 'smithy' }]);
+assert.strictEqual(Makings.makingOf('smithy').why(st, hh, f, {}), null, 'and its check agrees');
+
+// the plan's own case: iron short, the bloomery it is smelted in short of clay alone, so dig clay
+const { CLAY } = ground({ CLAY: 8, BOG_IRON: 10 });
+store({ stone: 40, clay: 1, 'ore/bog': 40, charcoal: 40 });
+{
+  const s = smithy();
+  assert.strictEqual(s.state, 'later');
+  const iron = need(s, IRON);
+  assert.ok(!iron.met && iron.ways[0].act.kind === 'smelt', 'iron is smelted');
+  const furnace = need(iron.ways[0], BLOOMERY);
+  assert.ok(!furnace.met && need(furnace.ways[0], 'clay').ways.length === 1, 'in a bloomery, which lacks clay');
+  assert.deepStrictEqual(G.nextActs(s), [{ do: 'work', kind: 'dig', good: 'clay', n: 1, tile: CLAY }]);
+}
+// with the clay home the bloomery may be begun; with the bloomery standing the smelting may
+hold('clay', 2);
+assert.deepStrictEqual(G.nextActs(smithy()), [{ do: 'project', what: BLOOMERY }]);
+Records.seedOn(st, f, BLOOMERY);
+assert.deepStrictEqual(names(smithy()), [`smelt ${IRON} ${Math.ceil(blooms)}`]);
+// and with no ore and no charcoal, the digging and the burning, each for all the blooms
+hold('ore/bog', 0);
+hold('charcoal', 0);
+assert.deepStrictEqual(names(smithy()).sort(), [
+  `burncharcoal charcoal ${3 * Math.ceil(blooms)}`,
+  `dig ore/bog ${4 * Math.ceil(blooms)}`,
+]);
+Records.raze(st, f, BLOOMERY);
+
+// the same loads are not counted twice: stone enough for either is not enough for both
+store({ stone: 4, clay: 2, 'ore/bog': 40, charcoal: 40 });
+assert.ok(wants.find((p) => p.k === 'stone').need <= 4, 'the smithy alone has stone enough');
+{
+  const p = need(smithy(), 'stone');
+  assert.ok(!p.met && p.need === 8 && p.have === 4, `the bloomery's stone and its own: ${p.have} of ${p.need}`);
+  assert.ok(names(smithy()).includes('pick stone 4'), names(smithy()).join());
+}
+
+// clay is fetched from as far as a workshop's is, and where none lies so near the way is shut
+store({ stone: 40, 'ore/bog': 40, charcoal: 40 });
+ground({ CLAY: DIG.reach + 5, BOG_IRON: 10 });
+assert.deepStrictEqual(names(smithy()), ['dig clay 2']);
+ground({ BOG_IRON: 10 });
+{
+  const s = smithy();
+  assert.deepStrictEqual(G.nextActs(s), [], 'nothing to be done');
+  assert.strictEqual(s.state, 'never');
+  assert.strictEqual(
+    need(need(need(s, IRON).ways[0], BLOOMERY).ways[0], 'clay').ways[0].why,
+    'there is no clay in reach',
+  );
+}
+hold('stone', 0);
+assert.deepStrictEqual(G.nextActs(smithy()), [], 'nor stone picked for what cannot be had');
+ground({ CLAY: 8 });
+hold('ore/bog', 0);
+assert.strictEqual(need(smithy(), IRON).ways[0].why, 'there is no iron ore in reach');
+
+// it says what the making's check says of a workshop that stands, asks nothing of a household without a farm, and changes nothing
+Records.seedOn(st, f, 'smithy');
+store({ stone: 40, [IRON]: 10 });
+assert.deepStrictEqual([smithy().state, smithy().why], ['held', `${f.name} has a smithy`]);
+Records.raze(st, f, 'smithy');
+assert.strictEqual(G.goalPath(st, hh.id, 'nosuch'), null);
+store({});
+const before = JSON.stringify(VB.sim.save(st));
+smithy();
+assert.strictEqual(JSON.stringify(VB.sim.save(st)), before, 'a read');
+// every workshop answers, and every good it names has a way
+for (const what of VB['sim/workshops'].SHOPS.keys())
+  for (const p of G.goalPath(st, hh.id, what).needs) assert.ok(p.met || G.WAYS_TO[p.k], `a way to ${p.k}`);
+console.log('goalpath ok');
