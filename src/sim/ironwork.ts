@@ -1027,6 +1027,7 @@ jobs('sim/ironwork', KINDS, {
 export {
   TOOLS,
   IRON,
+  IRON_ORES,
   oreLoads,
   smeltOre,
   BLOOM,
