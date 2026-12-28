@@ -18,9 +18,10 @@ import { seen } from './finery.ts';
 import * as Stores from './stores.ts';
 import { free } from './agents.ts';
 import { pourAle, showTreasures, owing, bookAll, warmth } from './feast.ts';
-import { OCCASIONS, call, yard, dayOf, onEnd } from './occasions.ts';
+import { OCCASIONS, call, yard, dayOf, onEnd, whereOf } from './occasions.ts';
 import { atLeast, ofAge } from './ages.ts';
 import { regard } from './regard.ts';
+import { churchesStanding } from './works.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
 declare module './events.ts' {
   interface EventData {
@@ -264,23 +265,51 @@ function heldToday(st: State, v: Village, c: Cal) {
   const i = RITE.days.findIndex((d) => d[0] === c.season);
   return i >= 0 && c.sday === (keepsOwnDays(st, v) ? riteDaysOf(st, v)[i] : RITE.days[i][1]);
 }
-// Where village v gathers for its rite and for its evening: on its green, until a church stands; from then on the church is this place
-// (Kim, 27 Dec 2026: the evening on the green is the root of the common worship; VB-2178 moves both indoors). The one door for it.
-// Exported: the work on churches reads and replaces it.
-function commonPlace(st: State, v: Village) {
-  const c = v.center;
-  return { village: v.id, farm: null, tile: c, x: st.w.hx[c], y: st.w.hy[c] + 6 };
+// ---- where the people gather (Kim, 27 Dec 2026: on the green until the first church is built, and in the church from then on) ----
+type Churches = ReturnType<typeof churchesStanding>;
+// Where village v gathers: at its church, of any size, before the door; on its green until one stands. The one door for it.
+function commonPlace(st: State, v: Village, churches: Churches) {
+  const fac = churches.get(v.id),
+    tile = fac ? fac.tile : v.center;
+  return {
+    village: v.id,
+    farm: null,
+    tile,
+    x: st.w.hx[tile] - (fac ? 4 : 0),
+    y: st.w.hy[tile] + (fac ? 12 : 6),
+    ...(fac ? { church: fac.kind } : {}),
+  };
+}
+const gathers = (v: Village, churches: Churches) => !!v.green || churches.has(v.id);
+// In whose village the people of v keep their rites (Kim, 6 and 27 Dec 2026): their own with a church larger than a chapel; else the
+// nearest that has one within RITE.reach walking hours; else their own, at the chapel or on the green; null with none of these.
+function riteSeat(st: State, v: Village, churches: Churches) {
+  const large = [...churches].filter(([, fac]) => fac.kind !== 'chapel').map(([id]) => id);
+  if (large.includes(v.id)) return v.id;
+  let best = null,
+    least = RITE.reach;
+  if (st.villageHours)
+    for (const id of large) {
+      const h = hoursBetween(st, v.id, id);
+      if (h < least || (h === least && (best === null || id < best))) [best, least] = [id, h];
+    }
+  return best ?? (gathers(v, churches) ? v.id : null);
 }
 VB.counter('riteCalled', "Rites called on the villages' greens, three days a year (sim/occasions callRites, VB-522)");
-// On a rite's day, at midnight (sim/clock): each village with a green whose day it is calls a rite there; its adults come, each at
-// RITE.come + RITE.piety × its piety. Under 'common' days, those of a village with no green (a lone farm) within RITE.reach walking
-// hours of one go to the nearest. Under 'own' days, the adults of any other village within RITE.reach come too, at that chance times
-// (1 - walk / RITE.reach), to one rite a day (their own village's first). One pass over the live households.
+// On a rite's day, at midnight (sim/clock): each village that keeps rites (riteSeat) and whose day it is calls one; the adults whose rite
+// it is come, each at RITE.come + RITE.piety × its piety, however far they walk. Under 'common' days, those of a village with no place of
+// its own (a lone farm) within RITE.reach walking hours of a rite go to the nearest. Under 'own' days, the adults of any other village
+// within RITE.reach come too, at that chance times (1 - walk / RITE.reach), to one rite a day (their own first). One pass over the live
+// households.
 function callRites(st: State) {
   const c = cal(st.t),
-    held = st.villages.filter((v) => v.green && heldToday(st, v, c));
+    days = st.villages.filter((v) => heldToday(st, v, c));
+  if (!days.length) return;
+  const churches = churchesStanding(st),
+    seats = st.villages.map((v) => riteSeat(st, v, churches)),
+    held = days.filter((v) => seats[v.id] === v.id);
   if (!held.length) return;
-  const asked = new Map(), // a green's village to {ids, hours}
+  const asked = new Map(), // a village to {ids, hours}
     going = new Set();
   const ask = (g: number, m: number, h: number, scale: number) => {
     const p = st.pawns[m];
@@ -292,18 +321,18 @@ function callRites(st: State) {
     asked.get(g).ids.push(m);
     asked.get(g).hours.push(h);
   };
-  const to = new Map(); // a village id to the held greens its adults may go to: [green id, walking hours], nearest first
+  // a village id to the rites its adults may go to: [the village that holds it, walking hours, the share of their wish], their own first
+  const to = new Map<number, [number, number, number][]>();
   for (const v of st.villages) {
     const own = keepsOwnDays(st, v),
-      list = [];
+      seat = seats[v.id],
+      list: [number, number, number][] = [];
     for (const g of held) {
-      if (g.id === v.id) list.push([g.id, 0]);
-      else if (own || !v.green) {
-        const h = st.villageHours ? hoursBetween(st, v.id, g.id) : Infinity;
-        if (h <= RITE.reach) list.push([g.id, h]);
-      }
+      if (g.id !== seat && !own && seat !== null) continue;
+      const h = g.id === v.id ? 0 : st.villageHours ? hoursBetween(st, v.id, g.id) : Infinity;
+      if (h <= RITE.reach) list.push([g.id, h, own && g.id !== seat ? 1 - h / RITE.reach : 1]);
     }
-    list.sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    list.sort((a, b) => Number(b[0] === seat) - Number(a[0] === seat) || a[1] - b[1] || a[0] - b[0]);
     if (list.length) to.set(v.id, own ? list : list.slice(0, 1));
   }
   if (st.liveHouseholds === undefined) throw new Error('sim/venues: st.liveHouseholds is not built');
@@ -311,11 +340,10 @@ function callRites(st: State) {
     const hh = st.households[k],
       vid = hh.farmstead === null ? null : st.farmsteads[hh.farmstead].village,
       list = vid === null ? null : to.get(vid);
-    if (vid === null || !list) continue;
-    const scale = keepsOwnDays(st, st.villages[vid]) ? 1 : 0;
+    if (!list) continue;
     for (const m of hh.members)
-      for (const [g, h] of list) {
-        ask(g, m, h, scale ? 1 - h / RITE.reach : 1);
+      for (const [g, h, share] of list) {
+        ask(g, m, h, share);
         if (going.has(m)) break;
       }
   }
@@ -324,7 +352,7 @@ function callRites(st: State) {
     const a = asked.get(v.id);
     if (!a) continue;
     VB.count.riteCalled++;
-    call(st, 'rite', day, commonPlace(st, v), a.ids, a.hours, []);
+    call(st, 'rite', day, commonPlace(st, v, churches), a.ids, a.hours, []);
   }
 }
 // The rite's leader: of those standing at it, the holder highest in piety × regard (sim/regard; read now, stored nowhere but in its event); with
@@ -354,28 +382,29 @@ const ledEnds =
     const v = st.villages[o.village],
       by = st.pawns[led.id],
       from = far ? `, ${far} of them from other villages` : '';
-    log(st, `${words} of ${v.name}, led by ${fullName(by)}: ${present.length} came${from}.`, {
+    log(st, `${words} ${whereOf(st, o)}, led by ${fullName(by)}: ${present.length} came${from}.`, {
       kind,
       pawn: by.id,
       n: present.length,
       village: v.id,
     });
   };
-// ---- the evening on the green (Kim, 27 Dec 2026; design.md, Where pawns meet: The evening on the green) ----
+// ---- the village evening (Kim, 27 Dec 2026; design.md, Where pawns meet: The evening on the green) ----
 // The day of the evening: the last day of a game week.
 const eveningDay = (c: Cal) => c.sday % WEEK_DAYS === WEEK_DAYS - 1;
 VB.counter('eveningCalled', "Evenings called on the villages' greens, one a game week (sim/venues callEvenings)");
-// On the last day of a game week, at midnight (sim/clock): each village with a green calls its evening there (commonPlace); its adults
-// come, each at EVENING.come × (0.5 + its sociability). Those of a village with no green (a lone farm) go to the nearest green within
+// On the last day of a game week, at midnight (sim/clock): each village with a green or a church calls its evening there (commonPlace);
+// its adults come, each at EVENING.come × (0.5 + its sociability). Those of a village with neither (a lone farm) go to the nearest within
 // EVENING.reach walking hours. One pass over the live households.
 function callEvenings(st: State) {
-  const greens = st.villages.filter((v) => v.green);
+  const churches = churchesStanding(st),
+    greens = st.villages.filter((v) => gathers(v, churches));
   if (!greens.length) return;
-  const to = new Map<number, [number, number] | null>(); // a village id to [the village of its green, walking hours], or null
+  const to = new Map<number, [number, number] | null>(); // a village id to [the village it gathers in, walking hours], or null
   const greenOf = (vid: number) => {
     let at = to.get(vid);
     if (at !== undefined) return at;
-    at = st.villages[vid].green ? [vid, 0] : null;
+    at = gathers(st.villages[vid], churches) ? [vid, 0] : null;
     if (!at && st.villageHours)
       for (const g of greens) {
         const h = hoursBetween(st, vid, g.id);
@@ -385,7 +414,7 @@ function callEvenings(st: State) {
     return at;
   };
   if (st.liveHouseholds === undefined) throw new Error('sim/venues: st.liveHouseholds is not built');
-  const asked = new Map<number, { ids: number[]; hours: number[] }>(); // a green's village to those who come
+  const asked = new Map<number, { ids: number[]; hours: number[] }>(); // a village to those who come
   for (const k of st.liveHouseholds) {
     const hh = st.households[k],
       at = hh.farmstead === null ? null : greenOf(st.farmsteads[hh.farmstead].village);
@@ -406,12 +435,12 @@ function callEvenings(st: State) {
     const a = asked.get(v.id);
     if (!a) continue;
     VB.count.eveningCalled++;
-    call(st, 'evening', day, commonPlace(st, v), a.ids, a.hours, []);
+    call(st, 'evening', day, commonPlace(st, v, churches), a.ids, a.hours, []);
   }
 }
 onEnd('ale', { end: (st: State, o, pre, present, far) => aleEnds(st, o, present, far) });
-onEnd('rite', { before: lead, end: ledEnds('rite', 'The rite on the green') });
-onEnd('evening', { before: lead, end: ledEnds('greenEvening', 'The evening on the green') });
+onEnd('rite', { before: lead, end: ledEnds('rite', 'The rite') });
+onEnd('evening', { before: lead, end: ledEnds('greenEvening', 'The village evening') });
 // The arguments of this module's verbs (sim/commands), declared beside their handlers: rows of src/types.ts's VerbArgs.
 declare module '../types.ts' {
   interface VerbArgs {
@@ -438,5 +467,4 @@ export {
   callRites,
   eveningDay,
   callEvenings,
-  commonPlace,
 };

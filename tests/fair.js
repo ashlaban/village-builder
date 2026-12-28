@@ -33,6 +33,8 @@ Sim.advance(st, start - 2 * DAY - st.t);
 const hhOf = (v) => st.villages[v].farmsteads.map((f) => st.households[st.farmsteads[f].household]);
 for (let v = 0; v < 4; v++)
   for (const hh of hhOf(v)) {
+    // a harvest still standing in stooks would come in before the fair, and a tar village would have grain to bring
+    for (const fd of st.farmsteads[hh.farmstead].fields) if (fd.stage === 'stooks') fd.stage = 'stubble'; // lint-allow: owner a test's write
     if (v % 2) hh.grain = { barley: 180 }; // a tar village short of grain: 240 in all, as before ECON.startGrain 270
     Stores.put(st, hh, 'grain', v % 2 ? 60 : 900, { kind: 'harvest' }, { barley: v % 2 ? 60 : 900 });
     if (v % 2) {

@@ -7,7 +7,7 @@
 const occMarkId = (o) => `occ${o.id}`;
 // What the panel calls an occasion: the fair by its own name, the rest as the old card did (page/gathering OCC_WORDS)
 const occTitle = (o) => (o.kind === 'gathering' ? 'The fair' : OCC_WORDS[o.kind] || 'A gathering');
-// One pin a gathering that is on, over the spot (as high over the heads as the old mark: OCC_LIFT), set off its tile's centre
+// One pin a gathering that is on, over the spot (over the heads, or a church's roof: occLift), set off its tile's centre
 function occPins() {
   return occOn().map((o) => {
     const tile = loc(o.x, o.y, [0, 0]);
@@ -15,7 +15,7 @@ function occPins() {
       id: occMarkId(o),
       tile,
       cls: `u2-round occ ${o.kind}`, // readable with the map far out, as its panel (page/ui2 u2Steady)
-      off: [(o.x - w.hx[tile]) * U2_PANEL_Z, (o.y - OCC_LIFT - w.hy[tile]) * U2_PANEL_Z],
+      off: [(o.x - w.hx[tile]) * U2_PANEL_Z, (o.y - occLift(o) - w.hy[tile]) * U2_PANEL_Z],
       html: roundIcon(occasionIcon(o.kind)),
       note: { icon: occasionIcon(o.kind), name: occTitle(o), n: '', press: 0 },
       why: `${occTitle(o)}: tap for who is there.`,
