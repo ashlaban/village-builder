@@ -81,9 +81,11 @@ const taskIcon = (t) =>
     ? LADDER[t.what].icon()
     : giftName(t) // a bridge or a church (page/ui2work)
       ? giftOf(t.what).icon()
-      : TILE_CHAINS[t.kind]
-        ? TILE_CHAINS[t.kind].icon()
-        : actIcon(KIND_ICON[t.kind] || 'hoe');
+      : forgeWare(t) // the thing made (page/ui2forge)
+        ? goodIcon(forgeWare(t).good)
+        : TILE_CHAINS[t.kind]
+          ? TILE_CHAINS[t.kind].icon()
+          : actIcon(KIND_ICON[t.kind] || 'hoe');
 const agendaEntry = (A, key) =>
   A
     ? (A.plan || []).find((x) => x.key === key) ||

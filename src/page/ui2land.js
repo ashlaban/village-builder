@@ -559,6 +559,8 @@ function placeView(i, id, hh, f) {
     if (brew) acts.push(brew);
     const cull = cullAct(hh); // the animals that go to slaughter, any time of the year (page/ui2cull)
     if (cull) acts.push(cull);
+    const forge = forgeAct(hh); // what the smithy makes for the store (page/ui2forge)
+    if (forge) acts.push(forge);
   }
   if (i === f.house) acts.push(...stones); // a stone for the dead (page/ui2stone)
   if (i === f.house && hh.holder === id) {
@@ -651,6 +653,8 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
+  const gv = i === f.house ? forgeView(hh) : null; // the forge's panel, open from its act (page/ui2forge)
+  if (gv) return { ...gv, acts };
   const farm = otherFarm(i, f),
     pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
   if (pv) return { ...pv, acts };
@@ -697,6 +701,7 @@ function landMarks(id, hh, f) {
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
       JSON.stringify(ui.cull || 0),
+      JSON.stringify(ui.forge || 0),
       JSON.stringify(ui.keeper || 0),
       ui.ainfo,
       ui.dinfo,
@@ -983,7 +988,7 @@ function closePlace() {
   ui.at = -1;
   ui.badge = null;
   ui.panel = ui.band = null;
-  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
+  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
   ui.up = false;
   ui.tapAt = performance.now();
   ui.msg = null;
@@ -1044,7 +1049,7 @@ function mapTap(sx, sy) {
   if (anchorTap(pin, at, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
-  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
   ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;

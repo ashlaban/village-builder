@@ -176,11 +176,11 @@ const KINDS: Record<string, JobKind> = {
     },
     ends: {
       done: (st: State, j: Job, hh: Household, c: Cal, by: number) => {
-        made(st, hh, by);
+        if (made(st, hh, by)) Iron.pieceMade(st, hh, j, 'ironpot');
       },
     },
   }),
 };
 M_sim_methods.labour(KINDS.ironpot, { inside: true });
 jobs('sim/ironpot', KINDS, { ironpot: [785, ['farmAfterPlans', 395]] });
-export { IRONPOT, GOOD, inUse, hasPot, potsHeld, ironpotWorth, ironpotPays, wantsMade, made };
+export { IRONPOT, GOOD, inUse, hasPot, potsHeld, ironpotWorth, ironpotPays, wantsMade, freeIron, made };

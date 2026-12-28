@@ -7404,6 +7404,24 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-cull li.gone > span:not(.u2-cctl) {
   opacity: 0.55;
 }
+/* the forge's rows (page/ui2forge): what to make, who works, how many; each one line, scrolled sideways where it is longer */
+.u2-forge > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.u2-forge .u2-chip {
+  flex: none;
+  min-height: 34px;
+  padding: 2px 8px;
+}
+.u2-forge > div > b {
+  min-width: 22px;
+  text-align: center;
+}
 /* animals placed out (page/ui2keeper): a row an animal, pressed when it is the one offered; what each head would say */
 .u2-placing li {
   display: block;
