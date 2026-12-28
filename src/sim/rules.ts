@@ -519,7 +519,7 @@ const BREW = { grain: 10, hours: 4, guests: 20, stock: 1, standing: 0.005, years
 const ALE_EVENING = { call: 0.1, reach: 2, come: 0.25, guests: 20, mix: 0.5, until: 22 };
 // The season's rite (VB-522; design.md, Where pawns meet): on each village green, on day sday of `days`' seasons (spring day 1, summer
 // day 6, winter day 7), from `hour` for `hours`. An adult of the village, and of a lone farm within `reach` walking hours of a green,
-// comes at chance `come` + `piety` × its piety; work is not stopped for it. Its leader is the holder present highest in piety × standing;
+// comes at chance `come` + `piety` × its piety, and leaves its work for it (Kim, 28 Dec 2026). Its leader is the holder present highest in piety × standing;
 // each who came gains SOCIAL.ties.rite to it. `mix`: the floor for strangers there (sim/encounters).
 const RITE = {
   hour: 12,

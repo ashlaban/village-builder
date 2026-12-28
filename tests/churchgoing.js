@@ -78,6 +78,7 @@ assert.deepStrictEqual(
   ev.map((o) => o.church),
   ['chapel', 'church/small', undefined],
 );
+assert.ok(r.overrides && !ev[0].overrides, 'a holy day: work stops for the rite, not for the evening');
 // their own rite wherever it is held: a pull as strong as at home, not the visitor's, which falls with the walk
 st.rng.occasions.fix = RITE.come * 0.9;
 assert.strictEqual(asked(rites(1)[0], c), adults(c).length);
