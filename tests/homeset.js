@@ -1,5 +1,5 @@
 // @suite integration
-// Ironware at home (VB-2418, sim/homeset, sim/ironware; Kim, 28 Dec 2026): a lot at home is put to use where none is; the hearth burns a
+// Ironware at home (VB-2421, sim/homeset, sim/ironware; Kim, 28 Dec 2026): a lot at home is put to use where none is; the hearth burns a
 // tenth less and a twentieth of the illnesses are spared, for ten years; then it is worn out and the next is wanted.
 const VB = require('../src/load.js'),
   Sim = VB.sim,
