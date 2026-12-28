@@ -1396,6 +1396,8 @@ export interface ProjectPlan {
   open: number;
   /** the facility a facility plan builds or mends (sim/facilities, sim/facilityrecords) */
   facility?: number;
+  /** the stone, clay and metal laid at the site of the workshop it raises, by good and kind, and not yet built in (sim/projectplans) */
+  laid?: Record<string, number>;
   reserved: Record<string, any>;
   reasons: Record<string, string>;
   water?: number;

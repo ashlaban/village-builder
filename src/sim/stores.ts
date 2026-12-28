@@ -138,7 +138,7 @@ const MOVEMENTS = {
   charburn: 0, // charcoal burnt in the village's wood and carried home (sim/charcoal, VB-2246)
   tarburn: 0, // a barrel of tar burnt at the household's pit (sim/tar, VB-301)
   tarring: 0, // a barrel of tar laid on its house or its boat
-  build: 0, // what a project plan's step spends, taken from the store when the step is done (sim/projects, VB-123)
+  build: 0, // what a project plan's step spends, taken as it is done, or laid at a workshop's site as it is begun (sim/projectplans)
   // stone, in loads of 25 stones, clay and ore
   clear: 0, // cleared from a field or meadow (VB-332)
   pick: 0,

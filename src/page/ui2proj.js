@@ -25,7 +25,12 @@ const PROJ_NAME = {
   boilsalt: 'Salt',
   dig: 'Digging',
 };
-const projName = (P) => (P.kind === 'crop' ? cap(P.name) : PROJ_NAME[P.kind] || PROJ_NAME[P.icon] || kindName(P.icon));
+const projName = (P) =>
+  P.kind === 'crop'
+    ? cap(P.name)
+    : P.kind === 'shop'
+      ? WORKSHOPS[P.name].label // a workshop begun (page/ui2smith)
+      : PROJ_NAME[P.kind] || PROJ_NAME[P.icon] || kindName(P.icon);
 const PROJ_STEP = { sow: 'sowing', harvest: 'harvest', clear: 'clearing' };
 const projStepName = (label) => PROJ_STEP[label] || (LANE_SHORT[label] || kindName(label)).toLowerCase();
 // A step in a sentence: "the barley harvest", "haymaking", "felling"
@@ -52,7 +57,9 @@ const projIcon = (P) =>
       ? actIcon('hay')
       : P.kind === 'torp'
         ? goodIcon('torp')
-        : actIcon(P.icon === 'chop' || P.icon === 'build' ? P.icon : KIND_ICON[P.icon] || 'hoe');
+        : P.kind === 'shop'
+          ? WORKSHOPS[P.name].icon()
+          : actIcon(P.icon === 'chop' || P.icon === 'build' ? P.icon : KIND_ICON[P.icon] || 'hoe');
 const projStepIcon = (s) => actIcon(s.label === 'harvest' ? 'sickle' : KIND_ICON[s.kind] || 'hoe');
 const projFaces = (crew) => crew.map((m) => faceImg(m, 'face')).join('');
 
@@ -261,10 +268,14 @@ function projWhy(v, P) {
           `${esc(projEnd(s.win)[1])} before ${P.kind === 'crop' ? esc(projOf(P, s.label)) : 'it'} is done.`,
       );
   }
-  if (P.kind === 'torp') out.push(`Ready about ${esc(laneDate(P.steps.at(-1).end))}.`);
-  if (projOpenWork(P))
+  if (P.todo)
+    out.push(
+      'Nobody works at it yet: it is not in the plan. Drag its bar to the day it should begin, or put it there now.',
+    );
+  else if (P.kind === 'torp' || P.kind === 'shop') out.push(`Ready about ${esc(laneDate(P.steps.at(-1).end))}.`);
+  if (projOpenWork(P) && !P.todo)
     out.push('<b>Not in the plan yet:</b> nobody does it until you drag its bar to the day it should begin.');
-  else if (projClash(P)) out.push('Drag a bar to days that aren’t shaded.');
+  if (projClash(P)) out.push('Drag a bar to days that aren’t shaded.');
   else if (projLate(P)) out.push('Drag it earlier, or add people.');
   if (out.length) return out;
   const tight = P.steps.filter((s) => s.win).sort((a, b) => a.win.close - a.end - (b.win.close - b.end))[0];
@@ -288,12 +299,16 @@ function projMore(v, P) {
   const show = P.tiles.length
     ? `<button type="button" class="u2-jshow" data-hud="projshow" data-k="${esc(P.key)}">${ICON.minimap}Show on the map</button>`
     : '';
+  // a workshop nobody is set to: a household planned by hand raises it only once its work is in the plan
+  const plan = P.todo
+    ? `<button type="button" class="u2-jshow" data-hud="planadd" data-target="${esc(P.todo)}">${actIcon('plus')}Put it in the plan</button>`
+    : '';
   return (
     `<div class="u2-jmore"><p>${projWhy(v, P).join('<br>')}</p>` +
     `<ul>${[...P.steps]
       .sort((a, b) => a.start - b.start)
       .map((s) => projStep(v, s))
-      .join('')}</ul>${show}</div>`
+      .join('')}</ul>${plan}${show}</div>`
   );
 }
 // A row for each hand wanted for more hours than a day has, and only then: the hours on each such day
