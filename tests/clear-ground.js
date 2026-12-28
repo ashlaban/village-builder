@@ -34,7 +34,7 @@ check(
   FieldPlans.clearHours(st, marsh) === 10 && VB['sim/crops'].groundClear(w, marsh) === 0,
   'marsh: 10, left to draining',
 );
-// ground broken before is not broken again (VB-2382; Kim, 28 Dec 2026): a field there is its clearing alone, a farm's and a new farm's alike,
+// ground broken before is not broken again (VB-2383; Kim, 28 Dec 2026): a field there is its clearing alone, a farm's and a new farm's alike,
 // and a head weighs it so
 {
   const kinds = (t) => FieldPlans.fieldProject(st, st.households[0], t).steps.map((s) => s.kind),

@@ -43,7 +43,7 @@ const breakOn = (tile) => {
   VB['sim/newground'].finishBreak(st, f, VB['sim/projects'].ownOf(st, f.household));
   return f.fields[f.fields.length - 1];
 };
-// old ground has no breaking left: its clearing makes the field (VB-2382)
+// old ground has no breaking left: its clearing makes the field (VB-2383)
 const clearOn = (tile) => {
   const plan = VB['sim/fieldplans'].fieldProject(st, hh, tile),
     n = f.fields.length;

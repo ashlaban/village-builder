@@ -239,7 +239,7 @@ console.log(
   assert.strictEqual(posted(sowDay(4)), 1, 'the year after, under the target: it is sown');
 }
 
-// VB-2382: a common field on ground broken before asks its clearing alone, which makes the field
+// VB-2383: a common field on ground broken before asks its clearing alone, which makes the field
 {
   const s3 = tinyState(
       tinyWorld(Array(16).fill('.'.repeat(24)), { seed: 3 }),

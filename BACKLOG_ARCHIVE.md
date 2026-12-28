@@ -1186,4 +1186,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2372](backlog/VB-2372.md) | An unused field goes back to meadow or heath after two years | - | 2 | S | A field let go was developed ground for 8 years; it is wild ground of its terrain after 2, and ground never farmed only after 8. |
 | [VB-2380](backlog/VB-2380.md) | A farmhouse keeps its stone walls beside a great house | - | 3 | S | The farmhouse left standing beside a great house keeps the walls of stone it had |
 | [VB-2381](backlog/VB-2381.md) | A great house is begun in the build menu, on a hex marked for it | - | 2 | S | The great house leaves the farmhouse's upgrades: a construction of the build mode, its hexes marked, a field in crop among them |
-| [VB-2382](backlog/VB-2382.md) | An old field taken in again needs only its clearing | - | 2 | S | Ground broken once is never broken again: no breaking step |
+| [VB-2383](backlog/VB-2383.md) | An old field taken in again needs only its clearing | - | 2 | S | Ground broken once is never broken again: no breaking step |
