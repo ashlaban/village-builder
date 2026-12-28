@@ -25,6 +25,7 @@ import { FACILITY } from './facilityrecords.ts';
 import { farmTimber } from './cottageplan.ts';
 import { RUNGS, OUTBUILDINGS } from './ladder.ts';
 import { FELL_MAX, timberFree } from './wood.ts';
+import { rolesOf } from './projectroles.ts';
 import { goodsAhead, type Goods, type Work } from './projectgoods.ts';
 import { finished, clearingLeft } from './expansion.ts';
 
@@ -380,7 +381,14 @@ function cropProjects(c: Ctx): Project[] {
 }
 // ---- the haymaking: the farm's meadows still standing in grass this year ----
 function hayProject(c: Ctx): Project | null {
-  const meadows = (c.f.meadows || []).filter((m) => m.stage === 'grass');
+  const own = (c.f.meadows || []).map((m) => m.tile),
+    // its meadows, and the grass elsewhere the plan is to mow
+    meadows = [
+      ...(c.f.meadows || []).filter((m) => m.stage === 'grass').map((m) => ({ tile: m.tile, stage: m.stage })),
+      ...c.planned
+        .filter((x) => x.kind === 'hay' && !own.includes(x.site))
+        .map((x) => ({ tile: x.site, stage: 'grass' })),
+    ];
   const at = new Map<number, number>();
   let hours = 0,
     from = Infinity;
@@ -405,7 +413,7 @@ function hayProject(c: Ctx): Project | null {
     name: 'haymaking',
     crop: null,
     icon: 'hay',
-    fields: meadows.map((m) => ({ tile: m.tile, stage: m.stage })),
+    fields: meadows,
     tiles: meadows.map((m) => m.tile),
     steps: [s],
     spare: null,
@@ -650,6 +658,7 @@ function meet(c: Ctx, load: Record<number, number[]>, s: Step, o: Step, key: str
 // of the season it is now. {y0 (the first game hour shown), yEnd, days, free (a hand's free hours a day), hands [ids], projects [Project],
 // load {hand: hours a day, PROJECT.days of them}, today, season (the season y0 opens),
 // goods (the timber and the firewood at home over the year, sim/projectgoods), byHand (its head plans it by hand),
+// roles (what its head has to look after, sim/projectroles),
 // starts (the hour each task of the plan begins at, in the plan's order, null for one not laid)}; null for a pawn with no farm.
 // With `move` a step reckoned where a held bar stands (Move), the rest as they are.
 function projectsView(st: State, id: number, move: Move | null = null) {
@@ -678,6 +687,12 @@ function projectsView(st: State, id: number, move: Move | null = null) {
     starts,
     goods,
     byHand: c.byHand,
+    roles: rolesOf(
+      st,
+      c.hh,
+      c.f,
+      c.planned.filter((x) => x.kind === 'plant').map((x) => x.site),
+    ),
   };
 }
 // ---- a step laid ----

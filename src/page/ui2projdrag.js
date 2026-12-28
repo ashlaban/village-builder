@@ -190,6 +190,15 @@ function projEdge() {
   }
   requestAnimationFrame(projEdge);
 }
+// The click a browser makes of a finger lifted, off a bar let go or off the hex a work was put on, as the panel comes up under it: not a tap
+u2.proj.addEventListener(
+  'click',
+  (e) => {
+    if (ui.proj.let) e.stopPropagation();
+    ui.proj.let = false;
+  },
+  true,
+);
 u2.proj.addEventListener('pointerdown', (e) => {
   ui.proj.let = false;
   const b = /** @type {Element} */ (e.target).closest('[data-b]');
