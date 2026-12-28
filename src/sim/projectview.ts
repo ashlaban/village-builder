@@ -7,7 +7,7 @@
 // more (PROJECT.min), the wood and the building each one project. The work is counted in hand-hours, not days on the calendar: a step's
 // days are its hand-hours over its crew's free hours a day. The view flags clashes and closing windows first (Kim: primarily flag
 // conflicts, concerns and problems; pointers second). The household level only for now; a village's projects later, at its own level.
-import type { State, Field, Job, SitePlace, RecordStep } from '../types.ts';
+import type { State, Field, Job, SitePlace, RecordStep, PawnTask, ProjectPlan } from '../types.ts';
 import type { Laid } from './laying.ts';
 import { DAY, YEAR, YEAR_DAYS, WORK, cal } from './rules.ts';
 import { CROPS } from './crops.ts';
@@ -19,9 +19,13 @@ import { stepEstimate } from './estimate.ts';
 import { isHand } from './ages.ts';
 import { taskPlan, headOf, byHand } from './steps.ts';
 import { agenda } from './strip.ts';
-import { projectsOf } from './projects.ts';
+import { projectsOf, lacks } from './projects.ts';
 import { SHOPS } from './workshops.ts';
 import { FACILITY } from './facilityrecords.ts';
+import { farmTimber } from './cottageplan.ts';
+import { RUNGS, OUTBUILDINGS } from './ladder.ts';
+import { FELL_MAX, timberFree } from './wood.ts';
+import { goodsAhead, type Goods, type Work } from './projectgoods.ts';
 import { finished, clearingLeft } from './expansion.ts';
 
 // min: the hand-hours from which the plan's other work is a project (Kim, 18 Dec: about a day's work for one hand; work for one hand a
@@ -47,6 +51,8 @@ const FAMILY: Record<string, string> = {
   housewell: 'build',
   cobble: 'build',
 };
+// The goals counted in trees, trips or loads, whose number the player sets: the most of one task (sim/wood FELL_MAX; the others' the same)
+const COUNTED = new Set(['wood', 'fishing', 'hunting', 'digging', 'brewing']);
 // The household's daily round, never a project even when the plan holds it as a one-off task
 const CHORE = new Set(['fodder', 'herd', 'spin']);
 type Win = { open: number; close: number; what: string };
@@ -69,6 +75,9 @@ type Step = {
   meets: Meet[]; // the other steps its hands are wanted for on the same days, over their free hours
   clash: boolean; // it meets any
   late: boolean;
+  count: { n: number; most: number } | null; // the trees, trips or loads still to do, and the most the player may ask for
+  takes: { need: number; home: number } | null; // a building's timber: what it wants, what is home for it as it begins
+  cuts: number | null; // the firewood a cutting makes
 };
 // Another step met: its project's key and its label, the hands both want, and the hours the two share
 type Meet = { key: string; label: string; who: number[]; from: number; to: number };
@@ -100,6 +109,7 @@ type Planned = {
   key: string | null;
   i: number;
   task: Record<string, unknown>;
+  goal: PawnTask; // the plan's own record of it
   who: number[];
   set: number | null; // the hour the player gave it (step.start), null while the agenda lays it
   e: { starts: number | null; ends: number | null; hours: { mid: number } | null } | null;
@@ -139,6 +149,7 @@ function plannedTasks(st: State, id: number, hands: number[]): Planned[] {
       key,
       i,
       task,
+      goal: t,
       who: (s.who || []).filter((m: number) => hands.includes(m)),
       set: s.start ?? null,
       e,
@@ -207,6 +218,9 @@ const step = (o: Partial<Step> & Pick<Step, 'id' | 'kind' | 'label' | 'hours' | 
   meets: [],
   clash: false,
   late: false,
+  count: null,
+  takes: null,
+  cuts: null,
   ...o,
 });
 
@@ -398,41 +412,95 @@ function hayProject(c: Ctx): Project | null {
   };
 }
 // ---- the plan's other work of a day's hand-hours or more: the wood, the building, and each other task by its kind ----
-function otherProjects(c: Ctx): Project[] {
-  const other = new Map<string, Project>();
+// The timber a building task still wants, and whether it is under way, what it wants kept for it (sim/wood timberKept)
+function timberOf(c: Ctx, pl: Planned): { n: number; held: boolean } | null {
+  if (pl.kind !== 'outbuilding' && pl.kind !== 'upgrade') return null;
+  const what = pl.goal.what ?? 'cottage',
+    g = goalSteps(c.st, c.hid, pl.kind, pl.site, pl.goal),
+    p = g && (g.where as { project?: ProjectPlan | null }).project,
+    own = what === 'cottage' ? farmTimber(c.st, c.f) : null;
+  if (p) return { n: p.steps.slice(p.open).reduce((n, s) => n + lacks(s, s.timber), 0), held: true };
+  if (own) return { n: lacks(own.site, own.need), held: true };
+  return { n: (OUTBUILDINGS[what] || RUNGS[what])?.needs.timber ?? 0, held: false };
+}
+const nameOf = (pl: Planned) => `${pl.kind}:${pl.key ?? pl.site}${pl.goal.what ? `/${pl.goal.what}` : ''}`;
+function otherStep(c: Ctx, pl: Planned, hours: number, from: number) {
+  const one = pl.who.length ? pl : { ...pl, who: [c.crew0[0]] },
+    L = lay(c, nameOf(pl), from, hours, [one], [{ task: pl.task, i: pl.i, hours, set: pl.set !== null }]),
+    { n, got = 0 } = pl.goal as { n?: number; got?: number },
+    trees = Math.floor(c.st.w.trees[pl.site]), // a felling ends with the trees that stand (sim/wood fell), its timber lying there brought home
+    most = pl.kind === 'wood' ? Math.max(1, Math.min(FELL_MAX, trees)) : FELL_MAX,
+    left = Math.max(0, Math.ceil((n ?? 0) - got));
+  return step({
+    kind: pl.kind,
+    label: pl.kind,
+    hours,
+    ...L,
+    end: Math.max(L.end, L.start + 0.5),
+    count: COUNTED.has(pl.kind) && n !== undefined ? { n: Math.min(left, most), most } : null,
+  });
+}
+// The cutting at the house (the task firewood): all the timber no building holds back, what the plan's fellings still bring with it, so its
+// hours are those trees'; begun once some is home, not done before the last of it is. Its deadline is the store running out (Kim, 28 Dec 2026)
+function cutting(c: Ctx, pl: Planned, works: Work[]) {
+  const felled = Math.max(0, ...works.filter((x) => x.does === 'fell').map((x) => x.end)),
+    from = timberFree(c.st, c.hh) > 0 ? c.st.t : felled,
+    P = c.st.ECON.woodPerTrip,
+    done = (end: number) => goodsAhead(c.st, c.hh, [...works, { id: 'cut', does: 'cut', start: 0, end, n: 0 }], c.yEnd),
+    est = (n: number) => c.est(pl.site, { kind: 'firewood', n: Math.max(1, Math.ceil(n / P - 1e-9)) }, null),
+    hours = est(done(Math.max(from, felled, pl.set ?? 0)).timber.cut),
+    s = otherStep(c, pl, hours, from);
+  if (s.end < felled) s.end = spanEnd(felled, est(P), s.crew.length, c.free);
+  const goods = done(s.end),
+    close = goods.fuel.uncut;
+  s.cuts = goods.timber.cut;
+  if (close !== null) s.win = { open: c.st.t, close, what: 'fuel' };
+  return { s, goods };
+}
+// shops: the timber the workshops in the plan take (shopProjects)
+function otherProjects(c: Ctx, shops: Work[]): { list: Project[]; goods: Goods } {
+  const other = new Map<string, Project>(),
+    works: Work[] = [...shops],
+    put = (pl: Planned, s: Step) => {
+      const fam = FAMILY[pl.kind] || null,
+        key = fam || `work:${pl.kind}`,
+        P = other.get(key) || {
+          key,
+          kind: (fam || 'work') as Project['kind'],
+          name: fam ? (fam === 'wood' ? 'wood' : 'building') : pl.kind,
+          crop: null,
+          icon: fam === 'wood' ? 'chop' : fam === 'build' ? 'build' : pl.kind,
+          fields: [],
+          tiles: [],
+          steps: [],
+          spare: null,
+        };
+      P.steps.push(s);
+      if (pl.site >= 0 && !P.tiles.includes(pl.site)) P.tiles.push(pl.site);
+      other.set(key, P);
+    },
+    cut = c.planned.find((pl) => pl.kind === 'firewood' && pl.site === c.f.house);
   for (const pl of c.planned) {
     const e = pl.e;
-    if (['plant', 'harvest', 'hay'].includes(pl.kind) || CHORE.has(pl.kind) || shopTask(c, pl)) continue;
+    if (pl === cut || ['plant', 'harvest', 'hay'].includes(pl.kind) || CHORE.has(pl.kind) || shopTask(c, pl)) continue;
     if (!e || e.starts === null || e.ends === null || !e.hours) continue;
-    const hours = e.hours.mid * Math.max(1, pl.who.length),
-      fam = FAMILY[pl.kind] || null;
-    if (hours < PROJECT.min && !fam) continue;
-    const key = fam || `work:${pl.kind}`,
-      P = other.get(key) || {
-        key,
-        kind: (fam || 'work') as Project['kind'],
-        name: fam ? (fam === 'wood' ? 'wood' : 'building') : pl.kind,
-        crop: null,
-        icon: fam === 'wood' ? 'chop' : fam === 'build' ? 'build' : pl.kind,
-        fields: [],
-        tiles: [],
-        steps: [],
-        spare: null,
-      };
-    const one = pl.who.length ? pl : { ...pl, who: [c.crew0[0]] },
-      L = lay(
-        c,
-        `${pl.kind}:${pl.key ?? pl.site}`,
-        c.st.t,
-        hours,
-        [one],
-        [{ task: pl.task, i: pl.i, hours, set: pl.set !== null }],
-      );
-    P.steps.push(step({ kind: pl.kind, label: pl.kind, hours, ...L, end: Math.max(L.end, L.start + 0.5) }));
-    if (pl.site >= 0 && !P.tiles.includes(pl.site)) P.tiles.push(pl.site);
-    other.set(key, P);
+    const hours = e.hours.mid * Math.max(1, pl.who.length);
+    if (hours < PROJECT.min && !FAMILY[pl.kind] && pl.set === null) continue;
+    const s = otherStep(c, pl, hours, c.st.t),
+      T = timberOf(c, pl);
+    if (T && T.n > 0) works.push({ id: s.id, does: 'build', start: s.start, end: s.end, ...T });
+    if (pl.kind === 'wood' && s.count)
+      works.push({ id: s.id, does: 'fell', start: s.start, end: s.end, n: s.count.n * c.st.ECON.woodPerTrip });
+    put(pl, s);
   }
-  return [...other.values()].filter((P) => P.steps.reduce((n, s) => n + s.hours, 0) >= PROJECT.min);
+  const C = cut ? cutting(c, cut, works) : null,
+    goods = C ? C.goods : goodsAhead(c.st, c.hh, works, c.yEnd);
+  if (C) put(cut!, C.s);
+  // work shorter than PROJECT.min is a task of the plan strip's (Kim, 18 Dec), unless the player laid it here or it moves the goods shown
+  const kept = (P: Project) =>
+      (c.byHand && P.key === 'wood') || P.steps.some((s) => goods.timber.takes[s.id] || s.tasks.some((x) => x.set)),
+    list = [...other.values()].filter((P) => kept(P) || P.steps.reduce((n, s) => n + s.hours, 0) >= PROJECT.min);
+  return { list, goods };
 }
 // ---- the farms the household clears on new ground (sim/torp; Kim, 27 Dec 2026): one project each, a step a stage ----
 // Its people build one in the hours the rest leaves, so its end is a forecast at the pace so far, at least TORP_PACE hand-hours a day;
@@ -489,44 +557,49 @@ const shopTask = (c: Ctx, pl: Planned) => {
   const j = pl.key === null ? undefined : c.st.jobs.get(pl.key);
   return projectsOf(c.st, 'household', c.hid).find((p) => SHOPS.has(p.what) && j && j.project === p.id) ?? null;
 };
-function shopProjects(c: Ctx): Project[] {
-  return projectsOf(c.st, 'household', c.hid)
-    .filter((p) => SHOPS.has(p.what))
-    .map((p) => {
-      const pl = c.planned.find((x) => shopTask(c, x) === p),
-        laid = pl && pl.e && pl.e.starts !== null && pl.e.ends !== null ? pl.e : null,
-        fac = p.facility === undefined ? null : c.st.facilities[p.facility],
-        open = fac ? FACILITY[fac.kind].stages[fac.stage] : null; // its hours done are kept on the building, also when given up between
-      let at = c.st.t,
-        todo: string | null = null;
-      if (!pl) for (const [key, j] of c.st.jobs) if (j.project === p.id) todo = key;
-      const steps = p.steps.slice(p.open).map((s, i) => {
-        const hours = !i && open ? Math.max(0, open.hours - fac!.done) : (s.hours ?? 0),
-          id = `shop:${p.id}/${p.open + i}`,
-          task = pl ? pl.task : todo !== null && c.byHand ? { key: todo } : null,
-          // the open stage stands as the plan's other work does, for the player to lay, once it is in the plan or may be put there
-          L: Pick<Step, 'id' | 'start' | 'end' | 'crew'> =
-            !i && task && (laid || !pl || pl.set !== null)
-              ? lay(c, id, c.st.t, hours, pl ? [pl] : [], [
-                  { task, i: pl ? pl.i : null, hours, set: !!pl && pl.set !== null },
-                ])
-              : { id, start: at, end: at + (hours / TORP_PACE) * DAY, crew: [] };
-        at = L.end;
-        return step({ kind: s.kind, label: s.kind, hours, ...L });
+function shopProjects(c: Ctx): { shops: Project[]; works: Work[] } {
+  const works: Work[] = [],
+    shops = projectsOf(c.st, 'household', c.hid)
+      .filter((p) => SHOPS.has(p.what))
+      .map((p) => {
+        const pl = c.planned.find((x) => shopTask(c, x) === p),
+          laid = pl && pl.e && pl.e.starts !== null && pl.e.ends !== null ? pl.e : null,
+          fac = p.facility === undefined ? null : c.st.facilities[p.facility],
+          open = fac ? FACILITY[fac.kind].stages[fac.stage] : null; // its hours done are kept on the building, also when given up between
+        let at = c.st.t,
+          todo: string | null = null;
+        if (!pl) for (const [key, j] of c.st.jobs) if (j.project === p.id) todo = key;
+        const steps = p.steps.slice(p.open).map((s, i) => {
+          const hours = !i && open ? Math.max(0, open.hours - fac!.done) : (s.hours ?? 0),
+            id = `shop:${p.id}/${p.open + i}`,
+            task = pl ? pl.task : todo !== null && c.byHand ? { key: todo } : null,
+            // the open stage stands as the plan's other work does, for the player to lay, once it is in the plan or may be put there
+            L: Pick<Step, 'id' | 'start' | 'end' | 'crew'> =
+              !i && task && (laid || !pl || pl.set !== null)
+                ? lay(c, id, c.st.t, hours, pl ? [pl] : [], [
+                    { task, i: pl ? pl.i : null, hours, set: !!pl && pl.set !== null },
+                  ])
+                : { id, start: at, end: at + (hours / TORP_PACE) * DAY, crew: [] };
+          at = L.end;
+          // its timber, held as it is begun, leaves the store with the stage in the plan
+          const n = lacks(s, s.timber);
+          if (!i && pl && n > 0) works.push({ id: L.id, does: 'build', start: L.start, end: L.end, n, held: true });
+          return step({ kind: s.kind, label: s.kind, hours, ...L });
+        });
+        return {
+          key: `shop:${p.id}`,
+          kind: 'shop' as const,
+          name: p.what,
+          crop: null,
+          icon: 'build',
+          fields: [],
+          tiles: [c.f.house],
+          steps,
+          spare: null,
+          todo,
+        };
       });
-      return {
-        key: `shop:${p.id}`,
-        kind: 'shop' as const,
-        name: p.what,
-        crop: null,
-        icon: 'build',
-        fields: [],
-        tiles: [c.f.house],
-        steps,
-        spare: null,
-        todo,
-      };
-    });
+  return { shops, works };
 }
 // ---- each hand's load a day, and where it runs over its free hours ----
 // The days of the year shown between two hours
@@ -576,32 +649,63 @@ function meet(c: Ctx, load: Record<number, number[]>, s: Step, o: Step, key: str
 // Sim.projectsView(st, id): the projects of pawn id's household (its head's, or its own as a household of one), over a year from the start
 // of the season it is now. {y0 (the first game hour shown), yEnd, days, free (a hand's free hours a day), hands [ids], projects [Project],
 // load {hand: hours a day, PROJECT.days of them}, today, season (the season y0 opens),
+// goods (the timber and the firewood at home over the year, sim/projectgoods), byHand (its head plans it by hand),
 // starts (the hour each task of the plan begins at, in the plan's order, null for one not laid)}; null for a pawn with no farm.
 // With `move` a step reckoned where a held bar stands (Move), the rest as they are.
 function projectsView(st: State, id: number, move: Move | null = null) {
   const c = context(st, id, move);
   if (!c) return null;
   const hay = hayProject(c),
-    projects = [...cropProjects(c), ...(hay ? [hay] : []), ...otherProjects(c), ...shopProjects(c), ...torpProjects(c)],
+    { shops, works } = shopProjects(c),
+    { list, goods } = otherProjects(c, works),
+    projects = [...cropProjects(c), ...(hay ? [hay] : []), ...list, ...shops, ...torpProjects(c)],
     load = loads(c, projects);
+  for (const s of projects.flatMap((P) => P.steps)) s.takes = goods.timber.takes[s.id] ?? null;
   flag(c, projects, load);
   const { y0, yEnd, free, crew0 } = c;
   const starts = c.planned.map((x) => x.set ?? x.e?.starts ?? null),
     season = cal(st.t).season;
-  return { y0, yEnd, days: PROJECT.days, free, hands: crew0, projects, load, today: st.t, season, starts };
+  return {
+    y0,
+    yEnd,
+    days: PROJECT.days,
+    free,
+    hands: crew0,
+    projects,
+    load,
+    today: st.t,
+    season,
+    starts,
+    goods,
+    byHand: c.byHand,
+  };
 }
 // ---- a step laid ----
-// Sim.layStep(st, id, step, {start, crew}): step `step` of pawn id's projects (Step.id) laid to begin at hour `start` by
-// `crew` (either left out: as it is), as the args of the op lay (sim/laying): {lay, undo (that lays the plan back)}; null for a step that cannot be
+// Sim.layStep(st, id, step, {start, crew, n, out}): step `step` of pawn id's projects (Step.id) laid to begin at hour `start` by
+// `crew`, of `n` trees, trips or loads still to do (any left out: as it is), or taken off the plan (out: every one of
+// a list of steps), as the args of the op lay
+// (sim/laying): {lay, undo (that lays the plan back)}; null for a step that cannot be
 // planned. Its tasks follow one another from there, before the tasks that begin after it, so that the plan's order is the bars'; and the
 // other steps keep the hours they are shown at, written down as theirs: no bar moves but the one the player moves (Kim, 2 Dec 2026:
-// a plan's starts are fixed, and work that meets other work shows it). Reads only.
-function layStep(st: State, id: number, step: string, to: { start?: number; crew?: number[] }) {
-  const v = projectsView(st, id, { id: step, ...to }),
+// a plan's starts are fixed, and work that meets other work shows it). The cutting with no hour of its own goes with its felling. Reads only.
+type To = { start?: number; crew?: number[]; n?: number; out?: boolean };
+function layStep(st: State, id: number, step: string | string[], to: To) {
+  const ids = typeof step === 'string' ? [step] : step,
+    v = projectsView(st, id, { id: ids[0], start: to.start, crew: to.crew }),
     all = v ? v.projects.flatMap((P) => P.steps) : [],
-    s = all.find((x) => x.id === step),
+    mine = all.filter((x) => ids.includes(x.id) && x.tasks.length > 0),
     pp = taskPlan(st, id);
-  if (!v || !s || !s.tasks.length) return null;
+  if (!v || !mine.length) return null;
+  const lay: Laid[] = to.out
+    ? mine.flatMap((s) => s.tasks.filter((x) => x.i !== null).map((x) => ({ task: x.task, out: true })))
+    : layMine(v, mine[0], to);
+  for (const o of all)
+    if (!mine.includes(o) && o.cuts === null && o.tasks.some((x) => x.i !== null && !x.set))
+      for (const x of follow(o, v.free)) if (x.i !== null) lay.push({ task: x.task, start: x.start });
+  return { lay: { tasks: lay }, undo: { tasks: lay.map((x) => asItIs(pp ? pp.steps : [], x, all)) } };
+}
+// The tasks of step s itself laid as `to` asks
+function layMine(v: { free: number; starts: (number | null)[] }, s: Step, to: To): Laid[] {
   const mine = follow(s, v.free),
     own = new Set(mine.map((x) => x.i)),
     others = v.starts.filter((_, i) => !own.has(i)),
@@ -609,11 +713,8 @@ function layStep(st: State, id: number, step: string, to: { start?: number; crew
     at = before < 0 ? others.length : before,
     // the crew the panel shows, where the player chose it or the work is new to the plan
     crew = to.crew || s.tasks.some((x) => x.i === null) ? { hand: s.crew } : {},
-    lay: Laid[] = mine.map((x, k) => ({ task: x.task, start: x.start, at: at + k, ...crew }));
-  for (const o of all)
-    if (o !== s && o.tasks.some((x) => x.i !== null && !x.set))
-      for (const x of follow(o, v.free)) if (x.i !== null) lay.push({ task: x.task, start: x.start });
-  return { lay: { tasks: lay }, undo: { tasks: lay.map((x) => asItIs(pp ? pp.steps : [], x, all)) } };
+    count = to.n === undefined ? {} : { n: to.n };
+  return mine.map((x, k) => ({ task: x.task, start: x.start, at: at + k, ...crew, ...count }));
 }
 // A step's tasks, each from the hour the one before it is done
 function follow(s: Step, free: number) {
@@ -626,14 +727,27 @@ function follow(s: Step, free: number) {
 }
 // Laid task x as the plan has it now
 function asItIs(steps: RecordStep[], x: Laid, all: Step[]): Laid {
-  const i = all.flatMap((s) => s.tasks).find((y) => y.task === x.task)!.i,
+  const step = all.find((s) => s.tasks.some((y) => y.task === x.task))!,
+    i = step.tasks.find((y) => y.task === x.task)!.i,
     s = i === null ? null : steps[i];
   if (!s) return { task: x.task, out: true };
+  const { n, got } = s.what.goal ?? {},
+    left = n === undefined ? {} : { n: Math.max(1, Math.ceil(n - (got ?? 0))) };
+  if (x.out) {
+    // everything of a task taken off: its amount, days and hands, and whether the player keeps it
+    const dates = {
+      ...(s.from === undefined ? {} : { from: s.from }),
+      ...(s.by === undefined || s.byAuto ? {} : { by: s.by }),
+    };
+    const task = { ...x.task, ...left, ...dates };
+    return { task, start: s.start ?? null, hand: [...(s.who || [])], at: i!, ...(s.kept ? { keep: true } : {}) };
+  }
   return {
     task: x.task,
     start: s.start ?? null,
     ...(x.hand ? { hand: [...(s.who || [])] } : {}),
     ...(x.at !== undefined ? { at: i! } : {}),
+    ...(x.n !== undefined ? left : {}),
   };
 }
 const X_PAGE = ['projectsView', 'layStep'] as const;
