@@ -18,7 +18,7 @@ assert(html.includes('window.__work'), 'page hook exists');
 const VIEW = `{
   const { id, hh, f } = playedHouse(), D = Sim.DAY, y0 = Math.floor(st.t / D) * D - 2 * D, crew = hh.members.slice(0, 2),
     at = (d) => y0 + d * D,
-    step = (label, kind, a, b, close, what, meets) => ({ kind, label, hours: 20, start: at(a), end: at(b), crew, wait: null, planned: false,
+    step = (label, kind, a, b, close, what, meets) => ({ id: label, tasks: [], open: false, kind, label, hours: 20, start: at(a), end: at(b), crew, wait: null, planned: false,
       win: close === null ? null : { open: at(0), close: at(close), what }, late: close !== null && b > close, meets, clash: meets.length > 0 }),
     met = (key, label) => [{ key, label, who: crew, from: at(3), to: at(5) }],
     project = (key, kind, name, icon, s, spare) => ({ key, kind, name, crop: kind === 'crop' ? name : null, icon, fields: [],
@@ -29,8 +29,85 @@ const VIEW = `{
     project('crop:barley', 'crop', 'barley', 'barley', step('harvest', 'reap', 3, 9, 30, 'frost', met('hay', 'hay')), 21),
     project('hay', 'hay', 'haymaking', 'hay', step('hay', 'mow', 3, 5, 4, 'end of haymaking', met('crop:barley', 'harvest')), -1),
   ] };
+  window.__real = Sim.projectsView;
   Sim.projectsView = () => v;
   crew.length; }`;
+// The bars dragged by touch, on the game's own view and plan: two fellings of the head's, one after the other
+async function dragged(page, { at, tap, box, frames, shot }) {
+  const cdp = await page.context().newCDPSession(page),
+    touch = (type, x, y) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }),
+    bar = (i) => `.u2-jbar[data-b="${ids[i]}"]`,
+    // bar i taken by `days` and held; `let go` ends it
+    hold = async (i, days) => {
+      const b = await box(bar(i)),
+        x = b.x + b.width / 2,
+        y = b.y + b.height / 2;
+      await touch('touchStart', x, y);
+      for (let k = 1; k <= 6; k++) await touch('touchMove', x + (days * 26 * k) / 6, y);
+      await frames();
+    },
+    letGo = async () => {
+      await touch('touchEnd');
+      await frames();
+    },
+    plan = () =>
+      at(
+        `JSON.stringify(VB['sim/steps'].taskPlan(st, played()).steps.map((s) => [s.what.goal, s.start ?? null, s.who]))`,
+      ),
+    head = () => page.locator('.u2-jhead').textContent();
+  const ids = JSON.parse(
+    await at(`{ Sim.projectsView = window.__real; const id = played(); Sim.setAuto(st, id, false);
+      for (let i = VB['sim/steps'].taskPlan(st, id).tasks.length; i--; ) playerPlan('remove', { i });
+      const at = [];
+      for (let i = 0; i < w.N && at.length < 2; i++) if (playerPlan('add', { wood: i, n: 12, hand: id }) === true) at.push(i);
+      redraw('all'); JSON.stringify(at.map((i) => 'wood:' + i)); }`),
+  );
+  assert.strictEqual(ids.length, 2, 'two woods to fell in');
+  await tap('#u2ProjBtn');
+  await page.waitForSelector(bar(1));
+  await frames();
+  assert.strictEqual(await page.locator('.u2-jname[data-k="wood"] b').textContent(), 'Wood');
+  const first = await plan(),
+    x0 = (await box(bar(0))).x,
+    x1 = (await box(bar(1))).x;
+  assert.ok(x1 > x0 + 20, 'one after the other');
+  assert.strictEqual(await page.locator(`${bar(0)}.clash, ${bar(1)}.clash`).count(), 0, 'and no clash');
+  // the second taken back onto the first's days: red while held, and the plan not touched until it is let go
+  await hold(1, -(x1 - x0) / 26);
+  assert.match(await page.locator('.u2-jbub').textContent(), /busy/, 'the bubble says who is busy');
+  assert.strictEqual(await plan(), first, 'a held bar changes nothing');
+  await shot('held.png');
+  await letGo();
+  assert.match(await head(), /clash/, 'the head says what the move caused');
+  assert.notStrictEqual(await plan(), first, 'the plan is changed');
+  assert.ok(Math.abs((await box(bar(0))).x - x0) < 2, 'the other bar stays where it was');
+  await tap('.u2-jundo');
+  await frames();
+  assert.strictEqual(await plan(), first, 'undone');
+  // again, and then dragged clear of it: solved, and clearly so
+  await hold(1, -(x1 - x0) / 26);
+  await letGo();
+  await hold(1, 6);
+  assert.match(await page.locator('.u2-jbub.ok').textContent(), /✓/, 'the bubble says it fits');
+  await letGo();
+  assert.match(await head(), /no longer clash/, 'the head says what the move solved');
+  assert.strictEqual(await page.locator('.u2-jrow.done .u2-jtick').count(), 1, 'its row has the tick');
+  await shot('solved.png');
+  // its people: a face tapped joins it, tapped again leaves it, and the last one stays
+  await tap('.u2-jname[data-k="wood"]');
+  await page.waitForSelector('.u2-jcrew button');
+  const face = (on) => `li:has([data-s="${ids[1]}"]) .u2-jcrew button[aria-pressed="${on}"]`;
+  await tap(face(false));
+  await frames();
+  assert.strictEqual(await page.locator(face(true)).count(), 2, 'two at it');
+  await tap(face(true));
+  await frames();
+  await tap(face(true));
+  await frames();
+  assert.strictEqual(await page.locator(face(true)).count(), 1, 'the last one stays');
+  await shot('people.png');
+}
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.VB_CHROMIUM || undefined });
   try {
@@ -127,6 +204,7 @@ const VIEW = `{
     await tap('.u2-jclose');
     await page.waitForFunction(() => document.getElementById('u2Proj').hidden);
     assert.strictEqual(await lit(), 'true,false');
+    await dragged(page, { at, tap, box, frames, shot });
     assert.deepStrictEqual(errors, []);
     console.log('browser-projects ok');
   } finally {
