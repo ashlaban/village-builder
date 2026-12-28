@@ -7,6 +7,7 @@ import { YEAR } from './rules.ts';
 import { on, emit } from './events.ts';
 import { log, fullName, spouseOf, settlementIdOf, personEvent, practice, landless } from './records.ts';
 import { landed, mayHoldFarm, contribute } from './holding.ts';
+import { parentOfHead } from './heirranking.ts';
 import { ofAge } from './ages.ts';
 import { villageOf } from './cottageplan.ts';
 import { livePlots, building, finished, handToVillage, releasePlot, unnamed } from './expansion.ts';
@@ -81,7 +82,8 @@ function allot(st: State, v: Village, plot: ProjectPlan) {
   const rule = practice(st, v.id).newLand,
     worked = Object.keys(plot.hours)
       .map(Number)
-      .filter((id) => st.pawns[id].alive && ofAge(st, st.pawns[id]) && open(st, id)); // a youth clears too, but holds no farm
+      .filter((id) => st.pawns[id].alive && ofAge(st, st.pawns[id]) && open(st, id)) // a youth clears too, but holds no farm
+      .filter((id) => !parentOfHead(st, st.pawns[id])); // nor does the holder's parent in its house want one
   let pick = null;
   if (rule === 'intended' && plot.intended !== undefined && st.pawns[plot.intended].alive && open(st, plot.intended))
     pick = plot.intended;

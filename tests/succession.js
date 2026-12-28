@@ -75,7 +75,7 @@ const scene = (st) => {
 {
   const st = make();
   scene(st);
-  assert.strictEqual(Sim.practice(st, 0).widow, 'life');
+  custom(st, 'widow', 'life');
   assert.deepStrictEqual(Sim.successor(st, C.holder), { id: C.sons1[0], why: 'son' }, 'the eldest son, sons first');
   for (const q of C.sons1.slice(0, -1)) Sim.killPawn(st, q, 'illness');
   assert.deepStrictEqual(

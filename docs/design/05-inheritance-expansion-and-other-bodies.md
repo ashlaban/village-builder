@@ -10,7 +10,7 @@ This follows the Northwestern European pattern of household formation (Hajnal 19
 
 ### Succession
 
-1. **The surviving spouse** first, as the widow custom allows: keeps the farm for life, keeps only her keep, or inherits outright.
+1. **The surviving spouse** first, as the widow custom allows: keeps the farm for life, holds it only until the heir is 18, or inherits outright. The usual custom is until the heir is 18 (Decided, Kim, 28 Dec): the farm passes on that birthday, the parent works on in the house (asking no land of its own, though it may marry away: Proposed), and a grown heir takes over at the death. A child has little agency until then: its guardian runs the farm.
 2. **Children** in the order the sex and birth-order customs give; a dead child's children stand in their place.
 3. **The holder's siblings** and their lines, then the parents' siblings (cousins) and theirs: first all of the father's side, then the mother's (Decided, Kim, 25 Dec): the holder's other siblings by the mother, then the mother's siblings, in the same order and on the same conditions.
 
