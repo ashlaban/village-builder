@@ -28,7 +28,7 @@ import { clearTile, fellAll, FELL_HOURS, GRUB_HOURS } from './forest.ts';
 import { thick, clearScrub, tended } from './spread.ts';
 import * as Stores from './stores.ts';
 import { BREAK_HOURS, clearHours, builtTiles } from './fieldplans.ts';
-import { breakGround } from './fieldrec.ts';
+import { breakGround, wasBroken } from './fieldrec.ts';
 import { finishFell, finishGrub } from './newground.ts';
 import { onField } from './fieldwork.ts';
 import { doneOf, keptDone } from './progress.ts';
@@ -130,7 +130,7 @@ const plotTimber = (st: State, v: Village) =>
 const stepsFor = (w: World, tile: number, kind: string) => [
   ...(wooded(w, tile) || thick(w, tile) ? ['fell', 'grub'] : []), // thick scrub as forest (VB-091)
   'clear',
-  ...(kind === 'field' ? ['break'] : []),
+  ...(kind === 'field' && !wasBroken(w, tile) ? ['break'] : []), // ground broken before is a field once cleared
 ];
 const stepHours = (st: State, tr: SitePlace) => {
   const s = tr.steps[tr.i];
@@ -458,7 +458,8 @@ function finishStep(st: State, j: Job) {
 // The open step of tile tr of a new farm is done, a plot's or a settlers' site's (sim/sites): one rule for both; wallsOf, where the
 // felled trees go. Stumps stay after felling,
 // its trees the walls' wood (3 loads a tree, VB-328); grubbing turns the wood into meadow; clearing takes the stones and the scrub below
-// half cover (VB-091); breaking turns the soil, ground never farmed starting fresh (VB-149). Worked on, the tile is kept open from the
+// half cover (VB-091); the last step of a field's, the breaking (or the clearing of ground broken before), makes it farmed land, ground never broken
+// starting fresh (VB-149). Worked on, the tile is kept open from the
 // forest a year (sim/spread); the next step opens.
 function workTile(st: State, tr: SitePlace, wallsOf: () => { wood?: number }) {
   const w = st.w,
@@ -470,7 +471,8 @@ function workTile(st: State, tr: SitePlace, wallsOf: () => { wood?: number }) {
   else if (step === 'clear') {
     setStones(w, tr.tile, 0);
     clearScrub(st, tr.tile);
-  } else if (tr.kind === 'field') {
+  }
+  if (tr.kind === 'field' && tr.i === tr.steps.length - 1) {
     // developed ground walks as open ground (sim/routes, tileCost): from wild ground, or, in an older save,
     // from a given-up site's house (dev 3, VB-789) that a later plot breaks for a field (VB-2088: the 40-year save, year 10)
     Land.ground(st, tr.tile, Land.GROUND.worked);
