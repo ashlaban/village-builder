@@ -139,7 +139,7 @@ function anchorUp(f) {
 }
 // The great house while it is being raised, on its own hex: its stages, the work left and the hired hands; null once it stands
 function anchorHall(f) {
-  const V = Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
+  const V = Sim.farmView(st, f.id, st.player ? planner() : null),
     x = V && V.building && V.building.what === 'hall' && yardEntries(V).find((e) => e.what === 'hall');
   if (!x) return null;
   const { hh } = playedHouse();
@@ -523,7 +523,7 @@ function anchorFarm(hh, f) {
   const alive = hh.members.map((id) => st.pawns[id]).filter((p) => p && p.died === null),
     meadows = (f.meadows || []).length,
     camp = campOf(f),
-    FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null),
+    FV = camp ? null : Sim.farmView(st, f.id, st.player ? planner() : null),
     rung = camp ? (camp === 'camp' ? 'A camp' : 'Staked') : FV ? ladderOf(FV.rung).name : '';
   const facts = [
     // the household's people as one chip, its icon only; a tap lists them with their opinion of the settler (Kim)

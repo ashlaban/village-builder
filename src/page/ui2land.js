@@ -445,7 +445,7 @@ function placeView(i, id, hh, f) {
     say('who', actIcon('me'), `${st.pawns[id].given}: ${Sim.describe(st, id)}.`, { chip: false });
     if (camp === 'camp' && !buildTasked())
       build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
-    const FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
+    const FV = camp ? null : Sim.farmView(st, f.id, st.player ? planner() : null);
     facts.unshift(...houseTabs(hh, f, FV, camp, i)); // its people, its farm and its tile, first in the bar (page/ui2anchor)
     if (FV) {
       // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
@@ -455,7 +455,7 @@ function placeView(i, id, hh, f) {
         if (up) build = up; // the main act, before the jobs (below)
       }
     }
-    const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
+    const wood = houseWood(camp ? null : Sim.fireView(st, planner()));
     if (wood.fact) facts.push(wood.fact);
     if (wood.act) acts.push(wood.act);
     say('gauges', goodIcon('grain'), gaugeWords(hh), { chip: false });
@@ -515,7 +515,7 @@ function placeView(i, id, hh, f) {
     const water = waterLines(i)[0];
     if (water) say('water', goodIcon('water'), `${water}.`, { label: water });
   }
-  const P = planNow();
+  const P = workPlan();
   /** @type {Act[]} */
   const jobActs = [];
   // the work an alert names as its fix first, so that the three shown never leave it out (page/ui2alerts)
@@ -589,7 +589,7 @@ function placeView(i, id, hh, f) {
   // stands here but is refused now says why behind the tile's "i" (a field lying fallow, or sown)
   const gap = planGapsShown().find((g) => g.tile === i),
     open = RING_CHAINS.filter((c) => P && !P.tasks.some((t) => t.kind === c && t.site === i)),
-    why = new Map(open.map((c) => [c, K.goalWhy(st, id, c, i)])),
+    why = new Map(open.map((c) => [c, K.goalWhy(st, planner(), c, i)])),
     chains = open
       .filter((c) => why.get(c) === null)
       .sort((a, b) => (ui.goAt && ui.goAt.tile === i ? (b === ui.goAt.chain) - (a === ui.goAt.chain) : 0));
@@ -866,7 +866,7 @@ function landMarks(id, hh, f) {
   for (let k = marks.length - 1; k >= 0; k--) if (planned.has(marks[k].tile)) marks.splice(k, 1);
   marks.push(...planned.values());
   const F = fireWarn(),
-    FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
+    FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? planner() : null);
   if (FV && FV.rung !== 'camp' && f.house !== ui.at)
     marks.push({
       id: 'up',

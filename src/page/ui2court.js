@@ -7,7 +7,7 @@
 function courtNext() {
   const { hh, f } = playedHouse();
   if (!hh || !f || f.rung !== 'timber') return false;
-  const x = Sim.farmView(st, f.id, st.player.pawn).next.find((e) => e.what === 'hall');
+  const x = Sim.farmView(st, f.id, planner()).next.find((e) => e.what === 'hall');
   return !!x && !x.planned && !VB['sim/projects'].underWay(st, hh.id, 'greathouse');
 }
 // The hexes to choose from, by tile: the land bought for it, else the farm's own and free ones, or, with none of these, those its
@@ -98,7 +98,7 @@ function courtSite(i) {
 function courtBuild(site) {
   const args = { upgrade: playedHouse().f.house, what: 'hall', site, ...bAt() },
     r = Sim.plan(st, st.player.pawn, 'add', args);
-  sayResult(r, 'Added to the plan: the great house, on its own hex.');
+  sayAdded(r, 'the great house, on its own hex');
   return r;
 }
 function courtAsk(site) {

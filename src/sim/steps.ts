@@ -597,6 +597,14 @@ function dropTask(st: State, id: Holder, i: number, last?: LastTask | null) {
     p = by === null ? null : typeof id === 'number' ? own(st, by) : pawnRecord(st, by);
   if (last && p && p.lastTask !== undefined) p.lastTask = last;
 }
+// @state step.asked: absent, or the child (a pawn id) who asked the head for this task of its household's (sim/childask). Written here only.
+// The last task written to household hid's plan was asked for by child `id`; how many of the tasks it holds were.
+function markAsked(st: State, hid: number, id: number) {
+  const s = householdPlan(st, hid).ahead.findLast((x) => x.what.goal && !isProposed(x));
+  if (s) s.asked = id;
+}
+const askedBy = (st: State, hid: number, id: number) =>
+  householdPlan(st, hid).ahead.reduce((n, s) => n + (s.asked === id ? 1 : 0), 0);
 function moveTask(st: State, id: Holder, from: number, to: number) {
   const plan = rec(st, id),
     s = plan.ahead.splice(goalAt(plan, from), 1)[0];
@@ -788,6 +796,8 @@ on('died', 'sim/steps', (st: State, d) => {
   dropEmpty(st, d.pawn);
 });
 export {
+  askedBy,
+  markAsked,
   byHead,
   villageProposed,
   adoptTask,

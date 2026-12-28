@@ -566,7 +566,7 @@ const UI_CLICKS = {
     const good = d.good || 'grain',
       r = playerPlan('add', { lend: +d.tile, n: +d.n, ...(good === 'grain' ? {} : { what: good }) });
     if (r === true) ui.loanPick = null;
-    sayResult(r, `Added to the plan: offer ${borrowName(+d.tile)} a loan of ${d.n} ${good}.`);
+    sayAdded(r, `offer ${borrowName(+d.tile)} a loan of ${d.n} ${good}`);
   },
   give: (d) =>
     sayResult(
@@ -612,15 +612,13 @@ const UI_CLICKS = {
     );
   },
   cullplan: () => cullPlan(),
-  fell: (d) =>
-    sayResult(playerPlan('add', { wood: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'tree')}.`),
+  fell: (d) => sayAdded(playerPlan('add', { wood: +d.tile, n: +d.n }), `felling, ${plural(+d.n, 'tree')}`),
   trips: (d) =>
-    sayResult(
+    sayAdded(
       playerPlan('add', { [TRIPS[d.of].goal]: +d.tile, n: +d.n }),
-      `Added to the plan: ${TRIPS[d.of].noun.toLowerCase()}, ${plural(+d.n, TRIPS[d.of].unit)}.`,
+      `${TRIPS[d.of].noun.toLowerCase()}, ${plural(+d.n, TRIPS[d.of].unit)}`,
     ),
-  cutwood: () =>
-    sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
+  cutwood: () => sayAdded(playerPlan('add', { firewood: playedHouse().f.house }), 'cutting firewood'),
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
   // the house's Ale evening (page/ui2land aleAct): called for tonight; nobody may wish to come, and then none is held
   aleevening: (d, b, id) => {
@@ -772,10 +770,7 @@ const UI_CLICKS = {
   walk: (d, b, id) =>
     sayResult(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: ui.at }), 'Queued: walk here.'),
   chain: (d) =>
-    sayResult(
-      playerPlan('add', { [d.chain]: d.tile !== undefined ? +d.tile : ui.at }),
-      `Added to the plan: ${TILE_CHAINS[d.chain].done}.`,
-    ),
+    sayAdded(playerPlan('add', { [d.chain]: d.tile !== undefined ? +d.tile : ui.at }), TILE_CHAINS[d.chain].done),
   fly: (d) => centreOn(+d.tile, false),
   follow: (d, b, id) => {
     followPlayed = !followPlayed;
@@ -808,7 +803,7 @@ function sowTurn(tile, crop, plant) {
     r = Sim.head(st, st.player.pawn, 'sowOutOfTurn', { tile, crop });
   if (r !== true || fallow || !plant)
     return sayResult(r, fallow ? 'The field rests a year.' : `The field is to bear ${crop}: sown at its next sowing.`);
-  sayResult(playerPlan('add', { plant: tile }), `Added to the plan: ${crop} sown here at its next sowing.`);
+  sayAdded(playerPlan('add', { plant: tile }), `${crop} sown here at its next sowing`);
 }
 function uiClick(b) {
   const act = UI_CLICKS[b.dataset.hud];

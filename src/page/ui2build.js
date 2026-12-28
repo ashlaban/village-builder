@@ -21,7 +21,7 @@ function campOf(f) {
   return Sim.stakedBooths(st).some((t) => hexSteps(w, t, f.house) <= 1) ? 'staked' : 'camp';
 }
 const buildTasked = () => {
-  const P = planNow();
+  const P = workPlan();
   return !!P && P.tasks.some((t) => t.kind === 'farmstead');
 };
 // The build button calls for a tap while there is a camp and no farmstead in the plan: the first thing to do.
@@ -480,7 +480,7 @@ function yardCard(x, slot, withAct = true) {
 }
 // The yard of farm f: the house (its size and its parts), the outbuildings as tiles, the open card; the key to it behind the slot's "i".
 function ladderHTML(f, slot = 'cinfo', withAct = true) {
-  const V = Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
+  const V = Sim.farmView(st, f.id, st.player ? planner() : null);
   if (!V) return '';
   const X = yardEntries(V),
     rung = YARD_SIZES.indexOf(V.rung),
@@ -615,15 +615,15 @@ const buildArgs = (kind, what, house) =>
 function ladderAdd(kind, what) {
   const { f } = playedHouse(),
     args = buildArgs(kind, what, f.house);
-  sayResult(
+  sayAdded(
     Sim.plan(st, st.player.pawn, 'add', args),
     kind === 'stonewalls' && what !== 'walls'
-      ? `Added to the plan: stone walls for the ${ladderOf(what).name.toLowerCase()}.`
-      : `Added to the plan: the ${ladderOf(what).name.toLowerCase()}.`,
+      ? `stone walls for the ${ladderOf(what).name.toLowerCase()}`
+      : `the ${ladderOf(what).name.toLowerCase()}`,
   );
 }
 function buildHTML() {
-  const M = Sim.buildMenu(st, st.player.pawn),
+  const M = Sim.buildMenu(st, planner()),
     { f } = playedHouse();
   if (!M.length) return '<p class="sub">Nothing can be built now.</p>';
   // once the farmstead stands, what can follow it, as its upgrade icon shows it (one list, two ways in)
@@ -693,7 +693,7 @@ function placeTiles(f, what = ui.place) {
             ? giftTakes(what, j)
             : what === 'green'
               ? Sim.greenWhy(st, st.player.pawn, j) === null
-              : Sim.placeWhy(st, st.player.pawn, what, j) === null
+              : Sim.placeWhy(st, planner(), what, j) === null
       )
         set.add(j);
   ui.placeTiles = { key, set };
@@ -719,7 +719,7 @@ function renderBuild(f) {
     !(ui.place === 'court' && courtNext()) &&
     ui.place !== 'green' &&
     !GIFTS[ui.place] &&
-    !Sim.buildMenu(st, st.player.pawn).some((e) => e.what === ui.place && e.ok)
+    !Sim.buildMenu(st, planner()).some((e) => e.what === ui.place && e.ok)
   )
     ui.place = null; // it can no longer be placed
   ui.buildCall = buildCalls(f) && !ui.place && !ui.bmode && ui.tab !== 'build'; // the mode button's mark (page/ui2modes)
@@ -757,7 +757,7 @@ function markPlaces(f) {
 }
 /** Tile i for the first farmstead, as the card says it (page/ui2tray TraySite): the site's reading, as the landing screen words it @returns {TraySite} */
 function campSite(i) {
-  const why = Sim.placeWhy(st, st.player.pawn, 'farmstead', i);
+  const why = Sim.placeWhy(st, planner(), 'farmstead', i);
   if (why) return { ok: false, why: plainWords(why), facts: [] };
   const r = Sim.landing.read(w, i, false),
     wd = siteWords(r),

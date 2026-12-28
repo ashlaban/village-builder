@@ -10,7 +10,7 @@ const woodLoads = (u) => Math.max(1, Math.ceil(u / Sim.ECON.woodPerTrip - 1e-9))
 const woodTimber = (u) => (u <= 0 ? 'no timber' : `${Math.round(u)} timber (${plural(woodLoads(u), 'trip')})`);
 // The fire, when it wants seeing to: short of the season's goal, or the house cold; else null.
 const fireWarn = () => {
-  const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
+  const F = Sim.fireView ? Sim.fireView(st, planner()) : null;
   return F && (F.short || F.cold) ? F : null;
 };
 // In seasons, as the stores' chip counts it (anchorAhead); in nights only before the first reckoning.
@@ -48,7 +48,7 @@ function woodNear(f) {
   return (ui.woodNear = best);
 }
 const fellTask = (i) =>
-  (planNow() || { tasks: [] }).tasks.find((t) => t.key === undefined && t.kind === 'wood' && t.site === i) || null;
+  (workPlan() || { tasks: [] }).tasks.find((t) => t.key === undefined && t.kind === 'wood' && t.site === i) || null;
 // The most trees one fell task at tile i may take: the trees standing, and no more than a task plans (sim/wood FELL_MAX).
 const fellMax = (i) => Math.max(1, Math.min(VB['sim/wood'].FELL_MAX, Math.floor(w.trees[i])));
 // The amount of trees to fell at tile i: the one chosen on its slider (ui.fellAt), else `n`; never past `max`.
@@ -76,7 +76,7 @@ const cutRecipe = (F) => {
 // The act of a forest tile (page/ui2place Act): fell here, one load or more; or null, and why not or the task already planned here
 // among the tile's facts (page/ui2land placeView).
 function woodActs(i, f, facts) {
-  if (!(w.trees[i] > 0) || !planNow()) return null;
+  if (!(w.trees[i] > 0) || !workPlan()) return null;
   const t = fellTask(i);
   if (t) {
     facts.push({
@@ -230,7 +230,7 @@ const TRIPS = {
   },
 };
 const tripTask = (of, i) =>
-  (planNow() || { tasks: [] }).tasks.find((t) => t.kind === TRIPS[of].goal && t.site === i) || null;
+  (workPlan() || { tasks: [] }).tasks.find((t) => t.kind === TRIPS[of].goal && t.site === i) || null;
 // The trips chosen on tile i's slider of act `of` (ui.tripAt), else the ones last chosen, else 3.
 const tripAmount = (of, i) => {
   const max = TRIPS[of].max(),
@@ -240,7 +240,7 @@ const tripAmount = (of, i) => {
 // The act `of` (fish, hunt, brew) of tile i: n trips (barrels) there; or null, and why not or the task already planned here among the tile's facts.
 function tripActs(of, i, facts) {
   const T = TRIPS[of];
-  if (!T.place(i) || !planNow()) return null;
+  if (!T.place(i) || !workPlan()) return null;
   const t = tripTask(of, i),
     icon = actIcon(T.icon);
   if (t) {
@@ -253,7 +253,7 @@ function tripActs(of, i, facts) {
     });
     return null;
   }
-  const why = VB['sim/kinds'].goalWhy(st, st.player.pawn, T.goal, i);
+  const why = VB['sim/kinds'].goalWhy(st, planner(), T.goal, i);
   if (why) {
     facts.push({
       k: T.goal,

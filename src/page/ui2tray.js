@@ -41,7 +41,7 @@ const trayGive = (g) => (g ? [{ k: 'gives', cls: 'v0', ...g }] : []);
 /** A building of the farm's yard (page/ui2build yardEntries) as the tray's @returns {TrayItem} */
 function trayYard(x) {
   const L = ladderOf(x.what),
-    head = holdsRole('household'),
+    head = holdsRole('household') || askedOf() !== null, // a child asks its head for it
     s = yardState(x),
     life = x.what === 'roof' ? roofLeft(x.e, '') : null,
     slow = ['foundation', 'roof', 'walls'].includes(x.what);
@@ -69,7 +69,7 @@ const trayWalls = (x) => ({
 });
 // The house: what it can be next and its parts, with the house that stands; the yard: its outbuildings
 function trayExpand(f) {
-  const V = Sim.farmView(st, f.id, st.player.pawn),
+  const V = Sim.farmView(st, f.id, planner()),
     X = yardEntries(V).filter((x) => x.what !== 'hall' && x.kind),
     L = ladderOf(V.rung);
   return [
@@ -96,7 +96,7 @@ function traySites(f) {
 }
 /** @returns {TrayItem | null} */
 function trayCamp() {
-  const E = /** @type {any} */ (Sim.buildMenu(st, st.player.pawn).find((e) => e.what === 'farmstead')),
+  const E = /** @type {any} */ (Sim.buildMenu(st, planner()).find((e) => e.what === 'farmstead')),
     B = BUILD_WHAT.farmstead;
   if (!E) return null;
   return {
@@ -138,7 +138,7 @@ function trayTorp() {
 }
 /** @returns {TrayItem} */
 function trayHall(f) {
-  const V = Sim.farmView(st, f.id, st.player.pawn),
+  const V = Sim.farmView(st, f.id, planner()),
     L = ladderOf('hall'),
     x = V.next.find((e) => e.what === 'hall'),
     b = V.building && V.building.what === 'hall' ? V.building : null,
@@ -350,6 +350,10 @@ function trayGo(x, site) {
   if (x.place && !site)
     return off(ui.placeNone ? 'No place in view' : x.place === 'torp' ? 'Tap an outlined hex' : 'Tap a gold hex');
   if (site && !site.ok) return off('Not here');
+  if (askedOf() !== null) {
+    const say = `Ask ${st.pawns[askedOf()].given}`;
+    return `<button type="button" class="u2-tgo" data-hud="traybuild" aria-label="${esc(`${say}: ${x.name}`)}">${esc(say)}</button>`;
+  }
   const go = (site && site.go) || { label: 'Build', icon: actIcon('plus'), say: `Build: ${x.name}` };
   return `<button type="button" class="u2-tgo" data-hud="traybuild" aria-label="${esc(go.say)}">${go.icon}${esc(go.label)}</button>`;
 }
@@ -385,7 +389,7 @@ function trayCard(item) {
     (ui.msg && ui.msg.bad ? traySay(actIcon('no'), ui.msg.text, 'bad') : '') +
     (x.place === 'torp' && x.s === 'can' ? torpForRow() : '') +
     (foot
-      ? `<footer>${aim ? goalFlag(hh, x.k) : x.free || x.s === 'no' ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
+      ? `<footer>${aim ? goalFlag(hh, x.k) : x.free || x.s === 'no' || askedOf() !== null ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
       : '') +
     `${ui.twho && foot ? trayWhoList() : ''}<i class="u2-tpoint"></i></div>`
   );
@@ -457,7 +461,7 @@ function trayBuild() {
   if (!x) return;
   const plan = (args) => {
     const r = Sim.plan(st, st.player.pawn, 'add', { ...args, ...bAt() });
-    sayResult(r, `Added to the plan: ${x.name.toLowerCase()}.`);
+    sayAdded(r, x.name.toLowerCase());
     return r;
   };
   const r = x.begin

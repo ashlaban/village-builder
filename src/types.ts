@@ -1176,6 +1176,7 @@ export interface RecordStep {
   byAuto?: boolean; // sim/steps autoBy: @state step.byAuto
   begun?: number;
   start?: number; // sim/steps startTask: @state step.start
+  asked?: number; // sim/steps markAsked: @state step.asked
 }
 // What every standing plan has: its holder, its review hours and days, its stores' flag, reservations and their reasons, and its
 // record of steps (sim/steps: body, year, ahead; a household's season too).

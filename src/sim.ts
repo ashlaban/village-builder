@@ -4,6 +4,7 @@ import * as M_sim_eventkinds from './sim/eventkinds.ts';
 import * as M_culture from './culture.ts';
 import * as M_sim_rules from './sim/rules.ts';
 import { TICKS } from './sim/rules.ts';
+import { askedHead, askWork } from './sim/childask.ts';
 import * as M_sim_crops from './sim/crops.ts';
 import * as M_sim_roles from './sim/roles.ts';
 import * as M_sim_house from './sim/house.ts';
@@ -345,6 +346,8 @@ const composed = {
   // op of a household's head is on the household's plan (sim/steps taskHolder; Kim, 3 Dec: the head's tasks are the household's)
   plan: (st: State, id: number, op: string, args?: VerbArgs['plan'] | null) => {
     if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;
+    // a child orders nothing of its household's: it asks the head for work at a tile (sim/childask); a job it may take is its own to plan
+    if (op === 'add' && args && !('key' in args) && askedHead(st, id) !== null) return askWork(st, id, args, command);
     const h = TASK_OPS.includes(op) ? Steps.taskHolder(st, id) : id;
     return command(st, {
       actor: id,
