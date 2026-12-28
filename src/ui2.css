@@ -1958,6 +1958,17 @@ body:not(.ui2) .u2 {
   width: 14px;
   height: 14px;
 }
+/* a line of that row: bars at the same hours stand under one another (page/ui2ahead) */
+.u2-lsub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 38px;
+  pointer-events: none;
+}
+.u2-lsub > * {
+  pointer-events: auto;
+}
 /* the row of suggestions (Kim, 10 Dec: a household planned by hand does only what its plan holds): chips side by side from now */
 .u2-lrow.u2-lane.sugg::before {
   background: none;
@@ -2153,9 +2164,16 @@ body:not(.ui2) .u2 {
   width: 10px;
   height: 10px;
 }
-.u2 .u2-chip.keep[aria-pressed='true'] {
-  background: var(--ink2);
-  color: var(--paper);
+/* a card's lesser act: its icon alone, at the row's end (Kim, 28 Dec 2026) */
+.u2 .u2-chip[data-small] {
+  margin-left: auto;
+  align-self: center;
+  width: 30px;
+  min-width: 0;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  justify-content: center;
 }
 .u2 .u2-lrisk {
   position: absolute;

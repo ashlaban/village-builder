@@ -109,10 +109,10 @@ VB['sim/jobs'].waitEdits(true);
     VB['sim/steps'].taskPlan(st, st.player.pawn).tasks.map((t) => t.key),
     ['plow:f0.2', 'clear:f0'],
   );
-  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['fodder', 'nap'] })), /no job kind nap/);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['fodder', 'fodder'] })), /twice/);
-  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: 'fodder' })), /list of job kinds/);
-  assert.strictEqual(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['fodder', 'wood'] }), true);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['grind', 'nap'] })), /no job kind nap/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['grind', 'grind'] })), /twice/);
+  assert.match(String(Sim.plan(st, st.player.pawn, 'routine', { kinds: 'grind' })), /list of job kinds/);
+  assert.strictEqual(Sim.plan(st, st.player.pawn, 'routine', { kinds: ['grind', 'wood'] }), true);
   assert.match(String(Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 22 })), /cannot sleep/);
   assert.match(String(Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 24 })), /cannot sleep/);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 6 }), true);
@@ -135,7 +135,7 @@ VB['sim/jobs'].waitEdits(true);
   assert.deepStrictEqual(
     v.routine.map((r) => [r.kind, r.done]),
     [
-      ['fodder', false],
+      ['grind', false],
       ['wood', false],
     ],
   );
@@ -147,7 +147,7 @@ VB['sim/jobs'].waitEdits(true);
 // the plan's hours, and the routine again the next morning.
 {
   const st = played(make());
-  Sim.plan(st, st.player.pawn, 'routine', { kinds: ['fodder', 'wood'] });
+  Sim.plan(st, st.player.pawn, 'routine', { kinds: ['grind', 'wood'] });
   Sim.plan(st, st.player.pawn, 'add', { key: 'clear:f0' });
   Sim.plan(st, st.player.pawn, 'sleep', { from: 22, until: 6 });
   const begun = [];
@@ -163,13 +163,16 @@ VB['sim/jobs'].waitEdits(true);
   const day = (d) => begun.filter((b) => b[0] === d && b[1] === 'routine').map((b) => b[2]);
   // wood on the first morning at most once (another member may take it first: a trip worth its days of warmth,
   // sim/value, is given to whoever has the hours; and the next day too, a short trip to the head's nearest tile, sim/woodpick pickWood)
-  assert.ok(day(0).every((k) => k === 'wood') && day(0).length <= 1, `the first morning: ${day(0)}`);
+  assert.ok(
+    day(0).filter((k) => k === 'wood').length <= 1 && day(0).every((k) => k === 'grind' || k === 'wood'),
+    `the first morning: ${day(0)}`,
+  );
   const d1 = day(1);
   assert.ok(
     d1.length > 0 &&
-      d1.indexOf('fodder') <= 0 &&
+      d1.indexOf('grind') <= 0 &&
       d1.length === new Set(d1).size &&
-      d1.every((k) => k === 'fodder' || k === 'wood'),
+      d1.every((k) => k === 'grind' || k === 'wood'),
     `the next day: the routine once each, in order: ${d1}`,
   );
   const task = begun.find((b) => b[1] === 'task');
@@ -774,11 +777,6 @@ function SOWN(fd) {
   Sim.uninhabit(st);
   assert.strictEqual(may('field', a), null, "an unplayed head's verb begins a second");
   played(st);
-  // the byre's daily chore done first, the farmer alone (no member looks for work outside the plan; Kim, 11 Dec)
-  const fodder = () => [...(st.jobsBy.get('household:0') || [])].find((j) => j.kind === 'fodder');
-  if (fodder()) Sim.queue(st, st.player.pawn, { actor: FARMER, verb: 'work', target: fodder().key });
-  for (let n = 0; n < 40 && fodder(); n++) Sim.advance(st, 0.1);
-  assert.ok(!fodder(), 'the byre seen to');
   for (let n = 0; n < 10 && Sim.controlOf(st, st.player.pawn).queue.length; n++) Sim.advance(st, 0.1);
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: a }), true, 'no mark needed');
   assert.strictEqual(Sim.plan(st, st.player.pawn, 'add', { plant: b }), true);
@@ -995,7 +993,7 @@ function SOWN(fd) {
   const ops = (st, id) => {
     const by = st.player ? Sim.plan : verb;
     assert.strictEqual(setAutoOff(st, id), true);
-    assert.strictEqual(by(st, id, 'routine', { kinds: ['fodder', 'wood'] }), true);
+    assert.strictEqual(by(st, id, 'routine', { kinds: ['grind', 'wood'] }), true);
     assert.strictEqual(by(st, id, 'add', { key: 'clear:f0' }), true);
     assert.strictEqual(by(st, id, 'sleep', { from: 22, until: 6 }), true);
   };

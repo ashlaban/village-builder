@@ -124,6 +124,7 @@ assert(V.find((x) => x.what === 'house').stone && !V.find((x) => x.what === 'bar
   Stores.put(st, h, 'stone/granite', need, 'pick');
   const store = () => Records.standing(st, f, 'storehouse');
   for (let d = 0; d < 40 * 24 && !store().walls; d++) Sim.advance(st, 1);
+  Sim.advance(st, 1); // its plan is tidied on the hour
   assert.strictEqual(store().walls, 'stone', 'laid by the plan');
   assert.strictEqual(f.grade, 'ground', 'no foundation it did not ask for');
   assert(

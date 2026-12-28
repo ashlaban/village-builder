@@ -233,7 +233,7 @@ const QUANTITIES = [
     fields: ['household.goods.hay'],
     kinds: ['hay'],
     losses: ['sim/byre:spoilHay'],
-    covers: ['household.haySpoilt', 'household.fodderDay'],
+    covers: ['household.haySpoilt'],
     none: 'stalled animals go unfed: they grow lean and, after HERD.starveDays, the weakest die (sim/byre); the autumn count culls to the hay (sim/byre)',
   },
   {

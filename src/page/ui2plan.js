@@ -8,11 +8,13 @@
 const SLEEP_HOURS = { from: 21, until: 6 };
 const planNow = () => (Sim.planView ? askOnce('plan', () => Sim.planView(st, st.player.pawn)) : null);
 const agendaNow = () => askOnce('agenda', () => Sim.agenda(st, st.player.pawn));
-// The first morning: automatic planning off, the necessities as the day's routine, and the night for sleep.
+// The first morning: automatic planning off, the night for sleep, and nothing planned: what the household's ways suggest waits in the
+// strip's row of suggestions for the player's tap (Kim, 28 Dec 2026: start with an empty plan).
 function planBegin() {
   if (!Sim.plan || !st || played() < 0) return;
   Sim.setAuto(st, st.player.pawn, false);
-  Sim.plan(st, st.player.pawn, 'routine', { kinds: DAILY_KINDS });
+  // an edit has its household's plan reviewed at once: the suggestions stand while the game is still paused
+  Sim.plan(st, st.player.pawn, 'routine', { kinds: [] });
   Sim.plan(st, st.player.pawn, 'sleep', SLEEP_HOURS);
 }
 const clockHour = (h) => `${String(((h % 24) + 24) % 24).padStart(2, '0')}:00`;
@@ -193,7 +195,6 @@ function planCard(P, A, S) {
     else
       facts.push({ k: 'state', icon: actIcon('no'), n: '', label: 'Not in the routine', why: 'Not in the routine.' });
     if (r && !r.done) facts.push(...dayFacts(A, P, ui.pc));
-    if (r) acts += btn('pdrop', `${actIcon('no')}Drop`, ` data-kind="${esc(arg)}" aria-label="Drop from the routine"`);
   } else if (what === 'sleep') {
     const owed = S ? S.owed : 0;
     ui.sleepWas = P.sleep || ui.sleepWas || SLEEP_HOURS;
@@ -252,17 +253,6 @@ function planCard(P, A, S) {
         btn('psleep', 'Up later', ` data-from="${P.sleep.from}" data-until="${P.sleep.until + 1}"`) +
         btn('psleep', 'No sleep', ' data-off="1"');
     else acts += btn('psleep', 'Sleep at night', ` data-from="${ui.sleepWas.from}" data-until="${ui.sleepWas.until}"`);
-    const out = DAILY_KINDS.filter((k) => !P.routine.some((r) => r.kind === k));
-    if (out.length)
-      acts += out
-        .map((k) =>
-          btn(
-            'padd',
-            `${actIcon('plus')}${esc(kindName(k))}`,
-            ` data-kind="${esc(k)}" aria-label="${esc(`Every day: ${kindName(k)}`)}"`,
-          ),
-        )
-        .join('');
   } else if (what === 't') {
     const i = +arg,
       t = P.tasks[i],
@@ -307,14 +297,8 @@ function planCard(P, A, S) {
     }
     acts +=
       (t.site >= 0 ? btn('fly', `${actIcon('target')}Show`, ` data-tile="${t.site}"`) : '') +
-      btn('pmove', `${actIcon('back')}Earlier`, ` data-from="${i}" data-to="${i - 1}"${i > 0 ? '' : ' disabled'}`) +
-      btn(
-        'pmove',
-        `Later${actIcon('next')}`,
-        ` data-from="${i}" data-to="${i + 1}"${i < P.tasks.length - 1 ? '' : ' disabled'}`,
-      ) +
-      btn('premove', `${actIcon('no')}Remove`, ` data-i="${i}"`) +
-      laneKeepButton(i);
+      // its place and hands are set by dragging its bar (Kim, 28 Dec 2026: no Earlier, Later or Keep; Remove much smaller)
+      btn('premove', actIcon('no'), ` data-i="${i}" data-small aria-label="Remove from the plan" title="Remove"`);
   } else if (what === 'q') {
     const q = Sim.controlOf(st, st.player.pawn).queue[+arg];
     if (!q) return ((ui.pc = null), '');
@@ -331,10 +315,6 @@ function planCard(P, A, S) {
     const g = laneLyingCard(arg);
     if (!g) return ((ui.pc = null), '');
     ({ title, icon, facts, acts } = g);
-  } else if (what === 's') {
-    const g = laneSuggestCard(String(ui.pc).slice(2)); // a job's key may hold a colon
-    if (!g) return ((ui.pc = null), '');
-    ({ title, icon, facts, acts } = g);
   } else if (what === 'g') {
     const g = laneGapCard(+arg);
     if (!g) return ((ui.pc = null), '');
@@ -346,7 +326,7 @@ function planCard(P, A, S) {
       k: 'how',
       chip: false,
       icon: goodIcon('tile'),
-      why: `Tap the land where work is to be done, and add it to the plan. ${st.pawns[played()].given} does the day’s routine and then waits.`,
+      why: `Tap the land where work is to be done, and add it to the plan. Until then ${st.pawns[played()].given} waits.`,
     });
   }
   const chips = factChips(facts, 'pinfo'),

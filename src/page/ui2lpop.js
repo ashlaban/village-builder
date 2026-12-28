@@ -192,14 +192,26 @@ function lanePopHTML(key) {
   const W = Number.isFinite(X.t0) && Number.isFinite(X.t1) ? laneWhen(X.t0, X.t1) : null,
     hours = X.hours !== undefined ? X.hours : W && W.work,
     fact = (icon, n) => `<span class="u2-fact">${icon}<b>${esc(n)}</b></span>`;
-  let h = `<header><span class="u2-lpicon">${X.icon}${progRing(X.frac || 0)}</span><b>${esc(X.name)}</b></header><div class="u2-facts">`;
+  let f = '';
   // its share done, as the ring says: a ring of its own, the number beside it
   if (X.frac > 0.005)
-    h += fact(`<span class="u2-lpicon">${progRing(X.frac)}</span>`, `${Math.round(Math.min(1, X.frac) * 100)}%`);
-  if (hours) h += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
-  if (W) h += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
-  h += '</div>' + laneStepsHTML(X);
+    f += fact(`<span class="u2-lpicon">${progRing(X.frac)}</span>`, `${Math.round(Math.min(1, X.frac) * 100)}%`);
+  if (hours) f += fact(actIcon('clock'), fmtWork(Math.max(1, Math.round(hours)), 'short'));
+  if (W) f += fact(actIcon(W.days ? 'day' : 'clock'), W.when);
+  let h =
+    `<header><span class="u2-lpicon">${X.icon}${progRing(X.frac || 0)}</span><b>${esc(X.name)}</b></header>` +
+    (f ? `<div class="u2-facts">${f}</div>` : '') +
+    laneStepsHTML(X);
   if (X.say) h += `<p class="u2-lsay">${esc(X.say)}</p>`; // a problem explained (Kim, 4 Dec): an overlap, a household task running late
+  // a suggestion's acts: into the plan, and its place on the map
+  if (X.add !== undefined)
+    h +=
+      (ui.msg && ui.msg.bad ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '') +
+      `<div class="u2-ltools"><button type="button" class="u2-chip go" data-hud="lplan" data-target="${esc(X.add)}">${actIcon('plus')}Plan</button>` +
+      (X.site >= 0
+        ? `<button type="button" class="u2-chip" data-hud="fly" data-tile="${X.site}">${actIcon('target')}Show</button>`
+        : '') +
+      '</div>';
   if (X.i !== undefined) {
     const head = typeof bRoles === 'function' && bRoles().some((r) => r.k === 'household'),
       face = (m) => `<i class="u2-lface">${faceImg(m, 'face')}</i>`;
@@ -249,6 +261,12 @@ function placeLanePop() {
   el.style.setProperty('--ax', `${mid - left}px`);
 }
 Object.assign(UI_CLICKS, {
+  // a suggestion planned from its panel, which then shuts: the task's bar stands on the strip in its place
+  lplan: (d) => {
+    UI_CLICKS.planadd(d);
+    if (!ui.msg || !ui.msg.bad) ui.lpop = null; // refused: the panel says why
+    ui.aheadHTML = '';
+  },
   // a step's chip shows its line of words; a second tap shuts it
   lstep: (d) => {
     ui.lstep = ui.lstep === +d.n ? null : +d.n;
@@ -277,7 +295,7 @@ u2.ahead.addEventListener('click', (e) => {
   if (!b || performance.now() - laneDrag.at < 300) return;
   ui.lpop = ui.lpop === b.dataset.lp ? null : b.dataset.lp;
   ui.lhands = ui.lstep = null;
-  ui.pc = null;
+  ui.pc = ui.msg = null;
   ui.aheadHTML = '';
   redraw('plan', 'marks'); // the task's pin on the map is ringed with its bar
 });
@@ -426,7 +444,9 @@ addEventListener('pointerup', () => {
   if (to !== from) {
     ui.lpop = null;
     UI_CLICKS.pmove({ from, to });
-    if (ui.pmove) ui.pc = `t:${from}`; // the knock-on waits for the player's word on the task's card
+    // the knock-on waits for the player's word on the task's card; else the strip shows the new order, and no card opens
+    if (ui.pmove) ui.pc = `t:${from}`;
+    else if (!ui.msg || !ui.msg.bad) ui.pc = ui.msg = null;
   }
   ui.aheadHTML = '';
   redraw('sheet', 'marks', 'plan');

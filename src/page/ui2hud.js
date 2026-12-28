@@ -171,9 +171,6 @@ const ui = {
   /** @type {string | null} */ dayHTML: null, // the day strip as last written
   /** @type {string | null} */ aheadHTML: null, // the lane ahead as last written
 };
-// done every day whatever the season's order; grinding (at the quern, or the trip to the mill) while there is
-// grain to grind (Kim, 11 Dec 2026: standing chores, switched on once)
-const DAILY_KINDS = ['fodder', 'grind'];
 const playedHouse = () => {
   const id = played(),
     hh = id >= 0 && st.pawns[id].household !== null ? st.households[st.pawns[id].household] : null,
@@ -767,11 +764,6 @@ const UI_CLICKS = {
       if (r === true) ui.pc = `t:${d.to}`;
     }
   },
-  pkeep: (d) => {
-    const r = playerPlan('keep', { i: +d.i, on: !!d.on }); // the pressed pin says it: words only on a refusal
-    ui.msg = null;
-    if (r !== true) sayResult(r, '');
-  },
   pmovecancel: () => {
     ui.pmove = ui.pinfo = null;
     sayResult(true, 'The order is kept.');
@@ -781,18 +773,6 @@ const UI_CLICKS = {
       playerPlan('sleep', d.off ? null : { from: ((+d.from % 24) + 24) % 24, until: ((+d.until % 24) + 24) % 24 }),
       d.off ? 'No hours for sleep now.' : 'The sleeping hours are changed.',
     ),
-  pdrop: (d) => {
-    const kinds = planNow()
-      .routine.map((r) => r.kind)
-      .filter((k) => k !== d.kind);
-    sayResult(playerPlan('routine', { kinds }), 'Dropped from the routine.');
-    ui.pc = 'sleep';
-  },
-  padd: (d) => {
-    const now = planNow().routine.map((r) => r.kind),
-      kinds = DAILY_KINDS.filter((k) => now.includes(k) || k === d.kind);
-    sayResult(playerPlan('routine', { kinds }), 'Back in the routine.');
-  },
   walk: (d, b, id) =>
     sayResult(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: ui.at }), 'Queued: walk here.'),
   chain: (d) =>
@@ -853,7 +833,7 @@ u2.u2.addEventListener('click', (e) => {
     pc = e.target.closest('[data-pc]');
   if (pc && st && played() >= 0) {
     ui.pc = ui.pc === pc.dataset.pc ? null : pc.dataset.pc;
-    if (pc.closest('#u2Lpop')) ui.lpop = null; // the strip's small card gives way to the full one its i opens (playtest round 5)
+    ui.lpop = ui.lhands = ui.lstep = null; // the strip's small panel gives way to the card: never two over the map (playtest round 5; Kim, 28 Dec 2026)
     ui.msg = ui.pmove = ui.pinfo = null;
     redraw('plan');
     return renderHud(); // the map stays where it is: a task's card has "Show" for its place

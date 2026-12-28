@@ -75,18 +75,23 @@ check(
   );
 }
 
-// --- fodder puts the day's dung on the heap
+// --- a stall day fed puts the day's dung on the heap, with no task of it (Kim, 28 Dec 2026); a day short of hay none
 const animals = H.herdsOf(st, hh0),
   cattle = animals.filter((h) => h.species === 'cattle').reduce((s, h) => s + h.head.length, 0);
 const sheep = animals.filter((h) => h.species === 'sheep').reduce((s, h) => s + h.ewes + h.rams + h.lambs, 0);
-hh0.manure = 0;
-Y.fodderDone(st, hh0, cal(40));
-check(
-  near(hh0.manure, S.cattle * cattle + S.sheep * sheep),
-  `fodder: ${hh0.manure} loads for ${cattle} cattle and ${sheep} sheep`,
-);
-check(hh0.fodderDay === 40, 'fodder does not mark the day');
-
+const rotted = Math.pow(1 - S.rot, 1 / 48); // the heap's own day
+for (const [hay, fed] of [
+  [1e4, 1],
+  [0, 0],
+]) {
+  hh0.goods.hay = hay;
+  hh0.manure = 1;
+  Y.byreDay(st, cal(Sim.HERD.stall[0] + 1));
+  check(
+    near(hh0.manure, rotted + fed * (S.cattle * cattle + S.sheep * sheep)),
+    `fed ${fed}: ${hh0.manure} loads for ${cattle} cattle and ${sheep} sheep`,
+  );
+}
 // --- carting: spring days 1-6 only, a load or more on the heap, the poorest field not yet sown; a load raises it 0.04 to the cap
 for (const [k, q] of f0.fields.entries()) {
   q.stage = 'stubble';

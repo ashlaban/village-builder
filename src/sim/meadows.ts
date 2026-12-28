@@ -150,8 +150,7 @@ function chooseMeadow(
 }
 // The hay meadows farm f has and could make (sim/carry; Kim, 14 Dec 2026: what a place carries): its own, and the free tiles chooseMeadow
 // would take, up to MAX in all, each {tile, own, rations, hours}: the food a year its hay brings (HAY x meadowFert x MEADOW_SITE.food)
-// and the hours it takes (the mowing, the walks, its making spread over MEADOW_SITE.years if not made yet, and the herd's winter tending
-// its hay feeds: HERD.fodder's a head of cattle a stall day, a head eating a unit of hay a stall day). The milking is not counted yet.
+// and the hours it takes (the mowing, the walks, its making spread over MEADOW_SITE.years if not made yet).
 // `house`: a site's house before a farm stands there (f null): the free tiles only. `built`: builtTiles(st), when the caller has it.
 function meadowOptions(
   st: State,
@@ -174,10 +173,7 @@ function meadowOptions(
       own: mine,
       rations: hay * MEADOW_SITE.food,
       hours:
-        KINDS.mow.hours +
-        (mine ? 0 : makingHours(st, t) / MEADOW_SITE.years) +
-        (2 * MEADOW_SITE.trips * d) / SPEED +
-        hay * HERD.fodder[1],
+        KINDS.mow.hours + (mine ? 0 : makingHours(st, t) / MEADOW_SITE.years) + (2 * MEADOW_SITE.trips * d) / SPEED,
     });
   }
   return out;
