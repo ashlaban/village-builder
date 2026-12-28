@@ -9495,7 +9495,7 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
 .u2-abody.u2-goal {
   top: -8px;
   translate: 0 0;
-  width: 250px;
+  width: 300px;
   max-width: calc(100vw - 84px);
 }
 .u2-abody.u2-goal::after {
@@ -9537,6 +9537,26 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   justify-content: flex-start;
   color: var(--ink2);
   font-size: 13px;
+}
+.u2-goalway li.deal .u2-goalname {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.u2 .u2-goalway li.deal .u2-chip {
+  padding: 0 9px;
+}
+.u2-goalway li.deal svg {
+  width: 18px;
+  height: 18px;
+}
+.u2-goalway li.deal i,
+.u2-goalway li.deal .u2-anum {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .u2-goalway li.shut svg {
   width: 18px;

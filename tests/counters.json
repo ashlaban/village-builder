@@ -238,6 +238,7 @@
   "lyingAt": 0.3956412405699916,
   "lyingDecay": 0.0022352612461581448,
   "makeOrBuy": 0,
+  "makersAsked": 0,
   "makersWeighed": 0.37775915060072646,
   "marketFarm": 0,
   "matchDayWalk": 0.9991617770326907,
@@ -304,6 +305,7 @@
   "riskWeighed": 1.2148644872869516,
   "riteCalled": 0.003352891869237217,
   "rotationWalk": 0,
+  "roundRank": 0.03464654931545124,
   "roundsOwn": 0,
   "roundsWeighed": 0,
   "routeAskedTwice": 0.1732327465772562,
@@ -404,6 +406,5 @@
   "woodSeek": 0.45711092483934057,
   "workReckon": 1.2226879016485053,
   "workdayHolders": 0,
-  "worksRead": 0,
-  "roundRank": 0.03464654931545124
+  "worksRead": 0
 }
