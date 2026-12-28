@@ -57,6 +57,23 @@ assert.match(String(on(f.house)), /cannot stand on/);
   Sim.advance(s2, DAY);
   assert.strictEqual(s2.farmsteads[f.id].court, site, 'begun by a head planning for itself');
 }
+{
+  // on a field of its own in crop it waits for the harvest, and stands there then
+  const s3 = Sim.load(tinyWorld(rows, { stones: 200 }), JSON.parse(JSON.stringify(Sim.save(st)))),
+    g = s3.farmsteads[f.id],
+    tile = VB['sim/court'].courtSites(s3, g)[0].tile,
+    fd = { ...g.fields[0], id: 90, tile, stage: 'growing', held: 0 };
+  VB['sim/land'].take(s3, tile);
+  VB['sim/ownership'].setOwner(s3, tile, { type: 'household', id: hh.id });
+  g.fields.push(fd);
+  Sim.setAuto(s3, me, true);
+  assert.strictEqual(Sim.plan(s3, me, 'add', { upgrade: g.house, what: 'hall', site: tile }), true);
+  Sim.advance(s3, DAY / 2);
+  assert.strictEqual(g.court, undefined, 'it waits for the crop');
+  fd.stage = 'stubble';
+  Sim.advance(s3, DAY);
+  assert.strictEqual(g.court, tile, 'and is begun once the crop is in');
+}
 assert.strictEqual(on(site), true);
 assert.strictEqual(next().planned, true);
 days(6, () => false);

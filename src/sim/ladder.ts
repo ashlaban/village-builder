@@ -343,7 +343,7 @@ const WHY: Record<string, Check> = {
   },
   // a timber house is begun from a cottage by its making (sim/timberhouse timberWhy), one at a time
   timber: whenOwn(timberRule),
-  hall: whenOwn(hallWhy),
+  hall: whenOwn((st, hh) => hallWhy(st, hh)),
 };
 // the stone foundation's step (sim/building buildStep): a house from the cottage up on the ground, none begun; beside any other project
 // (VB-1668)
@@ -396,7 +396,7 @@ function rungWhy(st: State, id: number, f: Farmstead | null, what: string) {
   }
   if (what === 'hall') {
     const hh = householdOf(st, f);
-    return hh ? hallWhy(st, hh) : own(st, hh, f);
+    return hh ? hallWhy(st, hh, undefined, true) : own(st, hh, f);
   }
   if (what !== 'cottage') return 'not yet';
   return homeSite(st, f) ? `the household has a cottage under way` : null;
