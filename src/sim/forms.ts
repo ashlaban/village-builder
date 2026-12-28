@@ -132,6 +132,7 @@ const state: Record<Exclude<keyof State, 'stepAt'>, 0> = {
   woodSales: 0,
   workDue: 0,
   workToday: 0,
+  faiths: 0,
 };
 const pawn: Record<keyof Pawn, 0> = {
   advance: 0,
@@ -227,6 +228,9 @@ const pawn: Record<keyof Pawn, 0> = {
   voiced: 0,
   wish: 0,
   workdays: 0,
+  creed: 0,
+  faith: 0,
+  taught: 0,
 };
 const agent: Record<keyof Agent, 0> = {
   assigned: 0,
@@ -396,6 +400,8 @@ const village: Record<keyof Village, 0> = {
   well: 0,
   wood: 0,
   workday: 0,
+  seat: 0,
+  teaching: 0,
 };
 const farmstead: Record<Exclude<keyof Farmstead, Old['farmstead']>, 0> = {
   camp: 0,
