@@ -69,6 +69,8 @@ function lanePin(pins, id, t0, t1, left, key = null, start = undefined) {
 function laneTable(A, P) {
   if (!A || !A.lanes) return null;
   const between = VB['sim/ahead'].workBetween,
+    // the hours its head leaves open at the end of each day part no work (sim/steps slackOf)
+    open = VB['sim/steps'].slackOf(st, playedHouse().hh?.id ?? null) * (Sim.WORK[1] - Sim.WORK[0]) + 0.02,
     seen = new Set(),
     out = new Map();
   for (const m of Object.keys(A.lanes).map(Number)) {
@@ -77,7 +79,7 @@ function laneTable(A, P) {
     for (const x of [...A.lanes[m]].sort((a, b) => a.from - b.from || a.to - b.to)) {
       const was = row.at(-1),
         same = was && was.i === x.i && (x.i !== null || was.key === x.key);
-      if (same && between(was.to, x.from) < 0.02) was.to = Math.max(was.to, x.to);
+      if (same && between(was.to, x.from) < open) was.to = Math.max(was.to, x.to);
       else row.push({ i: x.i, key: x.key, kind: x.kind, from: x.from, to: x.to });
     }
     for (const b of row) {

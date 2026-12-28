@@ -502,7 +502,12 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
       .plan.slice(0, 2)
       .map((e) => [e.starts, e.ends]);
   };
+  // a head planning by itself leaves slack in its days, the player's plan none (sim/steps slackOf): without it the same
+  const D = VB['sim/roles'].MATCH.day,
+    slack = D.slack;
+  D.slack = 0;
   const [byHand, byRule] = [laid(false), laid(true)];
+  D.slack = slack;
   assert(byHand.flat().every(Number.isFinite), `laid: ${byHand}`);
   assert.deepStrictEqual(byRule, byHand, 'the same times either way');
   assert(byRule[1][1] > byRule[1][0], `the second task has hours of its own: ${JSON.stringify(byRule)}`);
@@ -523,6 +528,10 @@ const chainRun = (st, stop, steps = 40 * 24 * 10) => {
       const hh = st.households[id],
         A = hh.holder === null ? null : VB['sim/ahead'].agenda(st, hh.holder, hh.holder, false);
       if (!A) continue;
+      if (!A.lanes) {
+        assert.deepStrictEqual(A.plan, [], 'only a head with no plan drawn yet has no timetable');
+        continue;
+      }
       heads++;
       for (const e of A.plan) {
         const j = e.key ? st.jobs.get(e.key) : null;

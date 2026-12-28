@@ -17,6 +17,7 @@ import type {
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK } from './rules.ts';
+import { MATCH } from './roles.ts';
 import { headedBy } from './records.ts';
 import { on } from './events.ts';
 import { toRef } from './party.ts';
@@ -549,6 +550,9 @@ function byHand(st: State, hid: number | null) {
   const c = st.pawns[hh.holder].control;
   return !!c && c.auto === false;
 }
+// The slack of household hid's head: the share of each member's day its plan leaves open for work that turns up (MATCH.day.slack; Kim, 28
+// Dec 2026); none for a head planned by hand, whose plan is the player's.
+const slackOf = (st: State, hid: number | null) => (byHand(st, hid) ? 0 : MATCH.day.slack);
 // Whether household hid's head plans its warmth itself, by the needs graph (sim/ways; Kim, 17 Dec 2026): a household with a head that
 // is not planned by hand. Its fuel is then planned as tasks at its review, and no rule posts felling, cutting, peat or wood bought
 // for a pile below its goal.
@@ -816,6 +820,7 @@ export {
   setSleep,
   addTask,
   byHand,
+  slackOf,
   taskStep,
   routineCovers,
   routineOf,

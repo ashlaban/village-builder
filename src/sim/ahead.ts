@@ -3,7 +3,7 @@ import type { State, Job, ProjectPlan, Farmstead, HolderRef, PawnTask } from '..
 import type { Cal } from './rules.ts';
 import { DAY, WORK, cal } from './rules.ts';
 import { CROPS, ROTATIONS } from './crops.ts';
-import { taskPlan as planOf } from './steps.ts';
+import { slackOf, taskPlan as planOf } from './steps.ts';
 import { frostExpected } from './weather.ts';
 import { WINDOWS, lastDay, doyOf, hoursOf, sowSpan, lostOf } from './windows.ts';
 import { projectsOf, workStep } from './projects.ts';
@@ -477,12 +477,32 @@ function rowOf(st: State, who: number | null, m: number, starts: Map<string, num
     if (!row.laid.some((x) => x.key === e.key)) t = layWork(row, null, e.kind, e.key, t, e.walk, hoursOf(e));
   return row;
 }
+// The end of each day on a row left open, the share `slack` of its hours (sim/steps slackOf), as the mornings to come will leave it; not on
+// a day in which the player has set a task's start (`set`).
+function leaveOpen(row: Row, slack: number, set: number[]) {
+  const d0 = Math.floor(row.now / DAY),
+    kept = new Set(set.map((t) => Math.floor(t / DAY)));
+  for (let d = 0; d < NDAYS + BEYOND; d++) {
+    if (kept.has(d0 + d)) continue;
+    const to = closeOf(row.now, d);
+    take(row, { from: Math.max(row.now, to - slack * LEN), to });
+  }
+}
 // The rows of members in one layout, as `who` reckons them, each made when first asked for.
-function memberRows(st: State, who: number | null, starts: Map<string, number> = new Map()) {
+function memberRows(
+  st: State,
+  who: number | null,
+  starts: Map<string, number> = new Map(),
+  slack = 0,
+  set: number[] = [],
+) {
   const rows = new Map<number, Row>();
   return (m: number) => {
     let r = rows.get(m);
-    if (!r) rows.set(m, (r = rowOf(st, who, m, starts)));
+    if (!r) {
+      rows.set(m, (r = rowOf(st, who, m, starts)));
+      if (slack > 0) leaveOpen(r, slack, set);
+    }
     return r;
   };
 }
@@ -553,11 +573,13 @@ function layHousehold(
   who: number | null,
   startOf: (i: number) => number | undefined,
 ) {
-  const starts = new Map<string, number>();
+  const starts = new Map<string, number>(),
+    set: number[] = [];
   parts.forEach((ps, i) => {
     const at = startOf(i);
     if (at === undefined || !ps.length) return;
     ps[0] = { ...ps[0], from: Math.max(ps[0].from, at) };
+    set.push(at);
     if (ps[0].key) starts.set(ps[0].key, at);
   });
   const hid = st.pawns[id].household,
@@ -566,7 +588,7 @@ function layHousehold(
       hid === null || st.households[hid].holder !== id
         ? [id]
         : st.households[hid].members.filter((m) => st.pawns[m].died === null),
-    row = memberRows(st, who, starts),
+    row = memberRows(st, who, starts, slackOf(st, hid), set),
     memo = new Map<Job, number>(),
     c = cal(st.t),
     open: { i: number; fits: [number, number][]; first: boolean }[] = [];

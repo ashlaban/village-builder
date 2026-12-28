@@ -1229,6 +1229,7 @@ export interface HouseholdDay {
   fits: Record<string, (number | null)[]>;
   hours: Record<string, number[]>;
   free: Record<string, number>;
+  slack?: Record<string, number>;
   edited?: { t: number; by: number | null };
   off?: number[];
   risk?: [string, number][];
