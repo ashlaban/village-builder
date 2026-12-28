@@ -55,7 +55,6 @@ body:not(.ui2) .u2 {
   cursor: pointer;
   min-height: 0;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
 }
 .u2 .u2-btn {
   min-height: 46px;
