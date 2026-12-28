@@ -1,10 +1,11 @@
 // @sys sim/meetings [agency]: the year's meetings (a village a step, then the cultures and the land meeting), the village's routines and its choice
 import { reckonIsland, reckonVillage } from './reckoning.ts';
 import { villagePlan, holdsRoutine, routinesOf } from './steps.ts';
-import type { Pawn, State, Village, VillagePlan, Settlement, Occasion, Proposal } from '../types.ts';
+import type { Household, Pawn, State, Village, VillagePlan, Settlement, Occasion, Proposal } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as M_sim_eventkinds from './eventkinds.ts';
 import * as Customs from './customs.ts';
+import * as Faith from './faith.ts';
 import * as Attitudes from './attitudes.ts';
 import * as Culture from '../culture.ts';
 import { YEAR_DAYS, YEAR, OFFICE, cal, DAY } from './rules.ts';
@@ -22,6 +23,7 @@ import {
   fullName,
   isHolder,
   notLivingWhy,
+  unplanned,
   villageOf,
   meets,
 } from './records.ts';
@@ -551,12 +553,14 @@ function neglected(st: State, v: Village) {
     });
 }
 // ---- a holder proposes (VB-1770; design.md section 15, The meeting decides, a holder proposes) ----
-// @state plan.proposed (a village's): [{by (a holder's pawn), year, what: 'routine' | 'lots', value (a routine's key, or a custom of lots's
-//   option)}], the agenda of the next meeting, one a holder a year; written by the verb `propose` and cleared by the meeting, which tells
-//   each and its fate in the record. plan.lotsRule: the village's custom of lots once its meeting has changed it (sim/customs lotsRule).
+// @state plan.proposed (a village's): [{by (a holder's pawn), year, what: 'routine' | 'lots' | 'churchgoing', value (a routine's key, or an option
+//   of the custom of lots or of churchgoing)}], the agenda of the next meeting, one a holder a year; written by the verb `propose` and
+//   cleared by the meeting, which tells each and its fate in the record. plan.lotsRule, plan.churchRule: the village's custom of lots, and
+//   whether going to the rite is a duty, once its meeting has changed them (sim/customs).
 // The meeting weighs a proposal by its procedure (sim/questions): a routine is taken up where the village has the work (the need and
 // the work left over, and the holders' words), refused where it has none; the custom of lots by a vote of the households, each for the
-// rule under which its own lot of a reference levy is least (the one in force on a tie). The proposal puts the question; no pawn has a ballot.
+// rule under which its own lot of a reference levy is least (the one in force on a tie); a duty to go to the rite likewise, each for it
+// where its head holds holy days strictly rather than loosely (sim/faith). The proposal puts the question; no pawn has a ballot.
 defineKind('routine', {
   procedure: 'vote',
   evaluate: (st: State, q) => ({ support: q.support, need: [0, 0] }),
@@ -567,6 +571,21 @@ defineKind('lots', {
   evaluate: (st: State, q) => ({ support: q.support, need: q.support.map(() => Customs.PRACTICES.lots.malleability) }),
   fallback: (st: State, q) => q.current,
 });
+defineKind('churchgoing', {
+  procedure: 'vote',
+  evaluate: (st: State, q) => ({
+    support: q.support,
+    need: q.support.map(() => Customs.PRACTICES.churchgoing.malleability),
+  }),
+  fallback: (st: State, q) => q.current,
+});
+const CHURCH: string[] = Customs.PRACTICES.churchgoing.opts.map((o) => o[0]);
+// @tunable DUTY: a head is for making the rite a duty when it holds holy days above `even`, and puts it to the meeting itself when it is
+// `firm` or more from it (both Proposed: heads lie between 0.33 and 0.61, measured in years 1 to 3 on two small islands).
+const DUTY = { even: 0.5, firm: 0.03 };
+// How strictly the head of household hh holds holy days, 0 to 1, as it acts on it (sim/faith holds).
+const devotion = (st: State, hh: Household, vid: number) =>
+  hh.holder === null ? 0 : Faith.holds(st, hh.holder, 'holydays', vid);
 const LOTS = Customs.PRACTICES.lots.opts.map((o) => o[0]);
 const holdersOf = (st: State, vid: number) => {
   const out = [];
@@ -579,7 +598,7 @@ const holdersOf = (st: State, vid: number) => {
 // Has village v's meeting of this year been held: its routines set since the founders'.
 const heldThisYear = (st: State, plan: VillagePlan) =>
   plan.routinesBy !== 'founded' && plan.routinesYear === cal(st.t).year;
-// propose(village, {what: 'routine', routine} | {what: 'lots', rule}): a holder of the village puts it on the next meeting's agenda.
+// propose(village, {what: 'routine', routine} | {what: 'lots' | 'churchgoing', rule}): a holder of the village puts it on the next meeting's agenda.
 register('propose', {
   name: 'Propose',
   does: "Put a routine or a rule on the village meeting's agenda.",
@@ -601,7 +620,11 @@ register('propose', {
       if (!LOTS.includes(a.rule)) return `there is no custom of lots ${a.rule}`;
       return a.rule === Customs.lotsRule(st, vid) ? 'the lots are split so already' : null;
     }
-    return 'a holder proposes a routine or the lots';
+    if (a.what === 'churchgoing') {
+      if (!CHURCH.includes(a.rule)) return `there is no rule of churchgoing ${a.rule}`;
+      return a.rule === Customs.churchRule(st, vid) ? 'that is the village’s rule already' : null;
+    }
+    return 'a holder proposes a routine, the lots or churchgoing';
   },
   run: (st, c) => {
     const plan = villagePlan(st, c.target),
@@ -623,7 +646,8 @@ function lotsUnder(st: State, vid: number) {
 }
 // The default author of each holder's year's review (a decision point, sim/points; its deadline the agenda's closing, as the meeting
 // begins): one proposal a holder who has made none, by its own judgement: a routine it needs and lacks hands for (the village's work not
-// yet its routine, a farm with more than two fields to each adult), else the custom of lots under which its lot is lighter by a day.
+// yet its routine, a farm with more than two fields to each adult), else to make the rite a duty or free again where its head holds holy days
+// firmly to either side (DUTY) and is not on its own commands, else the custom of lots under which its lot is lighter by a day.
 function holdersPropose(st: State, s: Settlement) {
   const v = st.villages[s.id],
     plan = st.plans.villages.get(s.id),
@@ -647,6 +671,12 @@ function holdersPropose(st: State, s: Settlement) {
       issue(st, { ...cmd, args: { what: 'routine', routine: best[1] } });
       continue;
     }
+    const x = devotion(st, hh, s.id),
+      rule = Math.abs(x - DUTY.even) < DUTY.firm ? null : x > DUTY.even ? 'bound' : 'free';
+    if (rule && rule !== Customs.churchRule(st, s.id) && !unplanned(st, hh.holder)) {
+      issue(st, { ...cmd, args: { what: 'churchgoing', rule } });
+      continue;
+    }
     const table = (lots = lots || lotsUnder(st, s.id));
     const now = LOTS.indexOf(Customs.lotsRule(st, s.id)),
       own = (j: number) => table[j].get(hh.id) || 0;
@@ -654,6 +684,13 @@ function holdersPropose(st: State, s: Settlement) {
     for (let i = 0; i < LOTS.length; i++) if (own(i) < own(j)) j = i;
     if (j !== now && own(now) - own(j) >= 1) issue(st, { ...cmd, args: { what: 'lots', rule: LOTS[j] } });
   }
+}
+const CHURCH_WORDS: Record<string, string> = { bound: 'a duty of every household', free: 'as each wishes' };
+// A proposal in the record's words.
+function proposalWords(x: Proposal) {
+  if (x.what === 'routine') return VILLAGE_ROUTINES[x.value].label.toLowerCase();
+  if (x.what === 'churchgoing') return `that going to the rite be ${CHURCH_WORDS[x.value]}`;
+  return `that levy lots be split: ${Customs.PRACTICES.lots.opts[LOTS.indexOf(x.value)][1].toLowerCase()}`;
 }
 // The agenda's proposals of this year weighed at the meeting of village s (`decides`: it has a quorum), each told in the record with its
 // fate; returns {routine: holders who proposed it} of those taken up, for the choice's weighing. The agenda is cleared.
@@ -664,15 +701,13 @@ function weighProposals(st: State, s: Settlement, decides: boolean): Record<stri
     list = (plan.proposed || []).filter((x) => x.year === y),
     taken: Record<string, number> = {},
     said = (x: Proposal, fate: string) =>
-      log(
-        st,
-        `${fullName(st.pawns[x.by])} proposed to the ${s.name} meeting ${
-          x.what === 'routine'
-            ? VILLAGE_ROUTINES[x.value].label.toLowerCase()
-            : `that levy lots be split: ${Customs.PRACTICES.lots.opts[LOTS.indexOf(x.value)][1].toLowerCase()}`
-        }; ${fate}.`,
-        { kind: 'proposal', village: s.id, pawn: x.by, what: x.what, value: x.value },
-      );
+      log(st, `${fullName(st.pawns[x.by])} proposed to the ${s.name} meeting ${proposalWords(x)}; ${fate}.`, {
+        kind: 'proposal',
+        village: s.id,
+        pawn: x.by,
+        what: x.what,
+        value: x.value,
+      });
   plan.proposed = [];
   for (const x of list) {
     if (!decides) {
@@ -723,7 +758,25 @@ function weighProposals(st: State, s: Settlement, decides: boolean): Record<stri
       );
     }
   }
+  if (decides) weighChurch(st, s, list, said);
   return taken;
+}
+// The proposals on going to the rite weighed: a voice a household, for the duty where its head holds holy days strictly rather than loosely.
+function weighChurch(st: State, s: Settlement, list: Proposal[], said: (x: Proposal, fate: string) => void) {
+  const asked = list.filter((x) => x.what === 'churchgoing'),
+    now = CHURCH.indexOf(Customs.churchRule(st, s.id));
+  if (!asked.length) return;
+  const support = CHURCH.map(() => 0);
+  for (const hh of holdersOf(st, s.id)) support[devotion(st, hh, s.id) > DUTY.even ? CHURCH.indexOf('bound') : 0]++;
+  const chosen = ask(st, { kind: 'churchgoing', body: s.id, current: now, options: CHURCH.length, support });
+  for (const x of asked)
+    said(x, CHURCH.indexOf(x.value) === chosen ? 'the meeting adopted it' : 'the meeting kept its rule');
+  if (chosen === now || chosen === null) return;
+  Customs.setChurchRule(st, s.id, CHURCH[chosen]);
+  log(st, `At the ${s.name} meeting: going to the season’s rite is now ${CHURCH_WORDS[CHURCH[chosen]]}.`, {
+    kind: 'custom',
+    village: s.id,
+  });
 }
 function routinesMeeting(st: State, s: Settlement, o: Occasion | undefined, people: Pawn[] = membersOf(st, s.id)) {
   const v = st.villages[s.id];
@@ -791,6 +844,7 @@ export {
   holdMeetings,
   meetingStage,
   routinesMeeting,
+  weighProposals,
   MEETING_STAGES,
   nightCulture,
   NIGHT_STEPS,

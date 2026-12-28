@@ -8,7 +8,7 @@ const ui = {
   // ---- what is open ----
   /** @type {string | null} the open sheet: only 'build' draws one (Kim: sheets are not the main way to tell) */
   tab: null,
-  /** @type {{text: string, bad?: boolean, told?: boolean, goal?: string} | null} the answer to the last act, or why it was refused */
+  /** @type {{text: string, bad?: boolean, goal?: string} | null} the answer to the last act, or why it was refused */
   msg: null,
   /** the tile whose panel and ring are open, or -1 */
   at: -1,
@@ -81,6 +81,8 @@ const ui = {
   loanPick: null, // a line of that list taken: {side, tile, good, n}, the act its tile's ring offers (page/ui2give borrowView, lendView)
   /** @type {{cut: Record<string, number>} | null} the cull's panel open on the house, how many of each kind go (page/ui2cull) */
   cull: null,
+  /** @type {{what: string, n: number, who: number | null} | null} the forge's panel open on the house (page/ui2forge) */
+  forge: null,
   /** @type {{tile: number, side: string, pick: string | null, n: number, rent: number, years: number} | null}
    *  the trade in animals placed out, open at another farm (page/ui2keeper) */
   keeper: null,
@@ -97,9 +99,23 @@ const ui = {
   /** @type {{from: number, until: number} | null} the sleeping hours last set, to switch them back on */
   sleepWas: null,
   /** the Projects panel (page/ui2proj): open or not, the row unfolded, the project shown on the map with the panel folded, the rows' order
-   *  since it was opened, and what the next draw scrolls to: 'now' as it opens, 'row' the row just unfolded
-   * @type {{on: boolean, sel: string | null, shown: {key: string, tiles: number[]} | null, order: string[] | null, to: 'now' | 'row' | null}} */
-  proj: { on: false, sel: null, shown: null, order: null, to: null },
+   *  since it was opened, and what the next draw scrolls to: 'now' as it opens, 'row' the row just unfolded;
+   *  the bar held, what a move did (page/ui2projdrag), and whether the last touch let a bar go;
+   *  what can be added shown, and the work whose place is being chosen, with the tiles that take it (page/ui2projadd)
+   * @type {{on: boolean, sel: string | null, shown: {key: string, tiles: number[]} | null, order: string[] | null, to: 'now' | 'row' | null,
+   *   held: ProjHeld | null, said: ProjSaid | null, let: boolean, adding: boolean, pick: {k: string, tiles: Set<number>} | null}} */
+  proj: {
+    on: false,
+    sel: null,
+    shown: null,
+    order: null,
+    to: null,
+    held: null,
+    said: null,
+    let: false,
+    adding: false,
+    pick: null,
+  },
   days3: false, // the day strip shows three days, not one
   // ---- the open chip of each surface ----
   /** @type {string | null} */ cinfo: null, // a tile's panel
@@ -509,7 +525,7 @@ const UI_CLICKS = {
     ui.panel = null;
     ui.at = t;
     ui.band = null;
-    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
+    ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
     ui.up = false;
     ui.msg = null;
     ui.tapAt = performance.now();
@@ -537,6 +553,11 @@ const UI_CLICKS = {
         : d.daily
           ? 'Neighbours are hired each morning for the daily work.'
           : 'Hands are hired each morning while you build.',
+    ),
+  fitiron: (d) =>
+    sayResult(
+      Sim.head(st, st.player.pawn, 'fitIronware', { on: d.on === '1' }),
+      d.on === '1' ? 'Your buildings get ironware as it comes.' : 'You build without ironware.',
     ),
   takehire: takeHire, // a job off the notice board (page/ui2notice)
   leavehire: leaveHire,
@@ -568,7 +589,7 @@ const UI_CLICKS = {
     const good = d.good || 'grain',
       r = playerPlan('add', { lend: +d.tile, n: +d.n, ...(good === 'grain' ? {} : { what: good }) });
     if (r === true) ui.loanPick = null;
-    sayAdded(r, `offer ${borrowName(+d.tile)} a loan of ${d.n} ${good}`);
+    sayResult(r, `Added to the plan: offer ${borrowName(+d.tile)} a loan of ${d.n} ${good}.`);
   },
   give: (d) =>
     sayResult(
@@ -576,6 +597,7 @@ const UI_CLICKS = {
       `Added to the plan: ${plural(+d.n, 'ration')} of grain to ${giveName(+d.tile)}.`,
     ),
   cull: () => {
+    ui.forge = null;
     ui.cull = ui.cull ? null : { cut: {} }; // the house's panel turns into the cull's, or back (page/ui2cull)
     ui.cinfo = null;
   },
@@ -614,13 +636,15 @@ const UI_CLICKS = {
     );
   },
   cullplan: () => cullPlan(),
-  fell: (d) => sayAdded(playerPlan('add', { wood: +d.tile, n: +d.n }), `felling, ${plural(+d.n, 'tree')}`),
+  fell: (d) =>
+    sayResult(playerPlan('add', { wood: +d.tile, n: +d.n }), `Added to the plan: felling, ${plural(+d.n, 'tree')}.`),
   trips: (d) =>
-    sayAdded(
+    sayResult(
       playerPlan('add', { [TRIPS[d.of].goal]: +d.tile, n: +d.n }),
-      `${TRIPS[d.of].noun.toLowerCase()}, ${plural(+d.n, TRIPS[d.of].unit)}`,
+      `Added to the plan: ${TRIPS[d.of].noun.toLowerCase()}, ${plural(+d.n, TRIPS[d.of].unit)}.`,
     ),
-  cutwood: () => sayAdded(playerPlan('add', { firewood: playedHouse().f.house }), 'cutting firewood'),
+  cutwood: () =>
+    sayResult(playerPlan('add', { firewood: playedHouse().f.house }), 'Added to the plan: cutting firewood.'),
   planadd: (d) => sayResult(playerPlan('add', { key: d.target }), 'Added to the plan.'),
   // the house's Ale evening (page/ui2land aleAct): called for tonight; nobody may wish to come, and then none is held
   aleevening: (d, b, id) => {
@@ -772,7 +796,10 @@ const UI_CLICKS = {
   walk: (d, b, id) =>
     sayResult(Sim.queue(st, st.player.pawn, { actor: id, verb: 'walkTo', target: ui.at }), 'Queued: walk here.'),
   chain: (d) =>
-    sayAdded(playerPlan('add', { [d.chain]: d.tile !== undefined ? +d.tile : ui.at }), TILE_CHAINS[d.chain].done),
+    sayResult(
+      playerPlan('add', { [d.chain]: d.tile !== undefined ? +d.tile : ui.at }),
+      `Added to the plan: ${TILE_CHAINS[d.chain].done}.`,
+    ),
   fly: (d) => centreOn(+d.tile, false),
   follow: (d, b, id) => {
     followPlayed = !followPlayed;
@@ -805,7 +832,7 @@ function sowTurn(tile, crop, plant) {
     r = Sim.head(st, st.player.pawn, 'sowOutOfTurn', { tile, crop });
   if (r !== true || fallow || !plant)
     return sayResult(r, fallow ? 'The field rests a year.' : `The field is to bear ${crop}: sown at its next sowing.`);
-  sayAdded(playerPlan('add', { plant: tile }), `${crop} sown here at its next sowing`);
+  sayResult(playerPlan('add', { plant: tile }), `Added to the plan: ${crop} sown here at its next sowing.`);
 }
 function uiClick(b) {
   const act = UI_CLICKS[b.dataset.hud];

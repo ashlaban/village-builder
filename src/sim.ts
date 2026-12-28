@@ -4,7 +4,6 @@ import * as M_sim_eventkinds from './sim/eventkinds.ts';
 import * as M_culture from './culture.ts';
 import * as M_sim_rules from './sim/rules.ts';
 import { TICKS } from './sim/rules.ts';
-import { askedHead, askWork } from './sim/childask.ts';
 import * as M_sim_crops from './sim/crops.ts';
 import * as M_sim_roles from './sim/roles.ts';
 import * as M_sim_house from './sim/house.ts';
@@ -60,6 +59,7 @@ import * as M_sim_hangings from './sim/hangings.ts';
 import * as M_sim_heirlooms from './sim/heirlooms.ts';
 import * as M_sim_toolset from './sim/toolset.ts';
 import * as M_sim_workshops from './sim/workshops.ts';
+import * as M_sim_forging from './sim/forging.ts';
 import * as M_sim_potter from './sim/potter.ts';
 import * as M_sim_drying from './sim/drying.ts';
 import * as M_sim_memorial from './sim/memorial.ts';
@@ -165,6 +165,7 @@ const PAGE_MODULES = [
   ['sim/hangings', M_sim_hangings],
   ['sim/toolset', M_sim_toolset],
   ['sim/workshops', M_sim_workshops],
+  ['sim/forging', M_sim_forging],
   ['sim/potter', M_sim_potter],
   ['sim/drying', M_sim_drying],
   ['sim/memorial', M_sim_memorial],
@@ -334,7 +335,7 @@ function replay(st: State, entries: { tick: number; cmd: Command }[]) {
 }
 
 // The ops of the verb `plan` on a list of tasks (sim/controller taskOps).
-const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'start'];
+const TASK_OPS = ['add', 'remove', 'move', 'keep', 'hand', 'date', 'start', 'lay'];
 const composed = {
   landing: M_sim_landing,
   Culture: M_culture,
@@ -346,8 +347,6 @@ const composed = {
   // op of a household's head is on the household's plan (sim/steps taskHolder; Kim, 3 Dec: the head's tasks are the household's)
   plan: (st: State, id: number, op: string, args?: VerbArgs['plan'] | null) => {
     if (!Number.isInteger(id) || !st.pawns[id]) return `there is no pawn ${id}`;
-    // a child orders nothing of its household's: it asks the head for work at a tile (sim/childask); a job it may take is its own to plan
-    if (op === 'add' && args && !('key' in args) && askedHead(st, id) !== null) return askWork(st, id, args, command);
     const h = TASK_OPS.includes(op) ? Steps.taskHolder(st, id) : id;
     return command(st, {
       actor: id,

@@ -69,6 +69,7 @@ const MEANS: Readonly<Record<string, 'protects' | 'speeds' | 'bears'>> = Object.
   millstones: 'speeds',
   kettle: 'speeds',
   'cookpot/iron': 'speeds',
+  ironware: 'speeds',
   field: 'bears',
   meadow: 'bears',
 });
@@ -107,6 +108,7 @@ const MORE: Readonly<Record<string, readonly string[]>> = Object.freeze({
   dressStones: ['millstones'],
   wallMill: ['facility'],
   millstuff: ['facility'],
+  ironload: ['house'],
   mendfacility: ['facility'],
   enlargechurch: ['facility'],
   givewalls: ['facility'],

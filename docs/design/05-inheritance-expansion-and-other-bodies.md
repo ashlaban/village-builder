@@ -54,18 +54,6 @@ retired pawn's, played or not (principle "Every act is a pawn's"); `docs/plans/V
 - **Service:** a landless adult may take service where labour is short: below 1 hand (members 14–59, not retired) per field. An unmarried landless adult asks for a place on its asking day, and a head short of hands offers one; the place is in its own village or one within a day's walk (12 h), and the servant walks there (Between villages). Board and a wage: for each year served the master's household owes its servant `SERVICE.wage` (12 rations of grain) at the year's reckoning, as an obligation of the kind `wage`, paid from its grain above its floor into the servant's stake where it lies, or to its new household once it has left (Kim, 24 Dec), what cannot be paid owed on; a servant owed more than `SERVICE.unpaid` (2) years' wages goes home to a parent's household the day it is owed that much, else asks for a place with another master (Kim, 9 Dec); a household below its floor takes no new servant (VB-637).
 - **A start in life:** a cow and a few ewes from the family's share give a new household its start.
 
-### A child's say (Kim, 28 December 2026)
-
-A played child is not its guardian: the player plays the child, the guardian runs the farm, and the child has a say in it.
-
-| Aspect | Design | Status |
-| --- | --- | --- |
-| Asking for work | Where a head adds work to the household's plan, a child under 18 asks its head for it. The head answers at once, by how close the two are, the hands the farm has to spare and the child's age; any age may ask, a small child is humoured less, and a no comes with its reason. A yes puts the work in the household's plan; a no is a memory of the child's, as any refusal is | Decided, Kim, 28 Dec |
-| What the answer weighs | The sum of the weights `CHILDASK` (`sim/childask`), yes above 0: also a large task is granted less easily, and each wish that still stands in the plan makes the next harder. Work about the farm may be asked for; the household's dealings with others, its gifts to the village and the lives of its animals are the head's to settle | Proposed |
-| A child without parents | It asks its guardian too, though it is the holder | Decided, Kim, 28 Dec; not built |
-| Large choices | The child's no stops its being sent away to be raised, and a field sold for debt | Decided, Kim, 28 Dec; not built |
-| Coming of age | At 18 the child may ask the parent for the farm, who answers by closeness and its own age, but the village's widow custom decides: where the widow keeps the farm for life, or outright, the child asks; where she keeps it until the heir is of age, it passes on that day | Decided, Kim, 28 Dec; not built |
-
 ### Moving out through Decisions (Kim, 5 December 2026)
 
 A move is a Decision (the Decision record, its screen, alert and event screen: section 7,
@@ -79,6 +67,7 @@ life, below.
 | Marry and move | Open to a betrothed pair once it has a home by the residence custom: the heir's own farm counts, as does a farm, plot or torp granted to them, or an empty farm restored. The marriage and the move are one Decision, with an event screen | Decided, Kim, 5 Dec |
 | Move | To a torp, a plot, an empty farm, a place in service or new land; needs the pawn's yes and, for a member, its head's (a head may refuse to let a grown member go) | Decided, Kim, 5 Dec |
 | A played head's word | An unplayed child of a played head, its new home ready, asks and waits 4 game days (`LEAVE`, `sim/moving`): the head may keep it at home by a Decision (`keepHome`), in the list, the alert and the child's panel; unsaid, it goes. A refusal holds a year, then the child may ask again. A torp the head granted it needs no second word | Decided, Kim, 27 Dec (the days and the year Proposed) |
+| A farm taken over | Anyone of a played head's house, married or not, asks the head before taking over another farm, as the mending of it begins; a no ends the claim and holds a year. The head's spouse and servants do not ask. One who takes a farm by inheritance, or an empty one by the old family's birthright, goes unasked, and the head is told. The marriage table names those who would move, and where | Decided, Kim, 28 Dec (a no holds, inheritance apart); Proposed (who asks, birthright counted as inheritance) |
 | When | Any season; an unplayed pawn prefers the weeks after the harvest | Decided, Kim, 5 Dec |
 | Motive | Read from what a pawn already has (traits, hunger, ties, age, place in the line); no separate "wants" unless a 30-year populous run shows choices too alike or unexplainable from what the panel shows | Decided, Kim, 5 Dec (the test Proposed) |
 | The year's reckoning | What is owed by the year (servants' wages, siblings' shares, the heir's rent, tenancy rent, the alderman's keep, the store's quarters, standing) is held once a year with each village's meeting (byastämma), in that village's step on autumn day 10. Explainer: https://claude.ai/artifact/KPXHi3dRpey6FY5VMbet5a | Decided, Kim, 5 Dec |

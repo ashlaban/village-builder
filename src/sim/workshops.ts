@@ -84,6 +84,7 @@ function declareWorkshop(W: Workshop) {
   Records.declareFacility(W.what, {
     name: W.name,
     farm: true,
+    laid: true,
     may: () => null,
     stages: [{ hours: W.hours, loads: W.takes, timber: W.timber, name: `building the ${W.name}` }],
     can: W.can,
@@ -247,6 +248,21 @@ const commission = (hh: Household, c: Commission | undefined) => {
 const commissionOf = (hh: Household) => hh.commission ?? null;
 // The units of a good household hh has promised a neighbour, and those of them it holds
 const promised = (hh: Household, good: string) => (hh.commission?.good === good ? hh.commission.n : 0);
+// Of the units a neighbour has ordered of household hh, those it does not hold yet: the good and how many, or null with none to make
+const toMake = (hh: Household) => {
+  const c = hh.commission,
+    n = c ? c.n - Stores.heldOf(hh, c.good) : 0;
+  return c && n > 1e-9 ? { good: c.good, n } : null;
+};
+// The units of a good a neighbour makes for household hh to order, not handed over yet
+function dueTo(st: State, hh: Household, good: string) {
+  let n = 0;
+  for (const id of st.liveHouseholds || []) {
+    const c = st.households[id].commission;
+    if (c && c.to === hh.id && c.good === good) n += c.n;
+  }
+  return n;
+}
 Targets.holds((_st, hh, good) => {
   const n = promised(hh, good);
   return n > 0 ? Math.min(n, Stores.heldOf(hh, good)) : 0;
@@ -263,6 +279,18 @@ function lacking(st: State, hh: Household, good: string) {
   for (const what of meant(hh))
     if (SHOPS.get(what)!.takes[good]) n = Math.max(n, short(st, hh, SHOPS.get(what)!, good));
   return n;
+}
+// What household hh lacks of a bought good for a workshop its head means to build: `n`, and `over`, the rations it could cost beyond custom's
+// worth and the workshop still repay it; the one with the most to spare, or null
+function lacksFor(st: State, hh: Household, good: string) {
+  let best: { n: number; over: number } | null = null;
+  for (const what in hh.workshops) {
+    const W = SHOPS.get(what)!,
+      n = W.takes[good] ? short(st, hh, W, good) : 0,
+      over = hh.workshops[what] * WORKSHOP.repay - costOf(W);
+    if (n > 1e-9 && over >= 0 && (!best || over > best.over)) best = { n, over };
+  }
+  return best;
 }
 // What of a good (a metal) household hh keeps for the workshops it means to build, beside its own use of it (sim/ironwork's need)
 function keeps(hh: Household, good: string) {
@@ -368,6 +396,9 @@ export {
   costOf,
   wanted,
   keeps,
+  lacksFor,
+  dueTo,
+  toMake,
   wantsStone,
   goalOf,
   goalLacks,

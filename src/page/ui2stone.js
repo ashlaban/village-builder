@@ -22,7 +22,7 @@ const stoneFame = (heir, dead) => {
 const stoneName = (kind, boulder) => (boulder ? 'rune stone' : kind);
 // Whether the carving is in the plan already: as the stone's own task, or by its job's key as the automatic plan adds it.
 const stonePlanned = () => {
-  const P = workPlan();
+  const P = planNow();
   return !!P && P.tasks.some((t) => t.kind === 'raiseStone');
 };
 const stoneLeft = (V) => {
@@ -57,7 +57,7 @@ function stoneActs(id) {
   const icon = goodIcon('memorial'),
     recipe = V.stone ? stoneRecipe(V) : null,
     planned = stonePlanned();
-  if (workPlan() && !planned)
+  if (planNow() && !planned)
     return [
       act({ hud: 'raisestone', tile: V.house }, icon, 'Raise a stone', {
         group: 'home',
@@ -75,7 +75,8 @@ function stoneActs(id) {
     }),
   ];
 }
-const stonePlan = (tile) => sayAdded(playerPlan('add', { raiseStone: tile }), 'raising a memorial stone');
+const stonePlan = (tile) =>
+  sayResult(playerPlan('add', { raiseStone: tile }), 'Added to the plan: raising a memorial stone.');
 Object.assign(UI_CLICKS, { raisestone: (d) => stonePlan(+d.tile) });
 // The offer on the card of a death (page/ui2life): what the stone takes and brings, and the button that puts it into the plan; '' while
 // nobody of the household may raise one for the pawn dead.
@@ -94,7 +95,7 @@ function stoneOfferHTML(dead) {
     `<div class="u2-lifechips u2-stone">${facts}</div>` +
     (stonePlanned()
       ? `<span class="u2-chip" data-stone="planned">${goodIcon('memorial')} In the plan</span>`
-      : workPlan()
+      : planNow()
         ? `<button type="button" class="u2-chip" data-life-stone="${V.house}">${goodIcon('memorial')} Raise a stone</button>`
         : '')
   );

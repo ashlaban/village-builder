@@ -35,7 +35,7 @@ const WORKSHOPS = {
 function trayShops(f) {
   const { hh } = playedHouse(),
     open = new Map(Sim.workshopsView(st, hh.id).map((V) => [V.what, V])),
-    walled = yardEntries(Sim.farmView(st, f.id, planner())).filter((x) => !x.kind);
+    walled = yardEntries(Sim.farmView(st, f.id, st.player.pawn)).filter((x) => !x.kind);
   return Object.entries(WORKSHOPS).map(([what, W]) => {
     const V = open.get(what),
       p = VB['sim/projects'].projectsOf(st, 'household', hh.id).find((x) => x.what === what),

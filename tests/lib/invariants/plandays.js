@@ -79,6 +79,7 @@ module.exports = function check(st, bad, $) {
                 bad.push(`plans: village ${id} season ${s}: household ${h} has ${n} days of lots`);
           // VB-1770: the agenda: a holder's proposal, one a year, of a known routine or custom of lots; the village's own custom of lots
           const seen = new Set(),
+            CHURCH = VB['sim/customs'].PRACTICES.churchgoing.opts.map((o) => o[0]),
             LOTS = VB['sim/customs'].PRACTICES.lots.opts.map((o) => o[0]);
           for (const x of plan.proposed || []) {
             const key = `${x.by}:${x.year}`;
@@ -88,7 +89,7 @@ module.exports = function check(st, bad, $) {
               !Number.isInteger(x.year) ||
               !(x.what === 'routine'
                 ? Object.hasOwn(VB['sim/routinekinds'].VILLAGE_ROUTINES, x.value)
-                : x.what === 'lots' && LOTS.includes(x.value))
+                : (x.what === 'lots' ? LOTS : x.what === 'churchgoing' ? CHURCH : []).includes(x.value))
             )
               bad.push(`plans: village ${id} has a proposal ${JSON.stringify(x)}`);
             seen.add(key);

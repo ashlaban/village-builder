@@ -7,19 +7,6 @@
 // home was never paid back, and lack of sleep wore at health all year).
 const SLEEP_HOURS = { from: 21, until: 6 };
 const planNow = () => (Sim.planView ? askOnce('plan', () => Sim.planView(st, st.player.pawn)) : null);
-// The played child's head, whom it asks for work of the household's (sim/childask; Kim, 28 Dec 2026), or null for one who asks nobody.
-// What a head would add to the plan is then judged as the head's (planner), and lies in its plan (workPlan).
-const askedOf = () => askOnce('asked', () => VB['sim/childask'].askedHead(st, st.player.pawn));
-const mayPlan = () => holdsRole('household') || askedOf() !== null; // plans the household's work, or asks for it
-const planner = () => askedOf() ?? st.player.pawn;
-const workPlan = () => (askedOf() === null ? planNow() : askOnce('workplan', () => Sim.planView(st, askedOf())));
-// Work added to the plan, or the head's answer to a child: its yes, shown where it was asked (`told`; the child's own plan does not show it),
-// or why not
-const sayAdded = (r, what) => {
-  const head = askedOf();
-  sayResult(r, head === null ? `Added to the plan: ${what}.` : `${st.pawns[head].given} says yes: ${what}.`);
-  if (r === true && head !== null) ui.msg.told = true;
-};
 const agendaNow = () => askOnce('agenda', () => Sim.agenda(st, st.player.pawn));
 // The first morning: automatic planning off, the necessities as the day's routine, and the night for sleep.
 function planBegin() {
@@ -94,9 +81,11 @@ const taskIcon = (t) =>
     ? LADDER[t.what].icon()
     : giftName(t) // a bridge or a church (page/ui2work)
       ? giftOf(t.what).icon()
-      : TILE_CHAINS[t.kind]
-        ? TILE_CHAINS[t.kind].icon()
-        : actIcon(KIND_ICON[t.kind] || 'hoe');
+      : forgeWare(t) // the thing made (page/ui2forge)
+        ? goodIcon(forgeWare(t).good)
+        : TILE_CHAINS[t.kind]
+          ? TILE_CHAINS[t.kind].icon()
+          : actIcon(KIND_ICON[t.kind] || 'hoe');
 const agendaEntry = (A, key) =>
   A
     ? (A.plan || []).find((x) => x.key === key) ||

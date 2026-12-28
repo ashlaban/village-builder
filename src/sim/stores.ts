@@ -138,7 +138,7 @@ const MOVEMENTS = {
   charburn: 0, // charcoal burnt in the village's wood and carried home (sim/charcoal, VB-2246)
   tarburn: 0, // a barrel of tar burnt at the household's pit (sim/tar, VB-301)
   tarring: 0, // a barrel of tar laid on its house or its boat
-  build: 0, // what a project plan's step spends, taken from the store when the step is done (sim/projects, VB-123)
+  build: 0, // what a project plan's step spends, taken as it is done, or laid at a workshop's site as it is begun (sim/projectplans)
   // stone, in loads of 25 stones, clay and ore
   clear: 0, // cleared from a field or meadow (VB-332)
   pick: 0,
@@ -156,6 +156,7 @@ const MOVEMENTS = {
   mendtools: 0, // the iron a mending of its tools takes
   forge: 0, // the iron a forging takes, the tool made and the old ironwork's scrap (sim/ironwork, VB-762)
   toolinuse: 0, // a tool taken into use (sim/toolset)
+  ironware: 0, // a lot of ironware made of a part of a bloom (sim/ironware, VB-2417)
   beatpot: 0, // an iron cooking pot made of a bloom (sim/ironpot, VB-2229)
   smeltcopper: 0, // copper smelted (sim/copper, VB-738)
   beatkettle: 0, // a kettle beaten (sim/copper, VB-739)

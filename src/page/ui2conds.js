@@ -207,7 +207,7 @@ conditionAlert('ripe', {
 conditionAlert('fire', {
   icon: goodIcon('wood'),
   check: (hh, f) => {
-    const F = Sim.fireView ? Sim.fireView(st, planner()) : null;
+    const F = Sim.fireView ? Sim.fireView(st, st.player.pawn) : null;
     if (!F || campOf(f) || !(F.cold || F.wood < 1 || F.short)) return null;
     const k = F.mend[0] || (F.cuttable > 0 ? 'firewood' : 'fell'),
       planned = !!F.planned[k],

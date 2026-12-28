@@ -1030,6 +1030,7 @@ console.log(
   const acts = [
     { verb: 'layOut', target: v.id, args: { what: 'found' } },
     { verb: 'layOut', target: v.id, args: { what: 'commons' } },
+    { verb: 'layOut', target: v.id, args: { what: 'church', kind: 'chapel' } },
     { verb: 'callWorkday', target: v.id },
     { verb: 'chargeTar', target: v.id, args: { household: s2.pawns[holders[0]].household } },
     { verb: 'fillStore', target: v.id },
@@ -1306,6 +1307,7 @@ console.log(
     ...['gatheringsAhead', 'holdOf'], // the next evening and rite (sim/venues), what holds a village to its culture (sim/villagemap): VB-2405
     ...['villageWants', 'smithClient', 'wantedGoods'], // who wants a good on the whole map (sim/market)
     'projectsView', // the household's projects over a year, for the Projects plan mode (sim/projectview; Kim, 18 Dec 2026)
+    'layStep', // a project's step laid at an hour, as the args of the plan op lay (sim/projectview; Kim, 28 Dec 2026)
     'decisions', // the Decisions open to a pawn, in bands (sim/decisions, VB-1784)
     ...['aleView', 'aleGuests', 'wishView'], // the ale evening's act and its guests (sim/venues), a wish for a match (sim/matching)
     ...['wealthOf', 'wealthPlace'], // what a head's household is worth and its place among the farms (sim/wealth, VB-2267)
@@ -1435,6 +1437,7 @@ console.log(
     'placeWhy',
     'stoneKind', // how stone is got on a tile, and
     'stoneLies', // the loads it gives (sim/building; the tile's Pick or Quarry, page/ui2wood)
+    'forgingView', // what the household's own smithy can make, and of what (sim/forging; the Forge act, page/ui2forge)
     'greenWhy', // why the played alderman may not lay out the village's green at a tile (sim/routines; the build mode)
     'wellWhy', // why the played alderman may not order the village's well (sim/routines; the build mode)
     'wellCare',
@@ -1442,6 +1445,7 @@ console.log(
     'toolsView', // the played household's five tools, each with its condition, grade and spares (sim/toolset; page/ui2anchor)
     'goalOf', // the played household's goal (sim/workshops; page/ui2goal)
     'goalPath', // the way to it: what it needs and what gives each (sim/goalpath; page/ui2goal)
+    'orderPath', // the same to the iron a neighbour ordered (sim/goalpath; page/ui2goal)
     'nextActs', // the acts of that way that may be done now
     'workshopsView', // the workshops the played household may begin, their cost and gain, and what is lacking (sim/workshops; page/ui2smith)
     'crockeryView', // what the played household eats from, and what it may fire or carve (sim/crockery; page/ui2cookpot)

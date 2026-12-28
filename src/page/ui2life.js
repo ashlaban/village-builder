@@ -111,16 +111,27 @@ function lifeRow(ev, me, hhs) {
     if (two.some((id) => id === me || lifeChildOf(id, me)))
       return { kind: 'marriage', ev, faces: two, title: `${lifeGiven(ev.pawn)} weds ${lifeGiven(ev.other)}` };
   }
+  // a child who moves out, and anyone else who leaves the played house (Kim, 28 Dec: a relative who inherits a farm goes, and is told);
+  // of a marriage only the children who follow, as the wedding tells the pair
+  const leaves = k === 'joined' && ev.fromFarm !== undefined,
+    ours = leaves && hhs.has(st.farmsteads[ev.fromFarm].household),
+    weds = leaves && ev.reason === 'marriage';
   if (
-    ((k === 'joined' && ev.fromFarm !== undefined && ev.reason !== 'marriage') || k === 'left') &&
-    lifeChildOf(ev.pawn, me)
+    (leaves && (weds ? ours && ev.t - st.pawns[ev.pawn].born < 18 * Sim.YEAR : ours || lifeChildOf(ev.pawn, me))) ||
+    (k === 'left' && lifeChildOf(ev.pawn, me))
   ) {
     const to = ev.farm !== undefined ? st.farmsteads[ev.farm].name : '';
     const who = lifeGiven(ev.pawn);
     if (ev.reason === 'foster') return { kind: 'move', ev, faces: [ev.pawn], title: `${who} goes to live at ${to}` };
     if (ev.reason === 'home' && hhs.has(ev.household))
       return { kind: 'move', ev, faces: [ev.pawn], title: `${who} comes home`, words: [`${ev.text}.`] };
-    return { kind: 'move', ev, faces: [ev.pawn], title: `${who} moves out${to ? ` to ${to}` : ''}` };
+    return {
+      kind: 'move',
+      ev,
+      faces: [ev.pawn],
+      title: `${who} moves out${to ? ` to ${to}` : ''}`,
+      words: ev.reason === 'heir' ? [`To the farm ${to}, which passed to a new holder in line for it.`] : [],
+    };
   }
   if (
     k === 'died' &&

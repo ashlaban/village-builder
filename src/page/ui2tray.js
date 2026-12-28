@@ -10,6 +10,7 @@
 // and beside them the hex of the one that stands and can be built up; a tap on one says on the card what it would be like there.
 // With nothing chosen, a tap on any hex narrows the tray to what can be built there, of every part; the same hex, or a part, widens it.
 // Page state only, never saved: ui.tray, ui.tpick, ui.site, ui.thex, ui.tinfo, ui.twho, with ui.bq and ui.bwho (page/ui2bmode) and ui.torpFor.
+// ui.tby, who builds a church, is page/ui2work's.
 /**
  * A hex read as a site: whether the building can stand there or why not, and what it is like there as facts (page/ui2kit); `go`: the
  * card's button in place of Build.
@@ -48,7 +49,7 @@ const trayGive = (g) => (g ? [{ k: 'gives', cls: 'v0', ...g }] : []);
 /** A building of the farm's yard (page/ui2build yardEntries) as the tray's @returns {TrayItem} */
 function trayYard(x) {
   const L = ladderOf(x.what),
-    head = mayPlan(),
+    head = holdsRole('household'),
     s = yardState(x),
     life = x.what === 'roof' ? roofLeft(x.e, '') : null,
     slow = ['foundation', 'roof', 'walls'].includes(x.what);
@@ -141,7 +142,7 @@ function trayPart(f, k) {
   if (camp) return k === 'main' ? one([trayCamp()].filter(Boolean)) : [];
   const N = trayVillage(f);
   if (k === 'small') return one(N.small);
-  const V = Sim.farmView(st, f.id, planner()),
+  const V = Sim.farmView(st, f.id, st.player.pawn),
     X = yardEntries(V).filter((x) => x.what !== 'hall' && x.kind);
   if (k === 'main') {
     const shelter = X.find((x) => x.what === 'shelter'),
@@ -162,7 +163,7 @@ function trayPart(f, k) {
 }
 /** @returns {TrayItem | null} */
 function trayCamp() {
-  const E = /** @type {any} */ (Sim.buildMenu(st, planner()).find((e) => e.what === 'farmstead')),
+  const E = /** @type {any} */ (Sim.buildMenu(st, st.player.pawn).find((e) => e.what === 'farmstead')),
     B = BUILD_WHAT.farmstead;
   if (!E) return null;
   return {
@@ -209,12 +210,12 @@ function trayTorp(rung) {
 }
 /** @returns {TrayItem} */
 function trayHall(f) {
-  const V = Sim.farmView(st, f.id, planner()),
+  const V = Sim.farmView(st, f.id, st.player.pawn),
     L = ladderOf('hall'),
     x = V.next.find((e) => e.what === 'hall'),
     b = V.building && V.building.what === 'hall' ? V.building : null,
     { needs, gives } = VB['sim/ladder'].RUNGS.hall,
-    why = !mayPlan()
+    why = !holdsRole('household')
       ? 'only the head of the household has it built'
       : f.rung !== 'timber'
         ? 'it takes a farmhouse first'
@@ -430,6 +431,7 @@ function trayWho(x) {
   const who = bWho(),
     front = ui.bq === 'front',
     { hh } = playedHouse(),
+    irons = VB['sim/ironware'].ironwareView(st, hh.id).on,
     names = who.map((m) => st.pawns[m].given).join(', ');
   return (
     `<button type="button" class="u2-twho" data-hud="traywho" aria-expanded="${ui.twho}" aria-label="${esc(`Done by: ${names}`)}">` +
@@ -443,6 +445,10 @@ function trayWho(x) {
     (x.hire
       ? `<button type="button" class="u2-tq" data-hud="hirehands" data-on="${hh.hiring ? '' : '1'}" aria-pressed="${!!hh.hiring}" ` +
         `aria-label="Hire hands each morning">${goodIcon('people')}Hire</button>`
+      : '') +
+    (trayIron(x)
+      ? `<button type="button" class="u2-tq" data-hud="fitiron" data-on="${irons ? '' : '1'}" aria-pressed="${irons}" ` +
+        `aria-label="Build with ironware">${goodIcon('ironware')}Ironware</button>`
       : '')
   );
 }
@@ -492,14 +498,12 @@ function trayGo(x, site) {
       ui.placeNone ? 'No place in view' : FARM_PLACE.includes(x.place) ? 'Tap an outlined hex' : 'Tap a gold hex',
     );
   if (site && !site.ok) return off('Not here');
-  if (askedOf() !== null) {
-    const say = `Ask ${st.pawns[askedOf()].given}`;
-    return `<button type="button" class="u2-tgo" data-hud="traybuild" aria-label="${esc(`${say}: ${x.name}`)}">${esc(say)}</button>`;
-  }
   const go = (site && site.go) || { label: 'Build', icon: actIcon('plus'), say: `Build: ${x.name}` };
   return `<button type="button" class="u2-tgo" data-hud="traybuild" aria-label="${esc(go.say)}">${go.icon}${esc(go.label)}</button>`;
 }
 const traySay = (icon, text, cls = '') => `<p class="u2-tsay ${cls}">${icon}<span>${esc(text)}</span></p>`;
+// Whether item x of the tray may be built with ironware (sim/ironware): the farm's own buildings and its workshops
+const trayIron = (x) => (x.hire && FITTED_WHAT(x)) || !!WORKSHOPS[x.k];
 function trayCard(item, kind = item) {
   const { hh } = playedHouse();
   const x = trayOf(item),
@@ -510,7 +514,12 @@ function trayCard(item, kind = item) {
       ...takes,
       ...x.gives,
       ...(site ? site.facts : []),
-      ...(x.hire && x.s !== 'has' && holdsRole('household') ? hireFact(x, '').map((c) => ({ ...c, chip: false })) : []),
+      ...(x.s !== 'has' && holdsRole('household')
+        ? [...(x.hire ? hireFact(x, '') : []), ...(trayIron(x) ? ironFact(x, '') : [])].map((c) => ({
+            ...c,
+            chip: false,
+          }))
+        : []),
     ],
     hours = x.s === 'build' ? x.left : x.s === 'has' ? 0 : x.needs && x.needs.hours,
     state = { plan: ['queue', 'In the plan'], build: ['build', 'Being built'], has: ['vok', 'It stands'] }[x.s],
@@ -519,7 +528,7 @@ function trayCard(item, kind = item) {
     aim = x.s === 'no' && WORKSHOPS[x.k] && holdsRole('household');
   return (
     `<div class="u2-tcard" role="group" aria-label="${esc(x.name)}"><header>${x.icon()}<b>${esc(x.name)}</b>${factI('tinfo')}` +
-    `${hours ? `<span>${actIcon('clock')}${fmtWork(hours, 'short')}${x.s === 'build' ? ' left' : ''}</span>` : ''}</header>${traySizeRow(kind)}` +
+    `${hours ? `<span>${actIcon('clock')}${fmtWork(hours, 'short')}${x.s === 'build' ? ' left' : ''}</span>` : ''}</header>${traySizeRow(kind)}${churchBy(x)}` +
     `<div class="u2-facts">${factChips(takes, 'tinfo')}` +
     `${takes.length && x.gives.length ? `<i class="u2-tarrow">${actIcon('next')}</i>` : ''}${factChips(x.gives, 'tinfo')}</div>` +
     (site && site.facts.length ? `<div class="u2-facts u2-tsite">${factChips(site.facts, 'tinfo')}</div>` : '') +
@@ -529,10 +538,9 @@ function trayCard(item, kind = item) {
     (site && !site.ok ? traySay(actIcon('no'), `${cap(site.why)}.`, 'bad') : '') +
     (state ? traySay(actIcon(state[0]), state[1]) : '') +
     (ui.msg && ui.msg.bad ? traySay(actIcon('no'), ui.msg.text, 'bad') : '') +
-    (ui.msg && ui.msg.told ? traySay(actIcon('vok'), ui.msg.text) : '') +
     (x.place === 'torp' && x.s === 'can' ? torpForRow() : '') +
     (foot
-      ? `<footer>${aim ? goalFlag(hh, x.k) : x.free || x.s === 'no' || askedOf() !== null ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
+      ? `<footer>${aim ? goalFlag(hh, x.k) : x.free || x.s === 'no' ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
       : '') +
     `${ui.twho && foot ? trayWhoList() : ''}<i class="u2-tpoint"></i></div>`
   );
@@ -662,7 +670,7 @@ function trayBuild() {
   if (!x) return;
   const plan = (args) => {
     const r = Sim.plan(st, st.player.pawn, 'add', { ...args, ...bAt() });
-    sayAdded(r, x.name.toLowerCase());
+    sayResult(r, `Added to the plan: ${x.name.toLowerCase()}.`);
     return r;
   };
   const r = x.begin
@@ -675,10 +683,6 @@ function trayBuild() {
             : buildArgs(x.kind, x.what, f.house),
       );
   if (r !== true) return;
-  if (askedOf() !== null) {
-    [ui.place, ui.site] = [null, -1]; // the card stays, with the head's yes
-    return redraw('marks', 'tray', 'placing');
-  }
   trayPick(null);
   ui.thex = -1;
   if (x.place === 'torp') ui.at = tile; // its own panel now: the land is being cleared

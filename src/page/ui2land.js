@@ -444,7 +444,7 @@ function placeView(i, id, hh, f) {
     say('who', actIcon('me'), `${st.pawns[id].given}: ${Sim.describe(st, id)}.`, { chip: false });
     if (camp === 'camp' && !buildTasked())
       build = act({ tab: 'build' }, actIcon('build'), 'Build', { say: 'The build menu', go: true }); // the camp's main act
-    const FV = camp ? null : Sim.farmView(st, f.id, st.player ? planner() : null);
+    const FV = camp ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
     facts.unshift(...houseTabs(hh, f, FV, camp, i)); // its people, its farm and its tile, first in the bar (page/ui2anchor)
     if (FV) {
       // the yard, unfolded in the panel when the build-up pin beside the house was tapped; Build on the ring for its open card
@@ -454,7 +454,7 @@ function placeView(i, id, hh, f) {
         if (up) build = up; // the main act, before the jobs (below)
       }
     }
-    const wood = houseWood(camp ? null : Sim.fireView(st, planner()));
+    const wood = houseWood(camp ? null : Sim.fireView(st, st.player.pawn));
     if (wood.fact) facts.push(wood.fact);
     if (wood.act) acts.push(wood.act);
     say('gauges', goodIcon('grain'), gaugeWords(hh), { chip: false });
@@ -514,7 +514,7 @@ function placeView(i, id, hh, f) {
     const water = waterLines(i)[0];
     if (water) say('water', goodIcon('water'), `${water}.`, { label: water });
   }
-  const P = workPlan();
+  const P = planNow();
   /** @type {Act[]} */
   const jobActs = [];
   // the work an alert names as its fix first, so that the three shown never leave it out (page/ui2alerts)
@@ -525,14 +525,13 @@ function placeView(i, id, hh, f) {
       .map((fx) => fx.target),
   );
   jobs.sort((a, b) => +fixing.has(b.target) - +fixing.has(a.target));
-  const own = planNow(); // a job goes into the played pawn's own plan, a child's too
   jobs.slice(0, 3).forEach((o, n) => {
-    const inPlan = own && own.tasks.some((t) => t.key === o.target),
+    const inPlan = P && P.tasks.some((t) => t.key === o.target),
       name = jobName(o.kind, o.target),
       group = o.kind === 'mendfacility' ? 'work' : GROUP_OF_TYPE[Sim.KINDS[o.kind].type] || 'more', // its group on the ring (page/ui2place)
       icon = actIcon(KIND_ICON[o.kind] || 'hoe'),
       now = `Do it now: ${name.toLowerCase()}`;
-    if (own && !inPlan)
+    if (P && !inPlan)
       jobActs.push(
         act({ hud: 'planadd', target: o.target }, icon, name, {
           group,
@@ -542,13 +541,13 @@ function placeView(i, id, hh, f) {
           recipe: actRecipe(o.kind, {}, Sim.KINDS[o.kind].hours, tripLegs(i, givesLoad(o.kind) ? 1 : 0)),
         }),
       );
-    if (o.when === 'now' || !own)
+    if (o.when === 'now' || !P)
       jobActs.push(
         act(
-          { hud: 'job', target: o.target, site: -1, name: own ? now.toLowerCase() : name },
+          { hud: 'job', target: o.target, site: -1, name: P ? now.toLowerCase() : name },
           icon, // its kind's icon, so a Now says what it does (the smith playtest of 12 Dec: Forge stood as an unnamed walking Now)
-          own ? 'Now' : name,
-          { say: own ? now : name, go: !own && !n, group },
+          P ? 'Now' : name,
+          { say: P ? now : name, go: !P && !n, group },
         ),
       );
   });
@@ -560,6 +559,8 @@ function placeView(i, id, hh, f) {
     if (brew) acts.push(brew);
     const cull = cullAct(hh); // the animals that go to slaughter, any time of the year (page/ui2cull)
     if (cull) acts.push(cull);
+    const forge = forgeAct(hh); // what the smithy makes for the store (page/ui2forge)
+    if (forge) acts.push(forge);
   }
   if (i === f.house) acts.push(...stones); // a stone for the dead (page/ui2stone)
   if (i === f.house && hh.holder === id) {
@@ -589,7 +590,7 @@ function placeView(i, id, hh, f) {
   // stands here but is refused now says why behind the tile's "i" (a field lying fallow, or sown)
   const gap = planGapsShown().find((g) => g.tile === i),
     open = RING_CHAINS.filter((c) => P && !P.tasks.some((t) => t.kind === c && t.site === i)),
-    why = new Map(open.map((c) => [c, K.goalWhy(st, planner(), c, i)])),
+    why = new Map(open.map((c) => [c, K.goalWhy(st, id, c, i)])),
     chains = open
       .filter((c) => why.get(c) === null)
       .sort((a, b) => (ui.goAt && ui.goAt.tile === i ? (b === ui.goAt.chain) - (a === ui.goAt.chain) : 0));
@@ -652,6 +653,8 @@ function placeView(i, id, hh, f) {
   if (fi < 0) body = bandHTML(band) + body; // a field's pin is said by its own group
   const cv = i === f.house ? cullView(hh) : null; // the cull's panel, open from its act (page/ui2cull)
   if (cv) return { ...cv, acts };
+  const gv = i === f.house ? forgeView(hh) : null; // the forge's panel, open from its act (page/ui2forge)
+  if (gv) return { ...gv, acts };
   const farm = otherFarm(i, f),
     pv = farm ? keeperView(i, farm, hh) : null; // the trade in animals, open from its act (page/ui2keeper)
   if (pv) return { ...pv, acts };
@@ -698,6 +701,7 @@ function landMarks(id, hh, f) {
       V.tiles.meadow,
       JSON.stringify(ui.panel || 0),
       JSON.stringify(ui.cull || 0),
+      JSON.stringify(ui.forge || 0),
       JSON.stringify(ui.keeper || 0),
       ui.ainfo,
       ui.dinfo,
@@ -866,7 +870,7 @@ function landMarks(id, hh, f) {
   for (let k = marks.length - 1; k >= 0; k--) if (planned.has(marks[k].tile)) marks.splice(k, 1);
   marks.push(...planned.values());
   const F = fireWarn(),
-    FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? planner() : null);
+    FV = campOf(f) ? null : Sim.farmView(st, f.id, st.player ? st.player.pawn : null);
   if (FV && FV.rung !== 'camp' && f.house !== ui.at)
     marks.push({
       id: 'up',
@@ -984,7 +988,7 @@ function closePlace() {
   ui.at = -1;
   ui.badge = null;
   ui.panel = ui.band = null;
-  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
+  ui.cinfo = ui.ainfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
   ui.up = false;
   ui.tapAt = performance.now();
   ui.msg = null;
@@ -1004,6 +1008,7 @@ function mapTap(sx, sy) {
   const { id, f } = playedHouse();
   if (id < 0 || !f) return false;
   if (ui.tpick) return trayTap(loc(...toWorld(sx, sy), [0, 0])); // the build menu's card is open
+  if (projPicking()) return projTap(loc(...toWorld(sx, sy), [0, 0])); // a place for work being added
   // a mark under the finger is its tile's (it stands above the tile, often over another): its callout opens with the mark's words
   // the pin whose box (its badges with it, which stand out over its rim) holds the finger, the nearest by its centre where pins overlap
   // (Kim, 15 Dec: the badge of a pin, and a pin beside the farmstead, did not take the tap)
@@ -1045,7 +1050,7 @@ function mapTap(sx, sy) {
   if (anchorTap(pin, at, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;
-  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.keeper = ui.rk = null;
+  ui.cinfo = ui.ring = ui.ract = ui.carryOpen = ui.rcalc = ui.cull = ui.forge = ui.keeper = ui.rk = null;
   ui.up = !!ui.band && ui.band.mark === 'up';
   ui.tapAt = performance.now();
   ui.pop = ui.at >= 0 ? { t: ui.tapAt, k: 'tile' } : null;

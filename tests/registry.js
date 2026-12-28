@@ -265,10 +265,10 @@ assert(text.includes('HEALTH.riskBelow'));
 // VB-520: what each trait does, with the contributions that read it
 const acts = JSON.parse(invoke(['--json', '--traits']));
 assert.deepStrictEqual(acts.find((a) => a.trait === 'generosity' && a.rule === 'reserve').contributions, [
-  'need.food',
   'allowance.reserve',
   'allowance.alms',
-]); // as registered
+  'need.food',
+]);
 assert(text.includes('openness.malleability: 0.5 to 1.5'));
 const cliExplanation = JSON.parse(invoke(['--explain', '0', '--map', 'probe', '--json'])); // the 36 by 26 island (VB-856; tiny before)
 assert.strictEqual(cliExplanation.pawn, 0);

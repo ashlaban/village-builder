@@ -26,8 +26,6 @@ const ringAt = (deg, r) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((d
 const actKey = (a) =>
   `${a.data.hud || a.data.tab}:${a.data.chain ?? a.data.target ?? a.data.what ?? a.data.tile ?? ''}`;
 const ringAtCSS = ([dx, dy]) => `left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})`;
-// A plan's act is marked +, or ? where a child asks its head for it (page/ui2plan askedOf); a job it takes into its own plan is its own to add.
-const planBadge = (a) => (a.plan ? `<s>${askedOf() === null || a.data.hud === 'planadd' ? '+' : '?'}</s>` : '');
 // An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and slider are drawn with it.
 // `fix`: the level of an alert this act (or this group) mends, marked on it (page/ui2alerts fixBadge), or -1.
 // On a tile's ring in play (`two`), every act but a group's takes two taps (Kim, 15 Dec): the first shows its label (and its recipe,
@@ -39,7 +37,7 @@ function ringItem(a, at, cls = '', fix = -1, two = false) {
   return (
     `<button type="button" class="u2-ract${a.go ? ' go' : ''}${a.dim ? ' dim' : ''}${open ? ' open' : ''}${cls}" ${actAttrs(a)}` +
     `${key ? ` data-unfold="${esc(key)}" aria-expanded="${open}"` : ''} style="${ringAtCSS(at)}">` +
-    `<i>${a.icon}${planBadge(a)}${a.days ? `<em>${esc(a.days)}</em>` : ''}${fixBadge(fix)}</i>` +
+    `<i>${a.icon}${a.plan ? '<s>+</s>' : ''}${a.days ? `<em>${esc(a.days)}</em>` : ''}${fixBadge(fix)}</i>` +
     `<span>${esc(a.label)}</span></button>` +
     (open && a.recipe ? ringUnfold(a, at) : '')
   );
@@ -370,10 +368,7 @@ function placeMarks(P, i) {
       body: P.body,
       facts,
       words: listed ? listed.list : undefined,
-      msg:
-        ui.msg && (ui.msg.bad || ui.msg.told) && !ui.tab
-          ? `<p class="u2-msg${ui.msg.bad ? '' : ' ok'}">${esc(ui.msg.text)}</p>`
-          : '',
+      msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
     });
   // what has just opened animates in (Kim, 15 Dec): the panel and the acts as the tile opens, a group's acts, an act's unfold; the
   // class is dropped at the next drawing after it, so that a rewrite later does not play it again

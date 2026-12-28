@@ -64,5 +64,5 @@ function bWho() {
 function bAt() {
   const who = bWho(),
     hand = holdsRole('household') ? { hand: who.length === 1 ? who[0] : who } : {};
-  return { ...(ui.bq === 'front' && askedOf() === null ? { at: 0 } : {}), ...hand };
+  return { ...(ui.bq === 'front' ? { at: 0 } : {}), ...hand };
 }

@@ -369,9 +369,11 @@ function plansIn(st: State, hid: number) {
 }
 // The task at a tile of goal kind `name` at `tile` in a plan of household hid's members (plansIn's order), the first by its pawn's
 // id, or null.
-const taskAt = (st: State, hid: number, name: string, tile: number) => {
+const taskAt = (st: State, hid: number, name: string, tile: number, what?: string) => {
   for (const pp of plansIn(st, hid)) {
-    const t = pp.tasks.find((x) => x.key === undefined && x.kind === name && x.site === tile);
+    const t = pp.tasks.find(
+      (x) => x.key === undefined && x.kind === name && x.site === tile && (what === undefined || x.what === what),
+    );
     if (t) return t;
   }
   return null;
@@ -597,14 +599,6 @@ function dropTask(st: State, id: Holder, i: number, last?: LastTask | null) {
     p = by === null ? null : typeof id === 'number' ? own(st, by) : pawnRecord(st, by);
   if (last && p && p.lastTask !== undefined) p.lastTask = last;
 }
-// @state step.asked: absent, or the child (a pawn id) who asked the head for this task of its household's (sim/childask). Written here only.
-// The last task written to household hid's plan was asked for by child `id`; how many of the tasks it holds were.
-function markAsked(st: State, hid: number, id: number) {
-  const s = householdPlan(st, hid).ahead.findLast((x) => x.what.goal && !isProposed(x));
-  if (s) s.asked = id;
-}
-const askedBy = (st: State, hid: number, id: number) =>
-  householdPlan(st, hid).ahead.reduce((n, s) => n + (s.asked === id ? 1 : 0), 0);
 function moveTask(st: State, id: Holder, from: number, to: number) {
   const plan = rec(st, id),
     s = plan.ahead.splice(goalAt(plan, from), 1)[0];
@@ -639,6 +633,12 @@ function startTask(st: State, id: Holder, i: number, start: number | null) {
   const s = rec(st, id).ahead[goalAt(rec(st, id), i)];
   if (start === null) delete s.start;
   else s.start = start;
+}
+// Task i with `left` trees, trips or loads still to do of it, those done kept
+function countTask(st: State, id: Holder, i: number, left: number) {
+  const s = rec(st, id).ahead[goalAt(rec(st, id), i)],
+    g = s.what.goal;
+  if (g && g.n !== undefined) s.what = { ...s.what, goal: { ...g, n: Math.floor((g.got ?? 0) + 1e-6) + left } };
 }
 // @state step.byAuto: true on a task step whose `by` was reckoned when it was added (sim/authored byOf), not set by the player: it is
 //   reckoned again when the plan's order changes (Kim, 2 Dec: the playtest's Fell 20 "47h" at risk after a reorder). Written here only.
@@ -767,9 +767,9 @@ function goalMet(st: State, hid: number | null, name: string, tile: number | und
   }
 }
 // A piece of a counted goal task is done (a fishing trip home, sim/drying): household hid's task of goal kind `name` at `tile` counts
-// `by` more of its `n`, up to it.
-function goalGot(st: State, hid: number, name: string, tile: number, by = 1) {
-  const t = taskAt(st, hid, name, tile);
+// `by` more of its `n`, up to it; of several there, the one of `what` where that is given (sim/forging).
+function goalGot(st: State, hid: number, name: string, tile: number, by = 1, what?: string) {
+  const t = taskAt(st, hid, name, tile, what);
   if (t && t.n !== undefined && t.got !== undefined && t.got < t.n) t.got = Math.min(t.n, t.got + by);
 }
 // A trip of timber is home from `tile` with its `loads` (sim/wood' wood, the event timberHome): a fell task there of a plan of the
@@ -796,8 +796,6 @@ on('died', 'sim/steps', (st: State, d) => {
   dropEmpty(st, d.pawn);
 });
 export {
-  askedBy,
-  markAsked,
   byHead,
   villageProposed,
   adoptTask,
@@ -838,6 +836,7 @@ export {
   handTask,
   dateTask,
   startTask,
+  countTask,
   startsAt,
   openFrom,
   handStep,

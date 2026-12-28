@@ -778,16 +778,6 @@ function fitsLess(st: State, hh: Household, id: number, hours: number, c = cal(s
   }
   return !(shortOf(st, plan, hh, c, weeks).short > 1e-9);
 }
-// How far household hh's season, from today, runs short of its hands: the hours lacking by the weekly comparison of fit against the
-// working hours of all its hands in a whole game week (0: it fits; 1: a week's work of all of them too much). 0 with no plan yet.
-function shortWeeks(st: State, hh: Household, c = cal(st.t)) {
-  const plan = planOf(st, 'household', hh.id);
-  if (!plan || !plan.season) return 0;
-  let hands = 0;
-  for (const id of hh.members) if (st.pawns[id].died === null) hands += Math.max(0, handsOf(st, st.pawns[id]));
-  const { short } = shortOf(st, plan, hh, c, weeksOf(st, hh, c)[0]);
-  return short > 1e-9 ? short / (Math.max(1, hands) * (WORK[1] - WORK[0]) * WEEK) : 0;
-}
 // The game week (0 to 2) of the season of c by which step s is due: a routine's, the earliest window its open tasks close in (sim/windows
 // windowEnd: the sowing, the frost before the harvest is in; `ends`, a day of the year by step id), else the step's last day; never
 // a week already past.
@@ -2143,7 +2133,6 @@ export {
   budget,
   capacity,
   fitsLess,
-  shortWeeks,
   PARTS,
   hours,
   tallyOf,

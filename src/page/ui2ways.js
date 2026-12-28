@@ -127,8 +127,38 @@ function waysMeet(v) {
         `<b>${hours}h</b>`,
       ),
     );
+  const C = VB['sim/customs'],
+    bound = C.churchRule(st, v) === 'bound';
+  rows.push(
+    faceRow(
+      actIcon('vok'),
+      waysLabel(
+        bound ? 'Going is a duty' : 'Going is free',
+        bound ? 'Who keeps everyone home is thought less of' : 'Each comes as it wishes',
+      ),
+      '<span></span>',
+      waysPropose(v, bound ? 'free' : 'bound'),
+    ),
+  );
   return faceList(rows, 'ways');
 }
+// The played head's word to the yearly meeting on going to the rite: its proposal of the year, or the button to make it
+function waysPropose(v, rule) {
+  const id = played(),
+    plan = st.plans.villages.get(v),
+    mine = plan?.proposed?.find((x) => x.by === id && x.year === Sim.cal(st.t).year);
+  if (mine) return mine.what === 'churchgoing' ? '<b>proposed</b>' : '';
+  if (VB['sim/commands'].refusal(st, waysAsk(v, rule))) return '';
+  const say = rule === 'bound' ? 'Propose a duty' : 'Propose to free it';
+  return `<button type="button" class="u2-btn u2-wask" data-hud="waysask" data-v="${v}" data-rule="${rule}">${say}</button>`;
+}
+const waysAsk = (v, rule) => ({
+  actor: played(),
+  verb: 'propose',
+  target: v,
+  args: { what: 'churchgoing', rule },
+  source: 'player',
+});
 // The customs in force in the village, those the fewest of its grown people would choose first: they are the nearest to changing. A tap
 // on the share unfolds what each option has; the village's own custom, unlike the culture's, is marked.
 function waysCustoms(v, id) {
@@ -201,7 +231,8 @@ function waysRender(me) {
   if (v === null) return u2Fold(null); // of no village: neither a parish nor a custom to show
   const W = WAYS[ui.ways],
     tab = W.tabs.find((t) => t[0] === ui.wtab[ui.ways]) || W.tabs[0];
-  if (!needsDraw('waysp', `${me}|${v}|${ui.ways}|${tab[0]}|${ui.finfo}|${Math.floor(st.t / Sim.DAY)}`)) return;
+  if (!needsDraw('waysp', `${me}|${v}|${ui.ways}|${tab[0]}|${ui.finfo}|${u2Epoch}|${Math.floor(st.t / Sim.DAY)}`))
+    return;
   const at = u2.waysp.scrollTop;
   u2.waysp.innerHTML =
     '<header>' +
@@ -225,6 +256,7 @@ function waysRender(me) {
   u2.waysp.scrollTop = at; // a value unfolded far down the list stays under the finger
 }
 Object.assign(UI_CLICKS, {
+  waysask: (d) => sayResult(Sim.command(st, waysAsk(+d.v, d.rule)), 'It will be put to the yearly meeting.'),
   ways: () => {
     ui.finfo = null;
     u2Fold(u2.waysp.hidden ? 'ways' : null);
