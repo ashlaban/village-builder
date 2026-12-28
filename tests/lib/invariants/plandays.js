@@ -649,14 +649,15 @@ module.exports = function check(st, bad, $) {
       bad.push(`villages[${v.id}]: a project of an unknown kind`);
     // VB-1937: no settler's cottage plan is left with a village (a farm's own cottage is its site, sim/sites)
     if (projects.some((q) => q.what === 'cottage')) bad.push(`villages[${v.id}]: holds a cottage plan`);
-    // a common field under way (VB-100): at most one, its clearing and breaking on one tile, in use
+    // a common field under way (VB-100): at most one, its clearing and breaking (none on ground broken before: VB-2383) on one tile, in use
     const commons = projects.filter((pl) => pl.what === 'commons');
     if (
       commons.length > 1 ||
       commons.some(
         (pl) =>
-          pl.steps.map((x) => x.kind).join() !== 'clear,break' ||
-          pl.steps[0].place !== pl.steps[1].place ||
+          !['clear,break', 'clear'].includes(pl.steps.map((x) => x.kind).join()) ||
+          (pl.steps.length === 1 && !VB['sim/fieldrec'].wasBroken(st.w, pl.steps[0].place)) ||
+          pl.steps.some((x) => x.place !== pl.steps[0].place) ||
           !st.used.has(pl.steps[0].place),
       )
     )
