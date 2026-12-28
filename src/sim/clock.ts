@@ -12,7 +12,6 @@ import { MATCH } from './roles.ts';
 import { issue, register } from './commands.ts';
 import { refreshRoutes, costChanged } from './routes.ts';
 import { fadeWear } from './paths.ts';
-import { trustOf } from './ownership.ts';
 import { log, startFold, foldHistory, commanded, unplanned } from './records.ts';
 import { reckon as reckonWinter, fallDue as climateDue, layGround, dateDue } from './climate.ts';
 import { refreshHoursStep, ROW_STEPS, WINTER_AT, winterDay, winterStep } from './villagehours.ts';
@@ -428,13 +427,11 @@ const CALENDAR: Entry[] = [
     note: 'an empty farm whose house has worn to nothing becomes a ruin',
     run: (st: State) => {
       // the house wears in closed form, empty or not (sim/house houseCondition, VB-2137); not while a claimant mends the farm (VB-033,
-      // its restoration VB-123); a house held in trust stands empty (VB-309)
+      // its restoration VB-123)
       for (const f of st.farmsteads)
-        if ((f.household === null || trustOf(st, f.household)) && !M_sim_projects.onFarm(st, f.id)) {
-          if (f.state === 'derelict' && houseStructure(st, f) <= 0) {
-            f.state = 'ruin';
-            st.farmDirty.add(f.id);
-          }
+        if (f.household === null && !f.ruin && !M_sim_projects.onFarm(st, f.id) && houseStructure(st, f) <= 0) {
+          f.ruin = true;
+          st.farmDirty.add(f.id);
         }
     },
   },

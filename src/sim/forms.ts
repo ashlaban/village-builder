@@ -233,7 +233,6 @@ const pawn: Record<keyof Pawn, 0> = {
   taught: 0,
 };
 const agent: Record<keyof Agent, 0> = {
-  anim: 0,
   assigned: 0,
   awaits: 0,
   away: 0,
@@ -430,9 +429,9 @@ const farmstead: Record<Exclude<keyof Farmstead, Old['farmstead']>, 0> = {
   roofLife: 0,
   rotationBy: 0,
   rowAngle: 0,
+  ruin: 0,
   rung: 0,
   shelter: 0,
-  state: 0,
   structure: 0,
   tarredUntil: 0,
   village: 0,

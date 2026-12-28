@@ -97,10 +97,10 @@ type Bare = {
 export type Kit = ReturnType<typeof nameKit> & { pawns: Pawn[]; unions: Union[] } & Bare;
 const kitOf = (rand: () => number): Kit => ({ pawns: [], unions: [], ...nameKit(rand) });
 // A farm of the heirs' scenario left empty before play: the farm, years empty, its line, its fields' stage and its state.
-type Gone = [Farmstead, number, number, FieldStage, string];
-function leftEmpty([f, years, line, stage, state]: Gone) {
+type Gone = [Farmstead, number, number, FieldStage, boolean];
+function leftEmpty([f, years, line, stage, ruin]: Gone) {
   f.household = null;
-  f.state = state;
+  f.ruin = ruin;
   f.emptySince = -years * YEAR;
   f.line = line;
   f.condition = Math.max(0.08, 1 - years * 0.075);
@@ -373,10 +373,10 @@ function eachPlace<K extends keyof Place>(
     if (v !== undefined && !fn(v, p, k)) no(k);
   });
 }
-const EMPTY: Record<string, [number, string, FieldStage]> = {
-  empty: [3, 'derelict', 'fallow'],
-  ruin: [15, 'ruin', 'scrub'],
-}; // years empty, the farm's state, its fields' stage
+const EMPTY: Record<string, [number, boolean, FieldStage]> = {
+  empty: [3, false, 'fallow'],
+  ruin: [15, true, 'scrub'],
+}; // years empty, whether its house is a ruin, its fields' stage
 // A farm laid by hand without the fields the generator found it (Kim, 20 Dec 2026): only what is placed is laid; the room for its fields
 // was the test that a house may stand there, not a gift.
 function bareFarm(gen: Gen, f: Farmstead) {
@@ -470,8 +470,8 @@ function seedManual(w: World, seedNum: number, places: Place[] | null) {
     for (const f of farmsteads) {
       // a farm left with no one stands empty, as one of the old farms does (seedHeirs)
       if (f.household !== null) continue;
-      const [years, state, stage] = EMPTY[fill[f.id]] || EMPTY.empty;
-      f.state = state;
+      const [years, ruin, stage] = EMPTY[fill[f.id]] || EMPTY.empty;
+      f.ruin = ruin;
       f.emptySince = -years * YEAR;
       f.line = null;
       f.condition = Math.max(0.08, 1 - years * 0.075);
@@ -650,8 +650,8 @@ function seedHeirs(w: World, seedNum: number) {
   B1.line = ingrid;
   households.push(makeHousehold(R, 4, B3, [olof], olof));
   const gone: Gone[] = [
-    [A3, 6, ivar, 'fallow', 'derelict'],
-    [B2, 15, b2m, 'scrub', 'ruin'],
+    [A3, 6, ivar, 'fallow', false],
+    [B2, 15, b2m, 'scrub', true],
   ];
   for (const g of gone) leftEmpty(g);
   const st = makeState(w, S, R, households, farmsteads, villages, used, 'heirs');
@@ -799,19 +799,19 @@ function makeState(
   // @notstock household.hunger, household.cold, household.coldLog: ledgers and statistics of what moved (sim/stores, sim/hunger)
   // @notstock household.seedSeason: ledgers and statistics of what moved (sim/stores, sim/hunger)
   // @notstock household.boat: land, buildings and their records (fields, meadows, a site's timber)
-  // @state st.farmsteads[]: {id, house, fields[], village, household, name, rowAngle, fence, line, state, condition, condAt, grade,
+  // @state st.farmsteads[]: {id, house, fields[], village, household, name, rowAngle, fence, line, ruin, condition, condAt, grade,
   //   tarredUntil, emptySince}
   //   house is a tile index (the field or meadow in the making is its household's project plan, st.plans.projects, and an empty farm's
   //   restoration its claimant's; VB-123); meadows[] {id, tile, stage 'grass'|'mown'|'aftermath',
   //   inherent (fertility), mown (day), held} (hay meadows; sim/meadows);
   //   fields[] {id, tile, crop (key of CROPS), stage, sown, reaped, held, inherent (fertility), nutrients (0.75..1.4: worn by harvests,
   //   raised by manure to 1.15; a field broken on ground never farmed starts at 1.4; VB-137, VB-149)};
-  //   state 'occupied', 'derelict' or 'ruin'; condition 0..1 at condAt (hours; an occupied house wears from it, houseCondition of
-  //   sim/house); tarredUntil (hours, VB-301); grade 'ground' or 'stone' (the house raised onto a stone foundation; sim/building, VB-332);
+  //   ruin: the house of an empty farm worn to nothing (sim/clock); condition 0..1 at condAt (hours; sim/house houseCondition);
+  //   tarredUntil (hours, VB-301); grade 'ground' or 'stone' (the house raised onto a stone foundation; sim/building, VB-332);
   //   (its rung, sim/timberhouse: 'shelter' while settlers live in a booth until their cottage, the farm's own site of sim/sites, has its roof; VB-1937)
   // @notstock farmstead.id, farmstead.house, farmstead.village, farmstead.household, farmstead.name, farmstead.line: identity, links and membership
   // @notstock farmstead.rowAngle: identity, links and membership
-  // @notstock farmstead.fields, farmstead.meadows, farmstead.state: land, buildings and their records (fields, meadows, a site's timber)
+  // @notstock farmstead.fields, farmstead.meadows, farmstead.ruin: land, buildings and their records (fields, meadows, a site's timber)
   // @notstock farmstead.grade, farmstead.emptySince: land, buildings and their records (fields, meadows, a site's timber)
   // @state st.villages[]: {id, name, center, farmsteads[], fence, wood[], grain, ledger[], totals[] (as a household's), green, well};
   //   center is a tile index, farmsteads are ids; wood: the tiles the village cuts its firewood on (sim/territory, VB-326);
@@ -862,7 +862,7 @@ function makeState(
   // @state st.given: the house tiles of sites given up with hours of work done, for the search to count (see sim/sites, VB-789)
   // @state st.sites, st.siteSeq: the sites of new farms under way, and the next one's id (see sim/sites, VB-787)
   // @state st.demand: array of pawn ids who want to move out. recomputed by countDemand(st) (sim/heirs)
-  // @state st.agents[]: {id, x, y, path, seg, journey, homeward, job, inside, anim, carry, face, stride, ox, oy, idleUntil, talk (sim/relations)};
+  // @state st.agents[]: {id, x, y, path, seg, journey, homeward, job, inside, carry, face, stride, ox, oy, idleUntil, talk (sim/relations)};
   //   one per pawn, map units
   // @state st.visualDirty: boolean; set when the whole settlement layer must be redrawn. st.rigDirty: Set of pawn ids whose rigs the page remakes
   // @state st.farmDirty,villageDirty: Sets of farm and village ids whose drawings the page rebuilds alone, and clears (VB-442)

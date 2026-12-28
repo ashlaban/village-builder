@@ -119,7 +119,7 @@ const names = (st, ids) => ids.map((id) => st.pawns[id].given).join(', ');
       c.until === st.t + CLAIMS.birthrightYears * YEAR,
     `a birthright by the last holder until 20 years on: ${JSON.stringify(c)}`,
   );
-  check(f.state === 'derelict' && FC.claimable(st, f), 'the empty farm may be claimed');
+  check(!f.ruin && FC.claimable(st, f), 'the empty farm may be claimed');
   ok(st, 'birthright');
   moveClock(st, CLAIMS.birthrightYears * YEAR - 1);
   CL.lapseClaims(st);
@@ -127,7 +127,7 @@ const names = (st, ids) => ids.map((id) => st.pawns[id].given).join(', ');
   moveClock(st, 1);
   CL.lapseClaims(st);
   check(!FC.birthrightOn(st, f), 'lapsed after 20 years');
-  f.state = 'ruin';
+  f.ruin = true;
   check(!FC.claimable(st, f), 'a ruin is left out of claims until the full rebuild');
   out.push('a birthright for 20 years');
 }
@@ -403,7 +403,6 @@ const P = (id) => ({ type: 'pawn', id });
       hh &&
       hh.holder === who.gunhild &&
       hh.members.includes(who.jons) &&
-      f.state === 'occupied' &&
       !FC.claimOn(st, f),
     `moved in: a new household (${hh && hh.members})`,
   );
@@ -498,7 +497,7 @@ const P = (id) => ({ type: 'pawn', id });
     for (const k of ['olof', 'cecilia']) {
       const { st, f, who } = scene('kin'),
         id = who[k];
-      if (ruin) f.state = 'ruin';
+      if (ruin) f.ruin = true;
       VB['sim/controller'].attach(st, id);
       VB['sim/wishes'].setWish(st, id, 'rank', ['plot', 'farm', 'match', 'party', 'service', 'stay', 'heir']);
       VB['sim/asking'].askFor(st, id);
