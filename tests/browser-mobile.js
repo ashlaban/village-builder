@@ -363,6 +363,8 @@ assert(html.includes('window.__mobile'), 'page hook exists');
     // the portrait's corner is the pawn's picture of today: it takes the winter hood off with the season
     await page.evaluate(() => window.__mobile.later(31));
     await page.waitForFunction(() => window.__mobile.faceNow(), null, { timeout: 10000 });
+    // a month on, somebody may have wed, borne or died: its card is read and put away
+    while (await page.locator('#u2Life [data-life-ok]').isVisible()) await page.click('#u2Life [data-life-ok]');
     await page.setViewportSize({ width: 390, height: 844 });
     // the plan strip (Kim, 22 Dec 2026): bars tall enough for a finger, and a clash's "!" small, on the bar's upper edge, off the middle
     // of the icon under it

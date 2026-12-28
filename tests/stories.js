@@ -145,8 +145,7 @@ bad = checkState(st);
 check(!bad.length, `invariants after the deaths: ${bad.slice(0, 3).join('; ')}`);
 
 // the report (tools/stories.js, tools/sim.js --report stories): a year of the loaded state, its stories counted by kind, hops and spread
-const C = require('../tools/stories.js').collector(VB, back),
-  madeBefore = back.storySeq;
+const C = require('../tools/stories.js').collector(VB, back);
 S.witness(back, 'quarrel', heads[0], heads[1], null);
 C.advanceYear();
 const rep = C.result(),
@@ -155,10 +154,12 @@ check(
   y1.made.quarrel >= 1 && y1.heldPerPawn > 0 && y1.hops[0] && y1.hops[0].held === 1,
   `the report's year: ${JSON.stringify(y1).slice(0, 200)}`,
 );
-// made minus 2: a story dropped before its first sampling, and one made in the year's last hour, are not sampled on day 0
+// the stories the report counts, less the quarrel, a whole day old at the first sampling, and one made in the year's last hour, are
+// sampled on day 0 (one dropped before the day's sampling is not counted)
+const counted = Object.values(y1.made).reduce((n, k) => n + k, 0);
 check(
-  rep.spread[0].day === 0 && rep.spread[0].sampled >= back.storySeq - madeBefore - 2 && rep.cost.livingPawnDays > 0,
-  `the report's spread and cost: ${JSON.stringify(rep.spread[0])} made ${back.storySeq - madeBefore}`,
+  rep.spread[0].day === 0 && counted >= 5 && rep.spread[0].sampled >= counted - 2 && rep.cost.livingPawnDays > 0,
+  `the report's spread and cost: ${JSON.stringify(rep.spread[0])} counted ${counted}`,
 );
 if (failed) process.exit(1);
 console.log('stories ok: witnessed, told, believed, saturated, forgotten, dropped, saved; the report counts them');

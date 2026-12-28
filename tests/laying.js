@@ -13,9 +13,10 @@ const rows = Array.from({ length: 12 }, (_, i) => (i < 2 ? 'FFFFFFFFFFFFFFFF' : 
 const st = Sim.seed(tinyWorld(rows), 7, 'founders');
 st.naturalDeaths = false;
 while (cal(st.t).season !== 2) Sim.advance(st, DAY); // autumn: the barley stands ripe
+// a farm with every field ripe: one not sown this year has its next harvest counted with this one's
 const hh = st.households.find(
     (h) =>
-      h && !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].fields.some((f) => f.stage === 'ripe'),
+      h && !h.dissolved && h.farmstead !== null && st.farmsteads[h.farmstead].fields.every((f) => f.stage === 'ripe'),
   ),
   id = hh.holder;
 Sim.inhabit(st, id);

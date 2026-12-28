@@ -17,6 +17,7 @@ import type {
 } from '../types.ts';
 import * as VB from '../vb.ts';
 import { DAY, WORK } from './rules.ts';
+import { MATCH } from './roles.ts';
 import { headedBy } from './records.ts';
 import { on } from './events.ts';
 import { toRef } from './party.ts';
