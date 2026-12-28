@@ -13,9 +13,13 @@ const askedOf = () => askOnce('asked', () => VB['sim/childask'].askedHead(st, st
 const mayPlan = () => holdsRole('household') || askedOf() !== null; // plans the household's work, or asks for it
 const planner = () => askedOf() ?? st.player.pawn;
 const workPlan = () => (askedOf() === null ? planNow() : askOnce('workplan', () => Sim.planView(st, askedOf())));
-// Work added to the plan, or the head's answer to a child: its yes, or why not
-const sayAdded = (r, what) =>
-  sayResult(r, askedOf() === null ? `Added to the plan: ${what}.` : `${st.pawns[askedOf()].given} says yes: ${what}.`);
+// Work added to the plan, or the head's answer to a child: its yes, shown where it was asked (`told`; the child's own plan does not show it),
+// or why not
+const sayAdded = (r, what) => {
+  const head = askedOf();
+  sayResult(r, head === null ? `Added to the plan: ${what}.` : `${st.pawns[head].given} says yes: ${what}.`);
+  if (r === true && head !== null) ui.msg.told = true;
+};
 const agendaNow = () => askOnce('agenda', () => Sim.agenda(st, st.player.pawn));
 // The first morning: automatic planning off, the necessities as the day's routine, and the night for sleep.
 function planBegin() {

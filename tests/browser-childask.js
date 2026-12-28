@@ -62,6 +62,9 @@ assert(html.includes('window.__work'), 'page hook exists');
     const go = page.locator('[data-hud="traybuild"]').first();
     await go.waitFor();
     assert.strictEqual((await go.textContent()).trim(), `Ask ${name}`, 'the button asks by name');
+    await at(`VB['sim/childask'].CHILDASK.base = 5; 0`); // a head that says yes to anything: the card stays and says so
+    await go.evaluate((b) => b.click());
+    await page.locator('.u2-tcard', { hasText: `${name} says yes: ` }).waitFor();
     // the great house is asked for too: refused for what it lacks, never for who asks
     const whys =
       await at(`{ const { f } = playedHouse(), S = ['main', 'small', 'out'].flatMap((k) => trayPart(f, k)).flatMap((q) => q.items);

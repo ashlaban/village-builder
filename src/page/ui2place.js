@@ -370,7 +370,10 @@ function placeMarks(P, i) {
       body: P.body,
       facts,
       words: listed ? listed.list : undefined,
-      msg: ui.msg && ui.msg.bad && !ui.tab ? `<p class="u2-msg">${esc(ui.msg.text)}</p>` : '',
+      msg:
+        ui.msg && (ui.msg.bad || ui.msg.told) && !ui.tab
+          ? `<p class="u2-msg${ui.msg.bad ? '' : ' ok'}">${esc(ui.msg.text)}</p>`
+          : '',
     });
   // what has just opened animates in (Kim, 15 Dec): the panel and the acts as the tile opens, a group's acts, an act's unfold; the
   // class is dropped at the next drawing after it, so that a rewrite later does not play it again

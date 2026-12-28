@@ -512,6 +512,7 @@ function trayCard(item, kind = item) {
     (site && !site.ok ? traySay(actIcon('no'), `${cap(site.why)}.`, 'bad') : '') +
     (state ? traySay(actIcon(state[0]), state[1]) : '') +
     (ui.msg && ui.msg.bad ? traySay(actIcon('no'), ui.msg.text, 'bad') : '') +
+    (ui.msg && ui.msg.told ? traySay(actIcon('vok'), ui.msg.text) : '') +
     (x.place === 'torp' && x.s === 'can' ? torpForRow() : '') +
     (foot
       ? `<footer>${aim ? goalFlag(hh, x.k) : x.free || x.s === 'no' || askedOf() !== null ? '' : trayWho(x)}${trayGo(x, site)}</footer>`
@@ -646,6 +647,10 @@ function trayBuild() {
             : buildArgs(x.kind, x.what, f.house),
       );
   if (r !== true) return;
+  if (askedOf() !== null) {
+    [ui.place, ui.site] = [null, -1]; // the card stays, with the head's yes
+    return redraw('marks', 'tray', 'placing');
+  }
   trayPick(null);
   ui.thex = -1;
   if (x.place === 'torp') ui.at = tile; // its own panel now: the land is being cleared
