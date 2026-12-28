@@ -1215,4 +1215,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2412](backlog/VB-2412.md) | A new farm can start as a farmhouse | ship | 1 | S | A head may clear a new farm that starts as a farmhouse, with its timber and hours, instead of a cottage |
 | [VB-2414](backlog/VB-2414.md) | A smith forges what the player likes | ship | 1 | S | At its own smithy a player has any tool, iron pot or kettle made in a chosen number, wanted or not |
 | [VB-2415](backlog/VB-2415.md) | Workshops under way | ship | 1 | S | A begun workshop keeps its materials at its site and shows in Projects with the hours left |
-| [VB-2416](backlog/VB-2416.md) | Other farms order iron of a neighbour too | - | 1 | M | Heads not played order iron made for a smithy; a played head is asked first |
+| [VB-2417](backlog/VB-2417.md) | Other farms order iron of a neighbour too | - | 1 | M | Heads not played order iron made for a smithy; a played head is asked first |
