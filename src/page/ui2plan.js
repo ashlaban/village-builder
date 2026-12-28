@@ -105,7 +105,7 @@ function renderPlan() {
       ui.brole || '', // the role its lanes are for
       ui.laneSpan || '',
       ui.laneBig ? 'big' : '', // the strip made larger
-      ui.projOn ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
+      ui.proj.on ? 'proj' : '', // the Projects panel in its place (page/ui2proj)
     ].join('|');
   if (!needsDraw('plan', key)) return laneNow();
   const now = P.now || {},

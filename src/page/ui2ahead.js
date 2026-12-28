@@ -589,7 +589,7 @@ function laneHTML(A, P) {
 // The plan strip is shown or put away by its button beside the mode selector (Kim, 2 Dec; ui.planOff, page state); shown, it is drawn
 // whether the plan is followed or the household plans for the pawn (automatic behaviour on).
 function renderAhead(A, P) {
-  const on = !ui.planOff && !ui.planAside;
+  const on = !ui.planOff && !ui.planAside && !ui.proj.on;
   patchHTML(u2.planbtn, actIcon('queue')); // the lanes of work ahead, apart from the Plan mode's own icon
   u2.planbtn.setAttribute('aria-pressed', String(on));
   u2.planbtn.setAttribute('aria-label', on ? 'The plan: tap to put it away' : 'The plan: tap to show it');
@@ -967,6 +967,7 @@ const loneHand = () => {
   return !!hh && hh.members.every((m) => m === id || st.pawns[m].died !== null);
 };
 UI_CLICKS.planstrip = () => {
+  if (ui.proj.on) return planOver(); // the Projects panel stood in its place (page/ui2proj)
   if (ui.planAside) return planAside(false); // asked for again while it stood aside
   ui.planOff = !ui.planOff;
   ui.aheadHTML = null;
