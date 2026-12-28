@@ -220,7 +220,9 @@ function chooseGathering(st: State, s: Settlement, quorum: boolean, people: Pawn
       hosting = g.hosting && canHost(st, v);
     }
   }
-  Questions.actFor(st, s.id, { verb: 'gathering', args: { hosting, prefs, by } }); // through its alderman (VB-2130)
+  // through its alderman (VB-2130); the villages settle this same evening, so with him away or none in office the meeting's word stands at once
+  if (Questions.actFor(st, s.id, { verb: 'gathering', args: { hosting, prefs, by } }) !== true)
+    setGathering(st, s.id, { hosting, prefs, by, village: s.id });
 }
 // Why a choice may not be village vid's, or null (the verb's check).
 function choiceWhy(st: State, vid: number, a: VerbArgs['gathering'] | undefined) {
@@ -248,7 +250,7 @@ VB.counter(
 );
 // ---- the evening's settling, once every village has met (sim/meetings, culture step) ----
 // Which villages go to which gathering this winter (design.md, The gathering; the rules of who comes and lodging): each village goes to its
-// first host in the running (one that offered this year), and a host lodges GATHERING.lodge guests a farm, GATHERING.goers a household
+// first host in the running (one that offered this year), and a host lodges GATHERING.lodge guests a farm, GATHERING.expect a household
 // of each village beyond homeHours' walk, the nearest first; one it cannot lodge goes to its next host. A gathering stands when its host
 // goes to its own and at least `least` villages do. While one does not, the smallest of those (the host with the fewer farms, then the
 // higher id, between equals) is out of the running and its villages choose again, each its next host in the running: every village with
@@ -272,7 +274,7 @@ function settleGatherings(st: State) {
     prefs.set(v.id, list);
     if (list[0] === v.id) room.set(v.id, G.lodge * farmsOf(st, vs[v.id]));
   }
-  const goers = (v: number) => G.goers * farmsOf(st, vs[v]);
+  const goers = (v: number) => G.expect * farmsOf(st, vs[v]);
   let at: Map<number, number>;
   for (;;) {
     const lists = new Map<number, number[]>();
@@ -419,7 +421,7 @@ function adultStays(st: State, hh: Household, go: number[], also: number | null)
 }
 // Why pawn id may not choose to go to its village's gathering this winter, or null (the verb goGathering's check, alike for any pawn):
 // its household has a farm and its village a gathering still to pack for; it is old enough and not ill; it does not go already; an adult
-// of its household stays; and a household that lodges in the host village sends GATHERING.goers at most, the room the host counted.
+// of its household stays; and a household that lodges in the host village sends GATHERING.goers at most.
 function goWhy(st: State, id: number) {
   const p = st.pawns[id],
     hh = p.household === null ? null : st.households[p.household];
