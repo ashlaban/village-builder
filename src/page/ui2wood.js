@@ -218,6 +218,19 @@ const TRIPS = {
     verb: 'Dig',
     words: 'a load dug and carried home',
   },
+  // Kim, 28 Dec 2026: stone in batches, as timber (sim/building's goal stones): picked off a meadow or broken from rock
+  stone: {
+    goal: 'stones',
+    icon: 'stone',
+    max: () => VB['sim/building'].STONES_MAX,
+    place: (i) => !!VB['sim/building'].stoneKind(w, i) && VB['sim/building'].stoneLies(w, i) > 0,
+    noun: 'Gathering stone',
+    unit: 'load',
+    verb: 'Pick',
+    verbs: { quarry: 'Quarry' },
+    words: 'a load of stone gathered and carried home, here and then at the next nearest place with more',
+    kind: (i) => VB['sim/building'].stoneKind(w, i),
+  },
   brew: {
     goal: 'brewing',
     icon: 'ale',
@@ -240,8 +253,9 @@ const tripAmount = (of, i) => {
 // The act `of` (fish, hunt, brew) of tile i: n trips (barrels) there; or null, and why not or the task already planned here among the tile's facts.
 function tripActs(of, i, facts) {
   const T = TRIPS[of];
-  if (!T.place(i) || !workPlan()) return null;
+  if (!workPlan()) return null;
   const t = tripTask(of, i),
+    kind = T.kind ? T.kind(i) : of,
     icon = actIcon(T.icon);
   if (t) {
     facts.push({
@@ -253,6 +267,7 @@ function tripActs(of, i, facts) {
     });
     return null;
   }
+  if (!T.place(i)) return null;
   const why = VB['sim/kinds'].goalWhy(st, planner(), T.goal, i);
   if (why) {
     facts.push({
@@ -265,7 +280,7 @@ function tripActs(of, i, facts) {
     return null;
   }
   const n = tripAmount(of, i),
-    name = T.verb;
+    name = (T.verbs && T.verbs[kind]) || T.verb;
   facts.push({
     k: `${of}how`,
     chip: false,
@@ -277,7 +292,7 @@ function tripActs(of, i, facts) {
     say: `${name} ${plural(n, T.unit)} here`,
     go: true,
     plan: true,
-    recipe: actRecipe(of, {}, n * Sim.KINDS[of].hours),
+    recipe: actRecipe(kind, {}, n * Sim.KINDS[kind].hours),
     slider: { tile: i, max: T.max(), stops: TRIP_STOPS, of },
   });
 }

@@ -1,7 +1,7 @@
 // @sys page/ui2work: giving a bridge or a church to the village (Kim, 27 Dec 2026): choosing it at the farm, its place on the land, and its own tile
 // ======== the gifts to the village (sim/works, sim/publicwork) ========
 // The build menu's tray holds them under Village (trayGifts; page/ui2tray): a new site's hexes are marked and one is tapped, and what goes on
-// a church or a mill that stands has its hex already. In the build mode a tile that would take one offers it at once too. A
+// a church or a mill that stands has its hex already. A
 // church or a bridge has its own place panel: who gave it, how it stands, and for an heir of its giver the act that enlarges it.
 const GIFTS = {
   bridge: {
@@ -210,10 +210,18 @@ function trayGift(key, f, at) {
       if (giftOf(g.what) === G && !g.why)
         return {
           ok: true,
-          facts: G === GIFTS.bridge ? [giftSaves(i, f)] : [],
+          facts: G === GIFTS.bridge ? [giftSaves(i, f)] : suitOf(key) && tile === undefined ? [suitFact(key, i)] : [],
           ...(half
             ? { go: { label: 'Build on', icon: actIcon('build'), say: `Go on building the ${G.name.toLowerCase()}` } }
-            : {}),
+            : tile !== undefined && VB['sim/works'].isChurch(key)
+              ? {
+                  go: {
+                    label: 'Build up',
+                    icon: actIcon('build'),
+                    say: `Build the church up to a ${G.name.toLowerCase()}`,
+                  },
+                }
+              : {}),
         };
       return {
         ok: false,
@@ -239,35 +247,36 @@ function trayGifts(f, v) {
     stood = church && church.built !== null ? church : null,
     mill = M.ownMill(st, v),
     grinds = mill && mill.built !== null ? mill : null,
-    has = (fac, walls) => {
-      const G = giftOf(fac.kind),
-        more = fac.walls === 'stone' ? null : trayGift(walls, f, fac.tile);
-      return {
-        k: fac.kind,
-        name: G.name,
-        icon: G.icon,
-        line: G.line,
-        s: 'has',
-        gives: [],
-        more: more ? { ...more, name: `${G.name} in stone` } : undefined,
-      };
+    has = (fac) => {
+      const G = giftOf(fac.kind);
+      return { k: fac.kind, name: G.name, icon: G.icon, line: G.line, s: 'has', on: fac.tile, gives: [] };
     },
-    sites = [trayGift('bridge', f)],
-    stands = [];
+    inStone = (fac, walls) =>
+      fac.walls === 'stone' ? null : { ...trayGift(walls, f, fac.tile), name: `${giftOf(fac.kind).name} in stone` },
+    parts = [];
   if (stood) {
-    stands.push(has(stood, 'stonechurch'));
-    for (const k of W.CHURCHES.slice(W.CHURCHES.indexOf(stood.kind) + 1)) stands.push(trayGift(k, f, stood.tile));
+    parts.push(inStone(stood, 'stonechurch'));
     if (
       stood.kind === 'church' &&
       !stood.enlarged &&
       stood.owner?.type === 'household' &&
       stood.owner.id === f.household
     )
-      stands.push(trayGift('enlarge', f, stood.tile));
-  } else for (const k of W.CHURCHES) sites.push(trayGift(k, f));
-  if (grinds) stands.push(has(grinds, 'millwalls'));
-  else sites.push(trayGift(M.siteFor(st, v) === null ? 'windmill' : 'mill', f));
-  return { sites, stands };
+      parts.push(trayGift('enlarge', f, stood.tile));
+  }
+  return {
+    churches: W.CHURCHES.map((k) => ({
+      ...(stood && stood.kind === k ? has(stood) : trayGift(k, f, stood ? stood.tile : undefined)),
+      size: { chapel: 'Chapel', 'church/small': 'Small', church: 'Big' }[k],
+    })),
+    small: [
+      grinds
+        ? { ...has(grinds), more: inStone(grinds, 'millwalls') || undefined }
+        : trayGift(M.siteFor(st, v) === null ? 'windmill' : 'mill', f),
+      trayGift('bridge', f),
+    ],
+    parts: parts.filter(Boolean),
+  };
 }
 // The given work on tile i in its own panel, or null: its name, its facts, the switch for hired hands while the household builds it, and
 // for the head who may the act that goes on with it or enlarges it

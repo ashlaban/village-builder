@@ -54,6 +54,18 @@ retired pawn's, played or not (principle "Every act is a pawn's"); `docs/plans/V
 - **Service:** a landless adult may take service where labour is short: below 1 hand (members 14–59, not retired) per field. An unmarried landless adult asks for a place on its asking day, and a head short of hands offers one; the place is in its own village or one within a day's walk (12 h), and the servant walks there (Between villages). Board and a wage: for each year served the master's household owes its servant `SERVICE.wage` (12 rations of grain) at the year's reckoning, as an obligation of the kind `wage`, paid from its grain above its floor into the servant's stake where it lies, or to its new household once it has left (Kim, 24 Dec), what cannot be paid owed on; a servant owed more than `SERVICE.unpaid` (2) years' wages goes home to a parent's household the day it is owed that much, else asks for a place with another master (Kim, 9 Dec); a household below its floor takes no new servant (VB-637).
 - **A start in life:** a cow and a few ewes from the family's share give a new household its start.
 
+### A child's say (Kim, 28 December 2026)
+
+A played child is not its guardian: the player plays the child, the guardian runs the farm, and the child has a say in it.
+
+| Aspect | Design | Status |
+| --- | --- | --- |
+| Asking for work | Where a head adds work to the household's plan, a child under 18 asks its head for it. The head answers at once, by how close the two are, the hands the farm has to spare and the child's age; any age may ask, a small child is humoured less, and a no comes with its reason. A yes puts the work in the household's plan; a no is a memory of the child's, as any refusal is | Decided, Kim, 28 Dec |
+| What the answer weighs | The sum of the weights `CHILDASK` (`sim/childask`), yes above 0: also a large task is granted less easily, and each wish that still stands in the plan makes the next harder. Work about the farm may be asked for; the household's dealings with others and the lives of its animals are the head's to settle | Proposed |
+| A child without parents | It asks its guardian too, though it is the holder | Decided, Kim, 28 Dec; not built |
+| Large choices | The child's no stops its being sent away to be raised, and a field sold for debt | Decided, Kim, 28 Dec; not built |
+| Coming of age | At 18 the child may ask the parent for the farm, who answers by closeness and its own age, but the village's widow custom decides: where the widow keeps the farm for life, or outright, the child asks; where she keeps it until the heir is of age, it passes on that day | Decided, Kim, 28 Dec; not built |
+
 ### Moving out through Decisions (Kim, 5 December 2026)
 
 A move is a Decision (the Decision record, its screen, alert and event screen: section 7,
