@@ -19,8 +19,7 @@ import { isHand } from './ages.ts';
 import { taskPlan, headOf } from './steps.ts';
 import { agenda } from './strip.ts';
 import { projectsOf } from './projects.ts';
-import { cottageAt, clearingLeft } from './expansion.ts';
-import { COTTAGE } from './cottageplan.ts';
+import { finished, clearingLeft } from './expansion.ts';
 
 // min: the hand-hours from which the plan's other work is a project (Kim, 18 Dec: about a day's work for one hand; work for one hand a
 // day or two hands half a day is the same); days: the year shown, in game days
@@ -401,7 +400,7 @@ const TORP_PACE = 4;
 function torpProjects(c: Ctx): Project[] {
   const out: Project[] = [];
   for (const p of projectsOf(c.st, 'household', c.hid)) {
-    if (p.what !== 'plot' || p.split || cottageAt(p) >= COTTAGE.length) continue;
+    if (p.what !== 'plot' || p.split || finished(p)) continue;
     const left = p.steps.map((s) => {
       const tiles = (s.places || []) as SitePlace[];
       return s.kind === 'clear'

@@ -167,6 +167,8 @@ function become(st: State, fac: Facility, kind: string, to: PartyRef) {
   fac.stage = FACILITY[kind].stages.length;
   handOver(st, fac, to);
 }
+// @state facility.fell: the game hour it fell in at the end of its structure; absent until then, and gone once work on it begins again
+//   or it stands. It tells a building fallen in from one given up half built (sim/facilities stateOf). Written only here.
 // ---- walls of stone (VB-370): a farm's outbuilding whose timber walls were taken down and laid in stone (sim/stonewalls) ----
 // @state facility.walls: 'stone' once they are laid, absent for timber; gone when it falls in. Written only here.
 // @tunable WALLED: what stone walls leave of a building's loss of condition a year (`wear`: its roof and doors wear on) and of its
@@ -192,6 +194,7 @@ function wallIn(st: State, fac: Facility) {
 function raiseOn(st: State, plan: ProjectPlan) {
   const fac = plan.facility === undefined ? null : st.facilities[plan.facility];
   if (!fac || fac.built !== null) return false;
+  delete fac.fell;
   fac.stage++;
   fac.done = 0;
   const farm = fac.farm !== undefined;
@@ -209,6 +212,7 @@ function raiseOn(st: State, plan: ProjectPlan) {
 // The hours done on fac's open stage (sim/facilities worked).
 function workedOn(fac: Facility, done: number) {
   fac.done = done;
+  if (done > 0) delete fac.fell; // being built anew
 }
 // fac mended whole (sim/facilities' job kind mendfacility), its structure as it stands now.
 function mend(st: State, fac: Facility, structure: number) {
@@ -243,7 +247,7 @@ const standing = (st: State, f: Farmstead, kind: string) => {
 // a half-built one (stepsOn, foundOn). A kind with its own end (`fell`: a well silts up, sim/wells) is told.
 function fallIn(st: State, fac: Facility) {
   delete fac.walls;
-  Object.assign(fac, { built: null, stage: 0, done: 0, condition: 1, condAt: st.t, structure: 1 });
+  Object.assign(fac, { built: null, stage: 0, done: 0, condition: 1, condAt: st.t, structure: 1, fell: st.t });
   FACILITY[fac.kind].fell?.(st, fac);
   if (fac.farm !== undefined) {
     st.biomeDirty.add(fac.tile);
@@ -274,6 +278,7 @@ const facilityName = (st: State, plan: ProjectPlan): string | null =>
 function standsWhole(st: State, kind: string, tile: number, of: PartyRef | Farmstead) {
   const had = 'house' in of ? ofFarm(st, of, kind) : at(st, tile),
     fac = had && had.kind === kind ? had : make(st, kind, tile, of);
+  delete fac.fell;
   Object.assign(fac, {
     stage: FACILITY[kind].stages.length,
     done: 0,
