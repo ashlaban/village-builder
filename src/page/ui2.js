@@ -194,7 +194,6 @@ function u2Init() {
       <button type="button" class="u2-corner u2-dbg" id="u2Dbg" aria-expanded="false" aria-label="Debug" title="Debug">
         ${ICON.bug}</button></div>
     <div class="u2-acol" id="u2Acol" role="group" aria-label="Alerts" hidden></div>
-    <div class="u2-help u2-card" id="u2Help" role="status" hidden></div>
     <div class="u2-lens" id="u2Lens" role="group" aria-label="What the map shows" hidden></div>
     <div class="u2-key" id="u2Key" hidden></div>
     <div class="u2-mid" id="u2Mid"><div class="u2-welcome u2-card" id="u2Welcome" hidden></div></div>

@@ -67,8 +67,7 @@ function buildView(i, hh, f) {
   const title = i === f.house ? f.name : VB['world/biomes'].BIOMES[w.biome[i]].name;
   const settled = holdsRole('household') && !campOf(f),
     alderman = holdsRole('village');
-  // a bridge or a church for the village (page/ui2work): chosen at the farm and placed on the land, or here if this tile would take one
-  if (settled && i === f.house) acts.push(...giftPicks(f));
+  // a bridge or a church for the village (page/ui2work), if this tile would take one
   const gift = settled && i !== f.house ? giftAt(i, pawn, hh) : null;
   if (gift && gift.what && gift.why === null) {
     const may = VB['sim/works'].worksAt(st, hh, i);
@@ -93,7 +92,7 @@ function buildView(i, hh, f) {
         go: !acts.length,
       }),
     );
-  if (!acts.length)
+  if (!acts.length && i !== f.house)
     facts.push({
       k: 'none',
       icon: actIcon('no'),

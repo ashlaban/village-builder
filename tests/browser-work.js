@@ -1,6 +1,6 @@
 // @suite extended
-// A church given from the build mode (Kim, 27 Dec 2026; page/ui2work): the farm's ring has Give, which unfolds Bridge and Church; Church marks
-// the tiles that would take one, a tap on one offers it with its cost, and a second tap of the act puts it into the plan.
+// A church given from the build menu (Kim, 27 and 28 Dec 2026; page/ui2tray, page/ui2work): under New site, the big church marks the hexes that
+// would take one, a tap on one says what it would be there, and Build puts it into the plan; the chapel that stands, and the mill, the same way.
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
   fs = require('fs'),
@@ -31,69 +31,72 @@ assert(html.includes('window.__work'), 'page hook exists');
     await page.locator('button', { hasText: 'Play as' }).first().click();
     await page.waitForFunction(() => !document.getElementById('u2').hidden);
     const at = (js) => page.evaluate((s) => window.__work(s), js),
-      act = (sel) => page.locator(`.u2-ract${sel}`).first();
-    // the map near the farm, its house open in the build mode; the island's few people are enough for a church
+      tap = (sel) => page.locator(sel).first().click(),
+      part = (k) => tap(`.u2-tpart[data-k="${k}"]`),
+      pick = (k) => tap(`.u2-ttile[data-k="${k}"]`),
+      build = () => tap('[data-hud="traybuild"]'),
+      given = (tile) =>
+        at(`planNow().tasks.filter((t) => t.kind === 'publicwork' && t.site === ${tile}).map((t) => t.what).join()`),
+      // the marked hex nearest the farm, tapped as the map's tap does
+      choose = () =>
+        at(`{ const { f } = playedHouse(), d = (a) => Math.hypot(w.hx[a] - w.hx[f.house], w.hy[a] - w.hy[f.house]),
+          t = [...placeTiles(f)].sort((a, b) => d(a) - d(b))[0] ?? -1; trayTap(t); t; }`);
+    // the map near the farm, in the build mode; the island's few people are enough for a church
     await at(`setSpeed(0); for (const k of VB['sim/works'].CHURCHES) VB['sim/works'].WORKS.flock[k] = 0; buildMode(); stopIntro(); cam.z = zt = 60 / w.HW;
-      ui.at = playedHouse().f.house; centreOn(ui.at); redraw('all');`);
+      centreOn(playedHouse().f.house); redraw('all');`);
     await dismissLife(page);
-    await act('[data-hud="ringgrp"]:has-text("Give")').click();
-    await act('[data-hud="buildpick"][data-what="church"]').click();
-    if (!(await at('ui.place'))) await act('[data-hud="buildpick"][data-what="church"]').click(); // the first tap names it
+    await part('site');
+    await pick('church');
     assert.strictEqual(await at('ui.place'), 'church', 'its place is being chosen');
-    const tile = await at(`{ const { f } = playedHouse(); ui.at = [...placeTiles(f)].sort((a, b) =>
-      Math.hypot(w.hx[a] - w.hx[f.house], w.hy[a] - w.hy[f.house]) - Math.hypot(w.hx[b] - w.hx[f.house], w.hy[b] - w.hy[f.house]))[0];
-      centreOn(ui.at); redraw('all'); ui.at; }`);
+    assert.ok(await page.locator('.u2-tgo').isDisabled(), 'no Build before a hex is chosen');
+    const tile = await choose();
     assert.ok(tile >= 0, 'a tile is marked');
-    const give = act('[data-hud="giftput"]');
-    await give.click();
-    if ((await at('ui.place')) === 'church') await give.click(); // the first tap unfolds what it takes
-    const tasks = await at(
-      `JSON.stringify(planNow().tasks.filter((t) => t.kind === 'publicwork').map((t) => [t.site, t.what]))`,
-    );
-    assert.strictEqual(tasks, JSON.stringify([[tile, 'church']]), 'it is in the plan');
-    // the village's chapel, set down by hand: its walls in stone are offered on its tile, and go into the plan
+    await build();
+    assert.strictEqual(await given(tile), 'church', 'it is in the plan');
+    // the village's chapel, set down by hand: under Expand, with its walls in stone and the larger churches, its hex known
     const chapel = await at(`{ const { f, hh } = playedHouse(), R = VB['sim/facilityrecords'], W = VB['sim/works'],
         t = [...Array(w.N).keys()].find((j) => j !== ${tile} && W.placeWhy(st, f, 'chapel', j) === null), c = R.make(st, 'chapel', t, { type: 'household', id: hh.id });
-      Object.assign(c, { giver: hh.holder, from: f.id, stage: 5, built: st.t });
-      ui.place = null; ui.at = t; centreOn(t); redraw('all'); t; }`),
-      planned = () =>
-        at(
-          `JSON.stringify(planNow().tasks.filter((t) => t.kind === 'publicwork' && t.site === ${chapel}).map((t) => t.what))`,
-        ),
-      walls = act('[data-hud="giftput"][data-what="stonechurch"]');
-    // folded under Give with the larger churches, once the tile's ring is drawn
-    const fold = act('[data-hud="ringgrp"]:has-text("Give")');
-    await fold.waitFor();
-    if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
-    await walls.click();
-    if ((await planned()) === '[]') await walls.click();
-    assert.strictEqual(await planned(), '["stonechurch"]', 'its walls in stone are in the plan');
+      Object.assign(c, { giver: hh.holder, from: f.id, stage: 5, built: st.t }); redraw('all'); t; }`);
+    assert.deepStrictEqual(
+      await at(`{ const V = trayVillage(playedHouse().f), k = (x) => x.k;
+        [V.sites.map(k).filter((x) => /ch(urch|apel)/.test(x)), V.stands.map(k).filter((x) => /ch(urch|apel)/.test(x))]; }`),
+      [[], ['chapel', 'church/small', 'church']],
+      'with a chapel, a church is no new site',
+    );
+    await part('expand');
+    await pick('chapel');
+    await build();
+    assert.strictEqual(await given(chapel), 'stonechurch', 'its walls in stone are in the plan');
     await at(
       `{ const c = VB['sim/facilityrecords'].at(st, ${chapel}); c.walls = 'stone'; c.enlarged = undefined; redraw('all'); }`,
     );
-    await page.waitForTimeout(300);
-    // a mill for the village, where it has no brook for one: the same way (Kim, 27 Dec 2026; sim/millgift)
+    // a mill for the village: the one its land has a place for (Kim, 27 Dec 2026; sim/millgift)
     const mill = await at(`{ const { f } = playedHouse(), v = st.villages[f.village], M = VB['sim/mill'];
       M.siteFor(st, v) === null ? 'windmill' : 'mill'; }`);
-    await at(`ui.at = playedHouse().f.house; centreOn(ui.at); redraw('all');`);
-    await page.waitForTimeout(500); // the ring is drawn anew at the house
-    const pick = act(`[data-hud="buildpick"][data-what="${mill}"]`);
-    if (!(await pick.isVisible())) await act('[data-hud="ringgrp"]:has-text("Give")').click();
-    await pick.click();
-    if (!(await at('ui.place'))) await pick.click();
-    const site = await at(
-      `{ const { f } = playedHouse(); ui.at = [...placeTiles(f)][0] ?? -1; centreOn(ui.at); redraw('all'); ui.at; }`,
-    );
+    await part('site');
+    await pick(mill);
+    const site = await choose();
     assert.ok(site >= 0, `a tile is marked for the ${mill}`);
-    await give.click();
-    if ((await at('ui.place')) === mill) await give.click();
-    assert.strictEqual(
-      await at(
-        `planNow().tasks.filter((t) => t.kind === 'publicwork' && t.site === ${site}).map((t) => t.what).join()`,
-      ),
-      `${mill}/given`,
-      'the mill is in the plan',
-    );
+    await build();
+    assert.strictEqual(await given(site), `${mill}/given`, 'the mill is in the plan');
+    // a bridge, where a river runs near
+    const river = await at(`{ const { f, hh } = playedHouse(), v = st.villages[f.village], { hexSteps } = VB['sim/hex'];
+      const t = [...Array(w.N).keys()].find((j) => w.river[j] && hexSteps(w, j, v.center) <= 6 && VB['sim/works'].worksAt(st, hh, j)[0] === 'bridge') ?? -1;
+      if (t >= 0) { centreOn(t); redraw('all'); trayPick('bridge'); trayTap(t); } t; }`);
+    if (river >= 0) {
+      await build();
+      assert.strictEqual(await given(river), 'bridge', 'the bridge is in the plan');
+    }
+    // the village's green, on a hex that takes it, and then its well: its alderman's, ordered from the tray
+    await at(`{ const { f, id } = playedHouse(), v = st.villages[f.village]; v.alderman = id; v.green = false; v.well = null;
+      centreOn(f.house); ui.tray = 'site'; trayPick(null); redraw('all'); }`);
+    await pick('green');
+    assert.ok((await choose()) >= 0, 'a hex is marked for the green');
+    await build();
+    const works = () =>
+      at(`VB['sim/projects'].projectsOf(st, 'village', playedHouse().f.village).map((p) => p.what).join()`);
+    assert.match(await works(), /green/, 'the green is laid out');
+    assert.strictEqual(await at(`trayGreen(st.villages[playedHouse().f.village]).s`), 'build');
     // a mill standing in stone is drawn, of either kind, and its panel names its giver
     for (const kind of ['mill', 'windmill']) {
       await at(`{ const { hh, f } = playedHouse(), v = st.villages[f.village], R = VB['sim/facilityrecords'], M = VB['sim/mill'];

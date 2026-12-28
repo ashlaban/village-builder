@@ -341,6 +341,22 @@ const ALERT_GO = [
       torpPick(+d.pawn);
     },
   },
+  // a building of the household's own: the build menu, its card open (page/ui2tray): go {build}
+  {
+    hud: 'openBuild',
+    is: (g) => !!g.build,
+    data: (g) => ({ k: g.build }),
+    icon: () => actIcon('build'),
+    label: () => 'Build',
+    say: () => 'Open it in the build menu',
+    tap: (d) => {
+      ui.yinfo = null;
+      buildMode();
+      ui.tray = 'expand';
+      if (ui.tpick !== d.k) trayPick(d.k);
+      redraw('all');
+    },
+  },
   // the cull (page/ui2cull): the map centred on the house, its card open as the cull's: go {tile, cull}
   {
     hud: 'openCull',
