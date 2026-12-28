@@ -13,7 +13,7 @@ import { dailyNeed } from './hunger.ts';
 import { outlookNow } from './outlook.ts';
 import { PEAT, SEASON_DAYS, WEEK_DAYS } from './rules.ts';
 import { headSkill } from './seasonal.ts';
-import { movedSince } from './stores.ts';
+import { movedSince, type Kept } from './stores.ts';
 import { byHand } from './steps.ts';
 
 // @tunable SURPRISE (Proposed, 25 Dec 2026): how far the year's balance of a supply moves, in days of its need, before the head notices:
@@ -30,7 +30,7 @@ VB.counter(
 // ---- what the head knows moved the balance, as it agreed to it (Kim, 26 Dec 2026: what it has agreed counts as promised) ----
 // The reasons of the household's ledger (sim/stores KINDS) that are its head's own dealings: grain and wood lent, given, sold, dealt at a
 // fair or by a party, paid as a wage or rent; and the timber of its own felling and building brought home ('timber', 'moving').
-const DEALT = new Set(['loan', 'gift', 'sale', 'fair', 'party', 'wage', 'rent', 'timber', 'moving']);
+const DEALT = new Set<Kept>(['loan', 'gift', 'sale', 'fair', 'party', 'wage', 'rent', 'timber', 'moving']);
 // What the outlook counts of supply s as promised: agreed, or lying where the household left it, and not yet home.
 const promisedOf = (s: Supply) => s.parts.intakes.reduce((n, x) => (x.what === 'promised' ? n + x.n : n), 0);
 // How far the head's own dealings since hour `t` moved its food and fuel, in rations and loads.

@@ -3,6 +3,7 @@
 // reserve), 10 rations of grain and 4 hours a barrel, which keeps one season; poured at a wedding or a funeral ale by the host household, a
 // barrel to 20 guests, used up through sim/stores with the reason 'pour'; each guest remembers the host (SOCIAL.memories.ale) and the host's
 // holder gains 0.005 standing a guest served in the last 3 years.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const VB = require('../src/load.js'),
   G = VB.gen,
@@ -51,13 +52,9 @@ assert.strictEqual(S.aleOf(st, hh), 1, 'a barrel');
 assert.ok(Math.abs(Sim.grainOf(hh) - floor) < 1e-9, 'it took the surplus only');
 assert.ok(Sim.grainOf(hh) >= floor, 'the household is left at its floor');
 assert.strictEqual(jobs(autumn(3)).length, 0, 'no second barrel while one is held');
-const e = hh.ledger.filter((x) => x.kind === 'brew');
 assert.deepStrictEqual(
-  e.map((x) => [x.good, x.n]),
-  [
-    ['grain', -BREW.grain],
-    ['ale', 1],
-  ],
+  ['grain', 'ale'].map((good) => moved(hh, 'brew', good)),
+  [-BREW.grain, 1],
   'booked with its reason',
 );
 // 3. Ale keeps as every stored good, a share a year (BREW.aleLoss), but a barrel sours whole: the days' shares are summed in a tally
@@ -163,10 +160,7 @@ assert.deepStrictEqual(
   run(o2);
   assert.strictEqual(S.aleOf(s2, host), 0, 'the barrel is used up');
   assert.strictEqual(host.poured.length, 1);
-  assert.ok(
-    host.ledger.some((x) => x.kind === 'pour' && x.good === 'ale' && x.n === -1),
-    'booked with its reason',
-  );
+  assert.ok(moved(host, 'pour', 'ale') === -1, 'booked with its reason');
   const ale = Soc.standingParts(s2, s2.pawns[host.holder]).find((x) => x[0] === 'Ale poured');
   assert.ok(
     ale && Math.abs(ale[1] - 3 * BREW.standing) < 1e-9,

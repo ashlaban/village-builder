@@ -780,9 +780,9 @@ function makeState(
   //   sim/heirs) and ward (the minor's id),
   //   (its counted goods, meals, wood and hay among them: household.goods, and its stone by rock: household.stone, both sim/stores)
   //   boat (null or the household's fishing boat; sim/drying; VB-300),
-  //   ledger[] ({t, kind, n, good, pawn?, stake?}; sim/stores; signed movements by good; 'harvest', 'gift', 'meat', 'milk', 'butter' (rations made;
-  //   sim/byre)); kinds not in Stores.ROUTINE only (VB-204), kept three years and emptied when the household dissolves,
-  //   totals[] ({year, kind, good, n, count}; sim/stores; the routine kinds summed per calendar year, kind and good, n signed; three years),
+  //   ledger[] ({t, kind, n, good, pawn?, stake?}; sim/stores; signed movements by good, of the kinds the game reads one by one
+  //   only (sim/stores MOVEMENTS: 'harvest', 'gift', 'sale' ...), each kept its kind's years and all emptied when the household dissolves),
+  //   totals[] ({year, kind, good, n, count}; sim/stores; the other kinds (Stores.ROUTINE) summed per calendar year, kind, good and sign of n; three years),
   //   hungryDays, seedSeason (the season the seed was last eaten in and told; sim/hunger), hunger (mean of members'),
   //   cold (0..1, the mean of coldLog over HUNGER.days) and coldLog[] (the last days' cold, each the wood the fire lacked over winter's use;
   //   empty when warm that long; sim/hunger, VB-327),

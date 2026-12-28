@@ -4,6 +4,7 @@
 // village's outland or wilderness, searched when the want opens and kept; an endless tile stays endless; bog iron regains a load a year up
 // to its first amount, clay nothing; a save keeps the tiles and the stores, and one without them loads with none dug.
 // Populous at seed 9 on the small island of tests/lib/probe.js (VB-855), half a year: households dig and the state keeps its invariants.
+const { moved } = require('./lib/moved.js');
 const VB = require('../src/load.js'),
   Sim = VB.sim,
   { island } = require('./lib/probe.js'),
@@ -98,8 +99,7 @@ if (hc) {
     w.depositLeft[t] === before - 1 && hc.goods.clay === 1,
     `a load: the tile ${before} -> ${w.depositLeft[t]}, the store ${hc.goods.clay}`,
   );
-  const e = hc.ledger[hc.ledger.length - 1];
-  check(e.kind === 'dig' && e.good === 'clay' && e.n === 1, `through the ledger: ${JSON.stringify(e)}`);
+  check(moved(hc, 'dig', 'clay') === 1, `booked with its reason: ${moved(hc, 'dig', 'clay')}`);
   check(
     w.depositFull[t] === before && w.dugDay[t] === Math.floor(st.t / DAY) + 1,
     'its first amount and the day are kept',

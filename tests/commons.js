@@ -5,6 +5,7 @@
 // basis), then hoed, sown with seed from the village store, reaped and hauled to the green, its grain into the village store. The priority
 // of its tasks is the village's custom `commons`: the village duty's less 2, as it, or plus 2. Help a household was given leans its people
 // towards the next higher option. On a small constructed state; the invariants hold, and a save keeps it.
+const { moved } = require('./lib/moved.js');
 const assert = require('assert');
 const routinesOf = (plan) => VB['sim/steps'].routinesOf(plan); // a village's routines, its year's steps
 const VB = require('../src/load.js'),
@@ -142,7 +143,7 @@ const fd = Commons.fieldsOf(v)[0];
 assert.ok(fd, 'the ground is broken: a common field');
 assert.strictEqual(st.owner[fd.tile], -v.id - 1, "the field is the village's");
 assert.ok(sown, 'it is sown');
-const seed = v.ledger.filter((e) => e.kind === 'seed').reduce((n, e) => n - e.n, 0);
+const seed = -moved(v, 'seed');
 assert.ok(seed > 0, 'its seed came from the village store');
 assert.ok(
   harvest > 0,
