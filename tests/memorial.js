@@ -174,6 +174,8 @@ check(!Mem.wantsLoad(st, hh2), 'a load held: none wanted');
     dead = st.pawns[hh.holder],
     widow = Sim.spouseOf(st, dead.id),
     child = hh.members.map((k) => st.pawns[k]).find((p) => p.father === dead.id || p.mother === dead.id);
+  for (const s of st.cenv.settlements)
+    s.practice[VB['sim/customs'].IDX.widow] = VB['sim/customs'].optIndex('widow', 'life');
   dead.standing = 99; // lint-allow: owner a test's pawn
   Sim.killPawn(st, dead.id, 'illness');
   check(hh.holder === widow && st.pawns[widow].inherited?.dead === dead.id, 'the widow or widower has the claim');

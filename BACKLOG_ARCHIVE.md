@@ -1222,3 +1222,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2421](backlog/VB-2421.md) | Every building on the farm can be the goal | - | 2 | M | The goal flag on every building of the farm |
 | [VB-2419](backlog/VB-2419.md) | Firewood, timber and new work in the Projects panel | - | 1 | M | The store as rows on the projects' timeline, the amount of firewood, and a row that adds work |
 | [VB-2420](backlog/VB-2420.md) | An alderman plans a village church | ship | 1 | S | An alderman has his village raise a church of the size and place he chooses, no vote asked |
+| [VB-2422](backlog/VB-2422.md) | A child heir takes the farm at 18 | ship | 1 | S | By the widow's usual custom a surviving parent holds the farm only until the heir is 18; the heir then takes it over |

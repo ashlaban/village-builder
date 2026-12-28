@@ -63,7 +63,7 @@ const DIMS = [
     m: 0.45,
     opts: [
       ['life', 'Keeps the farm for life'],
-      ['keep', 'Keeps a right to her keep'],
+      ['keep', 'Holds it until the heir is 18'],
       ['outright', 'Inherits outright'],
     ],
   },
@@ -303,7 +303,7 @@ const ARCHETYPES: Record<string, Record<string, string>> = {
     daughterShare: 'half',
     heirCount: 'buyout',
     lotPaid: 'part',
-    widow: 'life',
+    widow: 'keep',
     heirSex: 'sonsFirst',
     voice: 'landholders',
     birthOrder: 'eldest',

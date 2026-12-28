@@ -31,7 +31,7 @@ Gender eligibility, number of heirs, timing of succession and claims on empty fa
 | A daughter's share | Equal to a son's; half a son's (*systerlott*) | Half | 0.65 |
 | How many heirs | One heir takes all; one heir buys out the rest; land split between heirs | Buys out the rest | 0.55 |
 | When a child's lot is paid (`lotPaid`; Kim, 8 Dec) | At the parents' death (nothing given as a child leaves); part as the child leaves (a dowry, a portion, a torp: an advance on the lot), the rest at the death; in full as the child leaves (paid out, no part in the division) | Part as the child leaves | 0.5 |
-| The widow | Keeps the farm for life; keeps a right to her keep; inherits outright | For life | 0.45 |
+| The widow | Keeps the farm for life; holds it until the heir is 18; inherits outright | Until the heir is 18 (Decided, Kim, 28 Dec) | 0.45 |
 | Who can inherit | Sons only; sons first; any child; daughters first | Sons first | 0.35 |
 | A member's own making (`memberMaking`; 25 Nov, Proposed: section 7, Aims and personal goods) | The maker keeps it; the household takes a share (a quarter); the household takes all until the member marries or leaves | The maker keeps it | 0.7 (Proposed) |
 | A person's goods at death (`personalEstate`; 25 Nov, Proposed) | The spouse, the children, the household, kin, the village (one value for now) | That order | none until a second value |

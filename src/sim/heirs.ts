@@ -123,7 +123,8 @@ function moveTo(st: State, id: number, hhId: number, text = null, carry = true, 
 // the holder's spouse, takes a larger farm as its heir: handOn's 'heir') or 'claim' (a landless adult takes a farm left with no heir;
 // nobody is owed shares of it) or 'reclaim' (the old holder, retired in the house, given the farm back by a hearing of its keep, VB-1315:
 // the holder it displaces stays a member, not retired, and nobody is owed shares). An heir who holds a place, or lives on a spouse's,
-// hands that place on first (heirsPlace; VB-1141). `from`: the dead holder of an inheritance asked (VB-1142), taken up by the heir, who
+// hands that place on first (heirsPlace; VB-1141). Or 'of age': the surviving parent held it until the heir was 18 (comeOfAge), and works on
+// in the house, not retired. `from`: the dead holder of an inheritance asked (VB-1142), taken up by the heir, who
 // holds already, or renounced by it to the next: the stone is for the dead, and the one who renounces keeps its goodwill, with the share
 // the dead holder left it (succession).
 // Pawn id moves to household target (the move command), for this module's acts.
@@ -189,6 +190,20 @@ function payShare(st: State, hh: Household, q: number, due: number, own: boolean
     lead = due - paid - metal;
   return { paid, metal, animals: to !== null && lead > 0 ? payInAnimals(st, hh, st.households[to], lead) : 0 };
 }
+// How an heir came to take over from `op`, in words after "takes over the farm" (transfer's reasons)
+function tookOver(op: Pawn, reason: string) {
+  const who = op ? fullName(op) : '',
+    words: Record<string, string> = {
+      death: ` after ${who}`,
+      marriage: ' on marrying',
+      'married away': ` as ${who} marries away`,
+      'inherited away': ` as ${who} moves away`, // the heir to another farm, or its spouse: op holds this one either way
+      claim: `, left with no heir when ${who} ${op.alive ? 'moved away' : 'died'}`,
+      reclaim: ` again, given back by the meeting for a keep kept short by ${who}`,
+      'of age': `, come of age, from ${who}`,
+    };
+  return words[reason] ?? ' as the old holder retires';
+}
 function transfer(st: State, hh: Household, heir: number, reason: string, from = null) {
   const f = st.farmsteads[hh.farmstead],
     cu = farmPractice(st, f),
@@ -237,7 +252,7 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
   if (old !== heir) emit(st, 'newHead', { household: hh.id }); // the head's bias, drawn once (sim/plans, VB-254)
   noteLine(st, f);
   // at a retirement or a death a share of its goodwill passes on (design.md, Who books), but not from an heir who renounces (above)
-  if (op && op.id === old && old !== heir && (reason === 'retirement' || reason === 'death'))
+  if (op && op.id === old && old !== heir && (reason === 'retirement' || reason === 'death' || reason === 'of age'))
     passGoodwill(st, old, heir, GOODWILL.share);
   if (reason === 'reclaim') {
     // the farm given back to its old holder by a hearing of its keep (VB-1315): it and its spouse hold again, retired no longer
@@ -246,7 +261,7 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
         st.pawns[id].retired = false;
         noteRoles(id);
       }
-  } else if (op && op.alive && op.household === hh.id && op.id !== heir) {
+  } else if (op && op.alive && op.household === hh.id && op.id !== heir && reason !== 'of age') {
     op.retired = true;
     noteRoles(op.id);
     bookKeep(st, hh, op.id, true);
@@ -297,26 +312,12 @@ function transfer(st: State, hh: Household, heir: number, reason: string, from =
   }
   if (cu.heirCount !== 'one' && reason !== 'claim' && reason !== 'reclaim') Terms.settleAdvance(st, heir, hh);
   personEvent(st, heir, 'inherited', `Took over ${f.name} (${reason})`, false); // recorded below
-  log(
-    st,
-    `${fullName(hp)} takes over ${f.name}` +
-      `${
-        reason === 'death'
-          ? ` after ${fullName(op)}`
-          : reason === 'marriage'
-            ? ' on marrying'
-            : reason === 'married away'
-              ? ` as ${fullName(op)} marries away`
-              : reason === 'inherited away'
-                ? ` as ${fullName(op)} moves away` // the heir to another farm, or its spouse: op holds this one either way
-                : reason === 'claim'
-                  ? `, left with no heir when ${fullName(op)} ${op.alive ? 'moved away' : 'died'}`
-                  : reason === 'reclaim'
-                    ? ` again, given back by the meeting for a keep kept short by ${fullName(op)}`
-                    : ' as the old holder retires'
-      }.`,
-    { kind: 'inherited', pawn: heir, other: op ? op.id : null, ...atHousehold(st, hh) },
-  );
+  log(st, `${fullName(hp)} takes over ${f.name}${tookOver(op, reason)}.`, {
+    kind: 'inherited',
+    pawn: heir,
+    other: op ? op.id : null,
+    ...atHousehold(st, hh),
+  });
   st.visualDirty = true;
 }
 // Whether households a's and b's villages lie within walking reach of each other (VB-290), or one is rowed over now (sim/ferrying).
@@ -660,8 +661,11 @@ function setGuardian(st: State, hh: Household, ward: number) {
   hh.guardian = guardianOf(st, hh, ward);
   hh.ward = ward;
 }
-// Daily: a ward who has turned 18 needs no guardian; a ward who holds the farm takes charge of it.
+// Daily: a ward who has turned 18 needs no guardian; a ward who holds the farm takes charge of it, and one whose surviving parent held it
+// until then, by the widow's custom `keep`, takes it over that day, where it is still the first in line and has no place of its own (Kim, 28
+// Dec 2026).
 function comeOfAge(st: State) {
+  const due: [Household, number][] = [];
   for (const liveId of st.liveHouseholds ?? []) {
     const hh = st.households[liveId];
     if (hh.dissolved || hh.guardian === undefined || hh.guardian === null) continue;
@@ -669,7 +673,9 @@ function comeOfAge(st: State) {
       throw new Error(`comeOfAge: household ${hh.id} has a guardian and no ward`);
     const ward = st.pawns[hh.ward];
     if (ward.alive && !ofAge(st, ward)) continue;
+    const held = hh.guardian === hh.holder;
     hh.guardian = null;
+    if (held && ward.alive) due.push([hh, ward.id]);
     if (ward.alive && hh.holder === ward.id)
       personEvent(
         st,
@@ -678,6 +684,13 @@ function comeOfAge(st: State) {
         `Came of age and took charge of ${st.farmsteads[hh.farmstead].name}`,
         atHousehold(st, hh),
       );
+  }
+  for (const [hh, id] of due) {
+    const cu = farmPractice(st, st.farmsteads[hh.farmstead]);
+    if (hh.dissolved || cu.widow !== 'keep' || heirsPlace(st, id)) continue;
+    if (heirRanking(st, hh, cu)[0] !== id) continue;
+    transfer(st, hh, id, 'of age');
+    refreshRoles(st);
   }
 }
 // The heir who takes the farm: the first in line, but when no adult is left in the house to be a minor's guardian (other than `leaving`),
@@ -709,7 +722,7 @@ function diedAt(p: Pawn) {
   if (p.died === null) throw new Error(`diedAt: pawn ${p.id} has not died`);
   return p.died;
 }
-// How a surviving spouse holds the farm and until when, in words: under "a right to her keep" only for a minor heir, or, with no heir at
+// How a surviving spouse holds the farm and until when, in words: under `keep` only for a minor heir, or, with no heir at
 // all, as the one left on the farm.
 function widowTerms(st: State, custom: string, heir: number | null) {
   if (custom === 'outright') return ['outright', ' as her own'];

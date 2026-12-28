@@ -184,7 +184,7 @@ function chipsOf(id) {
     death: 'The farm, at the holder’s death',
     age60: 'The farm, when the holder is 60',
   };
-  const widowed = { life: 'keeps the farm', keep: 'a right to her keep', outright: 'inherits outright' };
+  const widowed = { life: 'keeps the farm', keep: 'holds it until the heir is 18', outright: 'inherits outright' };
   const ownWork = ['sickle', 'Own work'],
     holderCan = [
       ['field', 'Places fields'],
