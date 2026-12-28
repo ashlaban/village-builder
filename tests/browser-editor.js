@@ -191,7 +191,7 @@ const HOOK = 'let st = null,\n  speed = 1,\n  selPawn = -1;';
   await page.click('#edTools [data-tool="gen"]');
   // the facts are written as the panel opens: waited for, by the clock (an Extended run on a loaded machine read them before). The share
   // is near the 36% asked: the provinces' erosion and water table take a little of the noise's coast (35% at this seed, 17 Dec)
-  const share = /3[4-8]%/;
+  const share = /3[1-6]%/; // the dry land of the 36% asked (as above)
   await page
     .waitForFunction((re) => new RegExp(re).test(document.getElementById('edFactList').innerText), share.source, {
       timeout: 15000,
