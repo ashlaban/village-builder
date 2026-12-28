@@ -35,8 +35,8 @@ const atLeast = (st: Now, p: Aged, s: Stage) => s === 'small' || ageOf(st, p) >=
 // Of age (an adult or old): holds a household and goes to law without a guardian or trust, inherits, serves, settles.
 const ofAge = (st: Now, p: Aged) => ageOf(st, p) >= AGES.adult;
 // Of an age to marry: a man from MARRIAGE.menFrom, a woman from MARRIAGE.womenFrom.
-const ofMarryingAge = (st: Now, p: Aged & Pick<Pawn, 'sex'>) =>
-  ageOf(st, p) >= (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+const marryingAge = (p: Pick<Pawn, 'sex'>) => (p.sex === 'm' ? MARRIAGE.menFrom : MARRIAGE.womenFrom);
+const ofMarryingAge = (st: Now, p: Aged & Pick<Pawn, 'sex'>) => ageOf(st, p) >= marryingAge(p);
 // A working hand: living, from youth until old age, and not retired.
 function isHand(st: Now, p: Aged & Pick<Pawn, 'alive' | 'retired'>) {
   if (!p.alive || p.retired) return false;
@@ -46,5 +46,5 @@ function isHand(st: Now, p: Aged & Pick<Pawn, 'alive' | 'retired'>) {
 // The food pawn p eats a game day, in rations: an adult's from youth on, a child's before.
 const rationOf = (st: State, p: Aged) => (ageOf(st, p) >= AGES.youth ? st.ECON.ration.adult : st.ECON.ration.child);
 
-export { AGES, ageOf, stage, atLeast, ofAge, ofMarryingAge, isHand, rationOf };
+export { AGES, ageOf, stage, atLeast, ofAge, marryingAge, ofMarryingAge, isHand, rationOf };
 export type { Stage };

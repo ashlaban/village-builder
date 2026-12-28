@@ -294,6 +294,9 @@ function kidActs(id, me) {
         asked ? 'No match can be asked for now' : `May marry from age ${AGES_OF().adult}`,
       );
   }
+  // the goal: a farm of its own (page/ui2goal shows the way there in the alert column)
+  if (!VB['sim/goal'].goalWhy(st, hh, st.farmsteads[hh.farmstead], `child/${id}`))
+    chips += goalFlag(hh, `child/${id}`, 'Goal: a farm');
   return chips || says
     ? `<div class="u2-kid">${chips ? `<div class="u2-row2">${chips}</div>` : ''}${more}${says}</div>`
     : '';

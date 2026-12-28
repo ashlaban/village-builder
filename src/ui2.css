@@ -9832,6 +9832,10 @@ body.ui2 #treeModes [data-mode]:not([data-mode='household']):not([data-mode='vil
   align-items: center;
   gap: 6px;
 }
+.u2-abody.u2-goal header h2 img {
+  width: 28px;
+  height: 28px;
+}
 .u2 .u2-goalflag {
   gap: 5px;
 }
