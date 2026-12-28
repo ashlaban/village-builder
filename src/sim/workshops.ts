@@ -9,6 +9,7 @@ import * as Norms from './norms.ts';
 import * as Records from './facilityrecords.ts';
 import * as Projects from './projects.ts';
 import * as Workmanship from './workmanship.ts';
+import type { Prereq } from './decisions.ts';
 import { declareMaking } from './makings.ts';
 import { issue } from './commands.ts';
 import { landRate } from './crops.ts';
@@ -85,6 +86,7 @@ function declareWorkshop(W: Workshop) {
   declareMaking(W.what, {
     small: true,
     why: (st: State, hh: Household, f: Farmstead) => whyNot(st, hh, f, W),
+    needs: (st: State, hh: Household) => needsOf(st, hh, W),
     begin: (st: State, hh: Household, f: Farmstead) => Records.stepsOn(st, W.what, f),
     made: (st: State, hh: Household, f: Farmstead, plan) => Records.foundOn(st, W.what, f, plan),
   });
@@ -94,21 +96,31 @@ const farmOf = (st: State, hh: Household) => {
   const f = hh.dissolved || hh.farmstead === null ? null : st.farmsteads[hh.farmstead];
   return f && f.household === hh.id ? f : null;
 };
-// How much more of a good household hh needs in its stores for workshop W, beyond what it holds back, what is a buyer's, and what it keeps
-// before the workshop
+// How much of a good household hh is to hold for workshop W: its loads, and before them what the household holds back, what is a buyer's
+// and what it keeps for itself first
+const needed = (st: State, hh: Household, W: Workshop, good: string) =>
+  W.takes[good] + (W.kept ? W.kept(st, hh, good) : 0) + Stores.reserved(st, hh, good) + Targets.heldFor(st, hh, good);
 const short = (st: State, hh: Household, W: Workshop, good: string) =>
-  W.takes[good] +
-  (W.kept ? W.kept(st, hh, good) : 0) +
-  Stores.reserved(st, hh, good) +
-  Targets.heldFor(st, hh, good) -
-  Stores.heldOf(hh, good);
+  needed(st, hh, W, good) - Stores.heldOf(hh, good);
+// What workshop W needs of household hh's stores, as data (sim/makings needs), one a good it takes, `k` the good. What it lacks is said
+// from this list, so the words and the rule are one.
+const needsOf = (st: State, hh: Household, W: Workshop): Prereq[] =>
+  Object.keys(W.takes).map((good) => ({
+    k: good,
+    sort: 'material',
+    have: Stores.heldOf(hh, good),
+    need: needed(st, hh, W, good),
+    unit: WORDS[good][1].split(' ')[0], // loads, or blooms
+    met: short(st, hh, W, good) <= 1e-9,
+  }));
 // What it lacks of all its loads, in words ("a smithy needs 3 more loads of stone and 1 more bloom of iron"), or null for nothing
 function lacks(st: State, hh: Household, W: Workshop) {
-  const out: string[] = [];
-  for (const good in W.takes) {
-    const k = Math.ceil(short(st, hh, W, good) - 1e-9);
-    if (k > 0) out.push(`${k} more ${WORDS[good][k === 1 ? 0 : 1]}`);
-  }
+  const out = needsOf(st, hh, W)
+    .filter((p) => !p.met)
+    .map((p) => {
+      const k = Math.ceil(p.need - p.have - 1e-9);
+      return `${k} more ${WORDS[p.k][k === 1 ? 0 : 1]}`;
+    });
   return out.length ? `a ${W.name} needs ${out.join(' and ')}` : null;
 }
 const none = (st: State, hh: Household, f: Farmstead, what: string) =>
