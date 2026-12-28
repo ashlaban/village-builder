@@ -46,12 +46,14 @@ assert.strictEqual(belongingOf('grain'), null);
 
 // 2. Registries: facility kinds, makings, cart kinds
 const MAKING_ROW = {
+  millwalls: 'mill',
   timberhouse: 'house',
   greathouse: 'house',
   decoration: 'house',
   rebuild: 'house',
   maintainwell: 'well',
   enlarge: 'church',
+  stonechurch: 'church',
 }; // the farmhouse is a rung of the house; a rebuilding, the house anew; maintaining, the well kept
 const NOT_THINGS = {
   heirFarm: 'a farm for the heir: land, not a belonging',

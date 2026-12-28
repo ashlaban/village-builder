@@ -92,7 +92,7 @@ function workOn(st: State, hh: Household) {
     hours += all - doneOf(st, j);
   }
   const own = Projects.hiresFor(st, hh.id);
-  if (kind === 'timber' && own) hours += Projects.workStep(own.steps[own.open]).hours; // the step itself, once its timber is there
+  if ((kind === 'timber' || kind === 'churchstone') && own) hours += Projects.workStep(own.steps[own.open]).hours; // then the step itself
   return kind === null ? null : { task: kind, craft: KINDS[kind].craft, least: KINDS[kind].least, hours };
 }
 // What household hh would hire for today on its own project (Projects.hiresFor): the work there is to do (workOn), the hands it still takes, at
