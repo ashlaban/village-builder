@@ -250,6 +250,7 @@ const WHAT: Record<string, string> = {
   wild: 'wild food',
   earth: 'dug earth',
   salt: 'salt',
+  ironload: 'ironware',
   poles: 'fence poles', // cut in the village's wood for the fence (VB-121, sim/ironwork)
   stone: 'stone',
   estate: 'household goods', // what a household that died out left in its stores (sim/heirs, VB-1697)

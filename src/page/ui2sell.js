@@ -19,6 +19,7 @@ const SELL_WORK = {
   rooftile: ['tilefire'],
   cloth: ['weave'],
   'cookpot/iron': ['ironpot'],
+  ironware: ['ironware'],
   kettle: ['kettle'],
   hanging: ['stitch'],
 };

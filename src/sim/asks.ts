@@ -681,7 +681,15 @@ on('fairPacks', 'sim/asks', (st, d) => {
 // What household hh's head reckons it can place of a good beyond its need (0 for none): the panel's line
 const placedOf = (plan: HouseholdPlan, good: string) => (plan && plan.placed && plan.placed.goods[good]) || 0;
 // The wares a material goes into: the work of getting it serves the orders for them
-const TOOLWARE = ['tool/ploughshare', 'tool/spade', 'tool/sickle', 'tool/scythe', 'tool/axe', 'cookpot/iron'];
+const TOOLWARE = [
+  'tool/ploughshare',
+  'tool/spade',
+  'tool/sickle',
+  'tool/scythe',
+  'tool/axe',
+  'cookpot/iron',
+  'ironware',
+];
 const GOES_INTO: Readonly<Record<string, readonly string[]>> = Object.freeze({
   clay: ['cookpot', 'crockery/clay', 'rooftile'],
   'ore/bog': ['metal/iron', ...TOOLWARE],
