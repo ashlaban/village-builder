@@ -758,7 +758,7 @@ const BUILD = {
   greatHouse: Object.freeze({
     timber: 90,
     hours: Object.freeze([300, 380, 200]),
-    begin: 1,
+    begin: 0.25,
     hands: 4,
     decor: Object.freeze({ hours: 300, rounds: 3, level: 0.5, grain: 56.25 }),
   }),
