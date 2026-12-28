@@ -34,6 +34,7 @@ const u2Folds = () => [
   ['lenses', u2.lenses, u2.lensbtn],
   ['key', u2.keyp, u2.keybtn], // the overlay's key over the lens corner (page/ui2key)
   ['face', u2.facep, u2.face], // the pawn's panel under the portrait (page/ui2anchor faceRender)
+  ['ways', u2.waysp, u2.ways], // the faith's and the culture's (page/ui2ways)
 ];
 function u2Fold(which) {
   for (const [k, fold, btn] of u2Folds()) {
@@ -188,7 +189,10 @@ function u2Init() {
     <section class="u2-calsheet u2-card" id="u2Calp" aria-label="The year" hidden></section>
     <div class="u2-facewrap" id="u2Facewrap" hidden>
       <button type="button" class="u2-corner u2-face" id="u2Face" data-hud="face" aria-expanded="false"></button>
-      <div class="u2-abody down u2-facep" id="u2Facep" role="group" hidden></div></div>
+      <button type="button" class="u2-corner u2-ways" id="u2Ways" data-hud="ways" aria-expanded="false"
+        aria-label="Faith and culture" title="Faith and culture"></button>
+      <div class="u2-abody down u2-facep" id="u2Facep" role="group" hidden></div>
+      <div class="u2-abody down u2-facep" id="u2Waysp" role="group" aria-label="Faith and culture" hidden></div></div>
     <button type="button" class="u2-job" id="u2Job" data-hud="selljob" hidden></button>
     <div class="u2-dbgwrap" id="u2Dbgwrap">
       <button type="button" class="u2-corner u2-dbg" id="u2Dbg" aria-expanded="false" aria-label="Debug" title="Debug">
