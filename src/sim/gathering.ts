@@ -252,11 +252,12 @@ VB.counter(
 // Which villages go to which gathering this winter (design.md, The gathering; the rules of who comes and lodging): each village goes to its
 // first host in the running (one that offered this year), and a host lodges GATHERING.lodge guests a farm, GATHERING.expect a household
 // of each village beyond homeHours' walk, the nearest first; one it cannot lodge goes to its next host. A gathering stands when its host
-// goes to its own and at least `least` villages do. While one does not, the smallest of those (the host with the fewer farms, then the
-// higher id, between equals) is out of the running and its villages choose again, each its next host in the running: every village with
-// a green offers and goes first to its own, so choosing again only once, among those that already stand, would leave every gathering
-// empty (VB-294's decision). Writes every village's year and host; logs each gathering that stands at its host. Work: villages times
-// the hosts each names, a round for each host put out of the running.
+// goes to its own and at least `least` villages do. While one does not, the smallest of those (between equals the host village with the
+// poorer name, sim/villagename, then the fewer farms, then the higher id; Kim, 28 Dec 2026) is out of the
+// running and its villages choose again, each its next host in the running: every village with a green offers and goes first to its own, so
+// choosing again only once, among those that already stand, would leave every gathering empty (VB-294's decision). Writes every village's
+// year and host; logs each gathering that stands at its host. Work: villages times the hosts each names, a round for each host put out of
+// the running.
 function settleGatherings(st: State) {
   const year = cal(st.t).year,
     vs = st.villages,
@@ -275,6 +276,8 @@ function settleGatherings(st: State) {
     if (list[0] === v.id) room.set(v.id, G.lodge * farmsOf(st, vs[v.id]));
   }
   const goers = (v: number) => G.expect * farmsOf(st, vs[v]);
+  // what keeps a host in the running beside the villages that come: its name, then its farms, then the lower id
+  const weight = (h: number) => [villageRegard(vs[h]), farmsOf(st, vs[h]), -h];
   let at: Map<number, number>;
   for (;;) {
     const lists = new Map<number, number[]>();
@@ -290,13 +293,7 @@ function settleGatherings(st: State) {
     for (const h of room.keys()) {
       const n = count.get(h) || 0;
       if (at.get(h) === h && n >= G.least) continue;
-      const o = out === null ? null : [count.get(out) || 0, farmsOf(st, vs[out]), out];
-      if (
-        o === null ||
-        n < o[0] ||
-        (n === o[0] && (farmsOf(st, vs[h]) < o[1] || (farmsOf(st, vs[h]) === o[1] && h > o[2])))
-      )
-        out = h;
+      if (out === null || givesWay([n, ...weight(h)], [count.get(out) || 0, ...weight(out)])) out = h;
     }
     if (out === null) break;
     room.delete(out);
@@ -321,6 +318,11 @@ function settleGatherings(st: State) {
       { kind: 'gathering', village: h, n: ids.length },
     );
   }
+}
+// Whether a gives way to b: the smaller at the first place where they differ.
+function givesWay(a: number[], b: number[]) {
+  const i = a.findIndex((x, k) => x !== b[k]);
+  return i >= 0 && a[i] < b[i];
 }
 // x added to the list of key k in m, begun if it has none.
 function listAdd(m: Map<number, number[]>, k: number, x: number) {

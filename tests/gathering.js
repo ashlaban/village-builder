@@ -16,11 +16,11 @@ const { hoursBetween } = VB['sim/villagehours'],
 
 // six villages of two farms on open meadow: five in a row about two hours apart, and one far off at the east end
 const XS = [4, 30, 56, 82, 108, 290];
-const make = () =>
+const make = (farms = XS.map(() => 2)) =>
   aldermen(
     tinyState(
       tinyWorld(Array(12).fill('.'.repeat(296)), { seed: 7 }),
-      XS.map((x) => ({ at: [x, 5], farms: 2, sizes: [5, 4] })),
+      XS.map((x, i) => ({ at: [x, 5], farms: farms[i], sizes: [5, 4, 4].slice(0, farms[i]) })),
       { seed: 7 },
     ),
   );
@@ -106,6 +106,22 @@ const gatherIssues = (st) => checkState(st).filter((x) => /gathering/.test(x));
     Gt.gatherings(st).map((g) => [g.host, g.villages]),
     [[2, [2, 0, 1, 3, 4]]],
   );
+}
+{
+  // of two gatherings that as many villages choose, the one whose host has the poorer name gives way, whatever its farms; with names alike, the
+  // one with the fewer farms
+  const hostOf = (name) => {
+    const st = make([2, 3, 2, 2, 2, 2]);
+    st.villages[3].standing = name;
+    choice(st, 0, [1, 3]);
+    choice(st, 1, [1, 3]);
+    choice(st, 3, [3, 1]);
+    choice(st, 4, [3, 1]);
+    roomy(() => Gt.settleGatherings(st));
+    return Gt.gatherings(st).map((g) => [g.host, g.villages.length]);
+  };
+  assert.deepStrictEqual(hostOf(0), [[1, 4]], 'names alike: the village of more farms hosts');
+  assert.deepStrictEqual(hostOf(0.5), [[3, 4]], 'the better known hosts, with fewer farms');
 }
 {
   // lodging: a host lodges GATHERING.lodge guests a farm; a village beyond homeHours whose goers it cannot lodge goes to its next host
