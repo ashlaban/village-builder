@@ -4,8 +4,8 @@
 // The work of the acts on the way: its name, by its job kind.
 const GOAL_WORK = {
   dig: 'Dig',
-  pick: 'Pick stones',
-  quarry: 'Quarry stone',
+  pick: 'Pick',
+  quarry: 'Quarry',
   burncharcoal: 'Burn charcoal',
   smelt: 'Smelt iron',
   firewood: 'Cut firewood',
@@ -15,7 +15,7 @@ const goalThing = (k) => (WORKSHOPS[k] ? WORKSHOPS[k].icon() : goodIcon(k));
 const goalName = (k) => (WORKSHOPS[k] ? WORKSHOPS[k].label : sellName(k)).toLowerCase();
 /**
  * An act of the way as the player may do it: its icon and words, and `to`, the attributes of the button that does it; `planned`, it is in
- * the plan already; neither, its work is not given out yet (a stone trip from the next morning's review on).
+ * the plan already; neither, its work is not given out yet (a burning from the next morning's review on).
  * @returns {{icon: string, label: string, to?: string, planned?: boolean}}
  */
 function goalAct(a, hh, f) {
@@ -38,12 +38,14 @@ function goalAct(a, hh, f) {
   const icon = actIcon(KIND_ICON[a.kind] || a.kind),
     tasks = (planNow() || { tasks: [] }).tasks,
     n = Math.ceil(a.n - 1e-9);
-  if (a.kind === 'dig') {
-    const loads = Math.min(TRIPS.dig.max(), n),
-      label = `Dig ${loads} ${goalName(a.good)}`;
-    return tripTask('dig', a.tile)
+  const of = a.good === 'stone' ? 'stone' : a.kind;
+  if (of === 'dig' || of === 'stone') {
+    const loads = Math.min(TRIPS[of].max(), n),
+      label = `${GOAL_WORK[a.kind]} ${loads} ${goalName(a.good)}`;
+    // an order of stone goes on from place to place, so it does wherever it is now
+    return tripTask(of, a.tile) || (of === 'stone' && tasks.some((t) => t.kind === TRIPS.stone.goal))
       ? { icon, label, planned: true }
-      : { icon, label, to: `data-hud="trips" data-of="dig" data-tile="${a.tile}" data-n="${loads}"` };
+      : { icon, label, to: `data-hud="trips" data-of="${of}" data-tile="${a.tile}" data-n="${loads}"` };
   }
   const label = GOAL_WORK[a.kind] || cap(a.kind);
   if (a.kind === 'firewood')
@@ -72,26 +74,29 @@ const goalActMark = (x) =>
     : `<i class="u2-goaldo off" title="${esc(`${x.label}: ${x.planned ? 'in the plan' : 'not yet'}`)}">${x.planned ? goodIcon('plan') : actIcon('wait')}</i>`;
 // The way to step `s` as rows: each thing it needs, how much is held of how much and, short, the act that gives it at the row's end; what
 // that act needs in its turn stands under it, a step further in, and why nothing can be done, in words.
-function goalRows(s, hh, f, deep = 0) {
+// `acts`, the acts of the whole way (Sim.nextActs): one asked in two rows does for both, the most that either asks.
+function goalRows(s, hh, f, acts, deep = 0) {
   const row = (cls, html) => `<li class="${cls}" style="--deep:${deep}">${html}</li>`;
   return s.needs
     .map((p) => {
       const n = p.sort === 'place' ? '' : `${sellNeed(Math.min(p.have, p.need))}/${sellNeed(p.need)}`,
         name = `<span class="u2-aico">${goalThing(p.k)}</span><span class="u2-goalname">${esc(cap(goalName(p.k)))}</span>`;
       if (p.met) return row('met', `${name}<span class="u2-anum">${n}</span><i class="u2-goaldo off">✓</i>`);
-      const now = p.ways.filter((x) => x.state === 'now').map((x) => goalActMark(goalAct(x.act, hh, f)));
+      const whole = (a) =>
+          acts.find((x) => x.do === 'work' && x.kind === a.kind && x.good === a.good && x.tile === a.tile) || a,
+        now = p.ways.filter((x) => x.state === 'now').map((x) => goalActMark(goalAct(whole(x.act), hh, f)));
       return (
         row('short', `${name}<span class="u2-anum">${n}</span>${now.join('')}`) +
         p.ways
           .filter((x) => x.state !== 'now')
-          .map((x) => goalShut(x, hh, f, deep + 1))
+          .map((x) => goalShut(x, hh, f, acts, deep + 1))
           .join('')
       );
     })
     .join('');
 }
 // A way not open yet: what it needs, or why it is shut
-function goalShut(way, hh, f, deep) {
+function goalShut(way, hh, f, acts, deep) {
   const say = (icon, words) =>
     `<li class="shut" style="--deep:${deep}"><span>${icon}</span><span>${esc(cap(words))}</span></li>`;
   if (way.act.do === 'decide') {
@@ -99,13 +104,13 @@ function goalShut(way, hh, f, deep) {
     return say(ICON.signpost, `Send for it: ${why.join(', ') || 'not yet'}`);
   }
   return way.needs.length
-    ? goalRows(way, hh, f, deep)
+    ? goalRows(way, hh, f, acts, deep)
     : say(actIcon(way.state === 'held' ? 'wait' : 'no'), way.why || 'not yet');
 }
 const goalWay = (hh, what) => {
   const s = Sim.goalPath(st, hh.id, what),
     f = st.farmsteads[hh.farmstead];
-  return s ? `<ul class="u2-alist u2-goalway">${goalRows(s, hh, f)}</ul>` : '';
+  return s ? `<ul class="u2-alist u2-goalway">${goalRows(s, hh, f, Sim.nextActs(s))}</ul>` : '';
 };
 // The flag that makes workshop `what` the goal, or takes it back: on the card of one that cannot be begun yet (page/ui2tray)
 const goalFlag = (hh, what) => {

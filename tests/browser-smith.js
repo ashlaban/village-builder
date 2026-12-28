@@ -95,8 +95,7 @@ assert(html.includes('window.__smithTest'), 'page hook exists');
     assert.match(await page.locator(entry).first().getAttribute('aria-label'), /Goal: smithy/);
     await press(`${entry}`);
     await page.waitForSelector('.u2-goal .u2-goalway li.short');
-    const way =
-      '.u2-goal .u2-goalway button[data-target^="pick:"], .u2-goal .u2-goalway button[data-target^="quarry:"]';
+    const way = '.u2-goal .u2-goalway button[data-of="stone"]';
     assert.ok(await page.locator(way).count(), 'the stone can be ordered at once');
     if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-goal.png` });
     await press(way);
