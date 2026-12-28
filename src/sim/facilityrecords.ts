@@ -1,5 +1,5 @@
 // @sys sim/facilityrecords [material]: the records of the built things on sites (VB-361, VB-1911): the registry FACILITY of the kinds
-import { belongingOf, wearOf, lastsOf, STRUCTURE } from './belongings.ts';
+import { belongingOf, wearOf, lastsOf, STRUCTURE, FITTED } from './belongings.ts';
 import { YEAR } from './rules.ts';
 import { tileRand } from './names.ts';
 import type { State, Farmstead, Facility, ProjectPlan } from '../types.ts';
@@ -176,8 +176,11 @@ function become(st: State, fac: Facility, kind: string, to: PartyRef) {
 // @tunable WALLED: what stone walls leave of a building's loss of condition a year (`wear`: its roof and doors wear on) and of its
 //   structure's (`lasts`: three times the life). Proposed.
 const WALLED = Object.freeze({ wear: 0.5, lasts: 1 / 3 });
+// ---- ironware (VB-2417): nails, hinges and bands built into it as it was raised (sim/ironware) ----
+// @state facility.ironware: true once it stands with them, absent without; gone when it falls in. Written only here.
 // The condition fac loses a year, and the structure it loses a year while kept whole
-const wearing = (fac: Facility) => (FACILITY[fac.kind]?.wear ?? 0) * (fac.walls === 'stone' ? WALLED.wear : 1);
+const wearing = (fac: Facility) =>
+  (FACILITY[fac.kind]?.wear ?? 0) * (fac.walls === 'stone' ? WALLED.wear : 1) * (fac.ironware ? FITTED : 1);
 const ageing = (fac: Facility) => lastsOf(fac.kind) * (fac.walls === 'stone' ? WALLED.lasts : 1);
 // The years a building of `kind` stands in timber, kept whole
 const livesOf = (kind: string) => 1 / lastsOf(kind);
@@ -186,6 +189,13 @@ const soundness = (st: State, fac: Facility) =>
   fac.built === null
     ? (fac.condition ?? 1)
     : Math.max(0, (fac.condition ?? 1) - (wearing(fac) * (st.t - (fac.condAt ?? 0))) / YEAR);
+// The facility that plan has raised has ironware in it; false where the plan is of none (a house's)
+// @reads plan.facility, st.facilities: the record its own plan names
+function fit(st: State, plan: ProjectPlan) {
+  if (plan.facility === undefined) return false;
+  st.facilities[plan.facility].ironware = true;
+  return true;
+}
 // fac's walls laid anew in stone: whole from now
 function wallIn(st: State, fac: Facility) {
   Object.assign(fac, { walls: 'stone', condition: 1, condAt: st.t, structure: 1 });
@@ -249,6 +259,7 @@ const standing = (st: State, f: Farmstead, kind: string) => {
 // a half-built one (stepsOn, foundOn). A kind with its own end (`fell`: a well silts up, sim/wells) is told.
 function fallIn(st: State, fac: Facility) {
   delete fac.walls;
+  delete fac.ironware;
   Object.assign(fac, { built: null, stage: 0, done: 0, condition: 1, condAt: st.t, structure: 1, fell: st.t });
   FACILITY[fac.kind].fell?.(st, fac);
   if (fac.farm !== undefined) {
@@ -335,6 +346,7 @@ function outbuildingsLoaded(st: State, had: (f: Farmstead, kind: string) => bool
 }
 const X_PAGE = ['standing'] as const;
 export {
+  fit,
   FACILITY,
   fallIn,
   WALLED,

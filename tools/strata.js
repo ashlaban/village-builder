@@ -23,7 +23,7 @@ require('./help.js')(__filename);
 const KINDS_OF = {
   farm: 'plow sow reap haul clear break ditch meadow reclaim mow hay fodder manure milk shear slaughter salt fell grub fish gather herd lead hunt boat cart leftCart restore workclear fetchHaul fetchHay fetchLeftCart leftHay drove fetchFish fetchGather fetchHunt',
   craft:
-    'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar burncharcoal tarhouse tarboat dig boilsalt boilaway smelt mendtools forge smeltcopper kettle ironpot fire fireware kilnfire tilefire carve cobble harness spin weave loom stitch fetchRackfish fetchDig fetchBoilsalt hewMillstones dressStones raiseStone',
+    'brew hewQuern cutWhet hewGrind rackfish dry tarpit burntar burncharcoal tarhouse tarboat dig boilsalt boilaway smelt mendtools forge smeltcopper kettle ironpot ironware ironload fire fireware kilnfire tilefire carve cobble harness spin weave loom stitch fetchRackfish fetchDig fetchBoilsalt hewMillstones dressStones raiseStone',
   household:
     'wood firewood cutpile buy grind grindAtMill fetchGrindAtMill millgrain millstuff foundation walls hearth roof barnbase barnwalls barnroof byrewalls byreroof turngate storewalls storeroof timberframe timberroof hallcellar hallframe hallroof halldecor rebuildwalls rebuildroof timber poles booth shelter clearsite leftTimber leftGrain leftGoods pick quarry raise wallstone wallMill laytiles newroof green wellstone well sweep workfence mend repair mendcart housewell raisestage enlargechurch givewalls wallchurch churchstone mendfacility fetchWood fetchLeftTimber fetchLeftGrain fetchWellstone fetchChurchstone blaze fetchPick fetchQuarry',
 };

@@ -293,6 +293,7 @@ const NEEDS: Readonly<Record<string, { tier: number; stores: readonly string[] }
       'charcoal',
       'clay',
       'tar',
+      'ironware',
     ]),
   }),
   drink: Object.freeze({ tier: 1, stores: Object.freeze(['ale', 'kettle', 'metal/copper', 'ore/copper']) }),

@@ -430,6 +430,7 @@ function trayWho(x) {
   const who = bWho(),
     front = ui.bq === 'front',
     { hh } = playedHouse(),
+    irons = VB['sim/ironware'].ironwareView(st, hh.id).on,
     names = who.map((m) => st.pawns[m].given).join(', ');
   return (
     `<button type="button" class="u2-twho" data-hud="traywho" aria-expanded="${ui.twho}" aria-label="${esc(`Done by: ${names}`)}">` +
@@ -443,6 +444,10 @@ function trayWho(x) {
     (x.hire
       ? `<button type="button" class="u2-tq" data-hud="hirehands" data-on="${hh.hiring ? '' : '1'}" aria-pressed="${!!hh.hiring}" ` +
         `aria-label="Hire hands each morning">${goodIcon('people')}Hire</button>`
+      : '') +
+    (trayIron(x)
+      ? `<button type="button" class="u2-tq" data-hud="fitiron" data-on="${irons ? '' : '1'}" aria-pressed="${irons}" ` +
+        `aria-label="Build with ironware">${goodIcon('ironware')}Ironware</button>`
       : '')
   );
 }
@@ -496,6 +501,8 @@ function trayGo(x, site) {
   return `<button type="button" class="u2-tgo" data-hud="traybuild" aria-label="${esc(go.say)}">${go.icon}${esc(go.label)}</button>`;
 }
 const traySay = (icon, text, cls = '') => `<p class="u2-tsay ${cls}">${icon}<span>${esc(text)}</span></p>`;
+// Whether item x of the tray may be built with ironware (sim/ironware): the farm's own buildings and its workshops
+const trayIron = (x) => (x.hire && FITTED_WHAT(x)) || !!WORKSHOPS[x.k];
 function trayCard(item, kind = item) {
   const { hh } = playedHouse();
   const x = trayOf(item),
@@ -506,7 +513,12 @@ function trayCard(item, kind = item) {
       ...takes,
       ...x.gives,
       ...(site ? site.facts : []),
-      ...(x.hire && x.s !== 'has' && holdsRole('household') ? hireFact(x, '').map((c) => ({ ...c, chip: false })) : []),
+      ...(x.s !== 'has' && holdsRole('household')
+        ? [...(x.hire ? hireFact(x, '') : []), ...(trayIron(x) ? ironFact(x, '') : [])].map((c) => ({
+            ...c,
+            chip: false,
+          }))
+        : []),
     ],
     hours = x.s === 'build' ? x.left : x.s === 'has' ? 0 : x.needs && x.needs.hours,
     state = { plan: ['queue', 'In the plan'], build: ['build', 'Being built'], has: ['vok', 'It stands'] }[x.s],

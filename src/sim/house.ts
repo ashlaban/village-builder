@@ -3,7 +3,7 @@ import type { Household, State, Farmstead } from '../types.ts';
 import * as VB from '../vb.ts';
 import { YEAR, BOOTH } from './rules.ts';
 import { fireSeason, fireToday, fireUse } from './climate.ts';
-import { wearOf, lastsOf, upkeepArea, structureWorn, STRUCTURE } from './belongings.ts';
+import { wearOf, lastsOf, upkeepArea, structureWorn, STRUCTURE, FITTED } from './belongings.ts';
 // The farmstead fields this module owns, declared beside their code (the shared record is src/types.ts's Farmstead; TypeScript merges them).
 declare module '../types.ts' {
   interface Farmstead {
@@ -11,6 +11,7 @@ declare module '../types.ts' {
     decor?: number;
     roof?: 'tile';
     walls?: 'stone';
+    ironware?: true;
     oldWalls?: 'stone';
     roofLife?: number;
   }
@@ -72,8 +73,17 @@ const onStone = (f: Farmstead) => f.grade === 'stone';
 const tiled = (f: Farmstead) => f.roof === 'tile';
 const walled = (f: Farmstead) => f.walls === 'stone';
 // What farm f's house wears a year, untarred: by its grade, less under a roof of tiles
+// and walls of stone, and by a share less with ironware in it (f.ironware, sim/belongings FITTED)
 const wearNow = (f: Farmstead) =>
-  (onStone(f) ? HOUSE.wearStone : HOUSE.wear) - (tiled(f) ? HOUSE.wearTile : 0) - (walled(f) ? HOUSE.wearWalls : 0);
+  ((onStone(f) ? HOUSE.wearStone : HOUSE.wear) - (tiled(f) ? HOUSE.wearTile : 0) - (walled(f) ? HOUSE.wearWalls : 0)) *
+  (f.ironware ? FITTED : 1);
+// @state farmstead.ironware: true while its house has ironware built in (sim/ironware), absent without; gone when the house is built anew.
+// @notstock farmstead.ironware: land, buildings and their records
+// The house of farm f, newly raised, has ironware in it
+function fitHouse(st: State, f: Farmstead) {
+  keepHouse(st, f);
+  f.ironware = true;
+}
 const houseTarred = (st: State, f: Farmstead) => (f.tarredUntil || 0) > st.t;
 function houseCondition(st: State, f: Farmstead) {
   const c = f.condition ?? 1;
@@ -155,6 +165,7 @@ function newHouse(st: State, f: Farmstead) {
   f.roofLife = 1;
   f.condition = 1;
   f.condAt = st.t;
+  f.ironware = undefined; // as did its nails and hinges
   f.decor = undefined; // its carving went with the old walls
   f.tarredUntil = 0; // lint-allow: owner the old walls' tar goes with them (sim/tar)
 }
@@ -207,6 +218,7 @@ VB.migration(149, (st: State) => {
 });
 export {
   HOUSE,
+  fitHouse,
   tiled,
   walled,
   wallHouse,

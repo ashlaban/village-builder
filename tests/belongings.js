@@ -91,8 +91,10 @@ for (const [kind, B] of Object.entries(BELONGINGS))
 
 // 4. Every field whose @state line says it is a thing has a row
 const NOT_BELONGINGS = {
+  'farmstead.ironware': "a part of the house, as its roof's kind is (sim/ironware)",
   'farmstead.left': 'the record of a household leaving its farm',
   'household.clientIn': 'a memo of a deed (the year a household became a client)',
+  'household.fitsIron': 'a choice of its head',
   'household.hangingsDue': 'which of its hangings wait for a buyer (the pieces are household.hangings)',
   'household.commission': 'an order taken of a neighbour',
   'household.gathering': "a household's plan for the gathering",

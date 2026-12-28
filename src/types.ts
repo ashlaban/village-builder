@@ -823,6 +823,7 @@ export interface Facility {
   structure?: number; // its long life at condAt (sim/facilityrecords structureOf, VB-2137)
   built?: number | null;
   walls?: 'stone'; // its walls laid in stone (sim/facilityrecords wallIn), absent for timber
+  ironware?: true; // ironware built in as it was raised (sim/facilityrecords fit)
   fell?: number; // the game hour it fell in, until work on it begins again (sim/facilityrecords fallIn)
 }
 
@@ -1400,6 +1401,8 @@ export interface ProjectPlan {
   facility?: number;
   /** the stone, clay and metal laid at the site of the workshop it raises, by good and kind, and not yet built in (sim/projectplans) */
   laid?: Record<string, number>;
+  /** the lots of ironware built into what it raises (sim/ironware) */
+  ironware?: number;
   reserved: Record<string, any>;
   reasons: Record<string, string>;
   water?: number;

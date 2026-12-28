@@ -395,6 +395,7 @@ const HEAD_VERBS = [
   'dropProject',
   'hireBuilders',
   'layBy',
+  'fitIronware',
   'hireDaywork',
   'rotation',
   'sowOutOfTurn',
