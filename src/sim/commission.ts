@@ -1,6 +1,6 @@
 // @sys sim/commission [agency]: iron ordered of a neighbour who can make it (VB-2411; Kim, 28 Dec 2026): it builds the bloomery the order
 // takes, smelts the iron, keeps it for the one who ordered, and that one's household fetches it. Every order is an offer (the basis
-// `orderMade`): a head not played orders for the smithy it means to build (VB-2417), and a played one is asked before it takes one on.
+// `orderMade`): a head not played orders for the smithy it means to build (VB-2418), and a played one is asked before it takes one on.
 import type { Farmstead, Household, Offer, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import * as Records from './facilityrecords.ts';
@@ -196,7 +196,7 @@ Offers.basis('orderMade', {
   },
 });
 VB.counter('ironOrdered', 'Orders for iron to be made taken on by a neighbour (sim/commission)');
-// ---- a head not played orders iron (VB-2417; Kim, 28 Dec 2026: "Other farms order iron too") ----
+// ---- a head not played orders iron (VB-2418; Kim, 28 Dec 2026: "Other farms order iron too") ----
 // Once a week one that means to build a workshop and lacks only a bought good's iron for it, which nobody sells and no smelter has room
 // to make, orders it of a neighbour where the workshop repays the dearer iron too. One order at a time among neighbours: the first
 // bloomery serves them all.

@@ -1215,6 +1215,6 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2412](backlog/VB-2412.md) | A new farm can start as a farmhouse | ship | 1 | S | A head may clear a new farm that starts as a farmhouse, with its timber and hours, instead of a cottage |
 | [VB-2414](backlog/VB-2414.md) | A smith forges what the player likes | ship | 1 | S | At its own smithy a player has any tool, iron pot or kettle made in a chosen number, wanted or not |
 | [VB-2415](backlog/VB-2415.md) | Workshops under way | ship | 1 | S | A begun workshop keeps its materials at its site and shows in Projects with the hours left |
-| [VB-2417](backlog/VB-2417.md) | Other farms order iron of a neighbour too | - | 1 | M | Heads not played order iron made for a smithy; a played head is asked first |
+| [VB-2418](backlog/VB-2418.md) | Other farms order iron of a neighbour too | - | 1 | M | Heads not played order iron made for a smithy; a played head is asked first |
 | [VB-2416](backlog/VB-2416.md) | Projects are planned by dragging their bars | - | 1 | M | Kim, 28 Dec 2026: the Projects panel's second part: a bar dragged to other days, or its people changed, changes the real plan; what the move solves or causes is shown at once, with Undo |
 | [VB-2179](backlog/VB-2179.md) | Going to church: a practice the village meeting votes | ship | 3 | S | A voted practice, free or bound; bound adults come at 0.85 and an absent one loses a little standing with the leader. |
