@@ -1,5 +1,5 @@
 // @suite integration
-// Ironware (VB-2416, sim/ironware; Kim, 28 Dec 2026): a head that builds with it has a lot made or ordered, built in as it raises a house or
+// Ironware (VB-2417, sim/ironware; Kim, 28 Dec 2026): a head that builds with it has a lot made or ordered, built in as it raises a house or
 // an outbuilding; the stages not begun take a fifth less work and the building wears a quarter slower. Nobody needs it, and it goes home
 // from a building given up.
 const VB = require('../src/load.js'),

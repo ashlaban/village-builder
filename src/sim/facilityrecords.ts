@@ -176,7 +176,7 @@ function become(st: State, fac: Facility, kind: string, to: PartyRef) {
 // @tunable WALLED: what stone walls leave of a building's loss of condition a year (`wear`: its roof and doors wear on) and of its
 //   structure's (`lasts`: three times the life). Proposed.
 const WALLED = Object.freeze({ wear: 0.5, lasts: 1 / 3 });
-// ---- ironware (VB-2416): nails, hinges and bands built into it as it was raised (sim/ironware) ----
+// ---- ironware (VB-2417): nails, hinges and bands built into it as it was raised (sim/ironware) ----
 // @state facility.ironware: true once it stands with them, absent without; gone when it falls in. Written only here.
 // The condition fac loses a year, and the structure it loses a year while kept whole
 const wearing = (fac: Facility) =>

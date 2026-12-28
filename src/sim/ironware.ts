@@ -1,4 +1,4 @@
-// @sys sim/ironware [material]: ironware (VB-2416): the nails, hinges and bands a smith makes a lot at a time, which a household builds
+// @sys sim/ironware [material]: ironware (VB-2417): the nails, hinges and bands a smith makes a lot at a time, which a household builds
 // into what it raises: the work goes quicker and the building wears slower.
 // Design: design.md, Goods, production and animals (Ironware). Kim, 28 Dec 2026: one good for building and for the household, and no
 // building needs it. Made as the iron pot is (sim/ironpot): at the smithy, of the household's own iron, for itself and to order. A lot has
@@ -32,7 +32,7 @@ import { on } from './events.ts';
 import { register } from './commands.ts';
 import { kind, jobs } from './tasks.ts';
 
-// @tunable IRONWARE (VB-2416; Proposed, agreed in outline by Kim, 28 Dec 2026): iron, the blooms a lot takes; hours, the smith's work on
+// @tunable IRONWARE (VB-2417; Proposed, agreed in outline by Kim, 28 Dec 2026): iron, the blooms a lot takes; hours, the smith's work on
 //   it; quicker, the share of the hours it saves of each stage not begun when it is built in (how much slower the building wears is
 //   sim/belongings FITTED's); per, the hours of raising a lot serves (a great house takes six); years, those over which a head counts
 //   the mending it saves.

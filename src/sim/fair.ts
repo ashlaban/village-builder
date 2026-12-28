@@ -91,7 +91,7 @@ const FAIR = {
     'charcoal', // for the smithy and the furnaces (VB-2246)
     'metal/copper', // a bar of the copper furnace (VB-738)
     'kettle', // a copper kettle (VB-739; Kim, 22 Dec 2026: a household with no copper gets one at the door)
-    'ironware', // a smith's nails and hinges (VB-2416)
+    'ironware', // a smith's nails and hinges (VB-2417)
     'cookpot/iron', // a smith's iron cooking pot (VB-2229)
     'tool/ploughshare', // the smith's tools (VB-2244)
     'tool/spade',

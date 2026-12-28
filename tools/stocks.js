@@ -418,7 +418,7 @@ const QUANTITIES = [
     holder: 'household',
     kinds: ['ironware', 'build', 'fair'],
     covers: [],
-    none: 'it builds with wooden pegs (sim/ironware, VB-2416)',
+    none: 'it builds with wooden pegs (sim/ironware, VB-2417)',
   },
   {
     id: 'cookpot/iron',
