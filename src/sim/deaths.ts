@@ -5,6 +5,7 @@ import * as Rules from './registry.ts';
 import { emit } from './events.ts';
 import { next as rnd } from './rng.ts';
 import * as Crowding from './crowding.ts';
+import * as Homeset from './homeset.ts';
 import * as Water from './water.ts';
 import { CROWD } from './crowding.ts';
 // The data of the events this module emits (sim/events), declared beside their emits (a field's type is the subscribers' contract).
@@ -25,7 +26,8 @@ Rules.declare({
   owner: 'sim/deaths',
   combine: 'product',
   // the hazard by age is illness's: good water at the farm spares a part of it (sim/water illness; Kim, 26 Dec 2026)
-  base: (st: State, p: Pawn) => (hazard((st.t - p.born) / YEAR) * Water.illness(st, p)) / YEAR_DAYS,
+  base: (st: State, p: Pawn) =>
+    (hazard((st.t - p.born) / YEAR) * Water.illness(st, p) * Homeset.illness(st, p)) / YEAR_DAYS,
   baseCause: (st: State, p: Pawn) => baseCause((st.t - p.born) / YEAR),
   order: ['hunger', 'frailty', 'crowding'],
 }); // the terms are contributed by sim/hunger, and crowding here
@@ -51,6 +53,16 @@ Rules.contribute({
   range: [1 - Water.WATER.ill, 1],
   tunables: ['WATER.ill', 'WATER.far'],
   value: Water.illness,
+});
+// Ironware at home (Kim, 28 Dec 2026): a dry warm house, alike in both
+Rules.contribute({
+  rule: 'illness.incidence',
+  source: 'sim/homeset',
+  key: 'ironware',
+  label: 'Ironware at home',
+  range: [1 - Homeset.HOMESET.ill, 1],
+  tunables: ['HOMESET.ill'],
+  value: Homeset.illness,
 });
 // Annual death hazard at age a (years, may be fractional): Gompertz-Makeham for adults plus a juvenile term that falls with age (Siler 1979),
 // so that about 20% die before age 1 and a third before 15.

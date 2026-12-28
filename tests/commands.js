@@ -1443,7 +1443,7 @@ console.log(
     'wellCare',
     'wareOrders', // the pots and crockery sets neighbours ordered of the played household (sim/potter; page/ui2cookpot)
     'toolsView', // the played household's five tools, each with its condition, grade and spares (sim/toolset; page/ui2anchor)
-    'goalOf', // the played household's goal (sim/workshops; page/ui2goal)
+    'goalOf', // the played household's goal (sim/goal; page/ui2goal)
     'goalPath', // the way to it: what it needs and what gives each (sim/goalpath; page/ui2goal)
     'orderPath', // the same to the iron a neighbour ordered (sim/goalpath; page/ui2goal)
     'nextActs', // the acts of that way that may be done now

@@ -407,7 +407,7 @@ addEventListener('pointerup', () => {
     ui.lpop = null;
     ui.aheadHTML = '';
     if (r !== true) sayResult(r, '');
-    redraw('sheet', 'marks', 'plan');
+    redraw('marks', 'plan');
     return;
   }
   const from = +b.dataset.i,
@@ -449,5 +449,5 @@ addEventListener('pointerup', () => {
     else if (!ui.msg || !ui.msg.bad) ui.pc = ui.msg = null;
   }
   ui.aheadHTML = '';
-  redraw('sheet', 'marks', 'plan');
+  redraw('marks', 'plan');
 });

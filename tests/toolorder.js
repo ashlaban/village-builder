@@ -11,7 +11,7 @@ const VB = require('../src/load.js'),
   Sim = VB.sim;
 const { tinyWorld, tinyState } = require('./lib/tiny.js');
 const { checkState } = require('./lib/invariants.js');
-const { setTools, layTools } = require('./lib/tools.js');
+const { fitHomes, setTools, layTools } = require('./lib/tools.js');
 const { YEAR, DAY, TICKS, cal } = VB['sim/rules'];
 const Asks = VB['sim/asks'],
   I = VB['sim/ironwork'],
@@ -44,6 +44,7 @@ function setting(iron = 0) {
     Stores.take(st, h, IRON, Stores.heldOf(h, IRON), 'plot');
     Stores.put(st, h, 'grain', 400, { kind: 'plot' }, { barley: 400 });
   }
+  fitHomes(st);
   T.setCondition(client, 'axe', 0.3);
   if (iron) Stores.put(st, client, IRON, iron, 'plot');
   VB.resetCounts();
