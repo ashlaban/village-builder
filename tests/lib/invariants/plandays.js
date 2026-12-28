@@ -633,7 +633,17 @@ module.exports = function check(st, bad, $) {
     const greens = projects.filter((pl) => pl.what === 'green');
     if (
       projects.some(
-        (pl) => !['plot', 'green', 'villagewell', 'commons', 'facility', 'upkeep', 'cottage'].includes(pl.what),
+        (pl) =>
+          ![
+            'plot',
+            'green',
+            'villagewell',
+            'commons',
+            'facility',
+            'upkeep',
+            'cottage',
+            VB['sim/churchstone'].WHAT,
+          ].includes(pl.what),
       )
     )
       bad.push(`villages[${v.id}]: a project of an unknown kind`);
