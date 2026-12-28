@@ -11,12 +11,14 @@ const { YEAR } = VB['sim/rules'],
   Faith = VB['sim/faith'],
   { emit } = VB['sim/events'],
   T = VB['sim/traits'].IDX;
+const land = () =>
+  tinyWorld(
+    Array.from({ length: 16 }, () => '.'.repeat(44)),
+    { seed: 3 },
+  );
 const state = () =>
   tinyState(
-    tinyWorld(
-      Array.from({ length: 16 }, () => '.'.repeat(44)),
-      { seed: 3 },
-    ),
+    land(),
     [10, 32].map((x) => ({ at: [x, 8], farms: 3, sizes: [5, 5, 5] })),
     { seed: 5 },
   );
@@ -123,7 +125,8 @@ Sim.advance(live, 2 * YEAR);
 for (const id of grown(live)) assert.ok(live.pawns[id].creed[0] >= 0 && live.pawns[id].creed[0] <= 1);
 assert.ok(live.villages.every((v) => v.teaching.length === Faith.BELIEFS.length));
 checkState(live);
-const again = Sim.load(live.w, JSON.parse(JSON.stringify(Sim.save(live))));
+// onto a land of its own, as a game loaded is: two runs on one land each change its ground, and the second misses the season's change
+const again = Sim.load(land(), JSON.parse(JSON.stringify(Sim.save(live))));
 Sim.advance(live, YEAR / 4);
 Sim.advance(again, YEAR / 4);
 assert.deepStrictEqual(again.villages.map((v) => v.teaching), live.villages.map((v) => v.teaching)); // prettier-ignore

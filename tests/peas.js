@@ -52,7 +52,8 @@ for (let d = 0; d < YEAR_DAYS && !(fd.stage === 'stubble' && fd.reaped !== null)
     Sim.advance(st, 1);
     for (const j of st.jobs.values()) if (j.field === fd) hours[j.kind] = j.hours ?? KINDS[j.kind].hours;
   }
-  if (fd.sown !== null) seen = { sown: fd.sown, reaped: fd.reaped, held: fd.held || (seen && seen.held) };
+  if (fd.sown !== null)
+    seen = { sown: fd.sown, reaped: fd.reaped, held: Math.max(fd.held || 0, (seen && seen.held) || 0) }; // at its most: sheaves are carried in over days
   max = Math.max(max, Stores.grainOf(hh, 'peas'));
   if (d > 0) assert.deepStrictEqual(checkState(st), [], `invariants on day ${d}`);
 }

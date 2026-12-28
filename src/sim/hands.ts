@@ -160,7 +160,7 @@ function spareOf(st: State, hh: Household, whole = false) {
   if (!day || !day.free || Math.floor(day.made / DAY) !== today(st)) return out;
   const left = hoursLeft(st);
   for (const id of hh.members) {
-    const f = day.free[id],
+    const f = day.free[id] === undefined ? undefined : Math.max(0, day.free[id] - (day.slack?.[id] ?? 0)), // its slack is not lent
       p = st.pawns[id];
     if (
       f === undefined ||

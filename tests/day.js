@@ -61,6 +61,45 @@ for (const id of st.liveHouseholds) {
     );
 }
 
+// 1c. The head's slack (MATCH.day.slack; Kim, 28 Dec 2026): of each member's hours the share is left open, but for what is due today or
+// presses, and is not lent; the days ahead in its plan are left open the same; a head planned by hand leaves none.
+{
+  const s = structuredClone(st),
+    D = VB['sim/roles'].MATCH.day,
+    was = D.slack,
+    h = s.households[hh.id];
+  const given = (slack) => {
+      D.slack = { poor: slack, good: slack };
+      VB['sim/day'].allot(s, h, c);
+      return structuredClone(s.plans.households.get(h.id).day);
+    },
+    sum = (o) => Object.values(o).reduce((n, x) => n + x, 0);
+  const none = given(0),
+    half = given(0.5);
+  assert.strictEqual(sum(none.slack), 0, 'no slack, nothing left open');
+  assert.ok(sum(half.slack) > 0 && sum(half.free) > sum(none.free), `slack leaves hours open: ${sum(half.free)}`);
+  for (const m of Object.keys(half.slack))
+    assert.ok(half.slack[m] <= half.free[m] + 1e-9, `pawn ${m}: open hours are free`);
+  assert.strictEqual(VB['sim/inmind'].slackOf(s, h.id), 0.5, 'a head planning by itself');
+  const lanes = Object.values(VB['sim/ahead'].agenda(s, h.holder, h.holder, false).lanes).flat(),
+    // (work of today's list that runs into tomorrow aside)
+    listed = new Set(
+      Object.values(half.lists).flatMap((l, n) => l.filter((_, i) => Object.values(half.hours)[n][i] > 0)),
+    ),
+    ahead = lanes.filter((x) => Math.floor(x.from / 24) > Math.floor(s.t / 24) && !listed.has(x.key)),
+    { WORK } = VB['sim/rules'];
+  assert.ok(ahead.length, 'setup: work laid on the days ahead');
+  for (const x of ahead)
+    assert.ok(
+      x.to - Math.floor(x.from / 24) * 24 <= (WORK[0] + WORK[1]) / 2 + 1e-6,
+      `half the day open: ${JSON.stringify(x)}`,
+    );
+  Sim.inhabit(s, h.holder);
+  Sim.setAuto(s, h.holder, false);
+  assert.strictEqual(VB['sim/inmind'].slackOf(s, h.id), 0, 'planned by hand: none');
+  D.slack = was;
+}
+
 // 2. Allotting draws no random number and is the same twice.
 {
   const rng = canon(st.rng);

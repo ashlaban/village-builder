@@ -6,6 +6,7 @@ import type { Household, Job, State } from '../types.ts';
 import * as VB from '../vb.ts';
 import { KINDS } from './kinds.ts';
 import { crow } from './routes.ts';
+import { MATCH } from './roles.ts';
 import { headSkill } from './seasonal.ts';
 import { byHand } from './steps.ts';
 
@@ -33,4 +34,12 @@ function minded(st: State, hh: Household, jobs: Iterable<Job>, must: (st: State,
   for (let i = 0; i < n; i++) kept.push(rest[i][1]);
   return kept;
 }
-export { MIND, inMind, minded };
+// The slack of household hid's head: the share of each member's day its plan leaves open for work that turns up (MATCH.day.slack; Kim, 28
+// Dec 2026): `poor` at skill 0, `good` at skill 1, in line between, as a poor head's reckoning of hours misses by more; none for a head
+// planned by hand, whose plan is the player's.
+function slackOf(st: State, hid: number | null) {
+  if (byHand(st, hid)) return 0;
+  const { poor, good } = MATCH.day.slack;
+  return poor + (good - poor) * headSkill(st, hid);
+}
+export { MIND, inMind, minded, slackOf };

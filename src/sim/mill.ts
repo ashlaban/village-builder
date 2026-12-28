@@ -326,10 +326,11 @@ function receive(st: State, v: Village, fac: Facility, kind: string) {
 // Whether the water mill's pond at tile `site` would flood a meadow of farmstead f: one on the site or next to it.
 const floods = (st: State, f: Farmstead, site: number) =>
   f.meadows.some((m) => m.tile === site || anyNeighbour(st.w, site, (j: number) => j === m.tile));
-function voteMill(st: State, v: Village, hhs: Household[]) {
+// The voices no and yes, were the question put now; null with no brook within reach of the green, where none is put
+function voices(st: State, v: Village, hhs: Household[]): [number, number] | null {
   const site = siteFor(st, v);
-  if (!site) return false; // no brook within reach of the green: no question put
-  const S = [0, 0],
+  if (!site) return null;
+  const S: [number, number] = [0, 0],
     share = buildHours(v, site.kind) / hhs.length,
     // the stones it has, else sound ones of the rock its households could hew them of now, else of the field stone, granite
     grit = v.millstones
@@ -345,6 +346,11 @@ function voteMill(st: State, v: Village, hhs: Household[]) {
       savedHours(st, hh, grit) * MILL.years > share;
     S[yes ? 1 : 0]++;
   }
+  return S;
+}
+function voteMill(st: State, v: Village, hhs: Household[]) {
+  const S = voices(st, v, hhs);
+  if (!S) return false;
   const yes = ask(st, { kind: 'mill', body: v.id, current: 0, options: 2, support: S }) === 1;
   log(st, `The ${v.name} meeting ${yes ? 'agrees to build' : 'will not build'} a mill, ${S[1]} to ${S[0]}.`, {
     kind: 'millVote',
@@ -432,6 +438,25 @@ function meeting(st: State, vi: number) {
   });
   if (r !== true) return;
   Object.assign(m, { lacks: null, held: {} });
+}
+// What village v's own mill waits for now, for one who would see it built (sim/millgoal): its farms; the voices its meeting would give (null:
+// never asked), until it has agreed; then each of its loads, `have` with what its households could spare, and what the village does next
+function wants(st: State, v: Village) {
+  const hhs = householdsIn(st, v),
+    m = v.mill,
+    rocks = Goods.kindsOf('millstones').map((r: string) => laid(m, r) + freeOf(st, hhs, 'stone/' + r)),
+    short = Object.entries(LOADS())
+      .filter(([, need]) => need > 0)
+      .map(([good, need]) => ({ good, need, have: need - (m ? wanting(m, good) : need) + freeOf(st, hhs, good) })),
+    loads = v.millstones ? short : [{ good: 'millstones', need: MILL.stones, have: Math.max(...rocks) }, ...short];
+  const next = !v.millstones
+    ? 'the village hews the millstones'
+    : !m || m.site === null
+      ? 'the meeting in autumn chooses its place'
+      : lackOf(m)
+        ? 'the village carries the loads there'
+        : 'the meeting in autumn has it raised';
+  return { farms: hhs.length, agreed: !!m, voices: m ? null : voices(st, v, hhs), loads, next };
 }
 // ---- a household's mill in reach: one where its grain still lies, else its own village's where it is within MILL.use steps of the house,
 // else the nearest other ----
@@ -922,6 +947,8 @@ export {
   speedOf,
   stonesCond,
   siteFor,
+  wantsMill,
+  wants,
   meeting,
   millFor,
   inReach,
