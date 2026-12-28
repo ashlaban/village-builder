@@ -242,6 +242,7 @@ const WHAT: Record<string, string> = {
   timber: 'timber', // the building's, cut on its way to the site (VB-1812)
   leftGrain: 'grain',
   wellstone: 'stone',
+  churchstone: 'stone',
   // the goods made where the work is done (VB-1748)
   // named by what they are, not by the kind that made them (VB-1813): a pile of stone is found by any goal that uses stone
   fish: 'fish',

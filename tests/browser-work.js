@@ -51,6 +51,27 @@ assert(html.includes('window.__work'), 'page hook exists');
       `JSON.stringify(planNow().tasks.filter((t) => t.kind === 'publicwork').map((t) => [t.site, t.what]))`,
     );
     assert.strictEqual(tasks, JSON.stringify([[tile, 'church']]), 'it is in the plan');
+    // the village's chapel, set down by hand: its walls in stone are offered on its tile, and go into the plan
+    const chapel = await at(`{ const { f, hh } = playedHouse(), R = VB['sim/facilityrecords'], W = VB['sim/works'],
+        t = [...Array(w.N).keys()].find((j) => j !== ${tile} && W.placeWhy(st, f, 'chapel', j) === null), c = R.make(st, 'chapel', t, { type: 'household', id: hh.id });
+      Object.assign(c, { giver: hh.holder, from: f.id, stage: 5, built: st.t });
+      ui.place = null; ui.at = t; centreOn(t); redraw('all'); t; }`),
+      planned = () =>
+        at(
+          `JSON.stringify(planNow().tasks.filter((t) => t.kind === 'publicwork' && t.site === ${chapel}).map((t) => t.what))`,
+        ),
+      walls = act('[data-hud="giftput"][data-what="stonechurch"]');
+    // folded under Give with the larger churches, once the tile's ring is drawn
+    const fold = act('[data-hud="ringgrp"]:has-text("Give")');
+    await fold.waitFor();
+    if ((await fold.getAttribute('aria-expanded')) !== 'true') await fold.click();
+    await walls.click();
+    if ((await planned()) === '[]') await walls.click();
+    assert.strictEqual(await planned(), '["stonechurch"]', 'its walls in stone are in the plan');
+    await at(
+      `{ const c = VB['sim/facilityrecords'].at(st, ${chapel}); c.walls = 'stone'; c.enlarged = undefined; redraw('all'); }`,
+    );
+    await page.waitForTimeout(300);
     assert.deepStrictEqual(errors, []);
     console.log('browser-work ok');
   } finally {

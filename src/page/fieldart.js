@@ -303,7 +303,7 @@ function bloomTex(m, part) {
   return fieldTex[key];
 }
 // The look `key` (its `i`-th, where it has several) in walls of stone (VB-370): drawn at its first use, as few farms have any, with its
-// look under snow beside it (art.snowOf).
+// look under snow beside it (art.snowOf). A mill's and a church's looks are CRAFT's own (page/craftart).
 const STONE_ART = {
   stuga: (i) => stugaCanvas(i),
   stugaTiled: (i) => stugaCanvas(i, true),
@@ -326,7 +326,7 @@ function stoneArt(key, i = 0) {
   const k = `${key}/${i}`;
   if (!art.stone[k]) {
     const T = (snow) => {
-      const c = inStoneWalls(() => STONE_ART[key](i), snow);
+      const c = inStoneWalls(() => (STONE_ART[key] ?? CRAFT[key].canvas)(i), snow);
       return texFrom(c, { autoGenerateMipmaps: true, resolution: c.artK || 1 });
     };
     art.stone[k] = T(false);

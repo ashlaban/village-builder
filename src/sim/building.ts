@@ -1360,6 +1360,7 @@ sharedRule('sim/building', 'island', 30, stakedWork);
 sharedRule('sim/building', 'island', 40, timberWork);
 export {
   TRIP_HOURS,
+  quarry,
   X_PAGE as PAGE,
   UPKEEP,
   KINDS,

@@ -1187,3 +1187,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2380](backlog/VB-2380.md) | A farmhouse keeps its stone walls beside a great house | - | 3 | S | The farmhouse left standing beside a great house keeps the walls of stone it had |
 | [VB-2381](backlog/VB-2381.md) | A great house is begun in the build menu, on a hex marked for it | - | 2 | S | The great house leaves the farmhouse's upgrades: a construction of the build mode, its hexes marked, a field in crop among them |
 | [VB-2383](backlog/VB-2383.md) | A store keeps single movements only of the kinds the game reads one by one | - | 2 | S | Store movements the game never reads one by one become yearly sums; about a tenth of the game's memory |
+| [VB-2382](backlog/VB-2382.md) | A church in stone | - | 2 | M | Every size of church can have its timber walls laid anew in stone, given by a farm or voted by its village, for more standing, less wear and a longer life. |

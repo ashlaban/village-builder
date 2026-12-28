@@ -58,7 +58,7 @@ const GOODS: Record<string, GoodSpec> = {
 // delivered by the kind of the task that carries it
 const goodOf = (good: string): GoodSpec => GOODS[good] || { lying: good, trip: true };
 // The good in the stores (sim/goods) of a trip's good that its methods name otherwise
-const REAL: Record<string, string> = { wild: 'gathered', game: 'meat', wellstone: 'stone' };
+const REAL: Record<string, string> = { wild: 'gathered', game: 'meat', wellstone: 'stone', churchstone: 'stone' };
 const byKind = (good: string) => !!goodOf(good).trip || !!goodOf(good).kind;
 const plans: ReturnType<typeof Methods.compile> = {};
 afterLoad('sim/doing', 20, () => Object.assign(plans, Methods.compile(KINDS))); // once sim/kinds has joined the kinds

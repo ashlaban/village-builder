@@ -30,6 +30,11 @@ const GIFTS = {
     icon: () => actIcon('church'),
     line: 'A porch, shingled walls and a bell frame: a gift of your own to the church of your forebear.',
   },
+  stonechurch: {
+    name: 'Stone walls',
+    icon: () => goodIcon('stone'),
+    line: 'The church in stone, laid in clay. It wears half as fast, stands three times as long, and is a gift of your own.',
+  },
 };
 const giftOf = (what) => GIFTS[what === 'bridge/wide' ? 'bridge' : what] || null;
 // A gift's task in the plan by what it gives: its name, and as the subject of a sentence; null for any other task
@@ -59,7 +64,7 @@ function bridgeSaves(i, f) {
 // What the gift at tile i takes and gives, as facts
 function giftFacts(what, i, f) {
   const G = giftOf(what),
-    up = VB['sim/works'].standingOf(what),
+    up = VB['sim/works'].standingOf(what, VB['sim/facilityrecords'].at(st, i)),
     { hh } = playedHouse();
   /** @type {object[]} */
   const facts = [
@@ -94,6 +99,7 @@ const giftNeeds = (hh, i, what) => {
   return {
     hours: steps.reduce((n, s) => n + s.hours, 0),
     timber: steps.reduce((n, s) => n + (s.timber || 0), 0),
+    stone: steps.reduce((n, s) => n + Math.max(0, (s.stone || 0) - (s.brought || 0)), 0),
   };
 };
 // The act that puts the gift at tile i into the plan
@@ -108,8 +114,11 @@ function giftAct(what, i, hh, go = true) {
       ? `Go on building the ${G.name.toLowerCase()}`
       : what === 'enlarge'
         ? 'Enlarge the church: a gift of your own'
-        : `Give the village a ${G.name.toLowerCase()} here`,
+        : what === 'stonechurch'
+          ? 'Give the church walls of stone: a gift of your own'
+          : `Give the village a ${G.name.toLowerCase()} here`,
     go,
+    group: 'gift',
     plan: true,
     days: fmtWork(needs.hours, 'short'),
     recipe: { ...buildRecipe(needs, G.icon()), ...tripLegs(i) },
@@ -201,6 +210,24 @@ function workView(i, id, hh, f) {
       label: `Enlarged by ${who(fac.enlarged.by)}`,
       why: `Enlarged by ${who(fac.enlarged.by)}.`,
     });
+  if (fac.walls === 'stone')
+    facts.push({
+      k: 'walls',
+      icon: goodIcon('stone'),
+      n: fac.walled ? st.pawns[fac.walled.by].given : 'Stone',
+      label: fac.walled ? `Walls of stone, given by ${who(fac.walled.by)}` : 'Walls of stone, laid by the village',
+      why: fac.walled
+        ? `Its walls are of stone, given by ${who(fac.walled.by)}.`
+        : 'Its walls are of stone. Those of the village who laid them share the standing they give.',
+    });
+  else if (fac.stones)
+    facts.push({
+      k: 'stones',
+      icon: goodIcon('stone'),
+      n: String(fac.stones),
+      label: `${fac.stones} loads of stone lie here`,
+      why: `${fac.stones} loads of stone lie here for its walls.`,
+    });
   if (fac.built === null) {
     const S = VB['sim/facilityrecords'].FACILITY[fac.kind].stages,
       left = S.slice(fac.stage).reduce((n, s) => n + s.hours, 0) - fac.done;
@@ -234,7 +261,10 @@ function workView(i, id, hh, f) {
     });
   // the church enlarged, the work gone on with, or a larger church in the place of this one, of each size that may
   if (g.what && g.why === null) for (const x of W.worksAt(st, hh, i)) acts.push(giftAct(x, i, hh, !acts.length));
-  const working = mine && (fac.built === null || VB['sim/projects'].underWay(st, hh.id, 'enlarge'));
+  const own = (what) =>
+      hh.holder === id &&
+      VB['sim/projects'].projectsOf(st, 'household', hh.id).some((p) => p.what === what && p.facility === fac.id),
+    working = (mine && fac.built === null) || own('enlarge') || own('stonechurch');
   if (working) facts.push(...hireFact({ what: 'gift' }, 'g'));
   return {
     title: G.name,
@@ -253,7 +283,7 @@ Object.assign(UI_CLICKS, {
       r,
       larger
         ? 'Added to the plan: a porch and bells for the church.'
-        : `Added to the plan: the ${giftOf(d.what).name.toLowerCase()}.`,
+        : `Added to the plan: the ${giftOf(d.what).name.toLowerCase()}${d.what === 'stonechurch' ? ' of the church' : ''}.`,
     );
     if (r !== true) return;
     ui.place = null;

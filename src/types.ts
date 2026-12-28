@@ -972,6 +972,8 @@ export interface PlanStep {
   /** a green's well step: the loads its lining takes, and those carried to the green (sim/green, VB-1584) */
   stone?: number;
   brought?: number;
+  /** where the stone a step waits for is broken (sim/churchstone) */
+  rock?: number;
 }
 // The last task that left a pawn's own plan (sim/steps, @state plan.lastTask): by key {key, kind, t}, or a goal at a tile {kind, site,
 // t, which}.
