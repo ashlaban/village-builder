@@ -731,10 +731,16 @@ function markPlaces(f) {
   const mark = ui.place,
     key = mark
       ? `${mark}|${Math.floor(st.t)}|${f.court}|${cam.z.toFixed(3)}|${Math.round(cam.x / w.R)},${Math.round(cam.y / w.R)}|${ui.at}|${ui.site}`
-      : '';
+      : ui.bmode && ui.thex >= 0
+        ? `hex|${ui.thex}|${cam.z.toFixed(3)}`
+        : '';
   if (!needsDraw('placing', key)) return;
   placeG.clear();
-  if (!mark) return;
+  const edge = (i) => {
+    placeG.poly(hexPoly(i, 0.9)).stroke({ width: 9 / cam.z, color: 0x2c201c });
+    placeG.poly(hexPoly(i, 0.9)).stroke({ width: 5 / cam.z, color: 0xf2c14e });
+  };
+  if (!mark) return key && edge(ui.thex);
   const none = !placeTiles(f, mark).size;
   if (ui.placeNone !== none) redraw('tray'); // its card says so
   ui.placeNone = none;
@@ -750,10 +756,7 @@ function markPlaces(f) {
     if (few) lay().stroke({ width: 7 / cam.z, color: 0x2c201c, alpha: 0.75 });
     lay().stroke({ width: (few ? 4 : 2.5) / cam.z, color, alpha: few ? 1 : 0.9 });
   }
-  if (ui.site < 0) return;
-  const chosen = () => placeG.poly(hexPoly(ui.site, 0.9));
-  chosen().stroke({ width: 9 / cam.z, color: 0x2c201c });
-  chosen().stroke({ width: 5 / cam.z, color: 0xf2c14e });
+  if (ui.site >= 0) edge(ui.site);
 }
 /** Tile i for the first farmstead, as the card says it (page/ui2tray TraySite): the site's reading, as the landing screen words it @returns {TraySite} */
 function campSite(i) {

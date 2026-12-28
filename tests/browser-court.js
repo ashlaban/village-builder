@@ -77,12 +77,12 @@ const shots = process.env.VB_SHOTS || null; // a directory to leave pictures of 
       const choices = await at('JSON.stringify([...courtChoices()].map(([t, c]) => [t, c.from, !!c.lot]))');
       const list = JSON.parse(choices);
       assert(list.length > 0 && list.every((c) => c[2] === buy), `the hexes offered: ${choices}`);
-      // no part of the farmhouse's upgrades: neither in the yard's list nor on the farm's construction ring
+      // no part of the farmhouse's upgrades: neither in the yard's list nor in the tray for the farm's own hex
       const V = `Sim.farmView(st, playedHouse().f.id, st.player.pawn)`;
       assert.strictEqual(await at(`yardEntries(${V}).some((e) => e.what === 'hall')`), false);
       assert.strictEqual(
         await at(
-          `{ const { hh, f } = playedHouse(); JSON.stringify(buildView(f.house, hh, f)).includes('reat house'); }`,
+          `{ const { f } = playedHouse(); trayHere(f, f.house).some((s) => s.items.some((x) => x.k === 'hall')); }`,
         ),
         false,
       );

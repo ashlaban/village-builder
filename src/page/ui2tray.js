@@ -6,7 +6,8 @@
 // ticked, one being built has a dashed ring, and one that cannot be built yet is dimmed, with the icon of what it waits for. A tap opens
 // its card, one for every building: what it takes and gives, who does it and where in the queue it goes, and Build. A building of New site
 // needs its hex first: those that take it are marked on the map, and a tap on one says on the card what it would be like there.
-// Page state only, never saved: ui.tray, ui.tpick, ui.site, ui.tinfo, ui.twho, with ui.bq and ui.bwho (page/ui2bmode) and ui.torpFor.
+// With nothing chosen, a tap on any hex narrows the tray to what can be built there, of both parts; the same hex, or a part, widens it.
+// Page state only, never saved: ui.tray, ui.tpick, ui.site, ui.thex, ui.tinfo, ui.twho, with ui.bq and ui.bwho (page/ui2bmode) and ui.torpFor.
 /**
  * A hex read as a site: whether the building can stand there or why not, and what it is like there as facts (page/ui2kit); `go`: the
  * card's button in place of Build.
@@ -18,10 +19,10 @@
  * for the plan's words (buildArgs), or `place`, what ui.place is while its hex is chosen, with `at`, the one hex it can stand on, where
  * there is but one, and `site`, a hex read for it; `begin`: how it is begun on a hex, where that is no task of the plan at the house;
  * `hire`: neighbours may be hired for it; `free`: begun as a project, by no hand named; `cut`: its timber is felled for it on the spot;
- * `more`: the walls of stone a standing building may have, as a building.
+ * `more`: the walls of stone a standing building may have, as a building; `on`, the hex one that stands is on, where that is not the farm's.
  * @typedef {{k: string, name: string, icon: () => string, line: string, s: string, why?: string, needs?: any, left?: number,
  *   gives: any[], kind?: string, what?: string, place?: string, at?: number, site?: (i: number) => TraySite,
- *   begin?: (i: number) => any, hire?: boolean, free?: boolean, cut?: boolean, more?: TrayItem}} TrayItem
+ *   begin?: (i: number) => any, hire?: boolean, free?: boolean, cut?: boolean, on?: number, more?: TrayItem}} TrayItem
  */
 const TRAY_PARTS = [
   { k: 'expand', name: 'Expand', icon: () => actIcon('home') },
@@ -244,6 +245,7 @@ function trayWell(v) {
     line: 'A well on the green, for every farm of the village.',
     project: 'villagewell',
     has,
+    on: v.center,
     why: next ? null : 'the ground of the green has no water to dig for',
     needs: next && {
       hours: next.steps.reduce((n, s) => n + s.hours, 0),
@@ -257,10 +259,28 @@ function trayWell(v) {
     },
   });
 }
+// What can be built on hex i: on the farm's own hex its buildings; on another what goes on the building there, or the new sites it takes
+function trayHere(f, i) {
+  if (campOf(f)) return hereSites(f, i);
+  const own = i === f.house || i === f.court;
+  return [
+    ...trayExpand(f).map((s) =>
+      s.name === 'Village'
+        ? { ...s, items: s.items.filter((x) => (x.at ?? x.on) === i) }
+        : { ...s, items: own ? s.items : [] },
+    ),
+    ...(own ? [] : hereSites(f, i)),
+  ];
+}
+function hereSites(f, i) {
+  const built = VB['sim/facilityrecords'].at(st, i), // a building there: only itself, half built, is gone on with
+    fits = (x) => x.s === 'can' && x.site && (!built || x.at === i) && x.site(i).ok;
+  return traySites(f).map((s) => ({ ...s, items: s.items.filter(fits) }));
+}
 // The sections of the part shown, each with its buildings in reading order
 function traySections() {
   const { f } = playedHouse(),
-    S = ui.tray === 'site' ? traySites(f) : trayExpand(f),
+    S = ui.thex >= 0 ? trayHere(f, ui.thex) : ui.tray === 'site' ? traySites(f) : trayExpand(f),
     at = (x) => TRAY_ORDER.indexOf(x.s);
   return S.map((s) => ({ ...s, items: [...s.items].sort((a, b) => at(a) - at(b)) })).filter((s) => s.items.length);
 }
@@ -395,13 +415,14 @@ function renderTray() {
     u2.msets,
     TRAY_PARTS.map(
       (p) =>
-        `<button type="button" class="u2-tpart" data-hud="traypart" data-k="${p.k}" aria-pressed="${p.k === ui.tray}">` +
+        `<button type="button" class="u2-tpart" data-hud="traypart" data-k="${p.k}" aria-pressed="${ui.thex < 0 && p.k === ui.tray}">` +
         `${p.icon()}<span>${p.name}</span></button>`,
     ).join(''),
   );
   patchHTML(
     u2.tray,
     `<div class="u2-tcardbox">${x ? trayCard(x) : ''}</div><div class="u2-tray"><div class="u2-tsecs">` +
+      (S.length ? '' : traySay(actIcon('no'), 'Nothing can be built on this hex.')) +
       S.map((s) => `<section><h6>${s.name}</h6><div>${s.items.map(trayTile).join('')}</div></section>`).join('') +
       '</div></div>',
   );
@@ -430,7 +451,9 @@ function trayPick(k) {
   const x = trayNow();
   buildPick(x && x.s === 'can' && x.place ? x.place : null);
   const o = trayOf(x);
-  if (o && o.s === 'can' && o.at !== undefined) [ui.place, ui.site] = [o.place, o.at]; // its hex is known: nothing to choose
+  if (o && o.s === 'can' && o.at !== undefined)
+    [ui.place, ui.site] = [o.place, o.at]; // its hex is known: nothing to choose
+  else if (ui.place && ui.thex >= 0) ui.site = ui.thex; // tapped before it
   if (was !== ui.place && (was === 'torp' || ui.place === 'torp')) torpLens(ui.place === 'torp');
   redraw('marks', 'tray', 'placing');
 }
@@ -438,10 +461,18 @@ function trayPick(k) {
 function trayTap(i) {
   if (!ui.place) trayPick(null);
   else {
+    if (ui.thex >= 0) [ui.thex, ui.tray] = [-1, trayNow()?.at === undefined ? 'site' : 'expand']; // another hex: the whole part again
     ui.site = i === ui.site || i < 0 ? -1 : i;
     ui.msg = ui.tinfo = null;
     redraw('tray');
   }
+  return true;
+}
+// Hex i tapped with nothing chosen: the tray shows what can be built there; the same hex again, or none, shows the part again
+function trayHex(i) {
+  ui.thex = i === ui.thex || i < 0 ? -1 : i;
+  ui.msg = null;
+  redraw('tray', 'placing');
   return true;
 }
 function trayBuild() {
@@ -465,12 +496,15 @@ function trayBuild() {
       );
   if (r !== true) return;
   trayPick(null);
+  ui.thex = -1;
   if (x.place === 'torp') ui.at = tile; // its own panel now: the land is being cleared
 }
 Object.assign(UI_CLICKS, {
   traypart: (d) => {
     if (ui.tpick) trayPick(null);
+    ui.thex = -1;
     ui.tray = d.k;
+    redraw('placing');
   },
   traypick: (d) => trayPick(d.k),
   traywho: () => (ui.twho = !ui.twho),

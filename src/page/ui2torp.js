@@ -54,6 +54,7 @@ function torpPick(kid) {
   for (const k of can) ui.torpSeen.add(`kid${k}`); // the chooser opened: their coming of 14 has been answered (page/ui2conds)
   ui.bmode = true;
   ui.tray = 'site';
+  ui.thex = -1;
   if (ui.tpick !== 'torp') trayPick('torp');
   ui.torpFor = kid !== undefined && can.includes(kid) ? kid : null;
   redraw('all');

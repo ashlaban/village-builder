@@ -393,7 +393,6 @@ const RING_CHAINS = ['plant', 'hay', 'harvest', 'drain'];
 function placeView(i, id, hh, f) {
   const torp = torpPlotView(i, hh);
   if (ui.bmode && torp) return { name: torp.title, body: torp.body, facts: torp.facts, acts: [] };
-  if (ui.bmode) return buildView(i, hh, f); // the construction ring (page/ui2bmode)
   const P0move = (planNow() || { tasks: [] }).tasks.some((t) => t.kind === 'farmstead');
   const V = Sim.headView(st, hh.id),
     fi = f.fields.findIndex((q) => q.tile === i),
@@ -1040,6 +1039,7 @@ function mapTap(sx, sy) {
   if (pin && pin.task !== undefined && planPinTap(pin.task)) return true;
   const at = pin ? pin.tile : loc(...toWorld(sx, sy), [0, 0]),
     i = pin ? at : VB['world/yards'].homeTile(w, at); // a court is its farm's yard
+  if (ui.bmode && !torpPlotView(i, playedHouse().hh)) return trayHex(i); // what can be built there (page/ui2tray)
   if (anchorTap(pin, at, f)) return true; // the stores, the farmstead or a green: a panel unfolds there (page/ui2anchor)
   ui.at = (i === ui.at && !pin) || i < 0 ? -1 : i;
   ui.band = pin && ui.at >= 0 ? pin : null;

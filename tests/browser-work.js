@@ -97,6 +97,19 @@ assert(html.includes('window.__work'), 'page hook exists');
       at(`VB['sim/projects'].projectsOf(st, 'village', playedHouse().f.village).map((p) => p.what).join()`);
     assert.match(await works(), /green/, 'the green is laid out');
     assert.strictEqual(await at(`trayGreen(st.villages[playedHouse().f.village]).s`), 'build');
+    // a hex tapped with nothing chosen: the tray holds what can be built there, and a building chosen from it has its hex
+    const here = (i) =>
+      at(
+        `{ trayPick(null); ui.thex = -1; trayHex(${i}); traySections().flatMap((s) => s.items.map((x) => x.k)).join(); }`,
+      );
+    assert.match(await here('playedHouse().f.house'), /barn.*smithy/, 'the farm: its own buildings');
+    assert.strictEqual(await here(chapel), 'church/small,church,chapel', 'the chapel: what goes on it');
+    assert.strictEqual(await here('[...Array(w.N).keys()].find((j) => w.water[j])'), '', 'the sea: nothing');
+    const land = await at(`[...torpPlaces(playedHouse().hh).places.keys()][0]`);
+    assert.match(await here(land), /torp/, 'open land: a farmstead');
+    await at(`trayPick('torp')`);
+    assert.strictEqual(await at('ui.site'), land, 'its hex is the one tapped');
+    await at(`trayPick(null); trayHex(-1);`);
     // a mill standing in stone is drawn, of either kind, and its panel names its giver
     for (const kind of ['mill', 'windmill']) {
       await at(`{ const { hh, f } = playedHouse(), v = st.villages[f.village], R = VB['sim/facilityrecords'], M = VB['sim/mill'];

@@ -4143,6 +4143,10 @@ p.u2-pinfo {
   display: flex;
   width: max-content;
 }
+.u2-tsecs > .u2-tsay {
+  margin: 0;
+  padding: 10px 14px;
+}
 .u2-tsecs section {
   border-left: 1.3px solid rgba(31, 42, 38, 0.19);
   padding: 6px 6px 7px;

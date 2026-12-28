@@ -1,7 +1,7 @@
 // @sys page/ui2work: giving a bridge or a church to the village (Kim, 27 Dec 2026): choosing it at the farm, its place on the land, and its own tile
 // ======== the gifts to the village (sim/works, sim/publicwork) ========
 // The build menu's tray holds them under Village (trayGifts; page/ui2tray): a new site's hexes are marked and one is tapped, and what goes on
-// a church or a mill that stands has its hex already. In the build mode a tile that would take one offers it at once too. A
+// a church or a mill that stands has its hex already. A
 // church or a bridge has its own place panel: who gave it, how it stands, and for an heir of its giver the act that enlarges it.
 const GIFTS = {
   bridge: {
@@ -248,6 +248,7 @@ function trayGifts(f, v) {
         icon: G.icon,
         line: G.line,
         s: 'has',
+        on: fac.tile,
         gives: [],
         more: more ? { ...more, name: `${G.name} in stone` } : undefined,
       };

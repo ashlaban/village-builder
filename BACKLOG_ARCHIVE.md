@@ -1202,3 +1202,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2398](backlog/VB-2398.md) | A new game starts paused and planned by hand | - | 1 | S | Every new game opens paused, and the pawn chosen starts with automatic planning off |
 | [VB-2400](backlog/VB-2400.md) | A shared faith, and alms as its first belief | ship | 2 | M | Faiths kept in a list; each person's beliefs, taught by whoever leads and settled by each parish; alms moves what a household gives |
 | [VB-2404](backlog/VB-2404.md) | The build menu, second part: workshops and the village | ship | 1 | M | Workshops, gifts to the village, green and well are chosen and begun from the tray |
+| [VB-2405](backlog/VB-2405.md) | The build menu, third part: a tapped hex shows what can be built there | ship | 1 | S | In build mode a tapped hex narrows the tray to what can be built there; the construction ring is gone |
