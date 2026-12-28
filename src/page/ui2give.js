@@ -1,10 +1,9 @@
-// @sys page/ui2give: the player's gift in the new interface (Kim, 6 Dec 2026): Give on the ring at another farm's house, the amount on Fell's slider
+// @sys page/ui2give: the player's gift in the new interface (Kim, 6 Dec 2026): Give on the ring at another farm's house, its number as Fell's
 // ======== the gift: grain to another farm, a task of the plan ========
 // A tap on another farm's house names the farm (its holder, its people), and its ring offers Give: a first tap unfolds the walk there
-// and the grain taken, with the slider of rations beside it, as Fell's (Kim: reuse the felling's parts); a second tap adds the gift to the
+// and the grain taken, with the number of rations beside it, as Fell's (Kim: reuse the felling's parts); a second tap adds the gift to the
 // plan, an ordinary task (sim/giftplan): its pawn carries it there, a back-load at most, and the holder's offer goes as every gift does.
 // Only the holder gives; the floor's warning is a chip of the panel, its words a tap away.
-const GIVE_STOPS = [1, 2, 3, 5, 10, 15, 20, 30];
 // The farm whose house stands at tile i, other than the played household's, with a household living there; or null.
 function otherFarm(i, f) {
   const g = st.farmsteads.find((x) => x.house === i);
@@ -103,28 +102,21 @@ function giveView(i, g, id, hh, facts) {
       hours: 0,
       ...(walk === undefined ? {} : { walk }),
     },
-    slider: { tile: i, max, stops: GIVE_STOPS, of: 'give' },
+    amount: { tile: i, max, of: 'give' },
   });
 }
 // ======== borrowing: a loan of grain asked of another farm, or of the village store at its green (Kim, 14 Dec 2026) ========
-// Borrow on the ring at another farm's house: the walk to fetch it and the sacks asked, on the slider in sacks; a tap adds it to the plan,
+// Borrow on the ring at another farm's house: the walk to fetch it and the sacks asked, on its number in sacks; a tap adds it to the plan,
 // an ordinary task (sim/borrowplan): the holder asks at once from where it stands, as a head's loan is asked (sim/loans). The lender
 // lends no more than the household lacks to reach the harvest, so Borrow is offered only when it lacks a sack or more.
-const BORROW_STOPS = [10, 20, 30, 40, 50, 60, 80, 100];
+const BORROW_MOST = 100;
 // The loan of `good` (any, when null) in the plan at tile i: Borrow's (kind 'borrow') or Lend's
 const borrowTask = (i, kind = 'borrow', good = 'grain') =>
   (planNow() || { tasks: [] }).tasks.find(
     (t) => t.kind === kind && t.site === i && (good === null || (t.what || 'grain') === good),
   ) || null;
-// Whole units of a good, one to `most`, at most ten stops
-function unitStops(most) {
-  const out = [];
-  for (let k = 1; k <= most; k += Math.max(1, Math.floor(most / 10))) out.push(k);
-  if (out[out.length - 1] !== most) out.push(most);
-  return out;
-}
 // Borrow or Lend of a good on the ring at another farm's house (Kim, 14 Dec 2026: any good is borrowed or lent; a line of the Obligations
-// tab's list brings its act here): `most`, what the list found the lender spares and the borrower lacks, on the slider in whole units
+// tab's list brings its act here): `most`, what the list found the lender spares and the borrower lacks, on its number in whole units
 // (sacks of grain); a tap adds the task to the plan (sim/borrowplan borrow, lend), and the holder asks or offers at once from where it
 // stands; the borrower's household fetches what is lent.
 function goodLoanView(side, i, name, id, facts, other, good, most) {
@@ -157,8 +149,7 @@ function goodLoanView(side, i, name, id, facts, other, good, most) {
     });
     return null;
   }
-  const stops = unit > 1 ? BORROW_STOPS.filter((x) => x <= most) : unitStops(Math.floor(most)),
-    max = stops[stops.length - 1],
+  const max = Math.floor((unit > 1 ? Math.min(BORROW_MOST, most) : most) / unit) * unit, // whole sacks, or whole pieces
     at = borrow ? ui.borrowAt : ui.lendAt,
     n = Math.max(unit, Math.min(max, at && at.tile === i ? at.n : max)),
     back = Math.round(n * (1 + Sim.LOAN.adds.quarter) * 10) / 10;
@@ -186,7 +177,7 @@ function goodLoanView(side, i, name, id, facts, other, good, most) {
       hours: 0,
       ...(borrow && walk !== undefined ? { walk } : {}), // to fetch it; what is lent, the other household fetches
     },
-    slider: { tile: i, max, stops, of: side },
+    amount: { tile: i, max, unit, of: side },
   });
 }
 // Lend on the ring at another farm's house: the good the Obligations tab's line chose there, or what that household lacks most of
@@ -229,8 +220,7 @@ function borrowView(i, name, id, hh, facts, lender) {
     });
     return null;
   }
-  const stops = BORROW_STOPS.filter((x) => x <= lack),
-    max = stops[stops.length - 1],
+  const max = Math.floor(Math.min(BORROW_MOST, lack) / sack) * sack, // whole sacks
     n = Math.max(sack, Math.min(max, ui.borrowAt && ui.borrowAt.tile === i ? ui.borrowAt.n : max));
   facts.push({
     k: 'borrowhow',
@@ -253,7 +243,7 @@ function borrowView(i, name, id, hh, facts, lender) {
       hours: 0,
       ...(walk === undefined ? {} : { walk }),
     },
-    slider: { tile: i, max, stops, of: 'borrow' },
+    amount: { tile: i, max, unit: sack, of: 'borrow' },
   });
 }
 // The lender's name at tile i: a farm's, or a village's store at its green.

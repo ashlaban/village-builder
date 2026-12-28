@@ -26,7 +26,7 @@ const ringAt = (deg, r) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((d
 const actKey = (a) =>
   `${a.data.hud || a.data.tab}:${a.data.chain ?? a.data.target ?? a.data.what ?? a.data.tile ?? ''}`;
 const ringAtCSS = ([dx, dy]) => `left:calc(var(--R) * ${dx.toFixed(3)});top:calc(var(--R) * ${dy.toFixed(3)})`;
-// An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and slider are drawn with it.
+// An act on the ring; one with a recipe unfolds on its first tap (data-unfold), and its unfold and its number are drawn with it.
 // `fix`: the level of an alert this act (or this group) mends, marked on it (page/ui2alerts fixBadge), or -1.
 // On a tile's ring in play (`two`), every act but a group's takes two taps (Kim, 15 Dec): the first shows its label (and its recipe,
 // if it has one), the second does it (a `dim` one, which cannot be done yet, says why on its one tap);
@@ -62,7 +62,7 @@ function carryTo([x, y]) {
     `aria-label="Transport to: ${esc(to[2].toLowerCase())}" title="Transport to" style="${ringAtCSS(at)}">` +
     `<i>${goodIcon('cart')}${actIcon('target')}</i><span>${esc(to[2])}</span></button>`;
   // the shortcuts on the outline of a hexagon round the target: its upper left, left and lower left corners, clear of the act and of
-  // Fell's slider on its right
+  // its number on its right (pullHTML)
   if (open)
     CARRY_TO.forEach(([k, icon, say], n) => {
       const [ex, ey] = ringAt([240, 180, 120][n], CARRY_R);
@@ -75,7 +75,7 @@ function carryTo([x, y]) {
 }
 // What an unfolded act takes and gives, in a thin panel above it whose pointer points at it: the walk to its site, what it takes,
 // what it gives and the carrying of it to its target, the parts it has in that order, each step's hours above the arrow into the
-// next, and the sum of them at the end; its slider beside it, if it has one.
+// next, and the sum of them at the end; its number beside it, if it has one (pullHTML).
 // The pieces of a flow of steps, shared by the ring's unfold and the plan strip's list of a task's steps (page/ui2lpop; Kim, 3 Dec: "the
 // same visual component"): a part (an icon, its count in a badge), the arrow into the next with the hours of the leg above it, the sum.
 const flowPart = (p) =>
@@ -108,7 +108,7 @@ function ringUnfold(a, at) {
   return (
     `<div class="u2-runf${R.haul ? ' calc' : ''}" style="${ringAtCSS(at)}"${R.haul ? ' data-hud="rcalc"' : ''}>${calc}${h}</div>` +
     (R.carry !== undefined ? carryTo(at) : '') +
-    (a.slider ? fellSVG(a, at) : '')
+    (a.amount ? pullHTML(a, at) : '')
   );
 }
 // ---- what an act takes and gives, and the walking and carrying around it (RECIPE_* in page/ui2land) ----
@@ -832,143 +832,117 @@ function placeWild(i) {
   return wood + placeSeg('wild', ICON.wildfood, 'Wild food', rows);
 }
 
-// ======== the felling amount: a slider beside Fell, in its unfold (Kim) ========
-// A straight track beside Fell, FELL_SPAN tile widths long, turned FELL_TURN from square to Fell's direction, its middle where Fell's
-// centre falls on it square, the amounts growing downwards, away from the panel; a little logarithmic: even steps through 1, 2, 3, 5,
-// 10, 20, 30, 50, 100, none past the trees left (the trees left its last step). Dragging along it sets the amount (ui.fellAt), which
-// the unfold's recipe follows; Fell, tapped again, plans it.
-const FELL_STOPS = [1, 2, 3, 5, 10, 20, 30, 50, 100],
-  FELL_OFF = 0.5, // how far from the track (in ring radii) the finger still moves the thumb
-  FELL_SPAN = 2.5,
-  FELL_TURN = Math.PI / 6,
-  FELL_GAP = 0.62, // the line's distance from Fell's centre, in ring radii: clear of Fell's button and its label
-  FELL_LEN = (FELL_SPAN * Math.sqrt(3)) / U2_RING; // a tile is sqrt(3)/U2_RING ring radii wide
-// The steps of a slider up to `max`: its stops under it (Fell's, FELL_STOPS, unless the act names its own), and `max` as the last (Fell:
-// the trees left; Give: the rations one carrier takes).
-const fellSteps = (max, stops = FELL_STOPS) => [
-  ...stops.filter((n) => n < max),
-  Math.min(max, stops[stops.length - 1]),
-];
-// The track of Fell at (left, top) on the ring (in ring radii): its middle, its direction along and across, and its steps.
-function fellTrack([left, top], steps) {
-  const a = Math.atan2(top, left), // Fell's direction from the tile's centre
-    b = a + (left >= 0 ? 1 : -1) * FELL_TURN, // the line's normal: Fell's direction turned, down and away from the panel
-    G = { nx: Math.cos(b), ny: Math.sin(b), steps };
-  [G.tx, G.ty] = [-G.ny, G.nx];
-  if (G.ty < 0 || (G.ty === 0 && G.tx * left < 0)) [G.tx, G.ty] = [-G.tx, -G.ty];
-  [G.mx, G.my] = [left + G.nx * FELL_GAP, top + G.ny * FELL_GAP];
-  return G;
-}
-const fellAt = (G, u) => [G.mx + G.tx * (u - 0.5) * FELL_LEN, G.my + G.ty * (u - 0.5) * FELL_LEN];
-// The slider's SVG for act `a` (Fell, Give) at `at` on the ring, its thumb at the act's amount.
-function fellSVG(a, at) {
-  const G = fellTrack(at, fellSteps(a.slider.max, a.slider.stops)),
-    n = G.steps.length,
-    k = Math.max(
-      0,
-      G.steps.findIndex((v) => v >= +a.data.n),
-    ),
-    u = n > 1 ? k / (n - 1) : 0,
-    f = (v) => v.toFixed(3),
-    pts = (from, to) =>
-      Array.from({ length: 2 }, (_, q) =>
-        fellAt(G, from + (to - from) * q)
-          .map(f)
-          .join(','),
-      ).join(' '),
-    [tx, ty] = fellAt(G, u),
-    ticks = G.steps
-      .map((v, j) => {
-        const [x, y] = fellAt(G, n > 1 ? j / (n - 1) : 0);
-        return (
-          `<circle cx="${f(x)}" cy="${f(y)}" r="0.03" class="tick${j <= k ? ' on' : ''}"/>` +
-          `<text x="${f(x + G.nx * 0.2)}" y="${f(y + G.ny * 0.2 + 0.04)}" class="${j === k ? 'on' : ''}">${v}</text>`
-        );
-      })
-      .join('');
+// ======== the amount of an act: a number beside it, in its unfold, pulled up and down (Kim, 28 Dec 2026) ========
+// Up is more and down is less, one unit every few pixels: the whole range (one to the most the act takes) within PULL_ALL px, and never
+// so fine that a thumb skips a number. A tap on its upper or lower half, or an arrow key, changes it by one. The unfold's recipe follows
+// it; the act, tapped again, plans it.
+const PULL_ALL = 200,
+  PULL_STEP = [4, 14]; // the least and the most px of a unit
+// The number of act `a` at `at` on the ring, on its right: the target of the carrying lies on its lower left (carryTo).
+function pullHTML(a, [x, y]) {
+  const { tile, max, of = 'fell', unit = 1 } = a.amount,
+    n = +a.data.n;
   return (
-    `<svg class="u2-fslider" viewBox="-2.6 -2.6 5.2 5.2" data-tile="${a.slider.tile}" data-steps="${G.steps.join(',')}" ` +
-    `data-of="${a.slider.of || 'fell'}" ` +
-    `data-at="${at.map(f).join(',')}">` +
-    `<polyline class="hit" points="${pts(0, 1)}"/><polyline class="track" points="${pts(0, 1)}"/>` +
-    `<polyline class="fill" points="${pts(0, u)}"/>${ticks}` +
-    `<circle class="thumb" cx="${f(tx)}" cy="${f(ty)}" r="0.17"/>` +
-    `<text class="thumbn" x="${f(tx)}" y="${f(ty + 0.055)}">${G.steps[k]}</text></svg>`
+    `<div class="u2-pull${pull ? ' on' : ''}" role="spinbutton" tabindex="0" aria-label="${esc(a.label)}: how many" title="Pull up or down" ` +
+    `aria-valuenow="${n}" aria-valuemin="${unit}" aria-valuemax="${max}" data-tile="${tile}" data-of="${of}" data-unit="${unit}" ` +
+    `style="${ringAtCSS([x, y])}">` +
+    `<i class="${n < max ? '' : 'end'}">${ICON.chevron}</i><b>${n}</b><i class="${n > unit ? '' : 'end'}">${ICON.chevron}</i></div>`
   );
 }
-// The finger at (cx, cy) on the screen over slider svg: the step under it, or null when it is off the track.
-function fellPick(svg, cx, cy) {
-  const m = svg.getScreenCTM();
-  if (!m) return null;
-  const G = fellTrack(svg.dataset.at.split(',').map(Number), svg.dataset.steps.split(',').map(Number)),
-    p = new DOMPoint(cx, cy).matrixTransform(m.inverse());
-  let best = 0,
-    d = Infinity;
-  for (let q = 0; q <= 120; q++) {
-    const [x, y] = fellAt(G, q / 120),
-      e = Math.hypot(p.x - x, p.y - y);
-    if (e < d) ((d = e), (best = q / 120));
-  }
-  return d > FELL_OFF ? null : G.steps[Math.round(best * (G.steps.length - 1))];
-}
-let fellDrag = false,
-  fellOver = 0; // when a press on the track over a faded act of the ring began: its click (within a moment) is the slider's, not the act's
-function fellMove(e) {
-  const svg = u2.pins.querySelector('.u2-fslider');
-  if (!svg) return;
-  const n = fellPick(svg, e.clientX, e.clientY),
-    of = svg.dataset.of,
-    give = of === 'give',
-    was =
-      of === 'borrow'
-        ? ui.borrowAt
-        : of === 'lend'
-          ? ui.lendAt
-          : give
-            ? ui.giveAt
-            : TRIPS[of]
-              ? ui.tripAt && ui.tripAt.of === of
-                ? ui.tripAt
-                : null
-              : ui.fellAt;
-  if (n === null || (was && was.tile === +svg.dataset.tile && was.n === n)) return;
+// The amount of act `of` at tile `tile` set to n; where each act reads it.
+function amountSet(of, tile, n) {
   if (of === 'borrow')
-    ui.borrowAt = { tile: +svg.dataset.tile, n }; // the rations Borrow asks there (page/ui2give borrowView)
+    ui.borrowAt = { tile, n }; // the rations Borrow asks there (page/ui2give borrowView)
   else if (of === 'lend')
-    ui.lendAt = { tile: +svg.dataset.tile, n }; // the units Lend offers there (page/ui2give lendView)
-  else if (give)
-    ui.giveAt = { tile: +svg.dataset.tile, n }; // the rations Give offers there (page/ui2give)
+    ui.lendAt = { tile, n }; // the units Lend offers there (page/ui2give lendView)
+  else if (of === 'give')
+    ui.giveAt = { tile, n }; // the rations Give offers there (page/ui2give)
   else if (TRIPS[of]) {
-    ui.tripAt = { of, tile: +svg.dataset.tile, n };
+    ui.tripAt = { of, tile, n };
     ui.tripN = { ...ui.tripN, [of]: n }; // the trips Fish or Hunt offers next (page/ui2wood)
   } else {
-    ui.fellAt = { tile: +svg.dataset.tile, n };
+    ui.fellAt = { tile, n };
     ui.fellN = n; // the amount a forest tile's Fell offers next
   }
   redraw('marks');
   renderHud();
 }
-u2.pins.addEventListener('pointerdown', (e) => {
-  // the track's end can lie under another act of the ring, faded while Fell is unfolded (playtest round 5: the stop 20 under Make
-  // hay): a press on the track there is the slider's
-  const svg = u2.pins.querySelector('.u2-fslider');
-  const over = !!(svg && e.target.closest('.u2-ract:not(.open)') && fellPick(svg, e.clientX, e.clientY) !== null);
-  fellOver = over ? performance.now() : 0;
-  if (!e.target.closest('.u2-fslider') && !over) return;
-  fellDrag = true;
-  e.preventDefault();
-  fellMove(e);
+// What a number `el` stands at, and its bounds
+const pullOf = (el) => ({
+  of: el.dataset.of,
+  tile: +el.dataset.tile,
+  unit: +el.dataset.unit,
+  max: +el.getAttribute('aria-valuemax'),
+  n: +el.getAttribute('aria-valuenow'),
 });
-window.addEventListener('pointermove', (e) => fellDrag && fellMove(e));
-window.addEventListener('pointerup', () => (fellDrag = false));
-window.addEventListener('pointercancel', () => (fellDrag = false));
+// `P` moved by `k` units from where it stood when taken hold of
+function pullTo(P, k) {
+  const n = Math.max(P.unit, Math.min(P.max, P.n + k * P.unit));
+  if (n === P.now) return;
+  P.now = n;
+  amountSet(P.of, P.tile, n);
+}
+/** @type {any} the number held by a finger: pullOf as it was taken, the pointer, where it began, whether it has moved */
+let pull = null,
+  pullClick = false; // the click that ends a press on the number is the number's, not the map's
+const pullAt = (e) => /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.u2-pull'));
+window.addEventListener('pointerdown', () => (pullClick = false), true);
+u2.pins.addEventListener('pointerdown', (e) => {
+  const el = pullAt(e);
+  if (!el || pull || e.button) return;
+  const P = pullOf(el),
+    r = el.getBoundingClientRect(),
+    px = PULL_ALL / Math.max(1, P.max / P.unit - 1);
+  pull = {
+    ...P,
+    now: P.n,
+    id: e.pointerId,
+    y: e.clientY,
+    up: e.clientY < r.top + r.height / 2,
+    px: Math.max(PULL_STEP[0], Math.min(PULL_STEP[1], px)),
+    moved: false,
+  };
+  pullClick = true;
+  // each step draws the number anew, so the finger is held by the layer that stays: a phone drops a drag whose element is gone
+  u2.pins.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+// the finger is the number's, not the page's to scroll
+u2.pins.addEventListener('touchstart', (e) => pullAt(e) && e.cancelable && e.preventDefault(), { passive: false });
+window.addEventListener('pointermove', (e) => {
+  if (!pull || e.pointerId !== pull.id) return;
+  const up = pull.y - e.clientY;
+  if (!pull.moved && Math.abs(up) < 5) return;
+  pull.moved = true;
+  pullTo(pull, Math.round(up / pull.px));
+});
+function pullEnd(e) {
+  if (!pull || e.pointerId !== pull.id) return;
+  const P = pull;
+  pull = null;
+  if (e.type === 'pointerup' && !P.moved) pullTo(P, P.up ? 1 : -1);
+  redraw('marks');
+  renderHud();
+}
+window.addEventListener('pointerup', pullEnd);
+window.addEventListener('pointercancel', pullEnd);
 window.addEventListener(
   'click',
   (e) => {
-    if (!fellOver || performance.now() - fellOver > 800) return;
-    fellOver = 0;
+    if (!pullClick || !e.detail) return;
+    pullClick = false;
     e.stopPropagation();
     e.preventDefault();
   },
   true,
 );
+u2.pins.addEventListener('keydown', (e) => {
+  const el = pullAt(e),
+    by = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+  if (!el || !by) return;
+  e.preventDefault();
+  e.stopPropagation();
+  pullTo(pullOf(el), by);
+  const next = /** @type {HTMLElement | null} */ (u2.pins.querySelector('.u2-pull'));
+  if (next) next.focus();
+});

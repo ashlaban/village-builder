@@ -298,7 +298,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     for (const w of words.how) assert(/at once, .* then fetches/.test(w) && !/walks/.test(w), w);
     assert.strictEqual(words.walk, undefined, 'no walk of yours to lend');
     await lend.click();
-    await page.waitForSelector('.u2-fslider[data-of="borrow"]');
+    await page.waitForSelector('.u2-pull[data-of="borrow"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'borrow-ring.png') });
     await page.locator('.u2-ract', { hasText: 'Borrow' }).first().click();
     const T = JSON.parse(
@@ -343,7 +343,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     const tarAct = page.locator('.u2-ract', { hasText: 'Borrow' }).first();
     assert.match(await tarAct.textContent(), /Borrow \d+/, 'the line opened that farm with Borrow');
     await tarAct.click();
-    await page.waitForSelector('.u2-fslider[data-of="borrow"]');
+    await page.waitForSelector('.u2-pull[data-of="borrow"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'borrow-tar-ring.png') });
     await page.locator('.u2-ract', { hasText: 'Borrow' }).first().click();
     const B = JSON.parse(
@@ -375,7 +375,7 @@ const shot = process.env.VB_SHOT; // a folder: the tab's picture for Kim
     const lendAct = page.locator('.u2-ract', { hasText: 'Lend' }).first();
     assert.match(await lendAct.textContent(), /Lend \d+/, 'the line opened that farm with Lend');
     await lendAct.click();
-    await page.waitForSelector('.u2-fslider[data-of="lend"]');
+    await page.waitForSelector('.u2-pull[data-of="lend"]');
     if (shot) await page.screenshot({ path: path.join(shot, 'lend-tar-ring.png') });
     // a field it rents itself, a row an owner, unfolding to the lease and its field on the map (Kim, 25 Dec 2026)
     await page.evaluate(() =>

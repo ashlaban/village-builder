@@ -1,6 +1,6 @@
 // @suite extended
 // The player's gift in the new interface (Kim, 6 Dec 2026): another farm's house is named by its farm and offers Give on its ring; its
-// first tap unfolds the walk there with Fell's slider of rations, a drag on the slider sets the amount, and its second tap adds the gift
+// first tap unfolds the walk there with the number of rations beside it, a pull on it up or down sets the amount, and its second tap adds the gift
 // to the plan as an ordinary task (sim/giftplan).
 const { builtPage, routeAssets, dismissLife } = require('./lib/page');
 const assert = require('assert'),
@@ -40,15 +40,17 @@ assert(html.includes('window.__give'), 'page hook exists');
       window.__give(`setSpeed(0); {
         const f = st.farmsteads[st.households[st.pawns[played()].household].farmstead],
           g = st.farmsteads.find((x) => x !== f && x.village === f.village && x.household !== null);
-        ui.at = g.house; centreOn(g.house); redraw('all'); g.name; }`),
+        stopIntro(); ui.at = g.house; cam.z = zt = 1.6; cam.x = w.hx[g.house]; cam.y = w.hy[g.house] + 40; vel.x = vel.y = 0;
+          redraw('all'); g.name; }`),
     );
     await page.waitForTimeout(500);
+    await page.click('#u2PlanBtn'); // the plan's strip put away: it lies over the acts below the middle
     const head = await page.locator('.u2-anch.place h2').innerText();
     assert.strictEqual(head, name, `another farm's house is named by its farm: ${head}`);
     const give = page.locator('.u2-ract', { hasText: 'Give' }).first();
     assert.match(await give.textContent(), /Give 10/, 'Give offers 10 rations first');
     await give.click();
-    await page.waitForSelector('.u2-fslider[data-of="give"]');
+    await page.waitForSelector('.u2-pull[data-of="give"]');
     // the unfolded act says what the gift adds to one's standing (Kim, 25 Dec 2026)
     const adds = () =>
       page.evaluate(() => {
@@ -58,33 +60,42 @@ assert(html.includes('window.__give'), 'page hook exists');
     const small = await adds();
     assert.ok(small > 0, `what 10 rations add to the status: ${small}`);
     await dismissLife(page); // a life-event card would take the drag (page/ui2life)
-    await page.waitForTimeout(300); // the slider laid out before it is read
-    // the slider's far end: the most one carrier takes; a slow machine may drop the first drag, so it is tried again
-    const last = await page.evaluate(() => document.querySelector('.u2-fslider').dataset.steps.split(',').pop());
-    const given = () =>
-      page.evaluate(() => {
-        const r = document.querySelector('.u2-ract.open'),
-          m = r && /Give (\d+)/.exec(r.innerText);
-        return m ? m[1] : null;
-      });
-    for (let k = 0; k < 3 && (await given()) !== last; k++) {
-      const end = await page.evaluate(() => {
-        const svg = document.querySelector('.u2-fslider'),
-          m = svg.getScreenCTM(),
-          pts = svg.querySelector('.track').getAttribute('points').split(' ');
-        return pts.map((s) => {
-          const [x, y] = s.split(',').map(Number),
-            q = new DOMPoint(x, y).matrixTransform(m);
-          return [q.x, q.y];
-        });
-      });
-      await page.mouse.move(end[0][0], end[0][1]);
-      await page.mouse.down();
-      await page.mouse.move(end[1][0], end[1][1], { steps: 8 });
-      await page.mouse.up();
-      await page.waitForTimeout(300);
-    }
-    assert.strictEqual(await given(), last, 'the drag set the most rations');
+    await page.waitForTimeout(300); // the number laid out before it is read
+    // a finger on the number: pulled up it grows and down it falls, though each step draws it anew; the act and its number agree
+    const num = page.locator('.u2-pull'),
+      given = async () => {
+        const r = await page.locator('.u2-ract.open').innerText();
+        assert.match(r, new RegExp(`Give ${await num.locator('b').innerText()}\\b`), 'the act says the number');
+        return Number(/Give (\d+)/.exec(r)[1]);
+      },
+      last = Number(await num.getAttribute('aria-valuemax')),
+      cdp = await page.context().newCDPSession(page),
+      touch = (type, x, y) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] }),
+      pull = async (dy, off = 0) => {
+        const r = await num.boundingBox(),
+          x = r.x + r.width / 2,
+          y = r.y + r.height / 2 + off;
+        await touch('touchStart', x, y);
+        for (let k = 1; dy && k <= 8; k++) await touch('touchMove', x, y + (dy * k) / 8);
+        await touch('touchEnd');
+        await page.waitForTimeout(100);
+      };
+    await pull(-40);
+    const more = await given();
+    assert.ok(more > 11 && more < last, `pulled up a little, a little more: ${more} of ${last}`);
+    if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, 'give-pull.png') });
+    await pull(20);
+    assert.ok((await given()) < more, 'pulled down, less');
+    const was = await given();
+    await pull(0, -12);
+    assert.strictEqual(await given(), was + 1, 'a tap on its upper half adds one');
+    await pull(0, 12);
+    assert.strictEqual(await given(), was, 'and on its lower half takes one');
+    await num.press('ArrowUp');
+    assert.strictEqual(await given(), was + 1, 'and an arrow key does as well');
+    await pull(-330);
+    assert.strictEqual(await given(), last, 'pulled far, the most one carrier takes');
     assert.ok((await adds()) > small, `more rations add more: ${small} to ${await adds()}`);
     await page.locator('.u2-ract', { hasText: 'Give' }).first().click();
     const tasks = await page.evaluate(() =>
@@ -92,7 +103,7 @@ assert(html.includes('window.__give'), 'page hook exists');
     );
     const T = JSON.parse(tasks);
     assert.strictEqual(T.length, 1, `the gift is a task of the plan: ${tasks}`);
-    assert.strictEqual(String(T[0].n), last, `of the rations chosen: ${tasks}`);
+    assert.strictEqual(T[0].n, last, `of the rations chosen: ${tasks}`);
     // the portrait's standing (Kim, 25 Dec 2026): the crown's chip, and a tap on it unfolds the parts and the place among the farms
     await page.click('#u2Face');
     await page.waitForSelector('#u2Facep [data-k="status"]');
@@ -165,7 +176,7 @@ assert(html.includes('window.__give'), 'page hook exists');
     await chip.click();
     assert.strictEqual(await wish(), null, 'and taken back');
     assert.deepStrictEqual(errors, [], `no page errors: ${errors.join('; ')}`);
-    console.log(`browser-give: Give at ${name}, ${last} rations by the slider, planned as a task`);
+    console.log(`browser-give: Give at ${name}, ${last} rations by its number, planned as a task`);
   } finally {
     await browser.close();
   }

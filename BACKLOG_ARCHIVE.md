@@ -1229,3 +1229,4 @@ Done tasks and closed archs, moved out of `BACKLOG.md` so its tables list only o
 | [VB-2425](backlog/VB-2425.md) | A field's crop is set in one place, its panel | - | 2 | S | The ring's Crop group goes; the crop's row in the field's panel unfolds the crops; a group of acts on the ring stays whole |
 | [VB-2428](backlog/VB-2428.md) | A mill for the village can be the goal | - | 2 | M | The flag on the mill's card makes a village mill the household's goal; the way names the farms, the meeting's yes and the loads, or the mill given |
 | [VB-2427](backlog/VB-2427.md) | The head's roles on the Projects panel's start view | - | 1 | M | Bonde and Timmerman: what the farm lacks, in numbers, before anything is planned |
+| [VB-2429](backlog/VB-2429.md) | An act's amount is a number pulled up and down | - | 1 | S | Kim, 28 Dec: the felling slider did not slide on the phone and lay under another act; a number beside the act, pulled up or down, takes its place |

@@ -1,5 +1,5 @@
 // @sys page/ui2wood: the new interface's wood (VB-1653): felling on a forest tile, firewood cut at the house, and the fire's warning there;
-// and fishing on a water tile (Kim, 11 Dec 2026: an act on the water, "fish 3 trips", with the same slider as Fell)
+// and fishing on a water tile (Kim, 11 Dec 2026: an act on the water, "fish 3 trips", with the same number as Fell)
 // ---- wood in two steps: timber felled at the forest tile and carried home, cut into firewood at the farmstead ----
 // Kim (24 Nov): "Fell timber at the forest tile, and then cut firewood in the home. But this should be clear (warning at the home tile, no
 // firewood. Tapping the warning gives you text 'No firewood' and a path to resolve it, 'Fell timber, then cut to firewood at the
@@ -51,10 +51,10 @@ const fellTask = (i) =>
   (planNow() || { tasks: [] }).tasks.find((t) => t.key === undefined && t.kind === 'wood' && t.site === i) || null;
 // The most trees one fell task at tile i may take: the trees standing, and no more than a task plans (sim/wood FELL_MAX).
 const fellMax = (i) => Math.max(1, Math.min(VB['sim/wood'].FELL_MAX, Math.floor(w.trees[i])));
-// The amount of trees to fell at tile i: the one chosen on its slider (ui.fellAt), else `n`; never past `max`.
+// The amount of trees to fell at tile i: the one chosen on its number (ui.fellAt), else `n`; never past `max`.
 const fellAmount = (i, max, n) => Math.max(1, Math.min(max, ui.fellAt && ui.fellAt.tile === i ? ui.fellAt.n : n));
 // Fell n trees at tile i (of max standing): the act, its recipe (the forest tile; a tree's timber, ECON.woodPerTrip units, a trip a
-// tree; the felling's hours) and its slider.
+// tree; the felling's hours) and its number.
 const fellAct = (i, n, max, say) =>
   act({ hud: 'fell', tile: i, n }, actIcon('chop'), `Fell ${n}`, {
     group: 'wood',
@@ -62,7 +62,7 @@ const fellAct = (i, n, max, say) =>
     go: true,
     plan: true,
     recipe: actRecipe('wood', { timber: n * Sim.ECON.woodPerTrip }, n * Sim.KINDS.wood.hours, tripLegs(i, n)), // a trip a tree, carried home
-    slider: { tile: i, max },
+    amount: { tile: i, max },
   });
 // Cutting the timber at home into firewood: the timber it takes, the firewood it gives, its hours (a load at a time).
 const cutRecipe = (F) => {
@@ -101,7 +101,7 @@ function woodActs(i, f, facts) {
   }
   const one = 'A tree felled and its timber carried home, a load a tree. One task of the plan.',
     max = fellMax(i),
-    n = fellAmount(i, max, ui.fellN || 1); // the amount on the slider, else the one last chosen
+    n = fellAmount(i, max, ui.fellN || 1); // the amount on its number, else the one last chosen
   facts.push(recipeFact('wood', 'fellr'));
   facts.push({
     k: 'fellhow',
@@ -155,7 +155,7 @@ function fireAct(F, f, facts) {
     'carried home as timber. Or tap any forest tile.';
   facts.push({ k: 'mend', chip: false, icon: actIcon('chop'), why });
   const max = fellMax(near.tile),
-    n = fellAmount(near.tile, max, want); // what the fire wants, unless the slider says otherwise
+    n = fellAmount(near.tile, max, want); // what the fire wants, unless its number says otherwise
   return fellAct(near.tile, n, max, why);
 }
 // The house's wood: a chip of what lies at home ({fact}), and cutting it when it can be cut ({act}, or null).
@@ -184,8 +184,7 @@ function houseWood(F) {
   };
 }
 // ---- fishing, hunting and digging: an act on a water tile, on a forest edge with deer near or on a deposit, n trips (sim/drying's fishing, sim/deer's hunting
-// goal; Kim, 11 Dec 2026), with the same slider as Fell ----
-const TRIP_STOPS = [1, 2, 3, 5, 10, 20];
+// goal; Kim, 11 Dec 2026), with the same number as Fell ----
 const TRIPS = {
   fish: {
     goal: 'fishing',
@@ -244,7 +243,7 @@ const TRIPS = {
 };
 const tripTask = (of, i) =>
   (planNow() || { tasks: [] }).tasks.find((t) => t.kind === TRIPS[of].goal && t.site === i) || null;
-// The trips chosen on tile i's slider of act `of` (ui.tripAt), else the ones last chosen, else 3.
+// The trips chosen on tile i's number of act `of` (ui.tripAt), else the ones last chosen, else 3.
 const tripAmount = (of, i) => {
   const max = TRIPS[of].max(),
     n = ui.tripAt && ui.tripAt.of === of && ui.tripAt.tile === i ? ui.tripAt.n : (ui.tripN && ui.tripN[of]) || 3;
@@ -293,6 +292,6 @@ function tripActs(of, i, facts) {
     go: true,
     plan: true,
     recipe: actRecipe(kind, {}, n * Sim.KINDS[kind].hours),
-    slider: { tile: i, max: T.max(), stops: TRIP_STOPS, of },
+    amount: { tile: i, max: T.max(), of },
   });
 }
