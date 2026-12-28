@@ -823,6 +823,7 @@ export interface Facility {
   structure?: number; // its long life at condAt (sim/facilityrecords structureOf, VB-2137)
   built?: number | null;
   walls?: 'stone'; // its walls laid in stone (sim/facilityrecords wallIn), absent for timber
+  fell?: number; // the game hour it fell in, until work on it begins again (sim/facilityrecords fallIn)
 }
 
 /** A site's step at one of its tiles (sim/sites plot.places): its kind, its steps, the step it is at, the hours kept on its open step. */

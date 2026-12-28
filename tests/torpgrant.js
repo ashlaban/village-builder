@@ -67,9 +67,20 @@ function world(playHead) {
     before.length >= 1 && before.every((d) => d.band === 'close'),
     `under the roof: Close (${JSON.stringify(before.map((d) => d.band))})`,
   );
+  // the plot's state (sim/torpgrant plotState), through its life
+  const { plotState } = VB['sim/torpgrant'],
+    at = p.open;
+  p.open = 0;
+  check(plotState(p) === 'clearing', `its land cleared: clearing (${plotState(p)})`);
+  p.open = at;
+  check(plotState(p) === 'building', `under its roof: building (${plotState(p)})`);
+  p.paused = st.t;
+  check(plotState(p) === 'paused', `its surplus gone: paused (${plotState(p)})`);
+  delete p.paused;
   finishCottageStage(st, p);
   check(st.farmsteads.length === farms, 'the roof on: no farm raised before the grant');
   check(Projects.projectsOf(st, 'household', hh.id).includes(p), 'the torp waits, still the household’s');
+  check(plotState(p) === 'empty', `roofed and not granted: empty (${plotState(p)})`);
   const ds = Sim.decisions(st, hh.holder).filter((d) => d.key === 'grant');
   check(
     ds.length >= 1 && ds[0].band === 'ready' && ds[0].args.to === heir && ds.slice(1).every((d) => d.args.to !== heir),
@@ -85,6 +96,7 @@ function world(playHead) {
   );
   const r = issue(st, { actor: hh.holder, verb: 'choose', args: { key: 'grant', args: ds[0].args }, source: 'player' });
   check(r === true, `granted (${r})`);
+  check(plotState(p) === 'awaited', `granted: awaited (${plotState(p)})`);
   const a0 = st.pawns[heir].advance;
   check(
     a0 && a0.household === hh.id && a0.n === GRANT.house,

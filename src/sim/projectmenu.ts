@@ -31,6 +31,7 @@ import * as Obligations from './obligations.ts';
 import { OUTER } from './days.ts';
 import { torpWhy, torpPlace, torpAt } from './torp.ts';
 import { hasPlot, awaitsCottage } from './allotment.ts';
+import { finished } from './expansion.ts';
 import { barnSteps } from './building.ts';
 import * as M_sim_drying from './drying.ts';
 import * as ProjectPlans from './projectplans.ts';
@@ -452,6 +453,7 @@ function pauseTorp(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPla
 // The head's project under way watched for its surplus: given up (a torp paused) once the household's food has been short a whole season;
 // a paused torp taken up again once its food is spare.
 function watch(st: State, hh: Household, f: Farmstead, A: Aim, p: ProjectPlan, c: Cal) {
+  if (p.what === 'plot' && finished(p)) return; // nothing is left to stop: it waits for its people
   if (p.what === 'greathouse') return; // it stands half built until there is grain for its hands again
   const spare = foodToBuild(st, hh, c);
   if (p.paused !== undefined) {

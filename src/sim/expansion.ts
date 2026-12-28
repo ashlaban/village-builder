@@ -114,12 +114,16 @@ const cottageAt = (p: ProjectPlan) => {
   const finished = k.done !== undefined && k.hours !== undefined && k.done >= k.hours;
   return p.open - 1 + (finished && p.open === p.steps.length - 1 ? 1 : 0);
 };
+// Whether the cottage of plot p is finished: its last step stays open until its people move in (sim/cottage), so read this, not the step
+const finished = (p: ProjectPlan) => cottageAt(p) >= COTTAGE.length;
+// Whether the work on plot p is stopped while its household's surplus is gone (plan.paused, sim/projectmenu)
+const stopped = (p: ProjectPlan) => p.paused !== undefined;
 // The cottages being built in village v that need timber, for sim/building's trips (VB-328, VB-1407): {key, site, need, dest, owner}, each
 // plot's (the village's, or a household's for its heir, VB-255), its wood on its walls step.
 const plotTimber = (st: State, v: Village) =>
   livePlots(st, v)
     // a paused torp's walls wait (sim/projectmenu); a settlers' plot fetches its own timber (sim/sites)
-    .filter((p: ProjectPlan) => building(p) && p.paused === undefined && p.siteNo === undefined)
+    .filter((p: ProjectPlan) => building(p) && !stopped(p) && p.siteNo === undefined)
     .map((plot: ProjectPlan) => ({
       key: `timber:v${v.id}.${plot.plot}`,
       site: wallsOf(plot),
@@ -397,7 +401,7 @@ function plotJobs(st: State) {
   const out: [string, string, number, PlotWork][] = [];
   for (const v of st.villages)
     for (const plot of activePlots(st, v)) {
-      if (plot.paused !== undefined) continue; // a torp paused while its household's surplus is gone (sim/projectmenu)
+      if (stopped(plot)) continue; // a torp paused while its household's surplus is gone (sim/projectmenu)
       if (plot.siteNo !== undefined) continue; // a settlers' plot is posted for its party (sim/sites siteWork)
       for (const tr of tilesOf(plot)) {
         if (tr.i >= tr.steps.length) continue;
@@ -411,11 +415,11 @@ function plotJobs(st: State) {
     }
   for (const v of st.villages)
     for (const plot of livePlots(st, v).filter(building)) {
-      if (plot.paused !== undefined || plot.siteNo !== undefined) continue;
+      if (stopped(plot) || plot.siteNo !== undefined) continue;
       const k = plot.steps[plot.open],
         { kind, place, hours, done } = M_sim_cottageplan.stageOf(k),
         key = `plot:v${v.id}.${plot.plot}.cottage`;
-      if (cottageAt(plot) >= COTTAGE.length) continue; // the roof is on
+      if (finished(plot)) continue; // the roof is on
       k.done = keptDone(st, key, hours, done); // hours worked on the open stage persist while the job is dropped and posted again
       if (waitsForTimber(wallsOf(plot), plot.open - 1)) continue; // the walls wait for their timber (sim/building)
       out.push([key, kind, place, { plot, cottage: true, done: k.done, hours }]);
@@ -618,6 +622,8 @@ export {
   handToVillage,
   releasePlot,
   cottageAt,
+  finished,
+  stopped,
   roomAt,
   findSite,
   newHearthWhy,
