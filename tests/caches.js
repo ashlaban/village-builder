@@ -1033,6 +1033,15 @@ assert(
   ),
   'a goal is set',
 );
+// a head has what it raises built with ironware (sim/ironware)
+assert(
+  first(
+    runs[0],
+    'fitIronware',
+    held(runs[0]).map((h) => ({ actor: h.holder, target: h.id, args: { on: true }, source: 'player' })),
+  ),
+  'ironware is chosen',
+);
 {
   // clay and bog ore laid by one farm's house, which its neighbours may then order iron of
   const { makerFor } = VB['sim/commission'],

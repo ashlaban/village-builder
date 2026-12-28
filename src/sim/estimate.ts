@@ -452,6 +452,7 @@ const PER: Record<string, (st: State) => { kind: string; hours: number }> = {
   'ore/copper': () => ({ kind: 'dig', hours: KINDS.dig.hours }), // at the surface (sim/dig MINE.hours)
   'metal/copper': () => ({ kind: 'smeltcopper', hours: KINDS.smeltcopper.hours }),
   kettle: () => ({ kind: 'kettle', hours: KINDS.kettle.hours }),
+  ironware: () => ({ kind: 'ironware', hours: KINDS.ironware.hours }),
   'cookpot/iron': () => ({ kind: 'ironpot', hours: KINDS.ironpot.hours }),
   ...Object.fromEntries(Toolset.KIT.map((t) => [Toolset.goodOf(t), () => ({ kind: 'forge', hours: forgeHoursOf(t) })])),
   quern: () => ({ kind: 'hewQuern', hours: KINDS.hewQuern.hours }),

@@ -551,7 +551,11 @@ VB.migration(145, (st: State) => {
   for (const f of st.farmsteads) for (const s of f.fence || []) if (s.condAt === undefined) s.condAt = st.t;
 });
 
+// @tunable FITTED (VB-2417): what ironware built in (sim/ironware) leaves of a building's loss of condition a year, a house's (sim/house) and
+//   a facility's (sim/facilityrecords). Proposed (Kim agreed in outline, 28 Dec 2026).
+const FITTED = 0.75;
 export {
+  FITTED,
   BELONGINGS,
   STRUCTURE,
   WORN,

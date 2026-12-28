@@ -36,6 +36,8 @@ const GOOD_PATHS = {
   'tool/scythe': ACT_PATHS.mow,
   'tool/axe': ACT_PATHS.chop,
   mending: ACT_PATHS.anvil, // a smith's mending of tools, in the Wanted lens (page/ui2want)
+  ironware:
+    '<path d="M3 4.5h7v15H3zM14 4.5h7v15h-7zM10 7h4M10 12h4M10 17h4"/><path d="M6.5 8v.1M6.5 16v.1M17.5 8v.1M17.5 16v.1"/>', // a hinge
   'cookpot/iron':
     '<path d="M12 1.5v3M5 10.5c0-4 3-6 7-6s7 2 7 6M3 10.5h18"/><path fill="currentColor" d="M5 10.5h14c0 5.5-2 9-7 9s-7-3.5-7-9z"/>' +
     '<path d="M7.5 18l-1 3.5M16.5 18l1 3.5"/>',
@@ -251,6 +253,8 @@ const GOOD_STEN = {
   'tool/scythe': ACT_STEN.mow,
   'tool/axe': ACT_STEN.chop,
   mending: ACT_STEN.anvil,
+  ironware:
+    '<path d="M2.5 4h7.5v16H2.5zM14 4h7.5v16H14zM10.8 5h2.4v3.6h-2.4zM10.8 10.2h2.4v3.6h-2.4zM10.8 15.4h2.4V19h-2.4z"/>',
   'cookpot/iron':
     '<path d="M5 11.5h14c0 5.2-2 8.3-7 8.3s-7-3.1-7-8.3z"/>' +
     '<path class="l" d="M12 1.5v3M5 9.5c0-3.3 3-5 7-5s7 1.7 7 5M3 10h18M7.5 19l-.8 2.5M16.5 19l.8 2.5"/>',
